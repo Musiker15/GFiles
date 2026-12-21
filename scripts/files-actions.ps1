@@ -19,6 +19,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+$FilesRoot = (Resolve-Path $FilesRoot).Path.TrimEnd('\')
 $actions = Join-Path $FilesRoot 'src\Files.App\Actions'
 $resw = Join-Path $FilesRoot 'src\Files.App\Strings\en-US\Resources.resw'
 if (-not (Test-Path $actions)) { throw "$actions not found: is $FilesRoot a Files checkout?" }

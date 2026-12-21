@@ -616,19 +616,28 @@ impl FilesSidebar {
         }
     }
 
+    /// Settings, under a line at the foot of the card, in line with the sections' titles (`MainPage.xaml:304-337`).
     fn footer(p: &FilesPalette) -> impl IntoElement {
-        col().flex_none().child(div().h(px(1.)).mx(ENDS).bg(p.divider)).child(
-            div().p(ENDS).child(
-                Button::new("fg-side-settings")
-                    .ghost()
-                    .w_full()
-                    .h(ROW)
-                    .justify_start()
-                    .icon(icon(IconName::Settings).size(PICTURE))
-                    .label(t!("Settings"))
-                    .on_click(|_, window, cx| window.dispatch_action(Box::new(actions::OpenSettings), cx)),
-            ),
-        )
+        let look = Look {
+            current: false,
+            keyboard: false,
+        };
+        let hover = p.subtle_secondary;
+        let sign = icon(IconName::Settings).size(PICTURE).into_any_element();
+        let settings = Self::shell("fg-side-settings".into(), "fg-side-settings-bar".into(), look, p)
+            .role(Role::Button)
+            .aria_label(t!("Settings"))
+            .tab_index(0)
+            .test_support()
+            .focus_visible(move |style| style.bg(hover))
+            .children(Self::start(0, None, sign))
+            .child(Self::name(t!("Settings")))
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(actions::OpenSettings), cx));
+        col()
+            .flex_none()
+            .py(px(2.))
+            .child(div().h(px(1.)).mx(ENDS).bg(p.divider))
+            .child(settings)
     }
 
     /// The strip that is dragged to make the sidebar wider or narrower. A double click gives it its own width back.

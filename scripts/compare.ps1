@@ -1,3 +1,4 @@
+#Requires -Version 7
 <#
 .SYNOPSIS
     Measures fg-app against Glint on this PC: start to the first folder, opening a big folder, and scrolling it.
@@ -9,7 +10,8 @@
     this PC is never touched. Prints a table: each measure's median and p95 for both, and how far fg-app is off.
 
     Start: GLINT_BENCH_START, the time from process creation to the first folder painted (C:\Windows\System32 by
-    default). The first launch of each app is shown apart as the cold one; a real cold start needs a reboot first.
+    default). Each app is launched once before it is measured, and the first measured launch is shown apart; a real
+    cold start needs a reboot first.
     Window: GLINT_FRAME_STATS during Glint's measured run (GLINT_SELFTEST=bench:<folder>) and fg-app's
     (--bench-scroll <folder>), which share the steps `open` and `scroll`.
 
@@ -20,6 +22,8 @@
 param(
     [int] $Runs = 10,
     [int] $WindowRuns = 0,
+    # Glint's measured run does far more than scroll and takes minutes: fewer of them, 3 by default.
+    [int] $GlintWindowRuns = 3,
     [string] $Folder = (Join-Path $env:TEMP 'fg-bench\100k'),
     [int] $Files = 100000,
     [string] $StartFolder = 'C:\Windows\System32',
@@ -31,6 +35,7 @@ $ErrorActionPreference = 'Stop'
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 if ($WindowRuns -le 0) { $WindowRuns = $Runs }
 if ($StartsOnly) { $WindowRuns = 0 }
+$GlintWindowRuns = [math]::Min($GlintWindowRuns, $WindowRuns)
 $root = Split-Path -Parent $PSScriptRoot
 $scratch = Join-Path $env:TEMP 'fg-bench\runs'
 $exes = [ordered]@{
@@ -65,12 +70,14 @@ function New-Profile([string] $app) {
     if (Test-Path $home_) { Remove-Item -Recurse -Force $home_ -Confirm:$false }
     $roaming = Join-Path $home_ 'Roaming'
     $local = Join-Path $home_ 'Local'
+    $temp = Join-Path $home_ 'Temp'
     [void][System.IO.Directory]::CreateDirectory($roaming)
+    [void][System.IO.Directory]::CreateDirectory($temp)
     $glintLocal = Join-Path $local 'com.shado.shadui-ripgrep'
     [void][System.IO.Directory]::CreateDirectory($glintLocal)
     '{"left":80,"top":60,"right":1680,"bottom":1060,"maximized":false}' |
         Set-Content -Encoding utf8NoBOM (Join-Path $glintLocal 'window.json')
-    @{ APPDATA = $roaming; LOCALAPPDATA = $local; GLINT_THEME = 'light'; GLINT_LANGUAGE = 'en' }
+    @{ APPDATA = $roaming; LOCALAPPDATA = $local; TEMP = $temp; TMP = $temp; GLINT_THEME = 'light'; GLINT_LANGUAGE = 'en' }
 }
 
 # Runs `exe` with `arguments` and the environment `env` until it ends; throws when it takes longer than `most`
@@ -93,13 +100,14 @@ function Invoke-App([string] $exe, [string[]] $arguments, [hashtable] $env, [int
 
 function Get-Median([double[]] $values) {
     if ($values.Count -eq 0) { return [double]::NaN }
-    $sorted = $values | Sort-Object
-    $sorted[[int][math]::Floor($sorted.Count / 2)]
+    $sorted = @($values | Sort-Object)
+    $half = [int][math]::Floor($sorted.Count / 2)
+    if ($sorted.Count % 2) { $sorted[$half] } else { ($sorted[$half - 1] + $sorted[$half]) / 2 }
 }
 
 function Get-P95([double[]] $values) {
     if ($values.Count -eq 0) { return [double]::NaN }
-    $sorted = $values | Sort-Object
+    $sorted = @($values | Sort-Object)
     $sorted[[int][math]::Ceiling($sorted.Count * 95 / 100) - 1]
 }
 
@@ -136,8 +144,13 @@ function Format-Off([double] $glint, [double] $ours) {
 }
 
 if (-not $SkipBuild) { Invoke-Build }
+# Both of the code as it is now: an exe older than the last change to it would be measured against another version.
+$changed = [datetimeoffset](git -C $root log -1 --format=%cI -- crates vendor Cargo.lock)
 foreach ($app in $exes.Keys) {
     if (-not (Test-Path $exes[$app])) { throw "$($exes[$app]) fehlt. Ohne -SkipBuild bauen." }
+    if ($SkipBuild -and (Get-Item $exes[$app]).LastWriteTime -lt $changed.LocalDateTime) {
+        throw "$($exes[$app]) ist älter als die letzte Änderung am Code. Ohne -SkipBuild bauen."
+    }
 }
 [void][System.IO.Directory]::CreateDirectory($scratch)
 New-BenchFolder $Folder $Files
@@ -153,7 +166,8 @@ $starts = @{ 'Glint' = [System.Collections.Generic.List[double]]::new(); 'fg-app
 for ($run = 1; $run -le $Runs; $run++) {
     foreach ($app in $exes.Keys) {
         Write-Host "Start ${run}/${Runs}: $app"
-        $starts[$app].Add((Measure-Start $app $profiles[$app]))
+        # One failed run costs its own number, not the ones before it.
+        try { $starts[$app].Add((Measure-Start $app $profiles[$app])) } catch { Write-Warning $_ }
         Start-Sleep -Milliseconds 500
     }
 }
@@ -161,8 +175,10 @@ for ($run = 1; $run -le $Runs; $run++) {
 $window = @{ 'Glint' = @{}; 'fg-app' = @{} }
 for ($run = 1; $run -le $WindowRuns; $run++) {
     foreach ($app in $exes.Keys) {
+        if ($app -eq 'Glint' -and $run -gt $GlintWindowRuns) { continue }
         Write-Host "Messlauf ${run}/${WindowRuns}: $app"
-        foreach ($measure in (Measure-Window $app $profiles[$app] $run)) {
+        $measures = try { Measure-Window $app $profiles[$app] $run } catch { Write-Warning $_; @() }
+        foreach ($measure in $measures) {
             if ($windowMeasures -notcontains $measure.name) { continue }
             if (-not $window[$app].ContainsKey($measure.name)) {
                 $window[$app][$measure.name] = @{ median = [System.Collections.Generic.List[double]]::new(); p95 = [System.Collections.Generic.List[double]]::new() }
@@ -200,8 +216,8 @@ foreach ($name in $windowMeasures) {
 }
 
 Write-Host ''
-Write-Host "Ordner: $Folder ($Files Dateien), Start in $StartFolder, $Runs Starts und $WindowRuns Messläufe je App."
+Write-Host "Ordner: $Folder ($Files Dateien), Start in $StartFolder, $Runs Starts je App, $WindowRuns Messläufe fg-app, $GlintWindowRuns Glint."
 $rows | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
 $out = Join-Path $scratch 'compare.json'
-$rows | ConvertTo-Json | Set-Content -Encoding utf8NoBOM $out
+@{ table = $rows; startsMs = $starts } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM $out
 Write-Host "Gespeichert in $out."
