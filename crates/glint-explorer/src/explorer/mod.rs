@@ -66,6 +66,7 @@
 //! | `nav.rs` | navigate, up, reload, prefetch, drives |
 //! | `history.rs` | Back and Forward: [`Visit`]s (folders and searches, as they were left), walking them, Backspace |
 //! | `tabs.rs` | tabs and panes |
+//! | `beside.rs` | the second pane's tab, kept aside |
 //! | `tiles.rs` | the size of the grid's tiles, a tab's own or Settings' |
 //! | `select.rs` | selection |
 //! | `open.rs` | opening files and entries, go to, Get access |
@@ -99,6 +100,7 @@ mod actions_types;
 mod archive;
 mod archive_types;
 mod basket;
+mod beside;
 mod choose;
 mod clipboard;
 mod compare;
@@ -144,6 +146,8 @@ mod workspaces;
 mod actions_tests;
 #[cfg(test)]
 mod archive_tests;
+#[cfg(test)]
+mod beside_tests;
 #[cfg(test)]
 mod choose_tests;
 #[cfg(test)]
