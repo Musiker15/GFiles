@@ -25,15 +25,29 @@ const PLACES: [&str; 5] = ["Home", "Desktop", "Downloads", "Documents", "Drives"
 /// The window's content: the regions around the list of pane 0.
 pub struct Shell {
     list: Entity<FileList>,
+    _subscriptions: Vec<Subscription>,
 }
 
 impl Shell {
-    /// The shell with a details list on the explorer's first pane. It draws again whenever the explorer changes.
+    /// The shell with a details list on the explorer's first pane. It draws again whenever the explorer or the theme
+    /// changes, and follows Windows between light and dark.
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let list = cx.new(|cx| FileList::new(0, window, cx));
         let explorer = explorer::explorer(cx);
-        cx.observe(&explorer, |_, _, cx| cx.notify()).detach();
-        Self { list }
+        let subscriptions = vec![
+            cx.observe(&explorer, |_, _, cx| cx.notify()),
+            // Windows switched between light and dark: the "System" theme follows it, as in Glint's workspace.
+            window.observe_window_appearance(|_, cx| theme::on_appearance_changed(cx)),
+            // The theme changed (the setting, Windows' accent, Mica): the window's material follows, and it redraws.
+            cx.observe_global_in::<theme::GlintTheme>(window, |_, window, cx| {
+                window.set_background_appearance(theme::window_background(cx));
+                cx.notify();
+            }),
+        ];
+        Self {
+            list,
+            _subscriptions: subscriptions,
+        }
     }
 }
 

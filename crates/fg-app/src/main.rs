@@ -3,7 +3,6 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use fg_app::app::Mode;
 use glint_model::location::Location;
 
 /// Glint's allocator, so the two measure alike.
@@ -13,17 +12,21 @@ static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 fn main() {
     // First of all: nothing may read a folder's name before it is this app's own.
     if !glint_core::host::set_identifier(fg_app::app::IDENTIFIER) {
-        glint_core::crash::note(format_args!("the app's identifier was read before it was set"));
+        // Going on would read and write Glint's folders.
+        eprintln!("fg-app: the app's identifier was read before it was set");
+        std::process::exit(1);
     }
     glint_core::startup::mark("main");
     // Glint's helpers run as the app's own exe started again with a worker's arguments.
     if let Some(code) = glint_core::worker() {
         std::process::exit(code);
     }
-    let mut args = std::env::args_os().skip(1);
-    let (mode, folder) = match args.next() {
-        Some(flag) if flag == "--bench-scroll" => (Mode::BenchScroll, args.next()),
-        folder => (Mode::Show, folder),
+    let (mode, folder) = match fg_app::app::start_args(std::env::args_os().skip(1)) {
+        Ok(asked) => asked,
+        Err(why) => {
+            eprintln!("fg-app: {why}");
+            std::process::exit(2);
+        }
     };
     let start = folder
         .or_else(|| std::env::var_os("USERPROFILE"))

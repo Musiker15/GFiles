@@ -147,3 +147,53 @@ fn bench_scroll_reaches_far_down_and_comes_back(cx: &mut TestAppContext) {
         "the list came back to row {back} from {deepest}"
     );
 }
+
+/// A folder Windows keeps closed (`C:\System Volume Information`): Glint's "no access" view, no rows, no panic.
+#[gpui_kit::test]
+fn a_folder_without_access_shows_glints_no_access_view(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    disk.folder(
+        "C:\\System Volume Information",
+        vec![file("C:\\System Volume Information", "x.dat", 1, 0)],
+    );
+    disk.deny("C:\\System Volume Information");
+    let mut visual = open(cx, &disk, "C:\\System Volume Information");
+    assert!(!testing::has_id(&mut visual, ("file-row", 0usize)));
+    assert!(testing::has_id(&mut visual, "file-list-no-access"));
+}
+
+fn args(list: &[&str]) -> Vec<std::ffi::OsString> {
+    list.iter().map(std::ffi::OsString::from).collect()
+}
+
+#[test]
+fn a_folder_argument_is_where_the_app_opens() {
+    assert_eq!(
+        crate::app::start_args(args(&["C:\\x"])),
+        Ok((crate::app::Mode::Show, Some("C:\\x".into())))
+    );
+    assert_eq!(crate::app::start_args(args(&[])), Ok((crate::app::Mode::Show, None)));
+}
+
+/// `fg-app "C:\"` reaches the app as `C:"`: Windows takes `\"` for a quote in the name.
+#[test]
+fn a_drive_given_in_quotes_is_its_root() {
+    assert_eq!(
+        crate::app::start_args(args(&["C:\""])),
+        Ok((crate::app::Mode::Show, Some("C:\\".into())))
+    );
+    assert_eq!(
+        crate::app::start_args(args(&["\"D:\\Work\""])),
+        Ok((crate::app::Mode::Show, Some("D:\\Work".into())))
+    );
+}
+
+#[test]
+fn the_measured_run_needs_its_folder() {
+    assert_eq!(
+        crate::app::start_args(args(&["--bench-scroll", "D:\\b"])),
+        Ok((crate::app::Mode::BenchScroll, Some("D:\\b".into())))
+    );
+    assert!(crate::app::start_args(args(&["--bench-scroll"])).is_err());
+}
