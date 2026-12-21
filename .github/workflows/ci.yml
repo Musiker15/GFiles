@@ -1,12 +1,13 @@
 name: CI
 
-# Runs on every push to master and on every pull request.
+# Runs on every push to main and on every pull request. A push that changes only docs/ or assets/ runs nothing.
 #
 #   fmt      cargo fmt --check
 #   check     clippy with warnings denied, with and without the tests, and the tests of glint-model, glint-query, glint-num,
 #             glint-win, glint-core and glint-index
-#   ui-tests  the tests of glint-kit, glint-explorer, glint-views and glint-ui
-#   imports   a release build, then the check that it imports only what Windows 10 1809 has
+#   ui-tests  the tests of glint-kit, glint-explorer, glint-views and glint-ui, and of the fg-* crates
+#   imports   a release build, then the check that it imports only what Windows 10 1809 has; not on a push, since it
+#             builds Glint.exe, which we don't ship, and takes a runner about 12 minutes
 #   docs      cargo doc with warnings denied, for every crate
 #   deny      cargo-deny (advisories, licenses, sources) and the third-party notices
 #   scripts   the tests of the scripts in scripts/ (signing, the Microsoft Store, translations, benchmarks)
@@ -18,7 +19,8 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
+    paths-ignore: ["docs/**", "assets/**"]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -120,11 +122,14 @@ jobs:
         with:
           workspaces: ". -> target/ui"
 
-      - name: Tests (glint-kit, glint-explorer, glint-views, glint-ui)
-        run: cargo test -p glint-kit -p glint-explorer -p glint-views -p glint-ui --locked --no-fail-fast
+      - name: Tests (glint-kit, glint-explorer, glint-views, glint-ui, fg-theme, fg-views, fg-shell, fg-app)
+        run: >-
+          cargo test -p glint-kit -p glint-explorer -p glint-views -p glint-ui
+          -p fg-theme -p fg-views -p fg-shell -p fg-app --locked --no-fail-fast
 
   imports:
     name: Windows 10 imports
+    if: github.event_name != 'push'
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
