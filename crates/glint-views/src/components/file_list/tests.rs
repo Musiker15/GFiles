@@ -3505,3 +3505,45 @@ fn a_page_is_counted_in_rows_of_the_height_drawn(cx: &mut TestAppContext) {
         "a page of 36 px rows went to row {taller}, of 32 px rows to {glints}"
     );
 }
+
+#[gpui_kit::test]
+fn a_selected_row_shows_the_pill_when_asked(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &small_disk(), "C:\\x");
+    ui.visual.update(|_, cx| set_selection_pill(cx, true));
+    ui.click(1);
+    ui.visual.update(|window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find(("file-row-pill", 1usize)).is_some());
+        assert!(window.try_find(("file-row-pill", 0usize)).is_none());
+    });
+}
+
+#[gpui_kit::test]
+fn the_pill_sits_at_the_reading_start(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &small_disk(), "C:\\x");
+    testing::set_rtl(true);
+    ui.visual.update(|_, cx| set_selection_pill(cx, true));
+    ui.click(1);
+    let (row, pill) = ui.visual.update(|window, cx| {
+        window.render_frame(cx);
+        (
+            window.find(("file-row", 1usize)).bounds(),
+            window.find(("file-row-pill", 1usize)).bounds(),
+        )
+    });
+    testing::set_rtl(false);
+    assert!(pill.center().x > row.center().x, "pill {pill:?} in row {row:?}");
+}
+
+#[gpui_kit::test]
+fn without_the_setting_no_pill_is_drawn(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &small_disk(), "C:\\x");
+    ui.click(1);
+    ui.visual.update(|window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find(("file-row-pill", 1usize)).is_none());
+    });
+}

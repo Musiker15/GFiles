@@ -55,6 +55,22 @@ pub fn set_row_height(cx: &mut App, height: Rems) {
     ROW_HEIGHT_BITS.store(height.0.to_bits(), std::sync::atomic::Ordering::Relaxed);
     cx.refresh_windows();
 }
+/// Whether selected rows carry an accent pill at the reading start, as `WinUI`'s list items do. Off for Glint, whose
+/// selection is its fill alone; process-wide, as [`row_height`] is.
+static SELECTION_PILL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// The pill's size and corner: `WinUI`'s list item (`ListViewItemSelectionIndicatorCornerRadius`, 1.5 px, in
+/// `ListViewItem_themeresources.xaml`; 3 by 16 px, as its presenter and Files' sidebar draw it).
+const PILL_WIDTH: Pixels = px(3.);
+const PILL_HEIGHT: Pixels = px(16.);
+const PILL_RADIUS: Pixels = px(1.5);
+
+/// Draws an accent pill on every selected row from now on (`on`), or no longer: for an app with `WinUI`'s look.
+pub fn set_selection_pill(cx: &mut App, on: bool) {
+    SELECTION_PILL.store(on, std::sync::atomic::Ordering::Relaxed);
+    cx.refresh_windows();
+}
+
 /// The air between a line's edge and its highlight, at the sides.
 const INSET: Pixels = px(6.);
 /// [`INSET`] for the list's tests, which measure the label's wash against it.
@@ -496,7 +512,11 @@ impl FileList {
                             .test_support()
                     }),
             )
-            .child(fill);
+            .child(fill)
+            .when(
+                selected && SELECTION_PILL.load(std::sync::atomic::Ordering::Relaxed),
+                |line| line.child(Self::selection_pill(i, row.t)),
+            );
         if let Some(opacity) = dimness(dim, dragged) {
             line = line.opacity(opacity);
         }
@@ -508,6 +528,25 @@ impl FileList {
             line = line.aria_active_descendant();
         }
         line
+    }
+
+    /// The accent pill of a selected row: at the reading start, centred in the row's height.
+    fn selection_pill(i: usize, t: &Tokens) -> impl IntoElement {
+        let holder = div().absolute().top_0().bottom_0().flex().items_center();
+        let holder = if crate::i18n::is_rtl() {
+            holder.right(INSET)
+        } else {
+            holder.left(INSET)
+        };
+        holder.child(
+            div()
+                .id(("file-row-pill", i))
+                .w(PILL_WIDTH)
+                .h(PILL_HEIGHT)
+                .rounded(PILL_RADIUS)
+                .bg(t.primary)
+                .test_support(),
+        )
     }
 
     /// What was read of an item: its marks (a label, tags, a comment: nothing is made for an item without any, or

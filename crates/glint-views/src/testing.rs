@@ -52,6 +52,7 @@ pub fn init(cx: &mut App) {
     crate::components::hop::off_for_tests();
     // So is the rows' height: a test that set its own would change the next one's.
     crate::components::file_list::set_row_height(cx, crate::components::file_list::ROW_HEIGHT);
+    crate::components::file_list::set_selection_pill(cx, false);
     if let Some(top) = TOP_INIT.get() {
         top(cx);
     }
