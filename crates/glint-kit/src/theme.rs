@@ -816,6 +816,24 @@ pub fn sync_scrollbars_with_windows(cx: &mut App) {
     }
 }
 
+/// Changes the tokens [`apply`] makes, before a picture behind the window thins them: for an app that embeds
+/// Glint's views with a palette of its own. It gets Glint's tokens for the palette in use and the looks they
+/// were made for, and returns the ones to show.
+pub type TokenHook = fn(Tokens, &Looks) -> Tokens;
+
+/// The [`TokenHook`] in use, if an app set one.
+struct Hook(TokenHook);
+
+impl Global for Hook {}
+
+/// Makes [`apply`] pass its tokens through `hook` from now on, and applies the theme again so it shows at once.
+pub fn set_token_hook(cx: &mut App, hook: TokenHook) {
+    cx.set_global(Hook(hook));
+    if cx.has_global::<GlintTheme>() {
+        apply(cx);
+    }
+}
+
 /// Recomputes the tokens from the looks [`set_looks`] stored and Windows' state, and maps them onto
 /// gpui-component's theme. Call after anything the theme depends on changed.
 pub fn apply(cx: &mut App) {
@@ -839,6 +857,10 @@ pub fn apply(cx: &mut App) {
         .then_some(windows_accent.as_ref())
         .flatten();
     let tokens = Tokens::new(dark, accent);
+    let tokens = match cx.try_global::<Hook>() {
+        Some(Hook(hook)) => hook(tokens, &looks),
+        None => tokens,
+    };
     let tokens = match looks.picture {
         Some(cover) => tokens.over_picture(cover),
         None => tokens,

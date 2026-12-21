@@ -338,3 +338,76 @@ fn text_is_written_in_the_families_and_the_weight_chosen() {
     });
     assert!(ran.get(), "the platform ran it");
 }
+
+/// A hook that paints the window a middle gray, whatever the palette.
+fn gray_window(mut tokens: Tokens, _looks: &Looks) -> Tokens {
+    tokens.background = hsl(0., 0., 50.);
+    tokens
+}
+
+/// The looks of a light window without a picture.
+fn light_looks() -> Looks {
+    Looks {
+        theme: ThemeSetting::Light,
+        backdrop: Backdrop::Solid,
+        ..Looks::from(&Settings::default())
+    }
+}
+
+#[gpui_kit::test]
+fn a_token_hook_changes_the_applied_tokens(cx: &mut gpui_kit::TestAppContext) {
+    let _guard = crate::testing::lock();
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        set_looks(cx, light_looks());
+        apply(cx);
+        set_token_hook(cx, gray_window);
+        assert!(
+            close(tokens(cx).background, hsl(0., 0., 50.)),
+            "{:?}",
+            tokens(cx).background
+        );
+        apply(cx);
+        assert!(
+            close(tokens(cx).background, hsl(0., 0., 50.)),
+            "{:?}",
+            tokens(cx).background
+        );
+    });
+}
+
+#[gpui_kit::test]
+fn the_hook_survives_a_switch_to_dark(cx: &mut gpui_kit::TestAppContext) {
+    let _guard = crate::testing::lock();
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        set_looks(cx, light_looks());
+        apply(cx);
+        set_token_hook(cx, gray_window);
+        set_looks(
+            cx,
+            Looks {
+                theme: ThemeSetting::Dark,
+                ..light_looks()
+            },
+        );
+        apply(cx);
+        assert!(tokens(cx).dark);
+        assert!(
+            close(tokens(cx).background, hsl(0., 0., 50.)),
+            "{:?}",
+            tokens(cx).background
+        );
+    });
+}
+
+#[gpui_kit::test]
+fn without_a_hook_the_tokens_are_glints_own(cx: &mut gpui_kit::TestAppContext) {
+    let _guard = crate::testing::lock();
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        set_looks(cx, light_looks());
+        apply(cx);
+        assert!(close(tokens(cx).background, Tokens::new(false, None).background));
+    });
+}
