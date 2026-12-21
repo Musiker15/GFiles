@@ -28,8 +28,6 @@ const TEXT: Pixels = px(12.);
 const CLOSE_WIDTH: Pixels = px(32.);
 const CLOSE_HEIGHT: Pixels = px(24.);
 const CLOSE_GLYPH: Pixels = px(12.);
-/// `ControlCornerRadius`.
-const CLOSE_RADIUS: Pixels = px(4.);
 /// The line between two tabs: `TabViewItemSeparatorMargin` leaves 16 of the tab's 32 px.
 const SEPARATOR_HEIGHT: Pixels = px(16.);
 /// The "+" (`TabBar.xaml:237-256`).
@@ -115,24 +113,15 @@ impl TabBar {
     }
 
     fn close_button(view: &TabView, p: &FilesPalette) -> impl IntoElement + use<> {
-        let (id, hover, held) = (view.id, p.subtle_secondary, p.subtle_tertiary);
-        let label = t!("Close tab");
-        div()
-            .id(("fg-tab-close", view.key))
-            .role(Role::Button)
-            .aria_label(label.clone())
-            .tooltip(move |window, cx| tooltip(label.clone(), window, cx))
-            .test_support()
+        let id = view.id;
+        Button::new(("fg-tab-close", view.key))
+            .ghost()
             .flex_none()
             .w(CLOSE_WIDTH)
             .h(CLOSE_HEIGHT)
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(CLOSE_RADIUS)
-            .hover(move |style| style.bg(hover))
-            .active(move |style| style.bg(held))
-            .child(icon(IconName::X).size(CLOSE_GLYPH).text_color(p.text_secondary))
+            .icon(icon(IconName::X).size(CLOSE_GLYPH).text_color(p.text_secondary))
+            .accessibility_label(t!("Close tab"))
+            .tooltip(t!("Close tab"))
             .on_click(move |_, window, cx| {
                 // Not the tab's own click under it, which would show the tab first.
                 cx.stop_propagation();
@@ -205,27 +194,18 @@ impl TabBar {
             .into_any_element()
     }
 
-    fn plus(p: &FilesPalette) -> impl IntoElement + use<> {
-        let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
-        let label = t!("New tab");
-        div()
-            .id("fg-new-tab")
-            .role(Role::Button)
-            .aria_label(label.clone())
-            .tooltip(move |window, cx| tooltip(label.clone(), window, cx))
-            .test_support()
-            .occlude()
-            .flex_none()
-            .size(PLUS)
-            .mx(px(4.))
-            .flex()
-            .items_center()
-            .justify_center()
-            .rounded(CLOSE_RADIUS)
-            .hover(move |style| style.bg(hover))
-            .active(move |style| style.bg(held))
-            .child(icon(IconName::Plus).size(CLOSE_GLYPH).text_color(p.text))
-            .on_click(|_, _, cx| explorer::explorer(cx).update(cx, open_new))
+    fn plus() -> impl IntoElement {
+        // The title bar drags the window; the button is its own.
+        div().occlude().flex_none().mx(px(4.)).child(
+            Button::new("fg-new-tab")
+                .ghost()
+                .w(PLUS)
+                .h(PLUS)
+                .icon(icon(IconName::Plus).size(CLOSE_GLYPH))
+                .accessibility_label(t!("New tab"))
+                .tooltip(t!("New tab"))
+                .on_click(|_, _, cx| explorer::explorer(cx).update(cx, open_new)),
+        )
     }
 }
 
@@ -270,7 +250,7 @@ impl Render for TabBar {
                                 .track_scroll(&self.scroll)
                                 .children(tabs),
                         )
-                        .child(Self::plus(&p)),
+                        .child(Self::plus()),
                 ),
             )
     }

@@ -45,3 +45,8 @@ pub(crate) fn on_explorer(
     visual.update(|_, cx| explorer::explorer(cx).update(cx, act));
     frame(visual);
 }
+
+/// Whether the control with this id says it can't be used.
+pub(crate) fn greyed(visual: &mut VisualTestContext, id: &'static str) -> bool {
+    testing::by_id(visual, id).disabled() == Some(true)
+}
