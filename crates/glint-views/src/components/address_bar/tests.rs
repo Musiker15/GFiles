@@ -1766,3 +1766,30 @@ fn a_flyout_in_a_short_window_stays_within_the_menu_cap_and_scrolls(cx: &mut Tes
     assert!(rig.has("Filter folders…"));
     assert!(rig.has("dir00"));
 }
+
+#[gpui_kit::test]
+fn an_address_bar_without_navigation_has_no_back_button(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = rig(cx, false, 900., "C:\\Users\\me");
+    assert!(testing::has_id(&mut rig.visual, "address-back"));
+    let bar = rig.bar.clone();
+    rig.visual
+        .update(|_, cx| bar.update(cx, |bar, cx| bar.show_navigation(false, cx)));
+    assert!(!testing::has_id(&mut rig.visual, "address-back"));
+    assert!(!testing::has_id(&mut rig.visual, "address-up"));
+    assert!(testing::has_id(&mut rig.visual, "address-bar"));
+}
+
+#[gpui_kit::test]
+fn without_navigation_it_still_takes_a_typed_path(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = rig(cx, false, 900., "C:\\Users\\me");
+    let bar = rig.bar.clone();
+    rig.visual
+        .update(|_, cx| bar.update(cx, |bar, cx| bar.show_navigation(false, cx)));
+    rig.disk.on_resolve("C:\\Users\\other", "C:\\Users\\other", true);
+    rig.focus_address();
+    rig.type_text("C:\\Users\\other");
+    rig.press("enter");
+    assert_eq!(rig.path(), "C:\\Users\\other");
+}

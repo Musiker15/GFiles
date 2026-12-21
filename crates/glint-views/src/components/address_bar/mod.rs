@@ -324,8 +324,20 @@ pub struct AddressBar {
     peek: Entity<PeekHost>,
     /// What the box's placeholder says now ("Search {folder}").
     placeholder: SharedString,
+    /// Whether the bar draws Back, Forward, Up and Refresh before the crumbs. An app that draws them itself (Files'
+    /// toolbar) turns them off; their keys stay.
+    navigation: Navigation,
 
     _subscriptions: Vec<Subscription>,
+}
+
+/// Who draws Back, Forward, Up and Refresh.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Navigation {
+    /// The bar, before its crumbs.
+    Drawn,
+    /// The app, somewhere of its own.
+    LeftToApp,
 }
 
 /// What the paint of a frame learned: handed from the measuring callbacks to the next render.
@@ -341,6 +353,16 @@ struct Measure {
 impl EventEmitter<AddressBarEvent> for AddressBar {}
 
 impl AddressBar {
+    /// Draws Back, Forward, Up and Refresh before the crumbs (`shown`, as by default), or leaves them to the app.
+    pub fn show_navigation(&mut self, shown: bool, cx: &mut Context<Self>) {
+        self.navigation = if shown {
+            Navigation::Drawn
+        } else {
+            Navigation::LeftToApp
+        };
+        cx.notify();
+    }
+
     /// The bar for the active tab of the app's explorer, listing folders through glint-core. Needs
     /// `explorer::init` and `core_bridge::init` to have run.
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -377,6 +399,7 @@ impl AddressBar {
             seen,
             edit,
             editing: false,
+            navigation: Navigation::Drawn,
             typed: Typed::default(),
             cache: HashMap::new(),
             listed: None,
@@ -609,15 +632,19 @@ impl Render for AddressBar {
             .flex_basis(px(0.))
             .justify_center()
             .gap(space(1.5))
-            .child(
-                row_start()
-                    .occlude()
-                    .flex_none()
-                    .child(eased("address-back-fade", seen.back.is_some(), back, cx))
-                    .children(forward.map(|forward| eased("address-forward-fade", seen.forward.is_some(), forward, cx)))
-                    .child(eased("address-up-fade", !seen.location.is_this_pc(), up, cx))
-                    .children(refresh),
-            )
+            .when(self.navigation == Navigation::Drawn, |bar| {
+                bar.child(
+                    row_start()
+                        .occlude()
+                        .flex_none()
+                        .child(eased("address-back-fade", seen.back.is_some(), back, cx))
+                        .children(
+                            forward.map(|forward| eased("address-forward-fade", seen.forward.is_some(), forward, cx)),
+                        )
+                        .child(eased("address-up-fade", !seen.location.is_this_pc(), up, cx))
+                        .children(refresh),
+                )
+            })
             .child(omni)
     }
 }
