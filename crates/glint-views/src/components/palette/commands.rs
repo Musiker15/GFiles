@@ -201,8 +201,7 @@ impl Command {
 /// The first key bound to the action `maker` makes, worded for the list (`None` for an action without a key).
 pub fn shortcut_of(maker: ActionMaker) -> Option<SharedString> {
     let name = maker().name();
-    actions::BINDINGS
-        .iter()
+    actions::bindings()
         .find(|binding: &&Binding| (binding.action)().name() == name)
         .map(|binding| SharedString::from(key_text(binding.keys)))
 }

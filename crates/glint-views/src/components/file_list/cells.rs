@@ -432,7 +432,7 @@ impl FileList {
                 fill.child(super::calm::easing_fill(
                     ("file-row-select", (frame.fresh_turn << 24) | i),
                     theme::selected_fill(cx, false),
-                    theme::size::RADIUS_ROW,
+                    theme::size::RADIUS_ROW.pixels(),
                 ))
             })
             .child(name_cell);

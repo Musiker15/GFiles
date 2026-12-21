@@ -9,7 +9,7 @@
 //! or submenu, and no leading, trailing or doubled separator.
 
 use super::event::MenuEvent;
-use crate::actions::{self, BINDINGS};
+use crate::actions;
 use crate::i18n;
 use crate::kit::prelude::*;
 use glint_model::file_types::Kind;
@@ -182,7 +182,7 @@ impl Entry {
         }
     }
 
-    /// A row that dispatches a workspace command; its key is the command's, from [`BINDINGS`].
+    /// A row that dispatches a workspace command; its key is the command's, from [`actions::bindings`].
     #[must_use]
     pub fn command(label: SharedString, icon: IconName, command: Command) -> Entry {
         let mut entry = Entry::new(label, icon, Run::Command(command));
@@ -447,12 +447,11 @@ impl Command {
     }
 
     /// The key bound to it, as text: what the menus show, so what is shown is what is bound
-    /// ([`BINDINGS`] is the one table). None for a command with no key.
+    /// ([`actions::bindings`] is the one table). None for a command with no key.
     #[must_use]
     pub fn hint(self) -> Option<SharedString> {
         let action = self.action();
-        BINDINGS
-            .iter()
+        actions::bindings()
             .find(|binding| action.partial_eq(&*(binding.action)()))
             .map(|binding| key_text(binding.keys).into())
     }

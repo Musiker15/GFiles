@@ -53,6 +53,9 @@ pub fn init(cx: &mut App) {
     // So is the rows' height: a test that set its own would change the next one's.
     crate::components::file_list::set_row_height(cx, crate::components::file_list::ROW_HEIGHT);
     crate::components::file_list::set_selection_pill(cx, false);
+    // And the corners and the keys.
+    crate::theme::size::set_corners(gpui_kit::px(6.), gpui_kit::px(10.));
+    crate::actions::set_app_bindings(&[], &[]);
     if let Some(top) = TOP_INIT.get() {
         top(cx);
     }

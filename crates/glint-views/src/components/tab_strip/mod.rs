@@ -914,8 +914,7 @@ impl Render for TabStrip {
 
 /// The key an action has, as menus word it ("Ctrl+W"), for a row that does the same.
 fn key_of(action: &dyn Action) -> Option<SharedString> {
-    crate::actions::BINDINGS
-        .iter()
+    crate::actions::bindings()
         .find(|binding| action.partial_eq(&*(binding.action)()))
         .map(|binding| crate::components::menus::key_text(binding.keys).into())
 }

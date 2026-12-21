@@ -104,8 +104,7 @@ pub(super) fn marks(inputs: &Inputs, place: &Place, labels: &[String]) -> Vec<Co
     };
     let mut out: Vec<Command> = Vec::new();
     for (index, name) in labels.iter().enumerate() {
-        let key = actions::BINDINGS
-            .iter()
+        let key = actions::bindings()
             .find(|b| {
                 (b.action)()
                     .as_any()

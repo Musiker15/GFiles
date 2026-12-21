@@ -9,6 +9,7 @@
 
 use gpui_kit::{Action, App, KeyBinding, KeyBindingContextPredicate};
 use std::rc::Rc;
+use std::sync::{Arc, PoisonError, RwLock};
 
 // One unit struct per command, made by `actions!`.
 #[expect(
@@ -470,11 +471,38 @@ pub static BINDINGS: &[Binding] = &[
     bind!("ctrl-f", "Compare", CompareFind, "Find text in both"),
 ];
 
-/// GPUI's key bindings for [`BINDINGS`], and the text of each one it refused (none today; the test below
+/// The table an app that embeds these views made of [`BINDINGS`] ([`set_app_bindings`]). None: Glint's as it is.
+static APP: RwLock<Option<Arc<[&'static Binding]>>> = RwLock::new(None);
+
+/// Changes the keys for the whole process: `added` come before Glint's own, so theirs are the keys menus and tooltips
+/// show, and each takes the place of Glint's binding of that key in that context; `dropped` are Glint's to leave out,
+/// as (keys, context). Empty, the table is Glint's again. Call it before [`init`], which binds the keys.
+pub fn set_app_bindings(added: &'static [Binding], dropped: &[(&str, &str)]) {
+    let table = (!added.is_empty() || !dropped.is_empty()).then(|| {
+        let stays = |glints: &&Binding| {
+            let place = (glints.keys, glints.context);
+            !dropped.contains(&place) && !added.iter().any(|new| (new.keys, new.context) == place)
+        };
+        added.iter().chain(BINDINGS.iter().filter(stays)).collect()
+    });
+    *APP.write().unwrap_or_else(PoisonError::into_inner) = table;
+}
+
+/// Every key that is bound, in the order the sheet lists them: [`BINDINGS`], with what an app changed of it.
+pub fn bindings() -> impl Iterator<Item = &'static Binding> {
+    let app = APP.read().unwrap_or_else(PoisonError::into_inner).clone();
+    let count = app.as_ref().map_or(BINDINGS.len(), |table| table.len());
+    (0..count).filter_map(move |i| match &app {
+        Some(table) => table.get(i).copied(),
+        None => BINDINGS.get(i),
+    })
+}
+
+/// GPUI's key bindings for [`bindings`], and the text of each one it refused (none today; the test below
 /// keeps it so). Nothing here panics on a bad entry.
 fn load(cx: &App) -> (Vec<KeyBinding>, Vec<String>) {
     let (mut bindings, mut refused) = (Vec::new(), Vec::new());
-    for binding in BINDINGS {
+    for binding in self::bindings() {
         let context = if binding.context.is_empty() {
             Ok(None)
         } else {
@@ -491,7 +519,7 @@ fn load(cx: &App) -> (Vec<KeyBinding>, Vec<String>) {
     (bindings, refused)
 }
 
-/// Start-up step 4: binds every key in [`BINDINGS`]. One GPUI can't parse is skipped and reported, never a panic.
+/// Start-up step 4: binds every key of [`bindings`]. One GPUI can't parse is skipped and reported, never a panic.
 pub fn init(cx: &mut App) {
     let (bindings, refused) = load(cx);
     for problem in refused {
@@ -544,6 +572,36 @@ mod tests {
                 binding.context
             );
         }
+    }
+
+    /// One test, since the table is the process's.
+    #[test]
+    fn an_apps_keys_take_the_place_of_glints() {
+        static ADDED: &[Binding] = &[
+            bind!("ctrl-shift-4", "Workspace", GridView, "Grid"),
+            bind!("ctrl-b", "Workspace", Up, "Up"),
+        ];
+        let glints: Vec<_> = BINDINGS.iter().map(|b| (b.keys, b.context, b.what)).collect();
+        let now = || bindings().map(|b| (b.keys, b.context, b.what)).collect::<Vec<_>>();
+        assert_eq!(now(), glints, "without an app's keys it is Glint's table");
+        set_app_bindings(ADDED, &[("ctrl-shift-2", "Workspace")]);
+        let table = now();
+        assert_eq!(table[0], ("ctrl-shift-4", "Workspace", "Grid"));
+        let of = |keys: &str| {
+            table
+                .iter()
+                .filter(|b| b.0 == keys && b.1 == "Workspace")
+                .collect::<Vec<_>>()
+        };
+        assert_eq!(
+            of("ctrl-b"),
+            [&("ctrl-b", "Workspace", "Up")],
+            "bound once, to the app's"
+        );
+        assert!(of("ctrl-shift-2").is_empty(), "a dropped key is gone");
+        assert_eq!(table.len(), glints.len() + ADDED.len() - 2);
+        set_app_bindings(&[], &[]);
+        assert_eq!(now(), glints);
     }
 
     #[test]

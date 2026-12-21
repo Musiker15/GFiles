@@ -59,7 +59,7 @@ Glint's actions and menu labels by name; nothing in it was tried in the app yet.
 | ExitCompactOverlayAction | Global |  | missing | Exit compact overlay · Exit compact overlay mode · Ctrl+Alt+Down |
 | GoToFolderAliasAction | Global |  | missing | Go to folder alias · Go to a folder alias in the Omnibar · not found by name |
 | OpenHelpAction | Global |  | missing | Help · Open the online help page in your browser · F1 |
-| RedoAction | Global | Redo | present | Redo · Redo the last file operation · Ctrl+Y |
+| RedoAction | Global |  | missing | Redo · Redo the last file operation · Ctrl+Y · Glint only undoes |
 | SearchAction | Global | SearchHere | present | Search · Start search in the OmniBar · Ctrl+F |
 | SetDarkThemeAction | Global | Settings › theme | partial | Dark Theme · Switch to Dark Theme · setting, no command |
 | SetDefaultThemeAction | Global | Settings › theme | partial | System Theme · Switch to System Theme · setting, no command |

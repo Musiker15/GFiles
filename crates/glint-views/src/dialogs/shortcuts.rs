@@ -7,7 +7,7 @@
 //! nine tab keys. There is no core call, so there is no model and no `Source`. The sheet redraws when the settings
 //! change, because the Quick search shortcut comes from them.
 
-use crate::actions::{BINDINGS, Binding};
+use crate::actions::{Binding, bindings};
 use crate::kit::label_and_value;
 use crate::kit::prelude::*;
 use crate::{i18n, state, t, theme};
@@ -70,6 +70,15 @@ const TAB_KEYS: &[&str] = &[
     "f6",
     "ctrl-shift-u",
     "ctrl-`",
+    // Those an app adds.
+    "ctrl-shift-s",
+    "ctrl-shift-right",
+    "ctrl-alt-w",
+    "alt-shift-v",
+    "alt-shift-h",
+    "ctrl-shift-w",
+    "ctrl-f4",
+    "ctrl-alt-enter",
 ];
 
 /// The Workspace keys about the app as a whole, not the folder or the tabs.
@@ -244,9 +253,8 @@ pub fn sheet(quick_shortcut: Option<&str>) -> Vec<(Group, Vec<Row>)> {
         .map(|group| {
             // Bindings with the same text are one row, their keys in order.
             let mut rows: Vec<(Vec<String>, &'static str)> = Vec::new();
-            for binding in BINDINGS
-                .iter()
-                .filter(|binding| group_of(binding) == group && !NOT_LISTED.contains(&binding.keys))
+            for binding in
+                bindings().filter(|binding| group_of(binding) == group && !NOT_LISTED.contains(&binding.keys))
             {
                 let label = key_label(binding.keys);
                 match rows.iter_mut().find(|(_, what)| *what == binding.what) {
@@ -491,7 +499,7 @@ mod tests {
 
     #[test]
     fn every_binding_is_listed_under_its_section() {
-        for binding in BINDINGS {
+        for binding in bindings() {
             let group = group_of(binding);
             let rows = rows_of(None, group);
             assert!(

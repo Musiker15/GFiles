@@ -6,7 +6,7 @@
 //! back. The bar draws these menus itself, not the shared `MenuHost`, which leaves a pick alone.
 
 use super::facts::{Facts, Fold, Pair};
-use crate::actions::BINDINGS;
+use crate::actions::bindings;
 use crate::components::menus::{Command, Entry, MenuEvent, NoCleanup, Node, Run, Task, key_text, why_not_clean_up};
 use crate::explorer::NewKind;
 use crate::kit::prelude::*;
@@ -19,8 +19,7 @@ use glint_model::store::ViewMode;
 
 /// The first key bound to `action`, as menus word it ("Ctrl+Shift+N"; Delete is "Del"), from `actions::BINDINGS`.
 pub fn keys_of(action: &dyn Action) -> Option<String> {
-    BINDINGS
-        .iter()
+    bindings()
         .find(|binding| action.partial_eq(&*(binding.action)()))
         .map(|binding| key_text(binding.keys))
 }
