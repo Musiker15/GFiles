@@ -16739,6 +16739,18 @@ msgstr "Layout"
 msgid "Clear selection"
 msgstr "Auswahl aufheben"
 
+#: crates/fg-*
+msgid "Split the tab side by side"
+msgstr "Tab nebeneinander teilen"
+
+#: crates/fg-*
+msgid "Split the tab one over the other"
+msgstr "Tab übereinander teilen"
+
+#: crates/fg-*
+msgid "Close the pane"
+msgstr "Bereich schließen"
+
 #~ msgid ""
 #~ "Which share? Its address goes in the connection, as \\\\server\\share"
 #~ msgstr ""

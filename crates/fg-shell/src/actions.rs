@@ -1,8 +1,8 @@
 //! What the window's keys and buttons do: Glint's actions, which the list passes up to the window's root. They follow
 //! `glint-ui/src/workspace/chrome/handlers.rs`; where Files does something else, Files' way holds (spec, 13).
 
-use crate::keys;
 use crate::window::FilesWindow;
+use crate::{keys, pairs};
 use fg_views::closing;
 use fg_views::layout_menu::{can_map, choose_view, toggle_disk_usage};
 use fg_views::tab_bar;
@@ -45,11 +45,11 @@ fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|_, _: &actions::NewTab, _, cx| explorer(cx, tab_bar::open_new)))
         .on_action(cx.listener(|_, _: &actions::CloseTab, window, cx| tab_bar::close(None, window, cx)))
         .on_action(cx.listener(|_, _: &actions::ReopenClosedTab, _, cx| explorer(cx, Explorer::reopen_closed_tab)))
-        .on_action(cx.listener(|_, _: &actions::NextTab, _, cx| explorer(cx, |e, cx| e.cycle_tab(1, cx))))
-        .on_action(cx.listener(|_, _: &actions::PreviousTab, _, cx| explorer(cx, |e, cx| e.cycle_tab(-1, cx))))
+        .on_action(cx.listener(|_, _: &actions::NextTab, _, cx| pairs::on_tabs(cx, |e, cx| e.cycle_tab(1, cx))))
+        .on_action(cx.listener(|_, _: &actions::PreviousTab, _, cx| pairs::on_tabs(cx, |e, cx| e.cycle_tab(-1, cx))))
         .on_action(cx.listener(|_, tab: &actions::GoToTab, _, cx| {
             let nth = tab.index + 1;
-            explorer(cx, |e, cx| e.select_tab(nth, cx));
+            pairs::on_tabs(cx, |e, cx| e.select_tab(nth, cx));
         }))
         .on_action(cx.listener(|_, _: &actions::NewWindow, _, cx| explorer(cx, |e, cx| e.open_in_new_window(None, cx))))
         .on_action(cx.listener(|_, _: &actions::OpenSettings, window, cx| {
@@ -111,6 +111,12 @@ fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &actions::FreezeOrder, _, cx| explorer(cx, |e, cx| e.toggle_frozen(None, cx))))
         .on_action(cx.listener(|_, _: &actions::DiskUsage, _, cx| toggle_disk_usage(cx)))
         .on_action(cx.listener(|_, _: &actions::ToggleTimeMachine, _, cx| toggle_time_machine(cx)))
+        .on_action(cx.listener(|_, _: &actions::DualPane, window, cx| pairs::toggle(window, cx)))
+        .on_action(cx.listener(|_, _: &actions::OtherPane, _, cx| explorer(cx, Explorer::switch_pane)))
+        .on_action(cx.listener(|_, _: &actions::SwapPanes, _, cx| pairs::trade(cx)))
+        .on_action(cx.listener(|_, _: &keys::SplitVertically, window, cx| pairs::split(Axis::Horizontal, window, cx)))
+        .on_action(cx.listener(|_, _: &keys::SplitHorizontally, window, cx| pairs::split(Axis::Vertical, window, cx)))
+        .on_action(cx.listener(|_, _: &keys::ClosePane, _, cx| pairs::close(true, cx)))
         .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| escape(event, window, cx)))
 }
 
@@ -186,7 +192,7 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &keys::PasteIntoSelection, _, cx| paste_into_selection(cx)))
         .on_action(cx.listener(|_, _: &keys::ExtractHere, _, cx| extract_selection(cx)))
         .on_action(cx.listener(|_, _: &keys::DuplicateTab, _, cx| {
-            explorer(cx, |e, cx| e.duplicate_tab(e.active_tab_id(), cx));
+            pairs::on_tabs(cx, |e, cx| e.duplicate_tab(e.active_tab_id(), cx));
         }))
         .on_action(cx.listener(|_, _: &keys::CloseAllTabs, window, cx| closing::close(window, cx)))
         .on_action(cx.listener(|_, _: &keys::OpenTerminal, window, cx| open_terminal(window, cx)))

@@ -2,7 +2,7 @@
 //! navigation toolbar, and under them the sidebar beside the page, which is a card with the command bar over it.
 
 use crate::pane::PaneViews;
-use crate::{actions, status_line};
+use crate::{actions, pairs, status_line};
 use fg_theme::{FilesPalette, palette};
 use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
@@ -105,6 +105,8 @@ impl FilesWindow {
             cx.observe_in(&usage, window, |this, _, window, cx| this.follow(window, cx)),
             cx.observe_in(&moments, window, |this, _, window, cx| this.follow(window, cx)),
             cx.subscribe_in(&explorer, window, Self::on_explorer),
+            // A window that is narrow has one pane, and gets the other back once there is room.
+            cx.observe_window_bounds(window, |_, window, cx| pairs::settle(pairs::has_room(window), cx)),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
                 this.on_nav(event, window, cx);
             }),

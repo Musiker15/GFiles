@@ -25,6 +25,9 @@ mod commands {
             CloseAllTabs,
             OpenTerminal,
             ToggleFullScreen,
+            SplitVertically,
+            SplitHorizontally,
+            ClosePane,
         ]
     );
 }
@@ -60,6 +63,20 @@ pub(crate) static FILES: &[Binding] = &[
     bind!("ctrl-shift-b", "Workspace", ToggleToolbar, "Show or hide the toolbar"),
     bind!("ctrl-alt-i", "Workspace", glint::TogglePreview, "Preview pane"),
     bind!("ctrl-shift-s", "Workspace", glint::DualPane, "Two panes"),
+    // Navigation/SplitPane/SplitPaneVerticallyAction.cs, SplitPaneHorizontallyAction.cs, CloseActivePaneAction.cs
+    bind!(
+        "alt-shift-v",
+        "Workspace",
+        SplitVertically,
+        "Split the tab side by side"
+    ),
+    bind!(
+        "alt-shift-h",
+        "Workspace",
+        SplitHorizontally,
+        "Split the tab one over the other"
+    ),
+    bind!("ctrl-alt-w", "Workspace", ClosePane, "Close the pane"),
     // Navigation/FocusOtherPane.cs:21
     bind!("ctrl-shift-right", "Workspace", glint::OtherPane, "The other pane"),
     // Open/OpenCommandPaletteAction.cs:21

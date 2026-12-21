@@ -2,6 +2,7 @@
 //! button that closes it, and "+" after the last. Measures are Files v4.4's (`UserControls/TabBar/TabBar.xaml`) and
 //! `WinUI`'s where Files sets none (`controls/dev/TabView/TabView_themeresources.xaml`).
 
+use crate::pairs::Pairs;
 use crate::{closing, place};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, TabId};
@@ -42,7 +43,7 @@ pub struct TabBar {
     scroll: ScrollHandle,
     /// The tab that was on screen at the last frame: another one is scrolled to.
     shown: Option<TabId>,
-    _explorer: Subscription,
+    _subscriptions: [Subscription; 2],
 }
 
 /// What one tab shows.
@@ -62,15 +63,21 @@ pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
     explorer.new_tab(Some(Location::Place(Place::ThisPc)), cx);
 }
 
-/// Closes the tab `id`, or the one shown. The last one takes its window with it, as in Files, asked first if
+/// Closes the tab `id`, or the one shown, with its second pane. The last one takes its window with it, as in Files, asked first if
 /// something still runs ([`closing`]).
 pub fn close(id: Option<TabId>, window: &mut Window, cx: &mut App) {
     let explorer = explorer::explorer(cx);
-    let last = explorer.read(cx).tabs().nth(1).is_none();
-    if last {
+    // The bar has the first pane's tabs; the others are second panes.
+    let first = explorer
+        .read(cx)
+        .panes()
+        .first()
+        .map(|pane| (pane.tabs.len(), pane.active));
+    let Some((tabs, active)) = first else { return };
+    if tabs < 2 {
         closing::close(window, cx);
     } else {
-        explorer.update(cx, |explorer, cx| explorer.close_tab(id, cx));
+        explorer.update(cx, |explorer, cx| explorer.close_tab(Some(id.unwrap_or(active)), cx));
     }
 }
 
@@ -81,7 +88,10 @@ impl TabBar {
         Self {
             scroll: ScrollHandle::new(),
             shown: None,
-            _explorer: cx.observe(&explorer, |_, _, cx| cx.notify()),
+            _subscriptions: [
+                cx.observe(&explorer, |_, _, cx| cx.notify()),
+                cx.observe_global::<Pairs>(|_, cx| cx.notify()),
+            ],
         }
     }
 
@@ -98,7 +108,14 @@ impl TabBar {
                 Some(TabView {
                     id,
                     key: usize::try_from(id.0).unwrap_or(usize::MAX),
-                    name: place::name(explorer, &tab.location),
+                    name: match Pairs::of(cx, id).and_then(|pair| explorer.tab(pair.second)) {
+                        // Files names both (`NavigationHelpers.cs:170`).
+                        Some(second) => {
+                            let (one, other) = (&tab.location, &second.location);
+                            format!("{} | {}", place::name(explorer, one), place::name(explorer, other)).into()
+                        }
+                        None => place::name(explorer, &tab.location),
+                    },
                     glyph: place::glyph(explorer, &tab.location),
                     active: id == pane.active,
                     separated: false,
@@ -195,7 +212,12 @@ impl TabBar {
                 })
             })
             .on_click(move |_, _, cx| {
-                explorer::explorer(cx).update(cx, |explorer, cx| explorer.activate_tab(id, cx));
+                explorer::explorer(cx).update(cx, |explorer, cx| {
+                    // The tab shown keeps the keyboard in the pane it is in.
+                    if explorer.pane_tab_id(0) != id {
+                        explorer.activate_tab(id, cx);
+                    }
+                });
             })
             .on_mouse_up(MouseButton::Middle, move |_, window, cx| close(Some(id), window, cx))
             .into_any_element()

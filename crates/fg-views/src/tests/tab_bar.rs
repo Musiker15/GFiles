@@ -1,8 +1,12 @@
 //! The tab bar: named tabs in a tab list, opening, closing, many tabs, long names, right to left.
 
+use crate::pairs::{Pair, Pairs};
 use crate::tab_bar::TabBar;
 use crate::testing::{frame, on_explorer, open};
-use glint_explorer::explorer::fake::{FakeDisk, file, folder};
+use glint_explorer::explorer::{
+    self,
+    fake::{FakeDisk, file, folder},
+};
 use glint_kit::kit::prelude::Role;
 use glint_model::location::Location;
 use glint_views::testing as glint;
@@ -18,7 +22,7 @@ fn disk() -> FakeDisk {
 
 fn tab_ids(visual: &mut VisualTestContext) -> Vec<u32> {
     visual.update(|_, cx| {
-        let explorer = glint_explorer::explorer::explorer(cx);
+        let explorer = explorer::explorer(cx);
         let explorer = explorer.read(cx);
         explorer
             .panes()
@@ -57,7 +61,7 @@ fn the_plus_opens_a_tab_and_activates_it(cx: &mut TestAppContext) {
     frame(&mut visual);
     let ids = tab_ids(&mut visual);
     assert_eq!(ids.len(), 2);
-    let active = visual.update(|_, cx| glint_explorer::explorer::explorer(cx).read(cx).active_tab_id().0);
+    let active = visual.update(|_, cx| explorer::explorer(cx).read(cx).active_tab_id().0);
     assert_eq!(active, ids[1]);
 }
 
@@ -163,4 +167,24 @@ fn a_tab_is_reached_and_shown_with_the_keyboard(cx: &mut TestAppContext) {
     });
     frame(&mut visual);
     assert_eq!(glint::by_id(&mut visual, first).selected(), Some(true));
+}
+
+#[gpui_kit::test]
+fn a_split_tab_is_named_after_both(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);
+    on_explorer(&mut visual, |e, cx| {
+        e.open_in_other_pane(Location::parse("C:\\x\\docs"), None, cx).detach();
+    });
+    frame(&mut visual);
+    visual.update(|_, cx| {
+        let [first, second] = explorer::explorer(cx).read(cx).visible_tabs()[..] else {
+            panic!("two panes")
+        };
+        Pairs::change(cx, |pairs| {
+            pairs.insert(first, Pair::with(second));
+        });
+    });
+    frame(&mut visual);
+    assert!(glint::has(&mut visual, "x | docs"));
 }

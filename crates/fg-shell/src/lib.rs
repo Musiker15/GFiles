@@ -12,6 +12,7 @@ mod events;
 mod keys;
 mod lego;
 mod notices;
+mod pairs;
 mod pane;
 mod status_line;
 mod window;
