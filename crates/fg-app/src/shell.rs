@@ -180,9 +180,11 @@ impl Render for Shell {
             ),
             None => (SharedString::default(), SharedString::default(), 0),
         };
+        // The chrome has no fill of its own where the window's material (Mica) or a picture shows through it.
+        let chrome_clear = theme::chrome_clear(cx);
         col()
             .size_full()
-            .bg(tokens.chrome)
+            .when(!chrome_clear, |shell| shell.bg(tokens.chrome))
             .text_color(tokens.foreground)
             .child(Self::tab_bar(title, &tokens))
             .child(Self::toolbar(path, &tokens))
