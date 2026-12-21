@@ -1,3 +1,8 @@
+> **files-glint** is a private experiment: the look and layout of [Files](https://github.com/files-community/Files)
+> on top of [Glint](https://github.com/shadijhade/glint)'s engine. Glint's crates stay as they are, apart from the
+> patches in [docs/glint-patches.md](docs/glint-patches.md); our code lives in the `fg-*` crates. Everything below
+> this note is Glint's own README. Licenses: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 <div align="center">
 
 <img src="crates/glint/installer/logo.svg" width="112" alt="Glint logo">
