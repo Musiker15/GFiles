@@ -1,0 +1,73 @@
+//! What a place is called and the picture it carries, the same in a tab, the sidebar and the home page.
+
+use glint_core::fsx::DriveKind;
+use glint_explorer::explorer::{Explorer, drive_at};
+use glint_kit::kit::prelude::*;
+use glint_kit::{art, t, theme};
+use glint_model::location::{Location, Place};
+use glint_model::paths::KnownId;
+
+/// The orange of Files' home sign.
+fn home_tone() -> Hsla {
+    theme::hsl(24., 90., 55.)
+}
+
+/// What `location` is called. Glint's This PC is where Files' home page is, and carries its name.
+#[must_use]
+pub fn name(explorer: &Explorer, location: &Location) -> SharedString {
+    if location.is_this_pc() {
+        t!("Home page")
+    } else {
+        explorer.tab_name(location).into()
+    }
+}
+
+/// What a place's picture shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Glyph {
+    /// The home page.
+    Home,
+    /// A drive of this kind.
+    Drive(DriveKind),
+    /// Desktop, Documents and the others Windows knows.
+    Known(KnownId),
+    /// Any other folder.
+    Folder,
+    /// The Recycle Bin.
+    RecycleBin,
+    /// Glint's own Recent page.
+    Recent,
+    /// Glint's own Gallery page.
+    Gallery,
+}
+
+/// Which picture `location` has.
+#[must_use]
+pub fn glyph(explorer: &Explorer, location: &Location) -> Glyph {
+    match location {
+        Location::Place(Place::ThisPc) => Glyph::Home,
+        Location::Place(Place::RecycleBin) => Glyph::RecycleBin,
+        Location::Place(Place::Recent) => Glyph::Recent,
+        Location::Place(Place::Gallery) => Glyph::Gallery,
+        Location::Disk(path) => match drive_at(explorer.drives(), location) {
+            Some(drive) => Glyph::Drive(drive.kind),
+            None => explorer.known_id_of(path).map_or(Glyph::Folder, Glyph::Known),
+        },
+        Location::Archive { .. } => Glyph::Folder,
+    }
+}
+
+/// The picture itself, `across` wide and high.
+#[must_use]
+pub fn picture(glyph: Glyph, across: Pixels, cx: &App) -> AnyElement {
+    let sign = |name: IconName, tone: Hsla| icon(name).size(across).text_color(tone).into_any_element();
+    match glyph {
+        Glyph::Home => sign(IconName::House, home_tone()),
+        Glyph::Drive(kind) => sign(drive_icon(kind), theme::tokens(cx).muted_foreground),
+        Glyph::Known(id) => art::known_folder(id, across, cx).into_any_element(),
+        Glyph::Folder => art::folder(across, theme::folder_tone(cx), None, cx).into_any_element(),
+        Glyph::RecycleBin => sign(IconName::Trash, theme::place_tone(theme::Place::RecycleBin, cx)),
+        Glyph::Recent => sign(IconName::Clock, theme::place_tone(theme::Place::Recent, cx)),
+        Glyph::Gallery => sign(IconName::Images, theme::place_tone(theme::Place::Gallery, cx)),
+    }
+}

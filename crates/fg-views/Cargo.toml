@@ -1,0 +1,27 @@
+[package]
+name = "fg-views"
+description = "files-glint: the parts of Files' window that Glint lays out differently"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+gpui-kit = "=0.9.1"
+glint-model = { path = "../glint-model" }
+glint-core = { path = "../glint-core" }
+glint-win = { path = "../glint-win" }
+glint-kit = { path = "../glint-kit" }
+glint-explorer = { path = "../glint-explorer" }
+glint-views = { path = "../glint-views" }
+fg-theme = { path = "../fg-theme" }
+
+[dev-dependencies]
+gpui-kit = { version = "=0.9.1", features = ["test-support"] }
+glint-kit = { path = "../glint-kit", features = ["test-support"] }
+glint-explorer = { path = "../glint-explorer", features = ["test-support"] }
+glint-views = { path = "../glint-views", features = ["test-support"] }

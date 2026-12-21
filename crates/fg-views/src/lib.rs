@@ -1,0 +1,13 @@
+//! The parts of Files' window that Glint lays out differently: the tab bar in the title bar, the navigation
+//! toolbar, the sidebar tree, the home page and the status line. Each is a GPUI view over Glint's explorer, drawn
+//! with Files' measures (`files-v44-masse.md` in the vault) and the Fluent palette of `fg-theme`.
+
+#![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
+
+pub mod place;
+pub mod tab_bar;
+
+#[cfg(test)]
+mod testing;
+#[cfg(test)]
+mod tests;
