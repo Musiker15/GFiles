@@ -36,6 +36,25 @@ use values::{date_cell, group_header, header_count, hit_parts, said_cell, size_c
 /// The height of a line, 1.875 rem (30 px at the usual size): a 28 px highlight with a pixel of air above and
 /// below, so rows selected together read as rows, not as one slab.
 pub const ROW_HEIGHT: Rems = rems(2.);
+
+/// The height rows are drawn at, as an `f32`'s bits: [`ROW_HEIGHT`] unless an app set its own
+/// ([`set_row_height`]). Process-wide and read every frame, as the mirror for right to left is (`i18n::is_rtl`).
+static ROW_HEIGHT_BITS: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0x4000_0000);
+
+/// The height rows are drawn at, and that scrolling, paging and hit tests reckon with.
+#[must_use]
+pub fn row_height() -> Rems {
+    rems(f32::from_bits(
+        ROW_HEIGHT_BITS.load(std::sync::atomic::Ordering::Relaxed),
+    ))
+}
+
+/// Draws every file list's rows at `height` from now on: for an app that embeds Glint's list with a look of its own
+/// (Files' rows are 36 px). Glint itself never calls it.
+pub fn set_row_height(cx: &mut App, height: Rems) {
+    ROW_HEIGHT_BITS.store(height.0.to_bits(), std::sync::atomic::Ordering::Relaxed);
+    cx.refresh_windows();
+}
 /// The air between a line's edge and its highlight, at the sides.
 const INSET: Pixels = px(6.);
 /// [`INSET`] for the list's tests, which measure the label's wash against it.
@@ -160,7 +179,7 @@ impl FileList {
                 None => group_header(header, index, t),
             },
             Line::Hit(at) => Self::hit_element(frame, t, line, at, cx),
-            Line::Blank => div().h(ROW_HEIGHT).into_any_element(),
+            Line::Blank => div().h(row_height()).into_any_element(),
         }
     }
 
@@ -169,7 +188,7 @@ impl FileList {
     /// Pressing it is pressing its file's row.
     fn hit_element(frame: &Frame, t: &Tokens, line: usize, at: HitLine, cx: &mut Context<Self>) -> AnyElement {
         let Some((entry, hit)) = frame.rows.hit(at) else {
-            return div().h(ROW_HEIGHT).into_any_element();
+            return div().h(row_height()).into_any_element();
         };
         let row = at.row as usize;
         let selected = frame.selected.contains(&entry.path);
@@ -225,7 +244,7 @@ impl FileList {
             .aria_description(entry.name.clone())
             .relative()
             .w_full()
-            .h(ROW_HEIGHT)
+            .h(row_height())
             .flex_none()
             .py(px(1.))
             .pe(1.5)
@@ -282,7 +301,7 @@ impl FileList {
             .aria_label(name.clone())
             .aria_description(counted.clone())
             .w_full()
-            .h(ROW_HEIGHT)
+            .h(row_height())
             .flex_none()
             .items_center()
             .gap(space(2.))
@@ -327,7 +346,7 @@ impl FileList {
     /// An item's row: its icon and name, then a cell for every column the list is wide enough for.
     fn row_element(&self, frame: &Frame, t: &Tokens, i: usize, cx: &mut Context<Self>) -> AnyElement {
         let Some(entry) = frame.rows.get(i) else {
-            return div().h(ROW_HEIGHT).into_any_element();
+            return div().h(row_height()).into_any_element();
         };
         let selected = frame.selected.contains(&entry.path);
         let focused = frame.focus_path.as_deref() == Some(entry.path.as_path());
@@ -452,7 +471,7 @@ impl FileList {
             .aria_position_in_set(i + 1)
             .aria_size_of_set(frame.rows.len())
             .w_full()
-            .h(ROW_HEIGHT)
+            .h(row_height())
             .flex_none()
             .px(INSET)
             .py(px(1.))

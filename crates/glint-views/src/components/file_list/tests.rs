@@ -3437,3 +3437,71 @@ fn nothing_eases_in_under_reduced_motion(cx: &mut TestAppContext) {
     ui.frame();
     assert!(ui.frame_of().fresh.is_empty());
 }
+
+/// The distance from one row's top to the next's, as drawn.
+fn row_pitch(ui: &mut Ui) -> Pixels {
+    ui.frame();
+    ui.visual.update(|window, _| {
+        let first = window.find(("file-row", 0usize)).bounds();
+        let second = window.find(("file-row", 1usize)).bounds();
+        second.origin.y - first.origin.y
+    })
+}
+
+#[gpui_kit::test]
+fn rows_take_the_height_an_app_sets(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &small_disk(), "C:\\x");
+    ui.visual.update(|_, cx| set_row_height(cx, rems(2.25)));
+    assert_eq!(row_pitch(&mut ui), px(36.));
+}
+
+#[gpui_kit::test]
+fn without_a_height_rows_keep_glints(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &small_disk(), "C:\\x");
+    assert_eq!(row_pitch(&mut ui), px(32.));
+}
+
+/// The scrolling, the paging and the hit tests reckon with the height the rows are drawn at: the last row is reached.
+#[gpui_kit::test]
+fn the_last_row_is_reached_at_the_new_height(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &big_disk(10_000), "C:\\big");
+    ui.visual.update(|_, cx| set_row_height(cx, rems(2.25)));
+    ui.frame();
+    ui.press("end");
+    ui.frame();
+    ui.visual.update(|window, _| {
+        let last = window.find(("file-row", 9_999usize));
+        assert_eq!(last.selected(), Some(true));
+        assert!(last.visible());
+    });
+}
+
+/// Where a press of `PageDown` from the first row lands, as a row index.
+fn page_down_from_the_top(ui: &mut Ui) -> usize {
+    ui.press("home");
+    ui.press("pagedown");
+    let focused = ui.focused().unwrap_or_default();
+    focused
+        .trim_start_matches("file")
+        .trim_end_matches(".txt")
+        .parse()
+        .unwrap_or_default()
+}
+
+/// A page is as many rows as fit: taller rows, fewer of them.
+#[gpui_kit::test]
+fn a_page_is_counted_in_rows_of_the_height_drawn(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &big_disk(1_000), "C:\\big");
+    let glints = page_down_from_the_top(&mut ui);
+    ui.visual.update(|_, cx| set_row_height(cx, rems(2.25)));
+    ui.frame();
+    let taller = page_down_from_the_top(&mut ui);
+    assert!(
+        taller < glints,
+        "a page of 36 px rows went to row {taller}, of 32 px rows to {glints}"
+    );
+}

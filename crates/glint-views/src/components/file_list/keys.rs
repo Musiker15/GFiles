@@ -1,7 +1,7 @@
 //! The list's keyboard: the arrows and pages, Enter, Escape, select all, and the menu key.
 
 use super::pointer::layout_rows;
-use super::{FileList, FileListEvent, ROW_HEIGHT};
+use super::{FileList, FileListEvent, row_height};
 use crate::components::cursor::cursor_move;
 use crate::explorer::{NavOptions, Rows, ViewMode};
 use crate::kit::prelude::*;
@@ -27,7 +27,7 @@ impl FileList {
             .borrow()
             .last_item_size
             .map_or_else(|| rems(25.).to_pixels(window.rem_size()), |size| size.item.height);
-        let row = ROW_HEIGHT.to_pixels(window.rem_size());
+        let row = row_height().to_pixels(window.rem_size());
         saturating_usize((f32::from(viewport) / f32::from(row)).floor())
             .saturating_sub(1)
             .max(1)
@@ -224,7 +224,7 @@ impl FileList {
             };
             let y = match line {
                 Some(line) => {
-                    let row = ROW_HEIGHT.to_pixels(window.rem_size());
+                    let row = row_height().to_pixels(window.rem_size());
                     // The bottom of the row, kept inside the list.
                     let bottom = area.origin.y + row * (nearest_f32(line) + 1.) - px(self.scroll_top());
                     bottom.clamp(area.origin.y, area.bottom())

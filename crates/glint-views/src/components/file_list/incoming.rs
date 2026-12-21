@@ -12,7 +12,7 @@
 use super::cells::drop_path;
 use super::lego;
 use super::pointer::layout_rows;
-use super::{FileList, FileListEvent, ROW_HEIGHT};
+use super::{FileList, FileListEvent, row_height};
 use crate::drops;
 use crate::explorer::{Explorer, droppable, is_bin};
 use crate::kit::prelude::*;
@@ -50,7 +50,7 @@ impl FileList {
         if !area.contains(&at) {
             return None;
         }
-        let height = f32::from(ROW_HEIGHT.to_pixels(window.rem_size()));
+        let height = f32::from(row_height().to_pixels(window.rem_size()));
         let line = (f32::from(at.y - area.origin.y) + self.scroll_top()) / height;
         let row = if line >= 0. {
             layout_rows::row_of_line(&tab.rows, saturating_usize(line))
@@ -76,7 +76,7 @@ impl FileList {
         let folder_row = area
             .contains(&at)
             .then(|| {
-                let height = f32::from(ROW_HEIGHT.to_pixels(window.rem_size()));
+                let height = f32::from(row_height().to_pixels(window.rem_size()));
                 let line = (f32::from(at.y - area.origin.y) + self.scroll_top()) / height;
                 // A negative line is above the first row (the scroll's overshoot).
                 let row = if line >= 0. {

@@ -50,6 +50,8 @@ pub fn init(cx: &mut App) {
     glint_explorer::testing::init(cx);
     // Hop mode's switch is the process's too: a test that ended with it on would hide the next one's cards.
     crate::components::hop::off_for_tests();
+    // So is the rows' height: a test that set its own would change the next one's.
+    crate::components::file_list::set_row_height(cx, crate::components::file_list::ROW_HEIGHT);
     if let Some(top) = TOP_INIT.get() {
         top(cx);
     }

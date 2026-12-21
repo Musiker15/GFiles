@@ -25,7 +25,7 @@ mod tests;
 mod thumbs;
 mod typeahead;
 
-pub use cells::{ROW_HEIGHT, drop_path};
+pub use cells::{ROW_HEIGHT, drop_path, row_height, set_row_height};
 pub use rename::{
     BOX_CONTEXT as RENAME_CONTEXT, INVALID_NAME_CHARS, RenameNext, RenamePrevious,
     ensure_bound as ensure_rename_keys_bound, selection_end,
@@ -672,7 +672,7 @@ impl FileList {
         let rows = &self.frame.rows;
         let at = rows.row_of(path)?;
         let area = self.area.get();
-        let row = ROW_HEIGHT.to_pixels(window.rem_size());
+        let row = row_height().to_pixels(window.rem_size());
         let top = area.origin.y + row * nearest_f32(layout_rows::line_of_row(rows, at)) - px(self.scroll_top());
         let width = area.size.width.min(row * SPOT_ROWS_WIDE);
         let left = if crate::i18n::is_rtl() {
@@ -691,7 +691,7 @@ impl FileList {
         let rows = &self.frame.rows;
         let at = rows.position_of(path)?;
         let area = self.area.get();
-        let row = ROW_HEIGHT.to_pixels(rem);
+        let row = row_height().to_pixels(rem);
         let side = px(self.frame.box_px);
         let top = area.origin.y + row * nearest_f32(layout_rows::line_of_row(rows, at)) - px(self.scroll_top());
         let left = if crate::i18n::is_rtl() {
@@ -708,7 +708,7 @@ impl FileList {
     #[must_use]
     pub fn anchor_at(&self, at: Option<Point<Pixels>>, window: &Window) -> Option<crate::stage::Anchor> {
         let rows = &self.frame.rows;
-        let row = f32::from(ROW_HEIGHT.to_pixels(window.rem_size())).max(1.);
+        let row = f32::from(row_height().to_pixels(window.rem_size())).max(1.);
         let area = self.area.get();
         let top = self.scroll_top();
         // The line is whole and not negative before it is a line's number.
@@ -882,7 +882,7 @@ impl FileList {
         if let Some((path, under)) = self.landing.take()
             && let Some(index) = view.rows.position_of(&path)
         {
-            let row = f32::from(ROW_HEIGHT.to_pixels(window.rem_size()));
+            let row = f32::from(row_height().to_pixels(window.rem_size()));
             let line = nearest_f32(layout_rows::line_of_row(&view.rows, index));
             let scrolled = -f32::from(self.scroll.0.borrow().base_handle.offset().y);
             let shown_at = line * row - scrolled;
@@ -1024,7 +1024,7 @@ impl FileList {
         let frame = self.frame.clone();
         self.show_thumbnails(&frame, &range, window, cx);
         self.ask_facts(&frame, &range, cx);
-        let row = ROW_HEIGHT.to_pixels(window.rem_size());
+        let row = row_height().to_pixels(window.rem_size());
         range
             .map(|line| {
                 let drawn = self.line_element(&frame, &frame.tokens, line, cx);
@@ -1183,7 +1183,7 @@ impl FileList {
         let coming = view.listing.loading || view.find.as_ref().is_some_and(|find| find.running);
         self.settle = (same_list && !coming && !cx.reduce_motion())
             .then(|| {
-                let row = f32::from(ROW_HEIGHT.to_pixels(window.rem_size())).max(1.);
+                let row = f32::from(row_height().to_pixels(window.rem_size())).max(1.);
                 // What the list was last laid out with: how high its view is, and how high all of it was, the
                 // room it keeps under its last row included (its end is on a row's edge).
                 let last = self.scroll.0.borrow().last_item_size?;

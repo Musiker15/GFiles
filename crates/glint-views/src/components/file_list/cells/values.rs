@@ -2,9 +2,9 @@
 
 use super::{
     AnyElement, FluentBuilder as _, FontWeight, GroupHeader, HighlightStyle, InteractiveElement as _, IntoElement as _,
-    Logical as _, MediaCells, ParentElement as _, Pixels, ROW_HEIGHT, Role, SharedString,
-    StatefulInteractiveElement as _, Styled as _, StyledText, TestSupportExt as _, Tokens, div, format_full_date,
-    format_size, i18n, isolate, nearest_f32, plural, relative, rems, row_start, space, t, theme, tooltip_under,
+    Logical as _, MediaCells, ParentElement as _, Pixels, Role, SharedString, StatefulInteractiveElement as _,
+    Styled as _, StyledText, TestSupportExt as _, Tokens, div, format_full_date, format_size, i18n, isolate,
+    nearest_f32, plural, relative, rems, row_start, space, t, theme, tooltip_under,
 };
 use crate::i18n::Separator;
 use crate::kit::label_and_value;
@@ -120,7 +120,7 @@ pub(super) fn group_header(header: &GroupHeader, index: usize, t: &Tokens) -> An
         .aria_label(header.label.clone())
         .aria_description(counted.clone())
         .w_full()
-        .h(ROW_HEIGHT)
+        .h(super::row_height())
         .flex_none()
         .items_end()
         .gap(space(2.))

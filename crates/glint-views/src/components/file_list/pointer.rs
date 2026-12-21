@@ -6,7 +6,7 @@
 //! ([`FileList::tracking`] says so), so the drag follows the pointer wherever it goes in the window, and the button
 //! going up anywhere ends it.
 
-use super::{DragFromArchive, FileList, FileListEvent, Press, ROW_HEIGHT};
+use super::{DragFromArchive, FileList, FileListEvent, Press, row_height};
 use crate::components::autoscroll::{self, Autoscroll, Autoscrolls};
 use crate::explorer::Rows;
 use crate::keep::Keep;
@@ -365,7 +365,7 @@ impl FileList {
             0.
         };
         if step != 0. {
-            let row = f32::from(ROW_HEIGHT.to_pixels(window.rem_size()));
+            let row = f32::from(row_height().to_pixels(window.rem_size()));
             let handle = self.scroll.0.borrow().base_handle.clone();
             let most = f32::from(handle.max_offset().y).max(0.);
             let top = (self.scroll_top() + step * row / 2.).clamp(0., most);
@@ -386,7 +386,7 @@ impl FileList {
         let Some(rows) = self.explorer.read(cx).pane_tab(self.pane).map(|tab| tab.rows.clone()) else {
             return;
         };
-        let height = f32::from(ROW_HEIGHT.to_pixels(window.rem_size()));
+        let height = f32::from(row_height().to_pixels(window.rem_size()));
         // Asked as two numbers first: the pointer moves many times within the same rows, and a rectangle over a big
         // folder would list every row it covers each time.
         let covered = marquee_lines(start, end, layout_rows::line_count(&rows), height);
