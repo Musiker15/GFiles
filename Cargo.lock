@@ -2171,6 +2171,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-app"
+version = "0.26.0"
+dependencies = [
+ "fg-theme",
+ "glint-core",
+ "glint-explorer",
+ "glint-kit",
+ "glint-model",
+ "glint-views",
+ "gpui-kit",
+ "mimalloc",
+]
+
+[[package]]
 name = "fg-theme"
 version = "0.26.0"
 dependencies = [

@@ -1,0 +1,29 @@
+//! fg-app.exe: Files' look on Glint's engine. Started with a folder, it opens there; without, in the user's folder.
+#![forbid(unsafe_code)]
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+
+use glint_model::location::Location;
+
+/// Glint's allocator, so the two measure alike.
+#[global_allocator]
+static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+
+fn main() {
+    // First of all: nothing may read a folder's name before it is this app's own.
+    if !glint_core::host::set_identifier(fg_app::app::IDENTIFIER) {
+        glint_core::crash::note(format_args!("the app's identifier was read before it was set"));
+    }
+    glint_core::startup::mark("main");
+    // Glint's helpers run as the app's own exe started again with a worker's arguments.
+    if let Some(code) = glint_core::worker() {
+        std::process::exit(code);
+    }
+    let start = std::env::args_os()
+        .nth(1)
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map_or_else(|| Location::parse("C:\\"), Location::from_path);
+    let code = fg_app::app::run(start);
+    if code != 0 {
+        std::process::exit(code);
+    }
+}

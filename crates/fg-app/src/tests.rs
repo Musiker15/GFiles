@@ -1,0 +1,114 @@
+//! Headless tests of the shell on a fake disk: the folder shows in the content area, the regions are named, a
+//! folder that can't be read says so, a long Arabic path lists, and the shell mirrors for right to left.
+
+use crate::shell::Shell;
+use glint_explorer::explorer::fake::{FakeDisk, file};
+use glint_explorer::explorer::{self, NavOptions};
+use glint_kit::kit::prelude::{AppContext as _, Role};
+use glint_model::location::Location;
+use glint_views::testing;
+use gpui_kit::{TestAppContext, VisualTestContext};
+
+/// A window with the shell, its list on `path` of `disk`.
+fn open(cx: &mut TestAppContext, disk: &FakeDisk, path: &str) -> VisualTestContext {
+    open_in(cx, disk, path, false)
+}
+
+/// [`open`], the interface mirrored for right to left when `rtl`.
+fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> VisualTestContext {
+    cx.update(testing::init);
+    // After the kit's start, which sets left to right whatever Windows speaks.
+    testing::set_rtl(rtl);
+    cx.update(|cx| explorer::init_with(cx, disk.source()));
+    cx.update(fg_theme::init);
+    let explorer = cx.update(|cx| explorer::explorer(cx));
+    let task = explorer.update(cx, |e, cx| {
+        e.navigate_task(Location::parse(path), NavOptions::default(), cx)
+    });
+    cx.foreground_executor().block_test(task);
+    let (mut visual, _shell) = testing::open_window(cx, |window, cx| cx.new(|cx| Shell::new(window, cx)));
+    visual.update(|window, _| window.activate_window());
+    frame(&mut visual);
+    visual
+}
+
+fn frame(visual: &mut VisualTestContext) {
+    visual.run_until_parked();
+    visual.update(gpui_kit::test::TestWindowExt::render_frame);
+}
+
+/// `C:\x` with three files.
+fn three_files() -> FakeDisk {
+    let disk = FakeDisk::new();
+    disk.folder(
+        "C:\\x",
+        vec![
+            file("C:\\x", "alpha.txt", 100, 0),
+            file("C:\\x", "beta.md", 3000, 0),
+            file("C:\\x", "gamma.png", 20_000, 0),
+        ],
+    );
+    disk
+}
+
+#[gpui_kit::test]
+fn the_shell_shows_the_folder_in_its_content_area(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &three_files(), "C:\\x");
+    let row = testing::by_id(&mut visual, ("file-row", 0usize));
+    assert_eq!(row.role(), Some(Role::ListBoxOption));
+    assert!(testing::has_id(&mut visual, ("file-row", 2usize)));
+}
+
+#[gpui_kit::test]
+fn the_shell_names_its_regions(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &three_files(), "C:\\x");
+    for (id, role) in [
+        ("fg-tabs", Role::TabList),
+        ("fg-toolbar", Role::Toolbar),
+        ("fg-sidebar", Role::Navigation),
+        ("fg-status", Role::Status),
+    ] {
+        let region = testing::by_id(&mut visual, id);
+        assert_eq!(region.role(), Some(role), "{id}");
+        assert!(region.label().is_some_and(|label| !label.is_empty()), "{id} has a name");
+    }
+}
+
+#[gpui_kit::test]
+fn a_missing_folder_shows_a_notice_and_no_rows(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &FakeDisk::new(), "C:\\does-not-exist");
+    assert!(!testing::has_id(&mut visual, ("file-row", 0usize)));
+    assert_eq!(
+        testing::role_of(&mut visual, "Can't open this folder"),
+        Some(Role::Alert)
+    );
+}
+
+#[gpui_kit::test]
+fn an_arabic_long_path_lists_its_files(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut path = String::from("C:\\مجلد");
+    while path.chars().count() <= 260 {
+        path.push_str("\\مستندات طويلة جدا");
+    }
+    let disk = FakeDisk::new();
+    disk.folder(&path, vec![file(&path, "تقرير.txt", 10, 0)]);
+    let mut visual = open(cx, &disk, &path);
+    assert!(testing::has_id(&mut visual, ("file-row", 0usize)));
+}
+
+#[gpui_kit::test]
+fn the_shell_mirrors_for_right_to_left(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open_in(cx, &three_files(), "C:\\x", true);
+    let sidebar = testing::bounds_of(&mut visual, "fg-sidebar");
+    let content = testing::bounds_of(&mut visual, "fg-content");
+    testing::set_rtl(false);
+    assert!(
+        sidebar.origin.x > content.origin.x,
+        "sidebar {sidebar:?}, content {content:?}"
+    );
+}
