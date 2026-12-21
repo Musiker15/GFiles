@@ -2,11 +2,19 @@
 //! button sends Glint's own action to what has the keyboard, as its key would, and is greyed out by Glint's rules.
 //! Measures are Files v4.4's (`UserControls/Toolbar.xaml:57-91`) and `WinUI`'s command bar.
 
+use crate::layout_menu::{LayoutChoice, LayoutMenu};
+use crate::sort_menu::{self, Pick};
 use fg_theme::palette;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
-use glint_kit::{actions, t};
+use glint_kit::{actions, i18n, t};
 use glint_views::components::command_bar::{Facts, keyed};
+use glint_views::components::disk_usage;
+use glint_views::components::menus::{Entry, MenuViewEvent, Node, OpenMenu, Opens};
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 /// `AppBarThemeCompactHeight` (`CommandBar_themeresources.xaml:72`).
 const HEIGHT: Pixels = px(48.);
@@ -14,13 +22,48 @@ const HEIGHT: Pixels = px(48.);
 const BUTTON: Pixels = px(36.);
 const BUTTON_GAP: Pixels = px(4.);
 const SIGN: Pixels = px(16.);
+/// A button with only a picture, and one that opens a menu (`MinWidth`, `Toolbar.xaml:113`).
+const NARROW: Pixels = px(40.);
+const WIDE: Pixels = px(46.);
+/// The card's own padding, on each side.
+const PAD: Pixels = px(6.);
+/// The line after New folder, with the room beside it.
+const LINE: Pixels = px(1.);
+const LINE_ROOM: Pixels = px(4.);
 /// The card's corners (`Toolbar.xaml:57-63`).
 const RADIUS: Pixels = px(8.);
+/// Between a button and what opens under it.
+const FLYOUT_GAP: Pixels = px(4.);
+/// A click that comes this soon after the press that closed its button's menu is that press.
+const SAME_PRESS: Duration = Duration::from_millis(300);
 
 /// The command bar of a window.
 pub struct FilesCommandBar {
-    _explorer: Subscription,
+    open: Option<Flyout>,
+    /// Where the buttons that open something were drawn.
+    anchors: Rc<RefCell<HashMap<&'static str, Bounds<Pixels>>>>,
+    /// The button whose menu a press outside it closed, and when.
+    dismissed: Option<(&'static str, Instant)>,
+    /// How many of the commands had no room, when last drawn.
+    folded: Rc<Cell<usize>>,
+    _subscriptions: Vec<Subscription>,
 }
+
+/// What a button of the bar has open under it.
+enum Flyout {
+    Menu(&'static str, OpenMenu),
+    Layout {
+        menu: Entity<LayoutMenu>,
+        at: Point<Pixels>,
+        /// What had the keyboard before it.
+        back: Option<FocusHandle>,
+        _done: Subscription,
+    },
+}
+
+/// A command that had no room, chosen from the menu they are in: its place among [`FilesCommandBar::commands`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+struct Folded(usize);
 
 /// One button: its sign, its name, the key it stands for, and whether it can be used now.
 struct Command {
@@ -50,17 +93,39 @@ impl Command {
 impl FilesCommandBar {
     /// The bar for the tab shown (`explorer::init` must have run).
     pub fn new(_window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let explorer = explorer::explorer(cx);
+        let (explorer, usage) = (explorer::explorer(cx), disk_usage::shared(cx));
         Self {
-            _explorer: cx.observe(&explorer, |_, _, cx| cx.notify()),
+            open: None,
+            anchors: Rc::default(),
+            dismissed: None,
+            folded: Rc::default(),
+            _subscriptions: vec![
+                cx.observe(&explorer, |_, _, cx| cx.notify()),
+                cx.observe(&usage, |_, _, cx| cx.notify()),
+                cx.observe_global::<glint_explorer::state::UiState>(|_, cx| cx.notify()),
+            ],
         }
     }
 
-    /// The buttons after New folder, in Files' order.
-    fn commands(facts: &Facts) -> [Command; 5] {
+    fn facts(cx: &App) -> Facts {
+        let mapped = LayoutChoice::of(cx) == LayoutChoice::DiskMap;
+        let settings = glint_explorer::state::settings(cx);
+        Facts::read(explorer::explorer(cx).read(cx), mapped, settings)
+    }
+
+    /// The commands at the start, in Files' order.
+    fn commands(facts: &Facts) -> [Command; 6] {
         let some = facts.selected > 0;
         let writable = !facts.access.read_only;
         [
+            Command {
+                id: "fg-new-folder",
+                sign: IconName::FolderPlus,
+                tip: keyed("New folder ({0})", &[&actions::NewFolder]),
+                label: t!("New folder"),
+                action: Box::new(actions::NewFolder),
+                enabled: facts.can_make() && writable,
+            },
             Command {
                 id: "fg-cut",
                 sign: IconName::Scissors,
@@ -106,19 +171,270 @@ impl FilesCommandBar {
     }
 }
 
+/// The buttons at the end.
+impl FilesCommandBar {
+    /// Shows `rows` under the button `by`, or nothing when the press closed that button's menu.
+    fn show_menu(
+        &mut self,
+        by: &'static str,
+        rows: Vec<Node>,
+        name: SharedString,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(at) = self.anchor(by, cx) else { return };
+        let menu = OpenMenu::open(rows, name, at, Opens::Down, window, cx, Self::heard);
+        self.open = Some(Flyout::Menu(by, menu));
+        cx.notify();
+    }
+
+    fn show_layout(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(at) = self.anchor("fg-layout", cx) else { return };
+        let back = window.focused(cx);
+        let menu = cx.new(LayoutMenu::new);
+        window.focus(&menu.focus_handle(cx), cx);
+        let done = cx.subscribe_in(&menu, window, |this, _, _: &DismissEvent, window, cx| {
+            this.close("fg-layout", window, cx);
+        });
+        self.open = Some(Flyout::Layout {
+            menu,
+            at,
+            back,
+            _done: done,
+        });
+        cx.notify();
+    }
+
+    /// Under the button `by`, at its start. None when the press that is this click closed what was open there.
+    fn anchor(&mut self, by: &'static str, cx: &App) -> Option<Point<Pixels>> {
+        let now = cx.background_executor().now();
+        if self
+            .dismissed
+            .take()
+            .is_some_and(|(button, at)| button == by && now.saturating_duration_since(at) < SAME_PRESS)
+        {
+            return None;
+        }
+        let button = self.anchors.borrow().get(by).copied()?;
+        let start = if i18n::is_rtl() { button.right() } else { button.left() };
+        Some(point(start, button.bottom() + FLYOUT_GAP))
+    }
+
+    /// Takes away what the button `by` opened. A press on that button is the one that closed it.
+    fn close(&mut self, by: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+        let under = self.anchors.borrow().get(by).copied();
+        let pressed =
+            !window.last_input_was_keyboard() && under.is_some_and(|button| button.contains(&window.mouse_position()));
+        self.dismissed = pressed.then(|| (by, cx.background_executor().now()));
+        if let Some(Flyout::Layout { menu, back, .. }) = self.open.take()
+            && menu.focus_handle(cx).contains_focused(window, cx)
+            && let Some(back) = back
+        {
+            window.focus(&back, cx);
+        }
+        cx.notify();
+    }
+
+    fn heard(&mut self, event: MenuViewEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(Flyout::Menu(by, _)) = &self.open else { return };
+        let by = *by;
+        let MenuViewEvent::Chose(run) = event else {
+            return self.close(by, window, cx);
+        };
+        self.open = None;
+        cx.notify();
+        if let Some(pick) = run.picked::<Pick>() {
+            pick.run(cx);
+        } else if let Some(Folded(index)) = run.picked::<Folded>()
+            && let Some(command) = Self::commands(&Self::facts(cx)).into_iter().nth(*index)
+        {
+            window.dispatch_action(command.action, cx);
+        }
+    }
+
+    fn show_folded(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let commands = Self::commands(&Self::facts(cx));
+        let shown = commands.len() - self.folded.get();
+        let rows = commands.into_iter().enumerate().skip(shown).map(|(index, command)| {
+            Entry::pick(command.label, command.sign, Folded(index))
+                .disabled(!command.enabled)
+                .node()
+        });
+        self.show_menu("fg-more", rows.collect(), t!("More"), window, cx);
+    }
+
+    /// A button that opens something, and tells where it is.
+    fn opener(&self, id: &'static str, sign: IconName, name: SharedString) -> (Button, impl IntoElement + use<>) {
+        let anchors = self.anchors.clone();
+        let probe = canvas(
+            move |bounds, _, _| {
+                anchors.borrow_mut().insert(id, bounds);
+            },
+            |_, (), _, _| {},
+        )
+        .absolute()
+        .inset_0();
+        let button = Button::new(id)
+            .ghost()
+            .h(BUTTON)
+            .w(WIDE)
+            .accessibility_label(name.clone())
+            .tooltip(name)
+            .child(
+                row_start()
+                    .items_center()
+                    .gap(px(2.))
+                    .child(icon(sign).size(SIGN))
+                    .child(icon(IconName::ChevronDown).size(px(10.)).opacity(0.6)),
+            );
+        (button, probe)
+    }
+
+    /// Selection, sorting and grouping, layout, info pane (`Toolbar.xaml:109-790`).
+    fn end_buttons(&self, facts: &Facts, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let held = |(button, probe): (Button, _)| div().relative().flex_none().child(button).child(probe);
+        let (selection, at) = self.opener(
+            "fg-selection",
+            IconName::SquareDashedMousePointer,
+            t!("Selection options"),
+        );
+        let selection = selection
+            .disabled(!facts.can_view())
+            .on_click(cx.listener(|this, _, window, cx| {
+                let rows = sort_menu::selection_rows(Self::facts(cx).selected > 0);
+                this.show_menu("fg-selection", rows, t!("Selection options"), window, cx);
+            }));
+        let selection = held((selection, at));
+        let held = |(button, probe): (Button, _)| div().relative().flex_none().child(button).child(probe);
+        let (sort, at) = self.opener("fg-sort", IconName::ArrowUpDown, t!("Sort and group"));
+        let sort = sort
+            .disabled(!facts.can_view())
+            .on_click(cx.listener(|this, _, window, cx| {
+                let shown = explorer::explorer(cx)
+                    .read(cx)
+                    .active_tab()
+                    .map(|tab| (tab.sort, tab.group));
+                if let Some((sort, group)) = shown {
+                    let rows = sort_menu::sort_rows(sort, group);
+                    this.show_menu("fg-sort", rows, t!("Sort and group"), window, cx);
+                }
+            }));
+        let sort = held((sort, at));
+        let held = |(button, probe): (Button, _)| div().relative().flex_none().child(button).child(probe);
+        let now = LayoutChoice::of(cx);
+        let (layout, at) = self.opener("fg-layout", now.sign(), t!("Layout: {name}", name = now.name()));
+        let layout = layout
+            .disabled(!facts.can_view())
+            .on_click(cx.listener(|this, _, window, cx| this.show_layout(window, cx)));
+        let layout = held((layout, at));
+        let info = Button::new("fg-info-pane")
+            .ghost()
+            .h(BUTTON)
+            .w(NARROW)
+            .icon(icon(IconName::PanelRight).size(SIGN))
+            .toggled(facts.show_preview)
+            .selected(facts.show_preview)
+            .accessibility_label(t!("Info pane"))
+            .tooltip(keyed("Info pane ({0})", &[&actions::TogglePreview]))
+            .on_click(|_, window, cx| window.dispatch_action(Box::new(actions::TogglePreview), cx));
+        row_start()
+            .flex_none()
+            .gap(BUTTON_GAP)
+            .children([selection, sort, layout])
+            .child(info)
+    }
+
+    /// The bar's contents in `room`: the buttons at the end always, and of the commands as many as there is room for,
+    /// the others in a menu, as `WinUI`'s command bar does it.
+    fn contents(&mut self, room: Pixels, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
+        let facts = Self::facts(cx);
+        let ends = WIDE * 3. + NARROW + BUTTON_GAP * 3.;
+        let room = room - PAD * 2. - ends - BUTTON_GAP;
+        let commands = Self::commands(&facts);
+        let all = commands.len();
+        let named = || {
+            Self::commands(&facts).into_iter().next().map(|new| {
+                let name = new.label.clone();
+                new.button().label(name)
+            })
+        };
+        let any = size(AvailableSpace::MaxContent, AvailableSpace::MaxContent);
+        let name_room = named().map_or(px(0.), |new| {
+            new.into_any_element().layout_as_root(any, window, cx).width
+        });
+        let line_room = LINE + LINE_ROOM * 2. + BUTTON_GAP;
+        let each = NARROW + BUTTON_GAP;
+        let others = |n: usize| each * f32::from(u8::try_from(n).unwrap_or(u8::MAX));
+        let whole = name_room + line_room + others(all - 1) <= room;
+        let shown = if whole {
+            all
+        } else {
+            // With pictures alone, and the menu for the rest.
+            (0..=all)
+                .rev()
+                .find(|&n| {
+                    let more = if n < all { each } else { px(0.) };
+                    others(n) + line_room + more <= room
+                })
+                .unwrap_or(0)
+        };
+        self.folded.set(all - shown);
+        let p = palette(cx);
+        let line = || div().flex_none().w(LINE).h(px(20.)).mx(LINE_ROOM).bg(p.divider);
+        let mut start = Vec::new();
+        for (index, command) in commands.into_iter().take(shown).enumerate() {
+            let named = if index == 0 && whole { named() } else { None };
+            start.push(match named {
+                Some(new) => new.into_any_element(),
+                None => command.button().w(NARROW).into_any_element(),
+            });
+            if index == 0 {
+                start.push(line().into_any_element());
+            }
+        }
+        let more = (shown < all).then(|| {
+            let (button, at) = self.opener("fg-more", IconName::Ellipsis, t!("More"));
+            let button = button
+                .w(NARROW)
+                .on_click(cx.listener(|this, _, window, cx| this.show_folded(window, cx)));
+            div().relative().flex_none().child(button).child(at)
+        });
+        row_start()
+            .size_full()
+            .items_center()
+            .px(PAD)
+            .gap(BUTTON_GAP)
+            .children(start)
+            .children(more)
+            .child(div().flex_1())
+            .child(self.end_buttons(&facts, cx))
+            .into_any_element()
+    }
+
+    fn flyout(&self) -> Option<AnyElement> {
+        match self.open.as_ref()? {
+            Flyout::Menu(_, menu) => Some(menu.layer().into_any_element()),
+            Flyout::Layout { menu, at, .. } => {
+                let corner = if i18n::is_rtl() {
+                    Anchor::TopRight
+                } else {
+                    Anchor::TopLeft
+                };
+                let layer = anchored()
+                    .position(*at)
+                    .anchor(corner)
+                    .snap_to_window_with_margin(px(4.))
+                    .child(menu.clone());
+                Some(deferred(layer).with_priority(base::POPUP_PRIORITY).into_any_element())
+            }
+        }
+    }
+}
+
 impl Render for FilesCommandBar {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette(cx);
-        let settings = glint_explorer::state::settings(cx);
-        let facts = Facts::read(explorer::explorer(cx).read(cx), false, settings);
-        let new = Command {
-            id: "fg-new-folder",
-            sign: IconName::FolderPlus,
-            tip: keyed("New folder ({0})", &[&actions::NewFolder]),
-            label: t!("New folder"),
-            action: Box::new(actions::NewFolder),
-            enabled: facts.can_make() && !facts.access.read_only,
-        };
+        let this = cx.entity();
         row_start()
             .id("fg-command-bar")
             .role(Role::Toolbar)
@@ -127,14 +443,17 @@ impl Render for FilesCommandBar {
             .flex_none()
             .w_full()
             .h(HEIGHT)
-            .px(px(6.))
-            .gap(BUTTON_GAP)
             .rounded(RADIUS)
             .bg(p.card_secondary)
             .border_1()
             .border_color(p.card_stroke)
-            .child(new.button().label(t!("New folder")))
-            .child(div().flex_none().w(px(1.)).h(px(20.)).mx(px(4.)).bg(p.divider))
-            .children(Self::commands(&facts).map(|command| command.button().w(px(40.))))
+            // Built once the bar has its width, so that a narrower window folds in the same frame.
+            .child(
+                fitted(move |bounds, window, cx| {
+                    this.update(cx, |bar, cx| bar.contents(bounds.size.width, window, cx))
+                })
+                .size_full(),
+            )
+            .children(self.flyout())
     }
 }

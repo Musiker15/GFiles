@@ -1,10 +1,17 @@
 //! The command bar: its buttons follow the selection and the folder, and send Glint's actions to the window.
 
 use crate::command_bar::FilesCommandBar;
+use crate::layout_menu::{LayoutChoice, row_size, set_row_size};
 use crate::testing::{frame, greyed, on_explorer, open};
-use glint_explorer::explorer::fake::{FakeDisk, file};
+use glint_explorer::explorer::fake::{FakeDisk, file, folder};
+use glint_explorer::explorer::{self, NavOptions};
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
+use glint_model::entries::{Sort, SortKey};
+use glint_model::groups::GroupBy;
+use glint_model::location::Location;
+use glint_model::store::ViewMode;
+use glint_views::components::file_list::row_height;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
@@ -40,12 +47,40 @@ impl Render for Heard {
 }
 
 fn window(cx: &mut TestAppContext) -> (VisualTestContext, Entity<Heard>) {
+    window_on(cx, "C:\\x", false)
+}
+
+fn window_on(cx: &mut TestAppContext, path: &str, rtl: bool) -> (VisualTestContext, Entity<Heard>) {
     let disk = FakeDisk::new();
     disk.folder(
         "C:\\x",
         vec![file("C:\\x", "a.txt", 1, 0), file("C:\\x", "b.txt", 1, 0)],
     );
-    open(cx, &disk, "C:\\x", false, Heard::new)
+    disk.folder("C:\\y", vec![folder("C:\\y", "z")]);
+    open(cx, &disk, path, rtl, Heard::new)
+}
+
+fn click(visual: &mut VisualTestContext, id: &'static str) {
+    glint::click(visual, id);
+    frame(visual);
+}
+
+/// Opens the menu of the button `id` and chooses the row named `row`.
+fn choose(visual: &mut VisualTestContext, id: &'static str, row: &str) {
+    click(visual, id);
+    glint::click_label(visual, row);
+    frame(visual);
+}
+
+fn tab<T>(visual: &mut VisualTestContext, what: impl FnOnce(&explorer::Tab) -> T) -> T {
+    visual.update(|_, cx| what(explorer::explorer(cx).read(cx).active_tab().expect("a tab")))
+}
+
+fn selected(visual: &mut VisualTestContext) -> Vec<String> {
+    tab(visual, |tab| {
+        let chosen = tab.rows.chosen(&tab.selection);
+        chosen.into_iter().map(|entry| entry.name.clone()).collect()
+    })
 }
 
 #[gpui_kit::test]
@@ -70,4 +105,185 @@ fn copy_is_greyed_out_without_a_selection_and_sends_glints_action_with_one(cx: &
         heard.read_with(&visual, |heard, _| heard.sent.clone()),
         ["copy", "new folder"]
     );
+}
+
+#[gpui_kit::test]
+fn the_layout_button_shows_the_view_it_is_on(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    for (choice, name) in [
+        (LayoutChoice::Grid, "Layout: Grid"),
+        (LayoutChoice::DiskMap, "Layout: Disk usage"),
+        (LayoutChoice::Columns, "Layout: Columns"),
+        (LayoutChoice::Details, "Layout: Details"),
+    ] {
+        visual.update(|_, cx| choice.choose(cx));
+        frame(&mut visual);
+        assert_eq!(visual.update(|_, cx| LayoutChoice::of(cx)), choice);
+        assert!(glint::has(&mut visual, name), "{name}");
+    }
+}
+
+#[gpui_kit::test]
+fn choosing_a_layout_changes_only_this_tab_and_closes_the_flyout(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    let first = tab(&mut visual, |tab| tab.id);
+    on_explorer(&mut visual, |e, cx| {
+        e.new_tab(None, cx);
+        e.navigate(Location::parse("C:\\y"), NavOptions::default(), cx);
+    });
+    click(&mut visual, "fg-layout");
+    assert!(glint::has_id(&mut visual, "fg-layout-menu"));
+    click(&mut visual, "fg-layout-grid");
+    assert!(!glint::has_id(&mut visual, "fg-layout-menu"));
+    assert_eq!(tab(&mut visual, |tab| tab.view), ViewMode::Grid);
+    let other = visual.update(|_, cx| explorer::explorer(cx).read(cx).tab(first).map(|tab| tab.view));
+    assert_eq!(other, Some(ViewMode::List));
+}
+
+#[gpui_kit::test]
+fn the_size_slider_sets_the_row_height(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    let height = |visual: &mut VisualTestContext| {
+        visual.update(|window, _| f32::from(row_height().to_pixels(window.rem_size())))
+    };
+    // As the app starts (`fg_shell::init`).
+    visual.update(|_, cx| set_row_size(cx, 2));
+    click(&mut visual, "fg-layout");
+    let slider = glint::bounds_of(&mut visual, "fg-layout-size");
+    let middle = slider.center().y;
+    glint::press_at(&mut visual, point(slider.left() + px(2.), middle), 1);
+    assert_eq!(height(&mut visual).round(), 28., "the first of Files' five");
+    glint::press_at(&mut visual, point(slider.right() - px(2.), middle), 1);
+    assert_eq!(height(&mut visual).round(), 48., "the last");
+    assert!(glint::has_id(&mut visual, "fg-layout-menu"), "it stays for another try");
+    visual.update(|_, cx| set_row_size(cx, 2));
+    assert_eq!(height(&mut visual).round(), 36., "the usual one");
+}
+
+#[gpui_kit::test]
+fn the_slider_moves_with_the_arrow_keys(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    let step = |visual: &mut VisualTestContext| visual.update(|_, cx| row_size(cx));
+    click(&mut visual, "fg-layout");
+    let slider = glint::bounds_of(&mut visual, "fg-layout-size");
+    glint::press_at(&mut visual, slider.center(), 1);
+    assert_eq!(step(&mut visual), 3);
+    for (key, wanted) in [
+        ("right", 4),
+        ("left", 3),
+        ("down", 2),
+        ("end", 5),
+        ("up", 5),
+        ("home", 1),
+        ("left", 1),
+    ] {
+        glint::press(&mut visual, key);
+        assert_eq!(step(&mut visual), wanted, "{key}");
+    }
+    glint::press(&mut visual, "escape");
+    assert!(!glint::has_id(&mut visual, "fg-layout-menu"));
+}
+
+#[gpui_kit::test]
+fn sorting_by_another_key_or_the_same_keeps_the_direction(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    let sorted = |visual: &mut VisualTestContext| tab(visual, |tab| tab.sort);
+    choose(&mut visual, "fg-sort", "Descending");
+    for (row, key) in [
+        ("Size", SortKey::Size),
+        ("Size", SortKey::Size),
+        ("Name", SortKey::Name),
+    ] {
+        choose(&mut visual, "fg-sort", row);
+        assert_eq!(sorted(&mut visual), Sort { key, desc: true }, "{row}");
+    }
+    visual.update(|_, cx| crate::sort_menu::Pick::Group(GroupBy::Type).run(cx));
+    assert_eq!(tab(&mut visual, |tab| tab.group), GroupBy::Type);
+}
+
+#[gpui_kit::test]
+fn the_selection_menu_takes_all_the_others_or_none(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    on_explorer(&mut visual, |e, cx| e.select_only(Some("C:\\x\\a.txt".as_ref()), cx));
+    choose(&mut visual, "fg-selection", "Invert selection");
+    assert_eq!(selected(&mut visual), ["b.txt"]);
+    choose(&mut visual, "fg-selection", "Select all");
+    assert_eq!(selected(&mut visual), ["a.txt", "b.txt"]);
+    choose(&mut visual, "fg-selection", "Clear selection");
+    assert_eq!(selected(&mut visual), [""; 0]);
+}
+
+#[gpui_kit::test]
+fn on_the_home_page_layout_and_sort_are_off(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window_on(cx, "", false);
+    for id in ["fg-selection", "fg-sort", "fg-layout"] {
+        assert!(greyed(&mut visual, id), "{id}");
+    }
+}
+
+#[gpui_kit::test]
+fn a_narrow_window_keeps_every_button_reachable(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, heard) = window(cx);
+    let commands = [
+        ("fg-new-folder", "New folder"),
+        ("fg-cut", "Cut"),
+        ("fg-copy", "Copy"),
+        ("fg-paste", "Paste"),
+        ("fg-rename", "Rename"),
+        ("fg-delete", "Delete"),
+    ];
+    let ends = ["fg-selection", "fg-sort", "fg-layout", "fg-info-pane"];
+    let mut folded = Vec::new();
+    for width in [1000., 500., 400., 260.] {
+        visual.simulate_resize(size(px(width), px(600.)));
+        frame(&mut visual);
+        for id in ends {
+            let button = glint::bounds_of(&mut visual, id);
+            assert!(
+                button.left() >= px(0.) && button.right() <= px(width),
+                "{id} at {width}: {button:?}"
+            );
+        }
+        let gone: Vec<&str> = commands
+            .into_iter()
+            .filter(|&(id, _)| !glint::has_id(&mut visual, id))
+            .map(|(_, name)| name)
+            .collect();
+        assert_eq!(glint::has_id(&mut visual, "fg-more"), !gone.is_empty(), "at {width}");
+        if !gone.is_empty() {
+            click(&mut visual, "fg-more");
+            for name in &gone {
+                assert!(glint::has(&mut visual, name), "{name} is in the menu at {width}");
+            }
+            glint::press(&mut visual, "escape");
+        }
+        folded.push(gone.len());
+    }
+    assert_eq!((folded[0], folded[3]), (0, 6), "{folded:?}");
+    choose(&mut visual, "fg-more", "New folder");
+    assert_eq!(heard.read_with(&visual, |heard, _| heard.sent.clone()), ["new folder"]);
+}
+
+#[gpui_kit::test]
+fn the_bar_and_its_flyout_mirror_right_to_left(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window_on(cx, "C:\\x", true);
+    let [new, layout, info] =
+        ["fg-new-folder", "fg-layout", "fg-info-pane"].map(|id| glint::bounds_of(&mut visual, id));
+    assert!(info.right() <= layout.left() && layout.right() <= new.left());
+    click(&mut visual, "fg-layout");
+    let details = glint::bounds_of(&mut visual, "fg-layout-details");
+    let map = glint::bounds_of(&mut visual, "fg-layout-map");
+    assert!(map.right() <= details.left(), "{map:?} {details:?}");
+    let slider = glint::bounds_of(&mut visual, "fg-layout-size");
+    glint::press_at(&mut visual, point(slider.right() - px(2.), slider.center().y), 1);
+    assert_eq!(visual.update(|_, cx| row_size(cx)), 1, "it starts at the right");
 }

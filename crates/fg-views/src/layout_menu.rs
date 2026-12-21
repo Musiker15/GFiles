@@ -1,0 +1,452 @@
+//! Files' layout flyout (`UserControls/Toolbar.xaml:238-760`): the views, the size of the rows or the tiles, and whether
+//! hidden items show. Choosing a view closes it, as in Files; the slider and
+//! the checkbox leave it open.
+//!
+//! Files' List, Cards and Adaptive layouts have no view in Glint's engine yet; the disk map takes a place beside the
+//! other three (`docs/feature-parity.md`).
+
+use fg_theme::palette;
+use glint_explorer::explorer::{self, Tab};
+use glint_explorer::state;
+use glint_kit::kit::prelude::*;
+use glint_kit::theme::{elevation, size, tokens};
+use glint_kit::{actions, i18n, t};
+use glint_model::grid::TILE_SIZES;
+use glint_model::store::ViewMode;
+use glint_views::components::command_bar::keyed;
+use glint_views::components::preview::Cover;
+use glint_views::components::{disk_usage, file_list, time_machine};
+use std::cell::Cell;
+use std::rc::Rc;
+
+/// The row heights of the size slider's five steps, in px at the usual text size
+/// (`LayoutSizeKindHelper.cs:63-72`): compact, small, medium, large, extra large.
+const ROW_HEIGHTS: [f32; 5] = [28., 36., 40., 44., 48.];
+/// A button's picture (`Toolbar.xaml:279`), and what is between it and its name (`:277`).
+const SIGN: Pixels = px(28.);
+const SIGN_GAP: Pixels = px(4.);
+/// Between two buttons, and between the parts of the flyout (`:262-265`).
+const BUTTON_GAP: Pixels = px(8.);
+const PART_GAP: Pixels = px(12.);
+/// The slider: `WinUI`'s thumb and track (`Slider_themeresources.xaml:177-186`).
+const THUMB: Pixels = px(18.);
+const TRACK: Pixels = px(4.);
+
+/// A layout the flyout offers.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LayoutChoice {
+    /// Rows with columns.
+    Details,
+    /// Tiles.
+    Grid,
+    /// The list between the folder above and the one selected.
+    Columns,
+    /// What fills the folder.
+    DiskMap,
+}
+
+impl LayoutChoice {
+    /// In the order the flyout has them.
+    pub const ALL: [Self; 4] = [Self::Details, Self::Grid, Self::Columns, Self::DiskMap];
+
+    /// The active tab's.
+    #[must_use]
+    pub fn of(cx: &App) -> Self {
+        let model = explorer::explorer(cx).read(cx);
+        if disk_usage::visible(cx, model.active_tab_id()) {
+            return Self::DiskMap;
+        }
+        match model.active_tab().map(|tab| tab.view) {
+            Some(ViewMode::Grid) => Self::Grid,
+            Some(ViewMode::Columns) => Self::Columns,
+            _ => Self::Details,
+        }
+    }
+
+    /// Shows the active tab so, and no other tab.
+    pub fn choose(self, cx: &mut App) {
+        match self {
+            Self::Details => choose_view(ViewMode::List, cx),
+            Self::Grid => choose_view(ViewMode::Grid, cx),
+            Self::Columns => choose_view(ViewMode::Columns, cx),
+            Self::DiskMap if Self::of(cx) != Self::DiskMap => toggle_disk_usage(cx),
+            Self::DiskMap => {}
+        }
+    }
+
+    pub(crate) fn sign(self) -> IconName {
+        match self {
+            Self::Details => IconName::List,
+            Self::Grid => IconName::LayoutGrid,
+            Self::Columns => IconName::Columns3,
+            Self::DiskMap => IconName::LayoutDashboard,
+        }
+    }
+
+    pub(crate) fn name(self) -> SharedString {
+        match self {
+            Self::Details => t!("Details"),
+            Self::Grid => t!("Grid"),
+            Self::Columns => t!("Columns"),
+            Self::DiskMap => t!("Disk usage"),
+        }
+    }
+
+    fn tip(self) -> SharedString {
+        match self {
+            Self::Details => keyed("Details ({0})", &[&actions::ListView]),
+            Self::Grid => keyed("Grid ({0})", &[&actions::GridView]),
+            Self::Columns => keyed("Columns ({0})", &[&actions::ColumnsView]),
+            Self::DiskMap => keyed("Disk usage ({0})", &[&actions::DiskUsage]),
+        }
+    }
+
+    fn id(self) -> &'static str {
+        match self {
+            Self::Details => "fg-layout-details",
+            Self::Grid => "fg-layout-grid",
+            Self::Columns => "fg-layout-columns",
+            Self::DiskMap => "fg-layout-map",
+        }
+    }
+}
+
+/// The active tab's view, and out of its map or Time Machine (`Workspace::choose_view`).
+pub fn choose_view(view: ViewMode, cx: &mut App) {
+    let tab = explorer::explorer(cx).read(cx).active_tab_id();
+    disk_usage::set(cx, tab, false);
+    time_machine::set(cx, tab, false);
+    explorer::explorer(cx).update(cx, |e, cx| e.set_view(view, None, cx));
+}
+
+/// Whether the active tab can show a map or Time Machine: a folder on a drive or a share, and no search in it.
+#[must_use]
+pub fn can_map(cx: &App) -> bool {
+    explorer::explorer(cx)
+        .read(cx)
+        .active_tab()
+        .is_some_and(Tab::shows_a_folder)
+}
+
+/// The disk map, or back to the files (`Workspace::toggle_disk_usage`).
+pub fn toggle_disk_usage(cx: &mut App) {
+    if can_map(cx) {
+        let tab = explorer::explorer(cx).read(cx).active_tab_id();
+        time_machine::set(cx, tab, false);
+        disk_usage::toggle(cx, tab);
+    }
+}
+
+/// Which of the five sizes the rows have, 1 to 5.
+#[must_use]
+pub fn row_size(_: &App) -> usize {
+    let height = file_list::row_height().0 * 16.;
+    // The nearest, whatever a rem's rounding made of it.
+    let off = |step: &usize| (ROW_HEIGHTS[*step] - height).abs();
+    (0..ROW_HEIGHTS.len())
+        .min_by(|a, b| off(a).total_cmp(&off(b)))
+        .unwrap_or_default()
+        + 1
+}
+
+/// Gives the rows of every list size `step`, 1 to 5.
+pub fn set_row_size(cx: &mut App, step: usize) {
+    let height = ROW_HEIGHTS[step.clamp(1, ROW_HEIGHTS.len()) - 1];
+    file_list::set_row_height(cx, rems(height / 16.));
+}
+
+/// A step or a count of them, for drawing.
+fn small(n: usize) -> f32 {
+    f32::from(u8::try_from(n).unwrap_or(u8::MAX))
+}
+
+/// The flyout. Its owner draws it at the layout button and drops it when it says it is done.
+pub struct LayoutMenu {
+    focus: FocusHandle,
+    slider: FocusHandle,
+    /// Where the slider was drawn last.
+    track: Rc<Cell<Bounds<Pixels>>>,
+    /// The pointer holds the thumb.
+    held: bool,
+    _cover: Cover,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl EventEmitter<DismissEvent> for LayoutMenu {}
+
+impl Focusable for LayoutMenu {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+impl LayoutMenu {
+    /// The flyout for the active tab.
+    pub fn new(cx: &mut Context<Self>) -> Self {
+        let (model, usage) = (explorer::explorer(cx), disk_usage::shared(cx));
+        Self {
+            focus: cx.focus_handle(),
+            slider: cx.focus_handle().tab_stop(true),
+            track: Rc::default(),
+            held: false,
+            _cover: Cover::new(cx),
+            _subscriptions: vec![
+                cx.observe(&model, |_, _, cx| cx.notify()),
+                cx.observe(&usage, |_, _, cx| cx.notify()),
+                cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
+            ],
+        }
+    }
+
+    /// The size's step, from 0, and how many there are; None where there is none to choose.
+    fn size(cx: &App) -> Option<(usize, usize)> {
+        match LayoutChoice::of(cx) {
+            LayoutChoice::Details | LayoutChoice::Columns => Some((row_size(cx) - 1, ROW_HEIGHTS.len())),
+            LayoutChoice::Grid => {
+                let size = explorer::explorer(cx).read(cx).tile_size(None, cx);
+                let at = TILE_SIZES.iter().position(|spec| spec.size == size);
+                Some((at.unwrap_or_default(), TILE_SIZES.len()))
+            }
+            LayoutChoice::DiskMap => None,
+        }
+    }
+
+    fn put(to: usize, cx: &mut Context<Self>) {
+        let Some((at, steps)) = Self::size(cx) else { return };
+        let to = to.min(steps - 1);
+        if to == at {
+            return;
+        }
+        if LayoutChoice::of(cx) == LayoutChoice::Grid {
+            let size = TILE_SIZES[to].size;
+            explorer::explorer(cx).update(cx, |e, cx| e.set_tile_size(size, None, cx));
+        } else {
+            set_row_size(cx, to + 1);
+        }
+        cx.notify();
+    }
+
+    fn step(up: bool, cx: &mut Context<Self>) {
+        if let Some((at, _)) = Self::size(cx) {
+            Self::put(if up { at + 1 } else { at.saturating_sub(1) }, cx);
+        }
+    }
+
+    /// Puts the size where the pointer at `x` is on the track.
+    fn put_at(&self, x: Pixels, cx: &mut Context<Self>) {
+        let Some((_, steps)) = Self::size(cx) else { return };
+        let track = self.track.get();
+        let along = if i18n::is_rtl() {
+            track.right() - x
+        } else {
+            x - track.left()
+        };
+        let share = (f32::from(along) / f32::from(track.size.width).max(1.)).clamp(0., 1.);
+        let off = |step: &usize| (share - small(*step) / small(steps - 1).max(1.)).abs();
+        let nearest = (0..steps).min_by(|a, b| off(a).total_cmp(&off(b)));
+        Self::put(nearest.unwrap_or_default(), cx);
+    }
+
+    fn dragged(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
+        // A button let go outside the window never said so.
+        if event.pressed_button == Some(MouseButton::Left) {
+            self.put_at(event.position.x, cx);
+        } else {
+            self.held = false;
+            cx.notify();
+        }
+    }
+
+    fn slider_key(event: &KeyDownEvent, cx: &mut Context<Self>) {
+        if event.keystroke.modifiers.modified() {
+            return;
+        }
+        let rtl = i18n::is_rtl();
+        match event.keystroke.key.as_str() {
+            "up" => Self::step(true, cx),
+            "down" => Self::step(false, cx),
+            "right" => Self::step(!rtl, cx),
+            "left" => Self::step(rtl, cx),
+            "home" => Self::put(0, cx),
+            "end" => Self::put(usize::MAX, cx),
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+
+    fn slider(&self, at: usize, steps: usize, window: &Window, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let p = palette(cx);
+        let ring = tokens(cx).ring;
+        let share = small(at) / small(steps - 1).max(1.);
+        let by_keyboard = self.slider.is_focused(window) && window.last_input_was_keyboard();
+        let half = THUMB / 2.;
+        let filled = div()
+            .absolute()
+            .top(half - TRACK / 2.)
+            .h(TRACK)
+            .w(relative(share))
+            .rounded_full()
+            .bg(p.accent);
+        let thumb = div()
+            .absolute()
+            .top_0()
+            .size(THUMB)
+            .rounded_full()
+            .bg(p.accent)
+            .border_2()
+            .border_color(if by_keyboard { ring } else { tokens(cx).background })
+            .shadow(elevation::raised(cx));
+        let (filled, thumb) = if i18n::is_rtl() {
+            (filled.right_0(), thumb.right(relative(share)).mr(-half))
+        } else {
+            (filled.left_0(), thumb.left(relative(share)).ml(-half))
+        };
+        let (track, held, this) = (self.track.clone(), self.held, cx.weak_entity());
+        let probe = canvas(
+            move |bounds, _, _| track.set(bounds),
+            move |_, (), window, _| {
+                if !held {
+                    return;
+                }
+                // Every move in the window while the thumb is held, not only those over the track.
+                window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+                    if phase == DispatchPhase::Bubble {
+                        this.update(cx, |menu, cx| menu.dragged(event, cx)).ok();
+                    }
+                });
+            },
+        )
+        .absolute()
+        .size_full();
+        let stepper = |up: bool| {
+            let this = cx.weak_entity();
+            move |_: Option<&_>, _: &mut Window, cx: &mut App| {
+                this.update(cx, |_, cx| Self::step(up, cx)).ok();
+            }
+        };
+        let let_go = |menu: &mut Self, _: &MouseUpEvent, _: &mut Window, cx: &mut Context<Self>| {
+            menu.held = false;
+            cx.notify();
+        };
+        div()
+            .id("fg-layout-size")
+            .role(Role::Slider)
+            .aria_label(t!("Size"))
+            .aria_numeric_value(f64::from(small(at + 1)))
+            .aria_min_numeric_value(1.)
+            .aria_max_numeric_value(f64::from(small(steps)))
+            .aria_numeric_value_step(1.)
+            .on_a11y_action(AccessibleAction::Increment, stepper(true))
+            .on_a11y_action(AccessibleAction::Decrement, stepper(false))
+            .test_support()
+            .track_focus(&self.slider)
+            .on_key_down(cx.listener(|_, event, _, cx| Self::slider_key(event, cx)))
+            .on_mouse_down(
+                MouseButton::Left,
+                cx.listener(|menu, event: &MouseDownEvent, window, cx| {
+                    window.focus(&menu.slider, cx);
+                    menu.held = true;
+                    menu.put_at(event.position.x, cx);
+                    cx.notify();
+                }),
+            )
+            .on_mouse_up(MouseButton::Left, cx.listener(let_go))
+            .on_mouse_up_out(MouseButton::Left, cx.listener(let_go))
+            .w_full()
+            .h(THUMB)
+            // Half a thumb at each end, so it stays inside at both.
+            .px(half)
+            .cursor_pointer()
+            .child(
+                div()
+                    .relative()
+                    .size_full()
+                    .child(probe)
+                    .child(
+                        div()
+                            .absolute()
+                            .left_0()
+                            .right_0()
+                            .top(half - TRACK / 2.)
+                            .h(TRACK)
+                            .rounded_full()
+                            .bg(p.track),
+                    )
+                    .child(filled)
+                    .child(thumb),
+            )
+    }
+}
+
+impl Render for LayoutMenu {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = palette(cx);
+        let t = tokens(cx).clone();
+        let now = LayoutChoice::of(cx);
+        let map = can_map(cx);
+        let hidden = state::settings(cx).show_hidden;
+        let layouts = LayoutChoice::ALL.map(|choice| {
+            let on = choice == now;
+            Button::new(choice.id())
+                .ghost()
+                .toggled(on)
+                .selected(on)
+                .disabled(choice == LayoutChoice::DiskMap && !map)
+                .accessibility_label(choice.name())
+                .tooltip(choice.tip())
+                .h_auto()
+                .min_w(px(72.))
+                .py(px(8.))
+                .child(
+                    col()
+                        .items_center()
+                        .gap(SIGN_GAP)
+                        .child(icon(choice.sign()).size(SIGN))
+                        .child(div().text_size(size::XS).child(choice.name())),
+                )
+                .on_click(cx.listener(move |_, _, _, cx| {
+                    choice.choose(cx);
+                    cx.emit(DismissEvent);
+                }))
+        });
+        col()
+            .id("fg-layout-menu")
+            .role(Role::Dialog)
+            .aria_label(t!("Layout"))
+            .test_support()
+            .track_focus(&self.focus)
+            .occlude()
+            .on_key_down(cx.listener(|_, event: &KeyDownEvent, _, cx| {
+                if event.keystroke.key == "escape" {
+                    cx.stop_propagation();
+                    cx.emit(DismissEvent);
+                }
+            }))
+            .on_mouse_down_out(cx.listener(|_, _, _, cx| cx.emit(DismissEvent)))
+            .p(PART_GAP)
+            .gap(PART_GAP)
+            .rounded(size::RADIUS_SHEET)
+            .bg(t.popover)
+            .border_1()
+            .border_color(p.card_stroke)
+            .shadow(elevation::floating(cx))
+            .child(div().font_weight(FontWeight::MEDIUM).child(t!("Layout")))
+            .child(row_start().gap(BUTTON_GAP).children(layouts))
+            .children(Self::size(cx).map(|(at, steps)| {
+                col()
+                    .gap(BUTTON_GAP)
+                    .child(div().text_size(size::SM).child(t!("Size")))
+                    .child(self.slider(at, steps, window, cx))
+            }))
+            .child(div().h(px(1.)).w_full().bg(p.divider))
+            .child(
+                Checkbox::new("fg-layout-hidden")
+                    .label(t!("Show hidden items"))
+                    .checked(hidden)
+                    .on_click(|on, _, cx| {
+                        let on = *on;
+                        state::update(cx, |settings| settings.show_hidden = on);
+                    }),
+            )
+    }
+}

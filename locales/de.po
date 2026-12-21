@@ -16667,6 +16667,78 @@ msgstr "Seitenleiste"
 msgid "Show or hide the sidebar"
 msgstr "Seitenleiste ein- oder ausblenden"
 
+#: crates/fg-*
+msgid "Show or hide the toolbar"
+msgstr "Werkzeugleiste ein- oder ausblenden"
+
+#: crates/fg-*
+msgid "Paste into the folder selected"
+msgstr "In ausgewählten Ordner einfügen"
+
+#: crates/fg-*
+msgid "Copy the path with quotes"
+msgstr "Pfad mit Anführungszeichen kopieren"
+
+#: crates/fg-*
+msgid "Duplicate the tab"
+msgstr "Tab duplizieren"
+
+#: crates/fg-*
+msgid "Close all tabs, and the window"
+msgstr "Alle Tabs und das Fenster schließen"
+
+#: crates/fg-*
+msgid "Open the folder in Terminal"
+msgstr "Ordner im Terminal öffnen"
+
+#: crates/fg-*
+msgid "Full screen"
+msgstr "Vollbild"
+
+#: crates/fg-*
+msgid "Selection options"
+msgstr "Auswahloptionen"
+
+#: crates/fg-*
+msgid "Sort and group"
+msgstr "Sortierung und Gruppierung"
+
+#: crates/fg-*
+msgid "Layout: {name}"
+msgstr "Layout: {name}"
+
+#: crates/fg-*
+msgid "Info pane"
+msgstr "Infobereich"
+
+#: crates/fg-*
+msgid "Info pane ({0})"
+msgstr "Infobereich ({0})"
+
+#: crates/fg-*
+msgid "Details ({0})"
+msgstr "Details ({0})"
+
+#: crates/fg-*
+msgid "Grid ({0})"
+msgstr "Raster ({0})"
+
+#: crates/fg-*
+msgid "Columns ({0})"
+msgstr "Spalten ({0})"
+
+#: crates/fg-*
+msgid "Disk usage ({0})"
+msgstr "Speicherbelegung ({0})"
+
+#: crates/fg-*
+msgid "Layout"
+msgstr "Layout"
+
+#: crates/fg-*
+msgid "Clear selection"
+msgstr "Auswahl aufheben"
+
 #~ msgid ""
 #~ "Which share? Its address goes in the connection, as \\\\server\\share"
 #~ msgstr ""

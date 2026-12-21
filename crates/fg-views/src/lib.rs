@@ -7,9 +7,11 @@
 pub mod closing;
 pub mod command_bar;
 pub mod home;
+pub mod layout_menu;
 pub mod nav_toolbar;
 pub mod place;
 pub mod sidebar;
+pub mod sort_menu;
 pub mod sources;
 pub mod tab_bar;
 
