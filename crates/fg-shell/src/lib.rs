@@ -19,7 +19,7 @@ mod tests;
 pub use window::FilesWindow;
 
 use glint_explorer::explorer::{self, LaunchTarget, Memory};
-use glint_explorer::platform::window_state;
+use glint_explorer::platform::{secondary, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions as keys, interface_size, kit, perf, theme};
@@ -47,6 +47,7 @@ pub fn init(cx: &mut App) {
     state::init(cx);
     // The settings are in it, and the theme reads them.
     persistence::init(cx);
+    persistence::on_save_failed(cx, notices::save_failed);
     theme::init(cx);
     fg_theme::init(cx);
     keys::init(cx);
@@ -129,10 +130,15 @@ pub fn open(cx: &mut App, start: Location, measured: bool) -> Result<Opened> {
         if !shown.replace(true) {
             glint_core::startup::mark("window shown");
             if let Some(hwnd) = hwnd {
+                // Another window of a running GFiles goes where, and as big as, that one said.
+                if let Some(second) = secondary::current() {
+                    window_state::place_secondary(hwnd, second.size, second.at);
+                }
                 window_state::show_hwnd(hwnd);
             }
         }
     });
+    notices::settings_unread(cx);
     let target = LaunchTarget {
         path: start,
         select: None,

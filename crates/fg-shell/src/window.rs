@@ -3,6 +3,7 @@
 
 use crate::{actions, status_line};
 use fg_theme::{FilesPalette, palette};
+use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::NavToolbar;
@@ -11,7 +12,8 @@ use fg_views::tab_bar::TabBar;
 use glint_explorer::{core_bridge, explorer};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, theme};
-use glint_views::components::file_list::FileList;
+use glint_views::components::copy_queue::{CopyQueue, CopyQueueEvent};
+use glint_views::components::file_list::{DragFromArchive, FileList};
 use glint_views::components::menus::MenuHost;
 
 /// The page's card: its corners (`Views/Shells/ModernShellPage.xaml:34-45`).
@@ -25,6 +27,8 @@ const UNDER_COMMANDS: Pixels = px(4.);
 /// Everything in the window.
 pub struct FilesWindow {
     pub(crate) focus: FocusHandle,
+    /// Whether the home page was shown when the explorer last changed.
+    at_home: bool,
     tabs: Entity<TabBar>,
     pub(crate) nav: Entity<NavToolbar>,
     sidebar: Entity<FilesSidebar>,
@@ -33,6 +37,7 @@ pub struct FilesWindow {
     pub(crate) home: Entity<HomePage>,
     list: Entity<FileList>,
     menus: Entity<MenuHost>,
+    pub(crate) queue: Entity<CopyQueue>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -41,6 +46,7 @@ pub(crate) struct Parts {
     pub(crate) nav: Entity<NavToolbar>,
     pub(crate) sidebar: Entity<FilesSidebar>,
     pub(crate) home: Entity<HomePage>,
+    pub(crate) queue: Entity<CopyQueue>,
 }
 
 impl FilesWindow {
@@ -50,12 +56,18 @@ impl FilesWindow {
             nav: cx.new(|cx| NavToolbar::new(window, cx)),
             sidebar: cx.new(|cx| FilesSidebar::new(window, cx)),
             home: cx.new(|cx| HomePage::new(window, cx)),
+            queue: cx.new(|cx| CopyQueue::new(window, cx)),
         };
         Self::with_parts(parts, window, cx)
     }
 
     pub(crate) fn with_parts(parts: Parts, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let Parts { nav, sidebar, home } = parts;
+        let Parts {
+            nav,
+            sidebar,
+            home,
+            queue,
+        } = parts;
         let list = cx.new(|cx| FileList::new(0, window, cx));
         let explorer = explorer::explorer(cx);
         core_bridge::register_window(cx, core_bridge::MAIN, window);
@@ -81,7 +93,7 @@ impl FilesWindow {
                     this.focus_files(window, cx);
                 }
             }),
-            cx.observe(&explorer, |_, _, cx| cx.notify()),
+            cx.observe_in(&explorer, window, |this, _, window, cx| this.follow(window, cx)),
             cx.subscribe_in(&explorer, window, Self::on_explorer),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
                 this.on_nav(event, window, cx);
@@ -92,9 +104,18 @@ impl FilesWindow {
             cx.subscribe_in(&list, window, |_, _, event, window, cx| {
                 Self::on_list(event, window, cx);
             }),
+            cx.subscribe_in(&list, window, |_, _, event: &DragFromArchive, _, cx| {
+                Self::drag_from_archive(event.paths.clone(), cx);
+            }),
+            cx.subscribe_in(&queue, window, |this, _, event, window, cx| match event {
+                CopyQueueEvent::Hidden => this.focus_files(window, cx),
+            }),
         ];
+        closing::watch_queue(cx, &queue);
+        window.on_window_should_close(cx, closing::may_close);
         cx.defer_in(window, Self::focus_files);
         Self {
+            at_home: Self::shows_home(cx),
             focus: cx.focus_handle(),
             tabs: cx.new(|cx| TabBar::new(window, cx)),
             nav,
@@ -104,6 +125,7 @@ impl FilesWindow {
             home,
             list,
             menus: cx.new(MenuHost::new),
+            queue,
             _subscriptions: subscriptions,
         }
     }
@@ -114,6 +136,16 @@ impl FilesWindow {
             .read(cx)
             .active_tab()
             .is_none_or(|tab| tab.location.is_this_pc() && tab.find.is_none())
+    }
+
+    /// The explorer changed. Where a folder took the home page's place, the window itself still has the keyboard: the
+    /// files take it, or no key would do anything until a click (`Workspace::follow_panes`).
+    fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let home = Self::shows_home(cx);
+        if std::mem::replace(&mut self.at_home, home) != home && self.focus.is_focused(window) {
+            cx.defer_in(window, Self::focus_files);
+        }
+        cx.notify();
     }
 
     /// Gives the keyboard to the files, or to the window on the home page, whose tiles take it when tabbed to.
@@ -200,6 +232,8 @@ impl Render for FilesWindow {
                     .when(self.sidebar_shown, |body| body.child(self.sidebar.clone()))
                     .child(self.page(&p, cx)),
             )
+            // Over the page: the copy queue, while it has jobs.
+            .child(self.queue.clone())
             // Over everything: an open menu, and what has just closed, on its way out.
             .child(self.menus.clone())
             .child(afterimages())

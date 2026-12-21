@@ -6,18 +6,29 @@ use fg_views::home::HomePage;
 use fg_views::nav_toolbar::NavToolbar;
 use fg_views::sidebar::FilesSidebar;
 use fg_views::sources::{CloudFolder, Sources};
+use glint_core::queue::{JobState, JobView};
+use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::fake::{FakeDisk, file, folder};
 use glint_explorer::explorer::{self, Explorer, ExplorerEvent, Fut, LaunchTarget, NavOptions, Notice};
 use glint_explorer::persistence;
+use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
 use glint_model::store::AppState;
 use glint_views::components::address_bar::AddressBar;
+use glint_views::components::copy_queue::{Command, CopyQueue, SendError, Service};
 use glint_views::testing;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{TestAppContext, VisualTestContext};
+use std::pin::Pin;
 use std::rc::Rc;
+use std::sync::{Arc, Mutex, PoisonError};
+
+thread_local! {
+    /// How often the recent files were asked for.
+    static RECENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
 
 /// Nothing pinned, no cloud, nothing recent.
 struct NoSources;
@@ -33,7 +44,20 @@ impl Sources for NoSources {
         Box::pin(std::future::ready(None))
     }
     fn recent(&self) -> Fut<Vec<FileEntry>> {
+        RECENT_READS.with(|reads| reads.set(reads.get() + 1));
         Box::pin(std::future::ready(Vec::new()))
+    }
+}
+
+/// The queue without core: its jobs come as core's events.
+struct NoQueue;
+
+impl Service for NoQueue {
+    fn jobs(&self) -> Pin<Box<dyn Future<Output = Vec<JobView>> + Send>> {
+        Box::pin(std::future::ready(Vec::new()))
+    }
+    fn send(&self, _: Command) -> Pin<Box<dyn Future<Output = Result<(), SendError>> + Send>> {
+        Box::pin(std::future::ready(Ok(())))
     }
 }
 
@@ -48,13 +72,6 @@ fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> V
         glint_kit::actions::init(cx);
         crate::look_like_files(cx);
     });
-    // As `crate::open` asks for the first folder.
-    let target = LaunchTarget {
-        path: Location::parse(path),
-        select: None,
-    };
-    let task = cx.update(|cx| explorer::explorer(cx).update(cx, |e, cx| e.init_explorer(vec![target], cx)));
-    cx.foreground_executor().block_test(task);
     let source = disk.source();
     let (mut visual, _) = testing::open_window(cx, |window, cx| {
         let address = cx.new(|cx| AddressBar::with_source(source, window, cx));
@@ -62,10 +79,19 @@ fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> V
             nav: cx.new(|cx| NavToolbar::with_address(address, cx)),
             sidebar: cx.new(|cx| FilesSidebar::with_sources(Rc::new(NoSources), window, cx)),
             home: cx.new(|cx| HomePage::with_sources(Rc::new(NoSources), window, cx)),
+            queue: cx.new(|cx| CopyQueue::with_service(Arc::new(NoQueue), None, cx)),
         };
         cx.new(|cx| FilesWindow::with_parts(parts, window, cx))
     });
     visual.update(|window, _| window.activate_window());
+    frame(&mut visual);
+    // As `crate::open` does: the window is there, on nothing yet, and then the first folder is asked for.
+    let target = LaunchTarget {
+        path: Location::parse(path),
+        select: None,
+    };
+    let task = visual.update(|_, cx| explorer::explorer(cx).update(cx, |e, cx| e.init_explorer(vec![target], cx)));
+    visual.foreground_executor().block_test(task);
     frame(&mut visual);
     visual
 }
@@ -333,4 +359,182 @@ fn the_toolbars_switch_hides_the_sidebar_and_shows_it_again(cx: &mut TestAppCont
         frame(&mut visual);
         assert_eq!(testing::has_id(&mut visual, "fg-sidebar"), there);
     }
+}
+
+fn asked(visual: &mut VisualTestContext) -> bool {
+    visual.update(WindowExt::has_active_dialog)
+}
+
+/// Closing the window ends the process, and with it a delete or a copy that still runs: it is asked first, whichever
+/// way the window is closed.
+#[gpui_kit::test]
+fn closing_with_work_running_is_asked_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for by_key in [true, false] {
+        let disk = disk();
+        let mut visual = open(cx, &disk, "C:\\x");
+        let hold = disk.hold_ops();
+        press(&mut visual, "end");
+        press(&mut visual, "delete");
+        assert_eq!(read(&mut visual, Explorer::busy_count), 1);
+        let before = visual.windows().len();
+        if by_key {
+            press(&mut visual, "ctrl-w");
+        } else {
+            assert!(!visual.simulate_close(), "the window's X closes nothing yet");
+            frame(&mut visual);
+        }
+        assert!(asked(&mut visual), "by key: {by_key}");
+        assert_eq!(visual.windows().len(), before);
+        visual.update(|window, cx| window.click("confirm-ok", cx));
+        visual.run_until_parked();
+        assert_eq!(visual.windows().len(), before - 1, "yes closes it");
+        drop(hold);
+    }
+}
+
+#[gpui_kit::test]
+fn closing_with_nothing_running_asks_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    assert!(visual.simulate_close());
+}
+
+/// From the home page to a folder, by the sidebar, the history or a tab: the arrows and Enter work at once.
+#[gpui_kit::test]
+fn the_files_have_the_keyboard_after_the_home_page(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "");
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| {
+            e.navigate(Location::parse("C:\\x"), NavOptions::default(), cx);
+        });
+    });
+    frame(&mut visual);
+    press(&mut visual, "home");
+    press(&mut visual, "enter");
+    assert_eq!(shown(&mut visual), "C:\\x\\docs");
+}
+
+/// A second window is a secondary one: it neither writes the saved state nor sweeps the archives' copies.
+#[gpui_kit::test]
+fn another_window_is_started_as_a_secondary_one(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let started: Arc<Mutex<Vec<secondary::Spawn>>> = Arc::default();
+    let log = started.clone();
+    visual.update(|_, cx| {
+        secondary::use_spawner(
+            cx,
+            Arc::new(move |spawn| {
+                log.lock().unwrap_or_else(PoisonError::into_inner).push(spawn.clone());
+                Ok(())
+            }),
+        );
+    });
+    press(&mut visual, "ctrl-n");
+    let started = started.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    let window = started.first().map(|spawn| secondary::parse(spawn.args.clone()));
+    let folder = window.and_then(Result::ok).flatten().map(|window| window.folder);
+    assert_eq!(folder, Some(Location::parse("C:\\x")), "{started:?}");
+}
+
+/// What a secondary window changed in Settings would be lost, so it says where they are.
+#[gpui_kit::test]
+fn a_secondary_window_leaves_settings_to_the_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
+    press(&mut visual, "ctrl-,");
+    assert!(!asked(&mut visual));
+    assert_eq!(testing::notices(&mut visual), 1);
+    drop(secondary);
+}
+
+/// With "Copy and move with Glint's queue" on, a name that is taken is asked about in the queue's panel, and a job
+/// that waits there counts as work.
+#[gpui_kit::test]
+fn the_copy_queue_opens_when_something_is_queued(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let job = JobView {
+        id: 1,
+        state: JobState::Asking,
+        sources: vec!["C:\\x\\alpha.txt".into()],
+        dest: "D:\\".into(),
+        ..Default::default()
+    };
+    visual.update(|_, cx| {
+        core_bridge::emit(cx, CoreEvent::CopyQueue(vec![job]));
+        explorer::explorer(cx).update(cx, |_, cx| cx.emit(ExplorerEvent::QueueOpened));
+    });
+    frame(&mut visual);
+    assert!(testing::has_id(&mut visual, "copy-queue"));
+    press(&mut visual, "ctrl-w");
+    assert!(asked(&mut visual), "a queued job is work too");
+}
+
+#[gpui_kit::test]
+fn enter_on_many_files_asks_and_then_opens_them(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let files = (0..12).map(|n| file("C:\\x", &format!("{n:02}.txt"), 1, 0)).collect();
+    disk.folder("C:\\x", files);
+    let mut visual = open(cx, &disk, "C:\\x");
+    press(&mut visual, "ctrl-a");
+    press(&mut visual, "enter");
+    assert!(asked(&mut visual));
+    // The fake disk knows no app for the files, so each try to open one is told.
+    let tried = Rc::new(std::cell::RefCell::new(0));
+    let count = tried.clone();
+    let _watch = visual.update(|_, cx| {
+        cx.subscribe(&explorer::explorer(cx), move |_, event: &ExplorerEvent, _| {
+            if let ExplorerEvent::Notice(Notice::CouldNotOpenFile { .. }) = event {
+                *count.borrow_mut() += 1;
+            }
+        })
+    });
+    visual.update(|window, cx| window.click("confirm-ok", cx));
+    frame(&mut visual);
+    assert_eq!(*tried.borrow(), 12);
+}
+
+/// In the Recycle Bin, Delete asks, and only about what is selected.
+#[gpui_kit::test]
+fn delete_in_the_recycle_bin_asks_about_the_selection_alone(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    press(&mut visual, "ctrl-a");
+    press(&mut visual, "delete");
+    assert_eq!(disk.bin_names().len(), 3);
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| {
+            e.navigate(
+                Location::parse(glint_model::paths::RECYCLE_BIN),
+                NavOptions::default(),
+                cx,
+            );
+        });
+    });
+    frame(&mut visual);
+    press(&mut visual, "home");
+    let kept = read(&mut visual, |e| e.selected_paths().len());
+    assert_eq!(kept, 1);
+    press(&mut visual, "delete");
+    assert!(asked(&mut visual));
+    visual.update(|window, cx| window.click("confirm-ok", cx));
+    frame(&mut visual);
+    assert_eq!(disk.bin_names().len(), 2);
+}
+
+/// The toolbar's Refresh reads the home page again as F5 does.
+#[gpui_kit::test]
+fn the_toolbars_refresh_reads_the_home_page_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "");
+    let before = RECENT_READS.with(std::cell::Cell::get);
+    visual.update(|window, cx| window.click("fg-nav-refresh", cx));
+    frame(&mut visual);
+    assert!(RECENT_READS.with(std::cell::Cell::get) > before);
 }

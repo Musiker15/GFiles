@@ -25,7 +25,8 @@ fn parts(cx: &App) -> Vec<SharedString> {
         parts.push(t!("{items} selected", items = plural(selected, "item")));
         // Folders have no size of their own to add up.
         let mut bytes = Some(0u64);
-        for entry in tab.rows.iter().filter(|entry| tab.selection.contains(&entry.path)) {
+        // `chosen`, not a look at every row: this runs on each frame, and a folder can have 100,000 of them.
+        for entry in tab.rows.chosen(&tab.selection) {
             bytes = bytes
                 .filter(|_| !entry.dir)
                 .map(|bytes| bytes.saturating_add(entry.size));

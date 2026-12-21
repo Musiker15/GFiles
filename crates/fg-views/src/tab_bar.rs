@@ -2,7 +2,7 @@
 //! button that closes it, and "+" after the last. Measures are Files v4.4's (`UserControls/TabBar/TabBar.xaml`) and
 //! `WinUI`'s where Files sets none (`controls/dev/TabView/TabView_themeresources.xaml`).
 
-use crate::place;
+use crate::{closing, place};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, TabId};
 use glint_kit::kit::prelude::*;
@@ -62,12 +62,13 @@ pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
     explorer.new_tab(Some(Location::Place(Place::ThisPc)), cx);
 }
 
-/// Closes the tab `id`, or the one shown. The last one takes its window with it, as in Files.
+/// Closes the tab `id`, or the one shown. The last one takes its window with it, as in Files, asked first if
+/// something still runs ([`closing`]).
 pub fn close(id: Option<TabId>, window: &mut Window, cx: &mut App) {
     let explorer = explorer::explorer(cx);
     let last = explorer.read(cx).tabs().nth(1).is_none();
     if last {
-        window.remove_window();
+        closing::close(window, cx);
     } else {
         explorer.update(cx, |explorer, cx| explorer.close_tab(id, cx));
     }
@@ -134,11 +135,17 @@ impl TabBar {
         let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
         let name = view.name.clone();
         let line = p.divider;
+        let ring = p.accent;
         row_start()
             .id(("fg-tab", view.key))
             .role(Role::Tab)
             .aria_label(view.name.clone())
             .aria_selected(view.active)
+            // Enter and Space press it as a click does.
+            .tab_index(0)
+            .border_1()
+            .border_color(transparent_black())
+            .focus_visible(move |style| style.border_color(ring))
             .tooltip(move |window, cx| tooltip(name.clone(), window, cx))
             .test_support()
             .relative()

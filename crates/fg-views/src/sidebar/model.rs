@@ -168,6 +168,18 @@ pub enum Row {
     },
 }
 
+impl Row {
+    /// What tells it from the other rows, whatever comes or goes around it.
+    #[must_use]
+    pub fn key(&self) -> String {
+        match self {
+            Self::Heading { section, .. } => section.key().to_string(),
+            Self::Item { key, .. } => key.clone(),
+            Self::Note { key, .. } => format!("note:{key}"),
+        }
+    }
+}
+
 /// The rows, from the top: `folded` sections show their title alone, and the items in `open`, by key, what is in them.
 #[must_use]
 pub fn rows<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(

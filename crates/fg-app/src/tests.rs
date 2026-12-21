@@ -96,3 +96,18 @@ fn the_measured_run_needs_its_folder() {
     );
     assert!(crate::app::start_args(args(&["--bench-scroll"])).is_err());
 }
+
+/// Two processes that each keep the saved state would write over each other: only the first one keeps it.
+#[test]
+fn a_second_start_beside_the_first_is_a_secondary_window() {
+    let name = format!("GFilesTest{}", std::process::id());
+    let start = Location::parse("C:\\x");
+    let (first, second) = crate::app::first_or_second(&name, &start);
+    assert!(first.is_some() && second.is_none());
+    let (none, second) = crate::app::first_or_second(&name, &start);
+    assert!(none.is_none());
+    assert_eq!(second.map(|window| window.folder), Some(start.clone()));
+    drop(first);
+    let (again, second) = crate::app::first_or_second(&name, &start);
+    assert!(again.is_some() && second.is_none(), "the name is free again");
+}

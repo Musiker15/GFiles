@@ -5,9 +5,11 @@ use crate::window::FilesWindow;
 use fg_views::tab_bar;
 use glint_core::shell::Deleting;
 use glint_explorer::explorer::{self, ClipboardMode, Explorer, NewItem, Tab};
+use glint_explorer::platform::secondary;
 use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
+use glint_kit::t;
 use glint_model::entries::FileEntry;
 use glint_model::paths::into_text;
 use glint_views::components::address_bar::AddressBar;
@@ -45,9 +47,22 @@ fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         }))
         .on_action(cx.listener(|_, _: &actions::NewWindow, _, cx| explorer(cx, |e, cx| e.open_in_new_window(None, cx))))
         .on_action(cx.listener(|_, _: &actions::OpenSettings, window, cx| {
-            settings::open_at(window, cx, None);
+            open_settings(window, cx);
         }))
         .on_action(cx.listener(|_, _: &actions::ShowShortcuts, window, cx| dialogs::shortcuts::open(window, cx)))
+}
+
+/// Opens Settings. The first window keeps them: what a secondary one changed would be lost with it, so it says so.
+fn open_settings(window: &mut Window, cx: &mut App) {
+    if secondary::is_secondary() {
+        window.push_notification(
+            Notification::info(t!("They are kept by the window that was opened first."))
+                .title(t!("Settings are in the first window")),
+            cx,
+        );
+    } else {
+        settings::open_at(window, cx, None);
+    }
 }
 
 fn moving(root: Root, cx: &mut Context<FilesWindow>) -> Root {
@@ -122,12 +137,7 @@ fn delete(how: Deleting, cx: &mut App) {
         let Some(tab) = e.active_tab() else { return };
         let next = after_deleting(tab);
         if tab.is_recycle_bin() {
-            let entries: Vec<FileEntry> = tab
-                .rows
-                .iter()
-                .filter(|entry| paths.contains(&entry.path))
-                .cloned()
-                .collect();
+            let entries: Vec<FileEntry> = tab.rows.chosen(&tab.selection).into_iter().cloned().collect();
             e.purge_recycled(&entries, next.as_deref(), cx);
         } else {
             e.delete_paths(paths, how, next, cx).detach();
@@ -168,7 +178,7 @@ fn properties(window: &mut Window, cx: &mut App) {
 
 impl FilesWindow {
     /// Reads the folder shown again; on the home page, what it shows.
-    fn refresh(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
         if Self::shows_home(cx) {
             self.home.update(cx, fg_views::home::HomePage::read);
             explorer(cx, |e, cx| e.refresh_drives(cx).detach());

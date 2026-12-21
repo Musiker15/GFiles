@@ -28,6 +28,8 @@ const OMNIBAR: FieldLook = FieldLook {
 pub enum NavToolbarEvent {
     /// Show the sidebar, or hide it.
     ToggleSidebar,
+    /// Read again what the page shows.
+    Refresh,
     /// What Glint's address bar says: see [`AddressBarEvent`].
     Address(AddressBarEvent),
 }
@@ -130,7 +132,7 @@ impl Render for NavToolbar {
             )
             .child(
                 Self::button("fg-nav-refresh", IconName::RotateCw, t!("Refresh"))
-                    .on_click(cx.listener(|this, _, _, cx| this.address.update(cx, AddressBar::refresh))),
+                    .on_click(cx.listener(|_, _, _, cx| cx.emit(NavToolbarEvent::Refresh))),
             )
             .child(
                 row()

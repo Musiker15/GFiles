@@ -105,8 +105,9 @@ pub struct FilesSidebar {
     open: HashMap<String, Children>,
     /// The item pressed last: of several rows for the place shown, it is the one marked.
     chosen: Option<String>,
-    /// The row the keyboard is on.
+    /// The row the keyboard is on, and its key: rows that come or go above it move it, not the keyboard.
     at: usize,
+    at_key: String,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -154,6 +155,7 @@ impl FilesSidebar {
             open: HashMap::new(),
             chosen: None,
             at: 0,
+            at_key: String::new(),
             _subscriptions: subscriptions,
         };
         this.read(cx);
@@ -327,6 +329,18 @@ impl FilesSidebar {
         }
     }
 
+    /// Puts the keyboard on row `at`.
+    fn go(&mut self, at: usize, rows: &[Row]) {
+        self.at = at.min(rows.len().saturating_sub(1));
+        self.at_key = rows.get(self.at).map(Row::key).unwrap_or_default();
+    }
+
+    /// Finds the keyboard's row again among `rows`: by its key, or where it was if that one is gone.
+    fn find_again(&mut self, rows: &[Row]) {
+        let at = rows.iter().position(|row| row.key() == self.at_key);
+        self.go(at.unwrap_or(self.at), rows);
+    }
+
     fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
         let rows = self.rows(cx);
         let last = rows.len().saturating_sub(1);
@@ -336,13 +350,13 @@ impl FilesSidebar {
             ("right", "left")
         };
         let key = event.keystroke.key.as_str();
-        self.at = self.at.min(last);
+        self.find_again(&rows);
         let row = rows.get(self.at).cloned();
         match key {
-            "up" => self.at = self.at.saturating_sub(1),
-            "down" => self.at = (self.at + 1).min(last),
-            "home" => self.at = 0,
-            "end" => self.at = last,
+            "up" => self.go(self.at.saturating_sub(1), &rows),
+            "down" => self.go(self.at + 1, &rows),
+            "home" => self.go(0, &rows),
+            "end" => self.go(last, &rows),
             "enter" | "space" => {
                 if let Some(row) = row {
                     self.press(&row, cx);
@@ -514,6 +528,7 @@ impl FilesSidebar {
             .child(Self::name(title).when(!home, |name| name.font_weight(FontWeight::SEMIBOLD)))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.at = at;
+                this.at_key = pressed.key();
                 this.press(&pressed, cx);
             }))
             .into_any_element()
@@ -565,6 +580,7 @@ impl FilesSidebar {
             .child(Self::name(name))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.at = at;
+                this.at_key = pressed.key();
                 this.press(&pressed, cx);
             }))
             .on_mouse_up(
@@ -691,7 +707,7 @@ impl Render for FilesSidebar {
         let rows = self.rows(cx);
         let current = self.current(&rows, cx);
         let focused = self.focus.is_focused(window);
-        self.at = self.at.min(rows.len().saturating_sub(1));
+        self.find_again(&rows);
         let lines: Vec<AnyElement> = rows
             .iter()
             .enumerate()

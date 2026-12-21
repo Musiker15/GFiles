@@ -6,15 +6,21 @@ use crate::notices as said;
 use crate::window::FilesWindow;
 use fg_views::nav_toolbar::NavToolbarEvent;
 use fg_views::sidebar::FilesSidebarEvent;
+use glint_explorer::core_bridge::MAIN;
 use glint_explorer::explorer::{Explorer, ExplorerEvent, Request, Wider};
 use glint_explorer::persistence;
+use glint_explorer::platform::dragdrop::{self, DragEnd, Offer};
+use glint_explorer::platform::{launch, secondary};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
-use glint_model::location::Location;
+use glint_model::entries::FileEntry;
+use glint_model::format::plural;
 use glint_views::components::address_bar::AddressBarEvent;
+use glint_views::components::copy_queue::CopyQueue;
 use glint_views::components::file_list::FileListEvent;
 use glint_views::components::{menus, preview};
 use glint_views::{dialogs, notices};
+use std::path::PathBuf;
 
 impl FilesWindow {
     pub(crate) fn on_explorer(
@@ -46,7 +52,12 @@ impl FilesWindow {
             }
             ExplorerEvent::BatchRename(paths) => dialogs::batch_rename::open(window, cx, paths),
             ExplorerEvent::QuickLookChanged => preview::quick_look::sync(window, cx),
-            ExplorerEvent::Request(Request::NewWindow { folder }) => Self::another_window(folder, window, cx),
+            // A process of its own, as Glint's: it reads what the first one keeps and writes none of it.
+            ExplorerEvent::Request(Request::NewWindow { folder }) => {
+                secondary::open_window(window, cx, folder, None, |_, _| {});
+            }
+            ExplorerEvent::Request(Request::OpenMany { files }) => Self::open_many(files.clone(), window, cx),
+            ExplorerEvent::QueueOpened => self.queue.update(cx, CopyQueue::show),
             _ => {}
         }
     }
@@ -64,21 +75,58 @@ impl FilesWindow {
         });
     }
 
-    /// Another window is the app started once more, on `folder`.
-    fn another_window(folder: &Location, window: &mut Window, cx: &mut App) {
-        let started = std::env::current_exe().and_then(|exe| {
-            let mut command = std::process::Command::new(exe);
-            if !folder.is_this_pc() {
-                command.arg(&*folder.os_text());
-            }
-            command.spawn()
-        });
-        if let Err(error) = started {
-            window.push_notification(
-                Notification::error(error.to_string()).title(t!("Couldn't open a new window")),
-                cx,
-            );
-        }
+    /// Asks before opening many files at once (`Workspace::open_many`).
+    fn open_many(files: Vec<FileEntry>, window: &mut Window, cx: &mut App) {
+        let what = plural(files.len(), "file");
+        dialogs::confirm(
+            window,
+            cx,
+            t!("Open files"),
+            t!("Open {what}?", what = what),
+            t!("Open {what}", what = what),
+            dialogs::Question::Plain,
+            move |_, cx| explorer(cx, |e, cx| e.open_entries(&files, cx)),
+        );
+    }
+
+    /// Wakes the server of a share that doesn't answer (`Workspace::wake_server`).
+    fn wake_server(path: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let server = glint_core::remote::smb::server_of(path).to_string();
+        let waking = cx.background_spawn(async move { glint_core::remote::smb::wake(&server) });
+        window
+            .spawn(cx, async move |cx| {
+                if let Err(reason) = waking.await {
+                    cx.update(|window, cx| {
+                        window.push_notification(
+                            Notification::error(reason.to_string()).title(t!("Couldn't wake it")),
+                            cx,
+                        );
+                    })
+                    .ok();
+                }
+            })
+            .detach();
+    }
+
+    /// Items dragged out of an archive: copied out first, then the copies are dragged on
+    /// (`Workspace::drag_from_archive`).
+    pub(crate) fn drag_from_archive(paths: Vec<String>, cx: &mut App) {
+        let model = glint_explorer::explorer::explorer(cx);
+        let extracting = model.update(cx, |e, cx| e.drag_from_archive(paths.clone(), cx));
+        cx.spawn(async move |cx| {
+            // A failure was told already, and a cancel says nothing.
+            let Ok(copies) = extracting.await else { return };
+            let dragged = copies.iter().map(PathBuf::from).collect();
+            let ended = cx
+                .update(|cx| dragdrop::start_drag_out(cx, MAIN, dragged, Offer::CopyOnly))
+                .await;
+            model.update(cx, |e, cx| match ended {
+                Ok(DragEnd::Released) => e.drag_released(&paths, copies, cx),
+                Ok(DragEnd::Dropped(_)) => {}
+                Err(error) => Explorer::drag_failed(error.to_string(), cx),
+            });
+        })
+        .detach();
     }
 
     pub(crate) fn on_nav(&mut self, event: &NavToolbarEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -87,6 +135,7 @@ impl FilesWindow {
                 self.sidebar_shown = !self.sidebar_shown;
                 cx.notify();
             }
+            NavToolbarEvent::Refresh => self.refresh(cx),
             NavToolbarEvent::Address(AddressBarEvent::FocusFiles { first }) => {
                 if *first {
                     explorer(cx, |e, cx| {
@@ -136,6 +185,8 @@ impl FilesWindow {
             }),
             FileListEvent::ShowProperties { path } => menus::show_properties(path, window, cx),
             FileListEvent::SignInToShare { path } => dialogs::remote::sign_in_to_share(window, cx, path),
+            FileListEvent::OpenInFileExplorer { folder } => launch::hand_to_explorer(&[folder.os_text()]),
+            FileListEvent::WakeServer { path } => Self::wake_server(path, window, cx),
             // Its context menu, zooming into the grid and the rest come with plan 1b.
             _ => {}
         }

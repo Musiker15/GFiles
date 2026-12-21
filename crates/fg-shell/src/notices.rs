@@ -2,6 +2,7 @@
 //! `glint-ui/src/startup/toasts.rs` (`notice_for`, private there), so its translations hold.
 
 use glint_explorer::explorer::{self, Notice};
+use glint_explorer::persistence::{self, SaveError};
 use glint_kit::actions;
 use glint_kit::i18n::{self, Separator};
 use glint_kit::kit::prelude::*;
@@ -95,4 +96,50 @@ fn notification(notice: &Notice) -> Option<Notification> {
         }
         Notice::Message(text) => Notification::info(text.clone()),
     })
+}
+
+/// Says `note` in the app's window.
+fn say(note: Notification, cx: &mut App) {
+    if let Some(window) = cx.windows().first() {
+        window
+            .update(cx, |_, window, cx| window.push_notification(note, cx))
+            .ok();
+    }
+}
+
+/// Says that the settings couldn't be saved, and why (`notify_save_failed` in `glint-ui/src/startup.rs`).
+pub(crate) fn save_failed(cx: &mut App, why: &SaveError) {
+    glint_core::crash::note(format_args!("couldn't save the settings: {why}"));
+    let words = match why {
+        SaveError::Encode(_) => t!("Glint couldn't write them out as text."),
+        SaveError::Write(_) => match i18n::os_reason(why) {
+            Some(reason) => t!("Couldn't write the settings file: {reason}", reason = reason),
+            None => t!("Couldn't write the settings file."),
+        },
+        SaveError::NoWorker(_) => {
+            t!("Glint couldn't start saving them as they change. They will be saved when Glint quits.")
+        }
+    };
+    let note = Notification::error(words).title(t!("Couldn't save your settings"));
+    // A task: it may be called while the window is being updated.
+    cx.spawn(async move |cx| cx.update(|cx| say(note, cx))).detach();
+}
+
+/// Says that the saved settings couldn't be read at start, if so: they were set aside, or left as they are, and then
+/// this run saves nothing (`notify_corrupt_settings`).
+pub(crate) fn settings_unread(cx: &mut App) {
+    let title = t!("Your saved settings couldn't be read");
+    if persistence::file_kept(cx) {
+        let words =
+            t!("Glint started with its defaults and left the file as it is. What you change now won't be saved.");
+        say(Notification::warning(words).title(title.clone()), cx);
+    }
+    let aside = persistence::corrupt_file_set_aside(cx).map(name_of);
+    if let Some(name) = aside {
+        let words = t!(
+            "Glint started with its defaults and kept the old file as {name}.",
+            name = name
+        );
+        say(Notification::warning(words).title(title), cx);
+    }
 }

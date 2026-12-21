@@ -3,6 +3,8 @@
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use fg_app::app::Mode;
+use glint_explorer::platform::secondary;
 use glint_model::location::Location;
 
 /// Glint's allocator, so the two measure alike.
@@ -21,14 +23,29 @@ fn main() {
     if let Some(code) = glint_core::worker() {
         std::process::exit(code);
     }
-    let (mode, folder) = match fg_app::app::start_args(std::env::args_os().skip(1)) {
-        Ok(asked) => asked,
-        Err(why) => {
-            eprintln!("fg-app: {why}");
-            std::process::exit(2);
-        }
+    let refuse = |why: String| -> ! {
+        eprintln!("fg-app: {why}");
+        std::process::exit(2);
     };
-    let start = folder.map_or_else(Location::default, Location::from_path);
+    let args: Vec<_> = std::env::args_os().skip(1).collect();
+    // "New window" (`--window <folder>`), started by a running one.
+    let asked = match secondary::parse(args.clone()) {
+        Ok(asked) => asked,
+        Err(why) => refuse(why.to_string()),
+    };
+    let (mode, start) = match (&asked, fg_app::app::start_args(args)) {
+        (Some(window), _) => (Mode::Show, window.folder.clone()),
+        (None, Ok((mode, folder))) => (mode, folder.map_or_else(Location::default, Location::from_path)),
+        (None, Err(why)) => refuse(why.to_string()),
+    };
+    // Kept until the end: later starts tell by it that this one runs.
+    let (_first, second) = match asked {
+        Some(window) => (None, Some(window)),
+        None => fg_app::app::first_or_second(fg_shell::NAME, &start),
+    };
+    if let Some(window) = second {
+        secondary::enter(window);
+    }
     let code = fg_app::app::run(start, mode);
     if code != 0 {
         std::process::exit(code);

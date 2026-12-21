@@ -4,6 +4,7 @@
 
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
+pub mod closing;
 pub mod command_bar;
 pub mod home;
 pub mod nav_toolbar;

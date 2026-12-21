@@ -215,3 +215,23 @@ fn the_width_stays_within_files_bounds(cx: &mut TestAppContext) {
         assert_eq!(glint::bounds_of(&mut visual, "fg-sidebar").size.width, px(given));
     }
 }
+
+/// Folders that come above it don't move the keyboard to another row, or Enter would open the wrong one.
+#[gpui_kit::test]
+fn the_keyboard_stays_on_its_row_when_rows_come_above_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = sidebar(cx, &disk(), false, false);
+    visual.update(|window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+    });
+    // Home, Pinned, C:\Users, Drives, C:\, D:\.
+    for key in ["home", "down", "down", "down", "down", "down"] {
+        visual.update(|window, cx| window.press(key, cx));
+    }
+    let drive = key_of(Section::Drives, &Location::parse("C:\\"));
+    click(&mut visual, id_of("fg-side-chevron", &drive));
+    visual.update(|window, cx| window.press("enter", cx));
+    frame(&mut visual);
+    assert_eq!(shown(&mut visual), "D:\\");
+}

@@ -1,12 +1,15 @@
 //! The app's start and end: its identifier, what the command line asks for, the run itself. The services and the
-//! window are `fg_shell`'s. Not there yet: a single instance (`launch::begin`), the tray, an updater, File Explorer's
+//! window are `fg_shell`'s. Not there yet: windows of one process (`launch::begin`), the tray, an updater, File Explorer's
 //! hooks.
 
 use crate::bench;
 use glint_explorer::core_bridge;
+use glint_explorer::platform::preview_host;
+use glint_explorer::platform::secondary::{self, SecondaryWindow};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, perf};
 use glint_model::location::Location;
+use glint_win::sync::NamedMutex;
 use std::ffi::OsString;
 
 /// The name this app's folders, caches and single instance go by, so it never shares Glint's.
@@ -49,10 +52,35 @@ fn unquoted(arg: OsString) -> OsString {
     text.into()
 }
 
+/// Whether this process is the first of the app that runs: with the handle to keep as long as it does, or the secondary
+/// window it is instead. The first alone keeps the saved state and the archives' copies, since two would write over
+/// each other's.
+#[must_use]
+pub fn first_or_second(name: &str, start: &Location) -> (Option<NamedMutex>, Option<SecondaryWindow>) {
+    match NamedMutex::create(&format!("Local\\{name}.First")) {
+        // Its own handle is let go: it would keep the name taken after the first has ended.
+        Ok(mutex) if mutex.existed() => {
+            let second = SecondaryWindow {
+                folder: start.clone(),
+                at: None,
+                size: None,
+                main: None,
+            };
+            (None, Some(second))
+        }
+        Ok(mutex) => (Some(mutex), None),
+        // Windows refuses the name: as if nothing else ran.
+        Err(_) => (None, None),
+    }
+}
+
 /// Runs the app on `start` until its window closes. Returns the exit code core asked for (0 normally).
 #[must_use]
 pub fn run(start: Location, mode: Mode) -> i32 {
-    glint_core::startup::begin();
+    // The last session's folders are read ahead; a secondary window has its own one.
+    if !secondary::is_secondary() {
+        glint_core::startup::begin();
+    }
     i18n::init();
     glint_core::startup::mark("before gpui");
     let app = application().with_assets(assets::AllAssets);
@@ -86,6 +114,8 @@ pub fn run(start: Location, mode: Mode) -> i32 {
         }
         cx.activate(true);
     });
+    // Windows' previewer lets go of the file it showed.
+    preview_host::shutdown();
     perf::write_kept();
     core_bridge::exit_code()
 }

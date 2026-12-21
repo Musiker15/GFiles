@@ -145,3 +145,22 @@ fn closing_the_last_tab_closes_the_window(cx: &mut TestAppContext) {
     visual.run_until_parked();
     assert_eq!(cx.windows(), Vec::new(), "the window went with its last tab");
 }
+
+#[gpui_kit::test]
+fn a_tab_is_reached_and_shown_with_the_keyboard(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);
+    on_explorer(&mut visual, |e, cx| {
+        e.new_tab(Some(Location::parse("C:\\x\\docs")), cx);
+    });
+    let first = tab_id(tab_ids(&mut visual)[0]);
+    assert_ne!(glint::by_id(&mut visual, first).selected(), Some(true));
+    // The bar's first stop is its first tab.
+    visual.update(|window, cx| {
+        window.render_frame(cx);
+        window.focus_next(cx);
+        window.press("enter", cx);
+    });
+    frame(&mut visual);
+    assert_eq!(glint::by_id(&mut visual, first).selected(), Some(true));
+}
