@@ -1,6 +1,8 @@
+> This is Glint's own page, kept from version 0.26.0. GFiles is described in the [README](../../README.md).
+
 <div align="center">
 
-<img src="crates/glint/installer/logo.svg" width="112" alt="Glint 标志">
+<img src="../../crates/glint/installer/logo.svg" width="112" alt="Glint 标志">
 
 # Glint
 
@@ -11,7 +13,7 @@
 
 **[下载安装程序](https://github.com/shadijhade/glint/releases/latest/download/Glint-setup.exe)** · [Microsoft Store](https://apps.microsoft.com/detail/9NQLRJ3HF1C9) · [官网](https://glint.rafd.tech/) · [English](README.md)
 
-<img src="screenshots/demo-zh.gif" alt="中文界面的 Glint 演示：打开照片文件夹，滚轮从列表切换到缩略图，空格键快速预览，Ctrl+K 输入“双窗格”打开双窗格" width="100%">
+<img src="../../screenshots/demo-zh.gif" alt="中文界面的 Glint 演示：打开照片文件夹，滚轮从列表切换到缩略图，空格键快速预览，Ctrl+K 输入“双窗格”打开双窗格" width="100%">
 
 </div>
 
@@ -38,7 +40,7 @@
 -   **颜色标签由你定义。** 在 **设置 → 文件 → 颜色标签** 里改名、换颜色、添加和调整顺序，可以直接用中文名。
 -   **立刻找到。** `label:重要`、`tag:工作`、`comment:周五`、`has:comment`，`!` 表示"非"。在当前文件夹里边输入边筛选，在即时搜索里同样有效。
 -   **不用切换输入法。** 中文输入法打出的全角 `：`、`；`、`，`、`！` 可以直接用在筛选条件里（`label：重要`、`tag：工作，报告`）；标签之间可以用 `，` 或 `、` 分隔；颜色标签还可以用颜色的中文名或英文名来找：`label:红色` 能找到名为 Red 的颜色标签，`label:red` 能找到名为"红色"的颜色标签。
--   **跟着文件走。** 在 NTFS 和 ReFS 上，这些信息保存在文件自身的数据流里，无论用什么程序重命名、移动或复制，它们都不会丢，PowerShell 也能读写。在 exFAT、存储卡和部分 NAS 上，它们保存在文件旁边隐藏的 `.glint-marks` 文件里。详见 [docs/marks.md](docs/marks.md)（英文）。
+-   **跟着文件走。** 在 NTFS 和 ReFS 上，这些信息保存在文件自身的数据流里，无论用什么程序重命名、移动或复制，它们都不会丢，PowerShell 也能读写。在 exFAT、存储卡和部分 NAS 上，它们保存在文件旁边隐藏的 `.glint-marks` 文件里。详见 [docs/marks.md](../marks.md)（英文）。
 -   **从 XYplorer 迁移。** 用**导入标记…**读取 XYplorer 的 `tag.dat`，导入前可以先看预览，中文名称原样保留，整个导入可以一次撤销。两个软件同时使用时，Glint 可以持续跟随 XYplorer 的变化，并且只读取、从不改动 XYplorer 的文件；也可以导出成 XYplorer `tagload` 能读取的格式。
 
 ## 安装
@@ -76,4 +78,4 @@
 
 ## 许可
 
-[MIT](LICENSE)
+[MIT](../../LICENSE)

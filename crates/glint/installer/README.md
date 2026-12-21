@@ -102,7 +102,7 @@ were made invalidates them, so the script then leaves them out.
 
 ## What the release workflow does around it
 
-The release workflow ([CONTRIBUTING.md](../../../CONTRIBUTING.md#releases)) builds Glint.exe and the service, signs the
+The release workflow ([CONTRIBUTING.md](../../../docs/glint/CONTRIBUTING.md#releases)) builds Glint.exe and the service, signs the
 service for the instant search self-update, and runs this script with both and that signature. Then
 `scripts/release.mjs` signs the setup for the in-app updater and writes `latest.json`. Once the release is published,
 the packages workflow writes the winget and Scoop manifests and packs the Store's package from the released setup

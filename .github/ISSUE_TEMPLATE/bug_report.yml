@@ -23,9 +23,9 @@ body:
   - type: input
     id: version
     attributes:
-      label: App version
-      description: Settings → About
-      placeholder: x.y.z
+      label: Commit
+      description: There are no releases yet, so please give the commit you built (`git rev-parse --short HEAD`).
+      placeholder: 1a2b3c4d
     validations:
       required: true
   - type: input
@@ -40,12 +40,15 @@ body:
       options:
         - "Off"
         - "On"
-  - type: textarea
-    id: diagnostics
+  - type: dropdown
+    id: glint
     attributes:
-      label: Diagnostics
-      description: Settings → About → Diagnostics → Copy puts the versions, the tools and instant search's state on the clipboard; paste them here.
-      render: text
+      label: Does it happen in Glint too?
+      description: GFiles runs on Glint's engine, so this tells us where to look.
+      options:
+        - "I don't know"
+        - "Yes"
+        - "No"
   - type: textarea
     id: details
     attributes:

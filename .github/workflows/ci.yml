@@ -1,6 +1,6 @@
 name: CI
 
-# Runs on every push to main and on every pull request. A push that changes only docs/ or assets/ runs nothing.
+# Runs on every push to main and on every pull request. A push that changes only docs/, assets/ or the project's pages (README and the like) runs nothing.
 #
 #   fmt      cargo fmt --check
 #   check     clippy with warnings denied, with and without the tests, and the tests of glint-model, glint-query, glint-num,
@@ -20,7 +20,7 @@ name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "assets/**"]
+    paths-ignore: ["docs/**", "assets/**", "README.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", ".github/ISSUE_TEMPLATE/**", ".github/pull_request_template.md"]
   pull_request:
   workflow_dispatch:
     inputs:

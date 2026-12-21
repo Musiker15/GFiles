@@ -1,6 +1,6 @@
 # How Glint updates itself
 
-Glint updates itself the way a browser does, so that nobody has to think about it. The code is `crates/glint-ui/src/updater.rs` and the modules under `crates/glint-ui/src/updater/`. How a release is made is in [CONTRIBUTING.md](../../CONTRIBUTING.md#releases).
+Glint updates itself the way a browser does, so that nobody has to think about it. The code is `crates/glint-ui/src/updater.rs` and the modules under `crates/glint-ui/src/updater/`. How a release is made is in [CONTRIBUTING.md](../glint/CONTRIBUTING.md#releases).
 
 ## Finding a new version
 
