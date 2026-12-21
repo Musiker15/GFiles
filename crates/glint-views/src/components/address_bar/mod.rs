@@ -327,8 +327,21 @@ pub struct AddressBar {
     /// Whether the bar draws Back, Forward, Up and Refresh before the crumbs. An app that draws them itself (Files'
     /// toolbar) turns them off; their keys stay.
     navigation: Navigation,
+    /// The field's size and corners, where an app gave it its own.
+    look: Option<FieldLook>,
 
     _subscriptions: Vec<Subscription>,
+}
+
+/// How an app draws the bar's field, in place of Glint's own size and corners ([`AddressBar::set_field_look`]).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct FieldLook {
+    /// How tall the field is.
+    pub height: Pixels,
+    /// Its corners.
+    pub radius: Pixels,
+    /// It is as wide as the bar, rather than 60 rem at most.
+    pub fills_the_bar: bool,
 }
 
 /// Who draws Back, Forward, Up and Refresh.
@@ -360,6 +373,12 @@ impl AddressBar {
         } else {
             Navigation::LeftToApp
         };
+        cx.notify();
+    }
+
+    /// Draws the field with `look` from now on.
+    pub fn set_field_look(&mut self, look: FieldLook, cx: &mut Context<Self>) {
+        self.look = Some(look);
         cx.notify();
     }
 
@@ -400,6 +419,7 @@ impl AddressBar {
             edit,
             editing: false,
             navigation: Navigation::Drawn,
+            look: None,
             typed: Typed::default(),
             cache: HashMap::new(),
             listed: None,

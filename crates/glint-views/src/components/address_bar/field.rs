@@ -29,20 +29,27 @@ impl AddressBar {
         // One field for where you are and what you look for: the crumbs at its start, the search at its end,
         // a hairline between them. It lights (and shows the glint under it) while either half is typed in.
         let lit = (seen.editing && self.editing) || self.find_focused;
+        let look = self.look;
+        let radius = look.map_or(theme::size::RADIUS_LG, |look| look.radius);
         row_start()
             .id("address-omni")
             .test_support()
             // In the title bar: pressing the field never drags the window.
             .occlude()
             .relative()
-            .h(space(8.5))
+            .map(|omni| match look {
+                Some(look) => omni.h(look.height),
+                None => omni.h(space(8.5)),
+            })
             .min_w_0()
             .flex_1()
             // A basis of nothing (not of its contents): the field gives way to the window, however long the path.
             .flex_basis(px(0.))
-            .max_w(rems(60.))
+            .when(look.is_none_or(|look| !look.fills_the_bar), |omni| {
+                omni.max_w(rems(60.))
+            })
             .items_center()
-            .rounded(theme::size::RADIUS_LG)
+            .rounded(radius)
             .border_1()
             .border_color(t.stroke)
             .when(!lit, |omni| omni.hover(|s| s.border_color(t.input)))
@@ -57,7 +64,7 @@ impl AddressBar {
                     .bottom_0()
                     .left_0()
                     .right_0()
-                    .rounded(theme::size::RADIUS_LG)
+                    .rounded(radius)
                     .border_1()
                     .border_color(t.primary.opacity(0.7))
                     .bg(t.field_focus);

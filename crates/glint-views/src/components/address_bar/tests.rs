@@ -1793,3 +1793,24 @@ fn without_navigation_it_still_takes_a_typed_path(cx: &mut TestAppContext) {
     rig.press("enter");
     assert_eq!(rig.path(), "C:\\Users\\other");
 }
+
+#[gpui_kit::test]
+fn the_field_takes_the_look_an_app_gives_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = rig(cx, false, 1600., "C:\\Users\\me");
+    let glints = testing::bounds_of(&mut rig.visual, "address-omni").size;
+    let bar = rig.bar.clone();
+    let look = FieldLook {
+        height: px(38.),
+        radius: px(19.),
+        fills_the_bar: true,
+    };
+    rig.visual
+        .update(|_, cx| bar.update(cx, |bar, cx| bar.set_field_look(look, cx)));
+    let theirs = testing::bounds_of(&mut rig.visual, "address-omni").size;
+    assert_eq!(theirs.height, px(38.));
+    assert!(
+        theirs.width > glints.width,
+        "{theirs:?} is no wider than Glint's {glints:?}"
+    );
+}
