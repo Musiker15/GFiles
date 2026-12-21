@@ -58,6 +58,8 @@ pub(crate) struct Palette {
     pub control_tertiary: u32,
     /// `TextFillColorTertiary`: the details view's column headers.
     pub text_tertiary: u32,
+    /// `ControlStrongStrokeColorDefault`: a progress bar's track.
+    pub track: u32,
 }
 
 /// The `Light` dictionary.
@@ -83,6 +85,7 @@ pub(crate) const LIGHT: Palette = Palette {
     control_secondary: 0x80F9_F9F9,
     control_tertiary: 0x4DF9_F9F9,
     text_tertiary: 0x7200_0000,
+    track: 0x7200_0000,
 };
 
 /// The `Default` dictionary, which is `WinUI`'s dark one.
@@ -108,4 +111,5 @@ pub(crate) const DARK: Palette = Palette {
     control_secondary: 0x15FF_FFFF,
     control_tertiary: 0x08FF_FFFF,
     text_tertiary: 0x87FF_FFFF,
+    track: 0x8BFF_FFFF,
 };

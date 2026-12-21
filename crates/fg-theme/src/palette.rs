@@ -36,6 +36,8 @@ pub struct FilesPalette {
     pub text_secondary: Hsla,
     /// `TextFillColorTertiary`.
     pub text_tertiary: Hsla,
+    /// `ControlStrongStrokeColorDefault`.
+    pub track: Hsla,
     /// `AccentFillColorDefault`: Windows' accent, as the tokens have it.
     pub accent: Hsla,
 }
@@ -59,6 +61,7 @@ pub fn files_palette(tokens: &Tokens) -> FilesPalette {
         text: argb(fluent.text),
         text_secondary: argb(fluent.text_secondary),
         text_tertiary: argb(fluent.text_tertiary),
+        track: argb(fluent.track),
         accent: tokens.primary,
     }
 }
