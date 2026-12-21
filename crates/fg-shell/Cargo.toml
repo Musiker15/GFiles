@@ -1,6 +1,6 @@
 [package]
 name = "fg-shell"
-description = "files-glint: Files' window around Glint's views and engine, in place of glint-ui"
+description = "GFiles: Files' window around Glint's views and engine, in place of glint-ui"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

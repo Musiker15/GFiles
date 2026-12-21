@@ -1,0 +1,36 @@
+// GFiles.exe's resources: the icon (id 1, which Explorer, the taskbar and Alt+Tab show) and the version info.
+// build.rs writes gfiles-version.h from the workspace version. The manifest is the vendored GPUI's, as Glint.exe's.
+
+#include <winver.h>
+#include "gfiles-version.h"
+
+1 ICON "icon.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION GFILES_FILE_VERSION
+PRODUCTVERSION GFILES_FILE_VERSION
+FILEFLAGSMASK VS_FFI_FILEFLAGSMASK
+FILEFLAGS 0x0L
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+FILESUBTYPE 0x0L
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "CompanyName", "Moritz Kohm"
+            VALUE "FileDescription", "GFiles"
+            VALUE "FileVersion", GFILES_VERSION_TEXT
+            VALUE "InternalName", "GFiles"
+            VALUE "LegalCopyright", "Copyright (c) 2026 Moritz Kohm. Built on Glint, Copyright (c) 2025-2026 Shadi Sadi"
+            VALUE "OriginalFilename", "GFiles.exe"
+            VALUE "ProductName", "GFiles"
+            VALUE "ProductVersion", GFILES_VERSION_TEXT
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

@@ -7,14 +7,14 @@ use glint_core::host::{PathResolver, identifier, instance_prefix, set_identifier
 
 #[test]
 fn an_identifier_set_before_first_use_names_the_data_folders() {
-    let _ = set_identifier("dev.musiker15.files-glint");
-    assert_eq!(identifier(), "dev.musiker15.files-glint");
+    let _ = set_identifier("dev.musiker15.gfiles");
+    assert_eq!(identifier(), "dev.musiker15.gfiles");
     let roaming = PathResolver.app_data_dir().unwrap();
     let local = PathResolver.app_local_data_dir().unwrap();
-    assert!(roaming.ends_with("dev.musiker15.files-glint"), "{}", roaming.display());
-    assert!(local.ends_with("dev.musiker15.files-glint"), "{}", local.display());
+    assert!(roaming.ends_with("dev.musiker15.gfiles"), "{}", roaming.display());
+    assert!(local.ends_with("dev.musiker15.gfiles"), "{}", local.display());
     assert!(!set_identifier("another.app"), "a second identifier is refused");
-    assert_eq!(identifier(), "dev.musiker15.files-glint");
+    assert_eq!(identifier(), "dev.musiker15.gfiles");
 }
 
 /// The temp folder Glint sweeps at every start (what it extracted from archives, among others) is never this app's:
@@ -22,9 +22,9 @@ fn an_identifier_set_before_first_use_names_the_data_folders() {
 #[test]
 fn an_app_with_its_own_identifier_has_its_own_temp_folder_and_name() {
     // The identifier is process-wide: whichever test runs first sets it, the other's set is refused.
-    let _ = set_identifier("dev.musiker15.files-glint");
-    assert_eq!(identifier(), "dev.musiker15.files-glint");
-    assert_eq!(instance_prefix(), "dev.musiker15.files-glint");
-    assert_eq!(temp_dir(), std::env::temp_dir().join("dev.musiker15.files-glint"));
+    let _ = set_identifier("dev.musiker15.gfiles");
+    assert_eq!(identifier(), "dev.musiker15.gfiles");
+    assert_eq!(instance_prefix(), "dev.musiker15.gfiles");
+    assert_eq!(temp_dir(), std::env::temp_dir().join("dev.musiker15.gfiles"));
     assert_ne!(temp_dir(), std::env::temp_dir().join("Glint"));
 }

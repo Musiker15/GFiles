@@ -1299,14 +1299,14 @@ mod tests {
             "Local\\Glint.SingleInstance.x"
         );
         assert_eq!(window_title(prefix_for(IDENTIFIER), "x"), "Glint.Launch.x");
-        let ours = mutex_name(prefix_for("dev.musiker15.files-glint"), "x");
+        let ours = mutex_name(prefix_for("dev.musiker15.gfiles"), "x");
         assert!(!ours.contains("Glint."), "{ours}");
         assert_ne!(ours, mutex_name(prefix_for(IDENTIFIER), "x"));
         assert!(
-            ours.starts_with("Local\\") && ours.contains("dev.musiker15.files-glint"),
+            ours.starts_with("Local\\") && ours.contains("dev.musiker15.gfiles"),
             "{ours}"
         );
-        let title = window_title(prefix_for("dev.musiker15.files-glint"), "x");
+        let title = window_title(prefix_for("dev.musiker15.gfiles"), "x");
         assert_ne!(title, window_title(prefix_for(IDENTIFIER), "x"));
     }
 

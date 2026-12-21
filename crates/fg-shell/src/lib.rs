@@ -1,4 +1,4 @@
-//! files-glint's window, in place of glint-ui's: the start of Glint's services ([`init`]), the window ([`open`]) and
+//! GFiles' window, in place of glint-ui's: the start of Glint's services ([`init`]), the window ([`open`]) and
 //! what is wired in it. Files' parts come from fg-views, the file list, the address field, the menus and the notices
 //! from glint-views, and everything about folders from glint-explorer.
 //!

@@ -75,7 +75,7 @@ fn a_folder_argument_is_where_the_app_opens() {
     assert_eq!(crate::app::start_args(args(&[])), Ok((crate::app::Mode::Show, None)));
 }
 
-/// `fg-app "C:\"` reaches the app as `C:"`: Windows takes `\"` for a quote in the name.
+/// `GFiles "C:\"` reaches the app as `C:"`: Windows takes `\"` for a quote in the name.
 #[test]
 fn a_drive_given_in_quotes_is_its_root() {
     assert_eq!(

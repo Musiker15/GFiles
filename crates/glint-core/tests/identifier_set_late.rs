@@ -9,7 +9,7 @@ use glint_core::host::{IDENTIFIER, PathResolver, identifier, instance_prefix, se
 fn an_identifier_set_after_first_use_is_refused() {
     let before = identifier();
     assert_eq!(before, IDENTIFIER, "unpackaged, without an identifier set, Glint's own");
-    assert!(!set_identifier("dev.musiker15.files-glint"));
+    assert!(!set_identifier("dev.musiker15.gfiles"));
     assert_eq!(identifier(), before);
     assert!(PathResolver.app_data_dir().unwrap().ends_with(IDENTIFIER));
 }

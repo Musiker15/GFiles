@@ -1,6 +1,6 @@
 # Third-party notices
 
-files-glint contains code from the projects below. Their licenses apply to their parts. The crates Glint itself
+GFiles contains code from the projects below. Their licenses apply to their parts. The crates Glint itself
 depends on are listed in `THIRD_PARTY_CRATES.md` and `THIRD_PARTY_LICENSES.md`.
 
 ## Glint
@@ -35,7 +35,7 @@ SOFTWARE.
 
 Source: https://github.com/files-community/Files
 
-files-glint follows the design and behaviour of Files and contains no Files code. Files ships two license files,
+GFiles follows the design and behaviour of Files and contains no Files code. Files ships two license files,
 MIT (below) and the Mozilla Public License 2.0 (`LICENSE-MPL` in the Files repository). Before any Files code is
 copied here, check which of the two covers it.
 

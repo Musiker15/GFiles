@@ -13,7 +13,7 @@ use glint_win::sync::NamedMutex;
 use std::ffi::OsString;
 
 /// The name this app's folders, caches and single instance go by, so it never shares Glint's.
-pub const IDENTIFIER: &str = "dev.musiker15.files-glint";
+pub const IDENTIFIER: &str = "dev.musiker15.gfiles";
 
 /// What the app was started to do.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,7 +41,7 @@ pub fn start_args(args: impl IntoIterator<Item = OsString>) -> Result<(Mode, Opt
     }
 }
 
-/// A folder as the command line gave it, without the quotes round it. `fg-app "C:\"` arrives as `C:"` (Windows reads
+/// A folder as the command line gave it, without the quotes round it. `GFiles "C:\"` arrives as `C:"` (Windows reads
 /// `\"` as a quote inside the name), which is the drive's root, not the drive's current folder.
 fn unquoted(arg: OsString) -> OsString {
     let Some(text) = arg.to_str() else { return arg };

@@ -1,5 +1,5 @@
-//! fg-app.exe: Files' look on Glint's engine. Started with a folder, it opens there; without, on the home page.
-//! `fg-app --bench-scroll <folder>` runs the measured run on the folder (`fg_app::bench`) and quits.
+//! GFiles.exe: Files' look on Glint's engine. Started with a folder, it opens there; without, on the home page.
+//! `GFiles --bench-scroll <folder>` runs the measured run on the folder (`fg_app::bench`) and quits.
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -15,7 +15,7 @@ fn main() {
     // First of all: nothing may read a folder's name before it is this app's own.
     if !glint_core::host::set_identifier(fg_app::app::IDENTIFIER) {
         // Going on would read and write Glint's folders.
-        eprintln!("fg-app: the app's identifier was read before it was set");
+        eprintln!("GFiles: the app's identifier was read before it was set");
         std::process::exit(1);
     }
     glint_core::startup::mark("main");
@@ -24,7 +24,7 @@ fn main() {
         std::process::exit(code);
     }
     let refuse = |why: String| -> ! {
-        eprintln!("fg-app: {why}");
+        eprintln!("GFiles: {why}");
         std::process::exit(2);
     };
     let args: Vec<_> = std::env::args_os().skip(1).collect();

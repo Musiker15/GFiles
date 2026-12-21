@@ -1,6 +1,6 @@
 # Patches to Glint
 
-files-glint builds on [Glint](https://github.com/shadijhade/glint) and keeps Glint's crates unchanged, with the
+GFiles builds on [Glint](https://github.com/shadijhade/glint) and keeps Glint's crates unchanged, with the
 exceptions listed here. Every patch is small, has its own commit, and is offered upstream where it would help Glint
 too. When upstream is merged, this list is the checklist of what to carry forward.
 

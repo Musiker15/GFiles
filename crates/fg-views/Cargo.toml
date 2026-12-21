@@ -1,6 +1,6 @@
 [package]
 name = "fg-views"
-description = "files-glint: the parts of Files' window that Glint lays out differently"
+description = "GFiles: the parts of Files' window that Glint lays out differently"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

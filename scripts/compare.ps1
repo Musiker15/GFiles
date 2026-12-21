@@ -1,18 +1,18 @@
 #Requires -Version 7
 <#
 .SYNOPSIS
-    Measures fg-app against Glint on this PC: start to the first folder, opening a big folder, and scrolling it.
+    Measures GFiles against Glint on this PC: start to the first folder, opening a big folder, and scrolling it.
 
 .DESCRIPTION
     Builds both apps with the `profiling` profile (the build scripts/bench.mjs measures Glint with), makes a folder
     of empty files if it is missing, and runs the two apps one after the other, never at once, each with a profile
     of its own (APPDATA and LOCALAPPDATA point into the scratch folder, as bench.mjs does), so the Glint installed on
-    this PC is never touched. Prints a table: each measure's median and p95 for both, and how far fg-app is off.
+    this PC is never touched. Prints a table: each measure's median and p95 for both, and how far GFiles is off.
 
     Start: GLINT_BENCH_START, the time from process creation to the first folder painted (C:\Windows\System32 by
     default). Each app is launched once before it is measured, and the first measured launch is shown apart; a real
     cold start needs a reboot first.
-    Window: GLINT_FRAME_STATS during Glint's measured run (GLINT_SELFTEST=bench:<folder>) and fg-app's
+    Window: GLINT_FRAME_STATS during Glint's measured run (GLINT_SELFTEST=bench:<folder>) and GFiles'
     (--bench-scroll <folder>), which share the steps `open` and `scroll`.
 
 .EXAMPLE
@@ -40,12 +40,12 @@ $root = Split-Path -Parent $PSScriptRoot
 $scratch = Join-Path $env:TEMP 'fg-bench\runs'
 $exes = [ordered]@{
     'Glint'  = Join-Path $root 'target\ui\profiling\Glint.exe'
-    'fg-app' = Join-Path $root 'target\ui\profiling\fg-app.exe'
+    'GFiles' = Join-Path $root 'target\ui\profiling\GFiles.exe'
 }
 $windowMeasures = @('open: draw', 'open: input to frame', 'scroll: draw', 'scroll: input to frame', 'scroll: present')
 
 function Invoke-Build {
-    Write-Host 'Baue Glint und fg-app im Profil "profiling" ...'
+    Write-Host 'Baue Glint und GFiles im Profil "profiling" ...'
     Push-Location $root
     try {
         cargo build --profile profiling --locked -p glint -p fg-app
@@ -114,7 +114,7 @@ function Get-P95([double[]] $values) {
 function Measure-Start([string] $app, [hashtable] $env) {
     $file = Join-Path $scratch "start-$app.txt"
     if (Test-Path $file) { Remove-Item $file -Confirm:$false }
-    $arguments = if ($app -eq 'fg-app') { @($StartFolder) } else { @() }
+    $arguments = if ($app -eq 'GFiles') { @($StartFolder) } else { @() }
     Invoke-App $exes[$app] $arguments ($env + @{ GLINT_BENCH_START = $file }) 30 "$app (Start)"
     if (-not (Test-Path $file)) { throw "$app hat keine Startzeit geschrieben." }
     [double]::Parse((Get-Content $file -TotalCount 1).Trim(), [System.Globalization.CultureInfo]::InvariantCulture)
@@ -126,7 +126,7 @@ function Measure-Window([string] $app, [hashtable] $env, [int] $run) {
     if ($app -eq 'Glint') {
         Invoke-App $exes[$app] @() ($env + @{ GLINT_SELFTEST = "bench:$Folder"; GLINT_FRAME_STATS = $file }) 600 'Glint (Messlauf)'
     } else {
-        Invoke-App $exes[$app] @('--bench-scroll', $Folder) ($env + @{ GLINT_FRAME_STATS = $file }) 600 'fg-app (Messlauf)'
+        Invoke-App $exes[$app] @('--bench-scroll', $Folder) ($env + @{ GLINT_FRAME_STATS = $file }) 600 'GFiles (Messlauf)'
     }
     if (-not (Test-Path $file)) { throw "$app hat keine Messwerte geschrieben." }
     (Get-Content $file -Raw | ConvertFrom-Json).measures
@@ -160,9 +160,9 @@ foreach ($app in $exes.Keys) { $profiles[$app] = New-Profile $app }
 # One launch of each before the measured ones, so neither app's first measured start is the first start of its
 # exe (Windows reading and scanning a new file). For Glint it also makes the start folder its last session's.
 Invoke-App $exes['Glint'] @() ($profiles['Glint'] + @{ GLINT_SELFTEST = "fly:$StartFolder|wait,quit" }) 60 'Glint (Vorlauf)'
-[void](Measure-Start 'fg-app' $profiles['fg-app'])
+[void](Measure-Start 'GFiles' $profiles['GFiles'])
 
-$starts = @{ 'Glint' = [System.Collections.Generic.List[double]]::new(); 'fg-app' = [System.Collections.Generic.List[double]]::new() }
+$starts = @{ 'Glint' = [System.Collections.Generic.List[double]]::new(); 'GFiles' = [System.Collections.Generic.List[double]]::new() }
 for ($run = 1; $run -le $Runs; $run++) {
     foreach ($app in $exes.Keys) {
         Write-Host "Start ${run}/${Runs}: $app"
@@ -172,7 +172,7 @@ for ($run = 1; $run -le $Runs; $run++) {
     }
 }
 
-$window = @{ 'Glint' = @{}; 'fg-app' = @{} }
+$window = @{ 'Glint' = @{}; 'GFiles' = @{} }
 for ($run = 1; $run -le $WindowRuns; $run++) {
     foreach ($app in $exes.Keys) {
         if ($app -eq 'Glint' -and $run -gt $GlintWindowRuns) { continue }
@@ -195,18 +195,18 @@ function Add-Row([string] $name, [double] $gm, [double] $gp, [double] $fm, [doub
         'Messgröße'       = $name
         'Glint Median'    = Format-Ms $gm
         'Glint p95'       = Format-Ms $gp
-        'fg-app Median'   = Format-Ms $fm
-        'fg-app p95'      = Format-Ms $fp
+        'GFiles Median'   = Format-Ms $fm
+        'GFiles p95'      = Format-Ms $fp
         'Abweichung'      = Format-Off $gm $fm
     })
 }
 $warmGlint = [double[]]($starts['Glint'] | Select-Object -Skip 1)
-$warmOurs = [double[]]($starts['fg-app'] | Select-Object -Skip 1)
-Add-Row 'Start, erster gemessener Lauf (ms)' $starts['Glint'][0] ([double]::NaN) $starts['fg-app'][0] ([double]::NaN)
+$warmOurs = [double[]]($starts['GFiles'] | Select-Object -Skip 1)
+Add-Row 'Start, erster gemessener Lauf (ms)' $starts['Glint'][0] ([double]::NaN) $starts['GFiles'][0] ([double]::NaN)
 Add-Row "Start, warm ($($Runs - 1) Läufe, ms)" (Get-Median $warmGlint) (Get-P95 $warmGlint) (Get-Median $warmOurs) (Get-P95 $warmOurs)
 foreach ($name in $windowMeasures) {
     $g = $window['Glint'][$name]
-    $f = $window['fg-app'][$name]
+    $f = $window['GFiles'][$name]
     if (-not $g -and -not $f) { continue }
     $gm = if ($g) { Get-Median ([double[]]$g.median) } else { [double]::NaN }
     $gp = if ($g) { Get-Median ([double[]]$g.p95) } else { [double]::NaN }
@@ -216,7 +216,7 @@ foreach ($name in $windowMeasures) {
 }
 
 Write-Host ''
-Write-Host "Ordner: $Folder ($Files Dateien), Start in $StartFolder, $Runs Starts je App, $WindowRuns Messläufe fg-app, $GlintWindowRuns Glint."
+Write-Host "Ordner: $Folder ($Files Dateien), Start in $StartFolder, $Runs Starts je App, $WindowRuns Messläufe GFiles, $GlintWindowRuns Glint."
 $rows | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
 $out = Join-Path $scratch 'compare.json'
 @{ table = $rows; startsMs = $starts } | ConvertTo-Json -Depth 5 | Set-Content -Encoding utf8NoBOM $out

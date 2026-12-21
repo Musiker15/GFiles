@@ -2174,12 +2174,14 @@ dependencies = [
 name = "fg-app"
 version = "0.26.0"
 dependencies = [
+ "embed-resource",
  "fg-shell",
  "glint-core",
  "glint-explorer",
  "glint-kit",
  "glint-model",
  "glint-views",
+ "glint-win",
  "gpui-kit",
  "mimalloc",
 ]

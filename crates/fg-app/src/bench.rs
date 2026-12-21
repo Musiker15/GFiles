@@ -1,8 +1,8 @@
-//! `fg-app --bench-scroll <folder>` with `GLINT_FRAME_STATS=<file>`: the part of Glint's measured run
-//! (`glint-ui/src/selftest/bench.rs`, copied here, as glint-ui is not a dependency) that fg-app can be measured on
+//! `GFiles --bench-scroll <folder>` with `GLINT_FRAME_STATS=<file>`: the part of Glint's measured run
+//! (`glint-ui/src/selftest/bench.rs`, copied here, as glint-ui is not a dependency) that GFiles can be measured on
 //! the same way: the folder opened and left five times, opened again, then scrolled with the wheel. The steps have
 //! Glint's names (`open`, `leave`, `scroll`), so `scripts/compare.ps1` reads the same measures from both reports.
-//! The pointer and the wheel are made up and given to fg-app's own window; the real ones are left alone.
+//! The pointer and the wheel are made up and given to GFiles' own window; the real ones are left alone.
 
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::{self, NavOptions};
@@ -65,7 +65,7 @@ pub fn start(folder: Location, window: AnyWindowHandle, cx: &mut App) {
         let code = match run(&folder, window, cx).await {
             Ok(()) => 0,
             Err(why) => {
-                eprintln!("fg-app: the measured run stopped: {why}");
+                eprintln!("GFiles: the measured run stopped: {why}");
                 1
             }
         };
