@@ -8,6 +8,7 @@ too. When upstream is merged, this list is the checklist of what to carry forwar
 
 | # | Crate | File | What | Why | Offered upstream |
 |---|---|---|---|---|---|
+| 1 | glint-core, glint-explorer | `host.rs` (`identifier`, `set_identifier`), `platform/launch.rs` (`prefix_for`, `mutex_name`, `window_title`) | `set_identifier` lets an embedding app name its data folders; its single-instance mutex and listener title carry that identifier instead of `Glint` | Without it fg-app writes into Glint's `%APPDATA%` folder and hands its folders to a running Glint | not yet |
 
 ## GPUI patches
 

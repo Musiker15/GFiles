@@ -23,8 +23,17 @@ mod store_data;
 /// The identifier this copy's folders are named after: the Store copy's when it runs from an MSIX package.
 /// The first call in a Store copy also fills its folders from the shared ones once (`store_data`), so nothing
 /// reads a data folder before it has what the copy had under the shared name.
+/// An app that embeds Glint under an identifier of its own (`set_identifier`) gets that one instead, so it never
+/// reads or writes Glint's folders.
 pub fn identifier() -> &'static str {
-    if crate::packaged() {
+    let id = *CHOSEN.get_or_init(|| {
+        if crate::packaged() {
+            STORE_IDENTIFIER
+        } else {
+            IDENTIFIER
+        }
+    });
+    if id == STORE_IDENTIFIER {
         // Process-wide so that the folders are filled once, by whichever call comes first.
         static FILLED: std::sync::Once = std::sync::Once::new();
         FILLED.call_once(|| {
@@ -32,10 +41,18 @@ pub fn identifier() -> &'static str {
                 store_data::fill(true, std::path::Path::new(&roaming), std::path::Path::new(&local));
             }
         });
-        STORE_IDENTIFIER
-    } else {
-        IDENTIFIER
     }
+    id
+}
+
+/// The identifier this process's folders are named after, fixed by the first [`set_identifier`] or the first read.
+static CHOSEN: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// Names this process's folders after `id` instead of Glint's identifier: for an app that embeds Glint's crates and
+/// must not share Glint's settings, caches or single instance. Call it first thing in `main`. False, and nothing
+/// changes, once an identifier was set or read: folders made under one name would be lost under the next.
+pub fn set_identifier(id: &'static str) -> bool {
+    CHOSEN.set(id).is_ok()
 }
 
 /// Why the app handle couldn't do what was asked, in words in the interface's language.

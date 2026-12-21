@@ -591,14 +591,30 @@ enum Claim {
     Later,
 }
 
+/// What this process's mutex and listener are named with: "Glint" for Glint's own copies, the identifier of an app
+/// that embeds Glint under one of its own, so it never hands its folders to a running Glint.
+fn prefix_for(identifier: &'static str) -> &'static str {
+    use glint_core::host::{IDENTIFIER, STORE_IDENTIFIER};
+    if identifier == IDENTIFIER || identifier == STORE_IDENTIFIER {
+        "Glint"
+    } else {
+        identifier
+    }
+}
+
+/// [`prefix_for`] this process's identifier.
+fn prefix() -> &'static str {
+    prefix_for(glint_core::host::identifier())
+}
+
 /// The session-wide mutex's name (`Local\` is per logon session, as a user's single copy should be).
-fn mutex_name(name: &str) -> String {
-    format!("Local\\Glint.SingleInstance.{name}")
+fn mutex_name(prefix: &str, name: &str) -> String {
+    format!("Local\\{prefix}.SingleInstance.{name}")
 }
 
 /// The listener window's title, which a later launch finds it by.
-fn window_title(name: &str) -> String {
-    format!("Glint.Launch.{name}")
+fn window_title(prefix: &str, name: &str) -> String {
+    format!("{prefix}.Launch.{name}")
 }
 
 /// The window class of the listener (the title tells the endpoints apart).
@@ -672,7 +688,7 @@ impl Drop for Endpoint {
 /// Takes the name: the first caller gets the endpoint, later ones (in this or another process) `Later`.
 /// `None` when Windows refuses.
 fn claim(name: &str) -> Option<Claim> {
-    let mutex = NamedMutex::create(&mutex_name(name)).ok()?;
+    let mutex = NamedMutex::create(&mutex_name(prefix(), name)).ok()?;
     if mutex.existed() {
         return Some(Claim::Later);
     }
@@ -685,7 +701,7 @@ fn claim(name: &str) -> Option<Claim> {
         std::sync::Condvar::new(),
     ));
     let sync_for_thread = sync.clone();
-    let title = window_title(name);
+    let title = window_title(prefix(), name);
     let sender = incoming_in.clone();
     // Ownership is already claimed by `CreateMutexW`; don't block the main thread waiting for the listener window to
     // be made (later launches look for it for `FORWARD_PATIENCE`).
@@ -783,7 +799,7 @@ fn send_copydata(window: Hwnd, id: usize, payload: &[u8]) -> bool {
 
 /// Finds the listener window of the copy that owns `name`.
 fn find_listener(name: &str) -> Option<Hwnd> {
-    message::find_message_only(LISTENER_CLASS, &window_title(name))
+    message::find_message_only(LISTENER_CLASS, &window_title(prefix(), name))
 }
 
 /// Hands `request` to the copy that owns `name`, waiting up to `patience` for its window to appear (it
@@ -1282,6 +1298,28 @@ mod tests {
     /// Held by the tests that set [`INSTANCE`] or [`HEARD`], which `init` reads. Process-wide, as tests run at once on
     /// threads of this process.
     static ENDPOINTS: Mutex<()> = Mutex::new(());
+
+    /// An app that embeds Glint under an identifier of its own never hands its folders to a running Glint: its
+    /// mutex and its listener's title carry its own name, while Glint's copies (setup and Store) keep theirs.
+    #[test]
+    fn a_different_identifier_gets_its_own_single_instance_mutex() {
+        use glint_core::host::{IDENTIFIER, STORE_IDENTIFIER};
+        assert_eq!(mutex_name(prefix_for(IDENTIFIER), "x"), "Local\\Glint.SingleInstance.x");
+        assert_eq!(
+            mutex_name(prefix_for(STORE_IDENTIFIER), "x"),
+            "Local\\Glint.SingleInstance.x"
+        );
+        assert_eq!(window_title(prefix_for(IDENTIFIER), "x"), "Glint.Launch.x");
+        let ours = mutex_name(prefix_for("dev.musiker15.files-glint"), "x");
+        assert!(!ours.contains("Glint."), "{ours}");
+        assert_ne!(ours, mutex_name(prefix_for(IDENTIFIER), "x"));
+        assert!(
+            ours.starts_with("Local\\") && ours.contains("dev.musiker15.files-glint"),
+            "{ours}"
+        );
+        let title = window_title(prefix_for("dev.musiker15.files-glint"), "x");
+        assert_ne!(title, window_title(prefix_for(IDENTIFIER), "x"));
+    }
 
     #[test]
     fn begin_forwards_a_later_launch_and_exits() {
