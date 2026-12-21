@@ -16602,6 +16602,55 @@ msgstr "„{name}“ aus „Zuletzt verwendet“ entfernt"
 msgid "Took {what} out of Recent"
 msgstr "{what} aus „Zuletzt verwendet“ entfernt"
 
+#. GFiles' own texts (crates/fg-*). Kept together at the end, so Glint's updates to this file merge cleanly.
+#: crates/fg-*
+msgid "Settings, under Tools, installs 7-Zip."
+msgstr "Unter Einstellungen, Tools lässt sich 7-Zip installieren."
+
+#: crates/fg-*
+msgid "{items} selected"
+msgstr "{items} ausgewählt"
+
+#: crates/fg-*
+msgid "Rename ({0})"
+msgstr "Umbenennen ({0})"
+
+#: crates/fg-*
+msgid "Delete ({0})"
+msgstr "Löschen ({0})"
+
+#: crates/fg-*
+msgid "Drives"
+msgstr "Laufwerke"
+
+#: crates/fg-*
+msgid "Recent files"
+msgstr "Zuletzt verwendet"
+
+#: crates/fg-*
+msgid "Home page"
+msgstr "Startseite"
+
+#: crates/fg-*
+msgid "Navigation"
+msgstr "Navigation"
+
+#: crates/fg-*
+msgid "Cloud drives"
+msgstr "Cloudspeicher"
+
+#: crates/fg-*
+msgid "WSL"
+msgstr "WSL"
+
+#: crates/fg-*
+msgid "Sidebar"
+msgstr "Seitenleiste"
+
+#: crates/fg-*
+msgid "Show or hide the sidebar"
+msgstr "Seitenleiste ein- oder ausblenden"
+
 #~ msgid ""
 #~ "Which share? Its address goes in the connection, as \\\\server\\share"
 #~ msgstr ""

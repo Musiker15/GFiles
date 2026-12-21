@@ -1,0 +1,152 @@
+//! files-glint's window, in place of glint-ui's: the start of Glint's services ([`init`]), the window ([`open`]) and
+//! what is wired in it. Files' parts come from fg-views, the file list, the address field, the menus and the notices
+//! from glint-views, and everything about folders from glint-explorer.
+//!
+//! `glint-ui` keeps its wiring to itself, so what is needed of it is written again here, smaller; where a function
+//! follows one of its, the doc says which.
+
+#![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
+
+mod actions;
+mod events;
+mod notices;
+mod status_line;
+mod window;
+
+#[cfg(test)]
+mod tests;
+
+pub use window::FilesWindow;
+
+use glint_explorer::explorer::{self, LaunchTarget, Memory};
+use glint_explorer::platform::window_state;
+use glint_explorer::{aware, core_bridge, persistence, state};
+use glint_kit::kit::prelude::*;
+use glint_kit::{actions as keys, interface_size, kit, perf, theme};
+use glint_model::location::Location;
+use glint_views::components::{disk_usage, file_list, marked, status_bar};
+use std::cell::Cell;
+use std::rc::Rc;
+use std::time::Duration;
+
+/// What the app is called: Glint and Files.
+pub const NAME: &str = "GFiles";
+
+/// How long the window stays hidden waiting for the first folder, as Glint's (`startup::SHOWN_EMPTY_AFTER`).
+const SHOWN_EMPTY_AFTER: Duration = Duration::from_millis(120);
+
+/// Files' details rows at their default size, 36 px (`Helpers/Layout/LayoutSizeKindHelper.cs:59-74`).
+const ROW_HEIGHT: Rems = rems(2.25);
+
+/// Brings up the services the views need, in Glint's order (`glint-ui/src/lib.rs:65-83`, `startup.rs:123-155`), with
+/// Files' colors over the theme and Files' rows in the list. The app's identifier must be set by now: the saved state
+/// is read here, from the folder it names.
+pub fn init(cx: &mut App) {
+    gpui_kit::init(cx);
+    kit::init(cx);
+    state::init(cx);
+    // The settings are in it, and the theme reads them.
+    persistence::init(cx);
+    theme::init(cx);
+    fg_theme::init(cx);
+    keys::init(cx);
+    core_bridge::init(cx);
+    status_bar::init(cx);
+    explorer::init(cx);
+    aware::init(cx);
+    let explorer = explorer::explorer(cx);
+    explorer.update(cx, |explorer, _| explorer.read_ahead_for_start());
+    if let Some(saved) = persistence::app(cx).cloned() {
+        explorer.update(cx, |explorer, cx| {
+            explorer.set_memory(Memory::from_app_state(saved), cx);
+        });
+    }
+    disk_usage::init(cx);
+    marked::init(cx);
+    glint_views::dialogs::remote::push_to_core(cx);
+    look_like_files(cx);
+}
+
+/// Files' rows in Glint's list: their height, and the accent pill on what is selected.
+fn look_like_files(cx: &mut App) {
+    file_list::set_row_height(cx, ROW_HEIGHT);
+    file_list::set_selection_pill(cx, true);
+}
+
+/// A window that was opened.
+pub struct Opened {
+    /// The window.
+    pub window: AnyWindowHandle,
+    /// Done once its first folder is there and the window is shown.
+    pub first: Task<()>,
+}
+
+/// Opens the window on `start`: hidden, and shown once the first folder is there or after a moment, whichever comes
+/// first, as Glint does. `measured`, it has the place and size scripts/bench.mjs and scripts/compare.ps1 give
+/// Glint's, so the two draw alike.
+///
+/// # Errors
+///
+/// Any error from GPUI opening the window.
+pub fn open(cx: &mut App, start: Location, measured: bool) -> Result<Opened> {
+    let grown = interface_size::times();
+    let bounds = if measured {
+        Bounds::new(point(px(80.), px(60.)), size(px(1600.), px(1000.)))
+    } else {
+        Bounds::centered(None, size(px(1240.) * grown, px(780.) * grown), cx)
+    };
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        titlebar: Some(TitlebarOptions {
+            title: Some(NAME.into()),
+            ..TitleBar::title_bar_options()
+        }),
+        window_background: theme::window_background(cx),
+        window_min_size: Some(size(px(520.), px(360.))),
+        show: false,
+        ..TitleBar::window_options()
+    };
+    let options = if perf::kept() {
+        // Measured, it draws as often behind another window as in front, as Glint's does.
+        WindowOptions {
+            inactive_frame_interval: None,
+            ..options
+        }
+    } else {
+        options
+    };
+    // With the kit's root around the content: notices and dialogs are drawn in it.
+    let (window, _) = open_window(options, cx, |window, cx| {
+        interface_size::apply(window, cx);
+        cx.new(|cx| FilesWindow::new(window, cx))
+    })?;
+    let hwnd = window
+        .update(cx, |_, window, _| core_bridge::hwnd_of(window))
+        .ok()
+        .flatten();
+    let shown = Rc::new(Cell::new(false));
+    let reveal: Rc<dyn Fn()> = Rc::new(move || {
+        if !shown.replace(true) {
+            glint_core::startup::mark("window shown");
+            if let Some(hwnd) = hwnd {
+                window_state::show_hwnd(hwnd);
+            }
+        }
+    });
+    let target = LaunchTarget {
+        path: start,
+        select: None,
+    };
+    let listed = explorer::explorer(cx).update(cx, |explorer, cx| explorer.init_explorer(vec![target], cx));
+    let on_timer = reveal.clone();
+    cx.spawn(async move |cx| {
+        cx.background_executor().timer(SHOWN_EMPTY_AFTER).await;
+        on_timer();
+    })
+    .detach();
+    let first = cx.spawn(async move |_| {
+        listed.await;
+        reveal();
+    });
+    Ok(Opened { window, first })
+}

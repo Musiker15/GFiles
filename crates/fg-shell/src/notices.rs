@@ -1,0 +1,98 @@
+//! What the explorer has to say, as notifications in the window. The words are Glint's own, from
+//! `glint-ui/src/startup/toasts.rs` (`notice_for`, private there), so its translations hold.
+
+use glint_explorer::explorer::{self, Notice};
+use glint_kit::actions;
+use glint_kit::i18n::{self, Separator};
+use glint_kit::kit::prelude::*;
+use glint_kit::t;
+use glint_views::notices::{name_of, on_server_only};
+
+/// "Windows keeps it closed": one at a time.
+struct ClosedToast;
+/// "It opens with 7-Zip": one at a time.
+struct SevenZipToast;
+
+/// Says `notice` in `window`: a notification, or for an archive whose list of files is encrypted the password
+/// question.
+pub(crate) fn show(notice: &Notice, window: &mut Window, cx: &mut App) {
+    if let Notice::ArchivePassword { path, tab, select, .. } = notice {
+        glint_views::dialogs::password::ask_for_notice(window, cx, path.clone(), *tab, select.clone());
+    } else if let Some(note) = notification(notice) {
+        window.push_notification(note, cx);
+    }
+}
+
+fn closed_words(from_index: bool, can_get_access: bool) -> String {
+    let why = if from_index {
+        t!("Glint shows what's in it from instant search, but your account may not open or change anything there.")
+            .to_string()
+    } else {
+        t!("Your account may not open or change anything there.").to_string()
+    };
+    if can_get_access {
+        i18n::join(&[why, t!("Get access to open it.").to_string()], Separator::Sentence)
+    } else {
+        why
+    }
+}
+
+fn notification(notice: &Notice) -> Option<Notification> {
+    Some(match notice {
+        Notice::ArchivePassword { .. } => return None,
+        Notice::CannotOpen { path, message } => {
+            Notification::error(message.clone()).title(t!("Can't open “{name}”", name = name_of(path)))
+        }
+        Notice::NeedsSevenZip { path, .. } => Notification::info(t!("Settings, under Tools, installs 7-Zip."))
+            .title(t!("“{name}” opens with 7-Zip", name = name_of(path.os_text())))
+            .id::<SevenZipToast>()
+            .action(|_, _, _| {
+                Button::new("fg-open-settings")
+                    .label(t!("Settings"))
+                    .on_click(|_, window, cx| window.dispatch_action(Box::new(actions::OpenSettings), cx))
+            }),
+        Notice::NoLongerAvailable { path } => {
+            Notification::info(t!("“{name}” is no longer available", name = name_of(path)))
+        }
+        Notice::Closed {
+            path,
+            tab,
+            from_index,
+            can_get_access,
+        } => {
+            let note = Notification::info(closed_words(*from_index, *can_get_access))
+                .title(t!("Windows keeps “{name}” closed", name = name_of(path)))
+                .id::<ClosedToast>();
+            if !*can_get_access {
+                return Some(note);
+            }
+            let tab = *tab;
+            note.action(move |_, _, _| {
+                Button::new("fg-get-access")
+                    .label(t!("Get access"))
+                    .on_click(move |_, window, cx| {
+                        window.remove_notification::<ClosedToast>(cx);
+                        explorer::explorer(cx).update(cx, |e, cx| e.get_access(Some(tab), cx).detach());
+                    })
+            })
+        }
+        Notice::InRecycleBin => Notification::info(t!(
+            "Restore an item to use it again: it goes back to the folder it was deleted from."
+        ))
+        .title(t!("In the Recycle Bin")),
+        Notice::ReadOnly => Notification::info(t!(
+            "Glint opens archives to look inside and copy out. To change what's in one, copy it out first."
+        ))
+        .title(t!("Archives are read-only")),
+        Notice::SharedBy { server } => {
+            Notification::info(on_server_only(server)).title(t!("Shared by {server}", server = server))
+        }
+        Notice::CouldNotOpenFile { path, message } => {
+            Notification::error(message.clone()).title(t!("Couldn't open “{name}”", name = name_of(path)))
+        }
+        Notice::CouldNotGetAccess { path, message } => {
+            Notification::error(message.clone()).title(t!("Couldn't get access to “{name}”", name = name_of(path)))
+        }
+        Notice::Message(text) => Notification::info(text.clone()),
+    })
+}

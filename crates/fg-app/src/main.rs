@@ -1,4 +1,4 @@
-//! fg-app.exe: Files' look on Glint's engine. Started with a folder, it opens there; without, in the user's folder.
+//! fg-app.exe: Files' look on Glint's engine. Started with a folder, it opens there; without, on the home page.
 //! `fg-app --bench-scroll <folder>` runs the measured run on the folder (`fg_app::bench`) and quits.
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
@@ -28,9 +28,7 @@ fn main() {
             std::process::exit(2);
         }
     };
-    let start = folder
-        .or_else(|| std::env::var_os("USERPROFILE"))
-        .map_or_else(|| Location::parse("C:\\"), Location::from_path);
+    let start = folder.map_or_else(Location::default, Location::from_path);
     let code = fg_app::app::run(start, mode);
     if code != 0 {
         std::process::exit(code);
