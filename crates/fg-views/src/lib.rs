@@ -7,6 +7,8 @@
 pub mod command_bar;
 pub mod nav_toolbar;
 pub mod place;
+pub mod sidebar;
+pub mod sources;
 pub mod tab_bar;
 
 #[cfg(test)]

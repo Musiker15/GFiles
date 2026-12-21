@@ -1,0 +1,749 @@
+//! Files' sidebar: the home page, what is pinned, the drives, the cloud folders, the network, Linux and the tags, as
+//! a tree in a card of its own. What to show is worked out in [`model`]; this draws it and answers the pointer and the
+//! keyboard. Measures are Files v4.4's (`Files.App.Controls/Sidebar/SidebarStyles.xaml`, `SidebarView.xaml`).
+
+pub mod model;
+
+use crate::place::{self, Glyph};
+use crate::sources::{CloudFolder, PcSources, Sources};
+use fg_theme::{FilesPalette, palette};
+use glint_core::fsx::DriveKind;
+use glint_explorer::explorer::tags::{self, Tags, TagsChanged};
+use glint_explorer::explorer::{self, NavOptions};
+use glint_explorer::state;
+use glint_kit::kit::prelude::*;
+use glint_kit::{actions, i18n, t, theme};
+use glint_model::location::Location;
+use glint_model::store::SavedSearch;
+use glint_views::components::sidebar::{label_search, tag_search};
+use model::{Children, Input as Shown, Item, Picture, Row, Section, Target};
+use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
+
+/// The width it starts with, and the least and the most it can be dragged to (`AppearanceSettingsService.cs:17-19`,
+/// `Constants.cs:77-79`).
+const WIDTH: Pixels = px(255.);
+const NARROWEST: Pixels = px(180.);
+const WIDEST: Pixels = px(500.);
+/// The card: its corners and the air round it (`SidebarView.xaml:362-371`).
+const RADIUS: Pixels = px(8.);
+/// A row, and the pill in it (`SidebarStyles.xaml:44-81`).
+const ROW: Pixels = px(32.);
+const PILL_AIR: Pixels = px(2.);
+const PILL_RADIUS: Pixels = px(4.);
+const ENDS: Pixels = px(4.);
+/// Each level starts this much further in (`SidebarItem.Properties.cs:58-61`).
+const STEP: f32 = 16.;
+/// The chevron's column, its sign, the picture and the air round the name (`SidebarStyles.xaml:82-169`).
+const CHEVRON_ROOM: Pixels = px(16.);
+const CHEVRON: Pixels = px(10.);
+const PICTURE: Pixels = px(16.);
+const NAME_AIR: Pixels = px(8.);
+const TEXT: Pixels = px(14.);
+/// The accent bar of the item shown (`SidebarStyles.xaml:98-109`).
+const BAR_WIDTH: Pixels = px(3.);
+const BAR_HEIGHT: Pixels = px(16.);
+const BAR_RADIUS: Pixels = px(2.);
+/// The air before a section that follows an open one (`FlatSidebarItem.cs:33-35`).
+const SECTION_GAP: Pixels = px(12.);
+/// The strip at the end edge that is dragged to make the sidebar wider.
+const HANDLE: Pixels = px(6.);
+/// The most folders of one folder that are shown: the tree is a way to a place, not a listing.
+const MOST_FOLDERS: usize = 500;
+/// The most tags under the labels.
+const MOST_TAGS: usize = 10;
+
+/// What the sidebar asks of the window.
+#[derive(Clone, Debug, PartialEq)]
+pub enum FilesSidebarEvent {
+    /// Finds what has a label or a tag.
+    Search(SavedSearch),
+    /// The menu of this place, at this point of the window.
+    ContextMenu(Location, Point<Pixels>),
+    /// A place was opened: the files want the keyboard.
+    Opened,
+}
+
+/// How wide the sidebar is, in every window of the app.
+struct Width(Pixels);
+
+impl Global for Width {}
+
+/// How wide the sidebar is.
+#[must_use]
+pub fn width(cx: &App) -> Pixels {
+    cx.try_global::<Width>().map_or(WIDTH, |width| width.0)
+}
+
+/// Makes the sidebar this wide, within Files' bounds.
+pub fn set_width(cx: &mut App, width: Pixels) {
+    cx.set_global(Width(width.clamp(NARROWEST, WIDEST)));
+    cx.refresh_windows();
+}
+
+/// The drag of the sidebar's edge.
+struct ResizeDrag;
+
+/// Drawn under the pointer while the edge is dragged: nothing.
+struct NoGhost;
+
+impl Render for NoGhost {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        Empty
+    }
+}
+
+/// The sidebar of a window.
+pub struct FilesSidebar {
+    sources: Rc<dyn Sources>,
+    tags: Entity<Tags>,
+    focus: FocusHandle,
+    scroll: ScrollHandle,
+    pinned: Vec<Location>,
+    cloud: Vec<CloudFolder>,
+    /// The open items, by key, with what is in them.
+    open: HashMap<String, Children>,
+    /// The item pressed last: of several rows for the place shown, it is the one marked.
+    chosen: Option<String>,
+    /// The row the keyboard is on.
+    at: usize,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl EventEmitter<FilesSidebarEvent> for FilesSidebar {}
+
+impl Focusable for FilesSidebar {
+    fn focus_handle(&self, _: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+/// The settings' word for a folded section: Glint keeps its own by their titles, these stand apart from them.
+fn folded_word(section: Section) -> String {
+    format!("files:{}", section.key())
+}
+
+impl FilesSidebar {
+    /// The sidebar of this PC (`core_bridge::init` and `explorer::init` must have run).
+    pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let sources = Rc::new(PcSources::new(cx));
+        Self::with_sources(sources, window, cx)
+    }
+
+    /// The sidebar with sources of your own (tests).
+    pub fn with_sources(sources: Rc<dyn Sources>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let explorer = explorer::explorer(cx);
+        let tags = tags::hub(cx);
+        let subscriptions = vec![
+            cx.observe(&explorer, |_, _, cx| cx.notify()),
+            cx.subscribe(&tags, |_, _, _: &TagsChanged, cx| cx.notify()),
+            // What is pinned changes in File Explorer, while another window is in front.
+            cx.observe_window_activation(window, |this, window, cx| {
+                if window.is_window_active() {
+                    this.read(cx);
+                }
+            }),
+        ];
+        let mut this = Self {
+            sources,
+            tags,
+            focus: cx.focus_handle().tab_index(0).tab_stop(true),
+            scroll: ScrollHandle::new(),
+            pinned: Vec::new(),
+            cloud: Vec::new(),
+            open: HashMap::new(),
+            chosen: None,
+            at: 0,
+            _subscriptions: subscriptions,
+        };
+        this.read(cx);
+        this
+    }
+
+    /// Reads what is pinned and the cloud folders again, each shown as it comes.
+    fn read(&mut self, cx: &mut Context<Self>) {
+        let (pinned, cloud) = (self.sources.pinned(), self.sources.cloud());
+        cx.spawn(async move |this, cx| {
+            let pinned = pinned.await;
+            this.update(cx, |this, cx| {
+                this.pinned = pinned;
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.spawn(async move |this, cx| {
+            let cloud = cloud.await;
+            this.update(cx, |this, cx| {
+                this.cloud = cloud;
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn input(&self, cx: &App) -> Shown {
+        let explorer = explorer::explorer(cx).read(cx);
+        let place = |location: &Location, opens: bool| Item {
+            name: place::name(explorer, location).to_string(),
+            picture: Picture::Place(place::glyph(explorer, location)),
+            target: Target::Place(location.clone()),
+            opens,
+        };
+        let drives = |wanted: fn(DriveKind) -> bool| -> Vec<Item> {
+            explorer
+                .drives()
+                .iter()
+                .filter(|drive| wanted(drive.kind))
+                .map(|drive| place(&Location::parse(&drive.path), true))
+                .collect()
+        };
+        let labels = state::settings(cx).labels.iter().map(|label| Item {
+            name: label.name.clone(),
+            picture: Picture::Dot(Some(label.color)),
+            target: Target::Label(label.name.clone()),
+            opens: false,
+        });
+        let tags = self.tags.read(cx).recent().iter().take(MOST_TAGS).map(|tag| Item {
+            name: tag.clone(),
+            picture: Picture::Dot(None),
+            target: Target::Tag(tag.clone()),
+            opens: false,
+        });
+        Shown {
+            pinned: self.pinned.iter().map(|location| place(location, false)).collect(),
+            drives: drives(|kind| !matches!(kind, DriveKind::Network | DriveKind::Wsl)),
+            cloud: self
+                .cloud
+                .iter()
+                .map(|folder| Item {
+                    name: folder.name.clone(),
+                    picture: Picture::Cloud,
+                    target: Target::Place(Location::from_path(&folder.path)),
+                    opens: true,
+                })
+                .collect(),
+            network: drives(|kind| kind == DriveKind::Network),
+            wsl: drives(|kind| kind == DriveKind::Wsl),
+            tags: labels.chain(tags).collect(),
+        }
+    }
+
+    fn folded(cx: &App) -> HashSet<Section> {
+        let words = &state::settings(cx).sidebar_folded;
+        [
+            Section::Pinned,
+            Section::Drives,
+            Section::Cloud,
+            Section::Network,
+            Section::Wsl,
+            Section::Tags,
+        ]
+        .into_iter()
+        .filter(|section| words.contains(&folded_word(*section)))
+        .collect()
+    }
+
+    fn rows(&self, cx: &App) -> Vec<Row> {
+        model::rows(&self.input(cx), &Self::folded(cx), &self.open)
+    }
+
+    /// Which row stands for the place shown: the one pressed, if it does, else the first.
+    fn current(&self, rows: &[Row], cx: &App) -> Option<usize> {
+        let shown = explorer::explorer(cx).read(cx).active_tab()?.location.clone();
+        if shown.is_this_pc() {
+            return Some(0);
+        }
+        let stands = |row: &Row| matches!(row, Row::Item { item: Item { target: Target::Place(at), .. }, .. } if at.same(&shown));
+        let chosen = rows
+            .iter()
+            .position(|row| matches!(row, Row::Item { key, .. } if Some(key) == self.chosen.as_ref()) && stands(row));
+        chosen.or_else(|| rows.iter().position(stands))
+    }
+
+    fn fold(section: Section, cx: &mut Context<Self>) {
+        let word = folded_word(section);
+        state::update(cx, |settings| {
+            let before = settings.sidebar_folded.len();
+            settings.sidebar_folded.retain(|folded| *folded != word);
+            if settings.sidebar_folded.len() == before {
+                settings.sidebar_folded.push(word);
+            }
+        });
+        cx.notify();
+    }
+
+    /// Shows the folders in the item `key`, or hides them. They are read in the background.
+    fn toggle(&mut self, key: &str, location: &Location, cx: &mut Context<Self>) {
+        if self.open.remove(key).is_some() {
+            cx.notify();
+            return;
+        }
+        self.open.insert(key.to_string(), Children::Loading);
+        cx.notify();
+        let folders = self.sources.folders(location, state::settings(cx).show_hidden);
+        let key = key.to_string();
+        cx.spawn(async move |this, cx| {
+            let found = folders.await.map_or(Children::Failed, |mut folders| {
+                folders.truncate(MOST_FOLDERS);
+                Children::Ready(folders)
+            });
+            this.update(cx, |this, cx| {
+                // Closed meanwhile: it stays closed.
+                if let Some(children) = this.open.get_mut(&key) {
+                    *children = found;
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn open_place(location: &Location, cx: &mut Context<Self>) {
+        explorer::explorer(cx).update(cx, |explorer, cx| {
+            explorer.navigate(location.clone(), NavOptions::default(), cx);
+        });
+        cx.emit(FilesSidebarEvent::Opened);
+    }
+
+    /// A press on `row`, or Enter on it.
+    fn press(&mut self, row: &Row, cx: &mut Context<Self>) {
+        match row {
+            Row::Heading {
+                section: Section::Home, ..
+            } => Self::open_place(&Location::default(), cx),
+            Row::Heading { section, .. } => Self::fold(*section, cx),
+            Row::Item { key, item, .. } => {
+                self.chosen = Some(key.clone());
+                match &item.target {
+                    Target::Place(location) => Self::open_place(location, cx),
+                    Target::Label(name) => cx.emit(FilesSidebarEvent::Search(label_search(name))),
+                    Target::Tag(name) => cx.emit(FilesSidebarEvent::Search(tag_search(name))),
+                }
+            }
+            Row::Note { .. } => {}
+        }
+    }
+
+    fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+        let rows = self.rows(cx);
+        let last = rows.len().saturating_sub(1);
+        let (inward, outward) = if i18n::is_rtl() {
+            ("left", "right")
+        } else {
+            ("right", "left")
+        };
+        let key = event.keystroke.key.as_str();
+        self.at = self.at.min(last);
+        let row = rows.get(self.at).cloned();
+        match key {
+            "up" => self.at = self.at.saturating_sub(1),
+            "down" => self.at = (self.at + 1).min(last),
+            "home" => self.at = 0,
+            "end" => self.at = last,
+            "enter" | "space" => {
+                if let Some(row) = row {
+                    self.press(&row, cx);
+                }
+            }
+            _ if key == inward || key == outward => match row {
+                Some(Row::Heading { section, open, .. }) if section != Section::Home && open == (key == outward) => {
+                    Self::fold(section, cx);
+                }
+                Some(Row::Item {
+                    key: id, item, open, ..
+                }) if item.opens && open == (key == outward) => {
+                    if let Target::Place(location) = &item.target {
+                        self.toggle(&id, location, cx);
+                    }
+                }
+                _ => {}
+            },
+            _ => return,
+        }
+        cx.stop_propagation();
+        self.scroll.scroll_to_item(self.at);
+        cx.notify();
+    }
+
+    fn title(section: Section) -> SharedString {
+        match section {
+            Section::Home => t!("Home page"),
+            Section::Pinned => t!("Pinned"),
+            Section::Drives => t!("Drives"),
+            Section::Cloud => t!("Cloud drives"),
+            Section::Network => t!("Network"),
+            Section::Wsl => t!("WSL"),
+            Section::Tags => t!("Tags"),
+        }
+    }
+
+    /// The sign of a section, in the color Files gives it.
+    fn section_sign(section: Section, p: &FilesPalette, cx: &App) -> AnyElement {
+        let (sign, tone) = match section {
+            Section::Home => return place::picture(Glyph::Home, PICTURE, cx),
+            Section::Pinned => (IconName::Pin, theme::hsl(200., 85., 50.)),
+            Section::Drives => (IconName::HardDrive, p.text_secondary),
+            Section::Cloud => (IconName::Cloud, theme::hsl(262., 75., 65.)),
+            Section::Network => (IconName::Globe, theme::hsl(150., 60., 42.)),
+            Section::Wsl => (IconName::Terminal, p.text_secondary),
+            Section::Tags => (IconName::Tag, theme::hsl(32., 90., 55.)),
+        };
+        icon(sign).size(PICTURE).text_color(tone).into_any_element()
+    }
+
+    fn item_sign(picture: Picture, p: &FilesPalette, cx: &App) -> AnyElement {
+        match picture {
+            Picture::Place(glyph) => place::picture(glyph, PICTURE, cx),
+            Picture::Cloud => icon(IconName::Cloud)
+                .size(PICTURE)
+                .text_color(theme::hsl(206., 90., 52.))
+                .into_any_element(),
+            Picture::Dot(Some(color)) => div()
+                .size(PICTURE)
+                .flex()
+                .items_center()
+                .justify_center()
+                .child(div().size(px(10.)).rounded_full().bg(rgb(color)))
+                .into_any_element(),
+            Picture::Dot(None) => icon(IconName::Tag)
+                .size(PICTURE)
+                .text_color(p.text_secondary)
+                .into_any_element(),
+        }
+    }
+
+    fn chevron(open: bool, p: &FilesPalette) -> Icon {
+        let closed = if i18n::is_rtl() {
+            IconName::ChevronLeft
+        } else {
+            IconName::ChevronRight
+        };
+        icon(if open { IconName::ChevronDown } else { closed })
+            .size(CHEVRON)
+            .text_color(p.text_secondary)
+    }
+
+    /// The shape every row has: the pill, its fills, the accent bar of the place shown, and the keyboard's ring.
+    fn shell(id: ElementId, bar: ElementId, look: Look, p: &FilesPalette) -> Stateful<Div> {
+        let (fill, hover, held) = if look.current {
+            (Some(p.control), p.control_secondary, p.control_tertiary)
+        } else {
+            (None, p.subtle_secondary, p.subtle_tertiary)
+        };
+        row_start()
+            .id(id)
+            .role(Role::TreeItem)
+            .aria_selected(look.current)
+            .relative()
+            .flex_none()
+            .h(ROW - PILL_AIR * 2.)
+            .my(PILL_AIR)
+            .mx(ENDS)
+            .rounded(PILL_RADIUS)
+            .text_size(TEXT)
+            .text_color(p.text)
+            .when_some(fill, Styled::bg)
+            .hover(move |style| style.bg(hover))
+            .active(move |style| style.bg(held))
+            .when(look.current, |row| {
+                let holder = div().absolute().top_0().bottom_0().flex().items_center();
+                let holder = if i18n::is_rtl() {
+                    holder.right_0()
+                } else {
+                    holder.left_0()
+                };
+                row.child(
+                    holder.child(
+                        div()
+                            .id(bar)
+                            .test_support()
+                            .w(BAR_WIDTH)
+                            .h(BAR_HEIGHT)
+                            .rounded(BAR_RADIUS)
+                            .bg(p.accent),
+                    ),
+                )
+            })
+            .when(look.keyboard, |row| {
+                row.border_1().border_color(p.accent).aria_active_descendant()
+            })
+    }
+
+    /// Air as wide as `depth` levels, with the chevron's column after it.
+    fn indent(depth: usize) -> Div {
+        let levels = glint_model::num::nearest_f32(depth);
+        div().flex_none().w(BAR_WIDTH + px(STEP * levels))
+    }
+
+    /// What stands before a row's name: the air of its depth, the chevron's column with `chevron` in it, its sign.
+    fn start(depth: usize, chevron: Option<AnyElement>, sign: AnyElement) -> [Div; 3] {
+        [
+            Self::indent(depth),
+            row()
+                .flex_none()
+                .w(CHEVRON_ROOM)
+                .h_full()
+                .justify_center()
+                .children(chevron),
+            div().flex_none().mx(px(4.)).child(sign),
+        ]
+    }
+
+    fn draw_heading(at: usize, row: &Row, look: Look, p: &FilesPalette, cx: &mut Context<Self>) -> AnyElement {
+        let Row::Heading { section, open, gap } = *row else {
+            return Empty.into_any_element();
+        };
+        let title = Self::title(section);
+        let home = section == Section::Home;
+        let pressed = row.clone();
+        let line = Self::shell(
+            id_of("fg-side", section.key()),
+            id_of("fg-side-bar", section.key()),
+            look,
+            p,
+        )
+        .aria_label(title.clone())
+        .when(!home, |line| line.aria_expanded(open))
+        .test_support()
+        .when(gap, |line| line.mt(SECTION_GAP + PILL_AIR));
+        let chevron = (!home).then(|| Self::chevron(open, p).into_any_element());
+        line.children(Self::start(0, chevron, Self::section_sign(section, p, cx)))
+            .child(Self::name(title).when(!home, |name| name.font_weight(FontWeight::SEMIBOLD)))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.at = at;
+                this.press(&pressed, cx);
+            }))
+            .into_any_element()
+    }
+
+    fn name(name: SharedString) -> Div {
+        div().flex_1().min_w_0().mx(NAME_AIR).truncate().child(name)
+    }
+
+    /// The arrow that opens an item into its folders.
+    fn opener(key: &str, location: Location, open: bool, p: &FilesPalette, cx: &mut Context<Self>) -> AnyElement {
+        let id = id_of("fg-side-chevron", key);
+        let key = key.to_string();
+        row()
+            .id(id)
+            .test_support()
+            .size_full()
+            .justify_center()
+            .child(Self::chevron(open, p))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                // Not the row's own press, which would open the folder.
+                cx.stop_propagation();
+                this.toggle(&key, &location, cx);
+            }))
+            .into_any_element()
+    }
+
+    fn draw_item(at: usize, row: &Row, look: Look, p: &FilesPalette, cx: &mut Context<Self>) -> AnyElement {
+        let Row::Item { key, depth, item, open } = row else {
+            return Empty.into_any_element();
+        };
+        let pressed = row.clone();
+        let place = match &item.target {
+            Target::Place(location) => Some(location.clone()),
+            Target::Label(_) | Target::Tag(_) => None,
+        };
+        let chevron = place
+            .clone()
+            .filter(|_| item.opens)
+            .map(|location| Self::opener(key, location, *open, p, cx));
+        let (tab, menu) = (place.clone(), place);
+        let name: SharedString = item.name.clone().into();
+        let line = Self::shell(id_of("fg-side", key), id_of("fg-side-bar", key), look, p)
+            .aria_label(name.clone())
+            .aria_level(depth + 1)
+            .when(item.opens, |line| line.aria_expanded(*open))
+            .test_support();
+        line.children(Self::start(*depth, chevron, Self::item_sign(item.picture, p, cx)))
+            .child(Self::name(name))
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.at = at;
+                this.press(&pressed, cx);
+            }))
+            .on_mouse_up(
+                MouseButton::Middle,
+                cx.listener(move |_, _, _, cx| {
+                    if let Some(location) = tab.clone() {
+                        explorer::explorer(cx).update(cx, |e, cx| e.open_in_new_tab(location, cx));
+                    }
+                }),
+            )
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |_, event: &MouseDownEvent, _, cx| {
+                    if let Some(location) = menu.clone() {
+                        cx.emit(FilesSidebarEvent::ContextMenu(location, event.position));
+                    }
+                }),
+            )
+            .into_any_element()
+    }
+
+    fn draw_note(key: &str, depth: usize, failed: bool, p: &FilesPalette) -> AnyElement {
+        let said = if failed {
+            t!("Can't open this folder")
+        } else {
+            t!("Loading…")
+        };
+        row_start()
+            .id(id_of("fg-side-note", key))
+            .role(Role::Status)
+            .aria_label(said.clone())
+            .test_support()
+            .flex_none()
+            .h(ROW)
+            .mx(ENDS)
+            .text_size(TEXT)
+            .text_color(p.text_secondary)
+            .child(Self::indent(depth))
+            .child(div().flex_none().w(CHEVRON_ROOM))
+            .child(Self::name(said))
+            .into_any_element()
+    }
+
+    fn draw(at: usize, row: &Row, look: Look, p: &FilesPalette, cx: &mut Context<Self>) -> AnyElement {
+        match row {
+            Row::Heading { .. } => Self::draw_heading(at, row, look, p, cx),
+            Row::Item { .. } => Self::draw_item(at, row, look, p, cx),
+            Row::Note { key, depth, failed } => Self::draw_note(key, *depth, *failed, p),
+        }
+    }
+
+    fn footer(p: &FilesPalette) -> impl IntoElement {
+        col().flex_none().child(div().h(px(1.)).mx(ENDS).bg(p.divider)).child(
+            div().p(ENDS).child(
+                Button::new("fg-side-settings")
+                    .ghost()
+                    .w_full()
+                    .h(ROW)
+                    .justify_start()
+                    .icon(icon(IconName::Settings).size(PICTURE))
+                    .label(t!("Settings"))
+                    .on_click(|_, window, cx| window.dispatch_action(Box::new(actions::OpenSettings), cx)),
+            ),
+        )
+    }
+
+    /// The strip that is dragged to make the sidebar wider or narrower. A double click gives it its own width back.
+    fn handle() -> impl IntoElement {
+        let strip = div()
+            .id("fg-side-handle")
+            .test_support()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .w(HANDLE)
+            .cursor_col_resize()
+            .on_drag(ResizeDrag, |_, _, _, cx| cx.new(|_| NoGhost))
+            .on_click(|event, _, cx| {
+                if event.click_count() == 2 {
+                    set_width(cx, WIDTH);
+                }
+            });
+        if i18n::is_rtl() {
+            strip.left_0()
+        } else {
+            strip.right_0()
+        }
+    }
+}
+
+/// How a row stands among the others.
+#[derive(Clone, Copy)]
+struct Look {
+    /// It stands for the place shown.
+    current: bool,
+    /// The keyboard is on it.
+    keyboard: bool,
+}
+
+/// An element's id: what it is, and the row's key.
+#[must_use]
+pub fn id_of(what: &str, key: &str) -> ElementId {
+    ElementId::from(format!("{what}:{key}"))
+}
+
+/// The key of the explorer's active place in a section, as tests and the window's menu name it.
+#[must_use]
+pub fn key_of(section: Section, location: &Location) -> String {
+    format!("{}/{}", section.key(), location.fold_key())
+}
+
+impl Render for FilesSidebar {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = palette(cx);
+        let rows = self.rows(cx);
+        let current = self.current(&rows, cx);
+        let focused = self.focus.is_focused(window);
+        self.at = self.at.min(rows.len().saturating_sub(1));
+        let lines: Vec<AnyElement> = rows
+            .iter()
+            .enumerate()
+            .map(|(at, row)| {
+                let look = Look {
+                    current: Some(at) == current,
+                    keyboard: focused && at == self.at,
+                };
+                Self::draw(at, row, look, &p, cx)
+            })
+            .collect();
+        let rtl = i18n::is_rtl();
+        div()
+            .id("fg-sidebar")
+            .test_support()
+            .relative()
+            .flex_none()
+            .w(width(cx))
+            .h_full()
+            .pb(px(8.))
+            .map(|side| {
+                if rtl {
+                    side.pr(px(8.)).pl(px(2.))
+                } else {
+                    side.pl(px(8.)).pr(px(2.))
+                }
+            })
+            .on_drag_move(|event: &DragMoveEvent<ResizeDrag>, _, cx| {
+                let to = event.event.position.x;
+                let width = if i18n::is_rtl() {
+                    event.bounds.right() - to
+                } else {
+                    to - event.bounds.left()
+                };
+                set_width(cx, width);
+            })
+            .child(
+                col()
+                    .size_full()
+                    .rounded(RADIUS)
+                    .border_1()
+                    .border_color(p.card_stroke)
+                    .bg(p.card_secondary)
+                    .overflow_hidden()
+                    .child(
+                        col()
+                            .id("fg-side-tree")
+                            .role(Role::Tree)
+                            .aria_label(t!("Sidebar"))
+                            .test_support()
+                            .track_focus(&self.focus)
+                            .on_key_down(cx.listener(Self::on_key))
+                            .flex_1()
+                            .min_h_0()
+                            .pt(px(2.))
+                            .overflow_y_scroll()
+                            .track_scroll(&self.scroll)
+                            .children(lines),
+                    )
+                    .child(Self::footer(&p)),
+            )
+            .child(Self::handle())
+    }
+}

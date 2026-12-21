@@ -19,9 +19,12 @@ glint-kit = { path = "../glint-kit" }
 glint-explorer = { path = "../glint-explorer" }
 glint-views = { path = "../glint-views" }
 fg-theme = { path = "../fg-theme" }
+# The cloud folders File Explorer shows (sidebar/sources.rs), as glint-win reads its keys.
+windows-registry = { workspace = true }
 
 [dev-dependencies]
 gpui-kit = { version = "=0.9.1", features = ["test-support"] }
 glint-kit = { path = "../glint-kit", features = ["test-support"] }
 glint-explorer = { path = "../glint-explorer", features = ["test-support"] }
 glint-views = { path = "../glint-views", features = ["test-support"] }
+async-channel = "2"

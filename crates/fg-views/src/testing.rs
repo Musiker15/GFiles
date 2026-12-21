@@ -50,3 +50,50 @@ pub(crate) fn on_explorer(
 pub(crate) fn greyed(visual: &mut VisualTestContext, id: &'static str) -> bool {
     testing::by_id(visual, id).disabled() == Some(true)
 }
+
+/// A drive of the fake PC, 1000 GB with 400 GB free.
+pub(crate) fn drive(path: &str, label: &str, kind: glint_core::fsx::DriveKind) -> glint_core::fsx::Drive {
+    glint_core::fsx::Drive {
+        path: path.into(),
+        label: label.into(),
+        kind,
+        fs: "NTFS".into(),
+        total: 1000 << 30,
+        free: 400 << 30,
+    }
+}
+
+/// Sources that answer from lists, or not at all until their gate opens.
+#[derive(Default)]
+pub(crate) struct FakeSources {
+    pub(crate) disk: FakeDisk,
+    pub(crate) pinned: Vec<Location>,
+    pub(crate) cloud: Vec<crate::sources::CloudFolder>,
+    pub(crate) recent: Vec<glint_model::entries::FileEntry>,
+    /// The pinned folders and the recent files never come.
+    pub(crate) silent: bool,
+}
+
+impl crate::sources::Sources for FakeSources {
+    fn pinned(&self) -> explorer::Fut<Vec<Location>> {
+        if self.silent {
+            return Box::pin(std::future::pending());
+        }
+        Box::pin(std::future::ready(self.pinned.clone()))
+    }
+
+    fn cloud(&self) -> explorer::Fut<Vec<crate::sources::CloudFolder>> {
+        Box::pin(std::future::ready(self.cloud.clone()))
+    }
+
+    fn folders(&self, location: &Location, hidden: bool) -> explorer::Fut<Option<Vec<(String, Location)>>> {
+        crate::sources::folders_in(&*self.disk.source(), location, hidden)
+    }
+
+    fn recent(&self) -> explorer::Fut<Vec<glint_model::entries::FileEntry>> {
+        if self.silent {
+            return Box::pin(std::future::pending());
+        }
+        Box::pin(std::future::ready(self.recent.clone()))
+    }
+}

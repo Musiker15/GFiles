@@ -2197,6 +2197,7 @@ dependencies = [
 name = "fg-views"
 version = "0.26.0"
 dependencies = [
+ "async-channel",
  "fg-theme",
  "glint-core",
  "glint-explorer",
@@ -2205,6 +2206,7 @@ dependencies = [
  "glint-views",
  "glint-win",
  "gpui-kit",
+ "windows-registry 0.101.0",
 ]
 
 [[package]]
