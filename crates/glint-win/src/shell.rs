@@ -25,7 +25,7 @@ pub use context_menu::{Chosen, ContextMenu, FilledMenu, MenuItems};
 pub(crate) use id_list::IdList;
 pub use indirect_string::indirect_string;
 pub use item::{PictureKind, ShellItem};
-pub(crate) use item::{display_name, paths_in};
+pub(crate) use item::{display_name, each_in, paths_in};
 pub use items::{ItemsError, ShellItems};
 pub use known_folder::{KnownFolder, known_folder};
 pub use notify::associations_changed;

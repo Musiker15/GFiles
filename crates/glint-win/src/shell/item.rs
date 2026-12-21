@@ -116,22 +116,32 @@ pub(crate) fn display_name(item: &IShellItem, kind: SIGDN) -> Option<OsString> {
 ///
 /// When the shell can't list the folder.
 pub(crate) fn paths_in(folder: &IShellItem) -> Result<Vec<PathBuf>, CallError> {
+    let mut paths = Vec::new();
+    each_in(folder, |item| {
+        paths.extend(display_name(item, SIGDN_FILESYSPATH).map(PathBuf::from));
+    })?;
+    Ok(paths)
+}
+
+/// Gives `visit` each item in `folder`, as the shell lists them.
+///
+/// # Errors
+///
+/// When the shell can't list the folder.
+pub(crate) fn each_in(folder: &IShellItem, mut visit: impl FnMut(&IShellItem)) -> Result<(), CallError> {
     // SAFETY: a method of the item, with no bind context and the handler's ID by reference.
     let items: IEnumShellItems =
         unsafe { folder.BindToHandler(None::<&IBindCtx>, &BHID_EnumItems) }.named("IShellItem::BindToHandler")?;
-    let mut paths = Vec::new();
     loop {
         let mut batch: [Option<IShellItem>; 32] = Default::default();
         let mut fetched = 0u32;
         // SAFETY: `batch` goes as a slice, so `Next` fills no more than it holds, and `fetched` is a local it writes.
         unsafe { items.Next(&mut batch, Some(&raw mut fetched)) }.named("IEnumShellItems::Next")?;
         if fetched == 0 {
-            break;
+            return Ok(());
         }
-        let found = batch.iter().take(fetched as usize).flatten();
-        paths.extend(found.filter_map(|item| display_name(item, SIGDN_FILESYSPATH).map(PathBuf::from)));
+        batch.iter().take(fetched as usize).flatten().for_each(&mut visit);
     }
-    Ok(paths)
 }
 
 #[cfg(test)]
