@@ -19,7 +19,11 @@ use std::sync::Arc;
 mod edit_menu;
 mod presence;
 
-pub use presence::{Arrival, FoldArrow, Leaves, afterimages, arrives, fold_arrow, leaves, settling};
+#[cfg(any(test, feature = "test-support"))]
+pub use presence::leaving;
+pub use presence::{
+    Arrival, FoldArrow, Leaves, Uncovered, afterimages, arrives, fold_arrow, leaves, settling, uncovered,
+};
 
 /// Gives the kit's controls what they take from Glint: the menu of a text box, in the interface's language. It comes
 /// after `gpui_kit::init`.
@@ -27,9 +31,27 @@ pub fn init(cx: &mut App) {
     gpui_kit::component::input::set_context_menu(edit_menu::of, cx);
 }
 
+/// What `build` makes for the box it is given, built once that box is laid out: in the same frame, so it is
+/// made for the room it has now. A view that reads its own size back from the frame before is a frame late
+/// when its room changes at once (a pane opens beside it), and shows that one frame laid out for the room it
+/// had. The box itself is laid out like any other (give it a size), and what is built fills it.
+#[must_use]
+pub fn fitted(
+    build: impl FnOnce(Bounds<Pixels>, &mut Window, &mut App) -> gpui_kit::AnyElement + 'static,
+) -> Canvas<gpui_kit::AnyElement> {
+    canvas(
+        move |bounds, window, cx| {
+            let mut made = build(bounds, window, cx);
+            made.prepaint_as_root(bounds.origin, bounds.size.into(), window, cx);
+            made
+        },
+        |_, mut made, window, cx| made.paint(window, cx),
+    )
+}
+
 /// Everything a view imports.
 pub mod prelude {
-    pub use super::{Arrival, afterimages, arrives, fold_arrow, leaves, settling};
+    pub use super::{Arrival, afterimages, arrives, fitted, fold_arrow, leaves, settling, uncovered};
     pub use super::{
         Button, ButtonCustomVariant, ButtonVariants, Checkbox, Column, DataTable, DialogFooter, Disableable, Icon,
         IconName, Input, InputEvent, InputState, Kbd, Notification, ScrollableElement, Selectable, Sizable, Spinner,
@@ -37,9 +59,9 @@ pub mod prelude {
     };
     pub use super::{
         CapacityTone, Logical, Page, Picture, Z_FLYOUT, Z_HINTS, Z_PEEK, align_row, back_icon, bring_into_view,
-        capacity_bar, clears_on_escape, col, drive_icon, focus_ring, forward_icon, free_of, icon, isolate, keeps_wheel,
-        kind_icon, known_icon, loading_sweep, menu_max_height, release_images, release_returned, row, row_start, space,
-        tooltip,
+        capacity_bar, clears_on_escape, col, drive_icon, focus_ring, forward_icon, free_of, icon, is_nearly_full,
+        isolate, keeps_wheel, kind_icon, known_icon, loading_sweep, menu_max_height, release_images, release_returned,
+        row, row_start, space, tooltip,
     };
     pub use super::{Confirm, IndexPath, Select, SelectEvent, SelectState};
     pub use super::{h_resizable, resizable_panel, v_resizable};
@@ -199,6 +221,16 @@ pub enum CapacityTone {
     Accent,
 }
 
+/// Whether a drive's used share rounds to 90% or more (its bar and status LED turn destructive red).
+#[must_use]
+pub fn is_nearly_full(total: u64, free: u64) -> bool {
+    if total == 0 {
+        return false;
+    }
+    let used = (nearest_f64(total.saturating_sub(free)) / nearest_f64(total)).clamp(0., 1.);
+    (used * 100. + 0.5).floor() >= 90.
+}
+
 /// The used-space bar of a drive (or a cloud), red when nearly full like Explorer's, else in `tone`: `height` tall,
 /// filling from the reading direction's start. None when the total isn't known.
 pub fn capacity_bar(total: u64, free: u64, height: Rems, tone: CapacityTone, cx: &App) -> Option<Div> {
@@ -209,7 +241,7 @@ pub fn capacity_bar(total: u64, free: u64, height: Rems, tone: CapacityTone, cx:
     let used = (nearest_f64(total.saturating_sub(free)) / nearest_f64(total)).clamp(0., 1.);
     // One even color for a drive with room; plain red for one nearly full (matching
     // `this_pc::model::nearly_full`), whatever the tone.
-    let fill = if (used * 100. + 0.5).floor() >= 90. {
+    let fill = if is_nearly_full(total, free) {
         t.destructive
     } else {
         match tone {
@@ -334,8 +366,9 @@ pub use gpui_kit::component::kbd::Kbd;
 pub use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
 pub use gpui_kit::component::notification::Notification;
 /// A scrolling element's scrollbar: `.overflow_y_scrollbar()` makes an element scroll with one, and
-/// `.vertical_scrollbar(&handle)` lays one over an element whose list scrolls by `handle`. Never the base `Scrollbar`
-/// as a plain child: a `div()` lays that out after its other children, below the list, where nobody sees it (#14).
+/// `.vertical_scrollbar(&handle)` lays one over an element whose list scrolls by `handle`. Never over the element that
+/// scrolls, as its bar would go away with what it scrolls (#77). And never the base `Scrollbar` as a plain child: a
+/// `div()` lays that out after its other children, below the list, where nobody sees it (#14).
 pub use gpui_kit::component::scroll::ScrollableElement;
 
 /// Keeps the mouse wheel for a list inside another scrolling area. One of the kit's (a dialog's body, which scrolls
@@ -420,8 +453,8 @@ pub use gpui_kit::component::{h_resizable, resizable_panel, v_resizable};
 
 use gpui_kit::prelude::*;
 use gpui_kit::{
-    App, Div, ElementId, EntityId, FocusHandle, InteractiveText, IntoElement, Pixels, Rems, ScrollHandle, SharedString,
-    StyledText, TestSupportExt as _, TextLayout, Window, div, px, rems,
+    App, Bounds, Canvas, Div, ElementId, EntityId, FocusHandle, InteractiveText, IntoElement, Pixels, Rems,
+    ScrollHandle, SharedString, StyledText, TestSupportExt as _, TextLayout, Window, canvas, div, px, rems,
 };
 
 /// A horizontal flex row, children centred vertically (`flex items-center`).

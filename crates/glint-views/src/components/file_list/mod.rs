@@ -18,7 +18,7 @@ pub(crate) mod lego;
 pub(crate) mod pointer;
 mod press;
 mod rename;
-mod settle;
+pub(crate) mod settle;
 mod states;
 #[cfg(test)]
 mod tests;
@@ -292,6 +292,8 @@ pub(crate) struct Frame {
     pub focus_path: Option<PathBuf>,
     pub renaming: Option<PathBuf>,
     pub tracks: Vec<Track>,
+    /// How the dates in them are written.
+    pub dates: layout::Dates,
     /// What the rows' tags and media facts are kept under (`TabView::facts_key`).
     pub facts_key: String,
     /// What the shown columns need read of the media files (none unless one of their columns is shown).
@@ -475,6 +477,8 @@ pub struct FileList {
     frame: Rc<Frame>,
     /// The width the list was last laid out at, measured by the canvas under it.
     width: Rc<Cell<f32>>,
+    /// And the width of the box the whole view was drawn in.
+    box_width: f32,
     resizing: Option<Resize>,
     /// Which rows were selected just now: their fill eases in.
     eased: calm::Eased,
@@ -558,6 +562,7 @@ impl FileList {
             dirty: true,
             frame: Rc::new(Frame::blank(cx)),
             width: Rc::new(Cell::new(0.)),
+            box_width: 0.,
             resizing: None,
             eased: calm::Eased::default(),
             header_menu: None,
@@ -997,25 +1002,23 @@ impl FileList {
         }
     }
 
-    /// The tracks of a row for the width the list has now, with their widths in pixels.
-    fn tracks(&self, view: &TabView, window: &Window, cx: &App) -> Vec<Track> {
+    /// The tracks of a row for the width the list has now, with their widths in pixels, and how the dates in them are
+    /// written.
+    fn tracks(&self, view: &TabView, window: &Window, cx: &App) -> (Vec<Track>, layout::Dates) {
         let rem = f32::from(window.rem_size());
         let width = self.width.get();
         let rems_wide = if width > 0. { width / rem } else { FIRST_WIDTH / rem };
-        let mut tracks = layout::tracks_for(&view.columns, view.source.located(), rems_wide);
         let width_of = |id: ColumnId| f32::from(self.column_width(id.def().width, window, cx));
-        layout::leave_room(&mut tracks, width_of, rems_wide * rem, layout::NAME_ROOM * rem);
-        tracks
-            .into_iter()
-            .map(|track| match track {
-                GridTrack::Name => Track::Name,
-                GridTrack::Where => Track::Where,
-                GridTrack::Column(id) => Track::Column {
-                    id,
-                    width: self.column_width(id.def().width, window, cx),
-                },
-            })
-            .collect()
+        let (tracks, dates) = layout::fit(&view.columns, view.source.located(), rems_wide, |id| width_of(id) / rem);
+        let tracks = tracks.into_iter().map(|track| match track {
+            GridTrack::Name => Track::Name,
+            GridTrack::Where => Track::Where,
+            GridTrack::Column(id) => Track::Column {
+                id,
+                width: px(layout::drawn_width(id, dates, width_of(id), rem)),
+            },
+        });
+        (tracks.collect(), dates)
     }
 
     /// The lines of the list that are on screen.
@@ -1121,6 +1124,7 @@ impl Frame {
             focus_path: None,
             renaming: None,
             tracks: Vec::new(),
+            dates: layout::Dates::default(),
             facts_key: String::new(),
             media: Media::None,
             inactive: false,
@@ -1213,7 +1217,7 @@ impl FileList {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Rc<Frame> {
-        let tracks = self.tracks(view, window, cx);
+        let (tracks, dates) = self.tracks(view, window, cx);
         let (fresh, fresh_turn) = self.eased.read(view.id, &view.selection, cx);
         let explorer = self.explorer.read(cx);
         let (cut, flashed) = (explorer.cut_paths().clone(), explorer.flashed().clone());
@@ -1257,6 +1261,7 @@ impl FileList {
                 Media::None
             },
             tracks,
+            dates,
             facts_key: view.facts_key.clone(),
             inactive: view.inactive,
             source: view.source,
@@ -1425,8 +1430,33 @@ impl FileList {
 }
 
 impl Render for FileList {
-    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        // Built once its box is laid out, for the width it has in this frame.
+        let list = cx.entity();
+        fitted(move |bounds, window, cx| list.update(cx, |list, cx| list.drawn(bounds.size.width, window, cx)))
+            .size_full()
+            .min_h_0()
+    }
+}
+
+impl FileList {
+    /// The view's box is `wide` in this frame. The width the list was measured at in the last one changes by as
+    /// much as the box did: when the room changes at once (a pane opens beside this one), this frame already has
+    /// the columns that fit it, not the last frame's with the names squeezed out.
+    fn fit(&mut self, wide: f32) {
+        let was = std::mem::replace(&mut self.box_width, wide);
+        let list = self.width.get();
+        if list <= 0. {
+            self.width.set(wide);
+        } else if was > 0. && (wide - was).abs() > 0.5 {
+            self.width.set((list + wide - was).max(1.));
+        }
+    }
+
+    /// The view, in a box `wide`.
+    fn drawn(&mut self, wide: Pixels, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let _span = crate::perf::span("file list");
+        self.fit(f32::from(wide));
         let t: Tokens = theme::tokens(cx).clone();
         let root = col()
             .id(("file-list", self.pane))

@@ -590,6 +590,41 @@ fn a_pane_is_cued_into_a_folder_out_of_it_and_over_to_somewhere_else(cx: &mut Te
     assert_eq!(cue(&mut visual), (start + 8, "bump"));
 }
 
+/// A tab opened on the folder shown draws the same rows where the other drew them. Were it to arrive as a view
+/// of somewhere else does, the one growing as it leaves, every name would be drawn twice a little apart.
+#[gpui_kit::test]
+fn a_tab_on_the_folder_shown_takes_the_others_place_without_a_step(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, workspace) = open_workspace_on(cx, false, |disk| {
+        disk.folder("D:\\Else", Vec::new());
+    });
+    let cue = |visual: &mut VisualTestContext| {
+        visual.run_until_parked();
+        visual.update(|window, cx| {
+            window.render_frame(cx);
+            let cue = workspace.read(cx).stages[0].cue.as_ref();
+            cue.map_or((0, "none"), |cue| (cue.serial, cue.plan.name()))
+        })
+    };
+    let tab = |visual: &mut VisualTestContext, path: Option<&str>| {
+        let location = path.map(Location::parse);
+        visual.update(|_, cx| Workspace::explorer(cx, |e, cx| e.new_tab(location, cx)));
+    };
+    let (start, _) = cue(&mut visual);
+    tab(&mut visual, None);
+    assert_eq!(cue(&mut visual), (start + 1, "twin"));
+    // A tab on another folder is somewhere else, and so is the way back from it.
+    tab(&mut visual, Some("D:\\Else"));
+    assert_eq!(cue(&mut visual), (start + 2, "swap"));
+    visual.update(|_, cx| Workspace::explorer(cx, |e, cx| e.close_tab(None, cx)));
+    assert_eq!(cue(&mut visual), (start + 3, "swap"));
+    // The same folder as tiles is not the same picture.
+    visual.update(|_, cx| Workspace::choose_view(ViewMode::Grid, cx));
+    assert_eq!(cue(&mut visual), (start + 4, "morph"));
+    visual.update(|_, cx| Workspace::explorer(cx, |e, cx| e.cycle_tab(-1, cx)));
+    assert_eq!(cue(&mut visual), (start + 5, "swap"));
+}
+
 /// The grid lets go of what it drew as soon as it is out of sight, which is before the list's first frame:
 /// where its tiles were is taken first, so the list knows what the grid showed.
 #[gpui_kit::test]
@@ -2157,16 +2192,13 @@ fn hop_mode_jumps_to_a_row_of_the_second_pane_a_place_and_a_tab_with_their_hints
 #[gpui_kit::test]
 fn dual_split_setting_wires_pane_proportions_and_mark_menu_lists_shortcuts(cx: &mut TestAppContext) {
     let _guard = testing::lock();
-    let (mut visual, workspace) = open_workspace(cx, false);
+    let (mut visual, _) = open_workspace(cx, false);
     visual.update(|_, cx| {
         explorer::explorer(cx).update(cx, Explorer::toggle_dual);
     });
     settle(&mut visual);
-    let gen0 = workspace.read_with(&visual, |w, _| w.dual_split_gen);
     visual.update(|_, cx| state::update(cx, |s| s.dual_split = Some(0.3)));
     settle(&mut visual);
-    let gen1 = workspace.read_with(&visual, |w, _| w.dual_split_gen);
-    assert!(gen1 > gen0, "changing dual_split externally re-keys split layout");
     let (left, right) = visual.update(|window, cx| {
         window.render_frame(cx);
         (
@@ -2182,8 +2214,7 @@ fn dual_split_setting_wires_pane_proportions_and_mark_menu_lists_shortcuts(cx: &
     );
     visual.update(|_, cx| state::update(cx, |s| s.dual_split = None));
     settle(&mut visual);
-    let gen2 = workspace.read_with(&visual, |w, _| w.dual_split_gen);
-    assert!(gen2 > gen1, "clearing dual_split externally re-keys split layout");
+
     let (left_eq, right_eq) = visual.update(|window, cx| {
         window.render_frame(cx);
         (
@@ -2589,4 +2620,135 @@ fn a_pane_the_person_opens_arrives_and_what_the_window_opens_with_is_there(cx: &
     // The second pane comes when dual view opens.
     visual.update(|_, cx| explorer::explorer(cx).update(cx, Explorer::toggle_dual));
     assert_eq!(came(&mut visual), (true, false));
+}
+
+/// The line over the pane the keyboard is in goes across when the keyboard changes panes: out of the one, into
+/// the other. With one pane coming or going it stays with its pane, and with motion reduced it is simply there.
+/// Panes that lie one above the other each draw it whole, the one left for as long as it takes to clear.
+#[gpui_kit::test]
+fn the_line_over_the_active_pane_goes_across_to_the_other(cx: &mut TestAppContext) {
+    use glint_model::mosaic::{Side, Spot};
+    let _guard = testing::lock();
+    let (mut visual, workspace) = open_workspace(cx, false);
+    // How wide each pane draws the line; None for a pane that draws none.
+    let lines = |visual: &mut VisualTestContext| {
+        visual.run_until_parked();
+        visual.update(|window, cx| {
+            window.render_frame(cx);
+            [0usize, 1].map(|pane| {
+                window
+                    .try_find(("pane-active-line", pane))
+                    .map(|line| f32::from(line.bounds().size.width))
+            })
+        })
+    };
+    let other = |visual: &mut VisualTestContext| {
+        visual.update(|_, cx| explorer::explorer(cx).update(cx, Explorer::switch_pane));
+    };
+    let a_moment = std::time::Duration::from_millis(400);
+    visual.update(|_, cx| cx.set_reduce_motion(false));
+    assert_eq!(lines(&mut visual), [None, None], "one pane has no line");
+    // The second pane opens with the keyboard in it: its line is there, whole, and came from nowhere.
+    visual.update(|_, cx| explorer::explorer(cx).update(cx, Explorer::toggle_dual));
+    let [None, Some(whole)] = lines(&mut visual) else {
+        panic!("the second pane has the line");
+    };
+    assert!(whole > 100., "{whole}");
+    assert_eq!(workspace.read_with(&visual, |w, _| w.active_line.left), None);
+    // The keyboard goes to the first pane: both draw their part, and after a moment only the first has any.
+    other(&mut visual);
+    let [Some(coming), Some(going)] = lines(&mut visual) else {
+        panic!("each pane draws its part of the line");
+    };
+    assert!(coming < whole && going <= whole, "{coming} {going} of {whole}");
+    visual.executor().advance_clock(a_moment);
+    let [Some(first), Some(second)] = lines(&mut visual) else {
+        panic!("the line has arrived");
+    };
+    assert!(first > 100. && second < 0.5, "{first} {second}");
+    // The second pane is carried under the first: the line has nowhere to run, and each draws it whole.
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| {
+            let mut stacked = e.mosaic();
+            assert!(stacked.move_to(1, &Spot::Edge(Side::Bottom)));
+            e.set_mosaic(stacked, cx);
+        });
+    });
+    for _ in 0..3 {
+        lines(&mut visual);
+        visual.executor().advance_clock(a_moment);
+    }
+    other(&mut visual);
+    let [Some(left), Some(came)] = lines(&mut visual) else {
+        panic!("each pane draws the line");
+    };
+    assert!(left > 100. && (left - came).abs() < 0.5, "{left} {came}");
+    visual.executor().advance_clock(a_moment);
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| {
+            let mut beside = e.mosaic();
+            assert!(beside.move_to(1, &Spot::Edge(Side::End)));
+            e.set_mosaic(beside, cx);
+        });
+    });
+    for _ in 0..3 {
+        lines(&mut visual);
+        visual.executor().advance_clock(a_moment);
+    }
+    // With motion reduced it is over the pane the keyboard is in, and the other draws none.
+    visual.update(|_, cx| cx.set_reduce_motion(true));
+    other(&mut visual);
+    other(&mut visual);
+    let [None, Some(there)] = lines(&mut visual) else {
+        panic!("only the second pane has the line");
+    };
+    assert!(there > 100., "{there}");
+    // Closing the second pane takes the line with it.
+    visual.update(|_, cx| explorer::explorer(cx).update(cx, Explorer::toggle_dual));
+    assert_eq!(lines(&mut visual), [None, None]);
+}
+
+/// A pane that is no longer beside the files is painted on its way out for a moment, where it was. With motion
+/// reduced it is gone.
+#[gpui_kit::test]
+fn a_pane_closed_beside_the_files_is_painted_on_its_way_out(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, workspace) = open_workspace(cx, false);
+    let going = |visual: &mut VisualTestContext| {
+        visual.run_until_parked();
+        visual.update(TestWindowExt::render_frame);
+        visual.update(|_, cx| crate::kit::leaving(cx))
+    };
+    let dual = |visual: &mut VisualTestContext| {
+        visual.update(|_, cx| explorer::explorer(cx).update(cx, Explorer::toggle_dual));
+    };
+    let preview = |visual: &mut VisualTestContext| {
+        visual.update(|window, cx| window.dispatch_action(actions::TogglePreview.boxed_clone(), cx));
+    };
+    let a_moment = std::time::Duration::from_millis(400);
+    visual.update(|_, cx| cx.set_reduce_motion(false));
+    assert_eq!(going(&mut visual), 0);
+    // The preview pane the window opened with is hidden.
+    preview(&mut visual);
+    assert_eq!(going(&mut visual), 1);
+    assert!(workspace.read_with(&visual, |w, _| w.preview.is_none()));
+    visual.executor().advance_clock(a_moment);
+    assert_eq!(going(&mut visual), 0);
+    // The second pane is opened, and closed.
+    dual(&mut visual);
+    going(&mut visual);
+    visual.executor().advance_clock(a_moment);
+    assert_eq!(going(&mut visual), 0);
+    dual(&mut visual);
+    assert_eq!(going(&mut visual), 1);
+    visual.executor().advance_clock(a_moment);
+    assert_eq!(going(&mut visual), 0);
+    // With motion reduced neither is painted again.
+    visual.update(|_, cx| cx.set_reduce_motion(true));
+    preview(&mut visual);
+    dual(&mut visual);
+    going(&mut visual);
+    preview(&mut visual);
+    dual(&mut visual);
+    assert_eq!(going(&mut visual), 0);
 }

@@ -1122,15 +1122,50 @@ fn a_narrow_list_leaves_columns_out_as_the_web_did(cx: &mut TestAppContext) {
         ui.visual
             .update(|window, _| window.try_find("file-list-sort-Type").is_some())
     );
-    ui.visual.simulate_resize(size(px(400.), px(700.)));
+    ui.visual.simulate_resize(size(px(290.), px(700.)));
     ui.frame();
     ui.frame();
-    // 400 px is 25rem: names and sizes only.
+    // 290 px is 18rem: names and sizes only.
     ui.visual.update(|window, _| {
         assert!(window.try_find("file-list-sort-Type").is_none());
         assert!(window.try_find("file-list-sort-Modified").is_none());
         assert!(window.try_find("file-list-sort-Size").is_some());
     });
+}
+
+/// The first frame that draws the list in less room has the columns that fit it. It is not drawn once with the
+/// columns it had, and the names squeezed out between them.
+#[gpui_kit::test]
+fn a_list_given_less_room_at_once_has_the_columns_for_it_in_its_first_frame(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &small_disk(), "C:\\x");
+    // The columns of the frame drawn last, after the name's.
+    let columns = |ui: &Ui| {
+        ui.list.read_with(&ui.visual, |list, _| {
+            let column = |track: &Track| match track {
+                Track::Column { id, .. } => Some(*id),
+                _ => None,
+            };
+            list.frame.tracks.iter().filter_map(column).collect::<Vec<_>>()
+        })
+    };
+    ui.frame();
+    let all = columns(&ui);
+    assert!(
+        all.contains(&ColumnId::Modified) && all.contains(&ColumnId::Type),
+        "{all:?}"
+    );
+    // The resize draws one frame: no other is asked for here.
+    ui.visual.simulate_resize(size(px(290.), px(700.)));
+    assert_eq!(columns(&ui), [ColumnId::Size]);
+    // Issue #68: with a little more, the date is there without its time rather than not at all.
+    ui.visual.simulate_resize(size(px(400.), px(700.)));
+    assert_eq!(columns(&ui), [ColumnId::Modified, ColumnId::Size]);
+    let dates = ui.list.read_with(&ui.visual, |list, _| list.frame.dates);
+    assert_eq!(dates, layout::Dates::Short);
+    // With its room back, so are they.
+    ui.visual.simulate_resize(size(px(1000.), px(700.)));
+    assert_eq!(columns(&ui), all);
 }
 
 /// `C:\big` with this many files, named so they sort in order.
@@ -2524,6 +2559,32 @@ fn a_folder_read_ahead_says_what_it_holds_in_its_row(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_folder_being_renamed_gives_its_names_whole_cell_to_the_box(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = small_disk();
+    let mut ui = open(cx, &disk, "C:\\x");
+    let peek = |ui: &mut Ui| -> bool {
+        ui.visual.update(|window, cx| {
+            window.render_frame(cx);
+            window.try_find(("file-list-peek", 0usize)).is_some()
+        })
+    };
+    // The keyboard is on the folder: its row says what it holds, after the name.
+    ui.press("down");
+    ui.visual.executor().advance_clock(Duration::from_millis(300));
+    ui.frame();
+    assert!(peek(&mut ui));
+    // Its name is typed: the words would leave the box a third of the cell, and are not there.
+    ui.begin_rename("C:\\x\\docs");
+    ui.frame();
+    assert!(!peek(&mut ui), "the box shares its cell with what the folder holds");
+    // The typing is over: they are back.
+    ui.press("escape");
+    ui.frame();
+    assert!(peek(&mut ui));
+}
+
+#[gpui_kit::test]
 fn a_folder_row_builds_its_words_only_while_the_pointer_or_the_keyboard_is_on_it(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let disk = small_disk();
@@ -2961,6 +3022,39 @@ fn the_wheel_never_leaves_the_row_at_the_top_cut(cx: &mut TestAppContext) {
         let bottom = window.find(("file-row", 299usize)).bounds().bottom();
         assert!(bottom <= area.bottom(), "{bottom:?} in {area:?}");
     });
+}
+
+/// Windows' wheel can be set to "one screen at a time", which took a list to its end in one notch.
+#[gpui_kit::test]
+fn a_wheel_that_goes_by_screens_goes_by_what_the_list_shows(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &big_disk(300), "C:\\big");
+    let area = ui.area();
+    let row = ui
+        .visual
+        .update(|window, _| f32::from(ROW_HEIGHT.to_pixels(window.rem_size())));
+    let mut turn = |screens: f32| {
+        ui.visual.update(|window, cx| {
+            let event = ScrollEvent {
+                position: area.center(),
+                delta: ScrollDelta::Lines(point(0., screens * WHEEL_SCREEN)),
+                ..Default::default()
+            };
+            window.dispatch_event(event.to_platform_input(), cx);
+        });
+        ui.frame();
+        ui.list.read_with(&ui.visual, |list, _| list.scroll_top()) / row
+    };
+    let shows = f32::from(area.size.height) / row;
+    let once = turn(-1.);
+    assert!(
+        (once - once.round()).abs() < 0.01 && once > shows - 2.5 && once <= shows,
+        "{once} rows of the {shows} in view"
+    );
+    let twice = turn(-1.);
+    assert!((twice - once * 2.).abs() < 0.01, "{twice} after {once}");
+    let back = turn(1.);
+    assert!((back - once).abs() < 0.01, "{back}");
 }
 
 #[gpui_kit::test]
