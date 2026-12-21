@@ -533,7 +533,7 @@ impl FileList {
     /// The accent pill of a selected row: at the reading start, centred in the row's height.
     fn selection_pill(i: usize, t: &Tokens) -> impl IntoElement {
         let holder = div().absolute().top_0().bottom_0().flex().items_center();
-        let holder = if crate::i18n::is_rtl() {
+        let holder = if i18n::is_rtl() {
             holder.right(INSET)
         } else {
             holder.left(INSET)
