@@ -74,3 +74,48 @@ fn the_accent_is_left_to_windows() {
         assert!(close(tokens.glint_from, base.glint_from) && close(tokens.glint_to, base.glint_to));
     }
 }
+
+#[test]
+fn the_palette_is_fluents_for_the_mode() {
+    let light = files_palette(&files_tokens(Tokens::light(), &looks()));
+    assert!(close(light.mica_layer, argb(0xB3FF_FFFF)), "{:?}", light.mica_layer);
+    assert!(close(light.file_area, argb(0xC0FC_FCFC)), "{:?}", light.file_area);
+    assert!(
+        close(light.card_secondary, argb(0x80F6_F6F6)),
+        "{:?}",
+        light.card_secondary
+    );
+    let dark = files_palette(&files_tokens(Tokens::dark(), &looks()));
+    assert!(close(dark.mica_layer, argb(0x733A_3A3A)), "{:?}", dark.mica_layer);
+    assert!(close(dark.file_area, argb(0x0DFF_FFFF)), "{:?}", dark.file_area);
+    assert!(close(dark.card_stroke, argb(0x1900_0000)), "{:?}", dark.card_stroke);
+}
+
+#[test]
+fn the_palette_takes_windows_accent() {
+    let mut tokens = Tokens::light();
+    tokens.primary = argb(0xFF00_5FB8);
+    assert!(close(files_palette(&tokens).accent, tokens.primary));
+}
+
+#[gpui_kit::test]
+fn the_palette_follows_a_switch_to_dark(cx: &mut gpui_kit::TestAppContext) {
+    use glint_kit::theme::{apply, set_looks};
+    use glint_model::store::{Backdrop, Theme as ThemeSetting};
+    let _guard = glint_kit::testing::lock();
+    cx.update(|cx| {
+        glint_kit::testing::init(cx);
+        init(cx);
+        assert!(close(palette(cx).card_secondary, argb(0x80F6_F6F6)));
+        set_looks(
+            cx,
+            Looks {
+                theme: ThemeSetting::Dark,
+                backdrop: Backdrop::Solid,
+                ..looks()
+            },
+        );
+        apply(cx);
+        assert!(close(palette(cx).card_secondary, argb(0x08FF_FFFF)));
+    });
+}

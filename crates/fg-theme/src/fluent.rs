@@ -44,6 +44,20 @@ pub(crate) struct Palette {
     pub control: u32,
     /// `ControlFillColorInputActive`: a text field's fill while it has the keyboard.
     pub control_input_active: u32,
+    /// `LayerOnMicaBaseAltFillColorDefault`: the tab shown, the toolbar, what lies on Mica.
+    pub mica_layer: u32,
+    /// `CardBackgroundFillColorSecondary`: the sidebar's and the command bar's cards.
+    pub card_secondary: u32,
+    /// `CardStrokeColorDefault`: the hairline round cards.
+    pub card_stroke: u32,
+    /// Files' own file area (`App.Theme.FileArea.BackgroundBrush`, `App.xaml:125, 143`).
+    pub file_area: u32,
+    /// `ControlFillColorSecondary`: a selected sidebar item under the pointer.
+    pub control_secondary: u32,
+    /// `ControlFillColorTertiary`: a selected sidebar item held down.
+    pub control_tertiary: u32,
+    /// `TextFillColorTertiary`: the details view's column headers.
+    pub text_tertiary: u32,
 }
 
 /// The `Light` dictionary.
@@ -61,6 +75,14 @@ pub(crate) const LIGHT: Palette = Palette {
     subtle_tertiary: 0x0600_0000,
     control: 0xB3FF_FFFF,
     control_input_active: 0xFFFF_FFFF,
+    mica_layer: 0xB3FF_FFFF,
+    card_secondary: 0x80F6_F6F6,
+    card_stroke: 0x0F00_0000,
+    // `#C0FCFCFC` in Files' `App.xaml:125`.
+    file_area: 0xC0FC_FCFC,
+    control_secondary: 0x80F9_F9F9,
+    control_tertiary: 0x4DF9_F9F9,
+    text_tertiary: 0x7200_0000,
 };
 
 /// The `Default` dictionary, which is `WinUI`'s dark one.
@@ -78,4 +100,12 @@ pub(crate) const DARK: Palette = Palette {
     subtle_tertiary: 0x0AFF_FFFF,
     control: 0x0FFF_FFFF,
     control_input_active: 0xB31E_1E1E,
+    mica_layer: 0x733A_3A3A,
+    card_secondary: 0x08FF_FFFF,
+    card_stroke: 0x1900_0000,
+    // `CardBackgroundFillColorDefault` in Files' `App.xaml:143`.
+    file_area: 0x0DFF_FFFF,
+    control_secondary: 0x15FF_FFFF,
+    control_tertiary: 0x08FF_FFFF,
+    text_tertiary: 0x87FF_FFFF,
 };

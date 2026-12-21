@@ -7,6 +7,9 @@
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
 mod fluent;
+mod palette;
+
+pub use palette::{FilesPalette, files_palette, palette};
 
 use fluent::{DARK, LIGHT, argb};
 use glint_kit::theme::{Looks, Tokens, set_token_hook};
