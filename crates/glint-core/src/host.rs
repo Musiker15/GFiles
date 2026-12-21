@@ -55,6 +55,32 @@ pub fn set_identifier(id: &'static str) -> bool {
     CHOSEN.set(id).is_ok()
 }
 
+/// What things named outside the app's folders go by for `identifier`: "Glint" for Glint's own copies (setup and
+/// Store), the identifier itself for an app that embeds Glint under one of its own. Its single-instance mutex, its
+/// temp folder, its registry verbs and its saved credentials are named with it, so such an app never sweeps, takes
+/// over or hands its folders to a running Glint's.
+#[must_use]
+pub fn prefix_for(identifier: &'static str) -> &'static str {
+    if identifier == IDENTIFIER || identifier == STORE_IDENTIFIER {
+        "Glint"
+    } else {
+        identifier
+    }
+}
+
+/// [`prefix_for`] this process's identifier.
+#[must_use]
+pub fn instance_prefix() -> &'static str {
+    prefix_for(identifier())
+}
+
+/// This app's own folder in `%TEMP%`, `%TEMP%\\Glint` for Glint: what it extracts from archives, makes playable or
+/// stages for a while, and sweeps again at its next start.
+#[must_use]
+pub fn temp_dir() -> PathBuf {
+    std::env::temp_dir().join(instance_prefix())
+}
+
 /// Why the app handle couldn't do what was asked, in words in the interface's language.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
@@ -183,7 +209,7 @@ impl PathResolver {
     fn known(var: &'static str) -> Result<PathBuf> {
         std::env::var_os(var).map(PathBuf::from).ok_or(Error::Unset(var))
     }
-    /// %APPDATA%\com.shado.shadui-ripgrep
+    /// `%APPDATA%\<identifier>`, `%APPDATA%\com.shado.shadui-ripgrep` for Glint.
     ///
     /// # Errors
     ///
@@ -191,7 +217,7 @@ impl PathResolver {
     pub fn app_data_dir(&self) -> Result<PathBuf> {
         Ok(Self::known("APPDATA")?.join(identifier()))
     }
-    /// %LOCALAPPDATA%\com.shado.shadui-ripgrep
+    /// `%LOCALAPPDATA%\<identifier>`, `%LOCALAPPDATA%\com.shado.shadui-ripgrep` for Glint.
     ///
     /// # Errors
     ///
@@ -267,7 +293,7 @@ pub trait Manager {
     /// The app's name and version.
     fn package_info(&self) -> PackageInfo {
         PackageInfo {
-            name: "Glint".into(),
+            name: instance_prefix().into(),
             version: env!("CARGO_PKG_VERSION").into(),
         }
     }

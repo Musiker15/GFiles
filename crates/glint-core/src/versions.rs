@@ -486,8 +486,7 @@ fn digest(path: &Path) -> String {
 /// [`Error::NoName`] when `path` has no file name.
 fn staged(text: &str, path: &Path) -> Result<PathBuf, Error> {
     let name = path.file_name().ok_or(Error::NoName)?;
-    Ok(std::env::temp_dir()
-        .join("Glint")
+    Ok(crate::host::temp_dir()
         .join("Previous versions")
         .join(format!("{}-{}", stamp(text), digest(path)))
         .join(name))

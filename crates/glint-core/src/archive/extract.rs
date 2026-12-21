@@ -23,7 +23,7 @@ pub(crate) const SPACE_MARGIN: u64 = 1 << 30;
 
 #[cfg(not(test))]
 fn root() -> PathBuf {
-    std::env::temp_dir().join("Glint").join("archives")
+    crate::host::temp_dir().join("archives")
 }
 
 /// Tests extract into a folder of the test process's own, never the app's, and it goes once no test

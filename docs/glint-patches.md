@@ -10,6 +10,7 @@ too. When upstream is merged, this list is the checklist of what to carry forwar
 |---|---|---|---|---|---|
 | 1 | glint-core, glint-explorer | `host.rs` (`identifier`, `set_identifier`), `platform/launch.rs` (`prefix_for`, `mutex_name`, `window_title`) | `set_identifier` lets an embedding app name its data folders; its single-instance mutex and listener title carry that identifier instead of `Glint` | Without it fg-app writes into Glint's `%APPDATA%` folder and hands its folders to a running Glint | not yet |
 | 2 | glint-kit | `theme.rs` (`TokenHook`, `set_token_hook`, `apply`) | `apply` passes its tokens through a hook an app sets, after `Tokens::new` and before `over_picture` | `apply` rebuilds the tokens on every light/dark or accent change, so an app's palette would be lost without a way in | not yet |
+| 3 | glint-core, glint-explorer | `host.rs` (`prefix_for`, `instance_prefix`, `temp_dir`, `package_info`), `archive/extract.rs`, `archive/image.rs`, `media_tools.rs`, `postscript.rs`, `versions.rs`, `core_bridge.rs`, `platform/launch.rs` | Everything named outside the app's folders takes the instance prefix ("Glint" for Glint's own copies): the `%TEMP%` folder, the app name the registry verbs and saved credentials are keyed by | Glint sweeps `%TEMP%\Glint\archives` at every start: a second app sharing it deleted copies the other had just handed to a program, and in release builds its verb repair could remove Glint's entries | not yet |
 
 ## GPUI patches
 

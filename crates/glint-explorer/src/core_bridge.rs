@@ -148,7 +148,7 @@ fn start_housekeeping(app: &AppHandle) {
         glint_core::crash::install(&data);
         glint_core::tools::set_dir(data.join("tools"));
     }
-    glint_core::remote::init("Glint");
+    glint_core::remote::init(host::instance_prefix());
     app.state::<glint_core::thumbs::Thumbs>().warm_up();
     // A second window starts while others run: its sweep would take the copies that they have just handed to a program.
     if crate::platform::secondary::is_secondary() {

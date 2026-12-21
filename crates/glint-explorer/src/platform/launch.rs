@@ -591,20 +591,9 @@ enum Claim {
     Later,
 }
 
-/// What this process's mutex and listener are named with: "Glint" for Glint's own copies, the identifier of an app
-/// that embeds Glint under one of its own, so it never hands its folders to a running Glint.
-fn prefix_for(identifier: &'static str) -> &'static str {
-    use glint_core::host::{IDENTIFIER, STORE_IDENTIFIER};
-    if identifier == IDENTIFIER || identifier == STORE_IDENTIFIER {
-        "Glint"
-    } else {
-        identifier
-    }
-}
-
-/// [`prefix_for`] this process's identifier.
+/// What this process's mutex and listener are named with ([`glint_core::host::instance_prefix`]).
 fn prefix() -> &'static str {
-    prefix_for(glint_core::host::identifier())
+    glint_core::host::instance_prefix()
 }
 
 /// The session-wide mutex's name (`Local\` is per logon session, as a user's single copy should be).
@@ -1303,7 +1292,7 @@ mod tests {
     /// mutex and its listener's title carry its own name, while Glint's copies (setup and Store) keep theirs.
     #[test]
     fn a_different_identifier_gets_its_own_single_instance_mutex() {
-        use glint_core::host::{IDENTIFIER, STORE_IDENTIFIER};
+        use glint_core::host::{IDENTIFIER, STORE_IDENTIFIER, prefix_for};
         assert_eq!(mutex_name(prefix_for(IDENTIFIER), "x"), "Local\\Glint.SingleInstance.x");
         assert_eq!(
             mutex_name(prefix_for(STORE_IDENTIFIER), "x"),
