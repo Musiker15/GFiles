@@ -2,7 +2,7 @@
 //! `glint-ui/src/workspace/chrome/handlers.rs`; where Files does something else, Files' way holds (spec, 13).
 
 use crate::window::FilesWindow;
-use crate::{keys, pairs};
+use crate::{compare, keys, pairs};
 use fg_views::closing;
 use fg_views::layout_menu::{can_map, choose_view, toggle_disk_usage};
 use fg_views::tab_bar;
@@ -113,6 +113,8 @@ fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &actions::ToggleTimeMachine, _, cx| toggle_time_machine(cx)))
         .on_action(cx.listener(|_, _: &actions::DualPane, window, cx| pairs::toggle(window, cx)))
         .on_action(cx.listener(|_, _: &actions::OtherPane, _, cx| explorer(cx, Explorer::switch_pane)))
+        .on_action(cx.listener(|_, _: &actions::ComparePanes, window, cx| pairs::compare(window, cx)))
+        .on_action(cx.listener(|_, _: &actions::CompareFiles, window, cx| compare::selected(window, cx)))
         .on_action(cx.listener(|_, _: &actions::SwapPanes, _, cx| pairs::trade(cx)))
         .on_action(cx.listener(|_, _: &keys::SplitVertically, window, cx| pairs::split(Axis::Horizontal, window, cx)))
         .on_action(cx.listener(|_, _: &keys::SplitHorizontally, window, cx| pairs::split(Axis::Vertical, window, cx)))

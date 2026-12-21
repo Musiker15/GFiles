@@ -2,6 +2,7 @@
 //! what the commands for them do.
 
 use fg_views::pairs::{Pair, Pairs};
+use fg_views::split::SplitEvent;
 use glint_explorer::explorer::{self, Explorer, TabId};
 use glint_kit::kit::prelude::*;
 use std::collections::HashMap;
@@ -122,6 +123,37 @@ pub(crate) fn toggle(window: &Window, cx: &mut App) {
     } else {
         split(Axis::Horizontal, window, cx);
     }
+}
+
+/// Compares the two panes, or stops; in a tab with one, a second is opened for it.
+pub(crate) fn compare(window: &Window, cx: &mut App) {
+    if has_room(window) || matches!(shown(cx), Some((_, Some(_)))) {
+        explorer::explorer(cx).update(cx, Explorer::toggle_compare_panes);
+    }
+}
+
+/// The seam between the active tab's panes was moved.
+pub(crate) fn on_seam(event: SplitEvent, cx: &mut App) {
+    let Some((first, _)) = shown(cx) else { return };
+    Pairs::change(cx, |pairs| {
+        if let Some(pair) = pairs.get_mut(&first) {
+            pair.share = match event {
+                SplitEvent::Dragged(share) => share,
+                SplitEvent::Evened => 0.5,
+            };
+        }
+    });
+}
+
+/// How the active tab's two panes stand, if it has two on screen.
+pub(crate) fn pair_shown(cx: &App) -> Option<Pair> {
+    let (first, second) = shown(cx)?;
+    let second = second?;
+    Some(
+        Pairs::of(cx, first)
+            .filter(|pair| pair.second == second)
+            .unwrap_or_else(|| Pair::with(second)),
+    )
 }
 
 /// Closes the pane with the keyboard, or the other one. The one that stays is the tab's.

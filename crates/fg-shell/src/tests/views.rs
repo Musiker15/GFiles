@@ -56,7 +56,10 @@ fn each_layout_draws_its_view(cx: &mut TestAppContext) {
         press(&mut visual, key);
         assert_eq!(view(&mut visual), Some(shown), "{key}");
         assert!(testing::has_id(&mut visual, id), "{key} draws {id:?}");
-        assert!(testing::has_id(&mut visual, "fg-status"), "{key} keeps the status line");
+        assert!(
+            testing::has_id(&mut visual, ("fg-status", 0usize)),
+            "{key} keeps the status line"
+        );
         assert_eq!(
             testing::has_id(&mut visual, "columns-parent-header"),
             shown == Shown::Columns,

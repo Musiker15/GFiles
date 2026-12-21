@@ -15,8 +15,8 @@ const TEXT: Pixels = px(14.);
 const DIVIDER_HEIGHT: Pixels = px(18.);
 
 /// What it says: the items, and with some selected, how many and, of files alone, their size.
-fn parts(cx: &App) -> Vec<SharedString> {
-    let Some(tab) = explorer::explorer(cx).read(cx).active_tab() else {
+fn parts(pane: usize, cx: &App) -> Vec<SharedString> {
+    let Some(tab) = explorer::explorer(cx).read(cx).pane_tab(pane) else {
         return Vec::new();
     };
     let mut parts = vec![plural(tab.rows.len(), "item").into()];
@@ -36,14 +36,14 @@ fn parts(cx: &App) -> Vec<SharedString> {
     parts
 }
 
-/// The status line of the tab shown.
-pub(crate) fn status_line(cx: &App) -> impl IntoElement {
+/// The status line of pane `pane`.
+pub(crate) fn status_line(pane: usize, cx: &App) -> impl IntoElement {
     let p = palette(cx);
-    let parts = parts(cx);
+    let parts = parts(pane, cx);
     let said: Vec<&str> = parts.iter().map(SharedString::as_ref).collect();
     let label = said.join(", ");
     let mut line = row_start()
-        .id("fg-status")
+        .id(("fg-status", pane))
         .role(Role::Status)
         .aria_label(label)
         .test_support()

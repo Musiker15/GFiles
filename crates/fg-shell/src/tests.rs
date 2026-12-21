@@ -27,6 +27,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
 mod pairs;
+mod split;
 mod views;
 
 thread_local! {
@@ -150,15 +151,9 @@ fn disk() -> FakeDisk {
 fn the_window_has_files_regions_where_files_has_them(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");
-    let [tabs, nav, side, commands, page, status] = [
-        "fg-tabs",
-        "fg-nav",
-        "fg-sidebar",
-        "fg-command-bar",
-        "fg-page",
-        "fg-status",
-    ]
-    .map(|id| testing::bounds_of(&mut visual, id));
+    let [tabs, nav, side, commands] =
+        ["fg-tabs", "fg-nav", "fg-sidebar", "fg-command-bar"].map(|id| testing::bounds_of(&mut visual, id));
+    let [page, status] = ["fg-page", "fg-status"].map(|id| testing::by_id(&mut visual, (id, 0usize)).bounds());
     assert!(
         tabs.bottom() <= nav.top() && nav.bottom() <= side.top(),
         "{tabs:?} {nav:?} {side:?}"
@@ -254,7 +249,7 @@ fn the_status_line_counts_the_items_and_sizes_the_selection(cx: &mut TestAppCont
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");
     let said = |visual: &mut VisualTestContext| {
-        testing::by_id(visual, "fg-status")
+        testing::by_id(visual, ("fg-status", 0usize))
             .label()
             .unwrap_or_default()
             .to_string()
@@ -355,7 +350,7 @@ fn the_window_mirrors_for_right_to_left(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open_in(cx, &disk(), "C:\\x", true);
     let side = testing::bounds_of(&mut visual, "fg-sidebar");
-    let page = testing::bounds_of(&mut visual, "fg-page");
+    let page = testing::by_id(&mut visual, ("fg-page", 0usize)).bounds();
     testing::set_rtl(false);
     assert!(side.left() >= page.right(), "sidebar {side:?}, page {page:?}");
 }

@@ -16751,6 +16751,10 @@ msgstr "Tab übereinander teilen"
 msgid "Close the pane"
 msgstr "Bereich schließen"
 
+#: crates/fg-*
+msgid "Or one in each pane, side by side (Ctrl+Shift+S)."
+msgstr "Oder je eine in jedem Bereich, nebeneinander (Strg+Umschalt+S)."
+
 #~ msgid ""
 #~ "Which share? Its address goes in the connection, as \\\\server\\share"
 #~ msgstr ""

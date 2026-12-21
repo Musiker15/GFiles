@@ -14,6 +14,7 @@ pub mod place;
 pub mod sidebar;
 pub mod sort_menu;
 pub mod sources;
+pub mod split;
 pub mod tab_bar;
 
 #[cfg(test)]

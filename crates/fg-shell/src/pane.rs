@@ -10,6 +10,7 @@ use glint_explorer::explorer::{self, TabId};
 use glint_kit::kit::prelude::*;
 use glint_kit::stage;
 use glint_views::components::columns_view::ColumnsView;
+use glint_views::components::compare_bar::CompareBar;
 use glint_views::components::disk_usage::DiskUsage;
 use glint_views::components::file_grid::FileGrid;
 use glint_views::components::file_list::{DragFromArchive, FileList};
@@ -48,6 +49,8 @@ pub(crate) struct PaneViews {
     columns: Option<Entity<ColumnsView>>,
     usage: Option<Entity<DiskUsage>>,
     time_machine: Option<Entity<TimeMachineView>>,
+    /// Over the view while the panes are compared; it draws nothing else.
+    compare: Entity<CompareBar>,
     showing: Option<Showing>,
     /// Where the zoom asked the next view to be: at the item it was over.
     anchor: Option<stage::Anchor>,
@@ -85,6 +88,7 @@ impl PaneViews {
             columns: None,
             usage: None,
             time_machine: None,
+            compare: cx.new(|cx| CompareBar::new(pane, window, cx)),
             showing: None,
             anchor: None,
             subscriptions,
@@ -216,6 +220,11 @@ impl PaneViews {
         handle.is_some()
     }
 
+    /// The pane is gone: what says where it draws things lets go of its views.
+    pub(crate) fn let_go(pane: usize, cx: &mut App) {
+        stage::set_spotter(cx, pane, Rc::new(|_, _, _| None));
+    }
+
     /// The view shown.
     pub(crate) fn view(&self, cx: &App) -> AnyElement {
         let view = match shown_in(self.pane, cx) {
@@ -226,6 +235,11 @@ impl PaneViews {
             Some(Shown::ThisPc) | None => Some(self.home.clone().into_any_element()),
             Some(Shown::List) => None,
         };
-        view.unwrap_or_else(|| self.list.clone().into_any_element())
+        let view = view.unwrap_or_else(|| self.list.clone().into_any_element());
+        col()
+            .size_full()
+            .child(div().flex_none().child(self.compare.clone()))
+            .child(div().flex_1().min_h_0().child(view))
+            .into_any_element()
     }
 }

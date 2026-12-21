@@ -8,7 +8,9 @@ use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::NavToolbar;
+use fg_views::pairs::Pairs;
 use fg_views::sidebar::FilesSidebar;
+use fg_views::split::split;
 use fg_views::tab_bar::TabBar;
 use glint_explorer::{core_bridge, explorer};
 use glint_kit::kit::prelude::*;
@@ -38,6 +40,7 @@ pub struct FilesWindow {
     commands: Entity<FilesCommandBar>,
     /// The first pane's views, and the second's while it is open.
     pub(crate) panes: [Option<PaneViews>; 2],
+    make_home: MakeHome,
     menus: Entity<MenuHost>,
     pub(crate) queue: Entity<CopyQueue>,
     _subscriptions: Vec<Subscription>,
@@ -105,6 +108,7 @@ impl FilesWindow {
             cx.observe_in(&usage, window, |this, _, window, cx| this.follow(window, cx)),
             cx.observe_in(&moments, window, |this, _, window, cx| this.follow(window, cx)),
             cx.subscribe_in(&explorer, window, Self::on_explorer),
+            cx.observe_global::<Pairs>(|_, cx| cx.notify()),
             // A window that is narrow has one pane, and gets the other back once there is room.
             cx.observe_window_bounds(window, |_, window, cx| pairs::settle(pairs::has_room(window), cx)),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
@@ -129,24 +133,50 @@ impl FilesWindow {
             toolbar_shown: true,
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
             panes: [Some(first), None],
+            make_home: home,
             menus: cx.new(MenuHost::new),
             queue,
             _subscriptions: subscriptions,
         }
     }
 
-    /// Whether the tab shows the home page: it is on This PC, and no search shows its results there.
+    /// Whether the active pane shows the home page.
     pub(crate) fn shows_home(cx: &App) -> bool {
+        Self::shows_home_in(explorer::explorer(cx).read(cx).active_pane(), cx)
+    }
+
+    /// Whether pane `pane` shows the home page: it is on This PC, and no search shows its results there.
+    fn shows_home_in(pane: usize, cx: &App) -> bool {
         explorer::explorer(cx)
             .read(cx)
-            .active_tab()
+            .pane_tab(pane)
             .is_none_or(|tab| tab.location.is_this_pc() && tab.find.is_none())
+    }
+
+    /// Whether pane `pane`'s card is the bright one: the one with the keyboard
+    /// (`ModernShellPage.xaml`, `ShellBorderFocusOnState`), and a pane on its own always.
+    pub(crate) fn bright(pane: usize, cx: &App) -> bool {
+        let explorer = explorer::explorer(cx).read(cx);
+        explorer.panes().len() < 2 || explorer.active_pane() == pane
+    }
+
+    /// The second pane's views are there while it is open, and none are kept without it: each follows the explorer.
+    fn follow_split(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let two = explorer::explorer(cx).read(cx).panes().len() > 1;
+        if two && self.panes[1].is_none() {
+            let make = self.make_home.clone();
+            let home = make(window, cx);
+            self.panes[1] = Some(PaneViews::new(1, home, window, cx));
+        } else if !two && self.panes[1].take().is_some() {
+            PaneViews::let_go(1, cx);
+        }
     }
 
     /// The explorer changed, or a map came or went. Where the view with the keyboard gave way to another in the
     /// active pane (or the home page, for which the window itself has it), the new one takes it, or no key would do
     /// anything until a click (`Workspace::follow_panes`).
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.follow_split(window, cx);
         let active = explorer::explorer(cx).read(cx).active_pane().min(1);
         for (pane, views) in self.panes.iter_mut().enumerate() {
             let Some(views) = views else { continue };
@@ -171,11 +201,52 @@ impl FilesWindow {
         }
     }
 
+    /// Pane `pane`'s card, with its view and its status line.
+    fn card(&self, pane: usize, p: &FilesPalette, cx: &App) -> AnyElement {
+        let bright = Self::bright(pane, cx);
+        let split = pairs::pair_shown(cx).is_some();
+        col()
+            .id(("fg-page", pane))
+            .test_support()
+            .size_full()
+            .rounded(PAGE_RADIUS)
+            .border_1()
+            .border_color(p.card_stroke)
+            .bg(if bright { p.file_area } else { p.file_area_inactive })
+            .when(bright && split, |card| card.shadow(theme::elevation::raised(cx)))
+            .overflow_hidden()
+            // A press anywhere in a pane makes it the active one, before what is pressed hears of it: what that does,
+            // and what the buttons on the mouse's side do, is then done there.
+            .capture_any_mouse_down(move |_, _, cx| {
+                let model = explorer::explorer(cx);
+                if model.read(cx).active_pane() != pane {
+                    model.update(cx, |e, cx| e.focus_pane(pane, cx));
+                }
+            })
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .children(self.panes[pane].as_ref().map(|views| views.view(cx))),
+            )
+            .when(!Self::shows_home_in(pane, cx), |card| {
+                card.child(status_line::status_line(pane, cx))
+            })
+            .into_any_element()
+    }
+
     fn page(&self, p: &FilesPalette, cx: &App) -> impl IntoElement {
         let home = Self::shows_home(cx);
         let beside = if self.sidebar_shown { BY_SIDEBAR } else { BY_WINDOW };
         let rtl = i18n::is_rtl();
-        let shown = self.panes[0].as_ref().map(|views| views.view(cx));
+        let cards = match pairs::pair_shown(cx).filter(|_| self.panes[1].is_some()) {
+            Some(pair) => {
+                let (first, second) = (self.card(0, p, cx), self.card(1, p, cx));
+                let on = |event, _: &mut Window, cx: &mut App| pairs::on_seam(event, cx);
+                split(pair.axis, pair.share, first, second, on).into_any_element()
+            }
+            None => self.card(0, p, cx),
+        };
         col()
             .flex_1()
             .min_w_0()
@@ -191,20 +262,7 @@ impl FilesWindow {
             .when(!home && self.toolbar_shown, |page| {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.commands.clone()))
             })
-            .child(
-                col()
-                    .id("fg-page")
-                    .test_support()
-                    .flex_1()
-                    .min_h_0()
-                    .rounded(PAGE_RADIUS)
-                    .border_1()
-                    .border_color(p.card_stroke)
-                    .bg(p.file_area)
-                    .overflow_hidden()
-                    .child(div().flex_1().min_h_0().children(shown))
-                    .when(!home, |card| card.child(status_line::status_line(cx))),
-            )
+            .child(div().flex_1().min_h_0().child(cards))
     }
 }
 

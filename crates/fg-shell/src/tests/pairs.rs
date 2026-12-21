@@ -4,26 +4,26 @@ use super::*;
 use fg_views::pairs::{Pair, Pairs};
 use glint_explorer::explorer::TabId;
 
-fn two_folders() -> FakeDisk {
+pub(super) fn two_folders() -> FakeDisk {
     let disk = disk();
     disk.folder("C:\\y", vec![file("C:\\y", "why.txt", 1, 0)]);
     disk.folder("C:\\z", vec![file("C:\\z", "zed.txt", 1, 0)]);
     disk
 }
 
-fn act(visual: &mut VisualTestContext, act: impl FnOnce(&mut Explorer, &mut Context<Explorer>)) {
+pub(super) fn act(visual: &mut VisualTestContext, act: impl FnOnce(&mut Explorer, &mut Context<Explorer>)) {
     visual.update(|_, cx| explorer::explorer(cx).update(cx, act));
     frame(visual);
 }
 
-fn beside(visual: &mut VisualTestContext, path: &str) {
+pub(super) fn beside(visual: &mut VisualTestContext, path: &str) {
     act(visual, |e, cx| {
         e.open_in_other_pane(Location::parse(path), None, cx).detach();
     });
 }
 
 /// The folders on screen, a pane each.
-fn folders(visual: &mut VisualTestContext) -> Vec<String> {
+pub(super) fn folders(visual: &mut VisualTestContext) -> Vec<String> {
     read(visual, |e| {
         let tabs = e.visible_tabs().into_iter().filter_map(|id| e.tab(id));
         tabs.map(|tab| tab.location.text().into_owned()).collect()
@@ -31,7 +31,7 @@ fn folders(visual: &mut VisualTestContext) -> Vec<String> {
 }
 
 /// The tabs in the bar.
-fn bar(visual: &mut VisualTestContext) -> Vec<TabId> {
+pub(super) fn bar(visual: &mut VisualTestContext) -> Vec<TabId> {
     read(visual, |e| e.panes()[0].tabs.clone())
 }
 
@@ -39,7 +39,7 @@ fn tabs_in_all(visual: &mut VisualTestContext) -> usize {
     read(visual, |e| e.tabs().count())
 }
 
-fn pair_of(visual: &mut VisualTestContext, tab: TabId) -> Option<Pair> {
+pub(super) fn pair_of(visual: &mut VisualTestContext, tab: TabId) -> Option<Pair> {
     visual.update(|_, cx| Pairs::of(cx, tab))
 }
 
