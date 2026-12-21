@@ -2,6 +2,7 @@
 //! window. Stage 0 leaves out what Glint's own window does around that: no single instance (`launch::begin`), no
 //! saved state (`persistence::init`), no tray, updater or File Explorer hooks.
 
+use crate::bench;
 use crate::shell::Shell;
 use glint_explorer::explorer::{self, LaunchTarget};
 use glint_explorer::platform::window_state;
@@ -33,9 +34,18 @@ pub fn init(cx: &mut App) {
     explorer::explorer(cx).update(cx, |explorer, _| explorer.read_ahead_for_start());
 }
 
+/// What the app was started to do.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    /// Show the folder, for a person.
+    Show,
+    /// Run the measured run on the folder (`bench`), then quit.
+    BenchScroll,
+}
+
 /// Runs the app on `start` until its window closes. Returns the exit code core asked for (0 normally).
 #[must_use]
-pub fn run(start: Location) -> i32 {
+pub fn run(start: Location, mode: Mode) -> i32 {
     glint_core::startup::begin();
     i18n::init();
     glint_core::startup::mark("before gpui");
@@ -51,7 +61,7 @@ pub fn run(start: Location) -> i32 {
             }
         })
         .detach();
-        if let Err(error) = open(cx, start) {
+        if let Err(error) = open(cx, start, mode) {
             glint_core::crash::note(format_args!("couldn't open the window: {error:#}"));
             cx.quit();
         }
@@ -67,9 +77,14 @@ pub fn run(start: Location) -> i32 {
 /// # Errors
 ///
 /// Any error from GPUI opening the window.
-fn open(cx: &mut App, start: Location) -> Result<()> {
+fn open(cx: &mut App, start: Location, mode: Mode) -> Result<()> {
     let grown = interface_size::times();
-    let bounds = Bounds::centered(None, size(px(1240.) * grown, px(780.) * grown), cx);
+    let bounds = if perf::kept() || mode == Mode::BenchScroll {
+        // Measured, the window has the place and size scripts/bench.mjs gives Glint's, so frames cost alike.
+        Bounds::new(point(px(80.), px(60.)), size(px(1600.), px(1000.)))
+    } else {
+        Bounds::centered(None, size(px(1240.) * grown, px(780.) * grown), cx)
+    };
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(bounds)),
         titlebar: Some(TitlebarOptions {
@@ -107,6 +122,7 @@ fn open(cx: &mut App, start: Location) -> Result<()> {
             }
         }
     });
+    let folder = start.clone();
     let first = explorer::explorer(cx).update(cx, |explorer, cx| {
         explorer.init_explorer(
             vec![LaunchTarget {
@@ -122,9 +138,13 @@ fn open(cx: &mut App, start: Location) -> Result<()> {
         on_timer();
     })
     .detach();
-    cx.spawn(async move |_| {
+    let handle: AnyWindowHandle = window.into();
+    cx.spawn(async move |cx| {
         first.await;
         reveal();
+        if mode == Mode::BenchScroll {
+            cx.update(|cx| bench::start(folder, handle, cx));
+        }
     })
     .detach();
     Ok(())

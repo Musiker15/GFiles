@@ -112,3 +112,38 @@ fn the_shell_mirrors_for_right_to_left(cx: &mut TestAppContext) {
         "sidebar {sidebar:?}, content {content:?}"
     );
 }
+
+/// The measured scroll turns the wheel over the files as Glint's measured run does (120 notches down, 60 back up),
+/// and the list follows: far down after the turns down, back toward the top after the turns up.
+#[gpui_kit::test]
+fn bench_scroll_reaches_far_down_and_comes_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let names: Vec<String> = (0..10_000).map(|i| format!("file {i:05}.txt")).collect();
+    disk.folder(
+        "C:\\many",
+        names.iter().map(|name| file("C:\\many", name, 1, 0)).collect(),
+    );
+    let mut visual = open(cx, &disk, "C:\\many");
+    let first_drawn =
+        |visual: &mut VisualTestContext| (0..10_000usize).find(|&row| testing::has_id(visual, ("file-row", row)));
+    assert_eq!(first_drawn(&mut visual), Some(0));
+    let turns: Vec<f32> = crate::bench::turns().collect();
+    assert_eq!(turns.len(), crate::bench::NOTCHES + crate::bench::NOTCHES / 2);
+    let (down, up) = turns.split_at(crate::bench::NOTCHES);
+    for &lines in down {
+        visual.update(|window, cx| crate::bench::wheel(window, cx, lines));
+        frame(&mut visual);
+    }
+    let deepest = first_drawn(&mut visual).unwrap_or_default();
+    assert!(deepest > 200, "the list went down to row {deepest}");
+    for &lines in up {
+        visual.update(|window, cx| crate::bench::wheel(window, cx, lines));
+        frame(&mut visual);
+    }
+    let back = first_drawn(&mut visual).unwrap_or_default();
+    assert!(
+        back > 0 && back < deepest,
+        "the list came back to row {back} from {deepest}"
+    );
+}

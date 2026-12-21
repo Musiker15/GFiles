@@ -1,0 +1,164 @@
+//! `fg-app --bench-scroll <folder>` with `GLINT_FRAME_STATS=<file>`: the part of Glint's measured run
+//! (`glint-ui/src/selftest/bench.rs`, copied here, as glint-ui is not a dependency) that fg-app can be measured on
+//! the same way: the folder opened and left five times, opened again, then scrolled with the wheel. The steps have
+//! Glint's names (`open`, `leave`, `scroll`), so `scripts/compare.ps1` reads the same measures from both reports.
+//! The pointer and the wheel are made up and given to fg-app's own window; the real ones are left alone.
+
+use glint_explorer::core_bridge;
+use glint_explorer::explorer::{self, NavOptions};
+use glint_kit::kit::prelude::*;
+use glint_kit::perf;
+use glint_model::location::Location;
+use std::time::{Duration, Instant};
+
+/// How many notches the wheel turns down; half as many go back up. Glint's run turns as many.
+pub const NOTCHES: usize = 120;
+/// Lines a notch, as Windows is set unless told otherwise.
+const LINES: f32 = 3.;
+/// How often the pointer moves and the wheel turns: at each tick of Windows' timers, 64 a second.
+const POINTER: Duration = Duration::from_millis(15);
+/// What a step is given to come to rest before the next.
+const REST: Duration = Duration::from_millis(700);
+/// The longest wait for a folder.
+const FOLDER: Duration = Duration::from_secs(30);
+/// How many times the folder is opened and left before it is scrolled.
+const TIMES: usize = 5;
+
+/// Why a run stopped before its end.
+type Stopped = &'static str;
+
+/// The wheel's turns, in lines (down when negative): [`NOTCHES`] down, then half as many up.
+pub fn turns() -> impl Iterator<Item = f32> {
+    (0..NOTCHES + NOTCHES / 2).map(|notch| if notch < NOTCHES { -LINES } else { LINES })
+}
+
+/// Where the wheel turns: over the files, half across and 60% down the window, as in Glint's run.
+fn over_files(window: &Window) -> Point<Pixels> {
+    let size = window.viewport_size();
+    point(size.width * 0.5, size.height * 0.6)
+}
+
+/// Turns the wheel by `lines` over the files of `window`.
+pub fn wheel(window: &mut Window, cx: &mut App, lines: f32) {
+    let turned = ScrollEvent {
+        position: over_files(window),
+        delta: ScrollDelta::Lines(point(0., lines)),
+        modifiers: Modifiers::default(),
+        ..Default::default()
+    };
+    window.dispatch_event(PlatformInput::Scroll(turned), cx);
+}
+
+/// Moves the pointer over the files of `window`, as a hand does before it turns the wheel.
+fn point_at_files(window: &mut Window, cx: &mut App) {
+    let moved = MouseMoveEvent {
+        position: over_files(window),
+        pressed_button: None,
+        modifiers: Modifiers::default(),
+    };
+    window.dispatch_event(PlatformInput::MouseMove(moved), cx);
+}
+
+/// Runs the measured run on `folder` in `window`, then quits: with 1 as the exit code when it couldn't finish.
+pub fn start(folder: Location, window: AnyWindowHandle, cx: &mut App) {
+    cx.spawn(async move |cx| {
+        let code = match run(&folder, window, cx).await {
+            Ok(()) => 0,
+            Err(why) => {
+                eprintln!("fg-app: the measured run stopped: {why}");
+                1
+            }
+        };
+        cx.update(|cx| cx.global::<core_bridge::Core>().app.exit(code));
+    })
+    .detach();
+}
+
+/// The whole run.
+///
+/// # Errors
+///
+/// What the window didn't do when it was asked to: from there on the numbers would be of something else.
+async fn run(folder: &Location, window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(), Stopped> {
+    const OPENS: Stopped = "the folder didn't open, or has nothing in it";
+    rest(cx).await;
+    for _ in 0..TIMES {
+        check(open(folder, cx).await, OPENS)?;
+        check(leave(folder, cx).await, "the folder above didn't open")?;
+    }
+    check(open(folder, cx).await, OPENS)?;
+    perf::step("scroll");
+    check(in_window(window, cx, point_at_files), "the window is gone")?;
+    for lines in turns() {
+        check(
+            in_window(window, cx, |window, cx| wheel(window, cx, lines)),
+            "the window is gone",
+        )?;
+        pause(POINTER, cx).await;
+    }
+    rest(cx).await;
+    Ok(())
+}
+
+/// # Errors
+///
+/// `why`, unless the window `did` as it was asked.
+fn check(did: bool, why: Stopped) -> Result<(), Stopped> {
+    did.then_some(()).ok_or(why)
+}
+
+/// Runs `act` on `window`: whether it was still there.
+fn in_window(window: AnyWindowHandle, cx: &mut AsyncApp, act: impl FnOnce(&mut Window, &mut App)) -> bool {
+    window.update(cx, |_, window, cx| act(window, cx)).is_ok()
+}
+
+/// Opens the folder, as Enter on it would: whether it did.
+async fn open(folder: &Location, cx: &mut AsyncApp) -> bool {
+    perf::step("open");
+    let target = folder.clone();
+    cx.update(|cx| explorer::explorer(cx).update(cx, |e, cx| e.navigate(target, NavOptions::default(), cx)));
+    let opened = until(cx, |tab| {
+        !tab.loading && tab.location == *folder && !tab.rows.is_empty()
+    })
+    .await;
+    rest(cx).await;
+    opened
+}
+
+/// Goes to the folder above: whether it did.
+async fn leave(folder: &Location, cx: &mut AsyncApp) -> bool {
+    perf::step("leave");
+    cx.update(|cx| explorer::explorer(cx).update(cx, |e, cx| e.go_up(cx).detach()));
+    let left = until(cx, |tab| !tab.loading && tab.location != *folder).await;
+    rest(cx).await;
+    left
+}
+
+/// Waits until `ready` holds of the tab shown, or [`FOLDER`] passes: whether it held.
+async fn until(cx: &mut AsyncApp, ready: impl Fn(&explorer::Tab) -> bool) -> bool {
+    let from = Instant::now();
+    while from.elapsed() < FOLDER {
+        if cx.update(|cx| explorer::explorer(cx).read(cx).active_tab().is_some_and(&ready)) {
+            return true;
+        }
+        pause(POINTER, cx).await;
+    }
+    false
+}
+
+async fn rest(cx: &mut AsyncApp) {
+    let from = Instant::now();
+    while from.elapsed() < REST {
+        pause(POINTER, cx).await;
+    }
+}
+
+/// Waits `time`, and keeps how late the UI thread was to go on after it, as Glint's run does.
+async fn pause(time: Duration, cx: &mut AsyncApp) {
+    let timer = cx.background_executor().timer(time);
+    let due = cx.background_spawn(async move {
+        timer.await;
+        Instant::now()
+    });
+    perf::note("ui thread late", perf::ms(due.await));
+}

@@ -1,7 +1,9 @@
 //! fg-app.exe: Files' look on Glint's engine. Started with a folder, it opens there; without, in the user's folder.
+//! `fg-app --bench-scroll <folder>` runs the measured run on the folder (`fg_app::bench`) and quits.
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use fg_app::app::Mode;
 use glint_model::location::Location;
 
 /// Glint's allocator, so the two measure alike.
@@ -18,11 +20,15 @@ fn main() {
     if let Some(code) = glint_core::worker() {
         std::process::exit(code);
     }
-    let start = std::env::args_os()
-        .nth(1)
+    let mut args = std::env::args_os().skip(1);
+    let (mode, folder) = match args.next() {
+        Some(flag) if flag == "--bench-scroll" => (Mode::BenchScroll, args.next()),
+        folder => (Mode::Show, folder),
+    };
+    let start = folder
         .or_else(|| std::env::var_os("USERPROFILE"))
         .map_or_else(|| Location::parse("C:\\"), Location::from_path);
-    let code = fg_app::app::run(start);
+    let code = fg_app::app::run(start, mode);
     if code != 0 {
         std::process::exit(code);
     }

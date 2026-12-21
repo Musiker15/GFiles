@@ -4,6 +4,7 @@
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
 pub mod app;
+pub mod bench;
 pub mod shell;
 
 #[cfg(test)]
