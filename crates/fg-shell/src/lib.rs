@@ -12,6 +12,7 @@ mod compare;
 mod events;
 mod keys;
 mod lego;
+mod menu;
 mod notices;
 mod pairs;
 mod pane;

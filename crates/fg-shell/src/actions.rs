@@ -53,13 +53,13 @@ fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         }))
         .on_action(cx.listener(|_, _: &actions::NewWindow, _, cx| explorer(cx, |e, cx| e.open_in_new_window(None, cx))))
         .on_action(cx.listener(|_, _: &actions::OpenSettings, window, cx| {
-            open_settings(window, cx);
+            open_settings(None, window, cx);
         }))
         .on_action(cx.listener(|_, _: &actions::ShowShortcuts, window, cx| dialogs::shortcuts::open(window, cx)))
 }
 
-/// Opens Settings. The first window keeps them: what a secondary one changed would be lost with it, so it says so.
-fn open_settings(window: &mut Window, cx: &mut App) {
+/// Opens Settings, at `section` if there is one. The first window keeps them: what a secondary one changed would be lost with it, so it says so.
+pub(crate) fn open_settings(section: Option<&str>, window: &mut Window, cx: &mut App) {
     if secondary::is_secondary() {
         window.push_notification(
             Notification::info(t!("They are kept by the window that was opened first."))
@@ -67,7 +67,7 @@ fn open_settings(window: &mut Window, cx: &mut App) {
             cx,
         );
     } else {
-        settings::open_at(window, cx, None);
+        settings::open_at(window, cx, section);
     }
 }
 
@@ -336,7 +336,7 @@ impl FilesWindow {
         }
     }
 
-    fn address(&self, cx: &App) -> Entity<AddressBar> {
+    pub(crate) fn address(&self, cx: &App) -> Entity<AddressBar> {
         self.nav.read(cx).address().clone()
     }
 }

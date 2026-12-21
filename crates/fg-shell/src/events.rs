@@ -6,6 +6,7 @@ use crate::lego;
 use crate::notices as said;
 use crate::pairs;
 use crate::window::FilesWindow;
+use fg_views::home::HomeEvent;
 use fg_views::nav_toolbar::NavToolbarEvent;
 use fg_views::sidebar::FilesSidebarEvent;
 use glint_explorer::core_bridge::MAIN;
@@ -191,8 +192,14 @@ impl FilesWindow {
                 explorer(cx, |e, cx| e.run_saved_search(search, cx).detach());
             }
             FilesSidebarEvent::Opened => self.focus_files(window, cx),
-            // The folder menu comes with the others, in plan 1b.
-            FilesSidebarEvent::ContextMenu(..) => {}
+            FilesSidebarEvent::ContextMenu(place, at) => self.place_menu(place, *at, window, cx),
+        }
+    }
+
+    /// What a pane's home page asks for.
+    pub(crate) fn on_home(&mut self, event: &HomeEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            HomeEvent::ContextMenu(place, at) => self.place_menu(place, *at, window, cx),
         }
     }
 
@@ -214,8 +221,11 @@ impl FilesWindow {
             FileListEvent::WakeServer { path } => Self::wake_server(path, window, cx),
             FileListEvent::ZoomIn { anchor } => self.zoom_view(pane, true, anchor.clone(), cx),
             FileListEvent::FileLego(recipe) => lego::run(recipe.clone(), window, cx),
+            FileListEvent::ContextMenu { target, at, shift } => {
+                self.item_menu(pane, target.as_deref(), *at, *shift, window, cx);
+            }
             // The zoom's ends: Glint's view gives a little, Files' stands still.
-            FileListEvent::Limit { .. } | FileListEvent::ContextMenu { .. } => {}
+            FileListEvent::Limit { .. } => {}
         }
     }
 
@@ -224,10 +234,11 @@ impl FilesWindow {
         match event {
             FileGridEvent::ZoomOut { anchor } => self.zoom_view(pane, false, anchor.clone(), cx),
             FileGridEvent::FileLego(recipe) => lego::run(recipe.clone(), window, cx),
-            FileGridEvent::Limit { .. }
-            | FileGridEvent::DragStart { .. }
-            | FileGridEvent::ContextMenu { .. }
-            | FileGridEvent::BackgroundContextMenu { .. } => {}
+            FileGridEvent::ContextMenu { path, position, shift } => {
+                self.item_menu(pane, Some(path), Some(*position), *shift, window, cx);
+            }
+            FileGridEvent::BackgroundContextMenu { position } => self.background_menu(pane, *position, window, cx),
+            FileGridEvent::Limit { .. } | FileGridEvent::DragStart { .. } => {}
         }
     }
 
@@ -249,10 +260,22 @@ impl FilesWindow {
         });
     }
 
-    /// What the disk map asks for (`Workspace::on_usage_event`).
-    pub(crate) fn on_usage(event: &DiskUsageEvent, window: &mut Window, cx: &mut Context<Self>) {
+    /// What pane `pane`'s disk map asks for (`Workspace::on_usage_event`).
+    pub(crate) fn on_usage(
+        &mut self,
+        pane: usize,
+        event: &DiskUsageEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         match event {
-            DiskUsageEvent::ItemMenu { .. } | DiskUsageEvent::FolderMenu { .. } => {}
+            DiskUsageEvent::ItemMenu { entries, position } => {
+                let entries = entries.clone();
+                self.menus.update(cx, |menus, cx| {
+                    menus.open_entries_menu(pane, entries, *position, window, cx);
+                });
+            }
+            DiskUsageEvent::FolderMenu { folder, position } => self.place_menu(folder, *position, window, cx),
             DiskUsageEvent::FreeUpSpace { folder } => dialogs::cleanup::open(window, cx, &Location::parse(folder)),
             DiskUsageEvent::EnableInstantSearch => status_bar::index::turn_on(window, cx).detach(),
         }

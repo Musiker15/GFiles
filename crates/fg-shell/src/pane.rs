@@ -76,6 +76,9 @@ impl PaneViews {
             cx.subscribe_in(&list, window, move |this, _, event, window, cx| {
                 this.on_list(pane, event, window, cx);
             }),
+            cx.subscribe_in(&home, window, |this, _, event, window, cx| {
+                this.on_home(event, window, cx);
+            }),
             cx.subscribe_in(&list, window, |_, _, event: &DragFromArchive, _, cx| {
                 FilesWindow::drag_from_archive(event.paths.clone(), None, cx);
             }),
@@ -122,8 +125,8 @@ impl PaneViews {
             Shown::DiskUsage if self.usage.is_none() => {
                 let usage = cx.new(|cx| DiskUsage::new(pane, window, cx));
                 self.subscriptions
-                    .push(cx.subscribe_in(&usage, window, |_, _, event, window, cx| {
-                        FilesWindow::on_usage(event, window, cx);
+                    .push(cx.subscribe_in(&usage, window, move |this, _, event, window, cx| {
+                        this.on_usage(pane, event, window, cx);
                     }));
                 self.usage = Some(usage);
             }

@@ -26,6 +26,7 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
+mod menu;
 mod pairs;
 mod split;
 mod views;

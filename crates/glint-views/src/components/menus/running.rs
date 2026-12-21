@@ -53,12 +53,17 @@ impl MenuHost {
                 open.view.update(cx, MenuView::close_windows_menu);
             }
         });
+        let selected = try_explorer(cx).and_then(|explorer| {
+            let tab = explorer.read(cx).pane_tab(pane)?;
+            Some((tab.id, tab.selection.clone()))
+        });
         self.open = Some(Open {
             view,
             at,
             pane,
             focus,
             targets,
+            selected,
             folder,
             _cover: Cover::new(cx),
             _subscription: subscription,
@@ -74,6 +79,10 @@ impl MenuHost {
         cx.notify();
         give_back(&open.view, open.focus.as_ref(), &event, window, cx);
         if let MenuViewEvent::Chose(run) = event {
+            // A copy that ended while the menu was open selected what it brought: the menu wasn't opened on that.
+            if let (Run::Command(_), Some((tab, selection)), Some(explorer)) = (&run, open.selected, try_explorer(cx)) {
+                explorer.update(cx, |e, cx| e.select_again(tab, selection, cx));
+            }
             self.run(run, open.pane, open.at, window, cx);
         }
     }

@@ -362,6 +362,13 @@ impl FilesSidebar {
                     self.press(&row, cx);
                 }
             }
+            _ if asks_for_menu(event) => {
+                if let (Some(place), Some(bounds)) =
+                    (row.as_ref().and_then(place_of), self.scroll.bounds_for_item(self.at))
+                {
+                    cx.emit(FilesSidebarEvent::ContextMenu(place, bounds.center()));
+                }
+            }
             _ if key == inward || key == outward => match row {
                 Some(Row::Heading { section, open, .. }) if section != Section::Home && open == (key == outward) => {
                     Self::fold(section, cx);
@@ -687,6 +694,27 @@ struct Look {
     current: bool,
     /// The keyboard is on it.
     keyboard: bool,
+}
+
+/// Whether a key asks for the menu of what the keyboard is on: the menu key, or Shift+F10.
+pub(crate) fn asks_for_menu(event: &KeyDownEvent) -> bool {
+    let (key, modifiers) = (event.keystroke.key.as_str(), event.keystroke.modifiers);
+    match key {
+        "menu" => !modifiers.modified(),
+        "f10" => modifiers == Modifiers::shift(),
+        _ => false,
+    }
+}
+
+/// The place a row stands for, which has a menu. A label or a tag is none, nor is a section's title.
+fn place_of(row: &Row) -> Option<Location> {
+    match row {
+        Row::Item { item, .. } => match &item.target {
+            Target::Place(location) => Some(location.clone()),
+            Target::Label(_) | Target::Tag(_) => None,
+        },
+        Row::Heading { .. } | Row::Note { .. } => None,
+    }
 }
 
 /// An element's id: what it is, and the row's key.

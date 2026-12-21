@@ -41,7 +41,7 @@ pub struct FilesWindow {
     /// The first pane's views, and the second's while it is open.
     pub(crate) panes: [Option<PaneViews>; 2],
     make_home: MakeHome,
-    menus: Entity<MenuHost>,
+    pub(crate) menus: Entity<MenuHost>,
     pub(crate) queue: Entity<CopyQueue>,
     _subscriptions: Vec<Subscription>,
 }
@@ -80,6 +80,7 @@ impl FilesWindow {
         let first = PaneViews::new(0, page, window, cx);
         let explorer = explorer::explorer(cx);
         let (usage, moments) = (disk_usage::shared(cx), time_machine::shared(cx));
+        let menus = cx.new(MenuHost::new);
         core_bridge::register_window(cx, core_bridge::MAIN, window);
         let subscriptions = vec![
             cx.on_release(|_, cx| core_bridge::unregister_window(cx, core_bridge::MAIN)),
@@ -117,6 +118,9 @@ impl FilesWindow {
             cx.subscribe_in(&sidebar, window, |this, _, event, window, cx| {
                 this.on_sidebar(event, window, cx);
             }),
+            cx.subscribe_in(&menus, window, |_, _, event, window, cx| {
+                Self::menu_command(event, window, cx);
+            }),
             cx.subscribe_in(&queue, window, |this, _, event, window, cx| match event {
                 CopyQueueEvent::Hidden => this.focus_files(window, cx),
             }),
@@ -134,7 +138,7 @@ impl FilesWindow {
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
             panes: [Some(first), None],
             make_home: home,
-            menus: cx.new(MenuHost::new),
+            menus,
             queue,
             _subscriptions: subscriptions,
         }

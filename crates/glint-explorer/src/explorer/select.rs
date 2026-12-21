@@ -46,6 +46,11 @@ impl Explorer {
         self.apply_selection(id, selection, cx);
     }
 
+    /// Selects in tab `id` what `selection` had selected, as it was read from the tab earlier.
+    pub fn select_again(&mut self, id: TabId, selection: Selection, cx: &mut Context<Self>) {
+        self.apply_selection(id, selection, cx);
+    }
+
     /// Ctrl-click: adds the item to the selection, or takes it out; the focus and the anchor go to
     /// it.
     pub fn toggle_selected(&mut self, path: &Path, cx: &mut Context<Self>) {

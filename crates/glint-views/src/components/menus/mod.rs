@@ -66,7 +66,7 @@ pub use windows::{ReadMenu, WindowsMenu};
 
 use crate::components::preview::Cover;
 use crate::core_bridge;
-use crate::explorer::try_explorer;
+use crate::explorer::{Selection, TabId, try_explorer};
 use crate::kit::prelude::*;
 use crate::{aware, i18n, t};
 use glint_model::aware::Probed;
@@ -103,6 +103,8 @@ struct Open {
     focus: Option<FocusHandle>,
     /// The items it is for (none for a folder's menu): the head follows what is found out about the one.
     targets: Vec<FileEntry>,
+    /// What its tab had selected when it opened: its commands act on that, whatever is selected by then.
+    selected: Option<(TabId, Selection)>,
     /// The open folder's head, for the folder's own menu of the folder shown: it follows what is found out about
     /// the folder.
     folder: Option<FolderHead>,

@@ -3,7 +3,7 @@
 //! `UserControls/Widgets/`).
 
 use crate::place;
-use crate::sidebar::{id_of, width as sidebar_width};
+use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
 use crate::sources::{PcSources, Sources};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::{Drive, DriveKind};
@@ -15,6 +15,7 @@ use glint_model::entries::FileEntry;
 use glint_model::file_types::kind_of;
 use glint_model::format::format_size;
 use glint_model::location::Location;
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The air beside a part's contents, and between two parts (`HomePage.xaml:459-530`).
@@ -99,6 +100,15 @@ impl Part {
     }
 }
 
+/// What the page asks of the window.
+#[derive(Clone, Debug, PartialEq)]
+pub enum HomeEvent {
+    /// The menu of this place, at this point of the window.
+    ContextMenu(Location, Point<Pixels>),
+}
+
+impl EventEmitter<HomeEvent> for HomePage {}
+
 /// The home page of a tab.
 pub struct HomePage {
     sources: Rc<dyn Sources>,
@@ -176,10 +186,14 @@ impl HomePage {
         });
     }
 
-    /// A tile: a button's fill, and a press that opens `location`; the wheel's button opens it in a new tab.
-    fn tile(key: &str, name: SharedString, location: Location, p: &FilesPalette) -> Stateful<Div> {
+    /// A tile: a button's fill, and a press that opens `location`; the wheel's button opens it in a new tab, the right
+    /// one and the menu key open its menu.
+    fn tile(key: &str, name: SharedString, location: Location, p: &FilesPalette, cx: &Context<Self>) -> Stateful<Div> {
         let (hover, held, ring) = (p.control_secondary, p.control_tertiary, p.accent);
-        let aside = location.clone();
+        let (aside, pointed, chosen) = (location.clone(), location.clone(), location.clone());
+        // Where the tile was drawn, for the menu that the keyboard opens.
+        let place = Rc::new(Cell::new(Bounds::default()));
+        let drawn = place.clone();
         div()
             .id(id_of("fg-home-tile", key))
             .role(Role::Button)
@@ -195,13 +209,30 @@ impl HomePage {
             .hover(move |style| style.bg(hover))
             .active(move |style| style.bg(held))
             .focus_visible(move |style| style.border_color(ring))
+            .child(
+                canvas(move |bounds, _, _| drawn.set(bounds), |_, (), _, _| {})
+                    .absolute()
+                    .size_full(),
+            )
             .on_click(move |_, _, cx| Self::go(&location, cx))
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |_, event: &MouseDownEvent, _, cx| {
+                    cx.emit(HomeEvent::ContextMenu(pointed.clone(), event.position));
+                }),
+            )
+            .on_key_down(cx.listener(move |_, event: &KeyDownEvent, _, cx| {
+                if asks_for_menu(event) {
+                    cx.stop_propagation();
+                    cx.emit(HomeEvent::ContextMenu(chosen.clone(), place.get().center()));
+                }
+            }))
             .on_mouse_up(MouseButton::Middle, move |_, _, cx| {
                 explorer::explorer(cx).update(cx, |e, cx| e.open_in_new_tab(aside.clone(), cx));
             })
     }
 
-    fn quick_access(&self, window: &Window, p: &FilesPalette, cx: &App) -> AnyElement {
+    fn quick_access(&self, window: &Window, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let explorer = explorer::explorer(cx).read(cx);
         // As many columns as tiles of the least width fit, six at most, stretched over the page.
         let room = window.viewport_size().width - sidebar_width(cx) - BESIDE * 4.;
@@ -223,6 +254,7 @@ impl HomePage {
                 name.clone(),
                 location.clone(),
                 p,
+                cx,
             )
             .test_support()
             .flex()
@@ -243,7 +275,7 @@ impl HomePage {
             .into_any_element()
     }
 
-    fn drive_tile(drive: &Drive, p: &FilesPalette, cx: &App) -> AnyElement {
+    fn drive_tile(drive: &Drive, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let name: SharedString = drive_name(drive).into();
         let glyph = place::Glyph::Drive(drive.kind);
         let location = Location::parse(&drive.path);
@@ -274,7 +306,7 @@ impl HomePage {
                     .child(Self::fullness(&drive.path, used, p))
                     .child(div().text_size(SMALL).truncate().child(said))
             }));
-        Self::tile(&format!("drive/{}", location.fold_key()), name, location, p)
+        Self::tile(&format!("drive/{}", location.fold_key()), name, location, p, cx)
             .aria_description(described)
             .test_support()
             .flex_none()
@@ -318,7 +350,7 @@ impl HomePage {
             .child(if i18n::is_rtl() { bar.right_0() } else { bar.left_0() })
     }
 
-    fn drives(wanted: fn(DriveKind) -> bool, p: &FilesPalette, cx: &App) -> Option<AnyElement> {
+    fn drives(wanted: fn(DriveKind) -> bool, p: &FilesPalette, cx: &Context<Self>) -> Option<AnyElement> {
         let tiles: Vec<AnyElement> = explorer::explorer(cx)
             .read(cx)
             .drives()
