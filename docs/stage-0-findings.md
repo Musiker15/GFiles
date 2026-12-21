@@ -22,11 +22,19 @@ in spirit, no patch needed. Left out on purpose in stage 0: single instance (`la
 
 Two things that are not visible in the code:
 
-- **Glint's data folder is fixed in code.** Without patch 1, fg-app would have written into Glint's
-  `%APPDATA%\com.shado.shadui-ripgrep` and handed its folders to a running Glint. With it, a run left Glint's folders
-  untouched (newest file times unchanged) and wrote only `%LOCALAPPDATA%\dev.musiker15.files-glint\startup.json`.
+- **Glint's identity is fixed in code, in more places than the data folder.** Without patch 1, fg-app would have
+  written into Glint's `%APPDATA%\com.shado.shadui-ripgrep` and handed its folders to a running Glint. With it, a
+  run left Glint's folders untouched (newest file times unchanged) and wrote only
+  `%LOCALAPPDATA%\dev.musiker15.files-glint\startup.json`. The final review found the rest: the `%TEMP%\Glint`
+  folder that Glint sweeps at every start (what it extracted from archives and handed to other programs), the app
+  name its registry verbs ("Open in Glint") and saved credentials are keyed by. Patch 3 names all of these after
+  the instance too. Left as they are, because fg-app doesn't reach them yet: the tray's Run value, the message
+  window classes, and the instant search service's pipe, which fg-app shares with Glint on purpose.
 - **Glint's exe is also its own worker process** (`glint_core::worker()`). Any app that embeds the engine has to
   answer that at the top of `main`, as `crates/fg-app/src/main.rs` does.
+
+- **Not explained yet:** the very first launch of the debug build closed by itself after a few seconds with exit
+  code 0. The second stayed up. It hasn't happened since, but nobody looked for the cause.
 
 ## 2. What Files' look needs that the tokens can't say
 
@@ -76,31 +84,50 @@ in ms; frame figures are per frame.
 
 What it says:
 
-- **Goal 2 (at most 10 % slower than Glint) holds today**, for the start and for the time from input to frame. It
-  says little yet: fg-app draws far less than Glint (no preview pane, a plain sidebar), so drawing is cheaper. The
-  measure that counts is this table again once the real Files shell stands, in stage 1.
-- **Present is more than twice Glint's**, the one figure that is worse. Letting Mica show through (section 3) did not
-  change it: three runs after that fix gave 3.57, 3.68 and 3.74 ms. The cause is open; the first thing to compare
-  is the window options against Glint's (`glint-ui/src/workspace/mod.rs:735`).
+- **Whether goal 2 (at most 10 % slower than Glint) holds can't be decided yet.** fg-app draws far less than Glint
+  (no preview pane, a plain sidebar), so its frames are cheaper, and that says nothing about the real shell. The
+  measure that counts is this table again once the Files shell stands, in stage 1.
+- **The start figures above came from unequal windows.** In the start runs fg-app opened at 1240 × 780 while Glint
+  restored 1600 × 1000, and the time between "first folders open" and "first folder painted" is where window size
+  counts. fg-app now opens at Glint's size in start runs too; the re-measured starts are in the next table.
+- **`scroll: input to frame` is one frame per run**, the pointer moving onto the list, not scrolling (its report
+  counts one item, which is why median and p95 are equal). `open: input to frame` counts different events in the
+  two apps. Neither row compares anything yet.
+- **Present is more than twice Glint's**, the one figure that is plainly worse. Letting Mica show through
+  (section 3) did not change it: three runs after that fix gave 3.57, 3.68 and 3.74 ms. The cause is open; the
+  first thing to compare is the window options against Glint's (`glint-ui/src/workspace/mod.rs:735`).
 - **The first measured start is not a cold start.** A real one needs a reboot, which the script can't do. The first
   run of the script gave fg-app no launch before the measured ones, and its first start came out at 1,451 ms against
   Glint's 499 ms: that was Windows reading and scanning a new exe, not fg-app. Both now get one launch first.
-- Raw numbers: `%TEMP%\fg-bench\runs\compare.json` and the per-run reports next to it.
+
+Starts again with both windows at 1600 × 1000, after patch 3 (both apps rebuilt from the same commit), 10 runs each:
+
+| Measure | Glint median | Glint p95 | fg-app median | fg-app p95 | fg-app off by |
+|---|---|---|---|---|---|
+| Start, first measured run | 466.5 | | 271.6 | | −41.8 % |
+| Start, warm (9 runs) | 298.5 | 313.6 | 274.6 | 291.9 | −8.0 % |
+
+The warm start barely moved with the window size (−8.6 % before, −8.0 % now), so the start gap is not the window.
+It is what fg-app leaves out (single instance, saved state, the tray and the rest of glint-ui's start). A single
+first run, as Glint's 466 ms here shows, is too noisy to read anything from.
+- Raw numbers: the per-run frame reports in `%TEMP%\fg-bench\runs\window-*.json`. The start times are kept only
+  as the table in `compare.json`.
 
 ## 5. Files' actions in Glint
 
 `docs/feature-parity.md` has one row for each of the 150 action classes of Files v4.4 (the estimate of about 175 in
 the plan counted abstract base classes and interfaces too). Found in Glint by name and menu label: **74 present,
-26 partial, 50 missing**. Missing are mostly whole areas: Git (6), compact overlay (3), formatting drives (3),
+25 partial, 51 missing**. Missing are mostly whole areas: Git (6), compact overlay (3), formatting drives (3),
 Storage Sense (3), installing certificates, fonts and drivers (3), Start menu pins (2), lock screen and slideshow
 backgrounds, and the toggles for the toolbar, the sidebar, file extensions and dot files. Nothing in the table was
 tried in the app yet.
 
 ## 6. What this means for stage 1
 
-- **Keep Glint's list, grid and columns.** They embed without patches, and they are what makes Glint fast.
+- **Keep Glint's list.** It embeds without patches, and it is what makes Glint fast. The grid and the columns
+  view take the same arguments but were not tried yet: that is the first thing to do in stage 1.
 - **Patches for stage 1:** sizes through the token hook (glint-kit, about 40 lines), the row height and the
-  selection pill (glint-views, about 30 lines each). Patches 1 and 2 stay. All of them go upstream as offers.
+  selection pill (glint-views, about 30 lines each). Patches 1 to 3 stay. All of them go upstream as offers.
 - **Build in fg-app:** the real Files shell (tabs with Glint's tab model, the Omnibar, toolbar, sidebar, status bar,
   home page), then the importer from Files' settings export (tags, settings), then the missing actions by area,
   Git last.

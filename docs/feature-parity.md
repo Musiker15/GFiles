@@ -148,7 +148,7 @@ Glint's actions and menu labels by name; nothing in it was tried in the app yet.
 | ToggleShowHiddenItemsAction | Show | ToggleHidden | present | Hidden items · Toggle visibility of hidden items · Ctrl+H |
 | ToggleSidebarAction | Show |  | missing | Toggle the sidebar · Toggle whether to show sidebar · Ctrl+B |
 | ToggleToolbarAction | Show |  | missing | Toggle toolbar · Toggle visibility of the toolbar · Ctrl+Shift+B |
-| CopyItemFromSidebarAction | Sidebar |  | partial | Copy · sidebar menu has no Copy found |
+| CopyItemFromSidebarAction | Sidebar |  | missing | Copy · sidebar menu has no Copy found |
 | PinFolderToSidebarAction | Sidebar | Pin to sidebar | present | Pin to Sidebar |
 | UnpinFolderToSidebarAction | Sidebar | Unpin from sidebar | present | Unpin from Sidebar |
 | PinToStartAction | Start |  | missing | Pin to the Start Menu |
@@ -157,7 +157,7 @@ Glint's actions and menu labels by name; nothing in it was tried in the app yet.
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-150 actions: 74 present, 26 partial, 50 missing.
+150 actions: 74 present, 25 partial, 51 missing.
 
 ## Only in Glint
 
