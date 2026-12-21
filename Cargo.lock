@@ -2171,6 +2171,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-theme"
+version = "0.26.0"
+dependencies = [
+ "glint-kit",
+ "glint-model",
+ "gpui-kit",
+]
+
+[[package]]
 name = "filedescriptor"
 version = "0.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"

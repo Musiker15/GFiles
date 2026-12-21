@@ -1,0 +1,18 @@
+[package]
+name = "fg-theme"
+description = "Files' Fluent colors as Glint's theme tokens"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+gpui-kit = "=0.9.1"
+glint-kit = { path = "../glint-kit" }
+
+[dev-dependencies]
+glint-model = { path = "../glint-model" }
