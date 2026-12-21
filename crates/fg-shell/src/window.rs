@@ -1,6 +1,7 @@
 //! The window's content, laid out as Files v4.4's (`Views/MainPage.xaml:112-204`): the tab bar in the title bar, the
 //! navigation toolbar, and under them the sidebar beside the page, which is a card with the command bar over it.
 
+use crate::pane::PaneViews;
 use crate::{actions, status_line};
 use fg_theme::{FilesPalette, palette};
 use fg_views::closing;
@@ -13,8 +14,9 @@ use glint_explorer::{core_bridge, explorer};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, theme};
 use glint_views::components::copy_queue::{CopyQueue, CopyQueueEvent};
-use glint_views::components::file_list::{DragFromArchive, FileList};
 use glint_views::components::menus::MenuHost;
+use glint_views::components::{disk_usage, time_machine};
+use std::rc::Rc;
 
 /// The page's card: its corners (`Views/Shells/ModernShellPage.xaml:34-45`).
 const PAGE_RADIUS: Pixels = px(8.);
@@ -27,25 +29,28 @@ const UNDER_COMMANDS: Pixels = px(4.);
 /// Everything in the window.
 pub struct FilesWindow {
     pub(crate) focus: FocusHandle,
-    /// Whether the home page was shown when the explorer last changed.
-    at_home: bool,
     tabs: Entity<TabBar>,
     pub(crate) nav: Entity<NavToolbar>,
     sidebar: Entity<FilesSidebar>,
     pub(crate) sidebar_shown: bool,
+    /// The command bar over the page, which Ctrl+Shift+B hides.
+    pub(crate) toolbar_shown: bool,
     commands: Entity<FilesCommandBar>,
-    pub(crate) home: Entity<HomePage>,
-    list: Entity<FileList>,
+    /// The first pane's views, and the second's while it is open.
+    pub(crate) panes: [Option<PaneViews>; 2],
     menus: Entity<MenuHost>,
     pub(crate) queue: Entity<CopyQueue>,
     _subscriptions: Vec<Subscription>,
 }
 
+/// Makes a pane's home page.
+pub(crate) type MakeHome = Rc<dyn Fn(&mut Window, &mut App) -> Entity<HomePage>>;
+
 /// The parts that read this PC, for tests to put their own in.
 pub(crate) struct Parts {
     pub(crate) nav: Entity<NavToolbar>,
     pub(crate) sidebar: Entity<FilesSidebar>,
-    pub(crate) home: Entity<HomePage>,
+    pub(crate) home: MakeHome,
     pub(crate) queue: Entity<CopyQueue>,
 }
 
@@ -55,7 +60,7 @@ impl FilesWindow {
         let parts = Parts {
             nav: cx.new(|cx| NavToolbar::new(window, cx)),
             sidebar: cx.new(|cx| FilesSidebar::new(window, cx)),
-            home: cx.new(|cx| HomePage::new(window, cx)),
+            home: Rc::new(|window, cx| cx.new(|cx| HomePage::new(window, cx))),
             queue: cx.new(|cx| CopyQueue::new(window, cx)),
         };
         Self::with_parts(parts, window, cx)
@@ -68,8 +73,10 @@ impl FilesWindow {
             home,
             queue,
         } = parts;
-        let list = cx.new(|cx| FileList::new(0, window, cx));
+        let page = home(window, cx);
+        let first = PaneViews::new(0, page, window, cx);
         let explorer = explorer::explorer(cx);
+        let (usage, moments) = (disk_usage::shared(cx), time_machine::shared(cx));
         core_bridge::register_window(cx, core_bridge::MAIN, window);
         let subscriptions = vec![
             cx.on_release(|_, cx| core_bridge::unregister_window(cx, core_bridge::MAIN)),
@@ -94,18 +101,15 @@ impl FilesWindow {
                 }
             }),
             cx.observe_in(&explorer, window, |this, _, window, cx| this.follow(window, cx)),
+            // A tab's map or Time Machine turned on or off changes what its pane shows.
+            cx.observe_in(&usage, window, |this, _, window, cx| this.follow(window, cx)),
+            cx.observe_in(&moments, window, |this, _, window, cx| this.follow(window, cx)),
             cx.subscribe_in(&explorer, window, Self::on_explorer),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
                 this.on_nav(event, window, cx);
             }),
             cx.subscribe_in(&sidebar, window, |this, _, event, window, cx| {
                 this.on_sidebar(event, window, cx);
-            }),
-            cx.subscribe_in(&list, window, |_, _, event, window, cx| {
-                Self::on_list(event, window, cx);
-            }),
-            cx.subscribe_in(&list, window, |_, _, event: &DragFromArchive, _, cx| {
-                Self::drag_from_archive(event.paths.clone(), cx);
             }),
             cx.subscribe_in(&queue, window, |this, _, event, window, cx| match event {
                 CopyQueueEvent::Hidden => this.focus_files(window, cx),
@@ -115,15 +119,14 @@ impl FilesWindow {
         window.on_window_should_close(cx, closing::may_close);
         cx.defer_in(window, Self::focus_files);
         Self {
-            at_home: Self::shows_home(cx),
             focus: cx.focus_handle(),
             tabs: cx.new(|cx| TabBar::new(window, cx)),
             nav,
             sidebar,
             sidebar_shown: true,
+            toolbar_shown: true,
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
-            home,
-            list,
+            panes: [Some(first), None],
             menus: cx.new(MenuHost::new),
             queue,
             _subscriptions: subscriptions,
@@ -138,22 +141,31 @@ impl FilesWindow {
             .is_none_or(|tab| tab.location.is_this_pc() && tab.find.is_none())
     }
 
-    /// The explorer changed. Where a folder took the home page's place, the window itself still has the keyboard: the
-    /// files take it, or no key would do anything until a click (`Workspace::follow_panes`).
+    /// The explorer changed, or a map came or went. Where the view with the keyboard gave way to another in the
+    /// active pane (or the home page, for which the window itself has it), the new one takes it, or no key would do
+    /// anything until a click (`Workspace::follow_panes`).
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let home = Self::shows_home(cx);
-        if std::mem::replace(&mut self.at_home, home) != home && self.focus.is_focused(window) {
-            cx.defer_in(window, Self::focus_files);
+        let active = explorer::explorer(cx).read(cx).active_pane().min(1);
+        for (pane, views) in self.panes.iter_mut().enumerate() {
+            let Some(views) = views else { continue };
+            let changed = views.follow(window, cx);
+            if pane == active && changed.is_some_and(|had_keyboard| had_keyboard || self.focus.is_focused(window)) {
+                cx.defer_in(window, Self::focus_files);
+            }
         }
         cx.notify();
     }
 
+    /// The active pane's views.
+    pub(crate) fn active_views(&self, cx: &App) -> Option<&PaneViews> {
+        self.panes[explorer::explorer(cx).read(cx).active_pane().min(1)].as_ref()
+    }
+
     /// Gives the keyboard to the files, or to the window on the home page, whose tiles take it when tabbed to.
     pub(crate) fn focus_files(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if Self::shows_home(cx) {
+        let pane = explorer::explorer(cx).read(cx).active_pane().min(1);
+        if !self.panes[pane].as_ref().is_some_and(|views| views.focus(window, cx)) {
             window.focus(&self.focus, cx);
-        } else {
-            self.list.update(cx, |list, cx| list.focus(window, cx));
         }
     }
 
@@ -161,11 +173,7 @@ impl FilesWindow {
         let home = Self::shows_home(cx);
         let beside = if self.sidebar_shown { BY_SIDEBAR } else { BY_WINDOW };
         let rtl = i18n::is_rtl();
-        let shown = if home {
-            self.home.clone().into_any_element()
-        } else {
-            self.list.clone().into_any_element()
-        };
+        let shown = self.panes[0].as_ref().map(|views| views.view(cx));
         col()
             .flex_1()
             .min_w_0()
@@ -178,7 +186,7 @@ impl FilesWindow {
                     page.pl(beside).pr(BY_WINDOW)
                 }
             })
-            .when(!home, |page| {
+            .when(!home && self.toolbar_shown, |page| {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.commands.clone()))
             })
             .child(
@@ -192,7 +200,7 @@ impl FilesWindow {
                     .border_color(p.card_stroke)
                     .bg(p.file_area)
                     .overflow_hidden()
-                    .child(div().flex_1().min_h_0().child(shown))
+                    .child(div().flex_1().min_h_0().children(shown))
                     .when(!home, |card| card.child(status_line::status_line(cx))),
             )
     }

@@ -1,7 +1,10 @@
 //! What the window's keys and buttons do: Glint's actions, which the list passes up to the window's root. They follow
 //! `glint-ui/src/workspace/chrome/handlers.rs`; where Files does something else, Files' way holds (spec, 13).
 
+use crate::keys;
 use crate::window::FilesWindow;
+use fg_views::closing;
+use fg_views::layout_menu::{can_map, choose_view, toggle_disk_usage};
 use fg_views::tab_bar;
 use glint_core::shell::Deleting;
 use glint_explorer::explorer::{self, ClipboardMode, Explorer, NewItem, Tab};
@@ -10,11 +13,12 @@ use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
-use glint_model::entries::FileEntry;
+use glint_model::entries::{FileEntry, is_archive_file};
 use glint_model::paths::into_text;
+use glint_model::store::ViewMode;
 use glint_views::components::address_bar::AddressBar;
-use glint_views::components::{menus, preview, settings};
-use glint_views::{clipboard, dialogs};
+use glint_views::components::{disk_usage, menus, preview, settings, time_machine};
+use glint_views::{clipboard, dialogs, notices};
 use std::path::PathBuf;
 
 type Root = Stateful<Div>;
@@ -32,7 +36,9 @@ fn selection(cx: &App) -> Vec<PathBuf> {
 pub(crate) fn on_root(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     let root = tabs(root, cx);
     let root = moving(root, cx);
-    files(root, cx)
+    let root = views(root, cx);
+    let root = files(root, cx);
+    of_files(root, cx)
 }
 
 fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
@@ -91,6 +97,58 @@ fn moving(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     }))
 }
 
+/// How the folder is shown (`Workspace::view_actions` and `tool_actions`).
+fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
+    root.on_action(cx.listener(|_, _: &actions::ListView, _, cx| choose_view(ViewMode::List, cx)))
+        .on_action(cx.listener(|_, _: &actions::GridView, _, cx| choose_view(ViewMode::Grid, cx)))
+        .on_action(cx.listener(|_, _: &actions::ColumnsView, _, cx| choose_view(ViewMode::Columns, cx)))
+        .on_action(cx.listener(|_, _: &actions::FlatView, _, cx| {
+            explorer(cx, |e, cx| e.toggle_flat_view(cx).detach());
+        }))
+        .on_action(cx.listener(|_, _: &actions::GridLarger, _, cx| explorer(cx, |e, cx| e.zoom_grid(1, None, cx))))
+        .on_action(cx.listener(|_, _: &actions::GridSmaller, _, cx| explorer(cx, |e, cx| e.zoom_grid(-1, None, cx))))
+        .on_action(cx.listener(|_, _: &actions::GridReset, _, cx| explorer(cx, |e, cx| e.zoom_grid(0, None, cx))))
+        .on_action(cx.listener(|_, _: &actions::FreezeOrder, _, cx| explorer(cx, |e, cx| e.toggle_frozen(None, cx))))
+        .on_action(cx.listener(|_, _: &actions::DiskUsage, _, cx| toggle_disk_usage(cx)))
+        .on_action(cx.listener(|_, _: &actions::ToggleTimeMachine, _, cx| toggle_time_machine(cx)))
+        .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| escape(event, window, cx)))
+}
+
+/// Time Machine, or back to the files (`Workspace::toggle_time_machine`).
+fn toggle_time_machine(cx: &mut App) {
+    if can_map(cx) {
+        let tab = explorer::explorer(cx).read(cx).active_tab_id();
+        disk_usage::set(cx, tab, false);
+        time_machine::toggle(cx, tab);
+    }
+}
+
+/// Escape that nothing in the window used (`glint-ui/src/workspace/chrome/escape.rs`): out of a search, else out of
+/// the map or Time Machine. Files leaves it at that; Glint would minimize the window.
+fn escape(event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
+    if event.keystroke.key != "escape" || event.keystroke.modifiers.modified() || event.is_held {
+        return;
+    }
+    // A dialog, a menu and a drag are over the window even when the keyboard is still in it.
+    if window.has_active_dialog(cx) || menus::showing(cx) || cx.has_active_drag() {
+        return;
+    }
+    let model = explorer::explorer(cx).read(cx);
+    let tab = model.active_tab_id();
+    let searching = model
+        .active_tab()
+        .is_some_and(|tab| tab.find.is_some() || !tab.filter.is_empty());
+    if searching {
+        explorer(cx, Explorer::clear_find);
+    } else if disk_usage::shows(cx, tab) || time_machine::shows(cx, tab) {
+        disk_usage::set(cx, tab, false);
+        time_machine::set(cx, tab, false);
+    } else {
+        return;
+    }
+    cx.stop_propagation();
+}
+
 fn files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     let copy = |mode: ClipboardMode, cx: &mut App| {
         let paths = selection(cx);
@@ -110,6 +168,74 @@ fn files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         }))
         .on_action(cx.listener(|_, _: &actions::Properties, window, cx| properties(window, cx)))
         .on_action(cx.listener(|_, _: &actions::QuickLook, window, cx| preview::quick_look::toggle(window, cx)))
+}
+
+/// The commands Files has beside Glint's ([`keys`]).
+fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
+    root.on_action(cx.listener(|this, _: &keys::ToggleSidebar, _, cx| this.toggle_sidebar(cx)))
+        .on_action(cx.listener(|this, _: &keys::ToggleToolbar, _, cx| {
+            this.toolbar_shown = !this.toolbar_shown;
+            cx.notify();
+        }))
+        .on_action(cx.listener(|_, _: &keys::CopyPathQuoted, window, cx| {
+            let quoted: Vec<String> = paths_to_copy(cx).iter().map(|path| format!("\"{path}\"")).collect();
+            if !quoted.is_empty() {
+                clipboard::copy_paths(&quoted, window, cx);
+            }
+        }))
+        .on_action(cx.listener(|_, _: &keys::PasteIntoSelection, _, cx| paste_into_selection(cx)))
+        .on_action(cx.listener(|_, _: &keys::ExtractHere, _, cx| extract_selection(cx)))
+        .on_action(cx.listener(|_, _: &keys::DuplicateTab, _, cx| {
+            explorer(cx, |e, cx| e.duplicate_tab(e.active_tab_id(), cx));
+        }))
+        .on_action(cx.listener(|_, _: &keys::CloseAllTabs, window, cx| closing::close(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::OpenTerminal, window, cx| open_terminal(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::ToggleFullScreen, window, _| window.toggle_fullscreen()))
+}
+
+/// Pastes into the one folder that is selected, or into the folder shown with nothing selected, as Files does
+/// (`FileSystem/PasteItemToSelectionAction.cs:43-75`). With a file or several items selected it does nothing.
+fn paste_into_selection(cx: &mut App) {
+    explorer(cx, |e, cx| {
+        let Some(tab) = e.active_tab() else { return };
+        let chosen = tab.rows.chosen(&tab.selection);
+        let dest = match chosen.as_slice() {
+            [] => None,
+            [folder] if folder.dir => Some(folder.path.clone()),
+            _ => return,
+        };
+        e.paste(dest.as_deref(), cx).detach();
+    });
+}
+
+/// Extracts each archive among what is selected into a new folder beside it.
+fn extract_selection(cx: &mut App) {
+    explorer(cx, |e, cx| {
+        let Some(tab) = e.active_tab() else { return };
+        let archives: Vec<PathBuf> = tab
+            .rows
+            .chosen(&tab.selection)
+            .into_iter()
+            .filter(|entry| is_archive_file(entry))
+            .map(|entry| entry.path.clone())
+            .collect();
+        for archive in archives {
+            e.extract_here(&archive, cx).detach();
+        }
+    });
+}
+
+/// A terminal window in the folder shown.
+fn open_terminal(window: &mut Window, cx: &mut App) {
+    let folder = explorer::explorer(cx)
+        .read(cx)
+        .active_tab()
+        .filter(|tab| tab.shows_a_folder())
+        .map(|tab| tab.location.to_path_buf());
+    if let Some(folder) = folder {
+        let opening = glint_core::shell::open_terminal(folder);
+        notices::report(t!("Couldn't open a terminal"), opening, window, cx);
+    }
 }
 
 /// What to select once the selection is deleted, as File Explorer does: the row after it, or else before it
@@ -145,8 +271,8 @@ fn delete(how: Deleting, cx: &mut App) {
     });
 }
 
-/// The selection's paths as text, one per line, or the folder's with nothing selected (`Workspace::copy_paths`).
-fn copy_paths(window: &mut Window, cx: &mut App) {
+/// The selection's paths as text, or the folder's with nothing selected (`Workspace::copy_paths`).
+fn paths_to_copy(cx: &App) -> Vec<String> {
     let mut paths: Vec<String> = selection(cx).into_iter().map(into_text).collect();
     if paths.is_empty() {
         let explorer = explorer::explorer(cx).read(cx);
@@ -154,10 +280,17 @@ fn copy_paths(window: &mut Window, cx: &mut App) {
             .active_tab()
             .filter(|tab| tab.find.is_none() && tab.location.is_folder_path())
             .map(|tab| tab.location.text().into_owned());
-        let Some(folder) = folder else { return };
-        paths.push(folder);
+        paths.extend(folder);
     }
-    clipboard::copy_paths(&paths, window, cx);
+    paths
+}
+
+/// Puts them on the clipboard, one to a line.
+fn copy_paths(window: &mut Window, cx: &mut App) {
+    let paths = paths_to_copy(cx);
+    if !paths.is_empty() {
+        clipboard::copy_paths(&paths, window, cx);
+    }
 }
 
 /// Windows' properties of the first selected item, or of the folder shown (`Workspace::properties_of_selection`).
@@ -177,10 +310,18 @@ fn properties(window: &mut Window, cx: &mut App) {
 }
 
 impl FilesWindow {
+    /// Shows or hides the sidebar.
+    pub(crate) fn toggle_sidebar(&mut self, cx: &mut Context<Self>) {
+        self.sidebar_shown = !self.sidebar_shown;
+        cx.notify();
+    }
+
     /// Reads the folder shown again; on the home page, what it shows.
     pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
         if Self::shows_home(cx) {
-            self.home.update(cx, fg_views::home::HomePage::read);
+            if let Some(home) = self.active_views(cx).map(|views| views.home.clone()) {
+                home.update(cx, fg_views::home::HomePage::read);
+            }
             explorer(cx, |e, cx| e.refresh_drives(cx).detach());
         } else {
             self.address(cx).update(cx, AddressBar::refresh);

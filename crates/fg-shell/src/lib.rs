@@ -9,7 +9,10 @@
 
 mod actions;
 mod events;
+mod keys;
+mod lego;
 mod notices;
+mod pane;
 mod status_line;
 mod window;
 
@@ -22,7 +25,7 @@ use glint_explorer::explorer::{self, LaunchTarget, Memory};
 use glint_explorer::platform::{secondary, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
-use glint_kit::{actions as keys, interface_size, kit, perf, theme};
+use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
 use glint_model::location::Location;
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
 use std::cell::Cell;
@@ -50,7 +53,8 @@ pub fn init(cx: &mut App) {
     persistence::on_save_failed(cx, notices::save_failed);
     theme::init(cx);
     fg_theme::init(cx);
-    keys::init(cx);
+    keys::set();
+    glint_keys::init(cx);
     core_bridge::init(cx);
     status_bar::init(cx);
     explorer::init(cx);
@@ -68,8 +72,14 @@ pub fn init(cx: &mut App) {
     look_like_files(cx);
 }
 
-/// Files' rows in Glint's list: their height, and the accent pill on what is selected.
+/// `WinUI`'s corners, which Files keeps: 4 px on rows and tiles (`ControlCornerRadius`), 8 px on what floats
+/// (`OverlayCornerRadius`).
+const ROW_CORNER: Pixels = px(4.);
+const SHEET_CORNER: Pixels = px(8.);
+
+/// Files' look of Glint's views: its corners, the rows' height, and the accent pill on what is selected.
 fn look_like_files(cx: &mut App) {
+    theme::size::set_corners(ROW_CORNER, SHEET_CORNER);
     file_list::set_row_height(cx, ROW_HEIGHT);
     file_list::set_selection_pill(cx, true);
 }

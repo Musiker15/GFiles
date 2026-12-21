@@ -1,0 +1,130 @@
+//! Files' keys over Glint's (Files v4.4, `src/Files.App/Actions/**`, one action per file). Where both bind a key,
+//! Files' meaning holds, once GFiles can do what Files does there; until then Glint's stays. Not bound yet: the list,
+//! cards and adaptive layouts (Ctrl+Shift+2, 3, 6), the filter header (Ctrl+Shift+F keeps Glint's search), Redo
+//! (Ctrl+Y), Add item (Ctrl+Shift+I), the compact overlay (F12) and what belongs to Files alone, such as its log.
+//!
+//! The first key of an action is the one menus and tooltips show, so an action Files adds a second key to has its
+//! usual one here too, in front.
+
+use glint_kit::actions::{self as glint, Binding};
+use glint_model::english;
+
+/// Commands Files has and Glint doesn't.
+mod commands {
+    use gpui_kit::actions;
+
+    actions!(
+        gfiles,
+        [
+            ToggleSidebar,
+            ToggleToolbar,
+            CopyPathQuoted,
+            PasteIntoSelection,
+            ExtractHere,
+            DuplicateTab,
+            CloseAllTabs,
+            OpenTerminal,
+            ToggleFullScreen,
+        ]
+    );
+}
+pub(crate) use commands::*;
+
+macro_rules! bind {
+    ($keys:literal, $context:literal, $action:expr, $what:literal) => {
+        Binding {
+            keys: $keys,
+            context: $context,
+            action: || Box::new($action),
+            what: english!($what),
+        }
+    };
+}
+
+/// Glint's keys that mean something else in Files, for a layout GFiles doesn't have yet.
+pub(crate) const DROPPED: &[(&str, &str)] = &[
+    // Files: the list layout (Glint: the grid).
+    ("ctrl-shift-2", "Workspace"),
+    // Files: the adaptive layout (Glint: the list).
+    ("ctrl-shift-6", "Workspace"),
+];
+
+/// Files' keys, each with the file of its action.
+pub(crate) static FILES: &[Binding] = &[
+    // Display/LayoutAction.cs:22, 79, 100
+    bind!("ctrl-shift-1", "Workspace", glint::ListView, "List"),
+    bind!("ctrl-shift-4", "Workspace", glint::GridView, "Grid"),
+    bind!("ctrl-shift-5", "Workspace", glint::ColumnsView, "Columns"),
+    // Show/ToggleSidebarAction.cs:39, ToggleToolbarAction.cs:21, ToggleInfoPaneAction.cs:24, ToggleDualPaneAction.cs:22
+    bind!("ctrl-b", "Workspace", ToggleSidebar, "Show or hide the sidebar"),
+    bind!("ctrl-shift-b", "Workspace", ToggleToolbar, "Show or hide the toolbar"),
+    bind!("ctrl-alt-i", "Workspace", glint::TogglePreview, "Preview pane"),
+    bind!("ctrl-shift-s", "Workspace", glint::DualPane, "Two panes"),
+    // Navigation/FocusOtherPane.cs:21
+    bind!("ctrl-shift-right", "Workspace", glint::OtherPane, "The other pane"),
+    // Open/OpenCommandPaletteAction.cs:21
+    bind!(
+        "ctrl-shift-p",
+        "Workspace",
+        glint::CommandPalette,
+        "Command palette: folders and commands"
+    ),
+    // FileSystem/DeleteItemAction.cs:28, 31
+    bind!(
+        "delete",
+        "FileList",
+        glint::Delete,
+        "To the Recycle Bin (Shift: for good)"
+    ),
+    bind!(
+        "ctrl-d",
+        "FileList",
+        glint::Delete,
+        "To the Recycle Bin (Shift: for good)"
+    ),
+    // Navigation/NavigateBackAction.cs:21, 24
+    bind!("alt-left", "Workspace", glint::Back, "Back"),
+    bind!("backspace", "FileList", glint::Back, "Back"),
+    // FileSystem/PasteItemToSelectionAction.cs:27, CopyItemPathWithQuotesAction.cs:26
+    bind!(
+        "ctrl-shift-v",
+        "FileList",
+        PasteIntoSelection,
+        "Paste into the folder selected"
+    ),
+    bind!("ctrl-alt-c", "FileList", CopyPathQuoted, "Copy the path with quotes"),
+    // Content/Archives/Decompress/DecompressArchive.cs:29
+    bind!("ctrl-e", "Workspace", ExtractHere, "Extract here"),
+    // Navigation/DuplicateSelectedTabAction.cs:21, CloseSelectedTabAction.cs:16, 19, CloseAllTabsAction.cs:16
+    bind!("ctrl-shift-k", "Workspace", DuplicateTab, "Duplicate the tab"),
+    bind!("ctrl-w", "Workspace", glint::CloseTab, "Close the tab"),
+    bind!("ctrl-f4", "Workspace", glint::CloseTab, "Close the tab"),
+    bind!(
+        "ctrl-shift-w",
+        "Workspace",
+        CloseAllTabs,
+        "Close all tabs, and the window"
+    ),
+    // Navigation/NewWindowAction.cs:19, OpenInNewWindow/BaseOpenInNewWindowAction.cs:25
+    bind!(
+        "ctrl-n",
+        "Workspace",
+        glint::NewWindow,
+        "New window on the folder shown"
+    ),
+    bind!(
+        "ctrl-alt-enter",
+        "FileList",
+        glint::NewWindow,
+        "New window on the folder shown"
+    ),
+    // Open/OpenTerminalAction.cs:35
+    bind!("ctrl-`", "Workspace", OpenTerminal, "Open the folder in Terminal"),
+    // Global/ToggleFullScreenAction.cs:23
+    bind!("f11", "Workspace", ToggleFullScreen, "Full screen"),
+];
+
+/// Puts them over Glint's; before `glint_kit::actions::init`, which binds what the table holds.
+pub(crate) fn set() {
+    glint::set_app_bindings(FILES, DROPPED);
+}

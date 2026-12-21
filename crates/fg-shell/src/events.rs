@@ -2,6 +2,7 @@
 //! it (after `glint-ui/src/workspace/commands/events.rs` and `startup.rs`'s `follow_explorer`).
 
 use crate::actions::explorer;
+use crate::lego;
 use crate::notices as said;
 use crate::window::FilesWindow;
 use fg_views::nav_toolbar::NavToolbarEvent;
@@ -12,13 +13,21 @@ use glint_explorer::persistence;
 use glint_explorer::platform::dragdrop::{self, DragEnd, Offer};
 use glint_explorer::platform::{launch, secondary};
 use glint_kit::kit::prelude::*;
+use glint_kit::stage::Anchor;
 use glint_kit::t;
 use glint_model::entries::FileEntry;
 use glint_model::format::plural;
+use glint_model::grid::TileSize;
+use glint_model::location::Location;
+use glint_model::paths::base_name;
+use glint_model::store::ViewMode;
 use glint_views::components::address_bar::AddressBarEvent;
 use glint_views::components::copy_queue::CopyQueue;
+use glint_views::components::disk_usage::DiskUsageEvent;
+use glint_views::components::file_grid::{FileGrid, FileGridEvent};
 use glint_views::components::file_list::FileListEvent;
-use glint_views::components::{menus, preview};
+use glint_views::components::time_machine::TimeMachineEvent;
+use glint_views::components::{menus, preview, status_bar};
 use glint_views::{dialogs, notices};
 use std::path::PathBuf;
 
@@ -110,20 +119,32 @@ impl FilesWindow {
 
     /// Items dragged out of an archive: copied out first, then the copies are dragged on
     /// (`Workspace::drag_from_archive`).
-    pub(crate) fn drag_from_archive(paths: Vec<String>, cx: &mut App) {
+    pub(crate) fn drag_from_archive(paths: Vec<String>, grid: Option<Entity<FileGrid>>, cx: &mut App) {
         let model = glint_explorer::explorer::explorer(cx);
         let extracting = model.update(cx, |e, cx| e.drag_from_archive(paths.clone(), cx));
         cx.spawn(async move |cx| {
             // A failure was told already, and a cancel says nothing.
-            let Ok(copies) = extracting.await else { return };
-            let dragged = copies.iter().map(PathBuf::from).collect();
-            let ended = cx
-                .update(|cx| dragdrop::start_drag_out(cx, MAIN, dragged, Offer::CopyOnly))
-                .await;
-            model.update(cx, |e, cx| match ended {
-                Ok(DragEnd::Released) => e.drag_released(&paths, copies, cx),
-                Ok(DragEnd::Dropped(_)) => {}
-                Err(error) => Explorer::drag_failed(error.to_string(), cx),
+            let copies = extracting.await;
+            let ended = match &copies {
+                Ok(copies) => {
+                    let dragged = copies.iter().map(PathBuf::from).collect();
+                    Some(
+                        cx.update(|cx| dragdrop::start_drag_out(cx, MAIN, dragged, Offer::CopyOnly))
+                            .await,
+                    )
+                }
+                Err(_) => None,
+            };
+            cx.update(|cx| {
+                // Its tiles stop looking lifted, however the drag ended.
+                if let Some(grid) = grid {
+                    grid.update(cx, FileGrid::end_drag);
+                }
+                model.update(cx, |e, cx| match (copies, ended) {
+                    (Ok(copies), Some(Ok(DragEnd::Released))) => e.drag_released(&paths, copies, cx),
+                    (_, Some(Err(error))) => Explorer::drag_failed(error.to_string(), cx),
+                    _ => {}
+                });
             });
         })
         .detach();
@@ -131,10 +152,7 @@ impl FilesWindow {
 
     pub(crate) fn on_nav(&mut self, event: &NavToolbarEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            NavToolbarEvent::ToggleSidebar => {
-                self.sidebar_shown = !self.sidebar_shown;
-                cx.notify();
-            }
+            NavToolbarEvent::ToggleSidebar => self.toggle_sidebar(cx),
             NavToolbarEvent::Refresh => self.refresh(cx),
             NavToolbarEvent::Address(AddressBarEvent::FocusFiles { first }) => {
                 if *first {
@@ -173,22 +191,86 @@ impl FilesWindow {
         }
     }
 
-    pub(crate) fn on_list(event: &FileListEvent, window: &mut Window, cx: &mut Context<Self>) {
+    /// What pane `pane`'s list asks for (`Workspace::on_list_event`).
+    pub(crate) fn on_list(&mut self, pane: usize, event: &FileListEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let tab = glint_explorer::explorer::explorer(cx).read(cx).pane_tab_id(pane);
         match event {
             FileListEvent::SetColumns { columns } => {
                 let columns = columns.clone();
                 explorer(cx, |e, cx| e.set_columns(columns, cx));
             }
             FileListEvent::ResetFolderView => explorer(cx, |e, cx| {
-                let shown = e.active_tab().map(|tab| tab.location.clone()).unwrap_or_default();
+                let shown = e.tab(tab).map(|tab| tab.location.clone()).unwrap_or_default();
                 e.reset_folder_view(&shown, cx);
             }),
             FileListEvent::ShowProperties { path } => menus::show_properties(path, window, cx),
             FileListEvent::SignInToShare { path } => dialogs::remote::sign_in_to_share(window, cx, path),
             FileListEvent::OpenInFileExplorer { folder } => launch::hand_to_explorer(&[folder.os_text()]),
             FileListEvent::WakeServer { path } => Self::wake_server(path, window, cx),
-            // Its context menu, zooming into the grid and the rest come with plan 1b.
-            _ => {}
+            FileListEvent::ZoomIn { anchor } => self.zoom_view(pane, true, anchor.clone(), cx),
+            FileListEvent::FileLego(recipe) => lego::run(recipe.clone(), window, cx),
+            // The zoom's ends: Glint's view gives a little, Files' stands still.
+            FileListEvent::Limit { .. } | FileListEvent::ContextMenu { .. } => {}
+        }
+    }
+
+    /// What pane `pane`'s tiles ask for (`Workspace::on_grid_event`).
+    pub(crate) fn on_grid(&mut self, pane: usize, event: &FileGridEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            FileGridEvent::ZoomOut { anchor } => self.zoom_view(pane, false, anchor.clone(), cx),
+            FileGridEvent::FileLego(recipe) => lego::run(recipe.clone(), window, cx),
+            FileGridEvent::Limit { .. }
+            | FileGridEvent::DragStart { .. }
+            | FileGridEvent::ContextMenu { .. }
+            | FileGridEvent::BackgroundContextMenu { .. } => {}
+        }
+    }
+
+    /// The zoom in pane `pane` goes from the list to the smallest tiles, or from those back to the list, with
+    /// `anchor` where it was (`Workspace::zoom_view`).
+    fn zoom_view(&mut self, pane: usize, to_grid: bool, anchor: Option<Anchor>, cx: &mut Context<Self>) {
+        let tab = glint_explorer::explorer::explorer(cx).read(cx).pane_tab_id(pane);
+        if let Some(views) = &mut self.panes[pane] {
+            views.zoom_to(anchor);
+        }
+        explorer(cx, |e, cx| {
+            if to_grid {
+                // The grid begins where the list leaves off: a notch back is the list again.
+                e.set_tile_size(TileSize::Small, Some(tab), cx);
+                e.set_view(ViewMode::Grid, Some(tab), cx);
+            } else {
+                e.set_view(ViewMode::List, Some(tab), cx);
+            }
+        });
+    }
+
+    /// What the disk map asks for (`Workspace::on_usage_event`).
+    pub(crate) fn on_usage(event: &DiskUsageEvent, window: &mut Window, cx: &mut Context<Self>) {
+        match event {
+            DiskUsageEvent::ItemMenu { .. } | DiskUsageEvent::FolderMenu { .. } => {}
+            DiskUsageEvent::FreeUpSpace { folder } => dialogs::cleanup::open(window, cx, &Location::parse(folder)),
+            DiskUsageEvent::EnableInstantSearch => status_bar::index::turn_on(window, cx).detach(),
+        }
+    }
+
+    /// What Time Machine asks for (`Workspace::on_time_machine_event`).
+    pub(crate) fn on_time_machine(event: &TimeMachineEvent, window: &mut Window, cx: &mut App) {
+        match event {
+            TimeMachineEvent::Restored { folder, path } => {
+                let (folder, restored) = (folder.clone(), PathBuf::from(path));
+                explorer(cx, |e, cx| {
+                    e.reload_folder(&folder, cx);
+                    e.flash_paths([restored], cx);
+                });
+                let name = base_name(path).to_string();
+                window.push_notification(Notification::success(t!("Restored {name}", name = name)), cx);
+            }
+            TimeMachineEvent::Compare { current, staged } => {
+                dialogs::compare_files::open(window, cx, staged.clone(), current.clone());
+            }
+            TimeMachineEvent::Error { title, message } => {
+                window.push_notification(Notification::error(message.clone()).title(title.clone()), cx);
+            }
         }
     }
 }

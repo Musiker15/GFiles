@@ -1,0 +1,195 @@
+//! The views of a pane: the list, the tiles, the columns, the disk map and Time Machine, and what goes from one to
+//! the next.
+
+use super::*;
+use glint_core::thumbs::Thumbnail;
+use glint_explorer::core_bridge::CallError;
+use glint_model::grid::TileSize;
+use glint_model::store::ViewMode;
+use glint_views::components::file_grid::thumbnail::Ask;
+use glint_views::components::shown::{Shown, shown_in};
+use gpui_kit::{InputEvent as _, ScrollEvent};
+use std::cell::Cell;
+
+fn view(visual: &mut VisualTestContext) -> Option<Shown> {
+    visual.update(|_, cx| shown_in(0, cx))
+}
+
+/// The names selected in the active tab.
+fn chosen(visual: &mut VisualTestContext) -> Vec<String> {
+    read(visual, |e| {
+        let tab = e.active_tab().expect("a tab");
+        let chosen = tab.rows.chosen(&tab.selection);
+        chosen.into_iter().map(|entry| entry.name.clone()).collect()
+    })
+}
+
+/// Ctrl and `lines` of the wheel over the element `id`.
+fn zoom(visual: &mut VisualTestContext, id: (&'static str, usize), lines: f32) {
+    wheel(visual, id, lines, Modifiers::control());
+}
+
+fn wheel(visual: &mut VisualTestContext, id: (&'static str, usize), lines: f32, modifiers: Modifiers) {
+    visual.update(|window, cx| {
+        window.render_frame(cx);
+        let at = window.find(id).bounds().center();
+        let event = ScrollEvent {
+            position: at,
+            delta: ScrollDelta::Lines(point(0., lines)),
+            modifiers,
+            ..Default::default()
+        };
+        window.dispatch_event(event.to_platform_input(), cx);
+    });
+    frame(visual);
+}
+
+#[gpui_kit::test]
+fn each_layout_draws_its_view(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    for (key, shown, id) in [
+        ("ctrl-shift-4", Shown::Grid, ("file-grid-tile", 0usize)),
+        ("ctrl-shift-5", Shown::Columns, ("file-row", 0)),
+        ("ctrl-shift-1", Shown::List, ("file-row", 0)),
+    ] {
+        press(&mut visual, key);
+        assert_eq!(view(&mut visual), Some(shown), "{key}");
+        assert!(testing::has_id(&mut visual, id), "{key} draws {id:?}");
+        assert!(testing::has_id(&mut visual, "fg-status"), "{key} keeps the status line");
+        assert_eq!(
+            testing::has_id(&mut visual, "columns-parent-header"),
+            shown == Shown::Columns,
+            "{key}: the folder above stands beside the columns only"
+        );
+    }
+}
+
+#[gpui_kit::test]
+fn the_keyboard_follows_the_view(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "home");
+    assert_eq!(chosen(&mut visual), ["docs"]);
+    press(&mut visual, "ctrl-shift-4");
+    press(&mut visual, "right");
+    assert_eq!(chosen(&mut visual), ["alpha.txt"], "the tiles have it");
+    press(&mut visual, "ctrl-shift-1");
+    press(&mut visual, "down");
+    assert_eq!(chosen(&mut visual), ["beta.md"], "the rows have it again");
+}
+
+#[gpui_kit::test]
+fn the_grid_opens_a_folder_and_goes_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-shift-4");
+    press(&mut visual, "home");
+    press(&mut visual, "enter");
+    assert_eq!(shown(&mut visual), "C:\\x\\docs");
+    press(&mut visual, "alt-left");
+    assert_eq!(shown(&mut visual), "C:\\x");
+    assert_eq!(view(&mut visual), Some(Shown::Grid));
+}
+
+/// Files' zoom: one step out of the smallest tiles is the list, one step into the list the smallest tiles, and what
+/// the pointer is over stays under it.
+#[gpui_kit::test]
+fn the_zoom_goes_from_the_list_to_the_tiles_and_back_at_the_same_item(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let names = (0..400).map(|n| format!("{n:04}.bin"));
+    disk.folder("C:\\x", names.map(|name| file("C:\\x", &name, 1, 0)).collect());
+    let mut visual = open(cx, &disk, "C:\\x");
+    press(&mut visual, "end");
+    zoom(&mut visual, ("file-row", 399), 3.);
+    assert_eq!(view(&mut visual), Some(Shown::Grid));
+    assert_eq!(
+        visual.update(|_, cx| explorer::explorer(cx).read(cx).tile_size(None, cx)),
+        TileSize::Small
+    );
+    assert!(
+        testing::has_id(&mut visual, ("file-grid-tile", 399usize)),
+        "still in view"
+    );
+    // Up at the top, which the list has never shown since it was sent to its end.
+    wheel(&mut visual, ("file-grid-tile", 399), 1000., Modifiers::none());
+    zoom(&mut visual, ("file-grid-tile", 1), -3.);
+    assert_eq!(view(&mut visual), Some(Shown::List));
+    assert!(testing::has_id(&mut visual, ("file-row", 1usize)), "still in view");
+}
+
+/// Counts what it is asked for, and answers nothing.
+#[derive(Clone, Default)]
+struct Counting {
+    asked: Rc<Cell<usize>>,
+    cancelled: Rc<Cell<usize>>,
+}
+
+impl ThumbSource for Counting {
+    fn thumbnail(&self, _: Ask) -> Pin<Box<dyn Future<Output = Result<Thumbnail, CallError>> + Send>> {
+        self.asked.set(self.asked.get() + 1);
+        Box::pin(std::future::pending())
+    }
+
+    fn cancel(&self, _: &str, _: Option<Vec<String>>, _: u32) {
+        self.cancelled.set(self.cancelled.get() + 1);
+    }
+}
+
+#[gpui_kit::test]
+fn a_hidden_view_holds_no_thumbnails(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let names = (0..100_000).map(|n| format!("{n:06}.jpg"));
+    disk.folder("C:\\x", names.map(|name| file("C:\\x", &name, 1, 1)).collect());
+    let source = Counting::default();
+    let thumbs: Rc<dyn ThumbSource> = Rc::new(source.clone());
+    THUMBS.with(|slot| slot.replace(Some(thumbs)));
+    let mut visual = open(cx, &disk, "C:\\x");
+    press(&mut visual, "ctrl-shift-4");
+    visual.executor().advance_clock(std::time::Duration::from_secs(1));
+    frame(&mut visual);
+    let (asked, before) = (source.asked.get(), source.cancelled.get());
+    assert!((1..500).contains(&asked), "a screenful or two of 100,000: {asked}");
+    press(&mut visual, "ctrl-shift-1");
+    assert!(source.cancelled.get() > before, "the tiles' pictures are called off");
+}
+
+#[gpui_kit::test]
+fn the_disk_map_and_time_machine_take_the_page_and_escape_leaves_them(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let action = |visual: &mut VisualTestContext, action: Box<dyn Action>| {
+        visual.update(|window, cx| window.dispatch_action(action, cx));
+        frame(visual);
+    };
+    action(&mut visual, Box::new(glint_kit::actions::DiskUsage));
+    assert_eq!(view(&mut visual), Some(Shown::DiskUsage));
+    action(&mut visual, Box::new(glint_kit::actions::ToggleTimeMachine));
+    assert_eq!(
+        view(&mut visual),
+        Some(Shown::TimeMachine),
+        "one gives way to the other"
+    );
+    press(&mut visual, "escape");
+    assert_eq!(view(&mut visual), Some(Shown::List));
+    action(&mut visual, Box::new(glint_kit::actions::DiskUsage));
+    press(&mut visual, "escape");
+    assert_eq!(view(&mut visual), Some(Shown::List));
+}
+
+#[gpui_kit::test]
+fn a_view_is_kept_for_each_folder(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-shift-4");
+    press(&mut visual, "ctrl-t");
+    assert_eq!(view(&mut visual), Some(Shown::ThisPc));
+    press(&mut visual, "ctrl-w");
+    assert_eq!(view(&mut visual), Some(Shown::Grid));
+    assert_eq!(
+        read(&mut visual, |e| e.active_tab().map(|tab| tab.view)),
+        Some(ViewMode::Grid)
+    );
+}

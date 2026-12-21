@@ -1,0 +1,231 @@
+//! What one pane shows: the home page, the list, the tiles, the columns, the disk map or Time Machine
+//! (`glint_views::components::shown` says which). After `PaneViews`, `build_pane` and `follow_panes` in
+//! `glint-ui/src/workspace/mod.rs`, without the flights between them: Files has none.
+//!
+//! The list is made with the pane; the others when they are first shown, and kept from then on.
+
+use crate::window::FilesWindow;
+use fg_views::home::HomePage;
+use glint_explorer::explorer::{self, TabId};
+use glint_kit::kit::prelude::*;
+use glint_kit::stage;
+use glint_views::components::columns_view::ColumnsView;
+use glint_views::components::disk_usage::DiskUsage;
+use glint_views::components::file_grid::FileGrid;
+use glint_views::components::file_list::{DragFromArchive, FileList};
+use glint_views::components::shown::{Shown, shown_in};
+use glint_views::components::time_machine::TimeMachineView;
+use std::cell::OnceCell;
+use std::rc::Rc;
+
+/// The folder or search a pane is on, and the view it has it in.
+#[derive(Clone, Debug, PartialEq)]
+struct Showing {
+    tab: TabId,
+    key: String,
+    shown: Shown,
+}
+
+impl Showing {
+    fn of(pane: usize, cx: &App) -> Option<Self> {
+        let shown = shown_in(pane, cx)?;
+        let tab = explorer::explorer(cx).read(cx).pane_tab(pane)?;
+        Some(Self {
+            tab: tab.id,
+            key: tab.view_key(),
+            shown,
+        })
+    }
+}
+
+/// One pane's views.
+pub(crate) struct PaneViews {
+    pane: usize,
+    pub(crate) home: Entity<HomePage>,
+    pub(crate) list: Entity<FileList>,
+    /// Shared with the pane's spotter, which must not read the window: it is asked while the window works.
+    grid: Rc<OnceCell<Entity<FileGrid>>>,
+    columns: Option<Entity<ColumnsView>>,
+    usage: Option<Entity<DiskUsage>>,
+    time_machine: Option<Entity<TimeMachineView>>,
+    showing: Option<Showing>,
+    /// Where the zoom asked the next view to be: at the item it was over.
+    anchor: Option<stage::Anchor>,
+    subscriptions: Vec<Subscription>,
+}
+
+impl PaneViews {
+    pub(crate) fn new(pane: usize, home: Entity<HomePage>, window: &mut Window, cx: &mut Context<FilesWindow>) -> Self {
+        let list = cx.new(|cx| FileList::new(pane, window, cx));
+        let grid: Rc<OnceCell<Entity<FileGrid>>> = Rc::default();
+        // Where the pane draws an item, for what opens out of one (Quick Look).
+        let (rows, tiles) = (list.clone(), grid.clone());
+        stage::set_spotter(
+            cx,
+            pane,
+            Rc::new(move |path, window, cx| match shown_in(pane, cx) {
+                Some(Shown::List | Shown::Columns) => rows.read(cx).spot_of(path, window),
+                Some(Shown::Grid) => tiles.get()?.read(cx).spot_of(path),
+                _ => None,
+            }),
+        );
+        let subscriptions = vec![
+            cx.subscribe_in(&list, window, move |this, _, event, window, cx| {
+                this.on_list(pane, event, window, cx);
+            }),
+            cx.subscribe_in(&list, window, |_, _, event: &DragFromArchive, _, cx| {
+                FilesWindow::drag_from_archive(event.paths.clone(), None, cx);
+            }),
+        ];
+        Self {
+            pane,
+            home,
+            list,
+            grid,
+            columns: None,
+            usage: None,
+            time_machine: None,
+            showing: None,
+            anchor: None,
+            subscriptions,
+        }
+    }
+
+    /// Asks the view the zoom goes on to for `anchor`.
+    pub(crate) fn zoom_to(&mut self, anchor: Option<stage::Anchor>) {
+        self.anchor = anchor;
+    }
+
+    /// Makes `shown`'s view, the first time it is wanted.
+    fn make(&mut self, shown: Shown, window: &mut Window, cx: &mut Context<FilesWindow>) {
+        let pane = self.pane;
+        match shown {
+            Shown::Grid if self.grid.get().is_none() => {
+                let grid = cx.new(|cx| FileGrid::new(pane, window, cx));
+                self.subscriptions
+                    .push(cx.subscribe_in(&grid, window, move |this, _, event, window, cx| {
+                        this.on_grid(pane, event, window, cx);
+                    }));
+                self.grid.set(grid).ok();
+            }
+            Shown::Columns if self.columns.is_none() => {
+                let columns = cx.new(|cx| ColumnsView::new(pane, window, cx));
+                // The columns draw the pane's own list between the folder above and the one selected.
+                let list = self.list.clone();
+                columns.update(cx, |columns, cx| columns.set_center(list.into(), cx));
+                self.columns = Some(columns);
+            }
+            Shown::DiskUsage if self.usage.is_none() => {
+                let usage = cx.new(|cx| DiskUsage::new(pane, window, cx));
+                self.subscriptions
+                    .push(cx.subscribe_in(&usage, window, |_, _, event, window, cx| {
+                        FilesWindow::on_usage(event, window, cx);
+                    }));
+                self.usage = Some(usage);
+            }
+            Shown::TimeMachine if self.time_machine.is_none() => {
+                let moments = cx.new(|cx| TimeMachineView::new(pane, window, cx));
+                self.subscriptions
+                    .push(cx.subscribe_in(&moments, window, |_, _, event, window, cx| {
+                        FilesWindow::on_time_machine(event, window, cx);
+                    }));
+                self.time_machine = Some(moments);
+            }
+            _ => {}
+        }
+    }
+
+    /// The explorer changed: the view the pane shows now is there, one that went out of sight lets go of what it
+    /// kept, and between the rows and the tiles the same item stays in view. None when the pane shows the view it did;
+    /// else whether the one that gave way had the keyboard.
+    pub(crate) fn follow(&mut self, window: &mut Window, cx: &mut Context<FilesWindow>) -> Option<bool> {
+        let now = Showing::of(self.pane, cx);
+        if now == self.showing {
+            return None;
+        }
+        let before = std::mem::replace(&mut self.showing, now.clone());
+        let was = before.as_ref().map(|before| before.shown);
+        let is = now.as_ref().map(|now| now.shown);
+        if was == is {
+            return None;
+        }
+        let had_keyboard = was.is_some_and(|was| self.has_keyboard(was, window, cx));
+        if let Some(is) = is {
+            self.make(is, window, cx);
+        }
+        let zoomed = self.anchor.take();
+        let same_place = matches!((&before, &now), (Some(a), Some(b)) if a.tab == b.tab && a.key == b.key);
+        let rows = |shown: Option<Shown>| shown.is_some_and(Shown::draws_list);
+        if let Some(grid) = self.grid.get().cloned() {
+            if rows(was) && is == Some(Shown::Grid) && same_place {
+                let anchor = zoomed.or_else(|| self.list.read(cx).anchor_at(None, window));
+                grid.update(cx, |grid, cx| grid.arrive(anchor, None, cx));
+            } else if was == Some(Shown::Grid) {
+                if rows(is) && same_place {
+                    let anchor = zoomed.or_else(|| grid.read(cx).anchor_at(None));
+                    self.list.update(cx, |list, cx| list.arrive(anchor, None, cx));
+                }
+                // It holds the tiles' pictures until it is told to let go.
+                grid.update(cx, FileGrid::pause);
+            }
+        }
+        if rows(was) && !rows(is) {
+            self.list.update(cx, FileList::pause);
+        }
+        Some(had_keyboard)
+    }
+
+    /// Whether the view `shown` has the keyboard.
+    fn has_keyboard(&self, shown: Shown, window: &Window, cx: &App) -> bool {
+        let handle = match shown {
+            Shown::List | Shown::Columns => Some(self.list.focus_handle(cx)),
+            Shown::Grid => self.grid.get().map(|grid| grid.read(cx).focus_handle().clone()),
+            Shown::DiskUsage => self.usage.as_ref().map(|usage| usage.read(cx).focus_handle().clone()),
+            Shown::TimeMachine => self
+                .time_machine
+                .as_ref()
+                .map(|view| view.read(cx).focus_handle().clone()),
+            // The window has it while the home page is shown.
+            Shown::ThisPc => None,
+        };
+        handle.is_some_and(|handle| handle.contains_focused(window, cx))
+    }
+
+    /// Gives the keyboard to the view shown. False on the home page, whose tiles take it when tabbed to.
+    pub(crate) fn focus(&self, window: &mut Window, cx: &mut App) -> bool {
+        let handle = match shown_in(self.pane, cx) {
+            Some(Shown::List | Shown::Columns) => {
+                self.list.update(cx, |list, cx| list.focus(window, cx));
+                return true;
+            }
+            Some(Shown::Grid) => {
+                let Some(grid) = self.grid.get() else { return false };
+                grid.update(cx, |grid, cx| grid.focus(window, cx));
+                return true;
+            }
+            Some(Shown::DiskUsage) => self.usage.as_ref().map(|usage| usage.read(cx).focus_handle().clone()),
+            Some(Shown::TimeMachine) => self
+                .time_machine
+                .as_ref()
+                .map(|view| view.read(cx).focus_handle().clone()),
+            Some(Shown::ThisPc) | None => None,
+        };
+        if let Some(handle) = &handle {
+            window.focus(handle, cx);
+        }
+        handle.is_some()
+    }
+
+    /// The view shown.
+    pub(crate) fn view(&self, cx: &App) -> AnyElement {
+        let view = match shown_in(self.pane, cx) {
+            Some(Shown::Grid) => self.grid.get().map(|grid| grid.clone().into_any_element()),
+            Some(Shown::Columns) => self.columns.as_ref().map(|columns| columns.clone().into_any_element()),
+            Some(Shown::DiskUsage) => self.usage.as_ref().map(|usage| usage.clone().into_any_element()),
+            Some(Shown::TimeMachine) => self.time_machine.as_ref().map(|view| view.clone().into_any_element()),
+            Some(Shown::ThisPc) | None => Some(self.home.clone().into_any_element()),
+            Some(Shown::List) => None,
+        };
+        view.unwrap_or_else(|| self.list.clone().into_any_element())
+    }
+}

@@ -18,6 +18,7 @@ use glint_model::location::Location;
 use glint_model::store::AppState;
 use glint_views::components::address_bar::AddressBar;
 use glint_views::components::copy_queue::{Command, CopyQueue, SendError, Service};
+use glint_views::components::file_grid::thumbnail::{self, ThumbSource};
 use glint_views::testing;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{TestAppContext, VisualTestContext};
@@ -25,7 +26,11 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
+mod views;
+
 thread_local! {
+    /// Where the next window opened gets its thumbnails; none without one.
+    static THUMBS: std::cell::RefCell<Option<Rc<dyn ThumbSource>>> = const { std::cell::RefCell::new(None) };
     /// How often the recent files were asked for.
     static RECENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -68,7 +73,11 @@ fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> V
     cx.update(|cx| {
         persistence::init_with(cx, AppState::default());
         explorer::init_with(cx, disk.source());
+        if let Some(source) = THUMBS.take() {
+            thumbnail::init_with(cx, source);
+        }
         fg_theme::init(cx);
+        crate::keys::set();
         glint_kit::actions::init(cx);
         crate::look_like_files(cx);
     });
@@ -78,7 +87,7 @@ fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> V
         let parts = Parts {
             nav: cx.new(|cx| NavToolbar::with_address(address, cx)),
             sidebar: cx.new(|cx| FilesSidebar::with_sources(Rc::new(NoSources), window, cx)),
-            home: cx.new(|cx| HomePage::with_sources(Rc::new(NoSources), window, cx)),
+            home: Rc::new(|window, cx| cx.new(|cx| HomePage::with_sources(Rc::new(NoSources), window, cx))),
             queue: cx.new(|cx| CopyQueue::with_service(Arc::new(NoQueue), None, cx)),
         };
         cx.new(|cx| FilesWindow::with_parts(parts, window, cx))
@@ -370,7 +379,7 @@ fn asked(visual: &mut VisualTestContext) -> bool {
 #[gpui_kit::test]
 fn closing_with_work_running_is_asked_first(cx: &mut TestAppContext) {
     let _guard = testing::lock();
-    for by_key in [true, false] {
+    for by_key in [Some("ctrl-w"), Some("ctrl-shift-w"), None] {
         let disk = disk();
         let mut visual = open(cx, &disk, "C:\\x");
         let hold = disk.hold_ops();
@@ -378,13 +387,13 @@ fn closing_with_work_running_is_asked_first(cx: &mut TestAppContext) {
         press(&mut visual, "delete");
         assert_eq!(read(&mut visual, Explorer::busy_count), 1);
         let before = visual.windows().len();
-        if by_key {
-            press(&mut visual, "ctrl-w");
+        if let Some(keys) = by_key {
+            press(&mut visual, keys);
         } else {
             assert!(!visual.simulate_close(), "the window's X closes nothing yet");
             frame(&mut visual);
         }
-        assert!(asked(&mut visual), "by key: {by_key}");
+        assert!(asked(&mut visual), "by key: {by_key:?}");
         assert_eq!(visual.windows().len(), before);
         visual.update(|window, cx| window.click("confirm-ok", cx));
         visual.run_until_parked();
@@ -537,4 +546,80 @@ fn the_toolbars_refresh_reads_the_home_page_again(cx: &mut TestAppContext) {
     visual.update(|window, cx| window.click("fg-nav-refresh", cx));
     frame(&mut visual);
     assert!(RECENT_READS.with(std::cell::Cell::get) > before);
+}
+
+#[gpui_kit::test]
+fn the_window_has_files_corners(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _visual = open(cx, &disk(), "C:\\x");
+    let size = |corner: glint_kit::theme::size::Corner| corner.pixels();
+    assert_eq!(size(glint_kit::theme::size::RADIUS_ROW), px(4.));
+    assert_eq!(size(glint_kit::theme::size::RADIUS_SHEET), px(8.));
+}
+
+#[gpui_kit::test]
+fn files_keys_are_bound_once_and_every_command_of_ours_is_answered(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let mut seen = std::collections::HashSet::new();
+    for binding in glint_kit::actions::bindings() {
+        assert!(seen.insert((binding.keys, binding.context)), "{:?} twice", binding.keys);
+    }
+    for binding in crate::keys::FILES {
+        let action = (binding.action)();
+        if action.name().starts_with("gfiles::") {
+            assert!(
+                visual.update(|window, cx| window.is_action_available(&*action, cx)),
+                "nothing answers {}",
+                action.name()
+            );
+        }
+    }
+    let shown = glint_views::components::command_bar::keys_of(&glint_kit::actions::GridView);
+    assert_eq!(shown.as_deref(), Some("Ctrl+Shift+4"), "menus show Files' key");
+}
+
+#[gpui_kit::test]
+fn ctrl_b_hides_the_sidebar_and_ctrl_shift_b_the_command_bar(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    for (key, id) in [("ctrl-b", "fg-sidebar"), ("ctrl-shift-b", "fg-command-bar")] {
+        press(&mut visual, key);
+        assert!(!testing::has_id(&mut visual, id), "{key} hides {id}");
+        press(&mut visual, key);
+        assert!(testing::has_id(&mut visual, id), "{key} brings {id} back");
+    }
+}
+
+#[gpui_kit::test]
+fn paths_are_copied_with_quotes_one_to_a_line(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "end");
+    press(&mut visual, "shift-up");
+    press(&mut visual, "ctrl-alt-c");
+    let text = visual.update(|_, cx| cx.read_from_clipboard().and_then(|item| item.text()));
+    assert_eq!(text.as_deref(), Some("\"C:\\x\\alpha.txt\"\r\n\"C:\\x\\beta.md\""));
+}
+
+/// Files' rule: into the one folder selected, into the folder shown with nothing selected, and nowhere else.
+#[gpui_kit::test]
+fn paste_into_selection_needs_one_folder_or_nothing_selected(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for (select, wanted) in [("home", 1), ("end", 0)] {
+        let disk = disk();
+        let mut visual = open(cx, &disk, "C:\\x");
+        press(&mut visual, "end");
+        press(&mut visual, "ctrl-c");
+        press(&mut visual, select);
+        press(&mut visual, "ctrl-shift-v");
+        assert_eq!(disk.ops().len(), wanted, "{select}: {:?}", disk.ops());
+        if wanted == 1 {
+            assert!(
+                format!("{:?}", disk.ops()).contains("C:\\\\x\\\\docs"),
+                "{:?}",
+                disk.ops()
+            );
+        }
+    }
 }
