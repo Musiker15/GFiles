@@ -1,6 +1,7 @@
 //! The window's content, laid out as Files v4.4's (`Views/MainPage.xaml:112-204`): the tab bar in the title bar, the
 //! navigation toolbar, and under them the sidebar beside the page, which is a card with the command bar over it.
 
+use crate::basket;
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
 use crate::{actions, pairs, status_line};
@@ -8,16 +9,18 @@ use fg_theme::{FilesPalette, palette};
 use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
 use fg_views::home::HomePage;
-use fg_views::nav_toolbar::NavToolbar;
+use fg_views::nav_toolbar::{self, NavToolbar};
 use fg_views::pairs::Pairs;
 use fg_views::sidebar::FilesSidebar;
 use fg_views::split::split;
-use fg_views::tab_bar::TabBar;
+use fg_views::tab_bar::{self, TabBar};
 use glint_explorer::platform::dragdrop::{self, DropTarget};
 use glint_explorer::{core_bridge, explorer, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, theme};
+use glint_views::components::basket_drawer::BasketDrawer;
 use glint_views::components::copy_queue::{CopyQueue, CopyQueueEvent};
+use glint_views::components::hop::HopOverlay;
 use glint_views::components::menus::MenuHost;
 use glint_views::components::preview::PreviewPane;
 use glint_views::components::{disk_usage, time_machine};
@@ -31,6 +34,8 @@ const BY_SIDEBAR: Pixels = px(2.);
 const BY_WINDOW: Pixels = px(8.);
 /// The air under the command bar (`MainPage.xaml:199`).
 const UNDER_COMMANDS: Pixels = px(4.);
+/// The air between the navigation toolbar and the copy queue's panel, which hangs from its button.
+const OVER_QUEUE: Pixels = px(4.);
 
 /// Everything in the window.
 pub struct FilesWindow {
@@ -49,6 +54,10 @@ pub struct FilesWindow {
     pub(crate) info: Option<Entity<PreviewPane>>,
     pub(crate) menus: Entity<MenuHost>,
     pub(crate) queue: Entity<CopyQueue>,
+    pub(crate) drawer: Entity<BasketDrawer>,
+    /// What had the keyboard before the basket's drawer opened.
+    pub(crate) before_drawer: Option<FocusHandle>,
+    pub(crate) hop: Entity<HopOverlay>,
     /// Gone with the window: Windows then knows it takes no files any more.
     _drop_target: Option<DropTarget>,
     _subscriptions: Vec<Subscription>,
@@ -89,6 +98,10 @@ impl FilesWindow {
         let explorer = explorer::explorer(cx);
         let (usage, moments) = (disk_usage::shared(cx), time_machine::shared(cx));
         let menus = cx.new(MenuHost::new);
+        let drawer = cx.new(BasketDrawer::new);
+        queue.update(cx, |queue, cx| {
+            queue.hang_from(tab_bar::HEIGHT + nav_toolbar::HEIGHT + OVER_QUEUE, cx);
+        });
         core_bridge::register_window(cx, core_bridge::MAIN, window);
         let subscriptions = vec![
             cx.on_release(|_, cx| core_bridge::unregister_window(cx, core_bridge::MAIN)),
@@ -137,6 +150,14 @@ impl FilesWindow {
             cx.subscribe_in(&queue, window, |this, _, event, window, cx| match event {
                 CopyQueueEvent::Hidden => this.focus_files(window, cx),
             }),
+            // Its button in the navigation toolbar says how far it is.
+            cx.observe(&queue, |this, queue, cx| {
+                let progress = queue.read(cx).progress();
+                this.nav.update(cx, |nav, cx| nav.set_queue(progress, cx));
+            }),
+            cx.subscribe_in(&drawer, window, |this, _, event, window, cx| {
+                this.on_drawer(event, window, cx);
+            }),
         ];
         closing::watch_queue(cx, &queue);
         window.on_window_should_close(cx, closing::may_close);
@@ -154,6 +175,9 @@ impl FilesWindow {
             info: None,
             menus,
             queue,
+            drawer,
+            before_drawer: None,
+            hop: cx.new(|cx| HopOverlay::new(window, cx)),
             _drop_target: Self::take_drops(window, cx),
             _subscriptions: subscriptions,
         }
@@ -229,6 +253,7 @@ impl FilesWindow {
             }
         }
         self.follow_info(window, cx);
+        self.follow_drawer(cx);
         cx.notify();
     }
 
@@ -310,7 +335,14 @@ impl FilesWindow {
             .when(!home && self.toolbar_shown, |page| {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.commands.clone()))
             })
-            .child(div().flex_1().min_h_0().child(cards))
+            .child(
+                div()
+                    .flex_1()
+                    .min_h_0()
+                    .relative()
+                    .child(cards)
+                    .children(basket::over_page(&self.drawer, cx)),
+            )
     }
 }
 
@@ -353,5 +385,7 @@ impl Render for FilesWindow {
             // Over everything: an open menu, and what has just closed, on its way out.
             .child(self.menus.clone())
             .child(afterimages())
+            // Hop mode's hints, over the rest.
+            .child(self.hop.clone())
     }
 }

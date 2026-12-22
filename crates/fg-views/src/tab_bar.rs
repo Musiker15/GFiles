@@ -10,11 +10,14 @@ use glint_explorer::explorer::{self, Explorer, TabId};
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::location::{Location, Place};
+use glint_views::components::hop::{self, Kind, Mark};
 
 /// The air above the tabs (`TabBar.xaml:75-78`).
 const ABOVE: Pixels = px(10.);
 /// `TabViewItemMinHeight`.
 const TAB_HEIGHT: Pixels = px(32.);
+/// The whole bar's height: the tabs, and the room over them that drags the window.
+pub const HEIGHT: Pixels = px(42.);
 /// `TabViewItemMinWidth`: narrower than this the bar scrolls.
 const TAB_LEAST: Pixels = px(100.);
 /// `TabViewItemMaxWidth`: as wide as a tab gets, and is while there is room.
@@ -279,6 +282,21 @@ impl TabBar {
         }
     }
 
+    fn show(id: TabId, cx: &mut App) {
+        explorer::explorer(cx).update(cx, |explorer, cx| {
+            // The tab shown keeps the keyboard in the pane it is in.
+            if explorer.pane_tab_id(0) != id {
+                explorer.activate_tab(id, cx);
+            }
+        });
+    }
+
+    /// The tab as a target of hop mode.
+    fn hop_mark(view: &TabView) -> Mark {
+        let id = view.id;
+        Mark::new(Kind::Tab, 0, view.name.clone(), move |_, cx| Self::show(id, cx))
+    }
+
     fn tab(&self, view: &TabView, (at, count): (usize, usize), p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let id = view.id;
         let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
@@ -348,6 +366,7 @@ impl TabBar {
                     separator.right_0()
                 })
             })
+            .map(|tab| hop::mark(tab, || Self::hop_mark(view)))
             .when(self.held.lights(&id), |tab| drops::lit(tab, p.accent))
             .when(self.gap == Some(at), |tab| tab.child(Self::gap_line(true, p)))
             .when(self.gap == Some(count) && at + 1 == count, |tab| {
@@ -362,14 +381,7 @@ impl TabBar {
                     drops::take(&folder, files, cx);
                 }
             }))
-            .on_click(move |_, _, cx| {
-                explorer::explorer(cx).update(cx, |explorer, cx| {
-                    // The tab shown keeps the keyboard in the pane it is in.
-                    if explorer.pane_tab_id(0) != id {
-                        explorer.activate_tab(id, cx);
-                    }
-                });
-            })
+            .on_click(move |_, _, cx| Self::show(id, cx))
             .on_mouse_up(MouseButton::Middle, move |_, window, cx| close(Some(id), window, cx))
             .into_any_element()
     }
@@ -411,7 +423,7 @@ impl Render for TabBar {
             .map(|(at, view)| self.tab(view, (at, views.len()), &p, cx))
             .collect();
         TitleBar::new()
-            .h(ABOVE + TAB_HEIGHT)
+            .h(HEIGHT)
             .pl(px(8.))
             .bg(transparent_black())
             .border_b_0()

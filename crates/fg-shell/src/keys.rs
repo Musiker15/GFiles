@@ -52,6 +52,14 @@ pub(crate) const DROPPED: &[(&str, &str)] = &[
     ("ctrl-shift-6", "Workspace"),
 ];
 
+/// What Glint can do and GFiles can't, so that nothing offers it.
+pub(crate) const LEFT_OUT: &[&str] = &[
+    // Which sections the sidebar shows is one of Files' settings (stage 2).
+    "glint::EditSidebar",
+    // The info pane has one place here, at the end of the window.
+    "glint::MovePreview",
+];
+
 /// Files' keys, each with the file of its action.
 pub(crate) static FILES: &[Binding] = &[
     // Display/LayoutAction.cs:22, 79, 100
@@ -137,6 +145,13 @@ pub(crate) static FILES: &[Binding] = &[
     ),
     // Open/OpenTerminalAction.cs:35
     bind!("ctrl-`", "Workspace", OpenTerminal, "Open the folder in Terminal"),
+    // Glint's own, whose Ctrl+Shift+B shows the toolbar here: beside Alt+B, which opens the basket.
+    bind!(
+        "alt-shift-b",
+        "Workspace",
+        glint::AddToBasket,
+        "Add the selection to the basket, to move, copy, zip or rename together from any folder"
+    ),
     // Global/ToggleFullScreenAction.cs:23
     bind!("f11", "Workspace", ToggleFullScreen, "Full screen"),
 ];
@@ -144,4 +159,5 @@ pub(crate) static FILES: &[Binding] = &[
 /// Puts them over Glint's; before `glint_kit::actions::init`, which binds what the table holds.
 pub(crate) fn set() {
     glint::set_app_bindings(FILES, DROPPED);
+    glint::leave_out(LEFT_OUT);
 }

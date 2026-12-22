@@ -16759,6 +16759,10 @@ msgstr "Oder je eine in jedem Bereich, nebeneinander (Strg+Umschalt+S)."
 msgid "Resize the info pane"
 msgstr "Größe des Infobereichs ändern"
 
+#: crates/fg-*
+msgid "Alt+Shift+B puts the selection in it, from any folder."
+msgstr "Alt+Umschalt+B legt die Auswahl hinein, aus jedem Ordner."
+
 #~ msgid ""
 #~ "Which share? Its address goes in the connection, as \\\\server\\share"
 #~ msgstr ""

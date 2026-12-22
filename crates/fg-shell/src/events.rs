@@ -160,6 +160,13 @@ impl FilesWindow {
         match event {
             NavToolbarEvent::ToggleSidebar => self.toggle_sidebar(cx),
             NavToolbarEvent::Refresh => self.refresh(cx),
+            NavToolbarEvent::ShowQueue => self.queue.update(cx, |queue, cx| {
+                if queue.is_open() {
+                    queue.hide(cx);
+                } else {
+                    queue.show(cx);
+                }
+            }),
             NavToolbarEvent::Address(AddressBarEvent::FocusFiles { first }) => {
                 if *first {
                     explorer(cx, |e, cx| {

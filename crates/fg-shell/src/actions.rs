@@ -17,8 +17,8 @@ use glint_model::entries::{FileEntry, is_archive_file};
 use glint_model::paths::into_text;
 use glint_model::store::ViewMode;
 use glint_views::components::address_bar::AddressBar;
-use glint_views::components::{disk_usage, menus, preview, settings, time_machine};
-use glint_views::{clipboard, dialogs, notices};
+use glint_views::components::{disk_usage, hop, menus, palette, preview, settings, time_machine};
+use glint_views::{clipboard, dialogs, marking, notices};
 use std::path::PathBuf;
 
 type Root = Stateful<Div>;
@@ -38,6 +38,8 @@ pub(crate) fn on_root(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     let root = moving(root, cx);
     let root = views(root, cx);
     let root = files(root, cx);
+    let root = tools(root, cx);
+    let root = marks(root, cx);
     of_files(root, cx)
 }
 
@@ -176,6 +178,52 @@ fn files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         }))
         .on_action(cx.listener(|_, _: &actions::Properties, window, cx| properties(window, cx)))
         .on_action(cx.listener(|_, _: &actions::QuickLook, window, cx| preview::quick_look::toggle(window, cx)))
+}
+
+/// What opens over the files (`Workspace::tool_actions`).
+fn tools(root: Root, cx: &mut Context<FilesWindow>) -> Root {
+    root.on_action(cx.listener(|_, _: &actions::CommandPalette, window, cx| palette::toggle(window, cx)))
+        .on_action(cx.listener(|this, _: &actions::HopMode, window, cx| hop::toggle(&this.hop, window, cx)))
+        .on_action(cx.listener(|_, _: &actions::CleanUp, window, cx| clean_up(window, cx)))
+        .on_action(cx.listener(|this, _: &actions::ToggleBasket, window, cx| this.toggle_basket(window, cx)))
+        .on_action(cx.listener(|_, _: &actions::AddToBasket, _, cx| {
+            // The basket keeps paths as text.
+            let paths: Vec<String> = selection(cx).into_iter().map(into_text).collect();
+            if !paths.is_empty() {
+                FilesWindow::add_to_basket(&paths, cx);
+            }
+        }))
+}
+
+/// Labels, tags and comments of what is selected (`Workspace::mark_actions`).
+fn marks(root: Root, cx: &mut Context<FilesWindow>) -> Root {
+    root.on_action(cx.listener(|_, label: &actions::LabelSelection, window, cx| {
+        marking::label_selection(label.index, window, cx);
+    }))
+    .on_action(cx.listener(|_, _: &actions::ClearLabel, window, cx| marking::clear_label(window, cx)))
+    .on_action(cx.listener(|_, _: &actions::EditTags, window, cx| marking::edit_tags(window, cx)))
+    .on_action(cx.listener(|_, _: &actions::EditComment, window, cx| marking::edit_comment(window, cx)))
+}
+
+/// Clean up for the folder shown, or a notice saying why it can't look there (`Workspace::clean_up`).
+fn clean_up(window: &mut Window, cx: &mut App) {
+    let shown = explorer::explorer(cx).read(cx).active_tab().map(|tab| {
+        let in_archive = tab.archive().is_some();
+        let shut = tab.is_closed();
+        // It moves what it finds to the Recycle Bin, so a place that can't take that can't run it either.
+        let read_only = in_archive || shut || (tab.is_recycle_bin() && tab.find.is_none());
+        let why = menus::why_not_clean_up(&tab.location, in_archive, shut, read_only);
+        (tab.location.clone(), why)
+    });
+    let why = match shown {
+        Some((place, None)) => {
+            dialogs::cleanup::open(window, cx, &place);
+            return;
+        }
+        Some((_, Some(why))) => why,
+        None => menus::NoCleanup::NotAFolder,
+    };
+    window.push_notification(Notification::info(why.reason()).title(t!("Clean up")), cx);
 }
 
 /// The commands Files has beside Glint's ([`keys`]).

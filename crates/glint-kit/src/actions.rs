@@ -488,6 +488,29 @@ pub fn set_app_bindings(added: &'static [Binding], dropped: &[(&str, &str)]) {
     *APP.write().unwrap_or_else(PoisonError::into_inner) = table;
 }
 
+/// The keys an app added for commands of its own, whose names begin with its own namespace. None in Glint.
+pub fn of_the_app() -> impl Iterator<Item = &'static Binding> {
+    bindings().filter(|binding| !(binding.action)().name().starts_with("glint::"))
+}
+
+/// The names of the actions an app that embeds these views doesn't answer ([`leave_out`]).
+static LEFT_OUT: RwLock<&'static [&'static str]> = RwLock::new(&[]);
+
+/// Names the actions this app doesn't answer, for the whole process: the palette then doesn't offer them. Glint answers
+/// all of its own.
+pub fn leave_out(names: &'static [&'static str]) {
+    *LEFT_OUT.write().unwrap_or_else(PoisonError::into_inner) = names;
+}
+
+/// Whether `action` is one this app doesn't answer.
+#[must_use]
+pub fn is_left_out(action: &dyn Action) -> bool {
+    LEFT_OUT
+        .read()
+        .unwrap_or_else(PoisonError::into_inner)
+        .contains(&action.name())
+}
+
 /// Every key that is bound, in the order the sheet lists them: [`BINDINGS`], with what an app changed of it.
 pub fn bindings() -> impl Iterator<Item = &'static Binding> {
     let app = APP.read().unwrap_or_else(PoisonError::into_inner).clone();
@@ -602,6 +625,16 @@ mod tests {
         assert_eq!(table.len(), glints.len() + ADDED.len() - 2);
         set_app_bindings(&[], &[]);
         assert_eq!(now(), glints);
+    }
+
+    /// The names are the process's, and no other test here reads them.
+    #[test]
+    fn an_app_names_the_actions_it_does_not_answer() {
+        assert!(!is_left_out(&EditSidebar), "Glint answers it");
+        leave_out(&["glint::EditSidebar"]);
+        assert!(is_left_out(&EditSidebar));
+        assert!(!is_left_out(&MovePreview));
+        leave_out(&[]);
     }
 
     #[test]

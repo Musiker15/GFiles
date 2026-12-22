@@ -8,6 +8,7 @@
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
 mod actions;
+mod basket;
 mod compare;
 mod events;
 mod info_pane;

@@ -914,6 +914,18 @@ pub(super) fn app_commands(inputs: &Inputs, push: &mut impl FnMut(bool, Command)
             Box::new(actions::ShowShortcuts)
         }),
     );
+    // What an app that embeds these views can do beside it all, one line each, however many keys it has.
+    let mut told: Vec<&str> = Vec::new();
+    for binding in actions::of_the_app() {
+        let name = (binding.action)().name();
+        if !told.contains(&name) {
+            told.push(name);
+            push(
+                true,
+                Command::action(name, i18n::translate(binding.what), I::Command, binding.action),
+            );
+        }
+    }
     push(
         true,
         Command::new(

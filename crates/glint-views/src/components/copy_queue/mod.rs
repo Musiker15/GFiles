@@ -102,10 +102,52 @@ pub enum CopyQueueEvent {
 
 impl EventEmitter<CopyQueueEvent> for CopyQueue {}
 
+/// How the unfinished jobs are getting on, as the pill says it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Progress {
+    /// How many jobs haven't finished. With none, the queue has only finished ones to show.
+    pub running: usize,
+    /// How much of their bytes is done, in percent.
+    pub percent: u64,
+    /// Whether one waits for an answer.
+    pub asking: bool,
+}
+
+impl Progress {
+    fn of(running: &[&JobView]) -> Self {
+        let bytes: u64 = running.iter().map(|j| j.bytes).sum();
+        let done: u64 = running.iter().map(|j| j.bytes_done).sum();
+        let percent = if bytes > 0 {
+            saturating_u64((glint_model::num::nearest_f64(done) / glint_model::num::nearest_f64(bytes) * 100.0).round())
+        } else {
+            0
+        };
+        Self {
+            running: running.len(),
+            percent,
+            asking: running.iter().any(|j| j.state == JobState::Asking),
+        }
+    }
+
+    /// In words.
+    #[must_use]
+    pub fn label(&self) -> SharedString {
+        if self.asking {
+            t!("The copy queue asks you")
+        } else if self.running == 0 {
+            t!("Copy queue")
+        } else {
+            t!("Copy queue · {n}%", n = self.percent)
+        }
+    }
+}
+
 /// The copy queue: the list of jobs core runs, and the panel that shows them.
 pub struct CopyQueue {
     jobs: Vec<JobView>,
     open: bool,
+    /// Where the panel hangs, in an app that has its own button for it ([`CopyQueue::hang_from`]).
+    top: Option<Pixels>,
     service: Arc<dyn Service>,
     /// The window whose taskbar button shows the progress; none in tests.
     taskbar: Option<AnyWindowHandle>,
@@ -160,6 +202,7 @@ impl CopyQueue {
         Self {
             jobs: Vec::new(),
             open: false,
+            top: None,
             service,
             taskbar,
             taskbar_shown: String::new(),
@@ -184,8 +227,24 @@ impl CopyQueue {
         self.jobs.iter().any(|job| !finished(job))
     }
 
+    /// The panel hangs from `top` instead of standing over the status bar, and there is no pill: the app shows
+    /// [`CopyQueue::progress`] on a button of its own, which opens the panel.
+    pub fn hang_from(&mut self, top: Pixels, cx: &mut Context<Self>) {
+        self.top = Some(top);
+        cx.notify();
+    }
+
+    /// How the jobs are getting on; none without any, finished ones included.
+    #[must_use]
+    pub fn progress(&self) -> Option<Progress> {
+        if self.jobs.is_empty() {
+            return None;
+        }
+        let running: Vec<&JobView> = self.jobs.iter().filter(|j| !finished(j)).collect();
+        Some(Progress::of(&running))
+    }
+
     /// Whether the panel is open (the pill shows while it is not and jobs run).
-    #[cfg(test)]
     #[must_use]
     pub fn is_open(&self) -> bool {
         self.open
@@ -434,21 +493,8 @@ impl CopyQueue {
 
     /// The pill that stands for the closed panel: the share done, or that the queue asks.
     fn pill(running: &[&JobView], asking: bool, t: &theme::Tokens, cx: &mut Context<Self>) -> AnyElement {
-        let bytes: u64 = running.iter().map(|j| j.bytes).sum();
-        let done: u64 = running.iter().map(|j| j.bytes_done).sum();
-        let label = if asking {
-            t!("The copy queue asks you")
-        } else {
-            let percent = if bytes > 0 {
-                saturating_u64(
-                    (glint_model::num::nearest_f64(done) / glint_model::num::nearest_f64(bytes) * 100.0).round(),
-                )
-            } else {
-                0
-            };
-            t!("Copy queue · {n}%", n = percent)
-        };
-        frame()
+        let label = Progress::of(running).label();
+        frame(None)
             .child(
                 Button::new("copy-queue-pill")
                     .outline()
@@ -764,16 +810,14 @@ impl CopyQueue {
     }
 }
 
-/// The row over the bottom end corner of the window, above the status bar (`fixed end-4 bottom-10`).
-fn frame() -> Div {
-    row_start()
-        .absolute()
-        .left_0()
-        .right_0()
-        .bottom(space(10.))
-        .px(space(4.))
-        .pack_end()
-        .items_end()
+/// The row over the bottom end corner of the window, above the status bar (`fixed end-4 bottom-10`), or the one at
+/// its end that hangs from `top`.
+fn frame(top: Option<Pixels>) -> Div {
+    let row = row_start().absolute().left_0().right_0().px(space(4.)).pack_end();
+    match top {
+        Some(top) => row.top(top).items_start(),
+        None => row.bottom(space(10.)).items_end(),
+    }
 }
 
 impl Render for CopyQueue {
@@ -787,7 +831,7 @@ impl Render for CopyQueue {
         let asking = running.iter().any(|j| j.state == JobState::Asking);
 
         if !self.open {
-            if running.is_empty() {
+            if running.is_empty() || self.top.is_some() {
                 return div().into_any_element();
             }
             return Self::pill(&running, asking, &t, cx);
@@ -799,7 +843,7 @@ impl Render for CopyQueue {
 
         let jobs = self.job_list(cx);
 
-        frame()
+        frame(self.top)
             .child(
                 col()
                     .id("copy-queue")

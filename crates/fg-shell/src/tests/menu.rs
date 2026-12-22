@@ -13,14 +13,14 @@ use gpui_kit::Modifiers;
 use gpui_kit::test::TestQueryExt;
 use std::path::{Path, PathBuf};
 
-fn right_click(visual: &mut VisualTestContext, at: Point<Pixels>) {
+pub(super) fn right_click(visual: &mut VisualTestContext, at: Point<Pixels>) {
     visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::default());
     visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::default());
     opened(visual);
 }
 
 /// A menu waits a breath for what is being found out about its item.
-fn opened(visual: &mut VisualTestContext) {
+pub(super) fn opened(visual: &mut VisualTestContext) {
     visual.executor().advance_clock(std::time::Duration::from_millis(60));
     frame(visual);
 }
@@ -30,7 +30,7 @@ fn row(visual: &mut VisualTestContext, at: usize) -> Point<Pixels> {
 }
 
 /// Where pane `pane` draws `path`.
-fn spot(visual: &mut VisualTestContext, pane: usize, path: &Path) -> Point<Pixels> {
+pub(super) fn spot(visual: &mut VisualTestContext, pane: usize, path: &Path) -> Point<Pixels> {
     visual.update(|window, cx| {
         glint_kit::stage::spot_of(pane, path, window, cx)
             .expect("it is on screen")
@@ -39,7 +39,7 @@ fn spot(visual: &mut VisualTestContext, pane: usize, path: &Path) -> Point<Pixel
 }
 
 /// Chooses the row `name` of the open menu by typing it: the command bar has buttons of the same names.
-fn choose(visual: &mut VisualTestContext, name: &str) {
+pub(super) fn choose(visual: &mut VisualTestContext, name: &str) {
     for letter in name.chars() {
         visual.update(|window, cx| window.input(&letter.to_string(), cx));
     }

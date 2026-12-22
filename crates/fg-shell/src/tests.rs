@@ -26,6 +26,7 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
+mod commands;
 mod drops;
 mod info;
 mod menu;
@@ -36,6 +37,8 @@ mod views;
 thread_local! {
     /// Where the next window opened gets its thumbnails; none without one.
     static THUMBS: std::cell::RefCell<Option<Rc<dyn ThumbSource>>> = const { std::cell::RefCell::new(None) };
+    /// The window opened last.
+    static WINDOW: std::cell::RefCell<Option<WeakEntity<FilesWindow>>> = const { std::cell::RefCell::new(None) };
     /// How often the recent files were asked for.
     static RECENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -88,7 +91,7 @@ fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> V
         crate::look_like_files(cx);
     });
     let source = disk.source();
-    let (mut visual, _) = testing::open_window(cx, |window, cx| {
+    let (mut visual, files) = testing::open_window(cx, |window, cx| {
         let address = cx.new(|cx| AddressBar::with_source(source, window, cx));
         let parts = Parts {
             nav: cx.new(|cx| NavToolbar::with_address(address, cx)),
@@ -98,6 +101,7 @@ fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> V
         };
         cx.new(|cx| FilesWindow::with_parts(parts, window, cx))
     });
+    WINDOW.set(Some(files.downgrade()));
     visual.update(|window, _| window.activate_window());
     frame(&mut visual);
     // As `crate::open` does: the window is there, on nothing yet, and then the first folder is asked for.

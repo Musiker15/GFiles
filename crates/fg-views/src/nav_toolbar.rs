@@ -2,14 +2,18 @@
 //! address bar (crumbs, typed paths, search) drawn as Files' pill. Measures are Files v4.4's
 //! (`UserControls/NavigationToolbar.xaml`, `Files.App.Controls/Omnibar/Omnibar.xaml`).
 
-use fg_theme::palette;
+use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_model::format::format_count;
+use glint_model::num::{nearest_f32, usize_from_u64};
 use glint_views::components::address_bar::{AddressBar, AddressBarEvent, FieldLook};
+use glint_views::components::copy_queue::Progress;
+use gpui_kit::component::progress::ProgressCircle;
 
 /// The toolbar's height, its padding at the ends and the room between its parts (`NavigationToolbar.xaml:67-71`).
-const HEIGHT: Pixels = px(48.);
+pub const HEIGHT: Pixels = px(48.);
 const ENDS: Pixels = px(4.);
 const GAP: Pixels = px(4.);
 /// A button of it and its sign (`NavigationToolbar.xaml:50-60, 130`).
@@ -23,6 +27,10 @@ const OMNIBAR: FieldLook = FieldLook {
     fills_the_bar: true,
 };
 
+/// The ring that shows how far the queue is. The buttons are 32 px high, as `ProgressRing` is by default.
+const RING: Pixels = px(24.);
+const COUNT: Pixels = px(10.);
+
 /// What the toolbar asks of the window.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum NavToolbarEvent {
@@ -30,6 +38,8 @@ pub enum NavToolbarEvent {
     ToggleSidebar,
     /// Read again what the page shows.
     Refresh,
+    /// Show the copy queue's panel, or hide it.
+    ShowQueue,
     /// What Glint's address bar says: see [`AddressBarEvent`].
     Address(AddressBarEvent),
 }
@@ -37,6 +47,8 @@ pub enum NavToolbarEvent {
 /// The navigation toolbar of a window.
 pub struct NavToolbar {
     address: Entity<AddressBar>,
+    /// How the copy queue is getting on, while it has anything to show.
+    queue: Option<Progress>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -64,6 +76,7 @@ impl NavToolbar {
         ];
         Self {
             address,
+            queue: None,
             _subscriptions: subscriptions,
         }
     }
@@ -72,6 +85,46 @@ impl NavToolbar {
     #[must_use]
     pub fn address(&self) -> &Entity<AddressBar> {
         &self.address
+    }
+
+    /// The status button shows `queue`, and is there while there is one to show.
+    pub fn set_queue(&mut self, queue: Option<Progress>, cx: &mut Context<Self>) {
+        if self.queue != queue {
+            self.queue = queue;
+            cx.notify();
+        }
+    }
+
+    /// Files' status centre button (`NavigationToolbar.xaml:456-494`): how many tasks run in a ring that shows how far
+    /// they are, or its sign once all are done.
+    fn status_button(queue: Progress, p: &FilesPalette, cx: &Context<Self>) -> Button {
+        let label = queue.label();
+        let button = if queue.running == 0 {
+            Self::button("fg-status-center", IconName::Copy, label)
+        } else {
+            let ring = ProgressCircle::new("fg-status-ring")
+                .value(nearest_f32(usize_from_u64(queue.percent)))
+                .color(p.accent)
+                .size(RING);
+            let count = row()
+                .absolute()
+                .inset_0()
+                .justify_center()
+                .text_size(COUNT)
+                .child(if queue.asking {
+                    "?".into()
+                } else {
+                    format_count(queue.running)
+                });
+            Button::new("fg-status-center")
+                .ghost()
+                .w(BUTTON_WIDTH)
+                .h(BUTTON_HEIGHT)
+                .accessibility_label(label.clone())
+                .tooltip(label)
+                .child(div().relative().size(RING).child(ring).child(count))
+        };
+        button.on_click(cx.listener(|_, _, _, cx| cx.emit(NavToolbarEvent::ShowQueue)))
     }
 
     fn button(id: &'static str, sign: IconName, label: SharedString) -> Button {
@@ -142,5 +195,6 @@ impl Render for NavToolbar {
                     .min_w_0()
                     .child(self.address.clone()),
             )
+            .children(self.queue.map(|queue| Self::status_button(queue, &p, cx)))
     }
 }

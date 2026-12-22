@@ -378,6 +378,23 @@ fn nothing_is_drawn_without_jobs_and_a_hidden_queue_is_a_pill(cx: &mut TestAppCo
 }
 
 #[gpui_kit::test]
+fn an_app_with_a_button_of_its_own_has_no_pill_and_the_panel_hangs_from_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, queue, _) = open(cx, Fake::default());
+    queue.update(&mut visual, |q, cx| q.hang_from(px(90.), cx));
+    assert_eq!(queue.read_with(&visual, |q, _| q.progress()), None);
+    tell(&mut visual, &[job(1, JobState::Copying), job(2, JobState::Done)]);
+    settle(&mut visual, |cx| queue.read_with(cx, |q, _| q.progress().is_some()));
+    let progress = queue.read_with(&visual, |q, _| q.progress()).unwrap_or_default();
+    assert_eq!((progress.running, progress.percent, progress.asking), (1, 40, false));
+    assert_eq!(progress.label(), "Copy queue · 40%");
+    assert!(!has(&mut visual, "Copy queue · 40%"), "the app says it");
+    queue.update(&mut visual, CopyQueue::show);
+    visual.run_until_parked();
+    assert_eq!(testing::bounds_of(&mut visual, "copy-queue").top(), px(90.));
+}
+
+#[gpui_kit::test]
 fn the_pill_opens_the_panel_and_hide_closes_it_again(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let (mut visual, queue, _) = open(cx, Fake::default());

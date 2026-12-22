@@ -149,7 +149,7 @@ impl FilesWindow {
     }
 
     /// Puts `paths` in the basket, with a snap under the finger.
-    fn add_to_basket(paths: &[String], cx: &mut Context<Self>) {
+    pub(crate) fn add_to_basket(paths: &[String], cx: &mut Context<Self>) {
         haptics::trigger(
             HapticCue::BasketSnap,
             state::try_settings(cx).is_none_or(|s| s.app.haptics),

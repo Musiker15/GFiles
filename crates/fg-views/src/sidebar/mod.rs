@@ -16,6 +16,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{actions, i18n, t, theme};
 use glint_model::location::Location;
 use glint_model::store::SavedSearch;
+use glint_views::components::hop::{self, Kind, Mark};
 use glint_views::components::sidebar::{label_search, tag_search};
 use model::{Children, Input as Shown, Item, Picture, Row, Section, Target};
 use std::collections::{HashMap, HashSet};
@@ -583,12 +584,26 @@ impl FilesSidebar {
         line.children(Self::start(0, chevron, Self::section_sign(section, p, cx)))
             .child(Self::name(title).when(!home, |name| name.font_weight(FontWeight::SEMIBOLD)))
             .on_drag_move(cx.listener(move |this, event, _, cx| this.over_heading(&over, event, cx)))
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.at = at;
-                this.at_key = pressed.key();
-                this.press(&pressed, cx);
-            }))
+            .on_click(cx.listener(move |this, _, _, cx| this.click(at, &pressed, cx)))
+            .map(|line| Self::hop(line, at, row, Self::title(section), cx))
             .into_any_element()
+    }
+
+    /// A press on a row: the keyboard's place in the sidebar is there from now on.
+    fn click(&mut self, at: usize, row: &Row, cx: &mut Context<Self>) {
+        self.at = at;
+        self.at_key = row.key();
+        self.press(row, cx);
+    }
+
+    /// The row as a target of hop mode, whose letters press it.
+    fn hop<E: ParentElement>(line: E, at: usize, row: &Row, name: SharedString, cx: &Context<Self>) -> E {
+        hop::mark(line, || {
+            let (sidebar, row) = (cx.entity().downgrade(), row.clone());
+            Mark::new(Kind::Place, cx.entity_id().as_u64(), name, move |_, cx| {
+                sidebar.update(cx, |this, cx| this.click(at, &row, cx)).ok();
+            })
+        })
     }
 
     fn name(name: SharedString) -> Div {
@@ -641,11 +656,8 @@ impl FilesSidebar {
                     drops::take(place, files, cx);
                 }
             }))
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.at = at;
-                this.at_key = pressed.key();
-                this.press(&pressed, cx);
-            }))
+            .on_click(cx.listener(move |this, _, _, cx| this.click(at, &pressed, cx)))
+            .map(|line| Self::hop(line, at, row, item.name.clone().into(), cx))
             .on_mouse_up(
                 MouseButton::Middle,
                 cx.listener(move |_, _, _, cx| {
