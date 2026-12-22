@@ -548,3 +548,15 @@ fn an_item_that_keeps_its_own_label_is_said(cx: &mut TestAppContext) {
     let mut rig = Rig::in_window(visual, of_one_tag(&file)).read();
     assert_eq!(rig.label("from-files-tags-says"), "All of it is here already.");
 }
+
+/// The bar lies over what scrolls and takes the clicks there.
+#[gpui_kit::test]
+fn the_scrollbar_has_room_beside_the_groups(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let file = Own::new("scrollbar");
+    let mut rig = Rig::reading(cx, of(&file)).read();
+    rig.click("from-files-more-without");
+    let more = testing::bounds_of(&mut rig.visual, "from-files-more-without");
+    let edge = testing::bounds_of(&mut rig.visual, "from-files-apply");
+    assert!(more.right() + px(12.) <= edge.right(), "{more:?} {edge:?}");
+}

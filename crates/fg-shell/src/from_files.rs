@@ -636,6 +636,8 @@ impl FromFiles {
         col()
             .id("from-files-offer")
             .gap(space(3.))
+            // The scrollbar lies over what scrolls, and takes the clicks there.
+            .pe(4.)
             .max_h(rems(28.))
             .overflow_y_scrollbar()
             .child(self.tags(offer, t, cx))
