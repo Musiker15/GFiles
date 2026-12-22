@@ -156,7 +156,12 @@ function Measure-Window([string] $app, [hashtable] $env, [int] $run) {
         Invoke-App $exes[$app] @('--bench-scroll', $Folder) ($env + @{ GLINT_FRAME_STATS = $file }) 600 'GFiles (Messlauf)'
     }
     if (-not (Test-Path $file)) { throw "$app hat keine Messwerte geschrieben." }
-    (Get-Content $file -Raw | ConvertFrom-Json).measures
+    $measures = (Get-Content $file -Raw | ConvertFrom-Json).measures
+    # About 690 with the screen on. With it off Windows shows only a few frames, a different number for each app, and
+    # what they cost can't be compared.
+    $frames = ($measures | Where-Object name -EQ 'scroll: draw').items
+    if ($frames -lt 200) { throw "$app hat beim Scrollen nur $frames Bilder gezeichnet. Ist der Bildschirm an?" }
+    $measures
 }
 
 function Format-Ms([double] $ms) {
