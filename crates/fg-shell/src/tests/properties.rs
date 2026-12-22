@@ -2,12 +2,17 @@
 
 use super::{disk, frame, open, press, read};
 use crate::properties;
+use fg_views::properties::when_saved;
+use glint_explorer::explorer::FileOp;
+use glint_explorer::explorer::fake::{FakeDisk, file};
 use glint_explorer::explorer::{self, NavOptions};
 use glint_kit::kit::prelude::*;
 use glint_model::location::Location;
 use glint_views::testing;
 use gpui_kit::{TestAppContext, VisualTestContext};
+use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 
 /// The items each open window is about.
 fn about(visual: &mut VisualTestContext) -> Vec<Vec<PathBuf>> {
@@ -108,4 +113,65 @@ fn the_windows_go_with_the_main_one(cx: &mut TestAppContext) {
     visual.update(|window, _| window.remove_window());
     cx.run_until_parked();
     assert_eq!(cx.windows().len(), 0);
+}
+
+/// A file of the real disk, which the properties read, that the made up one has too, which renames it. It is gone when
+/// this is dropped.
+struct Real(PathBuf);
+
+impl Real {
+    fn new(disk: &FakeDisk) -> Self {
+        let folder = std::env::temp_dir().join(format!("fg-shell-properties-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("made");
+        std::fs::write(folder.join("a.txt"), "a").expect("written");
+        let text = folder.to_str().expect("text");
+        disk.folder(text, vec![file(text, "a.txt", 1, 0)]);
+        Self(folder)
+    }
+}
+
+impl Drop for Real {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.0).ok();
+    }
+}
+
+/// A name that is being saved is saved to its end, though the main window is closed and the app is to end.
+#[gpui_kit::test]
+fn quitting_waits_for_a_save_that_runs(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let real = Real::new(&disk);
+    let mut visual = open(cx, &disk, real.0.to_str().expect("text"));
+    press(&mut visual, "down");
+    press(&mut visual, "alt-enter");
+    let main = visual.window_handle();
+    let other = cx.windows().into_iter().find(|window| *window != main).expect("open");
+    let mut properties = VisualTestContext::from_window(other, cx);
+    testing::settle(&mut properties, "the file is read", |window| {
+        testing::has_id(window, "fg-properties-name")
+    });
+    let ended = Rc::new(Cell::new(0));
+    let when_ended = |cx: &mut App| {
+        let ended = ended.clone();
+        when_saved(cx, move |_| ended.set(ended.get() + 1));
+    };
+    properties.update(|_, cx| when_ended(cx));
+    assert_eq!(ended.get(), 1, "a window that is only open keeps nobody");
+
+    let held = disk.hold_ops();
+    // Shift+Tab from the window goes to its last control, so the name is pressed.
+    let name = testing::by_id(&mut properties, "fg-properties-name").bounds().center();
+    properties.simulate_click(name, Modifiers::default());
+    properties.simulate_input("new ");
+    press(&mut properties, "ctrl-s");
+    properties.update(|_, cx| when_ended(cx));
+    visual.update(|window, _| window.remove_window());
+    cx.run_until_parked();
+    assert_eq!((cx.windows().len(), ended.get()), (1, 1), "it is still being saved");
+
+    drop(held);
+    cx.run_until_parked();
+    assert_eq!((cx.windows().len(), ended.get()), (0, 2));
+    assert!(matches!(disk.ops().last(), Some(FileOp::Rename { .. })));
 }

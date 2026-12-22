@@ -106,7 +106,10 @@ pub fn about(path: &Path) -> io::Result<About> {
         modified: found.modified()?,
         accessed: found.accessed()?,
         downloaded: !folder && is_downloaded(path),
-        compressible: !online_only && attributes & attr::ENCRYPTED == 0 && compresses(&exact),
+        compressible: !online_only
+            && link != Some(LinkKind::Symbolic)
+            && attributes & attr::ENCRYPTED == 0
+            && compresses(&exact),
     })
 }
 

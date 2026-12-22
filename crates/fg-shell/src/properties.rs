@@ -7,7 +7,9 @@ use glint_explorer::explorer::{self, LaunchTarget};
 use glint_kit::kit::prelude::*;
 use glint_kit::{interface_size, t, theme};
 use glint_model::location::Location;
+use glint_model::paths::into_text;
 use glint_views::components::menus;
+use std::collections::BTreeSet;
 use std::path::{Component, Path, PathBuf, Prefix};
 use std::rc::Rc;
 use std::time::Instant;
@@ -18,7 +20,6 @@ const LEAST: Size<Pixels> = size(px(460.), px(500.));
 
 /// A window that is open.
 struct Open {
-    subject: Subject,
     window: AnyWindowHandle,
     view: WeakEntity<PropertiesWindow>,
 }
@@ -52,17 +53,31 @@ pub(crate) fn open(paths: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
         }
         return;
     }
-    let shown = cx
-        .default_global::<Windows>()
-        .0
-        .iter()
-        .find(|open| open.subject == subject);
-    if let Some(shown) = shown.map(|open| open.window)
+    if let Some(shown) = window_of(&subject, cx)
         && shown.update(cx, |_, window, _| window.activate_window()).is_ok()
     {
         return;
     }
     show(subject, window, cx);
+}
+
+/// What each open window is about, an item renamed there with its new path.
+fn all_open(cx: &mut App) -> Vec<(Subject, AnyWindowHandle)> {
+    let open: Vec<_> = cx
+        .default_global::<Windows>()
+        .0
+        .iter()
+        .map(|open| (open.view.clone(), open.window))
+        .collect();
+    open.into_iter()
+        .filter_map(|(view, window)| Some((view.upgrade()?.read(cx).subject().clone(), window)))
+        .collect()
+}
+
+/// The window that shows `subject` already.
+fn window_of(subject: &Subject, cx: &mut App) -> Option<AnyWindowHandle> {
+    let mut open = all_open(cx).into_iter();
+    open.find(|(about, _)| about == subject).map(|(_, window)| window)
 }
 
 /// Opens the window of `subject`, its corner at the pointer.
@@ -89,11 +104,10 @@ fn show(subject: Subject, over: &Window, cx: &mut App) {
         is_minimizable: false,
         ..TitleBar::window_options()
     };
-    let about = subject.clone();
     let opened = open_window(options, cx, move |window, cx| {
         interface_size::apply(window, cx);
         cx.new(|cx| {
-            let mut view = PropertiesWindow::new(about, Rc::new(Shell), window, cx);
+            let mut view = PropertiesWindow::new(subject, Rc::new(Shell), window, cx);
             view.asked_at(asked);
             view
         })
@@ -116,7 +130,7 @@ fn show(subject: Subject, over: &Window, cx: &mut App) {
     })
     .detach();
     let view = view.downgrade();
-    cx.default_global::<Windows>().0.push(Open { subject, window, view });
+    cx.default_global::<Windows>().0.push(Open { window, view });
 }
 
 /// A window of `size` with its corner at `at`, moved so far that all of it is in `area`.
@@ -164,10 +178,10 @@ pub(crate) fn close_all(cx: &mut App) {
 /// What each open window is about.
 #[cfg(test)]
 pub(crate) fn shown(cx: &mut App) -> Vec<Vec<PathBuf>> {
-    let open = cx.default_global::<Windows>().0.iter();
-    open.map(|open| match &open.subject {
-        Subject::Items(paths) => paths.clone(),
-        Subject::Drive(root) => vec![root.clone()],
+    let open = all_open(cx).into_iter();
+    open.map(|(subject, _)| match subject {
+        Subject::Items(paths) => paths,
+        Subject::Drive(root) => vec![root],
     })
     .collect()
 }
@@ -176,11 +190,19 @@ pub(crate) fn shown(cx: &mut App) -> Vec<Vec<PathBuf>> {
 struct Shell;
 
 impl Host for Shell {
-    fn rename(&self, _: &Path, _: &str, _: &mut App) -> Task<Result<PathBuf, String>> {
-        Task::ready(Err(String::new()))
+    fn rename(&self, path: &Path, name: &str, cx: &mut App) -> Task<Result<PathBuf, String>> {
+        explorer::explorer(cx).update(cx, |explorer, cx| explorer.rename_path(path, name, cx))
     }
 
-    fn changed(&self, _: &[PathBuf], _: &mut App) {}
+    /// Reads the folders again that show them: Windows says nothing of a changed attribute.
+    fn changed(&self, paths: &[PathBuf], cx: &mut App) {
+        let folders: BTreeSet<String> = paths.iter().filter_map(|path| path.parent().map(into_text)).collect();
+        explorer::explorer(cx).update(cx, |explorer, cx| {
+            for folder in folders {
+                explorer.reload_folder(&folder, cx);
+            }
+        });
+    }
 
     fn windows_dialog(&self, path: &Path, window: &mut Window, cx: &mut App) {
         menus::show_properties(path, window, cx);

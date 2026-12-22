@@ -51,11 +51,20 @@ impl Drop for Folder {
 pub(super) struct FakeHost {
     pub(super) windows: RefCell<Vec<PathBuf>>,
     pub(super) changed: RefCell<Vec<PathBuf>>,
+    /// What each rename was asked for.
+    pub(super) renames: RefCell<Vec<(PathBuf, String)>>,
+    /// Why renaming fails.
+    pub(super) refuses: RefCell<Option<String>>,
 }
 
 impl Host for FakeHost {
-    fn rename(&self, _: &Path, _: &str, _: &mut App) -> Task<Result<PathBuf, String>> {
-        Task::ready(Err("not here".into()))
+    fn rename(&self, path: &Path, name: &str, _: &mut App) -> Task<Result<PathBuf, String>> {
+        self.renames.borrow_mut().push((path.to_path_buf(), name.to_owned()));
+        if let Some(why) = self.refuses.borrow().clone() {
+            return Task::ready(Err(why));
+        }
+        let to = path.with_file_name(name);
+        Task::ready(fs::rename(path, &to).map(|()| to).map_err(|error| error.to_string()))
     }
 
     fn changed(&self, paths: &[PathBuf], _: &mut App) {
@@ -108,6 +117,8 @@ fn page(key: &str) -> ElementId {
 /// A page with something to save, which takes until `gate` is told how it went.
 struct Slow {
     changed: bool,
+    /// Where the item is, as far as this page was told.
+    told: Rc<RefCell<Vec<PathBuf>>>,
     gate: async_channel::Receiver<Saved>,
 }
 
@@ -126,6 +137,10 @@ impl PageView for Slow {
             saved
         })
     }
+
+    fn moved(&mut self, to: &[PathBuf], _: &mut Context<Self>) {
+        *self.told.borrow_mut() = to.to_vec();
+    }
 }
 
 impl Render for Slow {
@@ -136,13 +151,63 @@ impl Render for Slow {
 
 /// Gives the window a page that has something to save. What it is told is how saving went.
 fn with_a_change(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>) -> async_channel::Sender<Saved> {
-    let (told, gate) = async_channel::unbounded();
+    with_a_page(visual, view, Rc::default())
+}
+
+/// [`with_a_change`], which writes to `told` where the item is once it has moved.
+fn with_a_page(
+    visual: &mut VisualTestContext,
+    view: &Entity<PropertiesWindow>,
+    told: Rc<RefCell<Vec<PathBuf>>>,
+) -> async_channel::Sender<Saved> {
+    let (says, gate) = async_channel::unbounded();
     visual.update(|_, cx| {
-        let page: Rc<dyn AnyPage> = Rc::new(cx.new(|_| Slow { changed: true, gate }));
+        let changed = true;
+        let page: Rc<dyn AnyPage> = Rc::new(cx.new(|_| Slow { changed, told, gate }));
         view.update(cx, |view, cx| view.add_page(Page::Hashes, page, cx));
     });
     frame(visual);
-    told
+    says
+}
+
+/// The box of an attribute.
+fn flag(key: &str) -> ElementId {
+    crate::sidebar::id_of("fg-properties-flag", key)
+}
+
+fn is_on(visual: &mut VisualTestContext, key: &str) -> bool {
+    glint::by_id(visual, flag(key)).checked() == Some(true)
+}
+
+/// Types `name` in the box of the name, as a person does.
+fn type_name(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, name: &str) {
+    let input = visual.update(|_, cx| view.read(cx).name_input(cx));
+    glint_kit::testing::type_into(visual, &input, name);
+    frame(visual);
+}
+
+fn typed(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>) -> String {
+    visual.update(|_, cx| view.read(cx).name_input(cx).read(cx).value().to_string())
+}
+
+/// Saves, and waits until that is over.
+fn save(visual: &mut VisualTestContext) {
+    glint::click(visual, "fg-properties-save");
+    visual.run_until_parked();
+}
+
+fn attributes(path: &Path) -> u32 {
+    glint_win::files::attributes(path).expect("it is there") & 0b11
+}
+
+/// Waits until there are `count` windows.
+fn settle_windows(cx: &TestAppContext, count: usize) {
+    let from = std::time::Instant::now();
+    while windows(cx) != count {
+        assert!(from.elapsed().as_secs() < 20, "the windows stay as they are");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        cx.run_until_parked();
+    }
 }
 
 fn windows(cx: &TestAppContext) -> usize {
@@ -153,8 +218,8 @@ fn windows(cx: &TestAppContext) -> usize {
 fn the_first_page_says_what_a_file_is(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let folder = Folder::new();
-    let (mut visual, _) = about(cx, &Rc::default(), vec![folder.file("notes.txt", 5000)]);
-    assert_eq!(label(&mut visual, "fg-properties-name"), "notes.txt");
+    let (mut visual, view) = about(cx, &Rc::default(), vec![folder.file("notes.txt", 5000)]);
+    assert_eq!(typed(&mut visual, &view), "notes.txt");
     // The thousands are parted as Windows is set.
     assert_eq!(
         value(&mut visual, "size"),
@@ -305,4 +370,125 @@ fn the_button_at_the_foot_asks_windows(cx: &mut TestAppContext) {
     let (mut visual, _) = about(cx, &host, vec![path.clone()]);
     glint::click(&mut visual, "fg-properties-windows");
     assert_eq!(*host.windows.borrow(), [path]);
+}
+
+#[gpui_kit::test]
+fn the_name_and_the_attributes_are_saved_and_the_window_closes(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    folder.file("a.txt:Zone.Identifier", 5);
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = about(cx, &host, vec![path.clone()]);
+    // Folded, it makes room for the attributes.
+    glint::click(&mut visual, crate::sidebar::id_of("fg-properties-fold", "details"));
+    glint::click(&mut visual, flag("hidden"));
+    assert!(is_on(&mut visual, "hidden"));
+    glint::click(&mut visual, "fg-properties-unblock");
+    type_name(&mut visual, &view, "b.txt");
+    assert_eq!(attributes(&path), 0, "nothing is written before it is saved");
+    drop(view);
+    save(&mut visual);
+    settle_windows(cx, 0);
+    let renamed = folder.path().join("b.txt");
+    assert_eq!(attributes(&renamed), 2);
+    assert!(!fg_properties::about(&renamed).expect("it is there").downloaded);
+    assert_eq!(*host.changed.borrow(), [renamed]);
+}
+
+#[gpui_kit::test]
+fn an_attribute_pressed_twice_is_no_change(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = about(cx, &Rc::default(), vec![folder.file("a.txt", 1)]);
+    glint::click(&mut visual, flag("read-only"));
+    assert!(!greyed(&mut visual, "fg-properties-save"));
+    glint::click(&mut visual, flag("read-only"));
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    type_name(&mut visual, &view, "b.txt");
+    assert!(!greyed(&mut visual, "fg-properties-save"));
+    for same in ["  ", "a.txt"] {
+        type_name(&mut visual, &view, same);
+        assert!(greyed(&mut visual, "fg-properties-save"), "{same:?}");
+    }
+}
+
+/// What was saved is not saved twice.
+#[gpui_kit::test]
+fn a_failed_save_names_the_file_and_keeps_what_was_typed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let host = Rc::new(FakeHost::default());
+    *host.refuses.borrow_mut() = Some("in use".into());
+    let (mut visual, view) = about(cx, &host, vec![path.clone()]);
+    glint::click(&mut visual, flag("read-only"));
+    type_name(&mut visual, &view, "b.txt");
+    save(&mut visual);
+    let failure = ("fg-properties-failure", 0_usize);
+    glint::settle(&mut visual, "it is told", |visual| glint::has_id(visual, failure));
+    assert_eq!(label(&mut visual, failure), "a.txt, Name: in use");
+    assert_eq!(typed(&mut visual, &view), "b.txt");
+    assert_eq!(attributes(&path), 1, "the rest was saved");
+    assert!(is_on(&mut visual, "read-only"));
+
+    // Someone else takes the protection away. Only the name is left to be saved.
+    glint_win::files::set_attributes(&path, 0x80).expect("set");
+    *host.refuses.borrow_mut() = None;
+    save(&mut visual);
+    settle_windows(cx, 0);
+    assert_eq!(attributes(&folder.path().join("b.txt")), 0);
+    assert_eq!(host.renames.borrow().len(), 2);
+}
+
+#[gpui_kit::test]
+fn a_file_that_is_gone_is_told_and_not_made_again(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let (mut visual, _) = about(cx, &Rc::default(), vec![path.clone()]);
+    glint::click(&mut visual, flag("hidden"));
+    fs::remove_file(&path).expect("removed");
+    save(&mut visual);
+    let failure = ("fg-properties-failure", 0_usize);
+    glint::settle(&mut visual, "it is told", |visual| glint::has_id(visual, failure));
+    assert_eq!(label(&mut visual, failure), "a.txt, Hidden: It isn't there any more");
+    assert!(!path.exists());
+}
+
+#[gpui_kit::test]
+fn the_other_pages_follow_the_new_name(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = about(cx, &Rc::default(), vec![folder.file("a.txt", 1)]);
+    let told = Rc::new(RefCell::new(Vec::new()));
+    let gate = with_a_page(&mut visual, &view, told.clone());
+    type_name(&mut visual, &view, "b.txt");
+    save(&mut visual);
+    let renamed = vec![folder.path().join("b.txt")];
+    assert_eq!(*told.borrow(), renamed, "before it saves");
+    let subject = visual.update(|_, cx| view.read(cx).subject().clone());
+    assert_eq!(subject, fg_properties::Subject::Items(renamed));
+    gate.try_send(Ok(())).expect("sent");
+}
+
+/// Enter in the name saves, and Escape there closes.
+#[gpui_kit::test]
+fn the_keys_work_in_the_name_too(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = about(cx, &host, vec![folder.file("a.txt", 1)]);
+    type_name(&mut visual, &view, "b.txt");
+    drop(view);
+    visual.update(|window, cx| window.press("enter", cx));
+    settle_windows(cx, 0);
+    assert_eq!(host.renames.borrow().len(), 1);
+
+    let (mut visual, view) = about(cx, &host, vec![folder.path().join("b.txt")]);
+    type_name(&mut visual, &view, "c.txt");
+    drop(view);
+    visual.update(|window, cx| window.press("escape", cx));
+    settle_windows(cx, 0);
+    assert_eq!(host.renames.borrow().len(), 1);
 }

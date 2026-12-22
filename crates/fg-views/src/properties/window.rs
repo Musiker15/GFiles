@@ -1,8 +1,8 @@
 //! The window itself (`Views/Properties/MainPropertiesPage.xaml`): the title, the pages at the start, the page shown, and
 //! Save and Cancel.
 
-use super::general::{Found, GeneralPage};
-use super::{AnyPage, Failure, SharedHost, save_begins, save_ended};
+use super::general::{Entered, Found, GeneralPage};
+use super::{AnyPage, Failure, SharedHost, reason, save_begins, save_ended};
 use crate::sidebar::id_of;
 use fg_properties::{About, Page, Subject, about, pages};
 use fg_theme::{FilesPalette, palette};
@@ -58,6 +58,9 @@ impl PropertiesWindow {
         let focus = cx.focus_handle();
         let subscriptions = vec![
             cx.observe(&general, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&general, window, |this, _, _: &Entered, window, cx| {
+                this.save(window, cx);
+            }),
             window.observe_window_appearance(|_, cx| theme::on_appearance_changed(cx)),
             cx.observe_global_in::<theme::GlintTheme>(window, |_, window, cx| {
                 window.set_background_appearance(theme::window_background(cx));
@@ -87,7 +90,7 @@ impl PropertiesWindow {
             asked: None,
             _subscriptions: subscriptions,
         };
-        this.read(cx);
+        this.read(window, cx);
         this
     }
 
@@ -97,21 +100,21 @@ impl PropertiesWindow {
     }
 
     /// Reads what the window is about.
-    fn read(&mut self, cx: &mut Context<Self>) {
+    fn read(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let paths = self.paths();
         let read = cx.background_spawn(async move { read(&paths) });
-        cx.spawn(async move |this, cx| {
+        cx.spawn_in(window, async move |this, cx| {
             let read = read.await;
-            this.update(cx, |this, cx| this.show(read, cx)).ok();
+            this.update_in(cx, |this, window, cx| this.show(read, window, cx)).ok();
         })
         .detach();
     }
 
-    fn show(&mut self, read: Read, cx: &mut Context<Self>) {
+    fn show(&mut self, read: Read, window: &mut Window, cx: &mut Context<Self>) {
         match read {
             Read::Items(found) => {
                 self.add_pages(&found.about);
-                self.general.update(cx, |page, cx| page.show(found, cx));
+                self.general.update(cx, |page, cx| page.show(found, window, cx));
             }
             Read::Nothing(reason) => self.general.update(cx, |page, cx| page.fail(reason.into(), cx)),
         }
@@ -138,10 +141,36 @@ impl PropertiesWindow {
         cx.notify();
     }
 
+    /// The box the name is typed in.
+    #[cfg(test)]
+    pub(crate) fn name_input(&self, cx: &App) -> Entity<InputState> {
+        self.general.read(cx).name_input().expect("one item has a name")
+    }
+
     /// Set once nobody wants the folder's count any more.
     #[cfg(test)]
     pub(crate) fn stop(&self, cx: &App) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
         self.general.read(cx).stop()
+    }
+
+    /// What the window is about, which has another path once it was renamed.
+    #[must_use]
+    pub fn subject(&self) -> &Subject {
+        &self.subject
+    }
+
+    /// Goes by the paths the first page has, and has the others do so.
+    fn follow(&mut self, cx: &mut Context<Self>) {
+        let paths = self.general.read(cx).paths();
+        if paths.is_empty() || paths == self.paths() {
+            return;
+        }
+        for (page, view) in &self.pages {
+            if *page != Page::General {
+                view.moved(&paths, cx);
+            }
+        }
+        self.subject = Subject::Items(paths);
     }
 
     /// The paths the window is about.
@@ -193,6 +222,7 @@ impl PropertiesWindow {
                 if let Err(failed) = saved.await {
                     failures.extend(failed);
                 }
+                this.update(cx, Self::follow);
             }
             let done = failures.is_empty();
             let (leaving, paths) = this.update(cx, |this, cx| {
@@ -449,8 +479,7 @@ fn read(paths: &[PathBuf]) -> Read {
         match about(path) {
             Ok(item) => found.push(item),
             Err(error) => {
-                let reason = glint_kit::i18n::os_reason(&error).unwrap_or_else(|| error.to_string());
-                why = format!("{}: {reason}", path.display());
+                why = format!("{}: {}", path.display(), reason(&error));
             }
         }
     }

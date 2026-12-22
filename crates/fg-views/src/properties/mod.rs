@@ -8,6 +8,7 @@ mod window;
 pub use window::PropertiesWindow;
 
 use glint_kit::kit::prelude::*;
+use glint_kit::t;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -35,6 +36,15 @@ pub struct Failure {
 /// How saving went: what couldn't be.
 pub(crate) type Saved = Result<(), Vec<Failure>>;
 
+/// Why Windows wouldn't, to be read by people.
+pub(crate) fn reason(error: &std::io::Error) -> SharedString {
+    if error.kind() == std::io::ErrorKind::NotFound {
+        return t!("It isn't there any more");
+    }
+    let said = glint_kit::i18n::os_reason(error);
+    said.unwrap_or_else(|| error.to_string()).into()
+}
+
 /// A page of the window.
 pub(crate) trait PageView: Render + Sized {
     /// Whether there is something to save.
@@ -42,6 +52,9 @@ pub(crate) trait PageView: Render + Sized {
 
     /// Saves it. What was saved is no change any more, whatever became of the rest.
     fn save(&mut self, cx: &mut Context<Self>) -> Task<Saved>;
+
+    /// The items the window is about have these paths now.
+    fn moved(&mut self, _to: &[PathBuf], _cx: &mut Context<Self>) {}
 }
 
 /// A [`PageView`] of any type.
@@ -49,6 +62,7 @@ pub(crate) trait AnyPage {
     fn view(&self) -> AnyView;
     fn is_changed(&self, cx: &App) -> bool;
     fn save(&self, cx: &mut App) -> Task<Saved>;
+    fn moved(&self, to: &[PathBuf], cx: &mut App);
 }
 
 impl<P: PageView> AnyPage for Entity<P> {
@@ -62,6 +76,10 @@ impl<P: PageView> AnyPage for Entity<P> {
 
     fn save(&self, cx: &mut App) -> Task<Saved> {
         self.update(cx, P::save)
+    }
+
+    fn moved(&self, to: &[PathBuf], cx: &mut App) {
+        self.update(cx, |page, cx| page.moved(to, cx));
     }
 }
 

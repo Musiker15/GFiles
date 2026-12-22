@@ -2,17 +2,18 @@
 //! attributes.
 
 use super::parts::{self, card, divider, fold, text_line};
-use super::{PageView, Saved, SharedHost};
+use super::{Failure, PageView, Saved, SharedHost, reason};
 use crate::sidebar::id_of;
-use fg_properties::{About, Totals, count};
+use fg_properties::{About, COMPRESSED, Flags, Totals, about, count, set_flags, unblock};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_kit::theme::size;
-use glint_model::entries::FileEntry;
+use glint_model::entries::{FileEntry, attr};
 use glint_model::file_types::kind_of;
 use glint_model::format::{format_count, format_full_date, format_size, plural, plural_sentence};
 use glint_views::components::file_grid::thumbnail::{self, Look, Thumbnails, Want};
+use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -48,8 +49,71 @@ enum State {
     Items(Found),
 }
 
+/// Enter was pressed in the name: all is to be saved.
+pub(super) struct Entered;
+
+/// An attribute with a box of its own.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Flag {
+    ReadOnly,
+    Hidden,
+    Compressed,
+}
+
+impl Flag {
+    const ALL: [Self; 3] = [Self::ReadOnly, Self::Hidden, Self::Compressed];
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::ReadOnly => "read-only",
+            Self::Hidden => "hidden",
+            Self::Compressed => "compressed",
+        }
+    }
+
+    fn name(self) -> SharedString {
+        match self {
+            Self::ReadOnly => t!("Read-only"),
+            Self::Hidden => t!("Hidden"),
+            Self::Compressed => t!("Compress contents"),
+        }
+    }
+
+    /// Whether `item` has it.
+    fn of(self, item: &About) -> bool {
+        let bit = match self {
+            Self::ReadOnly => attr::READONLY,
+            Self::Hidden => attr::HIDDEN,
+            Self::Compressed => COMPRESSED,
+        };
+        item.attributes & bit != 0
+    }
+
+    /// What is asked of it in `flags`.
+    fn asked(self, flags: &mut Flags) -> &mut Option<bool> {
+        match self {
+            Self::ReadOnly => &mut flags.read_only,
+            Self::Hidden => &mut flags.hidden,
+            Self::Compressed => &mut flags.compressed,
+        }
+    }
+}
+
+/// The name in its box.
+struct Name {
+    input: Entity<InputState>,
+    /// What was in it when it was last saved.
+    saved: String,
+    _heard: Subscription,
+}
+
 pub(super) struct GeneralPage {
     state: State,
+    name: Option<Name>,
+    /// The attributes that were pressed and aren't saved.
+    wanted: Flags,
+    /// Whether the mark of a download is to go.
+    unblock: bool,
     /// What is in the folders among the items, as far as it is counted.
     totals: Totals,
     counting: bool,
@@ -57,7 +121,7 @@ pub(super) struct GeneralPage {
     stop: Arc<AtomicBool>,
     folded: Vec<Part>,
     thumbnails: Entity<Thumbnails>,
-    _host: SharedHost,
+    host: SharedHost,
     _subscriptions: [Subscription; 2],
 }
 
@@ -79,18 +143,24 @@ impl GeneralPage {
         ];
         Self {
             state: State::Reading,
+            name: None,
+            wanted: Flags::default(),
+            unblock: false,
             totals: Totals::default(),
             counting: false,
             stop: Arc::new(AtomicBool::new(false)),
             folded: Vec::new(),
             thumbnails,
-            _host: host,
+            host,
             _subscriptions: subscriptions,
         }
     }
 
     /// The items were read.
-    pub(super) fn show(&mut self, found: Found, cx: &mut Context<Self>) {
+    pub(super) fn show(&mut self, found: Found, window: &mut Window, cx: &mut Context<Self>) {
+        if let [one] = found.about.as_slice() {
+            self.name = Some(name_box(&one.name, window, cx));
+        }
         if found.about.iter().any(|item| item.folder) {
             self.count(found.about.iter().map(|item| item.path.clone()).collect(), cx);
         }
@@ -104,9 +174,75 @@ impl GeneralPage {
         cx.notify();
     }
 
+    /// The paths of the items, as they are now.
+    pub(super) fn paths(&self) -> Vec<PathBuf> {
+        match &self.state {
+            State::Items(found) => found.about.iter().map(|item| item.path.clone()).collect(),
+            State::Reading | State::Failed(_) => Vec::new(),
+        }
+    }
+
+    /// The name that was typed, where it isn't saved yet.
+    fn typed(&self, cx: &App) -> Option<String> {
+        let name = self.name.as_ref()?;
+        let typed = name.input.read(cx).value();
+        (!typed.trim().is_empty() && *typed != name.saved).then(|| typed.to_string())
+    }
+
+    /// Whether the items have `flag`. None where some do and some don't.
+    fn has(&self, flag: Flag) -> Option<bool> {
+        let State::Items(found) = &self.state else { return None };
+        let mut each = found.about.iter().map(|item| flag.of(item));
+        let first = each.next()?;
+        each.all(|has| has == first).then_some(first)
+    }
+
+    /// A press on the box of `flag`, which shows `now`.
+    fn press(&mut self, flag: Flag, now: bool, cx: &mut Context<Self>) {
+        let has = self.has(flag);
+        *flag.asked(&mut self.wanted) = Some(now).filter(|now| has != Some(*now));
+        cx.notify();
+    }
+
+    /// The items were written to: they are what they are now.
+    fn wrote(&mut self, about: Vec<About>, cx: &mut Context<Self>) {
+        self.unblock &= about.iter().any(|item| item.downloaded);
+        if let State::Items(found) = &mut self.state {
+            found.about = about;
+        }
+        for flag in Flag::ALL {
+            let has = self.has(flag);
+            let asked = flag.asked(&mut self.wanted);
+            if has.is_some() && *asked == has {
+                *asked = None;
+            }
+        }
+        cx.notify();
+    }
+
+    /// The item has the name that was typed and the path `to`.
+    fn renamed(&mut self, typed: String, to: PathBuf, cx: &mut Context<Self>) {
+        if let Some(name) = &mut self.name {
+            name.saved = typed;
+        }
+        if let State::Items(found) = &mut self.state
+            && let [one] = found.about.as_mut_slice()
+        {
+            one.name = to.file_name().unwrap_or_default().display().to_string();
+            one.path = to;
+        }
+        cx.notify();
+    }
+
     /// Whether the name and the size are there to be seen.
     pub(super) fn is_ready(&self) -> bool {
         !matches!(self.state, State::Reading)
+    }
+
+    /// The box the name is typed in.
+    #[cfg(test)]
+    pub(super) fn name_input(&self) -> Option<Entity<InputState>> {
+        self.name.as_ref().map(|name| name.input.clone())
     }
 
     /// Set once the count is to stop.
@@ -190,9 +326,20 @@ impl GeneralPage {
 
     /// The card at the top: picture, name and type.
     fn overview(&self, found: &Found, p: &FilesPalette, window: &Window, cx: &mut Context<Self>) -> AnyElement {
-        let name: SharedString = match found.about.as_slice() {
-            [one] => one.name.clone().into(),
-            several => plural(several.len(), "item").into(),
+        let name = if let Some(name) = &self.name {
+            div()
+                .id("fg-properties-name")
+                .test_support()
+                .child(Input::new(&name.input).aria_label(t!("Name")))
+        } else {
+            let told: SharedString = plural(found.about.len(), "item").into();
+            div()
+                .id("fg-properties-name")
+                .role(Role::Heading)
+                .aria_label(told.clone())
+                .test_support()
+                .text_start()
+                .child(told)
         };
         let kind = match found.about.as_slice() {
             [one] => one.kind.clone().into(),
@@ -203,18 +350,10 @@ impl GeneralPage {
             .p(px(12.))
             .gap(px(8.))
             .child(
-                row_start().gap(px(12.)).children(picture).child(
-                    div()
-                        .id("fg-properties-name")
-                        .role(Role::Heading)
-                        .aria_label(name.clone())
-                        .test_support()
-                        .flex_1()
-                        .min_w_0()
-                        .text_start()
-                        .text_size(size::SM)
-                        .child(name),
-                ),
+                row_start()
+                    .gap(px(12.))
+                    .children(picture)
+                    .child(div().flex_1().min_w_0().child(name)),
             )
             .when(!kind.is_empty(), |card| {
                 card.child(text_line("kind", t!("Type"), kind, p))
@@ -252,6 +391,62 @@ impl GeneralPage {
             lines.push(text_line("accessed", t!("Last accessed"), dated(one.accessed), p));
         }
         lines
+    }
+
+    /// The attributes, each with its box.
+    fn boxes(&self, found: &Found, p: &FilesPalette, cx: &Context<Self>) -> Vec<AnyElement> {
+        let mut lines: Vec<AnyElement> = Flag::ALL
+            .into_iter()
+            .map(|flag| self.flag_box(flag, found, p, cx))
+            .collect();
+        if found.about.iter().any(|item| item.folder) {
+            lines.push(
+                div()
+                    .text_start()
+                    .text_size(size::XS)
+                    .text_color(p.text_secondary)
+                    .child(t!("They are the folder's own, and not those of what is in it."))
+                    .into_any_element(),
+            );
+        }
+        lines
+    }
+
+    /// The box of `flag`. Where the items differ it is empty and says so, until it is pressed.
+    fn flag_box(&self, flag: Flag, found: &Found, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let mut wanted = self.wanted;
+        let shown = (*flag.asked(&mut wanted)).or_else(|| self.has(flag));
+        let can = flag != Flag::Compressed || found.about.iter().all(|item| item.compressible);
+        let this = cx.weak_entity();
+        let differ = t!("(different values)");
+        let said = match shown {
+            Some(_) => flag.name(),
+            None => format!("{} {differ}", flag.name()).into(),
+        };
+        row_start()
+            .gap(px(8.))
+            .child(
+                Checkbox::new(id_of("fg-properties-flag", flag.key()))
+                    .label(flag.name())
+                    .accessibility_label(said)
+                    .checked(shown == Some(true))
+                    .disabled(!can)
+                    .on_click(move |on, _, cx| {
+                        this.update(cx, |this, cx| this.press(flag, *on, cx)).ok();
+                    }),
+            )
+            .when(shown.is_none(), |row| {
+                row.child(div().text_color(p.text_secondary).child(differ))
+            })
+            .into_any_element()
+    }
+
+    /// The first item's name, to say what couldn't be saved.
+    fn subject_name(&self) -> String {
+        match &self.state {
+            State::Items(found) => found.about.first().map(|item| item.name.clone()).unwrap_or_default(),
+            State::Reading | State::Failed(_) => String::new(),
+        }
     }
 
     /// How much is in the folders, counted while it is looked at.
@@ -356,24 +551,132 @@ fn dated(time: SystemTime) -> SharedString {
     format_full_date(ms).into()
 }
 
-/// The attributes, each with its bit.
-fn attributes(about: &About) -> [(&'static str, SharedString, bool); 3] {
-    use glint_model::entries::attr;
-    let has = |bit| about.attributes & bit != 0;
-    [
-        ("read-only", t!("Read-only"), has(attr::READONLY)),
-        ("hidden", t!("Hidden"), has(attr::HIDDEN)),
-        ("compressed", t!("Compress contents"), has(fg_properties::COMPRESSED)),
-    ]
+/// A box with `name` in it.
+fn name_box(name: &str, window: &mut Window, cx: &mut Context<GeneralPage>) -> Name {
+    let input = cx.new(|cx| InputState::new(window, cx).default_value(name));
+    let heard = cx.subscribe(&input, |_, _, event: &InputEvent, cx| match event {
+        InputEvent::PressEnter { .. } => cx.emit(Entered),
+        InputEvent::Change => cx.notify(),
+        _ => {}
+    });
+    Name {
+        input,
+        saved: name.to_owned(),
+        _heard: heard,
+    }
 }
 
-impl PageView for GeneralPage {
-    fn is_changed(&self, _: &App) -> bool {
-        false
+/// What to write to one item.
+#[derive(Clone, Copy)]
+enum Write {
+    Flag(Flag, bool),
+    Unblock,
+}
+
+impl Write {
+    /// What is changed, to be told.
+    fn name(self) -> SharedString {
+        match self {
+            Self::Flag(flag, _) => flag.name(),
+            Self::Unblock => t!("Unblock downloaded file"),
+        }
     }
 
-    fn save(&mut self, _: &mut Context<Self>) -> Task<Saved> {
-        Task::ready(Ok(()))
+    /// Whether `item` needs it.
+    fn is_due(self, item: &About) -> bool {
+        match self {
+            Self::Flag(flag, on) => flag.of(item) != on,
+            Self::Unblock => item.downloaded,
+        }
+    }
+
+    /// Writes it to `item`.
+    ///
+    /// # Errors
+    ///
+    /// When the item is gone, or Windows won't change it.
+    fn to(self, item: &About) -> io::Result<()> {
+        match self {
+            Self::Flag(flag, on) => {
+                let mut flags = Flags::default();
+                *flag.asked(&mut flags) = Some(on);
+                set_flags(&item.path, flags)
+            }
+            Self::Unblock => unblock(&item.path),
+        }
+    }
+}
+
+/// Writes all of `writes` to all of `items`, whatever becomes of one of them. Gives what the items are then, and what
+/// couldn't be written.
+fn write_all(items: Vec<About>, writes: &[Write]) -> (Vec<About>, Vec<Failure>) {
+    let mut failures = Vec::new();
+    for item in &items {
+        for write in writes.iter().filter(|write| write.is_due(item)) {
+            if let Err(error) = write.to(item) {
+                failures.push(Failure {
+                    what: format!("{}, {}", item.name, write.name()).into(),
+                    reason: reason(&error),
+                });
+            }
+        }
+    }
+    // One that is gone stays as it was.
+    let now = items
+        .into_iter()
+        .map(|item| about(&item.path).unwrap_or(item))
+        .collect();
+    (now, failures)
+}
+
+impl EventEmitter<Entered> for GeneralPage {}
+
+impl PageView for GeneralPage {
+    fn is_changed(&self, cx: &App) -> bool {
+        self.wanted != Flags::default() || self.unblock || self.typed(cx).is_some()
+    }
+
+    /// The attributes and the mark first: they are written by the old name.
+    fn save(&mut self, cx: &mut Context<Self>) -> Task<Saved> {
+        let State::Items(found) = &self.state else {
+            return Task::ready(Ok(()));
+        };
+        let items = found.about.clone();
+        let mut wanted = self.wanted;
+        let mut writes: Vec<Write> = Flag::ALL
+            .into_iter()
+            .filter_map(|flag| flag.asked(&mut wanted).map(|on| Write::Flag(flag, on)))
+            .collect();
+        writes.extend(self.unblock.then_some(Write::Unblock));
+        let typed = self.typed(cx);
+        cx.spawn(async move |this, cx| {
+            let mut failures = Vec::new();
+            if !writes.is_empty() {
+                let written = cx.background_spawn(async move { write_all(items, &writes) });
+                let (now, failed) = written.await;
+                failures = failed;
+                this.update(cx, |this, cx| this.wrote(now, cx)).ok();
+            }
+            if let Some(typed) = typed {
+                let renaming = this.update(cx, |this, cx| {
+                    let path = this.paths().into_iter().next()?;
+                    let host = this.host.clone();
+                    Some((this.subject_name(), host.rename(&path, &typed, cx)))
+                });
+                if let Ok(Some((was, renaming))) = renaming {
+                    match renaming.await {
+                        Ok(to) => {
+                            this.update(cx, |this, cx| this.renamed(typed, to, cx)).ok();
+                        }
+                        Err(why) => failures.push(Failure {
+                            what: format!("{was}, {}", t!("Name")).into(),
+                            reason: why.into(),
+                        }),
+                    }
+                }
+            }
+            if failures.is_empty() { Ok(()) } else { Err(failures) }
+        })
     }
 }
 
@@ -406,25 +709,29 @@ impl Render for GeneralPage {
             ),
         ];
         if found.about.iter().any(|item| item.downloaded) {
-            let told = div()
-                .text_start()
-                .child(t!("This file came from another computer and might be blocked."))
-                .into_any_element();
-            cards.push(self.part(Part::Security, ("security", t!("Security")), vec![told], &p, cx));
+            let this = cx.weak_entity();
+            let lines = vec![
+                div()
+                    .text_start()
+                    .text_color(p.text_secondary)
+                    .child(t!("This file came from another computer and might be blocked."))
+                    .into_any_element(),
+                Checkbox::new("fg-properties-unblock")
+                    .label(t!("Unblock downloaded file"))
+                    .checked(self.unblock)
+                    .on_click(move |on, _, cx| {
+                        this.update(cx, |this, cx| {
+                            this.unblock = *on;
+                            cx.notify();
+                        })
+                        .ok();
+                    })
+                    .into_any_element(),
+            ];
+            cards.push(self.part(Part::Security, ("security", t!("Security")), lines, &p, cx));
         }
-        if let [one] = found.about.as_slice() {
-            let boxes = attributes(one)
-                .into_iter()
-                .map(|(key, name, on)| {
-                    Checkbox::new(id_of("fg-properties-flag", key))
-                        .label(name)
-                        .checked(on)
-                        .disabled(true)
-                        .into_any_element()
-                })
-                .collect();
-            cards.push(self.part(Part::Attributes, ("attributes", t!("Attributes")), boxes, &p, cx));
-        }
+        let boxes = self.boxes(&found, &p, cx);
+        cards.push(self.part(Part::Attributes, ("attributes", t!("Attributes")), boxes, &p, cx));
         parts::page("fg-properties-general", t!("General"), cards)
     }
 }
