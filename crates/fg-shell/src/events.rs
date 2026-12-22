@@ -21,7 +21,7 @@ use glint_model::entries::FileEntry;
 use glint_model::format::plural;
 use glint_model::grid::TileSize;
 use glint_model::location::Location;
-use glint_model::paths::base_name;
+use glint_model::paths::{base_name, into_text};
 use glint_model::store::ViewMode;
 use glint_views::components::address_bar::AddressBarEvent;
 use glint_views::components::copy_queue::CopyQueue;
@@ -237,9 +237,50 @@ impl FilesWindow {
             FileGridEvent::ContextMenu { path, position, shift } => {
                 self.item_menu(pane, Some(path), Some(*position), *shift, window, cx);
             }
-            FileGridEvent::BackgroundContextMenu { position } => self.background_menu(pane, *position, window, cx),
-            FileGridEvent::Limit { .. } | FileGridEvent::DragStart { .. } => {}
+            FileGridEvent::BackgroundContextMenu { position } => {
+                // The menu is the folder's: nothing stays selected, as in the list and in Files.
+                explorer(cx, |e, cx| e.select_only(None, cx));
+                self.background_menu(pane, *position, window, cx);
+            }
+            FileGridEvent::DragStart { paths, from_archive } => {
+                self.drag_from_grid(pane, paths, *from_archive, window, cx);
+            }
+            FileGridEvent::Limit { .. } => {}
         }
+    }
+
+    /// The tiles `paths` of pane `pane` are dragged: Windows takes them on, to wherever they are let go.
+    fn drag_from_grid(
+        &self,
+        pane: usize,
+        paths: &[PathBuf],
+        from_archive: bool,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(grid) = self.panes[pane].as_ref().and_then(|views| views.grid.get().cloned()) else {
+            return;
+        };
+        if from_archive {
+            // Paths in an archive are text. They are extracted first, and the copies dragged.
+            let paths = paths.iter().map(into_text).collect();
+            Self::drag_from_archive(paths, Some(grid), cx);
+            return;
+        }
+        // The tab they are in: held over another tab, the drag brings that one to the front.
+        let tab = glint_explorer::explorer::explorer(cx).read(cx).pane_tab_id(pane);
+        let drag = dragdrop::start_drag_out(cx, MAIN, paths.to_vec(), Offer::Any);
+        cx.spawn_in(window, async move |_, cx| {
+            let ended = drag.await;
+            cx.update(|window, cx| {
+                grid.update(cx, FileGrid::end_drag);
+                dragdrop::finish_drag(ended, window, cx, |cx| {
+                    explorer(cx, |e, cx| e.reload(Some(tab), cx).detach());
+                });
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// The zoom in pane `pane` goes from the list to the smallest tiles, or from those back to the list, with

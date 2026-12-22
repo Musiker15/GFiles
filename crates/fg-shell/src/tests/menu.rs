@@ -65,7 +65,7 @@ fn selected(visual: &mut VisualTestContext) -> Vec<PathBuf> {
 #[gpui_kit::test]
 fn a_right_click_selects_and_opens_the_items_menu(cx: &mut TestAppContext) {
     let _guard = testing::lock();
-    for key in ["ctrl-shift-1", "ctrl-shift-2"] {
+    for key in ["ctrl-shift-1", "ctrl-shift-4"] {
         let mut visual = open(cx, &disk(), "C:\\x");
         press(&mut visual, key);
         // The tiles have rows of their own; the last item is where End goes.
@@ -84,10 +84,11 @@ fn a_right_click_selects_and_opens_the_items_menu(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_right_click_beside_the_items_opens_the_folders_menu(cx: &mut TestAppContext) {
     let _guard = testing::lock();
-    for key in ["ctrl-shift-1", "ctrl-shift-2"] {
+    for key in ["ctrl-shift-1", "ctrl-shift-4"] {
         let mut visual = open(cx, &disk(), "C:\\x");
         press(&mut visual, key);
         press(&mut visual, "end");
+        assert_eq!(selected(&mut visual).len(), 1, "{key}");
         let at = below(&mut visual, 0);
         right_click(&mut visual, at);
         assert!(testing::has(&mut visual, "Folder menu"), "{key}");

@@ -45,7 +45,7 @@ pub(crate) struct PaneViews {
     pub(crate) home: Entity<HomePage>,
     pub(crate) list: Entity<FileList>,
     /// Shared with the pane's spotter, which must not read the window: it is asked while the window works.
-    grid: Rc<OnceCell<Entity<FileGrid>>>,
+    pub(crate) grid: Rc<OnceCell<Entity<FileGrid>>>,
     columns: Option<Entity<ColumnsView>>,
     usage: Option<Entity<DiskUsage>>,
     time_machine: Option<Entity<TimeMachineView>>,

@@ -2,12 +2,13 @@
 //! button that closes it, and "+" after the last. Measures are Files v4.4's (`UserControls/TabBar/TabBar.xaml`) and
 //! `WinUI`'s where Files sets none (`controls/dev/TabView/TabView_themeresources.xaml`).
 
+use crate::drops::{self, Held, OPENS_TAB};
 use crate::pairs::Pairs;
 use crate::{closing, place};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, TabId};
 use glint_kit::kit::prelude::*;
-use glint_kit::t;
+use glint_kit::{t, theme};
 use glint_model::location::{Location, Place};
 
 /// The air above the tabs (`TabBar.xaml:75-78`).
@@ -35,6 +36,8 @@ const SEPARATOR_HEIGHT: Pixels = px(16.);
 const PLUS: Pixels = px(30.);
 /// What stays free after the "+" to drag the window by (`TabBar.xaml.cs:433-439`).
 const DRAG_ROOM: Pixels = px(40.);
+/// The line that shows where a dragged tab would go.
+const GAP_LINE: Pixels = px(2.);
 /// What the window's own buttons take at the end of the bar (Files' fallback, `TabBar.xaml.cs:433-439`).
 pub const CAPTION_ROOM: Pixels = px(138.);
 
@@ -43,6 +46,10 @@ pub struct TabBar {
     scroll: ScrollHandle,
     /// The tab that was on screen at the last frame: another one is scrolled to.
     shown: Option<TabId>,
+    /// The tab that dragged files are over.
+    held: Held<TabId>,
+    /// The gap a dragged tab would go into: before the tab of this number, or after the last.
+    gap: Option<usize>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -56,6 +63,42 @@ struct TabView {
     active: bool,
     /// Whether a line stands between it and the next one.
     separated: bool,
+}
+
+/// A tab that is dragged, and what follows the pointer then: its picture and its name.
+#[derive(Clone)]
+struct DraggedTab {
+    id: TabId,
+    name: SharedString,
+    glyph: place::Glyph,
+}
+
+impl Render for DraggedTab {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = palette(cx);
+        row_start()
+            .h(TAB_HEIGHT)
+            .max_w(TAB_MOST)
+            .px(px(8.))
+            .gap(PICTURE_GAP)
+            .rounded(TAB_RADIUS)
+            .border_1()
+            .border_color(p.card_stroke)
+            .bg(theme::tokens(cx).popover)
+            .text_size(TEXT)
+            .text_color(p.text)
+            .child(div().flex_none().child(place::picture(self.glyph, PICTURE, cx)))
+            .child(div().min_w_0().truncate().child(self.name.clone()))
+    }
+}
+
+/// The gap that a tab let go at `x` takes among `tabs`, in their order: before the first whose middle the pointer
+/// hasn't passed, or after the last.
+fn gap_at(x: Pixels, tabs: &[Bounds<Pixels>], rtl: bool) -> usize {
+    let before = |tab: &Bounds<Pixels>| {
+        if rtl { x > tab.center().x } else { x < tab.center().x }
+    };
+    tabs.iter().position(before).unwrap_or(tabs.len())
 }
 
 /// Opens a tab on the home page, as Files' "+" does.
@@ -88,6 +131,8 @@ impl TabBar {
         Self {
             scroll: ScrollHandle::new(),
             shown: None,
+            held: Held::default(),
+            gap: None,
             _subscriptions: [
                 cx.observe(&explorer, |_, _, cx| cx.notify()),
                 cx.observe_global::<Pairs>(|_, cx| cx.notify()),
@@ -147,12 +192,104 @@ impl TabBar {
             })
     }
 
-    fn tab(view: &TabView, p: &FilesPalette, cx: &App) -> AnyElement {
+    /// The folder tab `id` is on, for files dropped on it: with two panes, the one the keyboard is in, or was. `None`
+    /// where the tab shows no folder of its own that can be written to.
+    fn folder_of(id: TabId, cx: &App) -> Option<(SharedString, Location)> {
+        let explorer = explorer::explorer(cx).read(cx);
+        let front = explorer.panes().first().is_some_and(|pane| pane.active == id);
+        let tab = match Pairs::of(cx, id) {
+            Some(_) if front => explorer.active_tab(),
+            Some(pair) if pair.second_active => explorer.tab(pair.second),
+            _ => explorer.tab(id),
+        };
+        let tab = tab.filter(|tab| tab.find.is_none() && tab.archive().is_none() && !tab.is_closed())?;
+        Some((place::name(explorer, &tab.location), tab.location.clone()))
+    }
+
+    /// Files are dragged somewhere. Over a tab they may go into its folder, and it comes to the front after a while,
+    /// also where they can't: what is in it may take them.
+    fn over_tab(&mut self, id: TabId, event: &DragMoveEvent<ExternalPaths>, cx: &mut Context<Self>) {
+        let at = event.event.position;
+        // The ones scrolled out of sight hear of it too.
+        if !event.bounds.contains(&at) || !self.scroll.bounds().contains(&at) {
+            self.held.leave(&id, cx);
+            return;
+        }
+        let takes = Self::folder_of(id, cx).is_some_and(|(name, folder)| drops::answer(&folder, &name, event, cx));
+        let model = explorer::explorer(cx);
+        let front = model.read(cx).pane_tab_id(0) == id;
+        let opens = (!front).then_some(move |_: &mut Self, cx: &mut Context<Self>| {
+            model.update(cx, |explorer, cx| explorer.activate_tab(id, cx));
+        });
+        self.held.enter(id, takes, OPENS_TAB, opens, cx);
+    }
+
+    /// A tab is dragged somewhere: over the bar it finds its gap, if that isn't where it is.
+    fn over_bar(&mut self, event: &DragMoveEvent<DraggedTab>, cx: &mut Context<Self>) {
+        let at = event.event.position;
+        let dragged = event.drag(cx).id;
+        let explorer = explorer::explorer(cx).read(cx);
+        let tabs = explorer
+            .panes()
+            .first()
+            .map(|pane| pane.tabs.as_slice())
+            .unwrap_or_default();
+        let here = tabs.iter().position(|&tab| tab == dragged);
+        let gap = event.bounds.contains(&at).then(|| {
+            let bounds: Vec<Bounds<Pixels>> = (0..tabs.len())
+                .filter_map(|tab| self.scroll.bounds_for_item(tab))
+                .collect();
+            // Those are where the tabs lie unscrolled.
+            gap_at(at.x - self.scroll.offset().x, &bounds, glint_kit::i18n::is_rtl())
+        });
+        let gap = gap.filter(|&gap| here.is_some_and(|here| gap != here && gap != here + 1));
+        if self.gap != gap {
+            self.gap = gap;
+            cx.notify();
+        }
+    }
+
+    /// A tab is let go on the bar: it goes into the gap shown, if there is one, and comes to the front, as in Files.
+    fn put(&mut self, dragged: &DraggedTab, cx: &mut Context<Self>) {
+        let (id, gap) = (dragged.id, self.gap.take());
+        explorer::explorer(cx).update(cx, |explorer, cx| {
+            if let Some(gap) = gap {
+                explorer.place_tab(id, 0, gap, cx);
+            }
+            if explorer.pane_tab_id(0) != id {
+                explorer.activate_tab(id, cx);
+            }
+        });
+        cx.notify();
+    }
+
+    /// The line where a dragged tab would go, at the start of a tab or at its end.
+    fn gap_line(at_start: bool, p: &FilesPalette) -> impl IntoElement + use<> {
+        let line = div()
+            .absolute()
+            .top_0()
+            .bottom_0()
+            .w(GAP_LINE)
+            .rounded(GAP_LINE / 2.)
+            .bg(p.accent);
+        if at_start == glint_kit::i18n::is_rtl() {
+            line.right_0()
+        } else {
+            line.left_0()
+        }
+    }
+
+    fn tab(&self, view: &TabView, (at, count): (usize, usize), p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let id = view.id;
         let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
         let name = view.name.clone();
         let line = p.divider;
         let ring = p.accent;
+        let dragged = DraggedTab {
+            id,
+            name: view.name.clone(),
+            glyph: view.glyph,
+        };
         row_start()
             .id(("fg-tab", view.key))
             .role(Role::Tab)
@@ -211,6 +348,20 @@ impl TabBar {
                     separator.right_0()
                 })
             })
+            .when(self.held.lights(&id), |tab| drops::lit(tab, p.accent))
+            .when(self.gap == Some(at), |tab| tab.child(Self::gap_line(true, p)))
+            .when(self.gap == Some(count) && at + 1 == count, |tab| {
+                tab.child(Self::gap_line(false, p))
+            })
+            .on_drag(dragged, |dragged, _, _, cx| cx.new(|_| dragged.clone()))
+            .on_drag_move(cx.listener(move |this, event, _, cx| this.over_tab(id, event, cx)))
+            .on_drop(cx.listener(move |this, files: &ExternalPaths, _, cx| {
+                this.held.let_go();
+                cx.notify();
+                if let Some((_, folder)) = Self::folder_of(id, cx) {
+                    drops::take(&folder, files, cx);
+                }
+            }))
             .on_click(move |_, _, cx| {
                 explorer::explorer(cx).update(cx, |explorer, cx| {
                     // The tab shown keeps the keyboard in the pane it is in.
@@ -240,6 +391,10 @@ impl TabBar {
 
 impl Render for TabBar {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !cx.has_active_drag() {
+            self.held.let_go();
+            self.gap = None;
+        }
         let p = palette(cx);
         let views = Self::views(cx);
         let active = views.iter().position(|view| view.active);
@@ -250,7 +405,11 @@ impl Render for TabBar {
                 self.scroll.scroll_to_item(at);
             }
         }
-        let tabs: Vec<AnyElement> = views.iter().map(|view| Self::tab(view, &p, cx)).collect();
+        let tabs: Vec<AnyElement> = views
+            .iter()
+            .enumerate()
+            .map(|(at, view)| self.tab(view, (at, views.len()), &p, cx))
+            .collect();
         TitleBar::new()
             .h(ABOVE + TAB_HEIGHT)
             .pl(px(8.))
@@ -265,6 +424,9 @@ impl Render for TabBar {
                         .inset_0()
                         .pt(ABOVE)
                         .pr(DRAG_ROOM)
+                        .id("fg-tab-strip")
+                        .on_drag_move(cx.listener(|this, event, _, cx| this.over_bar(event, cx)))
+                        .on_drop(cx.listener(|this, tab: &DraggedTab, _, cx| this.put(tab, cx)))
                         .child(
                             row_start()
                                 .id("fg-tabs")
@@ -277,6 +439,8 @@ impl Render for TabBar {
                                 .min_w_0()
                                 .overflow_x_scroll()
                                 .track_scroll(&self.scroll)
+                                // The tabs take the mouse from the strip under them.
+                                .on_drop(cx.listener(|this, tab: &DraggedTab, _, cx| this.put(tab, cx)))
                                 .children(tabs),
                         )
                         .child(Self::plus()),

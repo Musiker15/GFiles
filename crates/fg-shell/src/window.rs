@@ -12,12 +12,14 @@ use fg_views::pairs::Pairs;
 use fg_views::sidebar::FilesSidebar;
 use fg_views::split::split;
 use fg_views::tab_bar::TabBar;
+use glint_explorer::platform::dragdrop::{self, DropTarget};
 use glint_explorer::{core_bridge, explorer};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, theme};
 use glint_views::components::copy_queue::{CopyQueue, CopyQueueEvent};
 use glint_views::components::menus::MenuHost;
 use glint_views::components::{disk_usage, time_machine};
+use glint_views::drops;
 use std::rc::Rc;
 
 /// The page's card: its corners (`Views/Shells/ModernShellPage.xaml:34-45`).
@@ -43,6 +45,8 @@ pub struct FilesWindow {
     make_home: MakeHome,
     pub(crate) menus: Entity<MenuHost>,
     pub(crate) queue: Entity<CopyQueue>,
+    /// Gone with the window: Windows then knows it takes no files any more.
+    _drop_target: Option<DropTarget>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -140,8 +144,33 @@ impl FilesWindow {
             make_home: home,
             menus,
             queue,
+            _drop_target: Self::take_drops(window, cx),
             _subscriptions: subscriptions,
         }
+    }
+
+    /// Tells Windows that the window takes files, once for each window. What is dragged over it goes to the views as
+    /// GPUI's own drops (`Workspace::take_drops`).
+    fn take_drops(window: &mut Window, cx: &mut Context<Self>) -> Option<DropTarget> {
+        let target = match dragdrop::register(core_bridge::hwnd_of(window)?) {
+            Ok(target) => target,
+            Err(error) => {
+                glint_core::crash::note(format_args!("the window won't take dropped files: {error}"));
+                return None;
+            }
+        };
+        let (events, answers) = (target.events.clone(), target.answers.clone());
+        // Outside any entity's update: the views hear of it from here.
+        cx.spawn_in(window, async move |_, cx| {
+            while let Ok(event) = events.recv().await {
+                let told = cx.update(|window, cx| drops::dispatch(event, &answers, window, cx));
+                if told.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
+        Some(target)
     }
 
     /// Whether the active pane shows the home page.

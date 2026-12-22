@@ -4,6 +4,7 @@
 
 pub mod model;
 
+use crate::drops::{self, Held, OPENS_ROW};
 use crate::place::{self, Glyph};
 use crate::sources::{CloudFolder, PcSources, Sources};
 use fg_theme::{FilesPalette, palette};
@@ -108,6 +109,8 @@ pub struct FilesSidebar {
     /// The row the keyboard is on, and its key: rows that come or go above it move it, not the keyboard.
     at: usize,
     at_key: String,
+    /// The row that dragged files are over, by its key.
+    held: Held<String>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -156,6 +159,7 @@ impl FilesSidebar {
             chosen: None,
             at: 0,
             at_key: String::new(),
+            held: Held::default(),
             _subscriptions: subscriptions,
         };
         this.read(cx);
@@ -447,6 +451,51 @@ impl FilesSidebar {
             .text_color(p.text_secondary)
     }
 
+    /// Whether the pointer is on a row: the ones scrolled out of sight hear of a drag too.
+    fn on_row(&self, event: &DragMoveEvent<ExternalPaths>) -> bool {
+        let at = event.event.position;
+        event.bounds.contains(&at) && self.scroll.bounds().contains(&at)
+    }
+
+    /// Files are dragged somewhere. Over an item they may go into its folder, and a closed one opens after a while.
+    fn over_item(&mut self, row: &Row, event: &DragMoveEvent<ExternalPaths>, cx: &mut Context<Self>) {
+        let Row::Item { key, item, open, .. } = row else { return };
+        if !self.on_row(event) {
+            self.held.leave(key, cx);
+            return;
+        }
+        let place = place_of(row);
+        let takes = place
+            .as_ref()
+            .is_some_and(|place| drops::answer(place, &item.name, event, cx));
+        let opens = place.filter(|_| item.opens && !open).map(|place| {
+            let key = key.clone();
+            move |this: &mut Self, cx: &mut Context<Self>| {
+                if !this.open.contains_key(&key) {
+                    this.toggle(&key, &place, cx);
+                }
+            }
+        });
+        self.held.enter(key.clone(), takes, OPENS_ROW, opens, cx);
+    }
+
+    /// Files are dragged somewhere. Over the title of a folded section they open it after a while.
+    fn over_heading(&mut self, row: &Row, event: &DragMoveEvent<ExternalPaths>, cx: &mut Context<Self>) {
+        let Row::Heading { section, open, .. } = *row else {
+            return;
+        };
+        if !self.on_row(event) {
+            self.held.leave(&row.key(), cx);
+            return;
+        }
+        let opens = (section != Section::Home && !open).then_some(move |_: &mut Self, cx: &mut Context<Self>| {
+            if Self::folded(cx).contains(&section) {
+                Self::fold(section, cx);
+            }
+        });
+        self.held.enter(row.key(), false, OPENS_ROW, opens, cx);
+    }
+
     /// The shape every row has: the pill, its fills, the accent bar of the place shown, and the keyboard's ring.
     fn shell(id: ElementId, bar: ElementId, look: Look, p: &FilesPalette) -> Stateful<Div> {
         let (fill, hover, held) = if look.current {
@@ -519,7 +568,7 @@ impl FilesSidebar {
         };
         let title = Self::title(section);
         let home = section == Section::Home;
-        let pressed = row.clone();
+        let (pressed, over) = (row.clone(), row.clone());
         let line = Self::shell(
             id_of("fg-side", section.key()),
             id_of("fg-side-bar", section.key()),
@@ -533,6 +582,7 @@ impl FilesSidebar {
         let chevron = (!home).then(|| Self::chevron(open, p).into_any_element());
         line.children(Self::start(0, chevron, Self::section_sign(section, p, cx)))
             .child(Self::name(title).when(!home, |name| name.font_weight(FontWeight::SEMIBOLD)))
+            .on_drag_move(cx.listener(move |this, event, _, cx| this.over_heading(&over, event, cx)))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.at = at;
                 this.at_key = pressed.key();
@@ -567,24 +617,30 @@ impl FilesSidebar {
         let Row::Item { key, depth, item, open } = row else {
             return Empty.into_any_element();
         };
-        let pressed = row.clone();
-        let place = match &item.target {
-            Target::Place(location) => Some(location.clone()),
-            Target::Label(_) | Target::Tag(_) => None,
-        };
+        let (pressed, over) = (row.clone(), row.clone());
+        let place = place_of(row);
         let chevron = place
             .clone()
             .filter(|_| item.opens)
             .map(|location| Self::opener(key, location, *open, p, cx));
-        let (tab, menu) = (place.clone(), place);
+        let (tab, menu, dropped) = (place.clone(), place.clone(), place);
         let name: SharedString = item.name.clone().into();
         let line = Self::shell(id_of("fg-side", key), id_of("fg-side-bar", key), look, p)
             .aria_label(name.clone())
             .aria_level(depth + 1)
             .when(item.opens, |line| line.aria_expanded(*open))
+            .when(look.lit, |line| drops::lit(line, p.accent))
             .test_support();
         line.children(Self::start(*depth, chevron, Self::item_sign(item.picture, p, cx)))
             .child(Self::name(name))
+            .on_drag_move(cx.listener(move |this, event, _, cx| this.over_item(&over, event, cx)))
+            .on_drop(cx.listener(move |this, files: &ExternalPaths, _, cx| {
+                this.held.let_go();
+                cx.notify();
+                if let Some(place) = &dropped {
+                    drops::take(place, files, cx);
+                }
+            }))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.at = at;
                 this.at_key = pressed.key();
@@ -644,6 +700,7 @@ impl FilesSidebar {
         let look = Look {
             current: false,
             keyboard: false,
+            lit: false,
         };
         let hover = p.subtle_secondary;
         let sign = icon(IconName::Settings).size(PICTURE).into_any_element();
@@ -694,6 +751,8 @@ struct Look {
     current: bool,
     /// The keyboard is on it.
     keyboard: bool,
+    /// Dragged files are over it, and would go into it.
+    lit: bool,
 }
 
 /// Whether a key asks for the menu of what the keyboard is on: the menu key, or Shift+F10.
@@ -731,6 +790,9 @@ pub fn key_of(section: Section, location: &Location) -> String {
 
 impl Render for FilesSidebar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !cx.has_active_drag() {
+            self.held.let_go();
+        }
         let p = palette(cx);
         let rows = self.rows(cx);
         let current = self.current(&rows, cx);
@@ -743,6 +805,7 @@ impl Render for FilesSidebar {
                 let look = Look {
                     current: Some(at) == current,
                     keyboard: focused && at == self.at,
+                    lit: self.held.lights(&row.key()),
                 };
                 Self::draw(at, row, look, &p, cx)
             })

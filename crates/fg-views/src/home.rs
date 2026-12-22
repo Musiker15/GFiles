@@ -2,6 +2,7 @@
 //! tags and the files used lately, each in a part that folds. Measures are Files v4.4's (`Views/HomePage.xaml`,
 //! `UserControls/Widgets/`).
 
+use crate::drops::{self, Held};
 use crate::place;
 use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
 use crate::sources::{PcSources, Sources};
@@ -17,6 +18,7 @@ use glint_model::format::format_size;
 use glint_model::location::Location;
 use std::cell::Cell;
 use std::rc::Rc;
+use std::time::Duration;
 
 /// The air beside a part's contents, and between two parts (`HomePage.xaml:459-530`).
 const BESIDE: Pixels = px(16.);
@@ -115,6 +117,8 @@ pub struct HomePage {
     pinned: Vec<Location>,
     recent: Vec<FileEntry>,
     scroll: ScrollHandle,
+    /// The tile that dragged files are over, by its key.
+    held: Held<String>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -150,6 +154,7 @@ impl HomePage {
             pinned: Vec::new(),
             recent: Vec::new(),
             scroll: ScrollHandle::new(),
+            held: Held::default(),
             _subscriptions: subscriptions,
         };
         this.read(cx);
@@ -186,16 +191,44 @@ impl HomePage {
         });
     }
 
+    /// Files are dragged somewhere: over the tile `key` they may go into `location`.
+    fn over_tile(
+        &mut self,
+        key: &String,
+        (name, location): (&str, &Location),
+        event: &DragMoveEvent<ExternalPaths>,
+        cx: &mut Context<Self>,
+    ) {
+        let at = event.event.position;
+        // The ones scrolled out of sight hear of it too.
+        if !event.bounds.contains(&at) || !self.scroll.bounds().contains(&at) {
+            self.held.leave(key, cx);
+            return;
+        }
+        let takes = drops::answer(location, name, event, cx);
+        let stays = None::<fn(&mut Self, &mut Context<Self>)>;
+        self.held.enter(key.clone(), takes, Duration::ZERO, stays, cx);
+    }
+
     /// A tile: a button's fill, and a press that opens `location`; the wheel's button opens it in a new tab, the right
     /// one and the menu key open its menu.
-    fn tile(key: &str, name: SharedString, location: Location, p: &FilesPalette, cx: &Context<Self>) -> Stateful<Div> {
+    fn tile(
+        &self,
+        key: String,
+        name: SharedString,
+        location: Location,
+        p: &FilesPalette,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
         let (hover, held, ring) = (p.control_secondary, p.control_tertiary, p.accent);
         let (aside, pointed, chosen) = (location.clone(), location.clone(), location.clone());
+        let (over, dropped, called) = (location.clone(), location.clone(), name.clone());
+        let lit = self.held.lights(&key);
         // Where the tile was drawn, for the menu that the keyboard opens.
         let place = Rc::new(Cell::new(Bounds::default()));
         let drawn = place.clone();
         div()
-            .id(id_of("fg-home-tile", key))
+            .id(id_of("fg-home-tile", &key))
             .role(Role::Button)
             .aria_label(name)
             .tab_index(0)
@@ -209,6 +242,15 @@ impl HomePage {
             .hover(move |style| style.bg(hover))
             .active(move |style| style.bg(held))
             .focus_visible(move |style| style.border_color(ring))
+            .when(lit, |tile| drops::lit(tile, ring))
+            .on_drag_move(cx.listener(move |this, event, _, cx| {
+                this.over_tile(&key, (&called, &over), event, cx);
+            }))
+            .on_drop(cx.listener(move |this, files: &ExternalPaths, _, cx| {
+                this.held.let_go();
+                cx.notify();
+                drops::take(&dropped, files, cx);
+            }))
             .child(
                 canvas(move |bounds, _, _| drawn.set(bounds), |_, (), _, _| {})
                     .absolute()
@@ -249,8 +291,8 @@ impl HomePage {
             } else {
                 pin.right(px(8.))
             };
-            Self::tile(
-                &format!("pin/{}", location.fold_key()),
+            self.tile(
+                format!("pin/{}", location.fold_key()),
                 name.clone(),
                 location.clone(),
                 p,
@@ -275,7 +317,7 @@ impl HomePage {
             .into_any_element()
     }
 
-    fn drive_tile(drive: &Drive, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+    fn drive_tile(&self, drive: &Drive, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let name: SharedString = drive_name(drive).into();
         let glyph = place::Glyph::Drive(drive.kind);
         let location = Location::parse(&drive.path);
@@ -306,7 +348,7 @@ impl HomePage {
                     .child(Self::fullness(&drive.path, used, p))
                     .child(div().text_size(SMALL).truncate().child(said))
             }));
-        Self::tile(&format!("drive/{}", location.fold_key()), name, location, p, cx)
+        self.tile(format!("drive/{}", location.fold_key()), name, location, p, cx)
             .aria_description(described)
             .test_support()
             .flex_none()
@@ -350,13 +392,13 @@ impl HomePage {
             .child(if i18n::is_rtl() { bar.right_0() } else { bar.left_0() })
     }
 
-    fn drives(wanted: fn(DriveKind) -> bool, p: &FilesPalette, cx: &Context<Self>) -> Option<AnyElement> {
+    fn drives(&self, wanted: fn(DriveKind) -> bool, p: &FilesPalette, cx: &Context<Self>) -> Option<AnyElement> {
         let tiles: Vec<AnyElement> = explorer::explorer(cx)
             .read(cx)
             .drives()
             .iter()
             .filter(|drive| wanted(drive.kind))
-            .map(|drive| Self::drive_tile(drive, p, cx))
+            .map(|drive| self.drive_tile(drive, p, cx))
             .collect();
         (!tiles.is_empty()).then(|| row_start().flex_wrap().gap(GAP).children(tiles).into_any_element())
     }
@@ -477,12 +519,16 @@ impl HomePage {
 
 impl Render for HomePage {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if !cx.has_active_drag() {
+            self.held.let_go();
+        }
         let p = palette(cx);
         let local = |kind| !matches!(kind, DriveKind::Network | DriveKind::Wsl);
         let parts = [
             (!self.pinned.is_empty()).then(|| (Part::QuickAccess, self.quick_access(window, &p, cx))),
-            Self::drives(local, &p, cx).map(|drives| (Part::Drives, drives)),
-            Self::drives(|kind| kind == DriveKind::Network, &p, cx).map(|drives| (Part::Network, drives)),
+            self.drives(local, &p, cx).map(|drives| (Part::Drives, drives)),
+            self.drives(|kind| kind == DriveKind::Network, &p, cx)
+                .map(|drives| (Part::Network, drives)),
             Some((Part::Tags, Self::tags(&p, cx))),
             (!self.recent.is_empty()).then(|| (Part::Recent, self.recent(&p, cx))),
         ];

@@ -6,6 +6,7 @@
 
 pub mod closing;
 pub mod command_bar;
+mod drops;
 pub mod home;
 pub mod layout_menu;
 pub mod nav_toolbar;
