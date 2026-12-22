@@ -1,5 +1,7 @@
 mod archive;
+mod follow;
 mod found;
+mod marks;
 mod registry;
 
 use std::path::{Path, PathBuf};

@@ -74,11 +74,13 @@ pub(crate) fn read_with(files: &Files, tagged: impl FnOnce() -> Result<Vec<Tagge
         read => read.map(Some),
     };
     let settings = file("user_settings.json").ok().flatten();
-    source(settings.as_deref(), file("filetags.json"), tagged)
+    let from = files.settings.join("filetags.json");
+    source(from, settings.as_deref(), file("filetags.json"), tagged)
 }
 
-/// What the bytes of the two files say, and `tagged` unless the tags themselves can't be read.
+/// What the bytes of the two files say, the tags' being those of `from`, and `tagged` unless the tags themselves can't be read.
 pub(crate) fn source(
+    from: PathBuf,
     settings: Option<&[u8]>,
     tags: io::Result<Option<Vec<u8>>>,
     tagged: impl FnOnce() -> Result<Vec<Tagged>, String>,
@@ -93,6 +95,7 @@ pub(crate) fn source(
         Err(why) => (Vec::new(), Err(why)),
     };
     Source {
+        from,
         tags,
         tagged,
         settings: settings.and_then(|bytes| serde_json::from_slice::<Map<String, Value>>(unmarked(bytes)).ok()),

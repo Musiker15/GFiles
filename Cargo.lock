@@ -2191,8 +2191,10 @@ version = "0.26.0"
 dependencies = [
  "glint-core",
  "glint-model",
+ "glint-win",
  "serde_json",
  "thiserror 2.0.21",
+ "windows 0.101.0",
  "zip",
 ]
 

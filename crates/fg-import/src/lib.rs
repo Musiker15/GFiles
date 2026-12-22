@@ -6,14 +6,19 @@
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
 mod archive;
+mod by_number;
+mod follow;
 mod found;
+mod marks;
 mod registry;
 
 #[cfg(test)]
 mod tests;
 
 pub use archive::read_archive;
+pub use follow::{Followed, follow};
 pub use found::{find, packages, read};
+pub use marks::{Marked, Planned, plan, to_export};
 
 use serde_json::{Map, Value};
 use std::io;
@@ -56,6 +61,8 @@ pub struct Tagged {
 /// What was read of Files.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Source {
+    /// The file the tags are from, by which Glint remembers what it brought in.
+    pub from: PathBuf,
     /// The tags it has.
     pub tags: Vec<Tag>,
     /// What has a tag, or why that can't be told.
