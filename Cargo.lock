@@ -2186,6 +2186,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-import"
+version = "0.26.0"
+dependencies = [
+ "glint-core",
+ "glint-model",
+ "serde_json",
+ "thiserror 2.0.21",
+ "zip",
+]
+
+[[package]]
 name = "fg-shell"
 version = "0.26.0"
 dependencies = [

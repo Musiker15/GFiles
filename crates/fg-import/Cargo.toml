@@ -1,0 +1,19 @@
+[package]
+name = "fg-import"
+description = "Reads the tags and settings of Files and says what they are in GFiles"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+glint-model = { path = "../glint-model" }
+glint-core = { path = "../glint-core" }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+# The settings export of Files is a zip. The version is glint-core's.
+zip = { version = "9.0.4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
