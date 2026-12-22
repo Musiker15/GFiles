@@ -24,7 +24,7 @@
     "@astrojs/check": "^0.9.10",
     "sharp": "^0.35.5",
     "typescript": "5.9.3",
-    "wrangler": "^4.149.0"
+    "wrangler": "^4.177.0"
   },
   "overrides": {
     "svgo": {
@@ -34,6 +34,6 @@
   },
   "allowScripts": {
     "esbuild@0.28.2": true,
-    "workerd@1.20261023.1": true
+    "workerd@1.20261217.1": true
   }
 }
