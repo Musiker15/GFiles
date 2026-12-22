@@ -417,16 +417,16 @@ impl FromFiles {
             (
                 "moved",
                 offer.planned.moved,
-                t!("Moved since: found where they are now"),
+                t!("Moved since, found where they are now"),
             ),
             (
                 "away",
                 count(|item| item.at == At::Away),
-                t!("On a drive that is not connected: they wait"),
+                t!("On a drive that isn't connected, so they wait"),
             ),
-            ("own", own, t!("With another label already: they keep it")),
+            ("own", own, t!("With another label, which they keep")),
             ("unread", unread, t!("Labels and tags couldn't be read")),
-            ("gone", offer.planned.not_found, t!("Not found: left out")),
+            ("gone", offer.planned.not_found, t!("Not found, so left out")),
             ("no-longer", offer.planned.no_longer, t!("No longer tagged in Files")),
             ("unknown", offer.planned.unknown, t!("With a tag Files no longer has")),
         ];

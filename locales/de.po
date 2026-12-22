@@ -14770,16 +14770,12 @@ msgid "Here"
 msgstr "Hier"
 
 #: crates/glint-views/src/dialogs/marks_import/sections.rs
-msgid "Moved since: found where they are now"
-msgstr "Seitdem verschoben: am neuen Ort gefunden"
+msgid "Moved since, found where they are now"
+msgstr "Seitdem verschoben, am neuen Ort gefunden"
 
 #: crates/glint-views/src/dialogs/marks_import/sections.rs
-msgid "On a drive that is not connected: they wait"
-msgstr "Auf einem nicht verbundenen Laufwerk: Sie warten"
-
-#: crates/glint-views/src/dialogs/marks_import/sections.rs
-msgid "Not found: they wait"
-msgstr "Nicht gefunden: Sie warten"
+msgid "On a drive that isn't connected, so they wait"
+msgstr "Auf einem nicht verbundenen Laufwerk, sie warten"
 
 #: crates/glint-views/src/dialogs/marks_import/sections.rs
 msgid "Already marked in Glint"
@@ -17037,16 +17033,16 @@ msgid "Only an installed {app} can start with Windows."
 msgstr "Nur ein installiertes {app} kann mit Windows starten."
 
 #: crates/fg-*
-msgid "With another label already: they keep it"
-msgstr "Schon mit einem anderen Label: Sie behalten es"
+msgid "With another label, which they keep"
+msgstr "Mit einem anderen Label, das sie behalten"
 
 #: crates/fg-*
 msgid "Labels and tags couldn't be read"
 msgstr "Labels und Tags ließen sich nicht lesen"
 
 #: crates/fg-*
-msgid "Not found: left out"
-msgstr "Nicht gefunden: ausgelassen"
+msgid "Not found, so left out"
+msgstr "Nicht gefunden, daher ausgelassen"
 
 #: crates/fg-*
 msgid "Not now"

@@ -55,7 +55,8 @@ pwsh scripts/install.ps1 -Uninstall  # takes it off again, and keeps your settin
 | :--- | :--- |
 | What works, what's missing, what's planned | [docs/roadmap.md](docs/roadmap.md) |
 | Every action in Files, and whether Glint has it | [docs/feature-parity.md](docs/feature-parity.md) |
-| Speed compared with Glint, and known gaps | [docs/stage-1c-check.md](docs/stage-1c-check.md) |
+| Speed compared with Glint, and known gaps | [docs/stage-1d-check.md](docs/stage-1d-check.md) |
+| Taking over tags and settings from Files | [docs/import-from-files.md](docs/import-from-files.md) |
 | Win+E, opening folders, and what that changes in the registry | [docs/explorer-integration.md](docs/explorer-integration.md) |
 | What we changed in Glint's crates, and why | [docs/glint-patches.md](docs/glint-patches.md) |
 | Building, testing and finding your way around the code | [CONTRIBUTING.md](CONTRIBUTING.md) |

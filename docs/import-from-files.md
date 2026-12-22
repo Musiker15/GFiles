@@ -1,0 +1,55 @@
+# Taking over tags and settings from Files
+
+If you used [Files](https://files.community) before, GFiles can take over your tags, which items have them, and most
+of the settings both apps have. It offers this once, at the first start that finds Files on the PC. Later it is under
+Settings, Info, "Take over from Files".
+
+The dialog shows what it found before anything happens. You can leave out the tags or any group of settings, and
+unfold a group to see each value as it is now and as it would be. Nothing changes until you press "Take over". Tags
+and settings then each have an Undo.
+
+## What comes along
+
+**Tags.** Each tag becomes a label with the same name and color. Files can give an item several tags, GFiles one label
+and any number of tags without a color, so the first tag of an item becomes its label and the others become tags of
+the same name. A click on the label in the sidebar finds both.
+
+- The labels GFiles has already stay, and an item that has a label keeps it. Importing twice adds nothing twice.
+- An item you moved outside of Files is found by the number NTFS gives it. An item that has lost its tag gets nothing,
+  even if Files' list still names it. An item that is gone gets nothing either.
+- If its drive isn't connected, the tag waits and appears when the drive is back.
+
+**Pinned folders.** Both apps show what is pinned to Windows' Quick access, so they are there already.
+
+**Settings**, in five groups:
+
+| Group | What it covers |
+| :--- | :--- |
+| Appearance | Theme, Mica, font, toolbar, size of the rows, info pane |
+| Files and folders | Hidden items, asking before something goes to the Recycle Bin, thumbnails |
+| Layout | Sorting, grouping, folders first, a layout for each folder or one for all, columns with their order and width, size of the tiles |
+| Sidebar and home page | Width, whether the sidebar is open, which sections are folded |
+| Starting and closing | Bringing tabs back, running on when the window is closed, the icon in the notification area |
+
+## What stays behind
+
+The dialog lists the settings you changed in Files that GFiles has no counterpart for. Some examples are the column
+"Date created", showing protected system files, colors and the background image. Acrylic becomes Mica, which
+is the closest GFiles has. Keyboard shortcuts, the buttons of the toolbar, layouts of single folders, open tabs and
+the history aren't imported either.
+
+## If the tags can't be read
+
+Files keeps the list of tagged items in a part of the registry that only Files itself can see. GFiles asks Windows to
+run `reg.exe` with Files' view of it, which works while Files is running and needs no administrator rights. A policy
+or an incomplete installation can get in the way. The dialog says so then, and the settings still come.
+
+Files' own export works in that case, and also for moving to another PC: in Files, open Settings, Advanced and export
+the settings, then pick the ZIP file with "Choose Files' export…". On another PC, a tag only comes along for an item
+that has the same path there and still carries it.
+
+## What happens to Files
+
+Nothing. GFiles only reads: Files' settings files, that list, and the tag on each item. It changes none of them, ends
+no process, and doesn't download files that are only in the cloud. You can go on using both apps. Tags you add in one
+later don't show up in the other.

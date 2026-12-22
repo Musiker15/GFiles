@@ -20,10 +20,11 @@ Times in ms.
 | Start, warm, five tabs | 291.8 | 306.7 | 280.2 | 287.3 | −4.0 % |
 
 - **Goal 2 holds** (at most 10 % slower than Glint) for every start. Bringing five tabs back costs GFiles about 4 ms.
-- **Drawing hasn't been measured for this stage yet.** The screen had gone off by itself during the night. Windows then
-  shows a few frames only, 61 of Glint's and 16 of ours where both draw about 690 with the screen on, and the times of
-  such frames can't be compared. The script refuses these runs now.
-- What can be said: the build that was measured in stage 1b and today's ran in turn, four times each with the screen
+- **Drawing was measured with [stage 1d](stage-1d-check.md#1-speed-against-glint)**, where it holds the goal as well.
+  During this stage's run the screen had gone off by itself. Windows then shows a few frames only, 61 of Glint's and 16
+  of ours where both draw about 690 with the screen on, and the times of such frames can't be compared. The script
+  refuses these runs now.
+- What was seen that night: the build that was measured in stage 1b and today's ran in turn, four times each with the screen
   off. Scrolling took 4.1 to 5.4 ms a frame in the old one and 3.5 to 5.2 ms in the new one, so this stage didn't make
   it slower.
 - The starts were measured with the screen off as well, for both apps.

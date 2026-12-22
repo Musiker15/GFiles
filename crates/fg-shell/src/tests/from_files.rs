@@ -537,9 +537,9 @@ fn an_item_that_keeps_its_own_label_is_said(cx: &mut TestAppContext) {
     let mut rig = Rig::in_window(visual, reader).read();
     assert_eq!(
         rig.label("from-files-tags-own"),
-        "With another label already: they keep it: 1"
+        "With another label, which they keep: 1"
     );
-    assert_eq!(rig.label("from-files-tags-gone"), "Not found: left out: 1");
+    assert_eq!(rig.label("from-files-tags-gone"), "Not found, so left out: 1");
     assert!(!rig.has("from-files-tags-says"));
 
     rig.click("from-files-cancel");
