@@ -8,13 +8,16 @@ mod general;
 mod hashes;
 mod parts;
 mod readers;
+mod security;
 mod shortcut;
 mod signatures;
 mod window;
 
+#[cfg(test)]
+pub(crate) use security::{Basic, Edited, doubts};
 pub use window::PropertiesWindow;
 
-use fg_properties::SignedIn;
+use fg_properties::{Sid, SignedIn};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use std::io;
@@ -37,6 +40,8 @@ pub trait Host {
     fn format(&self, letter: char, window: &mut Window, cx: &mut App) -> Task<()>;
     /// Shows the certificate of the signature at `place` of the file at `path` in Windows' window, over `window`.
     fn show_certificate(&self, path: &Path, place: SignedIn, window: &mut Window, cx: &mut App);
+    /// Has the user pick an account in Windows' window, over `window`. None where they pick none.
+    fn pick_account(&self, window: &mut Window, cx: &mut App) -> Task<io::Result<Option<Sid>>>;
     /// Shows Windows' page that makes room on the drives.
     fn clean_up(&self, cx: &mut App);
 }
@@ -75,6 +80,11 @@ pub(crate) trait PageView: Render + Sized {
         Task::ready(Ok(()))
     }
 
+    /// What is to be asked before what was changed here is saved.
+    fn question(&self, _cx: &App) -> Option<SharedString> {
+        None
+    }
+
     /// Whether it is writing on its own, without [`save`](Self::save). The window stays until that is done.
     fn is_writing(&self) -> bool {
         false
@@ -99,6 +109,7 @@ pub(crate) trait AnyPage {
     fn is_changed(&self, cx: &App) -> bool;
     fn save(&self, cx: &mut App) -> Task<Saved>;
     fn protect(&self, cx: &mut App) -> Task<Saved>;
+    fn question(&self, cx: &App) -> Option<SharedString>;
     fn is_writing(&self, cx: &App) -> bool;
     fn written(&self, cx: &mut App);
     fn may_try_again(&self, cx: &App) -> bool;
@@ -120,6 +131,10 @@ impl<P: PageView> AnyPage for Entity<P> {
 
     fn protect(&self, cx: &mut App) -> Task<Saved> {
         self.update(cx, P::protect)
+    }
+
+    fn question(&self, cx: &App) -> Option<SharedString> {
+        self.read(cx).question(cx)
     }
 
     fn is_writing(&self, cx: &App) -> bool {

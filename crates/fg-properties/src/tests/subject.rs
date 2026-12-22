@@ -8,32 +8,38 @@ fn pages_of(paths: &[PathBuf]) -> Vec<Page> {
 }
 
 #[test]
-fn a_file_has_its_five_pages_and_a_folder_its_two() {
-    use Page::{Customization, Details, General, Hashes, Shortcut};
+fn a_file_has_its_six_pages_and_a_folder_its_three() {
+    use Page::{Customization, Details, General, Hashes, Security, Shortcut};
     let dir = Dir::new("pages");
     let text = dir.file("words.txt", "words");
     let link = dir.file("words.lnk", "");
     let web = dir.file("site.URL", "");
     let folder = dir.folder("folder");
-    assert_eq!(pages_of(std::slice::from_ref(&text)), [General, Hashes, Details]);
-    assert_eq!(pages_of(std::slice::from_ref(&folder)), [General, Customization]);
+    assert_eq!(
+        pages_of(std::slice::from_ref(&text)),
+        [General, Security, Hashes, Details]
+    );
+    assert_eq!(
+        pages_of(std::slice::from_ref(&folder)),
+        [General, Security, Customization]
+    );
     assert_eq!(
         pages_of(std::slice::from_ref(&link)),
-        [General, Hashes, Shortcut, Details, Customization]
+        [General, Security, Hashes, Shortcut, Details, Customization]
     );
-    assert_eq!(pages_of(&[web]), [General, Hashes, Shortcut, Details]);
+    assert_eq!(pages_of(&[web]), [General, Security, Hashes, Shortcut, Details]);
     assert_eq!(pages_of(&[text.clone(), link]), [General, Details]);
     assert_eq!(pages_of(&[text, folder]), [General]);
 }
 
 #[test]
 fn pages_come_in_the_order_of_files() {
-    use Page::{Details, General, Hashes, Signatures};
+    use Page::{Details, General, Hashes, Security, Signatures};
     let dir = Dir::new("pages-signed");
     for name in ["setup.exe", "SETUP.MSI"] {
         assert_eq!(
             pages_of(&[dir.file(name, "MZ")]),
-            [General, Signatures, Hashes, Details],
+            [General, Signatures, Security, Hashes, Details],
             "{name}"
         );
     }
@@ -44,6 +50,32 @@ fn a_text_file_has_no_signatures_page() {
     let dir = Dir::new("pages-unsigned");
     assert!(!pages_of(&[dir.file("words.txt", "words")]).contains(&Page::Signatures));
     assert!(!pages_of(&[dir.folder("folder.exe")]).contains(&Page::Signatures));
+}
+
+/// FAT has no list of who may do what.
+#[test]
+fn a_stick_with_fat_has_no_security_page() {
+    let dir = Dir::new("pages-fat");
+    let path = dir.file("words.txt", "words");
+    let mut item = about(&path).unwrap();
+    let subject = subject(vec![path]).unwrap();
+    assert!(pages(&subject, std::slice::from_ref(&item)).contains(&Page::Security));
+    item.keeps_rights = false;
+    assert!(!pages(&subject, &[item]).contains(&Page::Security));
+}
+
+#[test]
+fn a_link_to_a_folder_has_no_security_page() {
+    let dir = Dir::new("pages-link");
+    let (folder, link) = (dir.folder("folder"), dir.join("link"));
+    let made = std::process::Command::new("cmd")
+        .args(["/c", "mklink", "/J"])
+        .arg(&link)
+        .arg(&folder)
+        .output()
+        .unwrap();
+    assert!(made.status.success(), "{made:?}");
+    assert!(!pages_of(&[link]).contains(&Page::Security));
 }
 
 #[test]

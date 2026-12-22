@@ -1,6 +1,6 @@
 //! The properties windows: one for each item or selection asked about, beside the main window.
 
-use fg_properties::{SignedIn, Subject};
+use fg_properties::{Sid, SignedIn, Subject};
 use fg_views::properties::{Host, PropertiesWindow};
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::{self, LaunchTarget};
@@ -252,6 +252,19 @@ impl Host for Shell {
         if let Err(error) = shown {
             glint_core::crash::note(format_args!("couldn't show a certificate: {error}"));
         }
+    }
+
+    fn pick_account(&self, window: &mut Window, cx: &mut App) -> Task<io::Result<Option<Sid>>> {
+        let owner = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
+        let (picked, waits) = async_channel::bounded(1);
+        // As in `format`.
+        let shown = std::thread::Builder::new().name("accounts".into()).spawn(move || {
+            picked.try_send(fg_properties::pick_account(owner)).ok();
+        });
+        if let Err(error) = shown {
+            return Task::ready(Err(error));
+        }
+        cx.background_spawn(async move { waits.recv().await.unwrap_or(Ok(None)) })
     }
 
     fn clean_up(&self, cx: &mut App) {

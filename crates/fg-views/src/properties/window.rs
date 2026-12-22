@@ -7,6 +7,7 @@ use super::drive::{Asked, DrivePage};
 use super::general::{Entered, Found, GeneralPage};
 use super::hashes::HashesPage;
 use super::readers::Readers;
+use super::security::{Item, SecurityPage};
 use super::shortcut::ShortcutPage;
 use super::signatures::SignaturesPage;
 use super::{AnyPage, Failure, SharedHost, reason, save_begins, save_ended};
@@ -148,6 +149,7 @@ impl PropertiesWindow {
                 self.general.update(cx, |page, cx| page.show(found, window, cx));
             }
             Read::Drive(about) => {
+                let (path, keeps_rights) = (about.root.clone(), about.keeps_rights);
                 let host = self.host.clone();
                 let page = cx.new(|cx| DrivePage::new(about, host, window, cx));
                 cx.observe(&page, |_, _, cx| cx.notify()).detach();
@@ -158,12 +160,21 @@ impl PropertiesWindow {
                 .detach();
                 self.pages = vec![(Page::General, Rc::new(page.clone()))];
                 self.drive = Some(page);
+                if keeps_rights {
+                    let (folder, drive) = (true, true);
+                    let security = self.security(Item { path, folder, drive }, cx);
+                    self.pages.push((Page::Security, security));
+                }
             }
             Read::Nothing(reason) => {
                 self.drive = None;
                 self.pages = vec![(Page::General, Rc::new(self.general.clone()))];
                 self.general.update(cx, |page, cx| page.fail(reason.into(), cx));
             }
+        }
+        // A formatted drive may have fewer.
+        if !self.pages.iter().any(|(page, _)| *page == self.shown) {
+            self.shown = Page::General;
         }
         cx.notify();
     }
@@ -219,6 +230,11 @@ impl PropertiesWindow {
                         let signatures = cx.new(|cx| SignaturesPage::new(first, readers, host, cx));
                         (page, Rc::new(signatures))
                     }
+                    Page::Security => {
+                        let (path, folder) = (first.path.clone(), first.folder);
+                        let drive = false;
+                        (page, self.security(Item { path, folder, drive }, cx))
+                    }
                     Page::Hashes => {
                         let readers = self.readers.clone();
                         let hashes = cx.new(|cx| HashesPage::new(first, readers, window, cx));
@@ -268,6 +284,14 @@ impl PropertiesWindow {
             .collect();
     }
 
+    /// The page with the rights of `item`.
+    fn security(&self, item: Item, cx: &mut Context<Self>) -> Rc<dyn AnyPage> {
+        let host = self.host.clone();
+        let security = cx.new(|_| SecurityPage::new(item, host));
+        cx.observe(&security, |_, _, cx| cx.notify()).detach();
+        Rc::new(security)
+    }
+
     /// The page `page`, which is a `P`.
     #[cfg(test)]
     fn page<P: 'static>(&self, page: Page) -> Entity<P> {
@@ -292,6 +316,20 @@ impl PropertiesWindow {
     pub(crate) fn show_signatures(&self, signatures: Vec<fg_properties::Signature>, cx: &mut App) {
         let page = self.page::<SignaturesPage>(Page::Signatures);
         page.update(cx, |page, cx| page.show(signatures, cx));
+    }
+
+    /// Changes the rights that are edited.
+    #[cfg(test)]
+    pub(crate) fn edit_rights(&self, cx: &mut App, change: impl FnOnce(&mut super::security::Edited)) {
+        let page = self.page::<SecurityPage>(Page::Security);
+        page.update(cx, |page, cx| page.edit(cx, change));
+    }
+
+    /// The rights that are edited, once they are read.
+    #[cfg(test)]
+    pub(crate) fn rights(&self, cx: &App) -> Option<super::security::Edited> {
+        let page = self.page::<SecurityPage>(Page::Security);
+        page.read(cx).edited().cloned()
     }
 
     /// The box the property `key` is typed in.
@@ -432,9 +470,32 @@ impl PropertiesWindow {
         }
     }
 
+    /// Saves all pages, once what one of them has to ask is answered.
+    pub fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.saving || window.has_active_dialog(cx) || !self.is_changed(cx) {
+            return;
+        }
+        let Some(question) = self.pages.iter().find_map(|(_, page)| page.question(cx)) else {
+            self.save_now(window, cx);
+            return;
+        };
+        let this = cx.weak_entity();
+        dialogs::choose(
+            window,
+            cx,
+            t!("Security"),
+            question,
+            vec![Choice::leave("fg-properties-not-yet", t!("Cancel"))],
+            Choice::new("fg-properties-sure", t!("Save"), move |window, cx| {
+                this.update(cx, |this, cx| this.save_now(window, cx)).ok();
+            }),
+            Question::Danger,
+        );
+    }
+
     /// Saves all pages, General first, whose new name the others go by. Without a failure the window closes. Nothing
     /// reads the items meanwhile.
-    pub fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    fn save_now(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.saving || !self.is_changed(cx) {
             return;
         }
@@ -511,7 +572,7 @@ impl PropertiesWindow {
                 }),
             ],
             Choice::new("fg-properties-retry", t!("Retry"), move |window, cx| {
-                this.update(cx, |this, cx| this.save(window, cx)).ok();
+                this.update(cx, |this, cx| this.save_now(window, cx)).ok();
             }),
             Question::Plain,
         );
@@ -752,6 +813,7 @@ fn signs(page: Page) -> (&'static str, IconName, SharedString) {
     match page {
         Page::General => ("general", IconName::Info, t!("General")),
         Page::Signatures => ("signatures", IconName::Signature, t!("Signatures")),
+        Page::Security => ("security", IconName::Shield, t!("Security")),
         Page::Hashes => ("hashes", IconName::Hash, t!("Hashes")),
         Page::Shortcut => ("shortcut", IconName::ExternalLink, t!("Shortcut")),
         Page::Details => ("details", IconName::List, t!("Details")),

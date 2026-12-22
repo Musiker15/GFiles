@@ -17808,6 +17808,94 @@ msgstr "Signaturen sind für Online-Dateien nicht verfügbar"
 msgid "Version"
 msgstr "Version"
 
+#: crates/fg-*
+msgid "Group or user names"
+msgstr "Gruppen- oder Benutzernamen"
+
+#: crates/fg-*
+msgid "Allow"
+msgstr "Zulassen"
+
+#: crates/fg-*
+msgid "Deny"
+msgstr "Verweigern"
+
+#: crates/fg-*
+msgid "Full control"
+msgstr "Vollzugriff"
+
+#: crates/fg-*
+msgid "Modify"
+msgstr "Ändern"
+
+#: crates/fg-*
+msgid "Read and execute"
+msgstr "Lesen und Ausführen"
+
+#: crates/fg-*
+msgid "List folder contents"
+msgstr "Ordnerinhalt anzeigen"
+
+#: crates/fg-*
+msgid "Read"
+msgstr "Lesen"
+
+#: crates/fg-*
+msgid "Write"
+msgstr "Schreiben"
+
+#: crates/fg-*
+msgid "Permissions"
+msgstr "Rechte"
+
+#: crates/fg-*
+msgid "Permissions for {name}"
+msgstr "Berechtigungen für {name}"
+
+#: crates/fg-*
+msgid "Inherited"
+msgstr "Vererbt"
+
+#: crates/fg-*
+msgid "Do you want to save them?"
+msgstr "Möchten Sie sie speichern?"
+
+#: crates/fg-*
+msgid "No groups or users have permission to access this item. However, the owner of this item can assign permissions."
+msgstr "Keine Gruppen oder Benutzer haben die Berechtigung, auf dieses Objekt zuzugreifen. Der Besitzer des Objekts kann jedoch Berechtigungen erteilen."
+
+#: crates/fg-*
+msgid "The item belongs to Windows, which may stop working with other permissions."
+msgstr "Das Objekt gehört zu Windows, das mit anderen Rechten womöglich nicht mehr funktioniert."
+
+#: crates/fg-*
+msgid "The permissions apply to the whole drive and to what inherits them there."
+msgstr "Die Rechte gelten für das ganze Laufwerk und für alles, was sie dort erbt."
+
+#: crates/fg-*
+msgid "The permissions have changed in the meantime. Check them and change them again."
+msgstr "Die Rechte haben sich inzwischen geändert. Prüfen Sie sie und ändern Sie sie erneut."
+
+#: crates/fg-*
+msgid "There are also special permissions that aren't shown here."
+msgstr "Es gibt außerdem spezielle Rechte, die hier nicht angezeigt werden."
+
+#: crates/fg-*
+msgid "There is no list of permissions, so everyone has full control."
+msgstr "Es gibt keine Liste der Rechte, daher hat jeder Vollzugriff."
+
+#: crates/fg-*
+msgid "You deny something. That goes before everything that is allowed, also for the members of a group."
+msgstr "Sie verweigern etwas. Das geht allem vor, was zugelassen ist, auch für die Mitglieder einer Gruppe."
+
+#: crates/fg-*
+msgid "You must be the owner of this item, or have permission to change permissions, to edit these entries."
+msgstr "Um diese Einträge zu ändern, müssen Sie der Besitzer des Objekts sein oder die Berechtigung haben, Berechtigungen zu ändern."
+
+#: crates/fg-*
+msgid "You must have Read permissions to view the properties of this item."
+msgstr "Um die Eigenschaften dieses Objekts anzuzeigen, benötigen Sie die Berechtigung „Lesen“."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

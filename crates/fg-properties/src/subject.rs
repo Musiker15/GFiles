@@ -19,6 +19,8 @@ pub enum Page {
     General,
     /// Who signed a file.
     Signatures,
+    /// Who may do what with the item.
+    Security,
     /// The checksums of a file.
     Hashes,
     /// Where a shortcut leads, and how.
@@ -146,6 +148,10 @@ pub fn pages(subject: &Subject, about: &[About]) -> Vec<Page> {
         (Subject::Items(_), [one]) => {
             if !one.folder && takes_signature(&one.path) {
                 pages.push(Page::Signatures);
+            }
+            // The rights of a link are its own, and nobody is asked for them.
+            if one.keeps_rights && one.link != Some(LinkKind::Symbolic) {
+                pages.push(Page::Security);
             }
             if !one.folder {
                 pages.push(Page::Hashes);

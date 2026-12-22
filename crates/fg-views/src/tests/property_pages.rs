@@ -30,7 +30,7 @@ fn abc(folder: &Folder, name: &str) -> PathBuf {
     path
 }
 
-fn open(visual: &mut VisualTestContext, key: &str) {
+pub(super) fn open(visual: &mut VisualTestContext, key: &str) {
     glint::click(visual, page(key));
     frame(visual);
 }
@@ -266,14 +266,14 @@ fn a_web_link_has_its_address_alone_and_takes_no_script(cx: &mut TestAppContext)
 const TITLE: &str = "System.Title";
 
 /// A picture without a title.
-fn picture(folder: &Folder, name: &str) -> PathBuf {
+pub(super) fn picture(folder: &Folder, name: &str) -> PathBuf {
     let path = folder.path().join(name);
     image::RgbImage::new(8, 8).save(&path).expect("written");
     path
 }
 
 /// The title of the file at `path`.
-fn title(path: &Path) -> fg_properties::Value {
+pub(super) fn title(path: &Path) -> fg_properties::Value {
     let stop = std::sync::atomic::AtomicBool::new(false);
     let found = fg_properties::details(&[path.to_path_buf()], &stop).expect("read");
     let one = found.into_iter().find(|detail| detail.key == TITLE);
@@ -285,7 +285,7 @@ fn values(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>) -> Ve
 }
 
 /// Opens the page of the details of `paths`, once they are read.
-fn details(
+pub(super) fn details(
     cx: &mut TestAppContext,
     host: &Rc<FakeHost>,
     paths: Vec<PathBuf>,
@@ -303,13 +303,13 @@ fn settle_details(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow
     });
 }
 
-fn type_title(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, text: &str) {
+pub(super) fn type_title(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, text: &str) {
     let input = visual.update(|_, cx| view.read(cx).detail_input(TITLE, cx));
     glint_kit::testing::type_into(visual, &input, text);
     frame(visual);
 }
 
-fn one(text: &str) -> fg_properties::Value {
+pub(super) fn one(text: &str) -> fg_properties::Value {
     fg_properties::Value::One(text.into())
 }
 

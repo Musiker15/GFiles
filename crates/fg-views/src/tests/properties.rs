@@ -3,7 +3,7 @@
 use crate::properties::{AnyPage, Failure, Host, PageView, PropertiesWindow, Saved, when_saved};
 use crate::testing::{frame, greyed};
 use fg_properties::DriveAbout;
-use fg_properties::{Page, SignedIn};
+use fg_properties::{Page, Sid, SignedIn};
 use glint_explorer::explorer;
 use glint_explorer::explorer::fake::FakeDisk;
 use glint_kit::kit::prelude::*;
@@ -66,6 +66,8 @@ pub(super) struct FakeHost {
     pub(super) formats: RefCell<Vec<(char, async_channel::Sender<()>)>>,
     /// The certificates that were to be shown.
     pub(super) certificates: RefCell<Vec<(PathBuf, SignedIn)>>,
+    /// The account that is picked.
+    pub(super) picks: RefCell<Option<Sid>>,
     /// Why renaming fails.
     pub(super) refuses: RefCell<Option<String>>,
 }
@@ -112,6 +114,10 @@ impl Host for FakeHost {
 
     fn show_certificate(&self, path: &Path, place: SignedIn, _: &mut Window, _: &mut App) {
         self.certificates.borrow_mut().push((path.to_path_buf(), place));
+    }
+
+    fn pick_account(&self, _: &mut Window, _: &mut App) -> Task<io::Result<Option<Sid>>> {
+        Task::ready(Ok(self.picks.borrow().clone()))
     }
 
     fn clean_up(&self, _: &mut App) {}
@@ -255,7 +261,7 @@ fn is_on(visual: &mut VisualTestContext, key: &str) -> bool {
 }
 
 /// Types `name` in the box of the name, as a person does.
-fn type_name(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, name: &str) {
+pub(super) fn type_name(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, name: &str) {
     let input = visual.update(|_, cx| view.read(cx).name_input(cx));
     glint_kit::testing::type_into(visual, &input, name);
     frame(visual);
