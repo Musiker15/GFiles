@@ -17764,6 +17764,430 @@ msgstr "Nicht alles konnte gespeichert werden"
 msgid "Windows' properties"
 msgstr "Eigenschaften von Windows"
 
+#: crates/fg-*
+msgid "Signatures"
+msgstr "Signaturen"
+
+#: crates/fg-*
+msgid "Issued by"
+msgstr "Ausgestellt von"
+
+#: crates/fg-*
+msgid "Issued to"
+msgstr "Ausgestellt für"
+
+#: crates/fg-*
+msgid "Valid from"
+msgstr "Gültig ab"
+
+#: crates/fg-*
+msgid "Valid to"
+msgstr "Gültig bis"
+
+#: crates/fg-*
+msgid "No signature found"
+msgstr "Keine Signatur gefunden"
+
+#: crates/fg-*
+msgid "Valid"
+msgstr "Gültig"
+
+#: crates/fg-*
+msgid "Not valid"
+msgstr "Ungültig"
+
+#: crates/fg-*
+msgid "Signed through a Windows catalog"
+msgstr "Über einen Windows-Katalog signiert"
+
+#: crates/fg-*
+msgid "Signatures aren't available for online files"
+msgstr "Signaturen sind für Online-Dateien nicht verfügbar"
+
+#: crates/fg-*
+msgid "Version"
+msgstr "Version"
+
+#: crates/fg-*
+msgid "Group or user names"
+msgstr "Gruppen- oder Benutzernamen"
+
+#: crates/fg-*
+msgid "Allow"
+msgstr "Zulassen"
+
+#: crates/fg-*
+msgid "Deny"
+msgstr "Verweigern"
+
+#: crates/fg-*
+msgid "Full control"
+msgstr "Vollzugriff"
+
+#: crates/fg-*
+msgid "Modify"
+msgstr "Ändern"
+
+#: crates/fg-*
+msgid "Read and execute"
+msgstr "Lesen und Ausführen"
+
+#: crates/fg-*
+msgid "List folder contents"
+msgstr "Ordnerinhalt anzeigen"
+
+#: crates/fg-*
+msgid "Read"
+msgstr "Lesen"
+
+#: crates/fg-*
+msgid "Write"
+msgstr "Schreiben"
+
+#: crates/fg-*
+msgid "Permissions"
+msgstr "Rechte"
+
+#: crates/fg-*
+msgid "Permissions for {name}"
+msgstr "Berechtigungen für {name}"
+
+#: crates/fg-*
+msgid "Inherited"
+msgstr "Vererbt"
+
+#: crates/fg-*
+msgid "Do you want to save them?"
+msgstr "Möchten Sie sie speichern?"
+
+#: crates/fg-*
+msgid "No groups or users have permission to access this item. However, the owner of this item can assign permissions."
+msgstr "Keine Gruppen oder Benutzer haben die Berechtigung, auf dieses Objekt zuzugreifen. Der Besitzer des Objekts kann jedoch Berechtigungen erteilen."
+
+#: crates/fg-*
+msgid "The item belongs to Windows, which may stop working with other permissions."
+msgstr "Das Objekt gehört zu Windows, das mit anderen Rechten womöglich nicht mehr funktioniert."
+
+#: crates/fg-*
+msgid "The permissions apply to the whole drive and to what inherits them there."
+msgstr "Die Rechte gelten für das ganze Laufwerk und für alles, was sie dort erbt."
+
+#: crates/fg-*
+msgid "The permissions have changed in the meantime. Check them and change them again."
+msgstr "Die Rechte haben sich inzwischen geändert. Prüfen Sie sie und ändern Sie sie erneut."
+
+#: crates/fg-*
+msgid "There are also special permissions that aren't shown here."
+msgstr "Es gibt außerdem spezielle Rechte, die hier nicht angezeigt werden."
+
+#: crates/fg-*
+msgid "There is no list of permissions, so everyone has full control."
+msgstr "Es gibt keine Liste der Rechte, daher hat jeder Vollzugriff."
+
+#: crates/fg-*
+msgid "You deny something. That goes before everything that is allowed, also for the members of a group."
+msgstr "Sie verweigern etwas. Das geht allem vor, was zugelassen ist, auch für die Mitglieder einer Gruppe."
+
+#: crates/fg-*
+msgid "You must be the owner of this item, or have permission to change permissions, to edit these entries."
+msgstr "Um diese Einträge zu ändern, müssen Sie der Besitzer des Objekts sein oder die Berechtigung haben, Berechtigungen zu ändern."
+
+#: crates/fg-*
+msgid "You must have Read permissions to view the properties of this item."
+msgstr "Um die Eigenschaften dieses Objekts anzuzeigen, benötigen Sie die Berechtigung „Lesen“."
+
+#: crates/fg-*
+msgid "Traverse folder"
+msgstr "Ordner durchsuchen"
+
+#: crates/fg-*
+msgid "Execute files"
+msgstr "Dateien ausführen"
+
+#: crates/fg-*
+msgid "Read data"
+msgstr "Daten lesen"
+
+#: crates/fg-*
+msgid "Read attributes"
+msgstr "Attribute lesen"
+
+#: crates/fg-*
+msgid "Read extended attributes"
+msgstr "Erweiterte Attribute lesen"
+
+#: crates/fg-*
+msgid "Create files"
+msgstr "Dateien erstellen"
+
+#: crates/fg-*
+msgid "Create folders"
+msgstr "Ordner erstellen"
+
+#: crates/fg-*
+msgid "Write data"
+msgstr "Daten schreiben"
+
+#: crates/fg-*
+msgid "Append data"
+msgstr "Daten anhängen"
+
+#: crates/fg-*
+msgid "Write attributes"
+msgstr "Attribute schreiben"
+
+#: crates/fg-*
+msgid "Write extended attributes"
+msgstr "Erweiterte Attribute schreiben"
+
+#: crates/fg-*
+msgid "Delete subfolders and files"
+msgstr "Unterordner und Dateien löschen"
+
+#: crates/fg-*
+msgid "Read permissions"
+msgstr "Berechtigungen lesen"
+
+#: crates/fg-*
+msgid "Change permissions"
+msgstr "Berechtigungen ändern"
+
+#: crates/fg-*
+msgid "Take ownership"
+msgstr "Besitz übernehmen"
+
+#: crates/fg-*
+msgid "This folder, subfolders and files"
+msgstr "Dieser Ordner, Unterordner und Dateien"
+
+#: crates/fg-*
+msgid "This folder and subfolders"
+msgstr "Dieser Ordner und Unterordner"
+
+#: crates/fg-*
+msgid "This folder and files"
+msgstr "Dieser Ordner und Dateien"
+
+#: crates/fg-*
+msgid "Only subfolders and files"
+msgstr "Nur Unterordner und Dateien"
+
+#: crates/fg-*
+msgid "Only subfolders"
+msgstr "Nur Unterordner"
+
+#: crates/fg-*
+msgid "Only files"
+msgstr "Nur Dateien"
+
+#: crates/fg-*
+msgid "Only this folder"
+msgstr "Nur dieser Ordner"
+
+#: crates/fg-*
+msgid "Special"
+msgstr "Speziell"
+
+#: crates/fg-*
+msgid "Owner"
+msgstr "Besitzer"
+
+#: crates/fg-*
+msgid "Change"
+msgstr "Ändern"
+
+#: crates/fg-*
+msgid "Change the owner"
+msgstr "Besitzer ändern"
+
+#: crates/fg-*
+msgid "Changing the owner…"
+msgstr "Besitzer wird geändert …"
+
+#: crates/fg-*
+msgid "The owner can't be shown."
+msgstr "Der Besitzer kann nicht angezeigt werden."
+
+#: crates/fg-*
+msgid "The owner couldn't be changed: {reason}"
+msgstr "Der Besitzer konnte nicht geändert werden: {reason}"
+
+#: crates/fg-*
+msgid "Principal"
+msgstr "Prinzipal"
+
+#: crates/fg-*
+msgid "Access"
+msgstr "Zugriff"
+
+#: crates/fg-*
+msgid "Applies to"
+msgstr "Gültig für"
+
+#: crates/fg-*
+msgid "Yes"
+msgstr "Ja"
+
+#: crates/fg-*
+msgid "No"
+msgstr "Nein"
+
+#: crates/fg-*
+msgid "Advanced permissions"
+msgstr "Erweiterte Rechte"
+
+#: crates/fg-*
+msgid "Show advanced permissions"
+msgstr "Erweiterte Rechte anzeigen"
+
+#: crates/fg-*
+msgid "You can't see the permissions of this item. If you become its owner, you can: click Change above."
+msgstr "Sie können die Rechte dieses Objekts nicht sehen. Als Besitzer können Sie es: Klicken Sie oben auf „Ändern“."
+
+#: crates/fg-*
+msgid "The permissions have changed in the meantime, so what you had changed here is gone."
+msgstr "Die Rechte haben sich inzwischen geändert, daher sind Ihre Änderungen hier verfallen."
+
+#: crates/fg-*
+msgid "Compatibility"
+msgstr "Kompatibilität"
+
+#: crates/fg-*
+msgid "Compatibility mode"
+msgstr "Kompatibilitätsmodus"
+
+#: crates/fg-*
+msgid "Reduced color mode"
+msgstr "Reduzierter Farbmodus"
+
+#: crates/fg-*
+msgid "No reduced color"
+msgstr "Keine reduzierten Farben"
+
+#: crates/fg-*
+msgid "8-bit (256) color"
+msgstr "8-Bit-Farbe (256)"
+
+#: crates/fg-*
+msgid "16-bit (65536) color"
+msgstr "16-Bit-Farbe (65536)"
+
+#: crates/fg-*
+msgid "Run in 640 × 480 screen resolution"
+msgstr "In der Auflösung 640 × 480 ausführen"
+
+#: crates/fg-*
+msgid "Disable full-screen optimizations"
+msgstr "Vollbildoptimierungen deaktivieren"
+
+#: crates/fg-*
+msgid "Register this program for restart"
+msgstr "Dieses Programm für den Neustart registrieren"
+
+#: crates/fg-*
+msgid "Use DPI settings of the main monitor"
+msgstr "DPI-Einstellungen des Hauptmonitors verwenden"
+
+#: crates/fg-*
+msgid "Do not adjust DPI"
+msgstr "DPI nicht anpassen"
+
+#: crates/fg-*
+msgid "On Windows login"
+msgstr "Beim Anmelden bei Windows"
+
+#: crates/fg-*
+msgid "On this program start"
+msgstr "Beim Start dieses Programms"
+
+#: crates/fg-*
+msgid "Override high DPI scaling behavior"
+msgstr "Verhalten bei hoher DPI-Skalierung überschreiben"
+
+#: crates/fg-*
+msgid "Do not override DPI"
+msgstr "DPI nicht überschreiben"
+
+#: crates/fg-*
+msgid "Advanced"
+msgstr "Erweitert"
+
+#: crates/fg-*
+msgid "System (Enhanced)"
+msgstr "System (Erweitert)"
+
+#: crates/fg-*
+msgid "Run compatibility troubleshooter"
+msgstr "Problembehandlung für die Kompatibilität ausführen"
+
+#: crates/fg-*
+msgid "There are settings for all users as well, which also apply. Only the compatibility settings of Windows can change those."
+msgstr "Für alle Benutzer gibt es ebenfalls Einstellungen, und sie gelten zusätzlich. Ändern lassen sie sich nur in den Kompatibilitätseinstellungen von Windows."
+
+#: crates/fg-*
+msgid "Library"
+msgstr "Bibliothek"
+
+#: crates/fg-*
+msgid "Locations"
+msgstr "Orte"
+
+#: crates/fg-*
+msgid "Default"
+msgstr "Standard"
+
+#: crates/fg-*
+msgid "Set as default save location"
+msgstr "Als Standardspeicherort festlegen"
+
+#: crates/fg-*
+msgid "No locations"
+msgstr "Keine Orte"
+
+#: crates/fg-*
+msgid "Add a folder to the library"
+msgstr "Ordner zur Bibliothek hinzufügen"
+
+#: crates/fg-*
+msgid "{n} location"
+msgstr "{n} Ort"
+
+#: crates/fg-*
+msgid "{n} locations"
+msgstr "{n} Orte"
+
+#: crates/fg-*
+msgid "Change album cover"
+msgstr "Album-Cover ändern"
+
+#: crates/fg-*
+msgid "Remove album cover"
+msgstr "Album-Cover entfernen"
+
+#: crates/fg-*
+msgid "Album cover"
+msgstr "Album-Cover"
+
+#: crates/fg-*
+msgid "More options"
+msgstr "Weitere Optionen"
+
+#: crates/fg-*
+msgid "The picture is larger than {size}"
+msgstr "Das Bild ist größer als {size}"
+
+#: crates/fg-*
+msgid "The tags of this file can't be changed"
+msgstr "Die Tags dieser Datei lassen sich nicht ändern"
+
+#: crates/fg-*
+msgid "Uncompressed size"
+msgstr "Unkomprimierte Größe"
+
+#: crates/fg-*
+msgid "The entries are in an unusual order. Saving puts them into the usual one, which may change who has access."
+msgstr "Die Einträge stehen in einer ungewöhnlichen Reihenfolge. Beim Speichern kommen sie in die übliche, und dadurch kann sich ändern, wer Zugriff hat."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

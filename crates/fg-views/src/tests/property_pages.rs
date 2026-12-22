@@ -4,6 +4,7 @@ use super::properties::{FakeHost, Folder, about, label, page, save, value};
 use crate::properties::PropertiesWindow;
 use crate::sidebar::id_of;
 use crate::testing::{frame, greyed};
+use fg_properties::{Signature, SignedIn};
 use glint_explorer::platform::pickers::fake::{answer_with, asked};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -15,6 +16,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
+use std::time::{Duration, SystemTime};
 
 const MD5_OF_ABC: &str = "900150983cd24fb0d6963f7d28e17f72";
 const SHA256_OF_ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
@@ -28,7 +30,7 @@ fn abc(folder: &Folder, name: &str) -> PathBuf {
     path
 }
 
-fn open(visual: &mut VisualTestContext, key: &str) {
+pub(super) fn open(visual: &mut VisualTestContext, key: &str) {
     glint::click(visual, page(key));
     frame(visual);
 }
@@ -264,14 +266,14 @@ fn a_web_link_has_its_address_alone_and_takes_no_script(cx: &mut TestAppContext)
 const TITLE: &str = "System.Title";
 
 /// A picture without a title.
-fn picture(folder: &Folder, name: &str) -> PathBuf {
+pub(super) fn picture(folder: &Folder, name: &str) -> PathBuf {
     let path = folder.path().join(name);
     image::RgbImage::new(8, 8).save(&path).expect("written");
     path
 }
 
 /// The title of the file at `path`.
-fn title(path: &Path) -> fg_properties::Value {
+pub(super) fn title(path: &Path) -> fg_properties::Value {
     let stop = std::sync::atomic::AtomicBool::new(false);
     let found = fg_properties::details(&[path.to_path_buf()], &stop).expect("read");
     let one = found.into_iter().find(|detail| detail.key == TITLE);
@@ -283,7 +285,7 @@ fn values(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>) -> Ve
 }
 
 /// Opens the page of the details of `paths`, once they are read.
-fn details(
+pub(super) fn details(
     cx: &mut TestAppContext,
     host: &Rc<FakeHost>,
     paths: Vec<PathBuf>,
@@ -301,13 +303,13 @@ fn settle_details(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow
     });
 }
 
-fn type_title(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, text: &str) {
+pub(super) fn type_title(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, text: &str) {
     let input = visual.update(|_, cx| view.read(cx).detail_input(TITLE, cx));
     glint_kit::testing::type_into(visual, &input, text);
     frame(visual);
 }
 
-fn one(text: &str) -> fg_properties::Value {
+pub(super) fn one(text: &str) -> fg_properties::Value {
     fg_properties::Value::One(text.into())
 }
 
@@ -741,4 +743,312 @@ fn a_file_without_icons_is_told(cx: &mut TestAppContext) {
         });
         assert_eq!(icon_of(&mut visual, &view), (None, 0));
     }
+}
+
+/// A signature, broken where `why` says so by one of Windows' codes.
+fn signature(signer: &str, place: SignedIn, why: Option<i32>) -> Signature {
+    let day = |days: u64| SystemTime::UNIX_EPOCH + Duration::from_hours(24 * days);
+    Signature {
+        signer: signer.into(),
+        issuer: "Some Authority".into(),
+        version: 3,
+        valid_from: day(19_000),
+        valid_to: day(21_000),
+        signed_at: None,
+        holds: why.map_or(Ok(()), |code| Err(std::io::Error::from_raw_os_error(code))),
+        place,
+    }
+}
+
+/// Opens the page of the signatures of a file that has these.
+fn signed(
+    cx: &mut TestAppContext,
+    host: &Rc<FakeHost>,
+    path: PathBuf,
+    signatures: Vec<Signature>,
+) -> VisualTestContext {
+    let (mut visual, view) = about(cx, host, vec![path]);
+    visual.update(|_, cx| view.update(cx, |view, cx| view.show_signatures(signatures, cx)));
+    open(&mut visual, "signatures");
+    visual
+}
+
+#[gpui_kit::test]
+fn a_broken_signature_says_why(cx: &mut TestAppContext) {
+    /// `TRUST_E_BAD_DIGEST`
+    const CHANGED: i32 = 0x8009_6010_u32.cast_signed();
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let two = vec![
+        signature("Good Inc.", SignedIn::Catalog, None),
+        signature("Bad Inc.", SignedIn::File(0), Some(CHANGED)),
+    ];
+    let mut visual = signed(cx, &Rc::default(), folder.file("a.exe", 1), two);
+    assert_eq!(value(&mut visual, "signature-signer-1"), "Issued to: Bad Inc.");
+    let why = label(&mut visual, ("fg-properties-signature-why", 1_usize));
+    assert_eq!(why, std::io::Error::from_raw_os_error(CHANGED).to_string());
+    assert!(!glint::has_id(&mut visual, ("fg-properties-signature-why", 0_usize)));
+    assert!(glint::has_id(&mut visual, ("fg-properties-signature-catalog", 0_usize)));
+    assert!(!glint::has_id(
+        &mut visual,
+        ("fg-properties-signature-catalog", 1_usize)
+    ));
+    let said = label(&mut visual, ("fg-properties-signature", 1_usize));
+    assert_eq!(said, "Bad Inc., Not valid");
+}
+
+#[gpui_kit::test]
+fn details_asks_for_the_certificate_that_was_pressed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.exe", 1);
+    let host = Rc::new(FakeHost::default());
+    let two = vec![
+        signature("One", SignedIn::File(0), None),
+        signature("Two", SignedIn::File(1), None),
+    ];
+    let mut visual = signed(cx, &host, path.clone(), two);
+    glint::click(&mut visual, ("fg-properties-certificate", 1_usize));
+    assert_eq!(*host.certificates.borrow(), [(path, SignedIn::File(1))]);
+}
+
+#[gpui_kit::test]
+fn a_file_without_a_signature_says_so(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, _) = about(cx, &Rc::default(), vec![folder.file("a.exe", 1)]);
+    open(&mut visual, "signatures");
+    glint::settle(&mut visual, "it is checked", |visual| {
+        label(visual, "fg-properties-signatures-message") == "No signature found"
+    });
+}
+
+/// Opens the menu of the setting `key` and takes the choice `at` of it.
+fn choose(visual: &mut VisualTestContext, key: &str, at: usize) {
+    glint::click(visual, id_of("fg-properties-compatibility", key));
+    for _ in 0..=at {
+        glint::press(visual, "down");
+    }
+    glint::press(visual, "enter");
+    frame(visual);
+}
+
+#[gpui_kit::test]
+fn the_page_saves_what_was_chosen(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    *host.layers.borrow_mut() = ("~ WINXPSP3 RUNASADMIN IGNOREFREELIBRARY".into(), false);
+    let program = folder.file("Old game.exe", 1);
+    let (mut visual, view) = about(cx, &host, vec![program.clone()]);
+    drop(view);
+    open(&mut visual, "compatibility");
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    assert_eq!(label(&mut visual, setting("mode")), "Compatibility mode: WINXPSP3");
+    assert!(!glint::has_id(&mut visual, "fg-properties-compatibility-everyone"));
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    // There and back is no change.
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    assert!(!greyed(&mut visual, "fg-properties-save"));
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    glint::click(&mut visual, setting("admin"));
+    glint::click(&mut visual, setting("restart"));
+    choose(&mut visual, "mode", 4);
+    choose(&mut visual, "colors", 1);
+    choose(&mut visual, "dpi-from", 2);
+    choose(&mut visual, "dpi-by", 4);
+    assert_eq!(label(&mut visual, setting("mode")), "Compatibility mode: Windows 7");
+    assert_eq!(
+        label(&mut visual, setting("dpi-by")),
+        "Override high DPI scaling behavior: System (Enhanced)"
+    );
+    glint::click(&mut visual, "fg-properties-troubleshoot");
+    assert_eq!(*host.troubled.borrow(), [program]);
+    save(&mut visual);
+    let text = "~ IGNOREFREELIBRARY WIN7RTM 256COLOR PERPROCESSSYSTEMDPIFORCEON GDIDPISCALING DPIUNAWARE \
+                REGISTERAPPRESTART";
+    assert_eq!(host.layers.borrow().0, text);
+}
+
+#[gpui_kit::test]
+fn settings_for_all_users_are_told_of(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    host.layers.borrow_mut().1 = true;
+    let (mut visual, _view) = about(cx, &host, vec![folder.file("a.exe", 1)]);
+    open(&mut visual, "compatibility");
+    assert!(glint::has_id(&mut visual, "fg-properties-compatibility-everyone"));
+}
+
+/// A library in `folder` that shows `folders`.
+fn library_of(folder: &Folder, folders: &[&Path]) -> PathBuf {
+    let path = folder.path().join("Work.library-ms");
+    let [first, others @ ..] = folders else {
+        panic!("a library with a folder");
+    };
+    let text = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+         <libraryDescription xmlns=\"http://schemas.microsoft.com/windows/2009/library\">\
+         <searchConnectorDescriptionList><searchConnectorDescription>\
+         <isDefaultSaveLocation>true</isDefaultSaveLocation><isSupported>true</isSupported>\
+         <simpleLocation><url>{}</url></simpleLocation>\
+         </searchConnectorDescription></searchConnectorDescriptionList></libraryDescription>",
+        first.display()
+    );
+    fs::write(&path, text).expect("written");
+    // The others as Windows notes them, which finds a folder's name even when it is gone.
+    let before = fg_properties::library(&path).expect("read");
+    let mut after = before.clone();
+    after.folders.extend(others.iter().map(|one| one.to_path_buf()));
+    fg_properties::write_library(&path, &before, &after).expect("written");
+    path
+}
+
+#[gpui_kit::test]
+fn the_default_folder_cannot_be_removed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (one, two) = (folder.path().join("one"), folder.path().join("two"));
+    for place in [&one, &two] {
+        fs::create_dir_all(place).expect("made");
+    }
+    let path = library_of(&folder, &[&one]);
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, _view) = about(cx, &host, vec![path.clone()]);
+    open(&mut visual, "library");
+    let row = |at: usize| ElementId::from(("fg-properties-library-folder", at));
+    let (default, remove) = ("fg-properties-library-default", "fg-properties-library-remove");
+    assert!(label(&mut visual, row(0)).ends_with(", Default"));
+    assert!(greyed(&mut visual, default) && greyed(&mut visual, remove));
+    glint::click(&mut visual, row(0));
+    frame(&mut visual);
+    assert!(greyed(&mut visual, default) && greyed(&mut visual, remove));
+    // One that is there already is only chosen.
+    *host.folder.borrow_mut() = Some(one);
+    glint::click(&mut visual, "fg-properties-library-add");
+    frame(&mut visual);
+    assert!(!glint::has_id(&mut visual, row(1)));
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    // Another one is added, becomes the default, and then the first may go.
+    *host.folder.borrow_mut() = Some(two.clone());
+    glint::click(&mut visual, "fg-properties-library-add");
+    frame(&mut visual);
+    assert!(!greyed(&mut visual, default) && !greyed(&mut visual, remove));
+    glint::click(&mut visual, default);
+    frame(&mut visual);
+    assert!(label(&mut visual, row(1)).ends_with(", Default"));
+    assert!(greyed(&mut visual, remove));
+    glint::click(&mut visual, row(0));
+    frame(&mut visual);
+    glint::press(&mut visual, "delete");
+    frame(&mut visual);
+    assert!(!glint::has_id(&mut visual, row(1)));
+    assert!(is_focused(&mut visual, row(0)));
+    save(&mut visual);
+    let shows = fg_properties::library(&path).expect("read");
+    assert_eq!((shows.folders, shows.default), (vec![two.clone()], Some(two)));
+}
+
+#[gpui_kit::test]
+fn the_general_page_counts_all_folders(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (one, two) = (folder.path().join("one"), folder.path().join("two"));
+    for place in [&one, &two] {
+        fs::create_dir_all(place).expect("made");
+    }
+    fs::write(one.join("a.txt"), [0; 1000]).expect("written");
+    fs::write(two.join("b.txt"), [0; 24]).expect("written");
+    let gone = folder.path().join("gone");
+    fs::create_dir_all(&gone).expect("made");
+    let path = library_of(&folder, &[&one, &two, &gone]);
+    fs::remove_dir(&gone).expect("removed");
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = about(cx, &host, vec![path]);
+    glint::settle(&mut visual, "it is counted", |visual| {
+        !glint::has_id(visual, "fg-properties-counting")
+    });
+    assert_eq!(value(&mut visual, "locations"), "Locations: 3 locations");
+    assert_eq!(value(&mut visual, "contents"), "Contents: 2 files, 2 folders");
+    assert_eq!(label(&mut visual, "fg-properties-unread"), "1 folder couldn't be read");
+    assert!(value(&mut visual, "size").starts_with("Size: 1.0 KB"));
+    // What makes it a library isn't shown, and stays when it is renamed.
+    let name = view.read_with(&visual, PropertiesWindow::name_input);
+    assert_eq!(name.read_with(&visual, |name, _| name.value()), "Work");
+    visual.update(|window, cx| name.update(cx, |name, cx| name.set_value("Play", window, cx)));
+    frame(&mut visual);
+    save(&mut visual);
+    assert_eq!(
+        host.renames.borrow().last().map(|(_, to)| to.clone()),
+        Some("Play.library-ms".into())
+    );
+}
+
+fn is_focused(visual: &mut VisualTestContext, id: impl Into<ElementId>) -> bool {
+    frame(visual);
+    glint::by_id(visual, id).focused() == Some(true)
+}
+
+#[gpui_kit::test]
+fn the_folder_with_the_keyboard_is_the_chosen_one(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let places = ["one", "two", "three"].map(|name| folder.path().join(name));
+    for place in &places {
+        fs::create_dir_all(place).expect("made");
+    }
+    let path = library_of(&folder, &places.each_ref().map(PathBuf::as_path));
+    let (mut visual, _view) = about(cx, &Rc::default(), vec![path]);
+    open(&mut visual, "library");
+    let row = |at: usize| ElementId::from(("fg-properties-library-folder", at));
+    visual.update(Window::focus_next);
+    let reached = (0..60).any(|_| {
+        glint::press(&mut visual, "tab");
+        assert!(!is_focused(&mut visual, row(1)) && !is_focused(&mut visual, row(2)));
+        is_focused(&mut visual, row(0))
+    });
+    assert!(reached, "Tab never comes to it");
+    // The first is the default one, which stays.
+    glint::press(&mut visual, "delete");
+    assert!(glint::has_id(&mut visual, row(2)));
+    glint::press(&mut visual, "down");
+    glint::press(&mut visual, "down");
+    assert!(is_focused(&mut visual, row(2)));
+    let last = label(&mut visual, row(2));
+    glint::press(&mut visual, "up");
+    glint::press(&mut visual, "delete");
+    frame(&mut visual);
+    assert_eq!(label(&mut visual, row(1)), last);
+    assert!(!glint::has_id(&mut visual, row(2)));
+}
+
+/// Nothing is chosen yet when Tab comes to the list.
+#[gpui_kit::test]
+fn delete_takes_the_folder_that_tab_came_to(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let places = ["one", "two"].map(|name| folder.path().join(name));
+    for place in &places {
+        fs::create_dir_all(place).expect("made");
+    }
+    let path = library_of(&folder, &places.each_ref().map(PathBuf::as_path));
+    let before = fg_properties::library(&path).expect("read");
+    let mut after = before.clone();
+    after.default = Some(places[1].clone());
+    fg_properties::write_library(&path, &before, &after).expect("written");
+    let (mut visual, _view) = about(cx, &Rc::default(), vec![path]);
+    open(&mut visual, "library");
+    let row = |at: usize| ElementId::from(("fg-properties-library-folder", at));
+    visual.update(Window::focus_next);
+    assert!((0..60).any(|_| {
+        glint::press(&mut visual, "tab");
+        is_focused(&mut visual, row(0))
+    }));
+    glint::press(&mut visual, "delete");
+    frame(&mut visual);
+    assert!(!glint::has_id(&mut visual, row(1)));
 }

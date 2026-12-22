@@ -57,7 +57,7 @@ calamine = "0.39"
 # Photo, video and music details: EXIF and video tracks (nom-exif, pure Rust, fuzzed) and audio tags
 # (lofty); chrono reads a camera's local time as this PC's (in the build through them).
 nom-exif = "3.8"
-lofty = "0.25"
+lofty = "0.26"
 # A picture's size in pixels from its header, when it has no EXIF to say it (PNG, GIF, BMP, WebP…), for
 # width: and height: filters. Pure Rust, no dependencies.
 imagesize = "0.15"

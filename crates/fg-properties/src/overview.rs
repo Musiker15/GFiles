@@ -1,5 +1,7 @@
 //! What the general page says of one item, and of a drive.
 
+use crate::library::{Library, is_library, library};
+use crate::link::{read_link, target_path};
 use glint_model::entries::attr;
 use glint_win::files::streams;
 use glint_win::text::{exact_path, from_wide, wide, wide_path};
@@ -16,7 +18,7 @@ use windows::Win32::Storage::FileSystem::{
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_NO_RECALL, FILE_FLAGS_AND_ATTRIBUTES, FILE_READ_ATTRIBUTES,
     GetCompressedFileSizeW, GetDiskFreeSpaceW, GetVolumeInformationByHandleW, GetVolumePathNameW, INVALID_FILE_SIZE,
 };
-use windows::Win32::System::SystemServices::FILE_FILE_COMPRESSION;
+use windows::Win32::System::SystemServices::{FILE_FILE_COMPRESSION, FILE_PERSISTENT_ACLS};
 use windows::Win32::UI::Shell::{SHFILEINFOW, SHGFI_TYPENAME, SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW};
 use windows::core::PCWSTR;
 
@@ -46,7 +48,7 @@ pub enum LinkKind {
 pub struct About {
     /// Where it is.
     pub path: PathBuf,
-    /// Its name, with the extension.
+    /// Its name, with the extension. That of a library has none.
     pub name: String,
     /// Whether it is a folder.
     pub folder: bool,
@@ -54,6 +56,10 @@ pub struct About {
     pub link: Option<LinkKind>,
     /// Where a symbolic link or a junction leads.
     pub leads_to: Option<PathBuf>,
+    /// The program it is, or the one a shortcut starts. Nobody looks whether that is there.
+    pub program: Option<PathBuf>,
+    /// What it shows, if it is a library.
+    pub library: Option<Library>,
     /// Whether its contents are only online: reading them would download it.
     pub online_only: bool,
     /// Windows' name for its type, such as "Text Document".
@@ -74,6 +80,8 @@ pub struct About {
     pub downloaded: bool,
     /// Whether its drive can compress it.
     pub compressible: bool,
+    /// Whether its drive keeps who may do what with it.
+    pub keeps_rights: bool,
 }
 
 /// What Windows knows of the file or folder at `path`. Its contents aren't read.
@@ -87,6 +95,7 @@ pub fn about(path: &Path) -> io::Result<About> {
     let attributes = found.file_attributes();
     let folder = attributes & attr::DIRECTORY != 0;
     let online_only = attributes & ONLINE_ONLY != 0;
+    let drive = volume_flags(&exact);
     let link = if found.file_type().is_symlink() {
         Some(LinkKind::Symbolic)
     } else if folder {
@@ -94,14 +103,28 @@ pub fn about(path: &Path) -> io::Result<About> {
     } else {
         link_kind(path)
     };
+    let shows = (!folder && !online_only && is_library(path))
+        .then(|| library(path).ok())
+        .flatten();
+    let name = if shows.is_some() {
+        path.file_stem()
+    } else {
+        path.file_name()
+    };
     Ok(About {
         path: path.to_path_buf(),
-        name: text(path.file_name().unwrap_or(path.as_os_str())),
+        name: text(name.unwrap_or(path.as_os_str())),
         folder,
         link,
         leads_to: (link == Some(LinkKind::Symbolic))
             .then(|| std::fs::read_link(&exact).ok())
             .flatten(),
+        program: if folder || online_only {
+            None
+        } else {
+            program(path, link)
+        },
+        library: shows,
         online_only,
         kind: kind(path, attributes),
         attributes,
@@ -114,7 +137,8 @@ pub fn about(path: &Path) -> io::Result<About> {
         compressible: !online_only
             && link != Some(LinkKind::Symbolic)
             && attributes & attr::ENCRYPTED == 0
-            && compresses(&exact),
+            && drive & FILE_FILE_COMPRESSION != 0,
+        keeps_rights: drive & FILE_PERSISTENT_ACLS != 0,
     })
 }
 
@@ -122,6 +146,23 @@ pub fn about(path: &Path) -> io::Result<About> {
 #[expect(clippy::disallowed_methods, reason = "it is shown, and names nothing")]
 pub(crate) fn text(words: &OsStr) -> String {
     words.to_string_lossy().into_owned()
+}
+
+/// The program that the file at `path` is, or that it starts as a shortcut.
+fn program(path: &Path, link: Option<LinkKind>) -> Option<PathBuf> {
+    let program = match link {
+        None => path.to_path_buf(),
+        // What an installer or the Store keeps track of has another path.
+        Some(LinkKind::Shell) => {
+            let link = read_link(path).ok().filter(|link| !link.target_fixed)?;
+            target_path(&link.target)
+        }
+        Some(LinkKind::Web | LinkKind::Symbolic) => return None,
+    };
+    let is_program = program
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"));
+    (is_program && program.is_absolute()).then_some(program)
 }
 
 /// What a file's extension says of where it leads.
@@ -222,12 +263,16 @@ fn open(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// Whether the drive of the item at `path` can compress files.
-fn compresses(path: &Path) -> bool {
-    let Ok(file) = open(path) else { return false };
+/// What the drive of the item at `path` can do, as `FILE_*` bits. None of it where that can't be asked.
+fn volume_flags(path: &Path) -> u32 {
+    // Who may not even open an item may still ask where it is.
+    let above = || open(path.parent().ok_or(io::ErrorKind::NotFound)?);
+    let Ok(file) = open(path).or_else(|_| above()) else {
+        return 0;
+    };
     let mut flags = 0u32;
     // SAFETY: `file` is open through the call, and `flags` is a local the call writes.
-    unsafe {
+    let asked = unsafe {
         GetVolumeInformationByHandleW(
             HANDLE(file.as_raw_handle()),
             None,
@@ -236,13 +281,13 @@ fn compresses(path: &Path) -> bool {
             Some(&raw mut flags),
             None,
         )
-    }
-    .is_ok()
-        && flags & FILE_FILE_COMPRESSION != 0
+    };
+    if asked.is_ok() { flags } else { 0 }
 }
 
 /// What the general page says of a drive.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[expect(clippy::struct_excessive_bools, reason = "each is a fact of its own")]
 pub struct DriveAbout {
     /// Its root, such as `C:\`.
     pub root: PathBuf,
@@ -264,6 +309,8 @@ pub struct DriveAbout {
     pub disc: bool,
     /// Whether Windows runs from it.
     pub windows: bool,
+    /// Whether it keeps who may do what with its files.
+    pub keeps_rights: bool,
 }
 
 /// Whether two paths begin with the same drive.
@@ -299,5 +346,6 @@ pub fn drive(root: &Path) -> io::Result<DriveAbout> {
         network: matches!(kind, DriveType::Remote),
         disc: matches!(kind, DriveType::CdRom),
         windows: std::env::var_os("SystemRoot").is_some_and(|windows| same_drive(Path::new(&windows), root)),
+        keeps_rights: volume_flags(root) & FILE_PERSISTENT_ACLS != 0,
     })
 }

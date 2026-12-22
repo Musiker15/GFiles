@@ -1,0 +1,324 @@
+use super::Dir;
+use crate::{
+    Entry, Reach, Rights, RightsError, Sid, Verdict, about, drive, holds, is_special, mask, press, rights, set_owner,
+    write_entries,
+};
+use std::path::Path;
+use std::process::Command;
+use windows::Win32::Foundation::{HLOCAL, LocalFree};
+use windows::Win32::Security::Authorization::{
+    ConvertStringSecurityDescriptorToSecurityDescriptorW, SDDL_REVISION_1, SE_FILE_OBJECT, SetNamedSecurityInfoW,
+};
+use windows::Win32::Security::{
+    ACL, DACL_SECURITY_INFORMATION, GetSecurityDescriptorDacl, PROTECTED_DACL_SECURITY_INFORMATION,
+    PSECURITY_DESCRIPTOR,
+};
+use windows::core::{BOOL, HSTRING};
+
+/// Built-in groups that no file in a temporary folder has an entry for.
+const USERS: &str = "S-1-5-32-545";
+const GUESTS: &str = "S-1-5-32-546";
+
+const ALL_IN_IT: Reach = Reach {
+    folders: true,
+    files: true,
+    only_below: false,
+    one_level: false,
+};
+
+fn sid(text: &str) -> Sid {
+    Sid::parse(text).unwrap()
+}
+
+fn me() -> Sid {
+    sid(&glint_win::security::user_sid().unwrap())
+}
+
+fn entry(who: &str, verdict: Verdict, mask: u32) -> Entry {
+    Entry {
+        who: sid(who),
+        verdict,
+        mask,
+        reach: Reach::default(),
+        inherited: false,
+        raw: None,
+    }
+}
+
+/// Changes rights as another app would.
+fn icacls(path: &Path, args: &[&str]) {
+    let done = Command::new("icacls").arg(path).args(args).output().unwrap();
+    assert!(done.status.success(), "{done:?}");
+}
+
+/// Gives `path` the list `sddl`, and nothing from above.
+fn set_list(path: &Path, sddl: &str) {
+    let mut whole = PSECURITY_DESCRIPTOR::default();
+    let (mut present, mut defaulted) = (BOOL(0), BOOL(0));
+    let mut list: *mut ACL = std::ptr::null_mut();
+    // SAFETY: the texts end in a zero, the calls write to locals, and what the first gives is freed after its last use.
+    unsafe {
+        ConvertStringSecurityDescriptorToSecurityDescriptorW(
+            &HSTRING::from(sddl),
+            SDDL_REVISION_1,
+            &raw mut whole,
+            None,
+        )
+        .unwrap();
+        GetSecurityDescriptorDacl(whole, &raw mut present, &raw mut list, &raw mut defaulted).unwrap();
+        SetNamedSecurityInfoW(
+            &HSTRING::from(path),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION | PROTECTED_DACL_SECURITY_INFORMATION,
+            None,
+            None,
+            Some(list),
+            None,
+        )
+        .ok()
+        .unwrap();
+        LocalFree(Some(HLOCAL(whole.0)));
+    }
+}
+
+fn entries(rights: &Rights) -> &[Entry] {
+    rights.entries.as_deref().unwrap()
+}
+
+/// The entries `path` has for `who`.
+fn of(path: &Path, who: &str) -> Vec<Entry> {
+    let all = rights(path).unwrap().entries.unwrap();
+    all.into_iter().filter(|entry| entry.who.as_str() == who).collect()
+}
+
+/// Adds `new` to what `path` has.
+fn add(path: &Path, new: Entry) {
+    let before = rights(path).unwrap();
+    let mut all = entries(&before).to_vec();
+    all.insert(0, new);
+    write_entries(path, &before, &all).unwrap();
+}
+
+#[test]
+fn a_file_tells_its_owner_and_entries() {
+    let dir = Dir::new("rights-read");
+    let path = dir.file("a.txt", "a");
+    icacls(&path, &["/grant", "*S-1-5-32-545:(R)"]);
+    let found = rights(&path).unwrap();
+    // An administrator's files may be the group's.
+    assert!(found.owner == Some(me()) || found.owner == Some(sid("S-1-5-32-544")));
+    assert!(found.may_change);
+    assert_eq!(of(&path, USERS), [entry(USERS, Verdict::Allow, mask::READ)]);
+    assert!(entries(&found).iter().any(|entry| entry.inherited));
+    assert!(rights(&dir.join("gone")).is_err());
+    assert!(about(&path).unwrap().keeps_rights);
+    assert!(drive(Path::new(r"C:\")).unwrap().keeps_rights);
+}
+
+#[test]
+fn an_entry_added_to_a_file_is_read_back() {
+    let dir = Dir::new("rights-add");
+    let path = dir.file("a.txt", "a");
+    let new = entry(GUESTS, Verdict::Allow, mask::READ_EXECUTE);
+    add(&path, new.clone());
+    assert_eq!(of(&path, GUESTS), [new]);
+    assert_eq!(std::fs::read(&path).unwrap(), b"a");
+}
+
+#[test]
+fn the_inherited_entries_stay_inherited() {
+    let dir = Dir::new("rights-inherit");
+    let path = dir.file("folder/a.txt", "a");
+    let folder = path.parent().unwrap();
+    let before = rights(&path).unwrap();
+    add(&path, entry(GUESTS, Verdict::Allow, mask::READ));
+    let after = rights(&path).unwrap();
+    let inherited = |rights: &Rights| -> Vec<Entry> {
+        let all = entries(rights).iter();
+        all.filter(|entry| entry.inherited).cloned().collect()
+    };
+    assert_ne!(inherited(&before), []);
+    assert_eq!(inherited(&after), inherited(&before));
+    // What is given above still comes.
+    icacls(folder, &["/grant", "*S-1-5-32-545:(OI)(CI)(R)"]);
+    let came = of(&path, USERS);
+    assert!(came.len() == 1 && came[0].inherited, "{came:?}");
+    assert_eq!(of(&path, GUESTS).len(), 1);
+}
+
+#[test]
+fn a_new_entry_on_a_folder_reaches_what_is_in_it() {
+    let dir = Dir::new("rights-reach");
+    let file = dir.file("folder/below/a.txt", "a");
+    let folder = dir.join("folder");
+    let new = Entry {
+        reach: ALL_IN_IT,
+        ..entry(GUESTS, Verdict::Allow, mask::READ_EXECUTE)
+    };
+    add(&folder, new.clone());
+    assert_eq!(of(&folder, GUESTS), [new]);
+    let came = of(&file, GUESTS);
+    assert!(came.len() == 1 && came[0].inherited, "{came:?}");
+    assert_eq!(came[0].mask, mask::READ_EXECUTE);
+}
+
+#[test]
+fn denials_come_before_permissions() {
+    let dir = Dir::new("rights-order");
+    let path = dir.file("a.txt", "a");
+    let before = rights(&path).unwrap();
+    let mut all = vec![
+        entry(USERS, Verdict::Allow, mask::READ),
+        entry(GUESTS, Verdict::Deny, mask::WRITE),
+        entry(GUESTS, Verdict::Allow, 0),
+    ];
+    all.extend(entries(&before).iter().cloned());
+    write_entries(&path, &before, &all).unwrap();
+    let after = rights(&path).unwrap();
+    let own: Vec<_> = entries(&after).iter().filter(|entry| !entry.inherited).collect();
+    assert_eq!(own.len(), 2, "{own:?}");
+    assert_eq!((own[0].verdict, own[1].verdict), (Verdict::Deny, Verdict::Allow));
+    assert!(holds(own[0].mask, mask::WRITE));
+    assert!(entries(&after).iter().skip(2).all(|entry| entry.inherited));
+}
+
+/// Windows asks for that with every ordinary opening.
+#[test]
+fn who_may_not_write_can_still_read() {
+    let dir = Dir::new("rights-deny");
+    let path = dir.file("a.txt", "a");
+    add(&path, entry(me().as_str(), Verdict::Deny, mask::WRITE));
+    assert_eq!(std::fs::read(&path).unwrap(), b"a");
+    assert!(std::fs::write(&path, "b").is_err());
+}
+
+#[test]
+fn rights_changed_meanwhile_are_not_overwritten() {
+    let dir = Dir::new("rights-changed");
+    let path = dir.file("a.txt", "a");
+    let before = rights(&path).unwrap();
+    icacls(&path, &["/grant", "*S-1-5-32-545:(R)"]);
+    let wrote = write_entries(&path, &before, &[entry(GUESTS, Verdict::Allow, mask::READ)]);
+    assert!(matches!(wrote, Err(RightsError::Changed)), "{wrote:?}");
+    assert_eq!((of(&path, USERS).len(), of(&path, GUESTS).len()), (1, 0));
+}
+
+#[test]
+fn an_entry_of_another_kind_keeps_its_bytes() {
+    let dir = Dir::new("rights-kinds");
+    let path = dir.file("a.txt", "a");
+    let mine = me();
+    set_list(
+        &path,
+        &format!(
+            "D:(XD;;FW;;;WD;(Member_of {{SID(BG)}}))(A;;FA;;;{mine})(XA;;FR;;;WD;(Member_of {{SID(BA)}}))(A;;GR;;;BU)"
+        ),
+    );
+    let before = rights(&path).unwrap();
+    let special: Vec<_> = entries(&before).iter().filter_map(|entry| entry.raw.clone()).collect();
+    assert_eq!(special.len(), 2, "{before:?}");
+    assert!(special.iter().all(|bytes| bytes.len() > 20));
+    add(&path, entry(GUESTS, Verdict::Deny, mask::WRITE));
+    let after = rights(&path).unwrap();
+    let kept: Vec<_> = entries(&after).iter().filter_map(|entry| entry.raw.clone()).collect();
+    assert_eq!(kept, special);
+    // A right of every kind of object is shown as that of files.
+    assert_eq!(of(&path, USERS), [entry(USERS, Verdict::Allow, mask::READ)]);
+    let order: Vec<_> = entries(&after).iter().map(|entry| entry.verdict).collect();
+    let (deny, allow) = (Verdict::Deny, Verdict::Allow);
+    assert_eq!(order, [deny, deny, allow, allow, allow]);
+}
+
+#[test]
+fn the_last_entry_can_go_and_no_one_gets_everything() {
+    let dir = Dir::new("rights-last");
+    let path = dir.file("a.txt", "a");
+    set_list(&path, &format!("D:(A;;FA;;;{})", me()));
+    let before = rights(&path).unwrap();
+    assert_eq!(entries(&before).len(), 1);
+    write_entries(&path, &before, &[]).unwrap();
+    let after = rights(&path).unwrap();
+    assert_eq!(after.entries, Some(Vec::new()));
+    assert!(std::fs::read(&path).is_err());
+    // Whose file it is may still give rights.
+    assert!(after.may_change);
+    assert!(about(&path).unwrap().keeps_rights);
+    write_entries(&path, &after, &[entry(me().as_str(), Verdict::Allow, mask::FULL)]).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"a");
+}
+
+/// Windows opens the folder with less then, and what is in it is still to be told.
+#[test]
+fn an_owner_locked_out_of_a_folder_lets_themselves_in() {
+    let dir = Dir::new("rights-locked");
+    let file = dir.file("folder/a.txt", "a");
+    let folder = dir.join("folder");
+    set_list(&folder, "D:");
+    assert!(std::fs::read_dir(&folder).is_err());
+    let before = rights(&folder).unwrap();
+    let new = Entry {
+        reach: ALL_IN_IT,
+        ..entry(me().as_str(), Verdict::Allow, mask::FULL)
+    };
+    write_entries(&folder, &before, &[new]).unwrap();
+    assert_eq!(std::fs::read(&file).unwrap(), b"a");
+    let came = of(&file, me().as_str());
+    assert!(came.len() == 1 && came[0].inherited, "{came:?}");
+}
+
+#[test]
+fn turning_a_right_off_takes_those_that_need_it() {
+    use mask::{FULL, MODIFY, READ, READ_EXECUTE, WRITE};
+    assert_eq!(press(FULL, MODIFY, false), READ_EXECUTE | WRITE);
+    assert_eq!(press(MODIFY, READ, false), WRITE);
+    assert_eq!(press(READ_EXECUTE, READ_EXECUTE, false), READ);
+    assert_eq!(press(READ, READ, false), 0);
+    assert_eq!(press(READ, WRITE, true), READ | WRITE);
+    assert_eq!(press(0, FULL, true), FULL);
+    for whole in [FULL, MODIFY, READ_EXECUTE, READ, WRITE, READ | WRITE] {
+        assert!(!is_special(whole), "{whole:x}");
+    }
+    // Deleting, which none of the lower ones has.
+    assert!(is_special(READ | 0x0001_0000));
+    assert!(is_special(0x2));
+}
+
+#[test]
+fn a_file_with_a_long_path_has_rights() {
+    let dir = Dir::new("rights-long");
+    let deep = format!("{}/", "d".repeat(50)).repeat(6);
+    let path = dir.file(&format!("{deep}a.txt"), "a");
+    assert!(path.as_os_str().len() > 300);
+    let new = entry(GUESTS, Verdict::Allow, mask::READ);
+    add(&path, new.clone());
+    assert_eq!(of(&path, GUESTS), [new]);
+}
+
+#[test]
+fn changing_the_owner_to_oneself_needs_no_approval() {
+    let dir = Dir::new("rights-owner");
+    let path = dir.file("a.txt", "a");
+    let before = rights(&path).unwrap();
+    set_owner(&path, &me()).unwrap();
+    let after = rights(&path).unwrap();
+    assert_eq!(after.owner, Some(me()));
+    assert_eq!(after.entries, before.entries);
+    let system = set_owner(&path, &sid("S-1-5-18"));
+    if !glint_win::process::is_admin() {
+        assert!(system.is_err());
+    }
+}
+
+/// What denies is kept without the right to wait for a file, which every opening asks for.
+#[test]
+fn a_denial_turned_around_lets_the_file_be_opened() {
+    let dir = Dir::new("rights-turned");
+    let path = dir.file("a.txt", "x");
+    set_list(&path, &format!("D:(D;;0x0200a9;;;{0})(A;;0x1c0000;;;{0})", me()));
+    assert!(std::fs::read(&path).is_err());
+    let before = rights(&path).unwrap();
+    let mut after = before.entries.clone().unwrap();
+    after[0].verdict = Verdict::Allow;
+    write_entries(&path, &before, &after[..1]).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"x");
+}

@@ -1,18 +1,25 @@
 //! The properties window, as Files has it (`Views/Properties/`): its pages at the start, the page shown beside them, and
 //! Save and Cancel under it. What it shows is read and written by `fg-properties`, never on the UI thread.
 
+mod compatibility;
 mod customize;
 mod details;
 mod drive;
 mod general;
 mod hashes;
+mod library;
 mod parts;
 mod readers;
+mod security;
 mod shortcut;
+mod signatures;
 mod window;
 
+#[cfg(test)]
+pub(crate) use security::{Basic, Edited, access_name, doubts};
 pub use window::PropertiesWindow;
 
+use fg_properties::{Compatibility, Layers, Sid, SignedIn};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use std::io;
@@ -33,6 +40,21 @@ pub trait Host {
     fn set_label(&self, root: &Path, label: &str, cx: &mut App) -> Task<io::Result<()>>;
     /// Shows Windows' window that formats the drive `letter`, over `window`. Done once that is closed.
     fn format(&self, letter: char, window: &mut Window, cx: &mut App) -> Task<()>;
+    /// Shows the certificate of the signature at `place` of the file at `path` in Windows' window, over `window`.
+    fn show_certificate(&self, path: &Path, place: SignedIn, window: &mut Window, cx: &mut App);
+    /// Has the user pick an account in Windows' window, over `window`. None where they pick none.
+    fn pick_account(&self, window: &mut Window, cx: &mut App) -> Task<io::Result<Option<Sid>>>;
+    /// Gives the item at `path` to `owner`. Where only an administrator may, Windows asks for one over `window`; a no is
+    /// `ERROR_CANCELLED`.
+    fn set_owner(&self, path: &Path, owner: &Sid, window: &mut Window, cx: &mut App) -> Task<io::Result<()>>;
+    /// Has the user pick a folder. `None` where they don't.
+    fn pick_folder(&self, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>>;
+    /// How Windows runs the program at `program`.
+    fn compatibility(&self, program: &Path, cx: &mut App) -> Task<io::Result<Compatibility>>;
+    /// Has the program at `program` run as `layers` say.
+    fn set_layers(&self, program: &Path, layers: &Layers, cx: &mut App) -> Task<io::Result<()>>;
+    /// Starts Windows' search for settings with which the program at `program` runs.
+    fn troubleshoot(&self, program: &Path, cx: &mut App);
     /// Shows Windows' page that makes room on the drives.
     fn clean_up(&self, cx: &mut App);
 }
@@ -66,15 +88,34 @@ pub(crate) trait PageView: Render + Sized {
     /// Saves it. What was saved is no change any more, whatever became of the rest.
     fn save(&mut self, cx: &mut Context<Self>) -> Task<Saved>;
 
+    /// Whether something of it is still to be written to the items after [`save`](Self::save), which what protects them
+    /// would keep from being tried again.
+    fn is_unwritten(&self, cx: &App) -> bool {
+        self.is_changed(cx)
+    }
+
     /// Saves what protects the items from being written to, once all pages are saved.
     fn protect(&mut self, _cx: &mut Context<Self>) -> Task<Saved> {
         Task::ready(Ok(()))
+    }
+
+    /// What is to be asked before what was changed here is saved.
+    fn question(&self, _cx: &App) -> Option<SharedString> {
+        None
     }
 
     /// Whether it is writing on its own, without [`save`](Self::save). The window stays until that is done.
     fn is_writing(&self) -> bool {
         false
     }
+
+    /// Whether a page that lies below this one is shown, which a way back leads out of.
+    fn is_below(&self) -> bool {
+        false
+    }
+
+    /// Shows this page itself again. Nothing that was changed is lost.
+    fn back(&mut self, _cx: &mut Context<Self>) {}
 
     /// The items were written to and the window stays: what was read of them may be another now.
     fn written(&mut self, _cx: &mut Context<Self>) {}
@@ -94,8 +135,12 @@ pub(crate) trait AnyPage {
     fn view(&self) -> AnyView;
     fn is_changed(&self, cx: &App) -> bool;
     fn save(&self, cx: &mut App) -> Task<Saved>;
+    fn is_unwritten(&self, cx: &App) -> bool;
     fn protect(&self, cx: &mut App) -> Task<Saved>;
+    fn question(&self, cx: &App) -> Option<SharedString>;
     fn is_writing(&self, cx: &App) -> bool;
+    fn is_below(&self, cx: &App) -> bool;
+    fn back(&self, cx: &mut App);
     fn written(&self, cx: &mut App);
     fn may_try_again(&self, cx: &App) -> bool;
     fn moved(&self, to: &[PathBuf], cx: &mut App);
@@ -114,12 +159,28 @@ impl<P: PageView> AnyPage for Entity<P> {
         self.update(cx, P::save)
     }
 
+    fn is_unwritten(&self, cx: &App) -> bool {
+        self.read(cx).is_unwritten(cx)
+    }
+
     fn protect(&self, cx: &mut App) -> Task<Saved> {
         self.update(cx, P::protect)
     }
 
+    fn question(&self, cx: &App) -> Option<SharedString> {
+        self.read(cx).question(cx)
+    }
+
     fn is_writing(&self, cx: &App) -> bool {
         self.read(cx).is_writing()
+    }
+
+    fn is_below(&self, cx: &App) -> bool {
+        self.read(cx).is_below()
+    }
+
+    fn back(&self, cx: &mut App) {
+        self.update(cx, P::back);
     }
 
     fn written(&self, cx: &mut App) {

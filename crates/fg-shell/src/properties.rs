@@ -1,9 +1,10 @@
 //! The properties windows: one for each item or selection asked about, beside the main window.
 
-use fg_properties::Subject;
+use fg_properties::{Compatibility, Layers, Sid, SignedIn, Subject};
 use fg_views::properties::{Host, PropertiesWindow};
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::{self, LaunchTarget};
+use glint_explorer::platform::pickers::{self, Options};
 use glint_kit::kit::prelude::*;
 use glint_kit::{interface_size, t, theme};
 use glint_model::file_types;
@@ -11,10 +12,12 @@ use glint_model::location::Location;
 use glint_model::paths::into_text;
 use glint_views::components::menus;
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::io;
 use std::path::{Component, Path, PathBuf, Prefix};
 use std::rc::Rc;
 use std::time::Instant;
+use windows_registry::CURRENT_USER;
 
 /// The window's size (`FilePropertiesHelpers.cs:28-29`), and the least one that shows a page.
 const SIZE: Size<Pixels> = size(px(800.), px(500.));
@@ -135,8 +138,8 @@ fn placed(at: Point<Pixels>, size: Size<Pixels>, area: Bounds<Pixels>) -> Bounds
     Bounds::new(origin, size)
 }
 
-/// Whether the window can show the item at `path`: one on a drive or a share. What is on a phone, in an archive or a
-/// library has no path that files are opened by, and a computer isn't a file.
+/// Whether the window can show the item at `path`: one on a drive or a share. What is on a phone or in an
+/// archive has no path that files are opened by, and a computer isn't a file.
 fn is_known(path: &Path) -> bool {
     let on_a_disk = match path.components().next() {
         Some(Component::Prefix(prefix)) => match prefix.kind() {
@@ -146,11 +149,8 @@ fn is_known(path: &Path) -> bool {
         },
         _ => false,
     };
-    let library = path
-        .extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("library-ms"));
     let archived = matches!(Location::from_path(path), Location::Archive { inside, .. } if !inside.is_empty());
-    on_a_disk && !library && !archived
+    on_a_disk && !archived
 }
 
 /// The main window is gone: these go with it, those that are saving once that is done.
@@ -240,6 +240,88 @@ impl Host for Shell {
         })
     }
 
+    fn show_certificate(&self, path: &Path, place: SignedIn, window: &mut Window, _: &mut App) {
+        let owner = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
+        let path = path.to_path_buf();
+        // As in `format`.
+        let shown = std::thread::Builder::new().name("certificate".into()).spawn(move || {
+            if let Err(error) = fg_properties::show_certificate(owner, &path, place) {
+                glint_core::crash::note(format_args!("couldn't show a certificate: {error}"));
+            }
+        });
+        if let Err(error) = shown {
+            glint_core::crash::note(format_args!("couldn't show a certificate: {error}"));
+        }
+    }
+
+    fn pick_account(&self, window: &mut Window, cx: &mut App) -> Task<io::Result<Option<Sid>>> {
+        let owner = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
+        let (picked, waits) = async_channel::bounded(1);
+        // As in `format`.
+        let shown = std::thread::Builder::new().name("accounts".into()).spawn(move || {
+            picked.try_send(fg_properties::pick_account(owner)).ok();
+        });
+        if let Err(error) = shown {
+            return Task::ready(Err(error));
+        }
+        cx.background_spawn(async move { waits.recv().await.unwrap_or(Ok(None)) })
+    }
+
+    fn set_owner(&self, path: &Path, owner: &Sid, window: &mut Window, cx: &mut App) -> Task<io::Result<()>> {
+        let over = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
+        let (path, owner) = (path.to_path_buf(), owner.clone());
+        let (set, waits) = async_channel::bounded(1);
+        // As in `format`: Windows may ask for an administrator, for as long as the user takes to answer.
+        let started = std::thread::Builder::new().name("owner".into()).spawn(move || {
+            set.try_send(fg_properties::change_owner(over, &path, &owner)).ok();
+        });
+        if let Err(error) = started {
+            return Task::ready(Err(error));
+        }
+        cx.background_spawn(async move {
+            let gone = || Err(io::Error::other("the thread that sets the owner is gone"));
+            waits.recv().await.unwrap_or_else(|_| gone())
+        })
+    }
+
+    fn pick_folder(&self, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>> {
+        let options = Options::new()
+            .title(t!("Add a folder to the library"))
+            .owner(core_bridge::hwnd_of(window));
+        let picked = pickers::open_folder(options);
+        window.spawn(cx, async move |cx| pickers::chosen(picked, cx).await.map(PathBuf::from))
+    }
+
+    fn compatibility(&self, program: &Path, cx: &mut App) -> Task<io::Result<Compatibility>> {
+        let program = program.to_path_buf();
+        cx.background_spawn(async move { fg_properties::compatibility(CURRENT_USER, &program) })
+    }
+
+    fn set_layers(&self, program: &Path, layers: &Layers, cx: &mut App) -> Task<io::Result<()>> {
+        let (program, layers) = (program.to_path_buf(), layers.clone());
+        cx.background_spawn(async move { fg_properties::set_layers(CURRENT_USER, &program, &layers) })
+    }
+
+    fn troubleshoot(&self, program: &Path, _: &mut App) {
+        let mut quoted = OsString::from("\"");
+        quoted.push(program);
+        quoted.push("\"");
+        // Windows may ask for an administrator first.
+        let started = std::thread::Builder::new()
+            .name("troubleshooter".into())
+            .spawn(move || {
+                let Some(troubleshooter) = fg_properties::troubleshooter() else {
+                    return;
+                };
+                if let Err(error) = glint_win::shell::open::program(&troubleshooter, &quoted) {
+                    glint_core::crash::note(format_args!("couldn't start the troubleshooter: {error}"));
+                }
+            });
+        if let Err(error) = started {
+            glint_core::crash::note(format_args!("couldn't start the troubleshooter: {error}"));
+        }
+    }
+
     fn clean_up(&self, cx: &mut App) {
         cx.open_url("ms-settings:storagesense");
     }
@@ -260,7 +342,14 @@ mod tests {
 
     #[test]
     fn what_is_no_file_goes_to_windows() {
-        for known in [r"C:\x\a.txt", r"C:\", r"\\nas\music\a.mp3", r"\\?\C:\x", r"C:\x\a.zip"] {
+        for known in [
+            r"C:\x\a.txt",
+            r"C:\",
+            r"\\nas\music\a.mp3",
+            r"\\?\C:\x",
+            r"C:\x\a.zip",
+            r"C:\u\Music.library-ms",
+        ] {
             assert!(is_known(Path::new(known)), "{known}");
         }
         for other in [
@@ -269,7 +358,6 @@ mod tests {
             "::{645FF040-5081-101B-9F08-00AA002F954E}",
             "shell:Libraries",
             r"C:\x\a.zip\in\b.txt",
-            r"C:\u\Music.library-ms",
             "a.txt",
         ] {
             assert!(!is_known(Path::new(other)), "{other}");

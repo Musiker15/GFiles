@@ -3,7 +3,7 @@
 use crate::properties::{AnyPage, Failure, Host, PageView, PropertiesWindow, Saved, when_saved};
 use crate::testing::{frame, greyed};
 use fg_properties::DriveAbout;
-use fg_properties::Page;
+use fg_properties::{Compatibility, Layers, Page, Sid, SignedIn};
 use glint_explorer::explorer;
 use glint_explorer::explorer::fake::FakeDisk;
 use glint_kit::kit::prelude::*;
@@ -64,6 +64,20 @@ pub(super) struct FakeHost {
     pub(super) labels: RefCell<Vec<(PathBuf, String)>>,
     /// The drives to be formatted, each with what closes Windows' window.
     pub(super) formats: RefCell<Vec<(char, async_channel::Sender<()>)>>,
+    /// The certificates that were to be shown.
+    pub(super) certificates: RefCell<Vec<(PathBuf, SignedIn)>>,
+    /// The account that is picked.
+    pub(super) picks: RefCell<Option<Sid>>,
+    /// The owners that were set.
+    pub(super) owners: RefCell<Vec<Sid>>,
+    /// What setting one comes to: nothing, or the code of Windows' error. It waits until that is told.
+    pub(super) owning: RefCell<Option<async_channel::Receiver<i32>>>,
+    /// The folder that is picked.
+    pub(super) folder: RefCell<Option<PathBuf>>,
+    /// What Windows keeps for a program, and whether there is something for all users.
+    pub(super) layers: RefCell<(String, bool)>,
+    /// The programs settings were looked for.
+    pub(super) troubled: RefCell<Vec<PathBuf>>,
     /// Why renaming fails.
     pub(super) refuses: RefCell<Option<String>>,
 }
@@ -106,6 +120,48 @@ impl Host for FakeHost {
         cx.background_spawn(async move {
             waits.recv().await.ok();
         })
+    }
+
+    fn show_certificate(&self, path: &Path, place: SignedIn, _: &mut Window, _: &mut App) {
+        self.certificates.borrow_mut().push((path.to_path_buf(), place));
+    }
+
+    fn pick_account(&self, _: &mut Window, _: &mut App) -> Task<io::Result<Option<Sid>>> {
+        Task::ready(Ok(self.picks.borrow().clone()))
+    }
+
+    fn set_owner(&self, _: &Path, owner: &Sid, _: &mut Window, cx: &mut App) -> Task<io::Result<()>> {
+        self.owners.borrow_mut().push(owner.clone());
+        let told = self.owning.borrow().clone();
+        cx.spawn(async move |_| match told {
+            None => Ok(()),
+            Some(told) => match told.recv().await.expect("told") {
+                0 => Ok(()),
+                code => Err(io::Error::from_raw_os_error(code)),
+            },
+        })
+    }
+
+    fn pick_folder(&self, _: &mut Window, _: &mut App) -> Task<Option<PathBuf>> {
+        Task::ready(self.folder.borrow().clone())
+    }
+
+    fn compatibility(&self, _: &Path, _: &mut App) -> Task<io::Result<Compatibility>> {
+        let (text, for_everyone) = &*self.layers.borrow();
+        Task::ready(Ok(Compatibility {
+            layers: fg_properties::parse(text),
+            for_everyone: *for_everyone,
+            troubleshooter: true,
+        }))
+    }
+
+    fn set_layers(&self, _: &Path, layers: &Layers, _: &mut App) -> Task<io::Result<()>> {
+        self.layers.borrow_mut().0 = layers.to_string();
+        Task::ready(Ok(()))
+    }
+
+    fn troubleshoot(&self, program: &Path, _: &mut App) {
+        self.troubled.borrow_mut().push(program.to_path_buf());
     }
 
     fn clean_up(&self, _: &mut App) {}
@@ -249,7 +305,7 @@ fn is_on(visual: &mut VisualTestContext, key: &str) -> bool {
 }
 
 /// Types `name` in the box of the name, as a person does.
-fn type_name(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, name: &str) {
+pub(super) fn type_name(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, name: &str) {
     let input = visual.update(|_, cx| view.read(cx).name_input(cx));
     glint_kit::testing::type_into(visual, &input, name);
     frame(visual);
@@ -722,6 +778,7 @@ fn stick() -> DriveAbout {
         network: false,
         disc: false,
         windows: false,
+        keeps_rights: false,
     }
 }
 
@@ -794,4 +851,44 @@ fn the_window_stays_while_its_drive_is_formatted(cx: &mut TestAppContext) {
     assert_eq!(letter, 'Q');
     drop(closes);
     settle_windows(cx, 0);
+}
+
+/// Whether the page says how big the archive at `path` is unpacked, once that is read.
+fn unpacked(cx: &mut TestAppContext, path: PathBuf) -> Option<String> {
+    let (mut visual, _) = about(cx, &Rc::default(), vec![path]);
+    let line = crate::sidebar::id_of("fg-properties-value", "unpacked");
+    glint::settle(&mut visual, "it is read", |visual| {
+        !glint::has_id(visual, line.clone()) || !value(visual, "unpacked").ends_with("Calculating…")
+    });
+    glint::has_id(&mut visual, line).then(|| value(&mut visual, "unpacked"))
+}
+
+#[gpui_kit::test]
+fn an_archive_tells_its_size_unpacked(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    for (name, bytes) in [("a.txt", 5000), ("b.txt", 20), (r"in\c.txt", 10)] {
+        folder.file(name, bytes);
+    }
+    let made = std::process::Command::new(r"C:\Windows\System32\tar.exe")
+        .args(["-a", "-c", "-f", "all.zip", "a.txt", "b.txt", "in"])
+        .current_dir(folder.path())
+        .status();
+    assert!(made.expect("run").success());
+    let zip = folder.path().join("all.zip");
+    let told = format!("Uncompressed size: {}", in_full(5030));
+    assert_eq!(unpacked(cx, zip), Some(told));
+    assert_eq!(unpacked(cx, folder.path().join("a.txt")), None);
+}
+
+#[gpui_kit::test]
+fn an_archive_with_hidden_names_has_no_such_line(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let hidden = folder.path().join("hidden.7z");
+    let bytes = include_bytes!("../../../glint-core/src/archive/fixtures/encrypted-list.7z");
+    fs::write(&hidden, bytes).expect("written");
+    assert_eq!(unpacked(cx, hidden), None);
+    let broken = folder.file("broken.zip", 100);
+    assert_eq!(unpacked(cx, broken), None);
 }

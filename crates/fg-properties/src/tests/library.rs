@@ -1,0 +1,135 @@
+use super::Dir;
+use crate::{Library, Page, about, library, pages, subject, write_library};
+use std::path::{Path, PathBuf};
+use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree};
+use windows::Win32::UI::Shell::{
+    IShellItem, IShellLibrary, LSF_FAILIFTHERE, SHCreateItemFromParsingName, ShellLibrary,
+};
+use windows::core::{HSTRING, w};
+
+const ICON: &str = "imageres.dll,-1005";
+
+/// A library in `dir` that shows `folders` and has an icon of its own.
+fn made(dir: &Dir, folders: &[&Path]) -> PathBuf {
+    let _apartment = glint_win::com::Sta::enter().unwrap();
+    // SAFETY: a new object, and texts that end in a zero.
+    unsafe {
+        let library: IShellLibrary = CoCreateInstance(&ShellLibrary, None, CLSCTX_INPROC_SERVER).unwrap();
+        let item = |path: &Path| -> IShellItem { SHCreateItemFromParsingName(&HSTRING::from(path), None).unwrap() };
+        for folder in folders {
+            library.AddFolder(&item(folder)).unwrap();
+        }
+        library.SetIcon(&HSTRING::from(ICON)).unwrap();
+        library.Save(&item(dir), w!("Work"), LSF_FAILIFTHERE).unwrap();
+    }
+    dir.join("Work.library-ms")
+}
+
+fn icon_of(path: &Path) -> String {
+    let _apartment = glint_win::com::Sta::enter().unwrap();
+    // SAFETY: a new object that reads a file, and a text that is freed once.
+    unsafe {
+        let library: IShellLibrary = CoCreateInstance(&ShellLibrary, None, CLSCTX_INPROC_SERVER).unwrap();
+        let item: IShellItem = SHCreateItemFromParsingName(&HSTRING::from(path), None).unwrap();
+        library.LoadLibraryFromItem(&item, 0).unwrap();
+        let icon = library.GetIcon().unwrap();
+        let text = icon.to_string().unwrap();
+        CoTaskMemFree(Some(icon.as_ptr().cast()));
+        text
+    }
+}
+
+#[test]
+fn a_library_has_two_pages() {
+    let dir = Dir::new("library-pages");
+    let path = made(&dir, &[&dir.folder("one")]);
+    let item = about(&path).unwrap();
+    assert_eq!(item.name, "Work");
+    let subject = subject(vec![path]).unwrap();
+    assert_eq!(pages(&subject, &[item]), [Page::General, Page::Library]);
+}
+
+#[test]
+fn a_file_that_is_no_library_is_a_file() {
+    let dir = Dir::new("library-broken");
+    let path = dir.file("Work.library-ms", "no library");
+    assert!(library(&path).is_err());
+    let item = about(&path).unwrap();
+    assert_eq!((item.library, item.name.as_str()), (None, "Work.library-ms"));
+}
+
+#[test]
+fn a_library_tells_its_folders_and_the_default() {
+    let dir = Dir::new("library-read");
+    let (one, two) = (dir.folder("one"), dir.folder("two"));
+    let path = made(&dir, &[&one, &two]);
+    let read = Library {
+        folders: vec![one.clone(), two],
+        default: Some(one),
+    };
+    assert_eq!(library(&path).unwrap(), read);
+}
+
+#[test]
+fn a_folder_added_is_read_back_and_the_icon_stays() {
+    let dir = Dir::new("library-add");
+    let (one, two) = (dir.folder("one"), dir.folder("two"));
+    let path = made(&dir, &[&one]);
+    let before = library(&path).unwrap();
+    let mut after = before.clone();
+    after.folders.push(two);
+    write_library(&path, &before, &after).unwrap();
+    assert_eq!(library(&path).unwrap(), after);
+    assert_eq!(icon_of(&path), ICON);
+}
+
+#[test]
+fn a_new_default_is_kept() {
+    let dir = Dir::new("library-default");
+    let (one, two) = (dir.folder("one"), dir.folder("two"));
+    let path = made(&dir, &[&one, &two]);
+    let before = library(&path).unwrap();
+    // The old one goes in the same step.
+    let after = Library {
+        folders: vec![two.clone()],
+        default: Some(two),
+    };
+    write_library(&path, &before, &after).unwrap();
+    assert_eq!(library(&path).unwrap(), after);
+}
+
+#[test]
+fn a_folder_that_is_gone_stays_in_the_library() {
+    let dir = Dir::new("library-gone");
+    let (one, gone, new) = (dir.folder("one"), dir.folder("gone"), dir.folder("new"));
+    let path = made(&dir, &[&one, &gone]);
+    std::fs::remove_dir(&gone).unwrap();
+    let before = library(&path).unwrap();
+    assert_eq!(before.folders, [one.clone(), gone.clone()]);
+    let mut after = before.clone();
+    after.folders.push(new.clone());
+    write_library(&path, &before, &after).unwrap();
+    assert_eq!(library(&path).unwrap().folders, [one.clone(), gone, new.clone()]);
+    // It can be taken out as well.
+    let last = Library {
+        folders: vec![one, new],
+        ..after.clone()
+    };
+    write_library(&path, &after, &last).unwrap();
+    assert_eq!(library(&path).unwrap(), last);
+}
+
+#[test]
+fn what_another_app_added_meanwhile_stays() {
+    let dir = Dir::new("library-meanwhile");
+    let (one, two, three) = (dir.folder("one"), dir.folder("two"), dir.folder("three"));
+    let path = made(&dir, &[&one]);
+    let before = library(&path).unwrap();
+    let with = |new: &PathBuf| Library {
+        folders: vec![one.clone(), new.clone()],
+        default: Some(one.clone()),
+    };
+    write_library(&path, &before, &with(&two)).unwrap();
+    write_library(&path, &before, &with(&three)).unwrap();
+    assert_eq!(library(&path).unwrap().folders, [one.clone(), two, three]);
+}

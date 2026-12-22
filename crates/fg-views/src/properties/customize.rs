@@ -447,7 +447,7 @@ fn is_picture(path: &Path) -> bool {
 }
 
 /// `icon` as GPUI draws it, whose pixels begin with blue.
-fn drawn(mut icon: Icon) -> Option<Arc<RenderImage>> {
+pub(super) fn drawn(mut icon: Icon) -> Option<Arc<RenderImage>> {
     for pixel in icon.rgba.as_chunks_mut::<4>().0 {
         pixel.swap(0, 2);
     }
@@ -456,7 +456,7 @@ fn drawn(mut icon: Icon) -> Option<Arc<RenderImage>> {
 }
 
 /// Why there are no icons.
-fn why(error: &io::Error) -> SharedString {
+pub(super) fn why(error: &io::Error) -> SharedString {
     match error.kind() {
         io::ErrorKind::Unsupported => t!("This file is only online. Download it first."),
         io::ErrorKind::NotFound => t!("There is no such file"),
@@ -471,7 +471,7 @@ fn why(error: &io::Error) -> SharedString {
 /// When it can't, with the reason.
 fn made(picture: &Path, ico: &Path) -> Result<(), SharedString> {
     picture_to_ico(picture, ico).map_err(|error| match error {
-        PictureError::TooLarge => t!("The picture is too large"),
+        PictureError::TooLarge | PictureError::OverLimit(_) => t!("The picture is too large"),
         PictureError::Unreadable => t!("The picture couldn't be read"),
         PictureError::Io(error) => why(&error),
     })

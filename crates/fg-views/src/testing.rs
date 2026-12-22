@@ -2,7 +2,7 @@
 
 use glint_explorer::explorer::fake::FakeDisk;
 use glint_explorer::explorer::{self, NavOptions};
-use glint_kit::kit::prelude::{AppContext as _, Entity, Render, Window};
+use glint_kit::kit::prelude::{AppContext as _, ElementId, Entity, Render, Window};
 use glint_model::location::Location;
 use glint_views::testing;
 use gpui_kit::{App, TestAppContext, VisualTestContext};
@@ -47,7 +47,7 @@ pub(crate) fn on_explorer(
 }
 
 /// Whether the control with this id says it can't be used.
-pub(crate) fn greyed(visual: &mut VisualTestContext, id: &'static str) -> bool {
+pub(crate) fn greyed(visual: &mut VisualTestContext, id: impl Into<ElementId>) -> bool {
     testing::by_id(visual, id).disabled() == Some(true)
 }
 

@@ -12,7 +12,7 @@ use gpui_kit::{FocusId, canvas, point};
 /// The air round a page, and between its cards.
 pub(super) const AROUND: Pixels = px(12.);
 pub(super) const BETWEEN: Pixels = px(4.);
-const RADIUS: Pixels = px(4.);
+pub(super) const RADIUS: Pixels = px(4.);
 /// A folding part's title.
 const TITLE: Pixels = px(48.);
 const CHEVRON: Pixels = px(12.);
@@ -33,6 +33,54 @@ struct Page {
     id: &'static str,
     name: SharedString,
     cards: Vec<AnyElement>,
+}
+
+/// The keyboard in a list: the chosen row is the one stop for Tab, and the arrows go on from there.
+#[derive(Default)]
+pub(super) struct Rows(Vec<FocusHandle>);
+
+/// What a key does with the rows of a list.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum RowKey {
+    /// It chooses the row at this place, if there is one.
+    Choose(usize),
+    Remove,
+}
+
+impl Rows {
+    /// Has as many rows as there are now, or more. To be called before they are drawn.
+    pub(super) fn fit(&mut self, count: usize, cx: &App) {
+        while self.0.len() < count {
+            self.0.push(cx.focus_handle().tab_index(0));
+        }
+    }
+
+    /// What the row `at` is drawn with. Without a chosen one, the first is the stop.
+    pub(super) fn handle(&self, at: usize, chosen: Option<usize>) -> Option<FocusHandle> {
+        let row = self.0.get(at)?.clone();
+        Some(row.tab_stop(chosen.unwrap_or(0) == at))
+    }
+
+    /// Gives the keyboard to the row `at`.
+    pub(super) fn focus(&self, at: Option<usize>, window: &mut Window, cx: &mut App) {
+        if let Some(row) = at.and_then(|at| self.0.get(at)) {
+            row.focus(window, cx);
+        }
+    }
+
+    /// What a key does that was pressed on the row `at`: nothing where a control within the row has the keyboard.
+    pub(super) fn key(&self, at: usize, event: &KeyDownEvent, window: &Window) -> Option<RowKey> {
+        let here = self.0.get(at).is_some_and(|row| row.is_focused(window));
+        if !here || event.keystroke.modifiers.modified() {
+            return None;
+        }
+        match event.keystroke.key.as_str() {
+            "up" => Some(RowKey::Choose(at.saturating_sub(1))),
+            "down" => Some(RowKey::Choose(at + 1)),
+            "delete" => Some(RowKey::Remove),
+            _ => None,
+        }
+    }
 }
 
 /// How far a page is scrolled, and the control it was last scrolled for.

@@ -22,15 +22,15 @@ As of 22 December 2026. Stage 1 is done, stage 2 is under way.
 - More windows with Ctrl+N. Each is a process of its own that ends with the first one, and only the first one's tabs
   and settings are kept.
 - A script that installs GFiles for you and takes it off again.
-- A properties window with details, hashes, shortcuts and icons, for one item or many
-  ([check](stage-2a-check.md)).
+- A properties window for one item or many, with details, hashes, shortcuts and icons ([check](stage-2a-check.md)), and
+  with security, signatures, compatibility, libraries and album covers ([check](stage-2b-check.md)).
 - Taking over tags and settings from Files, with a look at what changes first and an Undo
   ([what comes along](import-from-files.md)).
 
 ## What's missing
 
-The gaps we know of are listed in [stage-1d-check.md](stage-1d-check.md#4-known-gaps) and
-[stage-2a-check.md](stage-2a-check.md#4-known-gaps). The biggest ones:
+The gaps we know of are listed in [stage-1d-check.md](stage-1d-check.md#4-known-gaps),
+[stage-2a-check.md](stage-2a-check.md#4-known-gaps) and [stage-2b-check.md](stage-2b-check.md#4-known-gaps). The biggest ones:
 
 - The List, Cards and Adaptive layouts of Files.
 - More than two panes in a tab, and dragging a tab out into a window of its own.
@@ -47,8 +47,8 @@ The gaps we know of are listed in [stage-1d-check.md](stage-1d-check.md#4-known-
 | 1c | `Win+E` and folders, one running GFiles, the tray, the session and the window's place saved, an install script ([check](stage-1c-check.md)) | done |
 | 1d | Import of tags and settings from Files ([check](stage-1d-check.md)) | done |
 | 2a | The properties window ([check](stage-2a-check.md)) | done |
-| 2b | Security, signatures and compatibility in the properties window | next |
-| 2c | More on the home page, settings laid out like those of Files | planned |
+| 2b | Security, signatures, compatibility, libraries and album covers in the properties window ([check](stage-2b-check.md)) | done |
+| 2c | More on the home page, a section for libraries in the sidebar, settings laid out like those of Files | next |
 | 3 | Git, the Shelf, a toolbar you can arrange, themes you can make and import, and the rest of the [actions of Files](feature-parity.md) | planned |
 | 4 | The first release: installer, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
 

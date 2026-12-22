@@ -1,12 +1,20 @@
+mod accounts;
 mod change;
 mod combined;
+mod compatibility;
 mod count;
+mod cover;
+mod cover_kept;
 mod details;
 mod drive;
+mod elevated;
 mod hashes;
 mod icons;
+mod library;
 mod link;
 mod overview;
+mod rights;
+mod signatures;
 mod subject;
 
 use std::path::{Path, PathBuf};

@@ -5,30 +5,50 @@
 
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
+mod accounts;
 mod change;
 mod com;
 mod combined;
+mod compatibility;
 mod count;
+mod cover;
 mod details;
 mod drive;
+mod elevated;
 mod hashes;
 mod icons;
+mod library;
 mod link;
 mod overview;
+mod rights;
+mod signatures;
 mod subject;
 mod window;
 
 #[cfg(test)]
 mod tests;
 
+pub use accounts::{Account, AccountKind, Sid, account, pick_account};
 pub use change::{Flags, set_flags, unblock};
 pub use combined::{Combined, combine};
+pub use compatibility::{
+    Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode, compatibility, for_everyone, layers, parse, set_layers,
+    troubleshooter,
+};
 pub use count::{Totals, count};
+pub use cover::{Cover, CoverKind, picture, set_cover, takes_cover};
 pub use details::{Detail, Section, Value, clearable, details, write_details};
 pub use drive::{format_dialog, set_label};
+pub use elevated::{change_owner, item_number, owner_worker};
 pub use hashes::{Algorithm, HashError, expected, hash, matching};
 pub use icons::{Icon, Picked, PictureError, icons_in, picture_to_ico, set_folder_icon, set_link_icon};
+pub use library::{Library, library, write_library};
 pub use link::{Link, Show, read_link, read_web_link, target_path, web_address, write_link, write_web_link};
 pub use overview::{About, COMPRESSED, DriveAbout, LinkKind, about, drive};
+pub use rights::{
+    Entry, Reach, Rights, RightsError, Verdict, holds, is_special, mask, press, press_single, rights, set_owner,
+    write_entries,
+};
+pub use signatures::{Signature, SignedIn, show_certificate, signatures};
 pub use subject::{Page, Subject, pages, subject};
 pub use window::never_maximized;
