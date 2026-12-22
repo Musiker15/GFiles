@@ -1,7 +1,8 @@
 //! `GFiles --bench-scroll <folder>` with `GLINT_FRAME_STATS=<file>`: the part of Glint's measured run
 //! (`glint-ui/src/selftest/bench.rs`, copied here, as glint-ui is not a dependency) that GFiles can be measured on
-//! the same way: the folder opened and left five times, opened again, then scrolled with the wheel. The steps have
-//! Glint's names (`open`, `leave`, `scroll`), so `scripts/compare.ps1` reads the same measures from both reports.
+//! the same way: the folder opened and left five times, opened again, scrolled with the wheel, then shown as tiles,
+//! scrolled and zoomed. The steps have Glint's names (`open`, `leave`, `scroll`, `change view`, `grid scroll`,
+//! `grid zoom`), so `scripts/compare.ps1` reads the same measures from both reports.
 //! The pointer and the wheel are made up and given to GFiles' own window; the real ones are left alone.
 
 use glint_explorer::core_bridge;
@@ -9,10 +10,13 @@ use glint_explorer::explorer::{self, NavOptions};
 use glint_kit::kit::prelude::*;
 use glint_kit::perf;
 use glint_model::location::Location;
+use glint_model::store::ViewMode;
 use std::time::{Duration, Instant};
 
 /// How many notches the wheel turns down; half as many go back up. Glint's run turns as many.
 pub const NOTCHES: usize = 120;
+/// How many down over the tiles, and half as many back up, as Glint's run.
+const GRID_NOTCHES: usize = 60;
 /// Lines a notch, as Windows is set unless told otherwise.
 const LINES: f32 = 3.;
 /// How often the pointer moves and the wheel turns: at each tick of Windows' timers, 64 a second.
@@ -27,9 +31,9 @@ const TIMES: usize = 5;
 /// Why a run stopped before its end.
 type Stopped = &'static str;
 
-/// The wheel's turns, in lines (down when negative): [`NOTCHES`] down, then half as many up.
-pub fn turns() -> impl Iterator<Item = f32> {
-    (0..NOTCHES + NOTCHES / 2).map(|notch| if notch < NOTCHES { -LINES } else { LINES })
+/// The wheel's turns, in lines (down when negative): `notches` down, then half as many up.
+pub fn turns(notches: usize) -> impl Iterator<Item = f32> {
+    (0..notches + notches / 2).map(move |notch| if notch < notches { -LINES } else { LINES })
 }
 
 /// Where the wheel turns: over the files, half across and 60% down the window, as in Glint's run.
@@ -38,12 +42,12 @@ fn over_files(window: &Window) -> Point<Pixels> {
     point(size.width * 0.5, size.height * 0.6)
 }
 
-/// Turns the wheel by `lines` over the files of `window`.
-pub fn wheel(window: &mut Window, cx: &mut App, lines: f32) {
+/// Turns the wheel by `lines` over the files of `window`, with `modifiers` held.
+pub fn wheel(window: &mut Window, cx: &mut App, lines: f32, modifiers: Modifiers) {
     let turned = ScrollEvent {
         position: over_files(window),
         delta: ScrollDelta::Lines(point(0., lines)),
-        modifiers: Modifiers::default(),
+        modifiers,
         ..Default::default()
     };
     window.dispatch_event(PlatformInput::Scroll(turned), cx);
@@ -87,17 +91,49 @@ async fn run(folder: &Location, window: AnyWindowHandle, cx: &mut AsyncApp) -> R
         check(leave(folder, cx).await, "the folder above didn't open")?;
     }
     check(open(folder, cx).await, OPENS)?;
-    perf::step("scroll");
-    check(in_window(window, cx, point_at_files), "the window is gone")?;
-    for lines in turns() {
+    scroll("scroll", NOTCHES, window, cx).await?;
+    show_as(ViewMode::Grid, cx).await;
+    scroll("grid scroll", GRID_NOTCHES, window, cx).await?;
+    perf::step("grid zoom");
+    // A notch toward bigger, and as many back.
+    for lines in [LINES, LINES, LINES, -LINES, -LINES, -LINES] {
         check(
-            in_window(window, cx, |window, cx| wheel(window, cx, lines)),
-            "the window is gone",
+            in_window(window, cx, |window, cx| wheel(window, cx, lines, Modifiers::control())),
+            GONE,
+        )?;
+        rest(cx).await;
+    }
+    show_as(ViewMode::List, cx).await;
+    Ok(())
+}
+
+const GONE: Stopped = "the window is gone";
+
+/// Turns the wheel `notches` down and half as many back up, over the files.
+///
+/// # Errors
+///
+/// When the window went away meanwhile.
+async fn scroll(step: &'static str, notches: usize, window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(), Stopped> {
+    perf::step(step);
+    check(in_window(window, cx, point_at_files), GONE)?;
+    for lines in turns(notches) {
+        check(
+            in_window(window, cx, |window, cx| {
+                wheel(window, cx, lines, Modifiers::default());
+            }),
+            GONE,
         )?;
         pause(POINTER, cx).await;
     }
     rest(cx).await;
     Ok(())
+}
+
+async fn show_as(view: ViewMode, cx: &mut AsyncApp) {
+    perf::step("change view");
+    cx.update(|cx| explorer::explorer(cx).update(cx, |e, cx| e.set_view(view, None, cx)));
+    rest(cx).await;
 }
 
 /// # Errors

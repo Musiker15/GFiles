@@ -9,6 +9,9 @@
     of its own (APPDATA and LOCALAPPDATA point into the scratch folder, as bench.mjs does), so the Glint installed on
     this PC is never touched. Prints a table: each measure's median and p95 for both, and how far GFiles is off.
 
+    Start with the info pane: Glint's preview pane is on until it is switched off, GFiles' info pane is off until it is
+    switched on. So GFiles is started a third time in each round, with a profile that has it on.
+
     Start: GLINT_BENCH_START, the time from process creation to the first folder painted (C:\Windows\System32 by
     default). Each app is launched once before it is measured, and the first measured launch is shown apart; a real
     cold start needs a reboot first.
@@ -42,7 +45,10 @@ $exes = [ordered]@{
     'Glint'  = Join-Path $root 'target\ui\profiling\Glint.exe'
     'GFiles' = Join-Path $root 'target\ui\profiling\GFiles.exe'
 }
-$windowMeasures = @('open: draw', 'open: input to frame', 'scroll: draw', 'scroll: input to frame', 'scroll: present')
+$windowMeasures = @(
+    'open: draw', 'open: input to frame', 'scroll: draw', 'scroll: input to frame', 'scroll: present',
+    'change view: draw', 'grid scroll: draw', 'grid scroll: present', 'grid zoom: draw'
+)
 
 function Invoke-Build {
     Write-Host 'Baue Glint und GFiles im Profil "profiling" ...'
@@ -157,17 +163,25 @@ New-BenchFolder $Folder $Files
 
 $profiles = @{}
 foreach ($app in $exes.Keys) { $profiles[$app] = New-Profile $app }
+$profiles['GFiles, Infobereich'] = New-Profile 'GFiles-Info'
 # One launch of each before the measured ones, so neither app's first measured start is the first start of its
 # exe (Windows reading and scanning a new file). For Glint it also makes the start folder its last session's.
 Invoke-App $exes['Glint'] @() ($profiles['Glint'] + @{ GLINT_SELFTEST = "fly:$StartFolder|wait,quit" }) 60 'Glint (Vorlauf)'
 [void](Measure-Start 'GFiles' $profiles['GFiles'])
+[void](Measure-Start 'GFiles' $profiles['GFiles, Infobereich'])
+$state = Join-Path $profiles['GFiles, Infobereich'].APPDATA 'dev.musiker15.gfiles\state.json'
+$kept = Get-Content $state -Raw
+if (-not $kept.Contains('"showPreviewPane":false')) { throw "$state hat keinen Schalter für den Infobereich." }
+$kept.Replace('"showPreviewPane":false', '"showPreviewPane":true') | Set-Content -Encoding utf8NoBOM -NoNewline $state
 
-$starts = @{ 'Glint' = [System.Collections.Generic.List[double]]::new(); 'GFiles' = [System.Collections.Generic.List[double]]::new() }
+$starts = @{}
+foreach ($name in $profiles.Keys) { $starts[$name] = [System.Collections.Generic.List[double]]::new() }
 for ($run = 1; $run -le $Runs; $run++) {
-    foreach ($app in $exes.Keys) {
-        Write-Host "Start ${run}/${Runs}: $app"
+    foreach ($name in 'Glint', 'GFiles', 'GFiles, Infobereich') {
+        Write-Host "Start ${run}/${Runs}: $name"
+        $app = if ($name -eq 'Glint') { 'Glint' } else { 'GFiles' }
         # One failed run costs its own number, not the ones before it.
-        try { $starts[$app].Add((Measure-Start $app $profiles[$app])) } catch { Write-Warning $_ }
+        try { $starts[$name].Add((Measure-Start $app $profiles[$name])) } catch { Write-Warning $_ }
         Start-Sleep -Milliseconds 500
     }
 }
@@ -202,8 +216,10 @@ function Add-Row([string] $name, [double] $gm, [double] $gp, [double] $fm, [doub
 }
 $warmGlint = [double[]]($starts['Glint'] | Select-Object -Skip 1)
 $warmOurs = [double[]]($starts['GFiles'] | Select-Object -Skip 1)
+$warmInfo = [double[]]($starts['GFiles, Infobereich'] | Select-Object -Skip 1)
 Add-Row 'Start, erster gemessener Lauf (ms)' $starts['Glint'][0] ([double]::NaN) $starts['GFiles'][0] ([double]::NaN)
 Add-Row "Start, warm ($($Runs - 1) Läufe, ms)" (Get-Median $warmGlint) (Get-P95 $warmGlint) (Get-Median $warmOurs) (Get-P95 $warmOurs)
+Add-Row "Start, warm, mit Infobereich" (Get-Median $warmGlint) (Get-P95 $warmGlint) (Get-Median $warmInfo) (Get-P95 $warmInfo)
 foreach ($name in $windowMeasures) {
     $g = $window['Glint'][$name]
     $f = $window['GFiles'][$name]

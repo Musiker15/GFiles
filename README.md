@@ -19,9 +19,9 @@ Glint's crates do the work behind the window, from listing folders to copying an
 tabs in the title bar, the toolbars, the sidebar and the home page.
 
 > [!NOTE]
-> GFiles isn't finished and there is no release or installer yet. It can browse, search, copy, move, rename and delete,
-> but grid view, two panes and context menus are still missing. [docs/roadmap.md](docs/roadmap.md) says what works and
-> what comes next.
+> GFiles isn't finished and there is no release or installer yet. You can already work with files in it, in three views
+> and two panes, but it doesn't open with `Win+E` and doesn't remember your tabs. [docs/roadmap.md](docs/roadmap.md)
+> says what works and what comes next.
 
 ## Try it
 
@@ -45,7 +45,7 @@ folder instead. It keeps its settings in a folder of its own, so an installed Gl
 | :--- | :--- |
 | What works, what's missing, what's planned | [docs/roadmap.md](docs/roadmap.md) |
 | Every action in Files, and whether Glint has it | [docs/feature-parity.md](docs/feature-parity.md) |
-| Speed compared with Glint, and known gaps | [docs/stage-1a-check.md](docs/stage-1a-check.md) |
+| Speed compared with Glint, and known gaps | [docs/stage-1b-check.md](docs/stage-1b-check.md) |
 | What we changed in Glint's crates, and why | [docs/glint-patches.md](docs/glint-patches.md) |
 | Building, testing and finding your way around the code | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Glint's own README, with its features and benchmarks | [docs/glint/README.md](docs/glint/README.md) |

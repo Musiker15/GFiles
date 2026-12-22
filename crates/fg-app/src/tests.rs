@@ -6,7 +6,7 @@ use glint_kit::kit::prelude::AppContext as _;
 use glint_model::location::Location;
 use glint_views::components::file_list::FileList;
 use glint_views::testing;
-use gpui_kit::{TestAppContext, VisualTestContext};
+use gpui_kit::{Modifiers, TestAppContext, VisualTestContext};
 
 /// A window with Glint's list on `path` of `disk`.
 fn open(cx: &mut TestAppContext, disk: &FakeDisk, path: &str) -> VisualTestContext {
@@ -42,17 +42,17 @@ fn bench_scroll_reaches_far_down_and_comes_back(cx: &mut TestAppContext) {
     let first_drawn =
         |visual: &mut VisualTestContext| (0..10_000usize).find(|&row| testing::has_id(visual, ("file-row", row)));
     assert_eq!(first_drawn(&mut visual), Some(0));
-    let turns: Vec<f32> = crate::bench::turns().collect();
+    let turns: Vec<f32> = crate::bench::turns(crate::bench::NOTCHES).collect();
     assert_eq!(turns.len(), crate::bench::NOTCHES + crate::bench::NOTCHES / 2);
     let (down, up) = turns.split_at(crate::bench::NOTCHES);
     for &lines in down {
-        visual.update(|window, cx| crate::bench::wheel(window, cx, lines));
+        visual.update(|window, cx| crate::bench::wheel(window, cx, lines, Modifiers::default()));
         frame(&mut visual);
     }
     let deepest = first_drawn(&mut visual).unwrap_or_default();
     assert!(deepest > 200, "the list went down to row {deepest}");
     for &lines in up {
-        visual.update(|window, cx| crate::bench::wheel(window, cx, lines));
+        visual.update(|window, cx| crate::bench::wheel(window, cx, lines, Modifiers::default()));
         frame(&mut visual);
     }
     let back = first_drawn(&mut visual).unwrap_or_default();
