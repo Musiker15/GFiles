@@ -27,7 +27,10 @@ impl Folder {
         let next = NEXT.fetch_add(1, Ordering::Relaxed);
         let path = std::env::temp_dir().join(format!("fg-views-properties-{}-{next}", std::process::id()));
         fs::create_dir_all(&path).expect("made");
-        Self(path)
+        // Windows writes the long name into a shortcut, and a temp folder may be given by its short one (`RUNNER~1`).
+        let long = fs::canonicalize(&path).expect("there");
+        let long = long.to_str().and_then(|long| long.strip_prefix(r"\\?\"));
+        Self(long.expect("on a drive").into())
     }
 
     pub(super) fn path(&self) -> PathBuf {
