@@ -6,7 +6,7 @@ use fg_shell::Opening;
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::LaunchTarget;
 use glint_explorer::platform::launch::{self, Startup};
-use glint_explorer::platform::{preview_host, secondary};
+use glint_explorer::platform::{preview_host, secondary, tray};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, perf};
 use glint_model::location::Location;
@@ -97,11 +97,13 @@ pub fn run(launched: Launched) -> i32 {
             };
             let opening = Opening {
                 open: vec![target],
+                tray: false,
                 measured: true,
             };
             (opening, scroll.then_some(folder))
         }
     };
+    let shows = !opening.tray;
     // The last session's folders are read ahead; a secondary window has its own one.
     if !secondary::is_secondary() {
         glint_core::startup::begin();
@@ -135,8 +137,12 @@ pub fn run(launched: Launched) -> i32 {
                 cx.quit();
             }
         }
-        cx.activate(true);
+        if shows {
+            cx.activate(true);
+        }
     });
+    // The icon goes with the app.
+    tray::shutdown();
     // Windows' previewer lets go of the file it showed.
     preview_host::shutdown();
     perf::write_kept();

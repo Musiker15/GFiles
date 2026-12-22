@@ -2,7 +2,9 @@
 //! folders from File Explorer or another app, Win+E, and Settings for a secondary window. A second start ends at once.
 
 use crate::actions::{explorer, open_settings};
+use crate::background;
 use crate::window::FilesWindow;
+use glint_explorer::core_bridge;
 use glint_explorer::explorer::LaunchTarget;
 use glint_explorer::platform::launch::{self, LaunchEvent};
 use glint_kit::kit::prelude::*;
@@ -21,8 +23,12 @@ pub(crate) fn target(target: &launch::Target) -> LaunchTarget {
 /// tabs that come back with them would take the place of any that were there before.
 pub(crate) fn hear(cx: &mut App) {
     let hub = launch::init(cx);
-    cx.subscribe(&hub, |_, event: &LaunchEvent, cx| answer(event, cx))
-        .detach();
+    cx.subscribe(&hub, |_, event: &LaunchEvent, cx| {
+        answer(event, cx);
+        // It came forward by now, but not as big as it was kept if it started in the tray.
+        core_bridge::post_to_ui(background::reveal);
+    })
+    .detach();
     launch::hear_win_e();
 }
 

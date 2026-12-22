@@ -17000,6 +17000,14 @@ msgstr "Deine letzten Tabs wurden nicht geöffnet"
 msgid "{app} closed unexpectedly twice while opening them. They are kept in {file}."
 msgstr "{app} wurde beim Öffnen zweimal unerwartet beendet. Die Tabs sind in {file} gesichert."
 
+#: crates/fg-*
+msgid "Where did {app} go?"
+msgstr "Wohin ist {app} verschwunden?"
+
+#: crates/fg-*
+msgid "{app} is still running in the background, so it opens faster. Quit it from its icon in the notification area."
+msgstr "{app} läuft im Hintergrund weiter und öffnet sich dadurch schneller. Beenden kannst du es über das Symbol im Infobereich."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

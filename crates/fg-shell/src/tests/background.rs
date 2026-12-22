@@ -1,0 +1,211 @@
+//! Running on after the window was closed: what goes on, what is asked, and what brings the window back.
+
+use super::*;
+use crate::{background, launches, show_first};
+use glint_explorer::explorer::DropAction;
+use glint_explorer::platform::launch::{LaunchEvent, Target};
+use glint_explorer::platform::tray;
+use glint_explorer::state;
+use std::cell::Cell;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+
+/// Running on, until it is dropped.
+struct RunsOn;
+
+impl RunsOn {
+    fn new() -> Self {
+        tray::set_keep_running(true);
+        Self
+    }
+}
+
+impl Drop for RunsOn {
+    fn drop(&mut self) {
+        tray::set_keep_running(false);
+    }
+}
+
+/// Something is copied from now on, until the sender is dropped.
+fn copy(visual: &mut VisualTestContext, disk: &FakeDisk) -> async_channel::Sender<()> {
+    let held = disk.hold_ops();
+    let (files, folder) = (vec!["C:\\x\\alpha.txt".into()], PathBuf::from("C:\\x\\docs"));
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |_, cx| {
+            Explorer::drop_files(files, &folder, DropAction::Copy, cx).detach();
+        });
+    });
+    visual.run_until_parked();
+    assert!(read(visual, |e| e.busy_count() > 0));
+    held
+}
+
+/// Closes the window: whether it goes, and how often it was hidden.
+fn close(visual: &mut VisualTestContext) -> (bool, usize) {
+    let hidden = Cell::new(0);
+    let goes = visual.update(|window, cx| background::close_or_hide(window, cx, || hidden.set(hidden.get() + 1)));
+    frame(visual);
+    (goes, hidden.get())
+}
+
+#[gpui_kit::test]
+fn closing_hides_the_window_and_keeps_the_copying_going(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    let copying = copy(&mut visual, &disk);
+    assert_eq!(close(&mut visual), (false, 1));
+    assert!(!asked(&mut visual));
+    assert!(read(&mut visual, |e| e.busy_count() > 0));
+    drop(copying);
+    visual.run_until_parked();
+    assert!(read(&mut visual, |e| e.busy_count() == 0), "it was finished");
+}
+
+#[gpui_kit::test]
+fn without_the_background_closing_asks_while_copying(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    assert_eq!(close(&mut visual), (true, 0));
+    let _copying = copy(&mut visual, &disk);
+    assert_eq!(close(&mut visual), (false, 0));
+    assert!(asked(&mut visual));
+}
+
+/// The last tab's cross closes the window, so it hides it as well.
+#[gpui_kit::test]
+fn closing_the_last_tab_hides_the_window(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-w");
+    assert_eq!(visual.update(|_, cx| cx.windows().len()), 1);
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 1);
+}
+
+#[gpui_kit::test]
+fn a_later_start_finds_the_hidden_window_with_its_tabs(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-t");
+    close(&mut visual);
+    let docs = LaunchEvent::Open(vec![Target {
+        path: "C:\\x\\docs".into(),
+        select: None,
+    }]);
+    TestAppContext::update(&visual, |cx| launches::answer(&docs, cx));
+    frame(&mut visual);
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 3);
+    assert_eq!(shown(&mut visual), "C:\\x\\docs");
+}
+
+#[gpui_kit::test]
+fn quitting_keeps_the_session(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-t");
+    close(&mut visual);
+    TestAppContext::update(&visual, background::quit);
+    let kept = TestAppContext::update(&visual, |cx| persistence::app(cx).and_then(|app| app.session.clone()));
+    assert_eq!(kept.map(|session| session.panes[0].paths.len()), Some(2));
+}
+
+/// Quitting from the icon stops what is being copied, so it asks although closing doesn't.
+#[gpui_kit::test]
+fn quitting_asks_while_copying(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    let _copying = copy(&mut visual, &disk);
+    TestAppContext::update(&visual, background::quit);
+    frame(&mut visual);
+    assert!(asked(&mut visual));
+}
+
+#[gpui_kit::test]
+fn a_start_in_the_tray_shows_no_window(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for (tray, times) in [(true, 0), (false, 1)] {
+        let shown = Rc::new(Cell::new(0));
+        let seen = shown.clone();
+        let first = cx.update(|cx| {
+            let listed = Task::ready(());
+            show_first(tray, listed, Rc::new(move || seen.set(seen.get() + 1)), cx)
+        });
+        cx.foreground_executor().block_test(first);
+        cx.executor().advance_clock(std::time::Duration::from_secs(1));
+        cx.run_until_parked();
+        assert_eq!(shown.get(), times, "in the tray: {tray}");
+    }
+}
+
+#[gpui_kit::test]
+fn a_secondary_window_closes_for_good(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    let _secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
+    let mut visual = open(cx, &disk(), "C:\\x");
+    assert_eq!(close(&mut visual), (true, 0));
+    assert!(!visual.update(|_, cx| background::has_icon(cx)));
+}
+
+/// The switch for running on takes the start with Windows with it, and brings it back.
+#[gpui_kit::test]
+fn starting_with_windows_needs_the_background(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let visual = open(cx, &disk(), "C:\\x");
+    let run = Arc::new(Mutex::new(Vec::new()));
+    let seen = run.clone();
+    let set = move |on| {
+        seen.lock().unwrap().push(on);
+        Ok(())
+    };
+    let change = |keep: bool, start: bool| {
+        TestAppContext::update(&visual, |cx| {
+            state::update(cx, |s| {
+                s.startup.keep_in_tray = keep;
+                s.startup.start_with_windows = start;
+            });
+        });
+        visual.run_until_parked();
+    };
+    TestAppContext::update(&visual, |cx| background::follow_start_with_windows(cx, set));
+    visual.run_until_parked();
+    change(true, true);
+    change(false, true);
+    change(true, true);
+    change(true, false);
+    assert_eq!(*run.lock().unwrap(), [false, true, false, true, false]);
+}
+
+/// A window nothing could bring back must not be hidden.
+#[gpui_kit::test]
+fn without_its_icon_the_app_ends_with_the_window(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    TestAppContext::update(&visual, |cx| {
+        state::update(cx, |s| s.startup.keep_in_tray = true);
+        background::apply(cx, false, |_| Err("no icon"));
+    });
+    assert_eq!(close(&mut visual), (true, 0));
+    assert_eq!(testing::notices(&mut visual), 1);
+}
+
+#[gpui_kit::test]
+fn that_it_runs_on_is_said_once(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let visual = open(cx, &disk(), "C:\\x");
+    TestAppContext::update(&visual, |cx| cx.set_app_identity("test", "Test"));
+    let told = || visual.shown_system_notifications().len();
+    TestAppContext::update(&visual, |cx| background::tell_once(cx, false));
+    assert_eq!(told(), 0, "Windows shows none of an app that isn't installed");
+    TestAppContext::update(&visual, |cx| background::tell_once(cx, true));
+    TestAppContext::update(&visual, |cx| background::tell_once(cx, true));
+    assert_eq!(told(), 1);
+}

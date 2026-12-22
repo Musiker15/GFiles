@@ -8,6 +8,7 @@
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
 mod actions;
+mod background;
 mod basket;
 mod compare;
 mod events;
@@ -60,6 +61,9 @@ pub fn name_the_app() {
 /// How long the window stays hidden waiting for the first folder, as Glint's (`startup::SHOWN_EMPTY_AFTER`).
 const SHOWN_EMPTY_AFTER: Duration = Duration::from_millis(120);
 
+/// How long a start that draws nothing runs before it counts as one that worked.
+const GOT_THERE_AFTER: Duration = Duration::from_secs(5);
+
 /// Files' details rows at their default size, 36 px (`Helpers/Layout/LayoutSizeKindHelper.cs:59-74`).
 const ROW_HEIGHT: Rems = rems(2.25);
 
@@ -72,6 +76,11 @@ pub fn init(cx: &mut App, measured: bool) {
         keep_nothing(cx);
     }
     gpui_kit::init(cx);
+    // The identity its shortcut in the Start menu has, so that the taskbar puts the two together and Windows shows its
+    // notifications. Without the shortcut there is nothing to go with it.
+    if glint_core::installed_by_setup() {
+        cx.set_app_identity(glint_core::host::IDENTIFIER, NAME);
+    }
     kit::init(cx);
     state::init(cx);
     // The settings are in it, and the theme reads them.
@@ -140,13 +149,14 @@ pub(crate) fn remember(restore: Restore, cx: &mut App) {
 }
 
 /// What Files sets otherwise than Glint before anyone has chosen: the info pane is closed
-/// (`Services/Settings/InfoPaneSettingsService.cs:8-36`), the accent is Windows' (`SystemAccentColor`), and without
-/// tabs to bring back it opens the home page.
+/// (`Services/Settings/InfoPaneSettingsService.cs:8-36`), the accent is Windows' (`SystemAccentColor`), without
+/// tabs to bring back it opens the home page, and it runs on when the window is closed (`BackgroundSettings.cs:13`).
 fn first_start(cx: &mut App) {
     state::update(cx, |settings| {
         settings.preview.show_preview_pane = false;
         settings.accent = Accent::Windows;
         settings.start_folder = StartFolder::ThisPc;
+        settings.startup.keep_in_tray = true;
     });
 }
 
@@ -175,6 +185,8 @@ pub struct Opened {
 pub struct Opening {
     /// Folders to open, each with the file to select in it. A secondary window opens the one it was started on instead.
     pub open: Vec<LaunchTarget>,
+    /// The window stays hidden until it is asked for: the app starts with Windows.
+    pub tray: bool,
     /// The run is measured: the window has the place and size scripts/bench.mjs and scripts/compare.ps1 give Glint's, so
     /// the two draw alike, and nothing is kept of it.
     pub measured: bool,
@@ -184,6 +196,7 @@ impl From<launch::Request> for Opening {
     fn from(request: launch::Request) -> Self {
         Self {
             open: request.open.iter().map(launches::target).collect(),
+            tray: request.tray,
             measured: false,
         }
     }
@@ -196,7 +209,7 @@ impl From<launch::Request> for Opening {
 ///
 /// Any error from GPUI opening the window.
 pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
-    let Opening { open, measured } = opening;
+    let Opening { open, tray, measured } = opening;
     let grown = interface_size::times();
     let bounds = if measured {
         Bounds::new(point(px(80.), px(60.)), size(px(1600.), px(1000.)))
@@ -238,6 +251,13 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     if !measured && let Some(hwnd) = hwnd {
         place(hwnd, cx);
     }
+    if let Some(hwnd) = hwnd {
+        background::set_main(hwnd);
+    }
+    // Without a window, the icon is all there is to see.
+    if tray && background::has_icon(cx) {
+        background::start(cx, true);
+    }
     let show: Rc<dyn Fn()> = Rc::new(move || {
         glint_core::startup::mark("window shown");
         if let Some(hwnd) = hwnd {
@@ -255,10 +275,13 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     let listed = first_folders(targets, cx);
     // The first window's end is this one's too.
     secondary::follow_main_process(cx, |cx| cx.quit());
-    let shown = show_soon(listed, show, cx);
+    let shown = show_first(tray, listed, show, cx);
     let first = cx.spawn(async move |cx| {
         shown.await;
-        if !measured && !secondary::is_secondary() {
+        if cx.update(|cx| background::has_icon(cx)) {
+            if !tray {
+                cx.update(|cx| background::start(cx, false));
+            }
             cx.update(launches::hear);
             got_there(window, cx);
         }
@@ -274,6 +297,12 @@ fn place(hwnd: Hwnd, cx: &App) {
         // From the message pump, as moving the window sends it messages.
         core_bridge::post_to_ui(move || window_state::restore_hwnd(hwnd, &data));
     }
+}
+
+/// Shows the window with `show` once `listed`, its first folder, is done or takes too long ([`show_soon`]), unless the
+/// start is one in the `tray`. The task is done once `listed` is.
+pub(crate) fn show_first(tray: bool, listed: Task<()>, show: Rc<dyn Fn()>, cx: &mut App) -> Task<()> {
+    if tray { listed } else { show_soon(listed, show, cx) }
 }
 
 /// Calls `show` once: when `listed` is done, the window's first folder, or after a moment if that takes longer. The task
@@ -336,5 +365,13 @@ fn got_there(window: AnyWindowHandle, cx: &mut AsyncApp) {
     });
     if let Err(error) = drawn {
         glint_core::crash::note(format_args!("the window was gone before its first folder: {error}"));
+        return;
     }
+    // A window in the tray or minimized draws nothing.
+    let Some(dir) = state_folder() else { return };
+    cx.spawn(async move |cx| {
+        cx.background_executor().timer(GOT_THERE_AFTER).await;
+        restore_guard::passed(&dir);
+    })
+    .detach();
 }

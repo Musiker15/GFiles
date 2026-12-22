@@ -1,0 +1,228 @@
+//! Running on without a window (after `close_to_tray` in `glint-ui/src/startup.rs` and `startup/tray_settings.rs`), as
+//! Files does unless told otherwise (`Services/Settings/GeneralSettingsService.cs`, `LeaveAppRunning`): closing hides the
+//! window, and the icon in the notification area, Win+E or another start brings it back.
+
+use crate::{NAME, notices};
+use async_channel::Sender;
+use fg_views::closing;
+use glint_explorer::platform::tray::{self, StartupError};
+use glint_explorer::platform::{launch, secondary, window_state};
+use glint_explorer::{core_bridge, persistence, state};
+use glint_kit::kit::prelude::*;
+use glint_kit::t;
+use glint_win::window::{Hwnd, Show};
+use std::sync::{Arc, OnceLock};
+
+/// The first window, for what the icon asks: that comes from outside GPUI.
+static MAIN: OnceLock<Hwnd> = OnceLock::new();
+
+/// The tag of the notification that the app runs on.
+const RUNS_ON: &str = "background-running";
+
+/// Says which window is hidden and brought back.
+pub(crate) fn set_main(hwnd: Hwnd) {
+    MAIN.get_or_init(|| hwnd);
+}
+
+/// Shows the window as it was kept, and brings it forward. Only from outside GPUI's callbacks: the icon's own window, a
+/// posted job.
+pub(crate) fn reveal() {
+    if let Some(hwnd) = MAIN.get() {
+        window_state::show_hwnd(*hwnd);
+    }
+    launch::bring_to_front();
+}
+
+/// Whether `window` closes for good. Its place is kept either way.
+pub(crate) fn may_close(window: &mut Window, cx: &mut App) -> bool {
+    let hwnd = core_bridge::hwnd_of(window);
+    if let Some(hwnd) = hwnd {
+        window_state::save_hwnd(hwnd);
+    }
+    let hide = move || {
+        if let Some(hwnd) = hwnd {
+            // Hiding sends the window messages: not in the middle of one.
+            core_bridge::post_to_ui(move || hwnd.show(Show::Hidden));
+        }
+    };
+    close_or_hide(window, cx, hide)
+}
+
+/// Hides `window` with `hide` where the app runs on without it: what is being copied goes on. Else it closes, asked first
+/// while something runs.
+pub(crate) fn close_or_hide(window: &mut Window, cx: &mut App, hide: impl FnOnce()) -> bool {
+    if !tray::keep_running() {
+        return closing::may_close(window, cx);
+    }
+    hide();
+    tell_once(cx, glint_core::installed_by_setup());
+    false
+}
+
+/// Says that the app still runs, the first time ever. Only an `installed` one has the identity Windows asks for.
+pub(crate) fn tell_once(cx: &mut App, installed: bool) {
+    if !installed || !persistence::first_notice(cx, RUNS_ON, "1") {
+        return;
+    }
+    cx.show_system_notification(SystemNotification {
+        tag: RUNS_ON.into(),
+        title: t!("Where did {app} go?", app = NAME),
+        body: t!(
+            "{app} is still running in the background, so it opens faster. Quit it from its icon in the notification area.",
+            app = NAME
+        ),
+        actions: Vec::new(),
+    });
+}
+
+/// Ends the app, asked first in its window while something runs.
+pub(crate) fn quit(cx: &mut App) {
+    if let Some(hwnd) = MAIN.get() {
+        window_state::save_hwnd(*hwnd);
+    }
+    let Some(window) = cx.windows().first().copied() else {
+        return cx.quit();
+    };
+    match window.update(cx, |_, window, cx| closing::may_close(window, cx)) {
+        // The question is in the window.
+        Ok(false) => core_bridge::post_to_ui(reveal),
+        _ => cx.quit(),
+    }
+}
+
+/// Puts the icon there and follows the settings about it. `in_tray` is a start with `--tray`: it keeps the icon for this
+/// run even if the settings say otherwise, as nothing else shows that the app runs.
+pub(crate) fn start(cx: &mut App, in_tray: bool) {
+    let (asks, heard) = async_channel::unbounded::<()>();
+    let ready = tray::init(tray::Callbacks {
+        open_main: Arc::new(reveal),
+        quick_search: None,
+        quit: Arc::new(move || {
+            // Nothing listens any more only as the app quits.
+            asks.try_send(()).ok();
+        }),
+    });
+    if !ready {
+        glint_core::crash::note(format_args!("Windows refused the window of {NAME}'s icon"));
+    }
+    cx.spawn(async move |cx| {
+        while heard.recv().await.is_ok() {
+            cx.update(quit);
+        }
+    })
+    .detach();
+    cx.on_system_notification_response(|response, _| {
+        if response.tag == RUNS_ON {
+            core_bridge::post_to_ui(reveal);
+        }
+    });
+    apply(cx, in_tray, tray::set_tray);
+    cx.observe_global::<state::UiState>(move |cx| apply(cx, in_tray, tray::set_tray))
+        .detach();
+    follow_start_with_windows(cx, tray::set_start_with_windows);
+}
+
+/// What the icon's settings came to when they were last applied.
+#[derive(PartialEq)]
+struct Applied {
+    keep: bool,
+    icon: bool,
+}
+
+impl Global for Applied {}
+
+/// Does what the settings say about running on and the icon, if that changed. `set_icon` shows it or takes it away.
+pub(crate) fn apply<E: std::fmt::Display>(cx: &mut App, in_tray: bool, set_icon: impl FnOnce(bool) -> Result<(), E>) {
+    let settings = state::settings(cx);
+    let hidden = settings.startup.keep_in_tray && settings.tray.hide_icon;
+    let keep = settings.startup.keep_in_tray || in_tray;
+    let wanted = Applied {
+        keep,
+        icon: keep && !hidden,
+    };
+    if cx.try_global::<Applied>() == Some(&wanted) {
+        return;
+    }
+    let icon = wanted.icon;
+    cx.set_global(wanted);
+    tray::set_keep_running(keep);
+    if let Err(error) = set_icon(icon) {
+        // Without the icon a hidden window couldn't be found again: closing it quits.
+        tray::set_keep_running(false);
+        glint_core::crash::note(format_args!("the icon in the notification area wasn't made: {error}"));
+        notices::say(
+            Notification::error(error.to_string()).title(t!("Couldn't show Glint in the tray")),
+            cx,
+        );
+    }
+}
+
+/// Starting with Windows as it was last asked for, and where a change is asked for.
+struct Asked {
+    last: Option<bool>,
+    asks: Sender<bool>,
+}
+
+impl Global for Asked {}
+
+/// Has Windows start the app at sign-in as the settings say, now and whenever they change, through `set`. That is called
+/// off the UI thread, once at a time, and of several changes waiting only the last is made.
+pub(crate) fn follow_start_with_windows(
+    cx: &mut App,
+    set: impl Fn(bool) -> Result<(), StartupError> + Send + Sync + 'static,
+) {
+    let (asks, heard) = async_channel::unbounded::<bool>();
+    let set = Arc::new(set);
+    cx.spawn(async move |cx| {
+        while let Ok(mut wanted) = heard.recv().await {
+            while let Ok(later) = heard.try_recv() {
+                wanted = later;
+            }
+            let set = set.clone();
+            let done = cx.background_spawn(async move { set(wanted) }).await;
+            if let Err(error) = done
+                && heard.is_empty()
+            {
+                cx.update(|cx| refused(wanted, &error, cx));
+            }
+        }
+    })
+    .detach();
+    cx.set_global(Asked { last: None, asks });
+    ask(cx);
+    cx.observe_global::<state::UiState>(ask).detach();
+}
+
+/// Asks for what the settings say, unless that is what was asked last.
+fn ask(cx: &mut App) {
+    let startup = &state::settings(cx).startup;
+    // Not without running on: it would start where nothing shows it.
+    let wanted = startup.start_with_windows && startup.keep_in_tray;
+    let asked = cx.global_mut::<Asked>();
+    if asked.last != Some(wanted) {
+        asked.last = Some(wanted);
+        // The loop that takes it ends with the app.
+        asked.asks.try_send(wanted).ok();
+    }
+}
+
+/// Windows refused: that is said, and the switch goes back to what Windows does.
+fn refused(wanted: bool, error: &StartupError, cx: &mut App) {
+    let title = if wanted {
+        t!("Couldn't start Glint with Windows")
+    } else {
+        t!("Couldn't stop Glint starting with Windows")
+    };
+    notices::say(Notification::error(error.to_string()).title(title), cx);
+    let startup = &state::settings(cx).startup;
+    // Turned off by the switch for running on, this one stays as it is.
+    if startup.start_with_windows == wanted && (wanted || startup.keep_in_tray) {
+        cx.global_mut::<Asked>().last = Some(!wanted);
+        state::update(cx, |s| s.startup.start_with_windows = !wanted);
+    }
+}
+
+/// Whether this process has an icon at all: the first window's has, unless it is measured.
+pub(crate) fn has_icon(cx: &App) -> bool {
+    crate::keeps(cx) && !secondary::is_secondary()
+}

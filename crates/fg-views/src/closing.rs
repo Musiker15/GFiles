@@ -43,9 +43,22 @@ pub fn may_close(window: &mut Window, cx: &mut App) -> bool {
     false
 }
 
-/// Closes `window`, asked first if something runs in it.
+/// Says whether a window may close, and does what is to be done in place of it.
+type Rule = fn(&mut Window, &mut App) -> bool;
+
+struct Rules(Rule);
+
+impl Global for Rules {}
+
+/// Has [`close`] ask `rule` in place of [`may_close`]: where the app runs on, its window is hidden.
+pub fn set_rule(cx: &mut App, rule: Rule) {
+    cx.set_global(Rules(rule));
+}
+
+/// Closes `window`, if it may.
 pub fn close(window: &mut Window, cx: &mut App) {
-    if may_close(window, cx) {
+    let rule = cx.try_global::<Rules>().map_or(may_close as Rule, |rules| rules.0);
+    if rule(window, cx) {
         window.remove_window();
     }
 }

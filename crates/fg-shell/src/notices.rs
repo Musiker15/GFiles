@@ -101,7 +101,7 @@ fn notification(notice: &Notice) -> Option<Notification> {
 }
 
 /// Says `note` in the app's window.
-fn say(note: Notification, cx: &mut App) {
+pub(crate) fn say(note: Notification, cx: &mut App) {
     if let Some(window) = cx.windows().first() {
         window
             .update(cx, |_, window, cx| window.push_notification(note, cx))
