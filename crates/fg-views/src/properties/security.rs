@@ -3,8 +3,11 @@
 //! Nothing is written before the window is saved, and then after all other pages: who takes the right to write from
 //! themselves can't change the name any more.
 
+mod advanced;
 mod edited;
 
+#[cfg(test)]
+pub(crate) use advanced::access_name;
 pub(crate) use edited::{Basic, Edited};
 
 use super::parts::{self, card};
@@ -44,15 +47,28 @@ pub(super) struct Item {
     pub(super) drive: bool,
 }
 
+/// What the page waits for.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Waits {
+    No,
+    /// The user, who picks an account in Windows' window.
+    Account,
+    /// Windows, which gives the item to another owner.
+    Owner,
+}
+
 pub(super) struct SecurityPage {
     item: Item,
     state: State,
     /// How often they were read or written: what was read before is out of date.
     reads: usize,
-    /// Windows' window to pick an account is shown.
-    picking: bool,
-    /// Why an account couldn't be picked.
-    unpicked: Option<SharedString>,
+    waits: Waits,
+    /// What went wrong last.
+    trouble: Option<SharedString>,
+    /// The page below is shown.
+    below: bool,
+    /// The boxes there are those of the single rights.
+    single: bool,
     scrolled: ScrollHandle,
     host: SharedHost,
 }
@@ -63,8 +79,10 @@ impl SecurityPage {
             item,
             state: State::Closed,
             reads: 0,
-            picking: false,
-            unpicked: None,
+            waits: Waits::No,
+            trouble: None,
+            below: false,
+            single: false,
             scrolled: ScrollHandle::new(),
             host,
         }
@@ -81,14 +99,18 @@ impl SecurityPage {
     pub(super) fn edit(&mut self, cx: &mut Context<Self>, change: impl FnOnce(&mut Edited)) {
         if let State::Read(edited) = &mut self.state {
             change(edited);
-            self.unpicked = None;
+            self.trouble = None;
             cx.notify();
         }
     }
 
+    /// Reads the rights. Where they were already, those stay until then, and what was changed stays too if nobody else
+    /// has changed the list.
     fn read(&mut self, cx: &mut Context<Self>) {
         self.reads += 1;
-        self.state = State::Reading;
+        if !matches!(self.state, State::Read(_)) {
+            self.state = State::Reading;
+        }
         let (path, reads) = (self.item.path.clone(), self.reads);
         let read = cx.background_spawn(async move { rights(&path) });
         cx.spawn(async move |this, cx| {
@@ -97,11 +119,25 @@ impl SecurityPage {
                 if this.reads != reads {
                     return;
                 }
+                let changed = this.edited().is_some_and(Edited::is_changed);
+                let mut kept = false;
                 this.state = match read {
-                    Ok(rights) => State::Read(Edited::new(rights)),
+                    Ok(rights) => match std::mem::replace(&mut this.state, State::Reading) {
+                        State::Read(mut edited) if changed && rights.has_the_list_of(&edited.before) => {
+                            kept = true;
+                            edited.before = rights;
+                            State::Read(edited)
+                        }
+                        _ => State::Read(Edited::new(rights)),
+                    },
                     Err(error) if error.kind() == ErrorKind::PermissionDenied => State::Hidden,
                     Err(error) => State::Failed(reason(&error)),
                 };
+                if changed && !kept {
+                    this.trouble = Some(t!(
+                        "The permissions have changed in the meantime, so what you had changed here is gone."
+                    ));
+                }
                 this.name_accounts(cx);
                 cx.notify();
             })
@@ -138,18 +174,18 @@ impl SecurityPage {
 
     /// Has the user pick an account, which gets an entry.
     fn pick(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.picking {
+        if self.waits != Waits::No {
             return;
         }
-        self.picking = true;
-        self.unpicked = None;
+        self.waits = Waits::Account;
+        self.trouble = None;
         cx.notify();
         let picked = self.host.pick_account(window, cx);
         let folder = self.item.folder;
         cx.spawn(async move |this, cx| {
             let picked = picked.await;
             this.update(cx, |this, cx| {
-                this.picking = false;
+                this.waits = Waits::No;
                 match picked {
                     Ok(Some(who)) => {
                         this.edit(cx, |edited| edited.add(who, folder));
@@ -157,7 +193,7 @@ impl SecurityPage {
                         this.name_accounts(cx);
                     }
                     Ok(None) => {}
-                    Err(error) => this.unpicked = Some(reason(&error)),
+                    Err(error) => this.trouble = Some(reason(&error)),
                 }
                 cx.notify();
             })
@@ -207,7 +243,7 @@ impl SecurityPage {
                     .icon(IconName::Plus)
                     .accessibility_label(t!("Add"))
                     .tooltip(t!("Add"))
-                    .disabled(self.picking || !edited.may_change())
+                    .disabled(self.waits != Waits::No || !edited.may_change())
                     .on_click(cx.listener(|this, _, window, cx| this.pick(window, cx))),
             )
             .child(
@@ -283,15 +319,6 @@ impl SecurityPage {
         let name = t!("Group or user names");
         let rows = edited.entries.iter().enumerate();
         let rows: Vec<AnyElement> = rows.map(|(at, entry)| Self::row(at, entry, edited, p, cx)).collect();
-        let empty = rows.is_empty().then(|| {
-            if edited.before.entries.is_some() {
-                t!(
-                    "No groups or users have permission to access this item. However, the owner of this item can assign permissions."
-                )
-            } else {
-                t!("There is no list of permissions, so everyone has full control.")
-            }
-        });
         card(p)
             .child(
                 row_start()
@@ -302,7 +329,7 @@ impl SecurityPage {
                     .child(self.add_and_remove(edited, cx)),
             )
             .child(parts::divider(p))
-            .map(|card| match empty {
+            .map(|card| match Self::nobody(edited) {
                 Some(said) => card.child(told("fg-properties-security-empty", said).p(px(16.))),
                 None => card.child(
                     col()
@@ -319,6 +346,19 @@ impl SecurityPage {
                 ),
             })
             .into_any_element()
+    }
+
+    /// What there is to say where there are no entries.
+    fn nobody(edited: &Edited) -> Option<SharedString> {
+        edited.entries.is_empty().then(|| {
+            if edited.before.entries.is_some() {
+                t!(
+                    "No groups or users have permission to access this item. However, the owner of this item can assign permissions."
+                )
+            } else {
+                t!("There is no list of permissions, so everyone has full control.")
+            }
+        })
     }
 
     /// The box of `right` in the column of `verdict`.
@@ -401,9 +441,9 @@ impl SecurityPage {
         Some(card.into_any_element())
     }
 
-    /// Why nothing can be changed, or what went wrong.
-    fn notes(&self, edited: &Edited, p: &FilesPalette, cx: &App) -> Vec<AnyElement> {
-        let fixed = (!edited.before.may_change).then(|| {
+    /// Why nothing can be changed.
+    fn fixed(edited: &Edited, p: &FilesPalette) -> Option<AnyElement> {
+        (!edited.before.may_change).then(|| {
             let said = t!(
                 "You must be the owner of this item, or have permission to change permissions, to edit these entries."
             );
@@ -411,15 +451,52 @@ impl SecurityPage {
                 .p(px(12.))
                 .child(told("fg-properties-security-fixed", said))
                 .into_any_element()
-        });
-        let unpicked = self.unpicked.clone().map(|why| {
+        })
+    }
+
+    /// What went wrong.
+    fn in_trouble(&self, p: &FilesPalette, cx: &App) -> Option<AnyElement> {
+        self.trouble.clone().map(|why| {
             card(p)
                 .p(px(12.))
                 .text_color(theme::tokens(cx).destructive)
-                .child(told("fg-properties-security-unpicked", why).role(Role::Alert))
+                .child(told("fg-properties-security-trouble", why).role(Role::Alert))
                 .into_any_element()
-        });
-        unpicked.into_iter().chain(fixed).collect()
+        })
+    }
+
+    /// The card that leads to the page below.
+    fn way_down(p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let (hover, ring) = (p.control_secondary, p.accent);
+        let sign = if glint_kit::i18n::is_rtl() {
+            IconName::ChevronLeft
+        } else {
+            IconName::ChevronRight
+        };
+        card(p)
+            .child(
+                row_start()
+                    .id("fg-properties-advanced")
+                    .role(Role::Button)
+                    .aria_label(t!("Advanced permissions"))
+                    .tab_index(0)
+                    .test_support()
+                    .min_h(px(48.))
+                    .px(px(16.))
+                    .gap(px(8.))
+                    .rounded(parts::RADIUS)
+                    .border_1()
+                    .border_color(transparent_black())
+                    .hover(move |style| style.bg(hover))
+                    .focus_visible(move |style| style.border_color(ring))
+                    .child(div().flex_1().min_w_0().text_start().child(t!("Advanced permissions")))
+                    .child(icon(sign).size(px(16.)).flex_none())
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.below = true;
+                        cx.notify();
+                    })),
+            )
+            .into_any_element()
     }
 }
 
@@ -532,6 +609,19 @@ impl PageView for SecurityPage {
         doubts(edited.denies_more(), self.item.drive, windows)
     }
 
+    fn is_writing(&self) -> bool {
+        self.waits == Waits::Owner
+    }
+
+    fn is_below(&self) -> bool {
+        self.below
+    }
+
+    fn back(&mut self, cx: &mut Context<Self>) {
+        self.below = false;
+        cx.notify();
+    }
+
     fn written(&mut self, cx: &mut Context<Self>) {
         // What wasn't saved stays to be saved.
         if !self.is_changed(cx) && !matches!(self.state, State::Closed) {
@@ -555,6 +645,10 @@ impl Render for SecurityPage {
             self.read(cx);
         }
         let p = palette(cx);
+        if self.below {
+            let cards = self.advanced(&p, cx);
+            return parts::page("fg-properties-advanced-page", t!("Advanced permissions"), cards);
+        }
         let alone = |said: SharedString| {
             vec![
                 card(&p)
@@ -563,19 +657,24 @@ impl Render for SecurityPage {
                     .into_any_element(),
             ]
         };
-        let cards = match &self.state {
+        let mut cards: Vec<AnyElement> = self.in_trouble(&p, cx).into_iter().collect();
+        cards.extend(match &self.state {
             State::Closed | State::Reading => Vec::new(),
             State::Hidden => alone(t!(
                 "You must have Read permissions to view the properties of this item."
             )),
             State::Failed(why) => alone(why.clone()),
             State::Read(edited) => {
-                let mut cards = self.notes(edited, &p, cx);
+                let mut cards: Vec<AnyElement> = Self::fixed(edited, &p).into_iter().collect();
                 cards.push(self.accounts(edited, &p, cx));
                 cards.extend(self.rights(edited, &p, cx));
                 cards
             }
-        };
+        });
+        // Who may not see the rights may still become the owner there.
+        if !matches!(self.state, State::Closed | State::Reading) {
+            cards.push(Self::way_down(&p, cx));
+        }
         parts::page("fg-properties-security", t!("Security"), cards)
     }
 }

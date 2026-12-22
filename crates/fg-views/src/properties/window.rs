@@ -10,7 +10,7 @@ use super::readers::Readers;
 use super::security::{Item, SecurityPage};
 use super::shortcut::ShortcutPage;
 use super::signatures::SignaturesPage;
-use super::{AnyPage, Failure, SharedHost, reason, save_begins, save_ended};
+use super::{AnyPage, Failure, PageView as _, SharedHost, reason, save_begins, save_ended};
 use crate::sidebar::id_of;
 use fg_properties::{About, DriveAbout, LinkKind, Page, Subject, about, drive, pages};
 use fg_theme::{FilesPalette, palette};
@@ -162,7 +162,7 @@ impl PropertiesWindow {
                 self.drive = Some(page);
                 if keeps_rights {
                     let (folder, drive) = (true, true);
-                    let security = self.security(Item { path, folder, drive }, cx);
+                    let security = self.security(Item { path, folder, drive }, window, cx);
                     self.pages.push((Page::Security, security));
                 }
             }
@@ -233,7 +233,7 @@ impl PropertiesWindow {
                     Page::Security => {
                         let (path, folder) = (first.path.clone(), first.folder);
                         let drive = false;
-                        (page, self.security(Item { path, folder, drive }, cx))
+                        (page, self.security(Item { path, folder, drive }, window, cx))
                     }
                     Page::Hashes => {
                         let readers = self.readers.clone();
@@ -285,10 +285,17 @@ impl PropertiesWindow {
     }
 
     /// The page with the rights of `item`.
-    fn security(&self, item: Item, cx: &mut Context<Self>) -> Rc<dyn AnyPage> {
+    fn security(&self, item: Item, window: &mut Window, cx: &mut Context<Self>) -> Rc<dyn AnyPage> {
         let host = self.host.clone();
         let security = cx.new(|_| SecurityPage::new(item, host));
-        cx.observe(&security, |_, _, cx| cx.notify()).detach();
+        cx.observe_in(&security, window, |this, security, window, cx| {
+            cx.notify();
+            // It was to go while the item was given to another owner.
+            if this.leaving == Leaving::Closed && !this.saving && !security.read(cx).is_writing() {
+                this.leave(window, cx);
+            }
+        })
+        .detach();
         Rc::new(security)
     }
 
@@ -586,15 +593,48 @@ impl PropertiesWindow {
         } else if pressed.key == "s" && pressed.modifiers == Modifiers::secondary_key(cx) {
             cx.stop_propagation();
             self.save(window, cx);
+        } else if self.below(cx).is_some()
+            && ((pressed.key == "left" && pressed.modifiers == Modifiers::alt())
+                || (pressed.key == "backspace" && !pressed.modifiers.modified()))
+        {
+            cx.stop_propagation();
+            self.back(cx);
         }
     }
 
-    fn title(p: &FilesPalette, cx: &App) -> AnyElement {
+    /// The page that is shown, if it is one that lies below another.
+    fn below(&self, cx: &App) -> Option<&Rc<dyn AnyPage>> {
+        let (_, page) = self.pages.iter().find(|(page, _)| *page == self.shown)?;
+        page.is_below(cx).then_some(page)
+    }
+
+    /// Goes to the page above the one that is shown.
+    fn back(&mut self, cx: &mut Context<Self>) {
+        if let Some(page) = self.below(cx).cloned() {
+            page.back(cx);
+            cx.notify();
+        }
+    }
+
+    fn title(&self, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let t = theme::tokens(cx);
         let (over, on) = (t.destructive, t.destructive_foreground);
+        let back = self.below(cx).is_some().then(|| {
+            div().flex_none().pt(px(4.)).px(px(4.)).child(
+                Button::new("fg-properties-back")
+                    .ghost()
+                    .w(px(40.))
+                    .h(px(32.))
+                    .icon(back_icon())
+                    .accessibility_label(t!("Back"))
+                    .tooltip(t!("Back"))
+                    .on_click(cx.listener(|this, _, _, cx| this.back(cx))),
+            )
+        });
         row()
             .h(TITLE)
             .flex_none()
+            .children(back)
             .child(
                 row_start()
                     .id("fg-properties-title")
@@ -872,9 +912,13 @@ impl Render for PropertiesWindow {
             .aria_label(t!("Properties"))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key))
+            .on_mouse_up(
+                MouseButton::Navigate(NavigationDirection::Back),
+                cx.listener(|this, _, _, cx| this.back(cx)),
+            )
             .size_full()
             .text_color(p.text)
-            .child(Self::title(&p, cx))
+            .child(self.title(&p, cx))
             .child(
                 row_start()
                     .flex_1()

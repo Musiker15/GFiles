@@ -12,6 +12,7 @@ mod combined;
 mod count;
 mod details;
 mod drive;
+mod elevated;
 mod hashes;
 mod icons;
 mod link;
@@ -30,12 +31,14 @@ pub use combined::{Combined, combine};
 pub use count::{Totals, count};
 pub use details::{Detail, Section, Value, clearable, details, write_details};
 pub use drive::{format_dialog, set_label};
+pub use elevated::{change_owner, item_number, owner_worker};
 pub use hashes::{Algorithm, HashError, expected, hash, matching};
 pub use icons::{Icon, Picked, PictureError, icons_in, picture_to_ico, set_folder_icon, set_link_icon};
 pub use link::{Link, Show, read_link, read_web_link, target_path, web_address, write_link, write_web_link};
 pub use overview::{About, COMPRESSED, DriveAbout, LinkKind, about, drive};
 pub use rights::{
-    Entry, Reach, Rights, RightsError, Verdict, holds, is_special, mask, press, rights, set_owner, write_entries,
+    Entry, Reach, Rights, RightsError, Verdict, holds, is_special, mask, press, press_single, rights, set_owner,
+    write_entries,
 };
 pub use signatures::{Signature, SignedIn, show_certificate, signatures};
 pub use subject::{Page, Subject, pages, subject};

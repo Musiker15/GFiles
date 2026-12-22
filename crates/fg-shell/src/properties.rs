@@ -267,6 +267,23 @@ impl Host for Shell {
         cx.background_spawn(async move { waits.recv().await.unwrap_or(Ok(None)) })
     }
 
+    fn set_owner(&self, path: &Path, owner: &Sid, window: &mut Window, cx: &mut App) -> Task<io::Result<()>> {
+        let over = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
+        let (path, owner) = (path.to_path_buf(), owner.clone());
+        let (set, waits) = async_channel::bounded(1);
+        // As in `format`: Windows may ask for an administrator, for as long as the user takes to answer.
+        let started = std::thread::Builder::new().name("owner".into()).spawn(move || {
+            set.try_send(fg_properties::change_owner(over, &path, &owner)).ok();
+        });
+        if let Err(error) = started {
+            return Task::ready(Err(error));
+        }
+        cx.background_spawn(async move {
+            let gone = || Err(io::Error::other("the thread that sets the owner is gone"));
+            waits.recv().await.unwrap_or_else(|_| gone())
+        })
+    }
+
     fn clean_up(&self, cx: &mut App) {
         cx.open_url("ms-settings:storagesense");
     }

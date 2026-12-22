@@ -2175,6 +2175,7 @@ name = "fg-app"
 version = "0.26.0"
 dependencies = [
  "embed-resource",
+ "fg-properties",
  "fg-shell",
  "glint-core",
  "glint-explorer",

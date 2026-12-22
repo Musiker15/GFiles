@@ -2,6 +2,8 @@
 //! `GFiles --bench-scroll <folder>` runs the measured run on the folder (`fg_app::bench`) and quits.
 //! `GFiles --remove-integration` takes out what File Explorer and Windows run this copy for, shows nothing, and ends with 0,
 //! or with 1 if something was left.
+//! `GFiles --set-owner <sid> <item> <path>` is how it runs itself as an administrator: it gives the item to that account,
+//! shows nothing, and ends with 0 or the code of Windows' error (`fg_properties::owner_worker`).
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -23,6 +25,10 @@ fn main() {
     glint_core::startup::mark("main");
     // Glint's helpers run as the app's own exe started again with a worker's arguments.
     if let Some(code) = glint_core::worker() {
+        std::process::exit(code);
+    }
+    // Started once more as an administrator, for this alone.
+    if let Some(code) = fg_properties::owner_worker(std::env::args_os().skip(1)) {
         std::process::exit(code);
     }
     if app::removes_integration(std::env::args_os().skip(1)) {

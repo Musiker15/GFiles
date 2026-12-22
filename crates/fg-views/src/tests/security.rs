@@ -2,12 +2,13 @@
 
 use super::properties::{FakeHost, Folder, about, label, save, settle_windows, type_name};
 use super::property_pages::{details, one, open, picture, title, type_title};
-use crate::properties::{Basic, Edited, PropertiesWindow, doubts};
+use crate::properties::{Basic, Edited, PropertiesWindow, access_name, doubts};
 use crate::sidebar::id_of;
 use crate::testing::{frame, greyed};
 use fg_properties::{Entry, Reach, Rights, Sid, Verdict, holds, mask, rights, write_entries};
 use glint_kit::kit::prelude::*;
 use glint_views::testing as glint;
+use gpui_kit::test::TestEventExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -345,4 +346,265 @@ fn every_doubt_is_in_one_question() {
         assert_eq!(all.matches("Do you want").count(), 1);
     }
     assert!(!doubts(true, false, false).expect("asked").contains("drive"));
+}
+
+fn down(visual: &mut VisualTestContext) {
+    glint::click(visual, "fg-properties-advanced");
+    frame(visual);
+}
+
+fn is_down(visual: &mut VisualTestContext) -> bool {
+    glint::has_id(visual, "fg-properties-owner")
+}
+
+/// The page below that of the rights of the item at `path`, with an own entry that is chosen.
+fn advanced(
+    cx: &mut TestAppContext,
+    host: &Rc<FakeHost>,
+    path: PathBuf,
+) -> (VisualTestContext, Entity<PropertiesWindow>) {
+    let (mut visual, view) = security(cx, host, path);
+    add(&mut visual);
+    down(&mut visual);
+    (visual, view)
+}
+
+fn first(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>) -> Entry {
+    edited(visual, view).expect("read").entries.remove(0)
+}
+
+/// Opens the menu of `id` and takes the item `at` of it.
+fn take(visual: &mut VisualTestContext, id: &'static str, at: usize) {
+    glint::click(visual, (id, 0_usize));
+    for _ in 0..=at {
+        glint::press(visual, "down");
+    }
+    glint::press(visual, "enter");
+    frame(visual);
+}
+
+#[gpui_kit::test]
+fn back_returns_to_the_page_above_and_keeps_changes(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = advanced(cx, &Rc::default(), folder.file("a.txt", 1));
+    assert!(is_down(&mut visual));
+    let changed = edited(&mut visual, &view).expect("read").entries;
+    glint::click(&mut visual, "fg-properties-back");
+    frame(&mut visual);
+    assert!(!is_down(&mut visual) && !glint::has_id(&mut visual, "fg-properties-back"));
+    assert_eq!(edited(&mut visual, &view).expect("read").entries, changed);
+    assert!(!greyed(&mut visual, "fg-properties-save"));
+    // The page stays as it was left while others are looked at.
+    down(&mut visual);
+    open(&mut visual, "general");
+    assert!(!glint::has_id(&mut visual, "fg-properties-back"));
+    open(&mut visual, "security");
+    assert!(is_down(&mut visual) && glint::has_id(&mut visual, "fg-properties-back"));
+}
+
+#[gpui_kit::test]
+fn alt_left_goes_back_and_does_nothing_on_a_page_of_its_own(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, _view) = advanced(cx, &Rc::default(), folder.file("a.txt", 1));
+    glint::press(&mut visual, "alt-left");
+    frame(&mut visual);
+    assert!(!is_down(&mut visual));
+    glint::press(&mut visual, "alt-left");
+    frame(&mut visual);
+    assert!(glint::has_id(&mut visual, "fg-properties-security-entries"));
+    down(&mut visual);
+    glint::press(&mut visual, "backspace");
+    frame(&mut visual);
+    assert!(!is_down(&mut visual));
+    down(&mut visual);
+    visual.update(|window, cx| {
+        let middle = window.viewport_size().center();
+        window.pointer_up(middle, MouseButton::Navigate(NavigationDirection::Back), cx);
+    });
+    frame(&mut visual);
+    assert!(!is_down(&mut visual));
+    assert_eq!(cx.windows().len(), 1, "none of them closes the window");
+}
+
+#[gpui_kit::test]
+fn an_entry_turns_into_a_denial(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let (mut visual, view) = advanced(cx, &Rc::default(), path.clone());
+    take(&mut visual, "fg-properties-type", 1);
+    assert_eq!(first(&mut visual, &view).verdict, Verdict::Deny);
+    let said = label(&mut visual, ("fg-properties-type", 0_usize));
+    assert_eq!(said, "Type: Deny");
+    drop(view);
+    save(&mut visual);
+    glint::click(&mut visual, "fg-properties-sure");
+    settle_windows(cx, 0);
+    let written = entries_of(&path, &sid(GUESTS));
+    assert_eq!(written.len(), 1);
+    assert_eq!(written[0].verdict, Verdict::Deny);
+    assert!(holds(written[0].mask, mask::READ_EXECUTE));
+}
+
+#[gpui_kit::test]
+fn applies_to_has_seven_choices_on_a_folder_and_none_on_a_file(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let below = folder.path().join("below");
+    std::fs::create_dir(&below).expect("made");
+    let (mut visual, view) = advanced(cx, &Rc::default(), below);
+    let wanted = [
+        ((false, false, false), "Only this folder"),
+        ((true, true, false), "This folder, subfolders and files"),
+        ((true, false, false), "This folder and subfolders"),
+        ((false, true, false), "This folder and files"),
+        ((true, true, true), "Only subfolders and files"),
+        ((true, false, true), "Only subfolders"),
+        ((false, true, true), "Only files"),
+    ];
+    for (at, (bits, name)) in wanted.into_iter().enumerate() {
+        take(&mut visual, "fg-properties-reach", at);
+        let reach = first(&mut visual, &view).reach;
+        assert_eq!((reach.folders, reach.files, reach.only_below), bits, "{name}");
+        let said = label(&mut visual, ("fg-properties-reach", 0_usize));
+        assert_eq!(said, format!("Applies to: {name}"));
+    }
+    let (mut visual, _view) = advanced(cx, &Rc::default(), folder.file("a.txt", 1));
+    assert!(!glint::has_id(&mut visual, ("fg-properties-reach", 0_usize)));
+}
+
+/// What ends at the first folder below goes on doing so.
+#[test]
+fn a_new_reach_keeps_that_it_ends_after_one_level() {
+    let mut rights = Rights::default();
+    rights.may_change = true;
+    let mut own = entry(sid(GUESTS), Verdict::Allow, mask::READ);
+    own.reach.one_level = true;
+    rights.entries = Some(vec![own]);
+    let mut edited = Edited::new(rights);
+    edited.reach(
+        0,
+        Reach {
+            files: true,
+            ..Reach::default()
+        },
+    );
+    let reach = edited.entries[0].reach;
+    assert!(reach.files && reach.one_level);
+}
+
+#[gpui_kit::test]
+fn single_rights_are_shown_when_asked_for(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = advanced(cx, &Rc::default(), folder.file("a.txt", 1));
+    let single = |key: &str| id_of("fg-properties-single", key);
+    glint::click(&mut visual, ("fg-properties-access", 0_usize));
+    frame(&mut visual);
+    assert!(glint::has_id(&mut visual, id_of("fg-properties-basic", "read")));
+    assert!(!glint::has_id(&mut visual, single("read-data")));
+    glint::click(&mut visual, "fg-properties-single-rights");
+    frame(&mut visual);
+    assert!(!glint::has_id(&mut visual, id_of("fg-properties-basic", "read")));
+    assert!(glint::has_id(&mut visual, single("read-data")));
+    assert!(!glint::has_id(&mut visual, single("traverse")), "that is for folders");
+    glint::click(&mut visual, single("delete"));
+    glint::click(&mut visual, single("execute"));
+    frame(&mut visual);
+    let mask = first(&mut visual, &view).mask;
+    assert_eq!(mask, mask::READ | 0x1_0000);
+    // Escape closes the boxes, not the window.
+    glint::press(&mut visual, "escape");
+    frame(&mut visual);
+    assert!(!glint::has_id(&mut visual, single("delete")));
+    assert!(is_down(&mut visual));
+}
+
+#[test]
+fn the_highest_right_names_the_entry() {
+    let _guard = glint::lock();
+    let named = |mask, folder| access_name(&entry(sid(GUESTS), Verdict::Allow, mask), folder).to_string();
+    assert_eq!(named(mask::FULL, false), "Full control");
+    assert_eq!(named(mask::MODIFY, false), "Modify");
+    assert_eq!(named(mask::READ_EXECUTE | mask::WRITE, false), "Read and execute");
+    assert_eq!(named(mask::WRITE | 0x1_0000, false), "Write");
+    assert_eq!(named(0x1_0000, false), "Special");
+    let mut below = entry(sid(GUESTS), Verdict::Allow, mask::READ_EXECUTE);
+    below.reach.folders = true;
+    assert_eq!(access_name(&below, true), "List folder contents");
+}
+
+#[gpui_kit::test]
+fn a_new_owner_is_read_again(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let (told, waits) = async_channel::bounded(1);
+    let host = Rc::new(FakeHost::default());
+    *host.owning.borrow_mut() = Some(waits);
+    let (mut visual, view) = advanced(cx, &host, path.clone());
+    let changed = edited(&mut visual, &view).expect("read").entries;
+    glint::click(&mut visual, "fg-properties-owner-change");
+    frame(&mut visual);
+    assert_eq!(*host.owners.borrow(), [sid(GUESTS)]);
+    let owner = |visual: &mut VisualTestContext| label(visual, "fg-properties-owner");
+    assert_eq!(owner(&mut visual), "Owner: Changing the owner…");
+    assert!(greyed(&mut visual, "fg-properties-owner-change"));
+    // Nobody else has changed the list: what was changed here stays.
+    told.try_send(0).expect("sent");
+    glint::settle(&mut visual, "it is read", |visual| {
+        !label(visual, "fg-properties-owner").contains('…')
+    });
+    visual.run_until_parked();
+    assert_eq!(edited(&mut visual, &view).expect("read").entries, changed);
+    // Now somebody has.
+    let before = rights(&path).expect("read");
+    let users = entry(sid(USERS), Verdict::Allow, mask::READ);
+    let mut other = before.entries.clone().expect("there is a list");
+    other.insert(0, users.clone());
+    write_entries(&path, &before, &other).expect("written");
+    told.try_send(0).expect("sent");
+    glint::click(&mut visual, "fg-properties-owner-change");
+    let trouble = "fg-properties-security-trouble";
+    glint::settle(&mut visual, "it is told", |visual| glint::has_id(visual, trouble));
+    assert!(label(&mut visual, trouble).contains("is gone"));
+    assert_eq!(first(&mut visual, &view), users);
+}
+
+#[gpui_kit::test]
+fn a_declined_prompt_says_nothing(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (told, waits) = async_channel::bounded(1);
+    let host = Rc::new(FakeHost::default());
+    *host.owning.borrow_mut() = Some(waits);
+    let (mut visual, _view) = advanced(cx, &host, folder.file("a.txt", 1));
+    let trouble = "fg-properties-security-trouble";
+    for (code, says) in [(1223, false), (5, true)] {
+        told.try_send(code).expect("sent");
+        glint::click(&mut visual, "fg-properties-owner-change");
+        visual.run_until_parked();
+        frame(&mut visual);
+        assert!(!greyed(&mut visual, "fg-properties-owner-change"));
+        assert_eq!(glint::has_id(&mut visual, trouble), says, "{code}");
+    }
+}
+
+/// Who closes the window while Windows asks for an administrator has it closed after the answer.
+#[gpui_kit::test]
+fn the_window_waits_for_the_new_owner(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (told, waits) = async_channel::bounded(1);
+    let host = Rc::new(FakeHost::default());
+    *host.owning.borrow_mut() = Some(waits);
+    let (mut visual, view) = advanced(cx, &host, folder.file("a.txt", 1));
+    drop(view);
+    glint::click(&mut visual, "fg-properties-owner-change");
+    glint::click(&mut visual, "fg-properties-cancel");
+    assert_eq!(cx.windows().len(), 1);
+    told.try_send(0).expect("sent");
+    settle_windows(cx, 0);
 }

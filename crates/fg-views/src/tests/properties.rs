@@ -68,6 +68,10 @@ pub(super) struct FakeHost {
     pub(super) certificates: RefCell<Vec<(PathBuf, SignedIn)>>,
     /// The account that is picked.
     pub(super) picks: RefCell<Option<Sid>>,
+    /// The owners that were set.
+    pub(super) owners: RefCell<Vec<Sid>>,
+    /// What setting one comes to: nothing, or the code of Windows' error. It waits until that is told.
+    pub(super) owning: RefCell<Option<async_channel::Receiver<i32>>>,
     /// Why renaming fails.
     pub(super) refuses: RefCell<Option<String>>,
 }
@@ -118,6 +122,18 @@ impl Host for FakeHost {
 
     fn pick_account(&self, _: &mut Window, _: &mut App) -> Task<io::Result<Option<Sid>>> {
         Task::ready(Ok(self.picks.borrow().clone()))
+    }
+
+    fn set_owner(&self, _: &Path, owner: &Sid, _: &mut Window, cx: &mut App) -> Task<io::Result<()>> {
+        self.owners.borrow_mut().push(owner.clone());
+        let told = self.owning.borrow().clone();
+        cx.spawn(async move |_| match told {
+            None => Ok(()),
+            Some(told) => match told.recv().await.expect("told") {
+                0 => Ok(()),
+                code => Err(io::Error::from_raw_os_error(code)),
+            },
+        })
     }
 
     fn clean_up(&self, _: &mut App) {}

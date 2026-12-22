@@ -17896,6 +17896,158 @@ msgstr "Um diese Einträge zu ändern, müssen Sie der Besitzer des Objekts sein
 msgid "You must have Read permissions to view the properties of this item."
 msgstr "Um die Eigenschaften dieses Objekts anzuzeigen, benötigen Sie die Berechtigung „Lesen“."
 
+#: crates/fg-*
+msgid "Traverse folder"
+msgstr "Ordner durchsuchen"
+
+#: crates/fg-*
+msgid "Execute files"
+msgstr "Dateien ausführen"
+
+#: crates/fg-*
+msgid "Read data"
+msgstr "Daten lesen"
+
+#: crates/fg-*
+msgid "Read attributes"
+msgstr "Attribute lesen"
+
+#: crates/fg-*
+msgid "Read extended attributes"
+msgstr "Erweiterte Attribute lesen"
+
+#: crates/fg-*
+msgid "Create files"
+msgstr "Dateien erstellen"
+
+#: crates/fg-*
+msgid "Create folders"
+msgstr "Ordner erstellen"
+
+#: crates/fg-*
+msgid "Write data"
+msgstr "Daten schreiben"
+
+#: crates/fg-*
+msgid "Append data"
+msgstr "Daten anhängen"
+
+#: crates/fg-*
+msgid "Write attributes"
+msgstr "Attribute schreiben"
+
+#: crates/fg-*
+msgid "Write extended attributes"
+msgstr "Erweiterte Attribute schreiben"
+
+#: crates/fg-*
+msgid "Delete subfolders and files"
+msgstr "Unterordner und Dateien löschen"
+
+#: crates/fg-*
+msgid "Read permissions"
+msgstr "Berechtigungen lesen"
+
+#: crates/fg-*
+msgid "Change permissions"
+msgstr "Berechtigungen ändern"
+
+#: crates/fg-*
+msgid "Take ownership"
+msgstr "Besitz übernehmen"
+
+#: crates/fg-*
+msgid "This folder, subfolders and files"
+msgstr "Dieser Ordner, Unterordner und Dateien"
+
+#: crates/fg-*
+msgid "This folder and subfolders"
+msgstr "Dieser Ordner und Unterordner"
+
+#: crates/fg-*
+msgid "This folder and files"
+msgstr "Dieser Ordner und Dateien"
+
+#: crates/fg-*
+msgid "Only subfolders and files"
+msgstr "Nur Unterordner und Dateien"
+
+#: crates/fg-*
+msgid "Only subfolders"
+msgstr "Nur Unterordner"
+
+#: crates/fg-*
+msgid "Only files"
+msgstr "Nur Dateien"
+
+#: crates/fg-*
+msgid "Only this folder"
+msgstr "Nur dieser Ordner"
+
+#: crates/fg-*
+msgid "Special"
+msgstr "Speziell"
+
+#: crates/fg-*
+msgid "Owner"
+msgstr "Besitzer"
+
+#: crates/fg-*
+msgid "Change"
+msgstr "Ändern"
+
+#: crates/fg-*
+msgid "Change the owner"
+msgstr "Besitzer ändern"
+
+#: crates/fg-*
+msgid "Changing the owner…"
+msgstr "Besitzer wird geändert …"
+
+#: crates/fg-*
+msgid "The owner can't be shown."
+msgstr "Der Besitzer kann nicht angezeigt werden."
+
+#: crates/fg-*
+msgid "The owner couldn't be changed: {reason}"
+msgstr "Der Besitzer konnte nicht geändert werden: {reason}"
+
+#: crates/fg-*
+msgid "Principal"
+msgstr "Prinzipal"
+
+#: crates/fg-*
+msgid "Access"
+msgstr "Zugriff"
+
+#: crates/fg-*
+msgid "Applies to"
+msgstr "Gültig für"
+
+#: crates/fg-*
+msgid "Yes"
+msgstr "Ja"
+
+#: crates/fg-*
+msgid "No"
+msgstr "Nein"
+
+#: crates/fg-*
+msgid "Advanced permissions"
+msgstr "Erweiterte Rechte"
+
+#: crates/fg-*
+msgid "Show advanced permissions"
+msgstr "Erweiterte Rechte anzeigen"
+
+#: crates/fg-*
+msgid "You can't see the permissions of this item. If you become its owner, you can: click Change above."
+msgstr "Sie können die Rechte dieses Objekts nicht sehen. Als Besitzer können Sie es: Klicken Sie oben auf „Ändern“."
+
+#: crates/fg-*
+msgid "The permissions have changed in the meantime, so what you had changed here is gone."
+msgstr "Die Rechte haben sich inzwischen geändert, daher sind Ihre Änderungen hier verfallen."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

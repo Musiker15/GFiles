@@ -4,6 +4,7 @@ mod combined;
 mod count;
 mod details;
 mod drive;
+mod elevated;
 mod hashes;
 mod icons;
 mod link;

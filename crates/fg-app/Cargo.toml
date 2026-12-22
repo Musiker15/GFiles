@@ -22,6 +22,7 @@ glint-kit = { path = "../glint-kit" }
 glint-explorer = { path = "../glint-explorer" }
 glint-views = { path = "../glint-views" }
 fg-shell = { path = "../fg-shell" }
+fg-properties = { path = "../fg-properties" }
 # Glint.exe's allocator, kept the same here so the two measure alike.
 mimalloc = { version = "0.1.52", default-features = false }
 

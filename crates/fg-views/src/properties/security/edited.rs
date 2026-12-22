@@ -1,6 +1,6 @@
 //! An item's rights as they are edited, before they are saved. The page and the one below it work on the same.
 
-use fg_properties::{Account, AccountKind, Entry, Reach, Rights, Sid, Verdict, holds, mask, press};
+use fg_properties::{Account, AccountKind, Entry, Reach, Rights, Sid, Verdict, holds, mask, press, press_single};
 use std::collections::HashMap;
 
 /// What a new entry of a folder is for: all there is in it, and the folder.
@@ -140,6 +140,34 @@ impl Edited {
             // One for this folder alone stays that.
             Basic::ReadExecute if *folders => *files = true,
             _ => {}
+        }
+    }
+
+    /// Has the entry at `at` give or take.
+    pub(crate) fn turn(&mut self, at: usize, verdict: Verdict) {
+        self.change(at, |entry| entry.verdict = verdict);
+    }
+
+    /// Has the entry at `at` be for `reach`. Whether it ends at what is right in the folder stays.
+    pub(crate) fn reach(&mut self, at: usize, reach: Reach) {
+        self.change(at, |entry| {
+            entry.reach = Reach {
+                one_level: entry.reach.one_level,
+                ..reach
+            };
+        });
+    }
+
+    /// Turns the box of the single `right` of the entry at `at` `on` or off.
+    pub(crate) fn press_single(&mut self, at: usize, right: u32, on: bool) {
+        self.change(at, |entry| entry.mask = press_single(entry.mask, right, on));
+    }
+
+    fn change(&mut self, at: usize, change: impl FnOnce(&mut Entry)) {
+        if self.may_edit(at)
+            && let Some(entry) = self.entries.get_mut(at)
+        {
+            change(entry);
         }
     }
 

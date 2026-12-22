@@ -70,6 +70,19 @@ pub fn press(mask: u32, right: u32, on: bool) -> u32 {
     if on { mask | right } else { basics(mask, Some(right)) }
 }
 
+/// `mask` after the box of the single right `right` was turned `on` or off. No other box follows it.
+#[must_use]
+pub fn press_single(mask: u32, right: u32, on: bool) -> u32 {
+    let left = mask & !right;
+    if on {
+        mask | right | SYNCHRONIZE
+    } else if left & !SYNCHRONIZE == 0 {
+        0
+    } else {
+        left
+    }
+}
+
 /// Whether there is something in `mask` that no basic right in it says.
 #[must_use]
 pub fn is_special(mask: u32) -> bool {
@@ -129,6 +142,14 @@ pub struct Rights {
     pub may_change: bool,
     /// The list as Windows keeps it.
     list: Option<Vec<u8>>,
+}
+
+impl Rights {
+    /// Whether these have the same list as `others`, whoever the owner is.
+    #[must_use]
+    pub fn has_the_list_of(&self, others: &Self) -> bool {
+        self.list == others.list
+    }
 }
 
 /// Why rights weren't written.

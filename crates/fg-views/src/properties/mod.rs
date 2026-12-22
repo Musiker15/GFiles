@@ -14,7 +14,7 @@ mod signatures;
 mod window;
 
 #[cfg(test)]
-pub(crate) use security::{Basic, Edited, doubts};
+pub(crate) use security::{Basic, Edited, access_name, doubts};
 pub use window::PropertiesWindow;
 
 use fg_properties::{Sid, SignedIn};
@@ -42,6 +42,9 @@ pub trait Host {
     fn show_certificate(&self, path: &Path, place: SignedIn, window: &mut Window, cx: &mut App);
     /// Has the user pick an account in Windows' window, over `window`. None where they pick none.
     fn pick_account(&self, window: &mut Window, cx: &mut App) -> Task<io::Result<Option<Sid>>>;
+    /// Gives the item at `path` to `owner`. Where only an administrator may, Windows asks for one over `window`; a no is
+    /// `ERROR_CANCELLED`.
+    fn set_owner(&self, path: &Path, owner: &Sid, window: &mut Window, cx: &mut App) -> Task<io::Result<()>>;
     /// Shows Windows' page that makes room on the drives.
     fn clean_up(&self, cx: &mut App);
 }
@@ -90,6 +93,14 @@ pub(crate) trait PageView: Render + Sized {
         false
     }
 
+    /// Whether a page that lies below this one is shown, which a way back leads out of.
+    fn is_below(&self) -> bool {
+        false
+    }
+
+    /// Shows this page itself again. Nothing that was changed is lost.
+    fn back(&mut self, _cx: &mut Context<Self>) {}
+
     /// The items were written to and the window stays: what was read of them may be another now.
     fn written(&mut self, _cx: &mut Context<Self>) {}
 
@@ -111,6 +122,8 @@ pub(crate) trait AnyPage {
     fn protect(&self, cx: &mut App) -> Task<Saved>;
     fn question(&self, cx: &App) -> Option<SharedString>;
     fn is_writing(&self, cx: &App) -> bool;
+    fn is_below(&self, cx: &App) -> bool;
+    fn back(&self, cx: &mut App);
     fn written(&self, cx: &mut App);
     fn may_try_again(&self, cx: &App) -> bool;
     fn moved(&self, to: &[PathBuf], cx: &mut App);
@@ -139,6 +152,14 @@ impl<P: PageView> AnyPage for Entity<P> {
 
     fn is_writing(&self, cx: &App) -> bool {
         self.read(cx).is_writing()
+    }
+
+    fn is_below(&self, cx: &App) -> bool {
+        self.read(cx).is_below()
+    }
+
+    fn back(&self, cx: &mut App) {
+        self.update(cx, P::back);
     }
 
     fn written(&self, cx: &mut App) {
