@@ -34,6 +34,7 @@ too. When upstream is merged, this list is the checklist of what to carry forwar
 | 24 | glint-explorer | `explorer/rename.rs` (`Explorer::rename_path`) | Renames an item that no tab shows, with the same rules, the same engine and Undo | The name in the properties window can be changed, and the window outlives the tab it was opened from | not yet |
 | 25 | glint-kit, glint-views | `theme.rs` (`set_app_accent`, `app_accent`, `chosen_accent`), `components/settings/appearance.rs` | An app can have an accent of its own in place of Glint's pink, in every view and in the settings' choice between it and Windows' | GFiles' own accent is the green of its logo | not yet |
 | 26 | glint-core | `shell/imp/drag.rs` (`set_count_color`), `shell/mod.rs`; set in glint-kit's `theme.rs` (`apply`) | The number beside the pointer when several items are dragged has the accent in use | It was pink whatever the accent | not yet |
+| 27 | glint-win | `icon.rs` (`Icon::count_in`, `Icon::all_in`) | Counts and reads the icons in a program, a library or an icon file, without running it | The properties window lists them to choose from | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

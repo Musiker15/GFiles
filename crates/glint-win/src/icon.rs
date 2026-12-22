@@ -5,6 +5,7 @@ use crate::error::{CallError, Named};
 use crate::gdi::{Bitmap, Coverage, Pixels, Surface};
 use glint_num::size_u32;
 use std::ffi::{OsStr, c_void};
+use std::path::Path;
 use std::rc::Rc;
 use windows::Win32::Graphics::Gdi::CreateBitmap;
 use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_NORMAL;
@@ -12,7 +13,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Shell::{SHFILEINFOW, SHGFI_ICON, SHGFI_LARGEICON, SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW};
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateIconIndirect, GetIconInfo, GetSystemMetrics, HICON, ICONINFO, IDI_APPLICATION, IMAGE_ICON, LR_DEFAULTCOLOR,
-    LR_SHARED, LoadIconW, LoadImageW, SM_CXSMICON, SM_CYSMICON,
+    LR_SHARED, LoadIconW, LoadImageW, PrivateExtractIconsW, SM_CXSMICON, SM_CYSMICON,
 };
 use windows::core::{HSTRING, Owned, PCWSTR};
 
@@ -131,6 +132,35 @@ impl Icon {
         Some(Self(Rc::new(unsafe { Owned::new(info.hIcon) })))
     }
 
+    /// How many icons there are in the file at `path`: a program or a library, which isn't run, or a file of icons. None
+    /// for a path of more than 259 characters, which Windows doesn't read icons from.
+    #[must_use]
+    pub fn count_in(path: &Path) -> usize {
+        let Some(path) = short(path) else { return 0 };
+        // SAFETY: the path ends in a zero. Without a place for icons, they are only counted.
+        let count = unsafe { PrivateExtractIconsW(&path, 0, 0, 0, None, None, 0) };
+        match count {
+            NOT_FOUND => 0,
+            count => usize::try_from(count).unwrap_or(0),
+        }
+    }
+
+    /// The `count` icons from the one at `first` on of the file at `path` ([`Icon::count_in`]), each `size` pixels
+    /// square. `None` for each that can't be read.
+    #[must_use]
+    pub fn all_in(path: &Path, first: i32, count: usize, size: u16) -> Vec<Option<Self>> {
+        let mut icons = vec![HICON::default(); count];
+        if let Some(path) = short(path).filter(|_| count > 0) {
+            // SAFETY: the path ends in a zero, and the icons are written into a local of the length the call is told.
+            unsafe { PrivateExtractIconsW(&path, first, size.into(), size.into(), Some(&mut icons), None, 0) };
+        }
+        icons
+            .into_iter()
+            // SAFETY: icons just made, which nothing else owns or destroys.
+            .map(|icon| (!icon.is_invalid()).then(|| Self(Rc::new(unsafe { Owned::new(icon) }))))
+            .collect()
+    }
+
     /// The icon's pixels: its colors with their alpha, or for an old icon without alpha, with its mask's. `None` when
     /// GDI can't read them, or for an icon larger than 256 pixels.
     #[must_use]
@@ -157,6 +187,17 @@ impl Icon {
     pub(crate) fn get(&self) -> HICON {
         **self.0
     }
+}
+
+/// What `PrivateExtractIconsW` says of a file that isn't there.
+const NOT_FOUND: u32 = u32::MAX;
+
+/// `path` as `PrivateExtractIconsW` takes it, if it is short enough.
+fn short(path: &Path) -> Option<[u16; 260]> {
+    let written = crate::text::wide(path);
+    let mut room = [0; 260];
+    room.get_mut(..written.len())?.copy_from_slice(&written);
+    Some(room)
 }
 
 /// `colors` with their alpha, or where `mask` is given, opaque where the mask is black and clear elsewhere.
@@ -195,6 +236,23 @@ mod tests {
             .flat_map(|&alpha| [0x56, 0x34, 0x12, alpha])
             .collect();
         assert_eq!(pixels.bgra, expected);
+    }
+
+    #[test]
+    fn the_icons_in_a_file_are_counted_and_read() {
+        let system = Path::new(&std::env::var_os("SystemRoot").expect("Windows says")).join("System32");
+        let library = system.join("shell32.dll");
+        assert!(Icon::count_in(&library) > 100);
+        let icons = Icon::all_in(&library, 2, 3, 32);
+        let sizes = icons.iter().map(|icon| {
+            let pixels = icon.as_ref().and_then(Icon::pixels).expect("its pixels");
+            (pixels.width, pixels.height)
+        });
+        assert_eq!(sizes.collect::<Vec<_>>(), [(32, 32); 3]);
+        for none in [system.join("no such file.dll"), system.join("x".repeat(300))] {
+            assert_eq!(Icon::count_in(&none), 0);
+            assert_eq!(Icon::all_in(&none, 0, 2, 32).iter().flatten().count(), 0);
+        }
     }
 
     #[test]
