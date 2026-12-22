@@ -947,6 +947,7 @@ fn the_default_folder_cannot_be_removed(cx: &mut TestAppContext) {
     glint::press(&mut visual, "delete");
     frame(&mut visual);
     assert!(!glint::has_id(&mut visual, row(1)));
+    assert!(is_focused(&mut visual, row(0)));
     save(&mut visual);
     let shows = fg_properties::library(&path).expect("read");
     assert_eq!((shows.folders, shows.default), (vec![two.clone()], Some(two)));
@@ -985,4 +986,69 @@ fn the_general_page_counts_all_folders(cx: &mut TestAppContext) {
         host.renames.borrow().last().map(|(_, to)| to.clone()),
         Some("Play.library-ms".into())
     );
+}
+
+fn is_focused(visual: &mut VisualTestContext, id: impl Into<ElementId>) -> bool {
+    frame(visual);
+    glint::by_id(visual, id).focused() == Some(true)
+}
+
+#[gpui_kit::test]
+fn the_folder_with_the_keyboard_is_the_chosen_one(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let places = ["one", "two", "three"].map(|name| folder.path().join(name));
+    for place in &places {
+        fs::create_dir_all(place).expect("made");
+    }
+    let path = library_of(&folder, &places.each_ref().map(PathBuf::as_path));
+    let (mut visual, _view) = about(cx, &Rc::default(), vec![path]);
+    open(&mut visual, "library");
+    let row = |at: usize| ElementId::from(("fg-properties-library-folder", at));
+    visual.update(Window::focus_next);
+    let reached = (0..60).any(|_| {
+        glint::press(&mut visual, "tab");
+        assert!(!is_focused(&mut visual, row(1)) && !is_focused(&mut visual, row(2)));
+        is_focused(&mut visual, row(0))
+    });
+    assert!(reached, "Tab never comes to it");
+    // The first is the default one, which stays.
+    glint::press(&mut visual, "delete");
+    assert!(glint::has_id(&mut visual, row(2)));
+    glint::press(&mut visual, "down");
+    glint::press(&mut visual, "down");
+    assert!(is_focused(&mut visual, row(2)));
+    let last = label(&mut visual, row(2));
+    glint::press(&mut visual, "up");
+    glint::press(&mut visual, "delete");
+    frame(&mut visual);
+    assert_eq!(label(&mut visual, row(1)), last);
+    assert!(!glint::has_id(&mut visual, row(2)));
+}
+
+/// Nothing is chosen yet when Tab comes to the list.
+#[gpui_kit::test]
+fn delete_takes_the_folder_that_tab_came_to(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let places = ["one", "two"].map(|name| folder.path().join(name));
+    for place in &places {
+        fs::create_dir_all(place).expect("made");
+    }
+    let path = library_of(&folder, &places.each_ref().map(PathBuf::as_path));
+    let before = fg_properties::library(&path).expect("read");
+    let mut after = before.clone();
+    after.default = Some(places[1].clone());
+    fg_properties::write_library(&path, &before, &after).expect("written");
+    let (mut visual, _view) = about(cx, &Rc::default(), vec![path]);
+    open(&mut visual, "library");
+    let row = |at: usize| ElementId::from(("fg-properties-library-folder", at));
+    visual.update(Window::focus_next);
+    assert!((0..60).any(|_| {
+        glint::press(&mut visual, "tab");
+        is_focused(&mut visual, row(0))
+    }));
+    glint::press(&mut visual, "delete");
+    frame(&mut visual);
+    assert!(!glint::has_id(&mut visual, row(1)));
 }

@@ -536,14 +536,14 @@ impl PropertiesWindow {
             let mut again = false;
             // A protected file takes nothing more, so that waits until the other pages have written what they had.
             let mut protects = true;
-            for (of, page) in &pages {
+            for (_, page) in &pages {
                 if !cx.update(|cx| page.is_changed(cx)) {
                     continue;
                 }
                 let saved = cx.update(|cx| page.save(cx));
                 if let Err(failed) = saved.await {
                     failures.extend(failed);
-                    protects &= *of == Page::General;
+                    protects &= !cx.update(|cx| page.is_unwritten(cx));
                     again |= cx.update(|cx| page.may_try_again(cx));
                 }
                 this.update(cx, Self::follow);

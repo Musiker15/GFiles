@@ -529,7 +529,8 @@ fn bytes_of(entry: &Entry) -> Option<Vec<u8>> {
         .filter(|(on, _)| *on)
         .fold(0, |sum, (_, flag)| sum | flag.0);
     let (kind, mask) = match entry.verdict {
-        Verdict::Allow => (ALLOWED, entry.mask),
+        // Every opening asks for this one too. What denies doesn't have it, and may have been turned around.
+        Verdict::Allow => (ALLOWED, entry.mask | SYNCHRONIZE),
         Verdict::Deny if holds(entry.mask, mask::FULL) => (DENIED, entry.mask),
         Verdict::Deny => (DENIED, entry.mask & !SYNCHRONIZE),
     };

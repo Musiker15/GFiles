@@ -1,7 +1,7 @@
 //! The page "Library" (`Views/Properties/LibraryPage.xaml`): the folders that a library shows as one, and the one that
 //! gets what is saved there.
 
-use super::parts::{self, card};
+use super::parts::{self, RowKey, Rows, card};
 use super::{Failure, PageView, Saved, SharedHost, reason};
 use fg_properties::{Library, write_library};
 use fg_theme::{FilesPalette, palette};
@@ -22,6 +22,7 @@ pub(super) struct LibraryPage {
     /// Whether the user is picking a folder.
     picking: bool,
     scrolled: ScrollHandle,
+    rows: Rows,
     host: SharedHost,
 }
 
@@ -42,6 +43,7 @@ impl LibraryPage {
             chosen: None,
             picking: false,
             scrolled: ScrollHandle::new(),
+            rows: Rows::default(),
             host,
         }
     }
@@ -115,16 +117,18 @@ impl LibraryPage {
         }
     }
 
-    fn on_list_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        let at = self.chosen;
-        match event.keystroke.key.as_str() {
-            _ if event.keystroke.modifiers.modified() => return,
-            "up" => self.choose(at.map_or(0, |at| at.saturating_sub(1)), cx),
-            "down" => self.choose(at.map_or(0, |at| at + 1), cx),
-            "delete" => self.remove(cx),
-            _ => return,
-        }
+    fn on_row_key(&mut self, at: usize, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(key) = self.rows.key(at, event, window) else {
+            return;
+        };
         cx.stop_propagation();
+        // What the key is for is the row that has the keyboard, whichever was chosen before.
+        self.choose(at, cx);
+        match key {
+            RowKey::Choose(at) => self.choose(at, cx),
+            RowKey::Remove => self.remove(cx),
+        }
+        self.rows.focus(self.chosen, window, cx);
     }
 
     /// The buttons over the list.
@@ -163,6 +167,7 @@ impl LibraryPage {
     /// The folder at `at` in the list.
     fn row(&self, at: usize, folder: &Path, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let (chosen, default) = (self.chosen == Some(at), self.is_default(folder));
+        let focus = self.rows.handle(at, self.chosen);
         let place = isolate(folder.display().to_string());
         let said = if default {
             format!("{place}, {}", t!("Default")).into()
@@ -175,8 +180,9 @@ impl LibraryPage {
             .role(Role::ListBoxOption)
             .aria_label(said)
             .aria_selected(chosen)
-            .tab_index(0)
+            .on_key_down(cx.listener(move |this, event, window, cx| this.on_row_key(at, event, window, cx)))
             .test_support()
+            .when_some(focus, |row, focus| row.track_focus(&focus))
             .h(ROW)
             .flex_none()
             .mx(px(4.))
@@ -235,6 +241,7 @@ impl PageView for LibraryPage {
 
 impl Render for LibraryPage {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.rows.fit(self.after.folders.len(), cx);
         let p = palette(cx);
         let name = t!("Locations");
         let folders = self.after.folders.iter().enumerate();
@@ -273,7 +280,6 @@ impl Render for LibraryPage {
                         .test_support()
                         .py(px(4.))
                         .track_scroll(&self.scrolled)
-                        .on_key_down(cx.listener(Self::on_list_key))
                         .children(rows),
                 )
             })

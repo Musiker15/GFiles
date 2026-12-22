@@ -360,6 +360,7 @@ impl SecurityPage {
     fn table_row(&self, at: usize, entry: &Entry, edited: &Edited, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let folder = self.item.folder;
         let (chosen, may) = (edited.chosen == Some(at), edited.may_edit(at));
+        let focus = self.rows.handle(at, edited.chosen);
         let (name, domain, kind) = edited.name_of(&entry.who);
         let whole = SharedString::from(match domain {
             Some(domain) => format!("{name} {domain}"),
@@ -386,8 +387,9 @@ impl SecurityPage {
             .role(Role::Row)
             .aria_label(SharedString::from(said.join(", ")))
             .aria_selected(chosen)
-            .tab_index(0)
+            .on_key_down(cx.listener(move |this, event, window, cx| this.on_row_key(at, event, window, cx)))
             .test_support()
+            .when_some(focus, |row, focus| row.track_focus(&focus))
             .min_h(ROW)
             .mx(px(4.))
             .px(px(8.))
@@ -467,7 +469,6 @@ impl SecurityPage {
                         .aria_label(name)
                         .test_support()
                         .pb(px(8.))
-                        .on_key_down(cx.listener(Self::on_list_key))
                         .child(heads)
                         .children(rows),
                 )

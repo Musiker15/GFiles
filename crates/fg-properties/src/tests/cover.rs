@@ -12,7 +12,7 @@ use std::process::Command;
 use windows::Win32::Storage::FileSystem::{FILE_ATTRIBUTE_HIDDEN, FILE_SHARE_READ};
 
 /// Half a second of silence as each kind of file, with the title "Silence".
-const SOUNDS: [(&str, &[u8]); 7] = [
+pub(super) const SOUNDS: [(&str, &[u8]); 7] = [
     ("a.mp3", include_bytes!("files/silence.mp3")),
     ("a.flac", include_bytes!("files/silence.flac")),
     ("a.m4a", include_bytes!("files/silence.m4a")),
@@ -40,7 +40,7 @@ fn songs(dir: &Dir) -> Vec<PathBuf> {
     songs
 }
 
-fn cover(kind: CoverKind, side: u32) -> Cover {
+pub(super) fn cover(kind: CoverKind, side: u32) -> Cover {
     let format = match kind {
         CoverKind::Jpeg => ImageFormat::Jpeg,
         CoverKind::Png => ImageFormat::Png,
@@ -54,7 +54,7 @@ fn cover(kind: CoverKind, side: u32) -> Cover {
 }
 
 /// The pictures in the tags of the song at `path`.
-fn pictures(path: &Path) -> Vec<(PictureType, Vec<u8>)> {
+pub(super) fn pictures(path: &Path) -> Vec<(PictureType, Vec<u8>)> {
     let song = lofty::read_from_path(path).unwrap();
     let pictures = song.tags().iter().flat_map(Tag::pictures);
     pictures.map(|one| (one.pic_type(), one.data().to_vec())).collect()
@@ -67,7 +67,7 @@ fn title(path: &Path) -> Option<String> {
 }
 
 /// What is in `dir`, by name.
-fn names(dir: &Path) -> Vec<String> {
+pub(super) fn names(dir: &Path) -> Vec<String> {
     let mut names: Vec<_> = fs::read_dir(dir)
         .unwrap()
         .map(|one| one.unwrap().file_name().into_string().unwrap())
@@ -112,7 +112,7 @@ fn synchsafe(size: usize) -> [u8; 4] {
 }
 
 /// A frame of an ID3 tag of the version `major`.
-fn frame(major: u8, id: &str, body: &[u8]) -> Vec<u8> {
+pub(super) fn frame(major: u8, id: &str, body: &[u8]) -> Vec<u8> {
     let mut frame = id.as_bytes().to_vec();
     match major {
         2 => frame.extend(&u32::try_from(body.len()).unwrap().to_be_bytes()[1..]),
@@ -127,7 +127,7 @@ fn frame(major: u8, id: &str, body: &[u8]) -> Vec<u8> {
 }
 
 /// An ID3 tag with `frames` in it.
-fn tag(major: u8, flags: u8, frames: &[Vec<u8>]) -> Vec<u8> {
+pub(super) fn tag(major: u8, flags: u8, frames: &[Vec<u8>]) -> Vec<u8> {
     let body = frames.concat();
     let mut tag = vec![b'I', b'D', b'3', major, 0, flags];
     tag.extend(synchsafe(body.len() + 20));
@@ -148,12 +148,12 @@ fn after_id3(bytes: &[u8]) -> &[u8] {
 }
 
 /// The sound of `silence.mp3`, without its tag.
-fn sound() -> &'static [u8] {
+pub(super) fn sound() -> &'static [u8] {
     after_id3(SOUNDS[0].1)
 }
 
 /// Whether `bytes` have `part` in them.
-fn has(bytes: &[u8], part: &[u8]) -> bool {
+pub(super) fn has(bytes: &[u8], part: &[u8]) -> bool {
     bytes.windows(part.len()).any(|window| window == part)
 }
 
@@ -271,7 +271,7 @@ fn ogg_sound(bytes: &[u8]) -> Vec<u8> {
 }
 
 /// The sound in a song's bytes.
-fn sound_of(name: &str, bytes: &[u8]) -> Vec<u8> {
+pub(super) fn sound_of(name: &str, bytes: &[u8]) -> Vec<u8> {
     let find = |id: &[u8]| bytes.windows(4).position(|window| window == id).unwrap();
     match name.rsplit('.').next().unwrap() {
         "mp3" | "aac" => after_id3(bytes).to_vec(),

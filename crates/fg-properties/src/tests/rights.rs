@@ -308,3 +308,17 @@ fn changing_the_owner_to_oneself_needs_no_approval() {
         assert!(system.is_err());
     }
 }
+
+/// What denies is kept without the right to wait for a file, which every opening asks for.
+#[test]
+fn a_denial_turned_around_lets_the_file_be_opened() {
+    let dir = Dir::new("rights-turned");
+    let path = dir.file("a.txt", "x");
+    set_list(&path, &format!("D:(D;;0x0200a9;;;{0})(A;;0x1c0000;;;{0})", me()));
+    assert!(std::fs::read(&path).is_err());
+    let before = rights(&path).unwrap();
+    let mut after = before.entries.clone().unwrap();
+    after[0].verdict = Verdict::Allow;
+    write_entries(&path, &before, &after[..1]).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"x");
+}

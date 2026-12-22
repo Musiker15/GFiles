@@ -2,7 +2,7 @@
 //! what it was, whether it is known here or not: a library that takes the frames apart and puts them together again
 //! drops those that the version of the tag shouldn't have.
 
-use super::{Cover, CoverKind, FRONT, damaged, front_of};
+use super::{Cover, CoverKind, FRONT, damaged, stay};
 use std::io;
 
 /// The length of a tag's head, and of a frame's from version 3 on.
@@ -161,18 +161,9 @@ impl Tag {
     /// Puts `cover` in the place of the front cover, or takes all pictures out.
     fn set(&mut self, cover: Option<&Cover>) {
         let types: Vec<Option<u8>> = self.frames.iter().map(|frame| self.picture_type(frame)).collect();
-        let pictures: Vec<u8> = types.iter().copied().flatten().collect();
-        let replaced = front_of(&pictures);
         let first = types.iter().position(Option::is_some).unwrap_or(self.frames.len());
-        let mut nth = 0;
-        let mut types = types.into_iter();
-        self.frames.retain(|_| {
-            if types.next().flatten().is_none() {
-                return true;
-            }
-            nth += 1;
-            cover.is_some() && !replaced.contains(&(nth - 1))
-        });
+        let mut stays = stay(&types, cover.is_some()).into_iter();
+        self.frames.retain(|_| stays.next().unwrap_or(true));
         if let Some(cover) = cover {
             let frame = self.frame(cover);
             self.frames.insert(first, frame);
@@ -239,7 +230,7 @@ impl Tag {
 ///
 /// # Errors
 ///
-/// When they don't follow one another up to there.
+/// When they don't follow one another up to there, or it isn't padding.
 fn split(major: u8, mut rest: &[u8], plain_sizes: bool) -> io::Result<Vec<Vec<u8>>> {
     let (name, head) = if major == 2 { (3, 6) } else { (4, HEAD) };
     let mut frames = Vec::new();
@@ -267,6 +258,10 @@ fn split(major: u8, mut rest: &[u8], plain_sizes: bool) -> io::Result<Vec<Vec<u8
         }
         frames.push(frame);
         rest = after;
+    }
+    // A zero may also be in the middle of a frame, where the sizes were taken for others than they are.
+    if rest.iter().any(|byte| *byte != 0) {
+        return Err(damaged());
     }
     Ok(frames)
 }

@@ -17,6 +17,8 @@ glint-win = { path = "../glint-win" }
 # As in glint-core, so that the app has each of them once.
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "jpeg", "png"] }
 lofty = "0.26"
+# The pages of Ogg files, as lofty has it.
+ogg_pager = "0.8"
 crc32fast = "1.5"
 windows-registry.workspace = true
 sha2 = "0.10"

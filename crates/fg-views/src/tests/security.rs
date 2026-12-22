@@ -339,13 +339,13 @@ fn only_more_denied_is_a_reason_to_ask() {
 #[test]
 fn every_doubt_is_in_one_question() {
     let _guard = glint::lock();
-    assert_eq!(doubts(false, false, false), None);
-    let all = doubts(true, true, true).expect("asked").to_string();
-    for word in ["deny", "drive", "Windows"] {
+    assert_eq!(doubts([false; 4]), None);
+    let all = doubts([true; 4]).expect("asked").to_string();
+    for word in ["deny", "drive", "Windows", "order"] {
         assert!(all.contains(word), "{all}");
         assert_eq!(all.matches("Do you want").count(), 1);
     }
-    assert!(!doubts(true, false, false).expect("asked").contains("drive"));
+    assert!(!doubts([true, false, false, false]).expect("asked").contains("drive"));
 }
 
 fn down(visual: &mut VisualTestContext) {
@@ -607,4 +607,112 @@ fn the_window_waits_for_the_new_owner(cx: &mut TestAppContext) {
     assert_eq!(cx.windows().len(), 1);
     told.try_send(0).expect("sent");
     settle_windows(cx, 0);
+}
+
+/// Whether the element `id` has the keyboard, or something in it.
+fn is_focused(visual: &mut VisualTestContext, id: impl Into<ElementId>) -> bool {
+    frame(visual);
+    glint::by_id(visual, id).focused() == Some(true)
+}
+
+/// Presses Tab until the row `at` of `list` has the keyboard, and gives the rows on the way there.
+fn tab_to(visual: &mut VisualTestContext, list: &'static str, at: usize, rows: usize) -> Vec<usize> {
+    visual.update(Window::focus_next);
+    let mut stops = Vec::new();
+    for _ in 0..60 {
+        glint::press(visual, "tab");
+        if let Some(here) = (0..rows).find(|row| is_focused(visual, (list, *row))) {
+            if here == at {
+                return stops;
+            }
+            stops.push(here);
+        }
+    }
+    panic!("Tab never comes to it");
+}
+
+/// Delete takes the entry that shows the keyboard, on both pages.
+#[gpui_kit::test]
+fn the_row_with_the_keyboard_is_the_chosen_one(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = security(cx, &Rc::default(), folder.file("a.txt", 1));
+    for list in ["fg-properties-security-entry", "fg-properties-permission"] {
+        add(&mut visual);
+        deny_writing(&mut visual, &view);
+        let count = edited(&mut visual, &view).expect("read").entries.len();
+        visual.update(|_, cx| {
+            view.update(cx, |view, cx| view.edit_rights(cx, |edited| edited.chosen = Some(1)));
+        });
+        let stops = tab_to(&mut visual, list, 1, count);
+        // In the table there are the controls in the cells.
+        assert!(stops.is_empty() || list == "fg-properties-permission", "{stops:?}");
+        glint::press(&mut visual, "up");
+        assert!(is_focused(&mut visual, (list, 0_usize)));
+        assert_eq!(edited(&mut visual, &view).expect("read").chosen, Some(0));
+        glint::press(&mut visual, "down");
+        assert!(is_focused(&mut visual, (list, 1_usize)));
+        glint::press(&mut visual, "delete");
+        let now = edited(&mut visual, &view).expect("read");
+        assert_eq!(now.entries.len(), count - 1);
+        assert!(now.entries.iter().all(|entry| entry.who != sid(GUESTS)));
+        assert!(
+            is_focused(&mut visual, (list, 1_usize)),
+            "the next one has the keyboard"
+        );
+        glint::press(&mut visual, "up");
+        glint::press(&mut visual, "delete");
+        assert_eq!(edited(&mut visual, &view).expect("read").entries.len(), count - 2);
+        if list == "fg-properties-security-entry" {
+            down(&mut visual);
+        }
+    }
+}
+
+#[gpui_kit::test]
+fn a_key_in_a_cell_is_none_for_its_row(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = advanced(cx, &Rc::default(), folder.file("a.txt", 1));
+    let before = edited(&mut visual, &view).expect("read");
+    for within in ["the boxes", "the button"] {
+        if within == "the boxes" {
+            glint::click(&mut visual, ("fg-properties-access", 0_usize));
+            frame(&mut visual);
+            glint::click(&mut visual, "fg-properties-single-rights");
+        } else {
+            glint::press(&mut visual, "escape");
+        }
+        for key in ["delete", "down"] {
+            glint::press(&mut visual, key);
+        }
+        let now = edited(&mut visual, &view).expect("read");
+        assert_eq!(
+            (now.entries, now.chosen),
+            (before.entries.clone(), before.chosen),
+            "{within}"
+        );
+    }
+}
+
+#[test]
+fn entries_in_an_unusual_order_are_a_reason_to_ask() {
+    let inherited = Entry {
+        inherited: true,
+        ..entry(sid(USERS), Verdict::Deny, mask::READ)
+    };
+    let (allowed, denied) = (
+        entry(sid(GUESTS), Verdict::Allow, mask::READ),
+        entry(sid(USERS), Verdict::Deny, mask::READ),
+    );
+    let sorts = |entries: Vec<&Entry>| {
+        let mut rights = Rights::default();
+        rights.may_change = true;
+        rights.entries = Some(entries.into_iter().cloned().collect());
+        Edited::new(rights).sorts()
+    };
+    assert!(!sorts(vec![]));
+    assert!(!sorts(vec![&denied, &allowed, &inherited]));
+    assert!(sorts(vec![&allowed, &denied]));
+    assert!(sorts(vec![&inherited, &allowed]));
 }

@@ -1,20 +1,21 @@
 //! The cover of a song: the picture in its tags. The song itself is written to a copy beside it, which takes its place
 //! only once it was read again.
 
+mod atoms;
+mod comments;
 mod id3;
 
 use crate::details::online_only;
 use crate::icons::{Icon, PictureError, upright};
-use glint_win::files::replace;
+use atoms::Tags;
+use glint_win::files::{move_no_replace, replace};
 use image::{ImageFormat, ImageReader};
 use lofty::ape::ApeTag;
 use lofty::config::{ParseOptions, WriteOptions};
 use lofty::file::{AudioFile as _, FileType, TaggedFileExt as _};
-use lofty::flac::FlacFile;
 use lofty::mp4::Mp4File;
 use lofty::mpeg::MpegFile;
-use lofty::ogg::{OggPictureStorage, OpusFile, SpeexFile, VorbisFile};
-use lofty::picture::{MimeType, Picture, PictureInformation, PictureType};
+use lofty::picture::{MimeType, Picture, PictureType};
 use lofty::probe::Probe;
 use lofty::tag::{Tag, TagExt as _};
 use std::error::Error;
@@ -22,12 +23,14 @@ use std::fs::{self, File, OpenOptions};
 use std::hash::{BuildHasher as _, Hasher as _, RandomState};
 use std::io::{self, BufReader, Cursor, Read as _, Seek as _, SeekFrom, Write as _};
 use std::ops::Range;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Duration;
 use windows::Win32::Foundation::{
     ERROR_ACCESS_DENIED, ERROR_LOCK_VIOLATION, ERROR_NEGATIVE_SEEK, ERROR_SHARING_VIOLATION,
-    ERROR_UNABLE_TO_REMOVE_REPLACED, ERROR_USER_MAPPED_FILE,
+    ERROR_UNABLE_TO_MOVE_REPLACEMENT, ERROR_UNABLE_TO_MOVE_REPLACEMENT_2, ERROR_UNABLE_TO_REMOVE_REPLACED,
+    ERROR_USER_MAPPED_FILE,
 };
 
 /// The songs, and films, whose tags can be written.
@@ -177,6 +180,21 @@ fn front_of(types: &[u8]) -> Vec<usize> {
     }
 }
 
+/// Which parts of a tag stay when a new cover comes, or none does. `types` are those of the pictures among them.
+fn stay(types: &[Option<u8>], comes: bool) -> Vec<bool> {
+    let pictures: Vec<u8> = types.iter().copied().flatten().collect();
+    let replaced = front_of(&pictures);
+    let mut nth = 0;
+    let stays = |kind: &Option<u8>| {
+        if kind.is_none() {
+            return true;
+        }
+        nth += 1;
+        comes && !replaced.contains(&(nth - 1))
+    };
+    types.iter().map(stays).collect()
+}
+
 /// Gives the song at `path` the front cover `cover`, or takes all its pictures out. Everything else stays: its sound, its
 /// other tags, its rights, its attributes, the date it was made and its streams.
 ///
@@ -192,31 +210,77 @@ pub fn set_cover(path: &Path, cover: Option<&Cover>) -> io::Result<()> {
     } else {
         path.to_path_buf()
     };
-    let before = fs::metadata(&path)?;
-    if before.permissions().readonly() {
+    if fs::metadata(&path)?.permissions().readonly() {
         return Err(io::Error::from_raw_os_error(ERROR_ACCESS_DENIED.0.cast_signed()));
     }
-    let (copy, mut file) = new_beside(&path)?;
-    let written = write(&path, &mut file, cover).and_then(|()| file.sync_all());
-    drop(file);
-    let checked = written.and_then(|()| check(&path, &copy, cover));
-    let done = checked.map_err(without_place).and_then(|()| {
-        let now = fs::metadata(&path)?;
-        if now.modified()? != before.modified()? || now.len() != before.len() {
-            // Another app has written to it meanwhile.
-            return Err(io::Error::from_raw_os_error(ERROR_SHARING_VIOLATION.0.cast_signed()));
-        }
-        swap(&path, &copy)
-    });
-    if done.is_err() {
-        if path.exists() {
-            fs::remove_file(&copy).ok();
-        } else {
-            // Windows took the song away and couldn't put the copy in its place: the copy is all there is.
-            return fs::rename(&copy, &path);
+    rewrite(&path, |mut file, copy| {
+        write(&path, &mut file, cover)?;
+        file.sync_all()?;
+        drop(file);
+        check(&path, copy, cover)
+    })
+    .map_err(without_place)
+}
+
+/// A copy of a song. It goes away again, unless it `stays` or got another name.
+pub(crate) struct Copied {
+    path: PathBuf,
+    stays: bool,
+}
+
+impl Copied {
+    pub(crate) fn at(path: PathBuf) -> Self {
+        Self { path, stays: false }
+    }
+}
+
+impl Drop for Copied {
+    fn drop(&mut self) {
+        if !self.stays {
+            fs::remove_file(&self.path).ok();
         }
     }
-    done
+}
+
+/// Puts a copy in the place of the file at `path`, once `fill` has written it and found it right.
+///
+/// # Errors
+///
+/// When `fill` fails or panics, as a library may on a broken file, when the file was changed meanwhile or is gone, or when
+/// Windows can't replace it.
+pub(crate) fn rewrite(path: &Path, fill: impl FnOnce(File, &Path) -> io::Result<()>) -> io::Result<()> {
+    let before = fs::metadata(path)?;
+    let (beside, empty) = new_beside(path)?;
+    let copy = Copied::at(beside);
+    catch_unwind(AssertUnwindSafe(|| fill(empty, &copy.path))).unwrap_or_else(|_| Err(damaged()))?;
+    let now = fs::metadata(path)?;
+    if now.modified()? != before.modified()? || now.len() != before.len() {
+        // Another app has written to it meanwhile.
+        return Err(io::Error::from_raw_os_error(ERROR_SHARING_VIOLATION.0.cast_signed()));
+    }
+    let swapped = swap(path, &copy.path);
+    settle(swapped, copy, path)
+}
+
+/// What is to be done with `copy` after it was, or wasn't, `swapped` with the file at `path`.
+///
+/// # Errors
+///
+/// When it wasn't. Where Windows took the file away and `copy` can't have its name either, `copy` stays: it is all there
+/// is.
+pub(crate) fn settle(swapped: io::Result<()>, mut copy: Copied, path: &Path) -> io::Result<()> {
+    let lost = [ERROR_UNABLE_TO_MOVE_REPLACEMENT, ERROR_UNABLE_TO_MOVE_REPLACEMENT_2];
+    match swapped {
+        Err(error)
+            if lost
+                .iter()
+                .any(|lost| error.raw_os_error() == Some(lost.0.cast_signed())) =>
+        {
+            copy.stays = true;
+            move_no_replace(&copy.path, path)
+        }
+        done => done,
+    }
 }
 
 /// A new file beside `path`, open to be read and written.
@@ -338,109 +402,57 @@ fn write(path: &Path, to: &mut File, cover: Option<&Cover>) -> io::Result<()> {
                 to.rewind()?;
                 let song = MpegFile::read_from(to, options).map_err(|error| told(&error))?;
                 if let Some(tag) = song.ape()
-                    && let Some(tag) = without_cover(tag, cover.is_none())
+                    && let Some(new) = without_cover(tag, cover.is_none())
                 {
+                    if tag.into_iter().count() != ape_items(to)? {
+                        // It has some that can't be read, and would lose them.
+                        return Err(damaged());
+                    }
                     to.rewind()?;
-                    tag.save_to(to, WriteOptions::new()).map_err(|error| told(&error))?;
+                    new.save_to(to, WriteOptions::new()).map_err(|error| told(&error))?;
                 }
             }
-            return Ok(());
+            Ok(())
         }
-        Some(FileType::Wav) => return chunks(&mut from, to, cover, false),
-        Some(FileType::Aiff) => return chunks(&mut from, to, cover, true),
-        _ => {}
-    }
-    io::copy(&mut from, to)?;
-    to.rewind()?;
-    let mut song = Saved { to, options };
-    match kind {
-        Some(FileType::Flac) => {
-            let mut flac = FlacFile::read_from(song.to, options).map_err(|error| told(&error))?;
-            // It isn't written to, and would be refused.
-            flac.remove_id3v2();
-            let mut comments = flac.remove_vorbis_comments().unwrap_or_default();
-            let more = taken(&mut comments);
-            put(&mut flac, more, cover);
-            // Without comments it would leave the pictures as they are.
-            flac.set_vorbis_comments(comments);
-            song.save(&flac)
-        }
-        Some(FileType::Vorbis) => {
-            let mut ogg = VorbisFile::read_from(song.to, options).map_err(|error| told(&error))?;
-            put(ogg.vorbis_comments_mut(), Vec::new(), cover);
-            song.save(&ogg)
-        }
-        Some(FileType::Opus) => {
-            let mut ogg = OpusFile::read_from(song.to, options).map_err(|error| told(&error))?;
-            put(ogg.vorbis_comments_mut(), Vec::new(), cover);
-            song.save(&ogg)
-        }
-        Some(FileType::Speex) => {
-            let mut ogg = SpeexFile::read_from(song.to, options).map_err(|error| told(&error))?;
-            put(ogg.vorbis_comments_mut(), Vec::new(), cover);
-            song.save(&ogg)
-        }
+        Some(FileType::Wav) => chunks(&mut from, to, cover, false),
+        Some(FileType::Aiff) => chunks(&mut from, to, cover, true),
+        Some(FileType::Flac) => comments::flac(&mut from, to, cover),
+        Some(FileType::Vorbis) => comments::ogg(&mut from, to, cover, (3, b"\x03vorbis")),
+        Some(FileType::Opus) => comments::ogg(&mut from, to, cover, (2, b"OpusTags")),
+        Some(FileType::Speex) => comments::ogg(&mut from, to, cover, (2, b"")),
         Some(FileType::Mp4) => {
-            let mut film = Mp4File::read_from(song.to, options).map_err(|error| told(&error))?;
+            let before = Tags::read(&mut from)?;
+            from.rewind()?;
+            io::copy(&mut from, to)?;
+            to.rewind()?;
+            let mut film = Mp4File::read_from(to, options).map_err(|error| told(&error))?;
             let mut tag = film.remove_ilst().unwrap_or_default();
-            // It has no types: the first is the front cover.
-            let others: Vec<Picture> = tag.pictures().into_iter().flatten().skip(1).cloned().collect();
             tag.remove_pictures();
             if let Some(cover) = cover {
                 tag.insert_picture(cover.to_picture());
-                for other in others {
+                // They have no types: the first is the front cover.
+                for other in before.pictures().into_iter().skip(1) {
                     tag.insert_picture(other);
                 }
             }
             film.set_ilst(tag);
-            song.save(&film)
+            to.rewind()?;
+            film.save_to(to, WriteOptions::new().parse_options(options))
+                .map_err(|error| told(&error))?;
+            let now = Tags::read(to)?;
+            let pictures = cover.map_or(0, |_| before.pictures().len().max(1));
+            if before.all_are_in(&now) && now.pictures().len() == pictures {
+                Ok(())
+            } else {
+                Err(damaged())
+            }
         }
         _ => Err(damaged()),
     }
 }
 
-/// The copy of a song whose tags lofty writes.
-struct Saved<'a> {
-    to: &'a mut File,
-    options: ParseOptions,
-}
-
-impl Saved<'_> {
-    /// # Errors
-    ///
-    /// When the tags of `song` can't be written.
-    fn save<S: lofty::file::AudioFile>(&mut self, song: &S) -> io::Result<()> {
-        self.to.rewind()?;
-        let mut options = WriteOptions::new();
-        song.save_to(self.to, options.parse_options(self.options))
-            .map_err(|error| told(&error))
-    }
-}
-
-/// Takes the pictures out of `storage`.
-fn taken(storage: &mut impl OggPictureStorage) -> Vec<(Picture, PictureInformation)> {
-    let mut all = Vec::new();
-    while !storage.pictures().is_empty() {
-        all.push(storage.remove_picture(0));
-    }
-    all
-}
-
-/// Puts `cover` first among the pictures of `storage` and `more`, in the place of the front cover, or takes all out.
-fn put<S: OggPictureStorage>(storage: &mut S, more: Vec<(Picture, PictureInformation)>, cover: Option<&Cover>) {
-    let mut all = taken(storage);
-    all.extend(more);
-    let Some(cover) = cover else { return };
-    let types: Vec<u8> = all.iter().map(|(picture, _)| picture.pic_type().as_u8()).collect();
-    let replaced = front_of(&types);
-    let front = cover.to_picture();
-    let size = PictureInformation::from_picture(&front).unwrap_or_default();
-    let others = all.into_iter().enumerate().filter(|(at, _)| !replaced.contains(at));
-    let pictures = std::iter::once((front, size)).chain(others.map(|(_, other)| other));
-    for (at, (picture, size)) in pictures.enumerate() {
-        storage.set_picture(at, picture, size);
-    }
-}
+/// How many packets an Ogg file has at its start before the sound, and what the comments in the second begin with.
+type Tagged = (isize, &'static [u8]);
 
 /// `tag` without its front cover, or without any where `all` says so. None where it has none.
 fn without_cover(tag: &ApeTag, all: bool) -> Option<ApeTag> {
@@ -461,6 +473,23 @@ fn without_cover(tag: &ApeTag, all: bool) -> Option<ApeTag> {
         tag.remove(key);
     }
     Some(tag)
+}
+
+/// How many items the last APE tag in `file` says it has.
+///
+/// # Errors
+///
+/// When there is none, or the file can't be read.
+fn ape_items(file: &mut File) -> io::Result<usize> {
+    const MARK: &[u8] = b"APETAGEX";
+    let mut bytes = Vec::new();
+    file.rewind()?;
+    file.read_to_end(&mut bytes)?;
+    let at = bytes.windows(MARK.len()).rposition(|window| window == MARK);
+    // After it are its version and its length, and then this.
+    let count = at.and_then(|at| bytes.get(at + 16..at + 20)?.as_array().copied());
+    let count = count.map(u32::from_le_bytes).ok_or_else(damaged)?;
+    usize::try_from(count).map_err(|_| damaged())
 }
 
 /// The ID3 tag at `start` of `file`, empty where there is none.

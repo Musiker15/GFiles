@@ -4,6 +4,7 @@ mod combined;
 mod compatibility;
 mod count;
 mod cover;
+mod cover_kept;
 mod details;
 mod drive;
 mod elevated;

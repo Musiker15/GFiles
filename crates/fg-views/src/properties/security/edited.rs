@@ -220,6 +220,17 @@ impl Edited {
         })
     }
 
+    /// Whether saving sorts the entries there were, which may change who gets what: Windows goes by the first that says
+    /// something, and own ones that deny come first, then those that allow, then what came from above.
+    pub(crate) fn sorts(&self) -> bool {
+        let before = self.before.entries.as_deref().unwrap_or_default();
+        !before.is_sorted_by_key(|entry| match (entry.inherited, entry.verdict) {
+            (false, Verdict::Deny) => 0,
+            (false, Verdict::Allow) => 1,
+            (true, _) => 2,
+        })
+    }
+
     /// The accounts the entries are for and the owner, each once, whose names aren't known yet.
     pub(crate) fn unnamed(&self) -> Vec<Sid> {
         let mut found: Vec<Sid> = Vec::new();

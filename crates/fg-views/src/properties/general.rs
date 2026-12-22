@@ -898,6 +898,13 @@ impl PageView for GeneralPage {
         })
     }
 
+    /// A name isn't in the items, and that they are to be protected is what is left.
+    fn is_unwritten(&self, _: &App) -> bool {
+        let mut wanted = self.wanted;
+        wanted.read_only = wanted.read_only.filter(|protected| !protected);
+        wanted != Flags::default() || self.unblock || self.cover.is_some()
+    }
+
     fn protect(&mut self, cx: &mut Context<Self>) -> Task<Saved> {
         let protects = self.wanted.read_only == Some(true);
         let writes = protects.then_some(Write::Flag(Flag::ReadOnly, true));

@@ -10,7 +10,7 @@ mod edited;
 pub(crate) use advanced::access_name;
 pub(crate) use edited::{Basic, Edited};
 
-use super::parts::{self, card};
+use super::parts::{self, RowKey, Rows, card};
 use super::{Failure, PageView, Saved, SharedHost, reason};
 use crate::sidebar::id_of;
 use fg_properties::{AccountKind, Entry, RightsError, Verdict, account, rights, write_entries};
@@ -70,6 +70,7 @@ pub(super) struct SecurityPage {
     /// The boxes there are those of the single rights.
     single: bool,
     scrolled: ScrollHandle,
+    rows: Rows,
     host: SharedHost,
 }
 
@@ -84,6 +85,7 @@ impl SecurityPage {
             below: false,
             single: false,
             scrolled: ScrollHandle::new(),
+            rows: Rows::default(),
             host,
         }
     }
@@ -218,18 +220,19 @@ impl SecurityPage {
         }
     }
 
-    fn on_list_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
-        let Some(at) = self.edited().and_then(|edited| edited.chosen) else {
+    fn on_row_key(&mut self, at: usize, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(key) = self.rows.key(at, event, window) else {
             return;
         };
-        match event.keystroke.key.as_str() {
-            _ if event.keystroke.modifiers.modified() => return,
-            "up" => self.choose(at.saturating_sub(1), cx),
-            "down" => self.choose(at + 1, cx),
-            "delete" => self.edit(cx, Edited::remove),
-            _ => return,
-        }
         cx.stop_propagation();
+        // What the key is for is the row that has the keyboard, whichever was chosen before.
+        self.choose(at, cx);
+        match key {
+            RowKey::Choose(at) => self.choose(at, cx),
+            RowKey::Remove => self.edit(cx, Edited::remove),
+        }
+        self.rows
+            .focus(self.edited().and_then(|edited| edited.chosen), window, cx);
     }
 
     /// Plus and minus over the list.
@@ -259,8 +262,8 @@ impl SecurityPage {
     }
 
     /// The entry at `at` in the list.
-    fn row(at: usize, entry: &Entry, edited: &Edited, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
-        let chosen = edited.chosen == Some(at);
+    fn row(&self, at: usize, entry: &Entry, edited: &Edited, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let (chosen, focus) = (edited.chosen == Some(at), self.rows.handle(at, edited.chosen));
         let (name, domain, kind) = edited.name_of(&entry.who);
         let mut marks = Vec::new();
         if entry.verdict == Verdict::Deny {
@@ -285,8 +288,9 @@ impl SecurityPage {
             .role(Role::ListBoxOption)
             .aria_label(SharedString::from(said.join(", ")))
             .aria_selected(chosen)
-            .tab_index(0)
+            .on_key_down(cx.listener(move |this, event, window, cx| this.on_row_key(at, event, window, cx)))
             .test_support()
+            .when_some(focus, |row, focus| row.track_focus(&focus))
             .h(ROW)
             .flex_none()
             .mx(px(4.))
@@ -318,7 +322,7 @@ impl SecurityPage {
     fn accounts(&self, edited: &Edited, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let name = t!("Group or user names");
         let rows = edited.entries.iter().enumerate();
-        let rows: Vec<AnyElement> = rows.map(|(at, entry)| Self::row(at, entry, edited, p, cx)).collect();
+        let rows: Vec<AnyElement> = rows.map(|(at, entry)| self.row(at, entry, edited, p, cx)).collect();
         card(p)
             .child(
                 row_start()
@@ -341,7 +345,6 @@ impl SecurityPage {
                         .py(px(4.))
                         .overflow_y_scroll()
                         .track_scroll(&self.scrolled)
-                        .on_key_down(cx.listener(Self::on_list_key))
                         .children(rows),
                 ),
             })
@@ -535,9 +538,9 @@ pub(super) fn is_in(path: &Path, folder: &Path) -> bool {
     })
 }
 
-/// Why it is asked before rights are saved: something more is `denied`, they are a whole `drive`'s or those of
-/// something `windows` needs. None where there is no reason.
-pub(crate) fn doubts(denied: bool, drive: bool, windows: bool) -> Option<SharedString> {
+/// Why it is asked before rights are saved: something more is `denied`, they are a whole `drive`'s, those of something
+/// `windows` needs, or were in an order that saving `sorts`. None where there is no reason.
+pub(crate) fn doubts([denied, drive, windows, sorts]: [bool; 4]) -> Option<SharedString> {
     let reasons = [
         (
             denied,
@@ -550,6 +553,12 @@ pub(crate) fn doubts(denied: bool, drive: bool, windows: bool) -> Option<SharedS
         (
             windows,
             t!("The item belongs to Windows, which may stop working with other permissions."),
+        ),
+        (
+            sorts,
+            t!(
+                "The entries are in an unusual order. Saving puts them into the usual one, which may change who has access."
+            ),
         ),
     ];
     let reasons: Vec<SharedString> = reasons
@@ -606,7 +615,7 @@ impl PageView for SecurityPage {
     fn question(&self, _: &App) -> Option<SharedString> {
         let edited = self.edited().filter(|edited| edited.is_changed())?;
         let windows = std::env::var_os("SystemRoot").is_some_and(|root| is_in(&self.item.path, Path::new(&root)));
-        doubts(edited.denies_more(), self.item.drive, windows)
+        doubts([edited.denies_more(), self.item.drive, windows, edited.sorts()])
     }
 
     fn is_writing(&self) -> bool {
@@ -644,6 +653,8 @@ impl Render for SecurityPage {
         if matches!(self.state, State::Closed) {
             self.read(cx);
         }
+        let count = self.edited().map_or(0, |edited| edited.entries.len());
+        self.rows.fit(count, cx);
         let p = palette(cx);
         if self.below {
             let cards = self.advanced(&p, cx);

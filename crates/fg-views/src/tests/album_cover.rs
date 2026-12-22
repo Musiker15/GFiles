@@ -141,3 +141,26 @@ fn a_cover_that_is_not_taken_is_told(cx: &mut TestAppContext) {
     settle_windows(cx, 0);
     assert!(has(&path, &cover));
 }
+
+/// What protects the files would keep the cover from being written later.
+#[gpui_kit::test]
+fn a_cover_that_failed_leaves_the_file_writable(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = song(&folder, "a.mp3");
+    let cover = picture(&folder, "a.png");
+    let (mut visual, _view) = about(cx, &Rc::default(), vec![path.clone()]);
+    fs::write(&path, b"no song").expect("written");
+    change(&mut visual, &cover);
+    glint::click(&mut visual, crate::sidebar::id_of("fg-properties-flag", "read-only"));
+    save(&mut visual);
+    glint::settle(&mut visual, "it is told", |visual| {
+        glint::has_id(visual, ("fg-properties-failure", 0_usize))
+    });
+    let is_protected = || fs::metadata(&path).expect("there").permissions().readonly();
+    assert!(!is_protected());
+    fs::write(&path, SONG).expect("written");
+    save(&mut visual);
+    settle_windows(cx, 0);
+    assert!(has(&path, &cover) && is_protected());
+}

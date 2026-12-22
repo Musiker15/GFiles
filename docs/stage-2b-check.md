@@ -57,7 +57,12 @@ settings.
 For the rules that protect data, the fault was built in on purpose once to see the test fail: a list of permissions that
 another program changed meanwhile isn't written over, entries GFiles can't show stay byte for byte, unknown
 compatibility words stay, and so do all other tags of a song. If writing a cover fails, the song is what it was and no
-copy is left.
+copy is left. The only exception is when Windows has already taken the song away and can't give the copy its name: then
+the copy stays, with the song and its new cover in it.
+
+A review of the whole stage found faults that these tests had missed. Songs could lose tags whose sizes or comments were
+written in an unusual way, an entry turned from "Deny" to "Allow" still kept the file shut, and Delete could take
+another entry than the one with the keyboard. All of them are fixed, each with a test that failed before.
 
 Not looked at yet, because it takes the screen or a prompt for an administrator:
 
@@ -71,7 +76,7 @@ Not looked at yet, because it takes the screen or a prompt for an administrator:
 - Permissions can be edited. In Files v4.4 the boxes are always gray, and only "Read and execute" can be added.
 - Adding or removing an entry leaves the inheritance alone. Files switches it off along the way.
 - GFiles asks before it saves an entry that denies something, permissions of a whole drive, or anything in Windows' own
-  folder.
+  folder. It also asks when the entries were in an unusual order, because saving puts them into the usual one.
 - If the permissions have changed since the window read them, GFiles says so and reads them again.
 - Each signature is checked by itself. Files checks once and shows that result for all of them. Files signed through a
   Windows catalog, such as `notepad.exe`, are recognized; Files says they have no signature.
@@ -79,8 +84,8 @@ Not looked at yet, because it takes the screen or a prompt for an administrator:
   deletes them.
 - A library's locations are counted as folders under "Contents", so the number is higher than in Files.
 - A cover is written into a copy, which takes the song's place once GFiles has read it back. The other tags stay, also
-  those GFiles doesn't know. Other pictures of the song stay too when the cover is changed; "Remove album cover" takes
-  all of them out.
+  those GFiles doesn't know. If one would get lost, the song isn't changed. Other pictures of the song stay too when the
+  cover is changed; "Remove album cover" takes all of them out.
 - A picture for a cover may have up to 10 MB. BMP becomes PNG.
 - "Uncompressed size" has no line when an archive is encrypted, broken, on a network drive, or doesn't say how big its
   contents are.
@@ -95,5 +100,11 @@ Not looked at yet, because it takes the screen or a prompt for an administrator:
 - Compatibility settings "for all users" are Windows' own to change.
 - A program renamed in the window keeps its old settings under the old name, as in Windows.
 - WMA, MKV, WebM and MOV files get no new cover, and neither does a song whose tags are damaged.
+- A song that has several names on the drive (hard links) gets its new cover under one of them. The others keep the song
+  as it was.
+- "Remove album cover" writes every chosen song anew, also those without a cover.
+- On a mapped network drive, changing the owner says that the item isn't there any more, because the administrator
+  doesn't have that drive.
+- If the window is closed while the owner is being changed and that fails, nothing says so.
 - The library page is reached only through `%APPDATA%\Microsoft\Windows\Libraries`. The sidebar gets a section for
   libraries in stage 2c.
