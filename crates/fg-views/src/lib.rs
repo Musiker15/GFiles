@@ -11,6 +11,7 @@ pub mod home;
 pub mod layout_menu;
 pub mod nav_toolbar;
 pub mod place;
+pub mod properties;
 pub mod sidebar;
 pub mod sort_menu;
 pub mod sources;

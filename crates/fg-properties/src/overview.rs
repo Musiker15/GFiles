@@ -23,6 +23,9 @@ use windows::core::PCWSTR;
 /// The attributes of a file whose contents are only online.
 const ONLINE_ONLY: u32 = attr::OFFLINE | attr::RECALL_ON_OPEN | attr::RECALL_ON_DATA_ACCESS;
 
+/// The attribute of what its drive keeps compressed (`FILE_ATTRIBUTE_COMPRESSED`).
+pub const COMPRESSED: u32 = 0x800;
+
 /// What a file is that leads somewhere else.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LinkKind {

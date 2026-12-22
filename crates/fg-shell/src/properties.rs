@@ -1,0 +1,232 @@
+//! The properties windows: one for each item or selection asked about, beside the main window.
+
+use fg_properties::Subject;
+use fg_views::properties::{Host, PropertiesWindow};
+use glint_explorer::core_bridge;
+use glint_explorer::explorer::{self, LaunchTarget};
+use glint_kit::kit::prelude::*;
+use glint_kit::{interface_size, t, theme};
+use glint_model::location::Location;
+use glint_views::components::menus;
+use std::path::{Component, Path, PathBuf, Prefix};
+use std::rc::Rc;
+use std::time::Instant;
+
+/// The window's size (`FilePropertiesHelpers.cs:28-29`), and the least one that shows a page.
+const SIZE: Size<Pixels> = size(px(800.), px(500.));
+const LEAST: Size<Pixels> = size(px(460.), px(500.));
+
+/// A window that is open.
+struct Open {
+    subject: Subject,
+    window: AnyWindowHandle,
+    view: WeakEntity<PropertiesWindow>,
+}
+
+/// The windows that are open.
+#[derive(Default)]
+struct Windows(Vec<Open>);
+
+impl Global for Windows {}
+
+/// Has every "Properties" in the menus open the window.
+pub(crate) fn init(cx: &mut App) {
+    menus::use_properties(cx, Rc::new(open));
+}
+
+/// Shows the properties of the items at `paths`, all of them in one window. What only Windows knows is shown by Windows.
+pub(crate) fn open(paths: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
+    if !paths.iter().all(|path| is_known(path)) {
+        if let Some(path) = paths.first() {
+            menus::show_properties(path, window, cx);
+        }
+        return;
+    }
+    let Some(subject) = fg_properties::subject(paths) else {
+        return;
+    };
+    if matches!(subject, Subject::Drive(_)) {
+        // Its page isn't made yet.
+        if let Subject::Drive(root) = &subject {
+            menus::show_properties(root, window, cx);
+        }
+        return;
+    }
+    let shown = cx
+        .default_global::<Windows>()
+        .0
+        .iter()
+        .find(|open| open.subject == subject);
+    if let Some(shown) = shown.map(|open| open.window)
+        && shown.update(cx, |_, window, _| window.activate_window()).is_ok()
+    {
+        return;
+    }
+    show(subject, window, cx);
+}
+
+/// Opens the window of `subject`, its corner at the pointer.
+fn show(subject: Subject, over: &Window, cx: &mut App) {
+    let asked = Instant::now();
+    let grown = interface_size::times();
+    let size = size(SIZE.width * grown, SIZE.height * grown);
+    let screen = over.display(cx);
+    let pointer = over.mouse_position();
+    let at = over.bounds().origin + point(pointer.x * grown, pointer.y * grown);
+    let bounds = match &screen {
+        Some(screen) => placed(at, size, screen.visible_bounds()),
+        None => Bounds::new(at, size),
+    };
+    let options = WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        titlebar: Some(TitlebarOptions {
+            title: Some(t!("Properties")),
+            ..TitleBar::title_bar_options()
+        }),
+        window_background: theme::window_background(cx),
+        window_min_size: Some(LEAST),
+        display_id: screen.map(|screen| screen.id()),
+        is_minimizable: false,
+        ..TitleBar::window_options()
+    };
+    let about = subject.clone();
+    let opened = open_window(options, cx, move |window, cx| {
+        interface_size::apply(window, cx);
+        cx.new(|cx| {
+            let mut view = PropertiesWindow::new(about, Rc::new(Shell), window, cx);
+            view.asked_at(asked);
+            view
+        })
+    });
+    let (window, view) = match opened {
+        Ok(opened) => opened,
+        Err(error) => {
+            glint_core::crash::note(format_args!("couldn't open the properties: {error:#}"));
+            return;
+        }
+    };
+    if let Ok(Some(hwnd)) = window.update(cx, |_, window, _| core_bridge::hwnd_of(window)) {
+        fg_properties::never_maximized(hwnd.raw());
+    }
+    let id = view.entity_id();
+    cx.observe_release(&view, move |_, cx| {
+        cx.default_global::<Windows>()
+            .0
+            .retain(|open| open.view.entity_id() != id);
+    })
+    .detach();
+    let view = view.downgrade();
+    cx.default_global::<Windows>().0.push(Open { subject, window, view });
+}
+
+/// A window of `size` with its corner at `at`, moved so far that all of it is in `area`.
+fn placed(at: Point<Pixels>, size: Size<Pixels>, area: Bounds<Pixels>) -> Bounds<Pixels> {
+    let last = area.bottom_right() - point(size.width, size.height);
+    let origin = point(at.x.min(last.x).max(area.origin.x), at.y.min(last.y).max(area.origin.y));
+    Bounds::new(origin, size)
+}
+
+/// Whether the window can show the item at `path`: one on a drive or a share. What is on a phone, in an archive or a
+/// library has no path that files are opened by, and a computer isn't a file.
+fn is_known(path: &Path) -> bool {
+    let on_a_disk = match path.components().next() {
+        Some(Component::Prefix(prefix)) => match prefix.kind() {
+            Prefix::Disk(_) | Prefix::VerbatimDisk(_) => true,
+            Prefix::UNC(_, share) | Prefix::VerbatimUNC(_, share) => !share.is_empty(),
+            Prefix::Verbatim(_) | Prefix::DeviceNS(_) => false,
+        },
+        _ => false,
+    };
+    let library = path
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("library-ms"));
+    let archived = matches!(Location::from_path(path), Location::Archive { inside, .. } if !inside.is_empty());
+    on_a_disk && !library && !archived
+}
+
+/// The main window is gone: these go with it, those that are saving once that is done.
+pub(crate) fn close_all(cx: &mut App) {
+    let open: Vec<_> = cx
+        .default_global::<Windows>()
+        .0
+        .iter()
+        .map(|open| (open.window, open.view.clone()))
+        .collect();
+    for (window, view) in open {
+        window
+            .update(cx, |_, window, cx| {
+                view.update(cx, |view, cx| view.leave(window, cx)).ok()
+            })
+            .ok();
+    }
+}
+
+/// What each open window is about.
+#[cfg(test)]
+pub(crate) fn shown(cx: &mut App) -> Vec<Vec<PathBuf>> {
+    let open = cx.default_global::<Windows>().0.iter();
+    open.map(|open| match &open.subject {
+        Subject::Items(paths) => paths.clone(),
+        Subject::Drive(root) => vec![root.clone()],
+    })
+    .collect()
+}
+
+/// The app, as its properties windows see it.
+struct Shell;
+
+impl Host for Shell {
+    fn rename(&self, _: &Path, _: &str, _: &mut App) -> Task<Result<PathBuf, String>> {
+        Task::ready(Err(String::new()))
+    }
+
+    fn changed(&self, _: &[PathBuf], _: &mut App) {}
+
+    fn windows_dialog(&self, path: &Path, window: &mut Window, cx: &mut App) {
+        menus::show_properties(path, window, cx);
+    }
+
+    fn reveal(&self, path: &Path, cx: &mut App) {
+        let Some(folder) = path.parent() else { return };
+        let target = LaunchTarget {
+            path: Location::from_path(folder),
+            select: Some(path.to_path_buf()),
+        };
+        explorer::explorer(cx).update(cx, |explorer, cx| {
+            explorer.open_requested(&[target], cx);
+        });
+        crate::background::reveal();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_window_is_all_on_the_screen() {
+        let area = Bounds::new(point(px(100.), px(0.)), size(px(1000.), px(700.)));
+        let place = |x: f32, y: f32| placed(point(px(x), px(y)), SIZE, area).origin;
+        assert_eq!(place(150., 50.), point(px(150.), px(50.)));
+        assert_eq!(place(900., 650.), point(px(300.), px(200.)));
+        assert_eq!(place(0., -20.), point(px(100.), px(0.)));
+    }
+
+    #[test]
+    fn what_is_no_file_goes_to_windows() {
+        for known in [r"C:\x\a.txt", r"C:\", r"\\nas\music\a.mp3", r"\\?\C:\x", r"C:\x\a.zip"] {
+            assert!(is_known(Path::new(known)), "{known}");
+        }
+        for other in [
+            r"\\nas",
+            r"\\nas\",
+            "::{645FF040-5081-101B-9F08-00AA002F954E}",
+            "shell:Libraries",
+            r"C:\x\a.zip\in\b.txt",
+            r"C:\u\Music.library-ms",
+            "a.txt",
+        ] {
+            assert!(!is_known(Path::new(other)), "{other}");
+        }
+    }
+}

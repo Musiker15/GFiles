@@ -1,0 +1,106 @@
+//! The properties window, as Files has it (`Views/Properties/`): its pages at the start, the page shown beside them, and
+//! Save and Cancel under it. What it shows is read and written by `fg-properties`, never on the UI thread.
+
+mod general;
+mod parts;
+mod window;
+
+pub use window::PropertiesWindow;
+
+use glint_kit::kit::prelude::*;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+
+/// What the window asks of the app it is part of.
+pub trait Host {
+    /// Renames the item at `path`, so that Undo takes it back. Answers with where it is then, or why it couldn't be.
+    fn rename(&self, path: &Path, name: &str, cx: &mut App) -> Task<Result<PathBuf, String>>;
+    /// Something about these items was changed, but their names.
+    fn changed(&self, paths: &[PathBuf], cx: &mut App);
+    /// Shows Windows' own properties of the item at `path`.
+    fn windows_dialog(&self, path: &Path, window: &mut Window, cx: &mut App);
+    /// Shows the item at `path` in its folder, in the main window.
+    fn reveal(&self, path: &Path, cx: &mut App);
+}
+
+/// Something that couldn't be saved.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Failure {
+    /// What was to be changed.
+    pub what: SharedString,
+    /// Why it wasn't.
+    pub reason: SharedString,
+}
+
+/// How saving went: what couldn't be.
+pub(crate) type Saved = Result<(), Vec<Failure>>;
+
+/// A page of the window.
+pub(crate) trait PageView: Render + Sized {
+    /// Whether there is something to save.
+    fn is_changed(&self, cx: &App) -> bool;
+
+    /// Saves it. What was saved is no change any more, whatever became of the rest.
+    fn save(&mut self, cx: &mut Context<Self>) -> Task<Saved>;
+}
+
+/// A [`PageView`] of any type.
+pub(crate) trait AnyPage {
+    fn view(&self) -> AnyView;
+    fn is_changed(&self, cx: &App) -> bool;
+    fn save(&self, cx: &mut App) -> Task<Saved>;
+}
+
+impl<P: PageView> AnyPage for Entity<P> {
+    fn view(&self) -> AnyView {
+        self.clone().into()
+    }
+
+    fn is_changed(&self, cx: &App) -> bool {
+        self.read(cx).is_changed(cx)
+    }
+
+    fn save(&self, cx: &mut App) -> Task<Saved> {
+        self.update(cx, P::save)
+    }
+}
+
+/// What waits for the windows that are saving.
+type After = Box<dyn FnOnce(&mut App)>;
+
+/// The windows that are saving now.
+#[derive(Default)]
+struct Saves {
+    running: usize,
+    then: Vec<After>,
+}
+
+impl Global for Saves {}
+
+/// Runs `then` once nothing is being saved: at once, where nothing is.
+pub fn when_saved(cx: &mut App, then: impl FnOnce(&mut App) + 'static) {
+    if cx.default_global::<Saves>().running == 0 {
+        then(cx);
+    } else {
+        cx.global_mut::<Saves>().then.push(Box::new(then));
+    }
+}
+
+/// A window begins to save.
+fn save_begins(cx: &mut App) {
+    cx.default_global::<Saves>().running += 1;
+}
+
+/// It is done.
+fn save_ended(cx: &mut App) {
+    let saves = cx.default_global::<Saves>();
+    saves.running = saves.running.saturating_sub(1);
+    if saves.running == 0 {
+        for then in std::mem::take(&mut saves.then) {
+            then(cx);
+        }
+    }
+}
+
+/// The host, as the pages hold it.
+pub(crate) type SharedHost = Rc<dyn Host>;

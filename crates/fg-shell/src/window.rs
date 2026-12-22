@@ -4,7 +4,7 @@
 use crate::basket;
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
-use crate::{actions, background, look, pairs, status_line};
+use crate::{actions, background, look, pairs, properties, status_line};
 use fg_theme::{FilesPalette, palette};
 use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
@@ -106,7 +106,10 @@ impl FilesWindow {
         });
         core_bridge::register_window(cx, core_bridge::MAIN, window);
         let subscriptions = vec![
-            cx.on_release(|_, cx| core_bridge::unregister_window(cx, core_bridge::MAIN)),
+            cx.on_release(|_, cx| {
+                core_bridge::unregister_window(cx, core_bridge::MAIN);
+                cx.defer(properties::close_all);
+            }),
             // Windows switched between light and dark: the "System" theme follows it.
             window.observe_window_appearance(|_, cx| theme::on_appearance_changed(cx)),
             // The theme changed (the setting, Windows' accent, Mica): the window's material follows, and it redraws.

@@ -195,6 +195,7 @@ fn files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             explorer(cx, |e, cx| e.new_item(NewItem::Folder, cx).detach());
         }))
         .on_action(cx.listener(|_, _: &actions::Properties, window, cx| properties(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::WindowsProperties, window, cx| windows_properties(window, cx)))
         .on_action(cx.listener(|_, _: &actions::QuickLook, window, cx| preview::quick_look::toggle(window, cx)))
 }
 
@@ -371,19 +372,30 @@ fn copy_paths(window: &mut Window, cx: &mut App) {
     }
 }
 
-/// Windows' properties of the first selected item, or of the folder shown (`Workspace::properties_of_selection`).
-fn properties(window: &mut Window, cx: &mut App) {
+/// The items whose properties are asked for: the selected ones, or the folder shown
+/// (`Workspace::properties_of_selection`). None in an archive and in the Recycle Bin.
+fn asked_about(cx: &App) -> Vec<PathBuf> {
     let explorer = explorer::explorer(cx).read(cx);
     if explorer.archive_of(None).is_some() || explorer.active_tab().is_some_and(Tab::is_recycle_bin) {
-        return;
+        return Vec::new();
     }
-    let target = selection(cx).into_iter().next().or_else(|| {
-        let explorer = explorer::explorer(cx).read(cx);
-        let tab = explorer.active_tab()?;
-        tab.shows_a_folder().then(|| tab.location.to_path_buf())
-    });
-    if let Some(path) = target {
-        menus::show_properties(&path, window, cx);
+    let selected = selection(cx);
+    if !selected.is_empty() {
+        return selected;
+    }
+    let shown = explorer.active_tab().filter(|tab| tab.shows_a_folder());
+    shown.map(|tab| tab.location.to_path_buf()).into_iter().collect()
+}
+
+/// The properties of all of them in one window.
+fn properties(window: &mut Window, cx: &mut App) {
+    menus::ask_for_properties(asked_about(cx), window, cx);
+}
+
+/// Windows' properties of the first.
+fn windows_properties(window: &mut Window, cx: &mut App) {
+    if let Some(path) = asked_about(cx).first() {
+        menus::show_properties(path, window, cx);
     }
 }
 

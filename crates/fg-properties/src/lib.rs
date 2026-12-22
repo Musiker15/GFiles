@@ -8,10 +8,12 @@
 mod count;
 mod overview;
 mod subject;
+mod window;
 
 #[cfg(test)]
 mod tests;
 
 pub use count::{Totals, count};
-pub use overview::{About, DriveAbout, LinkKind, about, drive};
+pub use overview::{About, COMPRESSED, DriveAbout, LinkKind, about, drive};
 pub use subject::{Page, Subject, pages, subject};
+pub use window::never_maximized;

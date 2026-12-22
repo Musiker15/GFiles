@@ -220,7 +220,7 @@ impl FilesWindow {
                 let shown = e.tab(tab).map(|tab| tab.location.clone()).unwrap_or_default();
                 e.reset_folder_view(&shown, cx);
             }),
-            FileListEvent::ShowProperties { path } => menus::show_properties(path, window, cx),
+            FileListEvent::ShowProperties { path } => menus::ask_for_properties(vec![path.clone()], window, cx),
             FileListEvent::SignInToShare { path } => dialogs::remote::sign_in_to_share(window, cx, path),
             FileListEvent::OpenInFileExplorer { folder } => launch::hand_to_explorer(&[folder.os_text()]),
             FileListEvent::WakeServer { path } => Self::wake_server(path, window, cx),

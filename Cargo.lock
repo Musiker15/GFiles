@@ -2213,6 +2213,7 @@ version = "0.26.0"
 dependencies = [
  "async-channel",
  "fg-import",
+ "fg-properties",
  "fg-theme",
  "fg-views",
  "glint-core",
@@ -2239,6 +2240,7 @@ name = "fg-views"
 version = "0.26.0"
 dependencies = [
  "async-channel",
+ "fg-properties",
  "fg-theme",
  "glint-core",
  "glint-explorer",

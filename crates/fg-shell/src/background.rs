@@ -5,6 +5,7 @@
 use crate::{NAME, notices};
 use async_channel::Sender;
 use fg_views::closing;
+use fg_views::properties::when_saved;
 use glint_explorer::platform::tray::{self, StartupError};
 use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{core_bridge, persistence, state};
@@ -86,7 +87,8 @@ pub(crate) fn quit(cx: &mut App) {
     match window.update(cx, |_, window, cx| closing::may_close(window, cx)) {
         // The question is in the window.
         Ok(false) => core_bridge::post_to_ui(reveal),
-        _ => cx.quit(),
+        // What a properties window is writing is written to its end.
+        _ => when_saved(cx, |cx| cx.quit()),
     }
 }
 

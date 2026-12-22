@@ -18,7 +18,9 @@ glint-win = { path = "../glint-win" }
 glint-kit = { path = "../glint-kit" }
 glint-explorer = { path = "../glint-explorer" }
 glint-views = { path = "../glint-views" }
+fg-properties = { path = "../fg-properties" }
 fg-theme = { path = "../fg-theme" }
+async-channel = "2"
 # The cloud folders File Explorer shows (sidebar/sources.rs), as glint-win reads its keys.
 windows-registry = { workspace = true }
 
@@ -28,4 +30,3 @@ glint-kit = { path = "../glint-kit", features = ["test-support"] }
 glint-explorer = { path = "../glint-explorer", features = ["test-support"] }
 glint-views = { path = "../glint-views", features = ["test-support"] }
 glint-query = { path = "../glint-query" }
-async-channel = "2"

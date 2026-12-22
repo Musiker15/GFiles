@@ -11,6 +11,8 @@ use glint_kit::kit::prelude::*;
 use glint_kit::perf;
 use glint_model::location::Location;
 use glint_model::store::ViewMode;
+use glint_views::components::menus::ask_for_properties;
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 /// How many notches the wheel turns down; half as many go back up. Glint's run turns as many.
@@ -27,6 +29,8 @@ const REST: Duration = Duration::from_millis(700);
 const FOLDER: Duration = Duration::from_secs(30);
 /// How many times the folder is opened and left before it is scrolled.
 const TIMES: usize = 5;
+/// And how many times the properties are.
+const WINDOWS: usize = 10;
 
 /// Why a run stopped before its end.
 type Stopped = &'static str;
@@ -91,6 +95,7 @@ async fn run(folder: &Location, window: AnyWindowHandle, cx: &mut AsyncApp) -> R
         check(leave(folder, cx).await, "the folder above didn't open")?;
     }
     check(open(folder, cx).await, OPENS)?;
+    properties(window, cx).await?;
     scroll("scroll", NOTCHES, window, cx).await?;
     show_as(ViewMode::Grid, cx).await;
     scroll("grid scroll", GRID_NOTCHES, window, cx).await?;
@@ -127,6 +132,35 @@ async fn scroll(step: &'static str, notches: usize, window: AnyWindowHandle, cx:
         pause(POINTER, cx).await;
     }
     rest(cx).await;
+    Ok(())
+}
+
+/// Opens the properties of the first item and closes them, ten times (`properties shown`).
+///
+/// # Errors
+///
+/// When the window went away meanwhile.
+async fn properties(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(), Stopped> {
+    perf::step("properties");
+    let first = cx.update(|cx| {
+        let tab = explorer::explorer(cx).read(cx).active_tab()?;
+        tab.rows.get(0).map(|entry| PathBuf::from(&entry.path))
+    });
+    let Some(path) = first else { return Ok(()) };
+    for _ in 0..WINDOWS {
+        let asked = path.clone();
+        check(
+            in_window(window, cx, |window, cx| ask_for_properties(vec![asked], window, cx)),
+            GONE,
+        )?;
+        rest(cx).await;
+        cx.update(|cx| {
+            for other in cx.windows().into_iter().filter(|other| *other != window) {
+                other.update(cx, |_, window, _| window.remove_window()).ok();
+            }
+        });
+        rest(cx).await;
+    }
     Ok(())
 }
 

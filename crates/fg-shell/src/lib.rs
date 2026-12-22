@@ -24,6 +24,7 @@ mod menu;
 mod notices;
 mod pairs;
 mod pane;
+mod properties;
 mod restore_guard;
 mod status_line;
 mod window;
@@ -124,6 +125,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     look_like_files(cx);
     offer_to_keep_running(cx);
     about::init(cx);
+    properties::init(cx);
     look::init(cx);
 }
 

@@ -20,6 +20,7 @@ glint-explorer = { path = "../glint-explorer" }
 glint-views = { path = "../glint-views" }
 fg-theme = { path = "../fg-theme" }
 fg-views = { path = "../fg-views" }
+fg-properties = { path = "../fg-properties" }
 fg-import = { path = "../fg-import" }
 async-channel = "2"
 serde_json = { workspace = true }

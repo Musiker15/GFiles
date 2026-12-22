@@ -38,6 +38,7 @@ mod launches;
 mod look;
 mod menu;
 mod pairs;
+mod properties;
 mod session;
 mod split;
 mod views;
@@ -117,6 +118,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         glint_kit::actions::init(cx);
         crate::look_like_files(cx);
         crate::about::init(cx);
+        crate::properties::init(cx);
         if let Some(file) = LOOK.take() {
             crate::look::init_at(cx, Some(file));
         }

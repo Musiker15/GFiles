@@ -1,0 +1,517 @@
+//! The window itself (`Views/Properties/MainPropertiesPage.xaml`): the title, the pages at the start, the page shown, and
+//! Save and Cancel.
+
+use super::general::{Found, GeneralPage};
+use super::{AnyPage, Failure, SharedHost, save_begins, save_ended};
+use crate::sidebar::id_of;
+use fg_properties::{About, Page, Subject, about, pages};
+use fg_theme::{FilesPalette, palette};
+use glint_explorer::core_bridge;
+use glint_kit::kit::prelude::*;
+use glint_kit::theme::{self, size};
+use glint_kit::{perf, t};
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::Instant;
+
+/// The title (`MainPropertiesPage.xaml:26`).
+const TITLE: Pixels = px(36.);
+const CLOSE: Pixels = px(46.);
+/// The pages at the start: with their names, and as pictures alone in a narrow window.
+const SIDE: Pixels = px(200.);
+const SIDE_NARROW: Pixels = px(56.);
+const NARROW: Pixels = px(600.);
+const ITEM: Pixels = px(36.);
+const PILL: Pixels = px(16.);
+/// Save and Cancel (`MainPropertiesPage.xaml:104-138`).
+const FOOT: Pixels = px(52.);
+const BUTTON: Pixels = px(96.);
+
+/// What was read of the window's items.
+enum Read {
+    Items(Found),
+    Nothing(String),
+}
+
+/// A properties window's content.
+pub struct PropertiesWindow {
+    subject: Subject,
+    host: SharedHost,
+    general: Entity<GeneralPage>,
+    /// The pages there are, in the order they are listed.
+    pages: Vec<(Page, Rc<dyn AnyPage>)>,
+    shown: Page,
+    focus: FocusHandle,
+    saving: bool,
+    /// It was closed while it saved, and goes once that is done.
+    leaving: bool,
+    failures: Vec<Failure>,
+    /// When it was asked for, until what it is about is drawn.
+    asked: Option<Instant>,
+    _subscriptions: Vec<Subscription>,
+}
+
+impl PropertiesWindow {
+    /// The properties of `subject`.
+    pub fn new(subject: Subject, host: SharedHost, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let general = cx.new(|cx| GeneralPage::new(host.clone(), cx));
+        let focus = cx.focus_handle();
+        let subscriptions = vec![
+            cx.observe(&general, |_, _, cx| cx.notify()),
+            window.observe_window_appearance(|_, cx| theme::on_appearance_changed(cx)),
+            cx.observe_global_in::<theme::GlintTheme>(window, |_, window, cx| {
+                window.set_background_appearance(theme::window_background(cx));
+                cx.notify();
+            }),
+            // What had the keyboard is gone: Escape and Ctrl+S go on working.
+            cx.on_focus_lost(window, |this, window, cx| {
+                if !window.has_active_dialog(cx) {
+                    this.focus.focus(window, cx);
+                }
+            }),
+        ];
+        let this = cx.weak_entity();
+        window.on_window_should_close(cx, move |_, cx| this.update(cx, Self::may_close).unwrap_or(true));
+        focus.focus(window, cx);
+        let first: Rc<dyn AnyPage> = Rc::new(general.clone());
+        let mut this = Self {
+            subject,
+            host,
+            pages: vec![(Page::General, first)],
+            general,
+            shown: Page::General,
+            focus,
+            saving: false,
+            leaving: false,
+            failures: Vec::new(),
+            asked: None,
+            _subscriptions: subscriptions,
+        };
+        this.read(cx);
+        this
+    }
+
+    /// Says when the window was asked for, to time how long it takes.
+    pub fn asked_at(&mut self, at: Instant) {
+        self.asked = Some(at);
+    }
+
+    /// Reads what the window is about.
+    fn read(&mut self, cx: &mut Context<Self>) {
+        let paths = self.paths();
+        let read = cx.background_spawn(async move { read(&paths) });
+        cx.spawn(async move |this, cx| {
+            let read = read.await;
+            this.update(cx, |this, cx| this.show(read, cx)).ok();
+        })
+        .detach();
+    }
+
+    fn show(&mut self, read: Read, cx: &mut Context<Self>) {
+        match read {
+            Read::Items(found) => {
+                self.add_pages(&found.about);
+                self.general.update(cx, |page, cx| page.show(found, cx));
+            }
+            Read::Nothing(reason) => self.general.update(cx, |page, cx| page.fail(reason.into(), cx)),
+        }
+        cx.notify();
+    }
+
+    /// Adds the pages that go with `about`.
+    fn add_pages(&mut self, about: &[About]) {
+        let general: Rc<dyn AnyPage> = Rc::new(self.general.clone());
+        self.pages = pages(&self.subject, about)
+            .into_iter()
+            .filter_map(|page| match page {
+                Page::General => Some((page, general.clone())),
+                // Not made yet.
+                Page::Hashes | Page::Shortcut | Page::Details | Page::Customization => None,
+            })
+            .collect();
+    }
+
+    /// Adds a page of a test's own.
+    #[cfg(test)]
+    pub(crate) fn add_page(&mut self, page: Page, view: Rc<dyn AnyPage>, cx: &mut Context<Self>) {
+        self.pages.push((page, view));
+        cx.notify();
+    }
+
+    /// Set once nobody wants the folder's count any more.
+    #[cfg(test)]
+    pub(crate) fn stop(&self, cx: &App) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
+        self.general.read(cx).stop()
+    }
+
+    /// The paths the window is about.
+    fn paths(&self) -> Vec<PathBuf> {
+        match &self.subject {
+            Subject::Items(paths) => paths.clone(),
+            Subject::Drive(root) => vec![root.clone()],
+        }
+    }
+
+    /// Whether something isn't saved yet.
+    #[must_use]
+    pub fn is_changed(&self, cx: &App) -> bool {
+        self.pages.iter().any(|(_, page)| page.is_changed(cx))
+    }
+
+    /// Whether the window may go now. While it saves, it goes once that is done.
+    fn may_close(&mut self, _: &mut Context<Self>) -> bool {
+        self.leaving = self.saving;
+        !self.saving
+    }
+
+    /// Closes the window, once what it is saving is saved.
+    pub fn leave(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.may_close(cx) {
+            window.remove_window();
+        }
+    }
+
+    /// Saves all pages, General first, whose new name the others go by. Without a failure the window closes.
+    pub fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if self.saving || !self.is_changed(cx) {
+            return;
+        }
+        self.saving = true;
+        self.failures.clear();
+        cx.notify();
+        save_begins(cx);
+        // The view is held until all is saved, whatever becomes of its window.
+        let (this, handle) = (cx.entity(), window.window_handle());
+        let (pages, host) = (self.pages.clone(), self.host.clone());
+        cx.spawn(async move |_, cx| {
+            let mut failures = Vec::new();
+            for (_, page) in &pages {
+                if !cx.update(|cx| page.is_changed(cx)) {
+                    continue;
+                }
+                let saved = cx.update(|cx| page.save(cx));
+                if let Err(failed) = saved.await {
+                    failures.extend(failed);
+                }
+            }
+            let done = failures.is_empty();
+            let (leaving, paths) = this.update(cx, |this, cx| {
+                this.saving = false;
+                this.failures = failures;
+                cx.notify();
+                (this.leaving, this.paths())
+            });
+            cx.update(|cx| host.changed(&paths, cx));
+            if done || leaving {
+                // Gone already where the app is ending.
+                handle.update(cx, |_, window, _| window.remove_window()).ok();
+            }
+            cx.update(save_ended);
+        })
+        .detach();
+    }
+
+    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let pressed = &event.keystroke;
+        if pressed.key == "escape" && !pressed.modifiers.modified() {
+            cx.stop_propagation();
+            self.leave(window, cx);
+        } else if pressed.key == "s" && pressed.modifiers == Modifiers::secondary_key(cx) {
+            cx.stop_propagation();
+            self.save(window, cx);
+        }
+    }
+
+    fn title(p: &FilesPalette, cx: &App) -> AnyElement {
+        let t = theme::tokens(cx);
+        let (over, on) = (t.destructive, t.destructive_foreground);
+        row()
+            .h(TITLE)
+            .flex_none()
+            .child(
+                row_start()
+                    .id("fg-properties-title")
+                    .role(Role::Heading)
+                    .aria_label(t!("Properties"))
+                    .test_support()
+                    .window_control_area(WindowControlArea::Drag)
+                    .flex_1()
+                    .h_full()
+                    .px(px(16.))
+                    .text_size(size::XS)
+                    .text_color(p.text)
+                    .child(t!("Properties")),
+            )
+            .child(
+                row()
+                    .id("fg-properties-close")
+                    .role(Role::Button)
+                    .aria_label(t!("Close"))
+                    .test_support()
+                    .window_control_area(WindowControlArea::Close)
+                    .w(CLOSE)
+                    .h_full()
+                    .justify_center()
+                    .text_color(p.text)
+                    .hover(move |style| style.bg(over).text_color(on))
+                    .child(icon(IconName::X).size(px(14.))),
+            )
+            .into_any_element()
+    }
+
+    /// A page at the start of the window.
+    fn item(&self, page: Page, changed: bool, narrow: bool, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let (key, sign, name) = signs(page);
+        let shown = self.shown == page;
+        let (hover, ring) = (p.subtle_secondary, p.accent);
+        // The dot says it to who sees it.
+        let said = if changed {
+            t!("{page}, not saved yet", page = name)
+        } else {
+            name.clone()
+        };
+        let tip = name.clone();
+        row_start()
+            .id(id_of("fg-properties-page", key))
+            .role(Role::Tab)
+            .aria_label(said)
+            .aria_selected(shown)
+            .tab_index(0)
+            .test_support()
+            .relative()
+            .h(ITEM)
+            .gap(px(12.))
+            .px(px(12.))
+            .rounded(px(4.))
+            .border_1()
+            .border_color(transparent_black())
+            .text_size(size::SM)
+            .text_color(p.text)
+            .when(shown, |item| item.bg(p.control))
+            .hover(move |style| style.bg(hover))
+            .focus_visible(move |style| style.border_color(ring))
+            .child(icon(sign).size(px(16.)).flex_none())
+            .when(!narrow, |item| {
+                item.child(div().flex_1().min_w_0().text_start().truncate().child(name))
+            })
+            .when(narrow, |item| {
+                item.tooltip(move |window, cx| tooltip(tip.clone(), window, cx))
+            })
+            .when(changed, |item| {
+                item.child(div().size(px(6.)).flex_none().rounded_full().bg(p.accent))
+            })
+            .when(shown, |item| {
+                let pill = div()
+                    .absolute()
+                    .top((ITEM - PILL) / 2.)
+                    .h(PILL)
+                    .w(px(3.))
+                    .rounded_full()
+                    .bg(p.accent);
+                item.child(if glint_kit::i18n::is_rtl() {
+                    pill.right_0()
+                } else {
+                    pill.left_0()
+                })
+            })
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.shown = page;
+                cx.notify();
+            }))
+            .into_any_element()
+    }
+
+    /// The pages, whose arrow keys go from one to the next.
+    fn side(&self, narrow: bool, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let items: Vec<AnyElement> = self
+            .pages
+            .iter()
+            .map(|(page, view)| self.item(*page, view.is_changed(cx), narrow, p, cx))
+            .collect();
+        col()
+            .id("fg-properties-pages")
+            .role(Role::TabList)
+            .aria_label(t!("Pages"))
+            .test_support()
+            .w(if narrow { SIDE_NARROW } else { SIDE })
+            .flex_none()
+            .h_full()
+            .p(px(8.))
+            .gap(px(4.))
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, _, cx| {
+                let at = this.pages.iter().position(|(page, _)| *page == this.shown).unwrap_or(0);
+                let to = match event.keystroke.key.as_str() {
+                    "up" => at.saturating_sub(1),
+                    "down" => at + 1,
+                    _ => return,
+                };
+                cx.stop_propagation();
+                if let Some((page, _)) = this.pages.get(to) {
+                    this.shown = *page;
+                    cx.notify();
+                }
+            }))
+            .children(items)
+            .into_any_element()
+    }
+
+    /// What couldn't be saved, over the buttons.
+    fn failed(&self, cx: &App) -> Option<AnyElement> {
+        let t = theme::tokens(cx);
+        (!self.failures.is_empty()).then(|| {
+            col()
+                .id("fg-properties-failures")
+                .role(Role::Alert)
+                .aria_label(t!("Not everything could be saved"))
+                .test_support()
+                .flex_none()
+                .max_h(px(120.))
+                .overflow_y_scroll()
+                .px(px(12.))
+                .py(px(8.))
+                .gap(px(4.))
+                .text_size(size::XS)
+                .text_start()
+                .text_color(t.destructive)
+                .children(self.failures.iter().enumerate().map(|(at, failure)| {
+                    let said = SharedString::from(format!("{}: {}", failure.what, failure.reason));
+                    div()
+                        .id(("fg-properties-failure", at))
+                        .role(Role::Label)
+                        .aria_label(said.clone())
+                        .test_support()
+                        .child(said)
+                }))
+                .into_any_element()
+        })
+    }
+
+    fn foot(&self, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let windows = match &self.subject {
+            Subject::Items(paths) => paths.first().cloned(),
+            Subject::Drive(root) => Some(root.clone()),
+        };
+        let host = self.host.clone();
+        row_start()
+            .h(FOOT)
+            .flex_none()
+            .px(px(12.))
+            .gap(px(12.))
+            .border_t_1()
+            .border_color(p.card_stroke)
+            .bg(p.card_secondary)
+            .child(
+                Button::new("fg-properties-windows")
+                    .ghost()
+                    .label(t!("Windows' properties"))
+                    .on_click(move |_, window, cx| {
+                        if let Some(path) = &windows {
+                            host.windows_dialog(path, window, cx);
+                        }
+                    }),
+            )
+            .child(div().flex_1())
+            .child(
+                Button::new("fg-properties-save")
+                    .primary()
+                    .w(BUTTON)
+                    .label(t!("Save"))
+                    .loading(self.saving)
+                    .disabled(self.saving || !self.is_changed(cx))
+                    .on_click(cx.listener(|this, _, window, cx| this.save(window, cx))),
+            )
+            .child(
+                Button::new("fg-properties-cancel")
+                    .w(BUTTON)
+                    .label(t!("Cancel"))
+                    .on_click(cx.listener(|this, _, window, cx| this.leave(window, cx))),
+            )
+            .into_any_element()
+    }
+}
+
+/// A page's word, its picture and its name.
+fn signs(page: Page) -> (&'static str, IconName, SharedString) {
+    match page {
+        Page::General => ("general", IconName::Info, t!("General")),
+        Page::Hashes => ("hashes", IconName::Hash, t!("Hashes")),
+        Page::Shortcut => ("shortcut", IconName::ExternalLink, t!("Shortcut")),
+        Page::Details => ("details", IconName::List, t!("Details")),
+        Page::Customization => ("customization", IconName::Palette, t!("Customization")),
+    }
+}
+
+/// Reads what is at `paths`. An item that isn't there any more is left out where there are others.
+fn read(paths: &[PathBuf]) -> Read {
+    let mut found = Vec::with_capacity(paths.len());
+    let mut why = String::new();
+    for path in paths {
+        match about(path) {
+            Ok(item) => found.push(item),
+            Err(error) => {
+                let reason = glint_kit::i18n::os_reason(&error).unwrap_or_else(|| error.to_string());
+                why = format!("{}: {reason}", path.display());
+            }
+        }
+    }
+    let Some(first) = found.first() else {
+        return Read::Nothing(why);
+    };
+    Read::Items(Found {
+        entry: core_bridge::entry_at(&first.path),
+        about: found,
+    })
+}
+
+impl Render for PropertiesWindow {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if self.general.read(cx).is_ready()
+            && let Some(asked) = self.asked.take()
+        {
+            window.on_next_frame(move |_, _| perf::note("properties shown", perf::ms(asked)));
+        }
+        let p = palette(cx);
+        let narrow = window.viewport_size().width < NARROW;
+        let shown = self
+            .pages
+            .iter()
+            .find(|(page, _)| *page == self.shown)
+            .map(|(_, page)| page.view());
+        let rtl = glint_kit::i18n::is_rtl();
+        col()
+            .id("fg-properties")
+            .role(Role::Group)
+            .aria_label(t!("Properties"))
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::on_key))
+            .size_full()
+            .text_color(p.text)
+            .child(Self::title(&p, cx))
+            .child(
+                row_start()
+                    .flex_1()
+                    .min_h_0()
+                    .items_stretch()
+                    .child(self.side(narrow, &p, cx))
+                    .child(
+                        col()
+                            .flex_1()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .bg(p.file_area)
+                            .border_t_1()
+                            .border_color(p.card_stroke)
+                            .map(|card| {
+                                if rtl {
+                                    card.rounded_tr(px(8.)).border_r_1()
+                                } else {
+                                    card.rounded_tl(px(8.)).border_l_1()
+                                }
+                            })
+                            .child(div().flex_1().min_h_0().children(shown))
+                            .children(self.failed(cx))
+                            .child(self.foot(&p, cx)),
+                    ),
+            )
+    }
+}

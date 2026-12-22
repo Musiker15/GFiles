@@ -29,6 +29,7 @@ mod commands {
             SplitVertically,
             SplitHorizontally,
             ClosePane,
+            WindowsProperties,
         ]
     );
 }
@@ -136,6 +137,8 @@ pub(crate) static FILES: &[Binding] = &[
     bind!("ctrl-alt-c", "FileList", CopyPathQuoted, "Copy the path with quotes"),
     // Content/Archives/Decompress/DecompressArchive.cs:29
     bind!("ctrl-e", "Workspace", ExtractHere, "Extract here"),
+    // Open/OpenClassicPropertiesAction.cs
+    bind!("alt-shift-enter", "FileList", WindowsProperties, "Windows' properties"),
     // Navigation/DuplicateSelectedTabAction.cs:21, CloseSelectedTabAction.cs:16, 19, CloseAllTabsAction.cs:16
     bind!("ctrl-shift-k", "Workspace", DuplicateTab, "Duplicate the tab"),
     bind!("ctrl-w", "Workspace", glint::CloseTab, "Close the tab"),
