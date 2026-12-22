@@ -112,7 +112,7 @@ pub(super) fn line(key: &str, name: SharedString, value: impl IntoElement, p: &F
         .into_any_element()
 }
 
-/// A [`line`] whose value is text.
+/// A [`line()`] whose value is text.
 pub(super) fn text_line(key: &str, name: SharedString, value: SharedString, p: &FilesPalette) -> AnyElement {
     let said = SharedString::from(format!("{name}: {value}"));
     let text = div()

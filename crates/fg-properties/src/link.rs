@@ -225,7 +225,7 @@ fn load(path: &Path) -> io::Result<IShellLinkW> {
     }
 }
 
-/// Reads the web link at `path`, in the thread's [`Sta`]: its class can't be used from another apartment.
+/// Reads the web link at `path`, in the thread's [`Sta`](glint_win::com::Sta): its class can't be used from another apartment.
 ///
 /// # Errors
 ///
