@@ -1,0 +1,211 @@
+//! What comes back at a start: the tabs and panes of last time, and what is left out after starts that failed.
+
+use super::*;
+use crate::restore_guard::{self, Restore};
+use glint_explorer::state;
+use glint_model::store::{Session, SessionPane};
+use std::cell::Cell;
+use std::path::PathBuf;
+use std::time::Duration;
+
+fn pane(paths: &[&str], active: usize) -> SessionPane {
+    SessionPane {
+        paths: paths.iter().map(|path| Location::parse(path)).collect(),
+        active,
+        ..SessionPane::default()
+    }
+}
+
+/// Two tabs at the start edge, two at the end edge, the keyboard in the second pane.
+fn saved() -> AppState {
+    AppState {
+        session: Some(Session {
+            dual: true,
+            active_pane: 1,
+            panes: vec![pane(&["C:\\x", "C:\\x\\docs"], 1), pane(&["C:\\x", ""], 0)],
+            mosaic: None,
+        }),
+        ..AppState::default()
+    }
+}
+
+/// A start with `saved` as what is kept, on `folders`.
+fn start(cx: &mut TestAppContext, disk: &FakeDisk, saved: AppState, folders: &[&str]) -> VisualTestContext {
+    SAVED.set(Some(saved));
+    let targets = folders
+        .iter()
+        .map(|path| LaunchTarget {
+            path: Location::parse(path),
+            select: None,
+        })
+        .collect();
+    open_on(cx, disk, targets, false)
+}
+
+fn places(visual: &mut VisualTestContext) -> [String; 2] {
+    read(visual, |e| {
+        [0, 1].map(|pane| {
+            e.pane_tab(pane)
+                .map_or_else(String::new, |tab| tab.location.text().into_owned())
+        })
+    })
+}
+
+struct Dir(PathBuf);
+
+impl Dir {
+    fn new(name: &str) -> Self {
+        let dir = std::env::temp_dir().join(format!("fg-session-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        Self(dir)
+    }
+}
+
+impl Drop for Dir {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[gpui_kit::test]
+fn the_session_comes_back_with_both_panes_and_the_active_tab(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = start(cx, &disk(), saved(), &[]);
+    assert!(read(&mut visual, Explorer::is_split));
+    assert_eq!(places(&mut visual), ["C:\\x\\docs", "C:\\x"]);
+    assert_eq!(shown(&mut visual), "C:\\x", "the second pane has the keyboard");
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 4);
+}
+
+#[gpui_kit::test]
+fn a_folder_joins_the_session_in_front(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    disk.folder("D:\\new", vec![]);
+    let mut visual = start(cx, &disk, saved(), &["D:\\new"]);
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 5);
+    assert_eq!(shown(&mut visual), "D:\\new");
+}
+
+/// It isn't there any more: its tab shows the nearest folder that is, and the window says which one is gone.
+#[gpui_kit::test]
+fn a_missing_folder_keeps_its_tab_and_says_so(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let session = Session {
+        panes: vec![pane(&["C:\\x", "C:\\x\\gone"], 1)],
+        ..Session::default()
+    };
+    let gone = AppState {
+        session: Some(session),
+        ..AppState::default()
+    };
+    let mut visual = start(cx, &disk(), gone, &[]);
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 2);
+    assert_eq!(shown(&mut visual), "C:\\x");
+    assert_eq!(testing::notices(&mut visual), 1);
+}
+
+#[gpui_kit::test]
+fn a_session_that_is_all_there_says_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = start(cx, &disk(), saved(), &[]);
+    assert_eq!(testing::notices(&mut visual), 0);
+}
+
+/// A network drive that sleeps: the window doesn't wait for it.
+#[gpui_kit::test]
+fn a_folder_that_never_answers_does_not_hold_the_window(cx: &mut TestAppContext) {
+    let shown = Rc::new(Cell::new(0));
+    let (never, waits) = async_channel::bounded::<()>(1);
+    let seen = shown.clone();
+    let first = cx.update(|cx| {
+        let listed = cx.spawn(async move |_| {
+            waits.recv().await.ok();
+        });
+        crate::show_soon(listed, Rc::new(move || seen.set(seen.get() + 1)), cx)
+    });
+    cx.executor().advance_clock(Duration::from_millis(119));
+    cx.run_until_parked();
+    assert_eq!(shown.get(), 0, "it has a moment to answer");
+    cx.executor().advance_clock(Duration::from_millis(1));
+    cx.run_until_parked();
+    assert_eq!(shown.get(), 1);
+    // It answers after all: the window is there already.
+    drop(never);
+    cx.foreground_executor().block_test(first);
+    assert_eq!(shown.get(), 1);
+}
+
+#[test]
+fn two_failed_starts_open_the_home_page_and_keep_the_session() {
+    let dir = Dir::new("two-failed");
+    std::fs::write(dir.0.join("state.json"), "the tabs").unwrap();
+    assert_eq!(restore_guard::begin(&dir.0), Restore::Session);
+    assert_eq!(restore_guard::begin(&dir.0), Restore::Session);
+    let copy = dir.0.join("state.before-crash.json");
+    assert_eq!(restore_guard::begin(&dir.0), Restore::HomePage(copy.clone()));
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), "the tabs");
+    // It failed as well, with the home page saved by now: the copy stays what it was.
+    std::fs::write(dir.0.join("state.json"), "the home page").unwrap();
+    assert_eq!(restore_guard::begin(&dir.0), Restore::HomePage(copy.clone()));
+    assert_eq!(std::fs::read_to_string(&copy).unwrap(), "the tabs");
+    // One that gets there ends it.
+    restore_guard::passed(&dir.0);
+    assert_eq!(restore_guard::begin(&dir.0), Restore::Session);
+}
+
+#[test]
+fn one_failed_start_restores_as_usual() {
+    let dir = Dir::new("one-failed");
+    for _ in 0..4 {
+        assert_eq!(restore_guard::begin(&dir.0), Restore::Session, "it failed");
+        assert_eq!(restore_guard::begin(&dir.0), Restore::Session, "it got there");
+        restore_guard::passed(&dir.0);
+    }
+}
+
+/// After failed starts none of the tabs come back, and the window says where they are kept.
+#[gpui_kit::test]
+fn the_home_page_opens_in_place_of_tabs_that_failed(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    RESTORE.set(Some(Restore::HomePage("C:\\kept.json".into())));
+    let mut visual = start(cx, &disk(), saved(), &[]);
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 1);
+    assert_eq!(shown(&mut visual), "");
+    assert_eq!(testing::notices(&mut visual), 1);
+}
+
+/// The tabs are the first window's. That a secondary one never writes them is Glint's
+/// (`a_secondary_window_reads_the_settings_and_never_writes_anything`).
+#[gpui_kit::test]
+fn a_secondary_window_opens_without_the_session(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
+    let mut visual = start(cx, &disk(), saved(), &["C:\\x"]);
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 1);
+    assert_eq!(testing::notices(&mut visual), 0);
+}
+
+#[gpui_kit::test]
+fn a_measured_run_keeps_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(crate::keep_nothing);
+    let mut visual = start(cx, &disk(), saved(), &["C:\\x"]);
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 1, "it brings nothing back");
+    press(&mut visual, "ctrl-t");
+    let kept = visual.update(|_, cx| persistence::app(cx).and_then(|app| app.session.clone()));
+    assert_eq!(kept, saved().session, "what was kept stays");
+}
+
+#[gpui_kit::test]
+fn with_restoring_off_the_home_page_opens(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut off = saved();
+    off.settings.startup.restore_tabs = false;
+    let mut visual = start(cx, &disk(), off, &[]);
+    assert_eq!(
+        (shown(&mut visual).as_str(), read(&mut visual, |e| e.tabs().count())),
+        ("", 1)
+    );
+    visual.update(|_, cx| assert!(!state::settings(cx).startup.restore_tabs));
+}

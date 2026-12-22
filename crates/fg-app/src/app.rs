@@ -112,7 +112,7 @@ pub fn run(launched: Launched) -> i32 {
     perf::keep_frames();
     app.run(move |cx| {
         glint_core::startup::mark("gpui running");
-        fg_shell::init(cx);
+        fg_shell::init(cx, opening.measured);
         glint_core::startup::mark("services");
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {

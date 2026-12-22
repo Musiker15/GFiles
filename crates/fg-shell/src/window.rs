@@ -15,6 +15,7 @@ use fg_views::split::split;
 use fg_views::tab_bar::{self, TabBar};
 use glint_explorer::explorer::TabId;
 use glint_explorer::platform::dragdrop::{self, DropTarget};
+use glint_explorer::platform::window_state;
 use glint_explorer::{core_bridge, explorer, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, theme};
@@ -164,7 +165,12 @@ impl FilesWindow {
         let look = look::of_start(cx);
         closing::watch_queue(cx, &queue);
         pairs::make_room(pairs::has_room(window), cx);
-        window.on_window_should_close(cx, closing::may_close);
+        window.on_window_should_close(cx, |window, cx| {
+            if let Some(hwnd) = core_bridge::hwnd_of(window) {
+                window_state::save_hwnd(hwnd);
+            }
+            closing::may_close(window, cx)
+        });
         cx.defer_in(window, Self::focus_files);
         Self {
             focus: cx.focus_handle(),

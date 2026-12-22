@@ -2189,6 +2189,7 @@ dependencies = [
 name = "fg-shell"
 version = "0.26.0"
 dependencies = [
+ "async-channel",
  "fg-theme",
  "fg-views",
  "glint-core",
@@ -2196,6 +2197,7 @@ dependencies = [
  "glint-kit",
  "glint-model",
  "glint-views",
+ "glint-win",
  "gpui-kit",
  "serde_json",
 ]

@@ -75,6 +75,9 @@ impl FilesWindow {
 
     /// Saves the explorer's share of what is kept between runs (`follow_explorer`).
     fn keep(model: &Entity<Explorer>, cx: &mut App) {
+        if !crate::keeps(cx) {
+            return;
+        }
         let kept = model.read(cx).memory().app();
         let (last_folder, session) = (kept.last_folder.clone(), kept.session.clone());
         let (visits, folder_views) = (kept.visits.clone(), kept.folder_views.clone());

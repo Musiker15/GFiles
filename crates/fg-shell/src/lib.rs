@@ -20,6 +20,7 @@ mod menu;
 mod notices;
 mod pairs;
 mod pane;
+mod restore_guard;
 mod status_line;
 mod window;
 
@@ -33,10 +34,12 @@ use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
-use glint_model::location::Location;
-use glint_model::store::Accent;
+use glint_model::store::{Accent, StartFolder};
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
+use glint_win::window::Hwnd;
+use restore_guard::Restore;
 use std::cell::Cell;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -62,9 +65,12 @@ const ROW_HEIGHT: Rems = rems(2.25);
 
 /// Brings up the services the views need, in Glint's order (`glint-ui/src/lib.rs:65-83`, `startup.rs:123-155`), with
 /// Files' colors over the theme and Files' rows in the list. The app's identifier must be set by now: the saved state
-/// is read here, from the folder it names.
-pub fn init(cx: &mut App) {
+/// is read here, from the folder it names. A run that is `measured` brings no tabs back and keeps nothing.
+pub fn init(cx: &mut App, measured: bool) {
     name_the_app();
+    if measured {
+        keep_nothing(cx);
+    }
     gpui_kit::init(cx);
     kit::init(cx);
     state::init(cx);
@@ -74,6 +80,8 @@ pub fn init(cx: &mut App) {
     if first {
         first_start(cx);
     }
+    let guarded = state_folder().filter(|_| keeps(cx) && !secondary::is_secondary());
+    let restore = guarded.map_or(Restore::Session, |dir| restore_guard::begin(&dir));
     persistence::on_save_failed(cx, notices::save_failed);
     theme::init(cx);
     fg_theme::init(cx);
@@ -85,11 +93,7 @@ pub fn init(cx: &mut App) {
     aware::init(cx);
     let explorer = explorer::explorer(cx);
     explorer.update(cx, |explorer, _| explorer.read_ahead_for_start());
-    if let Some(saved) = persistence::app(cx).cloned() {
-        explorer.update(cx, |explorer, cx| {
-            explorer.set_memory(Memory::from_app_state(saved), cx);
-        });
-    }
+    remember(restore, cx);
     disk_usage::init(cx);
     marked::init(cx);
     glint_views::dialogs::remote::push_to_core(cx);
@@ -97,12 +101,52 @@ pub fn init(cx: &mut App) {
     look::init(cx);
 }
 
+/// The folder of the saved state.
+fn state_folder() -> Option<PathBuf> {
+    persistence::state_path()?.parent().map(Path::to_path_buf)
+}
+
+/// Set in a run that is measured.
+struct KeepsNothing;
+
+impl Global for KeepsNothing {}
+
+/// Leaves everything as it was found: this run is measured.
+pub(crate) fn keep_nothing(cx: &mut App) {
+    cx.set_global(KeepsNothing);
+}
+
+/// Whether what is opened and changed in this run is kept for the next.
+pub(crate) fn keeps(cx: &App) -> bool {
+    !cx.has_global::<KeepsNothing>()
+}
+
+/// What this start brought back.
+struct Restored(Restore);
+
+impl Global for Restored {}
+
+/// Gives the explorer what it kept: with last time's tabs, unless they are left out of this start.
+pub(crate) fn remember(restore: Restore, cx: &mut App) {
+    if let Some(mut saved) = persistence::app(cx).cloned() {
+        if restore != Restore::Session || !keeps(cx) {
+            saved.session = None;
+        }
+        explorer::explorer(cx).update(cx, |explorer, cx| {
+            explorer.set_memory(Memory::from_app_state(saved), cx);
+        });
+    }
+    cx.set_global(Restored(restore));
+}
+
 /// What Files sets otherwise than Glint before anyone has chosen: the info pane is closed
-/// (`Services/Settings/InfoPaneSettingsService.cs:8-36`), and the accent is Windows' (`SystemAccentColor`).
+/// (`Services/Settings/InfoPaneSettingsService.cs:8-36`), the accent is Windows' (`SystemAccentColor`), and without
+/// tabs to bring back it opens the home page.
 fn first_start(cx: &mut App) {
     state::update(cx, |settings| {
         settings.preview.show_preview_pane = false;
         settings.accent = Accent::Windows;
+        settings.start_folder = StartFolder::ThisPc;
     });
 }
 
@@ -154,9 +198,6 @@ impl From<launch::Request> for Opening {
 pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     let Opening { open, measured } = opening;
     let grown = interface_size::times();
-    if measured {
-        look::leave_alone(cx);
-    }
     let bounds = if measured {
         Bounds::new(point(px(80.), px(60.)), size(px(1600.), px(1000.)))
     } else {
@@ -194,17 +235,13 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
         })
         .ok()
         .flatten();
-    let shown = Rc::new(Cell::new(false));
-    let reveal: Rc<dyn Fn()> = Rc::new(move || {
-        if !shown.replace(true) {
-            glint_core::startup::mark("window shown");
-            if let Some(hwnd) = hwnd {
-                // Another window of a running GFiles goes where, and as big as, that one said.
-                if let Some(second) = secondary::current() {
-                    window_state::place_secondary(hwnd, second.size, second.at);
-                }
-                window_state::show_hwnd(hwnd);
-            }
+    if !measured && let Some(hwnd) = hwnd {
+        place(hwnd, cx);
+    }
+    let show: Rc<dyn Fn()> = Rc::new(move || {
+        glint_core::startup::mark("window shown");
+        if let Some(hwnd) = hwnd {
+            window_state::show_hwnd(hwnd);
         }
     });
     notices::settings_unread(cx);
@@ -213,27 +250,91 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
             path: second.folder.clone(),
             select: None,
         }],
-        None if open.is_empty() => vec![LaunchTarget {
-            path: Location::default(),
-            select: None,
-        }],
         None => open,
     };
-    let listed = explorer::explorer(cx).update(cx, |explorer, cx| explorer.init_explorer(targets, cx));
+    let listed = first_folders(targets, cx);
     // The first window's end is this one's too.
     secondary::follow_main_process(cx, |cx| cx.quit());
-    let on_timer = reveal.clone();
+    let shown = show_soon(listed, show, cx);
+    let first = cx.spawn(async move |cx| {
+        shown.await;
+        if !measured && !secondary::is_secondary() {
+            cx.update(launches::hear);
+            got_there(window, cx);
+        }
+    });
+    Ok(Opened { window, first })
+}
+
+/// Puts the window, hidden as yet, where it was last time, or a secondary one where the first said.
+fn place(hwnd: Hwnd, cx: &App) {
+    if let Some(second) = secondary::current() {
+        window_state::place_secondary(hwnd, second.size, second.at);
+    } else if let Some(data) = window_state::data_dir(&cx.global::<core_bridge::Core>().app) {
+        // From the message pump, as moving the window sends it messages.
+        core_bridge::post_to_ui(move || window_state::restore_hwnd(hwnd, &data));
+    }
+}
+
+/// Calls `show` once: when `listed` is done, the window's first folder, or after a moment if that takes longer. The task
+/// is done once `listed` is, and the window shown.
+pub(crate) fn show_soon(listed: Task<()>, show: Rc<dyn Fn()>, cx: &mut App) -> Task<()> {
+    let shown = Rc::new(Cell::new(false));
+    let once: Rc<dyn Fn()> = Rc::new(move || {
+        if !shown.replace(true) {
+            show();
+        }
+    });
+    let on_timer = once.clone();
     cx.spawn(async move |cx| {
         cx.background_executor().timer(SHOWN_EMPTY_AFTER).await;
         on_timer();
     })
     .detach();
-    let first = cx.spawn(async move |cx| {
+    cx.spawn(async move |_| {
         listed.await;
-        reveal();
-        if !measured && !secondary::is_secondary() {
-            cx.update(launches::hear);
-        }
+        once();
+    })
+}
+
+/// Opens `targets`, with last time's tabs where they come back, and says what of them didn't.
+pub(crate) fn first_folders(targets: Vec<LaunchTarget>, cx: &mut App) -> Task<()> {
+    let explorer = explorer::explorer(cx);
+    let restored = cx.try_global::<Restored>().map(|restored| restored.0.clone());
+    let expected = if targets.is_empty() && state::settings(cx).startup.restore_tabs {
+        let session = explorer.read(cx).memory().session();
+        session.and_then(|session| {
+            let pane = session.panes.get(session.active_pane)?;
+            pane.paths.get(pane.active).cloned()
+        })
+    } else {
+        None
+    };
+    let listed = explorer.update(cx, |explorer, cx| explorer.init_explorer(targets, cx));
+    cx.spawn(async move |cx| {
+        listed.await;
+        cx.update(|cx| {
+            if let Some(Restore::HomePage(kept)) = restored {
+                notices::tabs_left_out(&kept, cx);
+            }
+            // The tab shows the nearest folder that is there.
+            if let Some(expected) = expected
+                && !explorer.read(cx).current_location().same(&expected)
+            {
+                notices::gone(&expected, cx);
+            }
+        });
+    })
+}
+
+/// This start got as far as a window with its first folder drawn, so the next brings the tabs back as well.
+fn got_there(window: AnyWindowHandle, cx: &mut AsyncApp) {
+    let Some(dir) = state_folder() else { return };
+    let drawn = window.update(cx, |_, window, _| {
+        window.on_next_frame(move |_, _| restore_guard::passed(&dir));
+        window.refresh();
     });
-    Ok(Opened { window, first })
+    if let Err(error) = drawn {
+        glint_core::crash::note(format_args!("the window was gone before its first folder: {error}"));
+    }
 }

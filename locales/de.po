@@ -16992,6 +16992,14 @@ msgstr "Größe des Infobereichs ändern"
 msgid "Alt+Shift+B puts the selection in it, from any folder."
 msgstr "Alt+Umschalt+B legt die Auswahl hinein, aus jedem Ordner."
 
+#: crates/fg-*
+msgid "Your last tabs weren't opened"
+msgstr "Deine letzten Tabs wurden nicht geöffnet"
+
+#: crates/fg-*
+msgid "{app} closed unexpectedly twice while opening them. They are kept in {file}."
+msgstr "{app} wurde beim Öffnen zweimal unerwartet beendet. Die Tabs sind in {file} gesichert."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

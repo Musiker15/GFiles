@@ -1,12 +1,14 @@
 //! What the explorer has to say, as notifications in the window. The words are Glint's own, from
 //! `glint-ui/src/startup/toasts.rs` (`notice_for`, private there), so its translations hold.
 
+use crate::NAME;
 use glint_explorer::explorer::{self, Notice};
 use glint_explorer::persistence::{self, SaveError};
 use glint_kit::actions;
 use glint_kit::i18n::{self, Separator};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_model::location::Location;
 use glint_views::notices::{name_of, on_server_only};
 
 /// "Windows keeps it closed": one at a time.
@@ -141,5 +143,30 @@ pub(crate) fn settings_unread(cx: &mut App) {
             name = name
         );
         say(Notification::warning(words).title(title), cx);
+    }
+}
+
+/// Says that last time's tabs were left out, after two starts with them that failed, and where they are kept.
+pub(crate) fn tabs_left_out(kept: &std::path::Path, cx: &mut App) {
+    let words = t!(
+        "{app} closed unexpectedly twice while opening them. They are kept in {file}.",
+        app = NAME,
+        file = kept.display().to_string()
+    );
+    say(
+        Notification::warning(words)
+            .title(t!("Your last tabs weren't opened"))
+            .autohide(false),
+        cx,
+    );
+}
+
+/// Says that the folder a tab was on last time is gone.
+pub(crate) fn gone(folder: &Location, cx: &mut App) {
+    let notice = Notice::NoLongerAvailable {
+        path: folder.text().into_owned(),
+    };
+    if let Some(note) = notification(&notice) {
+        say(note, cx);
     }
 }

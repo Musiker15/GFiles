@@ -2,8 +2,8 @@
 //! toolbar does, and how high the rows are. It is a file beside Glint's saved state, read before the first frame and
 //! written once nothing has changed for a moment.
 
-use crate::NAME;
 use crate::window::FilesWindow;
+use crate::{NAME, keeps};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar;
 use glint_explorer::persistence;
@@ -94,17 +94,10 @@ pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
     look.row_size = row_size(cx);
     cx.set_global(Kept {
         look,
-        file: file.filter(|_| !secondary::is_secondary()),
+        file: file.filter(|_| !secondary::is_secondary() && keeps(cx)),
         waiting: None,
         soon: None,
     });
-}
-
-/// Writes nothing from now on: a measured run leaves the app as it found it.
-pub(crate) fn leave_alone(cx: &mut App) {
-    if cx.has_global::<Kept>() {
-        cx.global_mut::<Kept>().file = None;
-    }
 }
 
 /// The look a new window starts with.

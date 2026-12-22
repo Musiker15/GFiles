@@ -1,6 +1,7 @@
 //! The window on a fake disk: Files' regions where Files has them, the home page and the list, Glint's keys, the
 //! status line, notices, what is kept, folders that can't be shown, long paths, the mirror.
 
+use crate::restore_guard::Restore;
 use crate::window::{FilesWindow, Parts};
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::NavToolbar;
@@ -33,12 +34,17 @@ mod launches;
 mod look;
 mod menu;
 mod pairs;
+mod session;
 mod split;
 mod views;
 
 thread_local! {
     /// Where the next window opened gets its thumbnails; none without one.
     static THUMBS: std::cell::RefCell<Option<Rc<dyn ThumbSource>>> = const { std::cell::RefCell::new(None) };
+    /// What the next window opened has kept from last time; nothing without one.
+    static SAVED: std::cell::RefCell<Option<AppState>> = const { std::cell::RefCell::new(None) };
+    /// What of it the next window opened brings back; all without one.
+    static RESTORE: std::cell::RefCell<Option<Restore>> = const { std::cell::RefCell::new(None) };
     /// The file the next windows opened read their look from; none keeps nothing.
     static LOOK: std::cell::RefCell<Option<std::path::PathBuf>> = const { std::cell::RefCell::new(None) };
     /// The window opened last.
@@ -79,13 +85,22 @@ impl Service for NoQueue {
 }
 
 fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> VisualTestContext {
+    let target = LaunchTarget {
+        path: Location::parse(path),
+        select: None,
+    };
+    open_on(cx, disk, vec![target], rtl)
+}
+
+fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>, rtl: bool) -> VisualTestContext {
     cx.update(testing::init);
     // After the kit's start, which sets left to right whatever Windows speaks.
     testing::set_rtl(rtl);
     cx.update(|cx| {
-        persistence::init_with(cx, AppState::default());
+        persistence::init_with(cx, SAVED.take().unwrap_or_default());
         crate::first_start(cx);
         explorer::init_with(cx, disk.source());
+        crate::remember(RESTORE.take().unwrap_or(Restore::Session), cx);
         if let Some(source) = THUMBS.take() {
             thumbnail::init_with(cx, source);
         }
@@ -112,11 +127,7 @@ fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> V
     visual.update(|window, _| window.activate_window());
     frame(&mut visual);
     // As `crate::open` does: the window is there, on nothing yet, and then the first folder is asked for.
-    let target = LaunchTarget {
-        path: Location::parse(path),
-        select: None,
-    };
-    let task = visual.update(|_, cx| explorer::explorer(cx).update(cx, |e, cx| e.init_explorer(vec![target], cx)));
+    let task = TestAppContext::update(&visual, |cx| crate::first_folders(targets, cx));
     visual.foreground_executor().block_test(task);
     frame(&mut visual);
     visual
