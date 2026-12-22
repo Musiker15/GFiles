@@ -143,7 +143,22 @@ pub async fn stop_tools(state: State<'_, AppState>) -> Result<(), host::async_ru
 /// a dev build, is updated by whatever put it there, so the app just links to the new release.
 #[must_use]
 pub fn installed_by_setup() -> bool {
-    std::env::current_exe().is_ok_and(|exe| exe.with_file_name("uninstall.exe").exists())
+    let mark = INSTALL_MARK.get().copied().unwrap_or("uninstall.exe");
+    std::env::current_exe().is_ok_and(|exe| is_marked(&exe, mark))
+}
+
+/// The file next to the app that says it was installed, where an app named one ([`set_install_mark`]).
+static INSTALL_MARK: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// Makes `file` next to the app the sign that it was installed, in place of the setup program's `uninstall.exe`: for an
+/// app that embeds Glint's crates and is installed another way. The first call holds.
+pub fn set_install_mark(file: &'static str) -> bool {
+    INSTALL_MARK.set(file).is_ok()
+}
+
+/// Whether `mark` is next to `exe`.
+fn is_marked(exe: &Path, mark: &str) -> bool {
+    exe.with_file_name(mark).exists()
 }
 
 /// The package this copy runs from, by its family name (`Name_PublisherId`), when it's an MSIX

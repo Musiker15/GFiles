@@ -118,7 +118,10 @@ pub fn win_e_opens_here() -> bool {
 
 mod imp {
     use super::{Entries, Error, Integration};
-    use crate::host::AppHandle;
+    use crate::host::{AppHandle, instance_prefix};
+    use crate::said;
+    use glint_model::english;
+    use glint_model::i18n::app_name;
     use glint_model::paths::into_text;
     use glint_win::registry;
     use std::io;
@@ -167,7 +170,7 @@ mod imp {
     impl Verbs {
         /// Running the installed exe, or else this one (whose verbs are only ever taken out).
         fn for_app(app: &AppHandle) -> Option<Verbs> {
-            Self::named(app.package_info().name)
+            Self::named(name(app.package_info().name))
         }
 
         /// As [`for_app`](Self::for_app), for the app's `name`.
@@ -175,7 +178,7 @@ mod imp {
             let exe = installed_exe().or_else(|| std::env::current_exe().ok())?;
             Some(Verbs {
                 classes: CLASSES.into(),
-                label: format!("Open in {name}"),
+                label: label(app_name(), &name),
                 name,
                 exe,
             })
@@ -481,13 +484,30 @@ mod imp {
         registry::delete_value(key, kept)
     }
 
-    /// The folders' default verb is the app's: its name, as `Verbs::for_app` gives it (`AppHandle::package_info`).
+    /// The verbs' key: what an app that embeds Glint is called ([`set_app_name`](glint_model::i18n::set_app_name)), or
+    /// else `prefix`, which its other names in Windows have (`AppHandle::package_info`).
+    fn name(prefix: impl Into<String>) -> String {
+        match app_name() {
+            "Glint" => prefix.into(),
+            name => name.into(),
+        }
+    }
+
+    /// The menu entry's words for the app `app`, whose verbs are named `name`. Glint's are English, as ever.
+    fn label(app: &str, name: &str) -> String {
+        match app {
+            "Glint" => format!("Open in {name}"),
+            _ => said(english!("Open in Glint"), &[]),
+        }
+    }
+
+    /// The folders' default verb is the app's.
     pub(super) fn folders_open_here() -> bool {
-        opens_folders(CLASSES, "Glint")
+        opens_folders(CLASSES, &name(instance_prefix()))
     }
 
     pub(super) fn win_e_opens_here() -> bool {
-        Verbs::named("Glint".into()).is_some_and(|verbs| verbs.is_win_e())
+        Verbs::named(name(instance_prefix())).is_some_and(|verbs| verbs.is_win_e())
     }
 
     /// The folders' default verb under `classes` is `name`.
@@ -840,6 +860,53 @@ mod imp {
             registry::delete_if_empty(&verbs.folders()).unwrap();
             registry::delete_if_empty(&format!(r"{}\Directory", verbs.classes)).unwrap();
             assert_eq!(dump(&scratch.0), before);
+        }
+
+        #[test]
+        fn another_apps_entry_is_not_ours() {
+            let scratch = Scratch::new("another-app");
+            let glint = scratch.verbs();
+            let ours = Verbs {
+                name: "GFiles".into(),
+                exe: PathBuf::from(r"C:\Apps\GFiles\GFiles.exe"),
+                ..scratch.verbs()
+            };
+            glint.set(true, true).unwrap();
+            glint.set_win_e(true).unwrap();
+            assert!(glint.is_default() && glint.is_win_e());
+            assert!(!ours.is_default() && !ours.is_win_e());
+            assert_eq!(ours.exes(), [""; 0]);
+            // Ours come and go beside them.
+            ours.set(true, false).unwrap();
+            ours.set(false, false).unwrap();
+            assert!(glint.is_default() && glint.is_win_e());
+            glint.set_win_e(false).unwrap();
+            glint.set(false, false).unwrap();
+        }
+
+        #[test]
+        fn the_menu_entry_has_the_apps_words() {
+            assert_eq!(label("Glint", "Glint"), "Open in Glint");
+            assert_eq!(label("Glint", "com.example.app"), "Open in com.example.app");
+            // Another name takes the text in the interface's language, which has the name in it.
+            assert_eq!(label("GFiles", "GFiles"), said(english!("Open in Glint"), &[]));
+        }
+
+        #[test]
+        fn without_an_app_name_the_verbs_are_glints() {
+            let verbs = Verbs::named(name("Glint")).unwrap();
+            assert_eq!((verbs.name.as_str(), verbs.label.as_str()), ("Glint", "Open in Glint"));
+        }
+
+        #[test]
+        fn a_copy_with_the_apps_mark_is_installed() {
+            let dir = TempDir(std::env::temp_dir().join(format!("GlintTests-{}-mark", std::process::id())));
+            std::fs::create_dir_all(&dir.0).unwrap();
+            let exe = dir.0.join("GFiles.exe");
+            assert!(!crate::is_marked(&exe, "GFiles.install.json"));
+            std::fs::write(dir.0.join("GFiles.install.json"), "{}").unwrap();
+            assert!(crate::is_marked(&exe, "GFiles.install.json"));
+            assert!(!crate::is_marked(&exe, "uninstall.exe"));
         }
 
         #[test]
