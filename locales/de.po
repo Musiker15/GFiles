@@ -17026,10 +17026,10 @@ msgstr "Version {version}"
 
 #: crates/fg-*
 msgid ""
-"Built on Glint by Shadi Saadi, after the design of Files. Both are open "
+"Built on {engine} by Shadi Saadi, after the design of Files. Both are open "
 "source."
 msgstr ""
-"Baut auf Glint von Shadi Saadi auf, nach dem Design von Files. Beide sind "
+"Baut auf {engine} von Shadi Saadi auf, nach dem Design von Files. Beide sind "
 "Open Source."
 
 #: crates/fg-*

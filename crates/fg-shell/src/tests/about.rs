@@ -19,6 +19,14 @@ fn the_info_page_says_what_this_is(cx: &mut TestAppContext) {
     }
 }
 
+/// Wherever a text has Glint's name the app puts its own, but not here.
+#[test]
+fn the_thanks_go_to_glint() {
+    crate::name_the_app();
+    let thanks = crate::about::thanks();
+    assert!(thanks.contains("Glint by Shadi Saadi"), "{thanks}");
+}
+
 /// Not Glint's first settings: the app would stop running on, and turn pink.
 #[gpui_kit::test]
 fn a_reset_gives_the_settings_of_the_first_start(cx: &mut TestAppContext) {

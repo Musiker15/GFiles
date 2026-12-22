@@ -38,6 +38,15 @@ impl About {
     }
 }
 
+/// Whose work is in it.
+pub(crate) fn thanks() -> SharedString {
+    // As a part of the text: a text's own "Glint" becomes this app's name.
+    t!(
+        "Built on {engine} by Shadi Saadi, after the design of Files. Both are open source.",
+        engine = "Glint"
+    )
+}
+
 /// The logo, the name, the version, and the way to the repository.
 fn identity(t: &theme::Tokens) -> AnyElement {
     let small = || div().text_size(theme::size::XS).text_color(t.muted_foreground);
@@ -53,9 +62,7 @@ fn identity(t: &theme::Tokens) -> AnyElement {
                 .align_start()
                 .child(div().font_weight(FontWeight::SEMIBOLD).child(NAME))
                 .child(small().child(t!("Version {version}", version = env!("CARGO_PKG_VERSION"))))
-                .child(small().child(t!(
-                    "Built on Glint by Shadi Saadi, after the design of Files. Both are open source."
-                ))),
+                .child(small().child(thanks())),
         )
         .child(
             widgets::button("about-github", t!("GitHub"), Some(IconName::ExternalLink))
