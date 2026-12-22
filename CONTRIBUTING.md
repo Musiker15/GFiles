@@ -24,7 +24,9 @@ Builds go to `target\ui`. For timings, build with `cargo build -p fg-app --profi
 | :--- | :--- |
 | `crates/fg-app/` | `GFiles.exe`: the start, the identifier, the icon |
 | `crates/fg-shell/` | The window: it places the views and connects them to `glint-explorer` |
-| `crates/fg-views/` | Tabs, toolbars, sidebar and home page |
+| `crates/fg-views/` | Tabs, toolbars, sidebar, home page and the properties window |
+| `crates/fg-properties/` | Reads and writes what the properties window shows, without a window of its own |
+| `crates/fg-import/` | Reads the tags and settings of Files |
 | `crates/fg-theme/` | Files' colors on Glint's color tokens |
 | `crates/glint-*/` | Glint. [docs/development.md](docs/development.md#where-things-are) has the map |
 | `vendor/` | Glint's patched copy of GPUI ([docs/gpui/VENDOR.md](docs/gpui/VENDOR.md)) |
@@ -57,7 +59,7 @@ Before you open a pull request:
 ```powershell
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
-cargo test -p fg-theme -p fg-views -p fg-shell -p fg-app
+cargo test -p fg-theme -p fg-import -p fg-properties -p fg-views -p fg-shell -p fg-app
 ```
 
 If you touched a `glint-*` crate, run its tests as well. On a Windows that isn't set to English, some of them fail

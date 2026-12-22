@@ -31,8 +31,11 @@
             "GetSidIdentifierAuthority",
             "GetTokenInformation",
             "ImpersonateSelf",
+            "IsValidAcl",
             "IsValidSid",
             "IsWellKnownSid",
+            "LookupAccountNameW",
+            "LookupAccountSidW",
             "LookupPrivilegeValueA",
             "LookupPrivilegeValueW",
             "MapGenericMask",
@@ -62,6 +65,7 @@
             "SetEntriesInAclW",
             "SetFileSecurityW",
             "SetNamedSecurityInfoW",
+            "SetSecurityInfo",
             "SetServiceStatus",
             "SetTokenInformation",
             "StartServiceCtrlDispatcherW",
@@ -152,6 +156,7 @@
             "CertAddEncodedCertificateToStore",
             "CertCloseStore",
             "CertCreateCertificateChainEngine",
+            "CertDuplicateCertificateContext",
             "CertFreeCertificateChain",
             "CertFreeCertificateChainEngine",
             "CertFreeCertificateContext",
@@ -160,6 +165,9 @@
             "CertOpenStore",
             "CertSetCertificateContextProperty",
             "CertVerifyCertificateChainPolicy"
+        ],
+        "cryptui.dll": [
+            "CryptUIDlgViewContext"
         ],
         "d3d11.dll": [
             "D3D11CreateDevice"
@@ -547,8 +555,11 @@
         "oleaut32.dll": [
             "#2",
             "GetErrorInfo",
+            "SafeArrayAccessData",
             "SafeArrayCreateVector",
+            "SafeArrayGetDim",
             "SafeArrayPutElement",
+            "SafeArrayUnaccessData",
             "SetErrorInfo",
             "SysAllocString",
             "SysAllocStringLen",

@@ -5,7 +5,7 @@ Stage 2a brought a properties window of our own, laid out like the one in Files 
 Glint's own crates is listed in [glint-patches.md](glint-patches.md), rows 23 to 29.
 
 `Alt+Enter` and "Properties" in the menus open it. `Alt+Shift+Enter` still opens Windows' dialog, and so does a button
-in the window, because security and compatibility come with stage 2b.
+in the window. Security, signatures and compatibility came with [stage 2b](stage-2b-check.md).
 
 | Page | What it shows | What can be changed |
 |---|---|---|
@@ -99,8 +99,8 @@ Not looked at:
 
 ## 4. Known gaps
 
-- Security, signatures, compatibility, a library's folders and changing an album cover come with stage 2b. Until then the
-  button to Windows' dialog leads there.
+- Security, signatures, compatibility, a library's folders and changing an album cover came with
+  [stage 2b](stage-2b-check.md).
 - The Recycle Bin, phones and other places without a path open Windows' dialog.
 - An icon that was set for a folder isn't shown in the sidebar and the columns view, which draw folders their own way.
   Documents, Pictures and the like keep GFiles' own pictures.
