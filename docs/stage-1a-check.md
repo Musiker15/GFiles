@@ -28,7 +28,7 @@ GFiles and 3 of Glint, whose run takes almost two minutes. Times in ms.
 - The run was made on commit `7b0543db`, before the fixes from the final review and the rename. Those took work out of
   each frame (the status line) and were not measured again.
 
-## 2. Looked at in the app
+## 2. Looked at in GFiles
 
 GFiles.exe (`profiling` profile) on Windows 11 in German, on 21 December 2026, with test profiles and a test folder:
 
@@ -53,7 +53,7 @@ plain colour in place of Mica.
 - A new window is a process of its own. The window opened first keeps the settings and the session, the others read
   them and write nothing, so Settings opens in the first one only. That stays: Glint's engine keeps one explorer per process
   ([stage 1c](stage-1c-check.md)).
-- The sidebar's width lasts until the app is closed (saved in stage 1c).
+- The sidebar's width lasts until GFiles is closed (saved in stage 1c).
 - A folder in the sidebar shows at most 500 subfolders. The rest are reached through the page.
 
 ## 4. Known gaps

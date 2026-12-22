@@ -46,7 +46,7 @@ folder of 100,000 empty files. Times in ms.
 - `present` is 0.4 ms a frame slower than Glint's. It was 0.3 to 0.4 ms in stage 1d, and the cause is still open.
 - The run was made on commit `c4bc280d`. The fixes from section 2 came after it and weren't measured again.
 
-## 2. Looked at in the app
+## 2. Looked at in GFiles
 
 In a test build with a profile of its own, in German, dark and light, at 100 %, with made-up files: a text file, a
 downloaded file, a photo, a shortcut, a web link, a folder that was given an icon, eight items at once and a drive.

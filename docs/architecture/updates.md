@@ -1,6 +1,8 @@
 # How Glint updates itself
 
-Glint updates itself the way a browser does, so that nobody has to think about it. The code is `crates/glint-ui/src/updater.rs` and the modules under `crates/glint-ui/src/updater/`. How a release is made is in [CONTRIBUTING.md](../glint/CONTRIBUTING.md#releases).
+GFiles has no updater yet ([roadmap](../roadmap.md)). This page is about the one in Glint, whose code is still in this repository because new versions of Glint are merged into it.
+
+Glint updates itself the way a browser does, so that nobody has to think about it. The code is `crates/glint-ui/src/updater.rs` and the modules under `crates/glint-ui/src/updater/`. How a release is made is in [CONTRIBUTING.md](../development.md#releases).
 
 ## Finding a new version
 
@@ -36,7 +38,7 @@ Copies that are already installed rely on the feed, `PUBLIC_KEY`, the installer'
 
 ## What every release carries
 
-Every installed copy, back to the Tauri builds of 0.9, finds and installs its updates through these. `scripts/release.mjs` makes them, and `scripts/verify-update.mjs` checks them the way the app does.
+Every installed copy, back to the Tauri builds of 0.9, finds and installs its updates through these. `scripts/release.mjs` makes them, and `scripts/verify-update.mjs` checks them the way Glint does.
 
 - **The feed**, at `https://github.com/shadijhade/glint/releases/latest/download/latest.json`. It holds `version`, `notes`, `pub_date` and `platforms."windows-x86_64"`, with a `signature` and a `url`.
 - **The installer under two names.** The feed and the winget and Scoop manifests download `Glint_<version>_x64-setup.exe`. The Download links ask the latest release for `Glint-setup.exe`, the same file.
@@ -46,7 +48,7 @@ Every installed copy, back to the Tauri builds of 0.9, finds and installs its up
 
 ## The update key
 
-One minisign key signs the installer and the service. Its public half is in two places that must hold the same text: `PUBLIC_KEY` in `crates/glint-ui/src/updater.rs`, for the app, and `crates/glint-index/update-pubkey.txt`, for the service. The private half is never in the repository: the release workflow signs with it from an encrypted Actions secret. Nobody can read a secret back from GitHub, so a copy of the key and its password has to be kept elsewhere, in a password manager.
+One minisign key signs the installer and the service. Its public half is in two places that must hold the same text: `PUBLIC_KEY` in `crates/glint-ui/src/updater.rs`, for Glint, and `crates/glint-index/update-pubkey.txt`, for the service. The private half is never in the repository: the release workflow signs with it from an encrypted Actions secret. Nobody can read a secret back from GitHub, so a copy of the key and its password has to be kept elsewhere, in a password manager.
 
 If the key is lost or leaks, the next release needs a new one, and everyone has to download that release by hand, because an installed copy trusts only the key it was built with.
 

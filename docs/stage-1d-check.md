@@ -28,16 +28,16 @@ ms.
 
 - **Goal 2 holds** (at most 10 % slower than Glint) for every start and for drawing in every view.
 - `present` is still slower than Glint's, by 0.3 to 0.4 ms a frame. The cause is open since stage 1a.
-- The search for Files at the start isn't in these figures: it is left out while the app is measured. It runs in the
+- The search for Files at the start isn't in these figures: it is left out while GFiles is measured. It runs in the
   background after the first folder is shown.
 - The run was made on commit `faea1c87`. The fixes after it are in the import and its dialog and weren't measured again.
 
-## 2. Looked at in the app
+## 2. Looked at in GFiles
 
 GFiles.exe (`profiling` profile) on Windows 11 in German, on 22 December 2026, with test profiles of its own. Clicks
 were sent to the window by a script.
 
-- The offer after the first start, and the way over Settings, Info.
+- The offer after the first start, and the way over Settings, About.
 - The dialog with a real Files v4.4: its tags with their colors, the tagged items, the settings that differ and the
   ones without a counterpart, in the light and the dark theme. Nothing was taken over from it.
 - An export made up for the test: read, taken over, and both Undos. The labels were in the sidebar and on the files, a

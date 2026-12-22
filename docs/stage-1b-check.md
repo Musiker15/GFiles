@@ -34,7 +34,7 @@ GFiles and 3 of Glint. Times in ms.
 - The run was made on commit `fc2ac1ef` with the longer benchmark. The fixes that came after it (section 2) were not
   measured again.
 
-## 2. Looked at in the app
+## 2. Looked at in GFiles
 
 GFiles.exe (`profiling` profile) on Windows 11 in German, on 22 December 2026, with a test profile and a test folder:
 
@@ -55,9 +55,9 @@ the keyboard, and a first start drew in Glint's pink where Files takes the accen
 A review of the code found five more, fixed with a test each: a click on a tab left the keyboard on the tab, a tab shown
 in another way could leave it in the wrong pane, Ctrl+Shift+T brought back only the first pane of a split tab, a pair
 could outlive a change of workspace, and comparing stayed on after its second pane had closed. These were not looked at
-in the app again.
+in GFiles again.
 
-The copy queue's panel under its button was not looked at in the app. Tests cover it.
+The copy queue's panel under its button was not looked at in GFiles. Tests cover it.
 
 ## 3. Where it differs from Files on purpose
 

@@ -29,7 +29,7 @@ Times in ms.
   it slower.
 - The starts were measured with the screen off as well, for both apps.
 
-## 2. Looked at in the app
+## 2. Looked at in GFiles
 
 GFiles.exe on Windows 11 in German, on 22 December 2026, with test profiles of its own. Clicks were sent to the window
 by a script.
@@ -38,14 +38,14 @@ by a script.
 - The window comes back in its place and size. Closing it hides it, a plain second start shows it again with its tabs,
   and a second start with a folder opens that folder in a new tab.
 - A start for the notification area shows no window. The folder asked for next does.
-- The settings, with their Overview, Windows and Info pages. They call the app GFiles.
+- The settings, with their Overview, Windows and About pages. They have the name GFiles.
 - A profile of an earlier version runs on in the background from now on, once, and that can be turned off again.
 - The install script with the release build: installed into a test folder, the Start menu entry checked, uninstalled.
-  Installing over it, while it runs and beside foreign files was tried with a stand-in for the app.
+  Installing over it, while it runs and beside foreign files was tried with a stand-in for GFiles.
 
-Three things turned up and are fixed. The Info page of the settings had been empty since stage 1a, because Glint keeps
+Three things turned up and are fixed. The About page of the settings had been empty since stage 1a, because Glint keeps
 it in its own app. Its thanks to Glint then named GFiles, as every text with Glint's name does. And a count of failed
-starts was cleared before the first frame was drawn, so a folder that crashes the app would have done so every time.
+starts was cleared before the first frame was drawn, so a folder that crashes GFiles would have done so every time.
 A review of the code found the last one and four more, fixed with a test each.
 
 Not looked at yet: `Win+E`, folders and starting with Windows in an installed GFiles, the menu of the tray icon, a
@@ -76,7 +76,7 @@ window kept on a second screen, and closing while files are being copied. Tests 
 - Installing to a second folder with `-Target` moves the one Start menu entry there. Uninstalling a second copy also
   clears the notification identity of the first.
 - A copy that isn't installed says the switches need GFiles' setup program or Scoop. It means the install script.
-- The Info page speaks of updates, but there is no updater yet.
+- The About page speaks of updates, but there is no updater yet.
 - Glint's tiles of more than two folders in a tab are limited to two here until stage 3.
 - Still open from [stage 1b](stage-1b-check.md#4-known-gaps): the missing layouts, a tab can't be dragged out into a
   window of its own, hop mode doesn't mark the home page or the toolbars, and Settings and F1 come from Glint.

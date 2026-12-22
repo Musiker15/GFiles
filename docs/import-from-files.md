@@ -2,7 +2,7 @@
 
 If you used [Files](https://files.community) before, GFiles can take over your tags, which items have them, and most
 of the settings both apps have. It offers this once, at the first start that finds Files on the PC. Later it is under
-Settings, Info, "Take over from Files".
+Settings, About, "Take over from Files".
 
 The dialog shows what it found before anything happens. You can leave out the tags or any group of settings, and
 unfold a group to see each value as it is now and as it would be. Nothing changes until you press "Take over". Tags
