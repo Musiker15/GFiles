@@ -13,7 +13,7 @@ use crate::said;
 use glint_model::english;
 use glint_model::marks::lines::{NotAnExport, read_export};
 use glint_model::marks::xyplorer::{self, XY_MAX_BYTES, XyError};
-use glint_model::marks::{Label, MAX_LABELS, Marks, Meet, NotMarked, XyExtra, default_labels, label_of, tidy};
+use glint_model::marks::{Export, Label, MAX_LABELS, Marks, Meet, NotMarked, XyExtra, default_labels, label_of, tidy};
 use glint_model::paths::into_text;
 use glint_win::volumes::{DriveLetters, DriveType, NoDiskDialogs, drive_type, volume_serial};
 use std::collections::{HashMap, HashSet};
@@ -234,6 +234,27 @@ pub async fn import_plan(source: PathBuf, options: ImportOptions) -> Result<Impo
         plan(&source, options, &env)
     })
     .await?
+}
+
+/// Plans marks the app read somewhere itself, as [`import_plan`] plans a file's (reading only): each of `marks`' lines
+/// names its item by the whole path, which an export in a file can't. `source` is where they are from, by which an
+/// applied import is remembered.
+///
+/// # Errors
+///
+/// When the task fails.
+pub async fn import_plan_of(source: PathBuf, marks: Export, options: ImportOptions) -> Result<ImportPlan, JoinError> {
+    spawn_blocking(move || {
+        let history = real_history();
+        let env = Env {
+            cap: XY_MAX_BYTES,
+            base_of: &|_| None,
+            serial_root: &|_| None,
+            history: &history,
+        };
+        plan_marks(&source, &marks, options, &env)
+    })
+    .await
 }
 
 /// What the plan asks of the world, so a test can say where XYplorer is, which drive has a serial and where the
@@ -647,25 +668,7 @@ fn read_source(
     Ok(if is_glint_export(bytes) {
         let text = String::from_utf8_lossy(bytes.strip_prefix(&[0xEF, 0xBB, 0xBF]).unwrap_or(bytes)).into_owned();
         let export = read_export(&text)?;
-        let labels = export
-            .labels
-            .iter()
-            .map(|l| (l.name.clone(), l.color, l.color, false))
-            .collect();
-        let items = export
-            .lines
-            .iter()
-            .map(|line| Src {
-                path: line.name.clone(),
-                marks: line.marks.clone(),
-                label: line
-                    .marks
-                    .label
-                    .as_deref()
-                    .and_then(|n| label_of(&export.labels, n))
-                    .map(|(i, _)| i),
-            })
-            .collect();
+        let (labels, items) = of_export(&export);
         (labels, items, 3)
     } else {
         let file = xyplorer::read(bytes)?;
@@ -687,6 +690,30 @@ fn read_source(
             .collect();
         (labels, items, file.storage)
     })
+}
+
+/// An export's labels, and its items with their paths as written.
+fn of_export(export: &Export) -> (Vec<SrcLabel>, Vec<Src>) {
+    let labels = export
+        .labels
+        .iter()
+        .map(|l| (l.name.clone(), l.color, l.color, false))
+        .collect();
+    let items = export
+        .lines
+        .iter()
+        .map(|line| Src {
+            path: line.name.clone(),
+            marks: line.marks.clone(),
+            label: line
+                .marks
+                .label
+                .as_deref()
+                .and_then(|n| label_of(&export.labels, n))
+                .map(|(i, _)| i),
+        })
+        .collect();
+    (labels, items)
 }
 
 /// Where each path is: here, where the index history says it moved to, away (its drive or server isn't up,
@@ -736,9 +763,33 @@ fn plan(source: &Path, options: ImportOptions, env: &Env) -> Result<ImportPlan, 
 
     // 1. Read: the source's labels, its items as written, how its paths are written.
     let (labels, items, storage) = read_source(&bytes, &options, &mut plan)?;
+    Ok(planned(plan, source, &labels, items, storage, options, env))
+}
 
+/// Plans `marks`, whose lines name their items by whole paths, as from `source`.
+fn plan_marks(source: &Path, marks: &Export, options: ImportOptions, env: &Env) -> ImportPlan {
+    /// The paths are whole: neither an export's, under its folder, nor one of XYplorer's short forms.
+    const WHOLE: u32 = 0;
+    let plan = ImportPlan {
+        source: into_text(source),
+        ..ImportPlan::default()
+    };
+    let (labels, items) = of_export(marks);
+    planned(plan, source, &labels, items, WHOLE, options, env)
+}
+
+/// `plan` with what the source's `labels` and `items` become, whose paths are written as `storage` says.
+fn planned(
+    mut plan: ImportPlan,
+    source: &Path,
+    labels: &[SrcLabel],
+    items: Vec<Src>,
+    storage: u32,
+    options: ImportOptions,
+    env: &Env,
+) -> ImportPlan {
     // 2. Labels.
-    plan.labels = plan_labels(&labels, &options);
+    plan.labels = plan_labels(labels, &options);
 
     // 3. Each path made whole.
     let base = (storage == 1 || storage == 2)
@@ -815,7 +866,7 @@ fn plan(source: &Path, options: ImportOptions, env: &Env) -> Result<ImportPlan, 
         });
     }
     plan.options = options;
-    Ok(plan)
+    plan
 }
 
 /// [`import_plan`]'s work for another module's test: no index history, no XYplorer folder, no drive by serial.
@@ -848,7 +899,6 @@ pub async fn import_apply(plan: ImportPlan, progress: Channel<Progress>) -> Resu
 mod tests {
     use super::*;
     use crate::marks::testing::{fixture, put};
-    use glint_model::marks::Export;
     use glint_model::marks::lines::{Line, write_export};
     use proptest::prelude::*;
     use std::fmt::Write as _;
@@ -969,6 +1019,53 @@ mod tests {
         assert_eq!(Path::new(&p.items[1].path), dir.join("sub").join("notes.md"));
         assert_eq!(p.changed, xy_find::modified_ms(&file));
         assert_eq!(p.size, std::fs::metadata(&file).unwrap().len());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// Marks the app read itself name their items by whole paths, which an export refuses: the colon.
+    #[test]
+    fn marks_already_read_are_planned_by_their_whole_paths() {
+        let dir = folder();
+        let file = put(&dir, "a.txt", b"x");
+        let marks = |label: &str, tags: &[&str]| Marks {
+            label: Some(label.into()),
+            tags: tags.iter().map(ToString::to_string).collect(),
+            comment: None,
+        };
+        let line = |path: &Path, marks| Line {
+            name: text(path),
+            marks,
+            ..Line::default()
+        };
+        let label = |name: &str, color| Label {
+            name: name.into(),
+            color,
+            was: Vec::new(),
+        };
+        let export = Export {
+            labels: vec![label("Garden", 0x0000_72BD), label("Unused", 0x00D9_5319)],
+            lines: vec![
+                line(&file, marks("Garden", &["Bills"])),
+                line(&dir.join("gone.txt"), marks("Garden", &[])),
+            ],
+        };
+        let refused = put(&dir, "x.jsonl", write_export(&export).as_bytes());
+        assert_eq!(plan_of(&refused, defaults()).unwrap().items, [], "as a file");
+
+        let env = Env {
+            cap: XY_MAX_BYTES,
+            base_of: &|_| None,
+            serial_root: &|_| None,
+            history: &no_history,
+        };
+        let p = plan_marks(Path::new("C:\\files\\tags.json"), &export, defaults(), &env);
+        assert_eq!(p.source, "C:\\files\\tags.json");
+        assert_eq!(p.version, 0, "not XYplorer's");
+        let labels: Vec<_> = p.labels.iter().map(|l| (l.to.as_str(), l.color, l.new)).collect();
+        assert_eq!(labels, [("Garden", 0x0000_72BD, true), ("Unused", 0x00D9_5319, true)]);
+        let items: Vec<_> = p.items.iter().map(|i| (i.path.clone(), i.at.clone())).collect();
+        assert_eq!(items, [(text(&file), At::Here), (text(&dir.join("gone.txt")), At::Missing)]);
+        assert_eq!(p.items[0].gets, marks("Garden", &["Bills"]));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

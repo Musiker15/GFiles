@@ -28,6 +28,7 @@ too. When upstream is merged, this list is the checklist of what to carry forwar
 | 18 | glint-views | `components/settings/integration.rs` (`offer_to_keep_running`, `sometimes_misses`) | Where Windows doesn't read the Win+E entry, the switch can come with a button that turns on Keep running in the tray and Start with Windows | Glint says so in the switch's hint, and the two settings are on another page | not yet |
 | 19 | glint-core | `verbs.rs` (`take_out`, `runs_this`, `repair_verbs`) | An app can take out the entries that run this very copy, without its setup program | GFiles is removed by a script; Glint's uninstaller does this in NSIS | not yet |
 | 20 | glint-explorer | `persistence.rs` (`init_read_only`) | A run can load the saved state and never write it | Quitting writes the state it was started with: a measured GFiles beside the one in use would have put back older tabs and settings | not yet |
+| 21 | glint-core | `marks/import.rs` (`import_plan_of`), `marks/mod.rs` | An app can have marks it read itself planned like an import's file, each item named by its whole path | An export in a file refuses a path with a drive in it, and Files' tags can be on any drive | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
