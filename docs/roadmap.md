@@ -4,8 +4,8 @@ As of 22 December 2026. Stage 1 is done, stage 2 is under way.
 
 ## What works
 
-- The window, laid out like Files v4.4: tabs in the title bar, the navigation toolbar with the address bar and search,
-  the command bar, the sidebar with its folder tree and the status line.
+- The window: tabs in the title bar, the navigation toolbar with the address bar and search, the command bar, the
+  sidebar with its folder tree and the status line.
 - The home page: pinned folders, drives, network shares, tags and recent files.
 - Details, grid and columns views, in the light and the dark theme.
 - Two panes per tab, beside or over each other.
@@ -32,25 +32,33 @@ As of 22 December 2026. Stage 1 is done, stage 2 is under way.
 The gaps we know of are listed in [stage-1d-check.md](stage-1d-check.md#4-known-gaps) and
 [stage-2a-check.md](stage-2a-check.md#4-known-gaps). The biggest ones:
 
-- Files' List, Cards and Adaptive layouts.
+- The List, Cards and Adaptive layouts.
 - More than two panes in a tab, and dragging a tab out into a window of its own.
 - An updater and a proper installer.
-- Settings still come from Glint and offer things this window doesn't have yet.
+- The settings still offer things this window doesn't have yet.
 
 ## Stages
 
 | Stage | What it brings | State |
 | :--- | :--- | :--- |
-| 0 | Proof that Glint's engine can carry Files' look, and a first measurement ([findings](stage-0-findings.md)) | done |
+| 0 | Proof that the engine can carry the planned look, and a first measurement ([findings](stage-0-findings.md)) | done |
 | 1a | The window and the home page ([check](stage-1a-check.md)) | done |
 | 1b | Grid and columns views, two panes, context menus, copying and moving by menu and drag, info pane ([check](stage-1b-check.md)) | done |
 | 1c | `Win+E` and folders, one running GFiles, the tray, the session and the window's place saved, an install script ([check](stage-1c-check.md)) | done |
 | 1d | Import of tags and settings from Files ([check](stage-1d-check.md)) | done |
 | 2a | The properties window ([check](stage-2a-check.md)) | done |
 | 2b | Security, signatures and compatibility in the properties window | next |
-| 2c | More on the home page, settings laid out like Files' | planned |
-| 3 | Git, the Shelf, a toolbar you can arrange, themes you can make and import, and the rest of the [parity list](feature-parity.md) | planned |
-| 4 | The first release: installer, code signing, private vulnerability reporting | planned |
+| 2c | More on the home page, a new layout for the settings | planned |
+| 3 | Git, the Shelf, a toolbar you can arrange, themes you can make and import, and the rest of the [list of actions](feature-parity.md) | planned |
+| 4 | The first release: installer, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
 
-Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with
-`scripts/compare.ps1`.
+Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, the app its engine comes from,
+measured with `scripts/compare.ps1`.
+
+## Before the first release
+
+- [ ] Replace all 31 pictures and recordings in `screenshots/`, which still show Glint, with ones of GFiles. The file
+      names stay, because `docs/features.md` and `crates/glint/msix/listing.json` use them.
+- [ ] An installer.
+- [ ] Code signing.
+- [ ] Private vulnerability reporting.

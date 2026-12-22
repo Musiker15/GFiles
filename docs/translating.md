@@ -1,6 +1,6 @@
-# Translating Glint
+# Translating GFiles
 
-Glint's interface is written in English, and each language's translation is a gettext catalog in
+GFiles' interface is written in English, and each language's translation is a gettext catalog in
 [`locales/`](../locales):
 
 | Catalog | Language |
@@ -13,46 +13,49 @@ Glint's interface is written in English, and each language's translation is a ge
 | `tr.po` | Turkish |
 | `pl.po` | Polish, translated by uxandai ([#30](https://github.com/shadijhade/glint/issues/30)) |
 
-Glint shows a language when Windows' display language is that language. Any text a catalog hasn't translated yet
+GFiles shows a language when Windows' display language is that language. Any text a catalog hasn't translated yet
 shows in English, so a catalog can be finished a piece at a time. The German, Arabic and Russian catalogs are
-complete first drafts: corrections from people who speak them are welcome. The installer, the Microsoft Store page
-and the website are in English only.
+first drafts: corrections from people who speak them are welcome. The texts GFiles adds to the engine's are only in
+the German catalog so far.
 
 ## Translating
 
 1. **Get the catalog up to date with the code.** Fork and clone the repository, then run
    `node scripts/i18n.mjs update zh-CN` (Node 18 or later). It adds the texts that came in since the catalog was
    last updated. Where an English text changed, it keeps your old translation as a *fuzzy* guess. It moves the
-   texts the code no longer has to the end of the file as obsolete (`#~`).
+   texts the code no longer has to the end of the file as obsolete (`#~`). Don't run it for `de.po`: GFiles' own
+   texts are added there by hand ([why](glint-patches.md)).
 2. **Translate `locales/zh-CN.po`** in [Poedit](https://poedit.net/), any other PO editor, or a text editor.
    Each entry is the English (`msgid`) and your translation (`msgstr`). The `#:` lines say which source files use
    it, and `#.` lines are notes for you.
-3. **See it in Glint.** You don't need to build Glint. Quit Glint (from its tray icon too), then start it with
-   your file:
+3. **See it in GFiles.** There is no release to download yet, so install GFiles once with
+   `pwsh scripts/install.ps1`, which builds it. Your changes to the catalog don't need another build. Quit GFiles
+   (from its icon in the notification area too), then start it with your file:
 
    ```powershell
-   $env:GLINT_LANGUAGE = "D:\src\glint\locales\zh-CN.po"; & "$env:LOCALAPPDATA\Glint\Glint.exe"
+   $env:GLINT_LANGUAGE = "D:\src\GFiles\locales\zh-CN.po"; & "$env:LOCALAPPDATA\Programs\GFiles\GFiles.exe"
    ```
 
-   That's the setup program's Glint. Glint reads the file at start in place of the catalog built into it, so you
-   see your latest work. Start it again to see later changes. A `.po` file left beside `Glint.exe` isn't read, and
-   the file's name has to be a language this version of Glint has: a new one
-   [goes into the code first](#adding-a-language).
+   GFiles reads the file at start in place of the catalog built into it, so you see your latest work. Start it
+   again to see later changes. A `.po` file left beside `GFiles.exe` isn't read, and the file's name has to be a
+   language this version of GFiles has: a new one [goes into the code first](#adding-a-language).
 4. **Check it**: `node scripts/i18n.mjs status zh-CN` shows how much is translated and lists any translation
-   Glint can't use (see the rules below). Glint shows the English for those until they're fixed.
+   GFiles can't use (see the rules below). GFiles shows the English for those until they're fixed.
 5. **Send a pull request** with the `.po` file.
 
 ## Rules
 
-- **Keep the placeholders.** `{name}`, `{n}`, `{count}`… are filled in by Glint, `%1` by Windows, and `%` in the
+- **Keep the placeholders.** `{name}`, `{n}`, `{count}`… are filled in by GFiles, `%1` by Windows, and `%` in the
   Type column's words is the file's extension in capitals ("% image" reads "PNG image"). Keep every one the
   English has, in whatever order your language needs, and add none. A translation that loses or adds one is left
   out, and the English shows instead.
+- **Leave the name "Glint" as it is.** Many texts have it, because the engine's own app is called that. GFiles puts its
+  own name there when it shows them.
 - **Counts are two texts:** "{n} file" (for 1) and "{n} files" (for any other number), or two whole sentences
   such as "{n} day ago" and "{n} days ago". In Chinese both are usually the same: "{n} 个文件". The text for 1,
   noted "a count of one: {n} is 1", may leave `{n}` out ("eine Datei", "ملف واحد", "منذ يوم").
 - **Arabic counts have four more forms.** In `ar.po`, each count's "{n} files" is followed by entries of the same
-  English with a `msgctxt`. Glint picks the form by CLDR's rules for the number:
+  English with a `msgctxt`. GFiles picks the form by CLDR's rules for the number:
 
   | `msgctxt` | Numbers | Example |
   | --- | --- | --- |
@@ -84,12 +87,12 @@ and the website are in English only.
   puts them.
 - **Use Windows' own words** where Windows has them: 此电脑, 回收站, 快速访问, 桌面, 文档, 下载, 图片, 音乐, 视频,
   文件资源管理器 (Dieser PC, Papierkorb, Schnellzugriff; هذا الكمبيوتر، سلة المحذوفات، الوصول السريع; Этот компьютер,
-  Корзина, Быстрый доступ). People read Glint next to File Explorer.
-- **Label, tag and comment are three different things,** and "marks" is all of them. A label is the one colored
+  Корзина, Быстрый доступ). People read GFiles next to File Explorer.
+- **Label, tag and comment are three different things,** and "marks" means all of them. A label is the one colored
   label a file can have, and tags are any number of free words. Give each its own word.
-- **Leave the search box's words in English:** `ext:`, `tag:`, `size:`, `label:`… are what people type. Glint
+- **Leave the search box's words in English:** `ext:`, `tag:`, `size:`, `label:`… are what people type. GFiles
   already reads them typed with a Chinese keyboard's `：` and `，`.
-- **Keys keep their English names.** Glint's menus say "Ctrl" in every language, so write "Ctrl+Enter", not
+- **Keys keep their English names.** GFiles' menus say "Ctrl" in every language, so write "Ctrl+Enter", not
   "Strg+Enter".
 - **Fuzzy entries aren't used.** When you've checked one, remove its `fuzzy` mark (Poedit: "Needs work" off).
 - **A few texts are fragments** ("on", "to", "By") that sit between other words. Translate them for their place,
@@ -130,7 +133,8 @@ and the website are in English only.
   table, it goes with every text in the table.
 - `node scripts/i18n.mjs extract --verbose` writes [`locales/glint.pot`](../locales/glint.pot), every text in the
   code, and lists the calls that translate a text from a variable. Each of those texts needs `english!` or `t!`
-  where it's written. Run `node scripts/i18n.mjs update` before a release so the catalogs carry the new texts.
+  where it's written. Before a release, run `node scripts/i18n.mjs update` with the codes of all catalogs but `de`,
+  so they carry the new texts.
 - `GLINT_LANGUAGE=qps-ploc` shows every text accented, a third longer and in brackets: `[Ďéĺéťé ··]`. A text that
   stays plain skips the catalog. A text that lost its `]` is cut off where a longer language would be.
 - `GLINT_LANGUAGE=en` (or `zh-CN`, `de`, `ar`, `ru`, `es`, `tr`, `pl`) picks a language whatever Windows speaks. The e2e run pins
@@ -143,10 +147,10 @@ and the website are in English only.
 
 ## How it works
 
-`crates/glint-model/build.rs` compiles each `locales/<code>.po` into a table sorted by its English, so Glint reads
-nothing at start, and a lookup is a binary search over static text. It leaves out an entry no one has
-translated, a fuzzy one, and one it can't use. It warns about the ones it can't use, and
-`every_translation_in_locales_is_used` fails on them. `crates/glint-model/src/i18n.rs` picks the language: it
+`crates/glint-model/build.rs` compiles each `locales/<code>.po` into a table sorted by its English, so GFiles reads
+nothing at start, and a lookup is a binary search over static text. It leaves out entries that are untranslated,
+fuzzy or unusable. It warns about the unusable ones, and the test `every_translation_in_locales_is_used` fails on
+them. `crates/glint-model/src/i18n.rs` picks the language: it
 takes the first of Windows' display languages that has a catalog, and English counts as one. Chinese
 (Traditional), `zh-TW` and `zh-HK`, has no catalog yet, so it shows English, not Simplified. A count's other
 forms are keyed `few\u{4}{n} files` in the same table, and `count_form` says which form a number takes.
