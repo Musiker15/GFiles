@@ -17,8 +17,9 @@ fn a_folder_is_counted_with_everything_in_it() {
     let totals = counted(&[dir.to_path_buf()]);
     assert_eq!((totals.files, totals.folders, totals.size), (3, 2, 5030));
     assert_eq!(totals.unread, 0);
+    // Of several items each one counts, the folders too.
     let apart = counted(&[dir.join("a.txt"), dir.join("one")]);
-    assert_eq!((apart.files, apart.folders, apart.size), (3, 1, 5030));
+    assert_eq!((apart.files, apart.folders, apart.size), (3, 2, 5030));
 }
 
 #[test]
@@ -102,5 +103,5 @@ fn a_file_in_a_chosen_folder_counts_once() {
     let folder = dir.folder("one");
     let file = dir.file(r"one\two\a.txt", [0; 10]);
     let totals = counted(&[file, folder.clone(), dir.join(r"one\two"), dir.file("one.txt", [0; 5])]);
-    assert_eq!((totals.files, totals.folders, totals.size), (2, 1, 15));
+    assert_eq!((totals.files, totals.folders, totals.size), (2, 2, 15));
 }

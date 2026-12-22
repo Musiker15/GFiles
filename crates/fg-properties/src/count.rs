@@ -31,7 +31,7 @@ const BLOCK: usize = 8 * 1024;
 pub struct Totals {
     /// How many files.
     pub files: u64,
-    /// How many folders, without the ones that were asked about.
+    /// How many folders. Of several items those among them count too, a single folder doesn't count itself.
     pub folders: u64,
     /// The files' bytes.
     pub size: u64,
@@ -51,7 +51,10 @@ pub fn count(paths: &[PathBuf], stop: &AtomicBool, progress: &dyn Fn(Totals)) ->
     let apart = |path: &&PathBuf| !path.ancestors().skip(1).any(|above| asked.contains(above));
     for path in paths.iter().filter(apart) {
         match std::fs::symlink_metadata(exact_path(path)) {
-            Ok(found) if found.file_attributes() & attr::DIRECTORY != 0 => waiting.push(path.clone()),
+            Ok(found) if found.file_attributes() & attr::DIRECTORY != 0 => {
+                totals.folders += u64::from(paths.len() > 1);
+                waiting.push(path.clone());
+            }
             Ok(found) => {
                 totals.files += 1;
                 totals.size += found.file_size();
