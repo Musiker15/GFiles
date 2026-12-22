@@ -158,7 +158,7 @@ impl FilesWindow {
     }
 
     /// Runs what the menus' host tells the window, from its menus and from
-    /// [`menus::run`](glint_views::components::menus::run) (the command bar, the preview's Unblock).
+    /// [`menus::run`] (the command bar, the preview's Unblock).
     pub(crate) fn menu_command(event: &MenuEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             // The Recycle Bin.
