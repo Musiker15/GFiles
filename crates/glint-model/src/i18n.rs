@@ -25,6 +25,9 @@ mod catalogs {
     include!(concat!(env!("OUT_DIR"), "/catalogs.rs"));
 }
 
+mod app_name;
+pub use app_name::{app_name, set_app_name};
+
 /// The languages of Glint's interface.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Language {
@@ -229,7 +232,7 @@ pub fn translate_form(language: Language, form: &str, other: &str) -> Option<&'s
                 .cmp(form.bytes().chain(sep.bytes()).chain(other.bytes()))
         })
         .ok()
-        .map(|at| table[at].1)
+        .map(|at| app_name::named(other, table[at].1))
 }
 
 /// The text for a count of `n` in `language`, before its placeholders are filled in. It is the catalog's form of
@@ -241,14 +244,16 @@ pub(crate) fn count_text<'a>(language: Language, n: usize, one: &'a str, other: 
         .unwrap_or_else(|| translate(language, if n == 1 { one } else { other }))
 }
 
-/// `text` in `language` before any `{name}` parts are filled in: the catalog's translation, else the English.
+/// `text` in `language` before any `{name}` parts are filled in: the catalog's translation, else the English. It
+/// calls the app by its name ([`app_name()`]).
 #[must_use]
 pub fn translate(language: Language, text: &str) -> &str {
-    match language {
+    let shown = match language {
         Language::En => text,
         Language::Pseudo => pseudo(text),
         language => lookup(catalog(language), text).unwrap_or(text),
-    }
+    };
+    app_name::named(text, shown)
 }
 
 /// The catalog `language` reads: a file given at start, else the one built in.
