@@ -1,15 +1,17 @@
 //! The window itself (`Views/Properties/MainPropertiesPage.xaml`): the title, the pages at the start, the page shown, and
 //! Save and Cancel.
 
+use super::drive::{Asked, DrivePage};
 use super::general::{Entered, Found, GeneralPage};
 use super::{AnyPage, Failure, SharedHost, reason, save_begins, save_ended};
 use crate::sidebar::id_of;
-use fg_properties::{About, Page, Subject, about, pages};
+use fg_properties::{About, DriveAbout, Page, Subject, about, drive, pages};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::core_bridge;
 use glint_kit::kit::prelude::*;
 use glint_kit::theme::{self, size};
 use glint_kit::{perf, t};
+use glint_model::format::format_count;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
@@ -26,10 +28,13 @@ const PILL: Pixels = px(16.);
 /// Save and Cancel (`MainPropertiesPage.xaml:104-138`).
 const FOOT: Pixels = px(52.);
 const BUTTON: Pixels = px(96.);
+/// How many failures are told one by one.
+const TOLD: usize = 5;
 
 /// What was read of the window's items.
 enum Read {
     Items(Found),
+    Drive(DriveAbout),
     Nothing(String),
 }
 
@@ -38,12 +43,16 @@ pub struct PropertiesWindow {
     subject: Subject,
     host: SharedHost,
     general: Entity<GeneralPage>,
+    /// What stands for it where the window is about a drive.
+    drive: Option<Entity<DrivePage>>,
     /// The pages there are, in the order they are listed.
     pages: Vec<(Page, Rc<dyn AnyPage>)>,
     shown: Page,
     focus: FocusHandle,
     saving: bool,
-    /// It was closed while it saved, and goes once that is done.
+    /// Whether Windows' window that formats the drive is over this one.
+    formatting: bool,
+    /// It was closed while it saved or the drive was formatted, and goes once that is done.
     leaving: bool,
     failures: Vec<Failure>,
     /// When it was asked for, until what it is about is drawn.
@@ -82,9 +91,11 @@ impl PropertiesWindow {
             host,
             pages: vec![(Page::General, first)],
             general,
+            drive: None,
             shown: Page::General,
             focus,
             saving: false,
+            formatting: false,
             leaving: false,
             failures: Vec::new(),
             asked: None,
@@ -101,8 +112,8 @@ impl PropertiesWindow {
 
     /// Reads what the window is about.
     fn read(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let paths = self.paths();
-        let read = cx.background_spawn(async move { read(&paths) });
+        let subject = self.subject.clone();
+        let read = cx.background_spawn(async move { read(&subject) });
         cx.spawn_in(window, async move |this, cx| {
             let read = read.await;
             this.update_in(cx, |this, window, cx| this.show(read, window, cx)).ok();
@@ -116,9 +127,62 @@ impl PropertiesWindow {
                 self.add_pages(&found.about);
                 self.general.update(cx, |page, cx| page.show(found, window, cx));
             }
-            Read::Nothing(reason) => self.general.update(cx, |page, cx| page.fail(reason.into(), cx)),
+            Read::Drive(about) => {
+                let host = self.host.clone();
+                let page = cx.new(|cx| DrivePage::new(about, host, window, cx));
+                cx.observe(&page, |_, _, cx| cx.notify()).detach();
+                cx.subscribe_in(&page, window, |this, _, asked: &Asked, window, cx| match asked {
+                    Asked::Save => this.save(window, cx),
+                    Asked::Format => this.format(window, cx),
+                })
+                .detach();
+                self.pages = vec![(Page::General, Rc::new(page.clone()))];
+                self.drive = Some(page);
+            }
+            Read::Nothing(reason) => {
+                self.drive = None;
+                self.pages = vec![(Page::General, Rc::new(self.general.clone()))];
+                self.general.update(cx, |page, cx| page.fail(reason.into(), cx));
+            }
         }
         cx.notify();
+    }
+
+    /// Has Windows show its window that formats the drive, and reads the drive again once that is closed. This one
+    /// stays until then: Windows' would go with it, and leave the drive half done.
+    fn format(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(page) = self.drive.clone().filter(|_| !self.formatting) else {
+            return;
+        };
+        self.formatting = true;
+        page.update(cx, |page, cx| page.set_formatting(true, cx));
+        save_begins(cx);
+        let host = self.host.clone();
+        let letter = page.read(cx).letter();
+        let formatted = host.format(letter, window, cx);
+        let (this, handle) = (cx.entity(), window.window_handle());
+        cx.spawn(async move |_, cx| {
+            formatted.await;
+            let paths = this.update(cx, |this, _| {
+                this.formatting = false;
+                this.paths()
+            });
+            cx.update(|cx| host.changed(&paths, cx));
+            handle
+                .update(cx, |_, window, cx| {
+                    this.update(cx, |this, cx| {
+                        page.update(cx, |page, cx| page.set_formatting(false, cx));
+                        if this.leaving {
+                            this.leave(window, cx);
+                        } else {
+                            this.read(window, cx);
+                        }
+                    });
+                })
+                .ok();
+            cx.update(save_ended);
+        })
+        .detach();
     }
 
     /// Adds the pages that go with `about`.
@@ -144,7 +208,16 @@ impl PropertiesWindow {
     /// The box the name is typed in.
     #[cfg(test)]
     pub(crate) fn name_input(&self, cx: &App) -> Entity<InputState> {
-        self.general.read(cx).name_input().expect("one item has a name")
+        match &self.drive {
+            Some(drive) => drive.read(cx).label_input(),
+            None => self.general.read(cx).name_input().expect("one item has a name"),
+        }
+    }
+
+    /// Shows a drive of a test's own.
+    #[cfg(test)]
+    pub(crate) fn show_drive(&mut self, about: DriveAbout, window: &mut Window, cx: &mut Context<Self>) {
+        self.show(Read::Drive(about), window, cx);
     }
 
     /// Set once nobody wants the folder's count any more.
@@ -187,10 +260,10 @@ impl PropertiesWindow {
         self.pages.iter().any(|(_, page)| page.is_changed(cx))
     }
 
-    /// Whether the window may go now. While it saves, it goes once that is done.
+    /// Whether the window may go now. While it saves or the drive is formatted, it goes once that is done.
     fn may_close(&mut self, _: &mut Context<Self>) -> bool {
-        self.leaving = self.saving;
-        !self.saving
+        self.leaving = self.saving || self.formatting;
+        !self.leaving
     }
 
     /// Closes the window, once what it is saving is saved.
@@ -234,7 +307,9 @@ impl PropertiesWindow {
             cx.update(|cx| host.changed(&paths, cx));
             if done || leaving {
                 // Gone already where the app is ending.
-                handle.update(cx, |_, window, _| window.remove_window()).ok();
+                handle
+                    .update(cx, |_, window, cx| this.update(cx, |this, cx| this.leave(window, cx)))
+                    .ok();
             }
             cx.update(save_ended);
         })
@@ -403,7 +478,7 @@ impl PropertiesWindow {
                 .text_size(size::XS)
                 .text_start()
                 .text_color(t.destructive)
-                .children(self.failures.iter().enumerate().map(|(at, failure)| {
+                .children(self.failures.iter().take(TOLD).enumerate().map(|(at, failure)| {
                     let said = SharedString::from(format!("{}: {}", failure.what, failure.reason));
                     div()
                         .id(("fg-properties-failure", at))
@@ -412,6 +487,17 @@ impl PropertiesWindow {
                         .test_support()
                         .child(said)
                 }))
+                .when(self.failures.len() > TOLD, |list| {
+                    let more = t!("and {n} more", n = format_count(self.failures.len() - TOLD));
+                    list.child(
+                        div()
+                            .id("fg-properties-more-failures")
+                            .role(Role::Label)
+                            .aria_label(more.clone())
+                            .test_support()
+                            .child(more),
+                    )
+                })
                 .into_any_element()
         })
     }
@@ -471,8 +557,17 @@ fn signs(page: Page) -> (&'static str, IconName, SharedString) {
     }
 }
 
-/// Reads what is at `paths`. An item that isn't there any more is left out where there are others.
-fn read(paths: &[PathBuf]) -> Read {
+/// Reads what `subject` is. An item that isn't there any more is left out where there are others.
+fn read(subject: &Subject) -> Read {
+    let paths = match subject {
+        Subject::Items(paths) => paths,
+        Subject::Drive(root) => {
+            return match drive(root) {
+                Ok(about) => Read::Drive(about),
+                Err(error) => Read::Nothing(format!("{}: {}", root.display(), reason(&error))),
+            };
+        }
+    };
     let mut found = Vec::with_capacity(paths.len());
     let mut why = String::new();
     for path in paths {
@@ -488,13 +583,13 @@ fn read(paths: &[PathBuf]) -> Read {
     };
     Read::Items(Found {
         entry: core_bridge::entry_at(&first.path),
-        about: found,
+        about: found.into(),
     })
 }
 
 impl Render for PropertiesWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        if self.general.read(cx).is_ready()
+        if (self.drive.is_some() || self.general.read(cx).is_ready())
             && let Some(asked) = self.asked.take()
         {
             window.on_next_frame(move |_, _| perf::note("properties shown", perf::ms(asked)));

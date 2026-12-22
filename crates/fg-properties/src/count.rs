@@ -2,6 +2,7 @@
 
 use glint_model::entries::attr;
 use glint_win::text::{exact_path, from_wide};
+use std::collections::HashSet;
 use std::fs::{File, OpenOptions};
 use std::io;
 use std::os::windows::fs::{MetadataExt as _, OpenOptionsExt as _};
@@ -41,11 +42,14 @@ pub struct Totals {
 }
 
 /// Counts the files at `paths` and everything in the folders there. Links to other places aren't followed, except one
-/// that is itself in `paths`. `progress` hears of it now and then. `None` once `stop` is set.
+/// that is itself in `paths`. What is in a folder of `paths` and in `paths` itself counts once. `progress` hears of it now and then. `None` once `stop` is set.
 pub fn count(paths: &[PathBuf], stop: &AtomicBool, progress: &dyn Fn(Totals)) -> Option<Totals> {
     let mut totals = Totals::default();
     let mut waiting = Vec::new();
-    for path in paths {
+    let mut asked = HashSet::with_capacity(paths.len());
+    asked.extend(paths.iter().map(PathBuf::as_path));
+    let apart = |path: &&PathBuf| !path.ancestors().skip(1).any(|above| asked.contains(above));
+    for path in paths.iter().filter(apart) {
         match std::fs::symlink_metadata(exact_path(path)) {
             Ok(found) if found.file_attributes() & attr::DIRECTORY != 0 => waiting.push(path.clone()),
             Ok(found) => {

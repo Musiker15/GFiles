@@ -1,17 +1,17 @@
 //! The page "General" (`Views/Properties/GeneralPage.xaml`): what the item is, where it is, how big, how old, and its
 //! attributes.
 
-use super::parts::{self, card, divider, fold, text_line};
+use super::parts::{self, card, divider, fold, in_full, text_line};
 use super::{Failure, PageView, Saved, SharedHost, reason};
 use crate::sidebar::id_of;
-use fg_properties::{About, COMPRESSED, Flags, Totals, about, count, set_flags, unblock};
+use fg_properties::{About, COMPRESSED, Combined, Flags, Totals, about, combine, count, set_flags, unblock};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_kit::theme::size;
 use glint_model::entries::{FileEntry, attr};
 use glint_model::file_types::kind_of;
-use glint_model::format::{format_count, format_full_date, format_size, plural, plural_sentence};
+use glint_model::format::{format_full_date, plural, plural_sentence};
 use glint_views::components::file_grid::thumbnail::{self, Look, Thumbnails, Want};
 use std::io;
 use std::path::PathBuf;
@@ -29,7 +29,7 @@ const LANE: &str = "properties";
 #[derive(Clone)]
 pub(super) struct Found {
     /// What is known of each.
-    pub(super) about: Vec<About>,
+    pub(super) about: Arc<[About]>,
     /// The first as the lists have it, for its picture.
     pub(super) entry: Option<FileEntry>,
 }
@@ -89,6 +89,15 @@ impl Flag {
         item.attributes & bit != 0
     }
 
+    /// Whether all of the items are, or none is. None where they differ.
+    fn common(self, items: &Combined) -> Option<bool> {
+        match self {
+            Self::ReadOnly => items.read_only,
+            Self::Hidden => items.hidden,
+            Self::Compressed => items.compressed,
+        }
+    }
+
     /// What is asked of it in `flags`.
     fn asked(self, flags: &mut Flags) -> &mut Option<bool> {
         match self {
@@ -109,6 +118,8 @@ struct Name {
 
 pub(super) struct GeneralPage {
     state: State,
+    /// What the items have in common.
+    combined: Combined,
     name: Option<Name>,
     /// The attributes that were pressed and aren't saved.
     wanted: Flags,
@@ -143,6 +154,7 @@ impl GeneralPage {
         ];
         Self {
             state: State::Reading,
+            combined: Combined::default(),
             name: None,
             wanted: Flags::default(),
             unblock: false,
@@ -158,12 +170,13 @@ impl GeneralPage {
 
     /// The items were read.
     pub(super) fn show(&mut self, found: Found, window: &mut Window, cx: &mut Context<Self>) {
-        if let [one] = found.about.as_slice() {
+        if let [one] = &*found.about {
             self.name = Some(name_box(&one.name, window, cx));
         }
         if found.about.iter().any(|item| item.folder) {
             self.count(found.about.iter().map(|item| item.path.clone()).collect(), cx);
         }
+        self.combined = combine(&found.about);
         self.state = State::Items(found);
         cx.notify();
     }
@@ -189,29 +202,22 @@ impl GeneralPage {
         (!typed.trim().is_empty() && *typed != name.saved).then(|| typed.to_string())
     }
 
-    /// Whether the items have `flag`. None where some do and some don't.
-    fn has(&self, flag: Flag) -> Option<bool> {
-        let State::Items(found) = &self.state else { return None };
-        let mut each = found.about.iter().map(|item| flag.of(item));
-        let first = each.next()?;
-        each.all(|has| has == first).then_some(first)
-    }
-
     /// A press on the box of `flag`, which shows `now`.
     fn press(&mut self, flag: Flag, now: bool, cx: &mut Context<Self>) {
-        let has = self.has(flag);
+        let has = flag.common(&self.combined);
         *flag.asked(&mut self.wanted) = Some(now).filter(|now| has != Some(*now));
         cx.notify();
     }
 
     /// The items were written to: they are what they are now.
-    fn wrote(&mut self, about: Vec<About>, cx: &mut Context<Self>) {
-        self.unblock &= about.iter().any(|item| item.downloaded);
+    fn wrote(&mut self, about: Arc<[About]>, cx: &mut Context<Self>) {
+        self.combined = combine(&about);
+        self.unblock &= self.combined.downloaded > 0;
         if let State::Items(found) = &mut self.state {
             found.about = about;
         }
         for flag in Flag::ALL {
-            let has = self.has(flag);
+            let has = flag.common(&self.combined);
             let asked = flag.asked(&mut self.wanted);
             if has.is_some() && *asked == has {
                 *asked = None;
@@ -226,7 +232,7 @@ impl GeneralPage {
             name.saved = typed;
         }
         if let State::Items(found) = &mut self.state
-            && let [one] = found.about.as_mut_slice()
+            && let [one] = Arc::make_mut(&mut found.about)
         {
             one.name = to.file_name().unwrap_or_default().display().to_string();
             one.path = to;
@@ -332,7 +338,7 @@ impl GeneralPage {
                 .test_support()
                 .child(Input::new(&name.input).aria_label(t!("Name")))
         } else {
-            let told: SharedString = plural(found.about.len(), "item").into();
+            let told: SharedString = chosen(&found.about);
             div()
                 .id("fg-properties-name")
                 .role(Role::Heading)
@@ -341,9 +347,12 @@ impl GeneralPage {
                 .text_start()
                 .child(told)
         };
-        let kind = match found.about.as_slice() {
+        let kind = match &*found.about {
             [one] => one.kind.clone().into(),
-            _ => SharedString::default(),
+            _ => match &self.combined.kind {
+                Some(kind) => t!("All of type {kind}", kind = kind.clone()),
+                None => t!("Different types"),
+            },
         };
         let picture = found.entry.as_ref().map(|entry| self.picture(entry, p, window, cx));
         card(p)
@@ -365,11 +374,17 @@ impl GeneralPage {
     fn details(&self, found: &Found, p: &FilesPalette) -> Vec<AnyElement> {
         let mut lines = Vec::new();
         let folders = found.about.iter().any(|item| item.folder);
-        if let [one] = found.about.as_slice()
+        if let [one] = &*found.about
             && let Some(folder) = one.path.parent()
         {
             let place = folder.as_os_str().display().to_string();
             lines.push(text_line("place", t!("Location"), isolate(place), p));
+        } else if found.about.len() > 1 {
+            let place = match &self.combined.folder {
+                Some(folder) => t!("All in {folder}", folder = isolate(folder.display().to_string())),
+                None => t!("(multiple values)"),
+            };
+            lines.push(text_line("place", t!("Location"), place, p));
         }
         let (bytes, on_disk) = if folders {
             (self.totals.size, Some(self.totals.on_disk))
@@ -384,7 +399,7 @@ impl GeneralPage {
         if folders {
             lines.push(self.contents(p));
         }
-        if let [one] = found.about.as_slice() {
+        if let [one] = &*found.about {
             lines.push(divider(p));
             lines.push(text_line("created", t!("Created"), dated(one.created), p));
             lines.push(text_line("modified", t!("Modified"), dated(one.modified), p));
@@ -415,10 +430,10 @@ impl GeneralPage {
     /// The box of `flag`. Where the items differ it is empty and says so, until it is pressed.
     fn flag_box(&self, flag: Flag, found: &Found, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let mut wanted = self.wanted;
-        let shown = (*flag.asked(&mut wanted)).or_else(|| self.has(flag));
+        let shown = flag.asked(&mut wanted).or_else(|| flag.common(&self.combined));
         let can = flag != Flag::Compressed || found.about.iter().all(|item| item.compressible);
         let this = cx.weak_entity();
-        let differ = t!("(different values)");
+        let differ = t!("(multiple values)");
         let said = match shown {
             Some(_) => flag.name(),
             None => format!("{} {differ}", flag.name()).into(),
@@ -518,17 +533,30 @@ fn frame(look: &Look, entry: &FileEntry, p: &FilesPalette, cx: &App) -> AnyEleme
         .into_any_element()
 }
 
-/// A size as it is read and to the byte: "4.2 MB (4,404,019 bytes)".
-fn in_full(bytes: u64) -> SharedString {
-    let whole = usize::try_from(bytes).unwrap_or(usize::MAX);
-    if bytes < 1024 {
-        return plural(whole, "byte").into();
+/// What was chosen: "3 files, 1 folder", without what there is none of.
+fn chosen(items: &[About]) -> SharedString {
+    let folders = items.iter().filter(|item| item.folder).count();
+    let kinds = [(items.len() - folders, "file"), (folders, "folder")];
+    let told: Vec<String> = kinds
+        .into_iter()
+        .filter(|(n, _)| *n > 0)
+        .map(|(n, kind)| plural(n, kind))
+        .collect();
+    told.join(", ").into()
+}
+
+/// Why Windows asks before it opens a downloaded file.
+fn came_from_elsewhere(items: &[About], downloaded: usize) -> SharedString {
+    if items.len() == 1 {
+        return t!("This file came from another computer and might be blocked.");
     }
-    t!(
-        "{size} ({bytes} bytes)",
-        size = format_size(bytes),
-        bytes = format_count(whole)
+    plural_sentence(
+        downloaded,
+        "{n} file came from another computer and might be blocked.",
+        "{n} files came from another computer and might be blocked.",
+        &[],
     )
+    .into()
 }
 
 /// "1,204 files, 96 folders".
@@ -609,9 +637,9 @@ impl Write {
 
 /// Writes all of `writes` to all of `items`, whatever becomes of one of them. Gives what the items are then, and what
 /// couldn't be written.
-fn write_all(items: Vec<About>, writes: &[Write]) -> (Vec<About>, Vec<Failure>) {
+fn write_all(items: &[About], writes: &[Write]) -> (Arc<[About]>, Vec<Failure>) {
     let mut failures = Vec::new();
-    for item in &items {
+    for item in items {
         for write in writes.iter().filter(|write| write.is_due(item)) {
             if let Err(error) = write.to(item) {
                 failures.push(Failure {
@@ -623,8 +651,8 @@ fn write_all(items: Vec<About>, writes: &[Write]) -> (Vec<About>, Vec<Failure>) 
     }
     // One that is gone stays as it was.
     let now = items
-        .into_iter()
-        .map(|item| about(&item.path).unwrap_or(item))
+        .iter()
+        .map(|item| about(&item.path).unwrap_or_else(|_| item.clone()))
         .collect();
     (now, failures)
 }
@@ -652,7 +680,7 @@ impl PageView for GeneralPage {
         cx.spawn(async move |this, cx| {
             let mut failures = Vec::new();
             if !writes.is_empty() {
-                let written = cx.background_spawn(async move { write_all(items, &writes) });
+                let written = cx.background_spawn(async move { write_all(&items, &writes) });
                 let (now, failed) = written.await;
                 failures = failed;
                 this.update(cx, |this, cx| this.wrote(now, cx)).ok();
@@ -708,13 +736,13 @@ impl Render for GeneralPage {
                 cx,
             ),
         ];
-        if found.about.iter().any(|item| item.downloaded) {
+        if self.combined.downloaded > 0 {
             let this = cx.weak_entity();
             let lines = vec![
                 div()
                     .text_start()
                     .text_color(p.text_secondary)
-                    .child(t!("This file came from another computer and might be blocked."))
+                    .child(came_from_elsewhere(&found.about, self.combined.downloaded))
                     .into_any_element(),
                 Checkbox::new("fg-properties-unblock")
                     .label(t!("Unblock downloaded file"))

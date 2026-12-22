@@ -6,7 +6,9 @@
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
 mod change;
+mod combined;
 mod count;
+mod drive;
 mod overview;
 mod subject;
 mod window;
@@ -15,7 +17,9 @@ mod window;
 mod tests;
 
 pub use change::{Flags, set_flags, unblock};
+pub use combined::{Combined, combine};
 pub use count::{Totals, count};
+pub use drive::{format_dialog, set_label};
 pub use overview::{About, COMPRESSED, DriveAbout, LinkKind, about, drive};
 pub use subject::{Page, Subject, pages, subject};
 pub use window::never_maximized;

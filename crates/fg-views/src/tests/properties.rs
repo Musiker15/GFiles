@@ -2,16 +2,18 @@
 
 use crate::properties::{AnyPage, Failure, Host, PageView, PropertiesWindow, Saved, when_saved};
 use crate::testing::{frame, greyed};
+use fg_properties::DriveAbout;
 use fg_properties::Page;
 use glint_explorer::explorer;
 use glint_explorer::explorer::fake::FakeDisk;
 use glint_kit::kit::prelude::*;
-use glint_model::format::format_count;
+use glint_model::format::{format_count, format_size};
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::cell::{Cell, RefCell};
 use std::fs;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -53,6 +55,10 @@ pub(super) struct FakeHost {
     pub(super) changed: RefCell<Vec<PathBuf>>,
     /// What each rename was asked for.
     pub(super) renames: RefCell<Vec<(PathBuf, String)>>,
+    /// What each drive was to be called.
+    pub(super) labels: RefCell<Vec<(PathBuf, String)>>,
+    /// The drives to be formatted, each with what closes Windows' window.
+    pub(super) formats: RefCell<Vec<(char, async_channel::Sender<()>)>>,
     /// Why renaming fails.
     pub(super) refuses: RefCell<Option<String>>,
 }
@@ -76,6 +82,26 @@ impl Host for FakeHost {
     }
 
     fn reveal(&self, _: &Path, _: &mut App) {}
+
+    fn set_label(&self, root: &Path, label: &str, _: &mut App) -> Task<io::Result<()>> {
+        self.labels.borrow_mut().push((root.to_path_buf(), label.to_owned()));
+        let refused = self.refuses.borrow().is_some();
+        Task::ready(if refused {
+            Err(io::Error::from_raw_os_error(5))
+        } else {
+            Ok(())
+        })
+    }
+
+    fn format(&self, letter: char, _: &mut Window, cx: &mut App) -> Task<()> {
+        let (closes, waits) = async_channel::bounded(1);
+        self.formats.borrow_mut().push((letter, closes));
+        cx.background_spawn(async move {
+            waits.recv().await.ok();
+        })
+    }
+
+    fn clean_up(&self, _: &mut App) {}
 }
 
 /// The window about `paths`, once what it is about is read.
@@ -168,6 +194,12 @@ fn with_a_page(
     });
     frame(visual);
     says
+}
+
+/// A size as the page writes it.
+fn in_full(bytes: u32) -> String {
+    let whole = format_count(usize::try_from(bytes).expect("small"));
+    format!("{} ({whole} bytes)", format_size(bytes.into()))
 }
 
 /// The box of an attribute.
@@ -491,4 +523,171 @@ fn the_keys_work_in_the_name_too(cx: &mut TestAppContext) {
     visual.update(|window, cx| window.press("escape", cx));
     settle_windows(cx, 0);
     assert_eq!(host.renames.borrow().len(), 1);
+}
+
+#[gpui_kit::test]
+fn several_items_are_told_together(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let inner = folder.path().join("in");
+    fs::create_dir(&inner).expect("made");
+    let paths = vec![
+        folder.file("a.txt", 1000),
+        folder.file("b.txt", 500),
+        folder.file(r"in\c.txt", 200),
+        inner,
+    ];
+    let (mut visual, _) = about(cx, &Rc::default(), paths.clone());
+    assert_eq!(label(&mut visual, "fg-properties-name"), "3 files, 1 folder");
+    assert_eq!(value(&mut visual, "kind"), "Type: Different types");
+    assert_eq!(value(&mut visual, "place"), "Location: (multiple values)");
+    glint::settle(&mut visual, "it is counted", |visual| {
+        !glint::has_id(visual, "fg-properties-counting")
+    });
+    let total = in_full(1700);
+    assert_eq!(
+        value(&mut visual, "size"),
+        format!("Size: {total}"),
+        "c.txt counts once"
+    );
+
+    let (mut visual, _) = about(cx, &Rc::default(), paths.into_iter().take(2).collect());
+    assert_eq!(label(&mut visual, "fg-properties-name"), "2 files");
+    assert!(value(&mut visual, "kind").starts_with("Type: All of type "));
+    let place = value(&mut visual, "place");
+    assert!(place.starts_with("Location: All in "), "{place}");
+}
+
+#[gpui_kit::test]
+fn mixed_attributes_stay_mixed_when_saved(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (hidden, shown) = (folder.file("a.txt", 1), folder.file("b.txt", 1));
+    glint_win::files::set_attributes(&hidden, 2).expect("set");
+    let (mut visual, _) = about(cx, &Rc::default(), vec![hidden.clone(), shown.clone()]);
+    assert_eq!(label(&mut visual, flag("hidden")), "Hidden (multiple values)");
+    glint::click(&mut visual, flag("read-only"));
+    save(&mut visual);
+    settle_windows(cx, 0);
+    assert_eq!((attributes(&hidden), attributes(&shown)), (3, 1));
+}
+
+#[gpui_kit::test]
+fn one_failure_does_not_stop_the_others(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (gone, there) = (folder.file("a.txt", 1), folder.file("b.txt", 1));
+    let (mut visual, _) = about(cx, &Rc::default(), vec![gone.clone(), there.clone()]);
+    glint::click(&mut visual, flag("hidden"));
+    fs::remove_file(&gone).expect("removed");
+    save(&mut visual);
+    let failure = ("fg-properties-failure", 0_usize);
+    glint::settle(&mut visual, "it is told", |visual| glint::has_id(visual, failure));
+    assert_eq!(attributes(&there), 2);
+    assert!(!glint::has_id(&mut visual, ("fg-properties-failure", 1_usize)));
+}
+
+#[gpui_kit::test]
+fn more_than_five_failures_are_counted(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let paths: Vec<_> = (0..8).map(|n| folder.file(&format!("{n}.txt"), 1)).collect();
+    let (mut visual, _) = about(cx, &Rc::default(), paths.clone());
+    glint::click(&mut visual, flag("hidden"));
+    for path in &paths {
+        fs::remove_file(path).expect("removed");
+    }
+    save(&mut visual);
+    let more = "fg-properties-more-failures";
+    glint::settle(&mut visual, "it is told", |visual| glint::has_id(visual, more));
+    assert_eq!(label(&mut visual, more), "and 3 more");
+    assert!(glint::has_id(&mut visual, ("fg-properties-failure", 4_usize)));
+    assert!(!glint::has_id(&mut visual, ("fg-properties-failure", 5_usize)));
+}
+
+/// A drive that isn't there: nothing in these tests is written to a real one.
+fn stick() -> DriveAbout {
+    DriveAbout {
+        root: r"Q:\".into(),
+        label: "Stick".into(),
+        letter: 'Q',
+        file_system: "exFAT".into(),
+        used: 3000,
+        free: 1000,
+        capacity: 4000,
+        network: false,
+        disc: false,
+        windows: false,
+    }
+}
+
+/// The window about a drive that `about` tells of.
+fn about_drive(
+    cx: &mut TestAppContext,
+    host: &Rc<FakeHost>,
+    drive: DriveAbout,
+) -> (VisualTestContext, Entity<PropertiesWindow>) {
+    let (mut visual, view) = about(cx, host, vec![drive.root.clone()]);
+    visual.update(|window, cx| view.update(cx, |view, cx| view.show_drive(drive, window, cx)));
+    frame(&mut visual);
+    (visual, view)
+}
+
+#[gpui_kit::test]
+fn a_drive_tells_its_space_and_takes_a_label(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = about_drive(cx, &host, stick());
+    assert_eq!(typed(&mut visual, &view), "Stick", "without its letter");
+    assert_eq!(value(&mut visual, "used"), format!("Used space: {}", in_full(3000)));
+    assert_eq!(value(&mut visual, "file-system"), "File system: exFAT");
+    assert!(glint::has_id(&mut visual, "fg-properties-format"));
+
+    *host.refuses.borrow_mut() = Some(String::new());
+    type_name(&mut visual, &view, "Music");
+    save(&mut visual);
+    let failure = ("fg-properties-failure", 0_usize);
+    glint::settle(&mut visual, "it is told", |visual| glint::has_id(visual, failure));
+    assert_eq!(typed(&mut visual, &view), "Music");
+
+    *host.refuses.borrow_mut() = None;
+    drop(view);
+    save(&mut visual);
+    settle_windows(cx, 0);
+    let asked = (PathBuf::from(r"Q:\"), "Music".to_owned());
+    assert_eq!(*host.labels.borrow(), [asked.clone(), asked]);
+}
+
+#[gpui_kit::test]
+fn a_drive_that_cannot_be_formatted_has_no_button_for_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let windows = DriveAbout {
+        windows: true,
+        ..stick()
+    };
+    let network = DriveAbout {
+        network: true,
+        ..stick()
+    };
+    for (drive, cleans) in [(windows, true), (network, false)] {
+        let (mut visual, _) = about_drive(cx, &Rc::default(), drive);
+        assert!(!glint::has_id(&mut visual, "fg-properties-format"));
+        assert_eq!(glint::has_id(&mut visual, "fg-properties-clean-up"), cleans);
+    }
+}
+
+/// Windows' window would go with this one, and leave the drive half formatted.
+#[gpui_kit::test]
+fn the_window_stays_while_its_drive_is_formatted(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, _) = about_drive(cx, &host, stick());
+    glint::click(&mut visual, "fg-properties-format");
+    glint::click(&mut visual, "fg-properties-cancel");
+    visual.run_until_parked();
+    assert_eq!(windows(cx), 1);
+    let (letter, closes) = host.formats.borrow_mut().pop().expect("asked for");
+    assert_eq!(letter, 'Q');
+    drop(closes);
+    settle_windows(cx, 0);
 }

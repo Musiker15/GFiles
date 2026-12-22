@@ -4,7 +4,9 @@
 use crate::sidebar::id_of;
 use fg_theme::FilesPalette;
 use glint_kit::kit::prelude::*;
+use glint_kit::t;
 use glint_kit::theme::size;
+use glint_model::format::{format_count, format_size, plural};
 
 /// The air round a page, and between its cards.
 pub(super) const AROUND: Pixels = px(12.);
@@ -125,4 +127,17 @@ pub(super) fn text_line(key: &str, name: SharedString, value: SharedString, p: &
 /// The line between two groups of lines.
 pub(super) fn divider(p: &FilesPalette) -> AnyElement {
     div().h(px(1.)).w_full().bg(p.divider).into_any_element()
+}
+
+/// A size as it is read and to the byte: "4.2 MB (4,404,019 bytes)".
+pub(super) fn in_full(bytes: u64) -> SharedString {
+    let whole = usize::try_from(bytes).unwrap_or(usize::MAX);
+    if bytes < 1024 {
+        return plural(whole, "byte").into();
+    }
+    t!(
+        "{size} ({bytes} bytes)",
+        size = format_size(bytes),
+        bytes = format_count(whole)
+    )
 }

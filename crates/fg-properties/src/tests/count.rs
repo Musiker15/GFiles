@@ -95,3 +95,12 @@ fn counting_a_big_folder_keeps_up() {
     assert!(took < std::time::Duration::from_secs(2), "{took:?}");
     println!("{took:?}");
 }
+
+#[test]
+fn a_file_in_a_chosen_folder_counts_once() {
+    let dir = Dir::new("nested");
+    let folder = dir.folder("one");
+    let file = dir.file(r"one\two\a.txt", [0; 10]);
+    let totals = counted(&[file, folder.clone(), dir.join(r"one\two"), dir.file("one.txt", [0; 5])]);
+    assert_eq!((totals.files, totals.folders, totals.size), (2, 1, 15));
+}

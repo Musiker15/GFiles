@@ -257,6 +257,16 @@ pub struct DriveAbout {
     pub network: bool,
     /// Whether it holds discs.
     pub disc: bool,
+    /// Whether Windows runs from it.
+    pub windows: bool,
+}
+
+/// Whether two paths begin with the same drive.
+fn same_drive(one: &Path, other: &Path) -> bool {
+    match (one.components().next(), other.components().next()) {
+        (Some(one), Some(other)) => one.as_os_str().eq_ignore_ascii_case(other.as_os_str()),
+        _ => false,
+    }
 }
 
 /// What Windows knows of the drive with this `root`.
@@ -283,5 +293,6 @@ pub fn drive(root: &Path) -> io::Result<DriveAbout> {
         capacity: space.total,
         network: matches!(kind, DriveType::Remote),
         disc: matches!(kind, DriveType::CdRom),
+        windows: std::env::var_os("SystemRoot").is_some_and(|windows| same_drive(Path::new(&windows), root)),
     })
 }

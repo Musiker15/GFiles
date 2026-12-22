@@ -1,6 +1,7 @@
 //! The properties window, as Files has it (`Views/Properties/`): its pages at the start, the page shown beside them, and
 //! Save and Cancel under it. What it shows is read and written by `fg-properties`, never on the UI thread.
 
+mod drive;
 mod general;
 mod parts;
 mod window;
@@ -9,6 +10,7 @@ pub use window::PropertiesWindow;
 
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -22,6 +24,12 @@ pub trait Host {
     fn windows_dialog(&self, path: &Path, window: &mut Window, cx: &mut App);
     /// Shows the item at `path` in its folder, in the main window.
     fn reveal(&self, path: &Path, cx: &mut App);
+    /// Gives the drive with this `root` the label `label`.
+    fn set_label(&self, root: &Path, label: &str, cx: &mut App) -> Task<io::Result<()>>;
+    /// Shows Windows' window that formats the drive `letter`, over `window`. Done once that is closed.
+    fn format(&self, letter: char, window: &mut Window, cx: &mut App) -> Task<()>;
+    /// Shows Windows' page that makes room on the drives.
+    fn clean_up(&self, cx: &mut App);
 }
 
 /// Something that couldn't be saved.
@@ -37,8 +45,8 @@ pub struct Failure {
 pub(crate) type Saved = Result<(), Vec<Failure>>;
 
 /// Why Windows wouldn't, to be read by people.
-pub(crate) fn reason(error: &std::io::Error) -> SharedString {
-    if error.kind() == std::io::ErrorKind::NotFound {
+pub(crate) fn reason(error: &io::Error) -> SharedString {
+    if error.kind() == io::ErrorKind::NotFound {
         return t!("It isn't there any more");
     }
     let said = glint_kit::i18n::os_reason(error);

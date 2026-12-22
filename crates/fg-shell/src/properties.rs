@@ -10,6 +10,7 @@ use glint_model::location::Location;
 use glint_model::paths::into_text;
 use glint_views::components::menus;
 use std::collections::BTreeSet;
+use std::io;
 use std::path::{Component, Path, PathBuf, Prefix};
 use std::rc::Rc;
 use std::time::Instant;
@@ -46,13 +47,6 @@ pub(crate) fn open(paths: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
     let Some(subject) = fg_properties::subject(paths) else {
         return;
     };
-    if matches!(subject, Subject::Drive(_)) {
-        // Its page isn't made yet.
-        if let Subject::Drive(root) = &subject {
-            menus::show_properties(root, window, cx);
-        }
-        return;
-    }
     if let Some(shown) = window_of(&subject, cx)
         && shown.update(cx, |_, window, _| window.activate_window()).is_ok()
     {
@@ -201,6 +195,10 @@ impl Host for Shell {
             for folder in folders {
                 explorer.reload_folder(&folder, cx);
             }
+            for drive in paths.iter().filter(|path| path.parent().is_none()) {
+                explorer.reload_folder(&into_text(drive), cx);
+                explorer.refresh_drives(cx).detach();
+            }
         });
     }
 
@@ -218,6 +216,31 @@ impl Host for Shell {
             explorer.open_requested(&[target], cx);
         });
         crate::background::reveal();
+    }
+
+    fn set_label(&self, root: &Path, label: &str, cx: &mut App) -> Task<io::Result<()>> {
+        let (root, label) = (root.to_path_buf(), label.to_owned());
+        cx.background_spawn(async move { fg_properties::set_label(&root, &label) })
+    }
+
+    fn format(&self, letter: char, window: &mut Window, cx: &mut App) -> Task<()> {
+        let owner = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
+        let (closed, waits) = async_channel::bounded::<()>(1);
+        // Windows' window runs until it is closed, on the thread that showed it.
+        let shown = std::thread::Builder::new().name("format".into()).spawn(move || {
+            fg_properties::format_dialog(owner, letter);
+            drop(closed);
+        });
+        if let Err(error) = shown {
+            glint_core::crash::note(format_args!("couldn't show the window that formats: {error}"));
+        }
+        cx.background_spawn(async move {
+            waits.recv().await.ok();
+        })
+    }
+
+    fn clean_up(&self, cx: &mut App) {
+        cx.open_url("ms-settings:storagesense");
     }
 }
 
