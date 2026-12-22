@@ -7,6 +7,7 @@ mod hashes;
 mod icons;
 mod link;
 mod overview;
+mod signatures;
 mod subject;
 
 use std::path::{Path, PathBuf};

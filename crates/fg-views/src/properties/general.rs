@@ -648,7 +648,7 @@ fn files_and_folders(totals: Totals) -> SharedString {
 }
 
 /// A moment with its day and time in full.
-fn dated(time: SystemTime) -> SharedString {
+pub(super) fn dated(time: SystemTime) -> SharedString {
     let ms = match time.duration_since(UNIX_EPOCH) {
         Ok(since) => i64::try_from(since.as_millis()).unwrap_or(i64::MAX),
         Err(before) => i64::try_from(before.duration().as_millis()).map_or(i64::MIN, |ms| -ms),

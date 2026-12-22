@@ -27,6 +27,26 @@ fn a_file_has_its_five_pages_and_a_folder_its_two() {
 }
 
 #[test]
+fn pages_come_in_the_order_of_files() {
+    use Page::{Details, General, Hashes, Signatures};
+    let dir = Dir::new("pages-signed");
+    for name in ["setup.exe", "SETUP.MSI"] {
+        assert_eq!(
+            pages_of(&[dir.file(name, "MZ")]),
+            [General, Signatures, Hashes, Details],
+            "{name}"
+        );
+    }
+}
+
+#[test]
+fn a_text_file_has_no_signatures_page() {
+    let dir = Dir::new("pages-unsigned");
+    assert!(!pages_of(&[dir.file("words.txt", "words")]).contains(&Page::Signatures));
+    assert!(!pages_of(&[dir.folder("folder.exe")]).contains(&Page::Signatures));
+}
+
+#[test]
 fn the_root_of_a_drive_is_the_drive() {
     let drive = Subject::Drive(PathBuf::from(r"C:\"));
     assert_eq!(subject(vec![r"C:\".into()]), Some(drive.clone()));

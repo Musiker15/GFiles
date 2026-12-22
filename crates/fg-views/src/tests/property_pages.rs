@@ -4,6 +4,7 @@ use super::properties::{FakeHost, Folder, about, label, page, save, value};
 use crate::properties::PropertiesWindow;
 use crate::sidebar::id_of;
 use crate::testing::{frame, greyed};
+use fg_properties::{Signature, SignedIn};
 use glint_explorer::platform::pickers::fake::{answer_with, asked};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -15,6 +16,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::Ordering;
+use std::time::{Duration, SystemTime};
 
 const MD5_OF_ABC: &str = "900150983cd24fb0d6963f7d28e17f72";
 const SHA256_OF_ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
@@ -741,4 +743,82 @@ fn a_file_without_icons_is_told(cx: &mut TestAppContext) {
         });
         assert_eq!(icon_of(&mut visual, &view), (None, 0));
     }
+}
+
+/// A signature, broken where `why` says so by one of Windows' codes.
+fn signature(signer: &str, place: SignedIn, why: Option<i32>) -> Signature {
+    let day = |days: u64| SystemTime::UNIX_EPOCH + Duration::from_hours(24 * days);
+    Signature {
+        signer: signer.into(),
+        issuer: "Some Authority".into(),
+        version: 3,
+        valid_from: day(19_000),
+        valid_to: day(21_000),
+        signed_at: None,
+        holds: why.map_or(Ok(()), |code| Err(std::io::Error::from_raw_os_error(code))),
+        place,
+    }
+}
+
+/// Opens the page of the signatures of a file that has these.
+fn signed(
+    cx: &mut TestAppContext,
+    host: &Rc<FakeHost>,
+    path: PathBuf,
+    signatures: Vec<Signature>,
+) -> VisualTestContext {
+    let (mut visual, view) = about(cx, host, vec![path]);
+    visual.update(|_, cx| view.update(cx, |view, cx| view.show_signatures(signatures, cx)));
+    open(&mut visual, "signatures");
+    visual
+}
+
+#[gpui_kit::test]
+fn a_broken_signature_says_why(cx: &mut TestAppContext) {
+    /// `TRUST_E_BAD_DIGEST`
+    const CHANGED: i32 = 0x8009_6010_u32.cast_signed();
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let two = vec![
+        signature("Good Inc.", SignedIn::Catalog, None),
+        signature("Bad Inc.", SignedIn::File(0), Some(CHANGED)),
+    ];
+    let mut visual = signed(cx, &Rc::default(), folder.file("a.exe", 1), two);
+    assert_eq!(value(&mut visual, "signature-signer-1"), "Issued to: Bad Inc.");
+    let why = label(&mut visual, ("fg-properties-signature-why", 1_usize));
+    assert_eq!(why, std::io::Error::from_raw_os_error(CHANGED).to_string());
+    assert!(!glint::has_id(&mut visual, ("fg-properties-signature-why", 0_usize)));
+    assert!(glint::has_id(&mut visual, ("fg-properties-signature-catalog", 0_usize)));
+    assert!(!glint::has_id(
+        &mut visual,
+        ("fg-properties-signature-catalog", 1_usize)
+    ));
+    let said = label(&mut visual, ("fg-properties-signature", 1_usize));
+    assert_eq!(said, "Bad Inc., Not valid");
+}
+
+#[gpui_kit::test]
+fn details_asks_for_the_certificate_that_was_pressed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.exe", 1);
+    let host = Rc::new(FakeHost::default());
+    let two = vec![
+        signature("One", SignedIn::File(0), None),
+        signature("Two", SignedIn::File(1), None),
+    ];
+    let mut visual = signed(cx, &host, path.clone(), two);
+    glint::click(&mut visual, ("fg-properties-certificate", 1_usize));
+    assert_eq!(*host.certificates.borrow(), [(path, SignedIn::File(1))]);
+}
+
+#[gpui_kit::test]
+fn a_file_without_a_signature_says_so(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, _) = about(cx, &Rc::default(), vec![folder.file("a.exe", 1)]);
+    open(&mut visual, "signatures");
+    glint::settle(&mut visual, "it is checked", |visual| {
+        label(visual, "fg-properties-signatures-message") == "No signature found"
+    });
 }

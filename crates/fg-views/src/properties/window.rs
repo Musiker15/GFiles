@@ -8,6 +8,7 @@ use super::general::{Entered, Found, GeneralPage};
 use super::hashes::HashesPage;
 use super::readers::Readers;
 use super::shortcut::ShortcutPage;
+use super::signatures::SignaturesPage;
 use super::{AnyPage, Failure, SharedHost, reason, save_begins, save_ended};
 use crate::sidebar::id_of;
 use fg_properties::{About, DriveAbout, LinkKind, Page, Subject, about, drive, pages};
@@ -213,6 +214,11 @@ impl PropertiesWindow {
             .map(|page| -> (Page, Rc<dyn AnyPage>) {
                 match page {
                     Page::General => (page, general.clone()),
+                    Page::Signatures => {
+                        let (readers, host) = (self.readers.clone(), self.host.clone());
+                        let signatures = cx.new(|cx| SignaturesPage::new(first, readers, host, cx));
+                        (page, Rc::new(signatures))
+                    }
                     Page::Hashes => {
                         let readers = self.readers.clone();
                         let hashes = cx.new(|cx| HashesPage::new(first, readers, window, cx));
@@ -279,6 +285,13 @@ impl PropertiesWindow {
     #[cfg(test)]
     pub(crate) fn makes_hashes(&self, cx: &App) -> bool {
         self.page::<HashesPage>(Page::Hashes).read(cx).has_begun()
+    }
+
+    /// Shows signatures of a test's own.
+    #[cfg(test)]
+    pub(crate) fn show_signatures(&self, signatures: Vec<fg_properties::Signature>, cx: &mut App) {
+        let page = self.page::<SignaturesPage>(Page::Signatures);
+        page.update(cx, |page, cx| page.show(signatures, cx));
     }
 
     /// The box the property `key` is typed in.
@@ -738,6 +751,7 @@ impl PropertiesWindow {
 fn signs(page: Page) -> (&'static str, IconName, SharedString) {
     match page {
         Page::General => ("general", IconName::Info, t!("General")),
+        Page::Signatures => ("signatures", IconName::Signature, t!("Signatures")),
         Page::Hashes => ("hashes", IconName::Hash, t!("Hashes")),
         Page::Shortcut => ("shortcut", IconName::ExternalLink, t!("Shortcut")),
         Page::Details => ("details", IconName::List, t!("Details")),

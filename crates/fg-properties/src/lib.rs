@@ -15,6 +15,7 @@ mod hashes;
 mod icons;
 mod link;
 mod overview;
+mod signatures;
 mod subject;
 mod window;
 
@@ -30,5 +31,6 @@ pub use hashes::{Algorithm, HashError, expected, hash, matching};
 pub use icons::{Icon, Picked, PictureError, icons_in, picture_to_ico, set_folder_icon, set_link_icon};
 pub use link::{Link, Show, read_link, read_web_link, target_path, web_address, write_link, write_web_link};
 pub use overview::{About, COMPRESSED, DriveAbout, LinkKind, about, drive};
+pub use signatures::{Signature, SignedIn, show_certificate, signatures};
 pub use subject::{Page, Subject, pages, subject};
 pub use window::never_maximized;

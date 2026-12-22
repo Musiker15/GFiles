@@ -9,10 +9,12 @@ mod hashes;
 mod parts;
 mod readers;
 mod shortcut;
+mod signatures;
 mod window;
 
 pub use window::PropertiesWindow;
 
+use fg_properties::SignedIn;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use std::io;
@@ -33,6 +35,8 @@ pub trait Host {
     fn set_label(&self, root: &Path, label: &str, cx: &mut App) -> Task<io::Result<()>>;
     /// Shows Windows' window that formats the drive `letter`, over `window`. Done once that is closed.
     fn format(&self, letter: char, window: &mut Window, cx: &mut App) -> Task<()>;
+    /// Shows the certificate of the signature at `place` of the file at `path` in Windows' window, over `window`.
+    fn show_certificate(&self, path: &Path, place: SignedIn, window: &mut Window, cx: &mut App);
     /// Shows Windows' page that makes room on the drives.
     fn clean_up(&self, cx: &mut App);
 }

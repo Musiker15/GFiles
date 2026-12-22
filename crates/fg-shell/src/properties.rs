@@ -1,6 +1,6 @@
 //! The properties windows: one for each item or selection asked about, beside the main window.
 
-use fg_properties::Subject;
+use fg_properties::{SignedIn, Subject};
 use fg_views::properties::{Host, PropertiesWindow};
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::{self, LaunchTarget};
@@ -238,6 +238,20 @@ impl Host for Shell {
         cx.background_spawn(async move {
             waits.recv().await.ok();
         })
+    }
+
+    fn show_certificate(&self, path: &Path, place: SignedIn, window: &mut Window, _: &mut App) {
+        let owner = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
+        let path = path.to_path_buf();
+        // As in `format`.
+        let shown = std::thread::Builder::new().name("certificate".into()).spawn(move || {
+            if let Err(error) = fg_properties::show_certificate(owner, &path, place) {
+                glint_core::crash::note(format_args!("couldn't show a certificate: {error}"));
+            }
+        });
+        if let Err(error) = shown {
+            glint_core::crash::note(format_args!("couldn't show a certificate: {error}"));
+        }
     }
 
     fn clean_up(&self, cx: &mut App) {

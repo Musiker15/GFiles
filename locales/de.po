@@ -17764,6 +17764,50 @@ msgstr "Nicht alles konnte gespeichert werden"
 msgid "Windows' properties"
 msgstr "Eigenschaften von Windows"
 
+#: crates/fg-*
+msgid "Signatures"
+msgstr "Signaturen"
+
+#: crates/fg-*
+msgid "Issued by"
+msgstr "Ausgestellt von"
+
+#: crates/fg-*
+msgid "Issued to"
+msgstr "Ausgestellt für"
+
+#: crates/fg-*
+msgid "Valid from"
+msgstr "Gültig ab"
+
+#: crates/fg-*
+msgid "Valid to"
+msgstr "Gültig bis"
+
+#: crates/fg-*
+msgid "No signature found"
+msgstr "Keine Signatur gefunden"
+
+#: crates/fg-*
+msgid "Valid"
+msgstr "Gültig"
+
+#: crates/fg-*
+msgid "Not valid"
+msgstr "Ungültig"
+
+#: crates/fg-*
+msgid "Signed through a Windows catalog"
+msgstr "Über einen Windows-Katalog signiert"
+
+#: crates/fg-*
+msgid "Signatures aren't available for online files"
+msgstr "Signaturen sind für Online-Dateien nicht verfügbar"
+
+#: crates/fg-*
+msgid "Version"
+msgstr "Version"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

@@ -3,7 +3,7 @@
 use crate::properties::{AnyPage, Failure, Host, PageView, PropertiesWindow, Saved, when_saved};
 use crate::testing::{frame, greyed};
 use fg_properties::DriveAbout;
-use fg_properties::Page;
+use fg_properties::{Page, SignedIn};
 use glint_explorer::explorer;
 use glint_explorer::explorer::fake::FakeDisk;
 use glint_kit::kit::prelude::*;
@@ -64,6 +64,8 @@ pub(super) struct FakeHost {
     pub(super) labels: RefCell<Vec<(PathBuf, String)>>,
     /// The drives to be formatted, each with what closes Windows' window.
     pub(super) formats: RefCell<Vec<(char, async_channel::Sender<()>)>>,
+    /// The certificates that were to be shown.
+    pub(super) certificates: RefCell<Vec<(PathBuf, SignedIn)>>,
     /// Why renaming fails.
     pub(super) refuses: RefCell<Option<String>>,
 }
@@ -106,6 +108,10 @@ impl Host for FakeHost {
         cx.background_spawn(async move {
             waits.recv().await.ok();
         })
+    }
+
+    fn show_certificate(&self, path: &Path, place: SignedIn, _: &mut Window, _: &mut App) {
+        self.certificates.borrow_mut().push((path.to_path_buf(), place));
     }
 
     fn clean_up(&self, _: &mut App) {}
