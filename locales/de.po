@@ -18180,6 +18180,10 @@ msgstr "Das Bild ist größer als {size}"
 msgid "The tags of this file can't be changed"
 msgstr "Die Tags dieser Datei lassen sich nicht ändern"
 
+#: crates/fg-*
+msgid "Uncompressed size"
+msgstr "Unkomprimierte Größe"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

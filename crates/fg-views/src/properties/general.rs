@@ -2,8 +2,10 @@
 //! attributes.
 
 mod cover;
+mod unpacked;
 
 use self::cover::NewCover;
+use self::unpacked::Unpacked;
 use super::parts::{self, card, divider, fold, in_full, text_line};
 use super::readers::{Readers, Reading};
 use super::{Failure, PageView, Saved, SharedHost, reason};
@@ -150,6 +152,8 @@ pub(super) struct GeneralPage {
     /// What is in the folders among the items, as far as it is counted.
     totals: Totals,
     counting: Counting,
+    /// How big an archive is unpacked.
+    unpacked: Unpacked,
     /// Whether what is known of the items has to be read again once nobody has them alone.
     to_read: bool,
     readers: Entity<Readers>,
@@ -181,6 +185,7 @@ impl GeneralPage {
             refused: None,
             totals: Totals::default(),
             counting: Counting::Done,
+            unpacked: Unpacked::Unknown,
             to_read: false,
             readers,
             folded: Vec::new(),
@@ -196,6 +201,7 @@ impl GeneralPage {
             self.name = Some(name_box(&one.name, window, cx));
         }
         self.combined = combine(&found.about);
+        self.unpack(&found.about, cx);
         self.state = State::Items(found);
         self.count_again(cx);
         cx.notify();
@@ -529,6 +535,7 @@ impl GeneralPage {
         if let Some(on_disk) = on_disk {
             lines.push(text_line("size-on-disk", t!("Size on disk"), in_full(on_disk), p));
         }
+        lines.extend(self.unpacked_line(p));
         if let [one] = &*found.about
             && let Some(library) = &one.library
         {

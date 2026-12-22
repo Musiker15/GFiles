@@ -852,3 +852,43 @@ fn the_window_stays_while_its_drive_is_formatted(cx: &mut TestAppContext) {
     drop(closes);
     settle_windows(cx, 0);
 }
+
+/// Whether the page says how big the archive at `path` is unpacked, once that is read.
+fn unpacked(cx: &mut TestAppContext, path: PathBuf) -> Option<String> {
+    let (mut visual, _) = about(cx, &Rc::default(), vec![path]);
+    let line = crate::sidebar::id_of("fg-properties-value", "unpacked");
+    glint::settle(&mut visual, "it is read", |visual| {
+        !glint::has_id(visual, line.clone()) || !value(visual, "unpacked").ends_with("Calculating…")
+    });
+    glint::has_id(&mut visual, line).then(|| value(&mut visual, "unpacked"))
+}
+
+#[gpui_kit::test]
+fn an_archive_tells_its_size_unpacked(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    for (name, bytes) in [("a.txt", 5000), ("b.txt", 20), (r"in\c.txt", 10)] {
+        folder.file(name, bytes);
+    }
+    let made = std::process::Command::new(r"C:\Windows\System32\tar.exe")
+        .args(["-a", "-c", "-f", "all.zip", "a.txt", "b.txt", "in"])
+        .current_dir(folder.path())
+        .status();
+    assert!(made.expect("run").success());
+    let zip = folder.path().join("all.zip");
+    let told = format!("Uncompressed size: {}", in_full(5030));
+    assert_eq!(unpacked(cx, zip), Some(told));
+    assert_eq!(unpacked(cx, folder.path().join("a.txt")), None);
+}
+
+#[gpui_kit::test]
+fn an_archive_with_hidden_names_has_no_such_line(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let hidden = folder.path().join("hidden.7z");
+    let bytes = include_bytes!("../../../glint-core/src/archive/fixtures/encrypted-list.7z");
+    fs::write(&hidden, bytes).expect("written");
+    assert_eq!(unpacked(cx, hidden), None);
+    let broken = folder.file("broken.zip", 100);
+    assert_eq!(unpacked(cx, broken), None);
+}
