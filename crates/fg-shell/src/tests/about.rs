@@ -13,10 +13,24 @@ fn the_info_page_says_what_this_is(cx: &mut TestAppContext) {
         open_at(window, cx, Some(ABOUT));
     });
     frame(&mut visual);
-    for button in ["about-github", "about-shortcuts", "about-reset"] {
+    for button in ["about-github", "about-shortcuts", "about-from-files", "about-reset"] {
         let id = format!("settings-button-{button}");
         assert!(testing::has_id(&mut visual, SharedString::from(id)), "{button}");
     }
+}
+
+/// It keeps no settings, so there is nothing to take over into.
+#[gpui_kit::test]
+fn another_windows_process_offers_no_import(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let _secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
+    visual.update(|window, cx| {
+        open_at(window, cx, Some(ABOUT));
+    });
+    frame(&mut visual);
+    assert!(!testing::has_id(&mut visual, "settings-button-about-from-files"));
+    assert!(testing::has_id(&mut visual, "settings-button-about-reset"));
 }
 
 /// Wherever a text has Glint's name the app puts its own, but not here.

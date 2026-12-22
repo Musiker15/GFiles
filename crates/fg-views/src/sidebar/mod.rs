@@ -128,6 +128,21 @@ fn folded_word(section: Section) -> String {
     format!("files:{}", section.key())
 }
 
+/// The sections that fold, each with its word in the settings and its title.
+#[must_use]
+pub fn folds() -> Vec<(String, SharedString)> {
+    [
+        Section::Pinned,
+        Section::Drives,
+        Section::Cloud,
+        Section::Network,
+        Section::Wsl,
+        Section::Tags,
+    ]
+    .map(|section| (folded_word(section), FilesSidebar::title(section)))
+    .into()
+}
+
 impl FilesSidebar {
     /// The sidebar of this PC (`core_bridge::init` and `explorer::init` must have run).
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {

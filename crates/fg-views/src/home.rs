@@ -58,6 +58,14 @@ enum Part {
     Recent,
 }
 
+/// The page's parts, each with its word in the settings and its title.
+#[must_use]
+pub fn folds() -> Vec<(String, SharedString)> {
+    [Part::QuickAccess, Part::Drives, Part::Network, Part::Tags, Part::Recent]
+        .map(|part| (part.word(), part.title()))
+        .into()
+}
+
 impl Part {
     fn key(self) -> &'static str {
         match self {

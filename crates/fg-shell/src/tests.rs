@@ -31,6 +31,7 @@ mod about;
 mod background;
 mod commands;
 mod drops;
+mod from_files;
 mod info;
 mod integration;
 mod launches;

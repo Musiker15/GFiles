@@ -17036,6 +17036,334 @@ msgstr ""
 msgid "Only an installed {app} can start with Windows."
 msgstr "Nur ein installiertes {app} kann mit Windows starten."
 
+#: crates/fg-*
+msgid "Take over from Files"
+msgstr "Aus Files übernehmen"
+
+#: crates/fg-*
+msgid "Taken over from Files"
+msgstr "Aus Files übernommen"
+
+#: crates/fg-*
+msgid "No longer tagged in Files"
+msgstr "In Files nicht mehr markiert"
+
+#: crates/fg-*
+msgid "With a tag Files no longer has"
+msgstr "Mit einem Tag, das es in Files nicht mehr gibt"
+
+#: crates/fg-*
+msgid "{what}: {n}"
+msgstr "{what}: {n}"
+
+#: crates/fg-*
+msgid "Files has no tags that can be read."
+msgstr "In Files gibt es keine Tags, die sich lesen lassen."
+
+#: crates/fg-*
+msgid "All of it is here already."
+msgstr "Davon ist alles schon da."
+
+#: crates/fg-*
+msgid "Which items have a tag couldn't be read. In Files, open Settings, Advanced, and export the settings. Then choose that file below."
+msgstr "Welche Elemente ein Tag haben, ließ sich nicht lesen. Exportieren Sie in Files unter „Einstellungen“, „Erweitert“ die Einstellungen und wählen Sie die Datei dann unten aus."
+
+#: crates/fg-*
+msgid "Files' settings couldn't be read."
+msgstr "Die Einstellungen von Files ließen sich nicht lesen."
+
+#: crates/fg-*
+msgid "the same already"
+msgstr "schon gleich"
+
+#: crates/fg-*
+msgid "What changes: {group}"
+msgstr "Was sich ändert: {group}"
+
+#: crates/fg-*
+msgid "not set"
+msgstr "nicht festgelegt"
+
+#: crates/fg-*
+msgid "{setting}: now {before}, then {after}"
+msgstr "{setting}: jetzt {before}, danach {after}"
+
+#: crates/fg-*
+msgid "Without a counterpart"
+msgstr "Ohne Entsprechung"
+
+#: crates/fg-*
+msgid "{setting}: {value}"
+msgstr "{setting}: {value}"
+
+#: crates/fg-*
+msgid "Already here: both show what is pinned to Windows' Quick access."
+msgstr "Schon da: Beide zeigen, was im Schnellzugriff von Windows angeheftet ist."
+
+#: crates/fg-*
+msgid "Choose Files' export…"
+msgstr "Exportdatei von Files wählen…"
+
+#: crates/fg-*
+msgid "Take over"
+msgstr "Übernehmen"
+
+#: crates/fg-*
+msgid "Reading what Files has…"
+msgstr "Files wird gelesen…"
+
+#: crates/fg-*
+msgid "There is no Files on this PC. An export of its settings from another PC works too."
+msgstr "Auf diesem PC gibt es kein Files. Sie können auch eine Exportdatei von einem anderen PC wählen."
+
+#: crates/fg-*
+msgid "This file isn't an export of Files' settings."
+msgstr "Diese Datei ist kein Export der Einstellungen von Files."
+
+#: crates/fg-*
+msgid "Choose Files' export"
+msgstr "Exportdatei von Files wählen"
+
+#: crates/fg-*
+msgid "Files' settings"
+msgstr "Einstellungen von Files"
+
+#: crates/fg-*
+msgid "Sidebar and home page"
+msgstr "Seitenleiste und Startseite"
+
+#: crates/fg-*
+msgid "Starting and closing"
+msgstr "Starten und Schließen"
+
+#: crates/fg-*
+msgid "{n} px"
+msgstr "{n} px"
+
+#: crates/fg-*
+msgid "{section} in the sidebar"
+msgstr "{section} in der Seitenleiste"
+
+#: crates/fg-*
+msgid "{section} on the home page"
+msgstr "{section} auf der Startseite"
+
+#: crates/fg-*
+msgid "Toolbar"
+msgstr "Werkzeugleiste"
+
+#: crates/fg-*
+msgid "Size of the rows"
+msgstr "Größe der Zeilen"
+
+#: crates/fg-*
+msgid "Width of the column {column}"
+msgstr "Breite der Spalte {column}"
+
+#: crates/fg-*
+msgid "Width of the sidebar"
+msgstr "Breite der Seitenleiste"
+
+#: crates/fg-*
+msgid "Icon in the tray"
+msgstr "Symbol im Infobereich"
+
+#: crates/fg-*
+msgid "{app}'s own"
+msgstr "Die von {app}"
+
+#: crates/fg-*
+msgid "{step} of 5"
+msgstr "{step} von 5"
+
+#: crates/fg-*
+msgid "{column}, descending"
+msgstr "{column}, absteigend"
+
+#: crates/fg-*
+msgid "{column}, ascending"
+msgstr "{column}, aufsteigend"
+
+#: crates/fg-*
+msgid "Unfolded"
+msgstr "Ausgeklappt"
+
+#: crates/fg-*
+msgid "Folded"
+msgstr "Eingeklappt"
+
+#: crates/fg-*
+msgid "Show protected system files"
+msgstr "Geschützte Systemdateien anzeigen"
+
+#: crates/fg-*
+msgid "Show alternate data streams"
+msgstr "Alternative Datenströme anzeigen"
+
+#: crates/fg-*
+msgid "Show dot files"
+msgstr "Dateien anzeigen, die mit einem Punkt beginnen"
+
+#: crates/fg-*
+msgid "Open items with a single click"
+msgstr "Elemente mit einem Klick öffnen"
+
+#: crates/fg-*
+msgid "Open folders in a new tab"
+msgstr "Ordner in einem neuen Tab öffnen"
+
+#: crates/fg-*
+msgid "Scroll to the previous folder when going up"
+msgstr "Beim Hochgehen zum vorherigen Ordner rollen"
+
+#: crates/fg-*
+msgid "Show file extensions"
+msgstr "Dateiendungen anzeigen"
+
+#: crates/fg-*
+msgid "Ask before deleting"
+msgstr "Vor dem Löschen fragen"
+
+#: crates/fg-*
+msgid "Select items the pointer rests on"
+msgstr "Elemente unter dem Mauszeiger auswählen"
+
+#: crates/fg-*
+msgid "Double-click an empty spot to go up"
+msgstr "Doppelklick auf eine freie Stelle geht nach oben"
+
+#: crates/fg-*
+msgid "Warn when a file extension changes"
+msgstr "Warnen, wenn sich eine Dateiendung ändert"
+
+#: crates/fg-*
+msgid "Check boxes on selected items"
+msgstr "Kontrollkästchen an ausgewählten Elementen"
+
+#: crates/fg-*
+msgid "Size format"
+msgstr "Größenformat"
+
+#: crates/fg-*
+msgid "Folder aliases"
+msgstr "Kurznamen für Ordner"
+
+#: crates/fg-*
+msgid "What opens at the start"
+msgstr "Was beim Start geöffnet wird"
+
+#: crates/fg-*
+msgid "Open folders from other apps in a tab"
+msgstr "Ordner aus anderen Apps in einem Tab öffnen"
+
+#: crates/fg-*
+msgid "Date format"
+msgstr "Datumsformat"
+
+#: crates/fg-*
+msgid "Switch to new tabs"
+msgstr "Zu neuen Tabs wechseln"
+
+#: crates/fg-*
+msgid "Scroll direction over the tabs"
+msgstr "Rollrichtung über den Tabs"
+
+#: crates/fg-*
+msgid "Search in natural language"
+msgstr "Suche in natürlicher Sprache"
+
+#: crates/fg-*
+msgid "What happens when a name is taken"
+msgstr "Was bei einem vergebenen Namen geschieht"
+
+#: crates/fg-*
+msgid "Hashes in the properties"
+msgstr "Hashwerte in den Eigenschaften"
+
+#: crates/fg-*
+msgid "Shelf"
+msgstr "Ablage"
+
+#: crates/fg-*
+msgid "Filter above the list"
+msgstr "Filter über der Liste"
+
+#: crates/fg-*
+msgid "Thumbnail cache"
+msgstr "Cache für Miniaturansichten"
+
+#: crates/fg-*
+msgid "Smooth scrolling"
+msgstr "Sanftes Rollen"
+
+#: crates/fg-*
+msgid "Size of the items"
+msgstr "Größe der Elemente"
+
+#: crates/fg-*
+msgid "Notice that the app keeps running"
+msgstr "Hinweis, dass die App weiterläuft"
+
+#: crates/fg-*
+msgid "Open in an IDE"
+msgstr "In einer IDE öffnen"
+
+#: crates/fg-*
+msgid "Buttons in the title bar"
+msgstr "Schaltflächen in der Titelleiste"
+
+#: crates/fg-*
+msgid "Buttons in the toolbar"
+msgstr "Schaltflächen in der Werkzeugleiste"
+
+#: crates/fg-*
+msgid "Entries of the context menu"
+msgstr "Einträge im Kontextmenü"
+
+#: crates/fg-*
+msgid "Background image"
+msgstr "Hintergrundbild"
+
+#: crates/fg-*
+msgid "Colors of the window"
+msgstr "Farben des Fensters"
+
+#: crates/fg-*
+msgid "How archives are created"
+msgstr "Wie Archive erstellt werden"
+
+#: crates/fg-*
+msgid "Parts of the home page"
+msgstr "Teile der Startseite"
+
+#: crates/fg-*
+msgid "Sections of the sidebar"
+msgstr "Abschnitte der Seitenleiste"
+
+#: crates/fg-*
+msgid "Acrylic"
+msgstr "Acryl"
+
+#: crates/fg-*
+msgid "Files first"
+msgstr "Dateien zuerst"
+
+#: crates/fg-*
+msgid "Take over…"
+msgstr "Übernehmen…"
+
+#: crates/fg-*
+msgid "Its tags with what has them, and its settings"
+msgstr "Die Tags samt markierten Elementen und die Einstellungen"
+
+#: crates/fg-*
+msgid "{n} setting"
+msgstr "{n} Einstellung"
+
+#: crates/fg-*
+msgid "{n} settings"
+msgstr "{n} Einstellungen"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

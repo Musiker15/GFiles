@@ -13,6 +13,7 @@ mod background;
 mod basket;
 mod compare;
 mod events;
+mod from_files;
 mod info_pane;
 mod integration;
 mod keys;

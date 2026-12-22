@@ -354,3 +354,26 @@ fn every_change_does_what_it_says() {
     assert_ne!((&settings, look), (&Settings::default(), WindowLook::default()));
     assert_eq!(map(&files(&changed), &settings, &look), Mapped::default());
 }
+
+#[test]
+fn taking_back_puts_back_only_what_nobody_changed_since() {
+    let files = files(&json!({"ShowHiddenItems": true, "AppThemeMode": "Dark", "SizeColumnWidth": 222}));
+    let (mut settings, mut look) = (Settings::default(), WindowLook::default());
+    let taken: Vec<_> = map(&files, &settings, &look)
+        .changes
+        .into_iter()
+        .map(|change| (change.set.now(&settings, &look), change))
+        .collect();
+    let before = settings.clone();
+    for (_, change) in &taken {
+        change.apply(&mut settings, &mut look);
+    }
+    assert_eq!(settings.columns.size, Some(222.));
+    settings.theme = Theme::Light;
+    for (was, change) in &taken {
+        change.take_back(was.as_ref(), &mut settings, &mut look);
+    }
+    let theme = Theme::Light;
+    assert_eq!(settings, Settings { theme, ..before });
+    assert_eq!(look, WindowLook::default());
+}

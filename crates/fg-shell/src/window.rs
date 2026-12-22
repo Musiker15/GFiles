@@ -162,6 +162,7 @@ impl FilesWindow {
             }),
         ];
         let look = look::of_start(cx);
+        look::belongs_to(cx.weak_entity(), cx);
         closing::watch_queue(cx, &queue);
         pairs::make_room(pairs::has_room(window), cx);
         window.on_window_should_close(cx, background::may_close);

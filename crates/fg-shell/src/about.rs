@@ -1,7 +1,7 @@
-//! Settings → Info: what this app is and whose work is in it, the sheet of keys, the settings file and Reset. Glint
-//! leaves the page to the app, through its [`AboutSlot`]. Updates come with the installer.
+//! Settings → Info: what this app is and whose work is in it, the sheet of keys, the settings file, what can be taken over
+//! from Files, and Reset. Glint leaves the page to the app, through its [`AboutSlot`]. Updates come with the installer.
 
-use crate::{NAME, first_start};
+use crate::{NAME, first_start, from_files};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, t, theme};
@@ -71,6 +71,19 @@ fn identity(t: &theme::Tokens) -> AnyElement {
         .into_any_element()
 }
 
+/// The way to what Files has.
+fn take_over(t: &theme::Tokens) -> AnyElement {
+    let opens = widgets::button("about-from-files", t!("Take over…"), Some(IconName::FileUp))
+        .on_click(|_, window, cx| from_files::open(window, cx));
+    widgets::setting_row(
+        t!("Take over from Files"),
+        Some(t!("Its tags with what has them, and its settings")),
+        vec![opens.into_any_element()],
+        t,
+    )
+    .into_any_element()
+}
+
 /// Opens the sheet of keys in place of Settings, which would lie over it.
 fn show_shortcuts(window: &mut Window, cx: &mut App) {
     window.close_dialog(cx);
@@ -104,7 +117,7 @@ impl Render for About {
             .on_click(|_, window, cx| show_shortcuts(window, cx));
         let resets = widgets::button("about-reset", t!("Reset"), Some(IconName::RotateCcw))
             .on_click(|_, window, cx| ask_to_reset(window, cx));
-        let rows = vec![
+        let mut rows = vec![
             identity(&t),
             widgets::setting_row(
                 t!("Keyboard shortcuts"),
@@ -114,6 +127,11 @@ impl Render for About {
             )
             .into_any_element(),
             self.transfer.clone().into_any_element(),
+        ];
+        if from_files::is_offered(cx) {
+            rows.push(take_over(&t));
+        }
+        rows.push(
             widgets::setting_row(
                 t!("Reset settings"),
                 Some(t!("Restore every option above to its default")),
@@ -121,7 +139,7 @@ impl Render for About {
                 &t,
             )
             .into_any_element(),
-        ];
+        );
         widgets::section("about", t!("About"), None, rows, &t)
     }
 }

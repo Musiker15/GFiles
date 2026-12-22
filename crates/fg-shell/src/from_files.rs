@@ -1,0 +1,652 @@
+//! Taking over tags and settings from Files (<https://files.community>): what is there, what it changes, and what has no
+//! counterpart. Nothing of Files' is changed.
+//!
+//! The dialog opens at once and then reads. The settings are changed first and have an Undo of their own; the tags then
+//! come as an import of Glint's, with its progress, what happened and its Undo.
+
+mod reader;
+mod words;
+
+use crate::{keeps, look};
+use fg_import::{Change, Group, Mapped, Planned, Set, Source, Tag, WindowLook};
+use glint_core::marks::import::Has;
+use glint_core::marks::{At, ImportPlan};
+use glint_explorer::platform::{pickers, secondary};
+use glint_explorer::{core_bridge, state};
+use glint_kit::kit::prelude::*;
+use glint_kit::{t, theme};
+use glint_model::format::plural;
+use glint_model::marks::{Meet, meet, tidy};
+use glint_views::dialogs::action_run::{CoreError, Fut};
+use glint_views::dialogs::marks_import::{self, Backend, CoreBackend};
+use glint_views::dialogs::{self, main_action, no_main};
+use reader::Pc;
+pub(crate) use reader::Reader;
+use std::collections::HashSet;
+use std::sync::Arc;
+use std::time::Duration;
+
+/// As wide as Glint's import.
+const WIDTH: f32 = 640.;
+/// How long the notice that offers to take the settings back stays: as long as an import's.
+const NOTICE_FOR: Duration = Duration::from_secs(20);
+
+/// The notice that offers to take the settings back.
+struct SettingsToast;
+
+/// What was read, and what it comes to.
+struct Offer {
+    tags: Vec<Tag>,
+    planned: Planned,
+    /// Whether the tags would change anything.
+    marks: bool,
+    /// Why what has a tag can't be told.
+    no_list: Option<String>,
+    /// None when Files' settings can't be read.
+    settings: Option<Mapped>,
+    /// The settings that stay behind, in words.
+    without: Vec<(SharedString, Option<SharedString>)>,
+}
+
+/// Where the reading stands.
+enum Phase {
+    Reading,
+    /// There is no Files on this PC.
+    Nothing,
+    Failed(CoreError),
+    Ready(Box<Offer>),
+}
+
+/// What is shown folded.
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
+enum Fold {
+    Group(Group),
+    Without,
+}
+
+/// The dialog.
+struct FromFiles {
+    reader: Arc<dyn Reader>,
+    backend: Arc<dyn Backend>,
+    phase: Phase,
+    /// The reading that counts: a file chosen meanwhile is read instead.
+    seq: u64,
+    tags: bool,
+    /// The groups that aren't wanted.
+    left_out: HashSet<Group>,
+    open: HashSet<Fold>,
+}
+
+/// Whether there is somewhere to keep what would be taken over: another window's process and a measured run keep
+/// nothing.
+pub(crate) fn is_offered(cx: &App) -> bool {
+    !secondary::is_secondary() && keeps(cx)
+}
+
+/// Opens the dialog, which reads this PC's Files.
+pub(crate) fn open(window: &mut Window, cx: &mut App) {
+    if is_offered(cx) {
+        open_with(window, cx, Arc::new(Pc), Arc::new(CoreBackend));
+    }
+}
+
+/// [`open`] with what reads and what marks given.
+pub(crate) fn open_with(window: &mut Window, cx: &mut App, reader: Arc<dyn Reader>, backend: Arc<dyn Backend>) {
+    let view = cx.new(|cx| {
+        let mut this = FromFiles {
+            reader,
+            backend,
+            phase: Phase::Reading,
+            seq: 0,
+            tags: true,
+            left_out: HashSet::new(),
+            open: HashSet::new(),
+        };
+        let reading = this.reader.read();
+        this.take_in(reading, cx);
+        this
+    });
+    dialogs::show(window, cx, t!("Take over from Files"), px(WIDTH), view);
+}
+
+/// Whether applying `plan` changes anything: a label is new, or an item gets marks it hasn't.
+fn brings(plan: &ImportPlan) -> bool {
+    plan.labels.iter().any(|label| label.new)
+        || plan.items.iter().any(|item| match (&item.at, &item.has) {
+            (At::Away | At::Missing, _) | (_, Has::Nothing) => true,
+            (_, Has::Marks(has)) => meet(has, &item.gets, Meet::default()).0 != tidy(has),
+            (_, Has::Unknown(_)) => false,
+        })
+}
+
+impl FromFiles {
+    /// Waits for `reading` and works out what it comes to. A reading that was asked for later counts instead.
+    fn take_in(&mut self, reading: Fut<Option<Source>, CoreError>, cx: &mut Context<Self>) {
+        self.seq += 1;
+        self.phase = Phase::Reading;
+        self.open.clear();
+        let seq = self.seq;
+        let have = state::settings(cx).labels.clone();
+        // On core's runtime, which looks at each item.
+        let working = core_bridge::call(async move {
+            let Some(source) = reading.await? else { return Ok(None) };
+            let planned = fg_import::plan(&source, have).await.map_err(CoreError::failed)?;
+            Ok(Some((source, planned)))
+        });
+        cx.spawn(async move |this, cx| {
+            let read: Result<_, CoreError> = working.await;
+            // The dialog may be closed by now, and then nobody wants it.
+            this.update(cx, |this, cx| {
+                if this.seq == seq {
+                    this.phase = match read {
+                        Ok(Some((source, planned))) => Phase::Ready(Box::new(Offer::of(source, planned, cx))),
+                        Ok(None) => Phase::Nothing,
+                        Err(error) => Phase::Failed(error),
+                    };
+                    cx.notify();
+                }
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+
+    /// Asks for an export of Files' settings and reads that instead.
+    fn choose_archive(&self, window: &Window, cx: &mut Context<Self>) {
+        let picking = self.reader.pick_archive(core_bridge::hwnd_of(window));
+        cx.spawn_in(window, async move |this, cx| {
+            let Some(path) = pickers::chosen(picking, cx).await else {
+                return;
+            };
+            this.update(cx, |this, cx| {
+                let reading = this.reader.read_archive(path);
+                this.take_in(Box::pin(async move { reading.await.map(Some) }), cx);
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// The changes of the groups that are wanted.
+    fn wanted(&self) -> Vec<Change> {
+        let Phase::Ready(offer) = &self.phase else {
+            return Vec::new();
+        };
+        let changes = offer.settings.iter().flat_map(|mapped| &mapped.changes);
+        changes
+            .filter(|change| !self.left_out.contains(&change.group))
+            .cloned()
+            .collect()
+    }
+
+    /// The marks, when they are wanted and there are any.
+    fn wanted_marks(&self) -> Option<&ImportPlan> {
+        match &self.phase {
+            Phase::Ready(offer) if self.tags && offer.marks => Some(&offer.planned.plan),
+            _ => None,
+        }
+    }
+
+    /// Closes the dialog and takes over what is ticked.
+    fn apply(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let (changes, plan) = (self.wanted(), self.wanted_marks().cloned());
+        if changes.is_empty() && plan.is_none() {
+            return;
+        }
+        window.close_dialog(cx);
+        if !changes.is_empty() {
+            take_settings(changes, window, cx);
+        }
+        if let Some(plan) = plan {
+            marks_import::apply_plan(window, cx, &self.backend, plan);
+        }
+    }
+
+    fn toggle(&mut self, fold: Fold, cx: &mut Context<Self>) {
+        if !self.open.remove(&fold) {
+            self.open.insert(fold);
+        }
+        cx.notify();
+    }
+}
+
+impl Offer {
+    fn of(source: Source, planned: Planned, cx: &App) -> Self {
+        let settings = source
+            .settings
+            .map(|files| fg_import::map(&files, state::settings(cx), &look::now(cx)));
+        Self {
+            tags: source.tags,
+            marks: brings(&planned.plan),
+            planned,
+            no_list: source.tagged.err(),
+            without: settings
+                .as_ref()
+                .map(|mapped| words::left_behind(&mapped.without))
+                .unwrap_or_default(),
+            settings,
+        }
+    }
+}
+
+/// Changes the settings and offers to take that back.
+fn take_settings(changes: Vec<Change>, window: &mut Window, cx: &mut App) {
+    let mut look = look::now(cx);
+    let settings = state::settings(cx);
+    let taken: Vec<(Option<Set>, Change)> = changes
+        .into_iter()
+        .map(|change| (change.set.now(settings, &look), change))
+        .collect();
+    change_settings(&mut look, cx, |settings, look| {
+        for (_, change) in &taken {
+            change.apply(settings, look);
+        }
+    });
+    let words = plural(taken.len(), "setting");
+    let taken = Arc::new(taken);
+    let note = Notification::success(words)
+        .title(t!("Taken over from Files"))
+        .id::<SettingsToast>()
+        .action(move |_, _, _| {
+            let taken = taken.clone();
+            Button::new("from-files-undo")
+                .label(t!("Undo"))
+                .on_click(move |_, window, cx| {
+                    change_settings(&mut look::now(cx), cx, |settings, look| {
+                        for (was, change) in taken.iter().rev() {
+                            change.take_back(was.as_ref(), settings, look);
+                        }
+                    });
+                    window.remove_notification::<SettingsToast>(cx);
+                })
+        })
+        .hide_after(NOTICE_FOR);
+    window.push_notification(note, cx);
+}
+
+/// Changes the settings and the window's look together.
+fn change_settings(
+    look: &mut WindowLook,
+    cx: &mut App,
+    change: impl FnOnce(&mut glint_model::store::Settings, &mut WindowLook),
+) {
+    state::update(cx, |settings| change(settings, look));
+    look::change(look, cx);
+}
+
+/// The heading of a part.
+fn heading(text: SharedString, t: &theme::Tokens) -> Div {
+    div()
+        .text_size(theme::size::XS)
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(t.muted_foreground)
+        .child(text)
+}
+
+/// A quieter line under what it explains.
+fn hint(text: SharedString, t: &theme::Tokens) -> Div {
+    div()
+        .text_size(theme::size::XS)
+        .text_color(t.muted_foreground)
+        .child(text)
+}
+
+/// A line that says `text`, for the eye as `parts`.
+fn line(id: String, text: SharedString, parts: Div) -> AnyElement {
+    parts
+        .id(SharedString::from(id))
+        .role(Role::Label)
+        .aria_label(text)
+        .test_support()
+        .into_any_element()
+}
+
+/// Space at a line's start, under a check box's label.
+const INDENT: f32 = 6.;
+
+impl FromFiles {
+    /// The button that unfolds `fold`, named `name`.
+    fn more(&self, id: String, fold: Fold, name: SharedString, cx: &mut Context<Self>) -> AnyElement {
+        let open = self.open.contains(&fold);
+        let sign = if open {
+            IconName::ChevronUp
+        } else {
+            IconName::ChevronDown
+        };
+        let t = theme::tokens(cx);
+        let hover = t.accent;
+        row()
+            .id(SharedString::from(id))
+            .role(Role::Button)
+            .aria_label(name)
+            .aria_expanded(open)
+            .tab_index(0)
+            .test_support()
+            .size(space(6.))
+            .flex_none()
+            .justify_center()
+            .rounded(theme::size::RADIUS_SM)
+            .hover(move |style| style.bg(hover))
+            .focus_visible(move |style| style.bg(hover))
+            .child(icon(sign).size_4().text_color(t.muted_foreground))
+            .on_click(cx.listener(move |this, _, _, cx| this.toggle(fold, cx)))
+            .into_any_element()
+    }
+
+    /// The tags and what has them.
+    fn tags(&self, offer: &Offer, t: &theme::Tokens, cx: &mut Context<Self>) -> AnyElement {
+        let items = &offer.planned.plan.items;
+        let found = [plural(offer.tags.len(), "tag"), plural(items.len(), "item")];
+        let found: SharedString = glint_kit::i18n::join(&found, glint_kit::i18n::Separator::Dot).into();
+        let count = |is: fn(&At) -> bool| items.iter().filter(|item| is(&item.at)).count();
+        let rows = [
+            (
+                count(|at| matches!(at, At::Moved { .. })),
+                t!("Moved since: found where they are now"),
+            ),
+            (
+                count(|at| matches!(at, At::Away)),
+                t!("On a drive that is not connected: they wait"),
+            ),
+            (count(|at| matches!(at, At::Missing)), t!("Not found: they wait")),
+            (offer.planned.no_longer, t!("No longer tagged in Files")),
+            (offer.planned.unknown, t!("With a tag Files no longer has")),
+        ];
+        let rows = rows
+            .into_iter()
+            .filter(|(n, _)| *n > 0)
+            .map(|(n, words)| hint(t!("{what}: {n}", what = words, n = n), t));
+        let dots = offer.tags.iter().map(|tag| {
+            row_start()
+                .gap(space(1.))
+                .child(
+                    div()
+                        .size(rems(0.625))
+                        .flex_none()
+                        .rounded_full()
+                        .bg(theme::label_tone(tag.color)),
+                )
+                .child(tag.name.clone())
+        });
+        let says = if offer.marks {
+            None
+        } else if offer.tags.is_empty() {
+            Some(t!("Files has no tags that can be read."))
+        } else {
+            Some(t!("All of it is here already."))
+        };
+        col()
+            .gap(space(1.))
+            .child(
+                Checkbox::new("from-files-tags")
+                    .label(t!("Tags"))
+                    .checked(self.tags && offer.marks)
+                    .disabled(!offer.marks)
+                    .on_click(cx.listener(|this, on: &bool, _, cx| {
+                        this.tags = *on;
+                        cx.notify();
+                    })),
+            )
+            .child(
+                col()
+                    .ps(INDENT)
+                    .gap(space(1.))
+                    .child(line(
+                        "from-files-tags-found".into(),
+                        found.clone(),
+                        div().text_color(t.muted_foreground).child(found),
+                    ))
+                    .child(row_start().flex_wrap().gap(space(3.)).children(dots))
+                    .children(rows)
+                    .children(says.map(|says| hint(says, t)))
+                    .children(offer.no_list.clone().map(|why| Self::no_list(why, t))),
+            )
+            .into_any_element()
+    }
+
+    /// What has a tag couldn't be read: why, and the way around it.
+    fn no_list(why: String, t: &theme::Tokens) -> AnyElement {
+        let says = t!(
+            "Which items have a tag couldn't be read. In Files, open Settings, Advanced, and export the settings. Then choose that file below."
+        );
+        let both = col().gap(space(1.)).child(says.clone()).child(hint(why.into(), t));
+        line("from-files-no-list".into(), says, both)
+    }
+
+    /// The groups of settings.
+    fn settings(&self, offer: &Offer, t: &theme::Tokens, cx: &mut Context<Self>) -> AnyElement {
+        let part = col().gap(space(1.)).child(heading(t!("Settings"), t));
+        let Some(mapped) = &offer.settings else {
+            return part
+                .child(hint(t!("Files' settings couldn't be read."), t))
+                .into_any_element();
+        };
+        let mut at = 0;
+        let groups: Vec<AnyElement> = words::GROUPS
+            .into_iter()
+            .map(|group| {
+                let changes: Vec<(usize, &Change)> = mapped
+                    .changes
+                    .iter()
+                    .filter(|change| change.group == group)
+                    .map(|change| {
+                        at += 1;
+                        (at - 1, change)
+                    })
+                    .collect();
+                self.group(group, &changes, t, cx)
+            })
+            .collect();
+        part.children(groups).into_any_element()
+    }
+
+    /// One group: its box, how much it changes, and that, once unfolded.
+    fn group(
+        &self,
+        group: Group,
+        changes: &[(usize, &Change)],
+        t: &theme::Tokens,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (key, title) = (words::key(group), words::title(group));
+        let none = changes.is_empty();
+        let says = if none {
+            t!("the same already")
+        } else {
+            plural(changes.len(), "setting").into()
+        };
+        let box_ = Checkbox::new(SharedString::from(format!("from-files-group-{key}")))
+            .label(title.clone())
+            .checked(!none && !self.left_out.contains(&group))
+            .disabled(none)
+            .on_click(cx.listener(move |this, on: &bool, _, cx| {
+                if *on {
+                    this.left_out.remove(&group);
+                } else {
+                    this.left_out.insert(group);
+                }
+                cx.notify();
+            }));
+        let fold = Fold::Group(group);
+        let more = t!("What changes: {group}", group = title);
+        let rows: Vec<AnyElement> = changes
+            .iter()
+            .filter(|_| self.open.contains(&fold))
+            .map(|(at, change)| Self::change(*at, change, t, cx))
+            .collect();
+        col()
+            .child(
+                row_start()
+                    .gap(space(2.))
+                    .h(space(6.))
+                    .child(box_)
+                    .child(hint(says, t).flex_1())
+                    .when(!none, |row| {
+                        row.child(self.more(format!("from-files-more-{key}"), fold, more, cx))
+                    }),
+            )
+            .children(rows)
+            .into_any_element()
+    }
+
+    /// One setting: its name, what it is, and what it gets.
+    fn change(at: usize, change: &Change, t: &theme::Tokens, cx: &App) -> AnyElement {
+        let name = words::name(&change.set);
+        let was = change.set.now(state::settings(cx), &look::now(cx));
+        let was = was.map_or_else(|| t!("not set"), |was| words::value(&was));
+        let gets = words::value(&change.set);
+        let says = t!(
+            "{setting}: now {before}, then {after}",
+            setting = name,
+            before = was,
+            after = gets
+        );
+        let parts = row_start()
+            .ps(INDENT)
+            .gap(space(2.))
+            .child(div().flex_1().min_w_0().child(name))
+            .child(div().text_color(t.muted_foreground).child(was))
+            .child(icon(IconName::ArrowRight).size_3p5().text_color(t.muted_foreground))
+            .child(div().child(gets));
+        line(format!("from-files-change-{at}"), says, parts)
+    }
+
+    /// The settings GFiles hasn't.
+    fn without(&self, offer: &Offer, t: &theme::Tokens, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if offer.without.is_empty() {
+            return None;
+        }
+        let title = t!("Without a counterpart");
+        let lines = offer.without.iter().enumerate();
+        let lines = lines
+            .filter(|_| self.open.contains(&Fold::Without))
+            .map(|(at, (name, value))| {
+                let says = value.as_ref().map_or_else(
+                    || name.clone(),
+                    |value| t!("{setting}: {value}", setting = name, value = value),
+                );
+                let parts = row_start()
+                    .ps(INDENT)
+                    .gap(space(2.))
+                    .child(div().flex_1().min_w_0().child(name.clone()))
+                    .children(
+                        value
+                            .clone()
+                            .map(|value| div().text_color(t.muted_foreground).truncate().child(value)),
+                    );
+                line(format!("from-files-without-{at}"), says, parts)
+            });
+        Some(
+            col()
+                .child(
+                    row_start()
+                        .gap(space(2.))
+                        .h(space(6.))
+                        .child(heading(title.clone(), t))
+                        .child(hint(plural(offer.without.len(), "setting").into(), t).flex_1())
+                        .child(self.more("from-files-more-without".into(), Fold::Without, title, cx)),
+                )
+                .children(lines)
+                .into_any_element(),
+        )
+    }
+
+    /// The whole offer.
+    fn offer(&self, offer: &Offer, t: &theme::Tokens, cx: &mut Context<Self>) -> AnyElement {
+        let pinned = t!("Already here: both show what is pinned to Windows' Quick access.");
+        col()
+            .id("from-files-offer")
+            .gap(space(3.))
+            .max_h(rems(28.))
+            .overflow_y_scrollbar()
+            .child(self.tags(offer, t, cx))
+            .child(self.settings(offer, t, cx))
+            .child(line(
+                "from-files-pinned".into(),
+                pinned.clone(),
+                col()
+                    .gap(space(1.))
+                    .child(heading(t!("Pinned folders"), t))
+                    .child(pinned),
+            ))
+            .children(self.without(offer, t, cx))
+            .into_any_element()
+    }
+
+    /// The buttons: another source, and the way out, or on.
+    fn buttons(&self, cx: &mut Context<Self>) -> Div {
+        let ready = matches!(self.phase, Phase::Ready(_));
+        let can = !self.wanted().is_empty() || self.wanted_marks().is_some();
+        if matches!(self.phase, Phase::Reading) {
+            no_main(cx);
+        } else if ready {
+            main_action(cx, can, Self::apply);
+        } else {
+            main_action(cx, true, |_, window, cx| window.close_dialog(cx));
+        }
+        let archive = Button::new("from-files-archive")
+            .ghost()
+            .label(t!("Choose Files' export…"))
+            .on_click(cx.listener(|this, _, window, cx| this.choose_archive(window, cx)));
+        let cancel = Button::new("from-files-cancel")
+            .ghost()
+            .label(if ready { t!("Cancel") } else { t!("Close") })
+            .on_click(|_, window, cx| window.close_dialog(cx));
+        row_start()
+            .gap(space(2.))
+            .child(archive)
+            .child(div().flex_1())
+            .child(cancel)
+            .when(ready, |row| {
+                row.child(
+                    Button::new("from-files-apply")
+                        .primary()
+                        .label(t!("Take over"))
+                        .disabled(!can)
+                        .on_click(cx.listener(|this, _, window, cx| this.apply(window, cx))),
+                )
+            })
+    }
+}
+
+impl Render for FromFiles {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let t = theme::tokens(cx).clone();
+        let says = |id: &'static str, role: Role, words: SharedString| {
+            div()
+                .id(id)
+                .role(role)
+                .aria_label(words.clone())
+                .test_support()
+                .child(words)
+        };
+        let body = match &self.phase {
+            Phase::Reading => says("from-files-reading", Role::Status, t!("Reading what Files has…"))
+                .text_color(t.muted_foreground)
+                .into_any_element(),
+            Phase::Nothing => says(
+                "from-files-nothing",
+                Role::Status,
+                t!("There is no Files on this PC. An export of its settings from another PC works too."),
+            )
+            .into_any_element(),
+            Phase::Failed(error) => says("from-files-error", Role::Alert, error.to_string().into())
+                .text_color(t.destructive)
+                .into_any_element(),
+            Phase::Ready(offer) => self.offer(offer, &t, cx),
+        };
+        let buttons = self.buttons(cx);
+        col()
+            .id("from-files")
+            .role(Role::Group)
+            .aria_label(t!("Take over from Files"))
+            .test_support()
+            .gap(space(4.))
+            .text_size(theme::size::SM)
+            .text_start()
+            .pt(space(1.))
+            .child(body)
+            .child(buttons)
+    }
+}

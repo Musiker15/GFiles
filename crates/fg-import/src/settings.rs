@@ -207,6 +207,29 @@ impl Change {
     }
 }
 
+impl Change {
+    /// Puts back `was`, what [`Set::now`] said before this was applied. A setting that has another value by now keeps
+    /// it: someone chose that since.
+    pub fn take_back(&self, was: Option<&Set>, settings: &mut Settings, look: &mut WindowLook) {
+        if self.set.now(settings, look).as_ref() != Some(&self.set) {
+            return;
+        }
+        match (was, &self.set) {
+            (Some(was), _) => {
+                let set = was.clone();
+                let group = self.group;
+                Self { group, set }.apply(settings, look);
+            }
+            (None, Set::Width(column, _)) => {
+                if let Some(slot) = width_of(&mut settings.columns, *column) {
+                    *slot = None;
+                }
+            }
+            (None, _) => {}
+        }
+    }
+}
+
 /// A setting someone changed in Files that GFiles hasn't.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Without {

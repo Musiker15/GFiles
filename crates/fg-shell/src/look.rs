@@ -19,26 +19,7 @@ const FILE: &str = "gfiles.json";
 const QUIET: Duration = Duration::from_millis(500);
 
 /// What is kept.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Look {
-    pub(crate) sidebar_width: f32,
-    pub(crate) sidebar_open: bool,
-    pub(crate) toolbar_shown: bool,
-    /// The step of the lists' rows, 1 to 5.
-    pub(crate) row_size: usize,
-}
-
-impl Default for Look {
-    /// Files' own: a sidebar of 255 px (`AppearanceSettingsService.cs`, `SidebarWidth`), and rows of 36 px.
-    fn default() -> Self {
-        Self {
-            sidebar_width: 255.,
-            sidebar_open: true,
-            toolbar_shown: true,
-            row_size: 2,
-        }
-    }
-}
+pub(crate) use fg_import::WindowLook as Look;
 
 /// The look as it was read or last written, and where it goes.
 struct Kept {
@@ -73,6 +54,11 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
     }
 }
 
+/// The window, for what changes its look without being a part of it.
+struct Shown(WeakEntity<FilesWindow>);
+
+impl Global for Shown {}
+
 /// Reads the look and gives it to the sidebar and the lists. Before the first window.
 pub(crate) fn init(cx: &mut App) {
     init_at(cx, persistence::state_path().map(|state| state.with_file_name(FILE)));
@@ -106,15 +92,46 @@ pub(crate) fn of_start(cx: &App) -> Look {
         .map_or_else(Look::default, |kept| kept.waiting.unwrap_or(kept.look))
 }
 
-/// Takes in how `window` looks now, and writes it soon if that is new. Drawn, every window says so: whatever changed
-/// it draws the window again.
-pub(crate) fn follow(window: &FilesWindow, cx: &mut App) {
-    let look = Look {
+/// Says that `window` is the one whose look this is.
+pub(crate) fn belongs_to(window: WeakEntity<FilesWindow>, cx: &mut App) {
+    cx.set_global(Shown(window));
+}
+
+fn window(cx: &App) -> Option<Entity<FilesWindow>> {
+    cx.try_global::<Shown>()?.0.upgrade()
+}
+
+/// How the window looks now.
+pub(crate) fn now(cx: &App) -> Look {
+    window(cx).map_or_else(|| of_start(cx), |window| of(window.read(cx), cx))
+}
+
+/// Gives the window another look.
+pub(crate) fn change(look: &Look, cx: &mut App) {
+    sidebar::set_width(cx, px(look.sidebar_width));
+    set_row_size(cx, look.row_size);
+    if let Some(window) = window(cx) {
+        window.update(cx, |window, cx| {
+            window.sidebar_shown = look.sidebar_open;
+            window.toolbar_shown = look.toolbar_shown;
+            cx.notify();
+        });
+    }
+}
+
+fn of(window: &FilesWindow, cx: &App) -> Look {
+    Look {
         sidebar_width: f32::from(sidebar::width(cx)),
         sidebar_open: window.sidebar_shown,
         toolbar_shown: window.toolbar_shown,
         row_size: row_size(cx),
-    };
+    }
+}
+
+/// Takes in how `window` looks now, and writes it soon if that is new. Drawn, every window says so: whatever changed
+/// it draws the window again.
+pub(crate) fn follow(window: &FilesWindow, cx: &mut App) {
+    let look = of(window, cx);
     let Some(kept) = cx.try_global::<Kept>() else { return };
     if kept.file.is_none() || look == kept.waiting.unwrap_or(kept.look) {
         return;
