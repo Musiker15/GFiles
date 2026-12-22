@@ -12,7 +12,7 @@ use crate::explorer::Comparison;
 use crate::kit::prelude::*;
 use crate::{i18n, t, theme};
 use glint_model::entries::{CloudState, DiffStatus, FileEntry, cloud_state, is_hidden, is_locked, is_recycled};
-use glint_model::file_types::{has_own_icon, kind_of, type_label};
+use glint_model::file_types::{folder_icons, has_own_icon, kind_of, type_label};
 use glint_model::format::{format_full_date, format_size};
 use glint_model::grid::GridTile;
 use glint_model::marks::{Shown, shown};
@@ -304,6 +304,7 @@ fn show_thumbnails(frame: &Frame, items: Range<usize>, cx: &mut App) {
     for file in frame.files_in_folders(items.clone(), cx) {
         (&file.path, file.modified, file.size).hash(&mut hasher);
     }
+    folder_icons().hash(&mut hasher);
     let fingerprint = hasher.finish();
     if frame.shown.get() == fingerprint {
         return;
@@ -547,15 +548,15 @@ fn picture_square(
     let mut square = match (known, prints_in(frame, entry, cx).as_slice()) {
         // Documents, Pictures…: the folder in the place's own color, its sign on it.
         (Some(known), _) => framed(crate::art::known_folder(known, px(icon_px), cx)),
-        // A folder with pictures in it: the first of them stand in its pocket.
-        (None, [front, behind @ ..]) => {
+        // A folder with pictures in it: the first of them stand in its pocket, unless it has an icon of its own.
+        (None, [front, behind @ ..]) if matches!(look, Look::Icon) => {
             let color = theme::kind_tone(kind, cx).color;
             let open = crate::art::folder_holding(px(icon_px), color, front, behind.first(), cx);
             framed(open).child(div().id(("file-grid-prints", i)).test_support().absolute().inset_0())
         }
         // A frame of the video stands in the picture's place while the pointer is on it: one of the two, never both.
         (None, []) if frame.scrubs(entry, cx) => framed(div()),
-        (None, []) => thumbnail_square(&look, kind, thumb, icon_px, true, cx),
+        (None, _) => thumbnail_square(&look, kind, thumb, icon_px, true, cx),
     };
     // How it differs from the other pane, over the thumbnail.
     let status = frame.diffs.as_ref().and_then(|diffs| diffs.status(entry));

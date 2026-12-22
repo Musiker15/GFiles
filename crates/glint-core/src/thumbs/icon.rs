@@ -38,11 +38,16 @@ pub(super) enum Carrier {
     Shortcut,
     /// An internet shortcut (`.url`), which can name an icon.
     WebLink,
+    /// A folder, which can name an icon in its `desktop.ini`. It is asked for by its path with a `\` at the end.
+    Folder,
 }
 
 impl Carrier {
     /// What the file at `path` is, going by its name.
     pub(super) fn of(path: &Path) -> Option<Self> {
+        if path.as_os_str().as_encoded_bytes().ends_with(b"\\") {
+            return Some(Self::Folder);
+        }
         let extension = path.extension()?;
         [
             ("exe", Carrier::Program),
@@ -81,6 +86,7 @@ pub(super) fn outcome(carrier: Carrier, path: &Path, size: u32) -> Option<Outcom
         Carrier::Program => of_file(path, Which::Place(0), size).map(Found::from),
         Carrier::Shortcut => of_shortcut(path, size),
         Carrier::WebLink => of_web_link(path, size).map(Found::from),
+        Carrier::Folder => of_folder(path, size).map(Found::from),
     };
     match found {
         Ok(Found::Icon(pixels)) => Some(Outcome::Icon {
@@ -144,6 +150,49 @@ fn of_web_link(path: &Path, size: u32) -> Result<Option<Pixels>, Error> {
         Some((file, index)) => named(file.as_ref(), index.into(), size),
         None => Ok(None),
     }
+}
+
+/// The icon that the folder at `path` names in its `desktop.ini`.
+///
+/// # Errors
+///
+/// When that or the file the icon is in can't be read.
+fn of_folder(path: &Path, size: u32) -> Result<Option<Pixels>, Error> {
+    let Some(settings) = on_this_pc(path.join("desktop.ini").as_os_str())? else {
+        return Ok(None);
+    };
+    let mut bytes = Vec::new();
+    opened(&settings)?.take(MOST_OF_A_LINK).read_to_end(&mut bytes)?;
+    let text = textenc::decode(&bytes, false).text;
+    match icon_in_settings(&text) {
+        // One beside the settings is named without its folder.
+        Some((file, index)) => named(path.join(expand_vars_os(file.as_ref())).as_os_str(), index.into(), size),
+        None => Ok(None),
+    }
+}
+
+/// The file that a folder's `desktop.ini` with this `text` says its icon is in, and which one it is there.
+fn icon_in_settings(text: &str) -> Option<(&str, i32)> {
+    let mut lines = text.lines().map(str::trim);
+    lines.find(|line| line.eq_ignore_ascii_case("[.ShellClassInfo]"))?;
+    let (mut both, mut file, mut index) = (None, None, 0);
+    for line in lines.take_while(|line| !line.starts_with('[')) {
+        let Some((key, value)) = line.split_once('=') else {
+            continue;
+        };
+        let (key, value) = (key.trim_end(), value.trim());
+        if key.eq_ignore_ascii_case("IconResource") {
+            let (file, index) = value.rsplit_once(',').unwrap_or((value, "0"));
+            both = Some((file, index.trim().parse().unwrap_or(0)));
+        } else if key.eq_ignore_ascii_case("IconFile") {
+            file = Some(value);
+        } else if key.eq_ignore_ascii_case("IconIndex") {
+            index = value.parse().unwrap_or(0);
+        }
+    }
+    let (file, index) = both.or_else(|| Some((file?, index)))?;
+    let file = file.trim().trim_matches('"');
+    (!file.is_empty()).then_some((file, index))
 }
 
 /// The file an internet shortcut with this `text` says its icon is in, and which one it is there.
@@ -297,6 +346,7 @@ mod tests {
             ("Notes.lnk", Some(Carrier::Shortcut)),
             ("Game.url", Some(Carrier::WebLink)),
             ("code.dll", None),
+            ("tools.exe\\", Some(Carrier::Folder)),
             ("exe", None),
         ] {
             assert_eq!(Carrier::of(Path::new(name)), carrier, "{name}");
@@ -405,6 +455,48 @@ mod tests {
         link.save(&path).expect("the shortcut is saved");
         // There is nothing in its corner.
         assert_eq!(shown(&path), Some([0; 4]));
+    }
+
+    #[test]
+    fn a_folder_is_shown_by_the_icon_its_settings_name() {
+        let dir = Scratch::new("icon-settings");
+        let folder = dir.join("things");
+        std::fs::create_dir(&folder).expect("it is made");
+        let green = folder.join("green.ico");
+        std::fs::write(&green, icon_file(&icon(GREEN))).expect("it is written");
+        let asked = PathBuf::from(format!(r"{}\", folder.display()));
+        let shown_with = |settings: &[u8]| {
+            std::fs::write(folder.join("desktop.ini"), settings).expect("it is written");
+            shown(&asked)
+        };
+        let whole = green.display();
+        for settings in [
+            format!("[.ShellClassInfo]\r\nIconResource={whole},0\r\n"),
+            format!("[ViewState]\r\nMode=\r\n[.shellclassinfo]\r\nInfoTip=a\r\nIconFile={whole}\r\nIconIndex=0\r\n"),
+            // Beside the settings.
+            "[.ShellClassInfo]\nIconResource=green.ico,0".to_owned(),
+            "[.ShellClassInfo]\nIconFile=gone.ico\nIconResource = \"green.ico\"".to_owned(),
+        ] {
+            assert_eq!(shown_with(settings.as_bytes()), Some(GREEN), "{settings}");
+        }
+        let wide = "\u{feff}[.ShellClassInfo]\r\nIconResource=green.ico,0\r\n".encode_utf16();
+        assert_eq!(
+            shown_with(&wide.flat_map(u16::to_le_bytes).collect::<Vec<_>>()),
+            Some(GREEN)
+        );
+        for settings in [
+            "",
+            "[.ShellClassInfo]\nInfoTip=a",
+            "[.ShellClassInfo]\nIconFile=",
+            "[Other]\nIconResource=green.ico,0",
+            // Nothing on another computer is asked for.
+            r"[.ShellClassInfo]
+IconResource=\\localhost\no such share\a.ico,0",
+        ] {
+            assert_eq!(shown_with(settings.as_bytes()), None, "{settings}");
+        }
+        std::fs::remove_file(folder.join("desktop.ini")).expect("it is removed");
+        assert_eq!(shown(&asked), None);
     }
 
     #[test]

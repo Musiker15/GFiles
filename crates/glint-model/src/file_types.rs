@@ -6,8 +6,9 @@
 
 use std::collections::HashMap;
 use std::sync::LazyLock;
+use std::sync::atomic::{AtomicI64, Ordering};
 
-use crate::entries::FileEntry;
+use crate::entries::{FileEntry, attr, is_archived, is_recycled};
 
 /// A color on the disk-usage map, shared by related kinds of files.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -648,17 +649,50 @@ pub fn is_picture_or_video(entry: &FileEntry) -> bool {
     *group == G.images || *group == G.video
 }
 
+/// 0 while all folders are drawn alike, and from then on how often their icons may have changed.
+static FOLDER_ICONS: AtomicI64 = AtomicI64::new(0);
+
+/// Has the folders that have an icon of their own shown by it from now on.
+pub fn show_folder_icons() {
+    // Where they are shown already, nothing changes.
+    let _ = FOLDER_ICONS.compare_exchange(0, 1, Ordering::Relaxed, Ordering::Relaxed);
+}
+
+/// Has the icons of folders read again: a folder's own doesn't change when the icon it names does.
+pub fn folder_icons_changed() {
+    if folder_icons() != 0 {
+        FOLDER_ICONS.fetch_add(1, Ordering::Relaxed);
+    }
+}
+
+/// Another number whenever the icons of folders may have changed, 0 while none are shown.
+#[must_use]
+pub fn folder_icons() -> i64 {
+    FOLDER_ICONS.load(Ordering::Relaxed)
+}
+
+/// Whether `entry` is a folder that is marked as one with settings of its own, among which can be an icon, and that is
+/// shown by it ([`show_folder_icons`]).
+#[must_use]
+pub fn is_marked_folder(entry: &FileEntry) -> bool {
+    entry.dir
+        && entry.attrs & (attr::READONLY | attr::SYSTEM) != 0
+        && !is_archived(entry)
+        && !is_recycled(entry)
+        && folder_icons() != 0
+}
+
 /// Programs and shortcuts, which can have an icon of their own: what tells them apart better than their type's.
 #[must_use]
 pub fn has_own_icon(entry: &FileEntry) -> bool {
     !entry.dir && matches!(entry.ext(), "exe" | "scr" | "lnk" | "url")
 }
 
-/// What a row draws a picture of its own for, in place of its type's: pictures and videos, as they are, and programs and
-/// shortcuts, by their icon.
+/// What a row draws a picture of its own for, in place of its type's: pictures and videos, as they are, and programs,
+/// shortcuts and the folders that can have one, by their icon.
 #[must_use]
 pub fn has_row_picture(entry: &FileEntry) -> bool {
-    has_own_icon(entry) || is_picture_or_video(entry)
+    has_own_icon(entry) || is_picture_or_video(entry) || is_marked_folder(entry)
 }
 
 /// A video (by its type), whose tile can be scrubbed.
@@ -692,6 +726,33 @@ mod tests {
     use crate::entries::entry;
 
     // Type groups
+    #[test]
+    fn a_marked_folder_has_a_picture_once_an_app_shows_their_icons() {
+        let folder = |attrs| {
+            let raw = crate::entries::RawEntry {
+                name: "Things".into(),
+                dir: true,
+                attrs: attr::DIRECTORY | attrs,
+                ..Default::default()
+            };
+            crate::entries::with_details(raw, "C:\\")
+        };
+        folder_icons_changed();
+        assert_eq!(folder_icons(), 0, "nothing turns them on but the app");
+        assert!(!has_row_picture(&folder(attr::READONLY)));
+        show_folder_icons();
+        let first = folder_icons();
+        show_folder_icons();
+        assert_eq!(folder_icons(), first);
+        folder_icons_changed();
+        assert_ne!(folder_icons(), first);
+        assert!(has_row_picture(&folder(attr::READONLY)));
+        assert!(has_row_picture(&folder(attr::SYSTEM)));
+        assert!(!has_row_picture(&folder(0)));
+        assert!(!has_row_picture(&folder(attr::READONLY | attr::IN_ARCHIVE)));
+        FOLDER_ICONS.store(0, Ordering::Relaxed);
+    }
+
     #[test]
     fn group_filter_lists_the_groups_extensions() {
         assert!(group_filter(type_group(&entry("a.png"))).starts_with("ext:png;jpg;"));

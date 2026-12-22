@@ -9,7 +9,7 @@ use super::pointer::layout_rows;
 use super::{FileList, Frame};
 use crate::components::file_grid::thumbnail::{Look, Want};
 use crate::kit::prelude::*;
-use glint_model::file_types::has_row_picture;
+use glint_model::file_types::{folder_icons, has_row_picture};
 use std::hash::{Hash, Hasher};
 use std::ops::Range;
 
@@ -33,6 +33,7 @@ impl FileList {
             &frame.lane,
             frame.box_px.to_bits(),
             frame.scale.to_bits(),
+            folder_icons(),
         )
             .hash(&mut hasher);
         let wanted = |line: usize| {

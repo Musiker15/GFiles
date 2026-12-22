@@ -12,7 +12,7 @@ use crate::explorer::{self, ExplorerEvent};
 use crate::kit::prelude::*;
 use crate::theme;
 use glint_model::entries::{FileEntry, is_archived, is_locked, is_online_only};
-use glint_model::file_types::{Kind, has_own_icon, is_postscript};
+use glint_model::file_types::{Kind, folder_icons, has_own_icon, is_marked_folder, is_postscript};
 use glint_model::grid::{icon_size, thumb_step};
 use glint_model::num::{nearest_f32, saturating_i32};
 use std::collections::{HashMap, HashSet};
@@ -167,10 +167,13 @@ fn with_key<T>(entry: &FileEntry, square: f32, scale: f32, look: impl FnOnce(&Ke
     let text = picture_path(entry)?;
     Some(LOWERED.with_borrow_mut(|path| {
         lower_into(text, path);
+        if entry.dir {
+            path.push('\\');
+        }
         look(&KeyRef {
             path,
             step: thumb_step(square, scale),
-            modified: entry.modified,
+            modified: as_of(entry),
             bytes: entry.size,
             cloud: is_online_only(entry),
         })
@@ -196,13 +199,18 @@ pub struct Want {
 
 impl Want {
     /// What a tile of `square` logical pixels (at a window `scale` of device pixels to one) asks for `entry`;
-    /// `None` for what has no thumbnail to ask for: a folder, an item in an archive Glint can't read (locked) or one
+    /// `None` for what has no thumbnail to ask for: a folder without a mark that it has an icon, an item in an archive Glint can't read (locked) or one
     /// that only lists, a program in any archive, and an item whose path isn't Unicode.
     #[must_use]
     pub fn for_entry(entry: &FileEntry, square: f32, scale: f32) -> Option<Want> {
+        let mut path = picture_path(entry)?.to_owned();
+        if entry.dir {
+            // This is how the service tells that it is one.
+            path.push('\\');
+        }
         Some(Want {
-            path: picture_path(entry)?.to_owned(),
-            modified: entry.modified,
+            path,
+            modified: as_of(entry),
             bytes: entry.size,
             cached_only: is_online_only(entry),
             step: thumb_step(square, scale),
@@ -232,11 +240,20 @@ pub fn is_eligible(entry: &FileEntry) -> bool {
     picture_path(entry).is_some()
 }
 
+/// When `entry` last changed, as its pictures are kept by. A folder is no other when another icon is chosen for it.
+fn as_of(entry: &FileEntry) -> i64 {
+    if entry.dir {
+        entry.modified.wrapping_add(folder_icons())
+    } else {
+        entry.modified
+    }
+}
+
 /// The path that `entry`'s pictures are asked for and kept by, if it can have any. The service takes paths as text,
 /// so an item whose path isn't Unicode keeps its icon. So does a program in an archive: all of it would be unpacked for
 /// the icon.
 fn picture_path(entry: &FileEntry) -> Option<&str> {
-    if entry.dir || is_locked(entry) || (is_archived(entry) && has_own_icon(entry)) {
+    if (entry.dir && !is_marked_folder(entry)) || is_locked(entry) || (is_archived(entry) && has_own_icon(entry)) {
         return None;
     }
     entry.path.to_str()

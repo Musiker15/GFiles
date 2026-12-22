@@ -211,6 +211,33 @@ fn only_files_windows_can_make_thumbnails_of_are_asked_for() {
 }
 
 #[test]
+fn a_folder_with_a_mark_is_asked_for_and_again_once_its_icon_changed() {
+    use glint_model::entries::{RawEntry, attr, with_details};
+    use glint_model::file_types::{folder_icons_changed, show_folder_icons};
+    let _guard = testing::lock();
+    let raw = RawEntry {
+        name: "Things.SVG".into(),
+        dir: true,
+        attrs: attr::DIRECTORY | attr::READONLY,
+        modified: 5,
+        ..Default::default()
+    };
+    let folder = with_details(raw, "C:\\");
+    show_folder_icons();
+    let want = Want::for_entry(&folder, 32., 1.).expect("it may have an icon");
+    assert_eq!(want.path, r"C:\Things.SVG\");
+    assert!(!want.vector);
+    let agrees = |want: &Want| with_key(&folder, 32., 1., |key| key.parts() == want.key().parts());
+    assert_eq!(agrees(&want), Some(true));
+    folder_icons_changed();
+    assert_eq!(agrees(&want), Some(false), "what was held is not its icon any more");
+    assert_eq!(
+        agrees(&Want::for_entry(&folder, 32., 1.).expect("as before")),
+        Some(true)
+    );
+}
+
+#[test]
 fn the_lru_forgets_what_it_is_told_to_and_its_order_too() {
     let mut lru = Lru::new();
     for n in 1..=4 {

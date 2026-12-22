@@ -592,16 +592,16 @@ impl FileList {
         let RowCtx { frame, entry, i, t, .. } = *row;
         let kind = kind_of(entry);
         let renaming = frame.renaming.as_deref() == Some(entry.path.as_path());
-        let mark = match self.look_of(frame, entry, cx) {
-            Some(look) => thumbnail_square(&look, kind, frame.box_px, frame.box_px, false, cx).into_any_element(),
-            None => match entry
-                .dir
-                .then(|| self.explorer.read(cx).known_id_of(&entry.path))
-                .flatten()
-            {
-                Some(known) => crate::art::known_folder(known, px(frame.box_px), cx).into_any_element(),
-                None => crate::art::kind(kind, px(frame.box_px), cx).into_any_element(),
-            },
+        let known = entry
+            .dir
+            .then(|| self.explorer.read(cx).known_id_of(&entry.path))
+            .flatten();
+        let mark = match (known, self.look_of(frame, entry, cx)) {
+            (Some(known), _) => crate::art::known_folder(known, px(frame.box_px), cx).into_any_element(),
+            (None, Some(look)) => {
+                thumbnail_square(&look, kind, frame.box_px, frame.box_px, false, cx).into_any_element()
+            }
+            (None, None) => crate::art::kind(kind, px(frame.box_px), cx).into_any_element(),
         };
         // The grid has just given way to the list: the picture is on its way from its tile.
         let flying = frame

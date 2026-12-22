@@ -119,7 +119,8 @@ pub fn kind_icon_filled(kind: &Kind, icon_px: Pixels, cx: &App) -> Div {
 /// of its sign: alone it would be lost, and made larger a blur.
 fn own_icon(drawn: &Drawn, kind: &Kind, across: Pixels, bottom: bool, cx: &App) -> Div {
     let size = size(px(drawn.width), px(drawn.height));
-    if size.width.max(size.height) * 2. <= across {
+    // A folder's stands alone at any size: a page would say that it is a file.
+    if kind.icon != KindIcon::Folder && size.width.max(size.height) * 2. <= across {
         return crate::art::page_with(across, theme::kind_tone(kind, cx).color, drawn.image.clone(), size, cx);
     }
     let under = if bottom {
