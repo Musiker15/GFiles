@@ -18,7 +18,11 @@ impl SettingsView {
             stacked_row(t!("Theme"), None, themes("theme", s.theme, cx), t),
             setting_row(
                 t!("Accent color"),
-                Some(t!("Glint's pink, or the color chosen in Windows")),
+                Some(if theme::app_accent(cx).is_some() {
+                    t!("The color of the logo, or the color chosen in Windows")
+                } else {
+                    t!("Glint's pink, or the color chosen in Windows")
+                }),
                 vec![segments::segmented(
                     "settings-choice-accent",
                     t!("Accent color"),

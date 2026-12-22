@@ -8,6 +8,15 @@ use glint_win::shell::drag::{DataObject, DragPicture, DropEffect};
 use glint_win::shell::{PictureKind, ShellItem, ShellItems};
 use glint_win::window::Hwnd;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
+
+/// The fill of the number of items dragged, as `0x00RRGGBB`: pink-600, Glint's accent, until [`set_count_color`].
+static COUNT_COLOR: AtomicU32 = AtomicU32::new(0x00db_2777);
+
+/// Fills the number of items dragged with `rgb` from now on. The number itself is white.
+pub fn set_count_color([r, g, b]: [u8; 3]) {
+    COUNT_COLOR.store(u32::from_be_bytes([0, r, g, b]), Ordering::Relaxed);
+}
 
 /// Runs on the UI thread (OLE is initialized there and the drag loop needs it).
 ///
@@ -178,13 +187,13 @@ fn draw_count_pill(canvas: &mut [u8], side: usize, count: usize) {
     let pill_h = 17;
     let px = (78 + 8usize).saturating_sub(pill_w);
     let py = 82 - pill_h + 6;
-    // Glint pink accent (#db2777 -> BGR: 119, 39, 219).
+    let [_, r, g, b] = COUNT_COLOR.load(Ordering::Relaxed).to_be_bytes();
     rounded_rect(
         canvas,
         side,
         (px, py, pill_w, pill_h),
         8.5,
-        (119, 39, 219, 248),
+        (b, g, r, 248),
         (255, 255, 255, 220),
     );
     let tx = px + (pill_w - text_w) / 2;

@@ -32,6 +32,8 @@ too. When upstream is merged, this list is the checklist of what to carry forwar
 | 22 | glint-views | `dialogs/marks_import.rs` (`apply_plan`) | An app can have an import it planned itself applied: with the progress, what happened, and one step of Undo | The import from Files has a dialog of its own, and what follows it is the same | not yet |
 | 23 | glint-views | `components/menus/running.rs` (`use_properties`, `ask_for_properties`), its callers in `palette/mod.rs` and `preview/frame/menu.rs`, `menus/item.rs` (`ItemCtx::properties_together`) | An app can show the properties itself, and then the menu of several items has them too | Files has a properties window of its own, which is about all the selected items | not yet |
 | 24 | glint-explorer | `explorer/rename.rs` (`Explorer::rename_path`) | Renames an item that no tab shows, with the same rules, the same engine and Undo | The name in the properties window can be changed, and the window outlives the tab it was opened from | not yet |
+| 25 | glint-kit, glint-views | `theme.rs` (`set_app_accent`, `app_accent`, `chosen_accent`), `components/settings/appearance.rs` | An app can have an accent of its own in place of Glint's pink, in every view and in the settings' choice between it and Windows' | GFiles' own accent is the green of its logo | not yet |
+| 26 | glint-core | `shell/imp/drag.rs` (`set_count_color`), `shell/mod.rs`; set in glint-kit's `theme.rs` (`apply`) | The number beside the pointer when several items are dragged has the accent in use | It was pink whatever the accent | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

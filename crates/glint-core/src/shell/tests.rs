@@ -133,6 +133,14 @@ fn draws_drag_preview_card_with_badge() {
     // Center of the card is opaque/translucent; multi-item card also draws the stacked card and badge.
     assert!(single[(44 * side + 44) * 4 + 3] > 200);
     assert_ne!(single, multi);
+    // Another color shows in the badge, and only there.
+    set_count_color([10, 128, 91]);
+    let (mut single_green, mut multi_green) = (vec![0u8; single.len()], vec![0u8; multi.len()]);
+    imp::drag::draw_drag_card(&mut single_green, side, &icon, 16, 16, 1);
+    imp::drag::draw_drag_card(&mut multi_green, side, &icon, 16, 16, 12);
+    set_count_color([219, 39, 119]);
+    assert_eq!(single, single_green);
+    assert_ne!(multi, multi_green);
 }
 
 #[test]

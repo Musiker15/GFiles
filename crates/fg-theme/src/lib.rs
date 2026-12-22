@@ -1,6 +1,6 @@
 //! Files' look on Glint's views: the Fluent colors of Windows 11, which Files draws with, put into Glint's
-//! theme tokens. The accent stays Windows' own, as Glint already takes it from there, and so do the colors
-//! Fluent has nothing for (the loading sweep, good news and warnings, errors, code).
+//! theme tokens. The accent is Windows' own, as Glint already takes it from there, or the green of `GFiles`' logo. The
+//! colors Fluent has nothing for stay Glint's (good news and warnings, errors, code).
 
 // A test panics when it fails. The workspace's check-private-items also makes missing_panics_doc ask every test
 // function for a section saying so.
@@ -12,7 +12,7 @@ mod palette;
 pub use palette::{FilesPalette, files_palette, palette};
 
 use fluent::{DARK, LIGHT, argb};
-use glint_kit::theme::{Looks, Tokens, set_token_hook};
+use glint_kit::theme::{Looks, Tokens, WindowsAccent, set_app_accent, set_token_hook};
 use gpui_kit::App;
 
 /// Glint's tokens `base` with Files' Fluent colors in place of Glint's own. A [`glint_kit::theme::TokenHook`].
@@ -46,8 +46,19 @@ pub fn files_tokens(base: Tokens, _looks: &Looks) -> Tokens {
     }
 }
 
-/// Makes every theme Glint applies from now on Files' ([`files_tokens`]), and applies it.
+/// The green of the logo (`assets/logo/GFiles.svg`), the accent where Windows' isn't chosen. The logo's folder goes
+/// from [`LOGO`]'s second lighter shade, which fills in the dark, to its base. What fills in the light is a little
+/// darker than that, for white text on it to have 4.5:1.
+pub const LOGO: WindowsAccent = WindowsAccent {
+    accent: [0x0B, 0x8C, 0x64],
+    light: [[0x15, 0xA6, 0x77], [0x1F, 0xC0, 0x8A], [0x5F, 0xD9, 0xAE]],
+    dark: [[0x0A, 0x80, 0x5B], [0x0A, 0x66, 0x4A], [0x0A, 0x4F, 0x3C]],
+};
+
+/// Makes every theme Glint applies from now on Files' ([`files_tokens`]), with the logo's green for Glint's pink, and
+/// applies it.
 pub fn init(cx: &mut App) {
+    set_app_accent(cx, LOGO);
     set_token_hook(cx, files_tokens);
 }
 

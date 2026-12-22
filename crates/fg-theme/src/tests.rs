@@ -119,3 +119,59 @@ fn the_palette_follows_a_switch_to_dark(cx: &mut gpui_kit::TestAppContext) {
         assert!(close(palette(cx).card_secondary, argb(0x08FF_FFFF)));
     });
 }
+
+/// WCAG's relative luminance of an sRGB color.
+fn luminance(color: [u8; 3]) -> f64 {
+    let [r, g, b] = color.map(|part| {
+        let part = f64::from(part) / 255.;
+        if part <= 0.040_45 {
+            part / 12.92
+        } else {
+            ((part + 0.055) / 1.055).powf(2.4)
+        }
+    });
+    0.2126f64.mul_add(r, 0.7152f64.mul_add(g, 0.0722 * b))
+}
+
+fn contrast(one: [u8; 3], other: [u8; 3]) -> f64 {
+    let (one, other) = (luminance(one) + 0.05, luminance(other) + 0.05);
+    one.max(other) / one.min(other)
+}
+
+#[test]
+fn the_logos_green_reads_in_both_modes() {
+    assert!(contrast(LOGO.dark[0], [255; 3]) >= 4.5);
+    // On Fluent's `SolidBackgroundFillColorBase` in the dark.
+    assert!(contrast(LOGO.light[1], [0x20; 3]) >= 4.5);
+}
+
+#[test]
+fn the_green_is_the_logos() {
+    let logo = include_str!("../../../assets/logo/GFiles.svg");
+    for [r, g, b] in [LOGO.accent, LOGO.light[1], LOGO.dark[2]] {
+        let written = format!("#{r:02X}{g:02X}{b:02X}");
+        assert!(logo.contains(&written), "{written}");
+    }
+}
+
+#[gpui_kit::test]
+fn gfiles_own_accent_is_green_and_not_pink(cx: &mut gpui_kit::TestAppContext) {
+    use glint_kit::theme::{apply, glint_accent, set_looks, tokens};
+    use glint_model::store::Accent;
+    let _guard = glint_kit::testing::lock();
+    cx.update(|cx| {
+        glint_kit::testing::init(cx);
+        init(cx);
+        set_looks(
+            cx,
+            Looks {
+                accent: Accent::Glint,
+                ..looks()
+            },
+        );
+        apply(cx);
+        let green = argb(0xFF0A_805B);
+        assert!(close(tokens(cx).primary, green), "{:?}", tokens(cx).primary);
+        assert!(close(glint_accent(cx), green), "{:?}", glint_accent(cx));
+    });
+}

@@ -205,7 +205,7 @@ fn it_stands_on_the_left_right_to_left(cx: &mut TestAppContext) {
     testing::set_rtl(false);
 }
 
-/// Files draws with `SystemAccentColor`; Glint's own pink is there to choose in the settings.
+/// Files draws with `SystemAccentColor`; the green of the logo is there to choose in the settings.
 #[gpui_kit::test]
 fn a_first_start_takes_windows_accent(cx: &mut TestAppContext) {
     let _guard = testing::lock();

@@ -16841,6 +16841,10 @@ msgstr "{what} aus „Zuletzt verwendet“ entfernt"
 
 #. GFiles' own texts (crates/fg-*). Kept together at the end, so Glint's updates to this file merge cleanly.
 #: crates/fg-*
+msgid "The color of the logo, or the color chosen in Windows"
+msgstr "Die Farbe des Logos oder die in Windows gewählte Farbe"
+
+#: crates/fg-*
 msgid "Settings, under Tools, installs 7-Zip."
 msgstr "Unter Einstellungen, Tools lässt sich 7-Zip installieren."
 

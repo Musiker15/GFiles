@@ -269,13 +269,20 @@ impl Tokens {
     }
 }
 
+/// An opaque color as sRGB bytes.
+fn rgb_of(color: Hsla) -> [u8; 3] {
+    let color = color.to_rgb();
+    [color.r, color.g, color.b].map(|part| glint_model::num::saturating_u8((part * 255.).round()))
+}
+
 /// White or near-black text on a fill, whichever reads better: glint-model's WCAG choice.
 fn text_on([r, g, b]: [u8; 3]) -> Hsla {
     let white = glint_model::color::text_on(&format!("#{r:02x}{g:02x}{b:02x}")).starts_with("0 0% 100%");
     if white { hsl(0., 0., 100.) } else { hsl(0., 0., 7.) }
 }
 
-/// Windows' accent color and its shades, as sRGB: the base, then lighter (1–3) and darker (1–3).
+/// Windows' accent color and its shades, as sRGB: the base, then lighter (1–3) and darker (1–3). An app's own accent
+/// ([`set_app_accent`]) has the same.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct WindowsAccent {
     /// The accent color itself.
@@ -779,13 +786,15 @@ pub fn init(cx: &mut App) {
 /// Glint's colors in the `dark` or in the light, with the accent that is chosen: for a picture of the mode it isn't in.
 pub fn tokens_in(dark: bool, cx: &App) -> Tokens {
     let theme = cx.global::<GlintTheme>();
-    let accent = theme.windows_accent.as_ref();
-    Tokens::new(dark, accent.filter(|_| theme.looks.accent == Accent::Windows))
+    Tokens::new(
+        dark,
+        chosen_accent(theme.looks.accent, theme.windows_accent.as_ref(), cx),
+    )
 }
 
 /// The accent Glint has with [`Accent::Glint`], in the mode it is in.
 pub fn glint_accent(cx: &App) -> Hsla {
-    Tokens::new(tokens(cx).dark, None).primary
+    Tokens::new(tokens(cx).dark, app_accent(cx)).primary
 }
 
 /// The accent Glint has with [`Accent::Windows`], in the mode it is in; none until Windows' color was read.
@@ -836,6 +845,33 @@ pub fn sync_scrollbars_with_windows(cx: &mut App) {
     }
 }
 
+/// The accent an app that embeds Glint's views has in place of Glint's pink, if it set one.
+struct AppAccent(WindowsAccent);
+
+impl Global for AppAccent {}
+
+/// Has [`Accent::Glint`] mean `accent` from now on instead of Glint's pink, and applies the theme again so it shows
+/// at once.
+pub fn set_app_accent(cx: &mut App, accent: WindowsAccent) {
+    cx.set_global(AppAccent(accent));
+    if cx.has_global::<GlintTheme>() {
+        apply(cx);
+    }
+}
+
+/// The accent the app set with [`set_app_accent`]; none while [`Accent::Glint`] is Glint's pink.
+#[must_use]
+pub fn app_accent(cx: &App) -> Option<&WindowsAccent> {
+    cx.try_global::<AppAccent>().map(|AppAccent(accent)| accent)
+}
+
+/// The accent for the `setting`: Windows' once it was read, or the app's; none for Glint's pink.
+fn chosen_accent<'a>(setting: Accent, windows: Option<&'a WindowsAccent>, cx: &'a App) -> Option<&'a WindowsAccent> {
+    windows
+        .filter(|_| setting == Accent::Windows)
+        .or_else(|| app_accent(cx))
+}
+
 /// Changes the tokens [`apply`] makes, before a picture behind the window thins them: for an app that embeds
 /// Glint's views with a palette of its own. It gets Glint's tokens for the palette in use and the looks they
 /// were made for, and returns the ones to show.
@@ -873,9 +909,9 @@ pub fn apply(cx: &mut App) {
     };
     // The menus that Windows draws for Glint go with it: the tray icon's, and Windows' own for files and folders.
     glint_win::menu::set_dark(dark);
-    let accent = (looks.accent == Accent::Windows)
-        .then_some(windows_accent.as_ref())
-        .flatten();
+    let accent = chosen_accent(looks.accent, windows_accent.as_ref(), cx);
+    // The number beside the pointer in a drag is white on the shade for the light, whatever the mode.
+    glint_core::shell::set_count_color(rgb_of(Tokens::new(false, accent).primary));
     let tokens = Tokens::new(dark, accent);
     let tokens = match cx.try_global::<Hook>() {
         Some(Hook(hook)) => hook(tokens, &looks),

@@ -411,3 +411,41 @@ fn without_a_hook_the_tokens_are_glints_own(cx: &mut gpui_kit::TestAppContext) {
         assert!(close(tokens(cx).background, Tokens::new(false, None).background));
     });
 }
+
+#[gpui_kit::test]
+fn an_apps_accent_takes_the_place_of_pink(cx: &mut gpui_kit::TestAppContext) {
+    let _guard = crate::testing::lock();
+    let shades = |base: u8| WindowsAccent {
+        accent: [0, base, 0],
+        light: [[1, base, 0], [2, base, 0], [3, base, 0]],
+        dark: [[4, base, 0], [5, base, 0], [6, base, 0]],
+    };
+    cx.update(|cx| {
+        gpui_kit::init(cx);
+        set_looks(
+            cx,
+            Looks {
+                accent: Accent::Glint,
+                ..light_looks()
+            },
+        );
+        apply(cx);
+        set_app_accent(cx, shades(100));
+        assert!(close(tokens(cx).primary, from_rgb([4, 100, 0])));
+        assert!(close(glint_accent(cx), from_rgb([4, 100, 0])));
+        assert!(close(tokens_in(true, cx).primary, from_rgb([2, 100, 0])));
+        // Windows' own, once it is chosen and read, and the app's until then.
+        set_looks(
+            cx,
+            Looks {
+                accent: Accent::Windows,
+                ..light_looks()
+            },
+        );
+        apply(cx);
+        assert!(close(tokens(cx).primary, from_rgb([4, 100, 0])));
+        set_windows_accent(cx, shades(200));
+        assert!(close(tokens(cx).primary, from_rgb([4, 200, 0])));
+        assert!(close(glint_accent(cx), from_rgb([4, 100, 0])));
+    });
+}
