@@ -1,0 +1,22 @@
+[package]
+name = "fg-properties"
+description = "What Windows knows of a file, a folder or a drive, and how to change it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+glint-model = { path = "../glint-model" }
+glint-win = { path = "../glint-win" }
+windows = { workspace = true, features = [
+    "Win32_Security",
+    "Win32_Storage_FileSystem",
+    "Win32_System_SystemServices",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }

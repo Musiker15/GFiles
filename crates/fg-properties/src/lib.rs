@@ -1,0 +1,17 @@
+//! What the properties window shows of files, folders and drives, and how it changes them. It has no window of its own:
+//! every call here blocks, and is made off the UI thread.
+//!
+//! Nothing here reads the contents of a file that is only online, which would download it.
+
+#![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
+
+mod count;
+mod overview;
+mod subject;
+
+#[cfg(test)]
+mod tests;
+
+pub use count::{Totals, count};
+pub use overview::{About, DriveAbout, LinkKind, about, drive};
+pub use subject::{Page, Subject, pages, subject};

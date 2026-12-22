@@ -1,0 +1,83 @@
+//! What a properties window is about, and which pages it has.
+
+use crate::overview::{About, LinkKind};
+use std::path::{Component, Path, PathBuf, Prefix};
+
+/// What a properties window is about.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Subject {
+    /// Files and folders: one or more.
+    Items(Vec<PathBuf>),
+    /// A drive, by its root, such as `C:\`.
+    Drive(PathBuf),
+}
+
+/// A page of the window.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Page {
+    /// The name, the size, the dates and the attributes.
+    General,
+    /// The checksums of a file.
+    Hashes,
+    /// Where a shortcut leads, and how.
+    Shortcut,
+    /// What the file says of itself, such as a song's artist.
+    Details,
+    /// The icon.
+    Customization,
+}
+
+/// What `paths` are, together: the root of a drive on its own is the drive. `None` for no path.
+#[must_use]
+pub fn subject(paths: Vec<PathBuf>) -> Option<Subject> {
+    if let [path] = paths.as_slice()
+        && let Some(root) = drive_root(path)
+    {
+        return Some(Subject::Drive(root));
+    }
+    (!paths.is_empty()).then_some(Subject::Items(paths))
+}
+
+/// `path` as the root of a drive, `C:\`, if it is one.
+fn drive_root(path: &Path) -> Option<PathBuf> {
+    let mut parts = path.components();
+    let Some(Component::Prefix(prefix)) = parts.next() else {
+        return None;
+    };
+    let (Prefix::Disk(letter) | Prefix::VerbatimDisk(letter)) = prefix.kind() else {
+        return None;
+    };
+    parts
+        .all(|part| part == Component::RootDir)
+        .then(|| PathBuf::from(format!(r"{}:\", char::from(letter).to_ascii_uppercase())))
+}
+
+/// The pages for `subject`, `about` being what is known of its items: those of Files
+/// (`PropertiesNavigationItemsFactory.cs`) that `GFiles` has, in its order.
+#[must_use]
+pub fn pages(subject: &Subject, about: &[About]) -> Vec<Page> {
+    let mut pages = vec![Page::General];
+    match (subject, about) {
+        (Subject::Drive(_), _) | (_, []) => {}
+        (Subject::Items(_), [one]) => {
+            if !one.folder {
+                pages.push(Page::Hashes);
+            }
+            if matches!(one.link, Some(LinkKind::Shell | LinkKind::Web)) {
+                pages.push(Page::Shortcut);
+            }
+            if !one.folder {
+                pages.push(Page::Details);
+            }
+            if one.folder || one.link == Some(LinkKind::Shell) {
+                pages.push(Page::Customization);
+            }
+        }
+        (Subject::Items(_), several) => {
+            if several.iter().all(|item| !item.folder) {
+                pages.push(Page::Details);
+            }
+        }
+    }
+    pages
+}

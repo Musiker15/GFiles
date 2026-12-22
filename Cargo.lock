@@ -2199,6 +2199,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-properties"
+version = "0.26.0"
+dependencies = [
+ "glint-model",
+ "glint-win",
+ "windows 0.101.0",
+]
+
+[[package]]
 name = "fg-shell"
 version = "0.26.0"
 dependencies = [
