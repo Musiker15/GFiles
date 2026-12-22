@@ -98,6 +98,16 @@ pub fn repair(app: &AppHandle) {
     crate::win_e::follow();
 }
 
+/// Takes out what File Explorer runs this very copy for: the menu entries, folders by default and Win+E, each back to what
+/// was there before. For an uninstaller that starts the app to do it. Another copy's entries stay.
+///
+/// # Errors
+///
+/// [`Error::NoExe`] when the app can't be found, or when a registry entry can't be read, written or deleted.
+pub fn take_out() -> Result<(), Error> {
+    imp::take_out()
+}
+
 /// The current user's registry and the exe its entries run, for the Run key too (Start with Windows), the Jump
 /// List and the tray's File Explorer entries.
 pub use imp::{installed_exe, launch_exe};
@@ -358,6 +368,30 @@ mod imp {
             Ok(false)
         }
 
+        /// Whether the command at `key` runs this very exe.
+        fn runs_this(&self, key: &str) -> bool {
+            self.own_exe(key)
+                .is_some_and(|exe| exe.eq_ignore_ascii_case(&into_text(&self.exe)))
+        }
+
+        /// Gives everything back that runs this very exe, and leaves another copy's entries.
+        ///
+        /// # Errors
+        ///
+        /// When a registry entry can't be read, written or deleted.
+        fn take_out(&self) -> io::Result<()> {
+            if self.is_win_e() {
+                self.set_win_e(false)?;
+            }
+            if PLACES
+                .iter()
+                .any(|place| self.runs_this(&format!(r"{}\command", self.key(place))))
+            {
+                self.set(false, false)?;
+            }
+            Ok(())
+        }
+
         /// The exes the entries run, as their commands name them.
         fn exes(&self) -> Vec<String> {
             PLACES
@@ -393,8 +427,7 @@ mod imp {
 
         pub(super) fn is_win_e(&self) -> bool {
             // The command holds this exe as `display` wrote it.
-            self.win_e_exe()
-                .is_some_and(|exe| exe.eq_ignore_ascii_case(&into_text(&self.exe)))
+            self.runs_this(&self.win_e_command_key())
         }
 
         /// Turns the Win+E takeover on or off.
@@ -552,9 +585,24 @@ mod imp {
         Ok(())
     }
 
+    /// Takes out what runs this very exe.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::NoExe`] when the app can't be found, or when a registry entry can't be read, written or deleted.
+    pub(super) fn take_out() -> Result<(), Error> {
+        let verbs = Verbs::named(name(instance_prefix())).ok_or(Error::NoExe)?;
+        Ok(verbs.take_out()?)
+    }
+
     pub(super) fn repair(app: &AppHandle) {
-        let Some(verbs) = Verbs::for_app(app) else { return };
-        let installed = installed_exe().is_some();
+        if let Some(verbs) = Verbs::for_app(app) {
+            repair_verbs(&verbs, installed_exe().is_some());
+        }
+    }
+
+    /// [`repair`](super::repair) for `verbs`, by a copy that is `installed` or not.
+    fn repair_verbs(verbs: &Verbs, installed: bool) {
         if verbs.exes().iter().all(|exe| Path::new(exe).exists()) {
             if verbs.settle_explore(installed).unwrap_or(false) {
                 glint_win::shell::associations_changed();
@@ -1000,6 +1048,102 @@ mod imp {
             assert!(verbs.is_win_e());
             verbs.set_win_e(false).unwrap();
             assert_eq!(dump(&scratch.0), before, "what was there comes back exactly");
+        }
+
+        /// `text` as a value whose variables Windows fills in.
+        fn expanded(text: &str) -> registry::Value {
+            registry::Value {
+                kind: REG_EXPAND_SZ,
+                data: text.encode_utf16().chain([0]).flat_map(u16::to_le_bytes).collect(),
+            }
+        }
+
+        /// What Files writes for Win+E (`Assets/FilesOpenDialog/SetFilesAsDefault.reg`): a path with a variable in it.
+        fn files_takes_win_e(verbs: &Verbs) {
+            let launcher = r#""%LOCALAPPDATA%\Files\Files.App.Launcher.exe""#;
+            let key = verbs.win_e_command_key();
+            registry::set(&key, "", &expanded(launcher)).unwrap();
+            registry::set_string(&key, "DelegateExecute", "").unwrap();
+        }
+
+        #[test]
+        fn taking_win_e_and_giving_it_back_restores_files_entry() {
+            let scratch = Scratch::new("win_e_files");
+            let verbs = scratch.verbs();
+            files_takes_win_e(&verbs);
+            let kept = registry::get(&verbs.win_e_command_key(), "");
+            let before = dump(&scratch.0);
+            verbs.set_win_e(true).unwrap();
+            assert!(verbs.is_win_e());
+            verbs.set_win_e(false).unwrap();
+            assert_eq!(dump(&scratch.0), before);
+            assert_eq!(
+                registry::get(&verbs.win_e_command_key(), ""),
+                kept,
+                "its variable is still one"
+            );
+        }
+
+        /// Files takes the whole key with it when it is turned off there.
+        #[test]
+        fn an_entry_another_app_deleted_shows_as_off_and_stays_off() {
+            let scratch = Scratch::new("win_e_deleted");
+            let verbs = scratch.verbs();
+            verbs.set(true, true).unwrap();
+            verbs.set_win_e(true).unwrap();
+            registry::delete_tree(&format!(r"{}\{WIN_E_CLSID}", verbs.classes)).unwrap();
+            registry::delete_value(&verbs.folders(), "").unwrap();
+            for _ in 0..2 {
+                assert!(!verbs.is_win_e());
+                assert_eq!(verbs.status(), (true, false));
+                repair_verbs(&verbs, true);
+            }
+        }
+
+        #[test]
+        fn an_entry_another_app_took_is_left_alone() {
+            let scratch = Scratch::new("win_e_taken");
+            let mut verbs = scratch.verbs();
+            // This copy is there, so there is nothing to repair for want of it.
+            verbs.exe = std::env::current_exe().unwrap();
+            verbs.set(true, true).unwrap();
+            verbs.set_win_e(true).unwrap();
+            files_takes_win_e(&verbs);
+            registry::set_string(&verbs.folders(), "", "openinfiles").unwrap();
+            let taken = || {
+                (
+                    registry::get(&verbs.win_e_command_key(), ""),
+                    registry::get(&verbs.folders(), ""),
+                )
+            };
+            let before = taken();
+            repair_verbs(&verbs, true);
+            assert!(!verbs.is_win_e());
+            assert_eq!(verbs.status(), (true, false));
+            verbs.take_out().unwrap();
+            assert_eq!(taken(), before);
+        }
+
+        #[test]
+        fn removing_the_integration_leaves_nothing_of_ours() {
+            let scratch = Scratch::new("take_out");
+            let verbs = verbs_with_neighbours(&scratch);
+            files_takes_win_e(&verbs);
+            let before = dump(&scratch.0);
+            verbs.set(true, true).unwrap();
+            verbs.set_win_e(true).unwrap();
+            let on = dump(&scratch.0);
+            // Another copy of the app, uninstalled: the entries aren't for it.
+            let other = Verbs {
+                exe: PathBuf::from(r"D:\Other\Glint.exe"),
+                ..scratch.verbs()
+            };
+            other.take_out().unwrap();
+            assert_eq!(dump(&scratch.0), on);
+            verbs.take_out().unwrap();
+            assert_eq!(dump(&scratch.0), before);
+            verbs.take_out().unwrap();
+            assert_eq!(dump(&scratch.0), before, "there is nothing left to take out");
         }
 
         /// A folder in %TEMP%, removed afterwards (the links in it, not what they lead to).

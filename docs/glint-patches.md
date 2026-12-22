@@ -25,6 +25,8 @@ too. When upstream is merged, this list is the checklist of what to carry forwar
 | 15 | glint-core | `lib.rs` (`set_install_mark`), `verbs.rs` (`name`, `label`) | File Explorer's entries have the name and the words of the app that embeds Glint, whether they are "ours" is asked by that name, and an app can name the file that marks an installed copy | The entries were named after the identifier, and "do folders open here" asked for Glint's: with both installed, each took the other's for its own | not yet |
 | 16 | glint-explorer | `platform/tray.rs` (`Callbacks::quick_search`, `commands`, `run_name`) | Quick search in the tray is optional, and the Run value is named after the app | GFiles has no quick search window, and would have overwritten Glint's Run value | not yet |
 | 17 | glint-model | `i18n/app_name.rs` (new), `i18n.rs` (`translate`, `translate_form`) | An app says its name once, and every text has it in place of "Glint" | 150 texts say "Glint", in seven languages | not yet |
+| 18 | glint-views | `components/settings/integration.rs` (`offer_to_keep_running`, `sometimes_misses`) | Where Windows doesn't read the Win+E entry, the switch can come with a button that turns on Keep running in the tray and Start with Windows | Glint says so in the switch's hint, and the two settings are on another page | not yet |
+| 19 | glint-core | `verbs.rs` (`take_out`, `runs_this`, `repair_verbs`) | An app can take out the entries that run this very copy, without its setup program | GFiles is removed by a script; Glint's uninstaller does this in NSIS | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
