@@ -41,6 +41,17 @@ use std::time::Duration;
 /// What the app is called: Glint and Files.
 pub const NAME: &str = "GFiles";
 
+/// The file `scripts/install.ps1` leaves next to the app: a copy that has it stays where it is, so Windows may be told
+/// to run it.
+pub const INSTALL_MARK: &str = "GFiles.install.json";
+
+/// Has Glint's crates call the app by its name, in what is shown and in what Windows keeps. First thing in `main`; a
+/// second call changes nothing.
+pub fn name_the_app() {
+    glint_model::i18n::set_app_name(NAME);
+    glint_core::set_install_mark(INSTALL_MARK);
+}
+
 /// How long the window stays hidden waiting for the first folder, as Glint's (`startup::SHOWN_EMPTY_AFTER`).
 const SHOWN_EMPTY_AFTER: Duration = Duration::from_millis(120);
 
@@ -51,6 +62,7 @@ const ROW_HEIGHT: Rems = rems(2.25);
 /// Files' colors over the theme and Files' rows in the list. The app's identifier must be set by now: the saved state
 /// is read here, from the folder it names.
 pub fn init(cx: &mut App) {
+    name_the_app();
     gpui_kit::init(cx);
     kit::init(cx);
     state::init(cx);

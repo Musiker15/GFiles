@@ -18,6 +18,7 @@ fn main() {
         eprintln!("GFiles: the app's identifier was read before it was set");
         std::process::exit(1);
     }
+    fg_shell::name_the_app();
     glint_core::startup::mark("main");
     // Glint's helpers run as the app's own exe started again with a worker's arguments.
     if let Some(code) = glint_core::worker() {
