@@ -11,6 +11,7 @@ mod com;
 mod combined;
 mod compatibility;
 mod count;
+mod cover;
 mod details;
 mod drive;
 mod elevated;
@@ -35,6 +36,7 @@ pub use compatibility::{
     troubleshooter,
 };
 pub use count::{Totals, count};
+pub use cover::{Cover, CoverKind, picture, set_cover, takes_cover};
 pub use details::{Detail, Section, Value, clearable, details, write_details};
 pub use drive::{format_dialog, set_label};
 pub use elevated::{change_owner, item_number, owner_worker};

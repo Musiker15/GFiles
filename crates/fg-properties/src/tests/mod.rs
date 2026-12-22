@@ -3,6 +3,7 @@ mod change;
 mod combined;
 mod compatibility;
 mod count;
+mod cover;
 mod details;
 mod drive;
 mod elevated;

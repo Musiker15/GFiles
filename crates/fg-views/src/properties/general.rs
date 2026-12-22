@@ -1,11 +1,16 @@
 //! The page "General" (`Views/Properties/GeneralPage.xaml`): what the item is, where it is, how big, how old, and its
 //! attributes.
 
+mod cover;
+
+use self::cover::NewCover;
 use super::parts::{self, card, divider, fold, in_full, text_line};
 use super::readers::{Readers, Reading};
 use super::{Failure, PageView, Saved, SharedHost, reason};
 use crate::sidebar::id_of;
-use fg_properties::{About, COMPRESSED, Combined, Flags, Totals, about, combine, count, set_flags, unblock};
+use fg_properties::{
+    About, COMPRESSED, Combined, Cover, Flags, Totals, about, combine, count, set_cover, set_flags, unblock,
+};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -136,6 +141,12 @@ pub(super) struct GeneralPage {
     wanted: Flags,
     /// Whether the mark of a download is to go.
     unblock: bool,
+    /// The cover that was chosen and isn't saved.
+    cover: Option<NewCover>,
+    /// Asks for one, and reads it.
+    choosing: Option<Task<()>>,
+    /// Why the last one that was chosen isn't taken.
+    refused: Option<SharedString>,
     /// What is in the folders among the items, as far as it is counted.
     totals: Totals,
     counting: Counting,
@@ -165,6 +176,9 @@ impl GeneralPage {
             name: None,
             wanted: Flags::default(),
             unblock: false,
+            cover: None,
+            choosing: None,
+            refused: None,
             totals: Totals::default(),
             counting: Counting::Done,
             to_read: false,
@@ -220,6 +234,11 @@ impl GeneralPage {
         self.combined = combine(&about);
         self.unblock &= self.combined.downloaded > 0;
         if let State::Items(found) = &mut self.state {
+            // Its picture is asked for by its date and size.
+            if let (Some(entry), Some(first)) = (&mut found.entry, about.first()) {
+                entry.modified = since_epoch(first.modified);
+                entry.size = first.size;
+            }
             found.about = about;
         }
         for flag in Flag::ALL {
@@ -246,7 +265,10 @@ impl GeneralPage {
                 to.file_name()
             };
             one.name = name.unwrap_or_default().display().to_string();
-            one.path = to;
+            one.path.clone_from(&to);
+            if let Some(entry) = &mut found.entry {
+                entry.path = to;
+            }
         }
         cx.notify();
     }
@@ -358,11 +380,27 @@ impl GeneralPage {
             return Task::ready(Vec::new());
         }
         let items = found.about.clone();
+        let cover = writes.iter().find_map(|write| match write {
+            Write::Cover(cover) => Some(cover.clone()),
+            Write::Flag(..) | Write::Unblock => None,
+        });
         let written = cx.background_spawn(async move { write_all(&items, &writes) });
         cx.spawn(async move |this, cx| {
-            let (now, failed) = written.await;
-            this.update(cx, |this, cx| this.wrote(now, cx)).ok();
-            failed
+            let Written {
+                now,
+                cover_is,
+                failures,
+            } = written.await;
+            this.update(cx, |this, cx| {
+                // Another may have been chosen meanwhile.
+                let is = |new: &mut NewCover| cover.is_some_and(|cover| new.is(cover.as_ref()));
+                if cover_is {
+                    this.cover.take_if(is);
+                }
+                this.wrote(now, cx);
+            })
+            .ok();
+            failures
         })
     }
 
@@ -404,6 +442,7 @@ impl GeneralPage {
             thumbnails.show(viewer, LANE, wants, cx);
             thumbnails.look(entry, PICTURE, scale)
         });
+        let look = self.cover.as_ref().map_or(look, NewCover::look);
         frame(&look, entry, p, cx)
     }
 
@@ -431,7 +470,17 @@ impl GeneralPage {
                 None => t!("Different types"),
             },
         };
-        let picture = found.entry.as_ref().map(|entry| self.picture(entry, p, window, cx));
+        let picture = found.entry.as_ref().map(|entry| {
+            let picture = self.picture(entry, p, window, cx);
+            div()
+                .relative()
+                .flex_none()
+                .group(cover::GROUP)
+                .child(picture)
+                .when(cover::take_covers(&found.about), |picture| {
+                    picture.child(Self::cover_button(cx))
+                })
+        });
         card(p)
             .p(px(12.))
             .gap(px(8.))
@@ -441,6 +490,7 @@ impl GeneralPage {
                     .children(picture)
                     .child(div().flex_1().min_w_0().child(name)),
             )
+            .children(self.cover_refused())
             .when(!kind.is_empty(), |card| {
                 card.child(text_line("kind", t!("Type"), kind, p))
             })
@@ -675,11 +725,15 @@ fn files_and_folders(totals: Totals) -> SharedString {
 
 /// A moment with its day and time in full.
 pub(super) fn dated(time: SystemTime) -> SharedString {
-    let ms = match time.duration_since(UNIX_EPOCH) {
+    format_full_date(since_epoch(time)).into()
+}
+
+/// A moment as the lists have it, in milliseconds since 1970.
+fn since_epoch(time: SystemTime) -> i64 {
+    match time.duration_since(UNIX_EPOCH) {
         Ok(since) => i64::try_from(since.as_millis()).unwrap_or(i64::MAX),
         Err(before) => i64::try_from(before.duration().as_millis()).map_or(i64::MIN, |ms| -ms),
-    };
-    format_full_date(ms).into()
+    }
 }
 
 /// A box with `name` in it.
@@ -698,26 +752,30 @@ fn name_box(name: &str, window: &mut Window, cx: &mut Context<GeneralPage>) -> N
 }
 
 /// What to write to one item.
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 enum Write {
     Flag(Flag, bool),
     Unblock,
+    /// None takes all pictures out.
+    Cover(Option<Arc<Cover>>),
 }
 
 impl Write {
     /// What is changed, to be told.
-    fn name(self) -> SharedString {
+    fn name(&self) -> SharedString {
         match self {
             Self::Flag(flag, _) => flag.name(),
             Self::Unblock => t!("Unblock downloaded file"),
+            Self::Cover(_) => t!("Album cover"),
         }
     }
 
     /// Whether `item` needs it.
-    fn is_due(self, item: &About) -> bool {
+    fn is_due(&self, item: &About) -> bool {
         match self {
-            Self::Flag(flag, on) => flag.of(item) != on,
+            Self::Flag(flag, on) => flag.of(item) != *on,
             Self::Unblock => item.downloaded,
+            Self::Cover(_) => true,
         }
     }
 
@@ -726,28 +784,46 @@ impl Write {
     /// # Errors
     ///
     /// When the item is gone, or Windows won't change it.
-    fn to(self, item: &About) -> io::Result<()> {
+    fn to(&self, item: &About) -> io::Result<()> {
         match self {
             Self::Flag(flag, on) => {
                 let mut flags = Flags::default();
-                *flag.asked(&mut flags) = Some(on);
+                *flag.asked(&mut flags) = Some(*on);
                 set_flags(&item.path, flags)
             }
             Self::Unblock => unblock(&item.path),
+            Self::Cover(cover) => set_cover(&item.path, cover.as_deref()),
+        }
+    }
+
+    /// Why it wasn't written.
+    fn why(&self, error: &io::Error) -> SharedString {
+        match self {
+            Self::Cover(_) => cover::unwritten(error),
+            Self::Flag(..) | Self::Unblock => reason(error),
         }
     }
 }
 
-/// Writes all of `writes` to all of `items`, whatever becomes of one of them. Gives what the items are then, and what
-/// couldn't be written.
-fn write_all(items: &[About], writes: &[Write]) -> (Arc<[About]>, Vec<Failure>) {
+/// What became of the items that were written to.
+struct Written {
+    now: Arc<[About]>,
+    /// Whether all of them have the cover they were to have.
+    cover_is: bool,
+    failures: Vec<Failure>,
+}
+
+/// Writes all of `writes` to all of `items`, whatever becomes of one of them.
+fn write_all(items: &[About], writes: &[Write]) -> Written {
     let mut failures = Vec::new();
+    let mut cover_is = true;
     for item in items {
         for write in writes.iter().filter(|write| write.is_due(item)) {
             if let Err(error) = write.to(item) {
+                cover_is &= !matches!(write, Write::Cover(_));
                 failures.push(Failure {
                     what: format!("{}, {}", item.name, write.name()).into(),
-                    reason: reason(&error),
+                    reason: write.why(&error),
                 });
             }
         }
@@ -757,14 +833,18 @@ fn write_all(items: &[About], writes: &[Write]) -> (Arc<[About]>, Vec<Failure>) 
         .iter()
         .map(|item| about(&item.path).unwrap_or_else(|_| item.clone()))
         .collect();
-    (now, failures)
+    Written {
+        now,
+        cover_is,
+        failures,
+    }
 }
 
 impl EventEmitter<Entered> for GeneralPage {}
 
 impl PageView for GeneralPage {
     fn is_changed(&self, cx: &App) -> bool {
-        self.wanted != Flags::default() || self.unblock || self.typed(cx).is_some()
+        self.wanted != Flags::default() || self.unblock || self.cover.is_some() || self.typed(cx).is_some()
     }
 
     /// The attributes and the mark first: they are written by the old name. That nothing may be written to the items is
@@ -777,6 +857,7 @@ impl PageView for GeneralPage {
             .filter_map(|flag| flag.asked(&mut wanted).map(|on| Write::Flag(flag, on)))
             .collect();
         writes.extend(self.unblock.then_some(Write::Unblock));
+        writes.extend(self.cover.as_ref().map(|new| Write::Cover(new.cover.clone())));
         let typed = self.typed(cx);
         let writing = self.write(writes, cx);
         cx.spawn(async move |this, cx| {

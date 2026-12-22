@@ -18156,6 +18156,30 @@ msgstr "{n} Ort"
 msgid "{n} locations"
 msgstr "{n} Orte"
 
+#: crates/fg-*
+msgid "Change album cover"
+msgstr "Album-Cover ändern"
+
+#: crates/fg-*
+msgid "Remove album cover"
+msgstr "Album-Cover entfernen"
+
+#: crates/fg-*
+msgid "Album cover"
+msgstr "Album-Cover"
+
+#: crates/fg-*
+msgid "More options"
+msgstr "Weitere Optionen"
+
+#: crates/fg-*
+msgid "The picture is larger than {size}"
+msgstr "Das Bild ist größer als {size}"
+
+#: crates/fg-*
+msgid "The tags of this file can't be changed"
+msgstr "Die Tags dieser Datei lassen sich nicht ändern"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

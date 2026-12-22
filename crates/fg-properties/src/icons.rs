@@ -8,7 +8,7 @@ use glint_win::text::wide;
 use image::codecs::ico::{IcoEncoder, IcoFrame};
 use image::imageops::{FilterType, overlay, resize};
 use image::{DynamicImage, ExtendedColorType, ImageDecoder as _, ImageError, ImageReader, RgbaImage};
-use std::io;
+use std::io::{self, BufRead, Seek};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IPersistFile, STGM_READ};
@@ -24,7 +24,7 @@ const AT_ONCE: usize = 32;
 /// The sides of a picture made into an icon, in pixels: what Windows shows from the lists to the largest tiles.
 const SIDES: [u32; 5] = [256, 64, 48, 32, 16];
 
-/// The most pixels a picture may have that is made into an icon.
+/// The most pixels a picture may have that is read whole.
 const MOST_PIXELS: u64 = 64_000_000;
 
 /// An icon in a file.
@@ -47,11 +47,13 @@ pub struct Icon {
     pub rgba: Vec<u8>,
 }
 
-/// Why a picture wasn't made into an icon.
+/// Why a picture wasn't made into an icon or a cover.
 #[derive(Debug)]
 pub enum PictureError {
     /// It has too many pixels.
     TooLarge,
+    /// It has more bytes than this, which is the most.
+    OverLimit(u64),
     /// It is no picture that can be read.
     Unreadable,
     /// It can't be opened, or the icon can't be written.
@@ -181,6 +183,23 @@ fn tell(item: &Path) {
     unsafe { SHChangeNotify(SHCNE_UPDATEITEM, SHCNF_PATHW, Some(item.as_ptr().cast()), None) };
 }
 
+/// The picture in `reader`, turned as it says it is to be looked at.
+///
+/// # Errors
+///
+/// When it can't be read or has too many pixels.
+pub(crate) fn upright<R: BufRead + Seek>(reader: ImageReader<R>) -> Result<DynamicImage, PictureError> {
+    let mut decoder = reader.into_decoder()?;
+    let (width, height) = decoder.dimensions();
+    if u64::from(width) * u64::from(height) > MOST_PIXELS {
+        return Err(PictureError::TooLarge);
+    }
+    let orientation = decoder.orientation()?;
+    let mut whole = DynamicImage::from_decoder(decoder)?;
+    whole.apply_orientation(orientation);
+    Ok(whole)
+}
+
 /// Makes the picture at `picture` into an icon at `ico`, in all the sizes Windows shows. One that isn't square stands in
 /// the middle of one that is.
 ///
@@ -193,15 +212,7 @@ pub fn picture_to_ico(picture: &Path, ico: &Path) -> Result<(), PictureError> {
     let reader = ImageReader::open(picture)
         .and_then(ImageReader::with_guessed_format)
         .map_err(PictureError::Io)?;
-    let mut decoder = reader.into_decoder()?;
-    let (width, height) = decoder.dimensions();
-    if u64::from(width) * u64::from(height) > MOST_PIXELS {
-        return Err(PictureError::TooLarge);
-    }
-    let orientation = decoder.orientation()?;
-    let mut whole = DynamicImage::from_decoder(decoder)?;
-    whole.apply_orientation(orientation);
-    let mut whole = whole.into_rgba8();
+    let mut whole = upright(reader)?.into_rgba8();
     // A clear pixel has a color too, often black, which would show at the edges once pixels are mixed.
     for pixel in whole.pixels_mut() {
         let [red, green, blue, alpha] = pixel.0;
