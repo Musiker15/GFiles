@@ -19,6 +19,7 @@ glint-explorer = { path = "../glint-explorer" }
 glint-views = { path = "../glint-views" }
 fg-theme = { path = "../fg-theme" }
 fg-views = { path = "../fg-views" }
+serde_json = { workspace = true }
 
 [dev-dependencies]
 gpui-kit = { version = "=0.9.1", features = ["test-support"] }

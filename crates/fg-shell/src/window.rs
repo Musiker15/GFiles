@@ -4,7 +4,7 @@
 use crate::basket;
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
-use crate::{actions, pairs, status_line};
+use crate::{actions, look, pairs, status_line};
 use fg_theme::{FilesPalette, palette};
 use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
@@ -161,6 +161,7 @@ impl FilesWindow {
                 this.on_drawer(event, window, cx);
             }),
         ];
+        let look = look::of_start(cx);
         closing::watch_queue(cx, &queue);
         pairs::make_room(pairs::has_room(window), cx);
         window.on_window_should_close(cx, closing::may_close);
@@ -170,8 +171,8 @@ impl FilesWindow {
             tabs: cx.new(|cx| TabBar::new(window, cx)),
             nav,
             sidebar,
-            sidebar_shown: true,
-            toolbar_shown: true,
+            sidebar_shown: look.sidebar_open,
+            toolbar_shown: look.toolbar_shown,
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
             panes: [Some(first), None],
             make_home: home,
@@ -368,6 +369,7 @@ impl FilesWindow {
 
 impl Render for FilesWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        look::follow(self, cx);
         let p = palette(cx);
         let tokens = theme::tokens(cx);
         // The chrome has no fill of its own where the window's material (Mica) or a picture shows through it.

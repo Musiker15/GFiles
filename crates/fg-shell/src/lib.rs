@@ -14,6 +14,7 @@ mod events;
 mod info_pane;
 mod keys;
 mod lego;
+mod look;
 mod menu;
 mod notices;
 mod pairs;
@@ -92,6 +93,7 @@ pub fn init(cx: &mut App) {
     marked::init(cx);
     glint_views::dialogs::remote::push_to_core(cx);
     look_like_files(cx);
+    look::init(cx);
 }
 
 /// What Files sets otherwise than Glint before anyone has chosen: the info pane is closed
@@ -132,6 +134,9 @@ pub struct Opened {
 /// Any error from GPUI opening the window.
 pub fn open(cx: &mut App, start: Location, measured: bool) -> Result<Opened> {
     let grown = interface_size::times();
+    if measured {
+        look::leave_alone(cx);
+    }
     let bounds = if measured {
         Bounds::new(point(px(80.), px(60.)), size(px(1600.), px(1000.)))
     } else {

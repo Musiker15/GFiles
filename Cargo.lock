@@ -2198,6 +2198,7 @@ dependencies = [
  "glint-model",
  "glint-views",
  "gpui-kit",
+ "serde_json",
 ]
 
 [[package]]

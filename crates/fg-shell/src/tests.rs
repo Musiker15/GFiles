@@ -29,6 +29,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 mod commands;
 mod drops;
 mod info;
+mod look;
 mod menu;
 mod pairs;
 mod split;
@@ -37,6 +38,8 @@ mod views;
 thread_local! {
     /// Where the next window opened gets its thumbnails; none without one.
     static THUMBS: std::cell::RefCell<Option<Rc<dyn ThumbSource>>> = const { std::cell::RefCell::new(None) };
+    /// The file the next windows opened read their look from; none keeps nothing.
+    static LOOK: std::cell::RefCell<Option<std::path::PathBuf>> = const { std::cell::RefCell::new(None) };
     /// The window opened last.
     static WINDOW: std::cell::RefCell<Option<WeakEntity<FilesWindow>>> = const { std::cell::RefCell::new(None) };
     /// How often the recent files were asked for.
@@ -89,6 +92,9 @@ fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> V
         crate::keys::set();
         glint_kit::actions::init(cx);
         crate::look_like_files(cx);
+        if let Some(file) = LOOK.take() {
+            crate::look::init_at(cx, Some(file));
+        }
     });
     let source = disk.source();
     let (mut visual, files) = testing::open_window(cx, |window, cx| {
