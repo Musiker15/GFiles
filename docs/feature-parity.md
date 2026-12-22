@@ -112,7 +112,7 @@ in one tab, which Glint can do (stage 3).
 | OpenInIDEAction | Open | Open in {app} | partial |  |
 | OpenLogFileAction | Open |  | missing | Open log file · Open log file in your default editor · Ctrl+OemPeriod |
 | OpenLogFileLocationAction | Open |  | missing | Open log location · Open log file location in your default file manager · Ctrl+Shift+OemPeriod |
-| OpenPropertiesAction | Open | Properties | partial | Properties · Open properties window · Alt+Enter · no Files-style properties window |
+| OpenPropertiesAction | Open | Properties | partial | Properties · Open properties window · Alt+Enter · GFiles has a window of its own ([check](stage-2a-check.md)); security, signatures and compatibility come with stage 2b |
 | OpenReleaseNotesAction | Open |  | missing | Release Notes · Open Release Notes |
 | OpenRepoInIDEAction | Open | Open in {app} | partial |  |
 | OpenSettingsAction | Open | OpenSettings | present | Settings · Open settings page · Ctrl+OemComma |

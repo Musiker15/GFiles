@@ -17392,6 +17392,378 @@ msgstr "{n} Einstellung"
 msgid "{n} settings"
 msgstr "{n} Einstellungen"
 
+#: crates/fg-*
+msgid "There are no icons in this file"
+msgstr "Diese Datei enthält keine Symbole"
+
+#: crates/fg-*
+msgid "Choose an icon"
+msgstr "Symbol auswählen"
+
+#: crates/fg-*
+msgid "Icons and pictures"
+msgstr "Symbole und Bilder"
+
+#: crates/fg-*
+msgid "Icons"
+msgstr "Symbole"
+
+#: crates/fg-*
+msgid "Convert to an icon"
+msgstr "In ein Symbol umwandeln"
+
+#: crates/fg-*
+msgid "Icon {number}"
+msgstr "Symbol {number}"
+
+#: crates/fg-*
+msgid "A picture has to be converted to an icon before it can be used. Choose where to save the icon."
+msgstr "Ein Bild muss erst in ein Symbol umgewandelt werden. Wählen Sie, wo das Symbol gespeichert werden soll."
+
+#: crates/fg-*
+msgid "Converting…"
+msgstr "Wird umgewandelt…"
+
+#: crates/fg-*
+msgid "Convert to an icon…"
+msgstr "In ein Symbol umwandeln…"
+
+#: crates/fg-*
+msgid "This file is only online. Download it first."
+msgstr "Diese Datei ist nur online verfügbar. Laden Sie sie zuerst herunter."
+
+#: crates/fg-*
+msgid "There is no such file"
+msgstr "Diese Datei gibt es nicht"
+
+#: crates/fg-*
+msgid "The picture is too large"
+msgstr "Das Bild ist zu groß"
+
+#: crates/fg-*
+msgid "The picture couldn't be read"
+msgstr "Das Bild konnte nicht gelesen werden"
+
+#: crates/fg-*
+msgid "Restore default"
+msgstr "Standard wiederherstellen"
+
+#: crates/fg-*
+msgid "File with the icons"
+msgstr "Datei mit den Symbolen"
+
+#: crates/fg-*
+msgid "Customization"
+msgstr "Anpassen"
+
+#: crates/fg-*
+msgid "(multiple values)"
+msgstr "(mehrere Werte)"
+
+#: crates/fg-*
+msgid "Available offline"
+msgstr "Offline verfügbar"
+
+#: crates/fg-*
+msgid "Item path"
+msgstr "Elementpfad"
+
+#: crates/fg-*
+msgid "Rating"
+msgstr "Bewertung"
+
+#: crates/fg-*
+msgid "Compression"
+msgstr "Komprimierung"
+
+#: crates/fg-*
+msgid "Longitude"
+msgstr "Längengrad"
+
+#: crates/fg-*
+msgid "Latitude"
+msgstr "Breitengrad"
+
+#: crates/fg-*
+msgid "Sync status"
+msgstr "Synchronisierungsstatus"
+
+#: crates/fg-*
+msgid "General"
+msgstr "Allgemein"
+
+#: crates/fg-*
+msgid "Description"
+msgstr "Beschreibung"
+
+#: crates/fg-*
+msgid "Media"
+msgstr "Medien"
+
+#: crates/fg-*
+msgid "Image"
+msgstr "Bild"
+
+#: crates/fg-*
+msgid "Video"
+msgstr "Video"
+
+#: crates/fg-*
+msgid "Document"
+msgstr "Dokument"
+
+#: crates/fg-*
+msgid "Storage"
+msgstr "Speicher"
+
+#: crates/fg-*
+msgid "Details aren't available for online files"
+msgstr "Details sind für Online-Dateien nicht verfügbar"
+
+#: crates/fg-*
+msgid "Clear all properties"
+msgstr "Alle Eigenschaften entfernen"
+
+#: crates/fg-*
+msgid "Some properties may contain personal information. They are removed from {files} at once, and Undo doesn't bring them back."
+msgstr "Einige Eigenschaften können persönliche Informationen enthalten. Sie werden sofort aus {files} entfernt, und „Rückgängig“ bringt sie nicht zurück."
+
+#: crates/fg-*
+msgid "This doesn't fit here"
+msgstr "Das passt hier nicht"
+
+#: crates/fg-*
+msgid "Removing the properties…"
+msgstr "Eigenschaften werden entfernt…"
+
+#: crates/fg-*
+msgid "{percent}% used"
+msgstr "{percent} % belegt"
+
+#: crates/fg-*
+msgid "Used space"
+msgstr "Belegter Speicherplatz"
+
+#: crates/fg-*
+msgid "Free space"
+msgstr "Freier Speicherplatz"
+
+#: crates/fg-*
+msgid "Capacity"
+msgstr "Speicherkapazität"
+
+#: crates/fg-*
+msgid "File system"
+msgstr "Dateisystem"
+
+#: crates/fg-*
+msgid "Clean up the drive"
+msgstr "Datenträgerinhalt bereinigen"
+
+#: crates/fg-*
+msgid "Format the drive…"
+msgstr "Laufwerk formatieren…"
+
+#: crates/fg-*
+msgid "Compress contents"
+msgstr "Inhalte komprimieren"
+
+#: crates/fg-*
+msgid "All of type {kind}"
+msgstr "Alle vom Typ {kind}"
+
+#: crates/fg-*
+msgid "Different types"
+msgstr "Unterschiedliche Typen"
+
+#: crates/fg-*
+msgid "All in {folder}"
+msgstr "Alle in {folder}"
+
+#: crates/fg-*
+msgid "Target"
+msgstr "Ziel"
+
+#: crates/fg-*
+msgid "Size on disk"
+msgstr "Größe auf Datenträger"
+
+#: crates/fg-*
+msgid "Created"
+msgstr "Erstellt"
+
+#: crates/fg-*
+msgid "Last accessed"
+msgstr "Letzter Zugriff"
+
+#: crates/fg-*
+msgid "They are the folder's own, and not those of what is in it."
+msgstr "Sie gelten für den Ordner selbst, nicht für seinen Inhalt."
+
+#: crates/fg-*
+msgid "Contents"
+msgstr "Inhalt"
+
+#: crates/fg-*
+msgid "This file came from another computer and might be blocked."
+msgstr "Diese Datei stammt von einem anderen Computer und ist möglicherweise blockiert."
+
+#: crates/fg-*
+msgid "{n} file came from another computer and might be blocked."
+msgstr "{n} Datei stammt von einem anderen Computer und ist möglicherweise blockiert."
+
+#: crates/fg-*
+msgid "{n} files came from another computer and might be blocked."
+msgstr "{n} Dateien stammen von einem anderen Computer und sind möglicherweise blockiert."
+
+#: crates/fg-*
+msgid "{n} folder couldn't be read"
+msgstr "{n} Ordner konnte nicht gelesen werden"
+
+#: crates/fg-*
+msgid "{n} folders couldn't be read"
+msgstr "{n} Ordner konnten nicht gelesen werden"
+
+#: crates/fg-*
+msgid "Unblock downloaded file"
+msgstr "Heruntergeladene Datei freischalten"
+
+#: crates/fg-*
+msgid "More details"
+msgstr "Weitere Details"
+
+#: crates/fg-*
+msgid "Security"
+msgstr "Sicherheit"
+
+#: crates/fg-*
+msgid "Attributes"
+msgstr "Attribute"
+
+#: crates/fg-*
+msgid "Another app has the file open and lets nobody read it"
+msgstr "Eine andere App hat die Datei geöffnet und lässt sie niemanden lesen"
+
+#: crates/fg-*
+msgid "The file was changed while it was read"
+msgstr "Die Datei wurde beim Lesen geändert"
+
+#: crates/fg-*
+msgid "Hashes aren't available for online files"
+msgstr "Hashes sind für Online-Dateien nicht verfügbar"
+
+#: crates/fg-*
+msgid "Enter a hash to compare"
+msgstr "Hash zum Vergleichen eingeben"
+
+#: crates/fg-*
+msgid "Compare file"
+msgstr "Datei vergleichen"
+
+#: crates/fg-*
+msgid "Matches {hash}"
+msgstr "Entspricht {hash}"
+
+#: crates/fg-*
+msgid "Calculating…"
+msgstr "Wird berechnet…"
+
+#: crates/fg-*
+msgid "No matches found"
+msgstr "Keine Übereinstimmungen gefunden"
+
+#: crates/fg-*
+msgid "Calculating… {percent}%"
+msgstr "Wird berechnet… {percent} %"
+
+#: crates/fg-*
+msgid "Copy {what}"
+msgstr "{what} kopieren"
+
+#: crates/fg-*
+msgid "Select hashes to show"
+msgstr "Hashes zum Anzeigen auswählen"
+
+#: crates/fg-*
+msgid "Algorithm"
+msgstr "Algorithmus"
+
+#: crates/fg-*
+msgid "Hash value"
+msgstr "Hashwert"
+
+#: crates/fg-*
+msgid "Hashes"
+msgstr "Hashes"
+
+#: crates/fg-*
+msgid "{size} ({bytes} bytes)"
+msgstr "{size} ({bytes} Bytes)"
+
+#: crates/fg-*
+msgid "Web link"
+msgstr "Weblink"
+
+#: crates/fg-*
+msgid "Normal window"
+msgstr "Normales Fenster"
+
+#: crates/fg-*
+msgid "Minimized"
+msgstr "Minimiert"
+
+#: crates/fg-*
+msgid "Maximized"
+msgstr "Maximiert"
+
+#: crates/fg-*
+msgid "Shortcut type"
+msgstr "Verknüpfungstyp"
+
+#: crates/fg-*
+msgid "Arguments"
+msgstr "Argumente"
+
+#: crates/fg-*
+msgid "Start in"
+msgstr "Beginnt in"
+
+#: crates/fg-*
+msgid "Start window"
+msgstr "Startfenster"
+
+#: crates/fg-*
+msgid "Only a web address can stand here, such as https://example.com"
+msgstr "Hier darf nur eine Webadresse stehen, zum Beispiel https://example.com"
+
+#: crates/fg-*
+msgid "A shortcut needs a target"
+msgstr "Eine Verknüpfung braucht ein Ziel"
+
+#: crates/fg-*
+msgid "Error"
+msgstr "Fehler"
+
+#: crates/fg-*
+msgid "There was a problem saving some properties."
+msgstr "Es gab ein Problem beim Speichern einiger Eigenschaften."
+
+#: crates/fg-*
+msgid "{page}, not saved yet"
+msgstr "{page}, noch nicht gespeichert"
+
+#: crates/fg-*
+msgid "Pages"
+msgstr "Seiten"
+
+#: crates/fg-*
+msgid "Not everything could be saved"
+msgstr "Nicht alles konnte gespeichert werden"
+
+#: crates/fg-*
+msgid "Windows' properties"
+msgstr "Eigenschaften von Windows"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 
