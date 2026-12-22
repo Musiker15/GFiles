@@ -256,12 +256,16 @@ fn text_boxes_write_the_settings_as_they_are_typed_and_follow_a_change_from_else
     go_to(&mut visual, "search-text-ripgrep");
     assert!(has(&mut visual, "An editor found on this PC"));
     assert!(!has(&mut visual, "Windows Terminal"));
-    click(&mut visual, "settings-choice-editor-picker-0");
+    click(&mut visual, "settings-choice-editor-picker-1");
     assert_eq!(settings(&mut visual).editor_path, Path::new("C:\\Code.exe"));
     assert_eq!(
         visual.update(|_, cx| editor.read(cx).value().to_string()),
         "C:\\Code.exe"
     );
+    // And Windows' choice empties the box.
+    click(&mut visual, "settings-choice-editor-picker-0");
+    assert_eq!(settings(&mut visual).editor_path, Path::new(""));
+    assert_eq!(visual.update(|_, cx| editor.read(cx).value().to_string()), "");
     // Changing a setting from elsewhere (Reset, an import) puts its text back in the box.
     visual.update(|_, cx| state::update(cx, |s| s.editor_path = "E:\\Else.exe".into()));
     visual.run_until_parked();
@@ -477,7 +481,7 @@ fn opening_at_about_shows_its_page_and_marks_it_on_the_left(cx: &mut TestAppCont
     // A section that shares a page opens that page.
     visual.update(|_, cx| view.update(cx, |view, cx| view.scroll_to("text-search-skips", cx)));
     frame(&mut visual);
-    assert_eq!(visual.update(|_, cx| view.read(cx).page()), Page::Inside);
+    assert_eq!(visual.update(|_, cx| view.read(cx).page()), Page::Find);
     // A second request while it's open doesn't stack another dialog on it.
     let again = visual.update(|window, cx| {
         let backend: Arc<dyn Backend> = fake.clone();
@@ -503,17 +507,20 @@ fn the_overview_says_how_glint_is_set_up(cx: &mut TestAppContext) {
         said(cx, "instant-search").as_deref() == Some("Off: names are searched drive by drive")
     });
     assert_eq!(view.read_with(&visual, |v, _| v.page()), Page::Overview);
-    for tile in ["instant-search", "tools", "appearance"] {
+    for tile in ["instant-search", "quick-search", "tools"] {
         assert!(
             visual.update(|window, cx| {
                 window.render_frame(cx);
                 window.try_find(format!("settings-tile-{tile}")).is_some()
             }),
-            "the {tile} tile"
+            "the {tile} line"
         );
     }
-    // A tile's name opens its page.
-    click(&mut visual, "settings-tile-open-tools");
+    // The theme is chosen here too.
+    click(&mut visual, "settings-choice-overview-theme-1");
+    assert_eq!(settings(&mut visual).theme, glint_model::store::Theme::Dark);
+    // A line opens its page.
+    click(&mut visual, "settings-tile-tools");
     assert_eq!(view.read_with(&visual, |v, _| v.page()), Page::Tools);
 }
 
@@ -552,10 +559,10 @@ fn search_brings_what_it_found_into_view_in_another_language(cx: &mut TestAppCon
     let _guard = testing::lock();
     speaking(Language::De, || {
         let (mut visual, view) = open_settings(cx, &Arc::new(Fake::new()), None);
-        // Tools is the name of a page, and the app draws About.
+        // The name of a page is over it, and the app draws About.
         let rows = pages::SEARCH
             .iter()
-            .filter(|found| !matches!(found.page, Page::Tools | Page::About));
+            .filter(|found| found.page != Page::About && crate::i18n::translate(found.label) != found.page.name());
         for found in rows {
             visual.update(|window, cx| view.update(cx, |view, cx| view.open_found(found, window, cx)));
             // Drawn, scrolled to, and drawn there.
@@ -626,6 +633,23 @@ fn settings_stops_looking_for_what_search_found_once_the_mark_is_gone(cx: &mut T
     visual.executor().advance_clock(MARKED_FOR);
     visual.run_until_parked();
     assert!(!looks(&mut visual));
+}
+
+/// The mark on what search opened is whole until its last moment, and goes out over that.
+#[test]
+fn the_mark_on_what_search_opened_goes_out_over_its_last_moment() {
+    let now = Instant::now();
+    let until = Some(now + MARKED_FOR);
+    let left = |after: Duration, still: bool| SettingsView::mark_left(until, now + after, still);
+    assert_eq!(left(Duration::ZERO, false), 1.);
+    assert_eq!(left(MARKED_FOR.saturating_sub(MARK_FADES), false), 1.);
+    let midway = MARKED_FOR.saturating_sub(MARK_FADES / 2);
+    let half = left(midway, false);
+    assert!((half - 0.5).abs() < 0.01, "{half}");
+    assert_eq!(left(MARKED_FOR, false), 0.);
+    assert_eq!(left(MARKED_FOR + MARK_FADES, false), 0.);
+    assert_eq!(left(midway, true), 1., "with motion reduced it is there, then gone");
+    assert_eq!(SettingsView::mark_left(None, now, false), 1.);
 }
 
 /// A notice that came up while the Settings dialog was open was drawn under it, so its Undo could not be

@@ -4,7 +4,6 @@
 use crate::actions::explorer;
 use crate::lego;
 use crate::notices as said;
-use crate::pairs;
 use crate::window::FilesWindow;
 use fg_views::home::HomeEvent;
 use fg_views::nav_toolbar::NavToolbarEvent;
@@ -42,14 +41,8 @@ impl FilesWindow {
         cx: &mut Context<Self>,
     ) {
         match event {
-            ExplorerEvent::PaneFocused => {
-                pairs::settle(pairs::has_room(window), cx);
-                self.focus_files(window, cx);
-            }
-            ExplorerEvent::TabsChanged => {
-                pairs::settle(pairs::has_room(window), cx);
-                self.follow_tab(window, cx);
-            }
+            ExplorerEvent::PaneFocused => self.focus_files(window, cx),
+            ExplorerEvent::TabsChanged => self.follow_tab(window, cx),
             ExplorerEvent::PrefetchReady => cx.notify(),
             ExplorerEvent::MemoryChanged => Self::keep(model, cx),
             ExplorerEvent::Notice(notice) => said::show(notice, window, cx),

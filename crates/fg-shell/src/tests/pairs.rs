@@ -1,8 +1,10 @@
 //! Two panes that belong to a tab.
 
 use super::*;
-use fg_views::pairs::{Pair, Pairs};
+use crate::pairs::{self, Shown};
+use fg_views::tab_bar;
 use glint_explorer::explorer::TabId;
+use glint_model::mosaic;
 
 pub(super) fn two_folders() -> FakeDisk {
     let disk = disk();
@@ -22,25 +24,64 @@ pub(super) fn beside(visual: &mut VisualTestContext, path: &str) {
     });
 }
 
-/// The folders on screen, a pane each.
+/// The panes that are drawn.
+pub(super) fn drawn(visual: &mut VisualTestContext) -> Shown {
+    visual.update(|window, cx| pairs::shown(pairs::has_room(window), cx))
+}
+
+/// The folders that are drawn, a pane each, in reading order.
 pub(super) fn folders(visual: &mut VisualTestContext) -> Vec<String> {
+    let panes = drawn(visual).panes;
     read(visual, |e| {
-        let tabs = e.visible_tabs().into_iter().filter_map(|id| e.tab(id));
+        let tabs = panes.into_iter().flatten().filter_map(|pane| e.pane_tab(pane));
         tabs.map(|tab| tab.location.text().into_owned()).collect()
     })
 }
 
 /// The tabs in the bar.
 pub(super) fn bar(visual: &mut VisualTestContext) -> Vec<TabId> {
-    read(visual, |e| e.panes()[0].tabs.clone())
+    read(visual, |e| {
+        tab_bar::in_bar(e).map(|(tabs, _)| tabs.to_vec()).unwrap_or_default()
+    })
 }
 
 fn tabs_in_all(visual: &mut VisualTestContext) -> usize {
     read(visual, |e| e.tabs().count())
 }
 
+/// The two panes of a tab in the bar.
+#[derive(Debug, PartialEq)]
+pub(super) struct Pair {
+    pub(super) panes: [TabId; 2],
+    pub(super) axis: Axis,
+    pub(super) share: f32,
+}
+
 pub(super) fn pair_of(visual: &mut VisualTestContext, tab: TabId) -> Option<Pair> {
-    visual.update(|_, cx| Pairs::of(cx, tab))
+    read(visual, |e| {
+        let laid = &e.set_of(tab)?.laid;
+        let [first, second] = laid.panes()[..] else { return None };
+        let side = laid.along(first)?;
+        Some(Pair {
+            panes: [first, second],
+            axis: match side.axis() {
+                mosaic::Axis::Row => Axis::Horizontal,
+                mosaic::Axis::Column => Axis::Vertical,
+            },
+            share: laid.share_of(first)?,
+        })
+    })
+}
+
+fn workspace(visual: &mut VisualTestContext) -> glint_model::store::Workspace {
+    let (session, scrolls) = read(visual, Explorer::workspace_layout);
+    glint_model::store::Workspace {
+        id: "ws-1".into(),
+        name: "two".into(),
+        session,
+        dual_split: None,
+        scrolls,
+    }
 }
 
 #[gpui_kit::test]
@@ -106,8 +147,9 @@ fn closing_the_left_pane_leaves_the_right_one_in_the_tab(cx: &mut TestAppContext
     assert_eq!(folders(&mut visual), ["C:\\y"]);
     assert_eq!((bar(&mut visual).len(), tabs_in_all(&mut visual)), (3, 3));
     assert_eq!(
-        read(&mut visual, |e| e.panes()[0].tabs[0]),
-        read(&mut visual, Explorer::active_tab_id)
+        bar(&mut visual)[0],
+        read(&mut visual, Explorer::active_tab_id),
+        "at the place the tab had"
     );
 }
 
@@ -154,6 +196,14 @@ fn a_tab_opened_from_the_second_pane_joins_the_bar(cx: &mut TestAppContext) {
     act(&mut visual, |e, cx| e.open_in_new_tab(Location::parse("C:\\z"), cx));
     assert_eq!(folders(&mut visual), ["C:\\x", "C:\\y"], "in the background");
     assert_eq!((bar(&mut visual).len(), shown(&mut visual)), (2, "C:\\y".to_string()));
+    // The next one goes after it, as from the first pane.
+    let [split, first] = bar(&mut visual)[..] else {
+        panic!("two tabs")
+    };
+    act(&mut visual, |e, cx| {
+        e.open_in_new_tab(Location::parse("C:\\x\\docs"), cx);
+    });
+    assert_eq!(bar(&mut visual)[..2], [split, first]);
 }
 
 #[gpui_kit::test]
@@ -162,8 +212,9 @@ fn open_in_other_pane_makes_a_pair(cx: &mut TestAppContext) {
     let mut visual = open(cx, &two_folders(), "C:\\x");
     beside(&mut visual, "C:\\y");
     let first = bar(&mut visual)[0];
-    let second = read(&mut visual, |e| e.panes()[1].active);
-    assert_eq!(pair_of(&mut visual, first), Some(Pair::with(second)));
+    let pair = pair_of(&mut visual, first).expect("two panes");
+    let [_, second] = pair.panes;
+    assert_eq!((pair.panes[0], pair.axis, pair.share), (first, Axis::Horizontal, 0.5));
     press(&mut visual, "alt-shift-h");
     assert_eq!(pair_of(&mut visual, first).map(|pair| pair.axis), Some(Axis::Vertical));
     press(&mut visual, "alt-shift-v");
@@ -174,7 +225,11 @@ fn open_in_other_pane_makes_a_pair(cx: &mut TestAppContext) {
     // They trade places, and the pair with them.
     press(&mut visual, "ctrl-shift-u");
     assert_eq!(folders(&mut visual), ["C:\\y", "C:\\x"]);
-    assert_eq!(pair_of(&mut visual, second).map(|pair| pair.second), Some(first));
+    let front = bar(&mut visual)[0];
+    assert_eq!(
+        pair_of(&mut visual, front).map(|pair| pair.panes),
+        Some([second, first])
+    );
     assert_eq!(shown(&mut visual), "C:\\x");
 }
 
@@ -190,28 +245,6 @@ fn the_last_split_tab_closes_the_window(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn settling_twice_changes_nothing(cx: &mut TestAppContext) {
-    let _guard = testing::lock();
-    let mut visual = open(cx, &two_folders(), "C:\\x");
-    beside(&mut visual, "C:\\y");
-    act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\z")), cx));
-    let state = |visual: &mut VisualTestContext| {
-        let pairs = visual.update(|_, cx| cx.try_global::<Pairs>().cloned());
-        (
-            pairs,
-            read(visual, |e| (e.panes().to_vec(), e.active_pane(), e.tabs().count())),
-        )
-    };
-    let before = state(&mut visual);
-    assert!(before.0.is_some());
-    for _ in 0..2 {
-        visual.update(|_, cx| crate::pairs::settle(true, cx));
-        frame(&mut visual);
-        assert_eq!(state(&mut visual), before);
-    }
-}
-
-#[gpui_kit::test]
 fn a_narrow_window_has_one_pane(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &two_folders(), "C:\\x");
@@ -219,12 +252,9 @@ fn a_narrow_window_has_one_pane(cx: &mut TestAppContext) {
     press(&mut visual, "f6");
     visual.simulate_resize(size(px(750.), px(600.)));
     frame(&mut visual);
-    assert_eq!(
-        (folders(&mut visual), shown(&mut visual)),
-        (vec!["C:\\x".to_string()], "C:\\x".to_string())
-    );
+    assert_eq!(folders(&mut visual), ["C:\\y"], "the one with the keyboard");
     press(&mut visual, "ctrl-shift-s");
-    assert_eq!(folders(&mut visual), ["C:\\x"], "there is no room to split");
+    assert_eq!(folders(&mut visual), ["C:\\y"], "there is no room to split");
     // What is asked for beside it becomes a tab, and the pane that waits stays its own.
     beside(&mut visual, "C:\\z");
     assert_eq!(
@@ -235,7 +265,151 @@ fn a_narrow_window_has_one_pane(cx: &mut TestAppContext) {
     visual.simulate_resize(size(px(751.), px(600.)));
     frame(&mut visual);
     assert_eq!(folders(&mut visual), ["C:\\x", "C:\\y"]);
-    assert_eq!(shown(&mut visual), "C:\\x", "the keyboard stays where it is");
+    assert_eq!(shown(&mut visual), "C:\\y", "the keyboard stays where it is");
+}
+
+#[gpui_kit::test]
+fn a_narrow_window_draws_the_active_pane_and_keeps_both(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    beside(&mut visual, "C:\\y");
+    visual.simulate_resize(size(px(700.), px(600.)));
+    frame(&mut visual);
+    for (key, folder) in [("", "C:\\x"), ("f6", "C:\\y")] {
+        if !key.is_empty() {
+            press(&mut visual, key);
+        }
+        assert_eq!(folders(&mut visual), [folder]);
+        assert_eq!(drawn(&mut visual).panes[1], None);
+        assert!(read(&mut visual, Explorer::is_split), "the tab has both");
+        // The keys go to the one that is drawn.
+        press(&mut visual, "home");
+        assert_eq!(read(&mut visual, |e| e.selected_paths().len()), 1, "{folder}");
+    }
+}
+
+#[gpui_kit::test]
+fn closing_the_first_pane_leaves_the_second_with_the_keyboard(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    beside(&mut visual, "C:\\y");
+    press(&mut visual, "ctrl-alt-w");
+    let left = drawn(&mut visual);
+    assert!(matches!(left.panes, [Some(_), None]), "{left:?}");
+    assert_eq!((left.active, shown(&mut visual)), (0, "C:\\y".to_string()));
+    press(&mut visual, "home");
+    assert_eq!(read(&mut visual, |e| e.selected_paths().len()), 1);
+    // And it can be split like any other.
+    beside(&mut visual, "C:\\z");
+    assert_eq!(folders(&mut visual), ["C:\\y", "C:\\z"]);
+    press(&mut visual, "f6");
+    assert_eq!(drawn(&mut visual).active, 1);
+    press(&mut visual, "home");
+    assert_eq!(read(&mut visual, |e| e.selected_paths().len()), 1);
+}
+
+#[gpui_kit::test]
+fn a_split_tab_never_gets_a_third_pane(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    press(&mut visual, "alt-shift-v");
+    beside(&mut visual, "C:\\y");
+    press(&mut visual, "alt-shift-v");
+    press(&mut visual, "alt-shift-h");
+    assert_eq!(
+        folders(&mut visual),
+        ["C:\\y", "C:\\x"],
+        "in the pane beside the new one"
+    );
+    // What Glint would tile as a third gets a tab.
+    act(&mut visual, |e, cx| {
+        let spot = e.spot_beside(e.active_pane());
+        e.tile_folder(Location::parse("C:\\z"), &spot, cx);
+    });
+    assert_eq!(folders(&mut visual), ["C:\\z"]);
+    assert_eq!((bar(&mut visual).len(), tabs_in_all(&mut visual)), (2, 3));
+}
+
+#[gpui_kit::test]
+fn ctrl_alt_and_an_arrow_goes_to_the_pane_there(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    press(&mut visual, "ctrl-alt-right");
+    assert_eq!(folders(&mut visual), ["C:\\x"], "there is none");
+    beside(&mut visual, "C:\\y");
+    for (keys, folder) in [
+        ("ctrl-alt-left", "C:\\x"),
+        ("ctrl-alt-right", "C:\\y"),
+        ("ctrl-alt-right", "C:\\y"),
+        ("ctrl-alt-up", "C:\\y"),
+        ("ctrl-alt-left", "C:\\x"),
+    ] {
+        press(&mut visual, keys);
+        assert_eq!(shown(&mut visual), folder, "{keys}");
+    }
+}
+
+#[gpui_kit::test]
+fn a_pane_can_have_the_whole_room_for_a_while(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    beside(&mut visual, "C:\\y");
+    press(&mut visual, "ctrl-shift-enter");
+    assert_eq!(folders(&mut visual), ["C:\\x"]);
+    press(&mut visual, "ctrl-shift-enter");
+    assert_eq!(folders(&mut visual), ["C:\\x", "C:\\y"]);
+}
+
+#[gpui_kit::test]
+fn a_workspace_keeps_the_second_pane_of_every_tab(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    beside(&mut visual, "C:\\y");
+    act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\z")), cx));
+    beside(&mut visual, "C:\\x");
+    let workspace = workspace(&mut visual);
+    press(&mut visual, "ctrl-w");
+    press(&mut visual, "ctrl-shift-s");
+    act(&mut visual, |e, cx| {
+        assert!(e.apply_workspace(&workspace, cx));
+    });
+    assert_eq!((bar(&mut visual).len(), tabs_in_all(&mut visual)), (2, 4));
+    assert_eq!(folders(&mut visual), ["C:\\z", "C:\\x"]);
+    press(&mut visual, "ctrl-tab");
+    assert_eq!(folders(&mut visual), ["C:\\x", "C:\\y"]);
+}
+
+#[gpui_kit::test]
+fn a_duplicated_tab_has_both_panes(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    beside(&mut visual, "C:\\y");
+    press(&mut visual, "f6");
+    press(&mut visual, "ctrl-shift-k");
+    assert_eq!((bar(&mut visual).len(), tabs_in_all(&mut visual)), (2, 4));
+    assert_eq!(folders(&mut visual), ["C:\\x", "C:\\y"]);
+}
+
+#[gpui_kit::test]
+fn a_narrow_window_starts_no_comparison(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    beside(&mut visual, "C:\\y");
+    visual.simulate_resize(size(px(700.), px(600.)));
+    frame(&mut visual);
+    press(&mut visual, "ctrl-shift-m");
+    assert!(read(&mut visual, |e| e.compared_panes().is_none()));
+    visual.simulate_resize(size(px(1200.), px(600.)));
+    frame(&mut visual);
+    press(&mut visual, "ctrl-shift-m");
+    assert!(read(&mut visual, |e| e.compared_panes().is_some()));
+    visual.simulate_resize(size(px(700.), px(600.)));
+    frame(&mut visual);
+    press(&mut visual, "ctrl-shift-m");
+    assert!(
+        read(&mut visual, |e| e.compared_panes().is_none()),
+        "it can still be ended"
+    );
 }
 
 /// Files keeps both folders and how they stand with a closed tab (`ShellPanesPage.xaml.cs:669-679`).
@@ -272,14 +446,7 @@ fn a_workspace_that_takes_the_second_pane_into_the_bar_ends_the_pair(cx: &mut Te
     let mut visual = open(cx, &two_folders(), "C:\\x");
     let first = bar(&mut visual)[0];
     act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\y")), cx));
-    let (session, scrolls) = read(&mut visual, Explorer::workspace_layout);
-    let workspace = glint_model::store::Workspace {
-        id: "ws-1".into(),
-        name: "two".into(),
-        session,
-        dual_split: None,
-        scrolls,
-    };
+    let workspace = workspace(&mut visual);
     press(&mut visual, "ctrl-w");
     beside(&mut visual, "C:\\y");
     act(&mut visual, |e, cx| {

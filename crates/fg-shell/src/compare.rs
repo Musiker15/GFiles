@@ -13,7 +13,7 @@ use glint_views::dialogs;
 /// other pane's folder. The first pane's is on the left.
 pub(crate) fn pair(cx: &App) -> Option<(String, String)> {
     let explorer = explorer::explorer(cx).read(cx);
-    let here = explorer.active_pane().min(1);
+    let here = explorer.active_pane();
     let files_chosen = |tab: &explorer::Tab| -> Vec<FileEntry> {
         let chosen = tab.rows.chosen(&tab.selection).into_iter();
         chosen.filter(|e| !e.dir && menus::on_disk(e)).cloned().collect()
@@ -25,12 +25,10 @@ pub(crate) fn pair(cx: &App) -> Option<(String, String)> {
         return Some((text(&own[0]), text(&own[1])));
     }
     let [one] = own.as_slice() else { return None };
-    if !explorer.is_dual() {
-        return None;
-    }
-    let other = explorer.pane_tab(1 - here)?;
+    let there = explorer.other_pane(here)?;
+    let other = explorer.pane_tab(there)?;
     let ordered = |a: &FileEntry, b: &FileEntry| {
-        if here == 0 {
+        if explorer.reads_before(here, there) {
             (text(a), text(b))
         } else {
             (text(b), text(a))

@@ -92,7 +92,7 @@ Missing beside the actions: dragging a tab out of the strip into a window of its
 | CloseSelectedTabAction | Navigation | CloseTab | present | Close tab · Close current tab · Ctrl+W |
 | CloseTabsToTheLeftSelectedAction | Navigation |  | missing | Close tabs to the left · Close tabs to the left of selected tab |
 | CloseTabsToTheRightSelectedAction | Navigation |  | missing | Close tabs to the right · Close tabs to the right of selected tab |
-| DuplicateSelectedTabAction | Navigation | Duplicate tab | partial | first pane only · Duplicate tab · Duplicate selected tab · Ctrl+Shift+K |
+| DuplicateSelectedTabAction | Navigation | Duplicate tab | present | Duplicate tab · Duplicate selected tab · Ctrl+Shift+K |
 | NavigateBackAction | Navigation | Back | present | Back · Navigate backward · Alt+Left |
 | NavigateForwardAction | Navigation | Forward | present | Forward · Navigate forward · Alt+Right |
 | NavigateHomeAction | Navigation | ours | present | Navigate to the home page · from the sidebar |

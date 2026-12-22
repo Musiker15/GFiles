@@ -1,6 +1,5 @@
 //! The tab bar: named tabs in a tab list, opening, closing, many tabs, long names, right to left.
 
-use crate::pairs::{Pair, Pairs};
 use crate::tab_bar::TabBar;
 use crate::testing::{frame, on_explorer, open};
 use glint_explorer::explorer::{
@@ -175,15 +174,6 @@ fn a_split_tab_is_named_after_both(cx: &mut TestAppContext) {
     let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);
     on_explorer(&mut visual, |e, cx| {
         e.open_in_other_pane(Location::parse("C:\\x\\docs"), None, cx).detach();
-    });
-    frame(&mut visual);
-    visual.update(|_, cx| {
-        let [first, second] = explorer::explorer(cx).read(cx).visible_tabs()[..] else {
-            panic!("two panes")
-        };
-        Pairs::change(cx, |pairs| {
-            pairs.insert(first, Pair::with(second));
-        });
     });
     frame(&mut visual);
     assert!(glint::has(&mut visual, "x | docs"));

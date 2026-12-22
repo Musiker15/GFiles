@@ -64,12 +64,17 @@ pub(crate) const LEFT_OUT: &[&str] = &[
     "close-other-tabs",
     "duplicate-tab",
     "move-tab",
-    // Glint's width of its panes, which nothing here reads.
-    "even-panes",
+    // It speaks of Glint's other view with two panes, each with tabs of its own; "Two panes" is offered instead.
+    "dual",
+    // Glint pins them to its own sidebar.
+    "pin-group",
 ];
 
-/// Commands Files has no key for either.
-static WITHOUT_KEYS: &[glint::Offered] = &[(|| Box::new(CloseOtherTabs), english!("Close the other tabs"))];
+/// Commands Files has no key for either, and one that Glint's own words don't fit.
+static WITHOUT_KEYS: &[glint::Offered] = &[
+    (|| Box::new(CloseOtherTabs), english!("Close the other tabs")),
+    (|| Box::new(glint::DualPane), english!("Two panes")),
+];
 
 /// Files' keys, each with the file of its action.
 pub(crate) static FILES: &[Binding] = &[

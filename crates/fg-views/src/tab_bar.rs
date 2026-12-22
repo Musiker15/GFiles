@@ -3,7 +3,6 @@
 //! `WinUI`'s where Files sets none (`controls/dev/TabView/TabView_themeresources.xaml`).
 
 use crate::drops::{self, Held, OPENS_TAB};
-use crate::pairs::Pairs;
 use crate::{closing, place};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, TabId};
@@ -53,7 +52,7 @@ pub struct TabBar {
     held: Held<TabId>,
     /// The gap a dragged tab would go into: before the tab of this number, or after the last.
     gap: Option<usize>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 1],
 }
 
 /// What one tab shows.
@@ -104,6 +103,24 @@ fn gap_at(x: Pixels, tabs: &[Bounds<Pixels>], rtl: bool) -> usize {
     tabs.iter().position(before).unwrap_or(tabs.len())
 }
 
+/// The number of the pane with the window's tabs: the other one of a tab that has two is only a folder of it.
+#[must_use]
+pub fn list_pane(explorer: &Explorer) -> usize {
+    explorer.lists().first().copied().unwrap_or(0)
+}
+
+/// The window's tabs, and the one shown.
+#[must_use]
+pub fn in_bar(explorer: &Explorer) -> Option<(&[TabId], TabId)> {
+    let pane = explorer.panes().get(list_pane(explorer))?;
+    Some((&pane.tabs, pane.active))
+}
+
+/// Whether `id` is the tab shown.
+fn is_front(explorer: &Explorer, id: TabId) -> bool {
+    in_bar(explorer).is_some_and(|(_, front)| front == id)
+}
+
 /// Opens a tab on the home page, as Files' "+" does.
 pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
     explorer.new_tab(Some(Location::Place(Place::ThisPc)), cx);
@@ -113,13 +130,8 @@ pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
 /// something still runs ([`closing`]).
 pub fn close(id: Option<TabId>, window: &mut Window, cx: &mut App) {
     let explorer = explorer::explorer(cx);
-    // The bar has the first pane's tabs; the others are second panes.
-    let first = explorer
-        .read(cx)
-        .panes()
-        .first()
-        .map(|pane| (pane.tabs.len(), pane.active));
-    let Some((tabs, active)) = first else { return };
+    let bar = in_bar(explorer.read(cx)).map(|(tabs, active)| (tabs.len(), active));
+    let Some((tabs, active)) = bar else { return };
     if tabs < 2 {
         closing::close(window, cx);
     } else {
@@ -136,36 +148,31 @@ impl TabBar {
             shown: None,
             held: Held::default(),
             gap: None,
-            _subscriptions: [
-                cx.observe(&explorer, |_, _, cx| cx.notify()),
-                cx.observe_global::<Pairs>(|_, cx| cx.notify()),
-            ],
+            _subscriptions: [cx.observe(&explorer, |_, _, cx| cx.notify())],
         }
     }
 
     fn views(cx: &App) -> Vec<TabView> {
         let explorer = explorer::explorer(cx).read(cx);
-        let Some(pane) = explorer.panes().first() else {
+        let Some((tabs, front)) = in_bar(explorer) else {
             return Vec::new();
         };
-        let mut views: Vec<TabView> = pane
-            .tabs
+        let mut views: Vec<TabView> = tabs
             .iter()
             .filter_map(|&id| {
-                let tab = explorer.tab(id)?;
+                // Files names both panes (`NavigationHelpers.cs:170`), and has the first one's icon.
+                let folders = explorer.set_of(id).map_or_else(|| vec![id], |set| set.laid.panes());
+                let folders: Vec<&Location> = folders
+                    .into_iter()
+                    .filter_map(|id| Some(&explorer.tab(id)?.location))
+                    .collect();
+                let names = folders.iter().map(|folder| place::name(explorer, folder));
                 Some(TabView {
                     id,
                     key: usize::try_from(id.0).unwrap_or(usize::MAX),
-                    name: match Pairs::of(cx, id).and_then(|pair| explorer.tab(pair.second)) {
-                        // Files names both (`NavigationHelpers.cs:170`).
-                        Some(second) => {
-                            let (one, other) = (&tab.location, &second.location);
-                            format!("{} | {}", place::name(explorer, one), place::name(explorer, other)).into()
-                        }
-                        None => place::name(explorer, &tab.location),
-                    },
-                    glyph: place::glyph(explorer, &tab.location),
-                    active: id == pane.active,
+                    name: names.collect::<Vec<_>>().join(" | ").into(),
+                    glyph: place::glyph(explorer, folders.first()?),
+                    active: id == front,
                     separated: false,
                 })
             })
@@ -199,12 +206,7 @@ impl TabBar {
     /// where the tab shows no folder of its own that can be written to.
     fn folder_of(id: TabId, cx: &App) -> Option<(SharedString, Location)> {
         let explorer = explorer::explorer(cx).read(cx);
-        let front = explorer.panes().first().is_some_and(|pane| pane.active == id);
-        let tab = match Pairs::of(cx, id) {
-            Some(_) if front => explorer.active_tab(),
-            Some(pair) if pair.second_active => explorer.tab(pair.second),
-            _ => explorer.tab(id),
-        };
+        let tab = explorer.tab(explorer.set_of(id).map_or(id, |set| set.active));
         let tab = tab.filter(|tab| tab.find.is_none() && tab.archive().is_none() && !tab.is_closed())?;
         Some((place::name(explorer, &tab.location), tab.location.clone()))
     }
@@ -220,7 +222,7 @@ impl TabBar {
         }
         let takes = Self::folder_of(id, cx).is_some_and(|(name, folder)| drops::answer(&folder, &name, event, cx));
         let model = explorer::explorer(cx);
-        let front = model.read(cx).pane_tab_id(0) == id;
+        let front = is_front(model.read(cx), id);
         let opens = (!front).then_some(move |_: &mut Self, cx: &mut Context<Self>| {
             model.update(cx, |explorer, cx| explorer.activate_tab(id, cx));
         });
@@ -232,11 +234,7 @@ impl TabBar {
         let at = event.event.position;
         let dragged = event.drag(cx).id;
         let explorer = explorer::explorer(cx).read(cx);
-        let tabs = explorer
-            .panes()
-            .first()
-            .map(|pane| pane.tabs.as_slice())
-            .unwrap_or_default();
+        let tabs = in_bar(explorer).map(|(tabs, _)| tabs).unwrap_or_default();
         let here = tabs.iter().position(|&tab| tab == dragged);
         let gap = event.bounds.contains(&at).then(|| {
             let bounds: Vec<Bounds<Pixels>> = (0..tabs.len())
@@ -257,9 +255,9 @@ impl TabBar {
         let (id, gap) = (dragged.id, self.gap.take());
         explorer::explorer(cx).update(cx, |explorer, cx| {
             if let Some(gap) = gap {
-                explorer.place_tab(id, 0, gap, cx);
+                explorer.place_tab(id, list_pane(explorer), gap, cx);
             }
-            if explorer.pane_tab_id(0) != id {
+            if !is_front(explorer, id) {
                 explorer.activate_tab(id, cx);
             }
         });
@@ -285,7 +283,7 @@ impl TabBar {
     fn show(id: TabId, cx: &mut App) {
         explorer::explorer(cx).update(cx, |explorer, cx| {
             // The tab shown keeps the keyboard in the pane it is in.
-            if explorer.pane_tab_id(0) != id {
+            if !is_front(explorer, id) {
                 explorer.activate_tab(id, cx);
             }
         });

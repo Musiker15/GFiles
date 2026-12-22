@@ -2,7 +2,7 @@
 //! can be done with a search's results.
 
 use super::menu::{choose, opened, right_click, spot};
-use super::pairs::act;
+use super::pairs::{act, bar, folders};
 use super::*;
 use glint_core::queue::{JobKind, JobState, JobView};
 use glint_explorer::core_bridge::{self, CoreEvent};
@@ -111,11 +111,11 @@ fn the_palettes_tab_commands_reach_the_windows_tabs_from_the_second_pane(cx: &mu
     press(&mut visual, "escape");
     press(&mut visual, "escape");
     choose_in_palette(&mut visual, "Close the other tabs");
-    let panes = read(&mut visual, |e| {
-        e.panes().iter().map(|pane| pane.tabs.len()).collect::<Vec<_>>()
-    });
-    assert_eq!(panes, [1, 1], "the other tab is closed, both panes stay");
+    let tabs = (bar(&mut visual).len(), folders(&mut visual).len());
+    assert_eq!(tabs, (1, 2), "the other tab is closed, both panes stay");
     assert_eq!(read(&mut visual, Explorer::active_pane), 1, "and the keyboard");
+    choose_in_palette(&mut visual, "Two panes");
+    assert_eq!(folders(&mut visual).len(), 1);
 }
 
 #[gpui_kit::test]

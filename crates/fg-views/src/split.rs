@@ -20,6 +20,8 @@ pub enum SplitEvent {
     Dragged(f32),
     /// Half and half again.
     Evened,
+    /// It was let go of, or a key moved it: where it is now is where it stays.
+    Released,
 }
 
 /// The seam is dragged.
@@ -143,7 +145,7 @@ impl RenderOnce for Split {
         // The keys need the room there is, which only the layout knows.
         let room: Rc<Cell<Bounds<Pixels>>> = Rc::default();
         let (probe, keys_room) = (room.clone(), room);
-        let (dragged, keyed, evened) = (on.clone(), on.clone(), on);
+        let (dragged, released, keyed, evened) = (on.clone(), on.clone(), on.clone(), on);
         let pane = |share: f32, shows: AnyElement| {
             let pane = div().flex_basis(px(0.)).flex_grow(share).flex_shrink_1().child(shows);
             match axis {
@@ -168,6 +170,7 @@ impl RenderOnce for Split {
                 // From where it is drawn, which the least a pane has may have moved.
                 let first = share_of((room - SEAM) * share, room) * (room - SEAM);
                 keyed(SplitEvent::Dragged(share_of(first + by, room)), window, cx);
+                keyed(SplitEvent::Released, window, cx);
             });
         let along = match axis {
             Axis::Horizontal => row_start().items_stretch(),
@@ -182,6 +185,7 @@ impl RenderOnce for Split {
                 let share = share_of(length_to(event.event.position, room, axis), long(room));
                 dragged(SplitEvent::Dragged(share), window, cx);
             })
+            .on_drop(move |_: &SeamDrag, window, cx| released(SplitEvent::Released, window, cx))
             .child(
                 canvas(move |bounds, _, _| probe.set(bounds), |_, (), _, _| {})
                     .absolute()

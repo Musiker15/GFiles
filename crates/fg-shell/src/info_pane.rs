@@ -51,7 +51,7 @@ impl FilesWindow {
     /// Makes the pane when it is wanted and has room, and lets go of it when not: Windows' previewers are windows of
     /// their own, which close with it. Until it is first wanted there is none, so that the start doesn't wait for it.
     pub(crate) fn follow_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let dual = pairs::pair_shown(cx).is_some();
+        let dual = pairs::shown(pairs::has_room(window), cx).panes[1].is_some();
         let fits = fits(window.viewport_size(), Self::shows_home(cx), dual);
         self.commands.update(cx, |bar, cx| bar.set_info_fits(fits, cx));
         let shows = fits && state::settings(cx).preview.show_preview_pane;

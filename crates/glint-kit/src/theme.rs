@@ -465,10 +465,11 @@ pub fn set_notices_at(cx: &mut App, at: NoticesAt) {
     Theme::update(cx, |theme| place_notices(theme, at));
 }
 
-/// Where notices go in `theme`, and how far from the window's edges.
+/// Where notices go in `theme`, how far from the window's edges, and which way they read.
 fn place_notices(theme: &mut Theme, at: NoticesAt) {
     let rtl = crate::i18n::is_rtl();
     let settings = &mut theme.notification;
+    settings.right_to_left = rtl;
     settings.placement = match at {
         NoticesAt::Foot if rtl => Anchor::BottomLeft,
         NoticesAt::Foot => Anchor::BottomRight,
@@ -773,6 +774,25 @@ pub fn init(cx: &mut App) {
         }
     })
     .detach();
+}
+
+/// Glint's colors in the `dark` or in the light, with the accent that is chosen: for a picture of the mode it isn't in.
+pub fn tokens_in(dark: bool, cx: &App) -> Tokens {
+    let theme = cx.global::<GlintTheme>();
+    let accent = theme.windows_accent.as_ref();
+    Tokens::new(dark, accent.filter(|_| theme.looks.accent == Accent::Windows))
+}
+
+/// The accent Glint has with [`Accent::Glint`], in the mode it is in.
+pub fn glint_accent(cx: &App) -> Hsla {
+    Tokens::new(tokens(cx).dark, None).primary
+}
+
+/// The accent Glint has with [`Accent::Windows`], in the mode it is in; none until Windows' color was read.
+pub fn windows_accent(cx: &App) -> Option<Hsla> {
+    let theme = cx.try_global::<GlintTheme>()?;
+    let accent = theme.windows_accent.as_ref()?;
+    Some(Tokens::new(theme.tokens.dark, Some(accent)).primary)
 }
 
 fn set_windows_accent(cx: &mut App, accent: WindowsAccent) {

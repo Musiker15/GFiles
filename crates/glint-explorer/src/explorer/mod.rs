@@ -66,7 +66,6 @@
 //! | `nav.rs` | navigate, up, reload, prefetch, drives |
 //! | `history.rs` | Back and Forward: [`Visit`]s (folders and searches, as they were left), walking them, Backspace |
 //! | `tabs.rs` | tabs and panes |
-//! | `beside.rs` | the second pane's tab, kept aside |
 //! | `tiles.rs` | the size of the grid's tiles, a tab's own or Settings' |
 //! | `select.rs` | selection |
 //! | `open.rs` | opening files and entries, go to, Get access |
@@ -100,7 +99,6 @@ mod actions_types;
 mod archive;
 mod archive_types;
 mod basket;
-mod beside;
 mod choose;
 mod clipboard;
 mod compare;
@@ -126,7 +124,9 @@ mod recycle;
 mod rename;
 mod requested;
 mod rows;
+mod saved_sets;
 mod select;
+mod sets;
 mod shell_win;
 mod sizes;
 mod source;
@@ -146,8 +146,6 @@ mod workspaces;
 mod actions_tests;
 #[cfg(test)]
 mod archive_tests;
-#[cfg(test)]
-mod beside_tests;
 #[cfg(test)]
 mod choose_tests;
 #[cfg(test)]
@@ -174,6 +172,8 @@ mod mosaic_tests;
 #[cfg(test)]
 mod ops_tests;
 #[cfg(test)]
+mod sets_tests;
+#[cfg(test)]
 mod sizes_tests;
 #[cfg(test)]
 mod stale_tests;
@@ -188,7 +188,6 @@ mod view_mode_tests;
 
 pub use actions_types::*;
 pub use archive_types::*;
-pub use beside::Stand;
 pub use choose::Choosing;
 pub use compare::Comparison;
 pub use core_source::CoreSource;
@@ -207,6 +206,7 @@ pub use ops::{droppable, is_bin};
 pub use ops_types::*;
 pub use rows::{HitLine, Line, RowFileMarks, RowFileMedia, Rows};
 pub use rows::{RowSpec, build_rows};
+pub use sets::TabSet;
 pub use source::{Fut, Source};
 pub use tab::{Selection, Tab};
 pub use types::*;

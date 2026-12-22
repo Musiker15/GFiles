@@ -72,7 +72,8 @@ fn only_the_active_pane_has_the_bright_card(cx: &mut TestAppContext) {
     press(&mut visual, "f6");
     assert_eq!(bright(&mut visual), [!first, first]);
     press(&mut visual, "ctrl-shift-s");
-    assert!(bright(&mut visual)[0], "a pane on its own is always bright");
+    let left = read(&mut visual, Explorer::active_pane);
+    assert!(bright(&mut visual)[left], "a pane on its own is always bright");
 }
 
 #[gpui_kit::test]
@@ -229,5 +230,6 @@ fn comparing_ends_with_the_pane_that_closed(cx: &mut TestAppContext) {
     press(&mut visual, "ctrl-alt-w");
     beside(&mut visual, "C:\\y");
     let two = read(&mut visual, |e| e.dual_view);
-    assert!(two.shown && !two.compare && !two.diff_only);
+    assert_eq!(folders(&mut visual).len(), 2);
+    assert!(!two.compare && !two.diff_only);
 }
