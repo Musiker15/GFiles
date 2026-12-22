@@ -3,9 +3,11 @@
 
 use super::drive::{Asked, DrivePage};
 use super::general::{Entered, Found, GeneralPage};
+use super::hashes::HashesPage;
+use super::shortcut::ShortcutPage;
 use super::{AnyPage, Failure, SharedHost, reason, save_begins, save_ended};
 use crate::sidebar::id_of;
-use fg_properties::{About, DriveAbout, Page, Subject, about, drive, pages};
+use fg_properties::{About, DriveAbout, LinkKind, Page, Subject, about, drive, pages};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::core_bridge;
 use glint_kit::kit::prelude::*;
@@ -124,7 +126,7 @@ impl PropertiesWindow {
     fn show(&mut self, read: Read, window: &mut Window, cx: &mut Context<Self>) {
         match read {
             Read::Items(found) => {
-                self.add_pages(&found.about);
+                self.add_pages(&found.about, window, cx);
                 self.general.update(cx, |page, cx| page.show(found, window, cx));
             }
             Read::Drive(about) => {
@@ -186,21 +188,64 @@ impl PropertiesWindow {
     }
 
     /// Adds the pages that go with `about`.
-    fn add_pages(&mut self, about: &[About]) {
+    fn add_pages(&mut self, about: &[About], window: &mut Window, cx: &mut Context<Self>) {
         let general: Rc<dyn AnyPage> = Rc::new(self.general.clone());
+        let Some(first) = about.first() else { return };
         self.pages = pages(&self.subject, about)
             .into_iter()
             .filter_map(|page| match page {
                 Page::General => Some((page, general.clone())),
+                Page::Hashes => {
+                    let hashes = cx.new(|cx| HashesPage::new(first, window, cx));
+                    Some((page, Rc::new(hashes)))
+                }
+                Page::Shortcut => {
+                    let web = first.link == Some(LinkKind::Web);
+                    let host = self.host.clone();
+                    let shortcut = cx.new(|_| ShortcutPage::new(first.path.clone(), web, host));
+                    cx.observe(&shortcut, |_, _, cx| cx.notify()).detach();
+                    cx.subscribe_in(&shortcut, window, |this, _, _: &Entered, window, cx| {
+                        this.save(window, cx);
+                    })
+                    .detach();
+                    Some((page, Rc::new(shortcut)))
+                }
                 // Not made yet.
-                Page::Hashes | Page::Shortcut | Page::Details | Page::Customization => None,
+                Page::Details | Page::Customization => None,
             })
             .collect();
     }
 
-    /// Adds a page of a test's own.
+    /// The page `page`, which is a `P`.
+    #[cfg(test)]
+    fn page<P: 'static>(&self, page: Page) -> Entity<P> {
+        let found = self.pages.iter().find(|(of, _)| *of == page).expect("it is listed");
+        found.1.view().downcast().expect("it is one")
+    }
+
+    /// The box the sum to compare with is typed in.
+    #[cfg(test)]
+    pub(crate) fn hash_input(&self, cx: &App) -> Entity<InputState> {
+        self.page::<HashesPage>(Page::Hashes).read(cx).typed_input()
+    }
+
+    /// Whether the file is read for its sums, or was.
+    #[cfg(test)]
+    pub(crate) fn makes_hashes(&self, cx: &App) -> bool {
+        self.page::<HashesPage>(Page::Hashes).read(cx).has_begun()
+    }
+
+    /// The boxes the target and the arguments of the shortcut are typed in.
+    #[cfg(test)]
+    pub(crate) fn shortcut_inputs(&self, cx: &App) -> (Entity<InputState>, Entity<InputState>) {
+        let page = self.page::<ShortcutPage>(Page::Shortcut);
+        page.read(cx).inputs().expect("it is read")
+    }
+
+    /// Puts a page of a test's own in the place of `page`.
     #[cfg(test)]
     pub(crate) fn add_page(&mut self, page: Page, view: Rc<dyn AnyPage>, cx: &mut Context<Self>) {
+        self.pages.retain(|(of, _)| *of != page);
         self.pages.push((page, view));
         cx.notify();
     }

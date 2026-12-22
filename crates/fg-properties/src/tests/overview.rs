@@ -38,7 +38,9 @@ fn a_folder_and_what_leads_away_say_so() {
     assert_eq!(about(&dir.file("a.url", "")).unwrap().link, Some(LinkKind::Web));
     let junction = dir.join("junction");
     glint_win::files::make_junction(&junction, &dir.join("folder")).unwrap();
-    assert_eq!(about(&junction).unwrap().link, Some(LinkKind::Symbolic));
+    let found = about(&junction).unwrap();
+    assert_eq!(found.link, Some(LinkKind::Symbolic));
+    assert!(found.leads_to.is_some());
     assert!(about(&dir.join("gone")).is_err());
 }
 

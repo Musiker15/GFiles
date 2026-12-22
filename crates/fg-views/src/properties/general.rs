@@ -386,6 +386,12 @@ impl GeneralPage {
             };
             lines.push(text_line("place", t!("Location"), place, p));
         }
+        if let [one] = &*found.about
+            && let Some(target) = &one.leads_to
+        {
+            let target = isolate(target.display().to_string());
+            lines.push(text_line("target", t!("Target"), target, p));
+        }
         let (bytes, on_disk) = if folders {
             (self.totals.size, Some(self.totals.on_disk))
         } else {

@@ -2202,8 +2202,10 @@ dependencies = [
 name = "fg-properties"
 version = "0.26.0"
 dependencies = [
+ "crc32fast",
  "glint-model",
  "glint-win",
+ "sha2 0.10.9",
  "windows 0.101.0",
 ]
 

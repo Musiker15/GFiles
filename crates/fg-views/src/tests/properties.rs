@@ -53,6 +53,8 @@ impl Drop for Folder {
 pub(super) struct FakeHost {
     pub(super) windows: RefCell<Vec<PathBuf>>,
     pub(super) changed: RefCell<Vec<PathBuf>>,
+    /// What was to be shown in its folder.
+    pub(super) revealed: RefCell<Vec<PathBuf>>,
     /// What each rename was asked for.
     pub(super) renames: RefCell<Vec<(PathBuf, String)>>,
     /// What each drive was to be called.
@@ -81,7 +83,9 @@ impl Host for FakeHost {
         self.windows.borrow_mut().push(path.to_path_buf());
     }
 
-    fn reveal(&self, _: &Path, _: &mut App) {}
+    fn reveal(&self, path: &Path, _: &mut App) {
+        self.revealed.borrow_mut().push(path.to_path_buf());
+    }
 
     fn set_label(&self, root: &Path, label: &str, _: &mut App) -> Task<io::Result<()>> {
         self.labels.borrow_mut().push((root.to_path_buf(), label.to_owned()));
@@ -136,7 +140,7 @@ pub(super) fn value(visual: &mut VisualTestContext, key: &str) -> String {
     label(visual, crate::sidebar::id_of("fg-properties-value", key))
 }
 
-fn page(key: &str) -> ElementId {
+pub(super) fn page(key: &str) -> ElementId {
     crate::sidebar::id_of("fg-properties-page", key)
 }
 
@@ -223,7 +227,7 @@ fn typed(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>) -> Str
 }
 
 /// Saves, and waits until that is over.
-fn save(visual: &mut VisualTestContext) {
+pub(super) fn save(visual: &mut VisualTestContext) {
     glint::click(visual, "fg-properties-save");
     visual.run_until_parked();
 }
@@ -233,7 +237,7 @@ fn attributes(path: &Path) -> u32 {
 }
 
 /// Waits until there are `count` windows.
-fn settle_windows(cx: &TestAppContext, count: usize) {
+pub(super) fn settle_windows(cx: &TestAppContext, count: usize) {
     let from = std::time::Instant::now();
     while windows(cx) != count {
         assert!(from.elapsed().as_secs() < 20, "the windows stay as they are");

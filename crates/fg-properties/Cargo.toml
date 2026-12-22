@@ -13,12 +13,18 @@ workspace = true
 [dependencies]
 glint-model = { path = "../glint-model" }
 glint-win = { path = "../glint-win" }
+# As in glint-core, so that the app has each of them once.
+crc32fast = "1.5"
+sha2 = "0.10"
 windows = { workspace = true, features = [
     "Win32_Security",
     "Win32_Storage_FileSystem",
+    "Win32_System_Environment",
     "Win32_System_IO",
+    "Win32_System_Com",
     "Win32_System_Ioctl",
     "Win32_System_SystemServices",
     "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
     "Win32_UI_WindowsAndMessaging",
 ] }

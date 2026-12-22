@@ -3,7 +3,9 @@
 
 mod drive;
 mod general;
+mod hashes;
 mod parts;
+mod shortcut;
 mod window;
 
 pub use window::PropertiesWindow;

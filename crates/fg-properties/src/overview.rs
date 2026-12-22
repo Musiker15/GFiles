@@ -21,7 +21,7 @@ use windows::Win32::UI::Shell::{SHFILEINFOW, SHGFI_TYPENAME, SHGFI_USEFILEATTRIB
 use windows::core::PCWSTR;
 
 /// The attributes of a file whose contents are only online.
-const ONLINE_ONLY: u32 = attr::OFFLINE | attr::RECALL_ON_OPEN | attr::RECALL_ON_DATA_ACCESS;
+pub(crate) const ONLINE_ONLY: u32 = attr::OFFLINE | attr::RECALL_ON_OPEN | attr::RECALL_ON_DATA_ACCESS;
 
 /// The attribute of what its drive keeps compressed (`FILE_ATTRIBUTE_COMPRESSED`).
 pub const COMPRESSED: u32 = 0x800;
@@ -52,6 +52,8 @@ pub struct About {
     pub folder: bool,
     /// What it is, if it leads somewhere else.
     pub link: Option<LinkKind>,
+    /// Where a symbolic link or a junction leads.
+    pub leads_to: Option<PathBuf>,
     /// Whether its contents are only online: reading them would download it.
     pub online_only: bool,
     /// Windows' name for its type, such as "Text Document".
@@ -97,6 +99,9 @@ pub fn about(path: &Path) -> io::Result<About> {
         name: text(path.file_name().unwrap_or(path.as_os_str())),
         folder,
         link,
+        leads_to: (link == Some(LinkKind::Symbolic))
+            .then(|| std::fs::read_link(&exact).ok())
+            .flatten(),
         online_only,
         kind: kind(path, attributes),
         attributes,

@@ -2,6 +2,8 @@ mod change;
 mod combined;
 mod count;
 mod drive;
+mod hashes;
+mod link;
 mod overview;
 mod subject;
 
