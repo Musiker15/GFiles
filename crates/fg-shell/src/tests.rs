@@ -27,6 +27,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
 mod drops;
+mod info;
 mod menu;
 mod pairs;
 mod split;
@@ -76,6 +77,7 @@ fn open_in(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, rtl: bool) -> V
     testing::set_rtl(rtl);
     cx.update(|cx| {
         persistence::init_with(cx, AppState::default());
+        crate::first_start(cx);
         explorer::init_with(cx, disk.source());
         if let Some(source) = THUMBS.take() {
             thumbnail::init_with(cx, source);

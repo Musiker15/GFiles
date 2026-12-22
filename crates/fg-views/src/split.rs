@@ -27,7 +27,7 @@ pub enum SplitEvent {
 struct SeamDrag;
 
 /// Drawn under the pointer while the seam is dragged: nothing.
-struct NoGhost;
+pub struct NoGhost;
 
 impl Render for NoGhost {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
@@ -85,7 +85,8 @@ fn length_to(at: Point<Pixels>, room: Bounds<Pixels>, axis: Axis) -> Pixels {
 }
 
 /// How far `key` moves the seam away from the first pane's edge.
-fn step(key: &str, axis: Axis) -> Option<Pixels> {
+#[must_use]
+pub fn step(key: &str, axis: Axis) -> Option<Pixels> {
     let on = match (key, axis) {
         ("right", Axis::Horizontal) => !i18n::is_rtl(),
         ("left", Axis::Horizontal) => i18n::is_rtl(),
@@ -94,6 +95,39 @@ fn step(key: &str, axis: Axis) -> Option<Pixels> {
         _ => return None,
     };
     Some(if on { STEP } else { -STEP })
+}
+
+/// The gap between two things side by side ([`Axis::Horizontal`]) or one over the other, which moves when dragged and
+/// can be reached with the keyboard.
+pub fn seam(
+    id: &'static str,
+    label: SharedString,
+    axis: Axis,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl ParentElement + StatefulInteractiveElement + IntoElement + use<> {
+    let focus = window
+        .use_keyed_state(id, cx, |_, cx| cx.focus_handle())
+        .read(cx)
+        .clone();
+    let ring = glint_kit::theme::tokens(cx).ring;
+    div()
+        .id(id)
+        .role(Role::Splitter)
+        .aria_label(label)
+        .aria_orientation(match axis {
+            Axis::Horizontal => Orientation::Vertical,
+            Axis::Vertical => Orientation::Horizontal,
+        })
+        .test_support()
+        .track_focus(&focus.tab_stop(true))
+        .flex_none()
+        .map(|seam| match axis {
+            Axis::Horizontal => seam.w(SEAM).h_full().cursor_col_resize(),
+            Axis::Vertical => seam.h(SEAM).w_full().cursor_row_resize(),
+        })
+        .rounded_full()
+        .focus_visible(move |seam| seam.bg(ring))
 }
 
 impl RenderOnce for Split {
@@ -109,10 +143,6 @@ impl RenderOnce for Split {
         // The keys need the room there is, which only the layout knows.
         let room: Rc<Cell<Bounds<Pixels>>> = Rc::default();
         let (probe, keys_room) = (room.clone(), room);
-        let focus = window
-            .use_keyed_state("fg-seam-focus", cx, |_, cx| cx.focus_handle())
-            .read(cx)
-            .clone();
         let (dragged, keyed, evened) = (on.clone(), on.clone(), on);
         let pane = |share: f32, shows: AnyElement| {
             let pane = div().flex_basis(px(0.)).flex_grow(share).flex_shrink_1().child(shows);
@@ -121,23 +151,7 @@ impl RenderOnce for Split {
                 Axis::Vertical => pane.min_h(LEAST).w_full(),
             }
         };
-        let seam = div()
-            .id("fg-seam")
-            .role(Role::Splitter)
-            .aria_label(t!("Resize the panes"))
-            .aria_orientation(match axis {
-                Axis::Horizontal => Orientation::Vertical,
-                Axis::Vertical => Orientation::Horizontal,
-            })
-            .test_support()
-            .track_focus(&focus.tab_stop(true))
-            .flex_none()
-            .map(|seam| match axis {
-                Axis::Horizontal => seam.w(SEAM).h_full().cursor_col_resize(),
-                Axis::Vertical => seam.h(SEAM).w_full().cursor_row_resize(),
-            })
-            .rounded_full()
-            .focus_visible(|seam| seam.bg(glint_kit::theme::tokens(cx).ring))
+        let seam = seam("fg-seam", t!("Resize the panes"), axis, window, cx)
             .on_drag(SeamDrag, |_, _, _, cx| cx.new(|_| NoGhost))
             .on_click(move |event, window, cx| {
                 if event.click_count() == 2 {

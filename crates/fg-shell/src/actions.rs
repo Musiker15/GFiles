@@ -185,6 +185,7 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             this.toolbar_shown = !this.toolbar_shown;
             cx.notify();
         }))
+        .on_action(cx.listener(|_, _: &actions::TogglePreview, _, cx| preview::toggle_pane(cx)))
         .on_action(cx.listener(|_, _: &keys::CopyPathQuoted, window, cx| {
             let quoted: Vec<String> = paths_to_copy(cx).iter().map(|path| format!("\"{path}\"")).collect();
             if !quoted.is_empty() {

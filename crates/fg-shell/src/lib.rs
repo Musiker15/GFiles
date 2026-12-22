@@ -10,6 +10,7 @@
 mod actions;
 mod compare;
 mod events;
+mod info_pane;
 mod keys;
 mod lego;
 mod menu;
@@ -52,7 +53,11 @@ pub fn init(cx: &mut App) {
     kit::init(cx);
     state::init(cx);
     // The settings are in it, and the theme reads them.
+    let first = persistence::state_path().is_none_or(|path| !path.exists());
     persistence::init(cx);
+    if first {
+        first_start(cx);
+    }
     persistence::on_save_failed(cx, notices::save_failed);
     theme::init(cx);
     fg_theme::init(cx);
@@ -73,6 +78,12 @@ pub fn init(cx: &mut App) {
     marked::init(cx);
     glint_views::dialogs::remote::push_to_core(cx);
     look_like_files(cx);
+}
+
+/// What Files sets otherwise than Glint before anyone has chosen: the info pane is closed
+/// (`Services/Settings/InfoPaneSettingsService.cs:8-36`).
+fn first_start(cx: &mut App) {
+    state::update(cx, |settings| settings.preview.show_preview_pane = false);
 }
 
 /// `WinUI`'s corners, which Files keeps: 4 px on rows and tiles (`ControlCornerRadius`), 8 px on what floats

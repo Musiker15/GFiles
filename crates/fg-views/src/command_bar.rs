@@ -46,6 +46,8 @@ pub struct FilesCommandBar {
     dismissed: Option<(&'static str, Instant)>,
     /// How many of the commands had no room, when last drawn.
     folded: Rc<Cell<usize>>,
+    /// The window has room for the info pane.
+    info_fits: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -99,11 +101,21 @@ impl FilesCommandBar {
             anchors: Rc::default(),
             dismissed: None,
             folded: Rc::default(),
+            info_fits: true,
             _subscriptions: vec![
                 cx.observe(&explorer, |_, _, cx| cx.notify()),
                 cx.observe(&usage, |_, _, cx| cx.notify()),
                 cx.observe_global::<glint_explorer::state::UiState>(|_, cx| cx.notify()),
             ],
+        }
+    }
+
+    /// Says whether the window has room for the info pane; without it there is no button for it
+    /// (`UserControls/Toolbar.xaml`, `ShowPreviewPaneButton`).
+    pub fn set_info_fits(&mut self, fits: bool, cx: &mut Context<Self>) {
+        if self.info_fits != fits {
+            self.info_fits = fits;
+            cx.notify();
         }
     }
 
@@ -341,7 +353,7 @@ impl FilesCommandBar {
             .flex_none()
             .gap(BUTTON_GAP)
             .children([selection, sort, layout])
-            .child(info)
+            .when(self.info_fits, |row| row.child(info))
     }
 
     /// The bar's contents in `room`: the buttons at the end always, and of the commands as many as there is room for,

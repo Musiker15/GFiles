@@ -1,6 +1,7 @@
 //! The window's content, laid out as Files v4.4's (`Views/MainPage.xaml:112-204`): the tab bar in the title bar, the
 //! navigation toolbar, and under them the sidebar beside the page, which is a card with the command bar over it.
 
+use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
 use crate::{actions, pairs, status_line};
 use fg_theme::{FilesPalette, palette};
@@ -13,11 +14,12 @@ use fg_views::sidebar::FilesSidebar;
 use fg_views::split::split;
 use fg_views::tab_bar::TabBar;
 use glint_explorer::platform::dragdrop::{self, DropTarget};
-use glint_explorer::{core_bridge, explorer};
+use glint_explorer::{core_bridge, explorer, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, theme};
 use glint_views::components::copy_queue::{CopyQueue, CopyQueueEvent};
 use glint_views::components::menus::MenuHost;
+use glint_views::components::preview::PreviewPane;
 use glint_views::components::{disk_usage, time_machine};
 use glint_views::drops;
 use std::rc::Rc;
@@ -39,10 +41,12 @@ pub struct FilesWindow {
     pub(crate) sidebar_shown: bool,
     /// The command bar over the page, which Ctrl+Shift+B hides.
     pub(crate) toolbar_shown: bool,
-    commands: Entity<FilesCommandBar>,
+    pub(crate) commands: Entity<FilesCommandBar>,
     /// The first pane's views, and the second's while it is open.
     pub(crate) panes: [Option<PaneViews>; 2],
     make_home: MakeHome,
+    /// The info pane, while it shows.
+    pub(crate) info: Option<Entity<PreviewPane>>,
     pub(crate) menus: Entity<MenuHost>,
     pub(crate) queue: Entity<CopyQueue>,
     /// Gone with the window: Windows then knows it takes no files any more.
@@ -115,7 +119,12 @@ impl FilesWindow {
             cx.subscribe_in(&explorer, window, Self::on_explorer),
             cx.observe_global::<Pairs>(|_, cx| cx.notify()),
             // A window that is narrow has one pane, and gets the other back once there is room.
-            cx.observe_window_bounds(window, |_, window, cx| pairs::settle(pairs::has_room(window), cx)),
+            cx.observe_window_bounds(window, |this, window, cx| {
+                pairs::settle(pairs::has_room(window), cx);
+                this.follow_info(window, cx);
+            }),
+            // The info pane was turned on or off.
+            cx.observe_global_in::<state::UiState>(window, Self::follow_info),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
                 this.on_nav(event, window, cx);
             }),
@@ -142,6 +151,7 @@ impl FilesWindow {
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
             panes: [Some(first), None],
             make_home: home,
+            info: None,
             menus,
             queue,
             _drop_target: Self::take_drops(window, cx),
@@ -218,6 +228,7 @@ impl FilesWindow {
                 cx.defer_in(window, Self::focus_files);
             }
         }
+        self.follow_info(window, cx);
         cx.notify();
     }
 
@@ -279,6 +290,10 @@ impl FilesWindow {
                 split(pair.axis, pair.share, first, second, on).into_any_element()
             }
             None => self.card(0, p, cx),
+        };
+        let cards = match self.info.clone() {
+            Some(pane) => WithInfo { page: cards, pane }.into_any_element(),
+            None => cards,
         };
         col()
             .flex_1()
