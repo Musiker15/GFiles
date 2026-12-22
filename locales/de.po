@@ -16681,11 +16681,11 @@ msgstr "Pfad mit Anführungszeichen kopieren"
 
 #: crates/fg-*
 msgid "Duplicate the tab"
-msgstr "Tab duplizieren"
+msgstr "Registerkarte duplizieren"
 
 #: crates/fg-*
 msgid "Close all tabs, and the window"
-msgstr "Alle Tabs und das Fenster schließen"
+msgstr "Alle Registerkarten und das Fenster schließen"
 
 #: crates/fg-*
 msgid "Open the folder in Terminal"
@@ -16741,11 +16741,11 @@ msgstr "Auswahl aufheben"
 
 #: crates/fg-*
 msgid "Split the tab side by side"
-msgstr "Tab nebeneinander teilen"
+msgstr "Registerkarte nebeneinander teilen"
 
 #: crates/fg-*
 msgid "Split the tab one over the other"
-msgstr "Tab übereinander teilen"
+msgstr "Registerkarte übereinander teilen"
 
 #: crates/fg-*
 msgid "Close the pane"

@@ -23,6 +23,7 @@ mod commands {
             ExtractHere,
             DuplicateTab,
             CloseAllTabs,
+            CloseOtherTabs,
             OpenTerminal,
             ToggleFullScreen,
             SplitVertically,
@@ -58,7 +59,17 @@ pub(crate) const LEFT_OUT: &[&str] = &[
     "glint::EditSidebar",
     // The info pane has one place here, at the end of the window.
     "glint::MovePreview",
+    // By their ids: these read the tabs of the pane with the keyboard, and a tab here has its own two panes. Files'
+    // commands for the first two are offered instead.
+    "close-other-tabs",
+    "duplicate-tab",
+    "move-tab",
+    // Glint's width of its panes, which nothing here reads.
+    "even-panes",
 ];
+
+/// Commands Files has no key for either.
+static WITHOUT_KEYS: &[glint::Offered] = &[(|| Box::new(CloseOtherTabs), english!("Close the other tabs"))];
 
 /// Files' keys, each with the file of its action.
 pub(crate) static FILES: &[Binding] = &[
@@ -160,4 +171,5 @@ pub(crate) static FILES: &[Binding] = &[
 pub(crate) fn set() {
     glint::set_app_bindings(FILES, DROPPED);
     glint::leave_out(LEFT_OUT);
+    glint::offer(WITHOUT_KEYS);
 }

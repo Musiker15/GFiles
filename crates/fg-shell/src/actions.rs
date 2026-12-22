@@ -246,6 +246,9 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             pairs::on_tabs(cx, |e, cx| e.duplicate_tab(e.active_tab_id(), cx));
         }))
         .on_action(cx.listener(|_, _: &keys::CloseAllTabs, window, cx| closing::close(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::CloseOtherTabs, _, cx| {
+            pairs::on_tabs(cx, |e, cx| e.close_other_tabs(e.active_tab_id(), cx));
+        }))
         .on_action(cx.listener(|_, _: &keys::OpenTerminal, window, cx| open_terminal(window, cx)))
         .on_action(cx.listener(|_, _: &keys::ToggleFullScreen, window, _| window.toggle_fullscreen()))
 }

@@ -541,7 +541,8 @@ pub fn actions_with(inputs: &Inputs, labels: &[String]) -> Vec<Command> {
     let grid = can_grid && inputs.view.mode == ViewMode::Grid;
     let mut out: Vec<Command> = Vec::new();
     let mut push = |condition: bool, command: Command| {
-        let answered = !matches!(&command.run, Run::Action(make) if actions::is_left_out(&*make()));
+        let action = matches!(&command.run, Run::Action(make) if actions::is_left_out(make().name()));
+        let answered = !action && !actions::is_left_out(&command.id);
         if condition && answered && (!inputs.in_dialog || helps_to_choose(&command.id)) {
             out.push(command);
         }

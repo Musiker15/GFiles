@@ -4,6 +4,7 @@ use super::pairs::{act, beside, two_folders};
 use super::*;
 use crate::info_pane::fits;
 use glint_explorer::state;
+use glint_model::store::Accent;
 use gpui_kit::Modifiers;
 
 const PANE: &str = "fg-info";
@@ -202,4 +203,13 @@ fn it_stands_on_the_left_right_to_left(cx: &mut TestAppContext) {
         assert_eq!(kept(&mut visual), Some(296.));
     }
     testing::set_rtl(false);
+}
+
+/// Files draws with `SystemAccentColor`; Glint's own pink is there to choose in the settings.
+#[gpui_kit::test]
+fn a_first_start_takes_windows_accent(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let accent = visual.update(|_, cx| state::settings(cx).accent);
+    assert_eq!(accent, Accent::Windows);
 }

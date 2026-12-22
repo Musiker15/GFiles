@@ -32,6 +32,7 @@ use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
 use glint_model::location::Location;
+use glint_model::store::Accent;
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -82,9 +83,12 @@ pub fn init(cx: &mut App) {
 }
 
 /// What Files sets otherwise than Glint before anyone has chosen: the info pane is closed
-/// (`Services/Settings/InfoPaneSettingsService.cs:8-36`).
+/// (`Services/Settings/InfoPaneSettingsService.cs:8-36`), and the accent is Windows' (`SystemAccentColor`).
 fn first_start(cx: &mut App) {
-    state::update(cx, |settings| settings.preview.show_preview_pane = false);
+    state::update(cx, |settings| {
+        settings.preview.show_preview_pane = false;
+        settings.accent = Accent::Windows;
+    });
 }
 
 /// `WinUI`'s corners, which Files keeps: 4 px on rows and tiles (`ControlCornerRadius`), 8 px on what floats

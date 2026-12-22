@@ -93,6 +93,45 @@ fn the_palette_offers_nothing_that_does_nothing(cx: &mut TestAppContext) {
     }
 }
 
+/// Glint's palette knows the tabs of the pane with the keyboard; here the window's tabs are the first pane's.
+#[gpui_kit::test]
+fn the_palettes_tab_commands_reach_the_windows_tabs_from_the_second_pane(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    act(&mut visual, |e, cx| e.new_tab(None, cx));
+    press(&mut visual, "ctrl-shift-tab");
+    press(&mut visual, "alt-shift-v");
+    assert_eq!(read(&mut visual, Explorer::active_pane), 1);
+    press(&mut visual, "ctrl-shift-p");
+    visual.update(|window, cx| palette::type_query("tab", window, cx));
+    frame(&mut visual);
+    for words in ["Duplicate tab", "Move the tab to the other pane"] {
+        assert!(!testing::has(&mut visual, words), "{words}");
+    }
+    press(&mut visual, "escape");
+    press(&mut visual, "escape");
+    choose_in_palette(&mut visual, "Close the other tabs");
+    let panes = read(&mut visual, |e| {
+        e.panes().iter().map(|pane| pane.tabs.len()).collect::<Vec<_>>()
+    });
+    assert_eq!(panes, [1, 1], "the other tab is closed, both panes stay");
+    assert_eq!(read(&mut visual, Explorer::active_pane), 1, "and the keyboard");
+}
+
+#[gpui_kit::test]
+fn the_palette_does_not_move_a_tab_into_the_second_pane(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    act(&mut visual, |e, cx| e.new_tab(None, cx));
+    press(&mut visual, "ctrl-shift-tab");
+    press(&mut visual, "alt-shift-v");
+    act(&mut visual, |e, cx| e.focus_pane(0, cx));
+    press(&mut visual, "ctrl-shift-p");
+    visual.update(|window, cx| palette::type_query("Move the tab to the other pane", window, cx));
+    frame(&mut visual);
+    assert!(!testing::has(&mut visual, "Move the tab to the other pane"));
+}
+
 #[gpui_kit::test]
 fn every_action_glint_has_is_answered(cx: &mut TestAppContext) {
     let _guard = testing::lock();

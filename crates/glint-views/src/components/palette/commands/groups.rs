@@ -916,14 +916,12 @@ pub(super) fn app_commands(inputs: &Inputs, push: &mut impl FnMut(bool, Command)
     );
     // What an app that embeds these views can do beside it all, one line each, however many keys it has.
     let mut told: Vec<&str> = Vec::new();
-    for binding in actions::of_the_app() {
-        let name = (binding.action)().name();
+    let without_keys = actions::offered().iter().copied();
+    for (action, what) in actions::of_the_app().map(|b| (b.action, b.what)).chain(without_keys) {
+        let name = action().name();
         if !told.contains(&name) {
             told.push(name);
-            push(
-                true,
-                Command::action(name, i18n::translate(binding.what), I::Command, binding.action),
-            );
+            push(true, Command::action(name, i18n::translate(what), I::Command, action));
         }
     }
     push(

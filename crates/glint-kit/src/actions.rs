@@ -493,22 +493,36 @@ pub fn of_the_app() -> impl Iterator<Item = &'static Binding> {
     bindings().filter(|binding| !(binding.action)().name().starts_with("glint::"))
 }
 
+/// Actions an app added that have no key ([`offer`]), each with what it does.
+pub type Offered = (fn() -> Box<dyn Action>, &'static str);
+
+/// See [`offer`].
+static OFFERED: RwLock<&'static [Offered]> = RwLock::new(&[]);
+
+/// Names the app's own actions without a key, for the palette to offer beside those that have one.
+pub fn offer(actions: &'static [Offered]) {
+    *OFFERED.write().unwrap_or_else(PoisonError::into_inner) = actions;
+}
+
+/// What the app named with [`offer`]. None in Glint.
+#[must_use]
+pub fn offered() -> &'static [Offered] {
+    *OFFERED.read().unwrap_or_else(PoisonError::into_inner)
+}
+
 /// The names of the actions an app that embeds these views doesn't answer ([`leave_out`]).
 static LEFT_OUT: RwLock<&'static [&'static str]> = RwLock::new(&[]);
 
-/// Names the actions this app doesn't answer, for the whole process: the palette then doesn't offer them. Glint answers
-/// all of its own.
+/// Names the actions this app doesn't answer, for the whole process: the palette then doesn't offer them. A command of
+/// the palette that has no action goes by its id. Glint answers all of its own.
 pub fn leave_out(names: &'static [&'static str]) {
     *LEFT_OUT.write().unwrap_or_else(PoisonError::into_inner) = names;
 }
 
-/// Whether `action` is one this app doesn't answer.
+/// Whether `name` is an action, or a command of the palette, that this app doesn't answer.
 #[must_use]
-pub fn is_left_out(action: &dyn Action) -> bool {
-    LEFT_OUT
-        .read()
-        .unwrap_or_else(PoisonError::into_inner)
-        .contains(&action.name())
+pub fn is_left_out(name: &str) -> bool {
+    LEFT_OUT.read().unwrap_or_else(PoisonError::into_inner).contains(&name)
 }
 
 /// Every key that is bound, in the order the sheet lists them: [`BINDINGS`], with what an app changed of it.
@@ -630,10 +644,10 @@ mod tests {
     /// The names are the process's, and no other test here reads them.
     #[test]
     fn an_app_names_the_actions_it_does_not_answer() {
-        assert!(!is_left_out(&EditSidebar), "Glint answers it");
+        assert!(!is_left_out(EditSidebar.name()), "Glint answers it");
         leave_out(&["glint::EditSidebar"]);
-        assert!(is_left_out(&EditSidebar));
-        assert!(!is_left_out(&MovePreview));
+        assert!(is_left_out(EditSidebar.name()));
+        assert!(!is_left_out(MovePreview.name()));
         leave_out(&[]);
     }
 
