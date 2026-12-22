@@ -4,7 +4,7 @@
 
 use crate::drops::{self, Held};
 use crate::place;
-use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
+use crate::sidebar::{asks_for_menu, find_marked, id_of, width as sidebar_width};
 use crate::sources::{PcSources, Sources};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::{Drive, DriveKind};
@@ -16,6 +16,7 @@ use glint_model::entries::FileEntry;
 use glint_model::file_types::kind_of;
 use glint_model::format::format_size;
 use glint_model::location::Location;
+use glint_model::store::SavedSearch;
 use std::cell::Cell;
 use std::rc::Rc;
 use std::time::Duration;
@@ -115,6 +116,8 @@ impl Part {
 pub enum HomeEvent {
     /// The menu of this place, at this point of the window.
     ContextMenu(Location, Point<Pixels>),
+    /// This search: a label was pressed.
+    Search(SavedSearch),
 }
 
 impl EventEmitter<HomeEvent> for HomePage {}
@@ -411,9 +414,20 @@ impl HomePage {
         (!tiles.is_empty()).then(|| row_start().flex_wrap().gap(GAP).children(tiles).into_any_element())
     }
 
-    fn tags(p: &FilesPalette, cx: &App) -> AnyElement {
+    fn tags(p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
         let labels = state::settings(cx).labels.iter().map(|label| {
+            let search = find_marked(label);
             row_start()
+                .id(id_of("fg-home-label", &label.name))
+                .role(Role::Button)
+                .aria_label(label.name.clone())
+                .tab_index(0)
+                .test_support()
+                .hover(move |style| style.bg(hover))
+                .active(move |style| style.bg(held))
+                .focus_visible(move |style| style.bg(hover))
+                .on_click(cx.listener(move |_, _, _, cx| cx.emit(HomeEvent::Search(search.clone()))))
                 .h(px(24.))
                 .px(px(8.))
                 .gap(px(6.))

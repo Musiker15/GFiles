@@ -2235,6 +2235,7 @@ dependencies = [
  "glint-explorer",
  "glint-kit",
  "glint-model",
+ "glint-query",
  "glint-views",
  "glint-win",
  "gpui-kit",

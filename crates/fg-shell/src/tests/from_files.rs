@@ -13,6 +13,7 @@ use glint_views::dialogs::marks_import::Backend;
 use glint_win::window::Hwnd;
 use serde_json::{Value, json};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;
 
 const GARDEN: &str = "11111111-aaaa-4aaa-8aaa-111111111111";
@@ -30,9 +31,16 @@ struct Fake {
     /// Holds the reading until the test sends on its other end.
     gate: Option<async_channel::Receiver<()>>,
     archives: Mutex<Vec<String>>,
+    /// How often it was asked whether there is a Files.
+    finds: AtomicUsize,
 }
 
 impl Reader for Fake {
+    fn find(&self) -> Call<bool, CoreError> {
+        self.finds.fetch_add(1, Ordering::Relaxed);
+        Box::pin(std::future::ready(Ok(self.files.is_some())))
+    }
+
     fn read(&self) -> Call<Option<Source>, CoreError> {
         let (files, gate) = (self.files.clone(), self.gate.clone());
         Box::pin(async move {
@@ -422,4 +430,70 @@ fn the_import_knows_the_words_of_the_sections() {
     let mut theirs = [mapped(true), mapped(false)].concat();
     theirs.sort();
     assert_eq!(theirs, ours);
+}
+
+/// A start of the app, in the tray or not: whether it offers the import, and whether it looked for Files.
+fn start(visual: &mut VisualTestContext, tray: bool, reader: Fake) -> (bool, bool) {
+    let reader = Arc::new(reader);
+    let asked = reader.clone();
+    visual.update(|window, cx| from_files::offer(tray, window, cx, asked));
+    frame(visual);
+    let looked = reader.finds.load(Ordering::Relaxed) > 0;
+    (testing::has_id(visual, "from-files-offer"), looked)
+}
+
+#[gpui_kit::test]
+fn the_offer_comes_once_and_only_with_files_there(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let file = Own::new("offer");
+    let mut visual = open(cx, &disk(), "C:\\x");
+    assert_eq!(
+        start(&mut visual, false, Fake::default()),
+        (false, true),
+        "there is no Files"
+    );
+    assert_eq!(start(&mut visual, false, of(&file)), (true, true));
+    testing::click(&mut visual, "from-files-not-now");
+    visual.executor().advance_clock(Duration::from_secs(1));
+    frame(&mut visual);
+    assert_eq!(start(&mut visual, false, of(&file)), (false, false), "it was said");
+}
+
+#[gpui_kit::test]
+fn the_offer_opens_the_dialog(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let file = Own::new("look");
+    let mut visual = open(cx, &disk(), "C:\\x");
+    start(&mut visual, false, of(&file));
+    testing::click(&mut visual, "from-files-look");
+    testing::settle(&mut visual, "the dialog has read", |cx| {
+        testing::has_id(cx, "from-files-tags-found")
+    });
+}
+
+#[gpui_kit::test]
+fn a_start_in_the_tray_keeps_the_offer_for_later(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let file = Own::new("tray");
+    let mut visual = open(cx, &disk(), "C:\\x");
+    assert_eq!(start(&mut visual, true, of(&file)), (false, false));
+    assert_eq!(start(&mut visual, false, of(&file)), (true, true));
+}
+
+#[gpui_kit::test]
+fn a_measured_start_does_not_look_for_files(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let file = Own::new("measured");
+    let mut visual = open(cx, &disk(), "C:\\x");
+    TestAppContext::update(&visual, |cx| crate::keep_nothing(false, cx));
+    assert_eq!(start(&mut visual, false, of(&file)), (false, false));
+}
+
+#[gpui_kit::test]
+fn another_windows_process_does_not_look_for_files(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let file = Own::new("secondary");
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let _secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
+    assert_eq!(start(&mut visual, false, of(&file)), (false, false));
 }

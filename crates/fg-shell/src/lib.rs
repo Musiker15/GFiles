@@ -47,6 +47,7 @@ use restore_guard::Restore;
 use std::cell::Cell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// What the app is called: Glint and Files.
@@ -331,6 +332,11 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
             if let Some(dir) = state_folder() {
                 cx.update(|cx| got_there(dir, cx));
             }
+            window
+                .update(cx, |_, window, cx| {
+                    from_files::offer(tray, window, cx, Arc::new(from_files::Pc));
+                })
+                .ok();
         }
     });
     Ok(Opened { window, first })

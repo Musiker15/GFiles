@@ -2,17 +2,21 @@
 //! source that never answers holds nothing up, a drive that goes away goes from the tree, the keyboard, the mirror.
 
 use crate::sidebar::model::Section;
-use crate::sidebar::{FilesSidebar, id_of, key_of, set_width, width};
+use crate::sidebar::{FilesSidebar, FilesSidebarEvent, id_of, key_of, set_width, width};
 use crate::sources::CloudFolder;
 use crate::testing::{FakeSources, drive, frame, on_explorer, open};
 use glint_core::fsx::DriveKind;
 use glint_explorer::explorer::explorer;
 use glint_explorer::explorer::fake::{FakeDisk, folder};
+use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_model::location::Location;
+use glint_model::marks::Label;
+use glint_query::MarksFilter;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 fn disk() -> FakeDisk {
@@ -167,7 +171,7 @@ fn a_title_folds_its_section_and_the_choice_is_a_setting(cx: &mut TestAppContext
     let mut visual = sidebar(cx, &disk(), false, false);
     click(&mut visual, id_of("fg-side", "drives"));
     assert!(!there(&mut visual, row(Section::Drives, "C:\\")));
-    let kept = visual.update(|_, cx| glint_explorer::state::settings(cx).sidebar_folded.clone());
+    let kept = visual.update(|_, cx| state::settings(cx).sidebar_folded.clone());
     assert_eq!(kept, ["files:drives"]);
     click(&mut visual, id_of("fg-side", "drives"));
     assert!(there(&mut visual, row(Section::Drives, "C:\\")));
@@ -234,4 +238,81 @@ fn the_keyboard_stays_on_its_row_when_rows_come_above_it(cx: &mut TestAppContext
     visual.update(|window, cx| window.press("enter", cx));
     frame(&mut visual);
     assert_eq!(shown(&mut visual), "D:\\");
+}
+
+/// What a press on the label's row searches for.
+fn searched(visual: &mut VisualTestContext, side: &Entity<FilesSidebar>, label: &str) -> String {
+    let asked = Rc::new(RefCell::new(None));
+    let heard = asked.clone();
+    let _hears = visual.update(|_, cx| {
+        cx.subscribe(side, move |_, event: &FilesSidebarEvent, _| {
+            if let FilesSidebarEvent::Search(search) = event {
+                *heard.borrow_mut() = Some(search.query.clone());
+            }
+        })
+    });
+    let key = format!("{}/label:{label}", Section::Tags.key());
+    click(visual, id_of("fg-side", &key));
+    asked.take().expect("a press on a label searches")
+}
+
+/// Whether the search `query` finds an item with `label` and `tags`.
+fn finds(query: &str, label: &str, tags: &[&str]) -> bool {
+    let mut filter = MarksFilter::default();
+    assert!(filter.add_term(query).unwrap(), "{query}");
+    filter.accepts_tags(label, tags.iter().copied(), "")
+}
+
+fn with_labels(cx: &mut TestAppContext, labels: Vec<Label>) -> (VisualTestContext, Entity<FilesSidebar>) {
+    let build = |window: &mut Window, cx: &mut Context<Beside>| Beside {
+        side: cx.new(|cx| FilesSidebar::with_sources(Rc::new(FakeSources::default()), window, cx)),
+    };
+    let (mut visual, view) = open(cx, &disk(), "C:\\Users", false, build);
+    let side = visual.update(|_, cx| {
+        state::update(cx, |settings| settings.labels = labels);
+        view.read(cx).side.clone()
+    });
+    frame(&mut visual);
+    (visual, side)
+}
+
+fn label(name: &str, was: &[&str]) -> Label {
+    Label {
+        name: name.into(),
+        color: 0x00_80_00,
+        was: was.iter().map(ToString::to_string).collect(),
+    }
+}
+
+/// Files gives an item several tags, and Glint one label: the others stay as tags of the same names.
+#[gpui_kit::test]
+fn a_label_in_the_sidebar_finds_items_that_have_it_as_a_second_tag(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, side) = with_labels(cx, vec![label("My garden", &[])]);
+    let query = searched(&mut visual, &side, "My garden");
+    assert!(finds(&query, "Bills", &["My garden"]), "{query}");
+    assert!(finds(&query, "My garden", &[]));
+    assert!(!finds(&query, "Bills", &["Garden"]));
+}
+
+#[gpui_kit::test]
+fn a_renamed_label_still_finds_its_old_name(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, side) = with_labels(cx, vec![label("Garden", &["Yard", "Plot; old"])]);
+    let query = searched(&mut visual, &side, "Garden");
+    for (label, tags) in [("Garden", &[][..]), ("Yard", &[]), ("Bills", &["Yard"])] {
+        assert!(finds(&query, label, tags), "{query}: {label} {tags:?}");
+    }
+    assert!(!finds(&query, "Plot", &[]), "a part of an old name isn't one");
+}
+
+/// `tag:` takes a comma for the end of a name, `label:` doesn't.
+#[gpui_kit::test]
+fn a_label_with_a_comma_finds_no_others(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, side) = with_labels(cx, vec![label("Home, garden", &["Yard"])]);
+    let query = searched(&mut visual, &side, "Home, garden");
+    assert!(finds(&query, "Home, garden", &[]), "{query}");
+    assert!(finds(&query, "Yard", &[]));
+    assert!(!finds(&query, "Home", &[]));
 }

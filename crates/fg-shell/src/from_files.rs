@@ -12,7 +12,7 @@ use fg_import::{Change, Group, Mapped, Planned, Set, Source, Tag, WindowLook};
 use glint_core::marks::import::Has;
 use glint_core::marks::{At, ImportPlan};
 use glint_explorer::platform::{pickers, secondary};
-use glint_explorer::{core_bridge, state};
+use glint_explorer::{core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::format::plural;
@@ -20,8 +20,7 @@ use glint_model::marks::{Meet, meet, tidy};
 use glint_views::dialogs::action_run::{CoreError, Fut};
 use glint_views::dialogs::marks_import::{self, Backend, CoreBackend};
 use glint_views::dialogs::{self, main_action, no_main};
-use reader::Pc;
-pub(crate) use reader::Reader;
+pub(crate) use reader::{Pc, Reader};
 use std::collections::HashSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -33,6 +32,10 @@ const NOTICE_FOR: Duration = Duration::from_secs(20);
 
 /// The notice that offers to take the settings back.
 struct SettingsToast;
+/// The notice that offers the import.
+struct OfferToast;
+/// What the saved state remembers that notice by.
+const OFFER: &str = "files-import";
 
 /// What was read, and what it comes to.
 struct Offer {
@@ -81,6 +84,62 @@ struct FromFiles {
 /// nothing.
 pub(crate) fn is_offered(cx: &App) -> bool {
     !secondary::is_secondary() && keeps(cx)
+}
+
+/// Says once, with this PC's Files there, that its tags and settings can be taken over. A start in the `tray` shows no
+/// window, so it leaves that to a later one.
+pub(crate) fn offer(tray: bool, window: &mut Window, cx: &mut App, reader: Arc<dyn Reader>) {
+    let said = persistence::app(cx).is_some_and(|app| app.notices.contains_key(OFFER));
+    if tray || said || !is_offered(cx) {
+        return;
+    }
+    let finding = reader.find();
+    window
+        .spawn(cx, async move |cx| {
+            if !matches!(finding.await, Ok(true)) {
+                return;
+            }
+            // The window may be closed by now.
+            cx.update(|window, cx| {
+                if persistence::first_notice(cx, OFFER, "1") {
+                    window.push_notification(offered(reader), cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
+}
+
+/// The notice of [`offer`], there until it is answered.
+fn offered(reader: Arc<dyn Reader>) -> Notification {
+    Notification::info(t!("Its tags and settings can be taken over."))
+        .title(t!("Coming from Files?"))
+        .id::<OfferToast>()
+        .content(move |_, _, _| {
+            let reader = reader.clone();
+            row_start()
+                .id("from-files-offer")
+                .test_support()
+                .pt(px(8.))
+                .gap(px(8.))
+                .child(
+                    Button::new("from-files-look")
+                        .small()
+                        .label(t!("Take a look…"))
+                        .on_click(move |_, window, cx| {
+                            window.remove_notification::<OfferToast>(cx);
+                            open_with(window, cx, reader.clone(), Arc::new(CoreBackend));
+                        }),
+                )
+                .child(
+                    Button::new("from-files-not-now")
+                        .small()
+                        .label(t!("Not now"))
+                        .on_click(|_, window, cx| window.remove_notification::<OfferToast>(cx)),
+                )
+                .into_any_element()
+        })
+        .autohide(false)
 }
 
 /// Opens the dialog, which reads this PC's Files.

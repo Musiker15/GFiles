@@ -1,7 +1,7 @@
 //! The home page: its parts in Files' order, a drive's free space said and drawn, tiles that open, sources that never
 //! answer, a drive that goes away, folding, the mirror.
 
-use crate::home::HomePage;
+use crate::home::{HomeEvent, HomePage};
 use crate::sidebar::id_of;
 use crate::testing::{FakeSources, drive, frame, on_explorer, open};
 use glint_core::fsx::DriveKind;
@@ -12,6 +12,7 @@ use glint_model::location::Location;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 fn disk() -> FakeDisk {
@@ -153,4 +154,25 @@ fn the_page_mirrors_for_right_to_left(cx: &mut TestAppContext) {
         (used.right() - room.right()).abs() < px(1.),
         "the bar fills from the right: {used:?} in {room:?}"
     );
+}
+
+#[gpui_kit::test]
+fn a_press_on_a_label_searches_for_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, page) = open(cx, &disk(), "", false, |window, cx| {
+        HomePage::with_sources(Rc::new(FakeSources::default()), window, cx)
+    });
+    // Folded at first.
+    click(&mut visual, id_of("fg-home-title", "tags"));
+    let asked = Rc::new(RefCell::new(None));
+    let heard = asked.clone();
+    let _hears = visual.update(|_, cx| {
+        cx.subscribe(&page, move |_, event: &HomeEvent, _| {
+            if let HomeEvent::Search(search) = event {
+                *heard.borrow_mut() = Some(search.query.clone());
+            }
+        })
+    });
+    click(&mut visual, id_of("fg-home-label", "Red"));
+    assert_eq!(asked.take().as_deref(), Some("tag:\"Red\""));
 }

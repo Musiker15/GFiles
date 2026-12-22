@@ -15,6 +15,7 @@ use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, i18n, t, theme};
 use glint_model::location::Location;
+use glint_model::marks::Label;
 use glint_model::store::SavedSearch;
 use glint_views::components::hop::{self, Kind, Mark};
 use glint_views::components::sidebar::{label_search, tag_search};
@@ -341,7 +342,11 @@ impl FilesSidebar {
                 self.chosen = Some(key.clone());
                 match &item.target {
                     Target::Place(location) => Self::open_place(location, cx),
-                    Target::Label(name) => cx.emit(FilesSidebarEvent::Search(label_search(name))),
+                    Target::Label(name) => {
+                        let label = state::settings(cx).labels.iter().find(|label| label.name == *name);
+                        let search = label.map_or_else(|| label_search(name), find_marked);
+                        cx.emit(FilesSidebarEvent::Search(search));
+                    }
                     Target::Tag(name) => cx.emit(FilesSidebarEvent::Search(tag_search(name))),
                 }
             }
@@ -807,6 +812,24 @@ fn place_of(row: &Row) -> Option<Location> {
 #[must_use]
 pub fn id_of(what: &str, key: &str) -> ElementId {
     ElementId::from(format!("{what}:{key}"))
+}
+
+/// What a press on `label` searches for: what has it, on every drive. An item has one label and any number of tags, so
+/// the label counts as a tag too, and so do the names it was called before.
+pub(crate) fn find_marked(label: &Label) -> SavedSearch {
+    // `tag:` takes a comma for the end of a name. Both take a semicolon for it, and drop quotes.
+    let as_tag = !label.name.contains(',');
+    let splits = |name: &str| name.contains([';', '"']) || as_tag && name.contains(',');
+    let names: Vec<&str> = std::iter::once(&label.name)
+        .chain(label.was.iter().filter(|name| !splits(name)))
+        .map(String::as_str)
+        .collect();
+    let names = names.join(";");
+    if as_tag {
+        tag_search(&names)
+    } else {
+        label_search(&names)
+    }
 }
 
 /// The key of the explorer's active place in a section, as tests and the window's menu name it.

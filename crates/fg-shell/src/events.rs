@@ -21,6 +21,7 @@ use glint_model::format::plural;
 use glint_model::grid::TileSize;
 use glint_model::location::Location;
 use glint_model::paths::{base_name, into_text};
+use glint_model::store::SavedSearch;
 use glint_model::store::ViewMode;
 use glint_views::components::address_bar::AddressBarEvent;
 use glint_views::components::copy_queue::CopyQueue;
@@ -193,10 +194,7 @@ impl FilesWindow {
 
     pub(crate) fn on_sidebar(&mut self, event: &FilesSidebarEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
-            FilesSidebarEvent::Search(search) => {
-                let search = search.clone();
-                explorer(cx, |e, cx| e.run_saved_search(search, cx).detach());
-            }
+            FilesSidebarEvent::Search(search) => run_search(search, cx),
             FilesSidebarEvent::Opened => self.focus_files(window, cx),
             FilesSidebarEvent::ContextMenu(place, at) => self.place_menu(place, *at, window, cx),
         }
@@ -206,6 +204,7 @@ impl FilesWindow {
     pub(crate) fn on_home(&mut self, event: &HomeEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             HomeEvent::ContextMenu(place, at) => self.place_menu(place, *at, window, cx),
+            HomeEvent::Search(search) => run_search(search, cx),
         }
     }
 
@@ -348,4 +347,9 @@ impl FilesWindow {
             }
         }
     }
+}
+
+fn run_search(search: &SavedSearch, cx: &mut App) {
+    let search = search.clone();
+    explorer(cx, |e, cx| e.run_saved_search(search, cx).detach());
 }

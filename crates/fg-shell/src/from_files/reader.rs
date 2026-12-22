@@ -1,6 +1,6 @@
 //! What the dialog asks of the PC.
 
-use fg_import::Source;
+use fg_import::{Files, Source};
 use glint_core::host;
 use glint_core::host::async_runtime::{JoinError, spawn_blocking};
 use glint_explorer::core_bridge;
@@ -12,6 +12,8 @@ use std::path::Path;
 
 /// What the dialog asks of the PC. [`Pc`] is the real one, tests give a fake.
 pub(crate) trait Reader: Send + Sync {
+    /// Whether there is a Files on this PC.
+    fn find(&self) -> Fut<bool, CoreError>;
     /// What the Files on this PC has. None when there is no Files.
     fn read(&self) -> Fut<Option<Source>, CoreError>;
     /// What is in the export of Files' settings at `path`.
@@ -24,11 +26,12 @@ pub(crate) trait Reader: Send + Sync {
 pub(crate) struct Pc;
 
 impl Reader for Pc {
+    fn find(&self) -> Fut<bool, CoreError> {
+        off_the_window(|| Ok(files().is_some()))
+    }
+
     fn read(&self) -> Fut<Option<Source>, CoreError> {
-        off_the_window(|| {
-            let files = fg_import::packages().and_then(|packages| fg_import::find(&packages));
-            Ok(files.map(|files| fg_import::read(&files, &host::temp_dir())))
-        })
+        off_the_window(|| Ok(files().map(|files| fg_import::read(&files, &host::temp_dir()))))
     }
 
     fn read_archive(&self, path: String) -> Fut<Source, CoreError> {
@@ -51,6 +54,10 @@ impl Reader for Pc {
                 .owner(owner),
         ))
     }
+}
+
+fn files() -> Option<Files> {
+    fg_import::packages().and_then(|packages| fg_import::find(&packages))
 }
 
 /// Runs `work`, which waits for the disk, on a thread of its own.
