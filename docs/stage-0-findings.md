@@ -120,7 +120,7 @@ the plan counted abstract base classes and interfaces too). Found in Glint by na
 25 partial, 51 missing**. Missing are mostly whole areas: Git (6), compact overlay (3), formatting drives (3),
 Storage Sense (3), installing certificates, fonts and drivers (3), Start menu pins (2), lock screen and slideshow
 backgrounds, and the toggles for the toolbar, the sidebar, file extensions and dot files. Nothing in the table was
-tried in the app yet.
+tried in GFiles yet.
 
 ## 6. What this means for stage 1
 

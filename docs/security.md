@@ -1,0 +1,18 @@
+# Security
+
+How the parts of GFiles that need it are protected. To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+
+## What's in scope
+
+The parts of GFiles worth a closer look:
+
+-   **Instant search service** (opt-in). It runs as LocalSystem to read NTFS volumes and answers name searches over a named pipe. Its full security model (reduced privileges, where it's installed, the pipe's ACL and owner check, what the index exposes) is in [instant-search.md](instant-search.md#security-model).
+-   **File operations.** Copy, move, delete and rename go through Windows' own shell engine (`IFileOperation`) with the signed-in user's rights; GFiles doesn't elevate for them. Copies of small files, and moves on one drive, that Windows' engine would do without a question are done by GFiles itself, to the same outcome and with the same rights, and so are the copies in the copy queue.
+-   **Bundled tools.** `rg` and `fd` are unmodified official releases, checked against their published SHA-256 digests (see [development.md](development.md#updating-a-bundled-tool)). GFiles runs the copies next to it; only when one is missing (a security tool quarantined it, a portable copy) does it run one installed on the PC, from winget, Scoop, Cargo, Chocolatey or an absolute `PATH` folder. It builds their arguments itself from typed options, so the UI can't pass arbitrary flags to them. pdu's engine isn't a separate program: it's the parallel-disk-usage crate, compiled into `GFiles.exe` like every other crate, which runs it in a copy of itself (`GFiles.exe --sizes-worker`).
+-   **Dependencies.** On every pull request, and on every push to `main` that changes more than the docs, [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) checks every crate in GFiles against RustSec's advisory database and the licenses it may ship under (`deny.toml`), and CI fails when it finds anything. [THIRD_PARTY_CRATES.md](../THIRD_PARTY_CRATES.md) lists every crate with its license.
+-   **Previews.** Images, video, audio and PDFs are drawn by GFiles itself (Media Foundation plays video and audio) from the file on disk. There is no web view, so nothing in a file runs as script. HTML files are shown as text, never rendered, and a PDF is shown only if its bytes are a PDF's (a web page named `.pdf` isn't).
+-   **Archives.** Zip, 7z, cabinet and tar files, installer packages and compressed streams are parsed in-process by pure-Rust readers, every read under `catch_unwind`. RAR archives are read by RARLAB's UnRAR (C++) in a process of its own (`GFiles.exe --rar-worker`). That process runs at low integrity, so it can read your files but not change them. It can't start other programs, and it's held to 5 GB of memory. If UnRAR crashes, the read fails and GFiles keeps running. UnRAR only runs in its test mode: it decompresses and checks files and passes their bytes to GFiles, and never writes files or links itself. This doesn't keep code that takes over the process from reading your files or using the network. Extraction keeps every path inside its target folder, cuts each entry off at its declared size, refuses likely zip bombs and checks free space first. No archive is changed in place: files dropped on a zip or 7z go into a new archive, which replaces the old one only once it reads back as written. The limits are in [archives.md](archives.md#safety).
+
+## Privacy
+
+GFiles does not collect telemetry, analytics or personal data, and will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It has no updater, so it doesn't look for updates either.

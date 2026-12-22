@@ -23,10 +23,10 @@ Builds go to `target\ui`. For timings, build with `cargo build -p fg-app --profi
 | Path | What it is |
 | :--- | :--- |
 | `crates/fg-app/` | `GFiles.exe`: the start, the identifier, the icon |
-| `crates/fg-shell/` | The window: it places the views and connects them to the engine |
+| `crates/fg-shell/` | The window: it places the views and connects them to `glint-explorer` |
 | `crates/fg-views/` | Tabs, toolbars, sidebar and home page |
 | `crates/fg-theme/` | Files' colors on Glint's color tokens |
-| `crates/glint-*/` | Glint. [Its own guide](docs/glint/CONTRIBUTING.md#where-things-are) has the map |
+| `crates/glint-*/` | Glint. [docs/development.md](docs/development.md#where-things-are) has the map |
 | `vendor/` | Glint's patched copy of GPUI ([docs/gpui/VENDOR.md](docs/gpui/VENDOR.md)) |
 | `scripts/compare.ps1` | Measures GFiles against Glint |
 | `site/`, `screenshots/`, `crates/glint/`, `crates/glint-ui/` | Glint's website, pictures, app and window. We keep them so its updates merge cleanly |
@@ -37,13 +37,13 @@ We merge new versions of [Glint](https://github.com/shadijhade/glint), and every
 Put new code in the `fg-*` crates where you can. When a change to a `glint-*` crate or to `vendor/` can't be avoided,
 keep it small, give it a commit of its own and add a row to [docs/glint-patches.md](docs/glint-patches.md).
 
-When merging a new Glint version, keep our `README.md`, `CONTRIBUTING.md` and `SECURITY.md`. Glint's versions of these
-files live in [docs/glint/](docs/glint/README.md), so copy its changes there.
+When merging a new Glint version, keep our `README.md`, `CONTRIBUTING.md`, `SECURITY.md` and the `.md` files in `docs/`.
+Glint's versions of them aren't kept here, so write what is new in them and holds for GFiles into our page in `docs/`.
 
 ## Code
 
-Glint's rules for [code style](docs/glint/CONTRIBUTING.md#code-style) and
-[the interface](docs/glint/CONTRIBUTING.md#the-interface) apply to our crates too. Three more of our own:
+The rules for [code style](docs/development.md#code-style) and [the interface](docs/development.md#the-interface) apply
+to every crate, the `fg-*` ones too. Three more for those:
 
 - Files v4.4 is the model for layout and behavior. If something differs on purpose, say so in the stage's check page.
 - Every color comes from `Tokens` or `FilesPalette`, never from a literal in a view. Custom themes will depend on it.
@@ -68,9 +68,9 @@ Write commit subjects as `feat(sidebar): …`, `fix(home): …`, `docs: …` and
 ## Releases
 
 GFiles has no releases yet. The release, packages and store workflows in `.github/workflows/` are Glint's and build
-`Glint.exe`, so don't run them here. [Glint's guide](docs/glint/CONTRIBUTING.md#releases) explains how they work, and
-also how to [add or update a crate](docs/glint/CONTRIBUTING.md#adding-or-updating-a-crate) and
-[update a bundled tool](docs/glint/CONTRIBUTING.md#updating-a-bundled-tool), which is the same here.
+`Glint.exe`, so don't run them here. [docs/development.md](docs/development.md#releases) says what each of them does, and
+also how to [add or update a crate](docs/development.md#adding-or-updating-a-crate) and
+[update a bundled tool](docs/development.md#updating-a-bundled-tool).
 
 ## License
 
