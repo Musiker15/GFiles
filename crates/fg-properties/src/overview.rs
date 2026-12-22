@@ -16,7 +16,7 @@ use windows::Win32::Storage::FileSystem::{
     FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_NO_RECALL, FILE_FLAGS_AND_ATTRIBUTES, FILE_READ_ATTRIBUTES,
     GetCompressedFileSizeW, GetDiskFreeSpaceW, GetVolumeInformationByHandleW, GetVolumePathNameW, INVALID_FILE_SIZE,
 };
-use windows::Win32::System::SystemServices::FILE_FILE_COMPRESSION;
+use windows::Win32::System::SystemServices::{FILE_FILE_COMPRESSION, FILE_PERSISTENT_ACLS};
 use windows::Win32::UI::Shell::{SHFILEINFOW, SHGFI_TYPENAME, SHGFI_USEFILEATTRIBUTES, SHGetFileInfoW};
 use windows::core::PCWSTR;
 
@@ -74,6 +74,8 @@ pub struct About {
     pub downloaded: bool,
     /// Whether its drive can compress it.
     pub compressible: bool,
+    /// Whether its drive keeps who may do what with it.
+    pub keeps_rights: bool,
 }
 
 /// What Windows knows of the file or folder at `path`. Its contents aren't read.
@@ -87,6 +89,7 @@ pub fn about(path: &Path) -> io::Result<About> {
     let attributes = found.file_attributes();
     let folder = attributes & attr::DIRECTORY != 0;
     let online_only = attributes & ONLINE_ONLY != 0;
+    let drive = volume_flags(&exact);
     let link = if found.file_type().is_symlink() {
         Some(LinkKind::Symbolic)
     } else if folder {
@@ -114,7 +117,8 @@ pub fn about(path: &Path) -> io::Result<About> {
         compressible: !online_only
             && link != Some(LinkKind::Symbolic)
             && attributes & attr::ENCRYPTED == 0
-            && compresses(&exact),
+            && drive & FILE_FILE_COMPRESSION != 0,
+        keeps_rights: drive & FILE_PERSISTENT_ACLS != 0,
     })
 }
 
@@ -222,12 +226,16 @@ fn open(path: &Path) -> io::Result<File> {
         .open(path)
 }
 
-/// Whether the drive of the item at `path` can compress files.
-fn compresses(path: &Path) -> bool {
-    let Ok(file) = open(path) else { return false };
+/// What the drive of the item at `path` can do, as `FILE_*` bits. None of it where that can't be asked.
+fn volume_flags(path: &Path) -> u32 {
+    // Who may not even open an item may still ask where it is.
+    let above = || open(path.parent().ok_or(io::ErrorKind::NotFound)?);
+    let Ok(file) = open(path).or_else(|_| above()) else {
+        return 0;
+    };
     let mut flags = 0u32;
     // SAFETY: `file` is open through the call, and `flags` is a local the call writes.
-    unsafe {
+    let asked = unsafe {
         GetVolumeInformationByHandleW(
             HANDLE(file.as_raw_handle()),
             None,
@@ -236,13 +244,13 @@ fn compresses(path: &Path) -> bool {
             Some(&raw mut flags),
             None,
         )
-    }
-    .is_ok()
-        && flags & FILE_FILE_COMPRESSION != 0
+    };
+    if asked.is_ok() { flags } else { 0 }
 }
 
 /// What the general page says of a drive.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[expect(clippy::struct_excessive_bools, reason = "each is a fact of its own")]
 pub struct DriveAbout {
     /// Its root, such as `C:\`.
     pub root: PathBuf,
@@ -264,6 +272,8 @@ pub struct DriveAbout {
     pub disc: bool,
     /// Whether Windows runs from it.
     pub windows: bool,
+    /// Whether it keeps who may do what with its files.
+    pub keeps_rights: bool,
 }
 
 /// Whether two paths begin with the same drive.
@@ -299,5 +309,6 @@ pub fn drive(root: &Path) -> io::Result<DriveAbout> {
         network: matches!(kind, DriveType::Remote),
         disc: matches!(kind, DriveType::CdRom),
         windows: std::env::var_os("SystemRoot").is_some_and(|windows| same_drive(Path::new(&windows), root)),
+        keeps_rights: volume_flags(root) & FILE_PERSISTENT_ACLS != 0,
     })
 }

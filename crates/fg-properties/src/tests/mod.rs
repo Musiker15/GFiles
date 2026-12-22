@@ -1,3 +1,4 @@
+mod accounts;
 mod change;
 mod combined;
 mod count;
@@ -7,6 +8,7 @@ mod hashes;
 mod icons;
 mod link;
 mod overview;
+mod rights;
 mod signatures;
 mod subject;
 

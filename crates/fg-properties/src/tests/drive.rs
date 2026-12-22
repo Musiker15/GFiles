@@ -14,6 +14,7 @@ fn stick() -> DriveAbout {
         network: false,
         disc: false,
         windows: false,
+        keeps_rights: false,
     }
 }
 
