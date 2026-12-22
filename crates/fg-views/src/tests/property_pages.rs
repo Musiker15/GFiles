@@ -1,4 +1,4 @@
-//! The pages of the properties window after the first: checksums, shortcuts and details.
+//! The pages of the properties window after the first: checksums, shortcuts, details and icons.
 
 use super::properties::{FakeHost, Folder, about, label, page, save, value};
 use crate::properties::PropertiesWindow;
@@ -448,4 +448,155 @@ fn a_file_without_fields_has_no_button_to_clear(cx: &mut TestAppContext) {
     assert!(!glint::has_id(&mut visual, "fg-properties-clear"));
     glint::click(&mut visual, id_of("fg-properties-fold", "details-general"));
     assert_ne!(values(&mut visual, &view).len(), 0);
+}
+
+/// Opens the page of the icon of `path`, once Windows' icons are there.
+fn customize(
+    cx: &mut TestAppContext,
+    host: &Rc<FakeHost>,
+    path: PathBuf,
+) -> (VisualTestContext, Entity<PropertiesWindow>) {
+    let (mut visual, view) = about(cx, host, vec![path]);
+    open(&mut visual, "customization");
+    settle_icons(&mut visual, &view, 100);
+    (visual, view)
+}
+
+fn icon_of(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>) -> (Option<i32>, usize) {
+    visual.update(|_, cx| view.read(cx).chosen_icon(cx))
+}
+
+fn settle_icons(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, count: usize) {
+    glint::settle(visual, "the icons are there", |visual| icon_of(visual, view).1 >= count);
+}
+
+/// What is in the `desktop.ini` of `folder`, whose letters are all ones ASCII has.
+fn folder_settings(folder: &Path) -> String {
+    let bytes = fs::read(folder.join("desktop.ini")).unwrap_or_default();
+    bytes
+        .into_iter()
+        .filter(u8::is_ascii_graphic)
+        .map(char::from)
+        .collect::<String>()
+        .to_lowercase()
+}
+
+#[gpui_kit::test]
+fn a_folder_is_given_an_icon(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.path().join("a");
+    fs::create_dir(&path).expect("made");
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = customize(cx, &host, path.clone());
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    glint::click(&mut visual, ("fg-properties-icon", 4_usize));
+    frame(&mut visual);
+    assert_eq!(icon_of(&mut visual, &view).0, Some(4));
+    assert!(!path.join("desktop.ini").exists(), "nothing is written before");
+    save(&mut visual);
+    super::properties::settle_windows(cx, 0);
+    assert!(folder_settings(&path).contains("shell32.dll,4"));
+    assert_eq!(*host.changed.borrow(), [path]);
+}
+
+#[gpui_kit::test]
+fn the_keyboard_walks_the_icons(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = customize(cx, &Rc::default(), folder.path());
+    glint::click(&mut visual, ("fg-properties-icon", 0_usize));
+    let mut after = |keys: &str| {
+        visual.simulate_keystrokes(keys);
+        frame(&mut visual);
+        icon_of(&mut visual, &view)
+    };
+    assert_eq!(after("right right left").0, Some(1));
+    let (Some(under), count) = after("down") else {
+        panic!("one is chosen");
+    };
+    assert!(under > 2, "a row holds more than {under}");
+    assert_eq!(after("up").0, Some(1));
+    assert_eq!(after("up").0, Some(1), "there is none over it");
+    let last = i32::try_from(count - 1).expect("not that many");
+    assert_eq!(after("end").0, Some(last));
+    assert_eq!(after("home").0, Some(0));
+}
+
+#[gpui_kit::test]
+fn a_shortcut_gets_its_own_icon_back(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    glint_win::com::mta();
+    let folder = Folder::new();
+    let path = folder.path().join("a.lnk");
+    let link = Shortcut::new().expect("made");
+    let target = folder.file("a.exe", 1);
+    link.set_target(&target).expect("set");
+    link.save(&path).expect("saved");
+    let icon = fg_properties::Picked {
+        file: target.clone(),
+        index: 3,
+    };
+    fg_properties::set_link_icon(&path, Some(&icon)).expect("set");
+    let (mut visual, view) = customize(cx, &Rc::default(), path.clone());
+    glint::click(&mut visual, ("fg-properties-icon", 1_usize));
+    glint::click(&mut visual, "fg-properties-icon-default");
+    frame(&mut visual);
+    assert_eq!(icon_of(&mut visual, &view).0, None);
+    save(&mut visual);
+    super::properties::settle_windows(cx, 0);
+    let link = Shortcut::new().expect("made");
+    link.load(&path).expect("read");
+    assert_eq!(link.icon().filter(|(file, _)| !file.is_empty()), None);
+    assert_eq!(link.target(), Some(target.into_os_string()));
+}
+
+#[gpui_kit::test]
+fn a_picture_is_made_into_an_icon_where_it_is_asked_for(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let from = picture(&folder, "a.jpg");
+    let ico = folder.path().join("a.ico");
+    let text = |path: &Path| path.to_str().expect("text").to_owned();
+    let (mut visual, view) = customize(cx, &Rc::default(), folder.path());
+    answer_with(vec![Ok(vec![text(&from)]), Ok(vec![]), Ok(vec![text(&ico)])]);
+    glint::click(&mut visual, "fg-properties-icon-browse");
+    let settle_picture = |visual: &mut VisualTestContext| {
+        glint::settle(visual, "it is a picture", |visual| {
+            glint::has_id(visual, "fg-properties-convert")
+        });
+    };
+    settle_picture(&mut visual);
+    assert_eq!(icon_of(&mut visual, &view), (None, 0));
+    // Cancelled.
+    glint::click(&mut visual, "fg-properties-convert");
+    settle_picture(&mut visual);
+    assert!(!ico.exists());
+    glint::click(&mut visual, "fg-properties-convert");
+    settle_icons(&mut visual, &view, 1);
+    assert!(ico.exists());
+    assert_eq!(icon_of(&mut visual, &view), (Some(0), 1));
+    assert_eq!(asked().len(), 3);
+    save(&mut visual);
+    super::properties::settle_windows(cx, 0);
+    assert!(folder_settings(&folder.path()).contains("a.ico"));
+}
+
+#[gpui_kit::test]
+fn a_file_without_icons_is_told(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = customize(cx, &Rc::default(), folder.path());
+    let input = visual.update(|_, cx| view.read(cx).icons_input(cx));
+    for (path, said) in [
+        (folder.file("a.txt", 3), "There are no icons in this file"),
+        (folder.path().join("gone.dll"), "There is no such file"),
+    ] {
+        visual.update(|window, cx| input.update(cx, |input, cx| input.set_value("", window, cx)));
+        glint_kit::testing::type_into(&mut visual, &input, path.to_str().expect("text"));
+        glint::settle(&mut visual, "it is told", |visual| {
+            glint::has_id(visual, "fg-properties-icons-failed") && label(visual, "fg-properties-icons-failed") == said
+        });
+        assert_eq!(icon_of(&mut visual, &view), (None, 0));
+    }
 }

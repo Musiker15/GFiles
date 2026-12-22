@@ -14,6 +14,7 @@ workspace = true
 glint-model = { path = "../glint-model" }
 glint-win = { path = "../glint-win" }
 # As in glint-core, so that the app has each of them once.
+image = { version = "0.25", default-features = false, features = ["bmp", "ico", "jpeg", "png"] }
 crc32fast = "1.5"
 sha2 = "0.10"
 windows = { workspace = true, features = [
@@ -31,6 +32,3 @@ windows = { workspace = true, features = [
     "Win32_UI_Shell_PropertiesSystem",
     "Win32_UI_WindowsAndMessaging",
 ] }
-
-[dev-dependencies]
-image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }

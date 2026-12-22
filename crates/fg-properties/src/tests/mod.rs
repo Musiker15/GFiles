@@ -4,6 +4,7 @@ mod count;
 mod details;
 mod drive;
 mod hashes;
+mod icons;
 mod link;
 mod overview;
 mod subject;

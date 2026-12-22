@@ -1,6 +1,7 @@
 //! The window itself (`Views/Properties/MainPropertiesPage.xaml`): the title, the pages at the start, the page shown, and
 //! Save and Cancel.
 
+use super::customize::CustomizePage;
 use super::details::{Cleared, DetailsPage};
 use super::drive::{Asked, DrivePage};
 use super::general::{Entered, Found, GeneralPage};
@@ -195,42 +196,48 @@ impl PropertiesWindow {
         let Some(first) = about.first() else { return };
         self.pages = pages(&self.subject, about)
             .into_iter()
-            .filter_map(|page| match page {
-                Page::General => Some((page, general.clone())),
-                Page::Hashes => {
-                    let hashes = cx.new(|cx| HashesPage::new(first, window, cx));
-                    Some((page, Rc::new(hashes)))
+            .map(|page| -> (Page, Rc<dyn AnyPage>) {
+                match page {
+                    Page::General => (page, general.clone()),
+                    Page::Hashes => {
+                        let hashes = cx.new(|cx| HashesPage::new(first, window, cx));
+                        (page, Rc::new(hashes))
+                    }
+                    Page::Shortcut => {
+                        let web = first.link == Some(LinkKind::Web);
+                        let host = self.host.clone();
+                        let shortcut = cx.new(|_| ShortcutPage::new(first.path.clone(), web, host));
+                        cx.observe(&shortcut, |_, _, cx| cx.notify()).detach();
+                        cx.subscribe_in(&shortcut, window, |this, _, _: &Entered, window, cx| {
+                            this.save(window, cx);
+                        })
+                        .detach();
+                        (page, Rc::new(shortcut))
+                    }
+                    Page::Details => {
+                        let paths = about.iter().map(|item| item.path.clone()).collect();
+                        let details = cx.new(|_| DetailsPage::new(paths));
+                        cx.observe(&details, |_, _, cx| cx.notify()).detach();
+                        cx.subscribe_in(&details, window, |this, _, _: &Entered, window, cx| {
+                            this.save(window, cx);
+                        })
+                        .detach();
+                        cx.subscribe(&details, |this, _, cleared: &Cleared, cx| {
+                            this.failures.clone_from(&cleared.0);
+                            let paths = this.paths();
+                            this.host.clone().changed(&paths, cx);
+                            cx.notify();
+                        })
+                        .detach();
+                        (page, Rc::new(details))
+                    }
+                    Page::Customization => {
+                        let path = first.path.clone();
+                        let customize = cx.new(|cx| CustomizePage::new(path, !first.folder, window, cx));
+                        cx.observe(&customize, |_, _, cx| cx.notify()).detach();
+                        (page, Rc::new(customize))
+                    }
                 }
-                Page::Shortcut => {
-                    let web = first.link == Some(LinkKind::Web);
-                    let host = self.host.clone();
-                    let shortcut = cx.new(|_| ShortcutPage::new(first.path.clone(), web, host));
-                    cx.observe(&shortcut, |_, _, cx| cx.notify()).detach();
-                    cx.subscribe_in(&shortcut, window, |this, _, _: &Entered, window, cx| {
-                        this.save(window, cx);
-                    })
-                    .detach();
-                    Some((page, Rc::new(shortcut)))
-                }
-                Page::Details => {
-                    let paths = about.iter().map(|item| item.path.clone()).collect();
-                    let details = cx.new(|_| DetailsPage::new(paths));
-                    cx.observe(&details, |_, _, cx| cx.notify()).detach();
-                    cx.subscribe_in(&details, window, |this, _, _: &Entered, window, cx| {
-                        this.save(window, cx);
-                    })
-                    .detach();
-                    cx.subscribe(&details, |this, _, cleared: &Cleared, cx| {
-                        this.failures.clone_from(&cleared.0);
-                        let paths = this.paths();
-                        this.host.clone().changed(&paths, cx);
-                        cx.notify();
-                    })
-                    .detach();
-                    Some((page, Rc::new(details)))
-                }
-                // Not made yet.
-                Page::Customization => None,
             })
             .collect();
     }
@@ -265,6 +272,18 @@ impl PropertiesWindow {
     #[cfg(test)]
     pub(crate) fn detail_values(&self, cx: &App) -> Vec<(&'static str, SharedString)> {
         self.page::<DetailsPage>(Page::Details).read(cx).values(cx)
+    }
+
+    /// The box with the path of the file with the icons.
+    #[cfg(test)]
+    pub(crate) fn icons_input(&self, cx: &App) -> Entity<InputState> {
+        self.page::<CustomizePage>(Page::Customization).read(cx).typed_input()
+    }
+
+    /// Which icon is chosen, if one is, and how many there are to choose from.
+    #[cfg(test)]
+    pub(crate) fn chosen_icon(&self, cx: &App) -> (Option<i32>, usize) {
+        self.page::<CustomizePage>(Page::Customization).read(cx).chosen_of()
     }
 
     /// The boxes the target and the arguments of the shortcut are typed in.

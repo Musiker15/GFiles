@@ -1,6 +1,7 @@
 //! The properties window, as Files has it (`Views/Properties/`): its pages at the start, the page shown beside them, and
 //! Save and Cancel under it. What it shows is read and written by `fg-properties`, never on the UI thread.
 
+mod customize;
 mod details;
 mod drive;
 mod general;

@@ -21,6 +21,7 @@ glint-views = { path = "../glint-views" }
 fg-properties = { path = "../fg-properties" }
 fg-theme = { path = "../fg-theme" }
 async-channel = "2"
+image = { version = "0.25", default-features = false }
 # The cloud folders File Explorer shows (sidebar/sources.rs), as glint-win reads its keys.
 windows-registry = { workspace = true }
 

@@ -140,7 +140,7 @@ fn open(path: &Path, how: GETPROPERTYSTOREFLAGS) -> io::Result<IPropertyStore> {
 /// # Errors
 ///
 /// When there is no such file.
-fn online_only(path: &Path) -> io::Result<bool> {
+pub(crate) fn online_only(path: &Path) -> io::Result<bool> {
     Ok(std::fs::metadata(path)?.file_attributes() & ONLINE_ONLY != 0)
 }
 
