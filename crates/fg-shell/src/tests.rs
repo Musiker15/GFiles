@@ -27,6 +27,7 @@ use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
+mod about;
 mod background;
 mod commands;
 mod drops;
@@ -114,6 +115,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::keys::set();
         glint_kit::actions::init(cx);
         crate::look_like_files(cx);
+        crate::about::init(cx);
         if let Some(file) = LOOK.take() {
             crate::look::init_at(cx, Some(file));
         }

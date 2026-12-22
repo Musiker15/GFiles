@@ -1,0 +1,120 @@
+//! Settings → Info: what this app is and whose work is in it, the sheet of keys, the settings file and Reset. Glint
+//! leaves the page to the app, through its [`AboutSlot`]. Updates come with the installer.
+
+use crate::{NAME, first_start};
+use glint_explorer::state;
+use glint_kit::kit::prelude::*;
+use glint_kit::{actions, t, theme};
+use glint_model::store::Settings;
+use glint_views::components::settings::transfer::Transfer;
+use glint_views::components::settings::{AboutSlot, Backend, widgets};
+use glint_views::dialogs;
+use gpui_kit::{Image, ImageFormat};
+use std::sync::{Arc, LazyLock};
+
+const REPOSITORY: &str = "https://github.com/Musiker15/GFiles";
+
+/// The logo as a picture GPUI draws.
+static LOGO: LazyLock<Arc<Image>> = LazyLock::new(|| {
+    let svg = include_bytes!("../../../assets/logo/GFiles-48.svg");
+    Arc::new(Image::from_bytes(ImageFormat::Svg, svg.to_vec()))
+});
+
+/// Puts the page in Settings.
+pub(crate) fn init(cx: &mut App) {
+    cx.set_global(AboutSlot(|backend, _, cx| cx.new(|cx| About::new(backend, cx)).into()));
+}
+
+/// The page.
+struct About {
+    transfer: Entity<Transfer>,
+}
+
+impl About {
+    fn new(backend: Arc<dyn Backend>, cx: &mut Context<Self>) -> Self {
+        Self {
+            transfer: cx.new(|_| Transfer::new(backend)),
+        }
+    }
+}
+
+/// The logo, the name, the version, and the way to the repository.
+fn identity(t: &theme::Tokens) -> AnyElement {
+    let small = || div().text_size(theme::size::XS).text_color(t.muted_foreground);
+    row_start()
+        .gap(space(3.))
+        .px(space(4.))
+        .py(space(4.))
+        .child(img(LOGO.clone()).size(space(11.)).flex_none())
+        .child(
+            col()
+                .flex_1()
+                .min_w_0()
+                .align_start()
+                .child(div().font_weight(FontWeight::SEMIBOLD).child(NAME))
+                .child(small().child(t!("Version {version}", version = env!("CARGO_PKG_VERSION"))))
+                .child(small().child(t!(
+                    "Built on Glint by Shadi Saadi, after the design of Files. Both are open source."
+                ))),
+        )
+        .child(
+            widgets::button("about-github", t!("GitHub"), Some(IconName::ExternalLink))
+                .on_click(|_, _, cx| cx.open_url(REPOSITORY)),
+        )
+        .into_any_element()
+}
+
+/// Opens the sheet of keys in place of Settings, which would lie over it.
+fn show_shortcuts(window: &mut Window, cx: &mut App) {
+    window.close_dialog(cx);
+    window.defer(cx, |window, cx| {
+        window.dispatch_action(Box::new(actions::ShowShortcuts), cx);
+    });
+}
+
+/// Every setting as at the first start, which isn't Glint's.
+pub(crate) fn reset(cx: &mut App) {
+    state::update(cx, |settings| *settings = Settings::default());
+    first_start(cx);
+}
+
+fn ask_to_reset(window: &mut Window, cx: &mut App) {
+    dialogs::confirm(
+        window,
+        cx,
+        t!("Reset settings"),
+        t!("Reset all settings to their defaults? Your search history is kept."),
+        t!("Reset"),
+        dialogs::Question::Plain,
+        |_, cx| reset(cx),
+    );
+}
+
+impl Render for About {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let t = theme::tokens(cx).clone();
+        let shortcuts = widgets::button("about-shortcuts", t!("Show"), Some(IconName::Keyboard))
+            .on_click(|_, window, cx| show_shortcuts(window, cx));
+        let resets = widgets::button("about-reset", t!("Reset"), Some(IconName::RotateCcw))
+            .on_click(|_, window, cx| ask_to_reset(window, cx));
+        let rows = vec![
+            identity(&t),
+            widgets::setting_row(
+                t!("Keyboard shortcuts"),
+                Some(t!("Every one on a sheet: F1 or Ctrl+/ anywhere")),
+                vec![shortcuts.into_any_element()],
+                &t,
+            )
+            .into_any_element(),
+            self.transfer.clone().into_any_element(),
+            widgets::setting_row(
+                t!("Reset settings"),
+                Some(t!("Restore every option above to its default")),
+                vec![resets.into_any_element()],
+                &t,
+            )
+            .into_any_element(),
+        ];
+        widgets::section("about", t!("About"), None, rows, &t)
+    }
+}

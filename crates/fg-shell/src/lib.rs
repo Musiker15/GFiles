@@ -7,6 +7,7 @@
 
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
+mod about;
 mod actions;
 mod background;
 mod basket;
@@ -116,6 +117,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     glint_views::dialogs::remote::push_to_core(cx);
     look_like_files(cx);
     offer_to_keep_running(cx);
+    about::init(cx);
     look::init(cx);
 }
 

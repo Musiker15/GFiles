@@ -17021,6 +17021,18 @@ msgid "Turn both on"
 msgstr "Beides einschalten"
 
 #: crates/fg-*
+msgid "Version {version}"
+msgstr "Version {version}"
+
+#: crates/fg-*
+msgid ""
+"Built on Glint by Shadi Saadi, after the design of Files. Both are open "
+"source."
+msgstr ""
+"Baut auf Glint von Shadi Saadi auf, nach dem Design von Files. Beide sind "
+"Open Source."
+
+#: crates/fg-*
 msgid "Only an installed {app} can start with Windows."
 msgstr "Nur ein installiertes {app} kann mit Windows starten."
 
