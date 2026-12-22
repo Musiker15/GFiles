@@ -9,6 +9,7 @@ use crate::components::status_bar::index::{self, Index, IndexError, IndexModel};
 use crate::core_bridge::CallError;
 use crate::testing;
 use glint_core::index::VolumeState;
+use glint_model::store::StartupSettings;
 use gpui_kit::TestAppContext;
 use gpui_kit::test::TestWindowExt as _;
 use std::sync::Arc;
@@ -236,4 +237,52 @@ fn the_drives_lines_count_in_the_languages_forms_and_are_set_apart_by_its_separa
         (state_hint(IndexState::On, &volumes, None), lines)
     });
     assert_eq!(hint.as_ref(), format!("[{} · {} ·]", lines[0], lines[1]));
+}
+
+/// Only where the app asks for it, and only while one of the two is off: then a click turns both on.
+#[gpui_kit::test]
+fn the_win_e_switch_can_offer_to_keep_running(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = Arc::new(Fake::new());
+    let (mut visual, view) = open_settings(cx, &fake, None);
+    go_to(&mut visual, "files");
+    reveal(&mut visual, &view, "settings-switch-file-explorer-win-e");
+    click(&mut visual, "settings-switch-file-explorer-win-e");
+    settle(&mut visual, |_| {
+        fake.calls()
+            .contains(&"set_explorer_integration true false Some(true)".to_string())
+    });
+    let offer = "settings-button-win-e-keep-running";
+    assert!(label_of(&mut visual, offer).is_none(), "Glint's hint says it");
+    visual.update(|_, cx| {
+        integration::offer_to_keep_running(cx);
+        cx.refresh_windows();
+    });
+    visual.run_until_parked();
+    // Nothing to offer on a Windows that reads the entry.
+    if !glint_core::win_e::needs_glint_running() {
+        assert!(label_of(&mut visual, offer).is_none());
+        return;
+    }
+    reveal(&mut visual, &view, offer);
+    click(&mut visual, offer);
+    settle(&mut visual, |cx| label_of(cx, offer).is_none());
+    visual.update(|_, cx| {
+        let startup = &state::settings(cx).startup;
+        assert!(startup.keep_in_tray && startup.start_with_windows);
+    });
+}
+
+#[test]
+fn the_hint_shows_only_where_windows_ignores_the_entry() {
+    let startup = |keep_in_tray, start_with_windows| StartupSettings {
+        keep_in_tray,
+        start_with_windows,
+        ..Settings::default().startup
+    };
+    assert!(integration::sometimes_misses(true, true, &startup(false, false)));
+    assert!(integration::sometimes_misses(true, true, &startup(true, false)));
+    assert!(!integration::sometimes_misses(true, true, &startup(true, true)));
+    assert!(!integration::sometimes_misses(true, false, &startup(false, false)));
+    assert!(!integration::sometimes_misses(false, true, &startup(false, false)));
 }

@@ -17008,6 +17008,18 @@ msgstr "Wohin ist {app} verschwunden?"
 msgid "{app} is still running in the background, so it opens faster. Quit it from its icon in the notification area."
 msgstr "{app} läuft im Hintergrund weiter und öffnet sich dadurch schneller. Beenden kannst du es über das Symbol im Infobereich."
 
+#: crates/fg-*
+msgid "Win+E only works while Glint is running"
+msgstr "Win+E funktioniert nur, solange Glint läuft"
+
+#: crates/fg-*
+msgid "Keep running in the tray and Start with Windows make it work at any time"
+msgstr "Mit „Im Infobereich weiterlaufen“ und „Mit Windows starten“ geht es jederzeit"
+
+#: crates/fg-*
+msgid "Turn both on"
+msgstr "Beides einschalten"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

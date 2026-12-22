@@ -7,7 +7,45 @@ use crate::kit::prelude::*;
 use crate::{t, theme};
 use glint_core::verbs::Integration;
 use glint_core::win_e::needs_glint_running;
+use glint_explorer::state;
+use glint_model::store::StartupSettings;
 use std::sync::Arc;
+
+/// Set where Settings offers to keep the app running for Win+E.
+struct Offers;
+
+impl Global for Offers {}
+
+/// Has the Win+E switch come with a button that turns on Keep running in the tray and Start with Windows, wherever Win+E
+/// needs the two and one of them is off. Glint only says so in the switch's hint.
+pub fn offer_to_keep_running(cx: &mut App) {
+    cx.set_global(Offers);
+}
+
+/// Whether Win+E, `taken` by the app, sometimes opens File Explorer after all: Windows doesn't read the entry (`unread`)
+/// and the app doesn't always run.
+#[must_use]
+pub fn sometimes_misses(taken: bool, unread: bool, startup: &StartupSettings) -> bool {
+    taken && unread && !(startup.keep_in_tray && startup.start_with_windows)
+}
+
+/// The words and the button that turns the two on.
+fn keep_running_row(t: &theme::Tokens) -> AnyElement {
+    let both = widgets::button("win-e-keep-running", t!("Turn both on"), None).on_click(|_, _, cx| {
+        state::update(cx, |s| {
+            s.startup.keep_in_tray = true;
+            s.startup.start_with_windows = true;
+        });
+    });
+    widgets::setting_row(
+        t!("Win+E only works while Glint is running"),
+        Some(t!(
+            "Keep running in the tray and Start with Windows make it work at any time"
+        )),
+        vec![both.into_any_element()],
+        t,
+    )
+}
 
 /// The three switches, divided like rows of the card they sit in.
 pub struct FileExplorerRows {
@@ -134,7 +172,10 @@ impl Render for FileExplorerRows {
                 &t,
             ),
         ];
-        let rows = rows.into_iter().map(IntoElement::into_any_element).collect();
+        let mut rows: Vec<_> = rows.into_iter().map(IntoElement::into_any_element).collect();
+        if cx.has_global::<Offers>() && sometimes_misses(win_e, needs_glint_running(), &state::settings(cx).startup) {
+            rows.push(keep_running_row(&t));
+        }
         col().children(widgets::divided(rows, &t))
     }
 }
