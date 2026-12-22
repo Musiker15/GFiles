@@ -51,7 +51,8 @@ plain colour in place of Mica.
 - The tab strip has no tab actions button.
 - The tags part of the home page shows Glint's labels as chips. The files under each tag come with stage 2.
 - A new window is a process of its own. The window opened first keeps the settings and the session, the others read
-  them and write nothing, so Settings opens in the first one only. One process for all windows is stage 1c.
+  them and write nothing, so Settings opens in the first one only. That stays: Glint's engine keeps one explorer per process
+  ([stage 1c](stage-1c-check.md)).
 - The sidebar's width lasts until the app is closed (saved in stage 1c).
 - A folder in the sidebar shows at most 500 subfolders. The rest are reached through the page.
 

@@ -19,9 +19,9 @@ Glint's crates do the work behind the window, from listing folders to copying an
 tabs in the title bar, the toolbars, the sidebar and the home page.
 
 > [!NOTE]
-> GFiles isn't finished and there is no release or installer yet. You can already work with files in it, in three views
-> and two panes, but it doesn't open with `Win+E` and doesn't remember your tabs. [docs/roadmap.md](docs/roadmap.md)
-> says what works and what comes next.
+> GFiles isn't finished and there is no release yet. It can already stand in for File Explorer: three views, two panes,
+> your tabs come back, and it can take over `Win+E` and folders. [docs/roadmap.md](docs/roadmap.md) says what works and
+> what comes next.
 
 ## Try it
 
@@ -39,13 +39,24 @@ cargo run -p fg-app
 The first build takes several minutes. GFiles then opens on its home page; `cargo run -p fg-app -- C:\Windows` opens a
 folder instead. It keeps its settings in a folder of its own, so an installed Glint isn't touched.
 
+To keep it, install it with [PowerShell 7](https://learn.microsoft.com/powershell/). No administrator rights needed:
+
+```powershell
+pwsh scripts/install.ps1             # builds it, then adds it to the Start menu
+pwsh scripts/install.ps1 -Uninstall  # takes it off again, and keeps your settings
+```
+
+`Win+E` and folders stay with File Explorer until you turn them on in GFiles' settings.
+[docs/explorer-integration.md](docs/explorer-integration.md) says what that changes.
+
 ## Documentation
 
 | What | Where |
 | :--- | :--- |
 | What works, what's missing, what's planned | [docs/roadmap.md](docs/roadmap.md) |
 | Every action in Files, and whether Glint has it | [docs/feature-parity.md](docs/feature-parity.md) |
-| Speed compared with Glint, and known gaps | [docs/stage-1b-check.md](docs/stage-1b-check.md) |
+| Speed compared with Glint, and known gaps | [docs/stage-1c-check.md](docs/stage-1c-check.md) |
+| Win+E, opening folders, and what that changes in the registry | [docs/explorer-integration.md](docs/explorer-integration.md) |
 | What we changed in Glint's crates, and why | [docs/glint-patches.md](docs/glint-patches.md) |
 | Building, testing and finding your way around the code | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | Glint's own README, with its features and benchmarks | [docs/glint/README.md](docs/glint/README.md) |

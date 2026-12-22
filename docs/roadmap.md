@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 22 December 2026. Stage 1b is done, stage 1c is next.
+As of 22 December 2026. Stage 1c is done, stage 1d is next.
 
 ## What works
 
@@ -14,16 +14,23 @@ As of 22 December 2026. Stage 1b is done, stage 1c is next.
 - The info pane with a preview of pictures, PDFs, text and more.
 - The command palette, the basket, hop mode, labels and tags.
 - New folder, cut, copy, paste, rename and delete, with undo and an optional copy queue.
-- Several windows. The one opened first keeps the settings, the others only read them.
+- Your tabs, split ones included, the window's place and the sidebar's width come back at the next start.
+- One GFiles runs. Starting it again, `Win+E` and folders from other programs go to the window that is open.
+- `Win+E`, opening folders by default and "Open in GFiles" in File Explorer's menu, each a switch in the settings
+  ([how it works](explorer-integration.md)).
+- Running on in the notification area when the window is closed, and starting with Windows.
+- More windows with Ctrl+N. Each is a process of its own that ends with the first one, and only the first one's tabs
+  and settings are kept.
+- A script that installs GFiles for you and takes it off again.
 
 ## What's missing
 
-The gaps we know of are listed in [stage-1b-check.md](stage-1b-check.md#4-known-gaps). The biggest ones:
+The gaps we know of are listed in [stage-1c-check.md](stage-1c-check.md#4-known-gaps). The biggest ones:
 
 - Files' List, Cards and Adaptive layouts.
-- The session and the window's place aren't kept.
-- `Win+E`, the tray and an updater.
-- Settings still come from Glint. They say "Glint" and offer things this window doesn't have yet.
+- More than two panes in a tab, and dragging a tab out into a window of its own.
+- An updater and a proper installer.
+- Settings still come from Glint and offer things this window doesn't have yet.
 
 ## Stages
 
@@ -32,8 +39,8 @@ The gaps we know of are listed in [stage-1b-check.md](stage-1b-check.md#4-known-
 | 0 | Proof that Glint's engine can carry Files' look, and a first measurement ([findings](stage-0-findings.md)) | done |
 | 1a | The window and the home page ([check](stage-1a-check.md)) | done |
 | 1b | Grid and columns views, two panes, context menus, copying and moving by menu and drag, info pane ([check](stage-1b-check.md)) | done |
-| 1c | `Win+E`, one process for all windows, the session and the window's place saved | next |
-| 1d | Import of tags, pins and settings from Files | planned |
+| 1c | `Win+E` and folders, one running GFiles, the tray, the session and the window's place saved, an install script ([check](stage-1c-check.md)) | done |
+| 1d | Import of tags, pins and settings from Files | next |
 | 2 | More on the home page, the properties dialog, settings laid out like Files' | planned |
 | 3 | Git, the Shelf, a toolbar you can arrange, themes you can make and import, and the rest of the [parity list](feature-parity.md) | planned |
 | 4 | The first release: installer, code signing, private vulnerability reporting | planned |

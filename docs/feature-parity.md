@@ -5,7 +5,8 @@ and then filled in by hand. Status is `present`, `partial`, `missing` or `open` 
 Glint's actions and menu labels by name; "ours" is what GFiles adds. The rows stage 1b touched (layouts, panes, tabs,
 paths, the info pane, the sidebar and the toolbar) were checked in GFiles, the others weren't yet.
 
-Missing beside the actions: dragging a tab out of the strip into a window of its own.
+Missing beside the actions: dragging a tab out of the strip into a window of its own, and more than two folders tiled
+in one tab, which Glint can do (stage 3).
 
 | Files action | Category | Glint equivalent | Status | Note |
 |---|---|---|---|---|
