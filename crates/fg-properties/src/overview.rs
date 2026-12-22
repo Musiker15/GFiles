@@ -1,5 +1,6 @@
 //! What the general page says of one item, and of a drive.
 
+use crate::library::{Library, is_library, library};
 use crate::link::{read_link, target_path};
 use glint_model::entries::attr;
 use glint_win::files::streams;
@@ -47,7 +48,7 @@ pub enum LinkKind {
 pub struct About {
     /// Where it is.
     pub path: PathBuf,
-    /// Its name, with the extension.
+    /// Its name, with the extension. That of a library has none.
     pub name: String,
     /// Whether it is a folder.
     pub folder: bool,
@@ -57,6 +58,8 @@ pub struct About {
     pub leads_to: Option<PathBuf>,
     /// The program it is, or the one a shortcut starts. Nobody looks whether that is there.
     pub program: Option<PathBuf>,
+    /// What it shows, if it is a library.
+    pub library: Option<Library>,
     /// Whether its contents are only online: reading them would download it.
     pub online_only: bool,
     /// Windows' name for its type, such as "Text Document".
@@ -100,9 +103,17 @@ pub fn about(path: &Path) -> io::Result<About> {
     } else {
         link_kind(path)
     };
+    let shows = (!folder && !online_only && is_library(path))
+        .then(|| library(path).ok())
+        .flatten();
+    let name = if shows.is_some() {
+        path.file_stem()
+    } else {
+        path.file_name()
+    };
     Ok(About {
         path: path.to_path_buf(),
-        name: text(path.file_name().unwrap_or(path.as_os_str())),
+        name: text(name.unwrap_or(path.as_os_str())),
         folder,
         link,
         leads_to: (link == Some(LinkKind::Symbolic))
@@ -113,6 +124,7 @@ pub fn about(path: &Path) -> io::Result<About> {
         } else {
             program(path, link)
         },
+        library: shows,
         online_only,
         kind: kind(path, attributes),
         attributes,

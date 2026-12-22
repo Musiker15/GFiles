@@ -4,6 +4,7 @@ use fg_properties::{Compatibility, Layers, Sid, SignedIn, Subject};
 use fg_views::properties::{Host, PropertiesWindow};
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::{self, LaunchTarget};
+use glint_explorer::platform::pickers::{self, Options};
 use glint_kit::kit::prelude::*;
 use glint_kit::{interface_size, t, theme};
 use glint_model::file_types;
@@ -137,8 +138,8 @@ fn placed(at: Point<Pixels>, size: Size<Pixels>, area: Bounds<Pixels>) -> Bounds
     Bounds::new(origin, size)
 }
 
-/// Whether the window can show the item at `path`: one on a drive or a share. What is on a phone, in an archive or a
-/// library has no path that files are opened by, and a computer isn't a file.
+/// Whether the window can show the item at `path`: one on a drive or a share. What is on a phone or in an
+/// archive has no path that files are opened by, and a computer isn't a file.
 fn is_known(path: &Path) -> bool {
     let on_a_disk = match path.components().next() {
         Some(Component::Prefix(prefix)) => match prefix.kind() {
@@ -148,11 +149,8 @@ fn is_known(path: &Path) -> bool {
         },
         _ => false,
     };
-    let library = path
-        .extension()
-        .is_some_and(|extension| extension.eq_ignore_ascii_case("library-ms"));
     let archived = matches!(Location::from_path(path), Location::Archive { inside, .. } if !inside.is_empty());
-    on_a_disk && !library && !archived
+    on_a_disk && !archived
 }
 
 /// The main window is gone: these go with it, those that are saving once that is done.
@@ -286,6 +284,14 @@ impl Host for Shell {
         })
     }
 
+    fn pick_folder(&self, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>> {
+        let options = Options::new()
+            .title(t!("Add a folder to the library"))
+            .owner(core_bridge::hwnd_of(window));
+        let picked = pickers::open_folder(options);
+        window.spawn(cx, async move |cx| pickers::chosen(picked, cx).await.map(PathBuf::from))
+    }
+
     fn compatibility(&self, program: &Path, cx: &mut App) -> Task<io::Result<Compatibility>> {
         let program = program.to_path_buf();
         cx.background_spawn(async move { fg_properties::compatibility(CURRENT_USER, &program) })
@@ -336,7 +342,14 @@ mod tests {
 
     #[test]
     fn what_is_no_file_goes_to_windows() {
-        for known in [r"C:\x\a.txt", r"C:\", r"\\nas\music\a.mp3", r"\\?\C:\x", r"C:\x\a.zip"] {
+        for known in [
+            r"C:\x\a.txt",
+            r"C:\",
+            r"\\nas\music\a.mp3",
+            r"\\?\C:\x",
+            r"C:\x\a.zip",
+            r"C:\u\Music.library-ms",
+        ] {
             assert!(is_known(Path::new(known)), "{known}");
         }
         for other in [
@@ -345,7 +358,6 @@ mod tests {
             "::{645FF040-5081-101B-9F08-00AA002F954E}",
             "shell:Libraries",
             r"C:\x\a.zip\in\b.txt",
-            r"C:\u\Music.library-ms",
             "a.txt",
         ] {
             assert!(!is_known(Path::new(other)), "{other}");

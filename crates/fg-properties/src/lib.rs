@@ -16,6 +16,7 @@ mod drive;
 mod elevated;
 mod hashes;
 mod icons;
+mod library;
 mod link;
 mod overview;
 mod rights;
@@ -39,6 +40,7 @@ pub use drive::{format_dialog, set_label};
 pub use elevated::{change_owner, item_number, owner_worker};
 pub use hashes::{Algorithm, HashError, expected, hash, matching};
 pub use icons::{Icon, Picked, PictureError, icons_in, picture_to_ico, set_folder_icon, set_link_icon};
+pub use library::{Library, library, write_library};
 pub use link::{Link, Show, read_link, read_web_link, target_path, web_address, write_link, write_web_link};
 pub use overview::{About, COMPRESSED, DriveAbout, LinkKind, about, drive};
 pub use rights::{

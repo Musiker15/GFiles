@@ -18124,6 +18124,38 @@ msgstr "Problembehandlung für die Kompatibilität ausführen"
 msgid "There are settings for all users as well, which also apply. Only the compatibility settings of Windows can change those."
 msgstr "Für alle Benutzer gibt es ebenfalls Einstellungen, und sie gelten zusätzlich. Ändern lassen sie sich nur in den Kompatibilitätseinstellungen von Windows."
 
+#: crates/fg-*
+msgid "Library"
+msgstr "Bibliothek"
+
+#: crates/fg-*
+msgid "Locations"
+msgstr "Orte"
+
+#: crates/fg-*
+msgid "Default"
+msgstr "Standard"
+
+#: crates/fg-*
+msgid "Set as default save location"
+msgstr "Als Standardspeicherort festlegen"
+
+#: crates/fg-*
+msgid "No locations"
+msgstr "Keine Orte"
+
+#: crates/fg-*
+msgid "Add a folder to the library"
+msgstr "Ordner zur Bibliothek hinzufügen"
+
+#: crates/fg-*
+msgid "{n} location"
+msgstr "{n} Ort"
+
+#: crates/fg-*
+msgid "{n} locations"
+msgstr "{n} Orte"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

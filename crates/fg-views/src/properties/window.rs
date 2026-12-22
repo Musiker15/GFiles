@@ -7,6 +7,7 @@ use super::details::{Cleared, DetailsPage};
 use super::drive::{Asked, DrivePage};
 use super::general::{Entered, Found, GeneralPage};
 use super::hashes::HashesPage;
+use super::library::LibraryPage;
 use super::readers::Readers;
 use super::security::{Item, SecurityPage};
 use super::shortcut::ShortcutPage;
@@ -251,6 +252,13 @@ impl PropertiesWindow {
                         })
                         .detach();
                         (page, Rc::new(shortcut))
+                    }
+                    Page::Library => {
+                        let shows = first.library.clone().unwrap_or_default();
+                        let host = self.host.clone();
+                        let library = cx.new(|_| LibraryPage::new(first.path.clone(), shows, host));
+                        cx.observe(&library, |_, _, cx| cx.notify()).detach();
+                        (page, Rc::new(library))
                     }
                     Page::Details => {
                         let paths = about.iter().map(|item| item.path.clone()).collect();
@@ -864,6 +872,7 @@ fn signs(page: Page) -> (&'static str, IconName, SharedString) {
         Page::Security => ("security", IconName::Shield, t!("Security")),
         Page::Hashes => ("hashes", IconName::Hash, t!("Hashes")),
         Page::Shortcut => ("shortcut", IconName::ExternalLink, t!("Shortcut")),
+        Page::Library => ("library", IconName::Library, t!("Library")),
         Page::Details => ("details", IconName::List, t!("Details")),
         Page::Customization => ("customization", IconName::Palette, t!("Customization")),
         Page::Compatibility => ("compatibility", IconName::AppWindow, t!("Compatibility")),

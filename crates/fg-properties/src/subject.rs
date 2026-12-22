@@ -25,6 +25,8 @@ pub enum Page {
     Hashes,
     /// Where a shortcut leads, and how.
     Shortcut,
+    /// The folders of a library.
+    Library,
     /// What the file says of itself, such as a song's artist.
     Details,
     /// The icon.
@@ -147,6 +149,7 @@ pub fn pages(subject: &Subject, about: &[About]) -> Vec<Page> {
     let mut pages = vec![Page::General];
     match (subject, about) {
         (Subject::Drive(_), _) | (_, []) => {}
+        (Subject::Items(_), [one]) if one.library.is_some() => pages.push(Page::Library),
         (Subject::Items(_), [one]) => {
             if !one.folder && takes_signature(&one.path) {
                 pages.push(Page::Signatures);
@@ -172,7 +175,7 @@ pub fn pages(subject: &Subject, about: &[About]) -> Vec<Page> {
             }
         }
         (Subject::Items(_), several) => {
-            if several.iter().all(|item| !item.folder) {
+            if several.iter().all(|item| !item.folder && item.library.is_none()) {
                 pages.push(Page::Details);
             }
         }

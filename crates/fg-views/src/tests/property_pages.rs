@@ -883,3 +883,106 @@ fn settings_for_all_users_are_told_of(cx: &mut TestAppContext) {
     open(&mut visual, "compatibility");
     assert!(glint::has_id(&mut visual, "fg-properties-compatibility-everyone"));
 }
+
+/// A library in `folder` that shows `folders`.
+fn library_of(folder: &Folder, folders: &[&Path]) -> PathBuf {
+    let path = folder.path().join("Work.library-ms");
+    let [first, others @ ..] = folders else {
+        panic!("a library with a folder");
+    };
+    let text = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
+         <libraryDescription xmlns=\"http://schemas.microsoft.com/windows/2009/library\">\
+         <searchConnectorDescriptionList><searchConnectorDescription>\
+         <isDefaultSaveLocation>true</isDefaultSaveLocation><isSupported>true</isSupported>\
+         <simpleLocation><url>{}</url></simpleLocation>\
+         </searchConnectorDescription></searchConnectorDescriptionList></libraryDescription>",
+        first.display()
+    );
+    fs::write(&path, text).expect("written");
+    // The others as Windows notes them, which finds a folder's name even when it is gone.
+    let before = fg_properties::library(&path).expect("read");
+    let mut after = before.clone();
+    after.folders.extend(others.iter().map(|one| one.to_path_buf()));
+    fg_properties::write_library(&path, &before, &after).expect("written");
+    path
+}
+
+#[gpui_kit::test]
+fn the_default_folder_cannot_be_removed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (one, two) = (folder.path().join("one"), folder.path().join("two"));
+    for place in [&one, &two] {
+        fs::create_dir_all(place).expect("made");
+    }
+    let path = library_of(&folder, &[&one]);
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, _view) = about(cx, &host, vec![path.clone()]);
+    open(&mut visual, "library");
+    let row = |at: usize| ElementId::from(("fg-properties-library-folder", at));
+    let (default, remove) = ("fg-properties-library-default", "fg-properties-library-remove");
+    assert!(label(&mut visual, row(0)).ends_with(", Default"));
+    assert!(greyed(&mut visual, default) && greyed(&mut visual, remove));
+    glint::click(&mut visual, row(0));
+    frame(&mut visual);
+    assert!(greyed(&mut visual, default) && greyed(&mut visual, remove));
+    // One that is there already is only chosen.
+    *host.folder.borrow_mut() = Some(one);
+    glint::click(&mut visual, "fg-properties-library-add");
+    frame(&mut visual);
+    assert!(!glint::has_id(&mut visual, row(1)));
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    // Another one is added, becomes the default, and then the first may go.
+    *host.folder.borrow_mut() = Some(two.clone());
+    glint::click(&mut visual, "fg-properties-library-add");
+    frame(&mut visual);
+    assert!(!greyed(&mut visual, default) && !greyed(&mut visual, remove));
+    glint::click(&mut visual, default);
+    frame(&mut visual);
+    assert!(label(&mut visual, row(1)).ends_with(", Default"));
+    assert!(greyed(&mut visual, remove));
+    glint::click(&mut visual, row(0));
+    frame(&mut visual);
+    glint::press(&mut visual, "delete");
+    frame(&mut visual);
+    assert!(!glint::has_id(&mut visual, row(1)));
+    save(&mut visual);
+    let shows = fg_properties::library(&path).expect("read");
+    assert_eq!((shows.folders, shows.default), (vec![two.clone()], Some(two)));
+}
+
+#[gpui_kit::test]
+fn the_general_page_counts_all_folders(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (one, two) = (folder.path().join("one"), folder.path().join("two"));
+    for place in [&one, &two] {
+        fs::create_dir_all(place).expect("made");
+    }
+    fs::write(one.join("a.txt"), [0; 1000]).expect("written");
+    fs::write(two.join("b.txt"), [0; 24]).expect("written");
+    let gone = folder.path().join("gone");
+    fs::create_dir_all(&gone).expect("made");
+    let path = library_of(&folder, &[&one, &two, &gone]);
+    fs::remove_dir(&gone).expect("removed");
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = about(cx, &host, vec![path]);
+    glint::settle(&mut visual, "it is counted", |visual| {
+        !glint::has_id(visual, "fg-properties-counting")
+    });
+    assert_eq!(value(&mut visual, "locations"), "Locations: 3 locations");
+    assert_eq!(value(&mut visual, "contents"), "Contents: 2 files, 2 folders");
+    assert_eq!(label(&mut visual, "fg-properties-unread"), "1 folder couldn't be read");
+    assert!(value(&mut visual, "size").starts_with("Size: 1.0 KB"));
+    // What makes it a library isn't shown, and stays when it is renamed.
+    let name = view.read_with(&visual, PropertiesWindow::name_input);
+    assert_eq!(name.read_with(&visual, |name, _| name.value()), "Work");
+    visual.update(|window, cx| name.update(cx, |name, cx| name.set_value("Play", window, cx)));
+    frame(&mut visual);
+    save(&mut visual);
+    assert_eq!(
+        host.renames.borrow().last().map(|(_, to)| to.clone()),
+        Some("Play.library-ms".into())
+    );
+}

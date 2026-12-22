@@ -8,6 +8,7 @@ mod drive;
 mod elevated;
 mod hashes;
 mod icons;
+mod library;
 mod link;
 mod overview;
 mod rights;

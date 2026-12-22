@@ -72,6 +72,8 @@ pub(super) struct FakeHost {
     pub(super) owners: RefCell<Vec<Sid>>,
     /// What setting one comes to: nothing, or the code of Windows' error. It waits until that is told.
     pub(super) owning: RefCell<Option<async_channel::Receiver<i32>>>,
+    /// The folder that is picked.
+    pub(super) folder: RefCell<Option<PathBuf>>,
     /// What Windows keeps for a program, and whether there is something for all users.
     pub(super) layers: RefCell<(String, bool)>,
     /// The programs settings were looked for.
@@ -138,6 +140,10 @@ impl Host for FakeHost {
                 code => Err(io::Error::from_raw_os_error(code)),
             },
         })
+    }
+
+    fn pick_folder(&self, _: &mut Window, _: &mut App) -> Task<Option<PathBuf>> {
+        Task::ready(self.folder.borrow().clone())
     }
 
     fn compatibility(&self, _: &Path, _: &mut App) -> Task<io::Result<Compatibility>> {

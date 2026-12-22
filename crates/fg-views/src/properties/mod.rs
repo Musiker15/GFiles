@@ -7,6 +7,7 @@ mod details;
 mod drive;
 mod general;
 mod hashes;
+mod library;
 mod parts;
 mod readers;
 mod security;
@@ -46,6 +47,8 @@ pub trait Host {
     /// Gives the item at `path` to `owner`. Where only an administrator may, Windows asks for one over `window`; a no is
     /// `ERROR_CANCELLED`.
     fn set_owner(&self, path: &Path, owner: &Sid, window: &mut Window, cx: &mut App) -> Task<io::Result<()>>;
+    /// Has the user pick a folder. `None` where they don't.
+    fn pick_folder(&self, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>>;
     /// How Windows runs the program at `program`.
     fn compatibility(&self, program: &Path, cx: &mut App) -> Task<io::Result<Compatibility>>;
     /// Has the program at `program` run as `layers` say.

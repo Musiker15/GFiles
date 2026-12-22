@@ -240,7 +240,12 @@ impl GeneralPage {
         if let State::Items(found) = &mut self.state
             && let [one] = Arc::make_mut(&mut found.about)
         {
-            one.name = to.file_name().unwrap_or_default().display().to_string();
+            let name = if one.library.is_some() {
+                to.file_stem()
+            } else {
+                to.file_name()
+            };
+            one.name = name.unwrap_or_default().display().to_string();
             one.path = to;
         }
         cx.notify();
@@ -260,7 +265,7 @@ impl GeneralPage {
     /// Has what is in the folders counted, where there are any.
     fn count_again(&mut self, cx: &mut Context<Self>) {
         let State::Items(found) = &self.state else { return };
-        let folders = found.about.iter().any(|item| item.folder);
+        let folders = holds_others(&found.about);
         self.counting = if folders { Counting::Due } else { Counting::Done };
         self.catch_up(cx);
     }
@@ -309,7 +314,8 @@ impl GeneralPage {
 
     /// Counts what is in the folders, shown as it goes on.
     fn count(&mut self, reading: Reading, cx: &mut Context<Self>) {
-        let paths = self.paths();
+        let State::Items(found) = &self.state else { return };
+        let paths = places(&found.about);
         let (says, heard) = async_channel::unbounded();
         let counted = cx.background_spawn(async move {
             count(&paths, &reading.stop, &|totals| {
@@ -444,7 +450,7 @@ impl GeneralPage {
     /// Where it is, how big it is and its dates.
     fn details(&self, found: &Found, p: &FilesPalette) -> Vec<AnyElement> {
         let mut lines = Vec::new();
-        let folders = found.about.iter().any(|item| item.folder);
+        let folders = holds_others(&found.about);
         if let [one] = &*found.about
             && let Some(folder) = one.path.parent()
         {
@@ -472,6 +478,12 @@ impl GeneralPage {
         lines.push(text_line("size", t!("Size"), in_full(bytes), p));
         if let Some(on_disk) = on_disk {
             lines.push(text_line("size-on-disk", t!("Size on disk"), in_full(on_disk), p));
+        }
+        if let [one] = &*found.about
+            && let Some(library) = &one.library
+        {
+            let locations = plural(library.folders.len(), "location");
+            lines.push(text_line("locations", t!("Locations"), locations.into(), p));
         }
         if folders {
             lines.push(self.contents(p));
@@ -588,6 +600,20 @@ impl GeneralPage {
             });
         parts::line("contents", t!("Contents"), value, p)
     }
+}
+
+/// Whether there are files in one of `items`, which have to be counted.
+fn holds_others(items: &[About]) -> bool {
+    items.iter().any(|item| item.folder || item.library.is_some())
+}
+
+/// Where the files of `items` are: those of a library are in its folders.
+fn places(items: &[About]) -> Vec<PathBuf> {
+    let places = items.iter().flat_map(|item| match &item.library {
+        Some(library) => library.folders.clone(),
+        None => vec![item.path.clone()],
+    });
+    places.collect()
 }
 
 /// `look` in the frame Files has round it.
@@ -759,7 +785,14 @@ impl PageView for GeneralPage {
                 let renaming = this.update(cx, |this, cx| {
                     let path = this.paths().into_iter().next()?;
                     let host = this.host.clone();
-                    Some((this.subject_name(), host.rename(&path, &typed, cx)))
+                    // The page shows a library's name without what makes it one.
+                    let name = match &this.state {
+                        State::Items(found) if found.about.iter().any(|item| item.library.is_some()) => {
+                            format!("{typed}.library-ms")
+                        }
+                        _ => typed.clone(),
+                    };
+                    Some((this.subject_name(), host.rename(&path, &name, cx)))
                 });
                 if let Ok(Some((was, renaming))) = renaming {
                     match renaming.await {
