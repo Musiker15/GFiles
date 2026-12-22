@@ -145,7 +145,8 @@ fn a_new_target_keeps_its_variables() {
 fn a_file_that_is_no_shortcut_is_an_error() {
     let dir = Dir::new("link-none");
     assert!(read_link(&dir.file("a.lnk", "not one")).is_err());
-    assert!(read_link(&dir.join("gone.lnk")).is_err());
+    let gone = read_link(&dir.join("gone.lnk")).unwrap_err();
+    assert_eq!(gone.kind(), std::io::ErrorKind::NotFound);
 }
 
 #[test]

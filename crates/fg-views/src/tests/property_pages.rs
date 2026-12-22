@@ -1,4 +1,4 @@
-//! The pages of the properties window after the first: checksums and shortcuts.
+//! The pages of the properties window after the first: checksums, shortcuts and details.
 
 use super::properties::{FakeHost, Folder, about, label, page, save, value};
 use crate::properties::PropertiesWindow;
@@ -257,4 +257,195 @@ fn a_web_link_has_its_address_alone_and_takes_no_script(cx: &mut TestAppContext)
     super::properties::settle_windows(cx, 0);
     let now = fg_properties::read_web_link(&path).expect("read");
     assert_eq!(now, "https://example.org/new");
+}
+
+const TITLE: &str = "System.Title";
+
+/// A picture without a title.
+fn picture(folder: &Folder, name: &str) -> PathBuf {
+    let path = folder.path().join(name);
+    image::RgbImage::new(8, 8).save(&path).expect("written");
+    path
+}
+
+/// The title of the file at `path`.
+fn title(path: &Path) -> fg_properties::Value {
+    let stop = std::sync::atomic::AtomicBool::new(false);
+    let found = fg_properties::details(&[path.to_path_buf()], &stop).expect("read");
+    let one = found.into_iter().find(|detail| detail.key == TITLE);
+    one.expect("it can have one").value
+}
+
+fn values(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>) -> Vec<(&'static str, SharedString)> {
+    visual.update(|_, cx| view.read(cx).detail_values(cx))
+}
+
+/// Opens the page of the details of `paths`, once they are read.
+fn details(
+    cx: &mut TestAppContext,
+    host: &Rc<FakeHost>,
+    paths: Vec<PathBuf>,
+) -> (VisualTestContext, Entity<PropertiesWindow>) {
+    let (mut visual, view) = about(cx, host, paths);
+    assert_eq!(values(&mut visual, &view).len(), 0, "nothing is read before");
+    open(&mut visual, "details");
+    settle_details(&mut visual, &view);
+    (visual, view)
+}
+
+fn settle_details(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>) {
+    glint::settle(visual, "the details are read", |visual| {
+        !values(visual, view).is_empty()
+    });
+}
+
+fn type_title(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, text: &str) {
+    let input = visual.update(|_, cx| view.read(cx).detail_input(TITLE, cx));
+    glint_kit::testing::type_into(visual, &input, text);
+    frame(visual);
+}
+
+fn one(text: &str) -> fg_properties::Value {
+    fg_properties::Value::One(text.into())
+}
+
+/// Another program that lets a file be read, and not written.
+fn hold(path: &Path) -> fs::File {
+    use std::os::windows::fs::OpenOptionsExt as _;
+    fs::OpenOptions::new()
+        .read(true)
+        .share_mode(1)
+        .open(path)
+        .expect("held")
+}
+
+#[gpui_kit::test]
+fn a_title_is_typed_and_saved(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = picture(&folder, "a.jpg");
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = details(cx, &host, vec![path.clone()]);
+    let shown = values(&mut visual, &view);
+    assert!(shown.contains(&("System.ItemNameDisplay", "a.jpg".into())));
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    assert!(greyed(&mut visual, "fg-properties-clear"), "there is nothing to clear");
+    type_title(&mut visual, &view, "Straße");
+    save(&mut visual);
+    super::properties::settle_windows(cx, 0);
+    assert_eq!(title(&path), one("Straße"));
+    assert_eq!(*host.changed.borrow(), [path]);
+}
+
+#[gpui_kit::test]
+fn what_differs_says_so_and_stays_unless_it_is_typed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let paths = [picture(&folder, "a.jpg"), picture(&folder, "b.jpg")];
+    for (path, text) in paths.iter().zip(["One", "Two"]) {
+        assert_eq!(
+            fg_properties::write_details(path, &[(TITLE, Some(text.into()))]).len(),
+            0
+        );
+    }
+    let (mut visual, view) = details(cx, &Rc::default(), paths.to_vec());
+    let hint = visual.update(|_, cx| {
+        let input = view.read(cx).detail_input(TITLE, cx);
+        input.read(cx).presentation().placeholder().clone()
+    });
+    assert_eq!(hint, "(multiple values)");
+    assert!(values(&mut visual, &view).contains(&(TITLE, SharedString::default())));
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    type_title(&mut visual, &view, "Both");
+    save(&mut visual);
+    super::properties::settle_windows(cx, 0);
+    assert_eq!(paths.map(|path| title(&path)), [one("Both"), one("Both")]);
+}
+
+#[gpui_kit::test]
+fn a_file_open_elsewhere_is_named_and_the_input_stays(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = picture(&folder, "a.jpg");
+    let (mut visual, view) = details(cx, &Rc::default(), vec![path.clone()]);
+    type_title(&mut visual, &view, "Straße");
+    let held = hold(&path);
+    save(&mut visual);
+    let settle_question = |visual: &mut VisualTestContext| {
+        glint::settle(visual, "it is asked", |visual| {
+            glint::has_id(visual, "fg-properties-retry")
+        });
+    };
+    settle_question(&mut visual);
+    assert!(label(&mut visual, ("fg-properties-failure", 0_usize)).starts_with("a.jpg: "));
+    glint::click(&mut visual, "fg-properties-stay");
+    glint::settle(&mut visual, "the question is gone", |visual| {
+        !glint::has_id(visual, "fg-properties-retry")
+    });
+    assert!(values(&mut visual, &view).contains(&(TITLE, "Straße".into())));
+    save(&mut visual);
+    settle_question(&mut visual);
+    drop(held);
+    glint::click(&mut visual, "fg-properties-retry");
+    super::properties::settle_windows(cx, 0);
+    assert_eq!(title(&path), one("Straße"));
+}
+
+#[gpui_kit::test]
+fn a_window_closed_anyway_writes_nothing(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = picture(&folder, "a.jpg");
+    let (mut visual, view) = details(cx, &Rc::default(), vec![path.clone()]);
+    type_title(&mut visual, &view, "Straße");
+    let held = hold(&path);
+    save(&mut visual);
+    glint::settle(&mut visual, "it is asked", |visual| {
+        glint::has_id(visual, "fg-properties-leave")
+    });
+    glint::click(&mut visual, "fg-properties-leave");
+    super::properties::settle_windows(cx, 0);
+    drop(held);
+    assert_eq!(title(&path), fg_properties::Value::None);
+}
+
+#[gpui_kit::test]
+fn all_properties_are_cleared_once_it_is_confirmed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = picture(&folder, "a.jpg");
+    assert_eq!(
+        fg_properties::write_details(&path, &[(TITLE, Some("One".into()))]).len(),
+        0
+    );
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = details(cx, &host, vec![path.clone()]);
+    // Makes room for the button at the end.
+    for part in ["details-general", "details-image"] {
+        glint::click(&mut visual, id_of("fg-properties-fold", part));
+        frame(&mut visual);
+    }
+    glint::click(&mut visual, "fg-properties-clear");
+    glint::click(&mut visual, "confirm-cancel");
+    assert_eq!(title(&path), one("One"));
+    glint::settle(&mut visual, "the question is gone", |visual| {
+        !glint::has_id(visual, "confirm-ok")
+    });
+    glint::click(&mut visual, "fg-properties-clear");
+    glint::click(&mut visual, "confirm-ok");
+    glint::settle(&mut visual, "they are read again", |visual| {
+        !host.changed.borrow().is_empty() && !values(visual, &view).is_empty()
+    });
+    assert_eq!(title(&path), fg_properties::Value::None);
+    assert!(greyed(&mut visual, "fg-properties-clear"));
+}
+
+#[gpui_kit::test]
+fn a_file_without_fields_has_no_button_to_clear(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = details(cx, &Rc::default(), vec![folder.file("a.txt", 3)]);
+    assert!(!glint::has_id(&mut visual, "fg-properties-clear"));
+    glint::click(&mut visual, id_of("fg-properties-fold", "details-general"));
+    assert_ne!(values(&mut visual, &view).len(), 0);
 }

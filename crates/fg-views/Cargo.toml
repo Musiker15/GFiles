@@ -31,3 +31,4 @@ glint-explorer = { path = "../glint-explorer", features = ["test-support"] }
 glint-views = { path = "../glint-views", features = ["test-support"] }
 glint-query = { path = "../glint-query" }
 glint-win = { path = "../glint-win" }
+image = { version = "0.25", default-features = false, features = ["jpeg"] }

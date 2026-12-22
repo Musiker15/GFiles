@@ -1,6 +1,7 @@
 //! The window itself (`Views/Properties/MainPropertiesPage.xaml`): the title, the pages at the start, the page shown, and
 //! Save and Cancel.
 
+use super::details::{Cleared, DetailsPage};
 use super::drive::{Asked, DrivePage};
 use super::general::{Entered, Found, GeneralPage};
 use super::hashes::HashesPage;
@@ -14,6 +15,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::theme::{self, size};
 use glint_kit::{perf, t};
 use glint_model::format::format_count;
+use glint_views::dialogs::{self, Choice, Question};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::Instant;
@@ -210,8 +212,25 @@ impl PropertiesWindow {
                     .detach();
                     Some((page, Rc::new(shortcut)))
                 }
+                Page::Details => {
+                    let paths = about.iter().map(|item| item.path.clone()).collect();
+                    let details = cx.new(|_| DetailsPage::new(paths));
+                    cx.observe(&details, |_, _, cx| cx.notify()).detach();
+                    cx.subscribe_in(&details, window, |this, _, _: &Entered, window, cx| {
+                        this.save(window, cx);
+                    })
+                    .detach();
+                    cx.subscribe(&details, |this, _, cleared: &Cleared, cx| {
+                        this.failures.clone_from(&cleared.0);
+                        let paths = this.paths();
+                        this.host.clone().changed(&paths, cx);
+                        cx.notify();
+                    })
+                    .detach();
+                    Some((page, Rc::new(details)))
+                }
                 // Not made yet.
-                Page::Details | Page::Customization => None,
+                Page::Customization => None,
             })
             .collect();
     }
@@ -233,6 +252,19 @@ impl PropertiesWindow {
     #[cfg(test)]
     pub(crate) fn makes_hashes(&self, cx: &App) -> bool {
         self.page::<HashesPage>(Page::Hashes).read(cx).has_begun()
+    }
+
+    /// The box the property `key` is typed in.
+    #[cfg(test)]
+    pub(crate) fn detail_input(&self, key: &str, cx: &App) -> Entity<InputState> {
+        let page = self.page::<DetailsPage>(Page::Details);
+        page.read(cx).input(key).expect("it can be typed")
+    }
+
+    /// What the page of the details shows, once it is read.
+    #[cfg(test)]
+    pub(crate) fn detail_values(&self, cx: &App) -> Vec<(&'static str, SharedString)> {
+        self.page::<DetailsPage>(Page::Details).read(cx).values(cx)
     }
 
     /// The boxes the target and the arguments of the shortcut are typed in.
@@ -332,6 +364,7 @@ impl PropertiesWindow {
         let (pages, host) = (self.pages.clone(), self.host.clone());
         cx.spawn(async move |_, cx| {
             let mut failures = Vec::new();
+            let mut again = false;
             for (_, page) in &pages {
                 if !cx.update(|cx| page.is_changed(cx)) {
                     continue;
@@ -339,6 +372,7 @@ impl PropertiesWindow {
                 let saved = cx.update(|cx| page.save(cx));
                 if let Err(failed) = saved.await {
                     failures.extend(failed);
+                    again |= cx.update(|cx| page.may_try_again(cx));
                 }
                 this.update(cx, Self::follow);
             }
@@ -355,10 +389,35 @@ impl PropertiesWindow {
                 handle
                     .update(cx, |_, window, cx| this.update(cx, |this, cx| this.leave(window, cx)))
                     .ok();
+            } else if again {
+                handle
+                    .update(cx, |_, window, cx| Self::ask_again(this.downgrade(), window, cx))
+                    .ok();
             }
             cx.update(save_ended);
         })
         .detach();
+    }
+
+    /// Asks what to do about properties that couldn't be saved (`DynamicDialogFactory.GetFor_PropertySaveErrorDialog`).
+    fn ask_again(this: WeakEntity<Self>, window: &mut Window, cx: &mut App) {
+        let leaving = this.clone();
+        dialogs::choose(
+            window,
+            cx,
+            t!("Error"),
+            t!("There was a problem saving some properties."),
+            vec![
+                Choice::leave("fg-properties-stay", t!("Cancel")),
+                Choice::new("fg-properties-leave", t!("Close anyway"), move |window, cx| {
+                    leaving.update(cx, |this, cx| this.leave(window, cx)).ok();
+                }),
+            ],
+            Choice::new("fg-properties-retry", t!("Retry"), move |window, cx| {
+                this.update(cx, |this, cx| this.save(window, cx)).ok();
+            }),
+            Question::Plain,
+        );
     }
 
     fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {

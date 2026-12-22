@@ -1,6 +1,7 @@
 //! The properties window, as Files has it (`Views/Properties/`): its pages at the start, the page shown beside them, and
 //! Save and Cancel under it. What it shows is read and written by `fg-properties`, never on the UI thread.
 
+mod details;
 mod drive;
 mod general;
 mod hashes;
@@ -63,6 +64,12 @@ pub(crate) trait PageView: Render + Sized {
     /// Saves it. What was saved is no change any more, whatever became of the rest.
     fn save(&mut self, cx: &mut Context<Self>) -> Task<Saved>;
 
+    /// Whether the last save failed by what may have passed since, such as another app that had the file open. Then it is
+    /// asked whether to try again.
+    fn may_try_again(&self) -> bool {
+        false
+    }
+
     /// The items the window is about have these paths now.
     fn moved(&mut self, _to: &[PathBuf], _cx: &mut Context<Self>) {}
 }
@@ -72,6 +79,7 @@ pub(crate) trait AnyPage {
     fn view(&self) -> AnyView;
     fn is_changed(&self, cx: &App) -> bool;
     fn save(&self, cx: &mut App) -> Task<Saved>;
+    fn may_try_again(&self, cx: &App) -> bool;
     fn moved(&self, to: &[PathBuf], cx: &mut App);
 }
 
@@ -86,6 +94,10 @@ impl<P: PageView> AnyPage for Entity<P> {
 
     fn save(&self, cx: &mut App) -> Task<Saved> {
         self.update(cx, P::save)
+    }
+
+    fn may_try_again(&self, cx: &App) -> bool {
+        self.read(cx).may_try_again()
     }
 
     fn moved(&self, to: &[PathBuf], cx: &mut App) {

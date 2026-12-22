@@ -6,8 +6,10 @@
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
 mod change;
+mod com;
 mod combined;
 mod count;
+mod details;
 mod drive;
 mod hashes;
 mod link;
@@ -21,6 +23,7 @@ mod tests;
 pub use change::{Flags, set_flags, unblock};
 pub use combined::{Combined, combine};
 pub use count::{Totals, count};
+pub use details::{Detail, Section, Value, clearable, details, write_details};
 pub use drive::{format_dialog, set_label};
 pub use hashes::{Algorithm, HashError, expected, hash, matching};
 pub use link::{Link, Show, read_link, read_web_link, target_path, web_address, write_link, write_web_link};

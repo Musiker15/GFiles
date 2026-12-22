@@ -2,8 +2,8 @@
 //!
 //! What a shortcut leads to is never looked for: it may be on a computer that is off.
 
+use crate::com::{display, in_sta, os_error, taken};
 use glint_model::entries::attr;
-use glint_win::com::Sta;
 use glint_win::text::wide;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -17,7 +17,7 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::{
     SHOW_WINDOW_CMD, SW_MINIMIZE, SW_SHOWMAXIMIZED, SW_SHOWMINIMIZED, SW_SHOWMINNOACTIVE, SW_SHOWNORMAL,
 };
-use windows::core::{HSTRING, Interface as _, PCWSTR, PWSTR};
+use windows::core::{HSTRING, Interface as _, PCWSTR};
 
 /// The most characters a shortcut keeps of a text (`INFOTIPSIZE` is less, a path in it may be this long).
 const LONG: usize = 32 * 1024;
@@ -149,7 +149,9 @@ pub fn write_link(path: &Path, before: &Link, after: &Link) -> io::Result<()> {
             let flags = list.GetFlags()?;
             list.SetFlags(if after.as_admin { flags | bit } else { flags & !bit })?;
         }
-        link.cast::<IPersistFile>()?.Save(&HSTRING::from(path), true)?;
+        link.cast::<IPersistFile>()?
+            .Save(&HSTRING::from(path), true)
+            .map_err(os_error)?;
     }
     Ok(())
 }
@@ -181,29 +183,11 @@ pub fn write_web_link(path: &Path, address: &str) -> io::Result<()> {
         // SAFETY: methods of a live object, given texts that end in a zero and live until the call returns.
         unsafe {
             link.SetURL(&HSTRING::from(address), 0)?;
-            link.cast::<IPersistFile>()?.Save(&HSTRING::from(path), true)?;
+            link.cast::<IPersistFile>()?
+                .Save(&HSTRING::from(path), true)
+                .map_err(os_error)?;
         }
         Ok(())
-    })
-}
-
-/// Runs `work` on a thread of its own in a single-threaded apartment, which the class of web links wants. The threads
-/// work is done on in the background may be in the other one already.
-///
-/// # Errors
-///
-/// When the thread can't be made, or `work` fails.
-fn in_sta<T: Send>(work: impl FnOnce() -> io::Result<T> + Send) -> io::Result<T> {
-    std::thread::scope(|threads| {
-        let working = std::thread::Builder::new()
-            .name("web link".into())
-            .spawn_scoped(threads, || {
-                let _apartment = Sta::enter().map_err(io::Error::other)?;
-                work()
-            })?;
-        working
-            .join()
-            .unwrap_or_else(|_| Err(io::Error::other("reading the web link panicked")))
     })
 }
 
@@ -234,7 +218,9 @@ fn load(path: &Path) -> io::Result<IShellLinkW> {
     // SAFETY: makes an object of a class that has this interface, and has it read a path that ends in a zero.
     unsafe {
         let link: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)?;
-        link.cast::<IPersistFile>()?.Load(&HSTRING::from(path), STGM_READ)?;
+        link.cast::<IPersistFile>()?
+            .Load(&HSTRING::from(path), STGM_READ)
+            .map_err(os_error)?;
         Ok(link)
     }
 }
@@ -248,7 +234,9 @@ fn load_web(path: &Path) -> io::Result<IUniformResourceLocatorW> {
     // SAFETY: as in `load`.
     unsafe {
         let link: IUniformResourceLocatorW = CoCreateInstance(&CLSID_InternetShortcut, None, CLSCTX_INPROC_SERVER)?;
-        link.cast::<IPersistFile>()?.Load(&HSTRING::from(path), STGM_READ)?;
+        link.cast::<IPersistFile>()?
+            .Load(&HSTRING::from(path), STGM_READ)
+            .map_err(os_error)?;
         Ok(link)
     }
 }
@@ -309,24 +297,4 @@ fn text(read: impl FnOnce(&mut [u16]) -> windows::core::Result<()>) -> io::Resul
     read(&mut room)?;
     let end = room.iter().position(|unit| *unit == 0).unwrap_or(0);
     Ok(display(room.get(..end).unwrap_or_default()))
-}
-
-/// The text at `given`, which is freed.
-///
-/// # Safety
-///
-/// `given` is null or ends in a zero, was given by a call that leaves it to the caller, and isn't used again.
-unsafe fn taken(given: PWSTR) -> String {
-    if given.is_null() {
-        return String::new();
-    }
-    // SAFETY: it isn't null and ends in a zero, as the caller says.
-    let read = display(unsafe { given.as_wide() });
-    // SAFETY: it is the caller's to free, and this is the one time.
-    unsafe { CoTaskMemFree(Some(given.as_ptr().cast())) };
-    read
-}
-
-fn display(units: &[u16]) -> String {
-    glint_win::text::from_wide(units).display().to_string()
 }

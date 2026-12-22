@@ -2205,6 +2205,7 @@ dependencies = [
  "crc32fast",
  "glint-model",
  "glint-win",
+ "image",
  "sha2 0.10.9",
  "windows 0.101.0",
 ]
@@ -2252,6 +2253,7 @@ dependencies = [
  "glint-views",
  "glint-win",
  "gpui-kit",
+ "image",
  "windows-registry 0.101.0",
 ]
 
