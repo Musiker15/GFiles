@@ -10,6 +10,8 @@
 
 use crate::t;
 use crate::unheard::{Unheard, unheard};
+// The Run value is called what the app is called, which the uninstallers expect to take out.
+use glint_model::i18n::app_name as run_name;
 use glint_win::CallError;
 use glint_win::hotkey::{Hotkey, Stopper};
 use glint_win::icon::SharedIcon;
@@ -32,8 +34,9 @@ use windows_registry::CURRENT_USER;
 pub struct Callbacks {
     /// Show and focus the main window (a click on the icon, the menu's Open Glint).
     pub open_main: Arc<dyn Fn() + Send + Sync>,
-    /// Show (or put away) the Quick Search window (the hotkey, the menu's Quick search).
-    pub quick_search: Arc<dyn Fn() + Send + Sync>,
+    /// Show (or put away) the Quick Search window (the hotkey, the menu's Quick search). An app that has none leaves it
+    /// out, and the menu has no such command.
+    pub quick_search: Option<Arc<dyn Fn() + Send + Sync>>,
     /// Quit Glint for real (the menu's Quit Glint).
     pub quit: Arc<dyn Fn() + Send + Sync>,
 }
@@ -112,6 +115,25 @@ fn call(pick: impl Fn(&Callbacks) -> Arc<dyn Fn() + Send + Sync>) {
     {
         glint_core::crash::note(format_args!("a tray callback panicked"));
     }
+}
+
+/// Shows the Quick Search window, if the app has one.
+fn quick_search() {
+    let wanted = lock(&CALLBACKS).as_ref().and_then(|c| c.quick_search.clone());
+    if let Some(wanted) = wanted {
+        call(move |_| wanted.clone());
+    }
+}
+
+/// The menu's commands and their words, first to last.
+fn commands() -> Vec<(usize, String)> {
+    let searches = lock(&CALLBACKS).as_ref().is_some_and(|c| c.quick_search.is_some());
+    let mut commands = vec![(CMD_OPEN, t!("Open Glint").to_string())];
+    if searches {
+        commands.push((CMD_SEARCH, t!("Quick search").to_string()));
+    }
+    commands.push((CMD_QUIT, t!("Quit Glint").to_string()));
+    commands
 }
 
 /// The tray icon's message: a click on it.
@@ -220,7 +242,7 @@ impl Procedure for TrayProcedure {
                 None => {}
             }
         } else if message == WM_SHORTCUT {
-            call(|c| c.quick_search.clone());
+            quick_search();
         } else {
             return None;
         }
@@ -245,11 +267,7 @@ fn show_menu(at: Option<Point>) {
     let chosen = {
         let Some(tray) = tray() else { return };
         let Ok(mut menu) = PopupMenu::new() else { return };
-        for (command, text) in [
-            (CMD_OPEN, t!("Open Glint")),
-            (CMD_SEARCH, t!("Quick search")),
-            (CMD_QUIT, t!("Quit Glint")),
-        ] {
+        for (command, text) in commands() {
             // An item Windows refuses is left out of the menu.
             let _ = menu.append(command, &text);
         }
@@ -257,7 +275,7 @@ fn show_menu(at: Option<Point>) {
     };
     match chosen {
         Some(CMD_OPEN) => call(|c| c.open_main.clone()),
-        Some(CMD_SEARCH) => call(|c| c.quick_search.clone()),
+        Some(CMD_SEARCH) => quick_search(),
         Some(CMD_QUIT) => call(|c| c.quit.clone()),
         _ => {}
     }
@@ -399,8 +417,6 @@ pub fn set_hotkey(shortcut: Option<&str>) -> Result<(), HotkeyError> {
 }
 
 const RUN_KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
-/// The Run value's name (the app's name, which the uninstallers expect to take out).
-const RUN_NAME: &str = "Glint";
 /// The Store package's startup task (`AppxManifest`), which starts Glint with --tray.
 const STARTUP_TASK: &str = "GlintTray";
 
@@ -429,9 +445,9 @@ pub fn set_start_with_windows(enabled: bool) -> Result<(), StartupError> {
             Some(exe) => exe,
             None => std::env::current_exe().map_err(StartupError::NoExe)?,
         };
-        write_run(RUN_KEY, RUN_NAME, &run_command(&exe))
+        write_run(RUN_KEY, run_name(), &run_command(&exe))
     } else {
-        delete_run(RUN_KEY, RUN_NAME)
+        delete_run(RUN_KEY, run_name())
     };
     changed.map_err(|error| StartupError::Registry(error.into()))
 }
@@ -594,7 +610,7 @@ mod tests {
         let _secondary = crate::platform::secondary::as_secondary(crate::platform::secondary::window_on("C:\\"));
         let callbacks = Callbacks {
             open_main: Arc::new(|| {}),
-            quick_search: Arc::new(|| {}),
+            quick_search: Some(Arc::new(|| {})),
             quit: Arc::new(|| {}),
         };
         assert!(!init(callbacks), "no hidden window, so nothing to hear the tray");
@@ -675,6 +691,36 @@ mod tests {
     }
 
     #[test]
+    fn the_run_value_has_the_apps_name() {
+        let key = TestKey::new("two-apps");
+        assert_eq!(run_name(), "Glint", "without a name of its own");
+        assert_eq!(write_run(&key.0, "Glint", "glint"), Ok(()));
+        assert_eq!(write_run(&key.0, "GFiles", "ours"), Ok(()));
+        assert_eq!(delete_run(&key.0, "GFiles"), Ok(()));
+        assert_eq!(read_run(&key.0, "Glint").as_deref(), Some("glint"), "each its own");
+    }
+
+    #[test]
+    fn a_tray_without_quick_search_does_not_offer_it() {
+        let _guard = crate::testing::lock();
+        let offered = |quick_search| {
+            let nothing: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
+            assert!(init(Callbacks {
+                open_main: nothing.clone(),
+                quick_search,
+                quit: nothing,
+            }));
+            // The shortcut has nothing to show either.
+            super::quick_search();
+            let commands: Vec<usize> = commands().into_iter().map(|(command, _)| command).collect();
+            shutdown();
+            commands
+        };
+        assert_eq!(offered(None), [CMD_OPEN, CMD_QUIT]);
+        assert_eq!(offered(Some(Arc::new(|| {}))), [CMD_OPEN, CMD_SEARCH, CMD_QUIT]);
+    }
+
+    #[test]
     fn the_tray_window_comes_up_and_goes_away() {
         let _guard = crate::testing::lock();
         let opened = Arc::new(AtomicBool::new(false));
@@ -682,7 +728,7 @@ mod tests {
         let nothing: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
         assert!(init(Callbacks {
             open_main: Arc::new(move || seen.store(true, Ordering::SeqCst)),
-            quick_search: nothing.clone(),
+            quick_search: Some(nothing.clone()),
             quit: nothing,
         }));
         assert!(tray().is_some());
@@ -703,7 +749,7 @@ mod tests {
         let nothing: Arc<dyn Fn() + Send + Sync> = Arc::new(|| {});
         assert!(init(Callbacks {
             open_main: nothing.clone(),
-            quick_search: nothing.clone(),
+            quick_search: Some(nothing.clone()),
             quit: nothing,
         }));
         let tray = tray().expect("the tray");
