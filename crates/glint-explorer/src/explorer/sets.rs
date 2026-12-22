@@ -491,10 +491,20 @@ impl Explorer {
         self.settle(&before, cx);
     }
 
+    /// Has at most `panes` panes on screen from now on, for an app that draws no more: a folder that would be tiled as one
+    /// more gets a tab. Those there are stay.
+    pub fn set_most_panes(&mut self, panes: usize) {
+        self.most_panes = panes;
+    }
+
     /// Tiles a folder at `spot` among the panes on screen, as one more of the tab in front there. Its items are shown as the
     /// active tab's are.
     pub fn tile_folder(&mut self, location: Location, spot: &Spot<usize>, cx: &mut Context<Self>) {
         if self.keeps_to_one_tab(Some(location.clone()), cx) {
+            return;
+        }
+        if self.on_screen().len() >= self.most_panes {
+            self.new_tab(Some(location), cx);
             return;
         }
         let before = self.before();

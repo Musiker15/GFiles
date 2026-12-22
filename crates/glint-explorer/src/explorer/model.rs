@@ -284,6 +284,8 @@ pub struct Explorer {
     /// Background tabs opened from one tab go after each other, as in a browser: (from, last opened).
     pub(super) opened_from: Option<(TabId, TabId)>,
     pub(super) tab_seq: u32,
+    /// How many panes there may be on screen ([`Explorer::set_most_panes`]).
+    pub(super) most_panes: usize,
     pub(super) memory: Memory,
     pub(super) watching: String,
     pub(super) hinted: String,
@@ -358,6 +360,7 @@ impl Explorer {
             closed_tabs: Vec::new(),
             opened_from: None,
             tab_seq: 1,
+            most_panes: usize::MAX,
             memory: Memory::new(),
             watching: String::new(),
             hinted: String::new(),

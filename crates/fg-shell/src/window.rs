@@ -134,6 +134,7 @@ impl FilesWindow {
             cx.subscribe_in(&explorer, window, Self::on_explorer),
             // A window that is narrow has one pane, and gets the other back once there is room.
             cx.observe_window_bounds(window, |this, window, cx| {
+                pairs::make_room(pairs::has_room(window), cx);
                 this.follow_info(window, cx);
                 cx.notify();
             }),
@@ -161,6 +162,7 @@ impl FilesWindow {
             }),
         ];
         closing::watch_queue(cx, &queue);
+        pairs::make_room(pairs::has_room(window), cx);
         window.on_window_should_close(cx, closing::may_close);
         cx.defer_in(window, Self::focus_files);
         Self {

@@ -486,3 +486,24 @@ fn do_at_random(cx: &mut TestAppContext, mut seed: u32) {
     };
     assert_eq!(kept(&other, cx), kept(&h, cx), "{first}");
 }
+
+#[gpui_kit::test]
+fn an_app_can_say_how_many_panes_it_draws(cx: &mut TestAppContext) {
+    let h = harness(cx, 1);
+    let tile = |h: &Harness, cx: &mut TestAppContext, path: &str| {
+        h.explorer.update(cx, |e, cx| {
+            let spot = e.spot_beside(e.active_pane());
+            e.tile_folder(Location::parse(path), &spot, cx);
+            (e.on_screen().len(), e.panes()[e.lists()[0]].tabs.len())
+        })
+    };
+    h.explorer.update(cx, |e, _| e.set_most_panes(2));
+    assert_eq!(tile(&h, cx, "C:\\two"), (2, 1));
+    assert_eq!(tile(&h, cx, "C:\\three"), (1, 2), "a tab of its own");
+    h.explorer.update(cx, |e, _| e.set_most_panes(1));
+    let beside = h.explorer.update(cx, |e, cx| {
+        e.open_in_other_pane(Location::parse("C:\\four"), None, cx).detach();
+        (e.on_screen().len(), e.panes()[e.lists()[0]].tabs.len())
+    });
+    assert_eq!(beside, (1, 3));
+}

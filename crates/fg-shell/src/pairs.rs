@@ -67,6 +67,12 @@ fn axis_of(mosaic: &Mosaic<usize>, first: usize) -> Axis {
     }
 }
 
+/// Tells the explorer how many panes the window has room for: what is opened beside a folder where there is room for one
+/// gets a tab.
+pub(crate) fn make_room(wide: bool, cx: &mut App) {
+    explorer::explorer(cx).update(cx, |e, _| e.set_most_panes(if wide { 2 } else { 1 }));
+}
+
 /// Two panes in the active tab, arranged along `axis`; with two there already, only arranged so.
 pub(crate) fn split(axis: Axis, window: &Window, cx: &mut App) {
     if !has_room(window) {

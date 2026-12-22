@@ -528,6 +528,10 @@ impl Explorer {
         if self.choosing.is_some() {
             return self.navigate_task(location, NavOptions::default(), cx);
         }
+        if self.most_panes < 2 {
+            self.new_tab(Some(location), cx);
+            return Task::ready(true);
+        }
         let was = self.active_pane;
         if !self.is_split() {
             self.tile_folder(location, &self.spot_beside(was), cx);
