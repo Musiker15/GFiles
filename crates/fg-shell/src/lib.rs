@@ -73,11 +73,12 @@ const ROW_HEIGHT: Rems = rems(2.25);
 
 /// Brings up the services the views need, in Glint's order (`glint-ui/src/lib.rs:65-83`, `startup.rs:123-155`), with
 /// Files' colors over the theme and Files' rows in the list. The app's identifier must be set by now: the saved state
-/// is read here, from the folder it names. A run that is `measured` brings no tabs back and keeps nothing.
-pub fn init(cx: &mut App, measured: bool) {
+/// is read here, from the folder it names. A run that is measured keeps nothing, and brings last time's tabs back only
+/// when it opens no folder.
+pub fn init(cx: &mut App, opening: &Opening) {
     name_the_app();
-    if measured {
-        keep_nothing(cx);
+    if opening.measured {
+        keep_nothing(opening.open.is_empty(), cx);
     }
     gpui_kit::init(cx);
     // The identity its shortcut in the Start menu has, so that the taskbar puts the two together and Windows shows its
@@ -121,13 +122,16 @@ fn state_folder() -> Option<PathBuf> {
 }
 
 /// Set in a run that is measured.
-struct KeepsNothing;
+struct KeepsNothing {
+    /// Whether last time's tabs come back.
+    tabs: bool,
+}
 
 impl Global for KeepsNothing {}
 
-/// Leaves everything as it was found: this run is measured.
-pub(crate) fn keep_nothing(cx: &mut App) {
-    cx.set_global(KeepsNothing);
+/// Leaves everything as it was found: this run is measured. Last time's tabs come back for it, or not.
+pub(crate) fn keep_nothing(tabs: bool, cx: &mut App) {
+    cx.set_global(KeepsNothing { tabs });
 }
 
 /// Whether what is opened and changed in this run is kept for the next.
@@ -143,7 +147,8 @@ impl Global for Restored {}
 /// Gives the explorer what it kept: with last time's tabs, unless they are left out of this start.
 pub(crate) fn remember(restore: Restore, cx: &mut App) {
     if let Some(mut saved) = persistence::app(cx).cloned() {
-        if restore != Restore::Session || !keeps(cx) {
+        let without = cx.try_global::<KeepsNothing>().is_some_and(|run| !run.tabs);
+        if restore != Restore::Session || without {
             saved.session = None;
         }
         explorer::explorer(cx).update(cx, |explorer, cx| {

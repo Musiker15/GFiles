@@ -189,9 +189,21 @@ fn a_secondary_window_opens_without_the_session(cx: &mut TestAppContext) {
 #[gpui_kit::test]
 fn a_measured_run_keeps_nothing(cx: &mut TestAppContext) {
     let _guard = testing::lock();
-    cx.update(crate::keep_nothing);
+    cx.update(|cx| crate::keep_nothing(false, cx));
     let mut visual = start(cx, &disk(), saved(), &["C:\\x"]);
     assert_eq!(read(&mut visual, |e| e.tabs().count()), 1, "it brings nothing back");
+    press(&mut visual, "ctrl-t");
+    let kept = visual.update(|_, cx| persistence::app(cx).and_then(|app| app.session.clone()));
+    assert_eq!(kept, saved().session, "what was kept stays");
+}
+
+/// scripts/compare.ps1 measures how long the tabs take.
+#[gpui_kit::test]
+fn a_measured_run_without_a_folder_brings_the_tabs_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(|cx| crate::keep_nothing(true, cx));
+    let mut visual = start(cx, &disk(), saved(), &[]);
+    assert!(read(&mut visual, |e| e.tabs().count()) > 1);
     press(&mut visual, "ctrl-t");
     let kept = visual.update(|_, cx| persistence::app(cx).and_then(|app| app.session.clone()));
     assert_eq!(kept, saved().session, "what was kept stays");

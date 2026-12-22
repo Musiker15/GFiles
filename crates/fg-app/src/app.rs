@@ -29,8 +29,8 @@ pub enum Launched {
 /// A measured run.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Measured {
-    /// The folder it opens, or the home page.
-    pub folder: Location,
+    /// The folder it opens, alone. Without one last time's tabs come back, as in any start.
+    pub folder: Option<Location>,
     /// Whether the folder is opened and scrolled as Glint's measured run does (`bench`), or the start alone is measured.
     pub scroll: bool,
 }
@@ -62,7 +62,7 @@ pub fn launched(
             });
         }
     };
-    let folder = folder.map(unquoted).map_or_else(Location::default, Location::from_path);
+    let folder = folder.map(unquoted).map(Location::from_path);
     Ok(Launched::Measured(Measured { folder, scroll }))
 }
 
@@ -96,16 +96,16 @@ pub fn run(launched: Launched) -> i32 {
         Launched::Exit => return 0,
         Launched::Run(request) => (Opening::from(request), None),
         Launched::Measured(Measured { folder, scroll }) => {
-            let target = LaunchTarget {
+            let targets = folder.iter().map(|folder| LaunchTarget {
                 path: folder.clone(),
                 select: None,
-            };
+            });
             let opening = Opening {
-                open: vec![target],
+                open: targets.collect(),
                 tray: false,
                 measured: true,
             };
-            (opening, scroll.then_some(folder))
+            (opening, folder.filter(|_| scroll))
         }
     };
     let shows = !opening.tray;
@@ -119,7 +119,7 @@ pub fn run(launched: Launched) -> i32 {
     perf::keep_frames();
     app.run(move |cx| {
         glint_core::startup::mark("gpui running");
-        fg_shell::init(cx, opening.measured);
+        fg_shell::init(cx, &opening);
         glint_core::startup::mark("services");
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {

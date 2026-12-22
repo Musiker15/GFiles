@@ -11,6 +11,7 @@
 
     Start with the info pane: Glint's preview pane is on until it is switched off, GFiles' info pane is off until it is
     switched on. So GFiles is started a third time in each round, with a profile that has it on.
+    Start with tabs: both apps bring back the same five tabs, the second of them split between two folders.
 
     Start: GLINT_BENCH_START, the time from process creation to the first folder painted (C:\Windows\System32 by
     default). Each app is launched once before it is measured, and the first measured launch is shown apart; a real
@@ -45,6 +46,7 @@ $exes = [ordered]@{
     'Glint'  = Join-Path $root 'target\ui\profiling\Glint.exe'
     'GFiles' = Join-Path $root 'target\ui\profiling\GFiles.exe'
 }
+$identifiers = @{ 'Glint' = 'com.shado.shadui-ripgrep'; 'GFiles' = 'dev.musiker15.gfiles' }
 $windowMeasures = @(
     'open: draw', 'open: input to frame', 'scroll: draw', 'scroll: input to frame', 'scroll: present',
     'change view: draw', 'grid scroll: draw', 'grid scroll: present', 'grid zoom: draw'
@@ -117,10 +119,28 @@ function Get-P95([double[]] $values) {
     $sorted[[int][math]::Ceiling($sorted.Count * 95 / 100) - 1]
 }
 
-function Measure-Start([string] $app, [hashtable] $env) {
+# The tabs the start with tabs brings back: four folders of Windows and, in the second tab, two beside each other.
+function New-Session {
+    $windows = Split-Path $StartFolder
+    $paths = @($StartFolder, "$windows\Fonts", $windows, "$windows\INF", "$windows\Help")
+    $split = @{ paths = @("$windows\Fonts", $windows); active = 0; views = @('list', 'list') }
+    $pane = @{ paths = $paths; active = 1; views = @('list') * 5; sets = @(@{ tab = 1; own = 0; set = @{ folders = $split } }) }
+    @{ dual = $false; activePane = 0; panes = @($pane) }
+}
+
+# Changes the saved state of `app` in the profile `env`, which a start without measuring wrote.
+function Edit-State([hashtable] $env, [string] $app, [scriptblock] $change) {
+    $file = Join-Path $env.APPDATA "$($identifiers[$app])\state.json"
+    $saved = if (Test-Path $file) { Get-Content $file -Raw | ConvertFrom-Json -AsHashtable } else { @{ state = @{ settings = @{} } } }
+    & $change $saved.state
+    [void][System.IO.Directory]::CreateDirectory((Split-Path $file))
+    $saved | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8NoBOM -NoNewline $file
+}
+
+function Measure-Start([string] $app, [hashtable] $env, [switch] $tabs) {
     $file = Join-Path $scratch "start-$app.txt"
     if (Test-Path $file) { Remove-Item $file -Confirm:$false }
-    $arguments = if ($app -eq 'GFiles') { @($StartFolder) } else { @() }
+    $arguments = if ($app -eq 'GFiles' -and -not $tabs) { @($StartFolder) } else { @() }
     Invoke-App $exes[$app] $arguments ($env + @{ GLINT_BENCH_START = $file }) 30 "$app (Start)"
     if (-not (Test-Path $file)) { throw "$app hat keine Startzeit geschrieben." }
     [double]::Parse((Get-Content $file -TotalCount 1).Trim(), [System.Globalization.CultureInfo]::InvariantCulture)
@@ -168,20 +188,31 @@ $profiles['GFiles, Infobereich'] = New-Profile 'GFiles-Info'
 # exe (Windows reading and scanning a new file). For Glint it also makes the start folder its last session's.
 Invoke-App $exes['Glint'] @() ($profiles['Glint'] + @{ GLINT_SELFTEST = "fly:$StartFolder|wait,quit" }) 60 'Glint (Vorlauf)'
 [void](Measure-Start 'GFiles' $profiles['GFiles'])
+# A measured run of GFiles writes no state, so this is all its profile has.
+Edit-State $profiles['GFiles, Infobereich'] 'GFiles' { param($state) $state.settings.showPreviewPane = $true }
 [void](Measure-Start 'GFiles' $profiles['GFiles, Infobereich'])
-$state = Join-Path $profiles['GFiles, Infobereich'].APPDATA 'dev.musiker15.gfiles\state.json'
-$kept = Get-Content $state -Raw
-if (-not $kept.Contains('"showPreviewPane":false')) { throw "$state hat keinen Schalter für den Infobereich." }
-$kept.Replace('"showPreviewPane":false', '"showPreviewPane":true') | Set-Content -Encoding utf8NoBOM -NoNewline $state
+$profiles['Glint, Tabs'] = New-Profile 'Glint-Tabs'
+$profiles['GFiles, Tabs'] = New-Profile 'GFiles-Tabs'
+Invoke-App $exes['Glint'] @() ($profiles['Glint, Tabs'] + @{ GLINT_SELFTEST = "fly:$StartFolder|wait,quit" }) 60 'Glint (Vorlauf)'
+foreach ($app in $exes.Keys) {
+    Edit-State $profiles["$app, Tabs"] $app {
+        param($state)
+        $state.session = New-Session
+        $state.settings.restoreTabs = $true
+        # As in the start without tabs: Glint's is open, GFiles' closed.
+        if ($app -eq 'GFiles') { $state.settings.showPreviewPane = $false }
+    }
+    [void](Measure-Start $app $profiles["$app, Tabs"] -tabs)
+}
 
 $starts = @{}
 foreach ($name in $profiles.Keys) { $starts[$name] = [System.Collections.Generic.List[double]]::new() }
 for ($run = 1; $run -le $Runs; $run++) {
-    foreach ($name in 'Glint', 'GFiles', 'GFiles, Infobereich') {
+    foreach ($name in 'Glint', 'GFiles', 'GFiles, Infobereich', 'Glint, Tabs', 'GFiles, Tabs') {
         Write-Host "Start ${run}/${Runs}: $name"
-        $app = if ($name -eq 'Glint') { 'Glint' } else { 'GFiles' }
+        $app = ($name -split ',')[0]
         # One failed run costs its own number, not the ones before it.
-        try { $starts[$name].Add((Measure-Start $app $profiles[$name])) } catch { Write-Warning $_ }
+        try { $starts[$name].Add((Measure-Start $app $profiles[$name] -tabs:($name -like '*, Tabs'))) } catch { Write-Warning $_ }
         Start-Sleep -Milliseconds 500
     }
 }
@@ -220,6 +251,9 @@ $warmInfo = [double[]]($starts['GFiles, Infobereich'] | Select-Object -Skip 1)
 Add-Row 'Start, erster gemessener Lauf (ms)' $starts['Glint'][0] ([double]::NaN) $starts['GFiles'][0] ([double]::NaN)
 Add-Row "Start, warm ($($Runs - 1) Läufe, ms)" (Get-Median $warmGlint) (Get-P95 $warmGlint) (Get-Median $warmOurs) (Get-P95 $warmOurs)
 Add-Row "Start, warm, mit Infobereich" (Get-Median $warmGlint) (Get-P95 $warmGlint) (Get-Median $warmInfo) (Get-P95 $warmInfo)
+$tabsGlint = [double[]]($starts['Glint, Tabs'] | Select-Object -Skip 1)
+$tabsOurs = [double[]]($starts['GFiles, Tabs'] | Select-Object -Skip 1)
+Add-Row 'Start, warm, mit fünf Tabs' (Get-Median $tabsGlint) (Get-P95 $tabsGlint) (Get-Median $tabsOurs) (Get-P95 $tabsOurs)
 foreach ($name in $windowMeasures) {
     $g = $window['Glint'][$name]
     $f = $window['GFiles'][$name]

@@ -83,7 +83,7 @@ fn measured(list: &[&str], measuring: bool) -> Measured {
 
 #[test]
 fn a_measured_start_never_asks_for_a_running_copy() {
-    let (folder, scroll) = (Location::parse("D:\\b"), true);
+    let (folder, scroll) = (Some(Location::parse("D:\\b")), true);
     assert_eq!(
         measured(&["--bench-scroll", "D:\\b"], false),
         Measured {
@@ -93,6 +93,7 @@ fn a_measured_start_never_asks_for_a_running_copy() {
     );
     // Its start or its frames are measured from outside.
     assert_eq!(measured(&["D:\\b"], true), Measured { folder, scroll: false });
+    // Last time's tabs.
     assert_eq!(measured(&[], true), Measured::default());
 }
 
@@ -120,6 +121,9 @@ fn only_the_whole_command_removes_the_integration() {
 /// `GFiles "C:\"` reaches the app as `C:"`: Windows takes `\"` for a quote in the name.
 #[test]
 fn a_drive_given_in_quotes_is_its_root() {
-    assert_eq!(measured(&["C:\""], true).folder, Location::parse("C:\\"));
-    assert_eq!(measured(&["\"D:\\Work\""], true).folder, Location::parse("D:\\Work"));
+    assert_eq!(measured(&["C:\""], true).folder, Some(Location::parse("C:\\")));
+    assert_eq!(
+        measured(&["\"D:\\Work\""], true).folder,
+        Some(Location::parse("D:\\Work"))
+    );
 }
