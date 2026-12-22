@@ -7,6 +7,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_kit::theme::size;
 use glint_model::format::{format_count, format_size, plural};
+use gpui_kit::{FocusId, canvas, point};
 
 /// The air round a page, and between its cards.
 pub(super) const AROUND: Pixels = px(12.);
@@ -17,22 +18,88 @@ const TITLE: Pixels = px(48.);
 const CHEVRON: Pixels = px(12.);
 /// The column of names.
 const NAMES: Rems = rems(8.75);
+/// The height of a box for one line of text, and of one that grows while it has one line.
+pub(super) const BOX: Pixels = px(32.);
+pub(super) const GROWING_BOX: Pixels = px(36.);
 
 /// A page: its cards, scrolled where there are more than fit.
 pub(super) fn page(id: &'static str, name: SharedString, cards: impl IntoIterator<Item = AnyElement>) -> AnyElement {
-    col()
-        .id(id)
-        .role(Role::TabPanel)
-        .aria_label(name)
-        .test_support()
-        .size_full()
-        .child(
-            col()
-                .size_full()
-                .overflow_y_scrollbar()
-                .child(col().p(AROUND).gap(BETWEEN).children(cards)),
-        )
-        .into_any_element()
+    let cards = cards.into_iter().collect();
+    Page { id, name, cards }.into_any_element()
+}
+
+#[derive(IntoElement)]
+struct Page {
+    id: &'static str,
+    name: SharedString,
+    cards: Vec<AnyElement>,
+}
+
+/// How far a page is scrolled, and the control it was last scrolled for.
+struct Scrolled {
+    by: ScrollHandle,
+    inside: FocusHandle,
+    shown: Option<FocusId>,
+}
+
+impl RenderOnce for Page {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let scrolled = window.use_keyed_state(self.id, cx, |_, cx| Scrolled {
+            by: ScrollHandle::new(),
+            inside: cx.focus_handle(),
+            shown: None,
+        });
+        let Scrolled { by, inside, .. } = scrolled.read(cx);
+        let (by, inside) = (by.clone(), inside.clone());
+        let cards = col()
+            .id("cards")
+            .track_focus(&inside)
+            .size_full()
+            .overflow_y_scroll()
+            .track_scroll(&by)
+            .child(col().flex_none().p(AROUND).gap(BETWEEN).children(self.cards));
+        // After the cards, so that they have their places.
+        let follow = canvas(
+            move |area, window, cx| follow_focus(&scrolled, area, window, cx),
+            |_, (), _, _| {},
+        );
+        div()
+            .id(self.id)
+            .role(Role::TabPanel)
+            .aria_label(self.name)
+            .test_support()
+            .relative()
+            .size_full()
+            .child(cards)
+            .child(follow.absolute().inset_0())
+            .vertical_scrollbar(&by)
+    }
+}
+
+/// Scrolls a page that shows `area` of its cards to the control the keyboard has come to.
+fn follow_focus(scrolled: &Entity<Scrolled>, area: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+    let Some((focused, place)) = window.focused_bounds() else {
+        return;
+    };
+    let Scrolled { by, inside, shown } = scrolled.read(cx);
+    if *shown == Some(focused) || !inside.contains_focused(window, cx) {
+        return;
+    }
+    let down = if place.top() < area.top() {
+        area.top() - place.top() + AROUND
+    } else if place.bottom() > area.bottom() {
+        area.bottom() - place.bottom() - AROUND
+    } else {
+        px(0.)
+    };
+    // What the mouse was pressed on is in view.
+    if down != px(0.) && window.last_input_was_keyboard() {
+        let to = by.offset() + point(px(0.), down);
+        by.set_offset(to);
+        window.defer(cx, |window, _| window.refresh());
+    }
+    // It is no news for the page itself, so nothing is told of it.
+    scrolled.update(cx, |scrolled, _| scrolled.shown = Some(focused));
 }
 
 /// A card.
@@ -96,8 +163,25 @@ pub(super) fn fold(
 
 /// A line of a card: what it is, and `value` beside it.
 pub(super) fn line(key: &str, name: SharedString, value: impl IntoElement, p: &FilesPalette) -> AnyElement {
+    beside(key, name.into_any_element(), value, p)
+}
+
+/// A [`line()`] whose value stands in a box, `height` high with one line: its name is level with that line.
+pub(super) fn boxed_line(
+    key: &str,
+    name: SharedString,
+    value: impl IntoElement,
+    height: Pixels,
+    p: &FilesPalette,
+) -> AnyElement {
+    let name = row_start().min_h(height).child(name);
+    beside(key, name.into_any_element(), value, p)
+}
+
+fn beside(key: &str, name: AnyElement, value: impl IntoElement, p: &FilesPalette) -> AnyElement {
     row_start()
         .id(id_of("fg-properties-line", key))
+        .test_support()
         .items_start()
         .gap(px(8.))
         .child(
@@ -112,6 +196,15 @@ pub(super) fn line(key: &str, name: SharedString, value: impl IntoElement, p: &F
         .into_any_element()
 }
 
+/// `value` as it is shown: in a path a line may end after each folder, and not only after the drive.
+fn breakable(value: SharedString) -> SharedString {
+    if value.contains('\\') {
+        value.replace('\\', "\\\u{200b}").into()
+    } else {
+        value
+    }
+}
+
 /// A [`line()`] whose value is text.
 pub(super) fn text_line(key: &str, name: SharedString, value: SharedString, p: &FilesPalette) -> AnyElement {
     let said = SharedString::from(format!("{name}: {value}"));
@@ -120,7 +213,7 @@ pub(super) fn text_line(key: &str, name: SharedString, value: SharedString, p: &
         .role(Role::Label)
         .aria_label(said)
         .test_support()
-        .child(value);
+        .child(breakable(value));
     line(key, name, text, p)
 }
 

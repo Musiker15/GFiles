@@ -946,6 +946,8 @@ pub fn apply(cx: &mut App) {
     // "edit colors in a second update after switching mode").
     Theme::change(if dark { ThemeMode::Dark } else { ThemeMode::Light }, None, cx);
     let notices_at = cx.try_global::<NoticesAt>().copied().unwrap_or_default();
+    // An app with a look of its own, which is one of Windows': there the main button has the accent.
+    let accent_buttons = cx.has_global::<Hook>();
     Theme::update(cx, |theme| {
         place_notices(theme, notices_at);
         theme.font_family = families.text;
@@ -960,7 +962,19 @@ pub fn apply(cx: &mut App) {
         theme.motion.duration_normal = motion::BASE;
         theme.motion.duration_slow = motion::SLOW;
         map_colors(theme, &tokens, chrome);
+        if accent_buttons {
+            fill_main_buttons(theme, &tokens);
+        }
     });
+}
+
+/// The main button of a dialog in the accent, where Glint's is the color of text.
+fn fill_main_buttons(theme: &mut Theme, t: &Tokens) {
+    let c = &mut theme.colors;
+    c.button_primary = t.primary;
+    c.button_primary_foreground = t.primary_foreground;
+    c.button_primary_hover = t.primary.opacity(0.9);
+    c.button_primary_active = t.primary.opacity(0.8);
 }
 
 /// Glint's tokens onto the colors gpui-component's controls read. Hover and pressed states are the

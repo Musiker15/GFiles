@@ -9,6 +9,7 @@ use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_views::testing as glint;
 use glint_win::shell::Shortcut;
+use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -448,6 +449,28 @@ fn a_file_without_fields_has_no_button_to_clear(cx: &mut TestAppContext) {
     assert!(!glint::has_id(&mut visual, "fg-properties-clear"));
     glint::click(&mut visual, id_of("fg-properties-fold", "details-general"));
     assert_ne!(values(&mut visual, &view).len(), 0);
+}
+
+#[gpui_kit::test]
+fn a_long_value_has_its_height_in_the_first_frame(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let name = format!("{}.txt", "a name of many words ".repeat(9).trim_end());
+    let (mut visual, _view) = details(cx, &Rc::default(), vec![folder.file(&name, 3)]);
+    let height = |visual: &mut VisualTestContext| {
+        let line = id_of("fg-properties-line", "System.ItemNameDisplay");
+        visual.update(|window, _| window.find(line).bounds().size.height)
+    };
+    frame(&mut visual);
+    let wide = height(&mut visual);
+
+    // It draws a frame by itself.
+    visual.simulate_resize(size(px(520.), px(480.)));
+    let first = height(&mut visual);
+    frame(&mut visual);
+
+    assert!(first > wide, "{first} is as high as in the wide window");
+    assert_eq!(first, height(&mut visual), "it was cut off for a frame");
 }
 
 /// Opens the page of the icon of `path`, once Windows' icons are there.

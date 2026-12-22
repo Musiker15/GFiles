@@ -1,5 +1,6 @@
 use crate::input::{DisplayMap, FoldRange, InputExtras as _, InputModeKind, OverviewRulerLane};
 use gpui::Corners;
+use gpui::AvailableSpace;
 use gpui::Half;
 use gpui::{
     AnyElement, App, Bounds, Edges, Element, ElementId, ElementInputHandler, Entity,
@@ -3155,7 +3156,41 @@ impl<M: InputModeKind> Element for TextElement<M> {
             style.size.height = line_height.into();
         };
 
-        (window.request_layout(style, [], cx), ())
+        if !(state.mode.is_auto_grow() && state.soft_wrap) {
+            return (window.request_layout(style, [], cx), ());
+        }
+        // Glint: as in gpui-base 1.1.0. The rows are only known once the text is wrapped at the
+        // width layout gives the field. A plain node would learn it in prepaint, where asking for
+        // another frame does nothing, so the text stayed cut off until something else drew one.
+        let field = self.state.clone();
+        let text_style = window.text_style();
+        let font = text_style.font();
+        let text_size = text_style.font_size.to_pixels(window.rem_size());
+        let layout_id = window.request_measured_layout(
+            style,
+            move |known_dimensions, available_space, _, cx| {
+                let width = known_dimensions.width.or(match available_space.width {
+                    AvailableSpace::Definite(width) => Some(width),
+                    _ => None,
+                });
+                let rows = field.update(cx, |state, cx| {
+                    if let Some(width) = width {
+                        state.display_map.set_font(font.clone(), text_size, cx);
+                        let tab_size = state.mode.tab_size().tab_size;
+                        state.display_map.set_tab_size(tab_size, cx);
+                        state.display_map.ensure_text_prepared(&state.text, cx);
+                        // An auto-growing field has no line numbers.
+                        state
+                            .display_map
+                            .on_layout_changed(Some(width - RIGHT_MARGIN), cx);
+                        state.mode.update_auto_grow(&state.display_map);
+                    }
+                    state.mode.max_rows().min(state.mode.rows())
+                });
+                size(width.unwrap_or_default(), rows * line_height)
+            },
+        );
+        (layout_id, ())
     }
 
     fn prepaint(

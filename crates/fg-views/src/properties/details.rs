@@ -1,7 +1,7 @@
 //! The page "Details" (`Views/Properties/DetailsPage.xaml`): what Windows knows of the files, and what can be typed there.
 
 use super::general::Entered;
-use super::parts::{self, card, fold, line};
+use super::parts::{self, boxed_line, card, fold};
 use super::{Failure, PageView, Saved, reason, save_begins, save_ended};
 use fg_properties::{Detail, Section, Value, clearable, details, write_details};
 use fg_theme::{FilesPalette, palette};
@@ -96,15 +96,20 @@ impl Row {
     }
 
     fn view(&self, p: &FilesPalette) -> AnyElement {
-        let value = match &self.field {
-            Field::Line(input) => Input::new(input).aria_label(self.name.clone()).into_any_element(),
-            Field::Lines(input) => Textarea::new(input)
-                .aria_label(self.name.clone())
-                .readonly(!self.detail.editable)
-                .appearance(self.detail.editable)
-                .into_any_element(),
+        let (value, height) = match &self.field {
+            Field::Line(input) => {
+                let value = Input::new(input).aria_label(self.name.clone());
+                (value.into_any_element(), parts::BOX)
+            }
+            Field::Lines(input) => {
+                let value = Textarea::new(input)
+                    .aria_label(self.name.clone())
+                    .readonly(!self.detail.editable)
+                    .appearance(self.detail.editable);
+                (value.into_any_element(), parts::GROWING_BOX)
+            }
         };
-        line(self.detail.key, self.name.clone(), value, p)
+        boxed_line(self.detail.key, self.name.clone(), value, height, p)
     }
 }
 

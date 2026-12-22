@@ -136,6 +136,36 @@ pub(super) fn label(visual: &mut VisualTestContext, id: impl Into<ElementId>) ->
     glint::by_id(visual, id).label().unwrap_or_default().to_string()
 }
 
+#[gpui_kit::test]
+fn a_control_the_keyboard_comes_to_is_scrolled_into_view(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, _view) = about(cx, &Rc::default(), vec![folder.file("a.txt", 3)]);
+    visual.simulate_resize(size(px(800.), px(500.)));
+    let hidden = |visual: &mut VisualTestContext| {
+        frame(visual);
+        glint::by_id(visual, crate::sidebar::id_of("fg-properties-flag", "hidden"))
+    };
+    let page = glint::bounds_of(&mut visual, "fg-properties-general");
+    assert!(
+        hidden(&mut visual).bounds().bottom() > page.bottom(),
+        "it is in view already"
+    );
+
+    visual.update(Window::focus_next);
+    let reached = (0..30).any(|_| {
+        glint::press(&mut visual, "tab");
+        hidden(&mut visual).focused() == Some(true)
+    });
+
+    assert!(reached, "Tab never comes to it");
+    let place = hidden(&mut visual).bounds();
+    assert!(place.top() >= page.top() && place.bottom() <= page.bottom());
+
+    let before = glint::bounds_of(&mut visual, "fg-properties-name").top();
+    assert!(before < page.top(), "the page didn't move");
+}
+
 pub(super) fn value(visual: &mut VisualTestContext, key: &str) -> String {
     label(visual, crate::sidebar::id_of("fg-properties-value", key))
 }

@@ -1,7 +1,7 @@
 //! The page "Shortcut" (`Views/Properties/ShortcutPage.xaml`): where a shortcut or a web link leads, and with what.
 
 use super::general::Entered;
-use super::parts::{self, card, line, text_line};
+use super::parts::{self, boxed_line, card, line, text_line};
 use super::{Failure, PageView, Saved, SharedHost, reason};
 use fg_properties::{Link, Show, read_link, read_web_link, target_path, web_address, write_link, write_web_link};
 use fg_theme::{FilesPalette, palette};
@@ -258,7 +258,7 @@ impl ShortcutPage {
 
 /// A line whose value can be typed.
 fn typed_line(key: &'static str, name: SharedString, input: &Entity<InputState>, p: &FilesPalette) -> AnyElement {
-    line(key, name.clone(), Input::new(input).aria_label(name), p)
+    boxed_line(key, name.clone(), Input::new(input).aria_label(name), parts::BOX, p)
 }
 
 impl EventEmitter<Entered> for ShortcutPage {}

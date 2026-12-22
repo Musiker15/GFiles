@@ -246,7 +246,9 @@ impl RenderOnce for Checkbox {
             .clone();
         let is_focused = focus_handle.is_focused(window);
 
-        let unchecked_border = cx.theme().input;
+        // Glint: the outline alone says that this is a box, so it is stronger than a text field's
+        // (WCAG 2.2, 1.4.11). About Fluent's `ControlStrongStroke`.
+        let unchecked_border = cx.theme().muted_foreground.opacity(0.7);
         let checked_color = cx.theme().primary;
         let disabled_indicator_color = if checked {
             checked_color.opacity(0.5)

@@ -1297,6 +1297,8 @@ pub struct Window {
     #[cfg(feature = "profiler")]
     pub(crate) window_profiler: profiler::WindowProfiler,
     last_input_modality: InputModality,
+    /// Glint: for `focused_bounds`.
+    pub(crate) focused_bounds: Option<(FocusId, Bounds<Pixels>)>,
     touch_gestures: TouchGestureRecognizer,
     touch_prediction_enabled: bool,
     long_press_timer: Option<Task<()>>,
@@ -2534,6 +2536,7 @@ impl Window {
             #[cfg(feature = "profiler")]
             window_profiler: profiler::WindowProfiler::new(handle.window_id())?,
             last_input_modality: InputModality::Mouse,
+            focused_bounds: None,
             touch_gestures: TouchGestureRecognizer::new(
                 cx.platform
                     .gestures()
@@ -3784,6 +3787,13 @@ impl Window {
     /// This is used for focus-visible styling to show focus indicators only for keyboard navigation.
     pub fn last_input_was_keyboard(&self) -> bool {
         self.last_input_modality == InputModality::Keyboard
+    }
+
+    /// Glint: the element that has the focus and where it was last laid out, in the window's
+    /// coordinates, for a scrolled container to bring it into view.
+    pub fn focused_bounds(&self) -> Option<(FocusId, Bounds<Pixels>)> {
+        self.focused_bounds
+            .filter(|(focused, _)| self.focus == Some(*focused))
     }
 
     /// Returns whether the last input event came from a touch screen.

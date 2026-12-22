@@ -120,6 +120,19 @@ fn the_palette_follows_a_switch_to_dark(cx: &mut gpui_kit::TestAppContext) {
     });
 }
 
+#[gpui_kit::test]
+fn the_main_button_has_the_accent(cx: &mut gpui_kit::TestAppContext) {
+    use gpui_kit::component::ActiveTheme as _;
+    let _guard = glint_kit::testing::lock();
+    cx.update(|cx| {
+        glint_kit::testing::init(cx);
+        init(cx);
+        let theme = cx.theme();
+        assert!(close(theme.button_primary, theme.primary));
+        assert!(close(theme.button_primary_foreground, theme.primary_foreground));
+    });
+}
+
 /// WCAG's relative luminance of an sRGB color.
 fn luminance(color: [u8; 3]) -> f64 {
     let [r, g, b] = color.map(|part| {
