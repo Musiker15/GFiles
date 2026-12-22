@@ -1676,6 +1676,45 @@ fn renaming_to_nothing_the_same_name_or_a_bad_one_renames_nothing(cx: &mut TestA
     assert!(!h.task(cx, |e, cx| e.commit_rename("x.txt", cx)));
 }
 
+#[gpui_kit::test]
+fn a_path_is_renamed_and_undone_without_a_tab(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\b"));
+    let renamed = h.task(cx, |e, cx| e.rename_path(Path::new("C:\\a\\one.txt"), "new.txt. ", cx));
+    assert_eq!(renamed, Ok("C:\\a\\new.txt".into()));
+    assert!(h.disk.exists("C:\\a\\new.txt"));
+    assert!(!h.disk.exists("C:\\a\\one.txt"));
+    assert_eq!(
+        h.next_undo(cx).map(|(_, what)| what),
+        Some(UndoWhat::Rename("new.txt".into()))
+    );
+    h.task(cx, |e, cx| e.undo(None, cx));
+    assert!(h.disk.exists("C:\\a\\one.txt"));
+}
+
+#[gpui_kit::test]
+fn a_name_windows_refuses_is_refused(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    let one = Path::new("C:\\a\\one.txt");
+    for same in ["", " ", "one.txt", "one.txt . "] {
+        assert_eq!(h.task(cx, |e, cx| e.rename_path(one, same, cx)), Ok(one.into()));
+    }
+    for bad in ["a/b", "what?", "one.txt:hidden"] {
+        let refused = h.task(cx, |e, cx| e.rename_path(one, bad, cx));
+        assert!(
+            refused.is_err_and(|why| why.starts_with("A name can't contain")),
+            "{bad}"
+        );
+    }
+    assert_eq!(h.disk.ops(), []);
+    // One that is taken is Windows' to refuse. The answer says it, and nothing else does.
+    assert!(h.task(cx, |e, cx| e.rename_path(one, "two.txt", cx)).is_err());
+    assert!(h.disk.exists("C:\\a\\one.txt"));
+    assert_eq!(h.said(), []);
+}
+
 /// A name that ends in a space or a dot is left alone by Enter, and is changed by another name.
 #[gpui_kit::test]
 fn a_folder_whose_name_ends_in_a_space_or_a_dot_is_renamed_only_to_another_name(cx: &mut TestAppContext) {

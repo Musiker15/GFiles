@@ -14,6 +14,7 @@ use glint_model::entries::{FileEntry, RawEntry, is_archived, is_closed, is_recyc
 use glint_model::paths::into_text;
 use glint_model::text::trim;
 use gpui_kit::{Context, Task};
+use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 
 /// The characters no Windows file name can contain.
@@ -278,6 +279,40 @@ impl Explorer {
         };
         let seen = self.seen(tab);
         Self::rename_entry(tab, entry, trimmed, then, seen, cx)
+    }
+
+    /// Renames the item at `path` to `name` as Enter in the rename box does, but without a tab that shows it: for a
+    /// window of an app's own. Undo is offered, and the tabs that show its folder read it again. Answers with its new
+    /// path, which is the one it has for a name that is empty or its own.
+    ///
+    /// Nothing is said of a failure, nor when the person cancels in one of Windows' dialogs: the answer says it.
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub fn rename_path(&mut self, path: &Path, name: &str, cx: &mut Context<Self>) -> Task<Result<PathBuf, String>> {
+        let own = path.file_name().is_some_and(|own| own == OsStr::new(name));
+        let trimmed = match clean_name(name).filter(|_| !own) {
+            Some(Ok(trimmed)) if path.file_name() != Some(OsStr::new(trimmed)) => trimmed.to_owned(),
+            Some(Err(())) => {
+                let why = crate::t!("A name can't contain any of these characters: \\ / : * ? \" < > |");
+                return Task::ready(Err(why.to_string()));
+            }
+            _ => return Task::ready(Ok(path.to_path_buf())),
+        };
+        let path = path.to_path_buf();
+        cx.spawn(async move |this, cx| {
+            let op = FileOp::Rename {
+                path: path.clone(),
+                name: trimmed.clone().into(),
+            };
+            match run_op(&this, cx, op).await {
+                Ok(true) => {}
+                Ok(false) => return Err(crate::t!("Cancelled").to_string()),
+                Err(error) => return Err(error.to_string()),
+            }
+            if let Some(folder) = path.parent().map(into_text) {
+                this.update(cx, |this, cx| this.reload_folder(&folder, cx)).ok();
+            }
+            Ok(path.with_file_name(&trimmed))
+        })
     }
 
     /// The item at `path` in the tab's listing, or in its search's results when it shows them.
