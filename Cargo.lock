@@ -2181,7 +2181,6 @@ dependencies = [
  "glint-kit",
  "glint-model",
  "glint-views",
- "glint-win",
  "gpui-kit",
  "mimalloc",
 ]

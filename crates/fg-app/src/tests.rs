@@ -1,7 +1,9 @@
 //! The command line, and that the measured run turns the wheel over the files. The window has its tests in `fg_shell`.
 
+use crate::app::{self, Launched, Measured};
 use glint_explorer::explorer::fake::{FakeDisk, file};
 use glint_explorer::explorer::{self, NavOptions};
+use glint_explorer::platform::launch::{Request, Startup};
 use glint_kit::kit::prelude::AppContext as _;
 use glint_model::location::Location;
 use glint_views::components::file_list::FileList;
@@ -66,48 +68,50 @@ fn args(list: &[&str]) -> Vec<std::ffi::OsString> {
     list.iter().map(std::ffi::OsString::from).collect()
 }
 
+/// What a start with `list` comes to where no copy runs: `begin` hands back an empty request.
+fn launched(list: &[&str], measuring: bool) -> Launched {
+    app::launched(args(list), measuring, || Startup::Run(Request::default())).unwrap()
+}
+
+/// What a measured start does, which must not ask whether another copy runs.
+fn measured(list: &[&str], measuring: bool) -> Measured {
+    match app::launched(args(list), measuring, || panic!("it asked for a running copy")) {
+        Ok(Launched::Measured(measured)) => measured,
+        other => panic!("not measured: {other:?}"),
+    }
+}
+
 #[test]
-fn a_folder_argument_is_where_the_app_opens() {
+fn a_measured_start_never_asks_for_a_running_copy() {
+    let (folder, scroll) = (Location::parse("D:\\b"), true);
     assert_eq!(
-        crate::app::start_args(args(&["C:\\x"])),
-        Ok((crate::app::Mode::Show, Some("C:\\x".into())))
+        measured(&["--bench-scroll", "D:\\b"], false),
+        Measured {
+            folder: folder.clone(),
+            scroll
+        }
     );
-    assert_eq!(crate::app::start_args(args(&[])), Ok((crate::app::Mode::Show, None)));
+    // Its start or its frames are measured from outside.
+    assert_eq!(measured(&["D:\\b"], true), Measured { folder, scroll: false });
+    assert_eq!(measured(&[], true), Measured::default());
+}
+
+#[test]
+fn the_measured_run_needs_its_folder() {
+    assert!(app::launched(args(&["--bench-scroll"]), false, || Startup::Exit).is_err());
+}
+
+#[test]
+fn any_other_start_asks_for_a_running_copy() {
+    assert_eq!(launched(&["C:\\x"], false), Launched::Run(Request::default()));
+    let handed_over = app::launched(args(&["C:\\x"]), false, || Startup::Exit);
+    assert_eq!(handed_over, Ok(Launched::Exit));
+    assert_eq!(app::run(Launched::Exit), 0, "nothing opens");
 }
 
 /// `GFiles "C:\"` reaches the app as `C:"`: Windows takes `\"` for a quote in the name.
 #[test]
 fn a_drive_given_in_quotes_is_its_root() {
-    assert_eq!(
-        crate::app::start_args(args(&["C:\""])),
-        Ok((crate::app::Mode::Show, Some("C:\\".into())))
-    );
-    assert_eq!(
-        crate::app::start_args(args(&["\"D:\\Work\""])),
-        Ok((crate::app::Mode::Show, Some("D:\\Work".into())))
-    );
-}
-
-#[test]
-fn the_measured_run_needs_its_folder() {
-    assert_eq!(
-        crate::app::start_args(args(&["--bench-scroll", "D:\\b"])),
-        Ok((crate::app::Mode::BenchScroll, Some("D:\\b".into())))
-    );
-    assert!(crate::app::start_args(args(&["--bench-scroll"])).is_err());
-}
-
-/// Two processes that each keep the saved state would write over each other: only the first one keeps it.
-#[test]
-fn a_second_start_beside_the_first_is_a_secondary_window() {
-    let name = format!("GFilesTest{}", std::process::id());
-    let start = Location::parse("C:\\x");
-    let (first, second) = crate::app::first_or_second(&name, &start);
-    assert!(first.is_some() && second.is_none());
-    let (none, second) = crate::app::first_or_second(&name, &start);
-    assert!(none.is_none());
-    assert_eq!(second.map(|window| window.folder), Some(start.clone()));
-    drop(first);
-    let (again, second) = crate::app::first_or_second(&name, &start);
-    assert!(again.is_some() && second.is_none(), "the name is free again");
+    assert_eq!(measured(&["C:\""], true).folder, Location::parse("C:\\"));
+    assert_eq!(measured(&["\"D:\\Work\""], true).folder, Location::parse("D:\\Work"));
 }

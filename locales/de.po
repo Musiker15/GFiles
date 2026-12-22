@@ -16885,14 +16885,6 @@ msgid "A copy, a move or a delete is still running, and closing the window stops
 msgstr "Es wird noch kopiert, verschoben oder gelöscht. Beim Schließen des Fensters bricht der Vorgang an dieser Stelle ab."
 
 #: crates/fg-*
-msgid "Settings are in the first window"
-msgstr "Einstellungen im ersten Fenster"
-
-#: crates/fg-*
-msgid "They are kept by the window that was opened first."
-msgstr "Die Einstellungen öffnen sich nur in dem Fenster, das zuerst geöffnet wurde."
-
-#: crates/fg-*
 msgid "Cloud drives"
 msgstr "Cloudspeicher"
 

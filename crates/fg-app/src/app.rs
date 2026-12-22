@@ -1,44 +1,75 @@
 //! The app's start and end: its identifier, what the command line asks for, the run itself. The services and the
-//! window are `fg_shell`'s. Not there yet: windows of one process (`launch::begin`), the tray, an updater, File Explorer's
-//! hooks.
+//! window are `fg_shell`'s. Not there yet: an updater.
 
 use crate::bench;
+use fg_shell::Opening;
 use glint_explorer::core_bridge;
-use glint_explorer::platform::preview_host;
-use glint_explorer::platform::secondary::{self, SecondaryWindow};
+use glint_explorer::explorer::LaunchTarget;
+use glint_explorer::platform::launch::{self, Startup};
+use glint_explorer::platform::{preview_host, secondary};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, perf};
 use glint_model::location::Location;
-use glint_win::sync::NamedMutex;
 use std::ffi::OsString;
 
 /// The name this app's folders, caches and single instance go by, so it never shares Glint's.
 pub const IDENTIFIER: &str = "dev.musiker15.gfiles";
 
-/// What the app was started to do.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Mode {
-    /// Show the folder, for a person.
-    Show,
-    /// Run the measured run on the folder (`bench`), then quit.
-    BenchScroll,
+/// What a start of the app comes to.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Launched {
+    /// This is the copy that runs, or a secondary window of it: it opens what the start asked for.
+    Run(launch::Request),
+    /// A measured run on a folder, beside whatever runs.
+    Measured(Measured),
+    /// Nothing more to do: the copy that runs has it, or File Explorer.
+    Exit,
 }
 
-/// What the command line asks for, `args` without the program's name: a folder to open (`None` for the
-/// home page), or `--bench-scroll <folder>`.
+/// A measured run.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Measured {
+    /// The folder it opens, or the home page.
+    pub folder: Location,
+    /// Whether the folder is opened and scrolled as Glint's measured run does (`bench`), or the start alone is measured.
+    pub scroll: bool,
+}
+
+/// What this start comes to, by its command line `args` (without the program's name). A run that is measured, by
+/// `--bench-scroll <folder>` or because its numbers are kept (`measuring`), neither asks for a running copy nor becomes
+/// one: `begin` ([`launch::begin`]) isn't called then.
 ///
 /// # Errors
 ///
 /// When `--bench-scroll` has no folder after it.
-pub fn start_args(args: impl IntoIterator<Item = OsString>) -> Result<(Mode, Option<OsString>), &'static str> {
+pub fn launched(
+    args: impl IntoIterator<Item = OsString>,
+    measuring: bool,
+    begin: impl FnOnce() -> Startup,
+) -> Result<Launched, &'static str> {
     let mut args = args.into_iter();
-    match args.next() {
-        Some(flag) if flag == "--bench-scroll" => match args.next() {
-            Some(folder) => Ok((Mode::BenchScroll, Some(unquoted(folder)))),
-            None => Err("--bench-scroll needs the folder to measure"),
-        },
-        folder => Ok((Mode::Show, folder.map(unquoted))),
-    }
+    let first = args.next();
+    let (folder, scroll) = match first {
+        Some(flag) if flag == "--bench-scroll" => {
+            let folder = args.next().ok_or("--bench-scroll needs the folder to measure")?;
+            (Some(folder), true)
+        }
+        folder if measuring => (folder, false),
+        _ => {
+            return Ok(match begin() {
+                Startup::Run(request) => Launched::Run(request),
+                Startup::Exit => Launched::Exit,
+            });
+        }
+    };
+    let folder = folder.map(unquoted).map_or_else(Location::default, Location::from_path);
+    Ok(Launched::Measured(Measured { folder, scroll }))
+}
+
+/// Whether this run's numbers are kept: of its start (scripts/bench.mjs) or its frames (scripts/compare.ps1).
+#[must_use]
+pub fn measuring() -> bool {
+    perf::kept() || std::env::var_os("GLINT_BENCH_START").is_some()
 }
 
 /// A folder as the command line gave it, without the quotes round it. `GFiles "C:\"` arrives as `C:"` (Windows reads
@@ -52,31 +83,25 @@ fn unquoted(arg: OsString) -> OsString {
     text.into()
 }
 
-/// Whether this process is the first of the app that runs: with the handle to keep as long as it does, or the secondary
-/// window it is instead. The first alone keeps the saved state and the archives' copies, since two would write over
-/// each other's.
+/// Runs the app until its window closes: on what `request` asks for, or `measured`. Returns the exit code core asked for
+/// (0 normally).
 #[must_use]
-pub fn first_or_second(name: &str, start: &Location) -> (Option<NamedMutex>, Option<SecondaryWindow>) {
-    match NamedMutex::create(&format!("Local\\{name}.First")) {
-        // Its own handle is let go: it would keep the name taken after the first has ended.
-        Ok(mutex) if mutex.existed() => {
-            let second = SecondaryWindow {
-                folder: start.clone(),
-                at: None,
-                size: None,
-                main: None,
+pub fn run(launched: Launched) -> i32 {
+    let (opening, scrolled) = match launched {
+        Launched::Exit => return 0,
+        Launched::Run(request) => (Opening::from(request), None),
+        Launched::Measured(Measured { folder, scroll }) => {
+            let target = LaunchTarget {
+                path: folder.clone(),
+                select: None,
             };
-            (None, Some(second))
+            let opening = Opening {
+                open: vec![target],
+                measured: true,
+            };
+            (opening, scroll.then_some(folder))
         }
-        Ok(mutex) => (Some(mutex), None),
-        // Windows refuses the name: as if nothing else ran.
-        Err(_) => (None, None),
-    }
-}
-
-/// Runs the app on `start` until its window closes. Returns the exit code core asked for (0 normally).
-#[must_use]
-pub fn run(start: Location, mode: Mode) -> i32 {
+    };
     // The last session's folders are read ahead; a secondary window has its own one.
     if !secondary::is_secondary() {
         glint_core::startup::begin();
@@ -95,14 +120,12 @@ pub fn run(start: Location, mode: Mode) -> i32 {
             }
         })
         .detach();
-        // Its start or its frames are measured: the window has Glint's place and size (scripts/compare.ps1).
-        let measured = perf::kept() || mode == Mode::BenchScroll || std::env::var_os("GLINT_BENCH_START").is_some();
-        match fg_shell::open(cx, start.clone(), measured) {
+        match fg_shell::open(cx, opening) {
             Ok(opened) => {
                 cx.spawn(async move |cx| {
                     opened.first.await;
-                    if mode == Mode::BenchScroll {
-                        cx.update(|cx| bench::start(start, opened.window, cx));
+                    if let Some(folder) = scrolled {
+                        cx.update(|cx| bench::start(folder, opened.window, cx));
                     }
                 })
                 .detach();

@@ -29,6 +29,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 mod commands;
 mod drops;
 mod info;
+mod launches;
 mod look;
 mod menu;
 mod pairs;
@@ -458,12 +459,14 @@ fn another_window_is_started_as_a_secondary_one(cx: &mut TestAppContext) {
     assert_eq!(folder, Some(Location::parse("C:\\x")), "{started:?}");
 }
 
-/// What a secondary window changed in Settings would be lost, so it says where they are.
+/// What a secondary window changed in Settings would be lost, so it leaves them to the first, and says so when that one
+/// doesn't answer.
 #[gpui_kit::test]
 fn a_secondary_window_leaves_settings_to_the_first(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");
     let secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
+    visual.update(|_, cx| secondary::use_main_ask(cx, Arc::new(|_| false)));
     press(&mut visual, "ctrl-,");
     assert!(!asked(&mut visual));
     assert_eq!(testing::notices(&mut visual), 1);

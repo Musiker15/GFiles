@@ -13,6 +13,7 @@ mod compare;
 mod events;
 mod info_pane;
 mod keys;
+mod launches;
 mod lego;
 mod look;
 mod menu;
@@ -28,7 +29,7 @@ mod tests;
 pub use window::FilesWindow;
 
 use glint_explorer::explorer::{self, LaunchTarget, Memory};
-use glint_explorer::platform::{secondary, window_state};
+use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
@@ -125,14 +126,33 @@ pub struct Opened {
     pub first: Task<()>,
 }
 
-/// Opens the window on `start`: hidden, and shown once the first folder is there or after a moment, whichever comes
-/// first, as Glint does. `measured`, it has the place and size scripts/bench.mjs and scripts/compare.ps1 give
-/// Glint's, so the two draw alike.
+/// What the window opens with.
+#[derive(Clone, Debug, Default)]
+pub struct Opening {
+    /// Folders to open, each with the file to select in it. A secondary window opens the one it was started on instead.
+    pub open: Vec<LaunchTarget>,
+    /// The run is measured: the window has the place and size scripts/bench.mjs and scripts/compare.ps1 give Glint's, so
+    /// the two draw alike, and nothing is kept of it.
+    pub measured: bool,
+}
+
+impl From<launch::Request> for Opening {
+    fn from(request: launch::Request) -> Self {
+        Self {
+            open: request.open.iter().map(launches::target).collect(),
+            measured: false,
+        }
+    }
+}
+
+/// Opens the window: hidden, and shown once the first folder is there or after a moment, whichever comes first, as
+/// Glint does. Later starts of the app are heard from then on.
 ///
 /// # Errors
 ///
 /// Any error from GPUI opening the window.
-pub fn open(cx: &mut App, start: Location, measured: bool) -> Result<Opened> {
+pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
+    let Opening { open, measured } = opening;
     let grown = interface_size::times();
     if measured {
         look::leave_alone(cx);
@@ -168,7 +188,10 @@ pub fn open(cx: &mut App, start: Location, measured: bool) -> Result<Opened> {
         cx.new(|cx| FilesWindow::new(window, cx))
     })?;
     let hwnd = window
-        .update(cx, |_, window, _| core_bridge::hwnd_of(window))
+        .update(cx, |_, window, _| {
+            launch::set_main_window(window);
+            core_bridge::hwnd_of(window)
+        })
         .ok()
         .flatten();
     let shown = Rc::new(Cell::new(false));
@@ -185,20 +208,32 @@ pub fn open(cx: &mut App, start: Location, measured: bool) -> Result<Opened> {
         }
     });
     notices::settings_unread(cx);
-    let target = LaunchTarget {
-        path: start,
-        select: None,
+    let targets = match secondary::current() {
+        Some(second) => vec![LaunchTarget {
+            path: second.folder.clone(),
+            select: None,
+        }],
+        None if open.is_empty() => vec![LaunchTarget {
+            path: Location::default(),
+            select: None,
+        }],
+        None => open,
     };
-    let listed = explorer::explorer(cx).update(cx, |explorer, cx| explorer.init_explorer(vec![target], cx));
+    let listed = explorer::explorer(cx).update(cx, |explorer, cx| explorer.init_explorer(targets, cx));
+    // The first window's end is this one's too.
+    secondary::follow_main_process(cx, |cx| cx.quit());
     let on_timer = reveal.clone();
     cx.spawn(async move |cx| {
         cx.background_executor().timer(SHOWN_EMPTY_AFTER).await;
         on_timer();
     })
     .detach();
-    let first = cx.spawn(async move |_| {
+    let first = cx.spawn(async move |cx| {
         listed.await;
         reveal();
+        if !measured && !secondary::is_secondary() {
+            cx.update(launches::hear);
+        }
     });
     Ok(Opened { window, first })
 }

@@ -61,14 +61,10 @@ fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &actions::ShowShortcuts, window, cx| dialogs::shortcuts::open(window, cx)))
 }
 
-/// Opens Settings, at `section` if there is one. The first window keeps them: what a secondary one changed would be lost with it, so it says so.
+/// Opens Settings, at `section` if there is one. The first window keeps them, so a secondary one asks it to open them.
 pub(crate) fn open_settings(section: Option<&str>, window: &mut Window, cx: &mut App) {
     if secondary::is_secondary() {
-        window.push_notification(
-            Notification::info(t!("They are kept by the window that was opened first."))
-                .title(t!("Settings are in the first window")),
-            cx,
-        );
+        secondary::open_main_settings(window, cx, section);
     } else {
         settings::open_at(window, cx, section);
     }
