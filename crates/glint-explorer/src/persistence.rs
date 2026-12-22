@@ -79,11 +79,29 @@ pub fn init_with(cx: &mut App, app: AppState) {
     cx.set_global(held);
 }
 
+/// [`init`] for a run that leaves `state.json` as it is, whatever changes in it: an app's measured one, beside the copy
+/// that is in use.
+pub fn init_read_only(cx: &mut App) {
+    if let Some(path) = state_path() {
+        read_at(cx, &path);
+    }
+}
+
+/// [`init_read_only`] with the state file at `path`.
+fn read_at(cx: &mut App, path: &Path) {
+    start_at(cx, path, false);
+}
+
 /// [`init`] with the state file at `path`.
 pub fn init_at(cx: &mut App, path: &Path) {
+    start_at(cx, path, true);
+}
+
+/// Starts with the state file at `path`, which is written only where the run `may_write`.
+fn start_at(cx: &mut App, path: &Path, may_write: bool) {
     // A secondary window reads the file and never writes it.
     let secondary = crate::platform::secondary::is_secondary();
-    let loaded = if secondary {
+    let loaded = if secondary || !may_write {
         load_read_only(path)
     } else {
         load_from(path)
@@ -97,7 +115,7 @@ pub fn init_at(cx: &mut App, path: &Path) {
     }
     let held = without_file(cx, loaded.state);
     // Whether this run writes the file.
-    let writes = !loaded.keep_file && !secondary;
+    let writes = may_write && !loaded.keep_file && !secondary;
     if writes {
         sweep_scratch(path);
     }
@@ -109,7 +127,7 @@ pub fn init_at(cx: &mut App, path: &Path) {
     cx.set_global(Persistence {
         saver,
         set_aside: loaded.set_aside,
-        file_kept: loaded.keep_file && !secondary,
+        file_kept: may_write && loaded.keep_file && !secondary,
         _follow: follow,
         _asks: asks,
         ..held

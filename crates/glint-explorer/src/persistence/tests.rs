@@ -488,6 +488,26 @@ fn a_start_removes_the_temp_files_that_cut_writes_left(cx: &mut gpui_kit::TestAp
 }
 
 #[gpui_kit::test]
+fn a_run_that_only_reads_has_the_state_and_leaves_the_file(cx: &mut gpui_kit::TestAppContext) {
+    let _guard = crate::testing::lock();
+    let dir = temp_dir("only-reads");
+    let path = dir.join(STATE_FILE);
+    save_to(&path, &with_session()).expect("saves");
+    let before = contents(&dir);
+    cx.update(|cx| {
+        crate::testing::init(cx);
+        read_at(cx, &path);
+        assert!(app(cx).is_some_and(|a| a.session.is_some()), "its tabs too");
+        crate::state::update(cx, |s| s.show_hidden = true);
+        update_app(cx, |a| a.pinned.push(Location::from_path("C:\\Pinned")));
+        drop(save_on_quit(cx));
+        assert!(!file_kept(cx), "there is nothing to tell");
+    });
+    assert_eq!(contents(&dir), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[gpui_kit::test]
 fn a_file_that_cannot_be_read_is_left_alone_and_the_run_saves_nothing(cx: &mut gpui_kit::TestAppContext) {
     let _guard = crate::testing::lock();
     let dir = temp_dir("unreadable");
