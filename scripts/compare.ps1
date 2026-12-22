@@ -128,10 +128,11 @@ function New-Session {
     @{ dual = $false; activePane = 0; panes = @($pane) }
 }
 
-# Changes the saved state of `app` in the profile `env`, which a start without measuring wrote.
+# Changes the saved state of `app` in the profile `env`. GFiles writes none in a measured start, so there it is made
+# here; without the version (`PERSIST_VERSION` in glint-model) the app would leave it unread and measure an empty start.
 function Edit-State([hashtable] $env, [string] $app, [scriptblock] $change) {
     $file = Join-Path $env.APPDATA "$($identifiers[$app])\state.json"
-    $saved = if (Test-Path $file) { Get-Content $file -Raw | ConvertFrom-Json -AsHashtable } else { @{ state = @{ settings = @{} } } }
+    $saved = if (Test-Path $file) { Get-Content $file -Raw | ConvertFrom-Json -AsHashtable } else { @{ version = 0; state = @{ settings = @{} } } }
     & $change $saved.state
     [void][System.IO.Directory]::CreateDirectory((Split-Path $file))
     $saved | ConvertTo-Json -Depth 20 | Set-Content -Encoding utf8NoBOM -NoNewline $file
