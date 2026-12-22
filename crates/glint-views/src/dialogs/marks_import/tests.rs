@@ -3,7 +3,7 @@ use super::happened::open_what_happened;
 use super::run::undo_step;
 use super::words::Digest;
 use super::words::{Outcome, became_words, ended_words, notice_words, notice_words_for, outcome};
-use super::{ImportDialog, open_with, show_dialog};
+use super::{ImportDialog, apply_plan, open_with, show_dialog};
 use crate::dialogs::action_run::{CoreError, Fut};
 use crate::explorer::fake::{FakeDisk, folder};
 use crate::explorer::tags;
@@ -1346,4 +1346,72 @@ fn a_tag_dat_that_brings_nothing_new_can_still_be_followed(cx: &mut TestAppConte
     });
     let after = rig.visual.update(|_, cx| state::settings(cx).labels.clone());
     assert_eq!(after, before, "its labels come with the first marks that use them");
+}
+
+/// An app that planned an import itself, with a preview of its own, has it run as one from here: the marks and the
+/// labels come back with one Undo.
+#[gpui_kit::test]
+fn a_plan_applied_by_the_app_can_be_undone_in_one_step(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut p = plan("C:\\x\\filetags.json", 0, two_items());
+    let mut teal = label("Garden", "Garden");
+    teal.new = true;
+    p.labels = vec![teal];
+    let fake = Fake::of(p.clone());
+    if let Ok(mut r) = fake.report.lock() {
+        *r = Ok(ImportReport {
+            marked: 2,
+            befores: vec![(A.to_string(), Marks::default()), (B.to_string(), Marks::default())],
+            items: vec![(A.to_string(), Became::Marked), (B.to_string(), Became::Marked)],
+            journal: Some(JOURNAL.to_string()),
+            ..ImportReport::default()
+        });
+    }
+    let mut rig = rig(cx, &fake, "C:\\x\\tag.dat", true);
+    rig.press("escape");
+    assert!(!rig.is_open());
+    let labels = |rig: &mut Rig| rig.visual.update(|_, cx| state::settings(cx).labels.clone());
+    let before = labels(&mut rig);
+    let backend: Arc<dyn Backend> = fake.clone();
+    assert!(
+        rig.visual
+            .update(|window, cx| apply_plan(window, cx, &backend, p.clone()))
+    );
+    settle(&mut rig.visual, |cx| {
+        cx.update(|_, cx| state::settings(cx).labels.len() == before.len() + 1)
+    });
+    rig.visual.run_until_parked();
+    assert_eq!(fake.applied(), [p]);
+    assert_eq!(rig.next_undo(), Some(UndoWhat::Import(2)));
+    assert!(rig.has("Undo") && rig.has("What happened"), "the notice offers both");
+    undo_it(&mut rig);
+    let runner = rig.runner.clone().expect("a runner");
+    assert_eq!(runner.imports_taken_back(), [PathBuf::from(JOURNAL)]);
+    assert_eq!(labels(&mut rig), before);
+    assert_eq!(rig.next_undo(), None);
+}
+
+#[gpui_kit::test]
+fn a_second_run_waits_for_the_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (fake, open) = held();
+    let mut rig = rig(cx, &fake, "C:\\x\\tag.dat", false);
+    rig.press("escape");
+    let backend: Arc<dyn Backend> = fake.clone();
+    let apply = |rig: &mut Rig| {
+        let p = plan("C:\\x\\filetags.json", 0, two_items());
+        let started = rig.visual.update(|window, cx| apply_plan(window, cx, &backend, p));
+        rig.visual.run_until_parked();
+        started
+    };
+    assert!(apply(&mut rig));
+    let notices = |rig: &mut Rig| rig.visual.update(|window, cx| window.notifications(cx).len());
+    let shown = notices(&mut rig);
+    assert!(!apply(&mut rig));
+    assert_eq!(fake.applied().len(), 1, "only the first runs");
+    assert_eq!(notices(&mut rig), shown + 1, "the window says why");
+    open.try_send(()).expect("the first import waits on the gate");
+    rig.visual.run_until_parked();
+    assert!(apply(&mut rig));
+    assert_eq!(fake.applied().len(), 2);
 }

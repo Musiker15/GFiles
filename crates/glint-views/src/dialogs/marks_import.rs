@@ -341,6 +341,17 @@ fn show_dialog(window: &mut Window, cx: &mut App, source: String, backend: Arc<d
     view
 }
 
+/// Applies `plan`, which the app made and showed itself, as Import does: with its progress, what happened and one Undo
+/// step. While another import runs, the window says so and nothing happens; whether it started.
+pub fn apply_plan(window: &mut Window, cx: &mut App, backend: &Arc<dyn Backend>, plan: ImportPlan) -> bool {
+    if run::is_running(cx) {
+        window.push_notification(run::one_at_a_time(), cx);
+        return false;
+    }
+    run(window, cx, backend, plan, false);
+    true
+}
+
 /// Opens the import for `source`, or asks for a file first when there is none (nothing opens when none is chosen).
 /// A secondary window says the import is the main window's, which keeps the labels it brings, and while an import
 /// runs, nothing opens and the window says so.
