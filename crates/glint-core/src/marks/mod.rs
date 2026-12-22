@@ -24,7 +24,8 @@ pub use apply::{Followed, LastImport, import_take_back, last_import};
 pub use export::Format;
 pub use glint_model::marks::{Change, Home, Marks, Outcome, Wanted};
 pub use import::{
-    At, ImportOptions, ImportPlan, ImportReport, LabelPlan, Planned, Progress, import_apply, import_plan, import_plan_of,
+    At, ImportOptions, ImportPlan, ImportReport, LabelPlan, Planned, Progress, import_apply, import_plan,
+    import_plan_of,
 };
 pub use searched::Searched;
 

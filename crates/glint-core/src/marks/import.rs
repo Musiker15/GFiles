@@ -1064,7 +1064,10 @@ mod tests {
         let labels: Vec<_> = p.labels.iter().map(|l| (l.to.as_str(), l.color, l.new)).collect();
         assert_eq!(labels, [("Garden", 0x0000_72BD, true), ("Unused", 0x00D9_5319, true)]);
         let items: Vec<_> = p.items.iter().map(|i| (i.path.clone(), i.at.clone())).collect();
-        assert_eq!(items, [(text(&file), At::Here), (text(&dir.join("gone.txt")), At::Missing)]);
+        assert_eq!(
+            items,
+            [(text(&file), At::Here), (text(&dir.join("gone.txt")), At::Missing)]
+        );
         assert_eq!(p.items[0].gets, marks("Garden", &["Bills"]));
         let _ = std::fs::remove_dir_all(&dir);
     }
