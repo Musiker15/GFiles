@@ -119,7 +119,7 @@ pub(crate) fn start(cx: &mut App, in_tray: bool) {
     apply(cx, in_tray, tray::set_tray);
     cx.observe_global::<state::UiState>(move |cx| apply(cx, in_tray, tray::set_tray))
         .detach();
-    follow_start_with_windows(cx, tray::set_start_with_windows);
+    follow_start_with_windows(cx, glint_core::installed_by_setup(), tray::set_start_with_windows);
 }
 
 /// What the icon's settings came to when they were last applied.
@@ -166,9 +166,11 @@ struct Asked {
 impl Global for Asked {}
 
 /// Has Windows start the app at sign-in as the settings say, now and whenever they change, through `set`. That is called
-/// off the UI thread, once at a time, and of several changes waiting only the last is made.
+/// off the UI thread, once at a time, and of several changes waiting only the last is made. A copy that isn't
+/// `installed` leaves what Windows starts as it is, and says so when it is asked for more.
 pub(crate) fn follow_start_with_windows(
     cx: &mut App,
+    installed: bool,
     set: impl Fn(bool) -> Result<(), StartupError> + Send + Sync + 'static,
 ) {
     let (asks, heard) = async_channel::unbounded::<bool>();
@@ -179,7 +181,11 @@ pub(crate) fn follow_start_with_windows(
                 wanted = later;
             }
             let set = set.clone();
-            let done = cx.background_spawn(async move { set(wanted) }).await;
+            let done = match (installed, wanted) {
+                (true, _) => cx.background_spawn(async move { set(wanted) }).await,
+                (false, true) => Err(not_installed()),
+                (false, false) => Ok(()),
+            };
             if let Err(error) = done
                 && heard.is_empty()
             {
@@ -188,16 +194,27 @@ pub(crate) fn follow_start_with_windows(
         }
     })
     .detach();
-    cx.set_global(Asked { last: None, asks });
+    let last = (!installed).then(|| starts_with_windows(cx));
+    cx.set_global(Asked { last, asks });
     ask(cx);
     cx.observe_global::<state::UiState>(ask).detach();
 }
 
+/// Whether the settings have Windows start the app. Not without running on: it would start where nothing shows it.
+fn starts_with_windows(cx: &App) -> bool {
+    let startup = &state::settings(cx).startup;
+    startup.start_with_windows && startup.keep_in_tray
+}
+
+/// Why a copy run from anywhere can't start with Windows: it may be gone by then, or in the place of the installed one.
+fn not_installed() -> StartupError {
+    let why = t!("Only an installed {app} can start with Windows.", app = NAME);
+    StartupError::Registry(std::io::Error::other(why.to_string()))
+}
+
 /// Asks for what the settings say, unless that is what was asked last.
 fn ask(cx: &mut App) {
-    let startup = &state::settings(cx).startup;
-    // Not without running on: it would start where nothing shows it.
-    let wanted = startup.start_with_windows && startup.keep_in_tray;
+    let wanted = starts_with_windows(cx);
     let asked = cx.global_mut::<Asked>();
     if asked.last != Some(wanted) {
         asked.last = Some(wanted);

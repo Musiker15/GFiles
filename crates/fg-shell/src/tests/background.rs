@@ -6,6 +6,7 @@ use glint_explorer::explorer::DropAction;
 use glint_explorer::platform::launch::{LaunchEvent, Target};
 use glint_explorer::platform::tray;
 use glint_explorer::state;
+use glint_model::store::StartFolder;
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -174,13 +175,70 @@ fn starting_with_windows_needs_the_background(cx: &mut TestAppContext) {
         });
         visual.run_until_parked();
     };
-    TestAppContext::update(&visual, |cx| background::follow_start_with_windows(cx, set));
+    TestAppContext::update(&visual, |cx| background::follow_start_with_windows(cx, true, set));
     visual.run_until_parked();
     change(true, true);
     change(false, true);
     change(true, true);
     change(true, false);
     assert_eq!(*run.lock().unwrap(), [false, true, false, true, false]);
+}
+
+/// A copy tried out beside the installed one must not take over what Windows starts, nor stop it, when it starts itself.
+#[gpui_kit::test]
+fn only_an_installed_copy_changes_what_starts_with_windows(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let run = Arc::new(Mutex::new(Vec::new()));
+    let seen = run.clone();
+    let set = move |on| {
+        seen.lock().unwrap().push(on);
+        Ok(())
+    };
+    let change = |visual: &mut VisualTestContext, start: bool| {
+        TestAppContext::update(visual, |cx| {
+            state::update(cx, |s| {
+                s.startup.keep_in_tray = true;
+                s.startup.start_with_windows = start;
+            });
+        });
+        visual.run_until_parked();
+    };
+    change(&mut visual, true);
+    TestAppContext::update(&visual, |cx| background::follow_start_with_windows(cx, false, set));
+    visual.run_until_parked();
+    change(&mut visual, false);
+    assert_eq!(testing::notices(&mut visual), 0);
+    change(&mut visual, true);
+    assert!(run.lock().unwrap().is_empty());
+    // It says so, and the switch goes back.
+    TestAppContext::update(&visual, |cx| assert!(!state::settings(cx).startup.start_with_windows));
+    assert_eq!(testing::notices(&mut visual), 1);
+}
+
+/// The versions before this one kept Glint's choice, as nothing here ran on.
+#[gpui_kit::test]
+fn a_profile_from_before_runs_on_from_now_unless_that_is_turned_off_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let visual = open(cx, &disk(), "C:\\x");
+    TestAppContext::update(&visual, |cx| {
+        let chosen = |cx: &App| {
+            let settings = state::settings(cx);
+            (settings.startup.keep_in_tray, settings.start_folder)
+        };
+        state::update(cx, |s| {
+            s.startup.keep_in_tray = false;
+            s.start_folder = StartFolder::Home;
+        });
+        crate::choose_for_files(false, cx);
+        assert_eq!(chosen(cx), (true, StartFolder::ThisPc));
+        state::update(cx, |s| {
+            s.startup.keep_in_tray = false;
+            s.start_folder = StartFolder::Last;
+        });
+        crate::choose_for_files(false, cx);
+        assert_eq!(chosen(cx), (false, StartFolder::Last));
+    });
 }
 
 /// A window nothing could bring back must not be hidden.

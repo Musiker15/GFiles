@@ -17020,6 +17020,10 @@ msgstr "Mit „Im Infobereich weiterlaufen“ und „Mit Windows starten“ geht
 msgid "Turn both on"
 msgstr "Beides einschalten"
 
+#: crates/fg-*
+msgid "Only an installed {app} can start with Windows."
+msgstr "Nur ein installiertes {app} kann mit Windows starten."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

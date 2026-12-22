@@ -99,8 +99,12 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
     // After the kit's start, which sets left to right whatever Windows speaks.
     testing::set_rtl(rtl);
     cx.update(|cx| {
-        persistence::init_with(cx, SAVED.take().unwrap_or_default());
-        crate::first_start(cx);
+        let saved = SAVED.take();
+        let first = saved.is_none();
+        persistence::init_with(cx, saved.unwrap_or_default());
+        if first {
+            crate::first_start(cx);
+        }
         explorer::init_with(cx, disk.source());
         crate::remember(RESTORE.take().unwrap_or(Restore::Session), cx);
         if let Some(source) = THUMBS.take() {

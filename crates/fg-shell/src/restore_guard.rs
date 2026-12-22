@@ -1,7 +1,7 @@
 //! Starts that never got as far as a window. A folder whose files bring the app down would come back with the tabs at
 //! every start, and the app would never open again. So a start is counted before the tabs come back, and the count is
-//! gone once their first folder has been drawn: after two starts that didn't get there, the next one opens the home
-//! page, and the tabs are kept in a copy of the saved state.
+//! gone once their first folder has been there for a while, or the app is ended as usual: after two starts that didn't
+//! get there, the next one opens the home page, and the tabs are kept in a copy of the saved state.
 
 use crate::NAME;
 use std::path::{Path, PathBuf};

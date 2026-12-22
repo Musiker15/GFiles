@@ -3,7 +3,7 @@
 use super::*;
 use crate::restore_guard::{self, Restore};
 use glint_explorer::state;
-use glint_model::store::{Session, SessionPane};
+use glint_model::store::{Session, SessionPane, StartFolder};
 use std::cell::Cell;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -162,6 +162,46 @@ fn one_failed_start_restores_as_usual() {
         assert_eq!(restore_guard::begin(&dir.0), Restore::Session, "it got there");
         restore_guard::passed(&dir.0);
     }
+}
+
+/// GPUI calls what waits for the next frame before it draws that frame, so a frame says nothing: a row that brings the
+/// app down would do it with the count gone, at every start.
+#[gpui_kit::test]
+fn a_start_counts_until_its_folder_has_been_on_show_for_a_while(cx: &mut TestAppContext) {
+    let dir = Dir::new("on-show");
+    restore_guard::begin(&dir.0);
+    let count = dir.0.join("starting");
+    cx.update(|cx| crate::got_there(dir.0.clone(), cx));
+    cx.executor().advance_clock(Duration::from_millis(4999));
+    cx.run_until_parked();
+    assert!(count.exists());
+    cx.executor().advance_clock(Duration::from_millis(1));
+    cx.run_until_parked();
+    assert!(!count.exists());
+}
+
+/// Closed while a network drive kept its first folder waiting: that is no crash.
+#[gpui_kit::test]
+fn a_start_that_was_ended_did_not_fail(cx: &mut TestAppContext) {
+    let dir = Dir::new("ended");
+    let restore = cx.update(|cx| crate::guard(&dir.0, cx));
+    assert_eq!(restore, Restore::Session);
+    let count = dir.0.join("starting");
+    assert!(count.exists());
+    cx.quit();
+    assert!(!count.exists());
+}
+
+/// The folder that was open last may be the one that brought the app down.
+#[gpui_kit::test]
+fn the_home_page_opens_in_place_of_the_last_folder_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    RESTORE.set(Some(Restore::HomePage("C:\\kept.json".into())));
+    let mut last = saved();
+    last.settings.start_folder = StartFolder::Last;
+    last.last_folder = Some(Location::parse("C:\\x\\docs"));
+    let mut visual = start(cx, &disk(), last, &[]);
+    assert_eq!(shown(&mut visual), "");
 }
 
 /// After failed starts none of the tabs come back, and the window says where they are kept.

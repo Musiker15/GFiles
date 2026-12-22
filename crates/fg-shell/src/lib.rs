@@ -36,6 +36,7 @@ use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
+use glint_model::location::Location;
 use glint_model::store::{Accent, StartFolder};
 use glint_views::components::settings::integration::offer_to_keep_running;
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
@@ -65,7 +66,7 @@ pub use integration::remove_integration;
 /// How long the window stays hidden waiting for the first folder, as Glint's (`startup::SHOWN_EMPTY_AFTER`).
 const SHOWN_EMPTY_AFTER: Duration = Duration::from_millis(120);
 
-/// How long a start that draws nothing runs before it counts as one that worked.
+/// How long a start runs with its first folder there before it counts as one that worked.
 const GOT_THERE_AFTER: Duration = Duration::from_secs(5);
 
 /// Files' details rows at their default size, 36 px (`Helpers/Layout/LayoutSizeKindHelper.cs:59-74`).
@@ -90,12 +91,14 @@ pub fn init(cx: &mut App, opening: &Opening) {
     state::init(cx);
     // The settings are in it, and the theme reads them.
     let first = persistence::state_path().is_none_or(|path| !path.exists());
-    persistence::init(cx);
-    if first {
-        first_start(cx);
+    if keeps(cx) {
+        persistence::init(cx);
+    } else {
+        persistence::init_read_only(cx);
     }
+    choose_for_files(first, cx);
     let guarded = state_folder().filter(|_| keeps(cx) && !secondary::is_secondary());
-    let restore = guarded.map_or(Restore::Session, |dir| restore_guard::begin(&dir));
+    let restore = guarded.map_or(Restore::Session, |dir| guard(&dir, cx));
     persistence::on_save_failed(cx, notices::save_failed);
     theme::init(cx);
     fg_theme::init(cx);
@@ -151,11 +154,31 @@ pub(crate) fn remember(restore: Restore, cx: &mut App) {
         if restore != Restore::Session || without {
             saved.session = None;
         }
+        // It may be the folder that failed.
+        if restore != Restore::Session {
+            saved.last_folder = None;
+        }
         explorer::explorer(cx).update(cx, |explorer, cx| {
             explorer.set_memory(Memory::from_app_state(saved), cx);
         });
     }
     cx.set_global(Restored(restore));
+}
+
+/// Sets what Files sets otherwise than Glint: all of it at the `first` start ever, and once in a profile from before the
+/// app could run on, whose settings for that had no effect.
+fn choose_for_files(first: bool, cx: &mut App) {
+    let once = persistence::first_notice(cx, "files-choices", "1");
+    if first {
+        first_start(cx);
+    } else if once {
+        state::update(cx, |settings| {
+            settings.startup.keep_in_tray = true;
+            if settings.start_folder == StartFolder::Home {
+                settings.start_folder = StartFolder::ThisPc;
+            }
+        });
+    }
 }
 
 /// What Files sets otherwise than Glint before anyone has chosen: the info pane is closed
@@ -293,7 +316,9 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
                 cx.update(|cx| background::start(cx, false));
             }
             cx.update(launches::hear);
-            got_there(window, cx);
+            if let Some(dir) = state_folder() {
+                cx.update(|cx| got_there(dir, cx));
+            }
         }
     });
     Ok(Opened { window, first })
@@ -337,7 +362,7 @@ pub(crate) fn show_soon(listed: Task<()>, show: Rc<dyn Fn()>, cx: &mut App) -> T
 }
 
 /// Opens `targets`, with last time's tabs where they come back, and says what of them didn't.
-pub(crate) fn first_folders(targets: Vec<LaunchTarget>, cx: &mut App) -> Task<()> {
+pub(crate) fn first_folders(mut targets: Vec<LaunchTarget>, cx: &mut App) -> Task<()> {
     let explorer = explorer::explorer(cx);
     let restored = cx.try_global::<Restored>().map(|restored| restored.0.clone());
     let expected = if targets.is_empty() && state::settings(cx).startup.restore_tabs {
@@ -349,6 +374,13 @@ pub(crate) fn first_folders(targets: Vec<LaunchTarget>, cx: &mut App) -> Task<()
     } else {
         None
     };
+    // Whatever the settings say a start opens: it may be what failed.
+    if targets.is_empty() && matches!(restored, Some(Restore::HomePage(_))) {
+        targets.push(LaunchTarget {
+            path: Location::default(),
+            select: None,
+        });
+    }
     let listed = explorer.update(cx, |explorer, cx| explorer.init_explorer(targets, cx));
     cx.spawn(async move |cx| {
         listed.await;
@@ -366,19 +398,23 @@ pub(crate) fn first_folders(targets: Vec<LaunchTarget>, cx: &mut App) -> Task<()
     })
 }
 
-/// This start got as far as a window with its first folder drawn, so the next brings the tabs back as well.
-fn got_there(window: AnyWindowHandle, cx: &mut AsyncApp) {
-    let Some(dir) = state_folder() else { return };
-    let drawn = window.update(cx, |_, window, _| {
-        window.on_next_frame(move |_, _| restore_guard::passed(&dir));
-        window.refresh();
-    });
-    if let Err(error) = drawn {
-        glint_core::crash::note(format_args!("the window was gone before its first folder: {error}"));
-        return;
-    }
-    // A window in the tray or minimized draws nothing.
-    let Some(dir) = state_folder() else { return };
+/// Counts this start in the app's data folder `dir` until it got there ([`got_there`]) or is ended: whoever closes the
+/// window while a drive keeps it waiting saw no crash. Says what the start brings back.
+pub(crate) fn guard(dir: &Path, cx: &mut App) -> Restore {
+    let restore = restore_guard::begin(dir);
+    let dir = dir.to_path_buf();
+    cx.on_app_quit(move |_| {
+        restore_guard::passed(&dir);
+        std::future::ready(())
+    })
+    .detach();
+    restore
+}
+
+/// The first folder is there. Once it has been for a while and nothing brought the app down, the next start brings the
+/// tabs back as well. Time says it, not a frame: GPUI calls what waits for a frame before it draws that one, and a
+/// window in the tray draws none.
+pub(crate) fn got_there(dir: PathBuf, cx: &mut App) {
     cx.spawn(async move |cx| {
         cx.background_executor().timer(GOT_THERE_AFTER).await;
         restore_guard::passed(&dir);
