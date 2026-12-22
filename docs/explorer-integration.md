@@ -1,5 +1,16 @@
 # Opening folders from File Explorer
 
+> [!NOTE]
+> This page is Glint's, and what it says holds for GFiles too, with these differences:
+>
+> -   The entries are named `GFiles`, not `Glint`, and run `GFiles.exe`. An installed Glint keeps its own.
+> -   A GFiles is an installed copy when `scripts/install.ps1` put it there: its folder then holds `GFiles.install.json`. There is no setup program and no Scoop manifest yet.
+> -   `scripts/install.ps1 -Uninstall` runs `GFiles.exe --remove-integration`, which puts back what Win+E and folders opened with before, takes out *Start with Windows* and ends with 0. When it ends with 1, something was left, and the script doesn't delete the app.
+> -   Closing the window leaves GFiles running in the notification area unless you turn that off, and where Windows no longer reads the Win+E entry, the switch comes with a button that turns on both settings Win+E needs.
+> -   GFiles has no quick search window, so `--quick-search` does nothing.
+>
+> Coming from Files? Turn off *Set Files as the default file manager* there first, then turn the switches on here. Files deletes the whole Win+E key when it is turned off, whoever wrote it last.
+
 Glint can open folders for the rest of Windows. These options are off until you turn them on in **Settings → Windows**, and none needs administrator rights.
 
 -   **Open in Glint from File Explorer** adds *Open in Glint* to the right-click menu of folders, drives, network shares and the empty space in a folder or on the desktop. On Windows 11 it's under **Show more options** (or Shift+right-click): Windows 11's shorter menu only lists apps that ship as packages.
