@@ -243,11 +243,13 @@ impl Explorer {
             return;
         };
         self.closed_tabs.push(ClosedTab {
+            id: tab.id,
             location: tab.location.clone(),
             view: tab.usual.view(),
             tiles: tab.tiles,
             pane,
             index,
+            beside: None,
         });
         if self.closed_tabs.len() > CLOSED_TABS {
             self.closed_tabs.remove(0);
@@ -312,6 +314,8 @@ impl Explorer {
         }
         self.panes = vec![kept];
         self.dual_view.shown = false;
+        self.dual_view.compare = false;
+        self.dual_view.diff_only = false;
         self.active_pane = 0;
         self.set_quick_look(false, cx);
         self.editing_address = false;

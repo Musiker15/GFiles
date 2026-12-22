@@ -31,20 +31,24 @@ pub(crate) fn settle(wide: bool, cx: &mut App) {
 
 type All = HashMap<TabId, Pair>;
 
-/// Pairs one of whose tabs has closed are none any more. A second pane goes with its tab.
+/// Pairs one of whose tabs has closed are none any more, nor is one whose second tab is in the bar now (a workspace put
+/// it there). A second pane goes with its tab, and comes back with it.
 fn let_go(pairs: &mut All, e: &mut Explorer, cx: &mut Context<Explorer>) {
-    let broken: Vec<(TabId, TabId)> = pairs
+    let broken: Vec<(TabId, Pair)> = pairs
         .iter()
-        .filter(|&(&first, pair)| e.pane_of(first) != Some(0) || e.tab(pair.second).is_none())
-        .map(|(&first, pair)| (first, pair.second))
+        .filter(|&(&first, pair)| {
+            e.pane_of(first) != Some(0) || e.tab(pair.second).is_none() || e.pane_of(pair.second) == Some(0)
+        })
+        .map(|(&first, &pair)| (first, pair))
         .collect();
-    for (first, second) in broken {
+    for (first, pair) in broken {
+        let second = pair.second;
         pairs.remove(&first);
         if e.pane_of(second) == Some(1) {
             e.gather_beside(second, cx);
             e.park_beside(cx);
         }
-        e.forget_parked(second, cx);
+        e.forget_beside_of(first, second, (pair.axis, pair.share), cx);
     }
 }
 
@@ -114,6 +118,21 @@ pub(crate) fn split(axis: Axis, window: &Window, cx: &mut App) {
     Pairs::change(cx, |pairs| {
         pairs.entry(first).or_insert_with(|| Pair::with(second)).axis = axis;
     });
+}
+
+/// Brings back the last closed tab, with both panes if it had two.
+pub(crate) fn reopen(cx: &mut App) {
+    let back = explorer::explorer(cx).update(cx, Explorer::reopen_with_beside);
+    if let Some((first, second, (axis, share))) = back {
+        let pair = Pair {
+            axis,
+            share,
+            ..Pair::with(second)
+        };
+        Pairs::change(cx, |pairs| {
+            pairs.insert(first, pair);
+        });
+    }
 }
 
 /// Two panes in the active tab, or only the one with the keyboard.

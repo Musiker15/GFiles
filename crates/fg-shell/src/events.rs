@@ -46,7 +46,10 @@ impl FilesWindow {
                 pairs::settle(pairs::has_room(window), cx);
                 self.focus_files(window, cx);
             }
-            ExplorerEvent::TabsChanged => pairs::settle(pairs::has_room(window), cx),
+            ExplorerEvent::TabsChanged => {
+                pairs::settle(pairs::has_room(window), cx);
+                self.follow_tab(window, cx);
+            }
             ExplorerEvent::PrefetchReady => cx.notify(),
             ExplorerEvent::MemoryChanged => Self::keep(model, cx),
             ExplorerEvent::Notice(notice) => said::show(notice, window, cx),

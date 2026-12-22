@@ -46,7 +46,7 @@ pub(crate) fn on_root(root: Root, cx: &mut Context<FilesWindow>) -> Root {
 fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|_, _: &actions::NewTab, _, cx| explorer(cx, tab_bar::open_new)))
         .on_action(cx.listener(|_, _: &actions::CloseTab, window, cx| tab_bar::close(None, window, cx)))
-        .on_action(cx.listener(|_, _: &actions::ReopenClosedTab, _, cx| explorer(cx, Explorer::reopen_closed_tab)))
+        .on_action(cx.listener(|_, _: &actions::ReopenClosedTab, _, cx| pairs::reopen(cx)))
         .on_action(cx.listener(|_, _: &actions::NextTab, _, cx| pairs::on_tabs(cx, |e, cx| e.cycle_tab(1, cx))))
         .on_action(cx.listener(|_, _: &actions::PreviousTab, _, cx| pairs::on_tabs(cx, |e, cx| e.cycle_tab(-1, cx))))
         .on_action(cx.listener(|_, tab: &actions::GoToTab, _, cx| {

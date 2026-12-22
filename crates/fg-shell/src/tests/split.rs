@@ -219,3 +219,15 @@ fn the_panes_can_be_compared(cx: &mut TestAppContext) {
     act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\z")), cx));
     assert!(!testing::has_id(&mut visual, ("compare-bar", 0usize)));
 }
+
+#[gpui_kit::test]
+fn comparing_ends_with_the_pane_that_closed(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = split(cx, false);
+    press(&mut visual, "ctrl-shift-m");
+    act(&mut visual, |e, _| e.dual_view.diff_only = true);
+    press(&mut visual, "ctrl-alt-w");
+    beside(&mut visual, "C:\\y");
+    let two = read(&mut visual, |e| e.dual_view);
+    assert!(two.shown && !two.compare && !two.diff_only);
+}

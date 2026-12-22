@@ -6,6 +6,7 @@
 
 use super::actions::ActionState;
 use super::archive::ArchiveState;
+use super::beside::ClosedBeside;
 use super::choose::Choosing;
 use super::compare::CompareState;
 use super::find::Searching;
@@ -41,13 +42,17 @@ const ROWS_IN_BACKGROUND: usize = 5_000;
 const FLASH_FOR: Duration = Duration::from_millis(1200);
 
 /// A tab Ctrl+Shift+T can bring back.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct ClosedTab {
+    /// What it was called while it was open.
+    pub id: TabId,
     pub location: Location,
     pub view: ViewMode,
     pub tiles: Option<TileSize>,
     pub pane: usize,
     pub index: usize,
+    /// The second pane that closed with it, for an app whose tabs have their own (`beside.rs`).
+    pub beside: Option<ClosedBeside>,
 }
 
 /// The few settings the explorer reads, taken in one go (so no code path reads a global that a test or an

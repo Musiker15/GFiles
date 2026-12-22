@@ -188,6 +188,7 @@ mod view_mode_tests;
 
 pub use actions_types::*;
 pub use archive_types::*;
+pub use beside::Stand;
 pub use choose::Choosing;
 pub use compare::Comparison;
 pub use core_source::CoreSource;

@@ -381,6 +381,8 @@ impl TabBar {
                     drops::take(&folder, files, cx);
                 }
             }))
+            // The keyboard stays in the files; only the Tab key brings it here.
+            .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .on_click(move |_, _, cx| Self::show(id, cx))
             .on_mouse_up(MouseButton::Middle, move |_, window, cx| close(Some(id), window, cx))
             .into_any_element()

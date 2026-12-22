@@ -14,6 +14,7 @@ use fg_views::pairs::Pairs;
 use fg_views::sidebar::FilesSidebar;
 use fg_views::split::split;
 use fg_views::tab_bar::{self, TabBar};
+use glint_explorer::explorer::TabId;
 use glint_explorer::platform::dragdrop::{self, DropTarget};
 use glint_explorer::{core_bridge, explorer, state};
 use glint_kit::kit::prelude::*;
@@ -58,6 +59,8 @@ pub struct FilesWindow {
     /// What had the keyboard before the basket's drawer opened.
     pub(crate) before_drawer: Option<FocusHandle>,
     pub(crate) hop: Entity<HopOverlay>,
+    /// The active tab, as of the last change to the tabs.
+    active_tab: Option<TabId>,
     /// Gone with the window: Windows then knows it takes no files any more.
     _drop_target: Option<DropTarget>,
     _subscriptions: Vec<Subscription>,
@@ -178,6 +181,7 @@ impl FilesWindow {
             drawer,
             before_drawer: None,
             hop: cx.new(|cx| HopOverlay::new(window, cx)),
+            active_tab: None,
             _drop_target: Self::take_drops(window, cx),
             _subscriptions: subscriptions,
         }
@@ -255,6 +259,16 @@ impl FilesWindow {
         self.follow_info(window, cx);
         self.follow_drawer(cx);
         cx.notify();
+    }
+
+    /// The tabs changed. If another one is active, its files have the keyboard: it may still be in the other pane, or
+    /// in what was used to get there.
+    pub(crate) fn follow_tab(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let active = explorer::explorer(cx).read(cx).active_tab_id();
+        if self.active_tab.replace(active) != Some(active) && !window.has_active_dialog(cx) {
+            // Once the panes have followed too.
+            cx.defer_in(window, Self::focus_files);
+        }
     }
 
     /// The active pane's views.

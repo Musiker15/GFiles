@@ -3,8 +3,23 @@
 //! history and its selection, and isn't watched.
 
 use super::model::Explorer;
-use super::types::{ExplorerEvent, Pane, TabId};
-use gpui_kit::Context;
+use super::tab::Tab;
+use super::types::{ExplorerEvent, Pane, TabId, ViewMode};
+use glint_model::grid::TileSize;
+use glint_model::location::Location;
+use gpui_kit::{Axis, Context};
+
+/// How a tab's two panes stand: along which axis, and the first one's share of the room.
+pub type Stand = (Axis, f32);
+
+/// A second pane that closed with its tab.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct ClosedBeside {
+    location: Location,
+    view: ViewMode,
+    tiles: Option<TileSize>,
+    stand: Stand,
+}
 
 impl Explorer {
     /// Takes the second pane off the screen and gives back its tab, which is parked. The first pane has the keyboard.
@@ -135,6 +150,43 @@ impl Explorer {
         let tab = self.tabs.remove(&id);
         self.let_tab_go(id, tab, cx);
         self.changed(cx);
+    }
+
+    /// Closes the parked tab `id`, the second pane of `first`. If `first` was closed too, both come back together
+    /// ([`Self::reopen_with_beside`]).
+    pub fn forget_beside_of(&mut self, first: TabId, id: TabId, stand: Stand, cx: &mut Context<Self>) {
+        if !self.is_parked(id) {
+            return;
+        }
+        if let Some(tab) = self.tabs.get(&id)
+            && let Some(closed) = self.closed_tabs.iter_mut().rev().find(|closed| closed.id == first)
+        {
+            closed.beside = Some(ClosedBeside {
+                location: tab.location.clone(),
+                view: tab.usual.view(),
+                tiles: tab.tiles,
+                stand,
+            });
+        }
+        self.forget_parked(id, cx);
+    }
+
+    /// Ctrl+Shift+T where tabs have their own second pane: the last closed tab, and its second pane if it had one, which
+    /// is parked. Gives back both and how they stood.
+    pub fn reopen_with_beside(&mut self, cx: &mut Context<Self>) -> Option<(TabId, TabId, Stand)> {
+        let beside = self.closed_tabs.last_mut()?.beside.take();
+        self.reopen_closed_tab(cx);
+        let ClosedBeside {
+            location,
+            view,
+            tiles,
+            stand,
+        } = beside?;
+        let first = self.active_tab_id();
+        let id = self.new_tab_id();
+        self.tabs
+            .insert(id, Tab::blank(id, location, view, None).with_tiles(tiles));
+        Some((first, id, stand))
     }
 
     /// Whether `id` is a tab that no pane has.

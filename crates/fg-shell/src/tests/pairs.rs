@@ -237,3 +237,97 @@ fn a_narrow_window_has_one_pane(cx: &mut TestAppContext) {
     assert_eq!(folders(&mut visual), ["C:\\x", "C:\\y"]);
     assert_eq!(shown(&mut visual), "C:\\x", "the keyboard stays where it is");
 }
+
+/// Files keeps both folders and how they stand with a closed tab (`ShellPanesPage.xaml.cs:669-679`).
+#[gpui_kit::test]
+fn a_split_tab_comes_back_with_both_panes(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    beside(&mut visual, "C:\\y");
+    press(&mut visual, "alt-shift-h");
+    act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\z")), cx));
+    act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\x\\docs")), cx));
+    beside(&mut visual, "C:\\z");
+    let [split, plain, other] = bar(&mut visual)[..] else {
+        panic!("three tabs")
+    };
+    act(&mut visual, |e, cx| e.activate_tab(plain, cx));
+    act(&mut visual, |e, cx| e.close_other_tabs(plain, cx));
+    assert_eq!(tabs_in_all(&mut visual), 1);
+    assert!(pair_of(&mut visual, split).is_none() && pair_of(&mut visual, other).is_none());
+    // The newest first, each with its own second pane.
+    press(&mut visual, "ctrl-shift-t");
+    assert_eq!(folders(&mut visual), ["C:\\x\\docs", "C:\\z"]);
+    press(&mut visual, "ctrl-shift-t");
+    assert_eq!(folders(&mut visual), ["C:\\x", "C:\\y"]);
+    let first = bar(&mut visual)[0];
+    assert_eq!(pair_of(&mut visual, first).map(|pair| pair.axis), Some(Axis::Vertical));
+    assert_eq!((bar(&mut visual).len(), tabs_in_all(&mut visual)), (3, 5));
+}
+
+/// What was the second pane is a tab of its own in the workspace, so the first tab has room for another.
+#[gpui_kit::test]
+fn a_workspace_that_takes_the_second_pane_into_the_bar_ends_the_pair(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    let first = bar(&mut visual)[0];
+    act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\y")), cx));
+    let (session, scrolls) = read(&mut visual, Explorer::workspace_layout);
+    let workspace = glint_model::store::Workspace {
+        id: "ws-1".into(),
+        name: "two".into(),
+        session,
+        dual_split: None,
+        scrolls,
+    };
+    press(&mut visual, "ctrl-w");
+    beside(&mut visual, "C:\\y");
+    act(&mut visual, |e, cx| {
+        assert!(e.apply_workspace(&workspace, cx));
+    });
+    assert_eq!((bar(&mut visual).len(), tabs_in_all(&mut visual)), (2, 2));
+    assert_eq!(pair_of(&mut visual, first), None);
+    act(&mut visual, |e, cx| e.activate_tab(first, cx));
+    press(&mut visual, "ctrl-shift-s");
+    assert_eq!(folders(&mut visual), ["C:\\x", "C:\\x"]);
+    assert_eq!(bar(&mut visual).len(), 2);
+}
+
+/// Files dragged over a tab, hop mode and the keys show it with the same call.
+#[gpui_kit::test]
+fn the_keys_go_to_the_pane_that_is_active_after_a_tab_changed(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    beside(&mut visual, "C:\\y");
+    let first = bar(&mut visual)[0];
+    act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\z")), cx));
+    beside(&mut visual, "C:\\y");
+    press(&mut visual, "f6");
+    assert_eq!(shown(&mut visual), "C:\\y");
+    act(&mut visual, |e, cx| e.activate_tab(first, cx));
+    assert_eq!(shown(&mut visual), "C:\\x");
+    press(&mut visual, "home");
+    press(&mut visual, "enter");
+    assert_eq!(folders(&mut visual), ["C:\\x\\docs", "C:\\y"]);
+}
+
+#[gpui_kit::test]
+fn a_click_on_a_tab_gives_the_keyboard_to_its_files(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    let first = bar(&mut visual)[0];
+    act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\z")), cx));
+    // The second click is on the tab shown already.
+    for _ in 0..2 {
+        let at = testing::by_id(&mut visual, ("fg-tab", usize::try_from(first.0).unwrap_or_default()))
+            .bounds()
+            .center();
+        testing::press_at(&mut visual, at, 1);
+        frame(&mut visual);
+        act(&mut visual, |e, cx| e.select_only(None, cx));
+        press(&mut visual, "home");
+        assert_eq!(read(&mut visual, |e| e.selected_paths().len()), 1);
+    }
+    press(&mut visual, "enter");
+    assert_eq!(shown(&mut visual), "C:\\x\\docs");
+}
