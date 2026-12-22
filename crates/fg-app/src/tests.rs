@@ -109,6 +109,14 @@ fn any_other_start_asks_for_a_running_copy() {
     assert_eq!(app::run(Launched::Exit), 0, "nothing opens");
 }
 
+#[test]
+fn only_the_whole_command_removes_the_integration() {
+    assert!(app::removes_integration(args(&["--remove-integration"])));
+    assert!(!app::removes_integration(args(&["--remove-integration", "C:\\x"])));
+    assert!(!app::removes_integration(args(&["C:\\x"])));
+    assert!(!app::removes_integration(args(&[])));
+}
+
 /// `GFiles "C:\"` reaches the app as `C:"`: Windows takes `\"` for a quote in the name.
 #[test]
 fn a_drive_given_in_quotes_is_its_root() {

@@ -31,6 +31,7 @@ mod background;
 mod commands;
 mod drops;
 mod info;
+mod integration;
 mod launches;
 mod look;
 mod menu;

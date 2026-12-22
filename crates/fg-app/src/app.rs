@@ -66,6 +66,11 @@ pub fn launched(
     Ok(Launched::Measured(Measured { folder, scroll }))
 }
 
+/// Whether the command line `args` only asks to take out what Windows runs this copy for, as an uninstaller does.
+pub fn removes_integration(args: impl IntoIterator<Item = OsString>) -> bool {
+    args.into_iter().eq(["--remove-integration"])
+}
+
 /// Whether this run's numbers are kept: of its start (scripts/bench.mjs) or its frames (scripts/compare.ps1).
 #[must_use]
 pub fn measuring() -> bool {

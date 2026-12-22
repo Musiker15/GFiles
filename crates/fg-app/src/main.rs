@@ -1,5 +1,7 @@
 //! GFiles.exe: Files' look on Glint's engine. Started with a folder, it opens there; without, on the home page.
 //! `GFiles --bench-scroll <folder>` runs the measured run on the folder (`fg_app::bench`) and quits.
+//! `GFiles --remove-integration` takes out what File Explorer and Windows run this copy for, shows nothing, and ends with 0,
+//! or with 1 if something was left.
 #![forbid(unsafe_code)]
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
@@ -22,6 +24,16 @@ fn main() {
     // Glint's helpers run as the app's own exe started again with a worker's arguments.
     if let Some(code) = glint_core::worker() {
         std::process::exit(code);
+    }
+    if app::removes_integration(std::env::args_os().skip(1)) {
+        // Before any window, and without asking whether another copy runs.
+        if let Err(why) = fg_shell::remove_integration() {
+            glint_core::crash::note(format_args!(
+                "GFiles couldn't give File Explorer everything back: {why}"
+            ));
+            std::process::exit(1);
+        }
+        return;
     }
     let args = std::env::args_os().skip(1);
     // One GFiles runs: a later start hands it its folders and ends here, before any window.

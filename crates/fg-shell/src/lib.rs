@@ -13,6 +13,7 @@ mod basket;
 mod compare;
 mod events;
 mod info_pane;
+mod integration;
 mod keys;
 mod launches;
 mod lego;
@@ -36,6 +37,7 @@ use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
 use glint_model::store::{Accent, StartFolder};
+use glint_views::components::settings::integration::offer_to_keep_running;
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
 use glint_win::window::Hwnd;
 use restore_guard::Restore;
@@ -57,6 +59,8 @@ pub fn name_the_app() {
     glint_model::i18n::set_app_name(NAME);
     glint_core::set_install_mark(INSTALL_MARK);
 }
+
+pub use integration::remove_integration;
 
 /// How long the window stays hidden waiting for the first folder, as Glint's (`startup::SHOWN_EMPTY_AFTER`).
 const SHOWN_EMPTY_AFTER: Duration = Duration::from_millis(120);
@@ -107,6 +111,7 @@ pub fn init(cx: &mut App, measured: bool) {
     marked::init(cx);
     glint_views::dialogs::remote::push_to_core(cx);
     look_like_files(cx);
+    offer_to_keep_running(cx);
     look::init(cx);
 }
 
