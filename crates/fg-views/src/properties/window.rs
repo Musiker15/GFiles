@@ -6,6 +6,7 @@ use super::details::{Cleared, DetailsPage};
 use super::drive::{Asked, DrivePage};
 use super::general::{Entered, Found, GeneralPage};
 use super::hashes::HashesPage;
+use super::readers::Readers;
 use super::shortcut::ShortcutPage;
 use super::{AnyPage, Failure, SharedHost, reason, save_begins, save_ended};
 use crate::sidebar::id_of;
@@ -43,10 +44,22 @@ enum Read {
     Nothing(String),
 }
 
+/// Whether the window goes once what is written is written, or the drive is formatted.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Leaving {
+    No,
+    /// It was closed meanwhile. It stays all the same where something couldn't be saved.
+    Closed,
+    /// The main window is gone, so it goes whatever becomes of what it saves.
+    Alone,
+}
+
 /// A properties window's content.
 pub struct PropertiesWindow {
     subject: Subject,
     host: SharedHost,
+    /// Who reads the items now.
+    readers: Entity<Readers>,
     general: Entity<GeneralPage>,
     /// What stands for it where the window is about a drive.
     drive: Option<Entity<DrivePage>>,
@@ -57,8 +70,7 @@ pub struct PropertiesWindow {
     saving: bool,
     /// Whether Windows' window that formats the drive is over this one.
     formatting: bool,
-    /// It was closed while it saved or the drive was formatted, and goes once that is done.
-    leaving: bool,
+    leaving: Leaving,
     failures: Vec<Failure>,
     /// When it was asked for, until what it is about is drawn.
     asked: Option<Instant>,
@@ -68,7 +80,8 @@ pub struct PropertiesWindow {
 impl PropertiesWindow {
     /// The properties of `subject`.
     pub fn new(subject: Subject, host: SharedHost, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let general = cx.new(|cx| GeneralPage::new(host.clone(), cx));
+        let readers = cx.new(|_| Readers::default());
+        let general = cx.new(|cx| GeneralPage::new(host.clone(), readers.clone(), cx));
         let focus = cx.focus_handle();
         let subscriptions = vec![
             cx.observe(&general, |_, _, cx| cx.notify()),
@@ -94,6 +107,7 @@ impl PropertiesWindow {
         let mut this = Self {
             subject,
             host,
+            readers,
             pages: vec![(Page::General, first)],
             general,
             drive: None,
@@ -101,7 +115,7 @@ impl PropertiesWindow {
             focus,
             saving: false,
             formatting: false,
-            leaving: false,
+            leaving: Leaving::No,
             failures: Vec::new(),
             asked: None,
             _subscriptions: subscriptions,
@@ -177,10 +191,10 @@ impl PropertiesWindow {
                 .update(cx, |_, window, cx| {
                     this.update(cx, |this, cx| {
                         page.update(cx, |page, cx| page.set_formatting(false, cx));
-                        if this.leaving {
-                            this.leave(window, cx);
-                        } else {
+                        if this.leaving == Leaving::No {
                             this.read(window, cx);
+                        } else {
+                            this.leave(window, cx);
                         }
                     });
                 })
@@ -200,7 +214,8 @@ impl PropertiesWindow {
                 match page {
                     Page::General => (page, general.clone()),
                     Page::Hashes => {
-                        let hashes = cx.new(|cx| HashesPage::new(first, window, cx));
+                        let readers = self.readers.clone();
+                        let hashes = cx.new(|cx| HashesPage::new(first, readers, window, cx));
                         (page, Rc::new(hashes))
                     }
                     Page::Shortcut => {
@@ -216,17 +231,22 @@ impl PropertiesWindow {
                     }
                     Page::Details => {
                         let paths = about.iter().map(|item| item.path.clone()).collect();
-                        let details = cx.new(|_| DetailsPage::new(paths));
+                        let readers = self.readers.clone();
+                        let details = cx.new(|_| DetailsPage::new(paths, readers));
                         cx.observe(&details, |_, _, cx| cx.notify()).detach();
                         cx.subscribe_in(&details, window, |this, _, _: &Entered, window, cx| {
                             this.save(window, cx);
                         })
                         .detach();
-                        cx.subscribe(&details, |this, _, cleared: &Cleared, cx| {
+                        cx.subscribe_in(&details, window, |this, _, cleared: &Cleared, window, cx| {
                             this.failures.clone_from(&cleared.0);
                             let paths = this.paths();
                             this.host.clone().changed(&paths, cx);
-                            cx.notify();
+                            if this.leaving != Leaving::No && this.may_go() {
+                                this.leave(window, cx);
+                            } else {
+                                this.stay(cx);
+                            }
                         })
                         .detach();
                         (page, Rc::new(details))
@@ -319,7 +339,13 @@ impl PropertiesWindow {
     /// Set once nobody wants the folder's count any more.
     #[cfg(test)]
     pub(crate) fn stop(&self, cx: &App) -> std::sync::Arc<std::sync::atomic::AtomicBool> {
-        self.general.read(cx).stop()
+        self.readers.read(cx).stop()
+    }
+
+    /// Who reads the items now.
+    #[cfg(test)]
+    pub(crate) fn clone_readers(&self) -> Entity<Readers> {
+        self.readers.clone()
     }
 
     /// What the window is about, which has another path once it was renamed.
@@ -356,20 +382,45 @@ impl PropertiesWindow {
         self.pages.iter().any(|(_, page)| page.is_changed(cx))
     }
 
-    /// Whether the window may go now. While it saves or the drive is formatted, it goes once that is done.
-    fn may_close(&mut self, _: &mut Context<Self>) -> bool {
-        self.leaving = self.saving || self.formatting;
-        !self.leaving
+    /// Whether the window may go now. While something is written or the drive is formatted, it goes once that is done.
+    fn may_close(&mut self, cx: &mut Context<Self>) -> bool {
+        let writing = self.pages.iter().any(|(_, page)| page.is_writing(cx));
+        let busy = self.saving || self.formatting || writing;
+        if self.leaving != Leaving::Alone {
+            self.leaving = if busy { Leaving::Closed } else { Leaving::No };
+        }
+        !busy
     }
 
-    /// Closes the window, once what it is saving is saved.
+    /// Whether nobody has to be told any more what couldn't be saved.
+    fn may_go(&self) -> bool {
+        self.failures.is_empty() || self.leaving == Leaving::Alone
+    }
+
+    /// Something was written, not all of it maybe, and the window stays.
+    fn stay(&mut self, cx: &mut Context<Self>) {
+        self.leaving = Leaving::No;
+        for (_, page) in &self.pages {
+            page.written(cx);
+        }
+        cx.notify();
+    }
+
+    /// The main window is gone, and this one goes too, once what it is saving is saved or couldn't be.
+    pub fn go(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.leaving = Leaving::Alone;
+        self.leave(window, cx);
+    }
+
+    /// Closes the window, once what it is saving is saved. It stays where something couldn't be, which is told then.
     pub fn leave(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.may_close(cx) {
             window.remove_window();
         }
     }
 
-    /// Saves all pages, General first, whose new name the others go by. Without a failure the window closes.
+    /// Saves all pages, General first, whose new name the others go by. Without a failure the window closes. Nothing
+    /// reads the items meanwhile.
     pub fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.saving || !self.is_changed(cx) {
             return;
@@ -381,29 +432,43 @@ impl PropertiesWindow {
         // The view is held until all is saved, whatever becomes of its window.
         let (this, handle) = (cx.entity(), window.window_handle());
         let (pages, host) = (self.pages.clone(), self.host.clone());
+        let turn = Readers::turn(&self.readers, cx);
         cx.spawn(async move |_, cx| {
+            let turn = turn.await;
             let mut failures = Vec::new();
             let mut again = false;
-            for (_, page) in &pages {
+            // A protected file takes nothing more, so that waits until the other pages have written what they had.
+            let mut protects = true;
+            for (of, page) in &pages {
                 if !cx.update(|cx| page.is_changed(cx)) {
                     continue;
                 }
                 let saved = cx.update(|cx| page.save(cx));
                 if let Err(failed) = saved.await {
                     failures.extend(failed);
+                    protects &= *of == Page::General;
                     again |= cx.update(|cx| page.may_try_again(cx));
                 }
                 this.update(cx, Self::follow);
             }
-            let done = failures.is_empty();
-            let (leaving, paths) = this.update(cx, |this, cx| {
+            for (_, page) in pages.iter().filter(|_| protects) {
+                let saved = cx.update(|cx| page.protect(cx));
+                failures.extend(saved.await.err().into_iter().flatten());
+            }
+            let (goes, paths) = this.update(cx, |this, cx| {
                 this.saving = false;
                 this.failures = failures;
-                cx.notify();
-                (this.leaving, this.paths())
+                let goes = this.may_go();
+                if !goes {
+                    this.stay(cx);
+                }
+                (goes, this.paths())
             });
-            cx.update(|cx| host.changed(&paths, cx));
-            if done || leaving {
+            cx.update(|cx| {
+                turn.end(cx);
+                host.changed(&paths, cx);
+            });
+            if goes {
                 // Gone already where the app is ending.
                 handle
                     .update(cx, |_, window, cx| this.update(cx, |this, cx| this.leave(window, cx)))

@@ -50,6 +50,9 @@ pub fn count(paths: &[PathBuf], stop: &AtomicBool, progress: &dyn Fn(Totals)) ->
     asked.extend(paths.iter().map(PathBuf::as_path));
     let apart = |path: &&PathBuf| !path.ancestors().skip(1).any(|above| asked.contains(above));
     for path in paths.iter().filter(apart) {
+        if stop.load(Ordering::Relaxed) {
+            return None;
+        }
         match std::fs::symlink_metadata(exact_path(path)) {
             Ok(found) if found.file_attributes() & attr::DIRECTORY != 0 => {
                 totals.folders += u64::from(paths.len() > 1);

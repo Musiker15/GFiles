@@ -61,6 +61,17 @@ Looking at it brought up six faults the tests hadn't found. All are fixed:
 - Tab went on to controls below the edge of the page, and the page didn't scroll along.
 - For several items, the folders among them were missing from the count of folders.
 
+A review of the code found seven more, each fixed with a test:
+
+- Editing a comment of several lines made one line of it.
+- After the properties of a file were cleared or saved, the page with the hashes still showed the sums from before, and
+  the first page the old size.
+- While the sums of a file were made, its details couldn't be edited or saved.
+- A folder couldn't be renamed while it was still counted.
+- A new title and "Read-only" couldn't be saved together, because the file was protected first.
+- Closing the main window could cut "Clear all properties" off in the middle.
+- A window that was closed while it saved went away even if something couldn't be saved, and nobody was told.
+
 "Save" also has the accent color now, as in Files, and so has the main button of every other dialog.
 
 Not looked at:

@@ -67,6 +67,8 @@ fn name_of(show: Show) -> SharedString {
 /// What was read, and what stands in the controls.
 struct Form {
     before: Contents,
+    /// What the boxes held for it, in the order of [`boxes`](Self::boxes). They leave line breaks out.
+    given: [SharedString; 3],
     /// The target, or the address.
     target: Entity<InputState>,
     arguments: Entity<InputState>,
@@ -99,6 +101,7 @@ impl Form {
         let (folder, folder_heard) = field(link.folder);
         Self {
             before,
+            given: [&target, &arguments, &folder].map(|input| input.read(cx).value()),
             target,
             arguments,
             folder,
@@ -108,21 +111,27 @@ impl Form {
         }
     }
 
+    /// What stands in the boxes: the target or the address, the arguments and the folder.
+    fn boxes(&self, cx: &App) -> [SharedString; 3] {
+        [&self.target, &self.arguments, &self.folder].map(|input| input.read(cx).value())
+    }
+
     /// What the controls say is to be in the file.
     fn after(&self, cx: &App) -> Contents {
-        let text = |input: &Entity<InputState>| input.read(cx).value().trim().to_owned();
+        let [target, arguments, folder] = self.boxes(cx);
+        let [had_target, had_arguments, had_folder] = &self.given;
         match &self.before {
-            Contents::Web(_) => Contents::Web(text(&self.target)),
+            Contents::Web(_) => Contents::Web(target.trim().to_owned()),
             Contents::Link(before) => {
                 // What wasn't touched stays to the letter, spaces at its ends too.
-                let kept = |was: &String, input| {
-                    let now = text(input);
-                    if now == was.trim() { was.clone() } else { now }
+                let kept = |was: &String, had: &SharedString, now: &SharedString| {
+                    let now = now.trim();
+                    if now == had.trim() { was.clone() } else { now.to_owned() }
                 };
                 Contents::Link(Link {
-                    target: kept(&before.target, &self.target),
-                    arguments: kept(&before.arguments, &self.arguments),
-                    folder: kept(&before.folder, &self.folder),
+                    target: kept(&before.target, had_target, &target),
+                    arguments: kept(&before.arguments, had_arguments, &arguments),
+                    folder: kept(&before.folder, had_folder, &folder),
                     show: self.show,
                     as_admin: self.as_admin,
                     ..before.clone()
@@ -137,7 +146,7 @@ enum State {
     Closed,
     Reading,
     Failed(SharedString),
-    Read(Form),
+    Read(Box<Form>),
 }
 
 pub(super) struct ShortcutPage {
@@ -175,7 +184,7 @@ impl ShortcutPage {
             let read = read.await;
             this.update_in(cx, |this, window, cx| {
                 this.state = match read {
-                    Ok(contents) => State::Read(Form::new(contents, window, cx)),
+                    Ok(contents) => State::Read(Box::new(Form::new(contents, window, cx))),
                     Err(error) => State::Failed(reason(&error)),
                 };
                 cx.notify();
@@ -295,6 +304,7 @@ impl PageView for ShortcutPage {
         }
         let path = self.path.clone();
         let written = after.clone();
+        let given = form.boxes(cx);
         let writing = cx.background_spawn(async move { written.write(&path, &before) });
         cx.spawn(async move |this, cx| {
             if let Err(error) = writing.await {
@@ -303,8 +313,13 @@ impl PageView for ShortcutPage {
                     reason: reason(&error),
                 }]);
             }
-            this.update(cx, |this, cx| this.change(cx, |form| form.before = after))
-                .ok();
+            this.update(cx, |this, cx| {
+                this.change(cx, |form| {
+                    form.before = after;
+                    form.given = given;
+                });
+            })
+            .ok();
             Ok(())
         })
     }

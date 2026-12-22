@@ -376,14 +376,81 @@ fn closing_waits_for_a_save_that_runs(cx: &mut TestAppContext) {
     assert_eq!(windows(cx), 1);
     assert!(!ended.get());
 
+    told.try_send(Ok(())).expect("sent");
+    visual.run_until_parked();
+    assert_eq!(windows(cx), 0, "it was closed");
+    assert!(ended.get());
+}
+
+/// Whoever closes the window while it saves would else take it for saved.
+#[gpui_kit::test]
+fn a_save_that_fails_keeps_a_window_that_was_closed_meanwhile(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = about(cx, &Rc::default(), vec![folder.file("a.txt", 1)]);
+    let told = with_a_change(&mut visual, &view);
+    glint::click(&mut visual, "fg-properties-save");
+    glint::click(&mut visual, "fg-properties-cancel");
     let failure = Failure {
         what: "Name".into(),
         reason: "in use".into(),
     };
     told.try_send(Err(vec![failure])).expect("sent");
     visual.run_until_parked();
-    assert_eq!(windows(cx), 0, "it was closed");
-    assert!(ended.get());
+    assert_eq!(windows(cx), 1);
+    assert_eq!(label(&mut visual, ("fg-properties-failure", 0_usize)), "Name: in use");
+    glint::click(&mut visual, "fg-properties-cancel");
+    assert_eq!(windows(cx), 0, "now it is known");
+}
+
+#[gpui_kit::test]
+fn a_save_that_fails_keeps_no_window_once_the_main_one_is_gone(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = about(cx, &Rc::default(), vec![folder.file("a.txt", 1)]);
+    let told = with_a_change(&mut visual, &view);
+    glint::click(&mut visual, "fg-properties-save");
+    visual.update(|window, cx| view.update(cx, |view, cx| view.go(window, cx)));
+    assert_eq!(windows(cx), 1);
+    told.try_send(Err(Vec::from([Failure {
+        what: "Name".into(),
+        reason: "in use".into(),
+    }])))
+    .expect("sent");
+    visual.run_until_parked();
+    assert_eq!(windows(cx), 0);
+}
+
+/// Windows renames no folder while something in it is read.
+#[gpui_kit::test]
+fn nothing_is_written_while_the_window_reads(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    folder.file("one/a.txt", 1);
+    let host = Rc::new(FakeHost::default());
+    *host.refuses.borrow_mut() = Some("in use".into());
+    let (mut visual, view) = about(cx, &host, vec![folder.path().join("one")]);
+    let counted = |visual: &mut VisualTestContext| {
+        glint::settle(visual, "it is counted", |visual| {
+            !glint::has_id(visual, "fg-properties-counting")
+        });
+        value(visual, "contents")
+    };
+    assert_eq!(counted(&mut visual), "Contents: 1 file, 0 folders");
+
+    let reading = visual
+        .update(|_, cx| view.read(cx).clone_readers())
+        .update(&mut visual, |readers, _| readers.begin())
+        .expect("free");
+    type_name(&mut visual, &view, "two");
+    save(&mut visual);
+    assert!(reading.stop.load(Ordering::Relaxed), "it is asked to end");
+    assert_eq!(host.renames.borrow().len(), 0, "it hasn't ended yet");
+    folder.file("one/b.txt", 1);
+    drop(reading);
+    visual.run_until_parked();
+    assert_eq!(host.renames.borrow().len(), 1);
+    assert_eq!(counted(&mut visual), "Contents: 2 files, 0 folders", "it goes on after");
 }
 
 #[gpui_kit::test]

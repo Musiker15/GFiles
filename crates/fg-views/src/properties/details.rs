@@ -2,6 +2,7 @@
 
 use super::general::Entered;
 use super::parts::{self, boxed_line, card, fold};
+use super::readers::Readers;
 use super::{Failure, PageView, Saved, reason, save_begins, save_ended};
 use fg_properties::{Detail, Section, Value, clearable, details, write_details};
 use fg_theme::{FilesPalette, palette};
@@ -42,6 +43,8 @@ struct Row {
     detail: Detail,
     name: SharedString,
     field: Field,
+    /// What the box held for the value in the files. A box of one line leaves line breaks out.
+    given: SharedString,
 }
 
 impl Row {
@@ -76,8 +79,12 @@ impl Row {
             .detach();
             Field::Lines(input)
         };
-        let name = name_of(&detail);
-        Self { detail, name, field }
+        Self {
+            name: name_of(&detail),
+            given: field.text(cx),
+            detail,
+            field,
+        }
     }
 
     /// What was typed, where it is something else than before.
@@ -88,7 +95,7 @@ impl Row {
         let typed = self.field.text(cx);
         let typed = typed.trim();
         // As Windows' own window writes lines.
-        let changed = typed != given(&self.detail).trim();
+        let changed = typed != self.given.trim();
         changed.then(|| {
             let text = (!typed.is_empty()).then(|| typed.replace('\n', "\r\n"));
             (self.detail.key, self.name.clone(), text)
@@ -117,7 +124,7 @@ impl Row {
 fn given(detail: &Detail) -> SharedString {
     match &detail.value {
         Value::One(state) if detail.key == "System.FilePlaceholderStatus" => sync_state(state),
-        Value::One(text) => text.replace("\r\n", "\n").into(),
+        Value::One(text) => text.replace("\r\n", "\n").replace('\r', "\n").into(),
         Value::None | Value::Several => SharedString::default(),
     }
 }
@@ -176,6 +183,7 @@ enum State {
 
 pub(super) struct DetailsPage {
     paths: Vec<PathBuf>,
+    readers: Entity<Readers>,
     state: State,
     folded: Vec<Section>,
     /// Set once nobody wants what is being read any more.
@@ -185,9 +193,10 @@ pub(super) struct DetailsPage {
 }
 
 impl DetailsPage {
-    pub(super) fn new(paths: Vec<PathBuf>) -> Self {
+    pub(super) fn new(paths: Vec<PathBuf>, readers: Entity<Readers>) -> Self {
         Self {
             paths,
+            readers,
             state: State::Closed,
             folded: Vec::new(),
             stop: Arc::default(),
@@ -220,12 +229,18 @@ impl DetailsPage {
         }
     }
 
+    /// Reads them, alone: whether they can be written is seen by opening the files for that.
     fn read(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state = State::Reading;
-        let (paths, stop) = (self.paths.clone(), self.stop.clone());
-        let read = cx.background_spawn(async move { details(&paths, &stop) });
+        let stop = self.stop.clone();
+        let turn = Readers::turn(&self.readers, cx);
         cx.spawn_in(window, async move |this, cx| {
-            let read = read.await;
+            let turn = turn.await;
+            // They may have been renamed in a turn before.
+            let Ok(paths) = this.update(cx, |this, _| this.paths.clone()) else {
+                return;
+            };
+            let read = cx.background_spawn(async move { details(&paths, &stop) }).await;
             this.update_in(cx, |this, window, cx| {
                 this.state = match read {
                     Ok(found) if found.is_empty() => State::Failed(t!("Details aren't available for online files")),
@@ -235,6 +250,7 @@ impl DetailsPage {
                 cx.notify();
             })
             .ok();
+            cx.update(|_, cx| turn.end(cx)).ok();
         })
         .detach();
     }
@@ -246,6 +262,14 @@ impl DetailsPage {
             self.folded.push(section);
         }
         cx.notify();
+    }
+
+    /// Has the page read again when it is drawn, unless something was typed: that is worth more.
+    fn read_again(&mut self, cx: &mut Context<Self>) {
+        if !self.is_changed(cx) && matches!(self.state, State::Read(_)) {
+            self.state = State::Closed;
+            cx.notify();
+        }
     }
 
     /// What was typed.
@@ -292,17 +316,22 @@ impl DetailsPage {
         self.state = State::Clearing;
         cx.notify();
         save_begins(cx);
-        let paths = self.paths.clone();
-        let cleared = cx.background_spawn(async move { write(&paths, &changes) });
-        cx.spawn(async move |this, cx| {
-            let failed = cleared.await;
+        let turn = Readers::turn(&self.readers, cx);
+        // The page is held until all is written, whatever becomes of its window.
+        let this = cx.entity();
+        cx.spawn(async move |_, cx| {
+            let turn = turn.await;
+            let paths = this.update(cx, |this, _| this.paths.clone());
+            let failed = cx.background_spawn(async move { write(&paths, &changes) }).await;
             this.update(cx, |this, cx| {
                 this.state = State::Closed;
                 cx.emit(Cleared(failed.told));
                 cx.notify();
-            })
-            .ok();
-            cx.update(save_ended);
+            });
+            cx.update(|cx| {
+                turn.end(cx);
+                save_ended(cx);
+            });
         })
         .detach();
     }
@@ -425,6 +454,7 @@ impl PageView for DetailsPage {
                     for (key, _, text) in changes {
                         if let Some(row) = rows.iter_mut().find(|row| row.detail.key == key) {
                             row.detail.value = text.map_or(Value::None, Value::One);
+                            row.given = given(&row.detail);
                         }
                     }
                 }
@@ -435,16 +465,22 @@ impl PageView for DetailsPage {
         })
     }
 
+    fn is_writing(&self) -> bool {
+        matches!(self.state, State::Clearing)
+    }
+
+    fn written(&mut self, cx: &mut Context<Self>) {
+        self.read_again(cx);
+    }
+
     fn may_try_again(&self) -> bool {
         self.held
     }
 
     fn moved(&mut self, to: &[PathBuf], cx: &mut Context<Self>) {
         self.paths = to.to_vec();
-        // The name and the path are among what it shows, but what was typed is worth more.
-        if !self.is_changed(cx) && matches!(self.state, State::Read(_)) {
-            self.state = State::Closed;
-        }
+        // The name and the path are among what it shows.
+        self.read_again(cx);
     }
 }
 

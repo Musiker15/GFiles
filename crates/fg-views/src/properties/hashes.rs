@@ -4,6 +4,7 @@
 //! Nothing is read before the page is opened, and all sums that are missing come from one reading.
 
 use super::parts::{self, card};
+use super::readers::Readers;
 use super::{PageView, Saved, reason};
 use crate::sidebar::id_of;
 use fg_properties::{About, Algorithm, HashError, expected, hash, matching};
@@ -87,9 +88,12 @@ pub(super) struct HashesPage {
     comparing: bool,
     /// Why that has no sum.
     not_compared: Option<SharedString>,
-    /// Set when nobody wants the sums any more.
+    /// Set when nobody wants the other file's sum any more.
     stop: Arc<AtomicBool>,
-    _heard: Subscription,
+    readers: Entity<Readers>,
+    /// How often the file was written to since it was first read.
+    writes: usize,
+    _subscriptions: [Subscription; 2],
 }
 
 impl Drop for HashesPage {
@@ -99,7 +103,7 @@ impl Drop for HashesPage {
 }
 
 impl HashesPage {
-    pub(super) fn new(about: &About, window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(about: &About, readers: Entity<Readers>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let typed = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Enter a hash to compare")));
         let heard = cx.subscribe(&typed, |this, _, event: &InputEvent, cx| {
             if matches!(event, InputEvent::Change) {
@@ -118,7 +122,10 @@ impl HashesPage {
             comparing: false,
             not_compared: None,
             stop: Arc::new(AtomicBool::new(false)),
-            _heard: heard,
+            // The file can be read again: what is missing is made.
+            _subscriptions: [heard, cx.observe(&readers, |_, _, cx| cx.notify())],
+            readers,
+            writes: 0,
         }
     }
 
@@ -153,11 +160,14 @@ impl HashesPage {
         if missing.is_empty() {
             return;
         }
+        let Some(reading) = self.readers.update(cx, |readers, _| readers.begin()) else {
+            return;
+        };
         self.making = Some((missing.clone(), 0));
-        let (path, stop) = (self.path.clone(), self.stop.clone());
+        let (path, writes) = (self.path.clone(), self.writes);
         let (says, heard) = async_channel::unbounded();
         let made = cx.background_spawn(async move {
-            hash(&path, &missing, &stop, &|read| {
+            hash(&path, &missing, &reading.stop, &|read| {
                 // Nobody listens any more only once the window is gone.
                 says.try_send(read).ok();
             })
@@ -178,6 +188,9 @@ impl HashesPage {
             this.update(cx, |this, cx| {
                 this.making = None;
                 match made {
+                    // It is made again once the file is free.
+                    Err(HashError::Stopped) => {}
+                    _ if this.writes != writes => {}
                     Ok(sums) => this.sums.extend(sums),
                     Err(error) => {
                         // Sums of what the file was before would be no sums of what it is.
@@ -438,6 +451,15 @@ impl PageView for HashesPage {
         if let [path] = to {
             self.path.clone_from(path);
         }
+    }
+
+    fn written(&mut self, cx: &mut Context<Self>) {
+        self.sums.clear();
+        self.writes += 1;
+        if !self.online {
+            self.failed = None;
+        }
+        cx.notify();
     }
 }
 

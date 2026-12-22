@@ -2,6 +2,7 @@
 //! attributes.
 
 use super::parts::{self, card, divider, fold, in_full, text_line};
+use super::readers::{Readers, Reading};
 use super::{Failure, PageView, Saved, SharedHost, reason};
 use crate::sidebar::id_of;
 use fg_properties::{About, COMPRESSED, Combined, Flags, Totals, about, combine, count, set_flags, unblock};
@@ -16,7 +17,7 @@ use glint_views::components::file_grid::thumbnail::{self, Look, Thumbnails, Want
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::Ordering;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// The picture and the frame round it (`GeneralPage.xaml:73-96`).
@@ -116,6 +117,16 @@ struct Name {
     _heard: Subscription,
 }
 
+/// How far the count of what is in the folders is.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Counting {
+    /// It is done, or there is no folder.
+    Done,
+    /// It begins once nobody has the items alone.
+    Due,
+    Running,
+}
+
 pub(super) struct GeneralPage {
     state: State,
     /// What the items have in common.
@@ -127,27 +138,23 @@ pub(super) struct GeneralPage {
     unblock: bool,
     /// What is in the folders among the items, as far as it is counted.
     totals: Totals,
-    counting: bool,
-    /// Set when nobody wants the count any more.
-    stop: Arc<AtomicBool>,
+    counting: Counting,
+    /// Whether what is known of the items has to be read again once nobody has them alone.
+    to_read: bool,
+    readers: Entity<Readers>,
     folded: Vec<Part>,
     thumbnails: Entity<Thumbnails>,
     host: SharedHost,
-    _subscriptions: [Subscription; 2],
-}
-
-impl Drop for GeneralPage {
-    fn drop(&mut self) {
-        self.stop.store(true, Ordering::Relaxed);
-    }
+    _subscriptions: [Subscription; 3],
 }
 
 impl GeneralPage {
-    pub(super) fn new(host: SharedHost, cx: &mut Context<Self>) -> Self {
+    pub(super) fn new(host: SharedHost, readers: Entity<Readers>, cx: &mut Context<Self>) -> Self {
         let thumbnails = thumbnail::thumbnails(cx);
         let (service, viewer) = (thumbnails.clone(), cx.entity_id());
         let subscriptions = [
             cx.observe(&thumbnails, |_, _, cx| cx.notify()),
+            cx.observe(&readers, |this, _, cx| this.catch_up(cx)),
             cx.on_release(move |_, cx| {
                 service.update(cx, |thumbnails, cx| thumbnails.release(viewer, cx));
             }),
@@ -159,8 +166,9 @@ impl GeneralPage {
             wanted: Flags::default(),
             unblock: false,
             totals: Totals::default(),
-            counting: false,
-            stop: Arc::new(AtomicBool::new(false)),
+            counting: Counting::Done,
+            to_read: false,
+            readers,
             folded: Vec::new(),
             thumbnails,
             host,
@@ -173,11 +181,9 @@ impl GeneralPage {
         if let [one] = &*found.about {
             self.name = Some(name_box(&one.name, window, cx));
         }
-        if found.about.iter().any(|item| item.folder) {
-            self.count(found.about.iter().map(|item| item.path.clone()).collect(), cx);
-        }
         self.combined = combine(&found.about);
         self.state = State::Items(found);
+        self.count_again(cx);
         cx.notify();
     }
 
@@ -251,19 +257,62 @@ impl GeneralPage {
         self.name.as_ref().map(|name| name.input.clone())
     }
 
-    /// Set once the count is to stop.
-    #[cfg(test)]
-    pub(super) fn stop(&self) -> Arc<AtomicBool> {
-        self.stop.clone()
+    /// Has what is in the folders counted, where there are any.
+    fn count_again(&mut self, cx: &mut Context<Self>) {
+        let State::Items(found) = &self.state else { return };
+        let folders = found.about.iter().any(|item| item.folder);
+        self.counting = if folders { Counting::Due } else { Counting::Done };
+        self.catch_up(cx);
     }
 
-    /// Counts what is at `paths`, shown as it goes on.
-    fn count(&mut self, paths: Vec<PathBuf>, cx: &mut Context<Self>) {
-        self.counting = true;
-        let stop = self.stop.clone();
+    /// Reads and counts what is due, once nobody has the items alone.
+    fn catch_up(&mut self, cx: &mut Context<Self>) {
+        if self.to_read
+            && let State::Items(found) = &self.state
+            && let Some(reading) = self.readers.update(cx, |readers, _| readers.begin())
+        {
+            self.to_read = false;
+            let items = found.about.clone();
+            let read = cx.background_spawn(async move {
+                let stop = reading.stop.clone();
+                let mut now = Vec::with_capacity(items.len());
+                for item in &*items {
+                    if stop.load(Ordering::Relaxed) {
+                        return None;
+                    }
+                    // One that is gone stays as it was.
+                    now.push(about(&item.path).unwrap_or_else(|_| item.clone()));
+                }
+                Some(Arc::<[About]>::from(now))
+            });
+            cx.spawn(async move |this, cx| {
+                let read = read.await;
+                this.update(cx, |this, cx| {
+                    if let Some(now) = read {
+                        this.wrote(now, cx);
+                    } else {
+                        this.to_read = true;
+                        this.catch_up(cx);
+                    }
+                })
+                .ok();
+            })
+            .detach();
+        }
+        if self.counting == Counting::Due
+            && let Some(reading) = self.readers.update(cx, |readers, _| readers.begin())
+        {
+            self.counting = Counting::Running;
+            self.count(reading, cx);
+        }
+    }
+
+    /// Counts what is in the folders, shown as it goes on.
+    fn count(&mut self, reading: Reading, cx: &mut Context<Self>) {
+        let paths = self.paths();
         let (says, heard) = async_channel::unbounded();
         let counted = cx.background_spawn(async move {
-            count(&paths, &stop, &|totals| {
+            count(&paths, &reading.stop, &|totals| {
                 // Nobody listens any more only once the window is gone.
                 says.try_send(totals).ok();
             })
@@ -278,15 +327,37 @@ impl GeneralPage {
                     return;
                 }
             }
-            let Some(totals) = counted.await else { return };
+            let counted = counted.await;
             this.update(cx, |this, cx| {
-                this.totals = totals;
-                this.counting = false;
-                cx.notify();
+                if let Some(totals) = counted {
+                    this.totals = totals;
+                    this.counting = Counting::Done;
+                    cx.notify();
+                } else {
+                    this.counting = Counting::Due;
+                    this.catch_up(cx);
+                }
             })
             .ok();
         })
         .detach();
+    }
+
+    /// Writes `writes` to all items, and answers with what couldn't be.
+    fn write(&self, writes: Vec<Write>, cx: &mut Context<Self>) -> Task<Vec<Failure>> {
+        let State::Items(found) = &self.state else {
+            return Task::ready(Vec::new());
+        };
+        if writes.is_empty() {
+            return Task::ready(Vec::new());
+        }
+        let items = found.about.clone();
+        let written = cx.background_spawn(async move { write_all(&items, &writes) });
+        cx.spawn(async move |this, cx| {
+            let (now, failed) = written.await;
+            this.update(cx, |this, cx| this.wrote(now, cx)).ok();
+            failed
+        })
     }
 
     fn turn(&mut self, part: Part, cx: &mut Context<Self>) {
@@ -487,7 +558,7 @@ impl GeneralPage {
                             .test_support()
                             .child(said),
                     )
-                    .when(self.counting, |row| {
+                    .when(self.counting != Counting::Done, |row| {
                         row.child(
                             div()
                                 .id("fg-properties-counting")
@@ -670,27 +741,20 @@ impl PageView for GeneralPage {
         self.wanted != Flags::default() || self.unblock || self.typed(cx).is_some()
     }
 
-    /// The attributes and the mark first: they are written by the old name.
+    /// The attributes and the mark first: they are written by the old name. That nothing may be written to the items is
+    /// left to [`protect`](PageView::protect).
     fn save(&mut self, cx: &mut Context<Self>) -> Task<Saved> {
-        let State::Items(found) = &self.state else {
-            return Task::ready(Ok(()));
-        };
-        let items = found.about.clone();
         let mut wanted = self.wanted;
+        wanted.read_only = wanted.read_only.filter(|protected| !protected);
         let mut writes: Vec<Write> = Flag::ALL
             .into_iter()
             .filter_map(|flag| flag.asked(&mut wanted).map(|on| Write::Flag(flag, on)))
             .collect();
         writes.extend(self.unblock.then_some(Write::Unblock));
         let typed = self.typed(cx);
+        let writing = self.write(writes, cx);
         cx.spawn(async move |this, cx| {
-            let mut failures = Vec::new();
-            if !writes.is_empty() {
-                let written = cx.background_spawn(async move { write_all(&items, &writes) });
-                let (now, failed) = written.await;
-                failures = failed;
-                this.update(cx, |this, cx| this.wrote(now, cx)).ok();
-            }
+            let mut failures = writing.await;
             if let Some(typed) = typed {
                 let renaming = this.update(cx, |this, cx| {
                     let path = this.paths().into_iter().next()?;
@@ -711,6 +775,21 @@ impl PageView for GeneralPage {
             }
             if failures.is_empty() { Ok(()) } else { Err(failures) }
         })
+    }
+
+    fn protect(&mut self, cx: &mut Context<Self>) -> Task<Saved> {
+        let protects = self.wanted.read_only == Some(true);
+        let writes = protects.then_some(Write::Flag(Flag::ReadOnly, true));
+        let writing = self.write(Vec::from_iter(writes), cx);
+        cx.spawn(async move |_, _| {
+            let failures = writing.await;
+            if failures.is_empty() { Ok(()) } else { Err(failures) }
+        })
+    }
+
+    fn written(&mut self, cx: &mut Context<Self>) {
+        self.to_read = true;
+        self.count_again(cx);
     }
 }
 

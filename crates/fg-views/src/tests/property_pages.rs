@@ -14,6 +14,7 @@ use gpui_kit::{TestAppContext, VisualTestContext};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
+use std::sync::atomic::Ordering;
 
 const MD5_OF_ABC: &str = "900150983cd24fb0d6963f7d28e17f72";
 const SHA256_OF_ABC: &str = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
@@ -308,6 +309,124 @@ fn type_title(visual: &mut VisualTestContext, view: &Entity<PropertiesWindow>, t
 
 fn one(text: &str) -> fg_properties::Value {
     fg_properties::Value::One(text.into())
+}
+
+/// Folds what stands over the button that clears, presses it and confirms.
+fn clear(visual: &mut VisualTestContext) {
+    for part in ["details-general", "details-image"] {
+        glint::click(visual, id_of("fg-properties-fold", part));
+        frame(visual);
+    }
+    glint::click(visual, "fg-properties-clear");
+    glint::click(visual, "confirm-ok");
+}
+
+/// The sums and the size are those of the file as it is, not of the one it was before GFiles wrote to it.
+#[gpui_kit::test]
+fn what_was_read_is_read_again_once_the_file_was_written(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = picture(&folder, "a.jpg");
+    let long = Some("long ".repeat(2000));
+    assert_eq!(fg_properties::write_details(&path, &[(TITLE, long)]).len(), 0);
+    let host = Rc::new(FakeHost::default());
+    let (mut visual, view) = about(cx, &host, vec![path]);
+    let size = value(&mut visual, "size");
+    open(&mut visual, "hashes");
+    let before = settle_sum(&mut visual, "SHA256");
+    open(&mut visual, "details");
+    settle_details(&mut visual, &view);
+    clear(&mut visual);
+    glint::settle(&mut visual, "they are read again", |visual| {
+        !host.changed.borrow().is_empty() && !values(visual, &view).is_empty()
+    });
+    open(&mut visual, "hashes");
+    assert_ne!(settle_sum(&mut visual, "SHA256"), before);
+    open(&mut visual, "general");
+    assert_ne!(value(&mut visual, "size"), size);
+}
+
+/// Whether they can be written is seen by opening the file for that, which fails while the sums are made.
+#[gpui_kit::test]
+fn the_details_wait_until_the_sums_let_go_of_the_file(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = about(cx, &Rc::default(), vec![picture(&folder, "a.jpg")]);
+    let readers = visual.update(|_, cx| view.read(cx).clone_readers());
+    let reading = readers.update(&mut visual, |readers, _| readers.begin()).expect("free");
+    open(&mut visual, "details");
+    visual.run_until_parked();
+    assert!(reading.stop.load(Ordering::Relaxed), "it is asked to end");
+    assert_eq!(values(&mut visual, &view).len(), 0, "it hasn't ended yet");
+    open(&mut visual, "hashes");
+    visual.run_until_parked();
+    assert!(
+        !visual.update(|_, cx| view.read(cx).makes_hashes(cx)),
+        "nor is it read again"
+    );
+    drop(reading);
+    settle_sum(&mut visual, "SHA256");
+    open(&mut visual, "details");
+    settle_details(&mut visual, &view);
+    type_title(&mut visual, &view, "One");
+}
+
+#[gpui_kit::test]
+fn closing_waits_until_the_properties_are_cleared(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = picture(&folder, "a.jpg");
+    let title_one = [(TITLE, Some("One".into()))];
+    assert_eq!(fg_properties::write_details(&path, &title_one).len(), 0);
+    let (mut visual, view) = details(cx, &Rc::default(), vec![path.clone()]);
+    let readers = visual.update(|_, cx| view.read(cx).clone_readers());
+    let reading = readers.update(&mut visual, |readers, _| readers.begin()).expect("free");
+    clear(&mut visual);
+    visual.update(|window, cx| view.update(cx, |view, cx| view.leave(window, cx)));
+    assert_eq!(cx.windows().len(), 1);
+    drop(reading);
+    super::properties::settle_windows(cx, 0);
+    assert_eq!(title(&path), fg_properties::Value::None);
+}
+
+#[gpui_kit::test]
+fn a_file_is_protected_after_the_other_pages_wrote_to_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = picture(&folder, "a.jpg");
+    let (mut visual, view) = details(cx, &Rc::default(), vec![path.clone()]);
+    type_title(&mut visual, &view, "Straße");
+    open(&mut visual, "general");
+    glint::click(&mut visual, id_of("fg-properties-flag", "read-only"));
+    save(&mut visual);
+    super::properties::settle_windows(cx, 0);
+    let written = title(&path);
+    let mut rights = fs::metadata(&path).expect("there").permissions();
+    let protected = rights.readonly();
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "a file of the test's own on Windows"
+    )]
+    rights.set_readonly(false);
+    fs::set_permissions(&path, rights).expect("changed");
+    assert_eq!((written, protected), (one("Straße"), true));
+}
+
+/// A box of one line shows no line breaks. That alone is no change.
+#[gpui_kit::test]
+fn a_line_break_that_a_box_cannot_show_is_no_change(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.path().join("Tool.lnk");
+    link(&path, &folder.file("tool.exe", 1));
+    let before = fg_properties::read_link(&path).expect("read");
+    let after = fg_properties::Link {
+        arguments: "one\ntwo".into(),
+        ..before.clone()
+    };
+    fg_properties::write_link(&path, &before, &after).expect("written");
+    let (mut visual, _) = shortcut(cx, &Rc::default(), path);
+    assert!(greyed(&mut visual, "fg-properties-save"));
 }
 
 /// Another program that lets a file be read, and not written.

@@ -155,6 +155,16 @@ fn a_word_is_no_track_number() {
     assert_eq!(std::fs::read(&path).unwrap(), before, "nothing is written");
 }
 
+/// Windows' own way to show a text makes one line of it.
+#[test]
+fn a_comment_keeps_its_lines() {
+    let dir = Dir::new("details-lines");
+    let path = picture(&dir, "a.jpg");
+    let text = "First\r\nSecond\r\n\r\nFourth\tend";
+    write(&path, COMMENT, text);
+    assert_eq!(value(&read(&[path]), COMMENT), Some(one(text)));
+}
+
 #[test]
 fn clearing_takes_only_what_can_be_edited() {
     let dir = Dir::new("details-clear");

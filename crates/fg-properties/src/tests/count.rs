@@ -76,6 +76,7 @@ fn a_count_that_is_stopped_gives_nothing() {
     let said = Cell::new(false);
     let stopped = count(&[dir.to_path_buf()], &AtomicBool::new(true), &|_| said.set(true));
     assert_eq!((stopped, said.get()), (None, false));
+    assert_eq!(count(&[dir.join("a.txt")], &AtomicBool::new(true), &|_| {}), None);
 }
 
 #[test]

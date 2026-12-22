@@ -11,7 +11,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Win32::Foundation::{PROPERTYKEY, S_OK};
 use windows::Win32::System::Com::IBindCtx;
-use windows::Win32::System::Com::StructuredStorage::{InitPropVariantFromStringAsVector, PROPVARIANT};
+use windows::Win32::System::Com::StructuredStorage::{
+    InitPropVariantFromStringAsVector, PROPVARIANT, PropVariantToStringAlloc,
+};
+use windows::Win32::System::Variant::{VT_BSTR, VT_LPWSTR, VT_VECTOR};
 use windows::Win32::UI::Shell::PropertiesSystem::{
     GETPROPERTYSTOREFLAGS, GPS_BESTEFFORT, GPS_READWRITE, IPropertyDescription, IPropertyStore,
     IPropertyStoreCapabilities, PDFF_NOAUTOREADINGORDER, PDTF_MULTIPLEVALUES, PSCoerceToCanonicalValue,
@@ -67,6 +70,8 @@ pub struct Detail {
 struct Known {
     key: PROPERTYKEY,
     about: IPropertyDescription,
+    /// Whether it can be typed, which begins with what is there, to the letter.
+    typed: bool,
 }
 
 /// The property `name`. None where Windows doesn't know it.
@@ -81,6 +86,7 @@ fn known(name: &str) -> Option<Known> {
         (!about.is_null()).then(|| Known {
             key,
             about: IPropertyDescription::from_raw(about),
+            typed: false,
         })
     }
 }
@@ -92,11 +98,18 @@ impl Known {
         unsafe { self.about.GetDisplayName().map(|name| taken(name)) }.unwrap_or_default()
     }
 
-    /// `value` as people read it. None where there is none.
+    /// `value` as people read it, or as they typed it. None where there is none.
     fn shown(&self, value: &PROPVARIANT) -> Option<String> {
+        let kind = value.vt();
+        let is_text = [VT_LPWSTR, VT_BSTR, VT_VECTOR | VT_LPWSTR].contains(&kind);
         // SAFETY: a key and a value that live until the call returns, and a text that is the caller's.
         let text = unsafe {
-            PSFormatForDisplayAlloc(&raw const self.key, value, PDFF_NOAUTOREADINGORDER).map(|text| taken(text))
+            if self.typed && is_text {
+                // The other way makes one line of several.
+                PropVariantToStringAlloc(value).map(|text| taken(text))
+            } else {
+                PSFormatForDisplayAlloc(&raw const self.key, value, PDFF_NOAUTOREADINGORDER).map(|text| taken(text))
+            }
         };
         text.ok().filter(|text| !text.trim().is_empty())
     }
@@ -160,7 +173,8 @@ pub fn details(paths: &[PathBuf], stop: &AtomicBool) -> io::Result<Vec<Detail>> 
         let mut found: Vec<(Known, Detail)> = LIST
             .iter()
             .filter_map(|(key, section, used)| {
-                let known = known(key)?;
+                let mut known = known(key)?;
+                known.typed = *used != Use::Shown;
                 let detail = Detail {
                     key,
                     section: *section,

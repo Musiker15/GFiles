@@ -7,6 +7,7 @@ mod drive;
 mod general;
 mod hashes;
 mod parts;
+mod readers;
 mod shortcut;
 mod window;
 
@@ -65,6 +66,19 @@ pub(crate) trait PageView: Render + Sized {
     /// Saves it. What was saved is no change any more, whatever became of the rest.
     fn save(&mut self, cx: &mut Context<Self>) -> Task<Saved>;
 
+    /// Saves what protects the items from being written to, once all pages are saved.
+    fn protect(&mut self, _cx: &mut Context<Self>) -> Task<Saved> {
+        Task::ready(Ok(()))
+    }
+
+    /// Whether it is writing on its own, without [`save`](Self::save). The window stays until that is done.
+    fn is_writing(&self) -> bool {
+        false
+    }
+
+    /// The items were written to and the window stays: what was read of them may be another now.
+    fn written(&mut self, _cx: &mut Context<Self>) {}
+
     /// Whether the last save failed by what may have passed since, such as another app that had the file open. Then it is
     /// asked whether to try again.
     fn may_try_again(&self) -> bool {
@@ -80,6 +94,9 @@ pub(crate) trait AnyPage {
     fn view(&self) -> AnyView;
     fn is_changed(&self, cx: &App) -> bool;
     fn save(&self, cx: &mut App) -> Task<Saved>;
+    fn protect(&self, cx: &mut App) -> Task<Saved>;
+    fn is_writing(&self, cx: &App) -> bool;
+    fn written(&self, cx: &mut App);
     fn may_try_again(&self, cx: &App) -> bool;
     fn moved(&self, to: &[PathBuf], cx: &mut App);
 }
@@ -95,6 +112,18 @@ impl<P: PageView> AnyPage for Entity<P> {
 
     fn save(&self, cx: &mut App) -> Task<Saved> {
         self.update(cx, P::save)
+    }
+
+    fn protect(&self, cx: &mut App) -> Task<Saved> {
+        self.update(cx, P::protect)
+    }
+
+    fn is_writing(&self, cx: &App) -> bool {
+        self.read(cx).is_writing()
+    }
+
+    fn written(&self, cx: &mut App) {
+        self.update(cx, P::written);
     }
 
     fn may_try_again(&self, cx: &App) -> bool {

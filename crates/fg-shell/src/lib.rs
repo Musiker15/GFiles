@@ -73,6 +73,16 @@ pub fn name_the_app() {
 
 pub use integration::remove_integration;
 
+/// Ends the app, whose last window is gone. What a properties window was writing is written to its end, and a window
+/// that was opened meanwhile keeps the app.
+pub fn end(cx: &mut App) {
+    fg_views::properties::when_saved(cx, |cx| {
+        if cx.windows().is_empty() {
+            cx.quit();
+        }
+    });
+}
+
 /// How long the window stays hidden waiting for the first folder, as Glint's (`startup::SHOWN_EMPTY_AFTER`).
 const SHOWN_EMPTY_AFTER: Duration = Duration::from_millis(120);
 

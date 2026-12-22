@@ -163,9 +163,7 @@ pub(crate) fn close_all(cx: &mut App) {
         .collect();
     for (window, view) in open {
         window
-            .update(cx, |_, window, cx| {
-                view.update(cx, |view, cx| view.leave(window, cx)).ok()
-            })
+            .update(cx, |_, window, cx| view.update(cx, |view, cx| view.go(window, cx)).ok())
             .ok();
     }
 }
