@@ -3,10 +3,12 @@
 use super::{disk, frame, open, press, read};
 use crate::properties;
 use fg_views::properties::when_saved;
+use fg_views::sidebar::id_of;
 use glint_explorer::explorer::FileOp;
 use glint_explorer::explorer::fake::{FakeDisk, file};
 use glint_explorer::explorer::{self, NavOptions};
 use glint_kit::kit::prelude::*;
+use glint_model::file_types::folder_icons;
 use glint_model::location::Location;
 use glint_views::testing;
 use gpui_kit::{TestAppContext, VisualTestContext};
@@ -134,6 +136,43 @@ impl Drop for Real {
     fn drop(&mut self) {
         std::fs::remove_dir_all(&self.0).ok();
     }
+}
+
+/// The lists keep a folder's icon until they hear that something was saved.
+#[gpui_kit::test]
+fn what_was_saved_has_the_folders_icons_read_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let real = Real::new(&disk);
+    let mut visual = open(cx, &disk, real.0.to_str().expect("text"));
+    let before = folder_icons();
+    assert_ne!(before, 0, "GFiles shows them");
+    let flag = id_of("fg-properties-flag", "read-only");
+    press(&mut visual, "down");
+    press(&mut visual, "alt-enter");
+    let main = visual.window_handle();
+    let other = cx.windows().into_iter().find(|window| *window != main).expect("open");
+    let mut properties = VisualTestContext::from_window(other, cx);
+    testing::settle(&mut properties, "the file is read", |window| {
+        testing::has_id(window, flag.clone())
+    });
+    assert_eq!(folder_icons(), before);
+    // Folded, it makes room for the attributes.
+    testing::click(&mut properties, id_of("fg-properties-fold", "details"));
+    testing::click(&mut properties, flag);
+    // The window closes, so it can't be drawn again as after another key.
+    properties.update(|window, cx| window.dispatch_keystroke(Keystroke::parse("ctrl-s").expect("a key"), cx));
+    testing::settle(&mut visual, "it is saved", |_| folder_icons() != before);
+    // So that it can be deleted.
+    let path = real.0.join("a.txt");
+    let mut permissions = std::fs::metadata(&path).expect("there").permissions();
+    assert!(permissions.readonly());
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "it is Windows' attribute, and the file is made up"
+    )]
+    permissions.set_readonly(false);
+    std::fs::set_permissions(&path, permissions).expect("set");
 }
 
 /// A name that is being saved is saved to its end, though the main window is closed and the app is to end.

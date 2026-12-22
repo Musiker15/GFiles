@@ -6,6 +6,7 @@ use glint_explorer::core_bridge;
 use glint_explorer::explorer::{self, LaunchTarget};
 use glint_kit::kit::prelude::*;
 use glint_kit::{interface_size, t, theme};
+use glint_model::file_types;
 use glint_model::location::Location;
 use glint_model::paths::into_text;
 use glint_views::components::menus;
@@ -188,8 +189,10 @@ impl Host for Shell {
         explorer::explorer(cx).update(cx, |explorer, cx| explorer.rename_path(path, name, cx))
     }
 
-    /// Reads the folders again that show them: Windows says nothing of a changed attribute.
+    /// Reads the folders again that show them, and the icons of those among them: Windows says nothing of a changed
+    /// attribute.
     fn changed(&self, paths: &[PathBuf], cx: &mut App) {
+        file_types::folder_icons_changed();
         let folders: BTreeSet<String> = paths.iter().filter_map(|path| path.parent().map(into_text)).collect();
         explorer::explorer(cx).update(cx, |explorer, cx| {
             for folder in folders {

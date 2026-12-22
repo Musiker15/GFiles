@@ -39,6 +39,7 @@ use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
+use glint_model::file_types;
 use glint_model::location::Location;
 use glint_model::store::{Accent, StartFolder};
 use glint_views::components::settings::integration::offer_to_keep_running;
@@ -213,11 +214,13 @@ fn first_start(cx: &mut App) {
 const ROW_CORNER: Pixels = px(4.);
 const SHEET_CORNER: Pixels = px(8.);
 
-/// Files' look of Glint's views: its corners, the rows' height, and the accent pill on what is selected.
+/// Files' look of Glint's views: its corners, the rows' height, the accent pill on what is selected, and folders with
+/// the icon that was chosen for them.
 fn look_like_files(cx: &mut App) {
     theme::size::set_corners(ROW_CORNER, SHEET_CORNER);
     file_list::set_row_height(cx, ROW_HEIGHT);
     file_list::set_selection_pill(cx, true);
+    file_types::show_folder_icons();
 }
 
 /// A window that was opened.
