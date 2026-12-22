@@ -7,10 +7,12 @@
 
 mod archive;
 mod by_number;
+mod defaults;
 mod follow;
 mod found;
 mod marks;
 mod registry;
+mod settings;
 
 #[cfg(test)]
 mod tests;
@@ -19,6 +21,7 @@ pub use archive::read_archive;
 pub use follow::{Followed, follow};
 pub use found::{find, packages, read};
 pub use marks::{Marked, Planned, plan, to_export};
+pub use settings::{Change, Group, Mapped, Set, WindowLook, Without, map};
 
 use serde_json::{Map, Value};
 use std::io;

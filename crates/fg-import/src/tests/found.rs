@@ -1,6 +1,8 @@
 use super::{Dir, TAGS};
+use crate::WindowLook;
 use crate::found::read_with;
 use crate::{Files, Tag, find};
+use glint_model::store::Settings;
 use std::path::PathBuf;
 use std::time::{Duration, SystemTime};
 
@@ -135,7 +137,7 @@ fn a_list_windows_does_not_give_leaves_the_rest() {
     assert!(source.settings.is_some());
 }
 
-/// Needs Files installed. Prints numbers only: run it with `--ignored --nocapture`.
+/// Needs Files installed. Prints numbers and the names of settings only: run it with `--ignored --nocapture`.
 #[test]
 #[ignore = "reads the Files of this PC"]
 fn reads_the_files_of_this_pc() {
@@ -145,6 +147,14 @@ fn reads_the_files_of_this_pc() {
     println!("tags: {}", read.tags.len());
     println!("tagged: {:?}", read.tagged.as_ref().map(Vec::len));
     println!("settings: {:?}", read.settings.as_ref().map(serde_json::Map::len));
+    let mapped = crate::map(
+        &read.settings.unwrap_or_default(),
+        &Settings::default(),
+        &WindowLook::default(),
+    );
+    let groups: Vec<_> = mapped.changes.iter().map(|change| change.group).collect();
+    let without: Vec<_> = mapped.without.iter().map(|without| &without.key).collect();
+    println!("changes: {groups:?}\nwithout: {without:?}");
     assert!(read.tagged.is_ok());
     assert_eq!(std::fs::read_dir(&*dir).unwrap().count(), 0, "the export is gone again");
 }

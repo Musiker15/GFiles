@@ -1,0 +1,511 @@
+//! What Files' settings are in GFiles, and which have no counterpart there.
+
+use crate::defaults;
+use glint_model::columns::ColumnId;
+use glint_model::entries::{Sort, SortKey};
+use glint_model::grid::{TILE_SIZES, TileSize};
+use glint_model::groups::GroupBy;
+use glint_model::num::nearest_f32;
+use glint_model::store::{Backdrop, ColumnWidths, Settings, Theme};
+use serde_json::{Map, Value};
+use std::collections::HashSet;
+
+/// How narrow and how wide GFiles' sidebar can be, as Files'.
+const SIDEBAR: (f64, f64) = (180., 500.);
+/// How narrow and how wide a column can be dragged in GFiles.
+const COLUMN: (f64, f64) = (40., 480.);
+/// The word for the home page's tags. Its presence means open, that of every other word folded.
+const HOME_TAGS: &str = "files:home-tags";
+
+/// Settings that are taken over together.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Group {
+    /// What the window looks like.
+    Look,
+    /// What is shown of files, and what asks first.
+    Files,
+    /// The view of a folder.
+    Layout,
+    /// The sidebar and the home page.
+    Sidebar,
+    /// How the app starts and closes.
+    Start,
+}
+
+/// The part of the window's look that isn't in [`Settings`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WindowLook {
+    /// In pixels.
+    pub sidebar_width: f32,
+    /// Whether the sidebar shows more than its icons.
+    pub sidebar_open: bool,
+    /// Whether the toolbar is shown.
+    pub toolbar_shown: bool,
+    /// The step of the lists' rows, 1 to 5.
+    pub row_size: usize,
+}
+
+impl Default for WindowLook {
+    /// Files' own.
+    fn default() -> Self {
+        Self {
+            sidebar_width: 255.,
+            sidebar_open: true,
+            toolbar_shown: true,
+            row_size: 2,
+        }
+    }
+}
+
+/// A setting of GFiles' and its value.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Set {
+    /// Dark, light, or as Windows.
+    Theme(Theme),
+    /// What is behind the window.
+    Backdrop(Backdrop),
+    /// The font's family, empty for GFiles' own.
+    Font(String),
+    /// Whether the toolbar is shown.
+    Toolbar(bool),
+    /// The step of the lists' rows, 1 to 5.
+    RowSize(usize),
+    /// Whether the info pane is shown.
+    InfoPane(bool),
+    /// Whether hidden files are shown.
+    Hidden(bool),
+    /// Whether moving something to the Recycle Bin asks first.
+    ConfirmDelete(bool),
+    /// Whether lists show pictures of the files.
+    Thumbnails(bool),
+    /// How a folder is sorted.
+    Sort(Sort),
+    /// Whether folders come before files.
+    FoldersFirst(bool),
+    /// How a folder is grouped.
+    GroupBy(GroupBy),
+    /// Whether each folder keeps a view of its own.
+    PerFolder(bool),
+    /// The columns after the name.
+    Columns(Vec<ColumnId>),
+    /// A column's width in pixels.
+    Width(ColumnId, f64),
+    /// How big the grid's tiles are.
+    TileSize(TileSize),
+    /// In pixels.
+    SidebarWidth(f32),
+    /// Whether the sidebar shows more than its icons.
+    SidebarOpen(bool),
+    /// Whether a section of the sidebar or the home page is open.
+    Section {
+        /// Its word in the settings.
+        word: &'static str,
+        /// Whether it is.
+        open: bool,
+    },
+    /// Whether the last tabs open again.
+    RestoreTabs(bool),
+    /// Whether the app runs on when its window closes.
+    KeepInTray(bool),
+    /// Whether its icon is by the clock.
+    TrayIcon(bool),
+}
+
+impl Set {
+    /// The value this setting has today. None where GFiles' own holds, which only a column's width can have.
+    #[must_use]
+    pub fn now(&self, settings: &Settings, look: &WindowLook) -> Option<Self> {
+        Some(match self {
+            Self::Theme(_) => Self::Theme(settings.theme),
+            Self::Backdrop(_) => Self::Backdrop(settings.backdrop),
+            Self::Font(_) => Self::Font(settings.font.clone()),
+            Self::Toolbar(_) => Self::Toolbar(look.toolbar_shown),
+            Self::RowSize(_) => Self::RowSize(look.row_size),
+            Self::InfoPane(_) => Self::InfoPane(settings.preview.show_preview_pane),
+            Self::Hidden(_) => Self::Hidden(settings.show_hidden),
+            Self::ConfirmDelete(_) => Self::ConfirmDelete(settings.file_ops.confirm_delete),
+            Self::Thumbnails(_) => Self::Thumbnails(settings.preview.list_thumbnails),
+            Self::Sort(_) => Self::Sort(settings.sort),
+            Self::FoldersFirst(_) => Self::FoldersFirst(settings.folders_first),
+            Self::GroupBy(_) => Self::GroupBy(settings.group_by),
+            Self::PerFolder(_) => Self::PerFolder(settings.folder.per_folder_views),
+            Self::Columns(_) => Self::Columns(settings.list_columns.clone()),
+            Self::Width(column, _) => {
+                let mut widths = settings.columns.clone();
+                Self::Width(*column, (*width_of(&mut widths, *column)?)?)
+            }
+            Self::TileSize(_) => Self::TileSize(settings.tile_size),
+            Self::SidebarWidth(_) => Self::SidebarWidth(look.sidebar_width),
+            Self::SidebarOpen(_) => Self::SidebarOpen(look.sidebar_open),
+            Self::Section { word, .. } => Self::Section {
+                word,
+                open: settings.sidebar_folded.iter().any(|w| w == word) == (*word == HOME_TAGS),
+            },
+            Self::RestoreTabs(_) => Self::RestoreTabs(settings.startup.restore_tabs),
+            Self::KeepInTray(_) => Self::KeepInTray(settings.startup.keep_in_tray),
+            Self::TrayIcon(_) => Self::TrayIcon(!settings.tray.hide_icon),
+        })
+    }
+}
+
+/// Where a column's width is kept, for those Files has too.
+fn width_of(widths: &mut ColumnWidths, column: ColumnId) -> Option<&mut Option<f64>> {
+    match column {
+        ColumnId::Modified => Some(&mut widths.date),
+        ColumnId::Type => Some(&mut widths.r#type),
+        ColumnId::Size => Some(&mut widths.size),
+        ColumnId::Label => Some(&mut widths.label),
+        _ => None,
+    }
+}
+
+/// A setting that gets another value.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Change {
+    /// What it is taken over with.
+    pub group: Group,
+    /// Which setting, and its new value.
+    pub set: Set,
+}
+
+impl Change {
+    /// Makes it so.
+    pub fn apply(&self, settings: &mut Settings, look: &mut WindowLook) {
+        match &self.set {
+            Set::Theme(theme) => settings.theme = *theme,
+            Set::Backdrop(backdrop) => settings.backdrop = *backdrop,
+            Set::Font(font) => settings.font.clone_from(font),
+            Set::Toolbar(shown) => look.toolbar_shown = *shown,
+            Set::RowSize(step) => look.row_size = *step,
+            Set::InfoPane(shown) => settings.preview.show_preview_pane = *shown,
+            Set::Hidden(shown) => settings.show_hidden = *shown,
+            Set::ConfirmDelete(asks) => settings.file_ops.confirm_delete = *asks,
+            Set::Thumbnails(shown) => settings.preview.list_thumbnails = *shown,
+            Set::Sort(sort) => settings.sort = *sort,
+            Set::FoldersFirst(first) => settings.folders_first = *first,
+            Set::GroupBy(by) => settings.group_by = *by,
+            Set::PerFolder(own) => settings.folder.per_folder_views = *own,
+            Set::Columns(columns) => settings.list_columns.clone_from(columns),
+            Set::Width(column, width) => {
+                if let Some(slot) = width_of(&mut settings.columns, *column) {
+                    *slot = Some(*width);
+                }
+            }
+            Set::TileSize(size) => settings.tile_size = *size,
+            Set::SidebarWidth(width) => look.sidebar_width = *width,
+            Set::SidebarOpen(open) => look.sidebar_open = *open,
+            Set::Section { word, open } => {
+                settings.sidebar_folded.retain(|w| w != word);
+                if *open == (*word == HOME_TAGS) {
+                    settings.sidebar_folded.push((*word).to_string());
+                }
+            }
+            Set::RestoreTabs(on) => settings.startup.restore_tabs = *on,
+            Set::KeepInTray(on) => settings.startup.keep_in_tray = *on,
+            Set::TrayIcon(shown) => settings.tray.hide_icon = !shown,
+        }
+    }
+}
+
+/// A setting someone changed in Files that GFiles hasn't.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Without {
+    /// Its name in Files' file.
+    pub key: String,
+    /// What it is there.
+    pub value: Value,
+}
+
+/// What Files' settings change in GFiles.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Mapped {
+    /// What gets another value, by group.
+    pub changes: Vec<Change>,
+    /// What stays behind, by name.
+    pub without: Vec<Without>,
+}
+
+/// What `files` change in a GFiles that is set as `now` and `look`. A setting that isn't in `files` has Files'
+/// default. One whose value makes no sense is left out.
+#[must_use]
+pub fn map(files: &Map<String, Value>, now: &Settings, look: &WindowLook) -> Mapped {
+    let mut read = Reader {
+        files,
+        now,
+        look,
+        used: HashSet::new(),
+        mapped: Mapped::default(),
+    };
+    read.window();
+    read.items();
+    read.layout();
+    read.columns();
+    read.sidebar();
+    read.start();
+    read.finish()
+}
+
+/// Goes through Files' settings.
+struct Reader<'a> {
+    files: &'a Map<String, Value>,
+    now: &'a Settings,
+    look: &'a WindowLook,
+    /// The settings that have a counterpart.
+    used: HashSet<&'static str>,
+    mapped: Mapped,
+}
+
+impl Reader<'_> {
+    /// What is saved for `key`, or Files' default.
+    fn value(&mut self, key: &'static str) -> Value {
+        self.used.insert(key);
+        match self.files.get(key) {
+            None | Some(Value::Null) => defaults::of(key).map_or(Value::Null, defaults::Own::value),
+            Some(value) => value.clone(),
+        }
+    }
+
+    fn flag(&mut self, key: &'static str) -> Option<bool> {
+        self.value(key).as_bool()
+    }
+
+    fn number(&mut self, key: &'static str) -> Option<u64> {
+        self.value(key).as_u64()
+    }
+
+    /// Takes `set` over, if there is one and it is another value than today's.
+    fn set(&mut self, group: Group, set: Option<Set>) {
+        if let Some(set) = set
+            && set.now(self.now, self.look).as_ref() != Some(&set)
+        {
+            self.mapped.changes.push(Change { group, set });
+        }
+    }
+
+    /// Names the value of `key` as one GFiles hasn't.
+    fn without(&mut self, key: &str) {
+        if let Some(value) = self.files.get(key) {
+            self.mapped.without.push(Without {
+                key: key.to_string(),
+                value: value.clone(),
+            });
+        }
+    }
+
+    fn window(&mut self) {
+        let theme = match self.value("AppThemeMode").as_str() {
+            Some("Default") => Some(Theme::System),
+            Some("Light") => Some(Theme::Light),
+            Some("Dark") => Some(Theme::Dark),
+            _ => None,
+        };
+        self.set(Group::Look, theme.map(Set::Theme));
+
+        let backdrop = match self.number("AppThemeBackdropMaterial") {
+            Some(0) => Some(Backdrop::Solid),
+            Some(1 | 2) => Some(Backdrop::Mica),
+            // Acrylic, which GFiles hasn't. Mica is the nearest.
+            Some(3 | 4) => {
+                self.without("AppThemeBackdropMaterial");
+                Some(Backdrop::Mica)
+            }
+            _ => None,
+        };
+        self.set(Group::Look, backdrop.map(Set::Backdrop));
+
+        let font = self.value("AppThemeFontFamily");
+        let own = defaults::is_default("AppThemeFontFamily", &font);
+        let font = if own { Some("") } else { font.as_str() };
+        self.set(Group::Look, font.map(|font| Set::Font(font.to_string())));
+
+        let shown = self.flag("ShowToolbar");
+        self.set(Group::Look, shown.map(Set::Toolbar));
+        let step = self.number("DetailsViewSize").filter(|step| (1..=5).contains(step));
+        self.set(
+            Group::Look,
+            step.and_then(|step| usize::try_from(step).ok()).map(Set::RowSize),
+        );
+        let shown = self.flag("IsInfoPaneEnabled");
+        self.set(Group::Look, shown.map(Set::InfoPane));
+    }
+
+    fn items(&mut self) {
+        let shown = self.flag("ShowHiddenItems");
+        self.set(Group::Files, shown.map(Set::Hidden));
+        let asks = match self.number("DeleteConfirmationPolicy") {
+            Some(0) => Some(true),
+            Some(1) => Some(false),
+            // Never. Deleting for good always asks in GFiles.
+            Some(2) => {
+                self.without("DeleteConfirmationPolicy");
+                Some(false)
+            }
+            _ => None,
+        };
+        self.set(Group::Files, asks.map(Set::ConfirmDelete));
+        let shown = self.flag("ShowThumbnails");
+        self.set(Group::Files, shown.map(Set::Thumbnails));
+    }
+
+    fn layout(&mut self) {
+        let key = match self.number("DefaultSortOption") {
+            Some(0) => Some(SortKey::Name),
+            Some(1) => Some(SortKey::Modified),
+            Some(3) => Some(SortKey::Size),
+            Some(4) => Some(SortKey::Type),
+            Some(6) => Some(SortKey::Label),
+            Some(2 | 5 | 7..=10) => {
+                self.without("DefaultSortOption");
+                None
+            }
+            _ => None,
+        };
+        let desc = match self.number("DefaultDirectorySortDirection") {
+            Some(0) => Some(false),
+            Some(1) => Some(true),
+            _ => None,
+        };
+        let sort = key.zip(desc).map(|(key, desc)| Set::Sort(Sort { key, desc }));
+        self.set(Group::Layout, sort);
+
+        let among = self.flag("DefaultSortDirectoriesAlongsideFiles");
+        let after = self.flag("DefaultSortFilesFirst");
+        if after == Some(true) {
+            self.without("DefaultSortFilesFirst");
+        }
+        let first = among.zip(after).map(|(among, after)| !among && !after);
+        self.set(Group::Layout, first.map(Set::FoldersFirst));
+
+        let by = match self.number("DefaultGroupOption") {
+            Some(0) => Some(GroupBy::None),
+            Some(2) => Some(GroupBy::Date),
+            Some(4) => Some(GroupBy::Size),
+            Some(5) => Some(GroupBy::Type),
+            Some(7) => Some(GroupBy::Label),
+            Some(1 | 3 | 6 | 8..=11) => {
+                self.without("DefaultGroupOption");
+                None
+            }
+            _ => None,
+        };
+        self.set(Group::Layout, by.map(Set::GroupBy));
+
+        let all_alike = self.flag("SyncFolderPreferencesAcrossDirectories");
+        self.set(Group::Layout, all_alike.map(|alike| Set::PerFolder(!alike)));
+
+        // `LayoutSizeKindHelper.cs`, `GetGridViewItemWidth`: 80 px, and 20 more with each step.
+        let tile = self.number("GridViewSize").filter(|step| (1..=12).contains(step));
+        self.set(
+            Group::Layout,
+            tile.map(|step| Set::TileSize(nearest_tile(60 + 20 * step))),
+        );
+    }
+
+    fn columns(&mut self) {
+        /// Files' columns that GFiles has too, in the order Files begins with: the name in `ColumnOrder`, whether it
+        /// is shown, its width.
+        const COLUMNS: [(&str, &str, &str, ColumnId); 4] = [
+            ("Files.Tags", "ShowFileTagColumn", "TagColumnWidth", ColumnId::Label),
+            (
+                "System.DateModified",
+                "ShowDateColumn",
+                "DateModifiedColumnWidth",
+                ColumnId::Modified,
+            ),
+            (
+                "System.ItemTypeText",
+                "ShowTypeColumn",
+                "TypeColumnWidth",
+                ColumnId::Type,
+            ),
+            ("System.Size", "ShowSizeColumn", "SizeColumnWidth", ColumnId::Size),
+        ];
+        let order: Option<Vec<String>> = match self.value("ColumnOrder") {
+            Value::Null => Some(Vec::new()),
+            Value::Array(names) => Some(names.iter().filter_map(|n| n.as_str().map(String::from)).collect()),
+            _ => None,
+        };
+        let mut shown = Some(Vec::new());
+        for (name, flag, _, column) in COLUMNS {
+            let flag = self.flag(flag);
+            shown = shown.zip(flag).map(|(mut shown, flag)| {
+                if flag {
+                    shown.push((name, column));
+                }
+                shown
+            });
+        }
+        let columns = order.zip(shown).map(|(order, mut shown)| {
+            shown.sort_by_key(|(name, _)| order.iter().position(|n| n == name).unwrap_or(usize::MAX));
+            let ours = |column: &&ColumnId| COLUMNS.iter().all(|(.., theirs)| theirs != *column);
+            let only_here = self.now.list_columns.iter().filter(ours).copied();
+            shown.into_iter().map(|(_, column)| column).chain(only_here).collect()
+        });
+        self.set(Group::Layout, columns.map(Set::Columns));
+
+        for (.., key, column) in COLUMNS {
+            let value = self.value(key);
+            // Someone dragged it. The width Files begins with says nothing about GFiles' columns.
+            if !defaults::is_default(key, &value) {
+                let width = value.as_f64().map(|width| width.clamp(COLUMN.0, COLUMN.1));
+                self.set(Group::Layout, width.map(|width| Set::Width(column, width)));
+            }
+        }
+    }
+
+    fn sidebar(&mut self) {
+        /// The parts that fold, and their words in GFiles' settings.
+        const SECTIONS: [(&str, &str); 11] = [
+            ("IsPinnedSectionExpanded", "files:pinned"),
+            ("IsDriveSectionExpanded", "files:drives"),
+            ("IsCloudDriveSectionExpanded", "files:cloud"),
+            ("IsNetworkSectionExpanded", "files:network"),
+            ("IsWslSectionExpanded", "files:wsl"),
+            ("IsFileTagsSectionExpanded", "files:tags"),
+            ("FoldersWidgetExpanded", "files:home-quick-access"),
+            ("DrivesWidgetExpanded", "files:home-drives"),
+            ("NetworkLocationsWidgetExpanded", "files:home-network"),
+            ("FileTagsWidgetExpanded", HOME_TAGS),
+            ("RecentFilesWidgetExpanded", "files:home-recent"),
+        ];
+        let width = self.value("SidebarWidth").as_f64();
+        let width = width.map(|width| nearest_f32(width.clamp(SIDEBAR.0, SIDEBAR.1)));
+        self.set(Group::Sidebar, width.map(Set::SidebarWidth));
+        let open = self.flag("IsSidebarOpen");
+        self.set(Group::Sidebar, open.map(Set::SidebarOpen));
+        for (key, word) in SECTIONS {
+            let open = self.flag(key);
+            self.set(Group::Sidebar, open.map(|open| Set::Section { word, open }));
+        }
+    }
+
+    fn start(&mut self) {
+        let on = self.flag("ContinueLastSessionOnStartUp");
+        self.set(Group::Start, on.map(Set::RestoreTabs));
+        let on = self.flag("CloseToBackground");
+        self.set(Group::Start, on.map(Set::KeepInTray));
+        let shown = self.flag("ShowSystemTrayIcon");
+        self.set(Group::Start, shown.map(Set::TrayIcon));
+    }
+
+    /// Names what someone changed that has no counterpart.
+    fn finish(mut self) -> Mapped {
+        for (key, value) in self.files {
+            if !self.used.contains(key.as_str()) && !defaults::is_internal(key) && !defaults::is_default(key, value) {
+                self.without(key);
+            }
+        }
+        self.mapped.without.sort_by(|a, b| a.key.cmp(&b.key));
+        self.mapped
+    }
+}
+
+/// The tile size nearest to `px` pixels, the bigger of two that are as near.
+fn nearest_tile(px: u64) -> TileSize {
+    let off = |rem: f32| (rem * 16. - nearest_f32(px)).abs();
+    TILE_SIZES
+        .iter()
+        .rev()
+        .min_by(|a, b| off(a.rem).total_cmp(&off(b.rem)))
+        .map_or(TileSize::Medium, |tile| tile.size)
+}
