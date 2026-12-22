@@ -175,7 +175,8 @@ function Get-Program {
     Push-Location $Repo
     try {
         if (-not $SkipBuild) {
-            cargo build --release -p fg-app --locked
+            # To the screen: what a function writes is otherwise part of what it gives back.
+            cargo build --release -p fg-app --locked | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "The build failed. Nothing was changed." }
         }
         $built = Join-Path (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).target_directory 'release'
@@ -187,7 +188,7 @@ function Get-Program {
         $tools = Join-Path $Repo 'crates\glint\binaries'
         $tool = { param($name) Get-ChildItem -Path $tools -Filter "$name*.exe" | Select-Object -First 1 }
         if (-not ((& $tool 'rg') -and (& $tool 'fd'))) {
-            node scripts/fetch-tools.mjs
+            node scripts/fetch-tools.mjs | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "ripgrep and fd couldn't be downloaded. Nothing was changed." }
         }
         foreach ($name in 'rg', 'fd') { $programs["$name.exe"] = (& $tool $name).FullName }
@@ -209,7 +210,8 @@ function Install-GFiles {
     $new, $old = "$Target.new", "$Target.old"
     foreach ($left in $new, $old) {
         if (Test-Path -LiteralPath $left) {
-            Assert-OwnFolder $left
+            # An empty one is all that is left when a run stops before the list is in it.
+            if (Get-ChildItem -LiteralPath $left -Force) { Assert-OwnFolder $left }
             Remove-Item -LiteralPath $left -Recurse -Force
         }
     }
