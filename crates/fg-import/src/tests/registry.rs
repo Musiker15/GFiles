@@ -1,8 +1,9 @@
 use super::Dir;
 use crate::Tagged;
-use crate::registry::{command, parse_reg, take};
+use crate::registry::{command, parse_reg, take, tidy};
 use std::fmt::Write as _;
 use std::path::Path;
+use std::time::{Duration, SystemTime};
 
 const HEAD: &str = "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\Files Community]\r\n\r\n\
                     [HKEY_CURRENT_USER\\Software\\Files Community\\Files\\v1]\r\n\r\n";
@@ -125,4 +126,16 @@ fn an_export_is_read_only_when_it_is_whole() {
     assert_eq!(take(&path).unwrap(), None, "still being written");
     drop(writing);
     assert_eq!(take(&path).unwrap().as_deref(), Some("[HKEY_CURRENT_USER\\ä]"));
+}
+
+/// `reg.exe` can finish after we gave up on it, and its export has the paths of tagged items.
+#[test]
+fn an_export_that_came_too_late_is_removed_at_the_next_read() {
+    let dir = Dir::new("tidy");
+    let (late, other) = (dir.file("files-tags-1-0.reg", "x"), dir.file("mine.reg", "x"));
+    tidy(&dir, SystemTime::now());
+    assert!(late.exists(), "someone may be waiting for it");
+    tidy(&dir, SystemTime::now() + Duration::from_secs(120));
+    assert!(!late.exists());
+    assert!(other.exists());
 }

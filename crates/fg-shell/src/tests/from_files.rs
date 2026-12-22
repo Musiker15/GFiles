@@ -154,7 +154,10 @@ impl Rig {
 
     /// Not waiting for what is read.
     fn reading(cx: &mut TestAppContext, reader: Fake) -> Self {
-        let mut visual = open(cx, &disk(), "C:\\x");
+        Self::in_window(open(cx, &disk(), "C:\\x"), reader)
+    }
+
+    fn in_window(mut visual: VisualTestContext, reader: Fake) -> Self {
         let (marker, reader) = (Arc::new(Marker::default()), Arc::new(reader));
         let (read, mark) = (reader.clone(), marker.clone());
         visual.update(|window, cx| from_files::open_with(window, cx, read, mark));
@@ -221,6 +224,13 @@ fn of(file: &Own) -> Fake {
         files: Some(source(file)),
         ..Fake::default()
     }
+}
+
+/// [`of`] with the first tag alone.
+fn of_one_tag(file: &Own) -> Fake {
+    let mut fake = of(file);
+    fake.files.as_mut().unwrap().tags.truncate(1);
+    fake
 }
 
 #[gpui_kit::test]
@@ -496,4 +506,45 @@ fn another_windows_process_does_not_look_for_files(cx: &mut TestAppContext) {
     let mut visual = open(cx, &disk(), "C:\\x");
     let _secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
     assert_eq!(start(&mut visual, false, of(&file)), (false, false));
+}
+
+/// What the item has in GFiles stays, so what Files has for it doesn't come: that isn't "here already".
+#[gpui_kit::test]
+fn an_item_that_keeps_its_own_label_is_said(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let file = Own::new("own label");
+    let label = |name: &str| {
+        let mut stream = file.0.clone().into_os_string();
+        stream.push(":glint.label");
+        std::fs::write(stream, name).unwrap();
+    };
+    let gone = file.0.with_extension("gone");
+    let mut reader = of_one_tag(&file);
+    let source = reader.files.as_mut().unwrap();
+    source.tagged.as_mut().unwrap().push(Tagged {
+        path: gone,
+        id: None,
+        uids: vec![GARDEN.into()],
+    });
+    let garden = glint_model::marks::Label {
+        name: "Garden".into(),
+        color: 0,
+        was: Vec::new(),
+    };
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| state::update(cx, |settings| settings.labels.push(garden)));
+    label("Red");
+    let mut rig = Rig::in_window(visual, reader).read();
+    assert_eq!(
+        rig.label("from-files-tags-own"),
+        "With another label already: they keep it: 1"
+    );
+    assert_eq!(rig.label("from-files-tags-gone"), "Not found: left out: 1");
+    assert!(!rig.has("from-files-tags-says"));
+
+    rig.click("from-files-cancel");
+    label("Garden");
+    let Rig { visual, .. } = rig;
+    let mut rig = Rig::in_window(visual, of_one_tag(&file)).read();
+    assert_eq!(rig.label("from-files-tags-says"), "All of it is here already.");
 }

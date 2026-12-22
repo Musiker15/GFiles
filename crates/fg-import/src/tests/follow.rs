@@ -88,9 +88,9 @@ fn another_file_with_the_old_number_is_not_marked() {
         listed(&dir.join("no number.txt"), None, &[GARDEN]),
         listed(&dir.join("odd number.txt"), Some(u64::MAX), &[GARDEN]),
     ];
-    let followed = follow(items.clone());
-    assert_eq!(followed.tagged, items, "they stay where Files last saw them");
-    assert_eq!(followed.no_longer, 0);
+    let followed = follow(items);
+    assert_eq!(followed.tagged, [], "a file saved there later would get the tag");
+    assert_eq!((followed.not_found, followed.no_longer), (4, 0));
 }
 
 #[test]
@@ -105,6 +105,39 @@ fn what_is_on_a_drive_that_is_not_there_stays_as_listed() {
     ];
     let followed = follow(items.clone());
     assert_eq!(paths(&followed.tagged), paths(&items));
+    assert_eq!(followed.silent.len(), 1);
+}
+
+#[test]
+fn a_moved_file_is_found_though_another_has_its_old_path() {
+    let dir = Dir::new("replaced");
+    for (at, with) in [("none", None), ("empty", Some(""))] {
+        let (old, new) = (dir.file(&format!("{at}.txt"), "x"), dir.join(format!("{at} moved.txt")));
+        tag(&old, GARDEN);
+        let id = number_of(&old);
+        std::fs::rename(&old, &new).unwrap();
+        std::fs::write(&old, "another").unwrap();
+        if let Some(uids) = with {
+            tag(&old, uids);
+        }
+        let followed = follow(vec![listed(&old, id, &[GARDEN])]);
+        assert_eq!((followed.moved, followed.no_longer), (1, 0), "{at}");
+        assert_eq!(followed.tagged[0].path.file_name(), new.file_name(), "{at}");
+    }
+}
+
+/// Files has it under its old path and, by its number, under the new one.
+#[test]
+fn a_moved_file_that_is_listed_twice_counts_once() {
+    let dir = Dir::new("twice");
+    let (old, new) = (dir.file("old.txt", "x"), dir.join("new.txt"));
+    tag(&old, GARDEN);
+    let id = number_of(&old);
+    std::fs::rename(&old, &new).unwrap();
+    // As Windows spells it, which `%TEMP%` may not.
+    let new = follow(vec![listed(&old, id, &[GARDEN])]).tagged.remove(0).path;
+    let followed = follow(vec![listed(&old, id, &[GARDEN]), listed(&new, id, &[GARDEN])]);
+    assert_eq!(paths(&followed.tagged), [new]);
 }
 
 #[test]

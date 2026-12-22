@@ -17037,6 +17037,18 @@ msgid "Only an installed {app} can start with Windows."
 msgstr "Nur ein installiertes {app} kann mit Windows starten."
 
 #: crates/fg-*
+msgid "With another label already: they keep it"
+msgstr "Schon mit einem anderen Label: Sie behalten es"
+
+#: crates/fg-*
+msgid "Labels and tags couldn't be read"
+msgstr "Labels und Tags ließen sich nicht lesen"
+
+#: crates/fg-*
+msgid "Not found: left out"
+msgstr "Nicht gefunden: ausgelassen"
+
+#: crates/fg-*
 msgid "Not now"
 msgstr "Nicht jetzt"
 

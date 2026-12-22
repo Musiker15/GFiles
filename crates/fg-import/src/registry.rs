@@ -13,7 +13,7 @@ use std::os::windows::process::CommandExt as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 /// How long the export may take. It took well under two seconds where it was tried.
 const PATIENCE: Duration = Duration::from_secs(10);
@@ -32,6 +32,26 @@ impl Drop for Gone {
     }
 }
 
+/// Removes exports in `temp` that `reg.exe` finished after we gave up on it: they have the paths of tagged items.
+pub(crate) fn tidy(temp: &Path, now: SystemTime) {
+    const LEFT_AFTER: Duration = Duration::from_secs(60);
+    let Ok(files) = std::fs::read_dir(temp) else { return };
+    for file in files.flatten() {
+        let name = file.file_name().into_string().unwrap_or_default();
+        let ours = name
+            .strip_prefix("files-tags-")
+            .is_some_and(|name| name.strip_suffix(".reg").is_some());
+        // Another window may be waiting for a new one.
+        let old = || {
+            let written = file.metadata().and_then(|file| file.modified()).ok()?;
+            now.duration_since(written).ok()
+        };
+        if ours && old().is_some_and(|age| age > LEFT_AFTER) {
+            let _ = std::fs::remove_file(file.path());
+        }
+    }
+}
+
 /// What the Files with this package family lists as tagged. `temp` holds the export for a moment.
 ///
 /// # Errors
@@ -41,7 +61,8 @@ pub(crate) fn export(family: &str, temp: &Path) -> Result<Vec<Tagged>, String> {
     // Two windows may ask at once.
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let next = NEXT.fetch_add(1, Ordering::Relaxed);
-    std::fs::create_dir_all(temp).map_err(|e| format!("{}: {e}", temp.display()))?;
+    std::fs::create_dir_all(temp).map_err(|e| format!("the temp folder: {e}"))?;
+    tidy(temp, SystemTime::now());
     let out = Gone(temp.join(format!("files-tags-{}-{next}.reg", std::process::id())));
     let _ = std::fs::remove_file(&out.0);
     let until = Instant::now() + PATIENCE;

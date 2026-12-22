@@ -10,7 +10,7 @@ mod words;
 use crate::{keeps, look};
 use fg_import::{Change, Group, Mapped, Planned, Set, Source, Tag, WindowLook};
 use glint_core::marks::import::Has;
-use glint_core::marks::{At, ImportPlan};
+use glint_core::marks::{At, ImportPlan, Planned as PlanItem};
 use glint_explorer::platform::{pickers, secondary};
 use glint_explorer::{core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
@@ -43,8 +43,8 @@ struct Offer {
     planned: Planned,
     /// Whether the tags would change anything.
     marks: bool,
-    /// Why what has a tag can't be told.
-    no_list: Option<String>,
+    /// What has a tag can't be told.
+    no_list: bool,
     /// None when Files' settings can't be read.
     settings: Option<Mapped>,
     /// The settings that stay behind, in words.
@@ -178,6 +178,13 @@ fn brings(plan: &ImportPlan) -> bool {
         })
 }
 
+/// Whether `item` has a label that isn't the one Files' tags would give it: it stays, and that tag is left out.
+fn keeps_its_label(item: &PlanItem) -> bool {
+    let Has::Marks(has) = &item.has else { return false };
+    let folded = |label: &Option<String>| label.as_ref().map(|name| name.to_lowercase());
+    has.label.is_some() && item.gets.label.is_some() && folded(&has.label) != folded(&item.gets.label)
+}
+
 impl FromFiles {
     /// Waits for `reading` and works out what it comes to. A reading that was asked for later counts instead.
     fn take_in(&mut self, reading: Fut<Option<Source>, CoreError>, cx: &mut Context<Self>) {
@@ -272,6 +279,9 @@ impl FromFiles {
 
 impl Offer {
     fn of(source: Source, planned: Planned, cx: &App) -> Self {
+        if let Err(why) = &source.tagged {
+            glint_core::crash::note(format_args!("Files' list of tagged items wasn't read: {why}"));
+        }
         let settings = source
             .settings
             .map(|files| fg_import::map(&files, state::settings(cx), &look::now(cx)));
@@ -279,7 +289,7 @@ impl Offer {
             tags: source.tags,
             marks: brings(&planned.plan),
             planned,
-            no_list: source.tagged.err(),
+            no_list: source.tagged.is_err(),
             without: settings
                 .as_ref()
                 .map(|mapped| words::left_behind(&mapped.without))
@@ -398,24 +408,32 @@ impl FromFiles {
         let items = &offer.planned.plan.items;
         let found = [plural(offer.tags.len(), "tag"), plural(items.len(), "item")];
         let found: SharedString = glint_kit::i18n::join(&found, glint_kit::i18n::Separator::Dot).into();
-        let count = |is: fn(&At) -> bool| items.iter().filter(|item| is(&item.at)).count();
+        let count = |is: fn(&PlanItem) -> bool| items.iter().filter(|item| is(item)).count();
+        let (own, unread) = (
+            count(keeps_its_label),
+            count(|item| matches!(item.has, Has::Unknown(_))),
+        );
         let rows = [
             (
-                count(|at| matches!(at, At::Moved { .. })),
+                "moved",
+                offer.planned.moved,
                 t!("Moved since: found where they are now"),
             ),
             (
-                count(|at| matches!(at, At::Away)),
+                "away",
+                count(|item| item.at == At::Away),
                 t!("On a drive that is not connected: they wait"),
             ),
-            (count(|at| matches!(at, At::Missing)), t!("Not found: they wait")),
-            (offer.planned.no_longer, t!("No longer tagged in Files")),
-            (offer.planned.unknown, t!("With a tag Files no longer has")),
+            ("own", own, t!("With another label already: they keep it")),
+            ("unread", unread, t!("Labels and tags couldn't be read")),
+            ("gone", offer.planned.not_found, t!("Not found: left out")),
+            ("no-longer", offer.planned.no_longer, t!("No longer tagged in Files")),
+            ("unknown", offer.planned.unknown, t!("With a tag Files no longer has")),
         ];
-        let rows = rows
-            .into_iter()
-            .filter(|(n, _)| *n > 0)
-            .map(|(n, words)| hint(t!("{what}: {n}", what = words, n = n), t));
+        let rows = rows.into_iter().filter(|(_, n, _)| *n > 0).map(|(key, n, words)| {
+            let text = t!("{what}: {n}", what = words, n = n);
+            line(format!("from-files-tags-{key}"), text.clone(), hint(text, t))
+        });
         let dots = offer.tags.iter().map(|tag| {
             row_start()
                 .gap(space(1.))
@@ -432,8 +450,10 @@ impl FromFiles {
             None
         } else if offer.tags.is_empty() {
             Some(t!("Files has no tags that can be read."))
-        } else {
+        } else if own + unread + offer.planned.not_found == 0 && !offer.no_list {
             Some(t!("All of it is here already."))
+        } else {
+            None
         };
         col()
             .gap(space(1.))
@@ -458,19 +478,18 @@ impl FromFiles {
                     ))
                     .child(row_start().flex_wrap().gap(space(3.)).children(dots))
                     .children(rows)
-                    .children(says.map(|says| hint(says, t)))
-                    .children(offer.no_list.clone().map(|why| Self::no_list(why, t))),
+                    .children(says.map(|says| line("from-files-tags-says".into(), says.clone(), hint(says, t))))
+                    .children(offer.no_list.then(Self::no_list)),
             )
             .into_any_element()
     }
 
-    /// What has a tag couldn't be read: why, and the way around it.
-    fn no_list(why: String, t: &theme::Tokens) -> AnyElement {
+    /// What has a tag couldn't be read, and the way around it.
+    fn no_list() -> AnyElement {
         let says = t!(
             "Which items have a tag couldn't be read. In Files, open Settings, Advanced, and export the settings. Then choose that file below."
         );
-        let both = col().gap(space(1.)).child(says.clone()).child(hint(why.into(), t));
-        line("from-files-no-list".into(), says, both)
+        line("from-files-no-list".into(), says.clone(), div().child(says))
     }
 
     /// The groups of settings.

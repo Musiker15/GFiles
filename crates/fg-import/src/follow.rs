@@ -22,10 +22,25 @@ const MAX_STREAM: u64 = 64 << 10;
 /// The tagged items as they are now.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Followed {
-    /// Where each is and what it has. One that isn't found stays as Files listed it.
+    /// Where each is and what it has. One on a drive that doesn't answer stays as Files listed it.
     pub tagged: Vec<Tagged>,
+    /// How many of these another program moved.
+    pub moved: usize,
     /// How many are in the list and have no tag any more.
     pub no_longer: usize,
+    /// How many are gone from their drive. What is at such a path one day is something else, so they get nothing.
+    pub not_found: usize,
+    /// The drives and shares that didn't answer.
+    pub silent: HashSet<PathBuf>,
+}
+
+/// What became of an item in Files' list.
+enum Now {
+    /// It is where it was, or what it has can't be told.
+    Here(Tagged),
+    Moved(Tagged),
+    NoLonger,
+    NotFound,
 }
 
 /// Looks at each of `tagged`. Only reads, and brings no file down from the cloud. Blocks.
@@ -34,36 +49,63 @@ pub fn follow(tagged: Vec<Tagged>) -> Followed {
     let up = roots_up(&tagged);
     let mut followed = Followed {
         tagged: Vec::with_capacity(tagged.len()),
+        moved: 0,
         no_longer: 0,
+        not_found: 0,
+        silent: HashSet::new(),
     };
+    // Files lists an item by its path and by its number, and the two can differ once it was moved.
+    let mut seen = HashSet::new();
     for item in tagged {
-        if !root_of(&item.path).is_some_and(|root| up.contains(&root)) {
+        let root = root_of(&item.path);
+        let now = match root {
+            Some(root) if !up.contains(&root) => {
+                followed.silent.insert(root);
+                Now::Here(item)
+            }
+            Some(_) => look(item),
+            None => Now::NotFound,
+        };
+        let (item, moved) = match now {
+            Now::Here(item) => (item, 0),
+            Now::Moved(item) => (item, 1),
+            Now::NoLonger => {
+                followed.no_longer += 1;
+                continue;
+            }
+            Now::NotFound => {
+                followed.not_found += 1;
+                continue;
+            }
+        };
+        if seen.insert(item.path.as_os_str().to_ascii_lowercase()) {
+            followed.moved += moved;
             followed.tagged.push(item);
-            continue;
-        }
-        match look(item) {
-            Some(item) => followed.tagged.push(item),
-            None => followed.no_longer += 1,
         }
     }
     followed
 }
 
-/// `item` as it is now, or None when it has no tag any more.
-fn look(item: Tagged) -> Option<Tagged> {
+/// What became of `item`, whose drive answers.
+fn look(item: Tagged) -> Now {
     match stream(&item.path) {
-        Ok(uids) if uids.is_empty() => return None,
-        Ok(uids) => return Some(Tagged { uids, ..item }),
+        Ok(uids) if !uids.is_empty() => return Now::Here(Tagged { uids, ..item }),
+        Ok(_) => {}
         // The item or its stream isn't there.
         Err(e) if e.kind() == io::ErrorKind::NotFound => {}
         // Not known, as when someone has it open alone: what Files listed stands.
-        Err(_) => return Some(item),
+        Err(_) => return Now::Here(item),
     }
-    if std::fs::symlink_metadata(&item.path).is_ok() {
+    // Before what is at the path: that can be another file by now, saved there after the tagged one was moved.
+    if let Some(item) = moved(&item) {
+        return Now::Moved(item);
+    }
+    match std::fs::symlink_metadata(&item.path) {
         // A drive without streams never had one: there the list is all there is.
-        return (!caps::has_streams(&item.path)).then_some(item);
+        Ok(_) if !caps::has_streams(&item.path) => Now::Here(item),
+        Ok(_) => Now::NoLonger,
+        Err(_) => Now::NotFound,
     }
-    Some(moved(&item).unwrap_or(item))
 }
 
 /// Where `item` went on its drive. The number may belong to another file by now, so it counts only with one of the
@@ -106,7 +148,7 @@ fn stream(path: &Path) -> io::Result<Vec<String>> {
 }
 
 /// The drive or share `path` is on, as `C:\`.
-fn root_of(path: &Path) -> Option<PathBuf> {
+pub(crate) fn root_of(path: &Path) -> Option<PathBuf> {
     let mut parts = path.components();
     let Some(Component::Prefix(prefix)) = parts.next() else {
         return None;

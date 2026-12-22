@@ -1,11 +1,14 @@
 use super::Dir;
-use crate::marks::{plan, to_export};
+use crate::follow::{Followed, follow, root_of};
+use crate::marks::{plan, plan_with, to_export};
 use crate::{Source, Tag, Tagged};
 use glint_core::host::async_runtime::block_on as wait;
 use glint_core::host::ipc::Channel;
 use glint_core::marks::{At, import_apply};
 use glint_model::marks::{Label, Marks};
 use std::path::Path;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn tag(uid: &str, name: &str, color: u32) -> Tag {
     Tag {
@@ -164,4 +167,36 @@ fn without_the_list_the_labels_still_come() {
         [("Garden", false), ("Bills", true)],
         "one that is there keeps its color"
     );
+}
+
+/// A disk that spins up, or a share that wakes: silent when the items are looked at, there when Glint looks.
+#[test]
+fn a_drive_that_answers_late_is_asked_again() {
+    let dir = Dir::new("late");
+    let (still, no_more) = (dir.file("still.txt", "x"), dir.file("no more.txt", "x"));
+    std::fs::write(stream(&still, ":files"), "g").unwrap();
+    let source = source(&dir, vec![tagged(&still, &["g"]), tagged(&no_more, &["g"])]);
+    let silent = |tagged: Vec<Tagged>| Followed {
+        silent: tagged.iter().filter_map(|item| root_of(&item.path)).collect(),
+        tagged,
+        moved: 0,
+        no_longer: 0,
+        not_found: 0,
+    };
+
+    let asked = Arc::new(AtomicUsize::new(0));
+    let count = asked.clone();
+    let late = move |tagged| match count.fetch_add(1, Ordering::Relaxed) {
+        0 => silent(tagged),
+        _ => follow(tagged),
+    };
+    let planned = wait(plan_with(&source, Vec::new(), late)).unwrap();
+    let paths: Vec<_> = planned.plan.items.iter().map(|item| item.path.clone()).collect();
+    assert_eq!(paths, [still.to_str().unwrap()]);
+    assert_eq!((planned.no_longer, asked.load(Ordering::Relaxed)), (1, 2));
+
+    // Silent for us and there for Glint, again and again: nothing is marked that nobody looked at.
+    let planned = wait(plan_with(&source, Vec::new(), silent)).unwrap();
+    assert_eq!(planned.plan.items, []);
+    assert_eq!(planned.not_found, 2);
 }
