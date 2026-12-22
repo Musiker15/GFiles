@@ -38,6 +38,7 @@ const TEXT_PICTURES: &[&str] = &["png", "jpg", "jpeg", "jpe", "bmp", "gif", "tif
 /// The facts about the pane the items are in. Built by the host from the explorer, the saved state and
 /// [`MenuData`]; tests build it by hand.
 #[derive(Clone, Debug, Default)]
+#[expect(clippy::struct_excessive_bools, reason = "each is a fact of its own")]
 pub struct ItemCtx {
     /// The pane, for "Open in the other pane" and for which side Compare puts a file.
     pub pane: usize,
@@ -70,6 +71,8 @@ pub struct ItemCtx {
     /// The targets Windows is known to have marked as downloaded from the internet. A file whose mark isn't known
     /// yet isn't in it.
     pub blocked: Vec<PathBuf>,
+    /// The app shows the properties of several items together.
+    pub properties_together: bool,
 }
 
 /// What the menu's parts share: the items and what was worked out about them.

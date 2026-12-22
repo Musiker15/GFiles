@@ -247,13 +247,14 @@ impl Facts<'_> {
     pub(super) fn end_rows(&self, m: &mut Vec<Option<Node>>) {
         let Facts {
             targets,
+            c,
             one,
             ref archived,
             closed,
             server,
             ..
         } = *self;
-        if one.is_some() && archived.is_none() {
+        if (one.is_some() || c.properties_together) && archived.is_none() {
             m.push(Some(
                 Entry::command(t!("Properties"), IconName::Info, Command::Properties).node(),
             ));

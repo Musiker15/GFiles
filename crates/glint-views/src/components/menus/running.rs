@@ -10,7 +10,8 @@ use crate::notices::report;
 use crate::{aware, clipboard, t};
 use glint_model::location::Location;
 use glint_model::paths::{into_text, is_network_path};
-use std::path::Path;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::time::Duration;
 
 impl MenuHost {
@@ -183,7 +184,7 @@ impl MenuHost {
                 }
                 None => unanswered(t!("Couldn't run it as administrator"), window, cx),
             },
-            Task::ShowProperties(path) => show_properties(&path, window, cx),
+            Task::ShowProperties(path) => ask_for_properties(vec![path], window, cx),
             Task::OpenIn { opener, name, path } => {
                 let work = glint_core::openers::open_in(opener, path);
                 report(t!("Couldn't open it in {name}", name = name), work, window, cx);
@@ -240,6 +241,34 @@ impl MenuHost {
                 e.set_sort(glint_model::entries::Sort { key: current.key, desc }, cx);
             }
         });
+    }
+}
+
+/// Shows the properties of these items, over this window.
+type ShowsProperties = Rc<dyn Fn(Vec<PathBuf>, &mut Window, &mut App)>;
+
+/// What the app shows properties with in place of Windows' dialog.
+struct AppProperties(ShowsProperties);
+
+impl Global for AppProperties {}
+
+/// Has "Properties" in the menus, the palette and the preview call `open` in place of Windows' dialog. A menu then has
+/// it for several items too, which run the `Properties` action as one item does.
+pub fn use_properties(cx: &mut App, open: ShowsProperties) {
+    cx.set_global(AppProperties(open));
+}
+
+/// Whether the app shows properties itself.
+pub(super) fn app_shows_properties(cx: &App) -> bool {
+    cx.has_global::<AppProperties>()
+}
+
+/// "Properties" of `paths`: what the app shows ([`use_properties`]), or Windows' dialog about the first of them.
+pub fn ask_for_properties(paths: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
+    if let Some(open) = cx.try_global::<AppProperties>().map(|app| app.0.clone()) {
+        open(paths, window, cx);
+    } else if let Some(path) = paths.first() {
+        show_properties(path, window, cx);
     }
 }
 

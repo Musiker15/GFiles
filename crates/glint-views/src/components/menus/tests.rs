@@ -16,7 +16,7 @@ use glint_model::store::AppState;
 use gpui_kit::test::{TestQueryExt as _, TestWindowExt};
 use gpui_kit::{Modifiers, TestAppContext, VisualTestContext};
 use std::cell::RefCell;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
 /// A menu as one line per node: items by label, submenus as `label>`, the strip as `[a|b]`, the labels' dots as
@@ -2102,4 +2102,36 @@ fn properties_without_a_window_to_own_them_say_so_from_every_caller(cx: &mut Tes
         1,
         "the notice is shown, not only logged"
     );
+}
+
+#[gpui_kit::test]
+fn properties_go_to_the_app_that_asked_for_them(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &disk(), "C:\\x");
+    let several = [text("alpha.txt"), text("beta.md")];
+    let of_several = |ui: &mut Ui| {
+        let menus = ui.menus.clone();
+        let c = ui.visual.update(|_, cx| menus.read(cx).item_ctx(0, cx));
+        find(&item_menu(&several, &c), "Properties").is_some()
+    };
+    assert!(!of_several(&mut ui), "Windows' dialog is about one item");
+
+    let asked = Rc::new(RefCell::new(Vec::new()));
+    let heard = asked.clone();
+    let menus = ui.menus.clone();
+    ui.visual.update(|window, cx| {
+        use_properties(cx, Rc::new(move |paths, _, _| heard.borrow_mut().push(paths)));
+        menus.update(cx, |host, cx| {
+            host.run(
+                Run::Do(Task::ShowProperties(ALPHA.into())),
+                0,
+                at(100., 10.),
+                window,
+                cx,
+            );
+        });
+    });
+    assert_eq!(*asked.borrow(), [vec![PathBuf::from(ALPHA)]]);
+    assert_eq!(ui.visual.update(|window, cx| window.notifications(cx).len()), 0);
+    assert!(of_several(&mut ui), "the app's window is about all of them");
 }

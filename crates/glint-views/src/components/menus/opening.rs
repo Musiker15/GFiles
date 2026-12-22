@@ -3,7 +3,7 @@
 use super::folder;
 use super::windows::own_command;
 use super::{Awaited, FolderHead, LOOK_FIRST, MenuHost, Shown, Waiting, editor_name, folder_entry, kinds};
-use super::{Connection, FolderCtx, FolderView, ItemCtx, SidebarSeat, folder_menu, shell_menu_fits};
+use super::{Connection, FolderCtx, FolderView, ItemCtx, SidebarSeat, folder_menu, running, shell_menu_fits};
 use crate::components::preview::Cover;
 use crate::core_bridge::{self, main_window};
 use crate::explorer::{same_item, try_explorer};
@@ -486,6 +486,7 @@ impl MenuHost {
         let mut ctx = ItemCtx {
             pane,
             data: self.data.clone(),
+            properties_together: running::app_shows_properties(cx),
             ..ItemCtx::default()
         };
         ctx.editor_path = state::editor(cx).unwrap_or_default();

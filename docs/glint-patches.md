@@ -30,6 +30,7 @@ too. When upstream is merged, this list is the checklist of what to carry forwar
 | 20 | glint-explorer | `persistence.rs` (`init_read_only`) | A run can load the saved state and never write it | Quitting writes the state it was started with: a measured GFiles beside the one in use would have put back older tabs and settings | not yet |
 | 21 | glint-core | `marks/import.rs` (`import_plan_of`), `marks/mod.rs` | An app can have marks it read itself planned like an import's file, each item named by its whole path | An export in a file refuses a path with a drive in it, and Files' tags can be on any drive | not yet |
 | 22 | glint-views | `dialogs/marks_import.rs` (`apply_plan`) | An app can have an import it planned itself applied: with the progress, what happened, and one step of Undo | The import from Files has a dialog of its own, and what follows it is the same | not yet |
+| 23 | glint-views | `components/menus/running.rs` (`use_properties`, `ask_for_properties`), its callers in `palette/mod.rs` and `preview/frame/menu.rs`, `menus/item.rs` (`ItemCtx::properties_together`) | An app can show the properties itself, and then the menu of several items has them too | Files has a properties window of its own, which is about all the selected items | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

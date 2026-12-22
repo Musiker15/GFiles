@@ -59,7 +59,7 @@ pub use folder::{Connection, FolderCtx, FolderView, SidebarSeat, folder_menu};
 pub use item::{ItemCtx, item_menu, shell_menu_fits};
 pub use kinds::on_disk;
 pub use open::{OpenMenu, Opens};
-pub use running::show_properties;
+pub use running::{ask_for_properties, show_properties, use_properties};
 pub use spec::{Choice, Command, Entry, Head, Node, Picked, Run, Task, Tone, key_text, visible_items};
 pub use view::{MenuView, MenuViewEvent};
 pub use windows::{ReadMenu, WindowsMenu};

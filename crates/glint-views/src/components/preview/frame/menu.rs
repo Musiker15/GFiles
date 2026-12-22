@@ -3,7 +3,7 @@
 
 use super::{EntryEvent, EntryView, Place};
 use crate::clipboard::{self, NotCopied};
-use crate::components::menus::{Command, Entry, Node, OpenMenu, Opens, on_disk, show_properties};
+use crate::components::menus::{Command, Entry, Node, OpenMenu, Opens, ask_for_properties, on_disk};
 use crate::components::preview::more;
 use crate::components::preview::previewer::{Copyable, copy_color, copy_text};
 use crate::dialogs::xray;
@@ -260,7 +260,7 @@ impl EntryView {
             Action::CopyName => self.copy_name(window, cx),
             // The X-ray reads the file by its path as text.
             Action::XRay => xray::open(window, cx, into_text(self.entry.path.clone())),
-            Action::Properties => show_properties(&self.entry.path, window, cx),
+            Action::Properties => ask_for_properties(vec![self.entry.path.clone()], window, cx),
             Action::ToggleMaximize => cx.emit(EntryEvent::ToggleMaximize),
             Action::Close => cx.emit(EntryEvent::Close),
         }
