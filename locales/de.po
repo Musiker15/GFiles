@@ -18048,6 +18048,82 @@ msgstr "Sie können die Rechte dieses Objekts nicht sehen. Als Besitzer können 
 msgid "The permissions have changed in the meantime, so what you had changed here is gone."
 msgstr "Die Rechte haben sich inzwischen geändert, daher sind Ihre Änderungen hier verfallen."
 
+#: crates/fg-*
+msgid "Compatibility"
+msgstr "Kompatibilität"
+
+#: crates/fg-*
+msgid "Compatibility mode"
+msgstr "Kompatibilitätsmodus"
+
+#: crates/fg-*
+msgid "Reduced color mode"
+msgstr "Reduzierter Farbmodus"
+
+#: crates/fg-*
+msgid "No reduced color"
+msgstr "Keine reduzierten Farben"
+
+#: crates/fg-*
+msgid "8-bit (256) color"
+msgstr "8-Bit-Farbe (256)"
+
+#: crates/fg-*
+msgid "16-bit (65536) color"
+msgstr "16-Bit-Farbe (65536)"
+
+#: crates/fg-*
+msgid "Run in 640 × 480 screen resolution"
+msgstr "In der Auflösung 640 × 480 ausführen"
+
+#: crates/fg-*
+msgid "Disable full-screen optimizations"
+msgstr "Vollbildoptimierungen deaktivieren"
+
+#: crates/fg-*
+msgid "Register this program for restart"
+msgstr "Dieses Programm für den Neustart registrieren"
+
+#: crates/fg-*
+msgid "Use DPI settings of the main monitor"
+msgstr "DPI-Einstellungen des Hauptmonitors verwenden"
+
+#: crates/fg-*
+msgid "Do not adjust DPI"
+msgstr "DPI nicht anpassen"
+
+#: crates/fg-*
+msgid "On Windows login"
+msgstr "Beim Anmelden bei Windows"
+
+#: crates/fg-*
+msgid "On this program start"
+msgstr "Beim Start dieses Programms"
+
+#: crates/fg-*
+msgid "Override high DPI scaling behavior"
+msgstr "Verhalten bei hoher DPI-Skalierung überschreiben"
+
+#: crates/fg-*
+msgid "Do not override DPI"
+msgstr "DPI nicht überschreiben"
+
+#: crates/fg-*
+msgid "Advanced"
+msgstr "Erweitert"
+
+#: crates/fg-*
+msgid "System (Enhanced)"
+msgstr "System (Erweitert)"
+
+#: crates/fg-*
+msgid "Run compatibility troubleshooter"
+msgstr "Problembehandlung für die Kompatibilität ausführen"
+
+#: crates/fg-*
+msgid "There are settings for all users as well, which also apply. Only the compatibility settings of Windows can change those."
+msgstr "Für alle Benutzer gibt es ebenfalls Einstellungen, und sie gelten zusätzlich. Ändern lassen sie sich nur in den Kompatibilitätseinstellungen von Windows."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

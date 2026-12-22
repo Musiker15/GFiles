@@ -2210,6 +2210,7 @@ dependencies = [
  "image",
  "sha2 0.10.9",
  "windows 0.101.0",
+ "windows-registry 0.101.0",
 ]
 
 [[package]]
@@ -2229,6 +2230,7 @@ dependencies = [
  "glint-win",
  "gpui-kit",
  "serde_json",
+ "windows-registry 0.101.0",
 ]
 
 [[package]]

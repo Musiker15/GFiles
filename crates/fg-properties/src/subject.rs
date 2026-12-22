@@ -29,6 +29,8 @@ pub enum Page {
     Details,
     /// The icon.
     Customization,
+    /// How Windows runs an older program.
+    Compatibility,
 }
 
 /// What `paths` are, together: the root of a drive on its own is the drive. `None` for no path.
@@ -164,6 +166,9 @@ pub fn pages(subject: &Subject, about: &[About]) -> Vec<Page> {
             }
             if one.folder || one.link == Some(LinkKind::Shell) {
                 pages.push(Page::Customization);
+            }
+            if one.program.is_some() {
+                pages.push(Page::Compatibility);
             }
         }
         (Subject::Items(_), several) => {

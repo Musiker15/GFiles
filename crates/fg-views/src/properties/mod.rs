@@ -1,6 +1,7 @@
 //! The properties window, as Files has it (`Views/Properties/`): its pages at the start, the page shown beside them, and
 //! Save and Cancel under it. What it shows is read and written by `fg-properties`, never on the UI thread.
 
+mod compatibility;
 mod customize;
 mod details;
 mod drive;
@@ -17,7 +18,7 @@ mod window;
 pub(crate) use security::{Basic, Edited, access_name, doubts};
 pub use window::PropertiesWindow;
 
-use fg_properties::{Sid, SignedIn};
+use fg_properties::{Compatibility, Layers, Sid, SignedIn};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use std::io;
@@ -45,6 +46,12 @@ pub trait Host {
     /// Gives the item at `path` to `owner`. Where only an administrator may, Windows asks for one over `window`; a no is
     /// `ERROR_CANCELLED`.
     fn set_owner(&self, path: &Path, owner: &Sid, window: &mut Window, cx: &mut App) -> Task<io::Result<()>>;
+    /// How Windows runs the program at `program`.
+    fn compatibility(&self, program: &Path, cx: &mut App) -> Task<io::Result<Compatibility>>;
+    /// Has the program at `program` run as `layers` say.
+    fn set_layers(&self, program: &Path, layers: &Layers, cx: &mut App) -> Task<io::Result<()>>;
+    /// Starts Windows' search for settings with which the program at `program` runs.
+    fn troubleshoot(&self, program: &Path, cx: &mut App);
     /// Shows Windows' page that makes room on the drives.
     fn clean_up(&self, cx: &mut App);
 }

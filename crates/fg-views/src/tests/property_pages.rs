@@ -822,3 +822,64 @@ fn a_file_without_a_signature_says_so(cx: &mut TestAppContext) {
         label(visual, "fg-properties-signatures-message") == "No signature found"
     });
 }
+
+/// Opens the menu of the setting `key` and takes the choice `at` of it.
+fn choose(visual: &mut VisualTestContext, key: &str, at: usize) {
+    glint::click(visual, id_of("fg-properties-compatibility", key));
+    for _ in 0..=at {
+        glint::press(visual, "down");
+    }
+    glint::press(visual, "enter");
+    frame(visual);
+}
+
+#[gpui_kit::test]
+fn the_page_saves_what_was_chosen(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    *host.layers.borrow_mut() = ("~ WINXPSP3 RUNASADMIN IGNOREFREELIBRARY".into(), false);
+    let program = folder.file("Old game.exe", 1);
+    let (mut visual, view) = about(cx, &host, vec![program.clone()]);
+    drop(view);
+    open(&mut visual, "compatibility");
+    let setting = |key: &str| id_of("fg-properties-compatibility", key);
+    assert_eq!(label(&mut visual, setting("mode")), "Compatibility mode: WINXPSP3");
+    assert!(!glint::has_id(&mut visual, "fg-properties-compatibility-everyone"));
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    // There and back is no change.
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    assert!(!greyed(&mut visual, "fg-properties-save"));
+    glint::click(&mut visual, setting("admin"));
+    frame(&mut visual);
+    assert!(greyed(&mut visual, "fg-properties-save"));
+    glint::click(&mut visual, setting("admin"));
+    glint::click(&mut visual, setting("restart"));
+    choose(&mut visual, "mode", 4);
+    choose(&mut visual, "colors", 1);
+    choose(&mut visual, "dpi-from", 2);
+    choose(&mut visual, "dpi-by", 4);
+    assert_eq!(label(&mut visual, setting("mode")), "Compatibility mode: Windows 7");
+    assert_eq!(
+        label(&mut visual, setting("dpi-by")),
+        "Override high DPI scaling behavior: System (Enhanced)"
+    );
+    glint::click(&mut visual, "fg-properties-troubleshoot");
+    assert_eq!(*host.troubled.borrow(), [program]);
+    save(&mut visual);
+    let text = "~ IGNOREFREELIBRARY WIN7RTM 256COLOR PERPROCESSSYSTEMDPIFORCEON GDIDPISCALING DPIUNAWARE \
+                REGISTERAPPRESTART";
+    assert_eq!(host.layers.borrow().0, text);
+}
+
+#[gpui_kit::test]
+fn settings_for_all_users_are_told_of(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    host.layers.borrow_mut().1 = true;
+    let (mut visual, _view) = about(cx, &host, vec![folder.file("a.exe", 1)]);
+    open(&mut visual, "compatibility");
+    assert!(glint::has_id(&mut visual, "fg-properties-compatibility-everyone"));
+}

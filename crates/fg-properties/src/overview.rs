@@ -1,5 +1,6 @@
 //! What the general page says of one item, and of a drive.
 
+use crate::link::{read_link, target_path};
 use glint_model::entries::attr;
 use glint_win::files::streams;
 use glint_win::text::{exact_path, from_wide, wide, wide_path};
@@ -54,6 +55,8 @@ pub struct About {
     pub link: Option<LinkKind>,
     /// Where a symbolic link or a junction leads.
     pub leads_to: Option<PathBuf>,
+    /// The program it is, or the one a shortcut starts. Nobody looks whether that is there.
+    pub program: Option<PathBuf>,
     /// Whether its contents are only online: reading them would download it.
     pub online_only: bool,
     /// Windows' name for its type, such as "Text Document".
@@ -105,6 +108,11 @@ pub fn about(path: &Path) -> io::Result<About> {
         leads_to: (link == Some(LinkKind::Symbolic))
             .then(|| std::fs::read_link(&exact).ok())
             .flatten(),
+        program: if folder || online_only {
+            None
+        } else {
+            program(path, link)
+        },
         online_only,
         kind: kind(path, attributes),
         attributes,
@@ -126,6 +134,23 @@ pub fn about(path: &Path) -> io::Result<About> {
 #[expect(clippy::disallowed_methods, reason = "it is shown, and names nothing")]
 pub(crate) fn text(words: &OsStr) -> String {
     words.to_string_lossy().into_owned()
+}
+
+/// The program that the file at `path` is, or that it starts as a shortcut.
+fn program(path: &Path, link: Option<LinkKind>) -> Option<PathBuf> {
+    let program = match link {
+        None => path.to_path_buf(),
+        // What an installer or the Store keeps track of has another path.
+        Some(LinkKind::Shell) => {
+            let link = read_link(path).ok().filter(|link| !link.target_fixed)?;
+            target_path(&link.target)
+        }
+        Some(LinkKind::Web | LinkKind::Symbolic) => return None,
+    };
+    let is_program = program
+        .extension()
+        .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"));
+    (is_program && program.is_absolute()).then_some(program)
 }
 
 /// What a file's extension says of where it leads.

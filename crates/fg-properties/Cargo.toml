@@ -17,6 +17,7 @@ glint-win = { path = "../glint-win" }
 # As in glint-core, so that the app has each of them once.
 image = { version = "0.25", default-features = false, features = ["bmp", "ico", "jpeg", "png"] }
 crc32fast = "1.5"
+windows-registry.workspace = true
 sha2 = "0.10"
 windows = { workspace = true, features = [
     "Wdk_Foundation",
@@ -36,6 +37,7 @@ windows = { workspace = true, features = [
     "Win32_System_Com_StructuredStorage",
     "Win32_System_Ioctl",
     "Win32_System_Memory",
+    "Win32_System_Registry",
     "Win32_System_Ole",
     "Win32_System_SystemServices",
     "Win32_System_Threading",

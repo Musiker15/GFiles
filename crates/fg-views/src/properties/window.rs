@@ -1,6 +1,7 @@
 //! The window itself (`Views/Properties/MainPropertiesPage.xaml`): the title, the pages at the start, the page shown, and
 //! Save and Cancel.
 
+use super::compatibility::CompatibilityPage;
 use super::customize::CustomizePage;
 use super::details::{Cleared, DetailsPage};
 use super::drive::{Asked, DrivePage};
@@ -278,6 +279,13 @@ impl PropertiesWindow {
                         let customize = cx.new(|cx| CustomizePage::new(path, !first.folder, window, cx));
                         cx.observe(&customize, |_, _, cx| cx.notify()).detach();
                         (page, Rc::new(customize))
+                    }
+                    Page::Compatibility => {
+                        let program = first.program.clone().unwrap_or_else(|| first.path.clone());
+                        let (itself, host) = (program == first.path, self.host.clone());
+                        let compatibility = cx.new(|_| CompatibilityPage::new(program, itself, host));
+                        cx.observe(&compatibility, |_, _, cx| cx.notify()).detach();
+                        (page, Rc::new(compatibility))
                     }
                 }
             })
@@ -858,6 +866,7 @@ fn signs(page: Page) -> (&'static str, IconName, SharedString) {
         Page::Shortcut => ("shortcut", IconName::ExternalLink, t!("Shortcut")),
         Page::Details => ("details", IconName::List, t!("Details")),
         Page::Customization => ("customization", IconName::Palette, t!("Customization")),
+        Page::Compatibility => ("compatibility", IconName::AppWindow, t!("Compatibility")),
     }
 }
 

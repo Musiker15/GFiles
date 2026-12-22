@@ -1,6 +1,6 @@
 //! The properties windows: one for each item or selection asked about, beside the main window.
 
-use fg_properties::{Sid, SignedIn, Subject};
+use fg_properties::{Compatibility, Layers, Sid, SignedIn, Subject};
 use fg_views::properties::{Host, PropertiesWindow};
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::{self, LaunchTarget};
@@ -11,10 +11,12 @@ use glint_model::location::Location;
 use glint_model::paths::into_text;
 use glint_views::components::menus;
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::io;
 use std::path::{Component, Path, PathBuf, Prefix};
 use std::rc::Rc;
 use std::time::Instant;
+use windows_registry::CURRENT_USER;
 
 /// The window's size (`FilePropertiesHelpers.cs:28-29`), and the least one that shows a page.
 const SIZE: Size<Pixels> = size(px(800.), px(500.));
@@ -282,6 +284,36 @@ impl Host for Shell {
             let gone = || Err(io::Error::other("the thread that sets the owner is gone"));
             waits.recv().await.unwrap_or_else(|_| gone())
         })
+    }
+
+    fn compatibility(&self, program: &Path, cx: &mut App) -> Task<io::Result<Compatibility>> {
+        let program = program.to_path_buf();
+        cx.background_spawn(async move { fg_properties::compatibility(CURRENT_USER, &program) })
+    }
+
+    fn set_layers(&self, program: &Path, layers: &Layers, cx: &mut App) -> Task<io::Result<()>> {
+        let (program, layers) = (program.to_path_buf(), layers.clone());
+        cx.background_spawn(async move { fg_properties::set_layers(CURRENT_USER, &program, &layers) })
+    }
+
+    fn troubleshoot(&self, program: &Path, _: &mut App) {
+        let mut quoted = OsString::from("\"");
+        quoted.push(program);
+        quoted.push("\"");
+        // Windows may ask for an administrator first.
+        let started = std::thread::Builder::new()
+            .name("troubleshooter".into())
+            .spawn(move || {
+                let Some(troubleshooter) = fg_properties::troubleshooter() else {
+                    return;
+                };
+                if let Err(error) = glint_win::shell::open::program(&troubleshooter, &quoted) {
+                    glint_core::crash::note(format_args!("couldn't start the troubleshooter: {error}"));
+                }
+            });
+        if let Err(error) = started {
+            glint_core::crash::note(format_args!("couldn't start the troubleshooter: {error}"));
+        }
     }
 
     fn clean_up(&self, cx: &mut App) {

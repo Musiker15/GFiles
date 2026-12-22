@@ -9,6 +9,7 @@ mod accounts;
 mod change;
 mod com;
 mod combined;
+mod compatibility;
 mod count;
 mod details;
 mod drive;
@@ -28,6 +29,10 @@ mod tests;
 pub use accounts::{Account, AccountKind, Sid, account, pick_account};
 pub use change::{Flags, set_flags, unblock};
 pub use combined::{Combined, combine};
+pub use compatibility::{
+    Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode, compatibility, for_everyone, layers, parse, set_layers,
+    troubleshooter,
+};
 pub use count::{Totals, count};
 pub use details::{Detail, Section, Value, clearable, details, write_details};
 pub use drive::{format_dialog, set_label};

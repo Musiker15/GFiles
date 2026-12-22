@@ -3,7 +3,7 @@
 use crate::properties::{AnyPage, Failure, Host, PageView, PropertiesWindow, Saved, when_saved};
 use crate::testing::{frame, greyed};
 use fg_properties::DriveAbout;
-use fg_properties::{Page, Sid, SignedIn};
+use fg_properties::{Compatibility, Layers, Page, Sid, SignedIn};
 use glint_explorer::explorer;
 use glint_explorer::explorer::fake::FakeDisk;
 use glint_kit::kit::prelude::*;
@@ -72,6 +72,10 @@ pub(super) struct FakeHost {
     pub(super) owners: RefCell<Vec<Sid>>,
     /// What setting one comes to: nothing, or the code of Windows' error. It waits until that is told.
     pub(super) owning: RefCell<Option<async_channel::Receiver<i32>>>,
+    /// What Windows keeps for a program, and whether there is something for all users.
+    pub(super) layers: RefCell<(String, bool)>,
+    /// The programs settings were looked for.
+    pub(super) troubled: RefCell<Vec<PathBuf>>,
     /// Why renaming fails.
     pub(super) refuses: RefCell<Option<String>>,
 }
@@ -134,6 +138,24 @@ impl Host for FakeHost {
                 code => Err(io::Error::from_raw_os_error(code)),
             },
         })
+    }
+
+    fn compatibility(&self, _: &Path, _: &mut App) -> Task<io::Result<Compatibility>> {
+        let (text, for_everyone) = &*self.layers.borrow();
+        Task::ready(Ok(Compatibility {
+            layers: fg_properties::parse(text),
+            for_everyone: *for_everyone,
+            troubleshooter: true,
+        }))
+    }
+
+    fn set_layers(&self, _: &Path, layers: &Layers, _: &mut App) -> Task<io::Result<()>> {
+        self.layers.borrow_mut().0 = layers.to_string();
+        Task::ready(Ok(()))
+    }
+
+    fn troubleshoot(&self, program: &Path, _: &mut App) {
+        self.troubled.borrow_mut().push(program.to_path_buf());
     }
 
     fn clean_up(&self, _: &mut App) {}

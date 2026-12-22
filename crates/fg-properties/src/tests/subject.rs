@@ -34,15 +34,16 @@ fn a_file_has_its_six_pages_and_a_folder_its_three() {
 
 #[test]
 fn pages_come_in_the_order_of_files() {
-    use Page::{Details, General, Hashes, Security, Signatures};
+    use Page::{Compatibility, Details, General, Hashes, Security, Signatures};
     let dir = Dir::new("pages-signed");
-    for name in ["setup.exe", "SETUP.MSI"] {
-        assert_eq!(
-            pages_of(&[dir.file(name, "MZ")]),
-            [General, Signatures, Security, Hashes, Details],
-            "{name}"
-        );
-    }
+    assert_eq!(
+        pages_of(&[dir.file("SETUP.MSI", "MZ")]),
+        [General, Signatures, Security, Hashes, Details]
+    );
+    assert_eq!(
+        pages_of(&[dir.file("setup.exe", "MZ")]),
+        [General, Signatures, Security, Hashes, Details, Compatibility]
+    );
 }
 
 #[test]
