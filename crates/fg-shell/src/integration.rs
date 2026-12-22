@@ -1,7 +1,7 @@
 //! What Windows runs GFiles for, taken out again: `GFiles --remove-integration`, which scripts/install.ps1 calls before it
 //! deletes the app.
 
-use crate::NAME;
+use crate::{IDENTIFIER, NAME};
 use glint_win::registry;
 use std::path::Path;
 
@@ -38,5 +38,5 @@ pub(crate) fn forget(run: &str, senders: &str, exe: &Path) -> std::io::Result<()
     if starts.is_some_and(|command| ours(&command)) {
         registry::delete_value(run, NAME)?;
     }
-    registry::delete_tree(&format!(r"{senders}\{}", glint_core::host::IDENTIFIER))
+    registry::delete_tree(&format!(r"{senders}\{IDENTIFIER}"))
 }

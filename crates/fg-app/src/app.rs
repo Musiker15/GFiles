@@ -1,4 +1,4 @@
-//! The app's start and end: its identifier, what the command line asks for, the run itself. The services and the
+//! The app's start and end: what the command line asks for, the run itself. The services and the
 //! window are `fg_shell`'s. Not there yet: an updater.
 
 use crate::bench;
@@ -11,9 +11,6 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, perf};
 use glint_model::location::Location;
 use std::ffi::OsString;
-
-/// The name this app's folders, caches and single instance go by, so it never shares Glint's.
-pub const IDENTIFIER: &str = "dev.musiker15.gfiles";
 
 /// What a start of the app comes to.
 #[derive(Debug, PartialEq, Eq)]

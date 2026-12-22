@@ -14,7 +14,7 @@ static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 fn main() {
     // First of all: nothing may read a folder's name before it is this app's own.
-    if !glint_core::host::set_identifier(app::IDENTIFIER) {
+    if !glint_core::host::set_identifier(fg_shell::IDENTIFIER) {
         // Going on would read and write Glint's folders.
         eprintln!("GFiles: the app's identifier was read before it was set");
         std::process::exit(1);

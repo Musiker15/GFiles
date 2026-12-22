@@ -51,6 +51,11 @@ use std::time::Duration;
 /// What the app is called: Glint and Files.
 pub const NAME: &str = "GFiles";
 
+/// The name this app's folders, caches and single instance go by, and Windows' name for it: the taskbar puts its windows
+/// with the shortcut that has it, and its notifications are shown under it. It isn't Glint's
+/// (`glint_core::host::IDENTIFIER`), beside which the app runs.
+pub const IDENTIFIER: &str = "dev.musiker15.gfiles";
+
 /// The file `scripts/install.ps1` leaves next to the app: a copy that has it stays where it is, so Windows may be told
 /// to run it.
 pub const INSTALL_MARK: &str = "GFiles.install.json";
@@ -83,10 +88,9 @@ pub fn init(cx: &mut App, opening: &Opening) {
         keep_nothing(opening.open.is_empty(), cx);
     }
     gpui_kit::init(cx);
-    // The identity its shortcut in the Start menu has, so that the taskbar puts the two together and Windows shows its
-    // notifications. Without the shortcut there is nothing to go with it.
+    // Without the shortcut there is nothing to go with it.
     if glint_core::installed_by_setup() {
-        cx.set_app_identity(glint_core::host::IDENTIFIER, NAME);
+        introduce(cx);
     }
     kit::init(cx);
     state::init(cx);
@@ -119,6 +123,11 @@ pub fn init(cx: &mut App, opening: &Opening) {
     offer_to_keep_running(cx);
     about::init(cx);
     look::init(cx);
+}
+
+/// Tells Windows which app this is: the one its shortcut in the Start menu names.
+pub(crate) fn introduce(cx: &App) {
+    cx.set_app_identity(IDENTIFIER, NAME);
 }
 
 /// The folder of the saved state.

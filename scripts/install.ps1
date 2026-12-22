@@ -36,7 +36,7 @@ $ErrorActionPreference = 'Stop'
 
 # The file that says a folder is GFiles' own. The app looks for it too (fg_shell::INSTALL_MARK).
 $Mark = 'GFiles.install.json'
-# The app's identity, on its shortcut and in the app (fg_app::app::IDENTIFIER).
+# The app's identity, on its shortcut and in the app (fg_shell::IDENTIFIER).
 $Identifier = 'dev.musiker15.gfiles'
 $Shortcut = Join-Path ([Environment]::GetFolderPath('Programs')) 'GFiles.lnk'
 $Repo = Split-Path $PSScriptRoot
