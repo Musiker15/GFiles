@@ -10,7 +10,7 @@ GFiles runs command-line tools for some of its features, most of them written in
 | [fd](https://github.com/sharkdp/fd) (`fd.exe`) | Finding files by name where instant search doesn't |
 | [pdu](https://github.com/KSXGitHub/parallel-disk-usage) (built in) | Folder sizes and disk-usage maps where instant search doesn't |
 
-ripgrep and fd are the official Windows x64 releases, unmodified, installed next to `GFiles.exe`. pdu's engine (the parallel-disk-usage crate) is built into `GFiles.exe`, which runs it in a copy of itself so a measurement no longer wanted stops at once. If ripgrep or fd is missing (a security tool quarantined it, say), GFiles uses one installed on the PC instead, and **Install** puts it back from its official release, the same build that GFiles comes with. `scripts/install.ps1` copies both next to the app, and downloads them first if the repository doesn't have them yet.
+ripgrep and fd are the official Windows x64 releases, unmodified, installed next to `GFiles.exe`. pdu's engine (the parallel-disk-usage crate) is built into `GFiles.exe`, which runs it in a copy of itself so a measurement no longer wanted stops at once. If ripgrep or fd is missing (a security tool quarantined it, say), GFiles uses one installed on the PC instead, and **Install** puts it back from its official release, the same build that GFiles comes with. `scripts/install.ps1` copies both next to `GFiles.exe`, and downloads them first if the repository doesn't have them yet.
 
 ## Installed when a feature needs them
 
@@ -38,4 +38,4 @@ GFiles builds each tool's arguments itself, from typed options (the UI never pas
 
 -   **Downloaded by GFiles**: **Remove** in Settings → Tools deletes its folder.
 -   **Installed with winget**: GFiles leaves those alone, since you may use them elsewhere too. Remove one with `winget uninstall --id <id>`, or in **Settings → Apps → Installed apps** in Windows.
--   **After uninstalling GFiles**: `scripts/install.ps1 -Uninstall` keeps the app's data. The tools it downloaded are in `%LOCALAPPDATA%\dev.musiker15.gfiles\tools`, which you can delete.
+-   **After uninstalling GFiles**: `scripts/install.ps1 -Uninstall` keeps GFiles' data. The tools it downloaded are in `%LOCALAPPDATA%\dev.musiker15.gfiles\tools`, which you can delete.

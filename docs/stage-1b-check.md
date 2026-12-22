@@ -2,16 +2,16 @@
 
 Stage 1b brought the grid and columns views, two panes per tab, context menus, dragging within the window and to other
 apps, the info pane, the command palette, the basket and hop mode. The code is in `fg-views` and `fg-shell`; what
-changed in the engine's crates is listed in [glint-patches.md](glint-patches.md), rows 8 to 14.
+changed in Glint's own crates is listed in [glint-patches.md](glint-patches.md), rows 8 to 14.
 
-## 1. Speed
+## 1. Speed against Glint
 
 Measured on 22 December 2026 with `scripts/compare.ps1 -Runs 10 -WindowRuns 5`, as in [stage 1a](stage-1a-check.md):
-the same PC, the same baseline (Glint), both apps with the `profiling` profile, both windows the same size, light theme,
-English. Start is `C:\Windows\System32`, 10 starts per app. The window figures come from a folder of 100,000 empty
-files, 5 runs of GFiles and 3 of the baseline. Times in ms.
+the same PC, both apps with the `profiling` profile, both windows the same size, light theme, English. Start is
+`C:\Windows\System32`, 10 starts per app. The window figures come from a folder of 100,000 empty files, 5 runs of
+GFiles and 3 of Glint. Times in ms.
 
-| Measure | Baseline median | Baseline p95 | GFiles median | GFiles p95 | GFiles off by |
+| Measure | Glint median | Glint p95 | GFiles median | GFiles p95 | GFiles off by |
 |---|---|---|---|---|---|
 | Start, first measured run | 337.5 | | 314.2 | | −6.9 % |
 | Start, warm (9 runs) | 323.0 | 359.0 | 328.0 | 333.7 | +1.5 % |
@@ -25,16 +25,16 @@ files, 5 runs of GFiles and 3 of the baseline. Times in ms.
 | grid scroll: present | 0.36 | 1.61 | 0.73 | 1.91 | +101.9 % |
 | grid zoom: draw | 3.66 | 4.85 | 3.09 | 4.28 | −15.6 % |
 
-- **Goal 2 holds** (at most 10 % slower than the baseline) for the warm start and for drawing in every view. Nothing had
-  to be toned down.
-- The baseline opens with its preview pane, GFiles without. The third row is therefore the fairer comparison. The two
-  GFiles rows are closer to each other than single starts are, so the pane's own cost doesn't show.
-- `present` is still slower, by 0.4 ms a frame. The cause is open.
+- **Goal 2 holds** (at most 10 % slower than Glint) for the warm start and for drawing in every view. Nothing had to be
+  toned down.
+- Glint opens with its preview pane, GFiles without. The third row is therefore the fairer comparison. The two GFiles
+  rows are closer to each other than single starts are, so the pane's own cost doesn't show.
+- `present` is still slower than Glint's, by 0.4 ms a frame. The cause is open.
 - `scroll: input to frame` is one frame per run, the pointer moving onto the list. It says little about scrolling.
 - The run was made on commit `fc2ac1ef` with the longer benchmark. The fixes that came after it (section 2) were not
   measured again.
 
-## 2. Looked at in the app
+## 2. Looked at in GFiles
 
 GFiles.exe (`profiling` profile) on Windows 11 in German, on 22 December 2026, with a test profile and a test folder:
 
@@ -49,26 +49,27 @@ GFiles.exe (`profiling` profile) on Windows 11 in German, on 22 December 2026, w
   window is wide again.
 - Hop mode with two panes, and the basket with a file in it.
 
-Two things turned up and are fixed: the palette offered the engine's tab commands, which only know the tabs of the pane
-with the keyboard, and a first start drew in the engine's pink instead of the accent color from Windows.
+Two things turned up and are fixed: the palette offered Glint's tab commands, which only know the tabs of the pane with
+the keyboard, and a first start drew in Glint's pink where Files takes the accent color from Windows.
 
 A review of the code found five more, fixed with a test each: a click on a tab left the keyboard on the tab, a tab shown
 in another way could leave it in the wrong pane, Ctrl+Shift+T brought back only the first pane of a split tab, a pair
 could outlive a change of workspace, and comparing stayed on after its second pane had closed. These were not looked at
-in the app again.
+in GFiles again.
 
-The copy queue's panel under its button was not looked at in the app. Tests cover it.
+The copy queue's panel under its button was not looked at in GFiles. Tests cover it.
 
-## 3. Deliberate choices
+## 3. Where it differs from Files on purpose
 
 - A menu starts with the file's name and has the labels as colored dots. Commands other programs add to Windows' menu
-  are behind "Show more options".
-- Both panes keep their status line.
-- The info pane shows the preview with the details below it, without tabs. It starts closed.
-- The layout menu has the disk usage map in the place of List, Cards and Adaptive.
-- Dragging the line between two panes stops at 100 px. The line can also be moved with the keyboard.
-- A tab that is dragged shows a line where it will go.
-- Alt+Shift+B adds to the basket, because Ctrl+Shift+B shows and hides the toolbar. Clean up has no key.
+  are behind "Show more options"; Files lists them right away.
+- Both panes keep their status line. Files shows only the active one's.
+- The info pane is Glint's preview with the details below it, not two tabs. It starts closed, as in Files.
+- The layout menu has the disk usage map where Files has List, Cards and Adaptive.
+- Dragging the line between two panes stops at 100 px. Files closes the second pane there. The line can also be moved
+  with the keyboard.
+- A tab that is dragged shows a line where it will go. In Files the other tabs move aside.
+- Alt+Shift+B adds to the basket, because Ctrl+Shift+B is the toolbar's key in Files. Clean up has no key.
 - The copy queue's panel stays open until its button, Hide or Escape closes it.
 
 ## 4. Known gaps
@@ -84,7 +85,7 @@ The copy queue's panel under its button was not looked at in the app. Tests cove
 - Hop mode doesn't mark the home page's tiles or the toolbars' buttons.
 - With the second pane active, the palette doesn't offer "Next tab" and "Previous tab". Their keys work.
 - The Recycle Bin's icon is hard to see in the dark theme.
-- Settings and F1 are still the engine's. "Edit sidebar" and the place of the preview pane are in there and do nothing
+- Settings and F1 still come from Glint. "Edit sidebar" and the place of the preview pane are in there and do nothing
   here.
 - Open from [stage 1a](stage-1a-check.md#4-known-gaps): reads of a drive that never answers pile up, an open folder in
   the sidebar isn't read again when its subfolders change, and the strip that resizes the sidebar can't be moved with

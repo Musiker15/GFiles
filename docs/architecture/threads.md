@@ -1,8 +1,8 @@
-# The threads the app starts
+# Threads
 
 The UI thread draws and takes input, and never waits. Everything that can wait (a disk, a network share, a child process, Windows' shell) runs somewhere else and sends its answer back. This page says where, and what each thread is called in `panics.log` and in a debugger.
 
-Some of them belong to features that GFiles doesn't offer yet ([roadmap.md](../roadmap.md)). Only `glint-ui`, which GFiles doesn't use, starts `glint-shortcut`, `glint-jump-list`, `glint-background`, `marks-settle`, `connection-cost` and the threads whose names begin with `dialog-` or `file-dialog`.
+GFiles doesn't start all of them. `glint-shortcut`, `glint-jump-list`, `glint-background`, `marks-settle`, `connection-cost` and the threads whose names begin with `dialog-` or `file-dialog` belong to `glint-ui`, the window of Glint, which GFiles doesn't use.
 
 ## Where work runs
 
@@ -10,7 +10,7 @@ Some of them belong to features that GFiles doesn't offer yet ([roadmap.md](../r
 |---|---|---|
 | The UI thread | 1 | GPUI: every view and entity. |
 | GPUI's background executor | GPUI's own | `cx.background_spawn`: a view's own work off the UI thread. |
-| Core's runtime (`glint_core::host::async_runtime`) | 4 workers and tokio's blocking threads, all named `glint-core` | The engine's async calls, which the interface makes through `core_bridge::call`. |
+| Core's runtime (`glint_core::host::async_runtime`) | 4 workers and tokio's blocking threads, all named `glint-core` | `glint-core`'s async calls, which the interface makes through `core_bridge::call`. |
 | The two lanes (`glint_core::aware::pool`) | Two rayon pools: `glint-aware-quiet-N` (half the cores, 2 to 8) and `glint-aware-now-N` (every core, 2 to 12) | Probes. *Quiet* looks ahead, in Windows' efficiency mode and at background I/O priority. *Now* is what something on screen waits for. |
 | Threads of their own | Named, listed below | A loop that lasts the whole run, or one job that blocks. |
 | Scoped threads (`std::thread::scope`) | Unnamed | A fan-out inside one call, joined before it returns: the small files of a copy, the pages of a PDF, a folder's documents. |
@@ -21,13 +21,13 @@ Some of them belong to features that GFiles doesn't offer yet ([roadmap.md](../r
 
 - **A thread has a name.** `glint_core::named_thread(name, work)` is `std::thread::spawn` with one. `thread::Builder` is for a caller that carries on when the thread can't start. Scoped threads have none.
 - **Every panic is written to `panics.log`** with the thread's name (`glint_core::crash`). What happens next depends on where it was:
-  - Core's runtime: the call fails with the reason, and the app carries on.
-  - A job posted to the UI thread, or a tray callback: caught, and the app carries on.
+  - Core's runtime: the call fails with the reason, and GFiles carries on.
+  - A job posted to the UI thread, or a tray callback: caught, and GFiles carries on.
   - A thumbnail worker, or the queue's worker: that job fails and the worker takes the next.
   - A search (`find`, and the threads that check what it found): the search stops and says it failed.
   - Any other thread of one job: the thread ends, and its job gives no answer.
 - **A lock survives a panic.** Locks are taken with `lock().unwrap_or_else(PoisonError::into_inner)`, so one job's panic doesn't shut every later job out.
-- **A message loop for other processes gets its own thread.** A hot key (`dialog-hotkey`, `glint-shortcut`), the window later launches look for (`glint-launch`) and the stand-in among the shell's windows (`glint-shell-window`) each pump messages on a thread of their own. So does what the shell shows (`glint-shell`): Windows' own menu beside the app's, whose loop would stop the UI thread for as long as it is open, and Windows' Properties window, which may go on using the thread that asked for it.
+- **A message loop for other processes gets its own thread.** A hot key (`dialog-hotkey`, `glint-shortcut`), the window later launches look for (`glint-launch`) and the stand-in among the shell's windows (`glint-shell-window`) each pump messages on a thread of their own. So does what the shell shows (`glint-shell`): Windows' own menu beside GFiles', whose loop would stop the UI thread for as long as it is open, and Windows' Properties window, which may go on using the thread that asked for it.
 - **COM is set up per thread.** The lanes' threads are in the multithreaded apartment (`com::mta`). A shell call that needs a single-threaded one gets a thread for it (`shell::in_sta`, named `shell-sta`). `glint-shell` has OLE besides (`com::ole`), as an app's command may copy or drag.
 - **The UI thread doesn't ask the shell for something on a share before the share has answered.** When a server doesn't answer, the shell's call waits for most of a minute. `shell::reach` signs in and looks for the item first, off the UI thread, and says why when it can't.
 
@@ -41,8 +41,8 @@ Some of them belong to features that GFiles doesn't offer yet ([roadmap.md](../r
 | `glint-previewer` | With the first preview by a handler, one for each handler | Starts the program the handler is in (Excel, for one), and keeps it running for the next files. It ends two minutes after the last of them. |
 | `glint-shortcut` | When a global shortcut is set | The shortcut's hot key. |
 | `glint-haptics` | At the first cue | Plays haptic cues. |
-| `dialog-hotkey` | Once the first folder is shown, in every window's process | Ctrl+Alt+G and Ctrl+G: hears which window comes to the front (a WinEvent hook) and holds the keys while a file dialog is, when the window used last is this process's; a press puts the dialog in the folder it shows. In the main process it also hands each dialog box that comes to the front to `file-dialog`, when the app's own dialogs are on. |
-| `glint-shell` | When Windows' own menu is first opened beside the app's, or Windows' Properties window | One job after another: reads the menu with what every app adds, shows it and runs what is chosen; opens the Properties window. While a command, an app's extension or a share holds it up, the next job starts another. |
+| `dialog-hotkey` | Once the first folder is shown, in every window's process | Ctrl+Alt+G and Ctrl+G: hears which window comes to the front (a WinEvent hook) and holds the keys while a file dialog is, when the window used last is this process's; a press puts the dialog in the folder it shows. In the main process it also hands each dialog box that comes to the front to `file-dialog`, when Glint's own dialogs are on. |
+| `glint-shell` | When Windows' own menu is first opened beside GFiles', or Windows' Properties window | One job after another: reads the menu with what every app adds, shows it and runs what is chosen; opens the Properties window. While a command, an app's extension or a share holds it up, the next job starts another. |
 | `thumbs-N` | A second after opening | 2 threads that look thumbnails up, and 2 to 8 that make them and read programs' own icons. |
 | `thumbs-draw-N` | At the first EPS file without a picture in it, with stet installed | 1 to 4 threads that each wait for one stet, which draws the thumbnail in a process of its own. |
 | `marks-ledger` | At the ledger's first use | Once a second, reads the ledger again if another process wrote it. |
@@ -54,7 +54,7 @@ Some of them belong to features that GFiles doesn't offer yet ([roadmap.md](../r
 | Name | Does |
 |---|---|
 | `find` | One file search. |
-| `cleanup-progress` | Forwards a Clean up scan's progress from the engine to the dialog, and ends with the scan. |
+| `cleanup-progress` | Forwards a Clean up scan's progress from `glint-core` to the dialog, and ends with the scan. |
 | `fd-stderr`, `tool-stdout`, `tool-stderr`, `doc-reader`, `difftastic-out`, `jq-values`, `jq-text`, `jq-stdin` | Read or feed a child process's pipes, so that none fills up and stalls it. |
 | `reap` | Waits for a child that was killed, which can take a minute. |
 | `drive-info` | One per drive letter, with 800 ms for all: a sleeping share doesn't hold the others up. A letter whose thread is still out isn't asked again. |

@@ -72,6 +72,6 @@ libFuzzer prints the panic and writes the input to `fuzz/artifacts/<target>/cras
 
 ## What has no target
 
-- The pipe's answers (`proto.rs`): the service writes them, and the app reads them only from a pipe owned by SYSTEM or Administrators.
+- The pipe's answers (`proto.rs`): the service writes them, and GFiles reads them only from a pipe owned by SYSTEM or Administrators.
 - A service update's signature (`update.rs`): `minisign-verify` and `base64` parse it. The crate's own code only splits the trusted comment of a signature that already holds.
 - Code that reads the volume itself (`volume.rs`): what it reads goes through the parsers above, and the arithmetic on the extents they give is in `byte_extents`, which `mft_record` runs.

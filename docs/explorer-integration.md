@@ -49,7 +49,7 @@ Turning the options off puts the previous default back (unless something else ha
 The entries run the exe where it is, so a copy that moved or was deleted would leave File Explorer unable to open folders. To prevent that:
 
 -   **Only an installed copy can turn them on**: one that `scripts/install.ps1` put there, whose folder then holds `GFiles.install.json`. In any other copy, a dev build for example, the switches are greyed out. There is no setup program and no Scoop manifest yet.
--   **The uninstaller removes them.** `scripts/install.ps1 -Uninstall` runs `GFiles.exe --remove-integration`, which takes the entries out if they run the copy being uninstalled, puts back what Win+E and folders opened with before, takes out *Start with Windows* and ends with 0. When it ends with 1, something was left, and the script doesn't delete the app, so GFiles stays where the entries run it.
+-   **The uninstaller removes them.** `scripts/install.ps1 -Uninstall` runs `GFiles.exe --remove-integration`, which takes the entries out if they run the copy being uninstalled, puts back what Win+E and folders opened with before, takes out *Start with Windows* and ends with 0. When it ends with 1, something was left, and the script doesn't delete GFiles, so it stays where the entries run it.
 -   **Every start checks them.** If they run an exe that's gone, the installed copy points them at itself, and any other copy removes them. Win+E counts when its command runs a `GFiles.exe`.
 
 ## Where it is in the code

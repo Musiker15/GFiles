@@ -54,16 +54,15 @@ pwsh scripts/install.ps1 -Uninstall  # takes it off again, and keeps your settin
 | What | Where |
 | :--- | :--- |
 | What works, what's missing, what's planned | [docs/roadmap.md](docs/roadmap.md) |
-| Which actions GFiles has | [docs/feature-parity.md](docs/feature-parity.md) |
+| Every action of Files, and whether GFiles has it | [docs/feature-parity.md](docs/feature-parity.md) |
 | Speed compared with Glint, and known gaps | [docs/stage-2a-check.md](docs/stage-2a-check.md), [docs/stage-1d-check.md](docs/stage-1d-check.md) |
 | Taking over tags and settings from Files | [docs/import-from-files.md](docs/import-from-files.md) |
 | Win+E, opening folders, and what that changes in the registry | [docs/explorer-integration.md](docs/explorer-integration.md) |
 | What we changed in Glint's crates, and why | [docs/glint-patches.md](docs/glint-patches.md) |
 | Building, testing and finding your way around the code | [CONTRIBUTING.md](CONTRIBUTING.md), [docs/development.md](docs/development.md) |
 
-The other pages in `docs/` describe what the engine can do, for example [archives](docs/archives.md),
-[instant search](docs/instant-search.md) and [labels and tags](docs/marks.md); [docs/features.md](docs/features.md) has
-all of it. GFiles doesn't show everything yet.
+What GFiles does is described in [docs/features.md](docs/features.md). Some parts have a page of their own, for example
+[archives](docs/archives.md), [instant search](docs/instant-search.md) and [labels and tags](docs/marks.md).
 
 ## Help and contributing
 

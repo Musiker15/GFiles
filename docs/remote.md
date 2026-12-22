@@ -4,7 +4,7 @@ A remote connection is a Windows share, or a whole server with all its shares (a
 
 ## A Windows share (SMB)
 
-**Add a remote connection** (in `Ctrl+K`) takes a share's address, a name for it, a user name and a password. GFiles signs in to the share with Windows' own SMB client, the one File Explorer uses, and then the share is a folder like any on this PC: at its own path (`\\192.168.1.6\share`), read and write, with copying, moving, renaming, deleting, previews, thumbnails, search and every app's Open. The right-click menu of the share's folder has **Edit the connection…** and **Remove the connection…**. The engine's own sidebar also lists the share under **Network**, by its name, with its path in the tooltip. GFiles' sidebar doesn't list connections yet.
+**Add a remote connection** (in `Ctrl+K`) takes a share's address, a name for it, a user name and a password. GFiles signs in to the share with Windows' own SMB client, the one File Explorer uses, and then the share is a folder like any on this PC: at its own path (`\\192.168.1.6\share`), read and write, with copying, moving, renaming, deleting, previews, thumbnails, search and every app's Open. The right-click menu of the share's folder has **Edit the connection…** and **Remove the connection…**. GFiles' sidebar doesn't list connections yet.
 
 The address can also be the server alone (`\\192.168.1.6`, or just `192.168.1.6` or its name). The connection then opens on the folders the server shares, and each opens with the same user name and password. A share with a connection of its own goes by that one. The shares themselves are added, renamed and removed on the server.
 

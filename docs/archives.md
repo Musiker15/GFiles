@@ -92,7 +92,7 @@ Everything extracted lands in `%TEMP%\dev.musiker15.gfiles\archives`:
 
 ## How fast
 
-Measured in Glint, not yet in GFiles: release build, Intel Core Ultra 7 265K, NVMe SSD, Windows 11, a fresh start of the app for each run (so the archive wasn't in its memory), the preview pane hidden (so nothing read the archive before `Enter`), median of 5 runs, timed by Glint's status bar from `Enter` to the folder on screen:
+Measured in Glint, not yet in GFiles: release build, Intel Core Ultra 7 265K, NVMe SSD, Windows 11, a fresh start for each run (so the archive wasn't in its memory), the preview pane hidden (so nothing read the archive before `Enter`), median of 5 runs, timed by Glint's status bar from `Enter` to the folder on screen:
 
 | Archive | Entries | Opened (on screen) | Of which reading its list of entries |
 | :--- | ---: | ---: | ---: |

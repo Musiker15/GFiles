@@ -15,7 +15,7 @@ GFiles' interface is written in English, and each language's translation is a ge
 
 GFiles shows a language when Windows' display language is that language. Any text a catalog hasn't translated yet
 shows in English, so a catalog can be finished a piece at a time. The German, Arabic and Russian catalogs are
-first drafts: corrections from people who speak them are welcome. The texts GFiles adds to the engine's are only in
+first drafts: corrections from people who speak them are welcome. The texts GFiles adds to Glint's are only in
 the German catalog so far.
 
 ## Translating
@@ -49,7 +49,7 @@ the German catalog so far.
   Type column's words is the file's extension in capitals ("% image" reads "PNG image"). Keep every one the
   English has, in whatever order your language needs, and add none. A translation that loses or adds one is left
   out, and the English shows instead.
-- **Leave the name "Glint" as it is.** Many texts have it, because the engine's own app is called that. GFiles puts its
+- **Leave the name "Glint" as it is.** Many texts have it, because GFiles took them over from Glint. It puts its
   own name there when it shows them.
 - **Counts are two texts:** "{n} file" (for 1) and "{n} files" (for any other number), or two whole sentences
   such as "{n} day ago" and "{n} days ago". In Chinese both are usually the same: "{n} 个文件". The text for 1,

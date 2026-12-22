@@ -23,7 +23,7 @@ Builds go to `target\ui`. For timings, build with `cargo build -p fg-app --profi
 | Path | What it is |
 | :--- | :--- |
 | `crates/fg-app/` | `GFiles.exe`: the start, the identifier, the icon |
-| `crates/fg-shell/` | The window: it places the views and connects them to the engine |
+| `crates/fg-shell/` | The window: it places the views and connects them to `glint-explorer` |
 | `crates/fg-views/` | Tabs, toolbars, sidebar and home page |
 | `crates/fg-theme/` | Files' colors on Glint's color tokens |
 | `crates/glint-*/` | Glint. [docs/development.md](docs/development.md#where-things-are) has the map |
@@ -38,7 +38,7 @@ Put new code in the `fg-*` crates where you can. When a change to a `glint-*` cr
 keep it small, give it a commit of its own and add a row to [docs/glint-patches.md](docs/glint-patches.md).
 
 When merging a new Glint version, keep our `README.md`, `CONTRIBUTING.md`, `SECURITY.md` and the `.md` files in `docs/`.
-Glint's versions of them aren't kept here, so write what they say that is new about the engine into our page in `docs/`.
+Glint's versions of them aren't kept here, so write what is new in them and holds for GFiles into our page in `docs/`.
 
 ## Code
 

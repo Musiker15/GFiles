@@ -1,17 +1,17 @@
 # Stage 1d: taking over from Files
 
 Stage 1d brought the import of tags and settings from Files. The code is in the new crate `fg-import` and in
-`fg-shell`; what changed in the engine's crates is listed in [glint-patches.md](glint-patches.md), rows 21 and 22. What
+`fg-shell`; what changed in Glint's own crates is listed in [glint-patches.md](glint-patches.md), rows 21 and 22. What
 comes along and what stays behind is in [import-from-files.md](import-from-files.md).
 
-## 1. Speed
+## 1. Speed against Glint
 
-Measured on 22 December 2026 with `scripts/compare.ps1`, as in [stage 1c](stage-1c-check.md): the same PC, the
-same baseline (Glint), both apps with the `profiling` profile, both windows the same size, light theme, English. Start
-is `C:\Windows\System32`, 10 starts per app. The window figures come from a folder of 100,000 empty files, 5 runs of
-GFiles and 3 of the baseline. Times in ms.
+Measured on 22 December 2026 with `scripts/compare.ps1`, as in [stage 1c](stage-1c-check.md): the same PC, both apps
+with the `profiling` profile, both windows the same size, light theme, English. Start is `C:\Windows\System32`, 10
+starts per app. The window figures come from a folder of 100,000 empty files, 5 runs of GFiles and 3 of Glint. Times in
+ms.
 
-| Measure | Baseline median | Baseline p95 | GFiles median | GFiles p95 | GFiles off by |
+| Measure | Glint median | Glint p95 | GFiles median | GFiles p95 | GFiles off by |
 |---|---|---|---|---|---|
 | Start, first measured run | 293.9 | | 262.5 | | −10.7 % |
 | Start, warm (9 runs) | 283.1 | 309.5 | 267.9 | 285.3 | −5.4 % |
@@ -26,13 +26,13 @@ GFiles and 3 of the baseline. Times in ms.
 | grid scroll: present | 0.61 | 1.60 | 0.95 | 2.01 | +53.7 % |
 | grid zoom: draw | 3.12 | 4.59 | 2.99 | 4.29 | −4.0 % |
 
-- **Goal 2 holds** (at most 10 % slower than the baseline) for every start and for drawing in every view.
-- `present` is still slower, by 0.3 to 0.4 ms a frame. The cause is open since stage 1a.
-- The search for Files at the start isn't in these figures: it is left out while the app is measured. It runs in the
+- **Goal 2 holds** (at most 10 % slower than Glint) for every start and for drawing in every view.
+- `present` is still slower than Glint's, by 0.3 to 0.4 ms a frame. The cause is open since stage 1a.
+- The search for Files at the start isn't in these figures: it is left out while GFiles is measured. It runs in the
   background after the first folder is shown.
 - The run was made on commit `faea1c87`. The fixes after it are in the import and its dialog and weren't measured again.
 
-## 2. Looked at in the app
+## 2. Looked at in GFiles
 
 GFiles.exe (`profiling` profile) on Windows 11 in German, on 22 December 2026, with test profiles of its own. Clicks
 were sent to the window by a script.
@@ -54,13 +54,13 @@ had its old path by then. And a tag of a file that was gone could have landed on
 Not looked at yet: taking over into a profile in daily use, a tagged item on a drive that isn't connected, and a PC
 where Windows refuses to read Files' list. Tests cover the last two.
 
-## 3. Deliberate choices
+## 3. Where it differs from Files on purpose
 
 - Files gives an item any number of tags, all with a color. GFiles has labels with a color, one for each item, and tags
   without one. The first tag becomes the label, the others become tags of the same name.
-- The seven color labels GFiles starts with stay, and the imported ones come after them.
+- Glint's seven color labels stay, and the imported ones come after them.
 - An item that is gone from a connected drive gets nothing. If it comes back, importing again brings its tag.
-- The label chips on the home page can be pressed and search.
+- The label chips on the home page can be pressed and search, as in Files.
 
 ## 4. Known gaps
 
