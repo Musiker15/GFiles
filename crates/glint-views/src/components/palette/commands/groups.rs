@@ -912,6 +912,12 @@ fn wallpaper_rows(inputs: &Inputs, push: &mut impl FnMut(bool, Command)) {
     );
 }
 
+/// The commands of an app that embeds these views, each with what it does. One with several keys is there as often.
+pub(in crate::components::palette) fn of_the_app() -> impl Iterator<Item = actions::Offered> {
+    let without_keys = actions::offered().iter().copied();
+    actions::of_the_app().map(|b| (b.action, b.what)).chain(without_keys)
+}
+
 /// Undo, Settings, shortcuts, remote connections and workspaces.
 pub(super) fn app_commands(inputs: &Inputs, push: &mut impl FnMut(bool, Command)) {
     use IconName as I;
@@ -943,12 +949,14 @@ pub(super) fn app_commands(inputs: &Inputs, push: &mut impl FnMut(bool, Command)
     );
     // What an app that embeds these views can do beside it all, one line each, however many keys it has.
     let mut told: Vec<&str> = Vec::new();
-    let without_keys = actions::offered().iter().copied();
-    for (action, what) in actions::of_the_app().map(|b| (b.action, b.what)).chain(without_keys) {
+    for (action, what) in of_the_app() {
         let name = action().name();
         if !told.contains(&name) {
             told.push(name);
-            push(true, Command::action(name, i18n::translate(what), I::Command, action));
+            push(
+                !inputs.not_now.contains(&name),
+                Command::action(name, i18n::translate(what), I::Command, action),
+            );
         }
     }
     push(

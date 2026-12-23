@@ -1,7 +1,7 @@
 //! How the host shows a menu, and carries out what a menu's row chose.
 
 use super::open::give_back;
-use super::{MenuHost, MenuView, MenuViewEvent, Open, Run, Shown, Task};
+use super::{MenuHost, MenuView, MenuViewEvent, Open, Run, Shown, Task, of_the_app};
 use crate::components::preview::Cover;
 use crate::core_bridge::{self, main_window};
 use crate::explorer::{Explorer, NavOptions, OpenHow, try_explorer};
@@ -95,7 +95,8 @@ impl MenuHost {
             Run::Command(command) => window.dispatch_action(command.action(), cx),
             Run::Do(task) => self.perform(task, pane, at, window, cx),
             Run::Ask(event) => cx.emit(event),
-            Run::Pick(_) | Run::Nothing => {}
+            pick @ Run::Pick(_) => of_the_app::chose(&pick, window, cx),
+            Run::Nothing => {}
         }
     }
 
