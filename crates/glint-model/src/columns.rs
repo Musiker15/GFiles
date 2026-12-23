@@ -404,8 +404,9 @@ pub const MEDIA_SORTS: [SortKey; 5] = [
 ];
 
 /// Sorts whose first click puts the biggest, longest or newest first.
-pub const DESCENDING: [SortKey; 5] = [
+pub const DESCENDING: [SortKey; 6] = [
     SortKey::Modified,
+    SortKey::Created,
     SortKey::Taken,
     SortKey::Size,
     SortKey::Dimensions,
@@ -466,6 +467,46 @@ pub const USUAL_ORDER: [ColumnId; 16] = [
     ColumnId::Path,
     ColumnId::Sync,
 ];
+
+/// What the Recycle Bin shows until it is given columns of its own, where an app offers every column.
+pub const BIN_COLUMNS: [ColumnId; 4] = [ColumnId::Origin, ColumnId::Deleted, ColumnId::Type, ColumnId::Size];
+
+/// What a search's results show until they are given columns of their own, where an app offers every column.
+pub const RESULTS_COLUMNS: [ColumnId; 3] = [ColumnId::Path, ColumnId::Modified, ColumnId::Size];
+
+/// Whether `id` says something in the Recycle Bin (`bin`), or outside it: only there does an item have a place and a
+/// time it was deleted, and the time stands where the change stood.
+#[must_use]
+pub fn belongs(id: ColumnId, bin: bool) -> bool {
+    match id {
+        ColumnId::Origin | ColumnId::Deleted => bin,
+        ColumnId::Modified => !bin,
+        _ => true,
+    }
+}
+
+/// The columns offered in the Recycle Bin (`bin`) or outside it, but for the properties: Glint's, or where an app offers
+/// every column, all that [belong](belongs) there.
+#[must_use]
+pub fn offered(bin: bool) -> Vec<ColumnId> {
+    if habits().all_columns {
+        USUAL_ORDER.into_iter().filter(|id| belongs(*id, bin)).collect()
+    } else {
+        COLUMN_ORDER.to_vec()
+    }
+}
+
+/// `columns` with `id` put before `before`, or behind them all.
+#[must_use]
+pub fn moved(columns: &[ColumnId], id: ColumnId, before: Option<ColumnId>) -> Vec<ColumnId> {
+    if before == Some(id) || !columns.contains(&id) {
+        return columns.to_vec();
+    }
+    let mut columns: Vec<ColumnId> = columns.iter().copied().filter(|one| *one != id).collect();
+    let at = before.and_then(|before| columns.iter().position(|one| *one == before));
+    columns.insert(at.unwrap_or(columns.len()), id);
+    columns
+}
 
 /// `columns` with `id` shown or not. The others keep the order they were put in. The new one stands before the first of
 /// them that usually comes after it, and a property behind them all.
@@ -774,6 +815,31 @@ mod tests {
     }
 
     // Folder kinds, columns, grid and clock
+    #[test]
+    fn a_column_is_moved_before_another_or_behind_them_all() {
+        let columns = [ColumnId::Modified, ColumnId::Type, ColumnId::Size];
+        let to = |id, before| moved(&columns, id, before);
+        assert_eq!(
+            to(ColumnId::Size, Some(ColumnId::Modified)),
+            [ColumnId::Size, ColumnId::Modified, ColumnId::Type]
+        );
+        assert_eq!(
+            to(ColumnId::Modified, None),
+            [ColumnId::Type, ColumnId::Size, ColumnId::Modified]
+        );
+        assert_eq!(to(ColumnId::Type, Some(ColumnId::Type)), columns);
+        assert_eq!(to(ColumnId::Label, None), columns, "one that isn't shown");
+    }
+
+    #[test]
+    fn the_bin_alone_offers_where_and_when_an_item_was_deleted() {
+        assert!(belongs(ColumnId::Origin, true) && belongs(ColumnId::Deleted, true));
+        assert!(!belongs(ColumnId::Origin, false) && !belongs(ColumnId::Deleted, false));
+        assert!(belongs(ColumnId::Modified, false) && !belongs(ColumnId::Modified, true));
+        assert!(BIN_COLUMNS.iter().all(|id| belongs(*id, true)));
+        assert!(RESULTS_COLUMNS.iter().all(|id| belongs(*id, false)));
+    }
+
     #[test]
     fn folder_kind_by_what_is_in_it() {
         assert_eq!(

@@ -11,6 +11,7 @@ use super::view_mode::views_per_folder;
 use glint_model::columns::ColumnId;
 use glint_model::format::now_ms;
 use glint_model::groups::{DateUnit, GroupBy, Grouping};
+use glint_model::habits::habits;
 use glint_model::location::Location;
 use glint_model::store::{FolderViewPatch, Settings};
 use gpui_kit::{Context, Task};
@@ -105,17 +106,39 @@ impl Explorer {
 
     /// Chooses the columns the active tab's list shows (the header menu's Columns): a folder keeps its own
     /// (with Settings → "Each folder keeps its own view"), otherwise every folder shows these.
+    ///
+    /// Where an app offers every column, a search's results have their own as long as they are shown, and the Recycle
+    /// Bin has its own for good.
     pub fn set_columns(&mut self, columns: Vec<ColumnId>, cx: &mut Context<Self>) {
         let own = FolderViewPatch {
             columns: Some(columns.clone()),
             ..Default::default()
         };
-        if !self.keep_in_folder(self.active_tab_id(), own, cx) {
+        let id = self.active_tab_id();
+        let tab = self.tabs.get(&id).filter(|_| habits().all_columns);
+        if tab.is_some_and(|tab| tab.find.is_some()) {
+            self.update_tab(id, |t| t.results_columns = Some(columns));
+        } else if let Some(tab) = tab.filter(|tab| tab.location.is_recycle_bin()) {
+            self.memory.set_folder_view(&tab.location, Some(own), now_ms());
+            cx.emit(ExplorerEvent::MemoryChanged);
+        } else if !self.keep_in_folder(id, own, cx) {
             crate::state::update(cx, |settings| settings.list_columns = columns);
         }
         self.refresh_views(cx);
         // What draws from the explorer as a whole, such as the other pane on the same folder, draws it again.
         cx.notify();
+    }
+
+    /// Puts the column `id` of the active tab's list before `before`, or behind the others, for whichever keeps its
+    /// columns ([`set_columns`](Self::set_columns)).
+    pub fn move_column(&mut self, id: ColumnId, before: Option<ColumnId>, cx: &mut Context<Self>) {
+        let Some(shown) = self.tabs.get(&self.active_tab_id()).map(|tab| &tab.columns) else {
+            return;
+        };
+        let columns = glint_model::columns::moved(shown, id, before);
+        if columns != *shown {
+            self.set_columns(columns, cx);
+        }
     }
 
     /// Groups the active tab's list by `group` (Group by in the header's menu, the folder's and the palette): a folder

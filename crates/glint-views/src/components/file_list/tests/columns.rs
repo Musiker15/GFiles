@@ -1,0 +1,342 @@
+//! The columns an app can offer beyond Glint's: what they draw, which the Recycle Bin and a search have, and their heads
+//! dragged to another place.
+
+use super::*;
+use crate::components::row_facts::{self, fake};
+use crate::explorer::Wider;
+use glint_model::entries::RawEntry;
+use glint_model::habits::{Habits, set_habits};
+use glint_model::props::PropId;
+use std::sync::Arc;
+
+const MADE: i64 = 1_600_000_000_000;
+
+/// An app offers every column from now on.
+fn offer_all() {
+    set_habits(Habits {
+        all_columns: true,
+        ..habits()
+    });
+}
+
+/// The property that Windows calls `name`, as a column.
+fn prop(name: &str) -> ColumnId {
+    ColumnId::Property(PropId::new(name).expect("a property"))
+}
+
+/// The list of `C:\\x` of [`small_disk`], wide, with an app's columns and `media` to read from.
+fn open_all(cx: &mut TestAppContext, disk: &FakeDisk, path: &str, media: &Arc<fake::Media>) -> Ui {
+    let source: Arc<dyn row_facts::MediaSource> = media.clone();
+    cx.update(|cx| row_facts::init_with(cx, source));
+    let mut ui = open(cx, disk, path);
+    // Opening sets Glint's own habits.
+    offer_all();
+    go(&mut ui, path);
+    ui.visual.simulate_resize(size(px(1800.), px(700.)));
+    ui.frame();
+    ui
+}
+
+/// The heads after the name, in order as they stand on screen, by the columns' ids.
+fn heads(ui: &Ui) -> Vec<ColumnId> {
+    ui.list.read_with(&ui.visual, |list, _| {
+        let column = |track: &Track| match track {
+            Track::Column { id, .. } => Some(*id),
+            Track::Name | Track::Where => None,
+        };
+        list.frame.tracks.iter().filter_map(column).collect()
+    })
+}
+
+/// The columns kept for the folder shown, or for a search, whether they are drawn or not.
+fn chosen(ui: &Ui) -> Vec<ColumnId> {
+    ui.explorer
+        .read_with(&ui.visual, |e, _| e.active_tab().map(|t| t.columns.clone()))
+        .unwrap_or_default()
+}
+
+fn said(ui: &mut Ui, i: usize) -> String {
+    ui.said(i).unwrap_or_default()
+}
+
+fn deleted(name: &str, origin: &str) -> FileEntry {
+    let raw = RawEntry {
+        name: name.into(),
+        size: 5,
+        modified: MADE,
+        attrs: attr::RECYCLED,
+        origin: Some(origin.into()),
+        ..Default::default()
+    };
+    with_details(raw, "C:\\$Recycle.Bin")
+}
+
+fn bin() -> FakeDisk {
+    let disk = FakeDisk::new();
+    disk.folder(
+        "shell:RecycleBinFolder",
+        vec![
+            deleted("old.txt", "C:\\Users\\me\\Docs"),
+            deleted("older.txt", "D:\\Work"),
+        ],
+    );
+    disk.folder("C:\\x", vec![file("C:\\x", "alpha.txt", 100, MADE)]);
+    disk
+}
+
+fn go(ui: &mut Ui, path: &str) {
+    let there = ui.explorer.update(&mut ui.visual, |e, cx| {
+        e.navigate_task(Location::parse(path), NavOptions::default(), cx)
+    });
+    ui.visual.foreground_executor().block_test(there);
+    ui.frame();
+}
+
+/// Back or Forward.
+fn step(ui: &mut Ui, way: fn(&mut Explorer, &mut Context<Explorer>) -> Task<bool>) {
+    let there = ui.explorer.update(&mut ui.visual, way);
+    ui.visual.foreground_executor().block_test(there);
+    ui.frame();
+}
+
+fn search(ui: &mut Ui, words: &str) {
+    let found = ui
+        .explorer
+        .update(&mut ui.visual, |e, cx| e.run_find(words, &Wider::default(), cx));
+    ui.visual.foreground_executor().block_test(found);
+    ui.frame();
+}
+
+#[gpui_kit::test]
+fn each_new_column_draws_its_value(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let raw = RawEntry {
+        name: "report.docx".into(),
+        size: 5,
+        modified: MADE + 9_000_000_000,
+        created: MADE,
+        attrs: attr::PINNED,
+        ..Default::default()
+    };
+    disk.folder("C:\\x", vec![with_details(raw, "C:\\x")]);
+    let media = fake::Media::with(vec![]);
+    media.knows("System.Author", "Authors");
+    media.say("C:\\x\\report.docx", "System.Author", "Nour");
+    let mut ui = open_all(cx, &disk, "C:\\x", &media);
+    let author = prop("System.Author");
+    set_columns(
+        &mut ui,
+        vec![
+            ColumnId::Created,
+            ColumnId::Path,
+            ColumnId::Sync,
+            author,
+            ColumnId::Size,
+        ],
+    );
+    until(&mut ui, "the author", |ui| said(ui, 0).contains("Nour"));
+    let made = glint_model::format::format_date(MADE, None, crate::i18n::language());
+    let row = said(&mut ui, 0);
+    for says in [
+        format!("Date created: {made}"),
+        "Path: C:\\x\\report.docx".into(),
+        "Authors: Nour".into(),
+    ] {
+        assert!(row.contains(&says), "{says} in {row}");
+    }
+    for name in ["Date created", "Path", "Status", "Authors"] {
+        assert_eq!(ui.role_of(name), Some(Role::Button), "{name}");
+    }
+    ui.visual.update(|window, _| {
+        for id in ["created", "path", "sync", "System.Author"] {
+            assert!(window.try_find((id, 0usize)).is_some(), "{id}");
+        }
+        // As wide as Windows says, or as the column was dragged.
+        let head = window.find(format!("file-list-sort-{:?}", author.def().sort)).bounds();
+        assert_eq!(f32::from(head.size.width), 120.);
+    });
+}
+
+#[gpui_kit::test]
+fn the_sync_mark_is_shown_once(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let raw = RawEntry {
+        name: "kept.txt".into(),
+        attrs: attr::PINNED,
+        ..Default::default()
+    };
+    disk.folder("C:\\x", vec![with_details(raw, "C:\\x")]);
+    let mut ui = open_all(cx, &disk, "C:\\x", &fake::Media::with(vec![]));
+    let mark = |ui: &mut Ui| {
+        ui.visual.update(|window, cx| {
+            window.render_frame(cx);
+            let marks = window.find_all_by_role(Role::Image);
+            let marks: Vec<_> = marks
+                .iter()
+                .filter(|mark| mark.label() == Some("Always available on this device"))
+                .map(|mark| mark.bounds().left())
+                .collect();
+            (marks, window.find("file-list-sort-Name").bounds().right())
+        })
+    };
+    let (beside, name_ends) = mark(&mut ui);
+    assert!(beside.len() == 1 && beside[0] < name_ends, "{beside:?}");
+    set_columns(&mut ui, vec![ColumnId::Size, ColumnId::Sync]);
+    let (alone, name_ends) = mark(&mut ui);
+    assert!(alone.len() == 1 && alone[0] > name_ends, "{alone:?}");
+}
+
+#[gpui_kit::test]
+fn the_bin_has_the_columns_of_files_and_keeps_others(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &bin(), "C:\\x", &fake::Media::with(vec![]));
+    let folders = heads(&ui);
+    go(&mut ui, "shell:RecycleBinFolder");
+    let usual = [ColumnId::Origin, ColumnId::Deleted, ColumnId::Type, ColumnId::Size];
+    assert_eq!(heads(&ui), usual);
+    assert_eq!(ui.role_of("Deleted from"), None, "the column of its own says it");
+    assert!(said(&mut ui, 0).contains("Original location: C:\\Users\\me\\Docs"));
+    // It keeps its own even where the folders share theirs, and they keep theirs.
+    ui.visual
+        .update(|_, cx| state::update(cx, |settings| settings.folder.per_folder_views = false));
+    ui.frame();
+    set_columns(&mut ui, vec![ColumnId::Size, ColumnId::Origin]);
+    assert_eq!(heads(&ui), [ColumnId::Size, ColumnId::Origin]);
+    go(&mut ui, "C:\\x");
+    assert_eq!(heads(&ui), folders);
+    go(&mut ui, "shell:RecycleBinFolder");
+    assert_eq!(heads(&ui), [ColumnId::Size, ColumnId::Origin]);
+}
+
+#[gpui_kit::test]
+fn a_search_keeps_its_columns_to_itself(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &fake::Media::with(vec![]));
+    let folders = heads(&ui);
+    search(&mut ui, "be");
+    assert_eq!(heads(&ui), [ColumnId::Path, ColumnId::Modified, ColumnId::Size]);
+    assert_eq!(ui.role_of("Folder"), None, "the column of its own says it");
+    set_columns(&mut ui, vec![ColumnId::Type, ColumnId::Path]);
+    assert_eq!(heads(&ui), [ColumnId::Type, ColumnId::Path]);
+    // Into the folder and back again: the results have them still. Another search begins without them.
+    let shared = ui.visual.update(|_, cx| state::settings(cx).list_columns.clone());
+    assert_eq!(shared, [ColumnId::Modified, ColumnId::Type, ColumnId::Size]);
+    step(&mut ui, Explorer::go_back);
+    assert_eq!(heads(&ui), folders);
+    step(&mut ui, Explorer::go_forward);
+    assert_eq!(heads(&ui), [ColumnId::Type, ColumnId::Path]);
+    step(&mut ui, Explorer::go_back);
+    search(&mut ui, "al");
+    assert_eq!(heads(&ui), [ColumnId::Path, ColumnId::Modified, ColumnId::Size]);
+}
+
+#[gpui_kit::test]
+fn glints_bin_and_results_stay_as_they_were(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &bin(), "shell:RecycleBinFolder");
+    assert_eq!(heads(&ui), [ColumnId::Modified, ColumnId::Size]);
+    assert_eq!(ui.role_of("Deleted from"), Some(Role::ColumnHeader));
+    go(&mut ui, "C:\\x");
+    search(&mut ui, "al");
+    assert_eq!(heads(&ui), [ColumnId::Modified, ColumnId::Size]);
+    assert_eq!(ui.role_of("Folder"), Some(Role::ColumnHeader));
+}
+
+#[gpui_kit::test]
+fn a_property_windows_doesnt_know_is_left_out_but_kept(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let media = fake::Media::with(vec![]);
+    media.knows("System.Author", "Authors");
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &media);
+    let (author, gone) = (prop("System.Author"), prop("Gone.Program.Rating"));
+    set_columns(&mut ui, vec![gone, ColumnId::Size, ColumnId::Origin, author]);
+    assert_eq!(heads(&ui), [ColumnId::Size, author]);
+    // One that is taken out by the header's menu leaves it where it is.
+    ui.header_menu(&["Authors"]);
+    assert_eq!(
+        ui.events().last(),
+        Some(&FileListEvent::SetColumns {
+            columns: vec![gone, ColumnId::Size, ColumnId::Origin]
+        })
+    );
+    assert_eq!(chosen(&ui), [gone, ColumnId::Size, ColumnId::Origin, author]);
+}
+
+/// Drags the head of the column sorted by `key` to `by` pixels from where it is.
+fn drag_head(ui: &mut Ui, key: &str, by: f32) {
+    ui.visual.update(|window, cx| {
+        window.render_frame(cx);
+        let head = window.find(format!("file-list-sort-{key}")).bounds().center();
+        window.drag(head, head + point(px(by), px(0.)), cx);
+    });
+    ui.frame();
+}
+
+fn sorted_by(ui: &Ui) -> Option<SortKey> {
+    ui.explorer
+        .read_with(&ui.visual, |e, _| e.active_tab().map(|t| t.sort.key))
+}
+
+#[gpui_kit::test]
+fn dragging_a_head_moves_the_column(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &fake::Media::with(vec![]));
+    let (date, kind, size) = (ColumnId::Modified, ColumnId::Type, ColumnId::Size);
+    assert_eq!(heads(&ui), [date, kind, size]);
+    drag_head(&mut ui, "Size", -200.);
+    assert_eq!(heads(&ui), [date, size, kind]);
+    drag_head(&mut ui, "Modified", 900.);
+    assert_eq!(heads(&ui), [size, kind, date], "behind them all");
+    // Let go over its neighbour's near half, it is where it was.
+    drag_head(&mut ui, "Size", 60.);
+    assert_eq!(heads(&ui), [size, kind, date]);
+    assert_eq!(sorted_by(&ui), Some(SortKey::Name), "a drag is no click");
+    // In the Arabic interface the columns run the other way.
+    testing::set_rtl(true);
+    ui.list.update(&mut ui.visual, |_, cx| cx.notify());
+    ui.frame();
+    drag_head(&mut ui, "Modified", 900.);
+    let moved = heads(&ui);
+    testing::set_rtl(false);
+    assert_eq!(moved, [date, size, kind]);
+}
+
+#[gpui_kit::test]
+fn a_click_on_a_head_still_sorts(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &fake::Media::with(vec![]));
+    ui.visual.update(|window, cx| window.click("file-list-sort-Size", cx));
+    ui.frame();
+    assert_eq!(sorted_by(&ui), Some(SortKey::Size));
+    // A hand that trembles.
+    drag_head(&mut ui, "Type", 3.);
+    assert_eq!(sorted_by(&ui), Some(SortKey::Type));
+    assert_eq!(heads(&ui), [ColumnId::Modified, ColumnId::Type, ColumnId::Size]);
+}
+
+#[gpui_kit::test]
+fn glints_heads_stay_where_they_are(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &small_disk(), "C:\\x");
+    drag_head(&mut ui, "Size", -200.);
+    assert_eq!(heads(&ui), [ColumnId::Modified, ColumnId::Type, ColumnId::Size]);
+}
+
+#[gpui_kit::test]
+fn the_headers_menu_offers_every_column_and_gives_the_usual_widths_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &fake::Media::with(vec![]));
+    ui.header_menu(&["Date created"]);
+    assert_eq!(
+        ui.events().last(),
+        Some(&FileListEvent::SetColumns {
+            columns: vec![ColumnId::Modified, ColumnId::Created, ColumnId::Type, ColumnId::Size]
+        })
+    );
+    ui.visual
+        .update(|_, cx| state::update(cx, |settings| settings.columns.size = Some(200.)));
+    ui.header_menu(&["Usual widths"]);
+    assert_eq!(ui.visual.update(|_, cx| state::settings(cx).columns.size), None);
+}

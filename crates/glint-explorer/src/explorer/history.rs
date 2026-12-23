@@ -26,6 +26,7 @@ use super::model::Explorer;
 use super::nav::{Landed, failure_notice, same_item};
 use super::tab::{PathSet, ScrollMemo, Selection, Step, Tab};
 use super::types::{ExplorerEvent, FindRun, NavOptions, Notice, TabId, ViewMode};
+use glint_model::columns::ColumnId;
 use glint_model::entries::FileEntry;
 use glint_model::groups::Grouping;
 use glint_model::location::Location;
@@ -84,6 +85,8 @@ pub struct SearchVisit {
     pub scope: Location,
     /// The grouping chosen for the results, if one was ([`Tab::results_group`]).
     pub(super) group: Option<Grouping>,
+    /// The columns chosen for them, likewise ([`Tab::results_columns`]).
+    pub(super) columns: Option<Vec<ColumnId>>,
     /// The results as they were left, brought back at once; `None` once the search is too far back to keep them
     /// (it is searched for again).
     pub(super) run: Option<FindRun>,
@@ -171,6 +174,7 @@ impl Tab {
                 query: find.query.clone(),
                 scope: find.scope.clone(),
                 group: self.results_group,
+                columns: self.results_columns.clone(),
                 run: Some(find.clone()),
             }),
             // Emptying the box ends a search: the results come back with their words in it.
@@ -495,6 +499,7 @@ impl Explorer {
             t.loading = false;
             t.find = run;
             t.results_group = visit.search.as_ref().and_then(|search| search.group);
+            t.results_columns = visit.search.as_ref().and_then(|search| search.columns.clone());
             t.filter = visit.filter.clone();
             t.selection = selection;
             t.renaming = None;
@@ -643,6 +648,7 @@ mod tests {
                 query: query.to_string(),
                 scope: Location::parse(path),
                 group: None,
+                columns: None,
                 run: Some(FindRun {
                     query: query.to_string(),
                     scope: Location::parse(path),

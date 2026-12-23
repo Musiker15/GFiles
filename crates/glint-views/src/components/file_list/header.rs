@@ -2,16 +2,18 @@
 //! right-click.
 
 use super::{FileList, FileListEvent, Frame, Resize, Source, TabView, Track, layout};
+use crate::actions;
 use crate::components::menus::{Entry, MenuViewEvent, Node, OpenMenu, Opens, visible_items};
+use crate::components::row_facts::column_name;
 use crate::kit::prelude::*;
 use crate::theme::{self, Tokens};
 use crate::{i18n, state, t};
-use glint_model::columns::{COLUMN_ORDER, ColumnId, DESCENDING};
+use glint_model::columns::{ColumnId, DESCENDING, offered};
 use glint_model::entries::{Sort, SortKey};
 use glint_model::groups::{GROUP_BYS, GroupBy};
 use glint_model::habits::habits;
 use glint_model::num::nearest_f32;
-use glint_model::store::Column;
+use glint_model::store::{Column, ColumnWidths};
 use std::time::{Duration, Instant};
 
 /// A press on the header that closed its menu is the same press as the click that would open it again.
@@ -67,7 +69,7 @@ impl FileList {
                     } else if id == ColumnId::Modified && view.source == Source::Gallery {
                         t!("Date")
                     } else {
-                        i18n::translate(def.label)
+                        column_name(id, cx)
                     };
                     let edge = Self::column_edge(id, before, held == Some(def.width), &label, t, cx);
                     cells.push(
@@ -75,6 +77,8 @@ impl FileList {
                             .w(width)
                             .flex_none()
                             .when(def.end, Logical::pack_end)
+                            .when(frame.habits.all_columns, |head| self.movable(head, id, cx))
+                            .children(self.landing_line(frame, id, t))
                             .child(edge)
                             .test_support()
                             .into_any_element(),
@@ -221,6 +225,20 @@ impl FileList {
         }
         match state::settings(cx).columns.get(name) {
             Some(width) => px(nearest_f32(width)),
+            None => self.usual_width(name, window, cx),
+        }
+    }
+
+    /// A column's width while nobody has dragged it.
+    fn usual_width(&self, name: Column, window: &Window, cx: &App) -> Pixels {
+        let facts = self.facts.read(cx);
+        let known = match name {
+            Column::Property(id) => facts.known(id).map(|known| known.width),
+            _ => None,
+        };
+        // What Windows says is for a text of the usual size.
+        match known {
+            Some(width) => px(layout::clamp_width(width * f32::from(window.rem_size()) / 16.)),
             None => rems(layout::default_rems(name)).to_pixels(window.rem_size()),
         }
     }
@@ -276,13 +294,19 @@ impl FileList {
     }
 
     /// What the header's menu is made of, taken now so the menu can be built later.
-    fn header_menu_data(view: &TabView) -> HeaderMenu {
+    fn header_menu_data(&self, view: &TabView, cx: &App) -> HeaderMenu {
+        // The properties shown can be taken out here. The others are for the dialog with all of them.
+        let shown = self.shown_columns(view, cx).into_iter();
+        let props = shown.filter(|id| matches!(id, ColumnId::Property(_)));
+        let offered = offered(view.source.recycled()).into_iter().chain(props);
         HeaderMenu {
+            offered: offered.map(|id| (id, column_name(id, cx))).collect(),
+            all: habits().all_columns,
             columns: view.columns.clone(),
             sort: view.sort,
             group: view.group,
             // A search's or the Recycle Bin's columns are fixed; so is Group by in the grid.
-            fixed: view.find.is_some() || view.source.recycled(),
+            fixed: !habits().all_columns && (view.find.is_some() || view.source.recycled()),
             like_others: view.own_view.then(|| {
                 // "Like other folders again" names the kind of folder the others are.
                 let kind = view.kind;
@@ -307,7 +331,7 @@ impl FileList {
         }
         let Some(view) = self.read_tab(cx) else { return };
         self.close_header_menu(cx);
-        let data = Self::header_menu_data(&view);
+        let data = self.header_menu_data(&view, cx);
         let nodes = visible_items(data.nodes());
         let menu = OpenMenu::open(nodes, t!("Columns"), at, Opens::Down, window, cx, Self::on_header_menu);
         self.header_menu = Some(HeaderOpen { menu, data });
@@ -327,7 +351,7 @@ impl FileList {
         match event {
             MenuViewEvent::Chose(run) => {
                 if let Some(&pick) = run.picked::<HeaderPick>() {
-                    self.header_pick(pick, &open.data, cx);
+                    self.header_pick(pick, &open.data, window, cx);
                 }
             }
             MenuViewEvent::Dismissed => {
@@ -345,8 +369,10 @@ impl FileList {
     }
 
     /// Does what a chosen row of the header's menu says.
-    fn header_pick(&mut self, pick: HeaderPick, data: &HeaderMenu, cx: &mut Context<Self>) {
+    fn header_pick(&mut self, pick: HeaderPick, data: &HeaderMenu, window: &mut Window, cx: &mut Context<Self>) {
         match pick {
+            HeaderPick::MoreColumns => window.dispatch_action(Box::new(actions::ChooseColumns), cx),
+            HeaderPick::UsualWidths => state::update(cx, |settings| settings.columns = ColumnWidths::default()),
             HeaderPick::Column(id) => {
                 let next = if data.columns.contains(&id) {
                     data.columns.iter().copied().filter(|&c| c != id).collect()
@@ -402,6 +428,10 @@ pub(super) struct HeaderOpen {
 enum HeaderPick {
     /// Shows or hides a column.
     Column(ColumnId),
+    /// The dialog with every column.
+    MoreColumns,
+    /// Every column as wide as it is when nobody has dragged it.
+    UsualWidths,
     /// "Like other folders again".
     LikeOthers,
     Group(GroupBy),
@@ -415,6 +445,10 @@ enum HeaderPick {
 /// The header's right-click menu: the columns to show, Group by, Sort by.
 #[derive(Clone)]
 struct HeaderMenu {
+    /// The columns to choose from, with what they are called.
+    offered: Vec<(ColumnId, SharedString)>,
+    /// They are only the usual ones of all there are.
+    all: bool,
     columns: Vec<ColumnId>,
     sort: Sort,
     group: GroupBy,
@@ -446,14 +480,23 @@ impl HeaderMenu {
         let shown = |id: ColumnId| self.columns.contains(&id);
         if !self.fixed {
             nodes.push(Node::Heading(t!("Columns")));
-            for id in COLUMN_ORDER {
+            for (id, name) in &self.offered {
                 row(
                     &mut nodes,
-                    i18n::translate(id.def().label),
+                    name.clone(),
                     IconName::Check,
-                    Some(shown(id)),
-                    HeaderPick::Column(id),
+                    Some(shown(*id)),
+                    HeaderPick::Column(*id),
                 );
+            }
+        }
+        if self.all {
+            nodes.push(Node::Separator);
+            for (label, icon, pick) in [
+                (t!("More columns…"), IconName::Columns2, HeaderPick::MoreColumns),
+                (t!("Usual widths"), IconName::RotateCcw, HeaderPick::UsualWidths),
+            ] {
+                row(&mut nodes, label, icon, None, pick);
             }
         }
         if let Some(label) = &self.like_others {
@@ -479,10 +522,10 @@ impl HeaderMenu {
         let mut sorting = Vec::new();
         let mut keys: Vec<(SortKey, SharedString, Option<ColumnId>)> = vec![(SortKey::Name, t!("Name"), None)];
         keys.extend(
-            COLUMN_ORDER
+            self.offered
                 .iter()
-                .filter(|&&id| !self.fixed || shown(id))
-                .map(|&id| (id.def().sort, i18n::translate(id.def().label), Some(id))),
+                .filter(|(id, _)| !self.fixed || shown(*id))
+                .map(|(id, name)| (id.def().sort, name.clone(), Some(*id))),
         );
         for (key, label, column) in keys {
             row(
@@ -508,10 +551,16 @@ impl HeaderMenu {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glint_model::columns::COLUMN_ORDER;
 
     #[test]
     fn the_columns_menu_lists_label_tags_and_comment_and_group_by_lists_label() {
         let menu = HeaderMenu {
+            offered: COLUMN_ORDER
+                .iter()
+                .map(|id| (*id, SharedString::from(id.def().label)))
+                .collect(),
+            all: false,
             columns: vec![ColumnId::Modified],
             sort: Sort {
                 key: SortKey::Name,

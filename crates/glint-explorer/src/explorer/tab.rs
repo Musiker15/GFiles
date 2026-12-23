@@ -454,6 +454,9 @@ pub struct Tab {
     /// The grouping chosen for its search's results, if one was: else they are grouped as the folder is. The next search
     /// begins without it.
     pub(super) results_group: Option<Grouping>,
+    /// The columns chosen for its search's results, if any were, where an app offers every column. The next search begins
+    /// without them.
+    pub(super) results_columns: Option<Vec<ColumnId>>,
     /// The columns the list shows, in order (resolved like [`Tab::sort`]).
     pub columns: Vec<ColumnId>,
     /// What kind of folder this looks like (pictures, music, Downloads…), which decides its default columns.
@@ -544,6 +547,7 @@ impl Tab {
             folders: Folders::First,
             group: Grouping::default(),
             results_group: None,
+            results_columns: None,
             columns: Vec::new(),
             kind: FolderKind::General,
             rows: Rows::empty(),

@@ -406,8 +406,9 @@ impl Explorer {
         self.update_tab(tab, |t| {
             if let Some(folder) = folder {
                 t.leave_for_new(folder);
-                // A grouping chosen for an earlier search's results was theirs alone.
+                // A grouping and columns chosen for an earlier search's results were theirs alone.
                 t.results_group = None;
+                t.results_columns = None;
             }
             t.find = Some(FindRun {
                 id,

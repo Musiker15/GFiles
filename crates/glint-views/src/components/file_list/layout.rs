@@ -81,6 +81,23 @@ pub(crate) enum Dates {
     Short,
 }
 
+/// The column that one let go `from_end` px from the end of the row lands before, or None for behind them all. `columns`
+/// are the others and it, each with its width, as they stand after the name, with `gap` between them and `edge` after
+/// the last.
+pub(super) fn lands_before(columns: &[(ColumnId, f32)], gap: f32, edge: f32, from_end: f32) -> Option<ColumnId> {
+    let mut end = edge;
+    let mut before = None;
+    for (id, width) in columns.iter().rev() {
+        // Past the middle of a column it stands before that one.
+        if from_end < end + width / 2. {
+            break;
+        }
+        before = Some(*id);
+        end += width + gap;
+    }
+    before
+}
+
 /// The tracks for a list `rems_wide` wide, and how the dates in them are written: short, a date stays where there is no
 /// room for the day and the time beside the name (#68). `width_of` answers in rems.
 pub(super) fn fit(
@@ -90,7 +107,10 @@ pub(super) fn fit(
     width_of: impl Fn(ColumnId) -> f32,
 ) -> (Vec<GridTrack>, Dates) {
     let mut tracks = tracks_for(columns, located, rems_wide);
-    let has_date = |tracks: &[GridTrack]| tracks.contains(&GridTrack::Column(ColumnId::Modified));
+    let has_date = |tracks: &[GridTrack]| {
+        let dates = [ColumnId::Modified, ColumnId::Deleted];
+        dates.iter().any(|id| tracks.contains(&GridTrack::Column(*id)))
+    };
     leave_room(&mut tracks, DropAt::Md, &width_of, rems_wide, NAME_ROOM);
     let short = has_date(&tracks) && rems_wide - fixed(&tracks, &width_of) < NAME_ROOM;
     let (dates, least) = if short {
@@ -107,7 +127,7 @@ pub(super) fn fit(
 /// How wide a column of `width` is drawn where dates are written so, with a rem of `rem` in the same unit.
 pub(super) fn drawn_width(id: ColumnId, dates: Dates, width: f32, rem: f32) -> f32 {
     match (dates, id) {
-        (Dates::Short, ColumnId::Modified) => width.min(SHORT_DATE * rem),
+        (Dates::Short, ColumnId::Modified | ColumnId::Deleted | ColumnId::Created) => width.min(SHORT_DATE * rem),
         (Dates::Short, ColumnId::Size) => width.min(SHORT_SIZE * rem),
         _ => width,
     }
@@ -218,6 +238,39 @@ mod tests {
         assert_eq!(drawn_width(ColumnId::Size, Dates::Short, 88., 16.), 72.);
         assert_eq!(drawn_width(ColumnId::Size, Dates::Whole, 88., 16.), 88.);
         assert_eq!(drawn_width(ColumnId::Type, Dates::Short, 160., 16.), 160.);
+    }
+
+    #[test]
+    fn a_column_lands_where_the_pointer_is_past_the_middle_of_another() {
+        let columns = [(ColumnId::Modified, 100.), (ColumnId::Type, 80.), (ColumnId::Size, 60.)];
+        let at = |from_end| lands_before(&columns, 10., 12., from_end);
+        // The size is from 12 to 72, the type from 82 to 162, the date from 172 to 272.
+        assert_eq!(at(0.), None);
+        assert_eq!(at(41.), None);
+        assert_eq!(at(43.), Some(ColumnId::Size));
+        assert_eq!(at(121.), Some(ColumnId::Size));
+        assert_eq!(at(123.), Some(ColumnId::Type));
+        assert_eq!(at(223.), Some(ColumnId::Modified));
+        assert_eq!(at(900.), Some(ColumnId::Modified), "over the name");
+    }
+
+    #[test]
+    fn the_new_columns_go_before_the_date_and_the_size() {
+        let columns = [ColumnId::Origin, ColumnId::Deleted, ColumnId::Type, ColumnId::Size];
+        let left = |total: f32| {
+            let (tracks, dates) = fit(&columns, false, total, |id| default_rems(id.def().width));
+            let ids = tracks
+                .into_iter()
+                .filter_map(|t| if let GridTrack::Column(id) = t { Some(id) } else { None });
+            (ids.collect::<Vec<_>>(), dates)
+        };
+        assert_eq!(left(60.), (columns.to_vec(), Dates::Whole));
+        assert_eq!(
+            left(45.),
+            (vec![ColumnId::Origin, ColumnId::Deleted, ColumnId::Size], Dates::Whole)
+        );
+        assert_eq!(left(30.), (vec![ColumnId::Deleted, ColumnId::Size], Dates::Whole));
+        assert_eq!(left(25.), (vec![ColumnId::Deleted, ColumnId::Size], Dates::Short));
     }
 
     #[test]

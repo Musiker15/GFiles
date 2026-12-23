@@ -21,7 +21,7 @@ use super::types::{Drive, ExplorerEvent, KnownFolder, KnownId, Pane, TabId, View
 use crate::core_bridge::{self, CoreEvent};
 use crate::state::UiState;
 use glint_core::shell::Mover;
-use glint_model::columns::{ColumnId, FolderKind, FolderPlace, folder_kind_of, in_order};
+use glint_model::columns::{BIN_COLUMNS, ColumnId, FolderKind, FolderPlace, RESULTS_COLUMNS, folder_kind_of, in_order};
 use glint_model::entries::{FileEntry, Folders, Sort};
 use glint_model::format::now_ms;
 use glint_model::grid::{GridRoom, TileSize};
@@ -834,7 +834,13 @@ impl Explorer {
         // The folder's own columns and sort (and list or grid), or, until it has its own, its kind's.
         let own = kept.filter(|_| !find);
         let bin = tab.location.is_recycle_bin() && !find;
-        let columns = if find || bin {
+        let columns = if habits().all_columns && find {
+            tab.results_columns.clone().unwrap_or_else(|| RESULTS_COLUMNS.to_vec())
+        } else if habits().all_columns && bin {
+            // Its own are kept even where no other folder keeps any: they'd say nothing elsewhere.
+            let own = self.memory.folder_view(&tab.location).and_then(|v| v.columns.clone());
+            own.unwrap_or_else(|| BIN_COLUMNS.to_vec())
+        } else if find || bin {
             vec![ColumnId::Modified, ColumnId::Size]
         } else {
             let chosen: Vec<&str> = match own.and_then(|v| v.columns.as_ref()) {

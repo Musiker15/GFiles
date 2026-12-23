@@ -18,7 +18,7 @@ use crate::kit::prelude::*;
 use crate::t;
 use glint_core::host::async_runtime::{self, JoinError};
 use glint_core::media::{Medium, has_version, medium_of};
-use glint_core::props::Said;
+use glint_core::props::{Known, Said};
 use glint_model::columns::clock_time;
 use glint_model::entries::{FileEntry, MediaFacts, is_archived, is_recycled};
 use glint_model::format::{format_date, format_full_date};
@@ -29,7 +29,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
+mod names;
 mod props;
+
+pub use names::column_name;
 
 /// How many paths one `tags_read` call is given.
 const TAGS_BATCH: usize = 200;
@@ -137,6 +140,9 @@ pub trait MediaSource: Send + Sync {
 
     /// What each file says for `props` (`glint_core::props::read_many`). Once `stop` is set the answer ends early.
     fn props(&self, paths: Vec<PathBuf>, props: Vec<PropId>, stop: Arc<AtomicBool>) -> Fut<Vec<Said>>;
+
+    /// The properties Windows knows (`glint_core::props::catalog`).
+    fn catalog(&self) -> Fut<Arc<[Known]>>;
 }
 
 /// Whether the file at `path` is one that says its version, and nothing as a picture, a video or a song does.
@@ -181,6 +187,10 @@ impl MediaSource for CoreMedia {
 
     fn props(&self, paths: Vec<PathBuf>, props: Vec<PropId>, stop: Arc<AtomicBool>) -> Fut<Vec<Said>> {
         Box::pin(glint_core::props::read_many(paths, props, stop))
+    }
+
+    fn catalog(&self) -> Fut<Arc<[Known]>> {
+        Box::pin(async { Ok(glint_core::props::catalog().await) })
     }
 }
 
@@ -423,6 +433,7 @@ pub struct RowFacts {
     pending_whole: Vec<WholeAsk>,
     pending_media: Vec<MediaAsk>,
     props: props::Line,
+    names: names::Names,
     /// A task is reading (or about to): it takes whatever is pending when it looks.
     flushing: bool,
     next_ticket: u64,
@@ -457,6 +468,7 @@ impl RowFacts {
             pending_whole: Vec::new(),
             pending_media: Vec::new(),
             props: props::Line::default(),
+            names: names::Names::default(),
             flushing: false,
             next_ticket: 0,
             _subscriptions: subscriptions,
@@ -1395,6 +1407,8 @@ pub(crate) mod fake {
         pub props: Mutex<HashMap<(String, &'static str), PropValue>>,
         /// The files of each read of properties, by name, and what stops it.
         pub prop_reads: Mutex<Vec<PropRead>>,
+        /// The properties Windows knows.
+        pub known: Mutex<Vec<Known>>,
         /// The next read of properties waits for this.
         pub hold: Mutex<Option<async_channel::Receiver<()>>>,
     }
@@ -1407,6 +1421,16 @@ pub(crate) mod fake {
                 order: text.parse().map_or(PropOrder::Text, PropOrder::Number),
             };
             self.props.lock().unwrap().insert((path.to_string(), name), value);
+        }
+
+        /// Windows knows the property `name`, and calls it `label`.
+        pub(crate) fn knows(&self, name: &str, label: &str) {
+            self.known.lock().unwrap().push(Known {
+                name: name.to_string(),
+                label: label.to_string(),
+                width: 120.,
+                time: false,
+            });
         }
 
         /// How many files each read of properties was given.
@@ -1467,6 +1491,11 @@ pub(crate) mod fake {
                 }
                 Ok(paths.iter().map(|p| known.get(p).cloned()).collect())
             })
+        }
+
+        fn catalog(&self) -> Fut<Arc<[Known]>> {
+            let known = self.known.lock().unwrap().clone().into();
+            Box::pin(async move { Ok(known) })
         }
 
         fn props(&self, paths: Vec<PathBuf>, props: Vec<PropId>, stop: Arc<AtomicBool>) -> Fut<Vec<Said>> {

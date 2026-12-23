@@ -18819,6 +18819,14 @@ msgstr "Nicht synchronisiert"
 msgid "No tag"
 msgstr "Ohne Tag"
 
+#: crates/fg-*
+msgid "More columns…"
+msgstr "Weitere Spalten …"
+
+#: crates/fg-*
+msgid "Usual widths"
+msgstr "Übliche Breiten"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

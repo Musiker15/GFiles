@@ -17,6 +17,7 @@ use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::time::Duration;
 
+mod columns;
 mod diff_marks;
 
 /// A window with a list on a folder of a fake disk, and the events the list raised.
@@ -1031,7 +1032,7 @@ fn a_click_on_a_header_selects_its_group_where_every_layout_is_offered(cx: &mut 
     );
     glint_model::habits::set_habits(glint_model::habits::Habits {
         all_layouts: true,
-        ..glint_model::habits::habits()
+        ..habits()
     });
     let first = ui.labels().into_iter().take(1).collect::<Vec<_>>();
     assert_eq!(click(&mut ui), first);

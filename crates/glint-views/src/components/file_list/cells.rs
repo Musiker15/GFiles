@@ -20,11 +20,13 @@ use glint_model::groups::GroupHeader;
 use glint_model::marks::{Label, Marks, comment_brief, shown};
 use glint_model::num::{nearest_f32, nearest_f64, saturating_u32};
 use glint_model::paths::{into_text, parent_path, shown_name};
+use glint_model::props::PropId;
 use gpui_kit::{HighlightStyle, StyledText};
 use std::collections::HashMap;
 use std::path::Path;
 
 mod marks;
+mod more;
 mod values;
 
 pub(super) use marks::describe_marked;
@@ -34,8 +36,10 @@ use marks::{RowMarks, comment_cell, label_cell, note_mark, tags_cell};
 #[cfg(test)]
 pub(super) use marks::{chips_fit, first_line};
 pub(in crate::components) use marks::{mark_names, row_marks};
+pub(super) use more::is_more;
+use more::{Props, describe_more, more_cell};
 pub(in crate::components) use values::group_header;
-use values::{date_cell, header_count, hit_parts, said_cell, size_cell, taken_cell, text_cell};
+use values::{date_cell, full_date_title, header_count, hit_parts, said_cell, size_cell, taken_cell, text_cell};
 
 /// The height of a line, 1.875 rem (30 px at the usual size): a 28 px highlight with a pixel of air above and
 /// below, so rows selected together read as rows, not as one slab.
@@ -488,13 +492,14 @@ impl FileList {
             .role(Role::ListBoxOption)
             .aria_label(entry.name.clone())
             .when(frame.a11y_active, |line| {
-                line.aria_description(describe_marked(
+                let said = describe_marked(
                     entry,
                     &text.size_text,
                     &format_date_shared(entry.modified, frame.now, i18n::language()),
                     &read.media,
                     read.marked.as_ref(),
-                ))
+                );
+                line.aria_description(describe_more(said, row, &read.props))
             })
             .aria_selected(selected)
             .aria_position_in_set(i + 1)
@@ -572,10 +577,7 @@ impl FileList {
             .filter(|marks| !marks.is_empty())
             .map(|marks| row_marks(marks, &crate::state::settings(cx).labels));
         // The Tags column says the tags; while it shows, the name's cell has none. The Label column likewise.
-        let has_column = |wanted: ColumnId| {
-            let is_it = |track: &Track| matches!(track, Track::Column { id, .. } if *id == wanted);
-            frame.tracks.iter().any(is_it)
-        };
+        let has_column = |wanted: ColumnId| frame.has_column(wanted);
         let after_name = marked.as_ref().and_then(|marked| {
             let tags = if has_column(ColumnId::Tags) {
                 &[][..]
@@ -594,10 +596,12 @@ impl FileList {
         } else {
             media_cells(entry, facts.media_of(&frame.facts_key, entry))
         };
+        let said = |id: &PropId| Some((*id, facts.prop_of(&frame.facts_key, entry, *id)?.clone()));
         RowRead {
             marked,
             after_name,
             media,
+            props: frame.props.iter().filter_map(said).collect(),
         }
     }
 
@@ -802,6 +806,7 @@ struct RowRead {
     /// The label and the tags, as they stand after the name: as dots, or by their names.
     after_name: Option<AnyElement>,
     media: MediaCells,
+    props: Props,
 }
 
 /// The words a row's cells say.
@@ -815,20 +820,25 @@ struct RowText {
     hot: bool,
 }
 
+/// The mark of a cloud file's state, for a file that has one.
+fn cloud_badge(entry: &FileEntry, i: usize, t: &Tokens) -> Option<AnyElement> {
+    let (name, label, color) = cloud_mark(cloud_state(entry)?, t);
+    let mark = div()
+        .id(("file-list-cloud", i))
+        .role(Role::Image)
+        .aria_label(label)
+        .flex_none()
+        .child(icon(name).size(rems(0.875)).text_color(color))
+        .test_support();
+    Some(mark.into_any_element())
+}
+
 /// What follows an item's name when it says more: a cloud state, or why it can't be read.
 fn status_marks(mut name_cell: Stateful<Div>, row: &RowCtx) -> Stateful<Div> {
     let RowCtx { entry, i, t, .. } = *row;
-    if let Some(state) = cloud_state(entry) {
-        let (name, label, color) = cloud_mark(state, t);
-        name_cell = name_cell.child(
-            div()
-                .id(("file-list-cloud", i))
-                .role(Role::Image)
-                .aria_label(label)
-                .flex_none()
-                .child(icon(name).size(rems(0.875)).text_color(color))
-                .test_support(),
-        );
+    // The column of it says it once.
+    if !row.frame.has_column(ColumnId::Sync) {
+        name_cell = name_cell.children(cloud_badge(entry, i, t));
     }
     if is_locked(entry) {
         // A key for a password, a crossed-out file for what Glint can't read.
@@ -910,7 +920,7 @@ fn track_cells(mut fill: Stateful<Div>, row: &RowCtx, read: &RowRead, text: &Row
                 | ColumnId::Origin
                 | ColumnId::Deleted
                 | ColumnId::Sync
-                | ColumnId::Property(_) => text_cell(width, String::new(), false, t),
+                | ColumnId::Property(_) => more_cell(id, width, row, &read.props),
             }),
         };
     }
