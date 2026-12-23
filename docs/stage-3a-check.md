@@ -78,7 +78,5 @@ Not checked yet:
 ## 4. Known gaps
 
 - Tiles don't glide to their new places while they are in groups.
-- At 150 % in a small window, the last names in the strip "Sort by" are cut off. The sort menu in the command bar has them
-  all.
 - In a pane that has only shown the details so far, the very first frame of the list has a single row of names.
 - With the same folder in both panes, choosing Adaptive in one of them changes the other as well.
