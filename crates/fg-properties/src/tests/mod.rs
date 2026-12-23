@@ -31,7 +31,9 @@ impl Dir {
         let dir = std::env::temp_dir().join(format!("fg-properties-{name}-{}-{next}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        Self(dir)
+        // Windows tells long names back, and a temp folder may be given by its short one (`RUNNER~1`).
+        let long = std::fs::canonicalize(&dir).unwrap();
+        Self(long.to_str().unwrap().strip_prefix(r"\\?\").unwrap().into())
     }
 
     /// Writes `contents` to `path` in it, with the folders above, and gives the whole path.

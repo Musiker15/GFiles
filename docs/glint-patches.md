@@ -39,6 +39,7 @@ merged, everything on this list has to be carried forward.
 | 29 | glint-kit | `theme.rs` (`fill_main_buttons`, `map_colors`), `theme/turn.rs` | With an app's own tokens the main button of a dialog has the accent, not the color of text | Files' main buttons do | not yet |
 | 30 | glint-core | `Cargo.toml` (`lofty` 0.26) | The same version of `lofty` as in `fg-properties` | With two of them `GFiles.exe` would have both | no, goes once Glint has 0.26 itself |
 | 31 | glint-views | `components/settings/general.rs` (`section_of`), `components/settings/integration.rs` (`stands_in_dialogs`) | An app can leave out a section of the settings, by the name `leave_out` takes. Without the section for the Open and Save dialogs, "main file explorer" neither names nor sets them | The one switch of 0.27 promised the dialogs of other programs, and GFiles can't stand in for those yet | not yet |
+| 32 | glint-ui | `updater/model/download.rs` (`download`) | The download's last progress is told before its signature is checked | Two tasks ran beside each other: when the check came first, the notice stayed below 100 %, and the test for it failed on GitHub now and then | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

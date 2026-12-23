@@ -56,7 +56,7 @@ impl Updater {
                     .unwrap_or(Err(PartError::Withdrawn))
             })
         };
-        cx.spawn(async move |this, cx| {
+        let told = cx.spawn(async move |this, cx| {
             while let Ok((received, total)) = progress_out.recv().await {
                 if this
                     .update(cx, |this, cx| this.progress(job.ticket, received, total, cx))
@@ -65,8 +65,7 @@ impl Updater {
                     break;
                 }
             }
-        })
-        .detach();
+        });
         let (source, url, tickets) = (self.source.clone(), installer.url.clone(), self.tickets.clone());
         let ending = Ending {
             target,
@@ -93,6 +92,8 @@ impl Updater {
             };
             let downloaded = core_bridge::call(source.download(url, from, sink)).await;
             if downloaded.is_ok() {
+                // The last of the progress is told while the download is still the one coming in.
+                told.await;
                 this.update(cx, |this, cx| this.checking(job.ticket, cx)).ok();
             }
             let ended = cx.background_spawn(async move { ending.end(downloaded) }).await;

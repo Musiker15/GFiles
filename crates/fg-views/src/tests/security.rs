@@ -212,6 +212,25 @@ fn leaving_without_saving_writes_nothing(cx: &mut TestAppContext) {
     assert_eq!(rights(&path).expect("read"), before);
 }
 
+/// Waits until all is saved and the window is gone, and tries again where the window offers to: another program, such as
+/// a virus scanner, may hold a picture for a moment that has just got a new name.
+fn settle_saved(cx: &TestAppContext, visual: &mut VisualTestContext) {
+    let from = std::time::Instant::now();
+    let mut again = 0;
+    while !cx.windows().is_empty() {
+        assert!(
+            from.elapsed().as_secs() < 20,
+            "it isn't saved, tried again {again} times"
+        );
+        if glint::has_id(visual, "fg-properties-retry") {
+            glint::click(visual, "fg-properties-retry");
+            again += 1;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        cx.run_until_parked();
+    }
+}
+
 /// Who takes the right to write from themselves can't write the rest any more.
 #[gpui_kit::test]
 fn rights_are_saved_after_everything_else(cx: &mut TestAppContext) {
@@ -228,7 +247,7 @@ fn rights_are_saved_after_everything_else(cx: &mut TestAppContext) {
     drop(view);
     save(&mut visual);
     glint::click(&mut visual, "fg-properties-sure");
-    settle_windows(cx, 0);
+    settle_saved(cx, &mut visual);
     let path = folder.path().join("b.jpg");
     assert_eq!(title(&path), one("New"));
     let denied = entries_of(&path, &me());
