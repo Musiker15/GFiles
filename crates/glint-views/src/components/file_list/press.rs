@@ -163,6 +163,10 @@ impl FileList {
                 });
             }
             MouseButton::Left => {
+                let spot = self.spot(Some(&entry.path), cx);
+                if clicks::one_too_many(&self.pointed.last_press, spot.as_ref(), event) {
+                    return;
+                }
                 // The first click of what may be a double-click reads a folder ahead.
                 if entry.dir {
                     self.explorer
@@ -183,7 +187,6 @@ impl FileList {
                         explorer.select_only(Some(entry.path.as_path()), cx);
                     }
                 });
-                let spot = self.spot(Some(&entry.path), cx);
                 let twice = self.pointed.last_press.again(spot, event);
                 let explorer = self.explorer.read(cx);
                 let one_click = clicks::one_click_opens(&entry, explorer);

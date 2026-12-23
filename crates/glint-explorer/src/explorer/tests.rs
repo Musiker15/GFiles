@@ -1160,6 +1160,41 @@ fn the_sort_in_settings_orders_the_rows_and_follows_changes(cx: &mut TestAppCont
 }
 
 #[gpui_kit::test]
+fn f2_goes_to_the_next_item_that_shows(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    let (env, a) = (Path::new("C:\\d\\.env"), Path::new("C:\\d\\a.txt"));
+    let files = [".env", "a.txt", "b.txt"].map(|name| file("C:\\d", name, 1, 1));
+    h.disk.folder("C:\\d", files.to_vec());
+    assert!(h.go(cx, "C:\\d"));
+    // `a.txt` is selected too, and the keyboard stays on `.env`, which goes.
+    let hide = |cx: &mut TestAppContext, with_a: bool| {
+        set_habits(Habits::default());
+        cx.update(|cx| crate::state::update(cx, |_| {}));
+        cx.run_until_parked();
+        h.explorer.update(cx, |e, cx| {
+            e.select_only(with_a.then_some(a), cx);
+            e.toggle_selected(env, cx);
+            e.set_focus(Some(env), Some(env), cx);
+        });
+        set_habits(Habits {
+            dot_files: false,
+            ..Habits::default()
+        });
+        cx.update(|cx| crate::state::update(cx, |_| {}));
+        cx.run_until_parked();
+        h.explorer.update(cx, |e, cx| e.begin_rename(None, cx));
+        h.read(cx, |e| {
+            let tab = e.active_tab().expect("a tab");
+            (tab.renaming.clone(), tab.selection.focus().map(Path::to_path_buf))
+        })
+    };
+    assert_eq!(hide(cx, true), (Some(a.to_path_buf()), Some(a.to_path_buf())));
+    h.explorer.update(cx, Explorer::cancel_rename);
+    assert_eq!(hide(cx, false), (None, Some(env.to_path_buf())), "none that shows");
+}
+
+#[gpui_kit::test]
 fn rows_are_made_again_when_dot_files_go(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);

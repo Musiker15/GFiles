@@ -57,6 +57,10 @@ impl FileGrid {
                 }
             }
             MouseButton::Left => {
+                let spot = self.spot(Some(&entry.path), cx);
+                if clicks::one_too_many(&self.pointed.last_press, spot.as_ref(), event) {
+                    return;
+                }
                 let keep =
                     !event.modifiers.shift && !additive && selection.contains(&entry.path) && selection.len() > 1;
                 self.explorer.update(cx, |explorer, cx| {
@@ -76,7 +80,6 @@ impl FileGrid {
                         explorer.select_only(Some(entry.path.as_path()), cx);
                     }
                 });
-                let spot = self.spot(Some(&entry.path), cx);
                 let twice = self.pointed.last_press.again(spot, event);
                 let explorer = self.explorer.read(cx);
                 let one_click = clicks::one_click_opens(&entry, explorer);

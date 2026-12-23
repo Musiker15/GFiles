@@ -4,10 +4,12 @@ use crate::components::clicks::tests::{ONE_CLICK, Ui, VIEWS, open};
 use crate::explorer::{Choosing, ViewMode};
 use crate::kit::prelude::*;
 use crate::testing;
+use crate::theme;
 use glint_model::file_dialog::FileKind;
 use glint_model::habits::Habits;
-use gpui_kit::TestAppContext;
+use gpui_kit::accesskit::Node;
 use gpui_kit::test::{TestEventExt as _, TestWindowExt as _};
+use gpui_kit::{AccessibleAction, Element, TestAppContext};
 use std::cell::Cell;
 
 thread_local!(static DRAWN: Cell<usize> = const { Cell::new(0) });
@@ -41,6 +43,19 @@ impl Ui {
         let (bounds, _) = self.check_box(i).expect("a check box");
         self.click(bounds.center(), 1);
     }
+}
+
+#[gpui_kit::test]
+fn a_box_can_be_pressed_by_a_screen_reader(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(testing::init);
+    cx.update(|cx| {
+        let t = theme::tokens(cx).clone();
+        let square = super::check_box(("box", 0), "a.txt".into(), false, &t, |_, _| {});
+        let mut node = Node::new(Role::CheckBox);
+        Element::write_a11y_info(&square.into_element(), &mut node);
+        assert!(node.supports_action(AccessibleAction::Click));
+    });
 }
 
 #[gpui_kit::test]

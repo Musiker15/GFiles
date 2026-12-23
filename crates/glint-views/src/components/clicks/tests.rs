@@ -328,6 +328,38 @@ fn the_third_press_of_a_triple_click_opens_nothing_in_the_folder_the_second_open
 }
 
 #[gpui_kit::test]
+fn a_third_click_does_nothing_in_the_folder_it_opened(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    // Folders open with one click and files with two, and two on empty space go up.
+    let habits = Habits {
+        click_opens_folders: true,
+        blank_goes_up: true,
+        ..GLINT
+    };
+    for view in VIEWS {
+        let mut ui = open(cx, view, "C:\\x\\in", habits);
+        let first = ui.item(0);
+        ui.click(first, 1);
+        assert_eq!(ui.path(), "C:\\x\\in\\deep", "{view:?}");
+        for count in 2..5 {
+            ui.click(first, count);
+            assert_eq!(ui.path(), "C:\\x\\in\\deep", "{view:?}: click {count}");
+            assert_eq!(ui.selected(), [] as [String; 0], "{view:?}: click {count}");
+        }
+        // A new sequence counts. The folder it opens is empty, and its empty part would go up.
+        ui.click(first, 1);
+        assert_eq!(ui.path(), "C:\\x\\in\\deep\\deeper", "{view:?}");
+        for count in 2..5 {
+            ui.click(first, count);
+            assert_eq!(ui.path(), "C:\\x\\in\\deep\\deeper", "{view:?}: click {count}");
+        }
+        ui.click(first, 1);
+        ui.click(first, 2);
+        assert_eq!(ui.path(), "C:\\x\\in\\deep", "{view:?}: two of its own go up");
+    }
+}
+
+#[gpui_kit::test]
 fn what_is_only_looked_at_or_handed_over_takes_a_double_click(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     for view in VIEWS {
