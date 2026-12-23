@@ -2,8 +2,7 @@
 //! counterpart. Nothing of Files' is changed.
 //!
 //! The dialog opens at once and then reads. The settings and the layouts of single folders are changed first and have an
-//! Undo of their own; the tags then
-//! come as an import of Glint's, with its progress, what happened and its Undo.
+//! Undo of their own; the tags then come as an import of Glint's, with its progress, what happened and its Undo.
 
 mod reader;
 pub(crate) mod words;
