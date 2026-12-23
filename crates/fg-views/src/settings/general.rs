@@ -10,6 +10,9 @@ use glint_explorer::platform::pickers::{self, Options};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_model::format::{format_date, now_ms};
+use glint_model::habits::Dates;
+use glint_model::i18n;
 use glint_model::location::{Location, Place};
 use glint_model::store::StartFolder;
 use std::collections::BTreeSet;
@@ -194,6 +197,27 @@ fn parts(
     all.into_iter().map(row).collect()
 }
 
+/// How dates are written, with one from a moment ago as it would be written now.
+fn dates(cx: &App) -> Row {
+    let name = |dates| match dates {
+        Dates::Named => t!("Today, yesterday, then the date"),
+        Dates::Relative => t!("Relative"),
+        Dates::System => t!("System"),
+        Dates::Universal => t!("Universal"),
+    };
+    let now = now_ms();
+    let example = format_date(now - 5 * 60_000, Some(now), i18n::current());
+    rows::choice(
+        "dates",
+        t!("Date format"),
+        &choices(cx).habits.dates,
+        Dates::ALL.map(|dates| (dates, name(dates))).to_vec(),
+        |dates, cx| choices::change(cx, |choices| choices.habits.dates = dates),
+    )
+    .hint(t!("For example: {date}", date = example))
+    .sign(IconName::CalendarDays)
+}
+
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
     let widgets = parts("widget", home::parts(), |choices| &mut choices.hidden_parts, cx);
@@ -212,5 +236,6 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         rows::expander("sections", t!("Sidebar"), sections)
             .hint(t!("The sections it has"))
             .sign(IconName::PanelLeft),
+        dates(cx),
     ]
 }

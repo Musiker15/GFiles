@@ -127,48 +127,67 @@ fn folder_cases() -> Vec<Case> {
         habit!("system-files", system_files, "false", "true"),
         habit!("dot-files", dot_files, "true", "false"),
         habit!("extensions", extensions, "true", "false"),
+        habit!("warn-extension", warn_extension, "true", "false"),
+        (
+            "sizes",
+            Do::Choose(1, "Binary (1 KiB is 1024 bytes)"),
+            |cx| choices(cx).habits.sizes.key().to_string(),
+            "windows",
+            "binary",
+        ),
         turns!("thumbnails", preview.list_thumbnails, "true", "false"),
         turns!("stripes", list.stripes, "false", "true"),
         turns!("readme", folder.show_readme, "true", "false"),
     ]
 }
 
+fn general_cases() -> Vec<Case> {
+    vec![
+        (
+            "start",
+            Do::Choose(0, "Open a new tab"),
+            |cx| of(cx, |s| s.startup.restore_tabs.to_string()),
+            "true",
+            "false",
+        ),
+        (
+            "start-folder",
+            Do::Choose(3, "Last folder"),
+            |cx| of(cx, |s| format!("{:?}", s.start_folder)),
+            "Home",
+            "Last",
+        ),
+        (
+            "dates",
+            Do::Choose(1, "Relative"),
+            |cx| choices(cx).habits.dates.key().to_string(),
+            "named",
+            "relative",
+        ),
+        hides!("widget-quick-access", "quick-access", hidden_parts),
+        hides!("widget-drives", "drives", hidden_parts),
+        hides!("widget-network", "network", hidden_parts),
+        hides!("widget-tags", "tags", hidden_parts),
+        hides!("widget-recent", "recent", hidden_parts),
+        hides!("section-pinned", "pinned", hidden_sections),
+        (
+            "section-library",
+            Do::Turn,
+            |cx| choices(cx).hidden_sections.contains("library").to_string(),
+            "true",
+            "false",
+        ),
+        hides!("section-drives", "drives", hidden_sections),
+        hides!("section-cloud", "cloud", hidden_sections),
+        hides!("section-network", "network", hidden_sections),
+        hides!("section-wsl", "wsl", hidden_sections),
+        hides!("section-tags", "tags", hidden_sections),
+    ]
+}
+
 fn cases(page: SettingsPage) -> Vec<Case> {
     match page {
-        SettingsPage::General => vec![
-            (
-                "start",
-                Do::Choose(0, "Open a new tab"),
-                |cx| of(cx, |s| s.startup.restore_tabs.to_string()),
-                "true",
-                "false",
-            ),
-            (
-                "start-folder",
-                Do::Choose(3, "Last folder"),
-                |cx| of(cx, |s| format!("{:?}", s.start_folder)),
-                "Home",
-                "Last",
-            ),
-            hides!("widget-quick-access", "quick-access", hidden_parts),
-            hides!("widget-drives", "drives", hidden_parts),
-            hides!("widget-network", "network", hidden_parts),
-            hides!("widget-tags", "tags", hidden_parts),
-            hides!("widget-recent", "recent", hidden_parts),
-            hides!("section-pinned", "pinned", hidden_sections),
-            (
-                "section-library",
-                Do::Turn,
-                |cx| choices(cx).hidden_sections.contains("library").to_string(),
-                "true",
-                "false",
-            ),
-            hides!("section-drives", "drives", hidden_sections),
-            hides!("section-cloud", "cloud", hidden_sections),
-            hides!("section-network", "network", hidden_sections),
-            hides!("section-wsl", "wsl", hidden_sections),
-            hides!("section-tags", "tags", hidden_sections),
-        ],
+        SettingsPage::General => general_cases(),
         SettingsPage::Appearance => vec![
             (
                 "toolbar",
@@ -176,6 +195,14 @@ fn cases(page: SettingsPage) -> Vec<Case> {
                 |cx| choices(cx).toolbar.to_string(),
                 "true",
                 "false",
+            ),
+            // Before the bar is off, which greys it out.
+            (
+                "count",
+                Do::Choose(1, "Separate file and folder counts"),
+                |cx| choices(cx).files_and_folders.to_string(),
+                "false",
+                "true",
             ),
             (
                 "status-bar",

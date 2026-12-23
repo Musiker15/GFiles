@@ -335,7 +335,7 @@ fn the_other_start_pages_dont_wait_for_the_first(cx: &mut TestAppContext) {
         persistence::init_with(cx, AppState::default());
         state::update(cx, |settings| settings.startup.restore_tabs = false);
         explorer::init_with(cx, disk.source());
-        fg_views::choices::change(cx, |choices| choices.start_pages = vec!["Z:\\".into(), "C:\\x".into()]);
+        choices::change(cx, |choices| choices.start_pages = vec!["Z:\\".into(), "C:\\x".into()]);
         crate::first_folders(Vec::new(), cx).detach();
     });
     cx.run_until_parked();

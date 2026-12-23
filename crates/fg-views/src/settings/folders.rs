@@ -1,9 +1,20 @@
 //! What a list shows of files and folders.
 
 use super::rows::{self, Row};
+use crate::choices::{self, choices};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_model::habits::Sizes;
+
+/// What a format for sizes is called.
+fn size_name(sizes: Sizes) -> SharedString {
+    match sizes {
+        Sizes::Windows => t!("As in Windows (1 KB is 1024 bytes)"),
+        Sizes::Binary => t!("Binary (1 KiB is 1024 bytes)"),
+        Sizes::Decimal => t!("Decimal (1 KB is 1000 bytes)"),
+    }
+}
 
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
@@ -39,6 +50,22 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
             "Without them the whole name is in the tooltip and in the rename box"
         ))
         .sign(IconName::FileType),
+        rows::habit(
+            "warn-extension",
+            t!("Show warning when changing file extensions"),
+            |h| &mut h.warn_extension,
+            cx,
+        )
+        .hint(t!("When a file is renamed in the list or among the tiles"))
+        .sign(IconName::TriangleAlert),
+        rows::choice(
+            "sizes",
+            t!("Size format"),
+            &choices(cx).habits.sizes,
+            Sizes::ALL.map(|sizes| (sizes, size_name(sizes))).to_vec(),
+            |sizes, cx| choices::change(cx, |choices| choices.habits.sizes = sizes),
+        )
+        .sign(IconName::HardDrive),
         rows::flag(
             "thumbnails",
             t!("Thumbnails in the list"),

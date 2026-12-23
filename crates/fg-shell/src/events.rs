@@ -10,7 +10,7 @@ use fg_views::home::HomeEvent;
 use fg_views::nav_toolbar::NavToolbarEvent;
 use fg_views::sidebar::FilesSidebarEvent;
 use glint_explorer::core_bridge::MAIN;
-use glint_explorer::explorer::{Explorer, ExplorerEvent, Request, Wider};
+use glint_explorer::explorer::{AfterRename, Explorer, ExplorerEvent, Request, TabId, Wider};
 use glint_explorer::persistence;
 use glint_explorer::platform::dragdrop::{self, DragEnd, Offer};
 use glint_explorer::platform::{launch, secondary};
@@ -32,7 +32,7 @@ use glint_views::components::file_list::FileListEvent;
 use glint_views::components::time_machine::TimeMachineEvent;
 use glint_views::components::{menus, preview, status_bar};
 use glint_views::{dialogs, notices};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 impl FilesWindow {
     pub(crate) fn on_explorer(
@@ -70,6 +70,9 @@ impl FilesWindow {
                 secondary::open_window(window, cx, folder, None, |_, _| {});
             }
             ExplorerEvent::Request(Request::OpenMany { files }) => Self::open_many(files.clone(), window, cx),
+            ExplorerEvent::Request(Request::ChangeExtension { tab, path, name, then }) => {
+                Self::change_extension(*tab, path, name, then, window, cx);
+            }
             ExplorerEvent::QueueOpened => self.queue.update(cx, CopyQueue::show),
             _ => {}
         }
@@ -102,6 +105,30 @@ impl FilesWindow {
             t!("Open {what}", what = what),
             dialogs::Question::Plain,
             move |_, cx| explorer(cx, |e, cx| e.open_entries(&files, cx)),
+        );
+    }
+
+    /// Asks before a file gets another extension, in Files' words (`UIFilesystemHelpers.RenameAsync`).
+    fn change_extension(tab: TabId, path: &Path, name: &str, then: &AfterRename, window: &mut Window, cx: &mut App) {
+        let (path, name, then) = (path.to_path_buf(), name.to_string(), then.clone());
+        let no = dialogs::Choice::leave_and("rename-no", t!("No"), move |_, cx| {
+            explorer(cx, |e, _| e.keep_name(tab));
+        });
+        let yes = dialogs::Choice::new("rename-yes", t!("Yes"), move |_, cx| {
+            explorer(cx, |e, cx| {
+                e.rename_anyway(tab, &path, &name, then.clone(), cx).detach();
+            });
+        });
+        dialogs::choose(
+            window,
+            cx,
+            t!("Rename"),
+            t!(
+                "If you change a file name extension, the file might become unusable. Are you sure you want to change it?"
+            ),
+            vec![no],
+            yes,
+            dialogs::Question::Plain,
         );
     }
 
