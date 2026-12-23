@@ -165,6 +165,7 @@ fn want_all() -> Want {
     Want {
         tags: true,
         media: Media::All,
+        ..Want::default()
     }
 }
 
@@ -172,6 +173,7 @@ fn tags_only() -> Want {
     Want {
         tags: true,
         media: Media::None,
+        ..Want::default()
     }
 }
 
@@ -190,8 +192,8 @@ fn what_a_frame_asks_for_goes_out_together_and_is_asked_only_once(cx: &mut TestA
     let list = entries(5);
     facts.update(cx, |f, cx| {
         // Two asks in one moment (two views, or one view's two ranges) make one read.
-        f.ask(DIR, list.iter().take(3), want_all(), cx);
-        f.ask(DIR, list.iter(), want_all(), cx);
+        f.ask(DIR, list.iter().take(3), &want_all(), cx);
+        f.ask(DIR, list.iter(), &want_all(), cx);
     });
     fake::settle(cx, |cx| tags_are(&facts, cx, "C:\\x\\f0004.jpg", &[]));
     fake::settle(cx, |cx| facts.read_with(cx, |f, _| f.media_of(DIR, &list[4]).is_read()));
@@ -207,7 +209,7 @@ fn what_a_frame_asks_for_goes_out_together_and_is_asked_only_once(cx: &mut TestA
         );
     });
     // Asking again for what is read reads nothing.
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), want_all(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &want_all(), cx));
     fake::settle(cx, |cx| !facts.read_with(cx, |f, _| f.reading()));
     assert_eq!((tags.calls().len(), media.calls().len()), (1, 1));
 }
@@ -218,7 +220,7 @@ fn a_long_ask_is_read_in_batches(cx: &mut TestAppContext) {
     let media = fake::Media::with(vec![]);
     let facts = app(cx, &tags, &media);
     let list = entries(450);
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| tags.paths_read() == 450);
     let sizes: Vec<usize> = tags.calls().iter().map(Vec::len).collect();
     assert_eq!(sizes, [200, 200, 50]);
@@ -231,7 +233,7 @@ fn tags_changed_are_read_again_and_the_old_dots_stay_until_then(cx: &mut TestApp
     let media = fake::Media::with(vec![]);
     let facts = app(cx, &tags, &media);
     let list = entries(2);
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| tags.paths_read() == 2);
     fake::settle(cx, |cx| tags_are(&facts, cx, "C:\\x\\f0000.jpg", &["Red"]));
     // The tags change; `set_tags` says so, naming the path in another case.
@@ -243,7 +245,7 @@ fn tags_changed_are_read_again_and_the_old_dots_stay_until_then(cx: &mut TestApp
         });
     });
     assert!(tags_are(&facts, cx, "C:\\x\\f0000.jpg", &["Red"]), "no blink");
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| tags.paths_read() == 3);
     assert_eq!(tags.calls()[1], ["C:\\x\\f0000.jpg"], "only the path that changed");
     fake::settle(cx, |cx| tags_are(&facts, cx, "C:\\x\\f0000.jpg", &["Blue"]));
@@ -255,13 +257,13 @@ fn a_folder_listed_again_reads_its_tags_again(cx: &mut TestAppContext) {
     let media = fake::Media::with(vec![]);
     let facts = app(cx, &tags, &media);
     let list = entries(3);
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| tags.paths_read() == 3);
     tags.put("C:\\x\\f0002.jpg", &["Green"]);
     facts.update(cx, |f, cx| {
         f.listed_again(DIR, cx);
         f.listed_again("dir:C:\\elsewhere", cx);
-        f.ask(DIR, list.iter(), tags_only(), cx);
+        f.ask(DIR, list.iter(), &tags_only(), cx);
     });
     fake::settle(cx, |_| tags.paths_read() == 6);
     fake::settle(cx, |cx| tags_are(&facts, cx, "C:\\x\\f0002.jpg", &["Green"]));
@@ -276,7 +278,7 @@ fn a_failed_read_says_nothing_and_is_asked_again_a_few_times(cx: &mut TestAppCon
     let media = fake::Media::with(vec![]);
     let facts = app(cx, &tags, &media);
     let list = entries(2);
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| tags.paths_read() == 2);
     // Nothing is kept as "no marks": the rows stay unread.
     facts.read_with(cx, |f, _| {
@@ -285,12 +287,12 @@ fn a_failed_read_says_nothing_and_is_asked_again_a_few_times(cx: &mut TestAppCon
     });
     // Asking again tries again, up to the limit...
     for _ in 0..READ_RETRIES {
-        facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+        facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
         cx.run_until_parked();
     }
     assert_eq!(tags.calls().len(), 1 + usize::from(READ_RETRIES));
     // ... after which only a new listing asks again.
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     cx.run_until_parked();
     assert_eq!(tags.calls().len(), 1 + usize::from(READ_RETRIES));
     // The backend answers again: the next listing reads the rows.
@@ -299,7 +301,7 @@ fn a_failed_read_says_nothing_and_is_asked_again_a_few_times(cx: &mut TestAppCon
     }
     facts.update(cx, |f, cx| {
         f.listed_again(DIR, cx);
-        f.ask(DIR, list.iter(), tags_only(), cx);
+        f.ask(DIR, list.iter(), &tags_only(), cx);
     });
     fake::settle(cx, |_| tags.paths_read() == 2 * (2 + usize::from(READ_RETRIES)));
     fake::settle(cx, |cx| tags_are(&facts, cx, "C:\\x\\f0000.jpg", &[]));
@@ -314,7 +316,7 @@ fn a_short_marks_answer_leaves_the_paths_it_lacks_unread(cx: &mut TestAppContext
     let media = fake::Media::with(vec![]);
     let facts = app(cx, &tags, &media);
     let list = entries(2);
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| tags.paths_read() == 2);
     facts.read_with(cx, |f, _| {
         assert_eq!(f.tags_of(DIR, "C:\\x\\f0000.jpg"), Some(&["Red".to_string()][..]));
@@ -335,8 +337,9 @@ fn a_failed_media_read_is_not_kept_as_saying_nothing_and_is_asked_again(cx: &mut
     let want = Want {
         tags: false,
         media: Media::All,
+        ..Want::default()
     };
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), want, cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &want, cx));
     fake::settle(cx, |_| media.paths_read() == 1);
     facts.read_with(cx, |f, _| {
         assert!(!f.media_of(DIR, &list[0]).is_read(), "unread, not silent");
@@ -344,7 +347,7 @@ fn a_failed_media_read_is_not_kept_as_saying_nothing_and_is_asked_again(cx: &mut
     if let Ok(mut fails) = media.fails.lock() {
         *fails = false;
     }
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), want, cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &want, cx));
     fake::settle(cx, |_| media.paths_read() == 2);
     fake::settle(cx, |cx| {
         facts.read_with(
@@ -368,13 +371,14 @@ fn a_file_that_changed_has_its_details_read_again(cx: &mut TestAppContext) {
     let want = Want {
         tags: false,
         media: Media::All,
+        ..Want::default()
     };
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), want, cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &want, cx));
     fake::settle(cx, |cx| facts.read_with(cx, |f, _| f.media_of(DIR, &list[0]).is_read()));
     // Saved again: the read is for the old version, so it is unread until the new one is.
     list[0].modified += 5;
     facts.read_with(cx, |f, _| assert!(!f.media_of(DIR, &list[0]).is_read()));
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), want, cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &want, cx));
     fake::settle(cx, |_| media.paths_read() == 2);
     assert_eq!(tags.calls().len(), 0, "tags were not wanted");
 }
@@ -386,7 +390,9 @@ fn only_the_latest_folders_are_kept(cx: &mut TestAppContext) {
     let facts = app(cx, &tags, &media);
     let list = entries(1);
     for i in 0..12 {
-        facts.update(cx, |f, cx| f.ask(&format!("dir:C:\\{i}"), list.iter(), tags_only(), cx));
+        facts.update(cx, |f, cx| {
+            f.ask(&format!("dir:C:\\{i}"), list.iter(), &tags_only(), cx);
+        });
     }
     fake::settle(cx, |cx| {
         facts.read_with(cx, |f, _| f.tags_of("dir:C:\\11", "C:\\x\\f0000.jpg").is_some())
@@ -409,7 +415,7 @@ fn items_in_archives_and_the_recycle_bin_are_never_asked_about(cx: &mut TestAppC
     let mut inside = file("C:\\z.zip", "a.jpg", 1, 0);
     inside.attrs |= attr::IN_ARCHIVE;
     let list = [inside];
-    facts.update(cx, |f, cx| f.ask("dir:C:\\z.zip", list.iter(), want_all(), cx));
+    facts.update(cx, |f, cx| f.ask("dir:C:\\z.zip", list.iter(), &want_all(), cx));
     fake::settle(cx, |cx| !facts.read_with(cx, |f, _| f.reading()));
     assert_eq!((tags.calls().len(), media.calls().len()), (0, 0));
 }
@@ -478,7 +484,7 @@ fn marks_are_none_until_read_and_then_a_label_tags_and_a_comment_and_an_item_wit
         assert_eq!(f.marks_of(DIR, "C:\\x\\f0001.jpg"), None, "unread: draw nothing");
         assert_eq!(f.tags_of(DIR, "C:\\x\\f0001.jpg"), None);
     });
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| backend.paths_read() == 3);
     fake::settle(cx, |cx| marks_are(&facts, cx, "C:\\x\\f0001.jpg", &full));
     facts.read_with(cx, |f, _| {
@@ -502,8 +508,8 @@ fn a_frames_rows_are_read_with_one_read_marks_call_and_read_is_never_asked(cx: &
     let facts = marks_app(cx, &backend);
     let list = entries(5);
     facts.update(cx, |f, cx| {
-        f.ask(DIR, list.iter().take(2), tags_only(), cx);
-        f.ask(DIR, list.iter(), tags_only(), cx);
+        f.ask(DIR, list.iter().take(2), &tags_only(), cx);
+        f.ask(DIR, list.iter(), &tags_only(), cx);
     });
     fake::settle(cx, |_| backend.paths_read() == 5);
     assert_eq!(backend.calls().len(), 1, "one call for the frame");
@@ -517,7 +523,7 @@ fn a_tags_only_backend_reads_the_same_rows_with_one_read_call_as_before(cx: &mut
     let tags = fake::Tags::with(&[("C:\\x\\f0001.jpg", &["Red"])]);
     let media = fake::Media::with(vec![]);
     let plain = app(cx, &tags, &media);
-    plain.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    plain.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| tags.paths_read() == 5);
     assert_eq!(tags.calls().len(), 1);
     fake::settle(cx, |cx| tags_are(&plain, cx, "C:\\x\\f0001.jpg", &["Red"]));
@@ -530,13 +536,13 @@ fn a_mark_changed_is_read_again_and_the_old_marks_show_until_the_new_ones_arrive
     let backend = fake::MarksBackend::with(&[("C:\\x\\f0000.jpg", red.clone())]);
     let facts = marks_app(cx, &backend);
     let list = entries(2);
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| backend.paths_read() == 2);
     fake::settle(cx, |cx| marks_are(&facts, cx, "C:\\x\\f0000.jpg", &red));
     backend.put("C:\\x\\f0000.jpg", blue.clone());
     changed(cx, &["c:\\X\\F0000.JPG"]);
     assert!(marks_are(&facts, cx, "C:\\x\\f0000.jpg", &red), "no blink");
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| backend.paths_read() == 3);
     assert_eq!(backend.calls()[1], ["C:\\x\\f0000.jpg"], "only the path that changed");
     fake::settle(cx, |cx| marks_are(&facts, cx, "C:\\x\\f0000.jpg", &blue));
@@ -552,7 +558,7 @@ fn a_failed_or_short_answer_says_nothing_for_the_paths_it_lacks(cx: &mut TestApp
     let media = fake::Media::with(vec![]);
     let facts = app(cx, &tags, &media);
     let list = entries(2);
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| tags.paths_read() == 2);
     // Nothing is kept for them: they stay unread, to be asked again.
     facts.read_with(cx, |f, _| {
@@ -660,7 +666,7 @@ fn marks_among_gives_the_marks_read_by_path_in_lower_case_and_leaves_out_the_unr
     let backend = fake::MarksBackend::with(&[("C:\\x\\f0001.jpg", red.clone())]);
     let facts = marks_app(cx, &backend);
     let list = entries(2);
-    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), tags_only(), cx));
+    facts.update(cx, |f, cx| f.ask(DIR, list.iter(), &tags_only(), cx));
     fake::settle(cx, |_| backend.paths_read() == 2);
     fake::settle(cx, |cx| marks_are(&facts, cx, "C:\\x\\f0001.jpg", &red));
     let asked = ["C:\\x\\f0001.jpg", "C:\\x\\f0000.jpg", "C:\\x\\nope.jpg"];
@@ -711,10 +717,11 @@ fn ask_all_media_reads_every_photo_once_says_when_all_landed_and_reads_a_file_ag
     let on_screen = Want {
         tags: false,
         media: Media::All,
+        ..Want::default()
     };
     facts.update(cx, |f, cx| {
         // The rows on screen asked for theirs in the same moment: they are not read twice.
-        f.ask(DIR, list.iter().take(20), on_screen, cx);
+        f.ask(DIR, list.iter().take(20), &on_screen, cx);
         f.ask_all_media(DIR, &list, cx);
     });
     assert!(!has_all_media(&facts, cx), "not before it lands");

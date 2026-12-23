@@ -58,6 +58,7 @@ use glint_model::groups::GroupBy;
 use glint_model::location::Location;
 use glint_model::num::{nearest_f32, saturating_usize};
 use glint_model::paths::RelativeTo;
+use glint_model::props::PropId;
 use glint_model::store::Column;
 use incoming::DropAt;
 use pointer::{Marquee, layout_rows};
@@ -307,6 +308,8 @@ pub(crate) struct Frame {
     pub facts_key: String,
     /// What the shown columns need read of the media files (none unless one of their columns is shown).
     pub media: Media,
+    /// The properties of Windows among the shown columns.
+    pub props: Arc<[PropId]>,
     pub inactive: bool,
     pub source: Source,
     pub where_of: Option<WhereOf>,
@@ -1078,6 +1081,7 @@ impl FileList {
         let want = Want {
             tags: true,
             media: frame.media,
+            props: frame.props.clone(),
         };
         let margin = range.len() / 2;
         let (from, to) = (
@@ -1086,7 +1090,8 @@ impl FileList {
         );
         let same = self.asked.as_ref().is_some_and(|asked| {
             asked.key == frame.facts_key
-                && (asked.from, asked.to, asked.rows, asked.want) == (from, to, frame.rows.len(), want)
+                && (asked.from, asked.to, asked.rows) == (from, to, frame.rows.len())
+                && asked.want == want
         });
         if same || from >= to {
             return;
@@ -1096,11 +1101,11 @@ impl FileList {
             from,
             to,
             rows: frame.rows.len(),
-            want,
+            want: want.clone(),
         });
         let entries = cells::entries_on(&frame.rows, from..to);
         self.facts
-            .update(cx, |facts, cx| facts.ask(&frame.facts_key, entries, want, cx));
+            .update(cx, |facts, cx| facts.ask(&frame.facts_key, entries, &want, cx));
     }
 
     /// The tags of what tab `tab` has selected are read, if it is this pane's and the selection is of a size worth
@@ -1150,6 +1155,7 @@ impl Frame {
             dates: layout::Dates::default(),
             facts_key: String::new(),
             media: Media::None,
+            props: Arc::default(),
             inactive: false,
             source: Source::Folder,
             where_of: None,
@@ -1279,6 +1285,16 @@ impl FileList {
             selected: view.selection.clone(),
             focus_path: view.selection.focus().map(Path::to_path_buf),
             renaming: view.renaming.clone(),
+            props: tracks
+                .iter()
+                .filter_map(|track| match track {
+                    Track::Column {
+                        id: ColumnId::Property(id),
+                        ..
+                    } => Some(*id),
+                    _ => None,
+                })
+                .collect(),
             media: if tracks
                 .iter()
                 .any(|track| matches!(track, Track::Column { id, .. } if id.def().facts))

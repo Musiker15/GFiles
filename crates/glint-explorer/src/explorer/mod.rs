@@ -205,7 +205,7 @@ pub use open::{OPENED_UNASKED, is_disk_image};
 pub use ops::{droppable, is_bin};
 pub use ops_types::*;
 pub use rename::AfterRename;
-pub use rows::{GroupLayout, HitLine, Line, RowFileMarks, RowFileMedia, Rows};
+pub use rows::{GroupLayout, HitLine, Line, RowFileMarks, RowFileMedia, RowFileProps, Rows, SaidProps};
 pub use rows::{RowSpec, build_rows};
 pub use sets::TabSet;
 pub use source::{Fut, Source};

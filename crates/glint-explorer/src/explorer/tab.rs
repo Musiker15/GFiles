@@ -6,7 +6,7 @@
 
 use super::history::Visit;
 use super::nav::match_text;
-use super::rows::{RowFileMarks, RowFileMedia, RowSpec, Rows};
+use super::rows::{RowFileMarks, RowFileMedia, RowFileProps, RowSpec, Rows};
 use super::types::{FindRun, Listed, LoadState, NoAccess, TabId, ViewMode};
 use super::view_mode::Usual;
 use glint_model::columns::{ColumnId, FolderKind};
@@ -465,6 +465,8 @@ pub struct Tab {
     pub(super) marked: Option<RowFileMarks>,
     /// What the entries say of themselves, handed in while the sort reads it.
     pub(super) media: Option<RowFileMedia>,
+    /// What they say for the properties that the sort and the grouping go by.
+    pub(super) props: Option<RowFileProps>,
     pub(super) rows_spec: Option<RowSpec>,
     /// The entries `rows` were built from, or are being built from on a background thread, to tell a new listing from a
     /// new sort.
@@ -547,6 +549,7 @@ impl Tab {
             rows: Rows::empty(),
             marked: None,
             media: None,
+            props: None,
             rows_spec: None,
             rows_for: None,
             rows_place: String::new(),
@@ -620,6 +623,12 @@ impl Tab {
     /// ([`Explorer::set_row_media`](super::Explorer::set_row_media)).
     pub fn row_media(&self) -> Option<&RowFileMedia> {
         self.media.as_ref()
+    }
+
+    /// What the files say for the properties the rows go by
+    /// ([`Explorer::set_row_props`](super::Explorer::set_row_props)).
+    pub fn row_props(&self) -> Option<&RowFileProps> {
+        self.props.as_ref()
     }
 
     /// What `rows` were last built from.

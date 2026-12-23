@@ -1,8 +1,9 @@
-//! The shell: items in its namespace, their properties and right-click menu, opening them, shortcuts, the copy
+//! The shell: items in its namespace, their properties, the catalog of those and right-click menu, opening them, shortcuts, the copy
 //! engine, the Recycle Bin, File Explorer's Home, dragging items out, news of changes it doesn't watch for, what each
 //! file type has registered, the thumbnail cache, known folders, and indirect strings.
 
 pub mod associations;
+pub mod catalog;
 mod context_menu;
 pub mod copy_engine;
 pub mod drag;
@@ -29,6 +30,6 @@ pub(crate) use item::{display_name, each_in, paths_in};
 pub use items::{ItemsError, ShellItems};
 pub use known_folder::{KnownFolder, known_folder};
 pub use notify::associations_changed;
-pub use properties::{Properties, PropertyKey};
+pub use properties::{Properties, PropertyKey, Shown, ShownOrder};
 pub use shortcut::Shortcut;
 pub use thumbnail_cache::{Thumbnail, ThumbnailCache};

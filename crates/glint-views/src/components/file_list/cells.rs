@@ -156,7 +156,7 @@ pub(super) fn biggest(rows: &crate::explorer::Rows, located: bool, sizes: Option
 pub(super) fn entries_on(
     rows: &crate::explorer::Rows,
     lines: std::ops::Range<usize>,
-) -> impl Iterator<Item = &FileEntry> + '_ {
+) -> impl Iterator<Item = &FileEntry> + Clone + '_ {
     lines.filter_map(move |line| match rows.groups() {
         Some(groups) => groups
             .lines

@@ -11,12 +11,14 @@
 
 use super::choose::Choosing;
 use super::types::{Hit, Hits};
+use glint_model::columns::ColumnId;
 use glint_model::entries::{
-    DiffStatus, EntryTest, FactsOf, FileEntry, Folders, LeftOut, MarkReads, MarksOf, MediaFacts, Reads, SizeOf, Sort,
-    SortKey, TakenOf, by_name, entry_order_by, matcher, matcher_marks, shows,
+    DiffStatus, EntryTest, FactsOf, FileEntry, Folders, LeftOut, MarkReads, MarksOf, MediaFacts, PropsOf, Reads,
+    SizeOf, Sort, SortKey, TakenOf, by_name, entry_order_by, matcher, matcher_marks, shows,
 };
 use glint_model::groups::{GroupBy, GroupHeader, GroupedOrder, Grouping, SizeOf as GroupSizeOf, group_order_marked};
 use glint_model::natural::NameKeys;
+use glint_model::props::{PropId, PropValue};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -77,6 +79,47 @@ impl PartialEq for RowFileMedia {
 impl std::fmt::Debug for RowFileMedia {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("RowFileMedia").field("files", &self.0.len()).finish()
+    }
+}
+
+/// What the tab's files say for the properties its rows are sorted or grouped by. A file that says nothing for any of
+/// them isn't in it. Equal when it is the very same map, as [`RowFileMedia`].
+#[derive(Clone)]
+pub struct RowFileProps {
+    /// The properties that were read of every file.
+    pub ids: Arc<[PropId]>,
+    /// What each file says, by the path the listing gave it.
+    pub said: Arc<HashMap<PathBuf, SaidProps>>,
+}
+
+/// What one file says, by property.
+pub type SaidProps = Vec<(PropId, PropValue)>;
+
+impl PartialEq for RowFileProps {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.ids, &other.ids) && Arc::ptr_eq(&self.said, &other.said)
+    }
+}
+
+impl std::fmt::Debug for RowFileProps {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("RowFileProps")
+            .field("ids", &self.ids)
+            .field("files", &self.said.len())
+            .finish()
+    }
+}
+
+impl RowFileProps {
+    /// Whether every file was read for all of `ids`.
+    #[must_use]
+    pub fn cover(&self, ids: &[PropId]) -> bool {
+        ids.iter().all(|id| self.ids.contains(id))
+    }
+
+    fn of(&self, entry: &FileEntry, id: PropId) -> Option<&PropValue> {
+        let said = self.said.get(&entry.path)?;
+        said.iter().find(|(said, _)| *said == id).map(|(_, value)| value)
     }
 }
 
@@ -161,6 +204,8 @@ pub struct RowSpec {
     /// [`glint_model::columns::MEDIA_SORTS`]), and once every row's is read. Until then those sorts go by the date
     /// modified, or keep the names' order.
     pub media: Option<RowFileMedia>,
+    /// What each file says for the properties that the sort and the grouping go by, once every row's is read.
+    pub props: Option<RowFileProps>,
 }
 
 impl Default for RowSpec {
@@ -182,6 +227,7 @@ impl Default for RowSpec {
             inside: None,
             marked: None,
             media: None,
+            props: None,
         }
     }
 }
@@ -504,6 +550,20 @@ fn marks_reader(map: &HashMap<PathBuf, glint_model::marks::Marks>) -> Box<MarksO
     Box::new(move |entry| map.get(&entry.path))
 }
 
+/// The properties that a sort and a grouping go by: only then is every row's value read and handed to the rows.
+pub(super) fn reads_props(sort: Sort, group: Grouping) -> Vec<PropId> {
+    let mut ids = Vec::new();
+    if let SortKey::Property(id) = sort.key {
+        ids.push(id);
+    }
+    if let GroupBy::Column(ColumnId::Property(id)) = group.by
+        && !ids.contains(&id)
+    {
+        ids.push(id);
+    }
+    ids
+}
+
 /// Makes the rows for `entries` under `spec`. `now` is the time for Group by date (ms since the epoch).
 ///
 /// The steps, in order: sort (skipped for the engine's own order), hide hidden items, narrow by the filter, then group.
@@ -615,6 +675,8 @@ fn grouped<'s>(sorted: &Rows, spec: &'s RowSpec, now: i64, mark_reads: Option<Ma
     });
     let said = spec.media.as_ref().map(|media| &*media.0);
     let facts_of = said.map(|said| move |e: &FileEntry| said.get(&e.path));
+    let said = spec.props.as_ref();
+    let props_of = said.map(|said| move |e: &FileEntry, id: PropId| said.of(e, id));
     let GroupedOrder {
         order: picked,
         headers,
@@ -628,6 +690,7 @@ fn grouped<'s>(sorted: &Rows, spec: &'s RowSpec, now: i64, mark_reads: Option<Ma
         Reads {
             facts_of: facts_of.as_ref().map(|f| -> &FactsOf { f }),
             marks: mark_reads,
+            props: props_of.as_ref().map(|f| -> &PropsOf { f }),
             ..Reads::default()
         },
     );
@@ -748,12 +811,14 @@ fn sort_order<'s>(
     let said = spec.media.as_ref().map(|media| &*media.0);
     let facts_of = said.map(|said| move |e: &FileEntry| said.get(&e.path));
     let taken_of = said.map(|said| move |e: &FileEntry| said.get(&e.path).and_then(|f| f.taken).filter(|&ms| ms != 0));
+    let said = spec.props.as_ref();
+    let props_of = said.map(|said| move |e: &FileEntry, id: PropId| said.of(e, id));
     let reads = Reads {
         size_of,
         taken_of: taken_of.as_ref().map(|f| -> &TakenOf { f }),
         facts_of: facts_of.as_ref().map(|f| -> &FactsOf { f }),
         marks,
-        ..Reads::default()
+        props: props_of.as_ref().map(|f| -> &PropsOf { f }),
     };
     let compare = entry_order_by(
         spec.sort,

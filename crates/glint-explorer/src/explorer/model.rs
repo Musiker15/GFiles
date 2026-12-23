@@ -13,7 +13,7 @@ use super::freeze::Freezes;
 use super::memory::Memory;
 use super::mosaic::side_by_side;
 use super::ops_state::OpsState;
-use super::rows::{RowFileMarks, RowFileMedia, RowSpec, Rows, build_rows, build_rows_while};
+use super::rows::{RowFileMarks, RowFileMedia, RowFileProps, RowSpec, Rows, build_rows, build_rows_while};
 use super::sets::TabSet;
 use super::source::Source;
 use super::tab::Tab;
@@ -30,6 +30,7 @@ use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::mosaic::Mosaic;
 use glint_model::paths::{into_text, same_path};
+use glint_model::props::PropId;
 use glint_model::store::{FolderViewPatch, Settings, StartFolder};
 use gpui_kit::{App, AppContext as _, AsyncApp, Context, EventEmitter, Subscription, Task, WeakEntity};
 use std::collections::{HashMap, HashSet};
@@ -960,6 +961,11 @@ impl Explorer {
                 .clone()
                 .filter(|_| super::rows::reads_marks(&tab.filter, sort, group)),
             media: tab.media.clone().filter(|_| super::rows::reads_media(sort, group)),
+            // What was read for another property says nothing for this one.
+            props: tab.props.clone().filter(|props| {
+                let ids = super::rows::reads_props(sort, group);
+                !ids.is_empty() && props.cover(&ids)
+            }),
         })
     }
 
@@ -982,6 +988,28 @@ impl Explorer {
                 sort.key == glint_model::entries::SortKey::Taken && tab.location.is_gallery() && tab.find.is_none();
             group.by.reads_media() || super::rows::reads_media(sort, group) && !dated
         })
+    }
+
+    /// The properties the tab's sort and grouping go by now.
+    #[must_use]
+    pub fn wants_row_props(&self, id: TabId) -> Vec<PropId> {
+        self.tabs.get(&id).map_or_else(Vec::new, |tab| {
+            let (sort, group) = self.rows_order(tab);
+            super::rows::reads_props(sort, group)
+        })
+    }
+
+    /// Hands a tab what its files say for those properties, as [`set_row_media`](Self::set_row_media) does.
+    pub fn set_row_props(&mut self, id: TabId, props: Option<RowFileProps>, cx: &mut Context<Self>) {
+        let Some(tab) = self.tabs.get_mut(&id) else {
+            return;
+        };
+        if tab.props == props {
+            return;
+        }
+        tab.props = props;
+        self.rebuild_rows(id, cx);
+        cx.notify();
     }
 
     /// Hands a tab what its files say of themselves, for a sort by it (once every row's is read). The same map again

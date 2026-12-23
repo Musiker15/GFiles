@@ -575,7 +575,7 @@ fn specs_with_the_very_same_media_map_are_equal_and_only_the_media_sorts_read_on
     for key in glint_model::columns::MEDIA_SORTS {
         assert!(reads_media(sort(key), Grouping::default()), "{key:?}");
     }
-    let by_artist = GroupBy::of(glint_model::columns::ColumnId::Artist).expect("a grouping");
+    let by_artist = GroupBy::of(ColumnId::Artist).expect("a grouping");
     assert!(reads_media(sort(SortKey::Name), by_artist.into()));
     for key in [SortKey::Name, SortKey::Modified, SortKey::Size, SortKey::Label] {
         assert!(!reads_media(sort(key), GroupBy::Label.into()), "{key:?}");
