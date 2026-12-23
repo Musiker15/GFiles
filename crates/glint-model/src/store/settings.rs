@@ -7,7 +7,7 @@ use crate::custom::{CustomCommand, read_commands};
 use crate::entries::{Folders, Sort, SortKey};
 use crate::file_dialog::FileDialogSettings;
 use crate::grid::TileSize;
-use crate::groups::GroupBy;
+use crate::groups::{DateUnit, GroupBy, Grouping};
 use crate::marks::{Label, default_labels};
 use crate::path_json;
 use crate::props::PropId;
@@ -336,6 +336,8 @@ pub struct Settings {
     /// Group by in the list, headers over each kind, date, size, type or label, in a folder that has no grouping of
     /// its own. Nothing by default.
     pub group_by: GroupBy,
+    /// How long a stretch each group by a date is. A year by default, after this week and month.
+    pub group_unit: DateUnit,
     /// The columns the list shows after the name, in order. The default is Modified, Type and Size.
     pub list_columns: Vec<ColumnId>,
     /// Gallery: folders whose photos and videos it shows, besides Pictures and Videos.
@@ -486,6 +488,8 @@ pub struct ListSettings {
     pub stripes: bool,
     /// Whether files sort before folders, where [`Settings::folders_first`] is off. Off by default.
     pub files_first: bool,
+    /// Whether the groups stand the other way round, off by default.
+    pub groups_desc: bool,
 }
 
 /// What Quick Look does when Space opens it.
@@ -682,6 +686,7 @@ impl Default for Settings {
             show_hidden: false,
             folders_first: true,
             group_by: GroupBy::None,
+            group_unit: DateUnit::Year,
             list_columns: vec![ColumnId::Modified, ColumnId::Type, ColumnId::Size],
             gallery_folders: Vec::new(),
             tile_size: TileSize::Medium,
@@ -809,16 +814,24 @@ impl Settings {
         }
     }
 
+    /// How lists are grouped.
+    #[must_use]
+    pub fn grouping(&self) -> Grouping {
+        Grouping {
+            by: self.group_by,
+            unit: self.group_unit,
+            desc: self.list.groups_desc,
+        }
+    }
+
     /// Puts the folders before the files, behind them or among them.
     pub fn set_folders(&mut self, folders: Folders) {
         self.folders_first = folders == Folders::First;
         self.list.files_first = folders == Folders::Last;
     }
-}
 
-impl Serialize for Settings {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::SerializeStruct as _;
+    /// How many of the settings that are only written once someone chose them are.
+    fn chosen(&self) -> usize {
         let chosen = [
             is_chosen(&self.text_weight),
             is_chosen(&self.font),
@@ -840,8 +853,17 @@ impl Serialize for Settings {
             self.tray.hide_icon,
             is_chosen(&self.file_dialogs),
             is_chosen(&self.list.files_first),
+            is_chosen(&self.list.groups_desc),
+            is_chosen(&self.group_unit),
         ];
-        let fields = 52 + chosen.iter().filter(|chosen| **chosen).count();
+        chosen.iter().filter(|chosen| **chosen).count()
+    }
+}
+
+impl Serialize for Settings {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct as _;
+        let fields = 52 + self.chosen();
         let mut out = serializer.serialize_struct("Settings", fields)?;
         out.serialize_field("theme", &self.theme)?;
         out.serialize_field("backdrop", &self.backdrop)?;
@@ -864,6 +886,8 @@ impl Serialize for Settings {
         out.serialize_field("foldersFirst", &self.folders_first)?;
         write_chosen(&mut out, "filesFirst", &self.list.files_first)?;
         out.serialize_field("groupBy", &self.group_by)?;
+        write_chosen(&mut out, "groupUnit", &self.group_unit)?;
+        write_chosen(&mut out, "groupDesc", &self.list.groups_desc)?;
         out.serialize_field("showPreviewPane", &self.preview.show_preview_pane)?;
         out.serialize_field("folderTree", &self.sidebar.folder_tree)?;
         out.serialize_field("treeFollows", &self.sidebar.tree_follows)?;
@@ -967,6 +991,8 @@ lenient_deserialize!(Settings {
     "foldersFirst" => folders_first,
     "filesFirst" => list.files_first,
     "groupBy" => group_by,
+    "groupUnit" => group_unit,
+    "groupDesc" => list.groups_desc,
     "showPreviewPane" => preview.show_preview_pane,
     "folderTree" => sidebar.folder_tree,
     "treeFollows" => sidebar.tree_follows,

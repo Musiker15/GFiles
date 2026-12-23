@@ -27,7 +27,7 @@ use super::nav::{Landed, failure_notice, same_item};
 use super::tab::{PathSet, ScrollMemo, Selection, Step, Tab};
 use super::types::{ExplorerEvent, FindRun, NavOptions, Notice, TabId, ViewMode};
 use glint_model::entries::FileEntry;
-use glint_model::groups::GroupBy;
+use glint_model::groups::Grouping;
 use glint_model::location::Location;
 use gpui_kit::{Context, Task};
 use std::collections::HashSet;
@@ -83,7 +83,7 @@ pub struct SearchVisit {
     /// The folder searched, with its subfolders (This PC searches every drive).
     pub scope: Location,
     /// The grouping chosen for the results, if one was ([`Tab::results_group`]).
-    pub(super) group: Option<GroupBy>,
+    pub(super) group: Option<Grouping>,
     /// The results as they were left, brought back at once; `None` once the search is too far back to keep them
     /// (it is searched for again).
     pub(super) run: Option<FindRun>,

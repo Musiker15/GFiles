@@ -1361,7 +1361,7 @@ fn grouping_gives_the_list_headers_and_the_grid_none(cx: &mut TestAppContext) {
     h.run(cx, |e, cx| e.set_group(GroupBy::Kind, cx));
     h.read(cx, |e| {
         let tab = e.active_tab().expect("a tab");
-        assert_eq!(tab.group, GroupBy::Kind);
+        assert_eq!(tab.group.by, GroupBy::Kind);
         let groups = tab.rows.groups().expect("a grouped list has headers");
         assert!(groups.headers.len() >= 2);
         assert_eq!(tab.rows.len(), 4);

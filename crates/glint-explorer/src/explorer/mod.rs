@@ -209,7 +209,7 @@ pub use rows::{GroupLayout, HitLine, Line, RowFileMarks, RowFileMedia, Rows};
 pub use rows::{RowSpec, build_rows};
 pub use sets::TabSet;
 pub use source::{Fut, Source};
-pub use tab::{Selection, Tab};
+pub use tab::{RowsOrder, Selection, Tab};
 pub use types::*;
 pub use undo::put_labels_back;
 pub use undo_types::*;

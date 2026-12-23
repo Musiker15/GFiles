@@ -54,7 +54,7 @@ pub const MAX_VISITS: usize = 300;
 use crate::columns::{ColumnId, read_own_columns};
 use crate::entries::{Folders, Sort};
 use crate::file_dialog::DialogMemory;
-use crate::groups::GroupBy;
+use crate::groups::{DateUnit, GroupBy};
 use crate::location::Location;
 use crate::rank::{Visit, frecency};
 use crate::sidebar::SidebarSection;
@@ -73,6 +73,12 @@ pub struct FolderView {
     /// What the list is grouped by, `GroupBy::None` for no headers. `None` means the folder uses `Settings::group_by`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_by: Option<GroupBy>,
+    /// How long a stretch each group by a date is. `None` means the folder uses `Settings::group_unit`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_unit: Option<DateUnit>,
+    /// Whether the groups stand the other way round. `None` means the folder uses Settings'.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_desc: Option<bool>,
     /// Where the folders in it stand among the files. `None` means the folder uses `Settings::folders`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub folders: Option<Folders>,
@@ -95,6 +101,10 @@ pub struct FolderViewPatch {
     pub sort: Option<Sort>,
     /// The grouping to set, or `None` to leave the folder's as it is.
     pub group_by: Option<GroupBy>,
+    /// How long a stretch each group by a date is, or `None` to leave that as it is.
+    pub group_unit: Option<DateUnit>,
+    /// Whether the groups stand the other way round, or `None` to leave that as it is.
+    pub group_desc: Option<bool>,
     /// Where the folders stand among the files, or `None` to leave that as it is.
     pub folders: Option<Folders>,
     /// The view to set, or `None` to leave the folder's as it is.
@@ -204,6 +214,8 @@ lenient_deserialize!(FolderView {
     "columns" => columns with read_own_columns,
     "sort" => sort,
     "groupBy" => group_by,
+    "groupUnit" => group_unit,
+    "groupDesc" => group_desc,
     "folders" => folders,
     "view" => view,
     "adaptive" => adaptive,
@@ -536,6 +548,12 @@ impl AppState {
                 }
                 if change.group_by.is_some() {
                     next.group_by = change.group_by;
+                }
+                if change.group_unit.is_some() {
+                    next.group_unit = change.group_unit;
+                }
+                if change.group_desc.is_some() {
+                    next.group_desc = change.group_desc;
                 }
                 if change.folders.is_some() {
                     next.folders = change.folders;

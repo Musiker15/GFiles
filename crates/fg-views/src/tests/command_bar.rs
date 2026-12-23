@@ -280,7 +280,7 @@ fn sorting_by_another_key_or_the_same_keeps_the_direction(cx: &mut TestAppContex
         assert_eq!(sorted(&mut visual), Sort { key, desc: true }, "{row}");
     }
     visual.update(|_, cx| crate::sort_menu::Pick::Group(GroupBy::Type).run(cx));
-    assert_eq!(tab(&mut visual, |tab| tab.group), GroupBy::Type);
+    assert_eq!(tab(&mut visual, |tab| tab.group.by), GroupBy::Type);
 }
 
 #[gpui_kit::test]

@@ -894,6 +894,29 @@ fn short_picture(long: &str) -> String {
     out
 }
 
+/// "October 2026": the month that `ms` is in, in words, as `language` writes it.
+#[must_use]
+pub fn format_month(ms: i64, language: Language) -> String {
+    let Some(date) = local_datetime(ms) else {
+        return String::new();
+    };
+    let locale = Locale::new(Some(language.code()));
+    let picture = locale.setting(Setting::YearMonthPicture);
+    let picture = DatePicture::new(picture.as_deref().unwrap_or("MMMM yyyy"));
+    let text = locale
+        .date(&moment(&date), &picture)
+        .unwrap_or_else(|_| format!("{}-{:02}", date.year(), date.month()));
+    in_order(text, language)
+}
+
+/// "Saturday, October 3, 2026": the day that `ms` is in, in words, as `language` writes it.
+#[must_use]
+pub fn format_day_in_full(ms: i64, language: Language) -> String {
+    let date = local_datetime(ms);
+    let text = date.map(|date| format_long_date(&date, Some(language.code())));
+    in_order(text.unwrap_or_default(), language)
+}
+
 /// Saturday, October 3, 2026: the long date, as Windows writes it.
 fn format_long_date(date: &DateTime<Local>, locale: Option<&str>) -> String {
     Locale::new(locale)

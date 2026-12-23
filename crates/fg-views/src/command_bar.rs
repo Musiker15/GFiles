@@ -325,7 +325,7 @@ impl FilesCommandBar {
                 let shown = explorer::explorer(cx)
                     .read(cx)
                     .active_tab()
-                    .map(|tab| (tab.sort, tab.group));
+                    .map(|tab| (tab.sort, tab.group.by));
                 if let Some((sort, group)) = shown {
                     let rows = sort_menu::sort_rows(sort, group);
                     this.show_menu("fg-sort", rows, t!("Sort and group"), window, cx);

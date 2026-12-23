@@ -10,9 +10,9 @@ use super::types::{ExplorerEvent, TabId};
 use super::view_mode::views_per_folder;
 use glint_model::columns::ColumnId;
 use glint_model::format::now_ms;
-use glint_model::groups::GroupBy;
+use glint_model::groups::{DateUnit, GroupBy, Grouping};
 use glint_model::location::Location;
-use glint_model::store::FolderViewPatch;
+use glint_model::store::{FolderViewPatch, Settings};
 use gpui_kit::{Context, Task};
 use std::path::Path;
 use std::sync::Arc;
@@ -124,7 +124,9 @@ impl Explorer {
     pub fn set_group(&mut self, group: GroupBy, cx: &mut Context<Self>) {
         let id = self.active_tab_id();
         if views_per_folder(cx) && self.tabs.get(&id).is_some_and(|t| t.find.is_some()) {
-            self.update_tab(id, |t| t.results_group = Some(group));
+            self.update_tab(id, |t| {
+                t.results_group = Some(Grouping { by: group, ..t.group });
+            });
         } else {
             let own = FolderViewPatch {
                 group_by: Some(group),
@@ -137,6 +139,58 @@ impl Explorer {
             if group != shared && (!kept || group == GroupBy::None) {
                 crate::state::update(cx, |settings| settings.group_by = group);
             }
+        }
+        self.refresh_views(cx);
+        cx.notify();
+    }
+
+    /// Makes each group by a date as long a stretch as `unit` says, in the folder shown or in all of them, as
+    /// [`set_group`](Self::set_group) does.
+    pub fn set_group_unit(&mut self, unit: DateUnit, cx: &mut Context<Self>) {
+        let own = FolderViewPatch {
+            group_unit: Some(unit),
+            ..Default::default()
+        };
+        self.change_grouping(
+            own,
+            |group| group.unit = unit,
+            |settings| settings.group_unit = unit,
+            cx,
+        );
+    }
+
+    /// Puts the groups the other way round (`desc`) or as they usually stand, as [`set_group_unit`](Self::set_group_unit)
+    /// does.
+    pub fn set_group_desc(&mut self, desc: bool, cx: &mut Context<Self>) {
+        let own = FolderViewPatch {
+            group_desc: Some(desc),
+            ..Default::default()
+        };
+        self.change_grouping(
+            own,
+            |group| group.desc = desc,
+            |settings| settings.list.groups_desc = desc,
+            cx,
+        );
+    }
+
+    /// Changes how the active tab is grouped, for whichever keeps it: a search's results, the folder or Settings.
+    fn change_grouping(
+        &mut self,
+        own: FolderViewPatch,
+        of_results: impl FnOnce(&mut Grouping),
+        shared: impl FnOnce(&mut Settings),
+        cx: &mut Context<Self>,
+    ) {
+        let id = self.active_tab_id();
+        if views_per_folder(cx) && self.tabs.get(&id).is_some_and(|t| t.find.is_some()) {
+            self.update_tab(id, |t| {
+                let mut group = t.group;
+                of_results(&mut group);
+                t.results_group = Some(group);
+            });
+        } else if !self.keep_in_folder(id, own, cx) {
+            crate::state::update(cx, shared);
         }
         self.refresh_views(cx);
         cx.notify();

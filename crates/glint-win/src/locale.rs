@@ -10,8 +10,8 @@ use windows::Win32::Globalization::{
     COMPARE_STRING_FLAGS, CP_OEMCP, CSTR_EQUAL, CSTR_GREATER_THAN, CSTR_LESS_THAN, CompareStringEx, DATE_LONGDATE,
     ENUM_DATE_FORMATS_FLAGS, GetACP, GetDateFormatEx, GetLocaleInfoEx, GetNumberFormatEx, GetOEMCP, GetTimeFormatEx,
     GetUserPreferredUILanguages, LINGUISTIC_IGNORECASE, LINGUISTIC_IGNOREDIACRITIC, LOCALE_SGROUPING, LOCALE_SLONGDATE,
-    LOCALE_STHOUSAND, MUI_LANGUAGE_NAME, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar, NUMBERFMTW,
-    NormalizationKC, NormalizeString, SORT_DIGITSASNUMBERS, TIME_FORMAT_FLAGS, TIME_NOSECONDS,
+    LOCALE_STHOUSAND, LOCALE_SYEARMONTH, MUI_LANGUAGE_NAME, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar,
+    NUMBERFMTW, NormalizationKC, NormalizeString, SORT_DIGITSASNUMBERS, TIME_FORMAT_FLAGS, TIME_NOSECONDS,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
@@ -61,6 +61,8 @@ pub enum Setting {
     DigitSeparator,
     /// The picture of the long date, as "dddd, MMMM d, yyyy" (`LOCALE_SLONGDATE`).
     LongDatePicture,
+    /// The picture of a year and its month, as "MMMM yyyy" (`LOCALE_SYEARMONTH`).
+    YearMonthPicture,
 }
 
 /// Whether a time of day is written with its seconds.
@@ -144,6 +146,7 @@ impl Locale {
             Setting::DigitGrouping => LOCALE_SGROUPING,
             Setting::DigitSeparator => LOCALE_STHOUSAND,
             Setting::LongDatePicture => LOCALE_SLONGDATE,
+            Setting::YearMonthPicture => LOCALE_SYEARMONTH,
         };
         read_text("GetLocaleInfoEx", |buffer| {
             // SAFETY: the name is null or a string ending in a zero that `self` keeps alive, and the call writes at

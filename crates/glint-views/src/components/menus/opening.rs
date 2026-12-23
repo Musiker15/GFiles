@@ -311,7 +311,7 @@ impl MenuHost {
             let look = folder::Look {
                 view: tab.view,
                 sort: tab.sort,
-                group: tab.group,
+                group: tab.group.by,
                 hidden: settings.show_hidden,
                 preview: settings.preview.show_preview_pane,
                 tile: tab.tile_size(settings),

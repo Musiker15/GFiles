@@ -494,7 +494,9 @@ fn a_grouping_chosen_in_the_palette_is_the_folders(cx: &mut TestAppContext) {
     w.type_text("group by kind");
     assert_eq!(w.results()[0], "Group by kind: headers in the list");
     w.press("enter");
-    let group = w.explorer.read_with(&w.cx, |e, _| e.active_tab().map(|tab| tab.group));
+    let group = w
+        .explorer
+        .read_with(&w.cx, |e, _| e.active_tab().map(|tab| tab.group.by));
     assert_eq!(group, Some(GroupBy::Kind));
     let shared = w.cx.update(|_, cx| state::settings(cx).group_by);
     assert_eq!(shared, GroupBy::None);

@@ -18807,6 +18807,18 @@ msgstr "Unkomprimierte Größe"
 msgid "The entries are in an unusual order. Saving puts them into the usual one, which may change who has access."
 msgstr "Die Einträge stehen in einer ungewöhnlichen Reihenfolge. Beim Speichern kommen sie in die übliche, und dadurch kann sich ändern, wer Zugriff hat."
 
+#: crates/fg-*
+msgid "Not specified"
+msgstr "Nicht angegeben"
+
+#: crates/fg-*
+msgid "Not synced"
+msgstr "Nicht synchronisiert"
+
+#: crates/fg-*
+msgid "No tag"
+msgstr "Ohne Tag"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

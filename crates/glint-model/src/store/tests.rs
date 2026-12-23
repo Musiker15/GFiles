@@ -2,7 +2,7 @@ use super::*;
 use crate::custom::CustomCommand;
 use crate::entries::{Folders, SortKey};
 use crate::grid::TileSize;
-use crate::groups::GroupBy;
+use crate::groups::{DateUnit, GroupBy, Grouping};
 use crate::paths::KnownId;
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
@@ -1219,5 +1219,51 @@ fn a_folder_keeps_where_its_folders_are() {
     assert_eq!(
         read.folder_view(&folder).and_then(|view| view.folders),
         Some(Folders::Last)
+    );
+}
+
+#[test]
+fn an_unknown_group_is_none() {
+    let text = r#"{"state":{"settings":{"groupBy":"git","groupUnit":"decade","groupDesc":true},
+        "folderViews":{"c:/a":{"groupBy":"moon","groupUnit":"day","at":3}}},"version":0}"#;
+    let state = load_persisted(text);
+    let turned = Grouping {
+        desc: true,
+        ..Grouping::default()
+    };
+    assert_eq!(state.settings.grouping(), turned);
+    let own = state.folder_views.get("c:/a").expect("the folder's view");
+    assert_eq!(
+        (own.group_by, own.group_unit, own.group_desc),
+        (None, Some(DateUnit::Day), None)
+    );
+}
+
+#[test]
+fn the_unit_is_kept_with_the_folder() {
+    let mut state = AppState::default();
+    let folder = Location::parse("C:\\a");
+    let plain = persisted_json(&state).expect("it is written");
+    assert!(!plain.contains("groupUnit") && !plain.contains("groupDesc"), "{plain}");
+    state.settings.group_unit = DateUnit::Month;
+    state.settings.list.groups_desc = true;
+    let own = FolderViewPatch {
+        group_unit: Some(DateUnit::Day),
+        group_desc: Some(false),
+        ..FolderViewPatch::default()
+    };
+    state.set_folder_view(&folder, Some(own), 1);
+    // Another change leaves it.
+    let grouped = FolderViewPatch {
+        group_by: Some(GroupBy::Name),
+        ..FolderViewPatch::default()
+    };
+    state.set_folder_view(&folder, Some(grouped), 2);
+    let read = load_persisted(&persisted_json(&state).expect("it is written"));
+    assert_eq!(read.settings, state.settings);
+    let own = read.folder_view(&folder).expect("the folder's view");
+    assert_eq!(
+        (own.group_by, own.group_unit, own.group_desc),
+        (Some(GroupBy::Name), Some(DateUnit::Day), Some(false))
     );
 }

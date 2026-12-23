@@ -46,8 +46,8 @@ use crate::components::seen_listing::SeenListing;
 use crate::components::shown;
 use crate::components::{disk_usage, time_machine};
 use crate::explorer::{
-    self, Comparison, Explorer, ExplorerEvent, FindError, FindRun, LoadState, NoAccess, NotSearched, Rows, Selection,
-    TabId,
+    self, Comparison, Explorer, ExplorerEvent, FindError, FindRun, LoadState, NoAccess, NotSearched, Rows, RowsOrder,
+    Selection, TabId,
 };
 use crate::kit::prelude::*;
 use crate::theme::{self, Tokens};
@@ -202,6 +202,7 @@ pub(crate) struct TabView {
     pub columns: Vec<ColumnId>,
     pub sort: Sort,
     pub group: GroupBy,
+    pub order: RowsOrder,
     pub kind: FolderKind,
     pub load: LoadState,
     pub listing: Listing,
@@ -352,7 +353,7 @@ pub(crate) struct Frame {
     /// A few rows have just come or gone: the lines in view are on their way to their places, this far along.
     pub settle: Option<(Rc<settle::Settle>, f32)>,
     /// The order the rows are in and how they are grouped (none before the first frame).
-    pub order: Option<(Sort, GroupBy)>,
+    pub order: Option<RowsOrder>,
     /// Whether assistive technology (or tests inspecting descriptions) needs per-row `aria_description`.
     pub a11y_active: bool,
     /// Theme tokens snapshotted once in `FileList::render` so `render_lines` does not re-clone them.
@@ -823,7 +824,8 @@ impl FileList {
             selection: tab.selection.clone(),
             columns: tab.columns.clone(),
             sort: tab.sort,
-            group: tab.group,
+            group: tab.group.by,
+            order: tab.order(),
             kind: tab.kind,
             load: tab.load.clone(),
             listing: Listing {
@@ -1203,8 +1205,7 @@ impl FileList {
         if old.rows.same_lists(&view.rows) {
             return;
         }
-        let same_list =
-            old.tab == view.id && old.facts_key == view.facts_key && old.order == Some((view.sort, view.group));
+        let same_list = old.tab == view.id && old.facts_key == view.facts_key && old.order == Some(view.order);
         let coming = view.listing.loading || view.find.as_ref().is_some_and(|find| find.running);
         self.settle = (same_list && !coming && !cx.reduce_motion())
             .then(|| {
@@ -1273,7 +1274,7 @@ impl FileList {
             habits: check_box::habits_in(self.explorer.read(cx)),
             morph,
             settle,
-            order: Some((view.sort, view.group)),
+            order: Some(view.order),
             rows: view.rows.clone(),
             selected: view.selection.clone(),
             focus_path: view.selection.focus().map(Path::to_path_buf),

@@ -6,18 +6,23 @@
 use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::path::Path;
 
 use chrono::{Datelike, Days, Local, NaiveDate, TimeZone};
 
-use crate::entries::{FileEntry, MarkReads};
+use crate::columns::{ColumnId, MARK_SORTS, MEDIA_SORTS};
+use crate::entries::{FileEntry, MarkReads, Reads, natural_compare};
 use crate::file_types::{TYPE_GROUPS, kind_of, type_label};
 use crate::marks::{Marks, shown};
+use columns::{Columns, Key};
+
+mod columns;
 
 /// What a folder's (or a search's) items are grouped by, as File Explorer's Group by: headers over the rows.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum GroupBy {
     /// No headers.
+    #[default]
     None,
     /// By the disk-usage map's color groups, folders first.
     Kind,
@@ -30,6 +35,109 @@ pub enum GroupBy {
     /// By label, in the labels' order, *No label* last. One nameless group until the rows' marks
     /// are handed in (`group_order_marked`).
     Label,
+    /// By the first letter of the name.
+    Name,
+    /// By what a column says, for a column that has no grouping above. [`GroupBy::of`] makes it.
+    Column(ColumnId),
+}
+
+/// The groupings of their own, by the words they are saved as.
+const SAVED: [(&str, GroupBy); 7] = [
+    ("none", GroupBy::None),
+    ("kind", GroupBy::Kind),
+    ("date", GroupBy::Date),
+    ("size", GroupBy::Size),
+    ("type", GroupBy::Type),
+    ("label", GroupBy::Label),
+    ("name", GroupBy::Name),
+];
+
+impl GroupBy {
+    /// The grouping by column `id`. `None` for one that has something else for nearly every item.
+    #[must_use]
+    pub fn of(id: ColumnId) -> Option<Self> {
+        match id {
+            // In the Recycle Bin the date an item was changed is the one it was deleted on.
+            ColumnId::Modified | ColumnId::Deleted => Some(Self::Date),
+            ColumnId::Type => Some(Self::Type),
+            ColumnId::Size => Some(Self::Size),
+            ColumnId::Label => Some(Self::Label),
+            ColumnId::Comment => None,
+            _ => Some(Self::Column(id)),
+        }
+    }
+
+    /// Whether it goes by labels or tags.
+    #[must_use]
+    pub fn reads_marks(self) -> bool {
+        match self {
+            Self::Label => true,
+            Self::Column(id) => MARK_SORTS.contains(&id.def().sort),
+            _ => false,
+        }
+    }
+
+    /// Whether it goes by what photos, videos and songs say of themselves.
+    #[must_use]
+    pub fn reads_media(self) -> bool {
+        matches!(self, Self::Column(id) if MEDIA_SORTS.contains(&id.def().sort))
+    }
+
+    /// Whether what it goes by hasn't been read. The rows are one nameless group then.
+    fn waits(self, reads: &Reads<'_, '_>) -> bool {
+        (self.reads_marks() && reads.marks.is_none())
+            || (self.reads_media() && reads.facts_of.is_none())
+            || (matches!(self, Self::Column(ColumnId::Property(_))) && reads.props.is_none())
+    }
+}
+
+impl serde::Serialize for GroupBy {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let word = SAVED.iter().find(|(_, by)| by == self).map(|(word, _)| *word);
+        serializer.serialize_str(match self {
+            Self::Column(id) => id.as_str(),
+            _ => word.unwrap_or("none"),
+        })
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for GroupBy {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = <String as serde::Deserialize>::deserialize(deserializer)?;
+        let own = SAVED.iter().find(|(word, _)| *word == text).map(|(_, by)| *by);
+        own.or_else(|| ColumnId::parse(&text).and_then(Self::of))
+            .ok_or_else(|| serde::de::Error::custom("not a grouping"))
+    }
+}
+
+/// How long a stretch of time one group by a date is.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum DateUnit {
+    /// Today, yesterday, this week and so on, then a group for each year.
+    #[default]
+    Year,
+    /// The same up to last month, then a group for each month.
+    Month,
+    /// A group for each day.
+    Day,
+}
+
+/// How a list is grouped.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Grouping {
+    /// What it is grouped by.
+    pub by: GroupBy,
+    /// How long a stretch each group is, for a grouping by a date.
+    pub unit: DateUnit,
+    /// The groups the other way round. The items in each keep their order.
+    pub desc: bool,
+}
+
+impl From<GroupBy> for Grouping {
+    fn from(by: GroupBy) -> Self {
+        Self { by, ..Self::default() }
+    }
 }
 
 /// One choice of the Group by menu.
@@ -69,19 +177,58 @@ pub const GROUP_BYS: [GroupByOption; 6] = [
     },
 ];
 
+/// The rank of the group for what has nothing to go by. It is the last one either way round.
+const NOTHING: i64 = i64::MAX;
+
 /// A group's place among the others and its header.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Group {
     /// The group's place among the others, lowest first.
     pub rank: i64,
     /// The header text. Fixed English text is translated when it is shown.
     pub label: Cow<'static, str>,
+    /// How it stands among groups of the same rank.
+    order: Order,
+    /// What says more than the label: a folder's whole path.
+    hint: Option<String>,
+}
+
+/// How groups of one rank stand among each other.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+enum Order {
+    /// By their labels.
+    #[default]
+    Rank,
+    /// By a path in lower case, as names stand.
+    Folder(String),
+    /// By a text's sort key.
+    Text(Vec<u8>),
+}
+
+impl Group {
+    /// How it stands against `other`, with `desc` the other way round.
+    fn compare(&self, other: &Self, desc: bool) -> Ordering {
+        let nothing = |group: &Self| group.rank == NOTHING;
+        nothing(self).cmp(&nothing(other)).then_with(|| {
+            let by = self
+                .rank
+                .cmp(&other.rank)
+                .then_with(|| match (&self.order, &other.order) {
+                    (Order::Folder(a), Order::Folder(b)) => natural_compare(a, b),
+                    (Order::Text(a), Order::Text(b)) => a.cmp(b),
+                    _ => Ordering::Equal,
+                });
+            let by = by.then_with(|| js_label_order(&self.label, &other.label));
+            if desc { by.reverse() } else { by }
+        })
+    }
 }
 
 fn group(rank: i64, label: &'static str) -> Group {
     Group {
         rank,
         label: Cow::Borrowed(label),
+        ..Group::default()
     }
 }
 
@@ -131,6 +278,11 @@ fn midnight_of(date: NaiveDate) -> Option<i64> {
     local_midnight(date.year(), date.month(), date.day())
 }
 
+/// The local day that `t` is in.
+fn local_day(t: i64) -> Option<NaiveDate> {
+    Some(Local.timestamp_millis_opt(t).earliest()?.date_naive())
+}
+
 /// The edges of the date groups for a "now": made once per grouping, not once per row. Each edge is a local
 /// midnight found in the calendar, so a daylight-saving day, 23 or 25 hours long, does not shift them.
 struct DateBounds {
@@ -167,6 +319,32 @@ impl DateBounds {
         })
     }
 
+    /// Where the group of `t` stands among those of `unit`, the newest first. `None` for a time chrono can't place.
+    fn rank(&self, t: i64, unit: DateUnit) -> Option<i64> {
+        if unit == DateUnit::Day {
+            let day = |t| Some(i64::from(local_day(t)?.num_days_from_ce()));
+            return Some(day(self.start)? - day(t)?);
+        }
+        if unit == DateUnit::Month && t < self.last_month {
+            let month = |t| local_day(t).map(|day| i64::from(day.year()) * 12 + i64::from(day.month()));
+            return Some(7 + month(self.start)? - month(t)?);
+        }
+        let group = self.group(t);
+        (group.rank != NOTHING).then_some(group.rank)
+    }
+
+    /// What stands over the group of `rank`, which `t` is in.
+    fn head(&self, rank: i64, t: i64, unit: DateUnit) -> Cow<'static, str> {
+        let language = crate::i18n::current();
+        match unit {
+            DateUnit::Day if rank == 0 => Cow::Borrowed(crate::english!("Today")),
+            DateUnit::Day if rank == 1 => Cow::Borrowed(crate::english!("Yesterday")),
+            DateUnit::Day => Cow::Owned(crate::format::format_day_in_full(t, language)),
+            DateUnit::Month if t < self.last_month => Cow::Owned(crate::format::format_month(t, language)),
+            DateUnit::Month | DateUnit::Year => self.group(t).label,
+        }
+    }
+
     fn group(&self, t: i64) -> Group {
         if t >= self.tomorrow {
             return group(0, crate::english!("Later"));
@@ -194,11 +372,12 @@ impl DateBounds {
         }
         // A time chrono can't place is "Unknown".
         let Some(year) = Local.timestamp_millis_opt(t).earliest().map(|d| d.year()) else {
-            return group(99, crate::english!("Unknown"));
+            return group(NOTHING, crate::english!("Unknown"));
         };
         Group {
             rank: 8 + i64::from(self.year) - i64::from(year),
             label: Cow::Owned(year.to_string()),
+            ..Group::default()
         }
     }
 }
@@ -245,16 +424,17 @@ fn group_in(
                 Group {
                     rank: 0,
                     label: Cow::Owned(type_label(entry)),
+                    ..Group::default()
                 }
             }
         }
         GroupBy::Date => {
             if entry.modified == 0 {
-                return group(99, crate::english!("Unknown"));
+                return group(NOTHING, crate::english!("Unknown"));
             }
             match bounds {
                 Some(b) => b.group(entry.modified),
-                None => group(99, crate::english!("Unknown")),
+                None => group(NOTHING, crate::english!("Unknown")),
             }
         }
         GroupBy::Size => {
@@ -278,18 +458,22 @@ fn group_in(
                 (Some(name), Some(at)) => Group {
                     rank: i64::try_from(at).unwrap_or(i64::MAX - 2),
                     label: Cow::Owned(name),
+                    ..Group::default()
                 },
                 (Some(name), None) => Group {
                     rank: i64::try_from(m.labels.len()).unwrap_or(i64::MAX - 2),
                     label: Cow::Owned(name),
+                    ..Group::default()
                 },
                 _ => Group {
-                    rank: i64::try_from(m.labels.len()).map_or(i64::MAX, |n| n + 1),
+                    rank: NOTHING,
                     label: Cow::Borrowed("No label"),
+                    ..Group::default()
                 },
             }
         }
-        GroupBy::None | GroupBy::Label => group(0, ""),
+        // `Columns` makes the groups of the last two.
+        GroupBy::None | GroupBy::Label | GroupBy::Name | GroupBy::Column(_) => group(0, ""),
     }
 }
 
@@ -316,6 +500,8 @@ pub struct GroupHeader {
     pub size: u64,
     /// Index into `Grouped::rows` of the group's first row.
     pub first: usize,
+    /// What its tooltip says: a folder's whole path, where the label is only its name.
+    pub hint: Option<String>,
 }
 
 /// Rows grouped: the rows, ordered group by group (each group keeping its order), and the headers.
@@ -353,7 +539,7 @@ pub fn group_rows(rows: &[FileEntry], by: GroupBy, now: i64, size_of: Option<&Si
         headers,
         lines,
         line_of,
-    } = group_order_marked(rows, by, now, size_of, None);
+    } = group_order_marked(rows, by.into(), now, size_of, Reads::default());
     Grouped {
         rows: order.iter().filter_map(|&at| rows.get(at).cloned()).collect(),
         headers,
@@ -425,6 +611,7 @@ fn ungrouped_order<E: std::borrow::Borrow<FileEntry>>(rows: &[E], size_of: Optio
             count: rows.len(),
             size: total_size,
             first: 0,
+            hint: None,
         }],
         lines,
         line_of,
@@ -443,7 +630,11 @@ fn type_group<'a>(entry: &'a FileEntry, labels: &mut GroupLabels<'a>) -> Group {
         labels.types.insert(key, made.clone());
         made
     };
-    Group { rank: 0, label }
+    Group {
+        rank: 0,
+        label,
+        ..Group::default()
+    }
 }
 
 /// An entry's group by its label: labels in the order the user keeps them, then those not kept, then none.
@@ -454,21 +645,24 @@ fn label_group(entry: &FileEntry, marks: MarkReads<'_, '_>) -> Group {
         (Some(name), Some(at)) => Group {
             rank: i64::try_from(at).unwrap_or(i64::MAX - 2),
             label: Cow::Owned(name.to_owned()),
+            ..Group::default()
         },
         (Some(name), None) => Group {
             rank: i64::try_from(marks.labels.len()).unwrap_or(i64::MAX - 2),
             label: Cow::Owned(name.to_owned()),
+            ..Group::default()
         },
         _ => Group {
-            rank: i64::try_from(marks.labels.len()).map_or(i64::MAX, |n| n + 1),
+            rank: NOTHING,
             label: Cow::Borrowed("No label"),
+            ..Group::default()
         },
     }
 }
 
 /// An entry's group by its modified time, with a group per year before this one.
 fn date_group(entry: &FileEntry, bounds: Option<&DateBounds>, labels: &mut GroupLabels<'_>) -> Group {
-    let unknown = || group(99, crate::english!("Unknown"));
+    let unknown = || group(NOTHING, crate::english!("Unknown"));
     if entry.modified == 0 {
         return unknown();
     }
@@ -491,33 +685,35 @@ fn date_group(entry: &FileEntry, bounds: Option<&DateBounds>, labels: &mut Group
     Group {
         rank: 8 + i64::from(b.year) - i64::from(year),
         label,
+        ..Group::default()
     }
 }
 
 /// The buckets in group order, with the headers and lines of the list they make.
-fn order_buckets(mut buckets: Vec<Bucket>, row_count: usize) -> GroupedOrder {
-    buckets.sort_by(|a, b| {
-        a.group
-            .rank
-            .cmp(&b.group.rank)
-            .then_with(|| js_label_order(&a.group.label, &b.group.label))
-    });
+fn order_buckets(mut buckets: Vec<Bucket>, row_count: usize, desc: bool) -> GroupedOrder {
+    buckets.sort_by(|a, b| a.group.compare(&b.group, desc));
 
     let mut order: Vec<usize> = Vec::with_capacity(row_count);
     let mut headers: Vec<GroupHeader> = Vec::with_capacity(buckets.len());
     let mut lines: Vec<i32> = Vec::with_capacity(row_count + buckets.len());
     let mut line_of: Vec<i32> = vec![0; row_count];
-    let mut current: Option<String> = None;
+    let mut current: Option<(Cow<'static, str>, Option<String>)> = None;
 
     for bucket in buckets {
-        if current.as_deref() != Some(bucket.group.label.as_ref()) {
+        // Two folders of one name are two groups.
+        let same = |(label, hint): &(Cow<'static, str>, Option<String>)| {
+            *label == bucket.group.label && *hint == bucket.group.hint
+        };
+        if !current.as_ref().is_some_and(same) {
             let said = bucket.group.said();
-            current = Some(bucket.group.label.into_owned());
+            let hint = bucket.group.hint.clone();
+            current = Some((bucket.group.label, bucket.group.hint));
             headers.push(GroupHeader {
                 label: said,
                 count: 0,
                 size: 0,
                 first: order.len(),
+                hint,
             });
             lines.push(-line_number(headers.len()));
         }
@@ -542,25 +738,30 @@ fn order_buckets(mut buckets: Vec<Bucket>, row_count: usize) -> GroupedOrder {
     }
 }
 
-/// `rows` (sorted, entries or references to them) grouped `by`, as an order ([`GroupedOrder`]). `marks` gives
-/// each row's label for `GroupBy::Label`; without them the rows are one nameless group.
+/// `rows` (sorted, entries or references to them) grouped by `grouping`, as an order ([`GroupedOrder`]). `reads` gives
+/// what an entry doesn't say itself: its label, the artist of a song. Until that is read the rows are one nameless
+/// group.
 pub fn group_order_marked<E: std::borrow::Borrow<FileEntry>>(
     rows: &[E],
-    by: GroupBy,
+    grouping: Grouping,
     now: i64,
     size_of: Option<&SizeOf<'_>>,
-    marks: Option<MarkReads<'_, '_>>,
+    reads: Reads<'_, '_>,
 ) -> GroupedOrder {
-    // Fast path: ungrouped (or label grouping without marks) keeps all rows in one bucket with no sort.
-    if by == GroupBy::None || (by == GroupBy::Label && marks.is_none()) {
+    let (by, marks) = (grouping.by, reads.marks);
+    // Fast path: ungrouped (or what it goes by isn't read) keeps all rows in one bucket with no sort.
+    if by == GroupBy::None || by.waits(&reads) {
         return ungrouped_order(rows, size_of);
     }
 
-    let bounds = if by == GroupBy::Date {
+    let bounds = if matches!(by, GroupBy::Date | GroupBy::Column(_)) {
         DateBounds::new(now)
     } else {
         None
     };
+    if let Some(columns) = Columns::new(grouping, bounds.as_ref(), reads) {
+        return order_buckets(column_buckets(rows, &columns, size_of), rows.len(), grouping.desc);
+    }
 
     // Single-pass O(N) bucketing preserves intra-group order without sorting all N rows; only the K
     // unique group headers are sorted afterwards (O(K log K)).
@@ -610,13 +811,55 @@ pub fn group_order_marked<E: std::borrow::Borrow<FileEntry>>(
         bucket.size += entry_size;
     }
 
-    order_buckets(buckets, rows.len())
+    order_buckets(buckets, rows.len(), grouping.desc)
+}
+
+/// The rows in the groups of a column.
+fn column_buckets<E: std::borrow::Borrow<FileEntry>>(
+    rows: &[E],
+    columns: &Columns<'_, '_>,
+    size_of: Option<&SizeOf<'_>>,
+) -> Vec<Bucket> {
+    let mut buckets: Vec<Bucket> = Vec::new();
+    let mut by_key: HashMap<Key, usize> = HashMap::new();
+    // Nearly every row of a listing is in the folder of the one before it.
+    let mut last: Option<(&Path, usize)> = None;
+    for (i, entry) in rows.iter().enumerate() {
+        let entry = entry.borrow();
+        let folder = columns.folder(entry);
+        let at = match last {
+            Some((path, at)) if folder.is_some_and(|folder| folder.as_os_str() == path.as_os_str()) => at,
+            _ => {
+                let key = columns.key(entry);
+                *by_key.entry(key).or_insert_with_key(|key| {
+                    buckets.push(Bucket {
+                        group: columns.head(key, entry),
+                        indices: Vec::new(),
+                        size: 0,
+                    });
+                    buckets.len() - 1
+                })
+            }
+        };
+        last = folder.map(|folder| (folder, at));
+        if let Some(bucket) = buckets.get_mut(at) {
+            bucket.indices.push(i);
+            bucket.size += if entry.dir {
+                size_of.and_then(|of| of(entry)).unwrap_or(0)
+            } else {
+                entry.size
+            };
+        }
+    }
+    buckets
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::entries::{RawEntry, with_details};
+    use crate::columns::COLUMNS;
+    use crate::entries::{MediaFacts, RawEntry, with_details};
+    use crate::props::{PropId, PropOrder, PropValue};
 
     const HOUR: i64 = 3_600_000;
     const DAY: i64 = 86_400_000;
@@ -744,7 +987,7 @@ mod tests {
         let refs: Vec<&FileEntry> = rows.iter().collect();
         for by in [GroupBy::Date, GroupBy::Kind, GroupBy::Type, GroupBy::None] {
             let copied = group_rows(&rows, by, now, None);
-            let ordered = group_order_marked(&refs, by, now, None, None);
+            let ordered = group_order_marked(&refs, by.into(), now, None, Reads::default());
             let names: Vec<&str> = ordered.order.iter().map(|&at| rows[at].name.as_str()).collect();
             let copied_names: Vec<&str> = copied.rows.iter().map(|r| r.name.as_str()).collect();
             assert_eq!(names, copied_names, "{by:?}");
@@ -860,7 +1103,7 @@ mod tests {
         check(&at(2026, 3, 3, 10), 7, "Earlier this year");
         check(&at(2025, 12, 31, 10), 9, "2025");
         check(&at(2024, 6, 1, 10), 10, "2024");
-        check(&entry("nodate", 0), 99, "Unknown");
+        check(&entry("nodate", 0), NOTHING, "Unknown");
     }
 
     #[test]
@@ -871,7 +1114,7 @@ mod tests {
             entry("jan.txt", local_ms(2026, 1, 5, 9, 0)),
             entry("dec.txt", local_ms(2025, 12, 20, 9, 0)),
         ];
-        let g = group_order_marked(&rows, GroupBy::Date, now, None, None);
+        let g = group_order_marked(&rows, GroupBy::Date.into(), now, None, Reads::default());
         let headers: Vec<&str> = g.headers.iter().map(|h| h.label.as_str()).collect();
         assert_eq!(headers, ["Last week", "Last month"]);
         let g = group_of(&entry("f", local_ms(2025, 11, 20, 9, 0)), GroupBy::Date, now, None);
@@ -994,7 +1237,16 @@ mod tests {
             of: &of,
             labels: &labels,
         };
-        let g = group_order_marked(&rows, GroupBy::Label, now(), None, Some(reads));
+        let g = group_order_marked(
+            &rows,
+            GroupBy::Label.into(),
+            now(),
+            None,
+            Reads {
+                marks: Some(reads),
+                ..Reads::default()
+            },
+        );
         let heads: Vec<(&str, usize)> = g.headers.iter().map(|h| (h.label.as_str(), h.count)).collect();
         assert_eq!(
             heads,
@@ -1012,8 +1264,389 @@ mod tests {
     #[test]
     fn grouping_by_label_without_marks_is_one_nameless_group() {
         let rows = [entry("a", 1), entry("b", 1)];
-        let g = group_order_marked(&rows, GroupBy::Label, now(), None, None);
+        let g = group_order_marked(&rows, GroupBy::Label.into(), now(), None, Reads::default());
         assert_eq!(g.headers.len(), 1);
         assert_eq!(g.headers[0].label, "");
+    }
+
+    /// The heads of `rows` grouped by `by`, and the names under each.
+    fn heads(rows: &[FileEntry], group: Grouping, reads: Reads) -> Vec<(String, String)> {
+        let grouped = group_order_marked(rows, group, now(), None, reads);
+        let name = |at: &usize| rows[grouped.order[*at]].name.clone();
+        let under = |head: &GroupHeader| {
+            let rows: Vec<usize> = (head.first..head.first + head.count).collect();
+            rows.iter().map(name).collect::<Vec<_>>().join(",")
+        };
+        grouped
+            .headers
+            .iter()
+            .map(|head| (head.label.clone(), under(head)))
+            .collect()
+    }
+
+    fn labels_of(heads: &[(String, String)]) -> Vec<&str> {
+        heads.iter().map(|(label, _)| label.as_str()).collect()
+    }
+
+    fn by(by: GroupBy) -> Grouping {
+        Grouping {
+            by,
+            ..Grouping::default()
+        }
+    }
+
+    #[test]
+    fn names_group_by_their_first_letter() {
+        let rows = [
+            "2.txt",
+            "10.txt",
+            "apple/",
+            "Beta",
+            "bark",
+            "\u{e4}pfel",
+            "\u{df}",
+            "\u{1F600}.txt",
+        ]
+        .map(|n| entry(n, 1));
+        let heads = heads(&rows, by(GroupBy::Name), Reads::default());
+        let wanted = [
+            ("1", "10.txt"),
+            ("2", "2.txt"),
+            ("A", "apple"),
+            ("B", "Beta,bark"),
+            ("\u{df}", "\u{df}"),
+            ("\u{c4}", "\u{e4}pfel"),
+            ("\u{1F600}", "\u{1F600}.txt"),
+        ];
+        assert_eq!(heads, wanted.map(|(head, names)| (head.to_string(), names.to_string())));
+    }
+
+    #[test]
+    fn months_and_days_have_their_own_heads() {
+        let at = |name: &str, y, m, d| entry(name, local_ms(y, m, d, 12, 0));
+        let rows = [
+            at("tomorrow", 2026, 11, 12),
+            at("today", 2026, 11, 11),
+            at("yesterday", 2026, 11, 10),
+            at("last month", 2026, 10, 3),
+            at("september", 2026, 9, 16),
+            at("september too", 2026, 9, 1),
+            at("a year ago", 2025, 9, 16),
+            entry("never", 0),
+        ];
+        let group = |unit, desc| Grouping {
+            by: GroupBy::Date,
+            unit,
+            desc,
+        };
+        crate::i18n::speaking(crate::i18n::Language::En, || {
+            let months = heads(&rows, group(DateUnit::Month, false), Reads::default());
+            assert_eq!(
+                labels_of(&months),
+                [
+                    "Later",
+                    "Today",
+                    "Yesterday",
+                    "Last month",
+                    "September 2026",
+                    "September 2025",
+                    "Unknown"
+                ]
+            );
+            assert_eq!(months[4].1, "september,september too");
+            let days = heads(&rows, group(DateUnit::Day, false), Reads::default());
+            assert_eq!(
+                labels_of(&days),
+                [
+                    "Thursday, November 12, 2026",
+                    "Today",
+                    "Yesterday",
+                    "Saturday, October 3, 2026",
+                    "Wednesday, September 16, 2026",
+                    "Tuesday, September 1, 2026",
+                    "Tuesday, September 16, 2025",
+                    "Unknown"
+                ]
+            );
+        });
+        crate::i18n::speaking(crate::i18n::Language::De, || {
+            let months = heads(&rows, group(DateUnit::Month, false), Reads::default());
+            assert_eq!(months[5].0, "September 2025");
+            let days = heads(&rows, group(DateUnit::Day, false), Reads::default());
+            assert_eq!(days[3].0, "Samstag, 3. Oktober 2026");
+        });
+    }
+
+    #[test]
+    fn year_is_what_glint_does() {
+        let at = |y, m, d| entry("f", local_ms(y, m, d, 12, 0));
+        let mut rows = vec![entry("f", 0)];
+        for (y, m, d) in [
+            (2026, 11, 12),
+            (2026, 11, 11),
+            (2026, 11, 9),
+            (2026, 3, 3),
+            (2025, 12, 31),
+            (1999, 1, 1),
+        ] {
+            rows.push(at(y, m, d));
+        }
+        let old = heads(&rows, by(GroupBy::Date), Reads::default());
+        assert_eq!(
+            labels_of(&old),
+            [
+                "Later",
+                "Today",
+                "Earlier this week",
+                "Earlier this year",
+                "2025",
+                "1999",
+                "Unknown"
+            ]
+        );
+        // Any other date is cut the same way.
+        for row in &mut rows {
+            row.created = std::mem::take(&mut row.modified);
+        }
+        let made = heads(&rows, by(GroupBy::Column(ColumnId::Created)), Reads::default());
+        assert_eq!(labels_of(&made)[..6], labels_of(&old)[..6]);
+        assert_eq!(made[6].0, "Not specified");
+    }
+
+    #[test]
+    fn turned_groups_keep_the_empty_one_last() {
+        let rows = [
+            entry("new", now()),
+            entry("none", 0),
+            entry("old", local_ms(2020, 1, 1, 0, 0)),
+        ];
+        for group in [GroupBy::Date, GroupBy::Column(ColumnId::Created)] {
+            let mut rows = rows.clone();
+            for row in &mut rows {
+                row.created = row.modified;
+            }
+            for (desc, wanted) in [(false, ["Today", "2020"]), (true, ["2020", "Today"])] {
+                let group = Grouping { desc, ..by(group) };
+                let heads = heads(&rows, group, Reads::default());
+                assert_eq!(labels_of(&heads)[..2], wanted, "{group:?}");
+                assert_eq!(heads[2].1, "none", "{group:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn two_folders_with_one_name_are_two_groups() {
+        let at = |folder: &str, name: &str| {
+            with_details(
+                RawEntry {
+                    name: name.into(),
+                    origin: Some(folder.into()),
+                    ..RawEntry::default()
+                },
+                folder,
+            )
+        };
+        let rows = [
+            at(r"C:\b\src", "1"),
+            at(r"C:\a\src", "2"),
+            at(r"c:\B\SRC", "3"),
+            at(r"C:\", "4"),
+            at(r"C:\a 10", "5"),
+            at(r"C:\a 9", "6"),
+        ];
+        for id in [ColumnId::Path, ColumnId::Origin] {
+            let grouped = group_order_marked(&rows, by(GroupBy::Column(id)), now(), None, Reads::default());
+            let heads: Vec<(&str, Option<&str>, usize)> = grouped
+                .headers
+                .iter()
+                .map(|head| (head.label.as_str(), head.hint.as_deref(), head.count))
+                .collect();
+            assert_eq!(
+                heads,
+                [
+                    (r"C:\", Some(r"C:\"), 1),
+                    ("a 9", Some(r"C:\a 9"), 1),
+                    ("a 10", Some(r"C:\a 10"), 1),
+                    ("src", Some(r"C:\a\src"), 1),
+                    ("src", Some(r"C:\b\src"), 2),
+                ],
+                "{id:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_property_groups_by_its_value() {
+        let id = PropId::new("System.Document.PageCount").expect("a property");
+        let kept: HashMap<&str, PropValue> = [
+            ("a", "9 pages", PropOrder::Number(9.)),
+            ("b", "10 pages", PropOrder::Number(10.)),
+            ("c", "9 pages", PropOrder::Number(9.)),
+            ("d", "text 10", PropOrder::Text),
+            ("e", "Text 9", PropOrder::Text),
+            ("f", "any", PropOrder::Time(now())),
+        ]
+        .map(|(name, text, order)| {
+            (
+                name,
+                PropValue {
+                    text: text.into(),
+                    order,
+                },
+            )
+        })
+        .into();
+        let said = |e: &FileEntry, _: PropId| kept.get(e.name.as_str());
+        let reads = Reads {
+            props: Some(&said),
+            ..Reads::default()
+        };
+        let group = by(GroupBy::Column(ColumnId::Property(id)));
+        let of = |names: &[&str]| heads(&names.iter().map(|n| entry(n, 1)).collect::<Vec<_>>(), group, reads);
+        let own = |heads: &[(&str, &str)]| -> Vec<(String, String)> {
+            heads
+                .iter()
+                .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
+                .collect()
+        };
+        assert_eq!(
+            of(&["b", "none", "a", "c"]),
+            own(&[("9 pages", "a,c"), ("10 pages", "b"), ("Not specified", "none")])
+        );
+        assert_eq!(of(&["d", "e"]), own(&[("Text 9", "e"), ("text 10", "d")]));
+        assert_eq!(of(&["f"]), own(&[("Today", "f")]));
+        // Nothing read yet: one nameless group.
+        assert_eq!(heads(&[entry("a", 1)], group, Reads::default()), own(&[("", "a")]));
+    }
+
+    #[test]
+    fn files_and_songs_group_by_what_they_say() {
+        let song = |artist: Option<&str>, size: Option<(u32, u32)>, length: Option<f64>| MediaFacts {
+            artist: artist.map(Into::into),
+            width: size.map(|size| size.0),
+            height: size.map(|size| size.1),
+            duration: length,
+            ..MediaFacts::default()
+        };
+        let said: HashMap<&str, MediaFacts> = [
+            ("a", song(Some("Bj\u{f6}rk"), Some((1920, 1080)), Some(185.))),
+            ("b", song(Some("Abba"), Some((640, 480)), Some(60.))),
+            ("c", song(None, None, None)),
+            ("d", song(Some("Abba"), Some((1080, 1920)), Some(185.2))),
+        ]
+        .into();
+        let facts = |e: &FileEntry| said.get(e.name.as_str());
+        let reads = Reads {
+            facts_of: Some(&facts),
+            ..Reads::default()
+        };
+        let rows = ["a", "b", "c", "d"].map(|n| entry(n, 1));
+        let of = |id| {
+            let heads = heads(&rows, by(GroupBy::Column(id)), reads);
+            heads.iter().map(|(a, b)| format!("{a}: {b}")).collect::<Vec<_>>()
+        };
+        assert_eq!(of(ColumnId::Artist), ["Abba: b,d", "Bj\u{f6}rk: a", "Not specified: c"]);
+        assert_eq!(
+            of(ColumnId::Dimensions),
+            [
+                "640 \u{d7} 480: b",
+                "1080 \u{d7} 1920: d",
+                "1920 \u{d7} 1080: a",
+                "Not specified: c"
+            ]
+        );
+        assert_eq!(of(ColumnId::Duration), ["1:00: b", "3:05: a,d", "Not specified: c"]);
+    }
+
+    #[test]
+    fn clouds_and_tags_have_heads_of_their_own() {
+        use crate::entries::attr;
+        let with = |name: &str, attrs| FileEntry {
+            attrs,
+            ..entry(name, 1)
+        };
+        let rows = [
+            with("no", 0),
+            with("here", attr::CLOUD),
+            with("coming", attr::CLOUD_PENDING),
+        ];
+        let sync = heads(&rows, by(GroupBy::Column(ColumnId::Sync)), Reads::default());
+        assert_eq!(
+            labels_of(&sync),
+            ["Sync pending", "Available on this device", "Not synced"]
+        );
+
+        let tagged = |tags: &[&str]| Marks {
+            tags: tags.iter().map(|tag| (*tag).to_string()).collect(),
+            ..Marks::default()
+        };
+        let kept: HashMap<&str, Marks> = [
+            ("a", tagged(&["work", "blue"])),
+            ("b", tagged(&["home"])),
+            ("c", tagged(&["work"])),
+        ]
+        .into();
+        let of = |e: &FileEntry| kept.get(e.name.as_str());
+        let reads = Reads {
+            marks: Some(MarkReads { of: &of, labels: &[] }),
+            ..Reads::default()
+        };
+        let tags = heads(
+            &["a", "x", "b", "c"].map(|n| entry(n, 1)),
+            by(GroupBy::Column(ColumnId::Tags)),
+            reads,
+        );
+        let tags: Vec<String> = tags.iter().map(|(a, b)| format!("{a}: {b}")).collect();
+        assert_eq!(tags, ["home: b", "work: a,c", "No tag: x"]);
+    }
+
+    #[test]
+    fn the_order_within_a_group_stays() {
+        let rows: Vec<FileEntry> = ["b2", "a9", "b1", "a1", "b9"].map(|n| entry(n, now())).into();
+        for desc in [false, true] {
+            for group in [
+                GroupBy::Name,
+                GroupBy::Date,
+                GroupBy::Column(ColumnId::Path),
+                GroupBy::Kind,
+            ] {
+                let heads = heads(&rows, Grouping { desc, ..by(group) }, Reads::default());
+                for (label, names) in heads {
+                    let left: Vec<&str> = rows
+                        .iter()
+                        .map(|e| e.name.as_str())
+                        .filter(|n| names.contains(n))
+                        .collect();
+                    assert_eq!(names, left.join(","), "{group:?} {label} {desc}");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_grouping_is_read_back_from_its_text() {
+        let author = GroupBy::of(ColumnId::Property(PropId::new("System.Author").expect("a property")));
+        let own = COLUMNS.iter().filter_map(|(id, _)| GroupBy::of(*id));
+        for by in own
+            .chain(GROUP_BYS.map(|option| option.by))
+            .chain([GroupBy::Name])
+            .chain(author)
+        {
+            let text = serde_json::to_string(&by).expect("it is written");
+            assert_eq!(serde_json::from_str::<GroupBy>(&text).ok(), Some(by), "{text}");
+        }
+        assert_eq!(
+            GroupBy::of(ColumnId::Deleted),
+            Some(GroupBy::Date),
+            "the bin's date is when it was deleted"
+        );
+        assert_eq!(GroupBy::of(ColumnId::Size), Some(GroupBy::Size));
+        assert_eq!(GroupBy::of(ColumnId::Comment), None);
+        for unknown in ["git", "comment", "a/b.c"] {
+            assert!(
+                serde_json::from_str::<GroupBy>(&format!("\"{unknown}\"")).is_err(),
+                "{unknown}"
+            );
+        }
     }
 }

@@ -12,7 +12,7 @@ use super::view_mode::Usual;
 use glint_model::columns::{ColumnId, FolderKind};
 use glint_model::entries::{FileEntry, Folders, Sort, SortKey};
 use glint_model::grid::TileSize;
-use glint_model::groups::GroupBy;
+use glint_model::groups::Grouping;
 use glint_model::habits::habits;
 use glint_model::location::Location;
 use glint_model::store::Settings;
@@ -450,10 +450,10 @@ pub struct Tab {
     /// Where its folders stand among the files (resolved like [`Tab::sort`]).
     pub folders: Folders,
     /// Group by in force (the list only): the folder's own, else Settings' (resolved like [`Tab::sort`]).
-    pub group: GroupBy,
+    pub group: Grouping,
     /// The grouping chosen for its search's results, if one was: else they are grouped as the folder is. The next search
     /// begins without it.
-    pub(super) results_group: Option<GroupBy>,
+    pub(super) results_group: Option<Grouping>,
     /// The columns the list shows, in order (resolved like [`Tab::sort`]).
     pub columns: Vec<ColumnId>,
     /// What kind of folder this looks like (pictures, music, Downloads…), which decides its default columns.
@@ -483,15 +483,23 @@ pub struct Tab {
     pub(super) rereading: Rereading,
 }
 
+/// The sort, where the folders stand and the grouping of a tab.
+pub type RowsOrder = (Sort, Folders, Grouping);
+
 impl Tab {
     /// What its rows stand under heads by, as it shows them: the list always, the tiles where every layout is offered,
     /// and columns never.
-    pub(super) fn heads_by(&self) -> GroupBy {
+    pub(super) fn heads_by(&self) -> Grouping {
         match self.view {
             ViewMode::List => self.group,
             ViewMode::Grid | ViewMode::Names | ViewMode::Cards if habits().all_layouts => self.group,
-            _ => GroupBy::None,
+            _ => Grouping::default(),
         }
+    }
+
+    /// What the places of its rows go by: when it is another one, they aren't the same list with a few rows changed.
+    pub fn order(&self) -> RowsOrder {
+        (self.sort, self.folders, self.group)
     }
 
     /// Whether it shows a real folder: not This PC, the Recycle Bin, Recent, a server's list of shares, or a search's
@@ -532,7 +540,7 @@ impl Tab {
                 desc: false,
             },
             folders: Folders::First,
-            group: GroupBy::None,
+            group: Grouping::default(),
             results_group: None,
             columns: Vec::new(),
             kind: FolderKind::General,

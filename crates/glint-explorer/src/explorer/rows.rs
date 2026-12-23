@@ -15,7 +15,7 @@ use glint_model::entries::{
     DiffStatus, EntryTest, FactsOf, FileEntry, Folders, LeftOut, MarkReads, MarksOf, MediaFacts, Reads, SizeOf, Sort,
     SortKey, TakenOf, by_name, entry_order_by, matcher, matcher_marks, shows,
 };
-use glint_model::groups::{GroupBy, GroupHeader, GroupedOrder, SizeOf as GroupSizeOf, group_order_marked};
+use glint_model::groups::{GroupBy, GroupHeader, GroupedOrder, Grouping, SizeOf as GroupSizeOf, group_order_marked};
 use glint_model::natural::NameKeys;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -144,7 +144,7 @@ pub struct RowSpec {
     /// The search box's text, narrowing what's shown (`matcher`: terms, `ext:pdf`, `size:>10mb`…).
     pub filter: String,
     /// Group by headers. A view that shows none passes [`GroupBy::None`].
-    pub group: GroupBy,
+    pub group: Grouping,
     /// Whether the entries arrived presorted from the engine (a listing does; a search's results don't).
     pub presorted: bool,
     /// The measured folder sizes, set only while the sort or the grouping is by size.
@@ -175,7 +175,7 @@ impl Default for RowSpec {
             left_out: LeftOut::default(),
             choosing: None,
             filter: String::new(),
-            group: GroupBy::None,
+            group: Grouping::default(),
             presorted: true,
             sizes: None,
             diffs: None,
@@ -487,16 +487,16 @@ impl Rows {
 
 /// Whether a filter, a sort or a grouping reads the entries' marks (`tag:`… in the box, a sort by label, tags or
 /// comment, Group by Label): only then are the marks read and handed to the rows.
-pub(super) fn reads_marks(filter: &str, sort: Sort, group: GroupBy) -> bool {
-    group == GroupBy::Label
+pub(super) fn reads_marks(filter: &str, sort: Sort, group: Grouping) -> bool {
+    group.by.reads_marks()
         || glint_model::columns::MARK_SORTS.contains(&sort.key)
         || glint_model::entries::has_marks_filter(filter)
 }
 
-/// Whether a sort goes by what files say of themselves (date taken, dimensions, duration, artist, album): only then
-/// is every row's read and handed to the rows.
-pub(super) fn reads_media(sort: Sort) -> bool {
-    glint_model::columns::MEDIA_SORTS.contains(&sort.key)
+/// Whether a sort or a grouping goes by what files say of themselves (date taken, dimensions, duration, artist, album):
+/// only then is every row's read and handed to the rows.
+pub(super) fn reads_media(sort: Sort, group: Grouping) -> bool {
+    group.by.reads_media() || glint_model::columns::MEDIA_SORTS.contains(&sort.key)
 }
 
 /// An entry's marks out of the map handed in (by its path); one not in it has none known.
@@ -592,7 +592,7 @@ pub(super) fn build_rows_while(
         found: Hint::default(),
         id: new_id(),
     };
-    if spec.group == GroupBy::None {
+    if spec.group.by == GroupBy::None {
         return with_lines(sorted, spec);
     }
     with_lines(grouped(&sorted, spec, now, mark_reads), spec)
@@ -607,12 +607,14 @@ fn with_lines(rows: Rows, spec: &RowSpec) -> Rows {
 }
 
 /// `sorted` as an order over the listing's own entries, split into the groups of `spec`: no row is copied.
-fn grouped(sorted: &Rows, spec: &RowSpec, now: i64, mark_reads: Option<MarkReads<'_, '_>>) -> Rows {
+fn grouped<'s>(sorted: &Rows, spec: &'s RowSpec, now: i64, mark_reads: Option<MarkReads<'_, 's>>) -> Rows {
     let shown: Vec<&FileEntry> = sorted.iter().collect();
     let group_size = spec.sizes.as_ref().map(|s| {
         let sizes = s.sizes.clone();
         move |e: &FileEntry| -> Option<u64> { sizes.get(&e.name).copied() }
     });
+    let said = spec.media.as_ref().map(|media| &*media.0);
+    let facts_of = said.map(|said| move |e: &FileEntry| said.get(&e.path));
     let GroupedOrder {
         order: picked,
         headers,
@@ -623,7 +625,11 @@ fn grouped(sorted: &Rows, spec: &RowSpec, now: i64, mark_reads: Option<MarkReads
         spec.group,
         now,
         group_size.as_ref().map(|f| -> &GroupSizeOf { f }),
-        mark_reads,
+        Reads {
+            facts_of: facts_of.as_ref().map(|f| -> &FactsOf { f }),
+            marks: mark_reads,
+            ..Reads::default()
+        },
     );
     let in_entries = |at: usize| -> u32 {
         match &sorted.order {
@@ -895,6 +901,7 @@ fn place_rows(rows: &Rows, inside: &RowInside) -> Placement {
                     count: rows,
                     size: 0,
                     first,
+                    hint: None,
                 });
                 slots.push(Slot::Header(headers.len() - 1));
                 slots.extend((first..first + rows).map(Slot::Row));

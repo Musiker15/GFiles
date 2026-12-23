@@ -25,7 +25,7 @@ use glint_model::columns::{ColumnId, FolderKind, FolderPlace, folder_kind_of, in
 use glint_model::entries::{FileEntry, Folders, Sort};
 use glint_model::format::now_ms;
 use glint_model::grid::{GridRoom, TileSize};
-use glint_model::groups::GroupBy;
+use glint_model::groups::{GroupBy, Grouping};
 use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::mosaic::Mosaic;
@@ -141,7 +141,7 @@ pub(super) struct ListPrefs {
     pub folders: Folders,
     pub show_hidden: bool,
     pub per_folder_views: bool,
-    pub group_by: GroupBy,
+    pub grouping: Grouping,
     pub sort: Sort,
 }
 
@@ -181,7 +181,7 @@ impl Prefs {
                 folders: settings.folders(),
                 show_hidden: settings.show_hidden,
                 per_folder_views: settings.folder.per_folder_views,
-                group_by: settings.group_by,
+                grouping: settings.grouping(),
                 sort: settings.sort,
             },
             list_columns: settings.list_columns.clone(),
@@ -850,11 +850,17 @@ impl Explorer {
             .flatten()
             .unwrap_or(prefs.list.sort);
         // A search's results are grouped as the folder is, until a grouping is chosen for them.
+        let shared = prefs.list.grouping;
+        let own_group = kept.map(|v| Grouping {
+            by: v.group_by.unwrap_or(shared.by),
+            unit: v.group_unit.unwrap_or(shared.unit),
+            desc: v.group_desc.unwrap_or(shared.desc),
+        });
         let group = tab
             .results_group
             .filter(|_| find && per_folder)
-            .or_else(|| kept.and_then(|v| v.group_by))
-            .unwrap_or(prefs.list.group_by);
+            .or(own_group)
+            .unwrap_or(shared);
         let folders = own
             .filter(|_| per_folder)
             .and_then(|view| view.folders)
@@ -906,7 +912,7 @@ impl Explorer {
 
     /// The sort and the grouping a tab's rows follow: a frozen tab's rows keep the listing's order, and not every view
     /// has headers ([`Tab::heads_by`]).
-    fn rows_order(&self, tab: &Tab) -> (Sort, GroupBy) {
+    fn rows_order(&self, tab: &Tab) -> (Sort, Grouping) {
         let group = tab.heads_by();
         let sort = if self.held(tab) {
             Sort {
@@ -953,7 +959,7 @@ impl Explorer {
                 .marked
                 .clone()
                 .filter(|_| super::rows::reads_marks(&tab.filter, sort, group)),
-            media: tab.media.clone().filter(|_| super::rows::reads_media(sort)),
+            media: tab.media.clone().filter(|_| super::rows::reads_media(sort, group)),
         })
     }
 
@@ -971,10 +977,10 @@ impl Explorer {
     #[must_use]
     pub fn wants_row_media(&self, id: TabId) -> bool {
         self.tabs.get(&id).is_some_and(|tab| {
-            let (sort, _) = self.rows_order(tab);
+            let (sort, group) = self.rows_order(tab);
             let dated =
                 sort.key == glint_model::entries::SortKey::Taken && tab.location.is_gallery() && tab.find.is_none();
-            super::rows::reads_media(sort) && !dated
+            group.by.reads_media() || super::rows::reads_media(sort, group) && !dated
         })
     }
 
@@ -1137,7 +1143,7 @@ fn is_plain(spec: &RowSpec) -> bool {
         && spec.sort.key == SortKey::Name
         && !spec.sort.desc
         && spec.filter.trim().is_empty()
-        && spec.group == GroupBy::None
+        && spec.group.by == GroupBy::None
         && spec.choosing.is_none()
         && spec.diffs.is_none()
 }

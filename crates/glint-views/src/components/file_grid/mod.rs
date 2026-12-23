@@ -44,7 +44,7 @@ use crate::components::read_ahead::ReadAhead;
 use crate::components::row_facts::{self, RowFacts};
 use crate::components::shown::{Shown, shown_in};
 use crate::components::{disk_usage, time_machine};
-use crate::explorer::{self, Explorer, ExplorerEvent, LoadState, Rows, Selection, TabId};
+use crate::explorer::{self, Explorer, ExplorerEvent, LoadState, Rows, RowsOrder, Selection, TabId};
 use crate::kit::prelude::*;
 use crate::{i18n, state, t, theme};
 use covers::FolderCovers;
@@ -676,6 +676,7 @@ struct PaneView {
     rows: Rows,
     selection: Selection,
     sort: Sort,
+    order: RowsOrder,
     view_key: String,
     lane: String,
     scope: SortScope,

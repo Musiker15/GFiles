@@ -250,7 +250,7 @@ fn folders_sort_by_their_measured_size_and_one_with_none_comes_before_an_empty_o
 fn grouping_by_size_puts_a_measured_folder_in_its_size_group() {
     let entries: Arc<[FileEntry]> = Arc::from(vec![folder("big"), folder("unmeasured"), file("a.txt", 20, 1)]);
     let spec = RowSpec {
-        group: GroupBy::Size,
+        group: GroupBy::Size.into(),
         show_hidden: true,
         sizes: Some(RowSizes {
             version: 1,
@@ -273,7 +273,7 @@ fn grouping_by_size_puts_a_measured_folder_in_its_size_group() {
 #[test]
 fn grouping_orders_rows_group_by_group_with_headers() {
     let spec = RowSpec {
-        group: GroupBy::Kind,
+        group: GroupBy::Kind.into(),
         show_hidden: true,
         ..Default::default()
     };
@@ -400,7 +400,7 @@ fn grouped_by_label_the_headers_follow_the_labels_with_no_label_last_and_rows_ke
     let rows = build_rows(
         &entries,
         &RowSpec {
-            group: GroupBy::Label,
+            group: GroupBy::Label.into(),
             marked: Some(marked_with(
                 &[
                     ("a.txt", Some("Blue"), &[]),
@@ -461,14 +461,14 @@ fn a_filter_a_sort_or_a_group_by_a_mark_reads_marks_and_nothing_else_does() {
         key: SortKey::Name,
         desc: false,
     };
-    assert!(reads_marks("x label:red", by_name, GroupBy::None));
+    assert!(reads_marks("x label:red", by_name, GroupBy::None.into()));
     assert!(reads_marks(
         "",
         Sort {
             key: SortKey::Tags,
             desc: false
         },
-        GroupBy::None
+        GroupBy::None.into()
     ));
     assert!(reads_marks(
         "",
@@ -476,17 +476,17 @@ fn a_filter_a_sort_or_a_group_by_a_mark_reads_marks_and_nothing_else_does() {
             key: SortKey::Label,
             desc: true
         },
-        GroupBy::None
+        GroupBy::None.into()
     ));
-    assert!(reads_marks("", by_name, GroupBy::Label));
-    assert!(!reads_marks("x ext:pdf", by_name, GroupBy::None));
+    assert!(reads_marks("", by_name, GroupBy::Label.into()));
+    assert!(!reads_marks("x ext:pdf", by_name, GroupBy::None.into()));
     assert!(!reads_marks(
         "",
         Sort {
             key: SortKey::Size,
             desc: false
         },
-        GroupBy::Kind
+        GroupBy::Kind.into()
     ));
 }
 
@@ -573,10 +573,12 @@ fn specs_with_the_very_same_media_map_are_equal_and_only_the_media_sorts_read_on
     );
     let sort = |key| Sort { key, desc: true };
     for key in glint_model::columns::MEDIA_SORTS {
-        assert!(reads_media(sort(key)), "{key:?}");
+        assert!(reads_media(sort(key), Grouping::default()), "{key:?}");
     }
+    let by_artist = GroupBy::of(glint_model::columns::ColumnId::Artist).expect("a grouping");
+    assert!(reads_media(sort(SortKey::Name), by_artist.into()));
     for key in [SortKey::Name, SortKey::Modified, SortKey::Size, SortKey::Label] {
-        assert!(!reads_media(sort(key)), "{key:?}");
+        assert!(!reads_media(sort(key), GroupBy::Label.into()), "{key:?}");
     }
 }
 

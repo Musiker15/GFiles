@@ -711,7 +711,7 @@ mod tests {
     #[test]
     fn a_group_goes_with_its_header() {
         let spec = RowSpec {
-            group: GroupBy::Type,
+            group: GroupBy::Type.into(),
             ..RowSpec::default()
         };
         let old = build_rows(&entries(&["a.md", "b.png", "c.txt"]), &spec, 0);
@@ -754,7 +754,7 @@ mod tests {
     #[test]
     fn a_groups_header_stays_where_it_was_and_goes_with_what_is_over_it() {
         let spec = RowSpec {
-            group: GroupBy::Type,
+            group: GroupBy::Type.into(),
             ..RowSpec::default()
         };
         let old = build_rows(&entries(&["a.md", "b.md", "c.txt", "d.txt"]), &spec, 0);
