@@ -18835,6 +18835,38 @@ msgstr "Alle Spalten anpassen"
 msgid "double-click: as wide as what is in it"
 msgstr "Doppelklick: so breit wie der Inhalt"
 
+#: crates/fg-*
+msgid "Choose columns"
+msgstr "Spalten auswählen"
+
+#: crates/fg-*
+msgid "Search columns"
+msgstr "Spalten suchen"
+
+#: crates/fg-*
+msgid "All columns"
+msgstr "Alle Spalten"
+
+#: crates/fg-*
+msgid "Shown, in this order"
+msgstr "Angezeigt, in dieser Reihenfolge"
+
+#: crates/fg-*
+msgid "Alt+Up and Alt+Down move a column, Delete removes it"
+msgstr "Alt+Nach oben und Alt+Nach unten verschieben eine Spalte, Entf entfernt sie"
+
+#: crates/fg-*
+msgid "Restore defaults"
+msgstr "Standard wiederherstellen"
+
+#: crates/fg-*
+msgid "No column has “{words}” in it"
+msgstr "Keine Spalte enthält „{words}“"
+
+#: crates/fg-*
+msgid "Other"
+msgstr "Sonstige"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

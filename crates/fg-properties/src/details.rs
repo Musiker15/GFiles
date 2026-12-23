@@ -40,6 +40,13 @@ pub enum Section {
     Storage,
 }
 
+/// The part of the page that has the property `name`, and its place on the page.
+#[must_use]
+pub fn place_of(name: &str) -> Option<(Section, usize)> {
+    let at = LIST.iter().position(|(known, ..)| *known == name)?;
+    LIST.get(at).map(|&(_, section, _)| (section, at))
+}
+
 /// What the files have for a property.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Value {

@@ -3,6 +3,7 @@
 
 use crate::window::FilesWindow;
 use crate::{compare, drives, keys, pairs, settings_tab};
+use fg_views::choose_columns;
 use fg_views::layout_menu::{LayoutAdaptive, can_map, choose_view, resize, toggle_adaptive, toggle_disk_usage};
 use fg_views::settings;
 use fg_views::tab_bar;
@@ -106,6 +107,7 @@ fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &actions::GridSmaller, _, cx| resize(-1, cx)))
         .on_action(cx.listener(|_, _: &actions::GridReset, _, cx| resize(0, cx)))
         .on_action(cx.listener(|_, _: &actions::FreezeOrder, _, cx| explorer(cx, |e, cx| e.toggle_frozen(None, cx))))
+        .on_action(cx.listener(|_, _: &actions::ChooseColumns, window, cx| choose_columns::open(window, cx)))
         .on_action(cx.listener(|_, _: &actions::DiskUsage, _, cx| toggle_disk_usage(cx)))
         .on_action(cx.listener(|_, _: &actions::ToggleTimeMachine, _, cx| toggle_time_machine(cx)))
         .on_action(cx.listener(|_, _: &actions::DualPane, window, cx| pairs::toggle(window, cx)))
