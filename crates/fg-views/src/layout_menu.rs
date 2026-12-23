@@ -4,6 +4,7 @@
 //!
 //! The disk map, which Files doesn't have, takes a place beside its layouts (`docs/feature-parity.md`).
 
+use crate::check_box::check_box;
 use crate::choices::{self, choices};
 use crate::settings;
 use fg_import::WindowLook;
@@ -509,6 +510,11 @@ impl LayoutMenu {
     }
 }
 
+/// A line of the flyout's own words, which starts where reading does.
+fn heading(id: &'static str, words: SharedString) -> Div {
+    row_start().child(div().id(id).test_support().child(words))
+}
+
 impl Render for LayoutMenu {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette(cx);
@@ -517,7 +523,7 @@ impl Render for LayoutMenu {
         let hidden = state::settings(cx).show_hidden;
         let mut habits = choices(cx).habits;
         let mut habit = |id: &'static str, label: SharedString, field: fn(&mut Habits) -> &mut bool| {
-            Checkbox::new(id)
+            check_box(id)
                 .label(label)
                 .checked(*field(&mut habits))
                 .on_click(move |on, _, cx| {
@@ -570,17 +576,17 @@ impl Render for LayoutMenu {
             .border_1()
             .border_color(p.card_stroke)
             .shadow(elevation::floating(cx))
-            .child(div().font_weight(FontWeight::MEDIUM).child(t!("Layout")))
+            .child(heading("fg-layout-title", t!("Layout")).font_weight(FontWeight::MEDIUM))
             .child(row_start().gap(BUTTON_GAP).children(layouts))
             .children(size_of(cx).map(|(at, steps)| {
                 col()
                     .gap(BUTTON_GAP)
-                    .child(div().text_size(size::SM).child(t!("Size")))
+                    .child(heading("fg-layout-size-title", t!("Size")).text_size(size::SM))
                     .child(self.slider(at, steps, window, cx))
             }))
             .child(div().h(px(1.)).w_full().bg(p.divider))
             .child(
-                Checkbox::new("fg-layout-hidden")
+                check_box("fg-layout-hidden")
                     .label(t!("Show hidden items"))
                     .checked(hidden)
                     .on_click(|on, _, cx| {

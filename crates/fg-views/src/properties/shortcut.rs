@@ -3,6 +3,7 @@
 use super::general::Entered;
 use super::parts::{self, boxed_line, card, line, text_line};
 use super::{Failure, PageView, Saved, SharedHost, reason};
+use crate::check_box::check_box;
 use fg_properties::{Link, Show, read_link, read_web_link, target_path, web_address, write_link, write_web_link};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
@@ -244,7 +245,7 @@ impl ShortcutPage {
             .child(line("show", t!("Start window"), windows, p))
             .when(link.leads_to_program(), |card| {
                 card.child(
-                    Checkbox::new("fg-properties-as-admin")
+                    check_box("fg-properties-as-admin")
                         .label(t!("Run as administrator"))
                         .checked(form.as_admin)
                         .on_click(cx.listener(|this, on: &bool, _, cx| {

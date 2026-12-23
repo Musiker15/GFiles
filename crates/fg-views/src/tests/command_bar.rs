@@ -213,6 +213,21 @@ fn the_slider_sets_the_size_of_the_list_and_of_the_cards(cx: &mut TestAppContext
 }
 
 #[gpui_kit::test]
+fn the_flyouts_words_start_where_reading_does(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    for rtl in [false, true] {
+        let (mut visual, _) = window_on(cx, "C:\\x", rtl);
+        click(&mut visual, "fg-layout");
+        let menu = glint::bounds_of(&mut visual, "fg-layout-menu");
+        let heads = ["fg-layout-title", "fg-layout-size-title"].map(|id| glint::bounds_of(&mut visual, id));
+        glint::set_rtl(false);
+        for head in heads {
+            assert_eq!(head.center().x > menu.center().x, rtl, "{head:?} in {menu:?}");
+        }
+    }
+}
+
+#[gpui_kit::test]
 fn the_flyout_says_what_of_names_shows(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _) = window(cx);

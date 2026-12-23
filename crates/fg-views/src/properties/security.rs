@@ -12,6 +12,7 @@ pub(crate) use edited::{Basic, Edited};
 
 use super::parts::{self, RowKey, Rows, card};
 use super::{Failure, PageView, Saved, SharedHost, reason};
+use crate::check_box::check_box;
 use crate::sidebar::id_of;
 use fg_properties::{AccountKind, Entry, RightsError, Verdict, account, rights, write_entries};
 use fg_theme::{FilesPalette, palette};
@@ -380,7 +381,7 @@ impl SecurityPage {
             .flex_none()
             .justify_center()
             .child(
-                Checkbox::new(id_of("fg-properties-right", &format!("{}-{key}", right.key())))
+                check_box(id_of("fg-properties-right", &format!("{}-{key}", right.key())))
                     .accessibility_label(SharedString::from(format!("{}, {column}", name_of(right))))
                     .checked(ours && right.is_in(entry))
                     .disabled(!ours || !may)

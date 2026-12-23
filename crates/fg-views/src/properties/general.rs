@@ -9,6 +9,7 @@ use self::unpacked::Unpacked;
 use super::parts::{self, card, divider, fold, in_full, text_line};
 use super::readers::{Readers, Reading};
 use super::{Failure, PageView, Saved, SharedHost, reason};
+use crate::check_box::check_box;
 use crate::sidebar::id_of;
 use fg_properties::{
     About, COMPRESSED, Combined, Cover, Flags, Totals, about, combine, count, set_cover, set_flags, unblock,
@@ -587,7 +588,7 @@ impl GeneralPage {
         row_start()
             .gap(px(8.))
             .child(
-                Checkbox::new(id_of("fg-properties-flag", flag.key()))
+                check_box(id_of("fg-properties-flag", flag.key()))
                     .label(flag.name())
                     .accessibility_label(said)
                     .checked(shown == Some(true))
@@ -957,7 +958,7 @@ impl Render for GeneralPage {
                     .text_color(p.text_secondary)
                     .child(came_from_elsewhere(&found.about, self.combined.downloaded))
                     .into_any_element(),
-                Checkbox::new("fg-properties-unblock")
+                check_box("fg-properties-unblock")
                     .label(t!("Unblock downloaded file"))
                     .checked(self.unblock)
                     .on_click(move |on, _, cx| {

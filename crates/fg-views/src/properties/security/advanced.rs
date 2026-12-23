@@ -2,6 +2,7 @@
 //! entries say, in a table. It works on the same entries as the page above, and they are saved with it.
 
 use super::{Basic, Edited, SecurityPage, State, Waits, name_of, told};
+use crate::check_box::check_box;
 use crate::properties::parts::{self, card};
 use crate::properties::reason;
 use crate::sidebar::id_of;
@@ -310,7 +311,7 @@ impl SecurityPage {
                 .filter(|(_, _, folders, files)| if folder { *folders } else { *files })
                 .map(|(key, bit, ..)| {
                     let this = this.clone();
-                    Checkbox::new(id_of("fg-properties-single", key))
+                    check_box(id_of("fg-properties-single", key))
                         .label(single_name(key))
                         .checked(holds(entry.mask, bit))
                         .disabled(!may)
@@ -326,7 +327,7 @@ impl SecurityPage {
             Basic::of(folder)
                 .map(|right| {
                     let this = this.clone();
-                    Checkbox::new(id_of("fg-properties-basic", right.key()))
+                    check_box(id_of("fg-properties-basic", right.key()))
                         .label(name_of(right))
                         .checked(right.is_in(entry))
                         .disabled(!may)
