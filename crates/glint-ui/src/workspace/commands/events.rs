@@ -105,8 +105,11 @@ impl Workspace {
             // one at a drop point itself. A failure says so in this window.
             explorer::Request::NewWindow { folder } => secondary::open_window(window, cx, &folder, None, |_, _| {}),
             explorer::Request::OpenMany { files } => Self::open_many(files, window, cx),
-            // The strip of a window that answers another program's dialog hears these itself.
-            explorer::Request::Choose { .. } | explorer::Request::EveryKind => {}
+            // The strip of a window that answers another program's dialog hears the first two itself. Glint asks nothing
+            // before an extension changes: that is for an app whose habits say so.
+            explorer::Request::Choose { .. }
+            | explorer::Request::EveryKind
+            | explorer::Request::ChangeExtension { .. } => {}
         }
     }
 

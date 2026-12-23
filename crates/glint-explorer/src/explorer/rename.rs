@@ -4,6 +4,7 @@
 //! ([`Explorer::begin_rename`]); the box asks to commit what was typed (`Explorer::commit_rename`) or to
 //! cancel (`Explorer::cancel_rename`), and both clear it. New items start renaming the same way.
 
+use super::actions_types::Request;
 use super::model::{Explorer, Seen};
 use super::nav::same_item;
 use super::ops::{notify_failed, run_op, sharing};
@@ -11,7 +12,8 @@ use super::ops_types::{Failing, FileOp, OpNotice, RenameStep};
 use super::tab::Selection;
 use super::types::{ExplorerEvent, TabId};
 use glint_model::entries::{FileEntry, RawEntry, is_archived, is_closed, is_recycled, with_details};
-use glint_model::paths::into_text;
+use glint_model::habits::habits;
+use glint_model::paths::{changes_extension, into_text};
 use glint_model::text::trim;
 use gpui_kit::{Context, Task};
 use std::ffi::OsStr;
@@ -35,7 +37,8 @@ pub(super) fn clean_name(name: &str) -> Option<Result<&str, ()>> {
 }
 
 /// What follows a rename.
-enum AfterRename {
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AfterRename {
     /// Nothing: Enter closed the box.
     Nothing,
     /// A Tab rename: the box opens on the next item (`Some`), or closes (`None`).
@@ -167,7 +170,7 @@ impl Explorer {
             return Task::ready(false);
         };
         self.tab_changed(tab, cx);
-        self.rename_to(tab, &renaming, name, AfterRename::Nothing, cx)
+        self.rename_to(tab, &renaming, name, AfterRename::Nothing, false, cx)
     }
 
     /// Whether a rename started with Tab is still being done in the tab (the box has nothing more to say).
@@ -199,7 +202,31 @@ impl Explorer {
             .and_then(|at| t.rows.get(at))
             .map(|e| e.path.clone());
         self.update_tab(tab, |t| t.rename_busy = true);
-        self.rename_to(tab, &renaming, name, AfterRename::Step(next), cx)
+        self.rename_to(tab, &renaming, name, AfterRename::Step(next), false, cx)
+    }
+
+    /// A yes to [`Request::ChangeExtension`]: renames the item at `path` to `name`, and goes on as `then` says if the
+    /// box is still there for it.
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub fn rename_anyway(
+        &mut self,
+        tab: TabId,
+        path: &Path,
+        name: &str,
+        then: AfterRename,
+        cx: &mut Context<Self>,
+    ) -> Task<bool> {
+        let waits = self
+            .tabs
+            .get(&tab)
+            .is_some_and(|t| t.rename_busy && t.renaming.as_deref().is_some_and(|there| same_item(there, path)));
+        let then = if waits { then } else { AfterRename::Nothing };
+        self.rename_to(tab, path, name, then, true, cx)
+    }
+
+    /// A no to [`Request::ChangeExtension`]: a box that Tab left open can be typed in again.
+    pub fn keep_name(&mut self, tab: TabId) {
+        self.update_tab(tab, |t| t.rename_busy = false);
     }
 
     /// Opens the box on `next` (when it is still shown), or closes it, once a Tab rename is over. Escape pressed
@@ -220,13 +247,15 @@ impl Explorer {
     }
 
     /// Renames the item at `renaming` to what was typed. With `then` (a Tab rename) the box stays open when it
-    /// fails, and moves to the `Some` item (or closes) when it worked or had nothing to do.
+    /// fails, and moves to the `Some` item (or closes) when it worked or had nothing to do. Another extension is asked
+    /// about first where the habits say so, unless the person is `sure`.
     fn rename_to(
         &mut self,
         tab: TabId,
         renaming: &Path,
         name: &str,
         then: AfterRename,
+        sure: bool,
         cx: &mut Context<Self>,
     ) -> Task<bool> {
         let Some(entry) = self.renamed_entry(tab, renaming) else {
@@ -277,6 +306,17 @@ impl Explorer {
                 };
             }
         };
+        if !sure && habits().warn_extension && !entry.dir && changes_extension(&entry.name, &trimmed) {
+            // A box that Tab left open is busy until the answer: it loses the keyboard to the question, which would
+            // ask it again.
+            cx.emit(ExplorerEvent::Request(Request::ChangeExtension {
+                tab,
+                path: entry.path,
+                name: trimmed,
+                then,
+            }));
+            return Task::ready(false);
+        }
         let seen = self.seen(tab);
         Self::rename_entry(tab, entry, trimmed, then, seen, cx)
     }

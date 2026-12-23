@@ -712,6 +712,20 @@ pub fn shown_name(name: &str, dir: bool, extensions: bool) -> &str {
     }
 }
 
+/// Whether a file called `old` gets another extension by the name `new`, or one more, or one less. The case of its
+/// letters doesn't count.
+#[must_use]
+pub fn changes_extension(old: &str, new: &str) -> bool {
+    let of = |name| {
+        let name: &str = name;
+        name.strip_prefix(shown_name(name, false, false))
+            .unwrap_or_default()
+            .trim_start_matches('.')
+            .to_lowercase()
+    };
+    of(old) != of(new)
+}
+
 /// A name and its extension, without its dot (see [`extension_start`]).
 #[must_use]
 pub fn split_extension(name: &str, dir: bool) -> (&str, &str) {
@@ -745,6 +759,23 @@ mod tests {
         }
         assert_eq!(shown_name("v1.2", true, false), "v1.2", "a folder has no extension");
         assert_eq!(shown_name("photo.jpg", false, true), "photo.jpg");
+    }
+
+    #[test]
+    fn only_the_case_of_an_extension_is_no_change() {
+        for (old, new) in [
+            ("a.txt", "b.txt"),
+            ("a.txt", "a.TXT"),
+            ("a", "b"),
+            ("ends.", "ends"),
+            (".env", ".git"),
+            ("a.tar.gz", "a.gz"),
+        ] {
+            assert!(!changes_extension(old, new), "{old} to {new}");
+        }
+        for (old, new) in [("a.txt", "a.md"), ("a.txt", "a"), ("a", "a.txt"), ("a.txt", ".txt")] {
+            assert!(changes_extension(old, new), "{old} to {new}");
+        }
     }
 
     #[test]

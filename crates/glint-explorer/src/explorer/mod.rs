@@ -204,6 +204,7 @@ pub use nav::same_item;
 pub use open::{OPENED_UNASKED, is_disk_image};
 pub use ops::{droppable, is_bin};
 pub use ops_types::*;
+pub use rename::AfterRename;
 pub use rows::{HitLine, Line, RowFileMarks, RowFileMedia, Rows};
 pub use rows::{RowSpec, build_rows};
 pub use sets::TabSet;
