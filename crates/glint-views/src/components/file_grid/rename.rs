@@ -21,6 +21,7 @@ use crate::kit::prelude::*;
 use crate::kit::take_focus_back;
 use crate::kit::{Textarea, TextareaState};
 use crate::{t, theme};
+use glint_model::store::ViewMode;
 use std::path::{Path, PathBuf};
 
 /// The rename box of the tile being renamed.
@@ -50,10 +51,12 @@ impl FileGrid {
     fn start_rename(&mut self, path: &Path, name: &str, dir: bool, window: &mut Window, cx: &mut Context<Self>) {
         ensure_rename_keys_bound(cx);
         let text = name.to_string();
-        // Two lines at most, like the label it replaces: a longer name scrolls inside the box.
+        // As many lines at most as the name it replaces has: a longer name scrolls inside the box.
+        let lines = if self.layout == ViewMode::Names { 1 } else { 2 };
         let state = cx.new(|cx| {
             TextareaState::new(window, cx)
-                .auto_grow(1, 2)
+                .auto_grow(1, lines)
+                .soft_wrap(lines > 1)
                 .submit_on_enter(true)
                 .default_value(text)
         });
@@ -128,10 +131,12 @@ impl FileGrid {
         match tab.renaming.as_deref() {
             Some(path) if current != Some(path) => {
                 // Another item than the box is for: that box is over (it had its say when it lost the keyboard).
-                let Some(entry) = tab.rows.iter().find(|entry| entry.path == path) else {
+                let Some((at, entry)) = tab.rows.iter().enumerate().find(|(_, entry)| entry.path == path) else {
                     return;
                 };
                 let (path, name, dir) = (entry.path.clone(), entry.name.clone(), entry.dir);
+                // The wheel may have taken the item out of sight, and only what is seen has a box.
+                self.scroll.bring(at);
                 self.start_rename(&path, &name, dir, window, cx);
             }
             None if current.is_some() => self.end_rename(window, cx),
@@ -175,7 +180,7 @@ fn drop_line_breaks(input: &Entity<TextareaState>, window: &mut Window, cx: &mut
 
 /// The rename box as it sits in the tile, in place of the name: the input, named, with Escape and the invalid
 /// characters handled.
-pub(super) fn box_element(view: &RenameView, t: &theme::Tokens) -> AnyElement {
+pub(super) fn box_element(view: &RenameView, t: &theme::Tokens) -> impl Styled + IntoElement + FluentBuilder + use<> {
     let (commit, cancel) = (view.on_finish.clone(), view.on_finish.clone());
     let (next, previous) = (view.on_step.clone(), view.on_step.clone());
     div()
@@ -229,7 +234,6 @@ pub(super) fn box_element(view: &RenameView, t: &theme::Tokens) -> AnyElement {
                 .xsmall()
                 .aria_label(t!("New name")),
         )
-        .into_any_element()
 }
 
 /// Marks the "invalid name" notification, so a second refusal replaces the first (`id: "invalid-name"`).

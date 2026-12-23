@@ -110,7 +110,13 @@ async fn run(folder: &Location, window: AnyWindowHandle, cx: &mut AsyncApp) -> R
         rest(cx).await;
     }
     show_as(ViewMode::List, cx).await;
-    settings(window, cx).await
+    settings(window, cx).await?;
+    // Glint has neither, so they come last and change nothing the two are compared by.
+    for (view, step) in [(ViewMode::Names, "list scroll"), (ViewMode::Cards, "cards scroll")] {
+        show_as(view, cx).await;
+        scroll(step, GRID_NOTCHES, window, cx).await?;
+    }
+    Ok(())
 }
 
 const GONE: Stopped = "the window is gone";

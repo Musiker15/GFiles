@@ -26,6 +26,7 @@ use glint_model::entries::{FileEntry, Sort};
 use glint_model::format::now_ms;
 use glint_model::grid::{GridRoom, TileSize};
 use glint_model::groups::GroupBy;
+use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::mosaic::Mosaic;
 use glint_model::paths::{into_text, same_path};
@@ -39,6 +40,13 @@ use std::time::Duration;
 
 /// Listings with more entries than this are sorted on a background thread rather than on the UI thread.
 const ROWS_IN_BACKGROUND: usize = 5_000;
+/// Whether folders of `kind` that have no columns of their own show those of the settings, even while each folder can
+/// have its own. In Glint they never do; an app that offers every layout has them chosen in its settings. Pictures and
+/// the like keep the columns that suit them.
+fn takes_the_settings(kind: FolderKind) -> bool {
+    habits().all_layouts && kind.def().columns == FolderKind::General.def().columns
+}
+
 /// How long a flashed path stays highlighted.
 const FLASH_FOR: Duration = Duration::from_millis(1200);
 
@@ -813,7 +821,9 @@ impl Explorer {
         } else {
             let chosen: Vec<&str> = match own.and_then(|v| v.columns.as_ref()) {
                 Some(own) => own.iter().map(|c| c.as_str()).collect(),
-                None if per_folder => tab.kind.def().columns.iter().map(|c| c.as_str()).collect(),
+                None if per_folder && !takes_the_settings(tab.kind) => {
+                    tab.kind.def().columns.iter().map(|c| c.as_str()).collect()
+                }
                 None => prefs.list_columns.iter().map(|c| c.as_str()).collect(),
             };
             in_order(&chosen)
@@ -872,14 +882,10 @@ impl Explorer {
         self.freezes.holds(tab.id) && tab.find.is_none()
     }
 
-    /// The sort and the grouping a tab's rows follow: a frozen tab's rows keep the listing's order, and only the list
-    /// has headers (the grid and the columns view show items plain).
+    /// The sort and the grouping a tab's rows follow: a frozen tab's rows keep the listing's order, and not every view
+    /// has headers ([`Tab::heads_by`]).
     fn rows_order(&self, tab: &Tab) -> (Sort, GroupBy) {
-        let group = if tab.view == ViewMode::List {
-            tab.group
-        } else {
-            GroupBy::None
-        };
+        let group = tab.heads_by();
         let sort = if self.held(tab) {
             Sort {
                 key: glint_model::entries::SortKey::Name,

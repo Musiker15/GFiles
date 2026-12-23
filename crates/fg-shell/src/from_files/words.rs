@@ -2,6 +2,7 @@
 
 use crate::NAME;
 use fg_import::{Group, Set, Without};
+use fg_views::layout_menu::first_layouts;
 use fg_views::settings;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
@@ -76,6 +77,7 @@ fn habit(key: &str) -> SharedString {
         "folders_in_new_tab" => t!("Open folders in a new tab"),
         "follow_new_tab" => t!("Always switch to a newly opened tab"),
         "select_left_folder" => t!("Select the previous folder when going up"),
+        "mark_names" => t!("Show the names of labels and tags after the item's name"),
         _ => key.to_string().into(),
     }
 }
@@ -98,7 +100,10 @@ pub(crate) fn name(set: &Set) -> SharedString {
         Set::PerFolder(_) => t!("Each folder keeps its own view"),
         Set::Columns(_) => t!("Columns"),
         Set::Width(id, _) => t!("Width of the column {column}", column = column(*id)),
+        Set::FirstLayout(_) => t!("Default layout"),
         Set::TileSize(_) => t!("Tile size"),
+        Set::NamesSize(_) => t!("Size of the list"),
+        Set::CardsSize(_) => t!("Size of the cards"),
         Set::SidebarWidth(_) => t!("Width of the sidebar"),
         Set::SidebarOpen(_) => t!("Sidebar"),
         Set::Section { word, .. } => section(word),
@@ -153,7 +158,12 @@ pub(crate) fn value(set: &Set) -> SharedString {
         Set::Backdrop(Backdrop::Solid) => t!("Solid"),
         Set::Font(font) if font.is_empty() => t!("{app}'s own", app = NAME),
         Set::Font(font) => font.clone().into(),
-        Set::RowSize(step) => t!("{step} of 5", step = step),
+        Set::RowSize(step) | Set::NamesSize(step) => t!("{step} of 5", step = step),
+        Set::CardsSize(step) => t!("{step} of 4", step = step),
+        Set::FirstLayout(layout) => {
+            let name = first_layouts().into_iter().find(|(own, _)| own == layout);
+            name.map(|(_, name)| name).unwrap_or_default()
+        }
         Set::Sort(sort) => {
             let by = COLUMN_ORDER.iter().find(|id| id.def().sort == sort.key);
             let by = match by {
@@ -243,9 +253,8 @@ fn theirs(key: &str) -> Option<SharedString> {
         "ShowFilterHeader" => t!("Filter above the list"),
         "EnableThumbnailCache" | "ThumbnailCacheSizeLimit" => t!("Thumbnail cache"),
         "EnableSmoothScrolling" => t!("Smooth scrolling"),
-        "DefaultLayoutMode" => t!("Layout"),
         "DefaultSortOption" | "DefaultSortFilesFirst" | "DefaultSortColumnId" => t!("Sort by"),
-        "ListViewSize" | "CardsViewSize" | "ColumnsViewSize" => t!("Size of the items"),
+        "ColumnsViewSize" => t!("Size of the items in columns"),
         "ShowBackgroundRunningNotification" => t!("Notice that the app keeps running"),
         "OpenInIDEOption" | "IDEPath" => t!("Open in an IDE"),
         "ActionsV2" => t!("Keyboard shortcuts"),

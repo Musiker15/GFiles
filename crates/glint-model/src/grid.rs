@@ -5,6 +5,45 @@
 //! focused tile) the argument is an `i64`.
 
 use crate::num::nearest_f32;
+use std::sync::atomic::{AtomicUsize, Ordering};
+
+/// How many sizes the layout of names has.
+pub const NAMES_SIZES: usize = 5;
+
+static NAMES_SIZE: AtomicUsize = AtomicUsize::new(NAMES_DEFAULT);
+
+/// The size of names nobody chose.
+pub const NAMES_DEFAULT: usize = 2;
+
+/// Which of its sizes the layout of names has, 1 to [`NAMES_SIZES`]. It counts for every folder.
+#[must_use]
+pub fn names_size() -> usize {
+    NAMES_SIZE.load(Ordering::Relaxed)
+}
+
+/// Gives names another size, from the next frame on: the nearest there is.
+pub fn set_names_size(size: usize) {
+    NAMES_SIZE.store(size.clamp(1, NAMES_SIZES), Ordering::Relaxed);
+}
+
+/// How many sizes the layout of cards has.
+pub const CARDS_SIZES: usize = 4;
+
+/// The size of cards nobody chose.
+pub const CARDS_DEFAULT: usize = 1;
+
+static CARDS_SIZE: AtomicUsize = AtomicUsize::new(CARDS_DEFAULT);
+
+/// Which of its sizes the layout of cards has, 1 to [`CARDS_SIZES`]. It counts for every folder.
+#[must_use]
+pub fn cards_size() -> usize {
+    CARDS_SIZE.load(Ordering::Relaxed)
+}
+
+/// Gives cards another size, from the next frame on: the nearest there is.
+pub fn set_cards_size(size: usize) {
+    CARDS_SIZE.store(size.clamp(1, CARDS_SIZES), Ordering::Relaxed);
+}
 
 /// One of the grid's tile sizes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]

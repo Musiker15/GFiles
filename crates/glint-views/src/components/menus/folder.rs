@@ -19,6 +19,7 @@ use glint_model::custom::Menu;
 use glint_model::entries::{InArchive, Sort, SortKey};
 use glint_model::grid::{TILE_SIZES, TileSize};
 use glint_model::groups::{GROUP_BYS, GroupBy};
+use glint_model::habits::habits;
 use glint_model::location::Location;
 use glint_model::paths::is_folder_path;
 use glint_model::sidebar::{SidebarPart, SidebarSection};
@@ -722,11 +723,26 @@ fn view_menu(look: &Look) -> Node {
         Some(Node::Item(entry))
     };
     let grid = look.view == ViewMode::Grid;
-    let mut items: Vec<Option<Node>> = vec![
-        choice(t!("List"), Command::ListView, look.view == ViewMode::List),
-        choice(t!("Grid, with thumbnails"), Command::GridView, grid),
-        choice(t!("Columns"), Command::ColumnsView, look.view == ViewMode::Columns),
-    ];
+    let views = if habits().all_layouts {
+        // The list with columns is the details here, and the names have its name.
+        vec![
+            (t!("Details"), Command::ListView, ViewMode::List),
+            (t!("List"), Command::NamesView, ViewMode::Names),
+            (t!("Cards"), Command::CardsView, ViewMode::Cards),
+            (t!("Grid"), Command::GridView, ViewMode::Grid),
+            (t!("Columns"), Command::ColumnsView, ViewMode::Columns),
+        ]
+    } else {
+        vec![
+            (t!("List"), Command::ListView, ViewMode::List),
+            (t!("Grid, with thumbnails"), Command::GridView, ViewMode::Grid),
+            (t!("Columns"), Command::ColumnsView, ViewMode::Columns),
+        ]
+    };
+    let mut items: Vec<Option<Node>> = views
+        .into_iter()
+        .map(|(label, command, view)| choice(label, command, look.view == view))
+        .collect();
     // Tile sizes are for the grid.
     if grid {
         items.push(Some(Node::Heading(t!("Tile size"))));

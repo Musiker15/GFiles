@@ -9,6 +9,7 @@ pub(crate) mod words;
 
 use crate::{keeps, look};
 use fg_import::{Change, Group, Mapped, Planned, Set, Source, Tag, WindowLook};
+use fg_views::check_box::check_box;
 use glint_core::marks::import::Has;
 use glint_core::marks::{At, ImportPlan, Planned as PlanItem};
 use glint_explorer::platform::{pickers, secondary};
@@ -458,7 +459,7 @@ impl FromFiles {
         col()
             .gap(space(1.))
             .child(
-                Checkbox::new("from-files-tags")
+                check_box("from-files-tags")
                     .label(t!("Tags"))
                     .checked(self.tags && offer.marks)
                     .disabled(!offer.marks)
@@ -534,7 +535,7 @@ impl FromFiles {
         } else {
             plural(changes.len(), "setting").into()
         };
-        let box_ = Checkbox::new(SharedString::from(format!("from-files-group-{key}")))
+        let box_ = check_box(SharedString::from(format!("from-files-group-{key}")))
             .label(title.clone())
             .checked(!none && !self.left_out.contains(&group))
             .disabled(none)

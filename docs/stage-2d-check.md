@@ -67,14 +67,7 @@ Not looked at yet, because it takes the screen:
 
 ## 4. Known gaps
 
-- What a switch hides stays selected and is selected again once it shows. Nothing acts on it, but the status bar still
-  counts it.
-- F2 does nothing you can see if the focused item is hidden.
-- With one click for folders, a third fast click acts in the folder the first one opened.
 - "Open in new tab" stays in the menu of a library in the sidebar when it is switched off.
-- The columns view has no check boxes.
-- A screen reader reads the check boxes, but may not offer to press them. Ctrl+Space ticks and unticks the
-  focused item.
 - A deep comparison of two folders can name a file that the lists leave out.
 - If another program changes the permissions of a file in the moment GFiles saves its other properties, those changes
   are lost.

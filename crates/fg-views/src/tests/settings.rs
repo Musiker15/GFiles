@@ -129,6 +129,7 @@ fn folder_cases() -> Vec<Case> {
         habit!("dot-files", dot_files, "true", "false"),
         habit!("extensions", extensions, "true", "false"),
         habit!("warn-extension", warn_extension, "true", "false"),
+        habit!("mark-names", mark_names, "true", "false"),
         (
             "sizes",
             Do::Choose(1, "Binary (1 KiB is 1024 bytes)"),
@@ -238,6 +239,14 @@ fn cases(page: SettingsPage) -> Vec<Case> {
             ),
         ],
         SettingsPage::Layout => vec![
+            // Before all folders share one, which greys it out.
+            (
+                "first-layout",
+                Do::Choose(3, "Grid"),
+                |cx| format!("{:?}", choices(cx).habits.first_layout),
+                "Adaptive",
+                "Grid",
+            ),
             turns!("one-layout", folder.per_folder_views, "true", "false"),
             (
                 "sort",
@@ -392,8 +401,10 @@ fn one_layout_for_all_is_per_folder_views_turned_round(cx: &mut TestAppContext) 
     show(&mut visual, &view, SettingsPage::Layout);
     let own = |visual: &mut VisualTestContext| visual.update(|_, cx| state::settings(cx).folder.per_folder_views);
     assert!(own(&mut visual), "each folder has its own to begin with");
+    assert!(!greyed(&mut visual, control_id("first-layout")));
     press(&mut visual, "one-layout");
     assert!(!own(&mut visual), "one for all");
+    assert!(greyed(&mut visual, control_id("first-layout")), "no folder is without");
     press(&mut visual, "one-layout");
     assert!(own(&mut visual));
 }
@@ -605,15 +616,14 @@ fn every_command_is_listed_with_its_keys(cx: &mut TestAppContext) {
     assert_eq!(settings.label(), Some("Settings: Ctrl+,"));
 }
 
-/// They count where folders have none of their own, and that is only with one layout for all.
 #[gpui_kit::test]
-fn the_columns_are_greyed_out_while_each_folder_has_its_own(cx: &mut TestAppContext) {
+fn the_columns_can_be_chosen_whether_folders_have_their_own_or_not(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, view) = settings(cx);
     show(&mut visual, &view, SettingsPage::Layout);
     glint::click(&mut visual, "fg-setting-columns-row");
     frame(&mut visual);
-    assert!(greyed(&mut visual, control_id("column-type")));
+    assert!(!greyed(&mut visual, control_id("column-type")));
     press(&mut visual, "one-layout");
     assert!(!greyed(&mut visual, control_id("column-type")));
 }

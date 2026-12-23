@@ -68,8 +68,8 @@ impl Explorer {
         }
     }
 
-    /// F2 (or Rename in a menu): puts `path` (by default the focused item, else the first selected) in the rename box
-    /// and selects only it. Several items selected and no `path` given open the batch rename instead
+    /// F2 (or Rename in a menu): puts `path` (by default the focused item, else the first selected, of those the list
+    /// shows) in the rename box and selects only it. Several items selected and no `path` given open the batch rename instead
     /// ([`ExplorerEvent::BatchRename`]). Archives, closed folders, the Recycle Bin and a server's shares say they can't be
     /// changed.
     pub fn begin_rename(&mut self, path: Option<&Path>, cx: &mut Context<Self>) {
@@ -106,8 +106,18 @@ impl Explorer {
         }
         let target = path
             .map(Path::to_path_buf)
-            .or_else(|| tab.selection.focus.clone())
-            .or_else(|| tab.selection.iter().next().map(Path::to_path_buf));
+            .or_else(|| {
+                tab.selection
+                    .focus
+                    .clone()
+                    .filter(|p| tab.rows.position_of(p).is_some())
+            })
+            .or_else(|| {
+                let mut chosen = tab.selection.iter();
+                chosen
+                    .find(|p| tab.rows.position_of(p).is_some())
+                    .map(Path::to_path_buf)
+            });
         if let Some(target) = target
             && !Self::shared_notice(sharing(&[&target]), cx)
         {

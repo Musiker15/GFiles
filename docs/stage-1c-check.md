@@ -76,7 +76,6 @@ window kept on a second screen, and closing while files are being copied. Tests 
 - Installing to a second folder with `-Target` moves the one Start menu entry there. Uninstalling a second copy also
   clears the notification identity of the first.
 - A copy that isn't installed says the switches need GFiles' setup program or Scoop. It means the install script.
-- The About page speaks of updates, but there is no updater yet.
 - Glint's tiles of more than two folders in a tab are limited to two here until stage 3.
-- Still open from [stage 1b](stage-1b-check.md#4-known-gaps): the missing layouts, a tab can't be dragged out into a
-  window of its own, hop mode doesn't mark the home page or the toolbars, and Settings and F1 come from Glint.
+- Still open from [stage 1b](stage-1b-check.md#4-known-gaps): a tab can't be dragged out into a window of its own, hop
+  mode doesn't mark the home page or the toolbars, and F1 comes from Glint.

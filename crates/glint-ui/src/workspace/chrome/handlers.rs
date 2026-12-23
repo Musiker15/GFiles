@@ -114,6 +114,8 @@ impl Workspace {
             .on_action(cx.listener(|_, _: &actions::ListView, _, cx| Self::choose_view(ViewMode::List, cx)))
             .on_action(cx.listener(|_, _: &actions::GridView, _, cx| Self::choose_view(ViewMode::Grid, cx)))
             .on_action(cx.listener(|_, _: &actions::ColumnsView, _, cx| Self::choose_view(ViewMode::Columns, cx)))
+            .on_action(cx.listener(|_, _: &actions::NamesView, _, cx| Self::choose_view(ViewMode::Names, cx)))
+            .on_action(cx.listener(|_, _: &actions::CardsView, _, cx| Self::choose_view(ViewMode::Cards, cx)))
             .on_action(cx.listener(|_, _: &actions::FlatView, _, cx| {
                 Self::explorer(cx, |e, cx| e.toggle_flat_view(cx).detach());
             }))

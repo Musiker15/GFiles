@@ -2,12 +2,11 @@
 
 use super::{DropOver, FileGrid, FileGridEvent};
 use crate::components::file_list::{drop_path, lego};
+use crate::drops;
 use crate::explorer::{Explorer, droppable, is_bin};
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::{Answer, Under};
-use crate::{drops, i18n};
 use glint_model::location::Location;
-use glint_model::num::{nearest_f32, saturating_usize};
 use std::path::{Path, PathBuf};
 
 impl lego::Host for FileGrid {
@@ -23,28 +22,9 @@ impl lego::Host for FileGrid {
 impl FileGrid {
     /// The tile under a window position, if the pointer is over one (not between them, not in the gutter).
     pub(super) fn tile_at(&self, at: Point<Pixels>, count: usize) -> Option<usize> {
-        let metrics = self.metrics?;
-        let body = self.body.get();
-        if !body.contains(&at) || metrics.col_w <= 0.0 || metrics.row_height <= 0.0 {
-            return None;
-        }
-        let point = self.content_point(at);
-        let x = if i18n::is_rtl() {
-            metrics.content_w - point.x
-        } else {
-            point.x
-        };
-        let col = ((x - metrics.pad) / metrics.col_w).floor();
-        let row = (point.y / metrics.row_height).floor();
-        if !(col >= 0.0 && row >= 0.0 && col < nearest_f32(metrics.cols)) {
-            return None;
-        }
-        // Both are whole and non-negative, and the column is below the column count: the conversions are exact (a row
-        // far beyond the rows is cut off by the count below).
-        let index = saturating_usize(row)
-            .checked_mul(metrics.cols)?
-            .checked_add(saturating_usize(col))?;
-        (index < count).then_some(index)
+        let view = self.view()?;
+        let index = view.body.contains(&at).then(|| view.plan.at(view.in_content(at)))?;
+        index.filter(|&index| index < count)
     }
 
     /// What a drop of `dragged` at `at` would go into: the folder tile under the pointer, else the folder shown. `None`

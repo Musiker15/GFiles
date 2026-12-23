@@ -2,10 +2,9 @@
 //! zooming.
 
 use super::{
-    Arc, ContentPoint, Context, DRAG_AFTER, FileEntry, FileGrid, FileGridEvent, Instant, MARQUEE_AFTER, MARQUEE_EDGE,
+    Arc, Context, DRAG_AFTER, FileEntry, FileGrid, FileGridEvent, Flow, Instant, MARQUEE_AFTER, MARQUEE_EDGE,
     MARQUEE_TICK, Marquee, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Path, PathBuf, PinchEvent,
-    Pixels, Point, Press, ScrollEvent, Window, i18n, is_archive_file, is_archived, is_recycled, marquee_hits,
-    nearest_f32, scrub,
+    Pixels, Point, Press, ScrollEvent, ViewMode, Window, is_archive_file, is_archived, is_recycled, scrub,
 };
 
 use crate::components::clicks::{self, SELECTS_AFTER, Spot};
@@ -58,6 +57,10 @@ impl FileGrid {
                 }
             }
             MouseButton::Left => {
+                let spot = self.spot(Some(&entry.path), cx);
+                if clicks::one_too_many(&self.pointed.last_press, spot.as_ref(), event) {
+                    return;
+                }
                 let keep =
                     !event.modifiers.shift && !additive && selection.contains(&entry.path) && selection.len() > 1;
                 self.explorer.update(cx, |explorer, cx| {
@@ -77,7 +80,6 @@ impl FileGrid {
                         explorer.select_only(Some(entry.path.as_path()), cx);
                     }
                 });
-                let spot = self.spot(Some(&entry.path), cx);
                 let twice = self.pointed.last_press.again(spot, event);
                 let explorer = self.explorer.read(cx);
                 let one_click = clicks::one_click_opens(&entry, explorer);
@@ -149,7 +151,7 @@ impl FileGrid {
                 })
             });
         }
-        if scrub::scrubbable(entry) {
+        if scrub::scrubbable(entry) && self.layout == ViewMode::Grid {
             if hovered {
                 let thumb = self.thumb;
                 self.scrub.enter(entry, thumb, window.scale_factor(), cx);
@@ -200,14 +202,17 @@ impl FileGrid {
         } else {
             Vec::new()
         };
+        let Some(view) = self.view() else {
+            return;
+        };
         self.marquee = Some(Marquee {
-            start: self.content_point(event.position),
+            start: view.in_content(event.position),
             pointer: event.position,
             base,
             shown: false,
             last: None,
         });
-        // Held near the top or bottom, the body scrolls, and what comes into view is covered too.
+        // Held near an edge the tiles scroll to, the body scrolls, and what comes into view is covered too.
         self.marquee_scroll = Some(cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(MARQUEE_TICK).await;
@@ -219,13 +224,28 @@ impl FileGrid {
         self.sync_busy();
     }
 
-    /// A window position as a point in the content: x from the body's left edge, y from the content's top.
-    pub(super) fn content_point(&self, at: Point<Pixels>) -> ContentPoint {
-        let body = self.body.get();
-        ContentPoint {
-            x: f32::from(at.x - body.origin.x),
-            y: f32::from(at.y - body.origin.y) + self.scroll_top(),
-        }
+    /// The left button went down on a group's head: that selects the group (with Ctrl too).
+    pub(super) fn head_down(
+        &mut self,
+        group: usize,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        cx.stop_propagation();
+        window.focus(&self.focus, cx);
+        self.activate_pane(cx);
+        let Some((rows, _)) = self.snapshot(cx) else {
+            return;
+        };
+        let add = event.modifiers.control || event.modifiers.platform;
+        let pane = self.pane;
+        // The keyboard goes to the group's first item, which can be far from here: the view stays.
+        self.scrolled_to = self.explorer.update(cx, |explorer, cx| {
+            explorer.select_group(&rows, group, add, cx);
+            let tab = explorer.pane_tab(pane)?;
+            tab.selection.focus().map(Path::to_path_buf)
+        });
     }
 
     /// The pointer moved with a marquee under way.
@@ -235,8 +255,8 @@ impl FileGrid {
             cx.notify();
             return;
         }
-        let here = self.content_point(event.position);
-        let Some(marquee) = &mut self.marquee else {
+        let here = self.view().map(|view| view.in_content(event.position));
+        let (Some(here), Some(marquee)) = (here, &mut self.marquee) else {
             return;
         };
         marquee.pointer = event.position;
@@ -255,28 +275,13 @@ impl FileGrid {
     /// Selects what the marquee covers now: the tiles under its rectangle, with what was selected at the start when
     /// Ctrl was held. The first tile it covers is the anchor, the last the focus.
     fn marquee_apply(&mut self, cx: &mut Context<Self>) {
-        let (Some(metrics), Some((rows, _))) = (self.metrics, self.snapshot(cx)) else {
+        let (Some(view), Some((rows, _))) = (self.view(), self.snapshot(cx)) else {
             return;
         };
         let Some(marquee) = &self.marquee else {
             return;
         };
-        let (a, b) = (marquee.start, self.content_point(marquee.pointer));
-        // Tiles run from the right in Arabic: the columns are counted from there.
-        let rtl = i18n::is_rtl();
-        let mirrored = |p: ContentPoint| ContentPoint {
-            x: if rtl { metrics.content_w - p.x } else { p.x },
-            y: p.y,
-        };
-        let hits = marquee_hits(
-            mirrored(a),
-            mirrored(b),
-            rows.len(),
-            metrics.row_height,
-            metrics.cols,
-            metrics.content_w,
-            metrics.pad,
-        );
+        let hits = view.plan.hits(marquee.start, view.in_content(marquee.pointer));
         let (first, last) = (hits.first().copied(), hits.last().copied());
         let summary = (hits.len(), first, last);
         if marquee.last == Some(summary) {
@@ -294,30 +299,30 @@ impl FileGrid {
         });
     }
 
-    /// Every so often while a marquee is held near the top or bottom: scroll that way by half a row.
+    /// Every so often while a marquee is held near an edge the tiles scroll to: scroll that way by half a line.
     fn marquee_scroll_tick(&mut self, cx: &mut Context<Self>) {
-        let (Some(metrics), Some(marquee)) = (self.metrics, &self.marquee) else {
+        let (Some(view), Some(metrics), Some(marquee)) = (self.view(), self.metrics, &self.marquee) else {
             return;
         };
         if !marquee.shown {
             return;
         }
-        let body = self.body.get();
-        let (top, bottom) = (f32::from(body.origin.y), f32::from(body.origin.y + body.size.height));
-        let y = f32::from(marquee.pointer.y);
+        let pointer = view.in_content(marquee.pointer);
+        let at = match view.plan.flow() {
+            Flow::Across => pointer.y,
+            Flow::Down => pointer.x,
+        } - view.along;
         let edge = metrics.rem * MARQUEE_EDGE;
-        let step = if y < top + edge {
+        let step = if at < edge {
             -1.0
-        } else if y > bottom - edge {
+        } else if at > view.screen() - edge {
             1.0
         } else {
             return;
         };
-        let rows = self.snapshot(cx).map_or(0, |(rows, _)| rows.len());
-        let content = nearest_f32(rows.div_ceil(metrics.cols.max(1))) * metrics.row_height;
-        let most = (content - f32::from(body.size.height)).max(0.0);
-        let to = (self.scroll_top() + step * metrics.row_height / 2.0).clamp(0.0, most);
-        if (to - self.scroll_top()).abs() > f32::EPSILON {
+        let most = (view.plan.length() - view.screen()).max(0.0);
+        let to = (view.along + step * metrics.row_height / 2.0).clamp(0.0, most);
+        if (to - view.along).abs() > f32::EPSILON {
             self.set_scroll_top(to);
             self.marquee_apply(cx);
             cx.notify();
@@ -424,8 +429,13 @@ impl FileGrid {
         self.zoom_by(crate::stage::Notches::of_pinch(event.delta), event.position, cx);
     }
 
-    /// This pane's tiles `steps` sizes bigger (smaller below zero), or medium again for 0. The other pane's stay.
+    /// This pane's tiles `steps` sizes bigger (smaller below zero), or medium again for 0. The other pane's stay. Names
+    /// and cards have sizes the app keeps, so there the key goes on to it.
     pub(super) fn zoom_tiles(&mut self, steps: i64, cx: &mut Context<Self>) {
+        if self.layout != ViewMode::Grid {
+            cx.propagate();
+            return;
+        }
         let pane = self.pane;
         self.explorer.update(cx, |explorer, cx| {
             let tab = explorer.pane_tab_id(pane);
@@ -439,8 +449,8 @@ impl FileGrid {
     /// the pointer where it was. At the biggest the pane's stage gives a little, once a spin
     /// ([`FileGridEvent::Limit`]).
     fn zoom_by(&mut self, delta: f32, at: Point<Pixels>, cx: &mut Context<Self>) {
-        // Tiles move to other rows as they zoom, which would make the rename box anew.
-        if self.is_renaming() {
+        // Tiles move to other rows as they zoom, which would make the rename box anew. Names have no zoom.
+        if self.is_renaming() || self.layout != ViewMode::Grid {
             return;
         }
         let turn = self.wheel.turn(delta, Instant::now());

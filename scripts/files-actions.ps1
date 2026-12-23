@@ -3,9 +3,9 @@
     Lists the actions of Files as rows of docs/feature-parity.md.
 
 .DESCRIPTION
-    Reads every `*Action.cs` under `src/Files.App/Actions/` of a Files checkout (abstract `Base*` classes and the `I*` interfaces left out),
-    takes its category (the folder), class name, label, description and shortcut, and prints one Markdown table row
-    per action with the status `open`. Labels and descriptions are looked up in Files' English resources
+    Reads every class named `*Action` under `src/Files.App/Actions/` of a Files checkout, abstract ones left
+    out, takes its category (the folder), class name, label, description and shortcut, and prints one Markdown table
+    row per action with the status `open`. Labels and descriptions are looked up in Files' English resources
     (`src/Files.App/Strings/en-US/Resources.resw`); where an action builds its label at run time, the resource key
     is shown instead.
 
@@ -48,15 +48,27 @@ function Resolve-HotKey([string] $source) {
     if ($modifiers) { "$modifiers+$($found.Groups[1].Value)" } else { $found.Groups[1].Value }
 }
 
-$files = Get-ChildItem -Recurse -Path $actions -Filter '*Action.cs' | Where-Object { $_.BaseName -notlike 'Base*' -and $_.BaseName -cnotmatch '^I[A-Z]' } |
-    Sort-Object { $_.Directory.Name }, BaseName
-foreach ($file in $files) {
+# A file can hold several actions, and abstract classes beside them: each class is read on its own, up to the next.
+$classes = '(?m)^[ \t]*(?:(?:public|internal|sealed|partial|abstract)[ \t]+)*class[ \t]+(\w+)'
+$rows = foreach ($file in Get-ChildItem -Recurse -Path $actions -Filter '*.cs') {
     $source = Get-Content -Raw -Encoding utf8 $file.FullName
-    if ($source -match '\babstract\s+(partial\s+)?class\b') { continue }
-    $category = $file.Directory.FullName.Substring($actions.Length).Trim('\')
-    $label = Resolve-String $source 'Label'
-    $description = Resolve-String $source 'Description'
-    $hotKey = Resolve-HotKey $source
+    $found = [regex]::Matches($source, $classes)
+    for ($i = 0; $i -lt $found.Count; $i++) {
+        $name = $found[$i].Groups[1].Value
+        if ($found[$i].Value -match '\babstract\b' -or $name -notlike '*Action') { continue }
+        $end = if ($i + 1 -lt $found.Count) { $found[$i + 1].Index } else { $source.Length }
+        [pscustomobject]@{
+            Folder   = $file.Directory.Name
+            Name     = $name
+            Category = $file.Directory.FullName.Substring($actions.Length).Trim('\') -replace '\\', '/'
+            Source   = $source.Substring($found[$i].Index, $end - $found[$i].Index)
+        }
+    }
+}
+foreach ($row in $rows | Sort-Object Folder, Name) {
+    $label = Resolve-String $row.Source 'Label'
+    $description = Resolve-String $row.Source 'Description'
+    $hotKey = Resolve-HotKey $row.Source
     $note = (@($label, $description, $hotKey) | Where-Object { $_ }) -join ' · '
-    "| $($file.BaseName) | $category | | open | $($note -replace '\|', '\|') |"
+    "| $($row.Name) | $($row.Category) | | open | $($note -replace '\|', '\|') |"
 }

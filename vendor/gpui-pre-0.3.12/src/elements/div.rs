@@ -1618,6 +1618,13 @@ pub trait StatefulInteractiveElement: InteractiveElement {
         self
     }
 
+    /// Glint: whether what this scrolls sideways begins at its right end, as in a mirrored window: a turn of the
+    /// wheel then goes on to the left.
+    fn wheel_from_end(mut self, from_end: bool) -> Self {
+        self.interactivity().wheel_from_end = from_end;
+        self
+    }
+
     /// Restrict scrolling of this element to the axis of the input gesture.
     ///
     /// See [`Style::restrict_scroll_to_axis`](crate::Style::restrict_scroll_to_axis) for details.
@@ -2235,6 +2242,8 @@ pub struct Interactivity {
     pub(crate) ongoing_scroll: Option<Rc<RefCell<OngoingScroll>>>,
     /// Glint: how high the rows are that a notch of the wheel goes by, in a list of short ones (see `wheel_glide`).
     pub(crate) wheel_row: Option<Pixels>,
+    /// Glint: see `wheel_from_end`.
+    pub(crate) wheel_from_end: bool,
     pub(crate) group: Option<SharedString>,
     /// The base style of the element, before any modifications are applied
     /// by focus, active, etc.
@@ -3448,6 +3457,7 @@ impl Interactivity {
             // Glint: a wheel's line is a third of 100 px, not the window's text line (see `wheel_glide`).
             let line_height = crate::wheel_glide::line_height(window);
             let wheel_row = self.wheel_row;
+            let wheel_from_end = self.wheel_from_end;
             let hitbox = hitbox.clone();
             let current_view = window.current_view();
             window.on_mouse_event(move |event: &ScrollEvent, phase, window, cx| {
@@ -3472,7 +3482,7 @@ impl Interactivity {
                         Overflow::Scroll
                             if !restrict_scroll_to_axis && overflow.y != Overflow::Scroll =>
                         {
-                            delta.y
+                            if wheel_from_end { -delta.y } else { delta.y }
                         }
                         _ => Pixels::ZERO,
                     };

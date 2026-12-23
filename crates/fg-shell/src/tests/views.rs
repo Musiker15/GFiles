@@ -2,9 +2,11 @@
 //! the next.
 
 use super::*;
+use fg_views::layout_menu::row_size;
 use glint_core::thumbs::Thumbnail;
 use glint_explorer::core_bridge::CallError;
-use glint_model::grid::TileSize;
+use glint_model::grid::{TileSize, cards_size, names_size};
+use glint_model::groups::GroupBy;
 use glint_model::store::ViewMode;
 use glint_views::components::file_grid::thumbnail::Ask;
 use glint_views::components::shown::{Shown, shown_in};
@@ -66,6 +68,33 @@ fn each_layout_draws_its_view(cx: &mut TestAppContext) {
             "{key}: the folder above stands beside the columns only"
         );
     }
+}
+
+#[gpui_kit::test]
+fn ctrl_shift_2_shows_the_list(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-shift-2");
+    assert_eq!(view(&mut visual), Some(Shown::Grid));
+    let view = read(&mut visual, |e| e.active_tab().expect("a tab").view);
+    assert_eq!(view, ViewMode::Names);
+    assert!(testing::has_id(&mut visual, ("file-grid-picture", 0usize)));
+    press(&mut visual, "home");
+    press(&mut visual, "down");
+    assert_eq!(chosen(&mut visual), ["alpha.txt"], "the names have the keyboard");
+}
+
+#[gpui_kit::test]
+fn ctrl_shift_3_shows_the_cards(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-shift-3");
+    let view = read(&mut visual, |e| e.active_tab().expect("a tab").view);
+    assert_eq!(view, ViewMode::Cards);
+    assert!(testing::has_id(&mut visual, ("file-grid-kind", 0usize)));
+    press(&mut visual, "home");
+    press(&mut visual, "right");
+    assert_eq!(chosen(&mut visual), ["alpha.txt"], "the cards have the keyboard");
 }
 
 #[gpui_kit::test]
@@ -180,6 +209,126 @@ fn the_disk_map_and_time_machine_take_the_page_and_escape_leaves_them(cx: &mut T
     action(&mut visual, Box::new(glint_kit::actions::DiskUsage));
     press(&mut visual, "escape");
     assert_eq!(view(&mut visual), Some(Shown::List));
+}
+
+#[gpui_kit::test]
+fn the_groups_go_from_layout_to_layout(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| e.set_group(GroupBy::Kind, cx));
+    });
+    for (key, heads) in [
+        ("ctrl-shift-1", true),
+        ("ctrl-shift-2", true),
+        ("ctrl-shift-3", true),
+        ("ctrl-shift-4", true),
+        ("ctrl-shift-5", false),
+    ] {
+        press(&mut visual, key);
+        assert_eq!(testing::has_id(&mut visual, ("file-group", 0usize)), heads, "{key}");
+    }
+}
+
+#[gpui_kit::test]
+fn the_key_for_the_adaptive_layout_turns_it_on_and_off(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let photos = (0..6).map(|n| file("C:\\photos", &format!("{n}.jpg"), 1, 0));
+    disk.folder("C:\\photos", photos.collect());
+    let mut visual = open(cx, &disk, "C:\\photos");
+    let follows = |visual: &mut VisualTestContext| {
+        visual.update(|_, cx| explorer::explorer(cx).read(cx).follows_the_folder(None, cx))
+    };
+    assert_eq!(view(&mut visual), Some(Shown::Grid), "as in Files before anyone chose");
+    assert!(follows(&mut visual));
+    press(&mut visual, "ctrl-shift-1");
+    assert_eq!(view(&mut visual), Some(Shown::List));
+    press(&mut visual, "ctrl-shift-6");
+    assert_eq!(view(&mut visual), Some(Shown::Grid));
+    // Again, the grid stays and is the folder's own.
+    press(&mut visual, "ctrl-shift-6");
+    assert_eq!(view(&mut visual), Some(Shown::Grid));
+    assert!(!follows(&mut visual));
+}
+
+/// The sizes there are now: of the rows, the names, the cards and the tiles.
+fn sizes(visual: &mut VisualTestContext) -> (usize, usize, usize, TileSize) {
+    visual.update(|_, cx| {
+        let tiles = explorer::explorer(cx).read(cx).tile_size(None, cx);
+        (row_size(cx), names_size(), cards_size(), tiles)
+    })
+}
+
+#[gpui_kit::test]
+fn the_keys_resize_the_layout_that_shows(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let begin = (2, 2, 1, TileSize::Medium);
+    assert_eq!(sizes(&mut visual), begin);
+    for (layout, bigger) in [
+        ("ctrl-shift-1", (3, 2, 1, TileSize::Medium)),
+        ("ctrl-shift-2", (2, 3, 1, TileSize::Medium)),
+        ("ctrl-shift-3", (2, 2, 2, TileSize::Medium)),
+        ("ctrl-shift-4", (2, 2, 1, TileSize::Large)),
+        ("ctrl-shift-5", (3, 2, 1, TileSize::Medium)),
+        // Texts, so it comes to the rows.
+        ("ctrl-shift-6", (3, 2, 1, TileSize::Medium)),
+    ] {
+        press(&mut visual, layout);
+        for larger in ["ctrl-=", "ctrl-+"] {
+            press(&mut visual, larger);
+            assert_eq!(sizes(&mut visual), bigger, "{layout} {larger}");
+            press(&mut visual, "ctrl--");
+            assert_eq!(sizes(&mut visual), begin, "{layout} and back");
+        }
+        press(&mut visual, "ctrl-=");
+        press(&mut visual, "ctrl-0");
+        assert_eq!(sizes(&mut visual), begin, "{layout} as usual");
+    }
+}
+
+#[gpui_kit::test]
+fn the_smallest_and_the_biggest_stay(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    for (layout, steps) in [("ctrl-shift-1", 5), ("ctrl-shift-2", 5), ("ctrl-shift-3", 4)] {
+        press(&mut visual, layout);
+        let size = |visual: &mut VisualTestContext| {
+            let (rows, names, cards, _) = sizes(visual);
+            match layout {
+                "ctrl-shift-1" => rows,
+                "ctrl-shift-2" => names,
+                _ => cards,
+            }
+        };
+        for (key, end) in [("ctrl-=", steps), ("ctrl--", 1)] {
+            for _ in 0..7 {
+                press(&mut visual, key);
+            }
+            assert_eq!(size(&mut visual), end, "{layout} {key}");
+        }
+    }
+}
+
+#[gpui_kit::test]
+fn where_no_files_show_the_keys_resize_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let begin = sizes(&mut visual);
+    visual.update(|window, cx| window.dispatch_action(Box::new(glint_kit::actions::DiskUsage), cx));
+    frame(&mut visual);
+    press(&mut visual, "ctrl-=");
+    assert_eq!(sizes(&mut visual), begin, "on the disk map");
+    press(&mut visual, "escape");
+    press(&mut visual, "ctrl-t");
+    assert_eq!(view(&mut visual), Some(Shown::ThisPc));
+    press(&mut visual, "ctrl-=");
+    assert_eq!(sizes(&mut visual), begin, "on the home page");
+    press(&mut visual, "ctrl-w");
+    press(&mut visual, "ctrl-,");
+    press(&mut visual, "ctrl-=");
+    assert_eq!(sizes(&mut visual), begin, "in the settings");
 }
 
 #[gpui_kit::test]

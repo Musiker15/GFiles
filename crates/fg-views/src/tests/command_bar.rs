@@ -5,6 +5,7 @@ use crate::layout_menu::{LayoutChoice, row_size, set_row_size};
 use crate::testing::{frame, greyed, on_explorer, open};
 use glint_explorer::explorer::fake::{FakeDisk, file, folder};
 use glint_explorer::explorer::{self, NavOptions};
+use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
 use glint_model::entries::{Sort, SortKey};
@@ -115,6 +116,7 @@ fn the_layout_button_shows_the_view_it_is_on(cx: &mut TestAppContext) {
         (LayoutChoice::Grid, "Layout: Grid"),
         (LayoutChoice::DiskMap, "Layout: Disk usage"),
         (LayoutChoice::Columns, "Layout: Columns"),
+        (LayoutChoice::List, "Layout: List"),
         (LayoutChoice::Details, "Layout: Details"),
     ] {
         visual.update(|_, cx| choice.choose(cx));
@@ -122,6 +124,30 @@ fn the_layout_button_shows_the_view_it_is_on(cx: &mut TestAppContext) {
         assert_eq!(visual.update(|_, cx| LayoutChoice::of(cx)), choice);
         assert!(glint::has(&mut visual, name), "{name}");
     }
+}
+
+#[gpui_kit::test]
+fn the_flyout_offers_the_layout_that_suits_the_folder(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    visual.update(|_, cx| LayoutChoice::Grid.choose(cx));
+    frame(&mut visual);
+    click(&mut visual, "fg-layout");
+    click(&mut visual, "fg-layout-adaptive");
+    assert_eq!(tab(&mut visual, |tab| tab.view), ViewMode::List, "texts in rows");
+    assert_eq!(visual.update(|_, cx| LayoutChoice::of(cx)), LayoutChoice::Adaptive);
+    assert!(glint::has(&mut visual, "Layout: Adaptive"));
+    // The slider is that of the layout it came to.
+    click(&mut visual, "fg-layout");
+    assert!(glint::has_id(&mut visual, "fg-layout-size"));
+    click(&mut visual, "fg-layout-details");
+    assert_eq!(visual.update(|_, cx| LayoutChoice::of(cx)), LayoutChoice::Details);
+    assert!(glint::has(&mut visual, "Layout: Details"));
+    // With one layout for all there is nothing to go by.
+    visual.update(|_, cx| state::update(cx, |settings| settings.folder.per_folder_views = false));
+    frame(&mut visual);
+    click(&mut visual, "fg-layout");
+    assert!(greyed(&mut visual, "fg-layout-adaptive"));
 }
 
 #[gpui_kit::test]
@@ -161,6 +187,44 @@ fn the_size_slider_sets_the_row_height(cx: &mut TestAppContext) {
     assert!(glint::has_id(&mut visual, "fg-layout-menu"), "it stays for another try");
     visual.update(|_, cx| set_row_size(cx, 2));
     assert_eq!(height(&mut visual).round(), 36., "the usual one");
+}
+
+#[gpui_kit::test]
+fn the_slider_sets_the_size_of_the_list_and_of_the_cards(cx: &mut TestAppContext) {
+    use glint_model::grid::{cards_size, names_size};
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    let rows = visual.update(|_, cx| row_size(cx));
+    for (layout, size, steps) in [
+        (LayoutChoice::List, names_size as fn() -> usize, 5),
+        (LayoutChoice::Cards, cards_size, 4),
+    ] {
+        visual.update(|_, cx| layout.choose(cx));
+        frame(&mut visual);
+        click(&mut visual, "fg-layout");
+        let slider = glint::bounds_of(&mut visual, "fg-layout-size");
+        for (x, wanted) in [(slider.right() - px(2.), steps), (slider.left() + px(2.), 1)] {
+            glint::press_at(&mut visual, point(x, slider.center().y), 1);
+            assert_eq!(size(), wanted, "{layout:?}");
+        }
+        glint::press(&mut visual, "escape");
+    }
+    assert_eq!(visual.update(|_, cx| row_size(cx)), rows, "the rows keep theirs");
+}
+
+#[gpui_kit::test]
+fn the_flyouts_words_start_where_reading_does(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    for rtl in [false, true] {
+        let (mut visual, _) = window_on(cx, "C:\\x", rtl);
+        click(&mut visual, "fg-layout");
+        let menu = glint::bounds_of(&mut visual, "fg-layout-menu");
+        let heads = ["fg-layout-title", "fg-layout-size-title"].map(|id| glint::bounds_of(&mut visual, id));
+        glint::set_rtl(false);
+        for head in heads {
+            assert_eq!(head.center().x > menu.center().x, rtl, "{head:?} in {menu:?}");
+        }
+    }
 }
 
 #[gpui_kit::test]

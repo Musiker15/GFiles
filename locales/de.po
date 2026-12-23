@@ -17317,6 +17317,102 @@ msgstr "Ordner mit einem Klick öffnen"
 msgid "{entry} in the context menu"
 msgstr "{entry} im Kontextmenü"
 
+#: crates/fg-*
+msgid "Show the names of labels and tags after the item's name"
+msgstr "Namen von Labels und Tags hinter dem Elementnamen anzeigen"
+
+#: crates/fg-*
+msgid "They tell labels of the same color apart"
+msgstr "So lassen sich Labels mit derselben Farbe unterscheiden"
+
+#: crates/fg-*
+msgid "Cards"
+msgstr "Karten"
+
+#: crates/fg-*
+msgid "Cards ({0})"
+msgstr "Karten ({0})"
+
+#: crates/fg-*
+msgid "Show as details"
+msgstr "Als Details anzeigen"
+
+#: crates/fg-*
+msgid "Show as cards"
+msgstr "Als Karten anzeigen"
+
+#: crates/fg-*
+msgid "Modified: {date}"
+msgstr "Geändert: {date}"
+
+#: crates/fg-*
+msgid "Dimensions: {size}"
+msgstr "Abmessungen: {size}"
+
+#: crates/fg-*
+msgid "Duration: {time}"
+msgstr "Dauer: {time}"
+
+#: crates/fg-*
+msgid "Version: {version}"
+msgstr "Version: {version}"
+
+#: crates/fg-*
+msgid "Adaptive"
+msgstr "Adaptiv"
+
+#: crates/fg-*
+msgid "Adaptive ({0})"
+msgstr "Adaptiv ({0})"
+
+#: crates/fg-*
+msgid "Adaptive isn't available while all folders share one layout"
+msgstr "„Adaptiv“ ist nicht verfügbar, solange alle Ordner dasselbe Layout haben"
+
+#: crates/fg-*
+msgid "Default layout"
+msgstr "Standardlayout"
+
+#: crates/fg-*
+msgid "How a folder opens that has no layout of its own yet. Adaptive shows pictures, videos and music as a grid and other files with their details."
+msgstr "So öffnet sich ein Ordner, der noch kein eigenes Layout hat. „Adaptiv“ zeigt Bilder, Videos und Musik als Raster und andere Dateien mit ihren Details."
+
+#: crates/fg-*
+msgid "All folders share one layout. To choose a default for new ones, turn off the sync above."
+msgstr "Alle Ordner haben dasselbe Layout. Um ein Standardlayout zu wählen, schalten Sie oben „Layout und Sortierung für alle Ordner gleich“ aus."
+
+#: crates/fg-*
+msgid "The layout that suits what is in the folder"
+msgstr "Das Layout, das zum Inhalt des Ordners passt"
+
+#: crates/fg-*
+msgid "Size of the list"
+msgstr "Größe der Liste"
+
+#: crates/fg-*
+msgid "Size of the cards"
+msgstr "Größe der Karten"
+
+#: crates/fg-*
+msgid "{step} of 4"
+msgstr "{step} von 4"
+
+#: crates/fg-*
+msgid "Size of the items in columns"
+msgstr "Größe der Elemente in Spalten"
+
+#: crates/fg-*
+msgid "Larger items"
+msgstr "Größere Elemente"
+
+#: crates/fg-*
+msgid "Items in the usual size"
+msgstr "Elemente in der üblichen Größe"
+
+#: crates/fg-*
+msgid "For every folder where you haven't chosen others with a right-click on the list's header. Folders of pictures, videos or music begin with columns that suit them."
+msgstr "Für jeden Ordner, in dem Sie nicht mit Rechtsklick auf den Kopf der Liste andere gewählt haben. Ordner mit Bildern, Videos oder Musik beginnen mit passenden eigenen Spalten."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

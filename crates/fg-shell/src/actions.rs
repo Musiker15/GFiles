@@ -3,7 +3,7 @@
 
 use crate::window::FilesWindow;
 use crate::{compare, drives, keys, pairs, settings_tab};
-use fg_views::layout_menu::{can_map, choose_view, toggle_disk_usage};
+use fg_views::layout_menu::{LayoutAdaptive, can_map, choose_view, resize, toggle_adaptive, toggle_disk_usage};
 use fg_views::settings;
 use fg_views::tab_bar;
 use fg_views::{choices, closing};
@@ -95,13 +95,16 @@ fn moving(root: Root, cx: &mut Context<FilesWindow>) -> Root {
 fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|_, _: &actions::ListView, _, cx| choose_view(ViewMode::List, cx)))
         .on_action(cx.listener(|_, _: &actions::GridView, _, cx| choose_view(ViewMode::Grid, cx)))
+        .on_action(cx.listener(|_, _: &actions::NamesView, _, cx| choose_view(ViewMode::Names, cx)))
+        .on_action(cx.listener(|_, _: &actions::CardsView, _, cx| choose_view(ViewMode::Cards, cx)))
         .on_action(cx.listener(|_, _: &actions::ColumnsView, _, cx| choose_view(ViewMode::Columns, cx)))
+        .on_action(cx.listener(|_, _: &LayoutAdaptive, _, cx| toggle_adaptive(cx)))
         .on_action(cx.listener(|_, _: &actions::FlatView, _, cx| {
             explorer(cx, |e, cx| e.toggle_flat_view(cx).detach());
         }))
-        .on_action(cx.listener(|_, _: &actions::GridLarger, _, cx| explorer(cx, |e, cx| e.zoom_grid(1, None, cx))))
-        .on_action(cx.listener(|_, _: &actions::GridSmaller, _, cx| explorer(cx, |e, cx| e.zoom_grid(-1, None, cx))))
-        .on_action(cx.listener(|_, _: &actions::GridReset, _, cx| explorer(cx, |e, cx| e.zoom_grid(0, None, cx))))
+        .on_action(cx.listener(|_, _: &actions::GridLarger, _, cx| resize(1, cx)))
+        .on_action(cx.listener(|_, _: &actions::GridSmaller, _, cx| resize(-1, cx)))
+        .on_action(cx.listener(|_, _: &actions::GridReset, _, cx| resize(0, cx)))
         .on_action(cx.listener(|_, _: &actions::FreezeOrder, _, cx| explorer(cx, |e, cx| e.toggle_frozen(None, cx))))
         .on_action(cx.listener(|_, _: &actions::DiskUsage, _, cx| toggle_disk_usage(cx)))
         .on_action(cx.listener(|_, _: &actions::ToggleTimeMachine, _, cx| toggle_time_machine(cx)))

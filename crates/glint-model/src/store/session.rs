@@ -5,8 +5,9 @@ use crate::location::Location;
 use crate::mosaic::Saved;
 use serde::{Deserialize, Deserializer, Serialize};
 
-/// How a tab shows a folder: a list with columns, or a grid of thumbnails.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+/// How a tab shows a folder: a list with columns, or a grid of thumbnails. A kept word this version doesn't know is the
+/// list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ViewMode {
     /// Rows with one column per attribute.
@@ -15,6 +16,41 @@ pub enum ViewMode {
     Grid,
     /// One column per folder level, each listing the folder chosen in the one before.
     Columns,
+    /// Small pictures with the names beside them, down one column and on in the next.
+    Names,
+    /// Cards that say more of an item than its name.
+    Cards,
+}
+
+impl ViewMode {
+    /// All of them.
+    pub const ALL: [Self; 5] = [Self::List, Self::Grid, Self::Columns, Self::Names, Self::Cards];
+
+    /// The word it is kept as.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::List => "list",
+            Self::Grid => "grid",
+            Self::Columns => "columns",
+            Self::Names => "names",
+            Self::Cards => "cards",
+        }
+    }
+
+    /// Whether the items are tiles, and not rows.
+    #[must_use]
+    pub const fn tiled(self) -> bool {
+        matches!(self, Self::Grid | Self::Names | Self::Cards)
+    }
+}
+
+impl<'de> Deserialize<'de> for ViewMode {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let word = String::deserialize(deserializer)?;
+        let known = Self::ALL.into_iter().find(|view| view.key() == word);
+        Ok(known.unwrap_or(Self::List))
+    }
 }
 
 /// One pane of the session: its tabs' folders, the active one, and how each tab shows folders.

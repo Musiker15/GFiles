@@ -650,6 +650,31 @@ fn pins_saved_searches_and_remotes_toggle_and_replace() {
 }
 
 #[test]
+fn a_folder_goes_by_what_is_in_it_until_a_view_is_set() {
+    let mut state = AppState::default();
+    let folder = Location::parse("C:\\a");
+    let mut set = |view: Option<ViewMode>, adaptive: bool| {
+        let change = FolderViewPatch {
+            view,
+            adaptive,
+            ..Default::default()
+        };
+        state.set_folder_view(&folder, Some(change), 1);
+        state.folder_view(&folder).cloned().expect("a view of its own")
+    };
+    set(Some(ViewMode::Cards), false);
+    let own = set(None, true);
+    assert_eq!((own.view, own.adaptive), (None, true));
+    let text = serde_json::to_string(&own).unwrap();
+    assert!(text.contains(r#""adaptive":true"#), "{text}");
+    assert_eq!(serde_json::from_str::<FolderView>(&text).unwrap(), own);
+    let own = set(Some(ViewMode::List), false);
+    assert_eq!((own.view, own.adaptive), (Some(ViewMode::List), false));
+    let text = serde_json::to_string(&own).unwrap();
+    assert!(!text.contains("adaptive"), "what Glint kept stays as it was: {text}");
+}
+
+#[test]
 fn folder_views_merge_by_lower_case_path_and_forget_the_oldest() {
     let mut s = AppState::default();
     let grid = FolderViewPatch {
@@ -725,6 +750,18 @@ fn a_folders_grouping_is_kept_beside_its_sort_and_nothing_is_one_too() {
 }
 
 #[test]
+fn an_unknown_view_is_the_list() {
+    for view in ViewMode::ALL {
+        let text = serde_json::to_string(&view).expect("JSON");
+        assert_eq!(text, format!("{:?}", view.key()));
+        assert_eq!(serde_json::from_str::<ViewMode>(&text).expect("a view"), view);
+    }
+    // One word of a version after this one costs no more than itself.
+    let kept: Vec<ViewMode> = serde_json::from_str(r#"["grid","timeline","cards"]"#).expect("views");
+    assert_eq!(kept, [ViewMode::Grid, ViewMode::List, ViewMode::Cards]);
+}
+
+#[test]
 fn visits_count_and_forget_the_least_used() {
     let mut s = AppState::default();
     s.record_visit(&place("C:\\a"), 1000);
@@ -789,7 +826,8 @@ fn wrong_shaped_parts_load_as_defaults() {
     let session = s.session.unwrap();
     assert!(session.dual);
     assert_eq!(session.panes[0].paths, [place("C:\\")]);
-    assert_eq!(session.panes[0].views, None);
+    // A view of another version is the list, and the others are as they were.
+    assert_eq!(session.panes[0].views, Some(vec![ViewMode::List, ViewMode::List]));
     assert_eq!((s.remotes[0].id.as_str(), s.remotes[0].user.as_str()), ("r", ""));
 }
 

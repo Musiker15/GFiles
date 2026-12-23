@@ -1,5 +1,5 @@
-//! What GFiles keeps of its look that Glint has no place for: how wide the sidebar is and whether it shows, how high the
-//! rows are, whether the bars show, how lists behave, and what is chosen for the home page, the sidebar and the start. It
+//! What GFiles keeps of its look that Glint has no place for: how wide the sidebar is and whether it shows, how big the
+//! items of each layout are, whether the bars show, how lists behave, and what is chosen for the home page, the sidebar and the start. It
 //! is a file beside Glint's saved state, read before the first frame and written once nothing has changed for a moment.
 
 use crate::window::FilesWindow;
@@ -10,7 +10,8 @@ use fg_views::sidebar;
 use glint_explorer::persistence;
 use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
-use glint_model::habits::{Dates, Habits, SWITCHES, Sizes};
+use glint_model::grid::{cards_size, names_size, set_cards_size, set_names_size};
+use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -44,6 +45,10 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
     let read: Value = serde_json::from_slice(bytes).unwrap_or_default();
     let own = Look::default();
     let flag = |key: &str, own: bool| read.get(key).and_then(Value::as_bool).unwrap_or(own);
+    let step = |key: &str, own: usize| {
+        let step = read.get(key).and_then(Value::as_u64);
+        step.and_then(|step| usize::try_from(step).ok()).unwrap_or(own)
+    };
     Look {
         sidebar_width: read
             .get("sidebar_width")
@@ -51,10 +56,9 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             .filter(|width| width.is_finite())
             .unwrap_or(own.sidebar_width),
         sidebar_open: flag("sidebar_open", own.sidebar_open),
-        row_size: read
-            .get("row_size")
-            .and_then(|value| serde_json::from_value(value.clone()).ok())
-            .unwrap_or(own.row_size),
+        row_size: step("row_size", own.row_size),
+        names_size: step("names_size", own.names_size),
+        cards_size: step("cards_size", own.cards_size),
         choices: Choices {
             hidden_parts: words(&read, "hidden_parts").map_or(own.choices.hidden_parts, BTreeSet::from_iter),
             hidden_sections: words(&read, "hidden_sections").map_or(own.choices.hidden_sections, BTreeSet::from_iter),
@@ -95,6 +99,8 @@ fn habits_in(read: &Value, own: Habits) -> Habits {
     }
     habits.dates = read["dates"].as_str().and_then(Dates::of_key).unwrap_or(own.dates);
     habits.sizes = read["sizes"].as_str().and_then(Sizes::of_key).unwrap_or(own.sizes);
+    let first_layout = read["first_layout"].as_str().and_then(FirstLayout::of_key);
+    habits.first_layout = first_layout.unwrap_or(own.first_layout);
     habits
 }
 
@@ -106,6 +112,7 @@ fn habits_out(mut habits: Habits, had: Option<&Value>) -> Value {
     }
     all.insert("dates".into(), habits.dates.key().into());
     all.insert("sizes".into(), habits.sizes.key().into());
+    all.insert("first_layout".into(), habits.first_layout.key().into());
     Value::Object(all)
 }
 
@@ -137,9 +144,11 @@ pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
     let mut look = parse(&bytes);
     // Each keeps within its own bounds, which are then what is kept.
     sidebar::set_width(cx, px(look.sidebar_width));
-    set_row_size(cx, look.row_size);
+    set_sizes(&look, cx);
     look.sidebar_width = f32::from(sidebar::width(cx));
     look.row_size = row_size(cx);
+    look.names_size = names_size();
+    look.cards_size = cards_size();
     choose(&look, cx);
     cx.set_global(Kept {
         look,
@@ -181,10 +190,17 @@ pub(crate) fn now(cx: &App) -> Look {
     window(cx).map_or_else(|| of_start(cx), |window| of(window.read(cx), cx))
 }
 
+/// Gives the layouts their sizes.
+fn set_sizes(look: &Look, cx: &mut App) {
+    set_row_size(cx, look.row_size);
+    set_names_size(look.names_size);
+    set_cards_size(look.cards_size);
+}
+
 /// Gives the window another look.
 pub(crate) fn change(look: &Look, cx: &mut App) {
     sidebar::set_width(cx, px(look.sidebar_width));
-    set_row_size(cx, look.row_size);
+    set_sizes(look, cx);
     choose(look, cx);
     if let Some(window) = window(cx) {
         window.update(cx, |window, cx| {
@@ -199,6 +215,8 @@ fn of(window: &FilesWindow, cx: &App) -> Look {
         sidebar_width: f32::from(sidebar::width(cx)),
         sidebar_open: window.sidebar_shown,
         row_size: row_size(cx),
+        names_size: names_size(),
+        cards_size: cards_size(),
         choices: choices(cx).clone(),
     }
 }
@@ -246,6 +264,8 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "sidebar_open": look.sidebar_open,
         "toolbar_shown": look.choices.toolbar,
         "row_size": look.row_size,
+        "names_size": look.names_size,
+        "cards_size": look.cards_size,
         "hidden_parts": look.choices.hidden_parts,
         "hidden_sections": look.choices.hidden_sections,
         "status_bar": look.choices.status_bar,

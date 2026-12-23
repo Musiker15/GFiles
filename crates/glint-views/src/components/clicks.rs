@@ -29,29 +29,47 @@ impl Spot {
             item: item.map(Path::to_path_buf),
         })
     }
+
+    fn folder(&self) -> (TabId, u64) {
+        (self.tab, self.sent)
+    }
 }
 
-/// The last press with the left button. Windows counts two quick presses at one place as a double click whatever is
-/// under them: the first may have opened a folder, and the second is then on one of its items.
+/// The last press with the left button. Windows counts quick presses at one place as clicks of one sequence whatever
+/// is under them: the first may have opened a folder, and the next ones are then on one of its items.
 #[derive(Default)]
-pub(crate) struct LastPress(Option<Spot>);
+pub(crate) struct LastPress {
+    on: Option<Spot>,
+    /// The tab and the folder the sequence began in.
+    began: Option<(TabId, u64)>,
+}
 
 impl LastPress {
-    /// A press on `spot`. Whether it is the second of a double click on it.
+    /// A press on `spot`. Whether it is the second or a later one of a sequence that began in this folder, and the one
+    /// before was on `spot` too.
     pub(crate) fn again(&mut self, spot: Option<Spot>, event: &MouseDownEvent) -> bool {
-        let twice = event.click_count >= 2 && spot.is_some() && self.0 == spot;
-        self.0 = spot;
+        let folder = spot.as_ref().map(Spot::folder);
+        if event.click_count < 2 || self.on.is_none() {
+            self.began = folder;
+        }
+        let twice = event.click_count >= 2 && spot.is_some() && self.on == spot && self.began == folder;
+        self.on = spot;
         twice
+    }
+
+    /// Whether a press on `spot` goes on with a sequence that began in another folder.
+    pub(crate) fn began_elsewhere(&self, spot: Option<&Spot>, event: &MouseDownEvent) -> bool {
+        event.click_count >= 2 && self.on.is_some() && self.began != spot.map(Spot::folder)
     }
 
     /// Whether the button went down on `spot`, and the tab hasn't gone anywhere since.
     pub(crate) fn was_on(&self, spot: Option<&Spot>) -> bool {
-        spot.is_some() && self.0.as_ref() == spot
+        spot.is_some() && self.on.as_ref() == spot
     }
 
     /// What was pressed was dragged, or a rectangle was drawn: the next press is a first one.
     pub(crate) fn forget(&mut self) {
-        self.0 = None;
+        *self = Self::default();
     }
 }
 
@@ -90,6 +108,12 @@ pub(crate) fn one_click_opens(entry: &FileEntry, explorer: &Explorer) -> bool {
         habits.click_opens_files
     };
     wanted && explorer.choosing().is_none() && !is_recycled(entry)
+}
+
+/// Whether the press `event` on `spot` is one too many: where one click opens folders, whoever double-clicks out of
+/// habit has the second press land in the folder the first one opened. It does nothing there, and nor do more of them.
+pub(crate) fn one_too_many(last: &LastPress, spot: Option<&Spot>, event: &MouseDownEvent) -> bool {
+    habits().click_opens_folders && last.began_elsewhere(spot, event)
 }
 
 /// The press `event` on `entry`: opens it once the button is let go, unless it is dragged first. Only the first press

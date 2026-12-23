@@ -9,13 +9,16 @@
 
 mod ahead;
 mod body;
+mod cards;
 mod commands;
 mod covers;
 mod drop;
 mod empty;
 mod folder_picture;
 mod header;
+mod item;
 mod keys;
+mod names;
 mod pane;
 mod picture_size;
 mod pointer;
@@ -23,6 +26,7 @@ mod rename;
 mod scrub;
 mod settle;
 mod tile;
+mod view;
 
 pub mod thumbnail;
 
@@ -46,10 +50,10 @@ use crate::{i18n, state, t, theme};
 use covers::FolderCovers;
 use glint_model::columns::DESCENDING;
 use glint_model::entries::{FileEntry, Sort, SortKey, is_archive_file, is_archived, is_recycled};
-use glint_model::grid::{
-    GridLayout, GridRoom, GridTile, Point as ContentPoint, grid_move, keep_place, marquee_hits, place_of, top_of,
-};
-use glint_model::num::{nearest_f32, saturating_usize};
+use glint_model::grid::{GridLayout, GridRoom, GridTile, Point as ContentPoint};
+use glint_model::num::saturating_usize;
+use glint_model::store::ViewMode;
+use glint_model::tiles::{Cell as TileCell, Flow, Plan, Slot};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -57,6 +61,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use thumbnail::Thumbnails;
+use view::{Scroll, View, inset};
 
 /// How far a press on a tile moves, in pixels, before it becomes a drag.
 const DRAG_AFTER: f32 = 6.0;
@@ -64,7 +69,7 @@ const DRAG_AFTER: f32 = 6.0;
 /// How far a marquee's pointer moves, in pixels, before it is drawn.
 const MARQUEE_AFTER: f32 = 4.0;
 
-/// Held within this many rems of the body's top or bottom, a marquee scrolls.
+/// Held within this many rems of the body's edges that the tiles scroll to, a marquee scrolls.
 const MARQUEE_EDGE: f32 = 1.5;
 
 /// How often a marquee at the edge scrolls.
@@ -114,7 +119,7 @@ struct Press {
 
 /// A marquee being dragged out over the empty part.
 struct Marquee {
-    /// Where it started: x from the body's left edge, y from the top of the content (scrolled part included).
+    /// Where it started, in the content.
     start: ContentPoint,
     /// Where the pointer is now, in the window.
     pointer: Point<Pixels>,
@@ -130,12 +135,11 @@ struct Marquee {
 /// once ([`FileGrid::pause`]), and the list asks where its rows' tiles were only in the frame after.
 #[derive(Clone)]
 pub struct Tiles {
+    view: View,
     metrics: Metrics,
     rows: Rows,
-    body: Bounds<Pixels>,
     /// A picture's side.
     side: f32,
-    scroll_top: f32,
 }
 
 impl Tiles {
@@ -143,42 +147,33 @@ impl Tiles {
     /// be). Where a row's picture flies from when the grid gives way to the list.
     #[must_use]
     pub fn picture_of(&self, path: &Path) -> Option<Bounds<Pixels>> {
-        let (metrics, body, side) = (self.metrics, self.body, self.side);
-        let at = self.rows.position_of(path)?;
-        let cols = metrics.cols.max(1);
-        let (row, col) = (at / cols, at % cols);
-        // The picture is in the middle of its cell, across (from the body's start edge: its right in Arabic).
-        let along = metrics.pad + (nearest_f32(col) + 0.5) * metrics.col_w - side / 2.;
-        let left = if i18n::is_rtl() {
-            f32::from(body.origin.x) + metrics.content_w - along - side
-        } else {
-            f32::from(body.origin.x) + along
-        };
-        let top = f32::from(body.origin.y) + nearest_f32(row) * metrics.row_height + tile::picture_top(metrics.rem)
-            - self.scroll_top;
-        Some(Bounds::new(point(px(left), px(top)), size(px(side), px(side))))
+        let cell = self.view.plan.slot(self.rows.position_of(path)?);
+        // The picture is in the middle of its cell, across.
+        Some(self.view.on_screen(Slot {
+            x: cell.x + (cell.width - self.side) / 2.,
+            y: cell.y + tile::picture_top(self.metrics.rem),
+            width: self.side,
+            height: self.side,
+        }))
     }
 
     /// The first tile that was on screen: what the list is asked to show at its top.
     #[must_use]
     pub fn first(&self) -> Option<crate::stage::Anchor> {
-        // The scroll is not negative and a row's height is above zero: the row's number is whole.
-        let row = saturating_usize((self.scroll_top / self.metrics.row_height.max(1.)).floor());
-        Some((self.rows.get(row * self.metrics.cols.max(1))?.path.clone(), None))
+        let first = saturating_usize(self.view.plan.place(self.view.along).floor());
+        Some((self.rows.get(first)?.path.clone(), None))
     }
 }
 
-/// Where the tiles are, as last drawn: what the marquee, the drops and the keyboard menu need to turn a pointer
-/// into a tile and a tile into a corner.
+/// The sizes the tiles were last drawn at. Where each lies is their plan's to say.
 #[derive(Clone, Copy, Debug)]
 struct Metrics {
+    /// How many tiles there are to a line: to a row, or to a column where they fill columns.
     cols: usize,
+    /// How thick a line is along the way the tiles scroll.
     row_height: f32,
-    /// The space before the first tile and after the last one in a row.
-    pad: f32,
-    col_w: f32,
-    /// The width the rows are laid out in: the body less the scroll bar's gutter.
-    content_w: f32,
+    /// How far from the body's left edge the tiles begin in a mirrored window ([`View::edge`]).
+    edge: f32,
     /// The gap around a tile in its cell (`m-0.5`).
     inset: f32,
     /// The window's rem, for the distances that follow the text size.
@@ -254,16 +249,18 @@ pub struct FileGrid {
     /// What is in the folders shown, for their pictures.
     covers: Entity<FolderCovers>,
     focus: FocusHandle,
-    scroll: UniformListScrollHandle,
+    scroll: Scroll,
+    /// What the tiles are, as the tab was drawn last.
+    layout: ViewMode,
     /// Where the body (below the header) was drawn last frame, shared with the paint callbacks.
     body: Rc<Cell<Bounds<Pixels>>>,
     /// Whether a press is under way (the window-level pointer listeners only do anything then).
     busy: Rc<Cell<bool>>,
     /// A fingerprint of the thumbnails last handed to the service (see `tile::show_thumbnails`).
     shown: Rc<Cell<u64>>,
-    /// The layout drawn last, to keep the place when it changes under the scroll position.
-    layout: Option<GridLayout>,
-    /// Where the tiles were drawn last.
+    /// Where the tiles were drawn last, to keep the place when that changes under the scroll position.
+    plan: Option<Rc<Plan>>,
+    /// The sizes they were drawn at.
     metrics: Option<Metrics>,
     /// The rows they were drawn from.
     drawn: Option<Rows>,
@@ -341,8 +338,7 @@ impl FileGrid {
         let covers = cx.new(|_| FolderCovers::new(explorer.clone()));
         let facts = row_facts::shared(cx);
         let asked: Rc<RefCell<Option<tile::Asked>>> = Rc::default();
-        let id = cx.entity_id();
-        let forget = asked.clone();
+        let (id, forget) = (cx.entity_id(), asked.clone());
         let (usage, moments) = (disk_usage::shared(cx), time_machine::shared(cx));
         let mut subscriptions = vec![
             cx.observe(&explorer, |_, _, cx| cx.notify()),
@@ -402,11 +398,12 @@ impl FileGrid {
             thumbs,
             covers,
             focus: cx.focus_handle(),
-            scroll: UniformListScrollHandle::new(),
+            scroll: Scroll::default(),
+            layout: ViewMode::Grid,
             body: Rc::new(Cell::new(Bounds::default())),
             busy: Rc::new(Cell::new(false)),
             shown: Rc::new(Cell::new(0)),
-            layout: None,
+            plan: None,
             metrics: None,
             drawn: None,
             zooming: crate::stage::Stagehand::default(),
@@ -471,22 +468,10 @@ impl FileGrid {
     /// Where the tile of `path` is drawn, among the tiles drawn last: where a flight into a folder begins and one
     /// out of it ends ([`crate::stage`]). None when it is not among them or is scrolled out of sight.
     pub fn spot_of(&self, path: &Path) -> Option<Bounds<Pixels>> {
-        let (metrics, rows) = (self.metrics?, self.drawn.as_ref()?);
-        let at = rows.row_of(path)?;
-        let cols = metrics.cols.max(1);
-        let (row, col) = (at / cols, at % cols);
-        let body = self.body.get();
-        // The tile's start edge, from the body's start edge (its left, or its right in Arabic).
-        let along = metrics.pad + nearest_f32(col) * metrics.col_w + metrics.inset;
-        let width = (metrics.col_w - 2. * metrics.inset).max(1.);
-        let left = if i18n::is_rtl() {
-            f32::from(body.origin.x) + metrics.content_w - along - width
-        } else {
-            f32::from(body.origin.x) + along
-        };
-        let top = f32::from(body.origin.y) + nearest_f32(row) * metrics.row_height + metrics.inset - self.scroll_top();
-        let height = (metrics.row_height - 2. * metrics.inset).max(1.);
-        let spot = Bounds::new(point(px(left), px(top)), size(px(width), px(height))).intersect(&body);
+        let (view, metrics) = (self.view()?, self.metrics?);
+        let at = self.drawn.as_ref()?.row_of(path)?;
+        let spot = view.on_screen(inset(view.plan.slot(at), metrics.inset));
+        let spot = spot.intersect(&view.body);
         (!spot.is_empty()).then_some(spot)
     }
 
@@ -494,11 +479,10 @@ impl FileGrid {
     #[must_use]
     pub fn tiles(&self) -> Option<Tiles> {
         Some(Tiles {
+            view: self.view()?,
             metrics: self.metrics?,
             rows: self.drawn.clone()?,
-            body: self.body.get(),
             side: self.thumb,
-            scroll_top: self.scroll_top(),
         })
     }
 
@@ -510,7 +494,7 @@ impl FileGrid {
         let Some((index, at)) = at.and_then(|at| Some((self.tile_at(at, tiles.rows.len())?, at))) else {
             return tiles.first();
         };
-        let under = f32::from(at.y - tiles.body.origin.y);
+        let under = f32::from(at.y - tiles.view.body.origin.y);
         Some((tiles.rows.get(index)?.path.clone(), Some(under)))
     }
 
@@ -597,10 +581,22 @@ impl FileGrid {
 
     /// The tiles per row and the row's height as last drawn (one tile and 1 px before the first frame).
     fn layout_now(&self) -> GridLayout {
-        self.layout.unwrap_or(GridLayout {
-            cols: 1,
-            row_height: 1.0,
-        })
+        self.metrics.map_or(
+            GridLayout {
+                cols: 1,
+                row_height: 1.0,
+            },
+            |metrics| GridLayout {
+                cols: metrics.cols,
+                row_height: metrics.row_height,
+            },
+        )
+    }
+
+    /// Whether the tiles lie in the same lines as in the last frame, however many there are.
+    fn same_layout(&self, m: &Measured) -> bool {
+        let flow = self.plan.as_ref().map(|plan| plan.flow());
+        flow == Some(m.plan.flow()) && self.layout_now() == m.layout
     }
 
     /// Clicking in a pane makes it the one the keyboard acts on.
@@ -611,22 +607,23 @@ impl FileGrid {
         }
     }
 
-    /// How far the grid is scrolled, pixels from the top.
+    /// How far the grid is scrolled, in pixels from the start of the content.
     fn scroll_top(&self) -> f32 {
-        let state = self.scroll.0.borrow();
-        (-f32::from(state.base_handle.offset().y)).max(0.0)
+        self.scroll.along()
     }
 
     fn set_scroll_top(&self, top: f32) {
-        self.scroll
-            .0
-            .borrow()
-            .base_handle
-            .set_offset(point(px(0.), px(-top.max(0.0))));
+        self.scroll.set(top);
     }
 
-    fn scroll_to_row(&self, row: usize) {
-        self.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
+    /// The tiles as they are seen, from where they were drawn last.
+    fn view(&self) -> Option<View> {
+        Some(View {
+            plan: self.plan.clone()?,
+            body: self.body.get(),
+            edge: self.metrics?.edge,
+            along: self.scroll.along(),
+        })
     }
 
     /// The sweep along the top of the tiles while the next folder is read: the bar the list shows.
@@ -686,7 +683,9 @@ struct PaneView {
     searched: String,
     /// In the pane the keyboard isn't acting on.
     inactive: bool,
-    /// How big the tab's tiles are.
+    /// What the tiles are.
+    layout: ViewMode,
+    /// How big the tab's tiles are in the grid.
     tile_size: glint_model::grid::TileSize,
     /// A name under every picture.
     names: bool,
@@ -705,7 +704,7 @@ struct PaneView {
 impl PaneView {
     /// What the tab's scroll position and layout are kept under.
     fn grid_key(&self) -> String {
-        format!("{}:grid", self.view_key)
+        format!("{}:{}", self.view_key, self.layout.key())
     }
 }
 
@@ -713,8 +712,6 @@ impl PaneView {
 struct Measured {
     /// The body's width.
     width: f32,
-    /// The scroll bar's gutter at the end of the list.
-    gutter: f32,
     body_height: f32,
     room: GridRoom,
     /// The room is a guess: the pane hasn't been drawn yet.
@@ -723,15 +720,26 @@ struct Measured {
     tile: GridTile,
     /// The square that thumbnails are asked for at.
     square: f32,
+    /// The space around a tile in its cell.
+    inset: f32,
     layout: GridLayout,
-    line_count: usize,
+    /// Where each tile lies.
+    plan: Rc<Plan>,
+    /// See [`View::edge`].
+    edge: f32,
+    /// How long the view is along the way the tiles scroll: 0 before it is known.
+    screen: f32,
 }
 
 impl Measured {
+    /// How far the tiles can be scrolled.
+    fn most(&self) -> f32 {
+        (self.plan.length() - self.screen).max(0.0)
+    }
+
     /// `top`, kept inside the content (when the body has been measured).
     fn wanted_top(&self, top: f32) -> f32 {
-        let most = (nearest_f32(self.line_count) * self.layout.row_height - self.body_height).max(0.0);
-        top.clamp(0.0, if self.body_height > 0.0 { most } else { f32::MAX })
+        top.clamp(0.0, if self.screen > 0.0 { self.most() } else { f32::MAX })
     }
 }
 

@@ -621,6 +621,7 @@ impl Explorer {
         self.update_tab(id, |t| t.kind = kind);
         self.resolve_view(id, cx);
         if !same || restore.is_some() {
+            self.update_tab(id, |t| t.opened_as = kind);
             self.show_as_kept(id, restore, cx);
         }
         self.rebuild_rows(id, cx);

@@ -282,6 +282,72 @@ fn a_long_name_wraps_in_the_box_over_the_tiles_two_lines(cx: &mut TestAppContext
     assert!(wrapped.is_contained_within(&tile), "{tile:?} {wrapped:?}");
 }
 
+/// In the layout of names the box is one line high, beside the picture, and as wide as the line leaves it.
+#[gpui_kit::test]
+fn renaming_shows_the_box_in_place(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let long = "a very long name that does not fit on one line of a column at all, however wide it is.txt";
+    let disk = FakeDisk::new();
+    disk.folder("C:\\x", vec![file("C:\\x", long, 1, 1), file("C:\\x", "b.txt", 1, 1)]);
+    let mut env = env(cx, &disk, plain());
+    env.explorer
+        .update(&mut env.visual, |e, cx| e.set_view(ViewMode::Names, None, cx));
+    for tile in [0, 1] {
+        env.click(tile);
+        env.f2();
+        env.frame();
+        let (line, picture, boxed) = env.visual.update(|window, cx| {
+            window.render_frame(cx);
+            (
+                window.find(("file-grid-tile", tile)).bounds(),
+                window.find(("file-grid-picture", tile)).bounds(),
+                window.find("file-grid-rename").bounds(),
+            )
+        });
+        assert!(boxed.is_contained_within(&line), "{boxed:?} in {line:?}");
+        assert!(boxed.left() >= picture.right(), "{boxed:?} after {picture:?}");
+        assert!(boxed.size.width > line.size.width * 0.8, "{boxed:?} in {line:?}");
+        env.press("escape");
+        assert!(!env.has_box());
+    }
+    assert_eq!(env.names(), [long, "b.txt"]);
+}
+
+/// On a card the box stands in the text, over the kind, and never over the picture.
+#[gpui_kit::test]
+fn renaming_a_card_keeps_the_box_inside_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let long = "a very long name that does not fit on one line of a card at all, however wide it may be.txt";
+    let disk = FakeDisk::new();
+    disk.folder("C:\\x", vec![file("C:\\x", long, 1, 1), file("C:\\x", "b.txt", 1, 1)]);
+    let mut env = env(cx, &disk, plain());
+    for size in 1..=4 {
+        glint_model::grid::set_cards_size(size);
+        env.explorer
+            .update(&mut env.visual, |e, cx| e.set_view(ViewMode::Cards, None, cx));
+        env.grid.update(&mut env.visual, |_, cx| cx.notify());
+        env.frame();
+        env.click(0);
+        env.f2();
+        env.frame();
+        let (card, picture, kind, boxed) = env.visual.update(|window, cx| {
+            window.render_frame(cx);
+            (
+                window.find(("file-grid-tile", 0usize)).bounds(),
+                window.find(("file-grid-picture", 0usize)).bounds(),
+                window.find(("file-grid-kind", 0usize)).bounds(),
+                window.find("file-grid-rename").bounds(),
+            )
+        });
+        assert!(boxed.is_contained_within(&card), "size {size}: {boxed:?} in {card:?}");
+        assert!(!boxed.intersects(&picture), "size {size}: {boxed:?} {picture:?}");
+        assert!(boxed.bottom() <= kind.top(), "size {size}: {boxed:?} {kind:?}");
+        env.press("escape");
+        assert!(!env.has_box());
+    }
+    assert_eq!(env.names(), [long, "b.txt"]);
+}
+
 #[gpui_kit::test]
 fn escape_ends_a_search_and_clears_a_filter(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -395,4 +461,37 @@ fn a_tab_rename_that_fails_keeps_the_box_and_what_was_typed(cx: &mut TestAppCont
     env.visual.update(|window, cx| window.input("c.txt", cx));
     env.press("enter");
     env.settle(|env| env.names().contains(&"c.txt".to_string()));
+}
+
+#[gpui_kit::test]
+fn renaming_brings_an_item_out_of_sight_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(2_000), plain());
+    for view in [ViewMode::Grid, ViewMode::Names, ViewMode::Cards] {
+        env.explorer.update(&mut env.visual, |e, cx| e.set_view(view, None, cx));
+        env.visual.run_until_parked();
+        env.grid.update(&mut env.visual, |grid, cx| {
+            grid.set_scroll_top(0.);
+            cx.notify();
+        });
+        env.frame();
+        env.click(1);
+        env.grid.update(&mut env.visual, |grid, cx| {
+            grid.set_scroll_top(9_000.);
+            cx.notify();
+        });
+        env.frame();
+        env.f2();
+        env.frame();
+        assert!(env.has_box(), "{view:?}");
+        let (body, boxed) = env.visual.update(|window, _| {
+            (
+                window.find("file-grid-body").bounds(),
+                window.find("file-grid-rename").bounds(),
+            )
+        });
+        assert!(boxed.is_contained_within(&body), "{view:?}: {boxed:?} in {body:?}");
+        env.press("escape");
+        assert!(!env.has_box());
+    }
 }

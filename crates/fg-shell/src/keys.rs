@@ -1,11 +1,12 @@
 //! Files' keys over Glint's (Files v4.4, `src/Files.App/Actions/**`, one action per file). Where both bind a key,
-//! Files' meaning holds, once GFiles can do what Files does there; until then Glint's stays. Not bound yet: the list,
-//! cards and adaptive layouts (Ctrl+Shift+2, 3, 6), the filter header (Ctrl+Shift+F keeps Glint's search), Redo
-//! (Ctrl+Y), Add item (Ctrl+Shift+I), the compact overlay (F12) and what belongs to Files alone, such as its log.
+//! Files' meaning holds, once GFiles can do what Files does there; until then Glint's stays. Not bound yet: the filter
+//! header (Ctrl+Shift+F keeps Glint's search), Redo (Ctrl+Y), Add item (Ctrl+Shift+I), the compact overlay (F12) and
+//! what belongs to Files alone, such as its log.
 //!
 //! The first key of an action is the one menus and tooltips show, so an action Files adds a second key to has its
 //! usual one here too, in front.
 
+use fg_views::layout_menu::LayoutAdaptive;
 use glint_kit::actions::{self as glint, Binding};
 use glint_model::english;
 
@@ -48,14 +49,6 @@ macro_rules! bind {
     };
 }
 
-/// Glint's keys that mean something else in Files, for a layout GFiles doesn't have yet.
-pub(crate) const DROPPED: &[(&str, &str)] = &[
-    // Files: the list layout (Glint: the grid).
-    ("ctrl-shift-2", "Workspace"),
-    // Files: the adaptive layout (Glint: the list).
-    ("ctrl-shift-6", "Workspace"),
-];
-
 /// What Glint can do and GFiles can't, so that nothing offers it.
 pub(crate) const LEFT_OUT: &[&str] = &[
     // Which sections the sidebar shows is on the page General of the settings.
@@ -86,10 +79,25 @@ static WITHOUT_KEYS: &[glint::Offered] = &[
 
 /// Files' keys, each with the file of its action.
 pub(crate) static FILES: &[Binding] = &[
-    // Display/LayoutAction.cs:22, 79, 100
-    bind!("ctrl-shift-1", "Workspace", glint::ListView, "List"),
+    // Display/LayoutAction.cs:22, 41, 60, 79, 100, 143
+    bind!("ctrl-shift-1", "Workspace", glint::ListView, "Details"),
+    bind!("ctrl-shift-2", "Workspace", glint::NamesView, "List"),
+    bind!("ctrl-shift-3", "Workspace", glint::CardsView, "Cards"),
     bind!("ctrl-shift-4", "Workspace", glint::GridView, "Grid"),
     bind!("ctrl-shift-5", "Workspace", glint::ColumnsView, "Columns"),
+    bind!(
+        "ctrl-shift-6",
+        "Workspace",
+        LayoutAdaptive,
+        "The layout that suits what is in the folder"
+    ),
+    // Display/LayoutAction.cs, LayoutIncreaseSizeAction and LayoutDecreaseSizeAction. In every layout, not only the grid.
+    bind!("ctrl-+", "Workspace", glint::GridLarger, "Larger items"),
+    bind!("ctrl-=", "Workspace", glint::GridLarger, "Larger items"),
+    bind!("ctrl-shift-=", "Workspace", glint::GridLarger, "Larger items"),
+    bind!("ctrl--", "Workspace", glint::GridSmaller, "Smaller items"),
+    bind!("ctrl-shift--", "Workspace", glint::GridSmaller, "Smaller items"),
+    bind!("ctrl-0", "Workspace", glint::GridReset, "Items in the usual size"),
     // Show/ToggleSidebarAction.cs:39, ToggleToolbarAction.cs:21, ToggleInfoPaneAction.cs:24, ToggleDualPaneAction.cs:22
     bind!("ctrl-b", "Workspace", ToggleSidebar, "Show or hide the sidebar"),
     bind!("ctrl-shift-b", "Workspace", ToggleToolbar, "Show or hide the toolbar"),
@@ -184,7 +192,7 @@ pub(crate) static FILES: &[Binding] = &[
 
 /// Puts them over Glint's; before `glint_kit::actions::init`, which binds what the table holds.
 pub(crate) fn set() {
-    glint::set_app_bindings(FILES, DROPPED);
+    glint::set_app_bindings(FILES, &[]);
     glint::leave_out(LEFT_OUT);
     glint::offer(WITHOUT_KEYS);
 }

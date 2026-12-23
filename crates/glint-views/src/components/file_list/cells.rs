@@ -27,13 +27,15 @@ use std::path::Path;
 mod marks;
 mod values;
 
+pub(super) use marks::describe_marked;
 #[cfg(test)]
 use marks::describe_row;
 use marks::{RowMarks, comment_cell, label_cell, note_mark, tags_cell};
 #[cfg(test)]
 pub(super) use marks::{chips_fit, first_line};
-pub(super) use marks::{describe_marked, row_marks};
-use values::{date_cell, group_header, header_count, hit_parts, said_cell, size_cell, taken_cell, text_cell};
+pub(in crate::components) use marks::{mark_names, row_marks};
+pub(in crate::components) use values::group_header;
+use values::{date_cell, header_count, hit_parts, said_cell, size_cell, taken_cell, text_cell};
 
 /// The height of a line, 1.875 rem (30 px at the usual size): a 28 px highlight with a pixel of air above and
 /// below, so rows selected together read as rows, not as one slab.
@@ -194,7 +196,12 @@ impl FileList {
             Line::Header(index, header) => match frame.rows.sections() {
                 // A search's two parts: what it found by name, and inside files.
                 Some(sections) => Self::section_header(frame, header, index, index == sections.inside, t, cx),
-                None => group_header(header, index, t),
+                None => group_header(
+                    header,
+                    index,
+                    t,
+                    cx.listener(move |this, event, window, cx| this.head_down(index, event, window, cx)),
+                ),
             },
             Line::Hit(at) => Self::hit_element(frame, t, line, at, cx),
             Line::Blank => div().h(row_height()).into_any_element(),
@@ -564,17 +571,24 @@ impl FileList {
             .marks_of(&frame.facts_key, &entry.path)
             .filter(|marks| !marks.is_empty())
             .map(|marks| row_marks(marks, &crate::state::settings(cx).labels));
-        // The Tags column says the tags; while it shows, the name's cell has no dots.
-        let tags_column = marked.is_some()
-            && frame
-                .tracks
-                .iter()
-                .any(|track| matches!(track, Track::Column { id: ColumnId::Tags, .. }));
-        let tag_dots = marked
-            .as_ref()
-            .filter(|_| !tags_column)
-            .and_then(|marked| tag_dots(("file-list-tags", i), &marked.tags, cx))
-            .map(IntoElement::into_any_element);
+        // The Tags column says the tags; while it shows, the name's cell has none. The Label column likewise.
+        let has_column = |wanted: ColumnId| {
+            let is_it = |track: &Track| matches!(track, Track::Column { id, .. } if *id == wanted);
+            frame.tracks.iter().any(is_it)
+        };
+        let after_name = marked.as_ref().and_then(|marked| {
+            let tags = if has_column(ColumnId::Tags) {
+                &[][..]
+            } else {
+                &marked.tags
+            };
+            if frame.habits.mark_names {
+                let label = marked.label.as_ref().filter(|_| !has_column(ColumnId::Label));
+                mark_names(i, label, tags, row.t)
+            } else {
+                tag_dots(("file-list-tags", i), tags, cx).map(IntoElement::into_any_element)
+            }
+        });
         let media = if frame.media == Media::None {
             MediaCells::default()
         } else {
@@ -582,7 +596,7 @@ impl FileList {
         };
         RowRead {
             marked,
-            tag_dots,
+            after_name,
             media,
         }
     }
@@ -668,8 +682,8 @@ impl FileList {
                 cx,
             ));
         }
-        if let Some(dots) = read.tag_dots.take() {
-            name_cell = name_cell.child(dots);
+        if let Some(marks) = read.after_name.take() {
+            name_cell = name_cell.child(marks);
         }
         name_cell = status_marks(name_cell, row);
         // What is in the folder, at the end of its name's column: there while the pointer is on the row, and on
@@ -785,7 +799,8 @@ enum Fill {
 /// What was read of an item.
 struct RowRead {
     marked: Option<RowMarks>,
-    tag_dots: Option<AnyElement>,
+    /// The label and the tags, as they stand after the name: as dots, or by their names.
+    after_name: Option<AnyElement>,
     media: MediaCells,
 }
 

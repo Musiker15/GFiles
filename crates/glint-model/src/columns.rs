@@ -388,6 +388,13 @@ impl FolderKind {
         // Every kind has a row, in discriminant order.
         &KINDS[self as usize].1
     }
+
+    /// Whether what is in it is better told apart by pictures than by names: photos, videos, and albums by their
+    /// covers.
+    #[must_use]
+    pub fn suits_tiles(self) -> bool {
+        matches!(self, Self::Pictures | Self::Videos | Self::Music)
+    }
 }
 
 /// Places that decide a folder's kind by where they are (the `place` argument of `folder_kind`).

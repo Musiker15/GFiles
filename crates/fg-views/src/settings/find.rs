@@ -70,6 +70,10 @@ const WORDS: &[(&str, &str)] = &[
         "one-layout",
         "sync layout and sorting preferences across folders each own view same per folder",
     ),
+    (
+        "first-layout",
+        "default layout adaptive automatic new folders view details list cards grid columns",
+    ),
     ("sort", "sort by order name date size type"),
     ("descending", "sort in descending order reverse ascending"),
     ("folders-first", "folders first sort priority top"),
@@ -102,6 +106,10 @@ const WORDS: &[(&str, &str)] = &[
         "show files starting with a dot dotfiles hidden gitignore config",
     ),
     ("warn-extension", "show warning when changing file extensions rename"),
+    (
+        "mark-names",
+        "show the names of labels and tags after the item's name color same",
+    ),
     ("sizes", "size format kb kib mb binary decimal units bytes"),
     ("dates", "date format time today relative ago iso universal"),
     ("one-click", "open items with a single click one mouse double"),

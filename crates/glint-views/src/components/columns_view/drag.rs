@@ -1,10 +1,10 @@
 //! Pressing, dragging and dropping on a side column.
 
 use super::{
-    Answer, App, Bounds, ColumnsView, Context, DRAG_AFTER, DragMoveEvent, DropOver, Explorer, ExternalPaths, Location,
-    MouseButton, MouseMoveEvent, Path, PathBuf, Pixels, Point, Press, Under, Which, Window, autoscroll, drop_path,
-    droppable, drops, explorer, in_archive_path, is_archive_file, is_archived, is_bin, is_recycled, saturating_usize,
-    space, start_drag,
+    Answer, App, Axis, Bounds, ColumnsView, Context, DRAG_AFTER, DragMoveEvent, DropOver, Explorer, ExternalPaths,
+    Location, MouseButton, MouseMoveEvent, Path, PathBuf, Pixels, Point, Press, Under, Which, Window, autoscroll,
+    drop_path, droppable, drops, explorer, in_archive_path, is_archive_file, is_archived, is_bin, is_recycled,
+    saturating_usize, space, start_drag,
 };
 use crate::platform::dragdrop::{self, Offer};
 
@@ -26,7 +26,7 @@ impl ColumnsView {
             .filter(|entry| (entry.dir || is_archive_file(entry)) && !is_recycled(entry))
             .map(|entry| entry.path.clone());
         let handle = side.scroll.0.borrow().base_handle.clone();
-        autoscroll::press(self, at, opens, handle, window, cx);
+        autoscroll::press(self, at, opens, (handle, Axis::Vertical), window, cx);
     }
 
     /// The left button went down on a row: it may be the start of a drag out of the window.

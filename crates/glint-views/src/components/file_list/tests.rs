@@ -1011,6 +1011,33 @@ fn group_headers_sit_between_the_rows_and_the_rows_keep_their_places(cx: &mut Te
 }
 
 #[gpui_kit::test]
+fn a_click_on_a_header_selects_its_group_where_every_layout_is_offered(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &small_disk(), "C:\\x");
+    ui.visual
+        .update(|_, cx| state::update(cx, |s| s.group_by = GroupBy::Kind));
+    ui.frame();
+    let click = |ui: &mut Ui| {
+        ui.visual.update(|window, cx| {
+            window.render_frame(cx);
+            window.click(("file-group", 0usize), cx);
+        });
+        ui.selected()
+    };
+    ui.click(1);
+    assert!(
+        click(&mut ui).is_empty(),
+        "Glint's headers are an empty part of the list"
+    );
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        all_layouts: true,
+        ..glint_model::habits::habits()
+    });
+    let first = ui.labels().into_iter().take(1).collect::<Vec<_>>();
+    assert_eq!(click(&mut ui), first);
+}
+
+#[gpui_kit::test]
 fn cloud_files_and_locked_archive_items_carry_their_marks(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let disk = FakeDisk::new();
@@ -3730,4 +3757,22 @@ fn without_the_setting_no_pill_is_drawn(cx: &mut TestAppContext) {
         window.render_frame(cx);
         assert!(window.try_find(("file-row-pill", 1usize)).is_none());
     });
+}
+
+#[gpui_kit::test]
+fn renaming_brings_a_row_out_of_sight_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &big_disk(2_000), "C:\\big");
+    ui.click(1);
+    ui.list.update(&mut ui.visual, |list, cx| {
+        list.scroll.scroll_to_item(1_500, ScrollStrategy::Top);
+        cx.notify();
+    });
+    ui.frame();
+    ui.frame();
+    assert!(ui.list.read_with(&ui.visual, |list, _| list.scroll_top()) > 1_000.);
+    ui.explorer.update(&mut ui.visual, |e, cx| e.begin_rename(None, cx));
+    ui.frame();
+    ui.frame();
+    assert_eq!(ui.role_of("New name"), Some(Role::TextInput));
 }

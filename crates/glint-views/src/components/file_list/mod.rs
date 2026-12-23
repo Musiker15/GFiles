@@ -26,6 +26,7 @@ mod tests;
 mod thumbs;
 mod typeahead;
 
+pub(in crate::components) use cells::group_header;
 pub use cells::{ROW_HEIGHT, drop_path, row_height, set_row_height, set_selection_pill};
 pub use rename::{
     BOX_CONTEXT as RENAME_CONTEXT, INVALID_NAME_CHARS, RenameNext, RenamePrevious,
@@ -945,10 +946,13 @@ impl FileList {
         let current = self.rename.as_ref().map(|rename| rename.path.as_path());
         match renaming {
             Some(path) if current != Some(path) => {
-                let Some(entry) = tab.rows.iter().find(|entry| entry.path == path) else {
+                let Some((at, entry)) = tab.rows.iter().enumerate().find(|(_, entry)| entry.path == path) else {
                     return;
                 };
                 let (path, name, dir) = (entry.path.clone(), entry.name.clone(), entry.dir);
+                // The wheel may have taken the row out of sight, and only what is seen has a box.
+                self.scroll
+                    .scroll_to_item(layout_rows::line_of_row(&tab.rows, at), ScrollStrategy::Nearest);
                 self.start_rename(&path, &name, dir, window, cx);
             }
             None if current.is_some() => self.end_rename(window, cx),
@@ -1343,7 +1347,8 @@ impl FileList {
             .settle
             .as_ref()
             .map_or((Vec::new(), 1.), |(settle, along)| (settle.gone().to_vec(), *along));
-        let gone = gone::layer(&self.painted, &self.scroll, gone, move |gone, place| {
+        let scroll = self.scroll.0.borrow().base_handle.clone();
+        let gone = gone::layer(&self.painted, &scroll, gone, move |gone, place| {
             settle::going(gone, along, place)
         });
         let list = uniform_list("file-list-lines", frame.lines, cx.processor(Self::render_lines))

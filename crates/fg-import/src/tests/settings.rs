@@ -3,7 +3,7 @@ use glint_model::columns::ColumnId;
 use glint_model::entries::{Sort, SortKey};
 use glint_model::grid::TileSize;
 use glint_model::groups::GroupBy;
-use glint_model::habits::{Dates, SWITCHES, Sizes};
+use glint_model::habits::{Dates, FirstLayout, SWITCHES, Sizes};
 use glint_model::store::{Backdrop, Settings, Theme};
 use serde_json::{Map, Value, json};
 
@@ -179,6 +179,42 @@ fn each_setting_goes_where_the_table_says() {
         ("TypeColumnWidth", json!(90), Layout, Set::Width(ColumnId::Type, 90.)),
         ("SizeColumnWidth", json!(120), Layout, Set::Width(ColumnId::Size, 120.)),
         ("TagColumnWidth", json!(210), Layout, Set::Width(ColumnId::Label, 210.)),
+        // `FolderLayoutModes.cs`
+        (
+            "DefaultLayoutMode",
+            json!(0),
+            Layout,
+            Set::FirstLayout(FirstLayout::Details),
+        ),
+        (
+            "DefaultLayoutMode",
+            json!(1),
+            Layout,
+            Set::FirstLayout(FirstLayout::Names),
+        ),
+        (
+            "DefaultLayoutMode",
+            json!(2),
+            Layout,
+            Set::FirstLayout(FirstLayout::Cards),
+        ),
+        (
+            "DefaultLayoutMode",
+            json!(3),
+            Layout,
+            Set::FirstLayout(FirstLayout::Columns),
+        ),
+        (
+            "DefaultLayoutMode",
+            json!(4),
+            Layout,
+            Set::FirstLayout(FirstLayout::Grid),
+        ),
+        // `ListViewSizeKind.cs`: compact to extra large. `CardsViewSizeKind.cs` begins with small.
+        ("ListViewSize", json!(1), Layout, Set::NamesSize(1)),
+        ("ListViewSize", json!(5), Layout, Set::NamesSize(5)),
+        ("CardsViewSize", json!(2), Layout, Set::CardsSize(2)),
+        ("CardsViewSize", json!(4), Layout, Set::CardsSize(4)),
         ("GridViewSize", json!(1), Layout, Set::TileSize(TileSize::Medium)),
         ("GridViewSize", json!(12), Layout, Set::TileSize(TileSize::Huge)),
         ("SidebarWidth", json!(300), Sidebar, Set::SidebarWidth(300.)),
@@ -293,6 +329,42 @@ fn nothing_changes_where_both_agree() {
         ),
         Mapped::default()
     );
+}
+
+#[test]
+fn sizes_nobody_changed_say_nothing() {
+    let same = json!({ "DefaultLayoutMode": 5, "ListViewSize": 2, "CardsViewSize": 1, "DetailsViewSize": 2 });
+    assert_eq!(mapped(&same), Mapped::default());
+    let no_step = json!({ "DefaultLayoutMode": 9, "ListViewSize": 6, "CardsViewSize": 5 });
+    assert_eq!(mapped(&no_step), Mapped::default());
+}
+
+#[test]
+fn the_size_in_columns_stays_behind() {
+    let got = mapped(&json!({ "ColumnsViewSize": 4 }));
+    assert_eq!(got.changes, []);
+    let keys: Vec<&str> = got.without.iter().map(|one| one.key.as_str()).collect();
+    assert_eq!(keys, ["ColumnsViewSize"]);
+}
+
+#[test]
+fn an_import_can_be_taken_back_with_its_sizes() {
+    let files = files(&json!({ "DefaultLayoutMode": 4, "ListViewSize": 5, "CardsViewSize": 3 }));
+    let (mut settings, mut look) = (Settings::default(), WindowLook::default());
+    let taken: Vec<_> = map(&files, &settings, &look)
+        .changes
+        .into_iter()
+        .map(|change| (change.set.now(&settings, &look), change))
+        .collect();
+    for (_, change) in &taken {
+        change.apply(&mut settings, &mut look);
+    }
+    assert_eq!((look.names_size, look.cards_size), (5, 3));
+    assert_eq!(look.choices.habits.first_layout, FirstLayout::Grid);
+    for (was, change) in &taken {
+        change.take_back(was.as_ref(), &mut settings, &mut look);
+    }
+    assert_eq!((settings, look), (Settings::default(), WindowLook::default()));
 }
 
 #[test]
@@ -434,6 +506,7 @@ fn every_change_does_what_it_says() {
         "FileTagsWidgetExpanded": false, "RecentFilesWidgetExpanded": false, "ContinueLastSessionOnStartUp": false,
         "CloseToBackground": false, "ShowSystemTrayIcon": false, "ShowStatusBar": false, "ShowDrivesWidget": false,
         "ShowLibrarySection": true, "OpenSpecificPageOnStartup": true, "TabsOnStartupList": ["Home", "C:\\x"],
+        "DefaultLayoutMode": 2, "ListViewSize": 4, "CardsViewSize": 3,
     });
     let (mut settings, mut look) = (Settings::default(), WindowLook::default());
     for change in map(&files(&changed), &settings, &look).changes {

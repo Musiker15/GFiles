@@ -57,7 +57,7 @@ pub(super) const MOST_CHIPS: usize = 16;
 
 /// What a row draws of its item's marks, made only for an item whose marks are read and not empty: a row
 /// without marks makes none of this.
-pub(in crate::components::file_list) struct RowMarks {
+pub(in crate::components) struct RowMarks {
     pub label: Option<LabelLook>,
     /// The tags to draw: the item's, less the one drawn as its label (a 0.16 color tag).
     pub tags: Vec<String>,
@@ -66,7 +66,7 @@ pub(in crate::components::file_list) struct RowMarks {
 }
 
 /// A label as a row draws it: its name, its own color, and the wash that color makes.
-pub(in crate::components::file_list) struct LabelLook {
+pub(in crate::components) struct LabelLook {
     pub name: String,
     pub tone: Hsla,
     pub wash: Hsla,
@@ -74,7 +74,7 @@ pub(in crate::components::file_list) struct LabelLook {
 
 /// What `marks` are drawn as, with the labels this PC has. A label this PC lacks is drawn in `tag_color` of its
 /// name, as strongly washed as any label is (`theme::label_wash`).
-pub(in crate::components::file_list) fn row_marks(marks: &Marks, labels: &[Label]) -> RowMarks {
+pub(in crate::components) fn row_marks(marks: &Marks, labels: &[Label]) -> RowMarks {
     let shown = shown(labels, marks);
     let label = shown.label.map(|name| {
         if let Some(own) = shown.place.and_then(|at| labels.get(at)) {
@@ -156,6 +156,66 @@ pub(super) fn note_mark(i: usize, comment: SharedString, t: &Tokens) -> impl Int
         )
         .tooltip(move |window, cx| tooltip_under(tip.clone(), window, cx))
         .test_support()
+}
+
+/// The most tags named after an item's name.
+const MOST_NAMED: usize = 3;
+
+/// The names of an item's label and `tags`, after its own: a small plate for each, with a tag in its color, and "+N" for
+/// more tags than are named. They give way before the name does, but some of the first stays.
+pub(in crate::components) fn mark_names(
+    i: usize,
+    label: Option<&LabelLook>,
+    tags: &[String],
+    t: &Tokens,
+) -> Option<AnyElement> {
+    if label.is_none() && tags.is_empty() {
+        return None;
+    }
+    let first: Vec<(String, Hsla)> = label
+        .map(|label| (label.name.clone(), label.tone))
+        .into_iter()
+        .chain(tags.iter().take(MOST_NAMED).map(|tag| (tag.clone(), tag_color(tag))))
+        .collect();
+    let all: Vec<String> = label
+        .map(|label| label.name.clone())
+        .into_iter()
+        .chain(tags.iter().cloned())
+        .collect();
+    let tip = SharedString::from(crate::i18n::list(&all));
+    let more = tags.len().saturating_sub(MOST_NAMED);
+    let plates = first.into_iter().enumerate().map(|(n, (name, tone))| {
+        row_start()
+            .id(("file-list-mark-name", i * MOST_CHIPS + n))
+            .items_center()
+            .min_w_0()
+            .gap(space(1.))
+            .px(space(1.5))
+            .h(rems(1.125))
+            .rounded(theme::size::RADIUS_SM)
+            .bg(t.background.opacity(0.7))
+            .border_1()
+            .border_color(t.border)
+            .child(icon(IconName::Tag).flex_none().size(rems(0.75)).text_color(tone))
+            .child(div().min_w_0().truncate().child(isolate(name)))
+            .test_support()
+    });
+    let holder = row_start()
+        .id(("file-list-mark-names", i))
+        .role(Role::Group)
+        .aria_label(tip.clone())
+        .min_w(rems(2.5))
+        .flex_shrink(1000.)
+        .overflow_hidden()
+        .items_center()
+        .gap(space(1.))
+        .text_size(theme::size::XS)
+        .text_color(t.foreground)
+        .children(plates)
+        .children((more > 0).then(|| div().flex_none().child(t!("+{n}", n = more))))
+        .tooltip(move |window, cx| tooltip_under(tip.clone(), window, cx))
+        .test_support();
+    Some(holder.into_any_element())
 }
 
 /// The Label column: a pill with the label's name on its wash, a dot of its color at its start; empty for none.

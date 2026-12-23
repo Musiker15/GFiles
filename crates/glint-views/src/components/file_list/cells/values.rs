@@ -1,10 +1,11 @@
 //! The cells of the plain columns (name aside): a date, a size, a hit's text, a group's header.
 
 use super::{
-    AnyElement, FluentBuilder as _, FontWeight, GroupHeader, HighlightStyle, InteractiveElement as _, IntoElement as _,
-    Logical as _, MediaCells, ParentElement as _, Pixels, Role, SharedString, StatefulInteractiveElement as _,
-    Styled as _, StyledText, TestSupportExt as _, Tokens, div, format_full_date, format_size, i18n, isolate,
-    nearest_f32, plural, relative, rems, row_start, space, t, theme, tooltip_under,
+    AnyElement, App, FluentBuilder as _, FontWeight, GroupHeader, HighlightStyle, InteractiveElement as _,
+    IntoElement as _, Logical as _, MediaCells, MouseButton, MouseDownEvent, ParentElement as _, Pixels, Role,
+    SharedString, StatefulInteractiveElement as _, Styled as _, StyledText, TestSupportExt as _, Tokens, Window, div,
+    format_full_date, format_size, i18n, isolate, nearest_f32, plural, relative, rems, row_start, space, t, theme,
+    tooltip_under,
 };
 use crate::i18n::Separator;
 use crate::kit::label_and_value;
@@ -110,8 +111,14 @@ pub(super) fn header_count(count: usize, size: Option<u64>) -> String {
     i18n::join(&parts, Separator::Dot)
 }
 
-/// A group's header line: its name, how many items it has and their size.
-pub(super) fn group_header(header: &GroupHeader, index: usize, t: &Tokens) -> AnyElement {
+/// A group's header line: its name, how many items it has and their size. `pressed` hears the left button go down on
+/// it.
+pub(in crate::components) fn group_header(
+    header: &GroupHeader,
+    index: usize,
+    t: &Tokens,
+    pressed: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
     let counted = header_count(header.count, (header.size > 0).then_some(header.size));
     // Named groups, so a screen reader hears which kind the rows after one belong to.
     row_start()
@@ -129,13 +136,16 @@ pub(super) fn group_header(header: &GroupHeader, index: usize, t: &Tokens) -> An
         .border_b_1()
         .border_color(t.border.opacity(0.7))
         .text_size(theme::size::XS)
+        .on_mouse_down(MouseButton::Left, pressed)
         .child(
             div()
+                .min_w_0()
+                .truncate()
                 .font_weight(FontWeight::SEMIBOLD)
                 .text_color(t.foreground)
                 .child(isolate(header.label.clone())),
         )
-        .child(div().text_color(t.muted_foreground).child(counted))
+        .child(div().flex_none().text_color(t.muted_foreground).child(counted))
         .test_support()
         .into_any_element()
 }

@@ -28,6 +28,8 @@ pub fn choices(cx: &App) -> &Choices {
 pub fn change(cx: &mut App, change: impl FnOnce(&mut Choices)) {
     let mut wanted = choices(cx).clone();
     change(&mut wanted);
+    // GFiles has every layout, whatever the kept switches are read into.
+    wanted.habits.all_layouts = true;
     let behaves = wanted.habits;
     let otherwise = behaves != habits();
     set_habits(behaves);

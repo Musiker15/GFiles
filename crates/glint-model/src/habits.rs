@@ -74,6 +74,59 @@ impl Sizes {
     }
 }
 
+/// How a folder opens that has no layout of its own.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum FirstLayout {
+    /// As the tab showed the one before.
+    #[default]
+    AsLeft,
+    /// As suits what is in it: a grid for pictures, videos and music, and rows with columns for the rest.
+    Adaptive,
+    /// Rows with columns.
+    Details,
+    /// Names in columns.
+    Names,
+    /// Cards.
+    Cards,
+    /// Tiles.
+    Grid,
+    /// The folder between the ones above and below it.
+    Columns,
+}
+
+impl FirstLayout {
+    /// Every one.
+    pub const ALL: [Self; 7] = [
+        Self::AsLeft,
+        Self::Adaptive,
+        Self::Details,
+        Self::Names,
+        Self::Cards,
+        Self::Grid,
+        Self::Columns,
+    ];
+
+    /// The word it is kept as.
+    #[must_use]
+    pub const fn key(self) -> &'static str {
+        match self {
+            Self::AsLeft => "as_left",
+            Self::Adaptive => "adaptive",
+            Self::Details => "details",
+            Self::Names => "names",
+            Self::Cards => "cards",
+            Self::Grid => "grid",
+            Self::Columns => "columns",
+        }
+    }
+
+    /// The one kept as `key`.
+    #[must_use]
+    pub fn of_key(key: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|layout| layout.key() == key)
+    }
+}
+
 /// How lists behave.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[expect(clippy::struct_excessive_bools, reason = "each is a switch of its own")]
@@ -102,6 +155,12 @@ pub struct Habits {
     pub follow_new_tab: bool,
     /// Going up selects the folder that was left.
     pub select_left_folder: bool,
+    /// An item's label and its tags are named after its name.
+    pub mark_names: bool,
+    /// Every layout is offered, the names and the cards too. The app says so, not the person: it is no [`Switch`].
+    pub all_layouts: bool,
+    /// How a folder without a layout of its own opens, while each folder can have one.
+    pub first_layout: FirstLayout,
     /// How dates are written.
     pub dates: Dates,
     /// How sizes are written.
@@ -128,6 +187,9 @@ const GLINT: Habits = Habits {
     folders_in_new_tab: false,
     follow_new_tab: false,
     select_left_folder: true,
+    mark_names: false,
+    all_layouts: false,
+    first_layout: FirstLayout::AsLeft,
     dates: Dates::Named,
     sizes: Sizes::Windows,
 };
@@ -135,8 +197,8 @@ const GLINT: Habits = Habits {
 /// A switch of [`Habits`], and the word it is kept as.
 pub type Switch = (&'static str, fn(&mut Habits) -> &mut bool);
 
-/// Every switch, in the order of the bits.
-pub const SWITCHES: [Switch; 12] = [
+/// Every switch.
+pub const SWITCHES: [Switch; 13] = [
     ("dot_files", |habits| &mut habits.dot_files),
     ("system_files", |habits| &mut habits.system_files),
     ("extensions", |habits| &mut habits.extensions),
@@ -149,11 +211,13 @@ pub const SWITCHES: [Switch; 12] = [
     ("folders_in_new_tab", |habits| &mut habits.folders_in_new_tab),
     ("follow_new_tab", |habits| &mut habits.follow_new_tab),
     ("select_left_folder", |habits| &mut habits.select_left_folder),
+    ("mark_names", |habits| &mut habits.mark_names),
 ];
 
-/// Where the two bits of the dates begin, and those of the sizes.
+/// Where the two bits of the dates begin, those of the sizes, and the three of the first layout.
 const DATES: u32 = 12;
 const SIZES: u32 = 14;
+const FIRST: u32 = 18;
 
 static NOW: AtomicU32 = AtomicU32::new(GLINT.pack());
 
@@ -177,8 +241,11 @@ impl Habits {
             | bit(self.folders_in_new_tab, 9)
             | bit(self.follow_new_tab, 10)
             | bit(self.select_left_folder, 11)
+            | bit(self.mark_names, 16)
+            | bit(self.all_layouts, 17)
             | ((self.dates as u32) << DATES)
             | ((self.sizes as u32) << SIZES)
+            | ((self.first_layout as u32) << FIRST)
     }
 
     const fn unpack(bits: u32) -> Self {
@@ -198,6 +265,17 @@ impl Habits {
             folders_in_new_tab: on(bits, 9),
             follow_new_tab: on(bits, 10),
             select_left_folder: on(bits, 11),
+            mark_names: on(bits, 16),
+            all_layouts: on(bits, 17),
+            first_layout: match (bits >> FIRST) & 7 {
+                1 => FirstLayout::Adaptive,
+                2 => FirstLayout::Details,
+                3 => FirstLayout::Names,
+                4 => FirstLayout::Cards,
+                5 => FirstLayout::Grid,
+                6 => FirstLayout::Columns,
+                _ => FirstLayout::AsLeft,
+            },
             dates: Dates::ALL[((bits >> DATES) & 3) as usize],
             sizes: match (bits >> SIZES) & 3 {
                 1 => Sizes::Binary,
@@ -222,6 +300,16 @@ pub fn set_habits(habits: Habits) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn every_first_layout_survives_being_packed_and_kept() {
+        for first_layout in FirstLayout::ALL {
+            let wanted = Habits { first_layout, ..GLINT };
+            assert_eq!(Habits::unpack(wanted.pack()), wanted);
+            assert_eq!(FirstLayout::of_key(first_layout.key()), Some(first_layout));
+        }
+        assert_eq!(FirstLayout::of_key("moon"), None);
+    }
 
     #[test]
     fn every_value_survives_being_packed() {

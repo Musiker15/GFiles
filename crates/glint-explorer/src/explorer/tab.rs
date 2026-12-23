@@ -13,6 +13,7 @@ use glint_model::columns::{ColumnId, FolderKind};
 use glint_model::entries::{FileEntry, Sort, SortKey};
 use glint_model::grid::TileSize;
 use glint_model::groups::GroupBy;
+use glint_model::habits::habits;
 use glint_model::location::Location;
 use glint_model::store::Settings;
 use std::collections::HashSet;
@@ -412,6 +413,8 @@ pub struct Tab {
     pub id: TabId,
     /// False until its first folder has opened (that one doesn't go into Back history).
     pub ready: bool,
+    /// The kind the folder was of as it opened, which decides its first layout. [`Self::kind`] goes on with the files.
+    pub(super) opened_as: FolderKind,
     /// Where the tab is: a folder, This PC, the Recycle Bin, Recent or the Gallery.
     pub location: Location,
     /// The folder's contents, as the engine sent them. `None` for This PC and before the first folder opens.
@@ -479,6 +482,16 @@ pub struct Tab {
 }
 
 impl Tab {
+    /// What its rows stand under heads by, as it shows them: the list always, the tiles where every layout is offered,
+    /// and columns never.
+    pub(super) fn heads_by(&self) -> GroupBy {
+        match self.view {
+            ViewMode::List => self.group,
+            ViewMode::Grid | ViewMode::Names | ViewMode::Cards if habits().all_layouts => self.group,
+            _ => GroupBy::None,
+        }
+    }
+
     /// Whether it shows a real folder: not This PC, the Recycle Bin, Recent, a server's list of shares, or a search's
     /// results.
     pub fn shows_a_folder(&self) -> bool {
@@ -492,6 +505,7 @@ impl Tab {
         Tab {
             id,
             ready: false,
+            opened_as: FolderKind::General,
             location,
             listing: None,
             load: LoadState::Idle,

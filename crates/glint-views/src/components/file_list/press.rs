@@ -163,6 +163,10 @@ impl FileList {
                 });
             }
             MouseButton::Left => {
+                let spot = self.spot(Some(&entry.path), cx);
+                if clicks::one_too_many(&self.pointed.last_press, spot.as_ref(), event) {
+                    return;
+                }
                 // The first click of what may be a double-click reads a folder ahead.
                 if entry.dir {
                     self.explorer
@@ -183,7 +187,6 @@ impl FileList {
                         explorer.select_only(Some(entry.path.as_path()), cx);
                     }
                 });
-                let spot = self.spot(Some(&entry.path), cx);
                 let twice = self.pointed.last_press.again(spot, event);
                 let explorer = self.explorer.read(cx);
                 let one_click = clicks::one_click_opens(&entry, explorer);
@@ -210,6 +213,29 @@ impl FileList {
             self.explorer
                 .update(cx, |explorer, cx| explorer.toggle_selected(&entry.path, cx));
         }
+    }
+
+    /// The left button went down on a group's header: where every layout is offered, that selects the group (with Ctrl
+    /// too). Elsewhere a header is an empty part of the list.
+    pub(super) fn head_down(
+        &mut self,
+        group: usize,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !habits().all_layouts {
+            return;
+        }
+        cx.stop_propagation();
+        self.take_focus(window, cx);
+        let add = event.modifiers.control || event.modifiers.platform;
+        let pane = self.pane;
+        self.explorer.update(cx, |explorer, cx| {
+            if let Some(rows) = explorer.pane_tab(pane).map(|tab| tab.rows.clone()) {
+                explorer.select_group(&rows, group, add, cx);
+            }
+        });
     }
 
     /// A press on the empty part of the list: without Ctrl or Shift it clears the selection, and dragging from here

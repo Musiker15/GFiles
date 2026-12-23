@@ -5,7 +5,7 @@ use std::path::Path;
 use windows::Win32::Foundation::PROPERTYKEY;
 use windows::Win32::System::Com::IBindCtx;
 use windows::Win32::UI::Shell::PropertiesSystem::{GPS_DEFAULT, IPropertyStore, SHGetPropertyStoreFromParsingName};
-use windows::core::{GUID, HSTRING};
+use windows::core::{BSTR, GUID, HSTRING};
 
 /// A property, by its set and its number in the set.
 #[derive(Clone, Copy, Debug)]
@@ -16,6 +16,11 @@ impl PropertyKey {
     pub const PHOTO_ORIENTATION: Self = Self(PROPERTYKEY {
         fmtid: GUID::from_u128(0x14b81da1_0135_4d31_96d9_6cbfc9671a99),
         pid: 274,
+    });
+    /// A program's or a library's version (`System.FileVersion`).
+    pub const FILE_VERSION: Self = Self(PROPERTYKEY {
+        fmtid: GUID::from_u128(0x0cef7d53_fa64_11d1_a203_0000f81fedee),
+        pid: 4,
     });
 }
 
@@ -51,12 +56,35 @@ impl Properties {
         let value = unsafe { self.0.GetValue(&raw const key.0) }.ok()?;
         u16::try_from(&value).ok()
     }
+
+    /// The value of `key` as text. `None` when the item lacks it, or it can't be read or converted.
+    #[must_use]
+    #[expect(clippy::disallowed_methods, reason = "text that is shown, not the name of a file")]
+    pub fn text(&self, key: PropertyKey) -> Option<String> {
+        // SAFETY: a method of a live store, given a key that lives until the call returns.
+        let value = unsafe { self.0.GetValue(&raw const key.0) }.ok()?;
+        let text = String::from_utf16_lossy(&BSTR::try_from(&value).ok()?);
+        (!text.is_empty()).then_some(text)
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::com::Sta;
+
+    #[test]
+    fn a_program_says_its_version_and_a_text_file_has_none() {
+        let _apartment = Sta::enter().expect("COM starts on the test's thread");
+        let system = std::env::var_os("SystemRoot").expect("Windows says where it is");
+        let program = Path::new(&system).join("System32").join("notepad.exe");
+        let version = Properties::of(&program).map(|properties| properties.text(PropertyKey::FILE_VERSION));
+        let version = version.expect("a program has properties").expect("a version");
+        assert!(version.starts_with(|first: char| first.is_ascii_digit()), "{version}");
+        let words = Path::new(&system).join("win.ini");
+        let none = Properties::of(&words).map(|properties| properties.text(PropertyKey::FILE_VERSION));
+        assert_eq!(none.expect("a text file has properties"), None);
+    }
 
     #[test]
     fn an_orientation_a_file_lacks_reads_as_zero_and_a_missing_file_has_no_properties() {

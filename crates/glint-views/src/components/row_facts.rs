@@ -9,6 +9,7 @@
 //! few times, then once the folder is listed again.
 //! Reads run on core's runtime, never on the UI thread. Tests give `init_with` fakes, whose reads run in place.
 
+use crate::components::preview::choose::readable;
 use crate::components::preview::details::has_details;
 use crate::explorer::tags::{self, Backend, Fut, TagsChanged};
 use crate::explorer::{self, ExplorerEvent, Tab};
@@ -16,7 +17,7 @@ use crate::i18n;
 use crate::kit::prelude::*;
 use crate::t;
 use glint_core::host::async_runtime::{self, JoinError};
-use glint_core::media::{Medium, medium_of};
+use glint_core::media::{Medium, has_version, medium_of};
 use glint_model::columns::clock_time;
 use glint_model::entries::{FileEntry, MediaFacts, is_archived, is_recycled};
 use glint_model::format::{format_date, format_full_date};
@@ -44,6 +45,8 @@ pub enum Media {
     None,
     /// Photos, videos and songs.
     All,
+    /// Those, and the versions of programs.
+    AndVersions,
 }
 
 impl Media {
@@ -53,6 +56,7 @@ impl Media {
         match self {
             Media::None => false,
             Media::All => has_details(entry),
+            Media::AndVersions => has_details(entry) || can_have_version(entry),
         }
     }
 }
@@ -70,6 +74,11 @@ pub struct Want {
 #[must_use]
 pub fn can_be_taken(entry: &FileEntry) -> bool {
     !entry.dir && matches!(medium_of(entry.ext()), Some(Medium::Picture | Medium::Video))
+}
+
+/// Programs and libraries whose files are here, not only in the cloud.
+fn can_have_version(entry: &FileEntry) -> bool {
+    readable(entry) && !is_archived(entry) && has_version(entry.ext())
 }
 
 /// Whether the files behind `entry` can be asked for their tags: not an item inside an archive, not one in the
@@ -118,17 +127,43 @@ pub trait MediaSource: Send + Sync {
     fn read(&self, paths: Vec<String>) -> Fut<Vec<Option<MediaFacts>>>;
 }
 
+/// Whether the file at `path` is one that says its version, and nothing as a picture, a video or a song does.
+fn says_version(path: &Path) -> bool {
+    path.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| has_version(&extension.to_ascii_lowercase()))
+}
+
 /// glint-core's media details.
 pub struct CoreMedia;
 
 impl MediaSource for CoreMedia {
     fn read(&self, paths: Vec<String>) -> Fut<Vec<Option<MediaFacts>>> {
         Box::pin(async move {
-            let found = glint_core::media::media_details_many(paths.into_iter().map(PathBuf::from).collect()).await?;
-            Ok(found
-                .iter()
-                .map(|details| details.as_ref().map(MediaFacts::from))
-                .collect())
+            let (programs, media): (Vec<_>, Vec<_>) = paths
+                .into_iter()
+                .map(PathBuf::from)
+                .enumerate()
+                .partition(|(_, path)| says_version(path));
+            let mut said = vec![None; programs.len() + media.len()];
+            if !media.is_empty() {
+                let (places, media): (Vec<_>, Vec<_>) = media.into_iter().unzip();
+                let found = glint_core::media::media_details_many(media).await?;
+                for (place, details) in places.into_iter().zip(&found) {
+                    said[place] = details.as_ref().map(MediaFacts::from);
+                }
+            }
+            if !programs.is_empty() {
+                let (places, programs): (Vec<_>, Vec<_>) = programs.into_iter().unzip();
+                let found = glint_core::media::versions_of(programs).await?;
+                for (place, version) in places.into_iter().zip(found) {
+                    said[place] = version.map(|version| MediaFacts {
+                        version: Some(version),
+                        ..MediaFacts::default()
+                    });
+                }
+            }
+            Ok(said)
         })
     }
 }

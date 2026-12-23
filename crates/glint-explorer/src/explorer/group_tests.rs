@@ -6,6 +6,7 @@ use super::history::KEPT_RESULTS;
 use super::*;
 use crate::testing;
 use glint_model::groups::GroupBy;
+use glint_model::habits::{Habits, habits, set_habits};
 use glint_model::location::Location;
 use glint_model::paths::{RECYCLE_BIN, THIS_PC};
 use glint_model::store::{AppState, FolderViewPatch};
@@ -262,6 +263,41 @@ fn results_found_again_are_grouped_as_they_were_left(cx: &mut TestAppContext) {
     assert_eq!(r.back(cx, after * 2), GroupBy::Type);
     let run = r.run_of(cx).expect("the results are back");
     assert_eq!((run.query.as_str(), run.entries.len()), ("one", 1));
+}
+
+/// The heads of the active tab's rows in each view.
+fn heads(r: &Rig, cx: &mut TestAppContext, view: ViewMode) -> usize {
+    r.run(cx, |e, cx| e.set_view(view, None, cx));
+    r.read(cx, |e| {
+        let rows = &e.active_tab().expect("a tab").rows;
+        rows.groups().map_or(0, |groups| groups.headers.len())
+    })
+}
+
+#[gpui_kit::test]
+fn glints_grid_stays_without_groups(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    r.go(cx, A);
+    r.group(cx, GroupBy::Kind);
+    assert_eq!(heads(&r, cx, ViewMode::Grid), 0);
+    assert_eq!(heads(&r, cx, ViewMode::List), 1);
+}
+
+#[gpui_kit::test]
+fn columns_have_no_groups(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    set_habits(Habits {
+        all_layouts: true,
+        ..habits()
+    });
+    r.go(cx, A);
+    r.group(cx, GroupBy::Kind);
+    for view in [ViewMode::Grid, ViewMode::Names, ViewMode::Cards, ViewMode::List] {
+        assert_eq!(heads(&r, cx, view), 1, "{view:?}");
+    }
+    assert_eq!(heads(&r, cx, ViewMode::Columns), 0);
 }
 
 /// This PC has no list to group, so what is chosen there is for the folders that have no grouping of their own.

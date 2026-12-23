@@ -48,7 +48,7 @@ pub fn shown_in(pane: usize, cx: &App) -> Option<Shown> {
         Shown::DiskUsage
     } else if time_machine::visible(cx, tab.id) {
         Shown::TimeMachine
-    } else if tab.view == ViewMode::Grid {
+    } else if tab.view.tiled() {
         Shown::Grid
     } else if tab.view == ViewMode::Columns {
         Shown::Columns

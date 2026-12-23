@@ -1,7 +1,8 @@
 //! How folders are sorted and grouped, the columns and rows of the list, and the info pane.
 
 use super::rows::{self, Row};
-use crate::layout_menu::{row_size, set_row_size};
+use crate::choices::{self, choices};
+use crate::layout_menu::{first_layouts, row_size, set_row_size};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
@@ -15,7 +16,7 @@ fn sorts() -> Vec<(SortKey, SharedString)> {
     std::iter::once((SortKey::Name, t!("Name"))).chain(columns).collect()
 }
 
-/// A switch for each column. The last one shown stays, and none does anything while each folder has columns of its own.
+/// A switch for each column. The last one shown stays.
 fn columns(cx: &App) -> Row {
     let settings = state::settings(cx);
     let (shown, own) = (&settings.list_columns, settings.folder.per_folder_views);
@@ -32,15 +33,34 @@ fn columns(cx: &App) -> Row {
                 settings.list_columns = in_order(&columns);
             });
         })
-        .fixed(own || on && shown.len() == 1)
+        .fixed(on && shown.len() == 1)
     };
     rows::expander("columns", t!("Columns"), COLUMN_ORDER.map(row).into())
         .hint(if own {
-            t!("Each folder has its own, under a right-click on the list's header. To choose them here for all folders, turn on the sync above.")
+            t!("For every folder where you haven't chosen others with a right-click on the list's header. Folders of pictures, videos or music begin with columns that suit them.")
         } else {
             t!("What the list shows beside the name")
         })
         .sign(IconName::Columns3)
+}
+
+/// The layout of folders without one of their own; there are such only while each can have one.
+fn first_layout(cx: &App) -> Row {
+    let own = state::settings(cx).folder.per_folder_views;
+    rows::choice(
+        "first-layout",
+        t!("Default layout"),
+        &choices(cx).habits.first_layout,
+        first_layouts().into(),
+        |layout, cx| choices::change(cx, |choices| choices.habits.first_layout = layout),
+    )
+    .hint(if own {
+        t!("How a folder opens that has no layout of its own yet. Adaptive shows pictures, videos and music as a grid and other files with their details.")
+    } else {
+        t!("All folders share one layout. To choose a default for new ones, turn off the sync above.")
+    })
+    .fixed(!own)
+    .sign(IconName::WandSparkles)
 }
 
 /// The page's own rows.
@@ -60,6 +80,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
             "Off, each folder keeps its columns, its sorting, its groups and its layout as you last set them there"
         ))
         .sign(IconName::LayoutGrid),
+        first_layout(cx),
         rows::choice("sort", t!("Sort by"), &settings.sort.key, sorts(), |key, cx| {
             state::update(cx, |settings| settings.sort.key = key);
         })

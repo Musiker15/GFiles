@@ -1,4 +1,5 @@
 mod album_cover;
+mod check_box;
 mod command_bar;
 mod home;
 mod nav_toolbar;

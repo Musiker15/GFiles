@@ -27,7 +27,7 @@ the same name. A click on the label in the sidebar finds both.
 | :--- | :--- |
 | Appearance | Theme, Mica, font, toolbar, status bar and how it counts items, size of the rows, info pane |
 | Files and folders | Hidden items, system files, files starting with a dot, extensions and the warning when one changes, asking before something goes to the Recycle Bin, thumbnails, the formats of dates and sizes, opening with one click, check boxes, selecting by hovering, what a double click on empty space does, new tabs, going up, the entries of the context menu |
-| Layout | Sorting, grouping, folders first, a layout for each folder or one for all, columns with their order and width, size of the tiles |
+| Layout | The default layout, sorting, grouping, folders first, a layout for each folder or one for all, columns with their order and width, the sizes of the grid, the list and the cards |
 | Sidebar and home page | Width, whether the sidebar is open, which sections and widgets show, which sections are folded |
 | Starting and closing | Bringing tabs back or opening pages you chose, running on when the window is closed, the icon in the notification area |
 
@@ -58,6 +58,7 @@ A few won't come, because GFiles works differently there:
 | Size of the thumbnail cache | GFiles uses the thumbnails Windows keeps, and a small cache in memory with a fixed limit |
 | Direction in which the mouse wheel goes through the tabs | The wheel doesn't switch tabs |
 | One click in the columns view | A click on a folder always opens it in the next column |
+| Size of the items in the columns view | Columns and details share one row height, which is that of Files' details |
 
 ## If the tags can't be read
 

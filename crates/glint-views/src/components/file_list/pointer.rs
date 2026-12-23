@@ -257,7 +257,7 @@ impl FileList {
         cx: &mut Context<Self>,
     ) {
         let handle = self.scroll.0.borrow().base_handle.clone();
-        autoscroll::press(self, at, opens, handle, window, cx);
+        autoscroll::press(self, at, opens, (handle, Axis::Vertical), window, cx);
     }
 
     /// The selection is dragged out of the window, into File Explorer, the desktop, a mail (or the other pane).

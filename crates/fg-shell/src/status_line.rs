@@ -32,13 +32,14 @@ fn parts(pane: usize, cx: &App) -> Vec<SharedString> {
         }
     });
     let mut parts: Vec<SharedString> = items.into_iter().collect();
-    let selected = tab.selection.len();
-    if selected > 0 {
-        parts.push(t!("{items} selected", items = plural(selected, "item")));
+    // What a switch hides stays selected, but isn't counted. `chosen`, not a look at every row: this runs on each
+    // frame, and a folder can have 100,000 of them.
+    let selected = tab.rows.chosen(&tab.selection);
+    if !selected.is_empty() {
+        parts.push(t!("{items} selected", items = plural(selected.len(), "item")));
         // Folders have no size of their own to add up.
         let mut bytes = Some(0u64);
-        // `chosen`, not a look at every row: this runs on each frame, and a folder can have 100,000 of them.
-        for entry in tab.rows.chosen(&tab.selection) {
+        for entry in selected {
             bytes = bytes
                 .filter(|_| !entry.dir)
                 .map(|bytes| bytes.saturating_add(entry.size));
