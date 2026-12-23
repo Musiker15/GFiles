@@ -17305,6 +17305,18 @@ msgstr "{app} verwendet sie nach einem Neustart"
 msgid "Couldn't start {app} again"
 msgstr "{app} konnte nicht neu gestartet werden"
 
+#: crates/fg-*
+msgid "Open files with a single click"
+msgstr "Dateien mit einem Klick öffnen"
+
+#: crates/fg-*
+msgid "Open folders with a single click"
+msgstr "Ordner mit einem Klick öffnen"
+
+#: crates/fg-*
+msgid "{entry} in the context menu"
+msgstr "{entry} im Kontextmenü"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
@@ -17772,10 +17784,6 @@ msgid "Show alternate data streams"
 msgstr "Alternative Datenströme anzeigen"
 
 #: crates/fg-*
-msgid "Show dot files"
-msgstr "Dateien anzeigen, die mit einem Punkt beginnen"
-
-#: crates/fg-*
 msgid "Open items with a single click"
 msgstr "Elemente mit einem einzigen Klick öffnen"
 
@@ -17784,32 +17792,8 @@ msgid "Open folders in a new tab"
 msgstr "Ordner in einem neuen Tab öffnen"
 
 #: crates/fg-*
-msgid "Scroll to the previous folder when going up"
-msgstr "Beim Hochgehen zum vorherigen Ordner rollen"
-
-#: crates/fg-*
-msgid "Show file extensions"
-msgstr "Dateiendungen anzeigen"
-
-#: crates/fg-*
 msgid "Ask before deleting"
 msgstr "Vor dem Löschen fragen"
-
-#: crates/fg-*
-msgid "Select items the pointer rests on"
-msgstr "Elemente unter dem Mauszeiger auswählen"
-
-#: crates/fg-*
-msgid "Double-click an empty spot to go up"
-msgstr "Doppelklick auf eine freie Stelle geht nach oben"
-
-#: crates/fg-*
-msgid "Warn when a file extension changes"
-msgstr "Warnen, wenn sich eine Dateiendung ändert"
-
-#: crates/fg-*
-msgid "Check boxes on selected items"
-msgstr "Kontrollkästchen an ausgewählten Elementen"
 
 #: crates/fg-*
 msgid "Size format"
@@ -17830,10 +17814,6 @@ msgstr "Ordner aus anderen Apps in einem Tab öffnen"
 #: crates/fg-*
 msgid "Date format"
 msgstr "Datumsformat"
-
-#: crates/fg-*
-msgid "Switch to new tabs"
-msgstr "Zu neuen Tabs wechseln"
 
 #: crates/fg-*
 msgid "Scroll direction over the tabs"

@@ -3,6 +3,7 @@ use glint_model::columns::ColumnId;
 use glint_model::entries::{Sort, SortKey};
 use glint_model::grid::TileSize;
 use glint_model::groups::GroupBy;
+use glint_model::habits::{Dates, SWITCHES, Sizes};
 use glint_model::store::{Backdrop, Settings, Theme};
 use serde_json::{Map, Value, json};
 
@@ -463,4 +464,157 @@ fn taking_back_puts_back_only_what_nobody_changed_since() {
     let theme = Theme::Light;
     assert_eq!(settings, Settings { theme, ..before });
     assert_eq!(look, WindowLook::default());
+}
+
+/// Files' switches that are GFiles' too, with what Files begins with.
+const HABITS: [(&str, &str, bool); 10] = [
+    ("ShowDotFiles", "dot_files", true),
+    ("ShowProtectedSystemFiles", "system_files", false),
+    ("ShowFileExtensions", "extensions", true),
+    ("ShowFileExtensionWarning", "warn_extension", true),
+    ("ShowCheckboxesWhenSelectingItems", "check_boxes", true),
+    ("SelectFilesOnHover", "hover_selects", false),
+    ("DoubleClickToGoUp", "blank_goes_up", true),
+    ("OpenFoldersInNewTab", "folders_in_new_tab", false),
+    ("ScrollToPreviousFolderWhenNavigatingUp", "select_left_folder", true),
+    ("AlwaysSwitchToNewlyOpenedTab", "follow_new_tab", false),
+];
+
+const MENU: [(&str, &str); 9] = [
+    ("ShowOpenInNewTab", "new-tab"),
+    ("ShowOpenInNewWindow", "new-window"),
+    ("ShowOpenInNewPane", "other-pane"),
+    ("ShowCopyPath", "copy-path"),
+    ("ShowPinToSideBar", "pin"),
+    ("ShowCompressionOptions", "compress"),
+    ("ShowSendToMenu", "copy-to"),
+    ("ShowOpenTerminal", "terminal"),
+    ("ShowEditTagsMenu", "marks"),
+];
+
+/// The one thing that `changed` in Files changes in GFiles, and nothing is left behind.
+fn only(changed: &Value) -> Set {
+    let mut got = mapped(changed);
+    assert_eq!(got.without, [], "{changed}");
+    assert_eq!(got.changes.len(), 1, "{changed}: {:?}", got.changes);
+    got.changes.remove(0).set
+}
+
+#[test]
+fn habits_come_over_from_files() {
+    for (name, key, own) in HABITS {
+        assert_eq!(only(&json!({ name: !own })), Set::Habit { key, on: !own }, "{name}");
+        assert_eq!(mapped(&json!({ name: own })), Mapped::default(), "{name}");
+    }
+    for (name, key) in [
+        ("OpenFilesWithSingleClick", "click_opens_files"),
+        ("OpenFoldersWithSingleClick", "click_opens_folders"),
+    ] {
+        for always in [2, 3] {
+            assert_eq!(only(&json!({ name: always })), Set::Habit { key, on: true }, "{name}");
+        }
+    }
+    assert_eq!(only(&json!({ "StatusBarItemCountFormat": 1 })), Set::CountParts(true));
+    // Each is a switch there is.
+    let known = |key: &str| SWITCHES.iter().any(|(own, _)| *own == key);
+    assert!(HABITS.iter().all(|(_, key, _)| known(key)));
+}
+
+#[test]
+fn single_click_for_touch_alone_stays_off() {
+    let (settings, mut look) = like_files();
+    for mode in [0, 1] {
+        let files = files(&json!({ "OpenFilesWithSingleClick": mode, "OpenFoldersWithSingleClick": mode }));
+        assert_eq!(map(&files, &settings, &look), Mapped::default());
+        // One click opened things here, and in Files it doesn't with a mouse.
+        look.choices.habits.click_opens_files = true;
+        let off = Set::Habit {
+            key: "click_opens_files",
+            on: false,
+        };
+        let got = map(&files, &settings, &look);
+        assert_eq!(got.changes.iter().map(|change| &change.set).collect::<Vec<_>>(), [&off]);
+        look.choices.habits.click_opens_files = false;
+    }
+}
+
+#[test]
+fn formats_come_over_only_when_they_were_chosen() {
+    assert_eq!(mapped(&json!({})), Mapped::default());
+    assert_eq!(
+        mapped(&json!({ "DateTimeFormat": null, "SizeUnitFormat": null })),
+        Mapped::default()
+    );
+    for (number, dates) in [(0, Dates::Relative), (1, Dates::System), (2, Dates::Universal)] {
+        assert_eq!(only(&json!({ "DateTimeFormat": number })), Set::Dates(dates));
+    }
+    for (number, sizes) in [(0, Sizes::Binary), (1, Sizes::Decimal)] {
+        assert_eq!(only(&json!({ "SizeUnitFormat": number })), Set::Sizes(sizes));
+    }
+    assert_eq!(
+        mapped(&json!({ "DateTimeFormat": 9, "SizeUnitFormat": "big" })),
+        Mapped::default()
+    );
+}
+
+#[test]
+fn menu_entries_come_over() {
+    for (name, key) in MENU {
+        assert_eq!(only(&json!({ name: false })), Set::MenuEntry { key, shown: false });
+        assert_eq!(mapped(&json!({ name: true })), Mapped::default());
+    }
+}
+
+/// Everything of these set otherwise than Files begins.
+fn all_of_these() -> Value {
+    let mut all = json!({
+        "OpenFilesWithSingleClick": 3, "OpenFoldersWithSingleClick": 2, "DateTimeFormat": 2, "SizeUnitFormat": 1,
+        "StatusBarItemCountFormat": 1,
+    });
+    for (name, _, own) in HABITS {
+        all[name] = json!(!own);
+    }
+    for (name, _) in MENU {
+        all[name] = json!(false);
+    }
+    all
+}
+
+#[test]
+fn what_came_over_can_be_taken_back() {
+    let (mut settings, mut look) = like_files();
+    // A word of a later version stays through all of it.
+    look.choices.menu_left_out.insert("later".into());
+    let before = (settings.clone(), look.clone());
+    let files = files(&all_of_these());
+    let taken: Vec<_> = map(&files, &settings, &look)
+        .changes
+        .into_iter()
+        .map(|change| (change.set.now(&settings, &look), change))
+        .collect();
+    assert_eq!(taken.len(), HABITS.len() + MENU.len() + 5);
+    for (_, change) in &taken {
+        change.apply(&mut settings, &mut look);
+    }
+    assert_eq!(map(&files, &settings, &look), Mapped::default(), "it is all there");
+    assert_eq!(look.choices.menu_left_out.len(), MENU.len() + 1);
+    // Chosen since.
+    look.choices.habits.dates = Dates::System;
+    for (was, change) in &taken {
+        change.take_back(was.as_ref(), &mut settings, &mut look);
+    }
+    let mut expected = before;
+    expected.1.choices.habits.dates = Dates::System;
+    assert_eq!((settings, look), expected);
+}
+
+#[test]
+fn nothing_of_these_is_listed_as_left_behind() {
+    assert_eq!(mapped(&all_of_these()).without, []);
+    // What the menus of GFiles haven't still is.
+    let other = json!({ "ShowPinToStart": false, "ShowFlattenOptions": true, "ShowCreateShortcut": false });
+    assert_eq!(
+        missing(&mapped(&other)),
+        ["ShowCreateShortcut", "ShowFlattenOptions", "ShowPinToStart"]
+    );
 }

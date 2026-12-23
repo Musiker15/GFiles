@@ -8,7 +8,8 @@ use glint_kit::t;
 use glint_model::habits::Sizes;
 
 /// What a format for sizes is called.
-fn size_name(sizes: Sizes) -> SharedString {
+#[must_use]
+pub fn size_name(sizes: Sizes) -> SharedString {
     match sizes {
         Sizes::Windows => t!("As in Windows (1 KB is 1024 bytes)"),
         Sizes::Binary => t!("Binary (1 KiB is 1024 bytes)"),

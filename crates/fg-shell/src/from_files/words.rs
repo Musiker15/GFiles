@@ -2,6 +2,7 @@
 
 use crate::NAME;
 use fg_import::{Group, Set, Without};
+use fg_views::settings;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
 use glint_model::columns::{COLUMN_ORDER, ColumnId};
@@ -60,8 +61,27 @@ fn section(word: &str) -> SharedString {
     t!("{section} on the home page", section = title)
 }
 
+/// The switch that is kept as `key`, as Settings has it.
+fn habit(key: &str) -> SharedString {
+    match key {
+        "dot_files" => t!("Show files starting with a dot"),
+        "system_files" => t!("Show protected system files"),
+        "extensions" => t!("Show extensions for known file types"),
+        "warn_extension" => t!("Show warning when changing file extensions"),
+        "click_opens_files" => t!("Open files with a single click"),
+        "click_opens_folders" => t!("Open folders with a single click"),
+        "hover_selects" => t!("Select files and folders when hovering over them"),
+        "blank_goes_up" => t!("Double-click a blank space to go up one folder"),
+        "check_boxes" => t!("Show check boxes when selecting items"),
+        "folders_in_new_tab" => t!("Open folders in a new tab"),
+        "follow_new_tab" => t!("Always switch to a newly opened tab"),
+        "select_left_folder" => t!("Select the previous folder when going up"),
+        _ => key.to_string().into(),
+    }
+}
+
 /// The setting's name, as Settings and the menus have it.
-pub(super) fn name(set: &Set) -> SharedString {
+pub(crate) fn name(set: &Set) -> SharedString {
     match set {
         Set::Theme(_) => t!("Theme"),
         Set::Backdrop(_) => t!("Backdrop"),
@@ -97,6 +117,17 @@ pub(super) fn name(set: &Set) -> SharedString {
             )
         }
         Set::StatusBar(_) => t!("Status bar"),
+        Set::CountParts(_) => t!("Item count format"),
+        Set::Habit { key, .. } => habit(key),
+        Set::Dates(_) => t!("Date format"),
+        Set::Sizes(_) => t!("Size format"),
+        Set::MenuEntry { key, .. } => {
+            let entry = settings::menu_entries().into_iter().find(|(own, _)| own == key);
+            t!(
+                "{entry} in the context menu",
+                entry = entry.map(|(_, title)| title).unwrap_or_default()
+            )
+        }
         Set::StartPages(_) => t!("What opens at the start"),
         Set::RestoreTabs(_) => t!("Reopen my tabs"),
         Set::KeepInTray(_) => t!("Keep running in the tray"),
@@ -113,7 +144,7 @@ fn page_name(page: &str) -> SharedString {
 }
 
 /// The setting's value.
-pub(super) fn value(set: &Set) -> SharedString {
+pub(crate) fn value(set: &Set) -> SharedString {
     match set {
         Set::Theme(Theme::System) => t!("System"),
         Set::Theme(Theme::Light) => t!("Light"),
@@ -157,7 +188,11 @@ pub(super) fn value(set: &Set) -> SharedString {
                 t!("Folded")
             }
         }
-        Set::Part { shown, .. } | Set::ShownSection { shown, .. } => {
+        Set::Dates(dates) => settings::date_name(*dates),
+        Set::Sizes(sizes) => settings::size_name(*sizes),
+        Set::CountParts(false) => t!("Total item count"),
+        Set::CountParts(true) => t!("Separate file and folder counts"),
+        Set::Part { shown, .. } | Set::ShownSection { shown, .. } | Set::MenuEntry { shown, .. } => {
             if *shown {
                 t!("Shown")
             } else {
@@ -180,7 +215,8 @@ pub(super) fn value(set: &Set) -> SharedString {
         | Set::SidebarOpen(is)
         | Set::RestoreTabs(is)
         | Set::KeepInTray(is)
-        | Set::TrayIcon(is) => on(*is),
+        | Set::TrayIcon(is)
+        | Set::Habit { on: is, .. } => on(*is),
     }
 }
 
@@ -189,30 +225,16 @@ pub(super) fn value(set: &Set) -> SharedString {
 fn theirs(key: &str) -> Option<SharedString> {
     Some(match key {
         "AppThemeBackdropMaterial" => t!("Backdrop"),
-        "ShowProtectedSystemFiles" => t!("Show protected system files"),
         "AreAlternateStreamsVisible" => t!("Show alternate data streams"),
-        "ShowDotFiles" => t!("Show dot files"),
-        "OpenFilesWithSingleClick" | "OpenFoldersWithSingleClick" | "OpenFoldersInColumnsViewWithSingleClick" => {
-            t!("Open items with a single click")
-        }
-        "OpenFoldersInNewTab" => t!("Open folders in a new tab"),
-        "ScrollToPreviousFolderWhenNavigatingUp" => t!("Scroll to the previous folder when going up"),
+        "OpenFoldersInColumnsViewWithSingleClick" => t!("Open items with a single click"),
         "CalculateFolderSizes" => t!("Calculate folder sizes"),
-        "ShowFileExtensions" => t!("Show file extensions"),
         "DeleteConfirmationPolicy" => t!("Ask before deleting"),
-        "SelectFilesOnHover" => t!("Select items the pointer rests on"),
-        "DoubleClickToGoUp" => t!("Double-click an empty spot to go up"),
-        "ShowFileExtensionWarning" => t!("Warn when a file extension changes"),
-        "ShowCheckboxesWhenSelectingItems" => t!("Check boxes on selected items"),
-        "SizeUnitFormat" => t!("Size format"),
         "FolderAliases" => t!("Folder aliases"),
         "OpenSpecificPageOnStartup" | "OpenSpecificPageOnStartupPath" | "OpenNewTabOnStartup" | "TabsOnStartupList" => {
             t!("What opens at the start")
         }
         "OpenTabInExistingInstance" => t!("Open folders from other apps in a tab"),
-        "DateTimeFormat" => t!("Date format"),
         "AlwaysOpenDualPaneInNewTab" | "ShellPaneArrangementOption" => t!("Dual pane"),
-        "AlwaysSwitchToNewlyOpenedTab" => t!("Switch to new tabs"),
         "ReverseTabScrollDirection" => t!("Scroll direction over the tabs"),
         "EnableNaturalLanguageSearch" => t!("Search in natural language"),
         "ConflictsResolveOption" => t!("What happens when a name is taken"),
@@ -227,20 +249,10 @@ fn theirs(key: &str) -> Option<SharedString> {
         "ShowBackgroundRunningNotification" => t!("Notice that the app keeps running"),
         "OpenInIDEOption" | "IDEPath" => t!("Open in an IDE"),
         "ActionsV2" => t!("Keyboard shortcuts"),
-        "ShowStatusBar" | "StatusBarItemCountFormat" => t!("Status bar"),
         "ShowTabActions" | "StatusCenterVisibility" => t!("Buttons in the title bar"),
         "CustomToolbarItems" => t!("Buttons in the toolbar"),
-        "ShowPinToSideBar"
-        | "ShowPinToStart"
-        | "ShowEditTagsMenu"
-        | "ShowCompressionOptions"
+        "ShowPinToStart"
         | "ShowFlattenOptions"
-        | "ShowSendToMenu"
-        | "ShowOpenInNewTab"
-        | "ShowOpenInNewWindow"
-        | "ShowOpenInNewPane"
-        | "ShowOpenTerminal"
-        | "ShowCopyPath"
         | "ShowCreateFolderWithSelection"
         | "ShowCreateAlternateDataStream"
         | "ShowCreateShortcut" => t!("Entries of the context menu"),

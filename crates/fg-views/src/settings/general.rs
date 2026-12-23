@@ -235,21 +235,26 @@ fn parts(
     all.into_iter().map(row).collect()
 }
 
-/// How dates are written, with one from a moment ago as it would be written now.
-fn dates(cx: &App) -> Row {
-    let name = |dates| match dates {
+/// What a format for dates is called.
+#[must_use]
+pub fn date_name(dates: Dates) -> SharedString {
+    match dates {
         Dates::Named => t!("Today, yesterday, then the date"),
         Dates::Relative => t!("Relative"),
         Dates::System => t!("System"),
         Dates::Universal => t!("Universal"),
-    };
+    }
+}
+
+/// How dates are written, with one from a moment ago as it would be written now.
+fn dates(cx: &App) -> Row {
     let now = now_ms();
     let example = format_date(now - 5 * 60_000, Some(now), i18n::current());
     rows::choice(
         "dates",
         t!("Date format"),
         &choices(cx).habits.dates,
-        Dates::ALL.map(|dates| (dates, name(dates))).to_vec(),
+        Dates::ALL.map(|dates| (dates, date_name(dates))).to_vec(),
         |dates, cx| choices::change(cx, |choices| choices.habits.dates = dates),
     )
     .hint(t!("For example: {date}", date = example))
@@ -271,9 +276,15 @@ fn entry_name(entry: Optional) -> SharedString {
     }
 }
 
+/// The entries that the context menus can do without: their words in the settings, and what they are called.
+#[must_use]
+pub fn menu_entries() -> Vec<(&'static str, SharedString)> {
+    Optional::ALL.map(|entry| (entry.key(), entry_name(entry))).to_vec()
+}
+
 /// A switch for each entry that the context menus can do without.
 fn context_menu(cx: &App) -> Row {
-    let entries = Optional::ALL.map(|entry| (entry.key(), entry_name(entry))).to_vec();
+    let entries = menu_entries();
     rows::expander(
         "context-menu",
         t!("Customize the context menu"),
