@@ -313,6 +313,41 @@ fn renaming_shows_the_box_in_place(cx: &mut TestAppContext) {
     assert_eq!(env.names(), [long, "b.txt"]);
 }
 
+/// On a card the box stands in the text, over the kind, and never over the picture.
+#[gpui_kit::test]
+fn renaming_a_card_keeps_the_box_inside_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let long = "a very long name that does not fit on one line of a card at all, however wide it may be.txt";
+    let disk = FakeDisk::new();
+    disk.folder("C:\\x", vec![file("C:\\x", long, 1, 1), file("C:\\x", "b.txt", 1, 1)]);
+    let mut env = env(cx, &disk, plain());
+    for size in 1..=4 {
+        glint_model::grid::set_cards_size(size);
+        env.explorer
+            .update(&mut env.visual, |e, cx| e.set_view(ViewMode::Cards, None, cx));
+        env.grid.update(&mut env.visual, |_, cx| cx.notify());
+        env.frame();
+        env.click(0);
+        env.f2();
+        env.frame();
+        let (card, picture, kind, boxed) = env.visual.update(|window, cx| {
+            window.render_frame(cx);
+            (
+                window.find(("file-grid-tile", 0usize)).bounds(),
+                window.find(("file-grid-picture", 0usize)).bounds(),
+                window.find(("file-grid-kind", 0usize)).bounds(),
+                window.find("file-grid-rename").bounds(),
+            )
+        });
+        assert!(boxed.is_contained_within(&card), "size {size}: {boxed:?} in {card:?}");
+        assert!(!boxed.intersects(&picture), "size {size}: {boxed:?} {picture:?}");
+        assert!(boxed.bottom() <= kind.top(), "size {size}: {boxed:?} {kind:?}");
+        env.press("escape");
+        assert!(!env.has_box());
+    }
+    assert_eq!(env.names(), [long, "b.txt"]);
+}
+
 #[gpui_kit::test]
 fn escape_ends_a_search_and_clears_a_filter(cx: &mut TestAppContext) {
     let _guard = testing::lock();

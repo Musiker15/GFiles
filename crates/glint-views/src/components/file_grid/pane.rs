@@ -4,11 +4,11 @@
 use super::{
     App, Cell, Context, DropOver, FileGrid, Flow, GridLayout, GridRoom, GridTile, LAST_SIZE, Measured, Metrics,
     MouseDownEvent, MouseUpEvent, PaneView, Path, Pixels, Plan, Rc, Size, SortPlace, SortScope, TileCell, ViewMode,
-    Window, ahead, empty, handler, lego, names, px, settle, size, state, theme, tile,
+    Window, ahead, cards, empty, handler, lego, names, px, settle, size, state, theme, tile,
 };
 use crate::components::check_box;
 use crate::components::file_list::calm::LeftOut;
-use glint_model::grid::names_size;
+use glint_model::grid::{cards_size, names_size};
 use glint_model::paths::RelativeTo;
 
 /// How the tiles of a layout follow each other: names fill columns, everything else rows.
@@ -184,14 +184,20 @@ impl FileGrid {
             names: pane.names,
         };
         self.layout = pane.layout;
-        let names = pane.layout == ViewMode::Names;
-        let (tile, square, inset) = if names {
-            let tile = names::measures(names_size(), rem);
-            (tile, tile.thumb, names::INSET * rem / 16.)
-        } else {
-            let tile = self.zoomed_tile(pane, room, window);
-            let square = self.settled_size(pane, room, tile.thumb, last.is_some(), cx);
-            (tile, square, rem * 0.125)
+        let (tile, square, inset) = match pane.layout {
+            ViewMode::Names => {
+                let tile = names::measures(names_size(), rem);
+                (tile, tile.thumb, names::INSET * rem / 16.)
+            }
+            ViewMode::Cards => {
+                let tile = cards::measures(cards_size(), rem);
+                (tile, tile.thumb, cards::INSET * rem / 16.)
+            }
+            _ => {
+                let tile = self.zoomed_tile(pane, room, window);
+                let square = self.settled_size(pane, room, tile.thumb, last.is_some(), cx);
+                (tile, square, rem * 0.125)
+            }
         };
         self.thumb = tile.thumb;
         // What the tiles can fill: the bar is at the end of the rows, or under the columns.

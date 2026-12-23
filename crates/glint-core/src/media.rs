@@ -12,6 +12,8 @@ use glint_model::format::plural;
 use glint_model::i18n::{Separator, join};
 use glint_model::num::{nearest_f64, saturating_i64, saturating_u64};
 use glint_query::Prop;
+use glint_win::com::Sta;
+use glint_win::shell::{Properties, PropertyKey};
 use lofty::prelude::*;
 use nom_exif::{EntryValue, ExifDateTime, ExifTag, MediaKind, MediaParser, MediaSource, TrackInfoTag};
 use std::collections::HashMap;
@@ -159,6 +161,31 @@ fn details_kept(path: &Path) -> Option<MediaDetails> {
         recent.remove(0);
     }
     found
+}
+
+/// What programs and libraries end in, in lowercase.
+const PROGRAMS: [&str; 6] = ["exe", "dll", "sys", "ocx", "cpl", "scr"];
+
+/// Whether a file ending in `.extension`, in lowercase, can say a version.
+#[must_use]
+pub fn has_version(extension: &str) -> bool {
+    PROGRAMS.contains(&extension)
+}
+
+/// The versions of many programs and libraries: `None` for one that says none.
+///
+/// # Errors
+///
+/// When the task that reads them fails.
+pub async fn versions_of(paths: Vec<PathBuf>) -> Result<Vec<Option<String>>, JoinError> {
+    spawn_blocking(move || {
+        let Ok(_apartment) = Sta::enter() else {
+            return vec![None; paths.len()];
+        };
+        let version = |path: &PathBuf| Properties::of(path).ok()?.text(PropertyKey::FILE_VERSION);
+        paths.iter().map(version).collect()
+    })
+    .await
 }
 
 /// Many files' details at once, without covers (batch rename, the Date taken sort), four at a time.
@@ -660,6 +687,7 @@ impl From<&MediaDetails> for MediaFacts {
             camera: details.camera.clone(),
             artist: details.artist.clone(),
             album: details.album.clone(),
+            version: None,
         }
     }
 }

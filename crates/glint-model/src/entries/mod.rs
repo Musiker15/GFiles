@@ -78,6 +78,8 @@ pub struct MediaFacts {
     pub artist: Option<String>,
     /// The album from the file's tags.
     pub album: Option<String>,
+    /// A program's version, as it says it. Only [`Default`] unless someone asked for it.
+    pub version: Option<String>,
 }
 
 /// `FileEntry::ext_at` of an entry with no extension.

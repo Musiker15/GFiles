@@ -132,6 +132,7 @@ pub(super) struct Asked {
     from: usize,
     to: usize,
     rows: usize,
+    media: Media,
 }
 
 /// The name tiles are a hover group under: what shows only while the pointer is on a tile asks it.
@@ -224,6 +225,7 @@ pub(super) fn drawn(
         let at = Bounds::new(point(px(left), px(slot.y)), size(px(slot.width), px(slot.height)));
         let drawn = match frame.layout {
             ViewMode::Names => super::names::line(frame, i, entry, cx),
+            ViewMode::Cards => super::cards::card(frame, i, entry, cx),
             _ => tile(frame, i, entry, cx),
         };
         let cell = frame.painted.noted(i, drawn);
@@ -254,14 +256,22 @@ fn placed<E: Styled>(drawn: E, at: Bounds<Pixels>) -> E {
         .h(at.size.height)
 }
 
-/// Asks for the tags of the tiles in `items` (the ones on screen and those just beyond), unless that is what was asked
-/// for last: reading them costs lookups, so a frame that draws the same tiles asks nothing.
+/// Asks for the tags of the tiles in `items`, and for what a card says of a file (the ones on screen and those just
+/// beyond), unless that is what was asked for last: reading them costs lookups, so a frame that draws the same tiles
+/// asks nothing.
 fn ask_tags(frame: &Frame, items: Range<usize>, cx: &mut App) {
     if items.is_empty() {
         return;
     }
+    let media = if frame.layout == ViewMode::Cards {
+        super::cards::media()
+    } else {
+        Media::None
+    };
     let same = frame.asked.borrow().as_ref().is_some_and(|asked| {
-        asked.key == frame.facts_key && (asked.from, asked.to, asked.rows) == (items.start, items.end, frame.rows.len())
+        asked.key == frame.facts_key
+            && asked.media == media
+            && (asked.from, asked.to, asked.rows) == (items.start, items.end, frame.rows.len())
     });
     if same {
         return;
@@ -271,11 +281,9 @@ fn ask_tags(frame: &Frame, items: Range<usize>, cx: &mut App) {
         from: items.start,
         to: items.end,
         rows: frame.rows.len(),
+        media,
     });
-    let want = FactsWant {
-        tags: true,
-        media: Media::None,
-    };
+    let want = FactsWant { tags: true, media };
     frame.facts.update(cx, |facts, cx| {
         facts.ask(&frame.facts_key, items.filter_map(|i| frame.rows.get(i)), want, cx);
     });
@@ -558,7 +566,7 @@ pub(super) fn hop_target(cell: Div, frame: &Frame, i: usize, entry: &FileEntry) 
 
 /// The check box at the tile's top corner, at the reading direction's start: on a selected tile, and on the one the
 /// pointer is on.
-fn corner_box(frame: &Frame, i: usize, entry: &FileEntry, selected: bool) -> impl IntoElement + use<> {
+pub(super) fn corner_box(frame: &Frame, i: usize, entry: &FileEntry, selected: bool) -> impl IntoElement + use<> {
     let on_box = frame.on_box.clone();
     let name = SharedString::from(entry.name.clone());
     let square = check_box(
@@ -865,8 +873,8 @@ pub(super) fn two_lines(name: impl IntoElement) -> Div {
         .child(name)
 }
 
-/// The tile's box: its look for the state it is in, and what a screen reader says of it. How its content stands in it is
-/// the caller's to say.
+/// The tile's box: its look for the state it is in, and what a screen reader says of it. How its content stands in it
+/// is the caller's to say.
 pub(super) fn tile_box(
     frame: &Frame,
     i: usize,

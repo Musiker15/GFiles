@@ -152,6 +152,7 @@ fn photo() -> MediaFacts {
         camera: Some("canon eos r5".into()),
         artist: None,
         album: None,
+        ..MediaFacts::default()
     }
 }
 
