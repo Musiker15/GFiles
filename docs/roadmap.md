@@ -215,3 +215,5 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
       and so does the updater, whose `latest.json` the workflow checks. `release.yml` still releases from `master`.
 - [ ] Code signing.
 - [ ] Private vulnerability reporting.
+- [ ] A ruleset for `main` that refuses direct pushes, so that every change comes in by a pull request with green
+      checks.
