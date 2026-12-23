@@ -40,6 +40,7 @@ merged, everything on this list has to be carried forward.
 | 30 | glint-core | `Cargo.toml` (`lofty` 0.26) | The same version of `lofty` as in `fg-properties` | With two of them `GFiles.exe` would have both | no, goes once Glint has 0.26 itself |
 | 31 | glint-views | `components/settings/general.rs` (`section_of`), `components/settings/integration.rs` (`stands_in_dialogs`) | An app can leave out a section of the settings, by the name `leave_out` takes. Without the section for the Open and Save dialogs, "main file explorer" neither names nor sets them | The one switch of 0.27 promised the dialogs of other programs, and GFiles can't stand in for those yet | not yet |
 | 32 | glint-ui | `updater/model/download.rs` (`download`) | The download's last progress is told before its signature is checked | Two tasks ran beside each other: when the check came first, the notice stayed below 100 %, and the test for it failed on GitHub now and then | not yet |
+| 33 | glint-core | `recent.rs` (`recent_clear`, `shortcuts_in`) | Recent can be emptied: all its shortcuts are deleted, nothing of what they point to | Files' home page can clear the list | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
