@@ -55,7 +55,7 @@ use crate::kit::prelude::*;
 use crate::theme::{self, Tokens};
 use crate::{state, t};
 use glint_model::columns::{ColumnId, FolderKind, GridTrack, belongs};
-use glint_model::entries::{FileEntry, Sort};
+use glint_model::entries::{FileEntry, Sort, SortKey};
 use glint_model::groups::GroupBy;
 use glint_model::habits::habits;
 use glint_model::location::Location;
@@ -1320,7 +1320,10 @@ impl FileList {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Rc<Frame> {
-        if view.columns.iter().any(|id| matches!(id, ColumnId::Property(_))) {
+        let property = |id: &ColumnId| matches!(id, ColumnId::Property(_));
+        let by_property =
+            matches!(view.sort.key, SortKey::Property(_)) || matches!(view.group, GroupBy::Column(id) if property(&id));
+        if by_property || view.columns.iter().any(property) {
             self.facts.update(cx, RowFacts::ask_catalog);
         }
         let (tracks, dates) = self.tracks(view, window, cx);

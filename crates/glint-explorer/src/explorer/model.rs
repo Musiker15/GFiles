@@ -673,7 +673,12 @@ impl Explorer {
             sort: Some(sort),
             ..Default::default()
         };
-        if self.keep_in_folder(id, own, cx) {
+        // By its path or a property a search's results can be sorted, and few other folders.
+        let results = habits().all_columns && self.tabs.get(&id).is_some_and(|tab| tab.find.is_some());
+        if results {
+            self.update_tab(id, |tab| tab.results_sort = Some(sort));
+        }
+        if results || self.keep_in_folder(id, own, cx) {
             self.refresh_views(cx);
             // What draws from the explorer as a whole, such as a bar that says the order, draws it again, as
             // `on_settings_changed` has it do for the shared sort.
@@ -827,7 +832,7 @@ impl Explorer {
             return false;
         };
         let find = tab.find.is_some();
-        let per_folder = prefs.list.per_folder_views;
+        let per_folder = prefs.list.per_folder_views || self.keeps_its_own(id);
         let kept = (per_folder && !tab.location.is_this_pc())
             .then(|| self.memory.folder_view(&tab.location))
             .flatten();
@@ -855,17 +860,18 @@ impl Explorer {
         let sort = (!find && per_folder)
             .then(|| own.and_then(|v| v.sort).or_else(|| tab.kind.def().sort))
             .flatten()
+            .or_else(|| tab.results_sort.filter(|_| find && habits().all_columns))
             .unwrap_or(prefs.list.sort);
         // A search's results are grouped as the folder is, until a grouping is chosen for them.
         let shared = prefs.list.grouping;
         let own_group = kept.map(|v| Grouping {
             by: v.group_by.unwrap_or(shared.by),
             unit: v.group_unit.unwrap_or(shared.unit),
-            desc: v.group_desc.unwrap_or(shared.desc),
+            desc: v.group_desc.or(shared.desc),
         });
         let group = tab
             .results_group
-            .filter(|_| find && per_folder)
+            .filter(|_| find && (per_folder || habits().all_columns))
             .or(own_group)
             .unwrap_or(shared);
         let folders = own

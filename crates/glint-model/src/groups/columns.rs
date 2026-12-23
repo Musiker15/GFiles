@@ -111,6 +111,7 @@ impl<'a, 'f> Columns<'a, 'f> {
                     Some((at, dates)) => dates.head(*rank, at, self.grouping.unit),
                     None => Cow::Borrowed(cloud(*rank)),
                 },
+                newest_first: self.time(entry).is_some(),
                 ..Group::default()
             },
             Key::Text(text) => {

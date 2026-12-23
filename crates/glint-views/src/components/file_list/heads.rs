@@ -100,6 +100,12 @@ impl FileList {
             // A click on the head is still one: it sorts.
             .when(moving.to.is_some(), |layer| layer.occlude().cursor_grabbing())
             .on_mouse_move(cx.listener(|this, event: &MouseMoveEvent, window, cx| {
+                if event.pressed_button != Some(MouseButton::Left) {
+                    // It was let go before this layer was there to hear it.
+                    this.moving = None;
+                    cx.notify();
+                    return;
+                }
                 this.drag_head(event.position, window, cx);
             }))
             .on_mouse_up(MouseButton::Left, cx.listener(dropped))

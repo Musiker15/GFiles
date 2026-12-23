@@ -55,7 +55,7 @@ pub async fn read_many(paths: Vec<PathBuf>, props: Vec<PropId>, stop: Arc<Atomic
             let keys: Vec<_> = props.iter().map(|id| PropertyKey::by_name(id.name())).collect();
             Box::new(move |path| {
                 let properties = apartment.as_ref().ok().and_then(|_| Properties::of(path).ok());
-                let said = |key: &Option<PropertyKey>| properties.as_ref()?.shown((*key)?).map(value);
+                let said = |key: &Option<PropertyKey>| properties.as_ref()?.shown((*key)?).map(|shown| value(&shown));
                 keys.iter().map(said).collect()
             })
         };
@@ -117,9 +117,15 @@ fn is_here(path: &Path) -> bool {
         .is_ok_and(|found| found.file_attributes() & (OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS) == 0)
 }
 
-fn value(shown: glint_win::shell::Shown) -> PropValue {
+/// `text` for a row of a list: with its line breaks as spaces.
+fn one_line(text: &str) -> String {
+    let lines: Vec<&str> = text.lines().map(str::trim).filter(|line| !line.is_empty()).collect();
+    lines.join(" ")
+}
+
+fn value(shown: &glint_win::shell::Shown) -> PropValue {
     PropValue {
-        text: shown.text.into(),
+        text: one_line(&shown.text).into(),
         order: match shown.order {
             ShownOrder::Number(number) => PropOrder::Number(number),
             ShownOrder::Time(at) => PropOrder::Time(at),
@@ -190,6 +196,15 @@ mod tests {
     }
 
     const LONG: Duration = Duration::from_secs(60);
+
+    #[test]
+    fn a_text_of_several_lines_is_one_in_a_row() {
+        let shown = glint_win::shell::Shown {
+            text: "first\r\n\r\nsecond\nthird".into(),
+            order: ShownOrder::Text,
+        };
+        assert_eq!(&*value(&shown).text, "first second third");
+    }
 
     #[test]
     fn an_online_file_is_never_opened() {

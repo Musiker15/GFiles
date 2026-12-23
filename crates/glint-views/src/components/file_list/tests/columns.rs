@@ -233,6 +233,59 @@ fn a_search_keeps_its_columns_to_itself(cx: &mut TestAppContext) {
     assert_eq!(heads(&ui), [ColumnId::Path, ColumnId::Modified, ColumnId::Size]);
 }
 
+/// Another folder has nothing to say to where something was deleted from, and little to the path.
+#[gpui_kit::test]
+fn sorting_the_bin_or_a_search_is_nobody_elses(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for own in [true, false] {
+        let mut ui = open_all(cx, &bin(), "shell:RecycleBinFolder", &fake::Media::with(vec![]));
+        ui.visual
+            .update(|_, cx| state::update(cx, |settings| settings.folder.per_folder_views = own));
+        let shared = |ui: &mut Ui| {
+            ui.visual.update(|_, cx| {
+                let settings = state::settings(cx);
+                (settings.sort, settings.grouping())
+            })
+        };
+        let before = shared(&mut ui);
+        let by_origin = Sort {
+            key: SortKey::Origin,
+            desc: true,
+        };
+        let grouped = GroupBy::Column(ColumnId::Origin);
+        ui.explorer.update(&mut ui.visual, |e, cx| {
+            e.set_sort(by_origin, cx);
+            e.set_group(grouped, cx);
+        });
+        let now = |ui: &Ui| {
+            let tab = |e: &Explorer, _: &App| e.active_tab().map(|t| (t.sort, t.group.by));
+            ui.explorer.read_with(&ui.visual, tab).expect("a tab")
+        };
+        assert_eq!(now(&ui), (by_origin, grouped));
+        assert_eq!(shared(&mut ui), before, "each folder its own: {own}");
+        go(&mut ui, "C:\\x");
+        assert_eq!(now(&ui).0, before.0);
+        search(&mut ui, "a");
+        let by_path = Sort {
+            key: SortKey::Path,
+            desc: false,
+        };
+        let by_folder = GroupBy::Column(ColumnId::Path);
+        ui.explorer.update(&mut ui.visual, |e, cx| {
+            e.set_sort(by_path, cx);
+            e.set_group(by_folder, cx);
+        });
+        assert_eq!(now(&ui), (by_path, by_folder));
+        assert_eq!(shared(&mut ui), before, "each folder its own: {own}");
+        step(&mut ui, Explorer::go_back);
+        assert_eq!(now(&ui).0, before.0);
+        step(&mut ui, Explorer::go_forward);
+        assert_eq!(now(&ui), (by_path, by_folder), "the results come back as they were");
+        go(&mut ui, "shell:RecycleBinFolder");
+        assert_eq!(now(&ui), (by_origin, grouped));
+    }
+}
+
 #[gpui_kit::test]
 fn glints_bin_and_results_stay_as_they_were(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -302,6 +355,47 @@ fn dragging_a_head_moves_the_column(cx: &mut TestAppContext) {
     let moved = heads(&ui);
     testing::set_rtl(false);
     assert_eq!(moved, [date, size, kind]);
+}
+
+/// Both ends of a quick tap come before the next frame, so nothing over the list has seen the second.
+#[gpui_kit::test]
+fn a_tap_quicker_than_a_frame_leaves_no_head_held(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &fake::Media::with(vec![]));
+    let before = chosen(&ui);
+    let modifiers = Modifiers::default();
+    let head = ui.visual.update(|window, cx| {
+        window.render_frame(cx);
+        let head = window.find("file-list-sort-Size").bounds().center();
+        let button = MouseButton::Left;
+        let down = MouseDownEvent {
+            button,
+            position: head,
+            modifiers,
+            click_count: 1,
+            first_mouse: false,
+        };
+        window.dispatch_event(PlatformInput::MouseDown(down), cx);
+        let up = MouseUpEvent {
+            button,
+            position: head,
+            modifiers,
+            click_count: 1,
+        };
+        window.dispatch_event(PlatformInput::MouseUp(up), cx);
+        head
+    });
+    ui.frame();
+    let away = head - point(px(400.), px(0.));
+    ui.visual.simulate_mouse_move(away, None, modifiers);
+    ui.frame();
+    assert!(
+        ui.visual
+            .update(|window, _| window.try_find("file-list-landing").is_none())
+    );
+    ui.visual.simulate_mouse_up(away, MouseButton::Left, modifiers);
+    ui.frame();
+    assert_eq!(chosen(&ui), before);
 }
 
 #[gpui_kit::test]
@@ -403,9 +497,33 @@ fn the_name_keeps_its_room_beside_a_long_column(cx: &mut TestAppContext) {
     assert_eq!(heads(&ui).len(), 3);
     ui.header_menu(&["Fit all columns"]);
     ui.frame();
-    assert_eq!(kept(&mut ui).path, Some(480.), "no wider than a column goes");
-    assert_eq!(heads(&ui), [ColumnId::Modified, ColumnId::Size]);
-    assert!(width_of(&mut ui, "Name") >= 14. * 16.);
+    // It gets the room there is: none of the columns goes for it.
+    assert_eq!(heads(&ui).len(), 3);
+    assert!(kept(&mut ui).path.is_some_and(|path| path > 200. && path < 480.));
+    // The room the layout keeps for the name has the gaps between the columns in it.
+    assert!(width_of(&mut ui, "Name") >= 10. * 16.);
+}
+
+#[gpui_kit::test]
+fn a_list_that_gets_narrower_fits_its_columns_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let far = format!("C:\\x\\{}", "far\\".repeat(60));
+    disk.folder("C:\\x", vec![file(&far, "a.txt", 1, MADE)]);
+    let mut ui = open_all(cx, &disk, "C:\\x", &fake::Media::with(vec![]));
+    set_columns(&mut ui, vec![ColumnId::Modified, ColumnId::Path, ColumnId::Size]);
+    fit_by_itself(&mut ui);
+    assert_eq!(width_of(&mut ui, "Path"), 480., "no wider than a column goes");
+    ui.visual.simulate_resize(size(px(800.), px(700.)));
+    stand_still(&mut ui);
+    stand_still(&mut ui);
+    assert_eq!(heads(&ui).len(), 3, "the path is still there");
+    let narrow = width_of(&mut ui, "Path");
+    assert!(narrow < 480., "{narrow}");
+    ui.visual.simulate_resize(size(px(1800.), px(700.)));
+    stand_still(&mut ui);
+    stand_still(&mut ui);
+    assert_eq!(width_of(&mut ui, "Path"), 480.);
 }
 
 #[gpui_kit::test]
@@ -504,9 +622,9 @@ fn the_heads_menu_turns_the_groups_and_shows_a_column_it_sorts_by(cx: &mut TestA
     ui.header_menu(&["Group by", "More", "Date created"]);
     assert_eq!(arranged(&ui).2.by, GroupBy::Column(ColumnId::Created));
     ui.header_menu(&["Group by", "Month"]);
-    ui.header_menu(&["Group by", "Descending"]);
+    ui.header_menu(&["Group by", "Ascending"]);
     let group = arranged(&ui).2;
-    assert_eq!((group.unit, group.desc), (DateUnit::Month, true));
+    assert_eq!((group.unit, group.desc), (DateUnit::Month, Some(false)));
     ui.header_menu(&["Sort by", "Files first"]);
     assert_eq!(arranged(&ui).1, Folders::Last);
     // As a click on its head does: the newest first, and the column shows.
@@ -519,4 +637,21 @@ fn the_heads_menu_turns_the_groups_and_shows_a_column_it_sorts_by(cx: &mut TestA
             columns: vec![ColumnId::Created, ColumnId::Type, ColumnId::Size]
         })
     );
+}
+
+/// The columns alone don't ask for the names: a folder can come with such a grouping from an import.
+#[gpui_kit::test]
+fn a_folder_only_grouped_by_a_property_knows_its_name(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let media = fake::Media::with(vec![]);
+    media.knows("System.Author", "Authors");
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &media);
+    let author = GroupBy::of(prop("System.Author")).expect("a grouping");
+    ui.explorer.update(&mut ui.visual, |e, cx| e.set_group(author, cx));
+    until(&mut ui, "the names", |ui| {
+        ui.list.read_with(&ui.visual, |_, cx| {
+            row_facts::column_name(prop("System.Author"), cx) == "Authors"
+        })
+    });
+    ui.header_menu(&["Group by", "More", "Authors"]);
 }

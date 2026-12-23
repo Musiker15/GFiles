@@ -482,15 +482,14 @@ pub struct GridSettings {
 }
 
 /// How the list's rows look and lie.
-#[expect(clippy::struct_excessive_bools, reason = "each is a switch of its own")]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ListSettings {
     /// Whether every other row has a light ground, off by default.
     pub stripes: bool,
     /// Whether files sort before folders, where [`Settings::folders_first`] is off. Off by default.
     pub files_first: bool,
-    /// Whether the groups stand the other way round, off by default.
-    pub groups_desc: bool,
+    /// Which way round the groups stand ([`Grouping::desc`]), as usual by default.
+    pub groups_desc: Option<bool>,
     /// Whether the columns make themselves as wide as what is in them, off by default.
     pub fit_columns: bool,
 }

@@ -42,6 +42,8 @@ pub(super) struct Fitted {
     waiting: Option<Task<()>>,
     /// The rows, or what they say, changed since the last time.
     due: bool,
+    /// How wide the list was then.
+    list: f32,
 }
 
 impl Fitted {
@@ -113,11 +115,20 @@ impl FileList {
         cx.notify();
     }
 
-    /// Where the settings say so, makes the columns fit once the rows have stood still for a moment.
+    /// Where the settings say so, makes the columns fit once the rows and the list's width have stood still for a moment.
     pub(super) fn fit_by_itself(&mut self, window: &Window, cx: &mut Context<Self>) {
         if !habits().all_columns || !state::settings(cx).list.fit_columns {
             self.fitted.widths.clear();
             return;
+        }
+        let list = self.width.get();
+        if (list - self.fitted.list).abs() > 0.5 {
+            if list < self.fitted.list {
+                // What fitted a wider list could push a column out of this one.
+                self.fitted.widths.clear();
+            }
+            self.fitted.list = list;
+            self.fitted.due = true;
         }
         if !std::mem::take(&mut self.fitted.due) {
             return;
@@ -173,7 +184,36 @@ impl FileList {
             let head = measure(&column_name(id, cx), FontWeight::MEDIUM);
             (inside > 0.).then(|| (id.def().width, layout::clamp_width((inside.max(head) + AROUND).ceil())))
         };
-        shown.filter_map(fits).collect()
+        let widths: Vec<_> = shown.filter_map(fits).collect();
+        self.with_room(widths, window)
+    }
+
+    /// `widths` made so narrow that every column still has its place beside the name, if it had one before.
+    fn with_room(&self, mut widths: Vec<(Column, f32)>, window: &Window) -> Vec<(Column, f32)> {
+        let now = |track: &Track| match *track {
+            Track::Column { id, width } => Some((id.def().width, f32::from(width))),
+            Track::Name | Track::Where => None,
+        };
+        let now: Vec<(Column, f32)> = self.frame.tracks.iter().filter_map(now).collect();
+        let room = self.width.get() - layout::NAME_ROOM * f32::from(window.rem_size());
+        let with = |widths: &[(Column, f32)]| -> f32 {
+            let of =
+                |(column, now): &(Column, f32)| widths.iter().find(|(own, _)| own == column).map_or(*now, |own| own.1);
+            now.iter().map(of).sum()
+        };
+        let mut over = with(&widths) - room;
+        widths.sort_by(|a, b| b.1.total_cmp(&a.1));
+        // The widest gives first, and none gives more than it gains.
+        for (column, width) in &mut widths {
+            if over <= 0. {
+                break;
+            }
+            let was = now.iter().find(|(own, _)| own == column).map_or(*width, |own| own.1);
+            let gives = over.min((*width - was).max(0.));
+            *width = (*width - gives).floor();
+            over -= gives;
+        }
+        widths
     }
 
     /// What the column `id` has in the rows of `entries`. What their files say is what was read so far.

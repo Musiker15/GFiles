@@ -333,21 +333,21 @@ fn the_unit_and_the_way_round_are_the_folders_too(cx: &mut TestAppContext) {
     rig.group(cx, GroupBy::Date);
     rig.run(cx, |e, cx| e.set_group_unit(DateUnit::Month, cx));
     rig.run(cx, |e, cx| e.set_group_desc(true, cx));
-    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Month, true));
+    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Month, Some(true)));
     rig.opened(cx, B);
-    assert_eq!(now(cx), (GroupBy::None, DateUnit::Year, false));
+    assert_eq!(now(cx), (GroupBy::None, DateUnit::Year, None));
     rig.opened(cx, A);
-    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Month, true));
+    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Month, Some(true)));
     // What is chosen for a search's results is theirs alone.
     rig.find(cx, "one");
     rig.run(cx, |e, cx| e.set_group_unit(DateUnit::Day, cx));
-    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Day, true));
+    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Day, Some(true)));
     rig.back(cx, 1);
-    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Month, true));
+    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Month, Some(true)));
     // One for every folder.
     cx.update(|cx| crate::state::update(cx, |s| s.folder.per_folder_views = false));
     rig.run(cx, |e, cx| e.set_group_unit(DateUnit::Day, cx));
     rig.run(cx, |e, cx| e.set_group_desc(true, cx));
     rig.opened(cx, B);
-    assert_eq!(now(cx), (GroupBy::None, DateUnit::Day, true));
+    assert_eq!(now(cx), (GroupBy::None, DateUnit::Day, Some(true)));
 }

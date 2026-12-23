@@ -27,10 +27,8 @@ pub enum Arrange {
     Folders(Folders),
     /// Divided by this.
     Group(GroupBy),
-    /// The groups the other way round, or as they usually stand.
+    /// The groups from the last to the first, or from the first to the last.
     GroupsDescending(bool),
-    /// The groups the other way round than now.
-    TurnGroups,
     /// How long a stretch of time each group by a date is.
     Unit(DateUnit),
     /// The next longest stretch, and after the shortest the longest again.
@@ -56,7 +54,6 @@ impl Arrange {
             Self::Folders(folders) => e.set_folders(folders, cx),
             Self::Group(by) => e.set_group(by, cx),
             Self::GroupsDescending(desc) => e.set_group_desc(desc, cx),
-            Self::TurnGroups => e.set_group_desc(!group.desc, cx),
             Self::Unit(unit) => e.set_group_unit(unit, cx),
             Self::NextUnit => e.set_group_unit(group.unit.next(), cx),
         }
@@ -179,6 +176,11 @@ impl Arranged {
             || all.any(|by| by.dated && GroupBy::of(by.id).is_some_and(|group| group == self.group.by))
     }
 
+    /// Whether the groups stand from the last to the first: dates do unless someone turned them.
+    fn groups_descending(&self) -> bool {
+        self.group.desc.unwrap_or_else(|| self.dated())
+    }
+
     /// The rows of a menu for sorting. Choosing one runs what `run` makes of it.
     #[must_use]
     pub fn sort_rows(&self, run: fn(Arrange) -> Run) -> Vec<Node> {
@@ -234,7 +236,7 @@ impl Arranged {
         rows.push(Node::Separator);
         let off = self.group.by == GroupBy::None;
         rows.extend(
-            directions(self.group.desc, Arrange::GroupsDescending, run).map(|row| match row {
+            directions(self.groups_descending(), Arrange::GroupsDescending, run).map(|row| match row {
                 Node::Item(entry) => entry.disabled(off).node(),
                 other => other,
             }),
@@ -366,7 +368,7 @@ impl Arranged {
                 "group-turn",
                 t!("Groups the other way round"),
                 I::ArrowUpDown,
-                Arrange::TurnGroups,
+                Arrange::GroupsDescending(!self.groups_descending()),
             ),
             (
                 dated,
@@ -478,7 +480,7 @@ mod tests {
             let group = Grouping {
                 by: GroupBy::Date,
                 unit: DateUnit::Month,
-                desc: true,
+                desc: Some(false),
             };
             let arranged = of(sort, group, &[ColumnId::Size, ColumnId::Modified], false, &[]);
             let rows = read(&arranged.sort_rows(Run::pick));
@@ -488,7 +490,7 @@ mod tests {
             let rows = read(&arranged.group_rows(Run::pick));
             assert_eq!(rows[..5], ["Nothing", "Name", "Kind", "Size", "*Date modified"]);
             let ticked: Vec<&String> = rows.iter().filter(|row| row.starts_with('*')).collect();
-            assert_eq!(ticked, ["*Date modified", "*Month", "*Descending"]);
+            assert_eq!(ticked, ["*Date modified", "*Month", "*Ascending"]);
             assert!(
                 !rows.iter().any(|row| row == "Comment"),
                 "nearly every item has one of its own"
@@ -510,6 +512,8 @@ mod tests {
                 let menu = read(&arranged.group_rows(Run::pick)).contains(&"Month".to_string());
                 let command = ids(&arranged).contains(&"group-unit-month".to_string());
                 assert_eq!((menu, command), (dated, dated), "{by:?}");
+                let ticked = read(&arranged.group_rows(Run::pick)).contains(&"*Descending".to_string());
+                assert_eq!(ticked, dated, "the newest dates come first: {by:?}");
                 let turns = ids(&arranged).contains(&"group-turn".to_string());
                 assert_eq!(turns, by != GroupBy::None, "{by:?}");
             }

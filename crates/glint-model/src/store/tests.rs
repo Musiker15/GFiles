@@ -1228,7 +1228,7 @@ fn an_unknown_group_is_none() {
         "folderViews":{"c:/a":{"groupBy":"moon","groupUnit":"day","at":3}}},"version":0}"#;
     let state = load_persisted(text);
     let turned = Grouping {
-        desc: true,
+        desc: Some(true),
         ..Grouping::default()
     };
     assert_eq!(state.settings.grouping(), turned);
@@ -1256,7 +1256,7 @@ fn the_unit_is_kept_with_the_folder() {
     let plain = persisted_json(&state).expect("it is written");
     assert!(!plain.contains("groupUnit") && !plain.contains("groupDesc"), "{plain}");
     state.settings.group_unit = DateUnit::Month;
-    state.settings.list.groups_desc = true;
+    state.settings.list.groups_desc = Some(true);
     let own = FolderViewPatch {
         group_unit: Some(DateUnit::Day),
         group_desc: Some(false),

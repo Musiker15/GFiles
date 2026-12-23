@@ -142,8 +142,9 @@ pub struct Grouping {
     pub by: GroupBy,
     /// How long a stretch each group is, for a grouping by a date.
     pub unit: DateUnit,
-    /// The groups the other way round. The items in each keep their order.
-    pub desc: bool,
+    /// The groups from the last to the first (`true`), from the first to the last, or as they usually stand: dates from
+    /// the newest on, and all others from the first. The items in each keep their order.
+    pub desc: Option<bool>,
 }
 
 impl From<GroupBy> for Grouping {
@@ -203,6 +204,8 @@ pub struct Group {
     order: Order,
     /// What says more than the label: a folder's whole path.
     hint: Option<String>,
+    /// Its rank is lower the later its time is.
+    newest_first: bool,
 }
 
 /// How groups of one rank stand among each other.
@@ -218,10 +221,15 @@ enum Order {
 }
 
 impl Group {
-    /// How it stands against `other`, with `desc` the other way round.
-    fn compare(&self, other: &Self, desc: bool) -> Ordering {
-        let nothing = |group: &Self| group.rank == NOTHING;
-        nothing(self).cmp(&nothing(other)).then_with(|| {
+    /// How it stands against `other`, or, with `turned`, the other way round. Folders that aren't measured stand before
+    /// the groups `by` size either way, as in Files.
+    fn compare(&self, other: &Self, by: GroupBy, turned: bool) -> Ordering {
+        let end = |group: &Self| match group.rank {
+            NOTHING => 1,
+            rank if rank < 0 && by == GroupBy::Size => -1,
+            _ => 0,
+        };
+        end(self).cmp(&end(other)).then_with(|| {
             let by = self
                 .rank
                 .cmp(&other.rank)
@@ -231,7 +239,7 @@ impl Group {
                     _ => Ordering::Equal,
                 });
             let by = by.then_with(|| js_label_order(&self.label, &other.label));
-            if desc { by.reverse() } else { by }
+            if turned { by.reverse() } else { by }
         })
     }
 }
@@ -358,6 +366,13 @@ impl DateBounds {
     }
 
     fn group(&self, t: i64) -> Group {
+        Group {
+            newest_first: true,
+            ..self.stretch(t)
+        }
+    }
+
+    fn stretch(&self, t: i64) -> Group {
         if t >= self.tomorrow {
             return group(0, crate::english!("Later"));
         }
@@ -697,13 +712,17 @@ fn date_group(entry: &FileEntry, bounds: Option<&DateBounds>, labels: &mut Group
     Group {
         rank: 8 + i64::from(b.year) - i64::from(year),
         label,
+        newest_first: true,
         ..Group::default()
     }
 }
 
 /// The buckets in group order, with the headers and lines of the list they make.
-fn order_buckets(mut buckets: Vec<Bucket>, row_count: usize, desc: bool) -> GroupedOrder {
-    buckets.sort_by(|a, b| a.group.compare(&b.group, desc));
+fn order_buckets(mut buckets: Vec<Bucket>, row_count: usize, grouping: Grouping) -> GroupedOrder {
+    // One answer for all of them, so that they have one order.
+    let newest_first = buckets.iter().any(|bucket| bucket.group.newest_first);
+    let turned = grouping.desc.is_some_and(|desc| desc != newest_first);
+    buckets.sort_by(|a, b| a.group.compare(&b.group, grouping.by, turned));
 
     let mut order: Vec<usize> = Vec::with_capacity(row_count);
     let mut headers: Vec<GroupHeader> = Vec::with_capacity(buckets.len());
@@ -772,7 +791,7 @@ pub fn group_order_marked<E: std::borrow::Borrow<FileEntry>>(
         None
     };
     if let Some(columns) = Columns::new(grouping, bounds.as_ref(), reads) {
-        return order_buckets(column_buckets(rows, &columns, size_of), rows.len(), grouping.desc);
+        return order_buckets(column_buckets(rows, &columns, size_of), rows.len(), grouping);
     }
 
     // Single-pass O(N) bucketing preserves intra-group order without sorting all N rows; only the K
@@ -823,7 +842,7 @@ pub fn group_order_marked<E: std::borrow::Borrow<FileEntry>>(
         bucket.size += entry_size;
     }
 
-    order_buckets(buckets, rows.len(), grouping.desc)
+    order_buckets(buckets, rows.len(), grouping)
 }
 
 /// The rows in the groups of a column.
@@ -1352,7 +1371,7 @@ mod tests {
             desc,
         };
         crate::i18n::speaking(crate::i18n::Language::En, || {
-            let months = heads(&rows, group(DateUnit::Month, false), Reads::default());
+            let months = heads(&rows, group(DateUnit::Month, None), Reads::default());
             assert_eq!(
                 labels_of(&months),
                 [
@@ -1366,7 +1385,7 @@ mod tests {
                 ]
             );
             assert_eq!(months[4].1, "september,september too");
-            let days = heads(&rows, group(DateUnit::Day, false), Reads::default());
+            let days = heads(&rows, group(DateUnit::Day, None), Reads::default());
             assert_eq!(
                 labels_of(&days),
                 [
@@ -1382,9 +1401,9 @@ mod tests {
             );
         });
         crate::i18n::speaking(crate::i18n::Language::De, || {
-            let months = heads(&rows, group(DateUnit::Month, false), Reads::default());
+            let months = heads(&rows, group(DateUnit::Month, None), Reads::default());
             assert_eq!(months[5].0, "September 2025");
-            let days = heads(&rows, group(DateUnit::Day, false), Reads::default());
+            let days = heads(&rows, group(DateUnit::Day, None), Reads::default());
             assert_eq!(days[3].0, "Samstag, 3. Oktober 2026");
         });
     }
@@ -1437,12 +1456,61 @@ mod tests {
             for row in &mut rows {
                 row.created = row.modified;
             }
-            for (desc, wanted) in [(false, ["Today", "2020"]), (true, ["2020", "Today"])] {
+            for (desc, wanted) in [
+                (None, ["Today", "2020"]),
+                (Some(true), ["Today", "2020"]),
+                (Some(false), ["2020", "Today"]),
+            ] {
                 let group = Grouping { desc, ..by(group) };
                 let heads = heads(&rows, group, Reads::default());
                 assert_eq!(labels_of(&heads)[..2], wanted, "{group:?}");
                 assert_eq!(heads[2].1, "none", "{group:?}");
             }
+        }
+        // What isn't a time begins with the first.
+        for (desc, wanted) in [(None, "n,o"), (Some(false), "n,o"), (Some(true), "o,n")] {
+            let group = Grouping {
+                desc,
+                ..by(GroupBy::Name)
+            };
+            let heads = heads(&rows, group, Reads::default());
+            assert_eq!(labels_of(&heads).join(",").to_lowercase(), wanted);
+        }
+    }
+
+    #[test]
+    fn a_property_that_is_a_time_begins_with_the_newest_and_folders_stay_before_the_sizes() {
+        let rows = [entry("old", 1), entry("new", 2)];
+        let value = |at| PropValue {
+            text: "".into(),
+            order: PropOrder::Time(at),
+        };
+        let (old, new) = (value(local_ms(2020, 1, 1, 0, 0)), value(now()));
+        let props = |entry: &FileEntry, _: PropId| Some(if entry.name == "old" { &old } else { &new });
+        let id = ColumnId::Property(PropId::new("System.Test.Time").expect("a property"));
+        let reads = Reads {
+            props: Some(&props),
+            ..Reads::default()
+        };
+        for (desc, wanted) in [(None, "new"), (Some(true), "new"), (Some(false), "old")] {
+            let group = Grouping {
+                desc,
+                ..by(GroupBy::Column(id))
+            };
+            assert_eq!(heads(&rows, group, reads)[0].1, wanted, "{desc:?}");
+        }
+        let mut folder = entry("folder", 1);
+        folder.dir = true;
+        let mut big = entry("big", 1);
+        big.size = 1 << 21;
+        for (desc, wanted) in [(None, ["folder", "old", "big"]), (Some(true), ["folder", "big", "old"])] {
+            let group = Grouping {
+                desc,
+                ..by(GroupBy::Size)
+            };
+            let heads = heads(&[big.clone(), rows[0].clone(), folder.clone()], group, Reads::default());
+            let names: Vec<&str> = heads.iter().map(|head| head.1.as_str()).collect();
+            assert_eq!(names, wanted, "{desc:?}");
         }
     }
 
@@ -1622,7 +1690,14 @@ mod tests {
                 GroupBy::Column(ColumnId::Path),
                 GroupBy::Kind,
             ] {
-                let heads = heads(&rows, Grouping { desc, ..by(group) }, Reads::default());
+                let heads = heads(
+                    &rows,
+                    Grouping {
+                        desc: Some(desc),
+                        ..by(group)
+                    },
+                    Reads::default(),
+                );
                 for (label, names) in heads {
                     let left: Vec<&str> = rows
                         .iter()

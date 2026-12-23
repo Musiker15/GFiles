@@ -146,7 +146,7 @@ impl Explorer {
     /// What is chosen for a search's results is theirs alone.
     pub fn set_group(&mut self, group: GroupBy, cx: &mut Context<Self>) {
         let id = self.active_tab_id();
-        if views_per_folder(cx) && self.tabs.get(&id).is_some_and(|t| t.find.is_some()) {
+        if self.keeps_results(id, cx) {
             self.update_tab(id, |t| {
                 t.results_group = Some(Grouping { by: group, ..t.group });
             });
@@ -159,7 +159,7 @@ impl Explorer {
             // The folders without a grouping of their own share Settings'. It is left from when there was one for every
             // folder, and each would have to be ungrouped by itself: Nothing, chosen in any of them, is for all these.
             let shared = Prefs::one(cx, |settings| settings.group_by);
-            if group != shared && (!kept || group == GroupBy::None) {
+            if group != shared && (!kept || (group == GroupBy::None && !self.keeps_its_own(id))) {
                 crate::state::update(cx, |settings| settings.group_by = group);
             }
         }
@@ -182,7 +182,7 @@ impl Explorer {
         );
     }
 
-    /// Puts the groups the other way round (`desc`) or as they usually stand, as [`set_group_unit`](Self::set_group_unit)
+    /// Puts the groups from the last to the first (`desc`), or from the first to the last, as [`set_group_unit`](Self::set_group_unit)
     /// does.
     pub fn set_group_desc(&mut self, desc: bool, cx: &mut Context<Self>) {
         let own = FolderViewPatch {
@@ -191,8 +191,8 @@ impl Explorer {
         };
         self.change_grouping(
             own,
-            |group| group.desc = desc,
-            |settings| settings.list.groups_desc = desc,
+            |group| group.desc = Some(desc),
+            |settings| settings.list.groups_desc = Some(desc),
             cx,
         );
     }
@@ -206,7 +206,7 @@ impl Explorer {
         cx: &mut Context<Self>,
     ) {
         let id = self.active_tab_id();
-        if views_per_folder(cx) && self.tabs.get(&id).is_some_and(|t| t.find.is_some()) {
+        if self.keeps_results(id, cx) {
             self.update_tab(id, |t| {
                 let mut group = t.group;
                 of_results(&mut group);
@@ -236,10 +236,21 @@ impl Explorer {
         had
     }
 
+    /// Whether tab `id` shows the Recycle Bin and that keeps its own view, whatever the other folders do: where an app
+    /// offers every column, it can be sorted and grouped by what says nothing elsewhere.
+    pub(super) fn keeps_its_own(&self, id: TabId) -> bool {
+        habits().all_columns && self.tabs.get(&id).is_some_and(|tab| tab.location.is_recycle_bin())
+    }
+
+    /// Whether tab `id` shows a search's results and what is chosen for them is theirs alone.
+    fn keeps_results(&self, id: TabId, cx: &Context<Self>) -> bool {
+        self.tabs.get(&id).is_some_and(|tab| tab.find.is_some()) && (views_per_folder(cx) || habits().all_columns)
+    }
+
     /// Keeps `change` in the own view of the folder that tab `id` shows. Returns false, having changed nothing, where
     /// no folder keeps one: without Settings → "Each folder keeps its own view", on This PC and in a search's results.
     pub(super) fn keep_in_folder(&mut self, id: TabId, change: FolderViewPatch, cx: &mut Context<Self>) -> bool {
-        let keeps = |t: &&Tab| t.find.is_none() && !t.is_this_pc() && views_per_folder(cx);
+        let keeps = |t: &&Tab| t.find.is_none() && !t.is_this_pc() && (views_per_folder(cx) || self.keeps_its_own(id));
         let Some(tab) = self.tabs.get(&id).filter(keeps) else {
             return false;
         };

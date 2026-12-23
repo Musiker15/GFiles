@@ -589,6 +589,7 @@ impl Explorer {
                     tab.filter = visit.filter.clone();
                     tab.find = restored_run;
                     tab.results_group = visit.search.as_ref().and_then(|search| search.group);
+                    tab.results_sort = visit.search.as_ref().and_then(|search| search.sort);
                     tab.results_columns = visit.search.as_ref().and_then(|search| search.columns.clone());
                     if visit.scroll.is_some() {
                         tab.scroll = visit.scroll.clone();

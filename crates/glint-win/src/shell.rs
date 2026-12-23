@@ -1,5 +1,5 @@
-//! The shell: items in its namespace, their properties, the catalog of those and right-click menu, opening them, shortcuts, the copy
-//! engine, the Recycle Bin, File Explorer's Home, dragging items out, news of changes it doesn't watch for, what each
+//! The shell: items in its namespace, their properties and right-click menu, the catalog of all properties, opening
+//! items, shortcuts, the copy engine, the Recycle Bin, File Explorer's Home, dragging items out, news of changes it doesn't watch for, what each
 //! file type has registered, the thumbnail cache, known folders, and indirect strings.
 
 pub mod associations;

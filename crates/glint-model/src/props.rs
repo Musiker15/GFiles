@@ -24,8 +24,7 @@ impl PropId {
     /// once a run has seen more names than any list of columns has.
     #[must_use]
     pub fn new(name: &str) -> Option<Self> {
-        let fits = |c: u8| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_');
-        if name.is_empty() || name.len() > LONGEST || !name.bytes().all(fits) {
+        if !Self::is_name(name) {
             return None;
         }
         let find = |names: &[&str]| names.iter().position(|known| *known == name);
@@ -43,6 +42,13 @@ impl PropId {
             }
         };
         u16::try_from(at).ok().map(Self)
+    }
+
+    /// Whether `name` can be the name of a property. Unlike [`new`](Self::new) it keeps none.
+    #[must_use]
+    pub fn is_name(name: &str) -> bool {
+        let fits = |c: u8| c.is_ascii_alphanumeric() || matches!(c, b'.' | b'_');
+        !name.is_empty() && name.len() <= LONGEST && name.bytes().all(fits)
     }
 
     /// Its name, as Windows writes it.
