@@ -575,6 +575,7 @@
             "PSFormatForDisplayAlloc",
             "PSGetPropertyDescription",
             "PSGetPropertyKeyFromName",
+            "PropVariantToBSTR",
             "PropVariantToStringAlloc",
             "PropVariantToUInt16",
             "PropVariantToUInt32",
