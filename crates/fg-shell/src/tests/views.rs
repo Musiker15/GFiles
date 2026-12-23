@@ -1,12 +1,14 @@
 //! The views of a pane: the list, the tiles, the columns, the disk map and Time Machine, and what goes from one to
 //! the next.
 
+use super::commands::choose_in_palette;
 use super::*;
 use fg_views::layout_menu::row_size;
 use glint_core::thumbs::Thumbnail;
 use glint_explorer::core_bridge::CallError;
+use glint_model::entries::Folders;
 use glint_model::grid::{TileSize, cards_size, names_size};
-use glint_model::groups::GroupBy;
+use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::store::ViewMode;
 use glint_views::components::file_grid::thumbnail::Ask;
 use glint_views::components::shown::{Shown, shown_in};
@@ -344,4 +346,44 @@ fn a_view_is_kept_for_each_folder(cx: &mut TestAppContext) {
         read(&mut visual, |e| e.active_tab().map(|tab| tab.view)),
         Some(ViewMode::Grid)
     );
+}
+
+/// The commands for sorting and grouping that Files has and Glint doesn't.
+#[gpui_kit::test]
+fn the_palette_turns_the_groups_and_turns_them_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let group = |visual: &mut VisualTestContext| read(visual, |e| e.active_tab().expect("a tab").group);
+    let sort = |visual: &mut VisualTestContext| read(visual, |e| e.active_tab().expect("a tab").sort);
+    choose_in_palette(&mut visual, "Group by Date modified");
+    assert_eq!(group(&mut visual).by, GroupBy::Date);
+    for wanted in [true, false] {
+        choose_in_palette(&mut visual, "Groups the other way round");
+        assert_eq!(group(&mut visual).desc, wanted);
+    }
+    for wanted in [DateUnit::Month, DateUnit::Day, DateUnit::Year] {
+        choose_in_palette(&mut visual, "Switch between groups by year, month and day");
+        assert_eq!(group(&mut visual).unit, wanted);
+    }
+    for wanted in [true, false] {
+        choose_in_palette(&mut visual, "Sort the other way round");
+        assert_eq!(sort(&mut visual).desc, wanted);
+    }
+    choose_in_palette(&mut visual, "Sort files first");
+    let folders = read(&mut visual, |e| e.active_tab().expect("a tab").folders);
+    assert_eq!(folders, Folders::Last);
+}
+
+/// Both reach the list and the window, wherever the palette had the keyboard.
+#[gpui_kit::test]
+fn the_palette_fits_the_columns_and_opens_the_dialog_with_all_of_them(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let kept =
+        |visual: &mut VisualTestContext| visual.update(|_, cx| glint_explorer::state::settings(cx).columns.clone());
+    let before = kept(&mut visual);
+    choose_in_palette(&mut visual, "Fit all columns");
+    assert_ne!(kept(&mut visual), before);
+    choose_in_palette(&mut visual, "Choose columns…");
+    assert!(testing::has(&mut visual, "Choose columns"));
 }

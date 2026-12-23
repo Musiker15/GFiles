@@ -6,13 +6,15 @@ use crate::layout_menu::{first_layouts, row_size, set_row_size};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
-use glint_model::columns::{COLUMN_ORDER, ColumnId, switched};
-use glint_model::entries::SortKey;
-use glint_model::groups::GROUP_BYS;
+use glint_model::columns::{ColumnId, offered, switched};
+use glint_model::entries::{Folders, SortKey};
+use glint_model::groups::{DateUnit, GroupBy};
 
 /// What a list can be sorted by: its name, or any of its columns.
 fn sorts() -> Vec<(SortKey, SharedString)> {
-    let columns = COLUMN_ORDER.map(|column| (column.def().sort, i18n::translate(column.def().label)));
+    let columns = offered(false)
+        .into_iter()
+        .map(|column| (column.def().sort, i18n::translate(column.def().label)));
     std::iter::once((SortKey::Name, t!("Name"))).chain(columns).collect()
 }
 
@@ -30,7 +32,7 @@ fn columns(cx: &App) -> Row {
         })
         .fixed(on && shown.len() == 1)
     };
-    rows::expander("columns", t!("Columns"), COLUMN_ORDER.map(row).into())
+    rows::expander("columns", t!("Columns"), offered(false).into_iter().map(row).collect())
         .hint(if own {
             t!("For every folder where you haven't chosen others with a right-click on the list's header. Folders of pictures, videos or music begin with columns that suit them.")
         } else {
@@ -58,10 +60,54 @@ fn first_layout(cx: &App) -> Row {
     .sign(IconName::WandSparkles)
 }
 
+/// Where folders stand among the files.
+fn folders(cx: &App) -> Row {
+    let places = [
+        (Folders::First, t!("Folders first")),
+        (Folders::Last, t!("Files first")),
+        (Folders::Mixed, t!("Files and folders together")),
+    ];
+    let now = state::settings(cx).folders();
+    rows::choice(
+        "folders",
+        t!("Order of files and folders"),
+        &now,
+        places.into(),
+        |place, cx| {
+            state::update(cx, |settings| settings.set_folders(place));
+        },
+    )
+}
+
+/// How long a stretch of time each group by a date is.
+fn date_groups(cx: &App) -> Row {
+    let units = [
+        (DateUnit::Year, t!("Year")),
+        (DateUnit::Month, t!("Month")),
+        (DateUnit::Day, t!("Day")),
+    ];
+    let now = state::settings(cx).group_unit;
+    rows::choice("date-groups", t!("Group dates by"), &now, units.into(), |unit, cx| {
+        state::update(cx, |settings| settings.group_unit = unit);
+    })
+}
+
+/// What a list can be grouped by: nothing, its name, the kind of file, or a column.
+fn groups() -> Vec<(GroupBy, SharedString)> {
+    let first = [
+        (GroupBy::None, t!("Nothing")),
+        (GroupBy::Name, t!("Name")),
+        (GroupBy::Kind, t!("Kind")),
+    ];
+    let columns = offered(false)
+        .into_iter()
+        .filter_map(|column| GroupBy::of(column).map(|by| (by, i18n::translate(column.def().label))));
+    first.into_iter().chain(columns).collect()
+}
+
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
     let settings = state::settings(cx);
-    let groups = GROUP_BYS.map(|option| (option.by, i18n::translate(option.label)));
     let sizes = [t!("Compact"), t!("Small"), t!("Medium"), t!("Large"), t!("Extra large")];
     let sizes = (1..).zip(sizes).collect();
     vec![
@@ -81,12 +127,28 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         })
         .sign(IconName::ArrowDownAZ),
         rows::flag("descending", t!("Sort in descending order"), |s| &mut s.sort.desc, cx),
-        rows::flag("folders-first", t!("Folders first"), |s| &mut s.folders_first, cx),
-        rows::choice("group", t!("Group by"), &settings.group_by, groups.into(), |by, cx| {
+        folders(cx),
+        rows::choice("group", t!("Group by"), &settings.group_by, groups(), |by, cx| {
             state::update(cx, |settings| settings.group_by = by);
         })
         .sign(IconName::Layers),
+        rows::flag(
+            "groups-descending",
+            t!("Groups in descending order"),
+            |s| &mut s.list.groups_desc,
+            cx,
+        ),
+        date_groups(cx),
         columns(cx),
+        rows::flag(
+            "fit-columns",
+            t!("Fit the columns to what is in them"),
+            |s| &mut s.list.fit_columns,
+            cx,
+        )
+        .hint(t!(
+            "Each time a folder opens. A column you drag to another width keeps it until you leave the folder."
+        )),
         rows::choice("row-height", t!("Row height"), &row_size(cx), sizes, |step, cx| {
             set_row_size(cx, step);
             // No setting of Glint's, so nobody hears of it.

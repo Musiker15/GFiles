@@ -18867,6 +18867,102 @@ msgstr "Keine Spalte enthält „{words}“"
 msgid "Other"
 msgstr "Sonstige"
 
+#: crates/fg-*
+msgid "Files and folders together"
+msgstr "Dateien und Ordner gemischt"
+
+#: crates/fg-*
+msgid "Order of files and folders"
+msgstr "Reihenfolge von Dateien und Ordnern"
+
+#: crates/fg-*
+msgid "Year"
+msgstr "Jahr"
+
+#: crates/fg-*
+msgid "Month"
+msgstr "Monat"
+
+#: crates/fg-*
+msgid "Day"
+msgstr "Tag"
+
+#: crates/fg-*
+msgid "Group dates by"
+msgstr "Datumsgruppen nach"
+
+#: crates/fg-*
+msgid "Groups in ascending order"
+msgstr "Gruppen aufsteigend"
+
+#: crates/fg-*
+msgid "Groups in descending order"
+msgstr "Gruppen absteigend"
+
+#: crates/fg-*
+msgid "Groups the other way round"
+msgstr "Gruppen umkehren"
+
+#: crates/fg-*
+msgid "Fit the columns to what is in them"
+msgstr "Spaltenbreite automatisch anpassen"
+
+#: crates/fg-*
+msgid "Each time a folder opens. A column you drag to another width keeps it until you leave the folder."
+msgstr "Jedes Mal, wenn ein Ordner geöffnet wird. Eine Spalte, deren Breite Sie ändern, behält sie, bis Sie den Ordner verlassen."
+
+#: crates/fg-*
+msgid "Date created"
+msgstr "Erstellungsdatum"
+
+#: crates/fg-*
+msgid "Original location"
+msgstr "Ursprungsort"
+
+#: crates/fg-*
+msgid "Status"
+msgstr "Status"
+
+#: crates/fg-*
+msgid "Group by {name}"
+msgstr "Nach {name} gruppieren"
+
+#: crates/fg-*
+msgid "Sort the other way round"
+msgstr "Sortierung umkehren"
+
+#: crates/fg-*
+msgid "Sort folders first"
+msgstr "Ordner zuerst anzeigen"
+
+#: crates/fg-*
+msgid "Sort files first"
+msgstr "Dateien zuerst anzeigen"
+
+#: crates/fg-*
+msgid "Sort files and folders together"
+msgstr "Dateien und Ordner gemischt sortieren"
+
+#: crates/fg-*
+msgid "Group dates by year"
+msgstr "Datumsgruppen nach Jahr"
+
+#: crates/fg-*
+msgid "Group dates by month"
+msgstr "Datumsgruppen nach Monat"
+
+#: crates/fg-*
+msgid "Group dates by day"
+msgstr "Datumsgruppen nach Tag"
+
+#: crates/fg-*
+msgid "Switch between groups by year, month and day"
+msgstr "Zwischen Gruppen nach Jahr, Monat und Tag wechseln"
+
+#: crates/fg-*
+msgid "Choose columns…"
+msgstr "Spalten auswählen…"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

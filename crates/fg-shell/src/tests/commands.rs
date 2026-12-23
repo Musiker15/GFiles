@@ -12,7 +12,7 @@ use glint_kit::actions;
 use glint_views::components::{hop, palette};
 use std::path::Path;
 
-fn choose_in_palette(visual: &mut VisualTestContext, words: &str) {
+pub(super) fn choose_in_palette(visual: &mut VisualTestContext, words: &str) {
     press(visual, "ctrl-shift-p");
     assert!(visual.update(palette::is_open));
     visual.update(|window, cx| palette::type_query(words, window, cx));

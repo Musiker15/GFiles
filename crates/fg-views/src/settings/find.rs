@@ -76,8 +76,16 @@ const WORDS: &[(&str, &str)] = &[
     ),
     ("sort", "sort by order name date size type"),
     ("descending", "sort in descending order reverse ascending"),
-    ("folders-first", "folders first sort priority top"),
-    ("group", "group by groups"),
+    (
+        "folders",
+        "order of files and folders first last together mixed sort priority top",
+    ),
+    ("group", "group by groups headers"),
+    (
+        "groups-descending",
+        "groups in descending order reverse ascending turn direction",
+    ),
+    ("date-groups", "group dates by year month day unit"),
     ("columns", "columns details headers"),
     ("column-modified", "modified date column changed"),
     ("column-taken", "taken date column photo exif"),
@@ -90,6 +98,13 @@ const WORDS: &[(&str, &str)] = &[
     ("column-tags", "tags column"),
     ("column-comment", "comment column note"),
     ("column-size", "size column bytes"),
+    ("column-created", "date created column made new"),
+    ("column-path", "path column folder location"),
+    ("column-sync", "status column sync cloud onedrive"),
+    (
+        "fit-columns",
+        "fit the columns to what is in them content auto width automatic resize",
+    ),
     ("row-height", "row height compact small medium large density spacing"),
     ("info-pane", "show the info pane preview details panel side"),
     (

@@ -250,20 +250,38 @@ fn cases(page: SettingsPage) -> Vec<Case> {
             turns!("one-layout", folder.per_folder_views, "true", "false"),
             (
                 "sort",
-                Do::Choose(11, "Size"),
+                Do::Choose(12, "Size"),
                 |cx| of(cx, |s| format!("{:?}", s.sort.key)),
                 "Name",
                 "Size",
             ),
             turns!("descending", sort.desc, "false", "true"),
-            turns!("folders-first", folders_first, "true", "false"),
+            (
+                "folders",
+                Do::Choose(1, "Files first"),
+                |cx| of(cx, |s| format!("{:?}", s.folders())),
+                "First",
+                "Last",
+            ),
             (
                 "group",
-                Do::Choose(4, "Type"),
+                Do::Choose(6, "Type"),
                 |cx| of(cx, |s| format!("{:?}", s.group_by)),
                 "None",
                 "Type",
             ),
+            turns!("groups-descending", list.groups_desc, "false", "true"),
+            (
+                "date-groups",
+                Do::Choose(2, "Day"),
+                |cx| of(cx, |s| format!("{:?}", s.group_unit)),
+                "Year",
+                "Day",
+            ),
+            turns!("fit-columns", list.fit_columns, "false", "true"),
+            column!("column-created", Created, "false", "true"),
+            column!("column-path", Path, "false", "true"),
+            column!("column-sync", Sync, "false", "true"),
             column!("column-modified", Modified, "true", "false"),
             column!("column-taken", Taken, "false", "true"),
             column!("column-type", Type, "true", "false"),
@@ -332,6 +350,26 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
             }
             assert_eq!(visual.update(|_, cx| read(cx)), after, "{key} after");
         }
+    }
+}
+
+#[gpui_kit::test]
+fn the_three_places_of_the_folders_are_one_setting(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    show(&mut visual, &view, SettingsPage::Layout);
+    for (at, name, wanted) in [
+        (2, "Files and folders together", (false, false)),
+        (1, "Files first", (false, true)),
+        (0, "Folders first", (true, false)),
+    ] {
+        choose(&mut visual, "folders", at);
+        assert_eq!(chosen(&mut visual, "folders"), name);
+        let kept = visual.update(|_, cx| {
+            let settings = state::settings(cx);
+            (settings.folders_first, settings.list.files_first)
+        });
+        assert_eq!(kept, wanted, "{name}");
     }
 }
 
@@ -507,6 +545,14 @@ fn every_row_is_found_by_its_name(cx: &mut TestAppContext) {
         assert_eq!(found("zebra", cx)[0].label, "Stripes in the list");
         assert_eq!(found("thumb list", cx)[0].label, "Thumbnails in the list");
         assert_eq!(found("dark", cx)[0].page, SettingsPage::Appearance);
+        for (words, label) in [
+            ("files first", "Order of files and folders"),
+            ("month day", "Group dates by"),
+            ("reverse groups", "Groups in descending order"),
+            ("auto width", "Fit the columns to what is in them"),
+        ] {
+            assert_eq!(found(words, cx)[0].label, label, "{words}");
+        }
         assert_eq!(found("export", cx)[0].page, SettingsPage::Advanced);
         assert_eq!(found("  ", cx), []);
     });
