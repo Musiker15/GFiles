@@ -6,10 +6,12 @@ use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
 use crate::{actions, background, look, pairs, properties, status_line};
 use fg_theme::{FilesPalette, palette};
+use fg_views::choices::{self, choices};
 use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::{self, NavToolbar};
+use fg_views::settings;
 use fg_views::sidebar::FilesSidebar;
 use fg_views::split::split;
 use fg_views::tab_bar::{self, TabBar};
@@ -44,8 +46,6 @@ pub struct FilesWindow {
     pub(crate) nav: Entity<NavToolbar>,
     sidebar: Entity<FilesSidebar>,
     pub(crate) sidebar_shown: bool,
-    /// The command bar over the page, which Ctrl+Shift+B hides.
-    pub(crate) toolbar_shown: bool,
     pub(crate) commands: Entity<FilesCommandBar>,
     /// The views of each pane there is, by its number ([`pairs`]).
     pub(crate) panes: [Option<PaneViews>; 2],
@@ -109,6 +109,7 @@ impl FilesWindow {
             cx.on_release(|_, cx| {
                 core_bridge::unregister_window(cx, core_bridge::MAIN);
                 cx.defer(properties::close_all);
+                cx.defer(settings::let_go);
             }),
             // Windows switched between light and dark: the "System" theme follows it.
             window.observe_window_appearance(|_, cx| theme::on_appearance_changed(cx)),
@@ -134,6 +135,8 @@ impl FilesWindow {
             // A tab's map or Time Machine turned on or off changes what its pane shows.
             cx.observe_in(&usage, window, |this, _, window, cx| this.follow(window, cx)),
             cx.observe_in(&moments, window, |this, _, window, cx| this.follow(window, cx)),
+            // So does a tab that has the settings from now on.
+            cx.observe_global_in::<settings::Marked>(window, Self::follow),
             cx.subscribe_in(&explorer, window, Self::on_explorer),
             // A window that is narrow has one pane, and gets the other back once there is room.
             cx.observe_window_bounds(window, |this, window, cx| {
@@ -141,6 +144,8 @@ impl FilesWindow {
                 this.follow_info(window, cx);
                 cx.notify();
             }),
+            // The status bar was, or something else that is kept beside the window's look.
+            cx.observe_global::<choices::Chosen>(|_, cx| cx.notify()),
             // The info pane was turned on or off.
             cx.observe_global_in::<state::UiState>(window, Self::follow_info),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
@@ -177,7 +182,6 @@ impl FilesWindow {
             nav,
             sidebar,
             sidebar_shown: look.sidebar_open,
-            toolbar_shown: look.toolbar_shown,
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
             panes: [Some(first), None],
             make_home: home,
@@ -261,6 +265,7 @@ impl FilesWindow {
     /// anything until a click (`Workspace::follow_panes`).
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.follow_split(window, cx);
+        settings::tidy(cx);
         let active = explorer::explorer(cx).read(cx).active_pane();
         for (pane, views) in self.panes.iter_mut().enumerate() {
             let Some(views) = views else { continue };
@@ -323,7 +328,7 @@ impl FilesWindow {
                     .min_h_0()
                     .children(self.views_of(pane).map(|views| views.view(cx))),
             )
-            .when(!Self::shows_home_in(pane, cx), |card| {
+            .when(!Self::shows_home_in(pane, cx) && choices(cx).status_bar, |card| {
                 card.child(status_line::status_line(pane, cx))
             })
             .into_any_element()
@@ -358,7 +363,7 @@ impl FilesWindow {
                     page.pl(beside).pr(BY_WINDOW)
                 }
             })
-            .when(!home && self.toolbar_shown, |page| {
+            .when(!home && choices(cx).toolbar, |page| {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.commands.clone()))
             })
             .child(

@@ -6,7 +6,7 @@ use crate::window::{FilesWindow, Parts};
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::NavToolbar;
 use fg_views::sidebar::FilesSidebar;
-use fg_views::sources::{CloudFolder, Sources};
+use fg_views::sources::{CloudFolder, LibraryPlace, Marked, Sources};
 use glint_core::queue::{JobState, JobView};
 use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::fake::{FakeDisk, file, folder};
@@ -30,6 +30,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 mod about;
 mod background;
 mod commands;
+mod drives;
 mod drops;
 mod from_files;
 mod info;
@@ -40,6 +41,7 @@ mod menu;
 mod pairs;
 mod properties;
 mod session;
+mod settings;
 mod split;
 mod views;
 
@@ -68,12 +70,21 @@ impl Sources for NoSources {
     fn cloud(&self) -> Fut<Vec<CloudFolder>> {
         Box::pin(std::future::ready(Vec::new()))
     }
+    fn libraries(&self) -> Fut<Vec<LibraryPlace>> {
+        Box::pin(std::future::ready(Vec::new()))
+    }
     fn folders(&self, _: &Location, _: bool) -> Fut<Option<Vec<(String, Location)>>> {
         Box::pin(std::future::ready(None))
     }
     fn recent(&self) -> Fut<Vec<FileEntry>> {
         RECENT_READS.with(|reads| reads.set(reads.get() + 1));
         Box::pin(std::future::ready(Vec::new()))
+    }
+    fn clear_recent(&self) -> Fut<Result<(), String>> {
+        Box::pin(std::future::ready(Ok(())))
+    }
+    fn marked(&self, _: &str, _: usize, _: bool, _: Vec<String>) -> Fut<Marked> {
+        Box::pin(std::future::ready(Marked::default()))
     }
 }
 
@@ -118,7 +129,12 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         glint_kit::actions::init(cx);
         crate::look_like_files(cx);
         crate::about::init(cx);
+        crate::kept::init(cx);
+        crate::settings_tab::init(cx);
         crate::properties::init(cx);
+        crate::drives::init(cx);
+        // Never Windows' own window.
+        cx.set_global(crate::drives::Formats(|_, _, _| Task::ready(())));
         if let Some(file) = LOOK.take() {
             crate::look::init_at(cx, Some(file));
         }

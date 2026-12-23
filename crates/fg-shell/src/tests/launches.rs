@@ -1,8 +1,8 @@
 //! What a later start of the app, Win+E and an app's "Show in folder" do to the window that is open.
 
 use super::*;
-use crate::actions::open_settings;
 use crate::launches;
+use crate::settings_tab;
 use glint_explorer::platform::launch::{LaunchEvent, Target};
 use std::sync::mpsc;
 
@@ -84,7 +84,7 @@ fn a_secondary_window_asks_the_main_one_for_settings(cx: &mut TestAppContext) {
         section: Some("about".into()),
     };
     hear(&mut visual, &settings);
-    assert!(visual.update(WindowExt::has_active_dialog), "here they open");
+    assert!(testing::has_id(&mut visual, "fg-settings"), "here they open");
     drop(visual);
 
     let _secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
@@ -93,9 +93,9 @@ fn a_secondary_window_asks_the_main_one_for_settings(cx: &mut TestAppContext) {
     visual.update(|window, cx| {
         let ask = move |section| asked_in.send(section).is_ok();
         secondary::use_main_ask(cx, Arc::new(ask));
-        open_settings(Some("tools"), window, cx);
+        settings_tab::open(Some("tools"), window, cx);
     });
     frame(&mut visual);
     assert_eq!(asked.try_recv(), Ok(Some("tools".to_string())));
-    assert!(!visual.update(WindowExt::has_active_dialog));
+    assert!(!testing::has_id(&mut visual, "fg-settings"));
 }

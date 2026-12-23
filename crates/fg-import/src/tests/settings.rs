@@ -1,4 +1,4 @@
-use crate::settings::{Change, Group, Mapped, Set, WindowLook, map};
+use crate::settings::{Change, Choices, Group, Mapped, Set, WindowLook, map};
 use glint_model::columns::ColumnId;
 use glint_model::entries::{Sort, SortKey};
 use glint_model::grid::TileSize;
@@ -18,6 +18,85 @@ fn like_files() -> (Settings, WindowLook) {
         change.apply(&mut settings, &mut look);
     }
     (settings, look)
+}
+
+/// Every part of the home page and section of the sidebar can be switched off in both.
+#[test]
+fn widgets_and_sections_come_over_from_files() {
+    let part = |key, shown| Set::Part { key, shown };
+    let section = |key, shown| Set::ShownSection { key, shown };
+    let rows = [
+        ("ShowQuickAccessWidget", false, part("quick-access", false)),
+        ("ShowDrivesWidget", false, part("drives", false)),
+        ("ShowNetworkLocationsWidget", false, part("network", false)),
+        ("ShowFileTagsWidget", true, part("tags", true)),
+        ("ShowRecentFilesWidget", false, part("recent", false)),
+        ("ShowPinnedSection", false, section("pinned", false)),
+        ("ShowLibrarySection", true, section("library", true)),
+        ("ShowDrivesSection", false, section("drives", false)),
+        ("ShowCloudDrivesSection", false, section("cloud", false)),
+        ("ShowNetworkSection", false, section("network", false)),
+        ("ShowWslSection", false, section("wsl", false)),
+        ("ShowFileTagsSection", false, section("tags", false)),
+        ("ShowStatusBar", false, Set::StatusBar(false)),
+    ];
+    for (key, value, set) in rows {
+        let got = mapped(&json!({ key: value }));
+        let sets: Vec<_> = got.changes.into_iter().map(|change| change.set).collect();
+        assert_eq!((sets, got.without), (vec![set], vec![]), "{key}");
+    }
+}
+
+#[test]
+fn the_pages_of_a_start_come_over_where_files_opens_them() {
+    let pages = json!(["Home", "C:\\x", "Settings", "Shell:RecycleBinFolder", "ReleaseNotes"]);
+    let list = Set::StartPages(vec![String::new(), "C:\\x".into(), "Shell:RecycleBinFolder".into()]);
+    let got = mapped(&json!({"OpenSpecificPageOnStartup": true, "TabsOnStartupList": pages.clone()}));
+    assert_eq!(
+        got.changes,
+        [Change {
+            group: Group::Start,
+            set: list
+        }]
+    );
+    assert_eq!(got.without, []);
+    // Files keeps the list, but opens something else.
+    assert_eq!(mapped(&json!({ "TabsOnStartupList": pages })), Mapped::default());
+    assert_eq!(mapped(&json!({ "OpenNewTabOnStartup": true })), Mapped::default());
+}
+
+#[test]
+fn the_import_can_be_taken_back() {
+    let files = files(&json!({
+        "ShowDrivesWidget": false, "ShowLibrarySection": true, "ShowWslSection": false, "ShowStatusBar": false,
+        "OpenSpecificPageOnStartup": true, "TabsOnStartupList": ["C:\\x"],
+    }));
+    let (mut settings, mut look) = (Settings::default(), WindowLook::default());
+    look.choices.hidden_parts.insert("recent".into());
+    look.choices.start_pages = vec!["D:\\".into()];
+    let before = (settings.clone(), look.clone());
+    let taken: Vec<_> = map(&files, &settings, &look)
+        .changes
+        .into_iter()
+        .map(|change| (change.set.now(&settings, &look), change))
+        .collect();
+    for (_, change) in &taken {
+        change.apply(&mut settings, &mut look);
+    }
+    let expected = Choices {
+        hidden_parts: ["drives".to_string(), "tags".to_string()].into(),
+        hidden_sections: ["wsl".to_string()].into(),
+        toolbar: true,
+        status_bar: false,
+        start_pages: vec!["C:\\x".into()],
+    };
+    assert_eq!(look.choices, expected);
+    // Shown again since: that stays.
+    look.choices.hidden_sections.remove("wsl");
+    for (was, change) in &taken {
+        change.take_back(was.as_ref(), &mut settings, &mut look);
+    }
+    assert_eq!((settings, look), before);
 }
 
 /// What `changed` in Files changes in a GFiles that is set as Files begins.
@@ -126,6 +205,12 @@ fn each_setting_goes_where_the_table_says() {
             json!(true),
             Sidebar,
             fold("files:network", true),
+        ),
+        (
+            "IsLibrarySectionExpanded",
+            json!(true),
+            Sidebar,
+            fold("files:library", true),
         ),
         ("IsWslSectionExpanded", json!(true), Sidebar, fold("files:wsl", true)),
         (
@@ -345,13 +430,14 @@ fn every_change_does_what_it_says() {
         "TypeColumnWidth": 151, "SizeColumnWidth": 152, "TagColumnWidth": 153, "GridViewSize": 1, "SidebarWidth": 200,
         "IsSidebarOpen": false, "IsPinnedSectionExpanded": false, "IsWslSectionExpanded": true,
         "FileTagsWidgetExpanded": false, "RecentFilesWidgetExpanded": false, "ContinueLastSessionOnStartUp": false,
-        "CloseToBackground": false, "ShowSystemTrayIcon": false,
+        "CloseToBackground": false, "ShowSystemTrayIcon": false, "ShowStatusBar": false, "ShowDrivesWidget": false,
+        "ShowLibrarySection": true, "OpenSpecificPageOnStartup": true, "TabsOnStartupList": ["Home", "C:\\x"],
     });
     let (mut settings, mut look) = (Settings::default(), WindowLook::default());
     for change in map(&files(&changed), &settings, &look).changes {
         change.apply(&mut settings, &mut look);
     }
-    assert_ne!((&settings, look), (&Settings::default(), WindowLook::default()));
+    assert_ne!((&settings, &look), (&Settings::default(), &WindowLook::default()));
     assert_eq!(map(&files(&changed), &settings, &look), Mapped::default());
 }
 

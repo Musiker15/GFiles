@@ -421,7 +421,7 @@ fn the_import_knows_the_words_of_the_sections() {
     let mapped = |open: bool| {
         let Value::Object(files) = json!({
             "IsPinnedSectionExpanded": open, "IsDriveSectionExpanded": open, "IsCloudDriveSectionExpanded": open,
-            "IsNetworkSectionExpanded": open, "IsWslSectionExpanded": open, "IsFileTagsSectionExpanded": open,
+            "IsLibrarySectionExpanded": open, "IsNetworkSectionExpanded": open, "IsWslSectionExpanded": open, "IsFileTagsSectionExpanded": open,
             "FoldersWidgetExpanded": open, "DrivesWidgetExpanded": open, "NetworkLocationsWidgetExpanded": open,
             "FileTagsWidgetExpanded": open, "RecentFilesWidgetExpanded": open,
         }) else {

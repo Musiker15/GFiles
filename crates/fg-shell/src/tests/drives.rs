@@ -1,0 +1,126 @@
+//! What a drive's menu and the palette do with a drive: format it and clean it up.
+
+use super::menu::{choose, opened};
+use super::pairs::act;
+use super::*;
+use glint_core::fsx::{Drive, DriveKind};
+use glint_views::components::palette;
+
+const FORMAT: &str = "Format the drive…";
+const CLEAN: &str = "Clean up the drive";
+
+/// The drive Windows is on: "C:\\".
+fn windows_drive() -> String {
+    format!("{}\\", std::env::var("SystemDrive").expect("Windows says so"))
+}
+
+/// Windows' own drive, a drive for data, one of another computer and a Linux.
+fn drives() -> FakeDisk {
+    let disk = disk();
+    let drive = |path: &str, kind| Drive {
+        path: path.into(),
+        label: String::new(),
+        kind,
+        fs: String::new(),
+        total: 100,
+        free: 40,
+    };
+    let own = windows_drive();
+    disk.folder(&own, Vec::new());
+    disk.folder("Q:\\", vec![folder("Q:\\", "music")]);
+    disk.folder("Q:\\music", vec![file("Q:\\music", "song.mp3", 1, 0)]);
+    disk.folder("R:\\", Vec::new());
+    disk.set_drives(vec![
+        drive(&own, DriveKind::Fixed),
+        drive("Q:\\", DriveKind::Fixed),
+        drive("R:\\", DriveKind::Network),
+        drive("\\\\wsl.localhost\\Ubuntu", DriveKind::Wsl),
+    ]);
+    disk
+}
+
+fn open_at(cx: &mut TestAppContext, disk: &FakeDisk, path: &str) -> VisualTestContext {
+    let mut visual = open(cx, disk, path);
+    act(&mut visual, |e, cx| e.refresh_drives(cx).detach());
+    visual
+}
+
+/// Opens the menu of the place at `path`, as the sidebar and the home page do.
+fn place_menu(visual: &mut VisualTestContext, path: &str) {
+    let files = WINDOW.with_borrow(|files| files.as_ref().and_then(WeakEntity::upgrade));
+    let files = files.expect("the window is open");
+    visual.update(|window, cx| {
+        files.update(cx, |files, cx| {
+            files.place_menu(&Location::parse(path), point(px(300.), px(200.)), window, cx);
+        });
+    });
+    opened(visual);
+}
+
+/// Whether the menu of the place at `path` has a row to format it, and one to clean it up.
+fn offered(visual: &mut VisualTestContext, path: &str) -> [bool; 2] {
+    place_menu(visual, path);
+    assert!(testing::has(visual, "Properties"), "{path} has a menu");
+    let rows = [FORMAT, CLEAN].map(|row| testing::has(visual, row));
+    press(visual, "escape");
+    rows
+}
+
+#[gpui_kit::test]
+fn a_data_drive_can_be_formatted_and_windows_own_cant(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let own = windows_drive();
+    let mut visual = open_at(cx, &drives(), "C:\\x");
+    assert_eq!(offered(&mut visual, "Q:\\"), [true, true]);
+    assert_eq!(offered(&mut visual, &own), [false, true]);
+    assert_eq!(offered(&mut visual, "Q:\\music"), [false, false], "a folder on it");
+}
+
+#[gpui_kit::test]
+fn a_network_drive_has_neither(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open_at(cx, &drives(), "C:\\x");
+    assert_eq!(offered(&mut visual, "R:\\"), [false, false]);
+    assert_eq!(offered(&mut visual, "\\\\wsl.localhost\\Ubuntu"), [false, false]);
+}
+
+#[gpui_kit::test]
+fn the_palette_offers_them_for_the_drive_shown(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let own = windows_drive();
+    let mut visual = open_at(cx, &drives(), "C:\\x");
+    for (place, wanted) in [
+        ("Q:\\music", [true, true]),
+        (own.as_str(), [false, true]),
+        ("R:\\", [false, false]),
+    ] {
+        act(&mut visual, |e, cx| {
+            e.navigate(Location::parse(place), NavOptions::default(), cx);
+        });
+        frame(&mut visual);
+        let offered = [FORMAT, CLEAN].map(|command| {
+            press(&mut visual, "ctrl-shift-p");
+            visual.update(|window, cx| palette::type_query(command, window, cx));
+            frame(&mut visual);
+            let there = testing::has(&mut visual, command);
+            press(&mut visual, "escape");
+            press(&mut visual, "escape");
+            there
+        });
+        assert_eq!(offered, wanted, "{place}");
+    }
+}
+
+/// Windows' window empties the drive while a tab shows a folder of it.
+#[gpui_kit::test]
+fn a_formatted_drive_is_read_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = drives();
+    let mut visual = open_at(cx, &disk, "Q:\\music");
+    disk.folder("Q:\\", Vec::new());
+    disk.remove("Q:\\music");
+    place_menu(&mut visual, "Q:\\");
+    choose(&mut visual, FORMAT);
+    frame(&mut visual);
+    assert_eq!(shown(&mut visual), "Q:\\");
+}

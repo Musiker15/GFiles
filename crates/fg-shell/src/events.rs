@@ -4,6 +4,7 @@
 use crate::actions::explorer;
 use crate::lego;
 use crate::notices as said;
+use crate::settings_tab;
 use crate::window::FilesWindow;
 use fg_views::home::HomeEvent;
 use fg_views::nav_toolbar::NavToolbarEvent;
@@ -205,6 +206,7 @@ impl FilesWindow {
         match event {
             HomeEvent::ContextMenu(place, at) => self.place_menu(place, *at, window, cx),
             HomeEvent::Search(search) => run_search(search, cx),
+            HomeEvent::Settings(section) => settings_tab::open(*section, window, cx),
         }
     }
 

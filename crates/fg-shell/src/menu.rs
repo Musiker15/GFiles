@@ -1,7 +1,8 @@
 //! What the window does for the menus' commands, and the smaller things they start (after
 //! `glint-ui/src/workspace/commands/menu.rs`, `commands.rs` and `commands/files.rs`), and where the menus open.
 
-use crate::actions::{explorer, open_settings};
+use crate::actions::explorer;
+use crate::settings_tab;
 use crate::window::FilesWindow;
 use glint_explorer::explorer::{self, DropAction, Explorer, JobKind};
 use glint_explorer::platform::haptics::{self, HapticCue};
@@ -188,7 +189,7 @@ impl FilesWindow {
             MenuEvent::NewFolderNamed { name } => explorer(cx, |e, cx| e.new_folder_named(name, cx).detach()),
             MenuEvent::RenameAs { items, pattern, now } => quick::rename_as(window, cx, items.clone(), pattern, *now),
             MenuEvent::BatchRenameFolder => explorer(cx, Explorer::batch_rename_folder),
-            MenuEvent::EditQuickNames => open_settings(Some("quick-names"), window, cx),
+            MenuEvent::EditQuickNames => settings_tab::open(Some("quick-names"), window, cx),
             // Marks.
             MenuEvent::SetLabel { paths, label } => marking::set_label(paths.clone(), label.clone(), window, cx),
             MenuEvent::EditTags { paths } => dialogs::tags::open(window, cx, paths.clone()),

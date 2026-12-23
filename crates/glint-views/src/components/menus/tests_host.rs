@@ -1345,3 +1345,39 @@ fn a_folders_date_read_after_the_breath_still_brings_its_rows_count_into_the_hea
     );
     assert_eq!(rig.fake.calls.borrow().len(), asked, "and nothing is asked again");
 }
+
+/// What the app's own row of the next test did.
+static CHOSEN: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+#[gpui_kit::test]
+fn an_app_adds_entries_to_a_places_menu_before_its_properties(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &disk(), "C:\\x");
+    ui.visual.update(|_, cx| {
+        let rows = |place: &Location, _: &App| {
+            let there = place.text() == "D:\\";
+            let row = || Entry::pick("Polish".into(), IconName::Sparkles, "polish").node();
+            there.then(row).into_iter().collect()
+        };
+        let chose = |run: &Run, _: &mut Window, _: &mut App| {
+            let what = run.picked::<&'static str>().expect("the row's own");
+            CHOSEN.lock().unwrap().push((*what).to_string());
+        };
+        also_for_places(cx, PlaceRows { rows, chose });
+    });
+    for (place, there) in [("C:\\x\\docs", false), ("D:\\", true)] {
+        let host = ui.menus.clone();
+        ui.visual.update(|window, cx| {
+            host.update(cx, |host, cx| {
+                host.open_folder_menu(&Location::parse(place), at(100., 10.), window, cx);
+            });
+        });
+        let labels = labels(&ui.nodes());
+        let (own, properties) = ["Polish", "Properties"]
+            .map(|row| labels.iter().position(|label| label == row))
+            .into();
+        assert_eq!(own, there.then(|| properties.unwrap() - 1), "{labels:?}");
+    }
+    ui.click("Polish");
+    assert_eq!(*CHOSEN.lock().unwrap(), ["polish"]);
+}

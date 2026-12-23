@@ -2,13 +2,13 @@
 //! `glint-ui/src/workspace/chrome/handlers.rs`; where Files does something else, Files' way holds (spec, 13).
 
 use crate::window::FilesWindow;
-use crate::{compare, keys, pairs};
-use fg_views::closing;
+use crate::{compare, drives, keys, pairs, settings_tab};
 use fg_views::layout_menu::{can_map, choose_view, toggle_disk_usage};
+use fg_views::settings;
 use fg_views::tab_bar;
+use fg_views::{choices, closing};
 use glint_core::shell::Deleting;
 use glint_explorer::explorer::{self, ClipboardMode, Explorer, NewItem, Tab};
-use glint_explorer::platform::secondary;
 use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
@@ -18,7 +18,7 @@ use glint_model::mosaic::Side;
 use glint_model::paths::into_text;
 use glint_model::store::ViewMode;
 use glint_views::components::address_bar::AddressBar;
-use glint_views::components::{disk_usage, hop, menus, palette, preview, settings, time_machine};
+use glint_views::components::{disk_usage, hop, menus, palette, preview, time_machine};
 use glint_views::{clipboard, dialogs, marking, notices};
 use std::path::PathBuf;
 
@@ -56,18 +56,9 @@ fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         }))
         .on_action(cx.listener(|_, _: &actions::NewWindow, _, cx| explorer(cx, |e, cx| e.open_in_new_window(None, cx))))
         .on_action(cx.listener(|_, _: &actions::OpenSettings, window, cx| {
-            open_settings(None, window, cx);
+            settings_tab::open(None, window, cx);
         }))
         .on_action(cx.listener(|_, _: &actions::ShowShortcuts, window, cx| dialogs::shortcuts::open(window, cx)))
-}
-
-/// Opens Settings, at `section` if there is one. The first window keeps them, so a secondary one asks it to open them.
-pub(crate) fn open_settings(section: Option<&str>, window: &mut Window, cx: &mut App) {
-    if secondary::is_secondary() {
-        secondary::open_main_settings(window, cx, section);
-    } else {
-        settings::open_at(window, cx, section);
-    }
 }
 
 fn moving(root: Root, cx: &mut Context<FilesWindow>) -> Root {
@@ -86,6 +77,10 @@ fn moving(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         this.address(cx).update(cx, |bar, cx| bar.focus(window, cx));
     }))
     .on_action(cx.listener(|this, _: &actions::SearchHere, window, cx| {
+        if let Some(settings) = settings::in_front(cx) {
+            settings.update(cx, |settings, cx| settings.focus_search(window, cx));
+            return;
+        }
         this.address(cx).update(cx, |bar, cx| bar.focus_search(window, cx));
     }))
     .on_action(cx.listener(|_, _: &actions::GoToCopied, _, cx| {
@@ -248,9 +243,8 @@ fn clean_up(window: &mut Window, cx: &mut App) {
 /// The commands Files has beside Glint's ([`keys`]).
 fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|this, _: &keys::ToggleSidebar, _, cx| this.toggle_sidebar(cx)))
-        .on_action(cx.listener(|this, _: &keys::ToggleToolbar, _, cx| {
-            this.toolbar_shown = !this.toolbar_shown;
-            cx.notify();
+        .on_action(cx.listener(|_, _: &keys::ToggleToolbar, _, cx| {
+            choices::change(cx, |choices| choices.toolbar = !choices.toolbar);
         }))
         .on_action(cx.listener(|_, _: &actions::TogglePreview, _, cx| preview::toggle_pane(cx)))
         .on_action(cx.listener(|_, _: &keys::CopyPathQuoted, window, cx| {
@@ -269,6 +263,8 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             explorer(cx, |e, cx| e.close_other_tabs(e.lead_of(e.active_tab_id()), cx));
         }))
         .on_action(cx.listener(|_, _: &keys::OpenTerminal, window, cx| open_terminal(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::FormatDrive, window, cx| drives::format_shown(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::CleanUpDrive, _, cx| drives::clean_up_shown(cx)))
         .on_action(cx.listener(|_, _: &keys::ToggleFullScreen, window, _| window.toggle_fullscreen()))
 }
 

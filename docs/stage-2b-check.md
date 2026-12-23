@@ -106,5 +106,5 @@ Not looked at yet, because it takes the screen or a prompt for an administrator:
 - On a mapped network drive, changing the owner says that the item isn't there any more, because the administrator
   doesn't have that drive.
 - If the window is closed while the owner is being changed and that fails, nothing says so.
-- The library page is reached only through `%APPDATA%\Microsoft\Windows\Libraries`. The sidebar gets a section for
-  libraries in stage 2c.
+- The library page is reached through the section "Libraries" of the sidebar, which came with
+  [stage 2c](stage-2c-check.md) and is off until you switch it on, or through `%APPDATA%\Microsoft\Windows\Libraries`.

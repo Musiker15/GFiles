@@ -1,0 +1,216 @@
+//! What opens at the start, and what the home page and the sidebar show.
+
+use super::rows::{self, Row};
+use crate::choices::{self, Choices, choices};
+use crate::place;
+use crate::{home, sidebar};
+use glint_explorer::core_bridge;
+use glint_explorer::explorer::explorer;
+use glint_explorer::platform::pickers::{self, Options};
+use glint_explorer::state;
+use glint_kit::kit::prelude::*;
+use glint_kit::t;
+use glint_model::location::{Location, Place};
+use glint_model::store::StartFolder;
+use std::collections::BTreeSet;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+/// What a start opens.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Start {
+    NewTab,
+    LastTabs,
+    Pages,
+}
+
+impl Start {
+    fn now(cx: &App) -> Self {
+        if state::settings(cx).startup.restore_tabs {
+            Self::LastTabs
+        } else if choices(cx).start_pages.is_empty() {
+            Self::NewTab
+        } else {
+            Self::Pages
+        }
+    }
+
+    fn choose(self, cx: &mut App) {
+        let last = self == Self::LastTabs;
+        if state::settings(cx).startup.restore_tabs != last {
+            state::update(cx, |settings| settings.startup.restore_tabs = last);
+        }
+        match self {
+            Self::NewTab => {
+                let left = choices(cx).start_pages.clone();
+                if !left.is_empty() {
+                    cx.set_global(Left(left));
+                }
+                choices::change(cx, |choices| choices.start_pages.clear());
+            }
+            Self::Pages if choices(cx).start_pages.is_empty() => {
+                let left = cx.try_global::<Left>().map(|left| left.0.clone());
+                // The home page, to have one to begin with.
+                let pages = left.unwrap_or_else(|| vec![String::new()]);
+                choices::change(cx, |choices| choices.start_pages = pages);
+            }
+            // The pages still open at a start that finds no tabs to bring back.
+            Self::LastTabs | Self::Pages => {}
+        }
+    }
+}
+
+/// The pages there were when someone chose something else, in case that wasn't meant.
+struct Left(Vec<String>);
+
+impl Global for Left {}
+
+type AsksForFolder = dyn Fn(&mut Window, &mut App) -> Task<Option<PathBuf>>;
+
+/// Asks for a folder in place of Windows' own window. None where nobody chose one.
+#[derive(Clone)]
+pub struct FolderPicker(pub Rc<AsksForFolder>);
+
+impl Global for FolderPicker {}
+
+fn pick_folder(window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>> {
+    if let Some(picker) = cx.try_global::<FolderPicker>().cloned() {
+        return picker.0(window, cx);
+    }
+    let options = Options::new().title(t!("Add page")).owner(core_bridge::hwnd_of(window));
+    let picked = pickers::open_folder(options);
+    window.spawn(cx, async move |cx| pickers::chosen(picked, cx).await.map(PathBuf::from))
+}
+
+/// Adds a page that a start opens, once.
+fn add(page: &Location, cx: &mut App) {
+    choices::change(cx, |choices| {
+        let there = |one: &String| Location::parse(one).same(page);
+        if !choices.start_pages.iter().any(there) {
+            choices.start_pages.push(page.text().into_owned());
+        }
+    });
+}
+
+fn add_folder(window: &mut Window, cx: &mut App) {
+    let picked = pick_folder(window, cx);
+    cx.spawn(async move |cx| {
+        if let Some(folder) = picked.await {
+            cx.update(|cx| add(&Location::from_path(folder), cx));
+        }
+    })
+    .detach();
+}
+
+fn start(cx: &App) -> Row {
+    let now = Start::now(cx);
+    let row = rows::choice(
+        "start",
+        t!("On startup"),
+        &now,
+        vec![
+            (Start::NewTab, t!("Open a new tab")),
+            (Start::LastTabs, t!("Continue where you left off")),
+            (Start::Pages, t!("Open a specific page or pages")),
+        ],
+        Start::choose,
+    )
+    .sign(IconName::Power);
+    if now != Start::Pages {
+        return row;
+    }
+    let pages = &choices(cx).start_pages;
+    let mut inside: Vec<Row> = pages
+        .iter()
+        .enumerate()
+        .map(|(at, page)| {
+            let gone = page.clone();
+            let place = Location::parse(page);
+            let name = place::name(explorer(cx).read(cx), &place);
+            rows::button(
+                format!("start-page-{at}"),
+                name,
+                (t!("Remove"), IconName::Trash),
+                move |_, cx| {
+                    choices::change(cx, |choices| choices.start_pages.retain(|page| *page != gone));
+                },
+            )
+            // Without one there is nothing to open.
+            .fixed(pages.len() == 1)
+        })
+        .collect();
+    inside.push(rows::menu(
+        "start-add",
+        t!("Each opens in a tab"),
+        (t!("Add page"), IconName::Plus),
+        vec![
+            rows::pick(t!("Home page"), |_, cx| add(&Location::default(), cx)),
+            rows::pick(t!("Recycle Bin"), |_, cx| add(&Location::Place(Place::RecycleBin), cx)),
+            rows::pick(t!("Browse…"), add_folder),
+        ],
+    ));
+    row.over(inside)
+}
+
+/// What a new tab at the start has in it.
+fn start_folder(cx: &App) -> Row {
+    rows::choice(
+        "start-folder",
+        t!("The first tab shows"),
+        &state::settings(cx).start_folder,
+        vec![
+            (StartFolder::ThisPc, t!("Home page")),
+            (StartFolder::Home, t!("Home")),
+            (StartFolder::Recent, t!("Recent")),
+            (StartFolder::Last, t!("Last folder")),
+        ],
+        |folder, cx| state::update(cx, |settings| settings.start_folder = folder),
+    )
+    .hint(t!("At a start with no other tabs to open"))
+    .sign(IconName::House)
+    .fixed(!choices(cx).start_pages.is_empty())
+}
+
+/// A switch for each of `all` that isn't in `hidden`.
+fn parts(
+    prefix: &str,
+    all: Vec<(&'static str, SharedString)>,
+    hidden: fn(&mut Choices) -> &mut BTreeSet<String>,
+    cx: &App,
+) -> Vec<Row> {
+    let off = hidden(&mut choices(cx).clone()).clone();
+    let row = |(key, name): (&'static str, SharedString)| {
+        rows::switch(format!("{prefix}-{key}"), name, !off.contains(key), move |on, cx| {
+            choices::change(cx, |choices| {
+                let hidden = hidden(choices);
+                if on {
+                    hidden.remove(key);
+                } else {
+                    hidden.insert(key.to_string());
+                }
+            });
+        })
+    };
+    all.into_iter().map(row).collect()
+}
+
+/// The page's own rows.
+pub(super) fn rows(cx: &App) -> Vec<Row> {
+    let widgets = parts("widget", home::parts(), |choices| &mut choices.hidden_parts, cx);
+    let sections = parts(
+        "section",
+        sidebar::sections(),
+        |choices| &mut choices.hidden_sections,
+        cx,
+    );
+    vec![
+        start(cx),
+        start_folder(cx),
+        rows::expander("widgets", t!("Widgets"), widgets)
+            .hint(t!("What the home page shows"))
+            .sign(IconName::LayoutDashboard),
+        rows::expander("sections", t!("Sidebar"), sections)
+            .hint(t!("The sections it has"))
+            .sign(IconName::PanelLeft),
+    ]
+}

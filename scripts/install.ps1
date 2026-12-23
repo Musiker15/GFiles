@@ -4,8 +4,8 @@
 Installs GFiles for you, or takes it off again. No administrator rights needed.
 
 .DESCRIPTION
-Builds GFiles and puts it into a folder of its own with ripgrep, fd and, if it was built, the instant search service. A
-shortcut goes into the Start menu. Nothing else on the PC changes: Win+E, opening folders and starting with Windows are
+Builds GFiles and puts it into a folder of its own with ripgrep, fd and the instant search service. A shortcut goes into
+the Start menu. Nothing else on the PC changes: Win+E, opening folders and starting with Windows are
 switches in GFiles' settings.
 
 Run it from an ordinary terminal. What an app from the Microsoft Store starts may see a registry and an AppData of its own.
@@ -14,7 +14,7 @@ Run it from an ordinary terminal. What an app from the Microsoft Store starts ma
 Gives Win+E and folders back to what had them, then deletes the app and its shortcut. Settings and tabs stay.
 
 .PARAMETER SkipBuild
-Installs what `cargo build --release -p fg-app` built last.
+Installs what `cargo build --release -p fg-app -p glint-index` built last.
 
 .PARAMETER Target
 The folder to install into, or to take off again.
@@ -176,7 +176,7 @@ function Get-Program {
     try {
         if (-not $SkipBuild) {
             # To the screen: what a function writes is otherwise part of what it gives back.
-            cargo build --release -p fg-app --locked | Out-Host
+            cargo build --release -p fg-app -p glint-index --locked | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "The build failed. Nothing was changed." }
         }
         $built = Join-Path (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).target_directory 'release'
@@ -192,8 +192,12 @@ function Get-Program {
             if ($LASTEXITCODE -ne 0) { throw "ripgrep and fd couldn't be downloaded. Nothing was changed." }
         }
         foreach ($name in 'rg', 'fd') { $programs["$name.exe"] = (& $tool $name).FullName }
+        # Without it GFiles can neither turn instant search on nor update it.
         $service = Join-Path $built 'glint-index.exe'
-        if (Test-Path -LiteralPath $service) { $programs['glint-index.exe'] = $service }
+        if (-not (Test-Path -LiteralPath $service)) {
+            throw "There is no $service. Run this without -SkipBuild. Nothing was changed."
+        }
+        $programs['glint-index.exe'] = $service
         $programs
     }
     finally { Pop-Location }

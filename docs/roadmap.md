@@ -6,7 +6,8 @@ As of 22 December 2026. Stage 1 is done, stage 2 is under way.
 
 - The window, laid out like Files v4.4: tabs in the title bar, the navigation toolbar with the address bar and search, the command bar, the
   sidebar with its folder tree and the status line.
-- The home page: pinned folders, drives, network shares, tags and recent files.
+- The home page: pinned folders, drives, network shares, tags with their files, and recent files. Each can be switched
+  off.
 - Details, grid and columns views, in the light and the dark theme.
 - Two panes per tab, beside or over each other.
 - Context menus on files, folders, the sidebar and the home page.
@@ -30,12 +31,15 @@ As of 22 December 2026. Stage 1 is done, stage 2 is under way.
 ## What's missing
 
 The gaps we know of are listed in [stage-1d-check.md](stage-1d-check.md#4-known-gaps),
-[stage-2a-check.md](stage-2a-check.md#4-known-gaps) and [stage-2b-check.md](stage-2b-check.md#4-known-gaps). The biggest ones:
+[stage-2a-check.md](stage-2a-check.md#4-known-gaps), [stage-2b-check.md](stage-2b-check.md#4-known-gaps) and
+[stage-2c-check.md](stage-2c-check.md#4-known-gaps). The biggest ones:
 
 - The List, Cards and Adaptive layouts of Files.
 - More than two panes in a tab, and dragging a tab out into a window of its own.
 - An updater and a proper installer.
-- The settings are still Glint's and offer things this window doesn't have yet.
+- Settings of Files that change how lists, clicks and menus behave, such as showing file extensions or opening with a
+  single click.
+- The Open and Save dialogs of other programs stay Windows' own.
 
 ## Stages
 
@@ -48,8 +52,9 @@ The gaps we know of are listed in [stage-1d-check.md](stage-1d-check.md#4-known-
 | 1d | Import of tags and settings from Files ([check](stage-1d-check.md)) | done |
 | 2a | The properties window ([check](stage-2a-check.md)) | done |
 | 2b | Security, signatures, compatibility, libraries and album covers in the properties window ([check](stage-2b-check.md)) | done |
-| 2c | More on the home page, a section for libraries in the sidebar, settings laid out like those of Files | next |
-| 3 | Git, the Shelf, a toolbar you can arrange, themes you can make and import, and the rest of the [actions of Files](feature-parity.md) | planned |
+| 2c | More on the home page, a section for libraries in the sidebar, settings laid out like those of Files ([check](stage-2c-check.md)) | done |
+| 2d | The settings of Files that change lists, clicks and menus: file extensions, dot and system files, opening with a single click, a double-click on empty space, check boxes, formats of dates and sizes, a warning when an extension changes, what the context menu shows, the language | next |
+| 3 | Git, the Shelf, keys you can change, a toolbar you can arrange, GFiles in the Open and Save dialogs of other programs, a library's folders as one list, themes you can make and import, and the rest of the [actions of Files](feature-parity.md) | planned |
 | 4 | The first release: installer, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.

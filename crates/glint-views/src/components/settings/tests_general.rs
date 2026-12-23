@@ -718,3 +718,35 @@ fn a_notices_undo_takes_its_press_over_an_open_dialog(cx: &mut TestAppContext) {
     testing::press_at(&mut visual, beside, 1);
     visual.update(|window, cx| assert!(!window.has_active_dialog(cx), "the backdrop still takes a press"));
 }
+
+thread_local! {
+    /// What an app's own Settings were asked for.
+    static ASKED: std::cell::RefCell<Vec<Option<String>>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[gpui_kit::test]
+fn an_app_opens_its_own_settings(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    ASKED.take();
+    let fake = Arc::new(Fake::new());
+    let (mut visual, view) = open_settings(cx, &fake, None);
+    visual.update(|window, cx| {
+        window.close_dialog(cx);
+        use_own(cx, |section, _, _| {
+            ASKED.with_borrow_mut(|asked| asked.push(section.map(String::from)));
+        });
+        open_at(window, cx, Some(ABOUT));
+        open_at(window, cx, None);
+        assert!(!window.has_active_dialog(cx), "the dialog stays away");
+    });
+    assert_eq!(ASKED.take(), [Some(ABOUT.to_string()), None]);
+    // It draws their sections itself.
+    visual.update(|_, cx| {
+        view.update(cx, |view, cx| {
+            for slot in ["copying", "deleting", "labels"] {
+                assert!(view.section(slot, cx).is_some(), "{slot}");
+            }
+            assert!(view.section("overview", cx).is_none());
+        });
+    });
+}

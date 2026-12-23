@@ -1,14 +1,17 @@
 //! A library: a file that shows several folders as one.
 
 use crate::com::{in_sta, os_error, taken};
+use glint_model::entries::{attr, natural_compare};
 use glint_model::paths::same_path;
+use glint_win::shell::known_folder;
 use glint_win::text::wide_path;
 use std::io;
+use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, STGM, STGM_READ, STGM_READWRITE};
 use windows::Win32::UI::Shell::{
-    DSFT_DETECT, IShellItem, IShellItemArray, IShellLibrary, LFF_ALLITEMS, SHCreateItemFromParsingName,
-    SIGDN_FILESYSPATH, ShellLibrary,
+    DSFT_DETECT, FOLDERID_Libraries, IShellItem, IShellItemArray, IShellLibrary, LFF_ALLITEMS, LOF_PINNEDTONAVPANE,
+    SHCreateItemFromParsingName, SIGDN_FILESYSPATH, SIGDN_NORMALDISPLAY, ShellLibrary,
 };
 use windows::core::PCWSTR;
 
@@ -19,6 +22,17 @@ pub struct Library {
     pub folders: Vec<PathBuf>,
     /// The one that gets what is saved in the library.
     pub default: Option<PathBuf>,
+}
+
+/// A library with the file that holds it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LibraryFile {
+    /// The file.
+    pub path: PathBuf,
+    /// What Windows calls it, in its own language.
+    pub name: String,
+    /// What it shows.
+    pub shows: Library,
 }
 
 /// Whether `path` has the name of a library.
@@ -94,15 +108,64 @@ fn folders(library: &IShellLibrary) -> io::Result<Vec<(PathBuf, IShellItem)>> {
 ///
 /// When the file is no library, or can't be read.
 pub fn library(path: &Path) -> io::Result<Library> {
-    in_sta(|| {
-        let library = open(path, STGM_READ)?;
-        // SAFETY: a plain call on an object that is alive. A library without folders has no default.
-        let default = unsafe { library.GetDefaultSaveFolder::<IShellItem>(DSFT_DETECT) }.ok();
-        Ok(Library {
-            folders: folders(&library)?.into_iter().map(|(path, _)| path).collect(),
-            default: default.as_ref().and_then(path_of),
-        })
+    in_sta(|| read(&open(path, STGM_READ)?))
+}
+
+/// What `library` shows.
+///
+/// # Errors
+///
+/// When Windows can't tell its folders.
+fn read(library: &IShellLibrary) -> io::Result<Library> {
+    // SAFETY: a plain call on an object that is alive. A library without folders has no default.
+    let default = unsafe { library.GetDefaultSaveFolder::<IShellItem>(DSFT_DETECT) }.ok();
+    Ok(Library {
+        folders: folders(library)?.into_iter().map(|(path, _)| path).collect(),
+        default: default.as_ref().and_then(path_of),
     })
+}
+
+/// The libraries of this account that File Explorer shows at its side, by name.
+///
+/// # Errors
+///
+/// When Windows can't say where they are, or the folder can't be read.
+pub fn libraries() -> io::Result<Vec<LibraryFile>> {
+    libraries_in(&known_folder(&FOLDERID_Libraries).map_err(io::Error::other)?)
+}
+
+/// Those in `folder`. A hidden one, one without folders, one that File Explorer doesn't show at its side and one that
+/// can't be read are left out.
+///
+/// # Errors
+///
+/// When the folder can't be read.
+pub fn libraries_in(folder: &Path) -> io::Result<Vec<LibraryFile>> {
+    let files: Vec<PathBuf> = std::fs::read_dir(folder)?
+        .flatten()
+        .filter(|entry| {
+            let shown = |found: std::fs::Metadata| found.is_file() && found.file_attributes() & attr::HIDDEN == 0;
+            is_library(&entry.path()) && entry.metadata().is_ok_and(shown)
+        })
+        .map(|entry| entry.path())
+        .collect();
+    let mut libraries = in_sta(|| Ok(files.into_iter().filter_map(at_the_side).collect::<Vec<_>>()))?;
+    libraries.sort_by(|one, other| natural_compare(&one.name.to_lowercase(), &other.name.to_lowercase()));
+    Ok(libraries)
+}
+
+/// The library in the file at `path`, if File Explorer shows it at its side and it has a folder.
+fn at_the_side(path: PathBuf) -> Option<LibraryFile> {
+    let library = open(&path, STGM_READ).ok()?;
+    // SAFETY: a plain call on an object that is alive.
+    let options = unsafe { library.GetOptions() }.ok()?;
+    let shows = read(&library).ok()?;
+    if options.0 & LOF_PINNEDTONAVPANE.0 == 0 || shows.folders.is_empty() {
+        return None;
+    }
+    // SAFETY: the text is the caller's to free, which `taken` does.
+    let name = unsafe { taken(item(&path).ok()?.GetDisplayName(SIGDN_NORMALDISPLAY).ok()?) };
+    Some(LibraryFile { path, name, shows })
 }
 
 /// Has the library at `path` show what `after` says. Only what differs from `before` is written: its icon, its template

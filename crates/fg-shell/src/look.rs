@@ -1,15 +1,17 @@
-//! What GFiles keeps of its look that Glint has no place for: how wide the sidebar is and whether it shows, whether the
-//! toolbar does, and how high the rows are. It is a file beside Glint's saved state, read before the first frame and
-//! written once nothing has changed for a moment.
+//! What GFiles keeps of its look that Glint has no place for: how wide the sidebar is and whether it shows, how high the
+//! rows are, whether the bars show, and what is chosen for the home page, the sidebar and the start. It is a file beside
+//! Glint's saved state, read before the first frame and written once nothing has changed for a moment.
 
 use crate::window::FilesWindow;
 use crate::{NAME, keeps};
+use fg_views::choices::{self, Choices, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar;
 use glint_explorer::persistence;
 use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
-use serde_json::{Value, json};
+use serde_json::{Map, Value, json};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -24,6 +26,8 @@ pub(crate) use fg_import::WindowLook as Look;
 /// The look as it was read or last written, and where it goes.
 struct Kept {
     look: Look,
+    /// What a newer version has in the file: it stays there.
+    others: Map<String, Value>,
     /// None where nothing may be written: another window's process, or a measured run.
     file: Option<PathBuf>,
     /// The look now, where it is another one than was written.
@@ -46,12 +50,24 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             .filter(|width| width.is_finite())
             .unwrap_or(own.sidebar_width),
         sidebar_open: flag("sidebar_open", own.sidebar_open),
-        toolbar_shown: flag("toolbar_shown", own.toolbar_shown),
         row_size: read
             .get("row_size")
             .and_then(|value| serde_json::from_value(value.clone()).ok())
             .unwrap_or(own.row_size),
+        choices: Choices {
+            hidden_parts: words(&read, "hidden_parts").map_or(own.choices.hidden_parts, BTreeSet::from_iter),
+            hidden_sections: words(&read, "hidden_sections").map_or(own.choices.hidden_sections, BTreeSet::from_iter),
+            toolbar: flag("toolbar_shown", own.choices.toolbar),
+            status_bar: flag("status_bar", own.choices.status_bar),
+            start_pages: words(&read, "start_pages").unwrap_or(own.choices.start_pages),
+        },
     }
+}
+
+/// The words of the list `key`, if it is one.
+fn words(read: &Value, key: &str) -> Option<Vec<String>> {
+    let list = read.get(key)?.as_array()?;
+    Some(list.iter().filter_map(|word| word.as_str().map(String::from)).collect())
 }
 
 /// The window, for what changes its look without being a part of it.
@@ -72,14 +88,17 @@ pub(crate) fn init(cx: &mut App) {
 /// [`init`] with the file at `file`.
 pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
     let bytes = file.as_ref().and_then(|file| std::fs::read(file).ok());
-    let mut look = parse(&bytes.unwrap_or_default());
+    let bytes = bytes.unwrap_or_default();
+    let mut look = parse(&bytes);
     // Each keeps within its own bounds, which are then what is kept.
     sidebar::set_width(cx, px(look.sidebar_width));
     set_row_size(cx, look.row_size);
     look.sidebar_width = f32::from(sidebar::width(cx));
     look.row_size = row_size(cx);
+    choose(&look, cx);
     cx.set_global(Kept {
         look,
+        others: serde_json::from_slice(&bytes).unwrap_or_default(),
         file: file.filter(|_| !secondary::is_secondary() && keeps(cx)),
         waiting: None,
         soon: None,
@@ -89,7 +108,18 @@ pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
 /// The look a new window starts with.
 pub(crate) fn of_start(cx: &App) -> Look {
     cx.try_global::<Kept>()
-        .map_or_else(Look::default, |kept| kept.waiting.unwrap_or(kept.look))
+        .map_or_else(Look::default, |kept| kept.known().clone())
+}
+
+impl Kept {
+    /// The look as it is, written or not.
+    fn known(&self) -> &Look {
+        self.waiting.as_ref().unwrap_or(&self.look)
+    }
+}
+
+fn choose(look: &Look, cx: &mut App) {
+    choices::change(cx, |choices| choices.clone_from(&look.choices));
 }
 
 /// Says that `window` is the one whose look this is.
@@ -110,10 +140,10 @@ pub(crate) fn now(cx: &App) -> Look {
 pub(crate) fn change(look: &Look, cx: &mut App) {
     sidebar::set_width(cx, px(look.sidebar_width));
     set_row_size(cx, look.row_size);
+    choose(look, cx);
     if let Some(window) = window(cx) {
         window.update(cx, |window, cx| {
             window.sidebar_shown = look.sidebar_open;
-            window.toolbar_shown = look.toolbar_shown;
             cx.notify();
         });
     }
@@ -123,8 +153,8 @@ fn of(window: &FilesWindow, cx: &App) -> Look {
     Look {
         sidebar_width: f32::from(sidebar::width(cx)),
         sidebar_open: window.sidebar_shown,
-        toolbar_shown: window.toolbar_shown,
         row_size: row_size(cx),
+        choices: choices(cx).clone(),
     }
 }
 
@@ -133,13 +163,13 @@ fn of(window: &FilesWindow, cx: &App) -> Look {
 pub(crate) fn follow(window: &FilesWindow, cx: &mut App) {
     let look = of(window, cx);
     let Some(kept) = cx.try_global::<Kept>() else { return };
-    if kept.file.is_none() || look == kept.waiting.unwrap_or(kept.look) {
+    if kept.file.is_none() || look == *kept.known() {
         return;
     }
     let soon = cx.spawn(async move |cx| {
         cx.background_executor().timer(QUIET).await;
-        if let Some((file, look)) = cx.update(take) {
-            cx.background_spawn(async move { write(&file, look) }).await;
+        if let Some((file, text)) = cx.update(take) {
+            cx.background_spawn(async move { write(&file, &text) }).await;
         }
     });
     let kept = cx.global_mut::<Kept>();
@@ -149,30 +179,42 @@ pub(crate) fn follow(window: &FilesWindow, cx: &mut App) {
 
 /// Writes the look now, if it changed since it was written, and waits for it: for the app's end.
 pub(crate) fn flush(cx: &mut App) {
-    if let Some((file, look)) = take(cx) {
-        write(&file, look);
+    if let Some((file, text)) = take(cx) {
+        write(&file, &text);
     }
 }
 
-/// The look to write and where, once.
-fn take(cx: &mut App) -> Option<(PathBuf, Look)> {
+/// What to write and where, once.
+fn take(cx: &mut App) -> Option<(PathBuf, String)> {
     if !cx.has_global::<Kept>() {
         return None;
     }
     let kept = cx.global_mut::<Kept>();
-    let look = kept.waiting.take()?;
-    kept.look = look;
-    Some((kept.file.clone()?, look))
+    kept.look = kept.waiting.take()?;
+    Some((kept.file.clone()?, text(&kept.look, &kept.others)))
 }
 
-fn write(file: &Path, look: Look) {
-    let text = json!({
+/// The file's text: `look`, and what else was in it.
+fn text(look: &Look, others: &Map<String, Value>) -> String {
+    let ours = json!({
         "sidebar_width": look.sidebar_width,
         "sidebar_open": look.sidebar_open,
-        "toolbar_shown": look.toolbar_shown,
+        "toolbar_shown": look.choices.toolbar,
         "row_size": look.row_size,
+        "hidden_parts": look.choices.hidden_parts,
+        "hidden_sections": look.choices.hidden_sections,
+        "status_bar": look.choices.status_bar,
+        "start_pages": look.choices.start_pages,
     });
-    if let Err(error) = persistence::write_atomic(file, format!("{text:#}\n").as_bytes()) {
+    let mut all = others.clone();
+    if let Value::Object(ours) = ours {
+        all.extend(ours);
+    }
+    format!("{:#}\n", Value::Object(all))
+}
+
+fn write(file: &Path, text: &str) {
+    if let Err(error) = persistence::write_atomic(file, text.as_bytes()) {
         glint_core::crash::note(format_args!("{NAME} couldn't keep the window's look: {error}"));
     }
 }

@@ -727,12 +727,34 @@ pub fn read_inputs(cx: &mut App) -> Inputs {
         now: glint_model::format::now_ms(),
         openers: Vec::new(),
         in_dialog: e.choosing().is_some(),
+        not_now: not_now(cx),
         ..Inputs::default()
     };
     match e.active_tab() {
         Some(tab) => with_tab(inputs, e, tab, cx),
         None => inputs,
     }
+}
+
+/// Says of a command of the app's own, by the name of its action, whether it can do something now.
+struct OnlyWhen(fn(&str, &App) -> bool);
+
+impl Global for OnlyWhen {}
+
+/// Has the palette offer the app's own commands only when `can` says so. Without it they are always there.
+pub fn only_when(cx: &mut App, can: fn(&str, &App) -> bool) {
+    cx.set_global(OnlyWhen(can));
+}
+
+/// The app's own commands that can do nothing now.
+fn not_now(cx: &App) -> Vec<&'static str> {
+    let Some(OnlyWhen(can)) = cx.try_global() else {
+        return Vec::new();
+    };
+    commands::of_the_app()
+        .map(|(action, _)| action().name())
+        .filter(|name| !can(name, cx))
+        .collect()
 }
 
 /// The path on the clipboard, when it leads somewhere else than `shown`.

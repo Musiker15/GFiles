@@ -12,10 +12,12 @@ mod actions;
 mod background;
 mod basket;
 mod compare;
+mod drives;
 mod events;
 mod from_files;
 mod info_pane;
 mod integration;
+mod kept;
 mod keys;
 mod launches;
 mod lego;
@@ -26,6 +28,7 @@ mod pairs;
 mod pane;
 mod properties;
 mod restore_guard;
+mod settings_tab;
 mod status_line;
 mod window;
 
@@ -34,7 +37,8 @@ mod tests;
 
 pub use window::FilesWindow;
 
-use glint_explorer::explorer::{self, LaunchTarget, Memory};
+use fg_views::choices::choices;
+use glint_explorer::explorer::{self, ExplorerEvent, LaunchTarget, Memory};
 use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
@@ -136,7 +140,10 @@ pub fn init(cx: &mut App, opening: &Opening) {
     look_like_files(cx);
     offer_to_keep_running(cx);
     about::init(cx);
+    kept::init(cx);
+    settings_tab::init(cx);
     properties::init(cx);
+    drives::init(cx);
     look::init(cx);
 }
 
@@ -398,6 +405,19 @@ pub(crate) fn show_soon(listed: Task<()>, show: Rc<dyn Fn()>, cx: &mut App) -> T
 pub(crate) fn first_folders(mut targets: Vec<LaunchTarget>, cx: &mut App) -> Task<()> {
     let explorer = explorer::explorer(cx);
     let restored = cx.try_global::<Restored>().map(|restored| restored.0.clone());
+    let failed = matches!(restored, Some(Restore::HomePage(_)));
+    let tabs_return = state::settings(cx).startup.restore_tabs
+        && explorer
+            .read(cx)
+            .memory()
+            .session()
+            .is_some_and(|session| session.panes.iter().any(|pane| !pane.paths.is_empty()));
+    let mut behind = Vec::new();
+    if targets.is_empty() && !failed && !tabs_return {
+        let mut pages = choices(cx).start_pages.iter().map(|page| Location::parse(page));
+        targets.extend(pages.next().map(|path| LaunchTarget { path, select: None }));
+        behind.extend(pages);
+    }
     let expected = if targets.is_empty() && state::settings(cx).startup.restore_tabs {
         let session = explorer.read(cx).memory().session();
         session.and_then(|session| {
@@ -408,15 +428,27 @@ pub(crate) fn first_folders(mut targets: Vec<LaunchTarget>, cx: &mut App) -> Tas
         None
     };
     // Whatever the settings say a start opens: it may be what failed.
-    if targets.is_empty() && matches!(restored, Some(Restore::HomePage(_))) {
+    if targets.is_empty() && failed {
         targets.push(LaunchTarget {
             path: Location::default(),
             select: None,
         });
     }
+    // The other pages come as soon as the first has its tab, not once it is read: it may be on a drive that is slow to
+    // answer. Each is read when its tab is first shown.
+    let pages = (!behind.is_empty()).then(|| {
+        cx.subscribe(&explorer, move |explorer, event, cx| {
+            if matches!(event, ExplorerEvent::TabsChanged) {
+                for page in std::mem::take(&mut behind) {
+                    explorer.update(cx, |explorer, cx| explorer.open_in_new_tab(page, cx));
+                }
+            }
+        })
+    });
     let listed = explorer.update(cx, |explorer, cx| explorer.init_explorer(targets, cx));
     cx.spawn(async move |cx| {
         listed.await;
+        drop(pages);
         cx.update(|cx| {
             if let Some(Restore::HomePage(kept)) = restored {
                 notices::tabs_left_out(&kept, cx);

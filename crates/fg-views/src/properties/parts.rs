@@ -12,7 +12,7 @@ use gpui_kit::{FocusId, canvas, point};
 /// The air round a page, and between its cards.
 pub(super) const AROUND: Pixels = px(12.);
 pub(super) const BETWEEN: Pixels = px(4.);
-pub(super) const RADIUS: Pixels = px(4.);
+pub(crate) const RADIUS: Pixels = px(4.);
 /// A folding part's title.
 const TITLE: Pixels = px(48.);
 const CHEVRON: Pixels = px(12.);
@@ -84,19 +84,31 @@ impl Rows {
 }
 
 /// How far a page is scrolled, and the control it was last scrolled for.
-struct Scrolled {
+pub(crate) struct Scrolled {
     by: ScrollHandle,
     inside: FocusHandle,
     shown: Option<FocusId>,
 }
 
-impl RenderOnce for Page {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let scrolled = window.use_keyed_state(self.id, cx, |_, cx| Scrolled {
-            by: ScrollHandle::new(),
+impl Scrolled {
+    /// A page that `by` scrolls.
+    pub(crate) fn by(by: ScrollHandle, cx: &App) -> Self {
+        Self {
+            by,
             inside: cx.focus_handle(),
             shown: None,
-        });
+        }
+    }
+
+    /// What tracks the keyboard within the page.
+    pub(crate) fn inside(&self) -> &FocusHandle {
+        &self.inside
+    }
+}
+
+impl RenderOnce for Page {
+    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
+        let scrolled = window.use_keyed_state(self.id, cx, |_, cx| Scrolled::by(ScrollHandle::new(), cx));
         let Scrolled { by, inside, .. } = scrolled.read(cx);
         let (by, inside) = (by.clone(), inside.clone());
         let cards = col()
@@ -125,7 +137,7 @@ impl RenderOnce for Page {
 }
 
 /// Scrolls a page that shows `area` of its cards to the control the keyboard has come to.
-fn follow_focus(scrolled: &Entity<Scrolled>, area: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
+pub(crate) fn follow_focus(scrolled: &Entity<Scrolled>, area: Bounds<Pixels>, window: &mut Window, cx: &mut App) {
     let Some((focused, place)) = window.focused_bounds() else {
         return;
     };
@@ -151,7 +163,7 @@ fn follow_focus(scrolled: &Entity<Scrolled>, area: Bounds<Pixels>, window: &mut 
 }
 
 /// A card.
-pub(super) fn card(p: &FilesPalette) -> Div {
+pub(crate) fn card(p: &FilesPalette) -> Div {
     col()
         .rounded(RADIUS)
         .border_1()

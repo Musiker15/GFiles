@@ -3,15 +3,18 @@
 
 use crate::place::Glyph;
 use glint_model::location::Location;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
+use std::path::PathBuf;
 
-/// A section of the sidebar, in Files' order (`SidebarViewModel.cs:90-100`; its Library section is off by default).
+/// A section of the sidebar, in Files' order (`SidebarViewModel.cs:90-100`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Section {
     /// The home page: a row of its own, with nothing under it.
     Home,
     /// What is pinned to Windows' Quick access.
     Pinned,
+    /// The libraries of Windows, off by default.
+    Library,
     /// The drives of this PC.
     Drives,
     /// `OneDrive`, Proton Drive and the like.
@@ -25,12 +28,24 @@ pub enum Section {
 }
 
 impl Section {
+    /// Those that fold and can be switched off: all but the home page, so that there is always a way to somewhere.
+    pub const SWITCHED: [Self; 7] = [
+        Self::Pinned,
+        Self::Library,
+        Self::Drives,
+        Self::Cloud,
+        Self::Network,
+        Self::Wsl,
+        Self::Tags,
+    ];
+
     /// Its name in element ids and in the settings, never shown.
     #[must_use]
     pub fn key(self) -> &'static str {
         match self {
             Self::Home => "home",
             Self::Pinned => "pinned",
+            Self::Library => "library",
             Self::Drives => "drives",
             Self::Cloud => "cloud",
             Self::Network => "network",
@@ -45,10 +60,39 @@ impl Section {
 pub enum Target {
     /// Opens this place in the tab.
     Place(Location),
+    /// Opens this folder of a library.
+    Library {
+        /// The file that holds the library.
+        file: PathBuf,
+        /// The folder that gets what is saved in it.
+        folder: Location,
+    },
     /// Finds what has this label.
     Label(String),
     /// Finds what has this tag.
     Tag(String),
+}
+
+impl Target {
+    /// The place it opens. A label or a tag opens none.
+    #[must_use]
+    pub fn place(&self) -> Option<&Location> {
+        match self {
+            Self::Place(location) | Self::Library { folder: location, .. } => Some(location),
+            Self::Label(_) | Self::Tag(_) => None,
+        }
+    }
+
+    /// The key of the item with it that stands under `under`.
+    #[must_use]
+    pub fn key(&self, under: &str) -> String {
+        match self {
+            Self::Place(location) => format!("{under}/{}", location.fold_key()),
+            Self::Library { file, .. } => format!("{under}/{}", Location::from_path(file).fold_key()),
+            Self::Label(name) => format!("{under}/label:{name}"),
+            Self::Tag(name) => format!("{under}/tag:{name}"),
+        }
+    }
 }
 
 /// The picture of an item.
@@ -80,6 +124,8 @@ pub struct Item {
 pub struct Input {
     /// The pinned folders.
     pub pinned: Vec<Item>,
+    /// The libraries.
+    pub library: Vec<Item>,
     /// The drives that are neither network drives nor Linux.
     pub drives: Vec<Item>,
     /// The cloud providers' folders.
@@ -92,29 +138,25 @@ pub struct Input {
     pub tags: Vec<Item>,
 }
 
-/// The sections to show, in Files' order. Cloud and WSL are there only with something in them
-/// (`SidebarViewModel.cs:615-634`); the others always are.
+/// The sections to show, in Files' order: without the `hidden` ones, which go by their keys. Cloud and WSL are there
+/// only with something in them (`SidebarViewModel.cs:615-634`); the others always are, the home page whatever is hidden.
 #[must_use]
-pub fn sections(input: &Input) -> Vec<(Section, &[Item])> {
-    [
-        Section::Home,
-        Section::Pinned,
-        Section::Drives,
-        Section::Cloud,
-        Section::Network,
-        Section::Wsl,
-        Section::Tags,
-    ]
-    .into_iter()
-    .map(|section| (section, items_of(input, section)))
-    .filter(|(section, items)| !items.is_empty() || !matches!(section, Section::Cloud | Section::Wsl))
-    .collect()
+pub fn sections<'a>(input: &'a Input, hidden: &BTreeSet<String>) -> Vec<(Section, &'a [Item])> {
+    let switched = Section::SWITCHED
+        .into_iter()
+        .filter(|section| !hidden.contains(section.key()));
+    std::iter::once(Section::Home)
+        .chain(switched)
+        .map(|section| (section, items_of(input, section)))
+        .filter(|(section, items)| !items.is_empty() || !matches!(section, Section::Cloud | Section::Wsl))
+        .collect()
 }
 
 fn items_of(input: &Input, section: Section) -> &[Item] {
     match section {
         Section::Home => &[],
         Section::Pinned => &input.pinned,
+        Section::Library => &input.library,
         Section::Drives => &input.drives,
         Section::Cloud => &input.cloud,
         Section::Network => &input.network,
@@ -180,29 +222,31 @@ impl Row {
     }
 }
 
-/// The rows, from the top: `folded` sections show their title alone, and the items in `open`, by key, what is in them.
+/// The rows, from the top, without the `hidden` sections: `folded` sections show their title alone, and the items in
+/// `open`, by key, what is in them.
 #[must_use]
 pub fn rows<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
     input: &Input,
+    hidden: &BTreeSet<String>,
     folded: &HashSet<Section, S>,
     open: &HashMap<String, Children, T>,
 ) -> Vec<Row> {
     let mut rows = Vec::new();
-    let mut after_items = false;
-    for (section, items) in sections(input) {
+    // The first section after the home page stands apart from it too.
+    let mut apart = false;
+    for (section, items) in sections(input, hidden) {
         let shown = section != Section::Home && !folded.contains(&section) && !items.is_empty();
         rows.push(Row::Heading {
             section,
             open: shown,
-            // The first section after the home page stands apart from it too.
-            gap: after_items || section == Section::Pinned,
+            gap: apart,
         });
         if shown {
             for item in items {
                 push_item(&mut rows, section.key(), 1, item, open);
             }
         }
-        after_items = shown;
+        apart = shown || section == Section::Home;
     }
     rows
 }
@@ -214,11 +258,7 @@ fn push_item<T: std::hash::BuildHasher>(
     item: &Item,
     open: &HashMap<String, Children, T>,
 ) {
-    let key = match &item.target {
-        Target::Place(location) => format!("{under}/{}", location.fold_key()),
-        Target::Label(name) => format!("{under}/label:{name}"),
-        Target::Tag(name) => format!("{under}/tag:{name}"),
-    };
+    let key = item.target.key(under);
     let children = open.get(&key);
     rows.push(Row::Item {
         key: key.clone(),
@@ -268,6 +308,7 @@ mod tests {
     fn full() -> Input {
         Input {
             pinned: vec![item("C:\\pin")],
+            library: vec![item("C:\\library")],
             drives: vec![item("C:\\")],
             cloud: vec![item("C:\\cloud")],
             network: vec![item("Z:\\")],
@@ -277,24 +318,68 @@ mod tests {
     }
 
     fn order(input: &Input) -> Vec<Section> {
-        sections(input).into_iter().map(|(section, _)| section).collect()
+        sections(input, &BTreeSet::new())
+            .into_iter()
+            .map(|(section, _)| section)
+            .collect()
     }
 
     #[test]
     fn sections_come_in_files_order() {
-        use Section::{Cloud, Drives, Home, Network, Pinned, Tags, Wsl};
-        assert_eq!(order(&full()), [Home, Pinned, Drives, Cloud, Network, Wsl, Tags]);
+        use Section::{Cloud, Drives, Home, Library, Network, Pinned, Tags, Wsl};
+        assert_eq!(
+            order(&full()),
+            [Home, Pinned, Library, Drives, Cloud, Network, Wsl, Tags],
+            "libraries come after what is pinned"
+        );
+    }
+
+    fn headings(hidden: &[&str]) -> Vec<(Section, bool)> {
+        let hidden = hidden.iter().map(|key| (*key).to_string()).collect();
+        rows(&full(), &hidden, &HashSet::new(), &HashMap::new())
+            .into_iter()
+            .filter_map(|row| match row {
+                Row::Heading { section, gap, .. } => Some((section, gap)),
+                Row::Item { .. } | Row::Note { .. } => None,
+            })
+            .collect()
+    }
+
+    #[test]
+    fn a_hidden_section_is_gone_with_its_gap() {
+        use Section::{Drives, Home, Tags};
+        let hidden = ["pinned", "library", "cloud", "network", "wsl"];
+        assert_eq!(headings(&hidden), [(Home, false), (Drives, true), (Tags, true)]);
+        let rows = rows(
+            &full(),
+            &hidden.map(String::from).into(),
+            &HashSet::new(),
+            &HashMap::new(),
+        );
+        assert_eq!(rows.len(), 4, "its items are gone too: {rows:?}");
+    }
+
+    #[test]
+    fn with_every_section_hidden_home_is_left() {
+        let mut all = Section::SWITCHED.map(Section::key).to_vec();
+        all.push("home");
+        assert_eq!(headings(&all), [(Section::Home, false)]);
     }
 
     #[test]
     fn cloud_and_wsl_appear_only_with_entries() {
-        use Section::{Drives, Home, Network, Pinned, Tags};
-        assert_eq!(order(&Input::default()), [Home, Pinned, Drives, Network, Tags]);
+        use Section::{Drives, Home, Library, Network, Pinned, Tags};
+        assert_eq!(order(&Input::default()), [Home, Pinned, Library, Drives, Network, Tags]);
     }
 
     #[test]
     fn a_folded_section_shows_its_title_alone_and_leaves_no_gap_after_it() {
-        let rows = rows(&full(), &HashSet::from([Section::Drives]), &HashMap::new());
+        let rows = rows(
+            &full(),
+            &BTreeSet::new(),
+            &HashSet::from([Section::Drives]),
+            &HashMap::new(),
+        );
         let at = rows
             .iter()
             .position(|row| {
@@ -331,12 +416,17 @@ mod tests {
             drives: vec![item("C:\\")],
             ..Input::default()
         };
-        let closed = rows(&input, &HashSet::new(), &HashMap::new());
+        let closed = rows(&input, &BTreeSet::new(), &HashSet::new(), &HashMap::new());
         let Some(Row::Item { key, .. }) = closed.iter().find(|row| matches!(row, Row::Item { .. })) else {
             panic!("the drive is there: {closed:?}");
         };
         let inside = Children::Ready(vec![("Users".into(), Location::parse("C:\\Users"))]);
-        let open = rows(&input, &HashSet::new(), &HashMap::from([(key.clone(), inside)]));
+        let open = rows(
+            &input,
+            &BTreeSet::new(),
+            &HashSet::new(),
+            &HashMap::from([(key.clone(), inside)]),
+        );
         let users = open.iter().find_map(|row| match row {
             Row::Item { key, depth, item, .. } if item.name == "Users" => Some((key.clone(), *depth)),
             _ => None,

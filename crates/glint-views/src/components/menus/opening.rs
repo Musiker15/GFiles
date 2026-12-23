@@ -387,7 +387,8 @@ impl MenuHost {
         let pane = try_explorer(cx).map_or(0, |e| e.read(cx).active_pane());
         let mut ctx = self.folder_ctx(folder, cx);
         ctx.seat = seat;
-        let nodes = Self::fitted(folder_menu(folder, false, &ctx), false, cx);
+        let nodes = super::of_the_app::with_own(folder_menu(folder, false, &ctx), folder, cx);
+        let nodes = Self::fitted(nodes, false, cx);
         // The title names the folder by its text.
         let nodes = Self::folder_nodes(nodes, Self::folder_title(&folder.text(), cx), None, None, cx);
         let label = t!("Folder menu");

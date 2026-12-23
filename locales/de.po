@@ -429,7 +429,7 @@ msgid ""
 "Glint needs 7-Zip to open it, and Settings → Tools installs 7-Zip in one "
 "click."
 msgstr ""
-"Glint braucht 7-Zip, um es zu öffnen, und unter Einstellungen → Tools wird "
+"Glint braucht 7-Zip, um es zu öffnen, und unter Einstellungen → Erweitert wird "
 "7-Zip mit einem Klick installiert."
 
 #: crates/glint-core/src/archive/mod.rs
@@ -1839,7 +1839,7 @@ msgstr "Kein Tool heißt {id}"
 #: crates/glint-core/src/tools.rs
 msgid "{name} isn't installed. Settings → Tools installs it."
 msgstr ""
-"{name} ist nicht installiert. Unter Einstellungen → Tools lässt es sich "
+"{name} ist nicht installiert. Unter Einstellungen → Erweitert lässt es sich "
 "installieren."
 
 #: crates/glint-core/src/tools.rs
@@ -2234,7 +2234,7 @@ msgid ""
 "Quick search"
 msgstr ""
 "{shortcut} wird bereits von einer anderen App verwendet: Wählen Sie unter "
-"Einstellungen → Schnellsuche eine andere"
+"Einstellungen → Suche eine andere"
 
 #: crates/glint-explorer/src/platform/tray.rs
 msgid "Couldn't tell where Glint is"
@@ -8339,7 +8339,7 @@ msgstr "Alle anzeigen"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Search again without the limit (Settings → Find files)"
-msgstr "Erneut ohne das Limit suchen (Einstellungen → Dateien finden)"
+msgstr "Erneut ohne das Limit suchen (Einstellungen → Suche)"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Inside files too"
@@ -10042,7 +10042,7 @@ msgstr "README: {name}"
 
 #: crates/glint-views/src/components/readme/mod.rs
 msgid "Don't show READMEs above the list (Settings → Files)"
-msgstr "READMEs nicht über der Liste anzeigen (Einstellungen → Dateien)"
+msgstr "READMEs nicht über der Liste anzeigen (Einstellungen → Dateien und Ordner)"
 
 #: crates/glint-views/src/components/readme/mod.rs
 msgid "Don't show READMEs"
@@ -16976,6 +16976,182 @@ msgstr "{what} aus „Zuletzt verwendet“ entfernt"
 #: crates/fg-*
 msgid "Folders and Win+E open here, and Glint waits in the tray from when you sign in"
 msgstr "Ordner und Win+E öffnen sich hier, und Glint wartet ab der Anmeldung im Infobereich"
+
+#: crates/fg-*
+msgid "Shown"
+msgstr "Angezeigt"
+
+#: crates/fg-*
+msgid "Widgets"
+msgstr "Widgets"
+
+#: crates/fg-*
+msgid "Choose widgets"
+msgstr "Widgets auswählen"
+
+#: crates/fg-*
+msgid "Every widget is turned off."
+msgstr "Alle Widgets sind ausgeschaltet."
+
+#: crates/fg-*
+msgid "Home page menu"
+msgstr "Menü der Startseite"
+
+#: crates/fg-*
+msgid "File menu"
+msgstr "Menü der Datei"
+
+#: crates/fg-*
+msgid "Clear recent files…"
+msgstr "Liste der letzten Dateien leeren…"
+
+#: crates/fg-*
+msgid "Clear recent files"
+msgstr "Liste der letzten Dateien leeren"
+
+#: crates/fg-*
+msgid "Couldn't clear the recent files"
+msgstr "Die Liste der letzten Dateien konnte nicht geleert werden"
+
+#: crates/fg-*
+msgid "Windows' list of the files and folders used lately is emptied, for File Explorer too. The files themselves stay where they are."
+msgstr "Die Windows-Liste der zuletzt verwendeten Dateien und Ordner wird geleert, auch für den Explorer. Die Dateien selbst bleiben, wo sie sind."
+
+#: crates/fg-*
+msgid "The files under each tag come from instant search, which isn't ready."
+msgstr "Die Dateien zu jedem Tag kommen aus der Sofortsuche, und die ist nicht bereit."
+
+#: crates/fg-*
+msgid "Set up instant search"
+msgstr "Sofortsuche einrichten"
+
+#: crates/fg-*
+msgid "Libraries"
+msgstr "Bibliotheken"
+
+#: crates/fg-*
+msgid "Hide {section}"
+msgstr "{section} ausblenden"
+
+#: crates/fg-*
+msgid "Add page"
+msgstr "Seite hinzufügen"
+
+#: crates/fg-*
+msgid "On startup"
+msgstr "Beim Start"
+
+#: crates/fg-*
+msgid "Open a new tab"
+msgstr "Einen neuen Tab öffnen"
+
+#: crates/fg-*
+msgid "Continue where you left off"
+msgstr "Dort weitermachen, wo Sie aufgehört haben"
+
+#: crates/fg-*
+msgid "Open a specific page or pages"
+msgstr "Bestimmte Seiten öffnen"
+
+#: crates/fg-*
+msgid "Each opens in a tab"
+msgstr "Jede öffnet sich in einem Tab"
+
+#: crates/fg-*
+msgid "Browse…"
+msgstr "Durchsuchen…"
+
+#: crates/fg-*
+msgid "The first tab shows"
+msgstr "Der erste Tab zeigt"
+
+#: crates/fg-*
+msgid "At a start with no other tabs to open"
+msgstr "Wenn beim Start keine anderen Tabs zu öffnen sind"
+
+#: crates/fg-*
+msgid "What the home page shows"
+msgstr "Was die Startseite zeigt"
+
+#: crates/fg-*
+msgid "The sections it has"
+msgstr "Welche Abschnitte sie hat"
+
+#: crates/fg-*
+msgid "Show toolbar"
+msgstr "Werkzeugleiste anzeigen"
+
+#: crates/fg-*
+msgid "Show status bar"
+msgstr "Statusleiste anzeigen"
+
+#: crates/fg-*
+msgid "What the list shows beside the name"
+msgstr "Was die Liste neben dem Namen zeigt"
+
+#: crates/fg-*
+msgid "Compact"
+msgstr "Kompakt"
+
+#: crates/fg-*
+msgid "Sync layout and sorting preferences across folders"
+msgstr "Layout und Sortierung für alle Ordner gleich"
+
+#: crates/fg-*
+msgid "Off, each folder keeps its columns, its sorting, its groups and its layout as you last set them there"
+msgstr "Ausgeschaltet behält jeder Ordner seine Spalten, seine Sortierung, seine Gruppen und sein Layout, wie Sie sie dort zuletzt eingestellt haben"
+
+#: crates/fg-*
+msgid "Sort in descending order"
+msgstr "In absteigender Reihenfolge sortieren"
+
+#: crates/fg-*
+msgid "Row height"
+msgstr "Zeilenhöhe"
+
+#: crates/fg-*
+msgid "Show the info pane"
+msgstr "Infobereich anzeigen"
+
+#: crates/fg-*
+msgid "Beside the files, with a preview and the details of what is selected"
+msgstr "Neben den Dateien, mit einer Vorschau und den Details der Auswahl"
+
+#: crates/fg-*
+msgid "For files that GFiles can't show itself, such as older Office documents and fonts"
+msgstr "Für Dateien, die GFiles nicht selbst anzeigen kann, etwa ältere Office-Dokumente und Schriften"
+
+#: crates/fg-*
+msgid "Files and folders that Windows marks as hidden"
+msgstr "Dateien und Ordner, die Windows als ausgeblendet kennzeichnet"
+
+#: crates/fg-*
+msgid "Pictures and videos show a small one in place of their type's icon"
+msgstr "Bilder und Videos zeigen statt des Symbols ihres Typs eine kleine Vorschau"
+
+#: crates/fg-*
+msgid "Without a key"
+msgstr "Ohne Taste"
+
+#: crates/fg-*
+msgid "Find a command"
+msgstr "Befehl suchen"
+
+#: crates/fg-*
+msgid "No command has “{words}” in it"
+msgstr "Kein Befehl enthält „{words}“"
+
+#: crates/fg-*
+msgid "Restore every option to its default"
+msgstr "Setzt jede Option auf ihren Standard zurück"
+
+#: crates/fg-*
+msgid "Each folder has its own, under a right-click on the list's header. To choose them here for all folders, turn on the sync above."
+msgstr "Jeder Ordner hat eigene, zu finden mit Rechtsklick auf den Kopf der Liste. Um sie hier für alle Ordner festzulegen, schalten Sie oben „Layout und Sortierung für alle Ordner gleich“ ein."
+
+#: crates/fg-*
+msgid "The file doesn't have what the home page and the sidebar show, the toolbar, the status bar, the row height and the pages opened on startup."
+msgstr "Nicht in der Datei: was Startseite und Seitenleiste zeigen, Werkzeugleiste, Statusleiste, Zeilenhöhe und die Seiten beim Start."
 
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "

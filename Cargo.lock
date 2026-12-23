@@ -2249,10 +2249,12 @@ name = "fg-views"
 version = "0.27.0"
 dependencies = [
  "async-channel",
+ "fg-import",
  "fg-properties",
  "fg-theme",
  "glint-core",
  "glint-explorer",
+ "glint-index",
  "glint-kit",
  "glint-model",
  "glint-query",

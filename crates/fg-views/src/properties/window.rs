@@ -416,6 +416,17 @@ impl PropertiesWindow {
         self.readers.read(cx).stop()
     }
 
+    /// How far saving is, for a test that waits for its end in vain.
+    #[cfg(test)]
+    pub(crate) fn how_it_goes(&self, cx: &App) -> String {
+        let pages = self.pages.iter().filter(|(_, page)| page.is_changed(cx));
+        let left: Vec<_> = pages.map(|(page, _)| page).collect();
+        format!(
+            "saving: {}, not saved: {left:?}, failed: {:?}",
+            self.saving, self.failures
+        )
+    }
+
     /// Who reads the items now.
     #[cfg(test)]
     pub(crate) fn clone_readers(&self) -> Entity<Readers> {

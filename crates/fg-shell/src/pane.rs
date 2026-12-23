@@ -6,6 +6,7 @@
 
 use crate::window::FilesWindow;
 use fg_views::home::HomePage;
+use fg_views::settings;
 use glint_explorer::explorer::{self, TabId};
 use glint_kit::kit::prelude::*;
 use glint_kit::stage;
@@ -19,17 +20,40 @@ use glint_views::components::time_machine::TimeMachineView;
 use std::cell::OnceCell;
 use std::rc::Rc;
 
+/// The view of a pane.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum View {
+    /// Glint's way to show a place.
+    Place(Shown),
+    /// The settings, whose tab is on This PC.
+    Settings,
+}
+
+impl View {
+    fn of(pane: usize, cx: &App) -> Option<Self> {
+        let tab = explorer::explorer(cx).read(cx).pane_tab(pane)?;
+        if settings::shows(tab, cx) {
+            return Some(Self::Settings);
+        }
+        shown_in(pane, cx).map(Self::Place)
+    }
+
+    fn draws_list(self) -> bool {
+        matches!(self, Self::Place(shown) if shown.draws_list())
+    }
+}
+
 /// The folder or search a pane is on, and the view it has it in.
 #[derive(Clone, Debug, PartialEq)]
 struct Showing {
     tab: TabId,
     key: String,
-    shown: Shown,
+    shown: View,
 }
 
 impl Showing {
     fn of(pane: usize, cx: &App) -> Option<Self> {
-        let shown = shown_in(pane, cx)?;
+        let shown = View::of(pane, cx)?;
         let tab = explorer::explorer(cx).read(cx).pane_tab(pane)?;
         Some(Self {
             tab: tab.id,
@@ -104,8 +128,12 @@ impl PaneViews {
     }
 
     /// Makes `shown`'s view, the first time it is wanted.
-    fn make(&mut self, shown: Shown, window: &mut Window, cx: &mut Context<FilesWindow>) {
+    fn make(&mut self, shown: View, window: &mut Window, cx: &mut Context<FilesWindow>) {
         let pane = self.pane;
+        let View::Place(shown) = shown else {
+            settings::view(window, cx);
+            return;
+        };
         match shown {
             Shown::Grid if self.grid.get().is_none() => {
                 let grid = cx.new(|cx| FileGrid::new(pane, window, cx));
@@ -162,12 +190,13 @@ impl PaneViews {
         }
         let zoomed = self.anchor.take();
         let same_place = matches!((&before, &now), (Some(a), Some(b)) if a.tab == b.tab && a.key == b.key);
-        let rows = |shown: Option<Shown>| shown.is_some_and(Shown::draws_list);
+        let rows = |shown: Option<View>| shown.is_some_and(View::draws_list);
+        let grid_view = Some(View::Place(Shown::Grid));
         if let Some(grid) = self.grid.get().cloned() {
-            if rows(was) && is == Some(Shown::Grid) && same_place {
+            if rows(was) && is == grid_view && same_place {
                 let anchor = zoomed.or_else(|| self.list.read(cx).anchor_at(None, window));
                 grid.update(cx, |grid, cx| grid.arrive(anchor, None, cx));
-            } else if was == Some(Shown::Grid) {
+            } else if was == grid_view {
                 if rows(is) && same_place {
                     let anchor = zoomed.or_else(|| grid.read(cx).anchor_at(None));
                     self.list.update(cx, |list, cx| list.arrive(anchor, None, cx));
@@ -183,7 +212,10 @@ impl PaneViews {
     }
 
     /// Whether the view `shown` has the keyboard.
-    fn has_keyboard(&self, shown: Shown, window: &Window, cx: &App) -> bool {
+    fn has_keyboard(&self, shown: View, window: &Window, cx: &App) -> bool {
+        let View::Place(shown) = shown else {
+            return settings::drawn(cx).is_some_and(|view| view.read(cx).focus_handle().contains_focused(window, cx));
+        };
         let handle = match shown {
             Shown::List | Shown::Columns => Some(self.list.focus_handle(cx)),
             Shown::Grid => self.grid.get().map(|grid| grid.read(cx).focus_handle().clone()),
@@ -192,15 +224,23 @@ impl PaneViews {
                 .time_machine
                 .as_ref()
                 .map(|view| view.read(cx).focus_handle().clone()),
-            // The window has it while the home page is shown.
-            Shown::ThisPc => None,
+            Shown::ThisPc => Some(self.home.read(cx).focus_handle().clone()),
         };
         handle.is_some_and(|handle| handle.contains_focused(window, cx))
     }
 
-    /// Gives the keyboard to the view shown. False on the home page, whose tiles take it when tabbed to.
+    /// Gives the keyboard to the view shown. False when there is none.
     pub(crate) fn focus(&self, window: &mut Window, cx: &mut App) -> bool {
-        let handle = match shown_in(self.pane, cx) {
+        let shown = match View::of(self.pane, cx) {
+            Some(View::Settings) => {
+                let Some(view) = settings::drawn(cx) else { return false };
+                view.update(cx, |view, cx| view.focus(window, cx));
+                return true;
+            }
+            Some(View::Place(shown)) => Some(shown),
+            None => None,
+        };
+        let handle = match shown {
             Some(Shown::List | Shown::Columns) => {
                 self.list.update(cx, |list, cx| list.focus(window, cx));
                 return true;
@@ -215,7 +255,8 @@ impl PaneViews {
                 .time_machine
                 .as_ref()
                 .map(|view| view.read(cx).focus_handle().clone()),
-            Some(Shown::ThisPc) | None => None,
+            Some(Shown::ThisPc) => Some(self.home.read(cx).focus_handle().clone()),
+            None => None,
         };
         if let Some(handle) = &handle {
             window.focus(handle, cx);
@@ -230,7 +271,15 @@ impl PaneViews {
 
     /// The view shown.
     pub(crate) fn view(&self, cx: &App) -> AnyElement {
-        let view = match shown_in(self.pane, cx) {
+        let shown = match View::of(self.pane, cx) {
+            Some(View::Settings) => {
+                let view = settings::drawn(cx).map(IntoElement::into_any_element);
+                return div().size_full().children(view).into_any_element();
+            }
+            Some(View::Place(shown)) => Some(shown),
+            None => None,
+        };
+        let view = match shown {
             Some(Shown::Grid) => self.grid.get().map(|grid| grid.clone().into_any_element()),
             Some(Shown::Columns) => self.columns.as_ref().map(|columns| columns.clone().into_any_element()),
             Some(Shown::DiskUsage) => self.usage.as_ref().map(|usage| usage.clone().into_any_element()),

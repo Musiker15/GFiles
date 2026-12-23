@@ -21,6 +21,7 @@ use glint_model::location::Location;
 use glint_model::rank::{Visit, frecency, fuzzy_indices, fuzzy_score};
 use glint_model::store::{PreviewPlace, RemoteConnection, SavedSearch, Theme, ViewMode};
 use glint_model::text::trim;
+pub(super) use groups::of_the_app;
 use groups::{
     Place, Shape, app_commands, basket_and_properties, edit_commands, file_commands, find_and_view, pane_commands,
     places_and_windows, tab_commands, tile_commands, toggles_and_navigation,
@@ -363,6 +364,8 @@ pub struct Inputs {
     pub other_pane: Option<Location>,
     /// What Undo would take back.
     pub undo: Option<UndoWhat>,
+    /// The app's own commands that can do nothing now, by the names of their actions.
+    pub not_now: Vec<&'static str>,
     /// Files or folders are on the clipboard: Paste as link is offered.
     pub files_on_clipboard: bool,
     /// How many items the basket holds.

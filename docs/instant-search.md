@@ -1,6 +1,6 @@
 # Instant search (NTFS index)
 
-Off until you turn it on in **Settings → Instant search**, or with **Turn on instant search** on a disk usage map. Windows then asks for administrator approval once, and a small service (`Glint instant search`) starts indexing your fixed NTFS drives. From then on:
+Off until you turn it on in **Settings → Search**, or with **Turn on instant search** on a disk usage map. Windows then asks for administrator approval once, and a small service (`Glint instant search`) starts indexing your fixed NTFS drives. From then on:
 
 -   **Name searches** on indexed drives answer from memory: the same query rules as fd (every word must match, `*` and `?` match the whole name, case-insensitive, same exclusions and hidden-file setting) and the same filters (`ext:`, `size:`, `dm:`, `file:`, `folder:`, which GFiles turns into fd's `--extension`, `--size`, `--changed-within`/`--changed-before` and `--type`). Results are streamed into the same list with size, date and attributes. Until an older service is updated, fd answers queries with filters.
 -   **Close matches** when nothing is named as typed: the service looks again with typos allowed (each word of 4 letters or more within an edit of the start of a word in the name, two from 8 letters; a swap of two letters is one edit; numbers, shorter words and globs as typed) and answers the closest first, marked as close matches. fd has no such pass, and a service from before it ignores the request's `fuzzy` and answers as typed.

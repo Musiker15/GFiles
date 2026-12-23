@@ -1,9 +1,10 @@
 //! What a later start of the app asks of the one that runs (after `hear_later_launches` in `glint-ui/src/startup.rs`):
 //! folders from File Explorer or another app, Win+E, and Settings for a secondary window. A second start ends at once.
 
-use crate::actions::{explorer, open_settings};
-use crate::background;
+use crate::actions::explorer;
 use crate::window::FilesWindow;
+use crate::{background, settings_tab};
+use fg_views::settings;
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::LaunchTarget;
 use glint_explorer::platform::launch::{self, LaunchEvent};
@@ -39,7 +40,7 @@ pub(crate) fn answer(event: &LaunchEvent, cx: &mut App) {
             let targets: Vec<_> = targets.iter().map(target).collect();
             // Win+E again, on the home page: it is what was asked for.
             let home = |target: &LaunchTarget| target.path.is_this_pc();
-            if targets.iter().all(home) && FilesWindow::shows_home(cx) {
+            if targets.iter().all(home) && FilesWindow::shows_home(cx) && settings::in_front(cx).is_none() {
                 return;
             }
             explorer(cx, |e, cx| {
@@ -55,7 +56,7 @@ pub(crate) fn answer(event: &LaunchEvent, cx: &mut App) {
         LaunchEvent::Settings { section } => {
             if let Some(window) = cx.windows().first() {
                 window
-                    .update(cx, |_, window, cx| open_settings(section.as_deref(), window, cx))
+                    .update(cx, |_, window, cx| settings_tab::open(section.as_deref(), window, cx))
                     .ok();
             }
         }

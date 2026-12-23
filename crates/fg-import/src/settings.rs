@@ -8,7 +8,7 @@ use glint_model::groups::GroupBy;
 use glint_model::num::nearest_f32;
 use glint_model::store::{Backdrop, ColumnWidths, Settings, Theme};
 use serde_json::{Map, Value};
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 
 /// How narrow and how wide GFiles' sidebar can be, as Files'.
 const SIDEBAR: (f64, f64) = (180., 500.);
@@ -32,17 +32,45 @@ pub enum Group {
     Start,
 }
 
+/// What GFiles shows and opens beyond Glint's settings. The parts and sections go by their keys.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Choices {
+    /// The parts of the home page that are switched off.
+    pub hidden_parts: BTreeSet<String>,
+    /// The sections of the sidebar that are switched off.
+    pub hidden_sections: BTreeSet<String>,
+    /// Whether the toolbar over the files is shown.
+    pub toolbar: bool,
+    /// Whether the status bar is shown.
+    pub status_bar: bool,
+    /// What opens at a start that brings no tabs back, each in a tab. Empty for what Glint's settings say.
+    pub start_pages: Vec<String>,
+}
+
+impl Default for Choices {
+    /// Files' own, but with the tags on the home page.
+    fn default() -> Self {
+        Self {
+            hidden_parts: BTreeSet::new(),
+            hidden_sections: BTreeSet::from(["library".to_string()]),
+            toolbar: true,
+            status_bar: true,
+            start_pages: Vec::new(),
+        }
+    }
+}
+
 /// The part of the window's look that isn't in [`Settings`].
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct WindowLook {
     /// In pixels.
     pub sidebar_width: f32,
     /// Whether the sidebar shows more than its icons.
     pub sidebar_open: bool,
-    /// Whether the toolbar is shown.
-    pub toolbar_shown: bool,
     /// The step of the lists' rows, 1 to 5.
     pub row_size: usize,
+    /// What is shown besides, and what opens at the start.
+    pub choices: Choices,
 }
 
 impl Default for WindowLook {
@@ -51,8 +79,8 @@ impl Default for WindowLook {
         Self {
             sidebar_width: 255.,
             sidebar_open: true,
-            toolbar_shown: true,
             row_size: 2,
+            choices: Choices::default(),
         }
     }
 }
@@ -103,6 +131,24 @@ pub enum Set {
         /// Whether it is.
         open: bool,
     },
+    /// Whether a part of the home page is there.
+    Part {
+        /// The part.
+        key: &'static str,
+        /// Whether it is.
+        shown: bool,
+    },
+    /// Whether a section of the sidebar is there.
+    ShownSection {
+        /// The section.
+        key: &'static str,
+        /// Whether it is.
+        shown: bool,
+    },
+    /// Whether the status bar is shown.
+    StatusBar(bool),
+    /// What opens at a start that brings no tabs back.
+    StartPages(Vec<String>),
     /// Whether the last tabs open again.
     RestoreTabs(bool),
     /// Whether the app runs on when its window closes.
@@ -119,7 +165,7 @@ impl Set {
             Self::Theme(_) => Self::Theme(settings.theme),
             Self::Backdrop(_) => Self::Backdrop(settings.backdrop),
             Self::Font(_) => Self::Font(settings.font.clone()),
-            Self::Toolbar(_) => Self::Toolbar(look.toolbar_shown),
+            Self::Toolbar(_) => Self::Toolbar(look.choices.toolbar),
             Self::RowSize(_) => Self::RowSize(look.row_size),
             Self::InfoPane(_) => Self::InfoPane(settings.preview.show_preview_pane),
             Self::Hidden(_) => Self::Hidden(settings.show_hidden),
@@ -141,6 +187,16 @@ impl Set {
                 word,
                 open: settings.sidebar_folded.iter().any(|w| w == word) == (*word == HOME_TAGS),
             },
+            Self::Part { key, .. } => Self::Part {
+                key,
+                shown: !look.choices.hidden_parts.contains(*key),
+            },
+            Self::ShownSection { key, .. } => Self::ShownSection {
+                key,
+                shown: !look.choices.hidden_sections.contains(*key),
+            },
+            Self::StatusBar(_) => Self::StatusBar(look.choices.status_bar),
+            Self::StartPages(_) => Self::StartPages(look.choices.start_pages.clone()),
             Self::RestoreTabs(_) => Self::RestoreTabs(settings.startup.restore_tabs),
             Self::KeepInTray(_) => Self::KeepInTray(settings.startup.keep_in_tray),
             Self::TrayIcon(_) => Self::TrayIcon(!settings.tray.hide_icon),
@@ -156,6 +212,15 @@ fn width_of(widths: &mut ColumnWidths, column: ColumnId) -> Option<&mut Option<f
         ColumnId::Size => Some(&mut widths.size),
         ColumnId::Label => Some(&mut widths.label),
         _ => None,
+    }
+}
+
+/// Takes `key` out of what is `hidden`, or puts it in.
+fn show(hidden: &mut BTreeSet<String>, key: &str, shown: bool) {
+    if shown {
+        hidden.remove(key);
+    } else {
+        hidden.insert(key.to_string());
     }
 }
 
@@ -175,7 +240,7 @@ impl Change {
             Set::Theme(theme) => settings.theme = *theme,
             Set::Backdrop(backdrop) => settings.backdrop = *backdrop,
             Set::Font(font) => settings.font.clone_from(font),
-            Set::Toolbar(shown) => look.toolbar_shown = *shown,
+            Set::Toolbar(shown) => look.choices.toolbar = *shown,
             Set::RowSize(step) => look.row_size = *step,
             Set::InfoPane(shown) => settings.preview.show_preview_pane = *shown,
             Set::Hidden(shown) => settings.show_hidden = *shown,
@@ -200,6 +265,10 @@ impl Change {
                     settings.sidebar_folded.push((*word).to_string());
                 }
             }
+            Set::Part { key, shown } => show(&mut look.choices.hidden_parts, key, *shown),
+            Set::ShownSection { key, shown } => show(&mut look.choices.hidden_sections, key, *shown),
+            Set::StatusBar(shown) => look.choices.status_bar = *shown,
+            Set::StartPages(pages) => look.choices.start_pages.clone_from(pages),
             Set::RestoreTabs(on) => settings.startup.restore_tabs = *on,
             Set::KeepInTray(on) => settings.startup.keep_in_tray = *on,
             Set::TrayIcon(shown) => settings.tray.hide_icon = !shown,
@@ -350,6 +419,8 @@ impl Reader<'_> {
         );
         let shown = self.flag("IsInfoPaneEnabled");
         self.set(Group::Look, shown.map(Set::InfoPane));
+        let shown = self.flag("ShowStatusBar");
+        self.set(Group::Look, shown.map(Set::StatusBar));
     }
 
     fn items(&mut self) {
@@ -478,8 +549,9 @@ impl Reader<'_> {
 
     fn sidebar(&mut self) {
         /// The parts that fold, and their words in GFiles' settings.
-        const SECTIONS: [(&str, &str); 11] = [
+        const SECTIONS: [(&str, &str); 12] = [
             ("IsPinnedSectionExpanded", "files:pinned"),
+            ("IsLibrarySectionExpanded", "files:library"),
             ("IsDriveSectionExpanded", "files:drives"),
             ("IsCloudDriveSectionExpanded", "files:cloud"),
             ("IsNetworkSectionExpanded", "files:network"),
@@ -491,6 +563,24 @@ impl Reader<'_> {
             ("FileTagsWidgetExpanded", HOME_TAGS),
             ("RecentFilesWidgetExpanded", "files:home-recent"),
         ];
+        /// The parts of the home page, and their keys in GFiles.
+        const WIDGETS: [(&str, &str); 5] = [
+            ("ShowQuickAccessWidget", "quick-access"),
+            ("ShowDrivesWidget", "drives"),
+            ("ShowNetworkLocationsWidget", "network"),
+            ("ShowFileTagsWidget", "tags"),
+            ("ShowRecentFilesWidget", "recent"),
+        ];
+        /// The sections of the sidebar, and their keys in GFiles.
+        const SHOWN: [(&str, &str); 7] = [
+            ("ShowPinnedSection", "pinned"),
+            ("ShowLibrarySection", "library"),
+            ("ShowDrivesSection", "drives"),
+            ("ShowCloudDrivesSection", "cloud"),
+            ("ShowNetworkSection", "network"),
+            ("ShowWslSection", "wsl"),
+            ("ShowFileTagsSection", "tags"),
+        ];
         let width = self.value("SidebarWidth").as_f64();
         let width = width.map(|width| nearest_f32(width.clamp(SIDEBAR.0, SIDEBAR.1)));
         self.set(Group::Sidebar, width.map(Set::SidebarWidth));
@@ -500,11 +590,29 @@ impl Reader<'_> {
             let open = self.flag(key);
             self.set(Group::Sidebar, open.map(|open| Set::Section { word, open }));
         }
+        for (name, key) in SHOWN {
+            let shown = self.flag(name);
+            self.set(Group::Sidebar, shown.map(|shown| Set::ShownSection { key, shown }));
+        }
+        for (name, key) in WIDGETS {
+            let shown = self.flag(name);
+            self.set(Group::Sidebar, shown.map(|shown| Set::Part { key, shown }));
+        }
     }
 
     fn start(&mut self) {
         let on = self.flag("ContinueLastSessionOnStartUp");
         self.set(Group::Start, on.map(Set::RestoreTabs));
+        // One of three in Files: a new tab, the last tabs, or a list of pages (`MainPageViewModel.cs:286-315`).
+        self.used.insert("OpenNewTabOnStartup");
+        let pages = match (self.flag("OpenSpecificPageOnStartup"), self.value("TabsOnStartupList")) {
+            (Some(true), Value::Array(pages)) => {
+                Some(pages.iter().filter_map(Value::as_str).filter_map(page).collect())
+            }
+            (Some(false), _) | (Some(true), Value::Null) => Some(Vec::new()),
+            _ => None,
+        };
+        self.set(Group::Start, pages.map(Set::StartPages));
         let on = self.flag("CloseToBackground");
         self.set(Group::Start, on.map(Set::KeepInTray));
         let shown = self.flag("ShowSystemTrayIcon");
@@ -520,6 +628,18 @@ impl Reader<'_> {
         }
         self.mapped.without.sort_by(|a, b| a.key.cmp(&b.key));
         self.mapped
+    }
+}
+
+/// A page of Files' as GFiles has it: the home page is no folder. None for one that only Files has.
+fn page(path: &str) -> Option<String> {
+    let is = |name: &str| path.eq_ignore_ascii_case(name);
+    if is("Settings") || is("ReleaseNotes") || path.trim().is_empty() {
+        None
+    } else if is("Home") {
+        Some(String::new())
+    } else {
+        Some(path.to_string())
     }
 }
 

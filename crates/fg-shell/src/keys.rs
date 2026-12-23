@@ -30,6 +30,8 @@ mod commands {
             SplitHorizontally,
             ClosePane,
             WindowsProperties,
+            FormatDrive,
+            CleanUpDrive,
         ]
     );
 }
@@ -56,7 +58,7 @@ pub(crate) const DROPPED: &[(&str, &str)] = &[
 
 /// What Glint can do and GFiles can't, so that nothing offers it.
 pub(crate) const LEFT_OUT: &[&str] = &[
-    // Which sections the sidebar shows is one of Files' settings (stage 2).
+    // Which sections the sidebar shows is on the page General of the settings.
     "glint::EditSidebar",
     // The info pane has one place here, at the end of the window.
     "glint::MovePreview",
@@ -73,10 +75,13 @@ pub(crate) const LEFT_OUT: &[&str] = &[
     "file-dialogs",
 ];
 
-/// Commands Files has no key for either, and one that Glint's own words don't fit.
+/// Commands without a key, in Files too, and one that Glint's own words don't fit.
 static WITHOUT_KEYS: &[glint::Offered] = &[
     (|| Box::new(CloseOtherTabs), english!("Close the other tabs")),
     (|| Box::new(glint::DualPane), english!("Two panes")),
+    // FileSystem/FormatDriveAction.cs, Open/OpenStorageSenseAction.cs
+    (|| Box::new(FormatDrive), english!("Format the drive…")),
+    (|| Box::new(CleanUpDrive), english!("Clean up the drive")),
 ];
 
 /// Files' keys, each with the file of its action.

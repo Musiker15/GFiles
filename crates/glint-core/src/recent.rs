@@ -41,8 +41,12 @@ fn folder() -> Option<PathBuf> {
 
 /// The shortcuts there, newest first: each with when it was last written (when its file was last opened).
 fn shortcuts() -> Vec<(PathBuf, i64)> {
-    let Some(folder) = folder() else { return Vec::new() };
-    let mut found: Vec<(PathBuf, i64)> = fsx::read_dir(&folder)
+    folder().map(|folder| shortcuts_in(&folder)).unwrap_or_default()
+}
+
+/// The shortcuts in `folder`, as [`shortcuts`] has Windows' own.
+fn shortcuts_in(folder: &Path) -> Vec<(PathBuf, i64)> {
+    let mut found: Vec<(PathBuf, i64)> = fsx::read_dir(folder)
         .unwrap_or_default()
         .into_iter()
         .filter(|e| {
@@ -111,6 +115,15 @@ pub async fn recent_forget(paths: Vec<String>) -> Result<(), shell::Error> {
     .await?
 }
 
+/// Empties Recent: every shortcut in it is deleted, and nothing of what they point to.
+///
+/// # Errors
+///
+/// The first shortcut that couldn't be deleted, once the others are gone, or when the task fails.
+pub async fn recent_clear() -> Result<(), shell::Error> {
+    Ok(spawn_blocking(|| imp::clear(&shortcuts())).await??)
+}
+
 mod imp {
     use super::{Entry, MOST, OsString, into_text};
     use glint_win::shell::Shortcut;
@@ -150,6 +163,22 @@ mod imp {
                 ));
             }
         }
+    }
+
+    /// Deletes the shortcuts, not what they point to.
+    ///
+    /// # Errors
+    ///
+    /// The first that couldn't be deleted, once the others are gone.
+    pub(super) fn clear(shortcuts: &[(PathBuf, i64)]) -> std::io::Result<()> {
+        let mut first = Ok(());
+        for (shortcut, _) in shortcuts {
+            match std::fs::remove_file(shortcut) {
+                Err(error) if first.is_ok() && error.kind() != std::io::ErrorKind::NotFound => first = Err(error),
+                _ => {}
+            }
+        }
+        first
     }
 
     /// The items the shortcuts point to, newest first, each once: the ones still there.
@@ -226,6 +255,31 @@ mod tests {
         assert_eq!(expand_vars_os(std::ffi::OsStr::new(r"%SystemRoot%\a.txt")), root);
         assert!(!reachable(Path::new(r"\\server\share\a.txt")));
         assert!(reachable(Path::new(r"C:\Windows")));
+    }
+
+    #[test]
+    fn clearing_deletes_the_shortcuts_and_not_what_they_point_to() {
+        let dir = std::env::temp_dir().join(format!("glint-recent-{}", std::process::id()));
+        let recent = dir.join("Recent");
+        std::fs::create_dir_all(&recent).unwrap();
+        let report = dir.join("report.txt");
+        std::fs::write(&report, "kept").unwrap();
+        std::fs::write(recent.join("desktop.ini"), "").unwrap();
+        let (to, link) = (report.clone(), recent.join("report.lnk"));
+        shell::in_sta(move || {
+            let shortcut = glint_win::shell::Shortcut::new().unwrap();
+            shortcut.set_target(&to).unwrap();
+            shortcut.save(&link).unwrap();
+        })
+        .unwrap();
+        let found = shortcuts_in(&recent);
+        let cleared = imp::clear(&found);
+        let left = shortcuts_in(&recent);
+        let (file, other) = (std::fs::read_to_string(&report), recent.join("desktop.ini").exists());
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!((found.len(), left.len()), (1, 0));
+        assert!(cleared.is_ok() && other, "{cleared:?}");
+        assert_eq!(file.unwrap(), "kept");
     }
 
     #[test]

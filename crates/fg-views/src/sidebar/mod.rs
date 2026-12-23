@@ -1,12 +1,15 @@
-//! Files' sidebar: the home page, what is pinned, the drives, the cloud folders, the network, Linux and the tags, as
-//! a tree in a card of its own. What to show is worked out in [`model`]; this draws it and answers the pointer and the
-//! keyboard. Measures are Files v4.4's (`Files.App.Controls/Sidebar/SidebarStyles.xaml`, `SidebarView.xaml`).
+//! Files' sidebar: the home page, what is pinned, the libraries, the drives, the cloud folders, the network, Linux and
+//! the tags, as a tree in a card of its own. What to show is worked out in [`model`]; this draws it and answers the
+//! pointer and the keyboard. Measures are Files v4.4's (`Files.App.Controls/Sidebar/SidebarStyles.xaml`, `SidebarView.xaml`).
 
+mod menu;
 pub mod model;
 
+use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held, OPENS_ROW};
 use crate::place::{self, Glyph};
-use crate::sources::{CloudFolder, PcSources, Sources};
+use crate::settings;
+use crate::sources::{CloudFolder, LibraryPlace, PcSources, Sources};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::DriveKind;
 use glint_explorer::explorer::tags::{self, Tags, TagsChanged};
@@ -18,6 +21,7 @@ use glint_model::location::Location;
 use glint_model::marks::Label;
 use glint_model::store::SavedSearch;
 use glint_views::components::hop::{self, Kind, Mark};
+use glint_views::components::menus::OpenMenu;
 use glint_views::components::sidebar::{label_search, tag_search};
 use model::{Children, Input as Shown, Item, Picture, Row, Section, Target};
 use std::collections::{HashMap, HashSet};
@@ -104,6 +108,7 @@ pub struct FilesSidebar {
     scroll: ScrollHandle,
     pinned: Vec<Location>,
     cloud: Vec<CloudFolder>,
+    libraries: Vec<LibraryPlace>,
     /// The open items, by key, with what is in them.
     open: HashMap<String, Children>,
     /// The item pressed last: of several rows for the place shown, it is the one marked.
@@ -113,6 +118,8 @@ pub struct FilesSidebar {
     at_key: String,
     /// The row that dragged files are over, by its key.
     held: Held<String>,
+    /// A menu of its own, while it is open.
+    menu: Option<OpenMenu>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -124,6 +131,14 @@ impl Focusable for FilesSidebar {
     }
 }
 
+/// The sections that can be switched off, each with its key and its title.
+#[must_use]
+pub fn sections() -> Vec<(&'static str, SharedString)> {
+    Section::SWITCHED
+        .map(|section| (section.key(), FilesSidebar::title(section)))
+        .into()
+}
+
 /// The settings' word for a folded section: Glint keeps its own by their titles, these stand apart from them.
 fn folded_word(section: Section) -> String {
     format!("files:{}", section.key())
@@ -132,16 +147,9 @@ fn folded_word(section: Section) -> String {
 /// The sections that fold, each with its word in the settings and its title.
 #[must_use]
 pub fn folds() -> Vec<(String, SharedString)> {
-    [
-        Section::Pinned,
-        Section::Drives,
-        Section::Cloud,
-        Section::Network,
-        Section::Wsl,
-        Section::Tags,
-    ]
-    .map(|section| (folded_word(section), FilesSidebar::title(section)))
-    .into()
+    Section::SWITCHED
+        .map(|section| (folded_word(section), FilesSidebar::title(section)))
+        .into()
 }
 
 impl FilesSidebar {
@@ -158,6 +166,8 @@ impl FilesSidebar {
         let subscriptions = vec![
             cx.observe(&explorer, |_, _, cx| cx.notify()),
             cx.subscribe(&tags, |_, _, _: &TagsChanged, cx| cx.notify()),
+            // A section that comes back wasn't read while it was away.
+            cx.observe_global::<Chosen>(Self::read),
             // What is pinned changes in File Explorer, while another window is in front.
             cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {
@@ -172,20 +182,39 @@ impl FilesSidebar {
             scroll: ScrollHandle::new(),
             pinned: Vec::new(),
             cloud: Vec::new(),
+            libraries: Vec::new(),
             open: HashMap::new(),
             chosen: None,
             at: 0,
             at_key: String::new(),
             held: Held::default(),
+            menu: None,
             _subscriptions: subscriptions,
         };
         this.read(cx);
         this
     }
 
-    /// Reads what is pinned and the cloud folders again, each shown as it comes.
+    /// Reads what is pinned, the cloud folders and the libraries again, each shown as it comes. A section that is
+    /// hidden isn't read.
     fn read(&mut self, cx: &mut Context<Self>) {
-        let (pinned, cloud) = (self.sources.pinned(), self.sources.cloud());
+        cx.notify();
+        let hidden = &choices(cx).hidden_sections;
+        let [pinned, cloud, libraries] =
+            [Section::Pinned, Section::Cloud, Section::Library].map(|section| !hidden.contains(section.key()));
+        if pinned {
+            self.read_pinned(cx);
+        }
+        if cloud {
+            self.read_cloud(cx);
+        }
+        if libraries {
+            self.read_libraries(cx);
+        }
+    }
+
+    fn read_pinned(&self, cx: &mut Context<Self>) {
+        let pinned = self.sources.pinned();
         cx.spawn(async move |this, cx| {
             let pinned = pinned.await;
             this.update(cx, |this, cx| {
@@ -195,10 +224,33 @@ impl FilesSidebar {
             .ok();
         })
         .detach();
+    }
+
+    fn read_cloud(&self, cx: &mut Context<Self>) {
+        let cloud = self.sources.cloud();
         cx.spawn(async move |this, cx| {
             let cloud = cloud.await;
             this.update(cx, |this, cx| {
                 this.cloud = cloud;
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    fn read_libraries(&self, cx: &mut Context<Self>) {
+        let libraries = self.sources.libraries();
+        cx.spawn(async move |this, cx| {
+            let libraries = libraries.await;
+            this.update(cx, |this, cx| {
+                // An open one shows the folders it has now.
+                for library in &libraries {
+                    if let Some(children) = this.open.get_mut(&key_of_library(library)) {
+                        *children = Children::Ready(library.folders.clone());
+                    }
+                }
+                this.libraries = libraries;
                 cx.notify();
             })
             .ok();
@@ -236,6 +288,16 @@ impl FilesSidebar {
         });
         Shown {
             pinned: self.pinned.iter().map(|location| place(location, false)).collect(),
+            library: self
+                .libraries
+                .iter()
+                .map(|library| Item {
+                    name: library.name.clone(),
+                    picture: Picture::Place(place::glyph(explorer, &library.folder)),
+                    target: target_of(library),
+                    opens: true,
+                })
+                .collect(),
             drives: drives(|kind| !matches!(kind, DriveKind::Network | DriveKind::Wsl)),
             cloud: self
                 .cloud
@@ -255,30 +317,33 @@ impl FilesSidebar {
 
     fn folded(cx: &App) -> HashSet<Section> {
         let words = &state::settings(cx).sidebar_folded;
-        [
-            Section::Pinned,
-            Section::Drives,
-            Section::Cloud,
-            Section::Network,
-            Section::Wsl,
-            Section::Tags,
-        ]
-        .into_iter()
-        .filter(|section| words.contains(&folded_word(*section)))
-        .collect()
+        Section::SWITCHED
+            .into_iter()
+            .filter(|section| words.contains(&folded_word(*section)))
+            .collect()
     }
 
     fn rows(&self, cx: &App) -> Vec<Row> {
-        model::rows(&self.input(cx), &Self::folded(cx), &self.open)
+        model::rows(
+            &self.input(cx),
+            &choices(cx).hidden_sections,
+            &Self::folded(cx),
+            &self.open,
+        )
     }
 
     /// Which row stands for the place shown: the one pressed, if it does, else the first.
     fn current(&self, rows: &[Row], cx: &App) -> Option<usize> {
-        let shown = explorer::explorer(cx).read(cx).active_tab()?.location.clone();
+        let tab = explorer::explorer(cx).read(cx).active_tab()?;
+        if settings::shows(tab, cx) {
+            // The line at the foot stands for them.
+            return None;
+        }
+        let shown = tab.location.clone();
         if shown.is_this_pc() {
             return Some(0);
         }
-        let stands = |row: &Row| matches!(row, Row::Item { item: Item { target: Target::Place(at), .. }, .. } if at.same(&shown));
+        let stands = |row: &Row| place_of(row).is_some_and(|place| place.same(&shown));
         let chosen = rows
             .iter()
             .position(|row| matches!(row, Row::Item { key, .. } if Some(key) == self.chosen.as_ref()) && stands(row));
@@ -297,9 +362,16 @@ impl FilesSidebar {
         cx.notify();
     }
 
-    /// Shows the folders in the item `key`, or hides them. They are read in the background.
+    /// Shows the folders in the item `key`, or hides them. They are read in the background, but for those of a library,
+    /// which are known.
     fn toggle(&mut self, key: &str, location: &Location, cx: &mut Context<Self>) {
         if self.open.remove(key).is_some() {
+            cx.notify();
+            return;
+        }
+        if let Some(library) = self.libraries.iter().find(|library| key_of_library(library) == key) {
+            self.open
+                .insert(key.to_string(), Children::Ready(library.folders.clone()));
             cx.notify();
             return;
         }
@@ -341,7 +413,9 @@ impl FilesSidebar {
             Row::Item { key, item, .. } => {
                 self.chosen = Some(key.clone());
                 match &item.target {
-                    Target::Place(location) => Self::open_place(location, cx),
+                    Target::Place(location) | Target::Library { folder: location, .. } => {
+                        Self::open_place(location, cx);
+                    }
                     Target::Label(name) => {
                         let label = state::settings(cx).labels.iter().find(|label| label.name == *name);
                         let search = label.map_or_else(|| label_search(name), find_marked);
@@ -366,7 +440,7 @@ impl FilesSidebar {
         self.go(at.unwrap_or(self.at), rows);
     }
 
-    fn on_key(&mut self, event: &KeyDownEvent, _: &mut Window, cx: &mut Context<Self>) {
+    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let rows = self.rows(cx);
         let last = rows.len().saturating_sub(1);
         let (inward, outward) = if i18n::is_rtl() {
@@ -388,10 +462,8 @@ impl FilesSidebar {
                 }
             }
             _ if asks_for_menu(event) => {
-                if let (Some(place), Some(bounds)) =
-                    (row.as_ref().and_then(place_of), self.scroll.bounds_for_item(self.at))
-                {
-                    cx.emit(FilesSidebarEvent::ContextMenu(place, bounds.center()));
+                if let (Some(row), Some(bounds)) = (row, self.scroll.bounds_for_item(self.at)) {
+                    self.open_menu(Some(&row), bounds.center(), window, cx);
                 }
             }
             _ if key == inward || key == outward => match row {
@@ -401,7 +473,7 @@ impl FilesSidebar {
                 Some(Row::Item {
                     key: id, item, open, ..
                 }) if item.opens && open == (key == outward) => {
-                    if let Target::Place(location) = &item.target {
+                    if let Some(location) = item.target.place() {
                         self.toggle(&id, location, cx);
                     }
                 }
@@ -418,6 +490,7 @@ impl FilesSidebar {
         match section {
             Section::Home => t!("Home page"),
             Section::Pinned => t!("Pinned"),
+            Section::Library => t!("Libraries"),
             Section::Drives => t!("Drives"),
             Section::Cloud => t!("Cloud drives"),
             Section::Network => t!("Network"),
@@ -426,18 +499,35 @@ impl FilesSidebar {
         }
     }
 
-    /// The sign of a section, in the color Files gives it.
+    /// The sign of a section.
+    fn sign(section: Section) -> IconName {
+        match section {
+            Section::Home => IconName::House,
+            Section::Pinned => IconName::Pin,
+            Section::Library => IconName::Library,
+            Section::Drives => IconName::HardDrive,
+            Section::Cloud => IconName::Cloud,
+            Section::Network => IconName::Globe,
+            Section::Wsl => IconName::Terminal,
+            Section::Tags => IconName::Tag,
+        }
+    }
+
+    /// The same as it is drawn, in the color Files gives it.
     fn section_sign(section: Section, p: &FilesPalette, cx: &App) -> AnyElement {
-        let (sign, tone) = match section {
+        let tone = match section {
             Section::Home => return place::picture(Glyph::Home, PICTURE, cx),
-            Section::Pinned => (IconName::Pin, theme::hsl(200., 85., 50.)),
-            Section::Drives => (IconName::HardDrive, p.text_secondary),
-            Section::Cloud => (IconName::Cloud, theme::hsl(262., 75., 65.)),
-            Section::Network => (IconName::Globe, theme::hsl(150., 60., 42.)),
-            Section::Wsl => (IconName::Terminal, p.text_secondary),
-            Section::Tags => (IconName::Tag, theme::hsl(32., 90., 55.)),
+            Section::Pinned => theme::hsl(200., 85., 50.),
+            Section::Library => theme::hsl(42., 90., 50.),
+            Section::Drives | Section::Wsl => p.text_secondary,
+            Section::Cloud => theme::hsl(262., 75., 65.),
+            Section::Network => theme::hsl(150., 60., 42.),
+            Section::Tags => theme::hsl(32., 90., 55.),
         };
-        icon(sign).size(PICTURE).text_color(tone).into_any_element()
+        icon(Self::sign(section))
+            .size(PICTURE)
+            .text_color(tone)
+            .into_any_element()
     }
 
     fn item_sign(picture: Picture, p: &FilesPalette, cx: &App) -> AnyElement {
@@ -605,8 +695,20 @@ impl FilesSidebar {
             .child(Self::name(title).when(!home, |name| name.font_weight(FontWeight::SEMIBOLD)))
             .on_drag_move(cx.listener(move |this, event, _, cx| this.over_heading(&over, event, cx)))
             .on_click(cx.listener(move |this, _, _, cx| this.click(at, &pressed, cx)))
+            .on_mouse_down(MouseButton::Right, Self::asks(row, cx))
             .map(|line| Self::hop(line, at, row, Self::title(section), cx))
             .into_any_element()
+    }
+
+    /// The right button on `row`: its menu, and not the one of the empty part.
+    fn asks(row: &Row, cx: &Context<Self>) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+        let row = row.clone();
+        cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+            cx.stop_propagation();
+            // The press would take the keyboard from the menu again.
+            window.prevent_default();
+            this.open_menu(Some(&row), event.position, window, cx);
+        })
     }
 
     /// A press on a row: the keyboard's place in the sidebar is there from now on.
@@ -658,7 +760,7 @@ impl FilesSidebar {
             .clone()
             .filter(|_| item.opens)
             .map(|location| Self::opener(key, location, *open, p, cx));
-        let (tab, menu, dropped) = (place.clone(), place.clone(), place);
+        let (tab, dropped) = (place.clone(), place);
         let name: SharedString = item.name.clone().into();
         let line = Self::shell(id_of("fg-side", key), id_of("fg-side-bar", key), look, p)
             .aria_label(name.clone())
@@ -686,14 +788,7 @@ impl FilesSidebar {
                     }
                 }),
             )
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |_, event: &MouseDownEvent, _, cx| {
-                    if let Some(location) = menu.clone() {
-                        cx.emit(FilesSidebarEvent::ContextMenu(location, event.position));
-                    }
-                }),
-            )
+            .on_mouse_down(MouseButton::Right, Self::asks(row, cx))
             .into_any_element()
     }
 
@@ -728,9 +823,10 @@ impl FilesSidebar {
     }
 
     /// Settings, under a line at the foot of the card, in line with the sections' titles (`MainPage.xaml:304-337`).
-    fn footer(p: &FilesPalette) -> impl IntoElement {
+    fn footer(p: &FilesPalette, cx: &App) -> impl IntoElement + use<> {
+        let tab = explorer::explorer(cx).read(cx).active_tab();
         let look = Look {
-            current: false,
+            current: tab.is_some_and(|tab| settings::shows(tab, cx)),
             keyboard: false,
             lit: false,
         };
@@ -797,15 +893,25 @@ pub(crate) fn asks_for_menu(event: &KeyDownEvent) -> bool {
     }
 }
 
-/// The place a row stands for, which has a menu. A label or a tag is none, nor is a section's title.
+/// The place a row stands for. A label or a tag is none, nor is a section's title.
 fn place_of(row: &Row) -> Option<Location> {
     match row {
-        Row::Item { item, .. } => match &item.target {
-            Target::Place(location) => Some(location.clone()),
-            Target::Label(_) | Target::Tag(_) => None,
-        },
+        Row::Item { item, .. } => item.target.place().cloned(),
         Row::Heading { .. } | Row::Note { .. } => None,
     }
+}
+
+fn target_of(library: &LibraryPlace) -> Target {
+    Target::Library {
+        file: library.file.clone(),
+        folder: library.folder.clone(),
+    }
+}
+
+/// The key of a library's row.
+#[must_use]
+pub fn key_of_library(library: &LibraryPlace) -> String {
+    target_of(library).key(Section::Library.key())
 }
 
 /// An element's id: what it is, and the row's key.
@@ -901,6 +1007,13 @@ impl Render for FilesSidebar {
                             .test_support()
                             .track_focus(&self.focus)
                             .on_key_down(cx.listener(Self::on_key))
+                            .on_mouse_down(
+                                MouseButton::Right,
+                                cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                                    window.prevent_default();
+                                    this.open_menu(None, event.position, window, cx);
+                                }),
+                            )
                             .flex_1()
                             .min_h_0()
                             .pt(px(2.))
@@ -908,8 +1021,9 @@ impl Render for FilesSidebar {
                             .track_scroll(&self.scroll)
                             .children(lines),
                     )
-                    .child(Self::footer(&p)),
+                    .child(Self::footer(&p, cx)),
             )
             .child(Self::handle())
+            .children(self.menu.as_ref().map(OpenMenu::layer))
     }
 }

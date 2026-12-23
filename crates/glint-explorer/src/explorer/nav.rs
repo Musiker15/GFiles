@@ -269,6 +269,9 @@ impl Explorer {
         let seq = tab.nav.overtake();
         let started = Instant::now();
         if !options.quiet {
+            if tab.ready || !target.same(&tab.location) {
+                tab.nav.sent += 1;
+            }
             tab.loading = true;
             if !tab.ready {
                 tab.load = LoadState::Loading;
