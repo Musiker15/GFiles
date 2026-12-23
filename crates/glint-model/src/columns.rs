@@ -108,8 +108,15 @@ impl ColumnId {
     /// The column for the property that Windows calls `name`: one of our own where there is one.
     #[must_use]
     pub fn of_windows(name: &str) -> Option<Self> {
+        Self::own_of_windows(name).or_else(|| PropId::new(name).map(Self::Property))
+    }
+
+    /// The column of our own for the property that Windows calls `name`, if there is one. Unlike
+    /// [`of_windows`](Self::of_windows) it keeps no name, so all the properties Windows knows can be asked about.
+    #[must_use]
+    pub fn own_of_windows(name: &str) -> Option<Self> {
         let own = OF_WINDOWS.iter().find(|(known, _)| known.eq_ignore_ascii_case(name));
-        own.map(|(_, id)| *id).or_else(|| PropId::new(name).map(Self::Property))
+        own.map(|(_, id)| *id)
     }
 
     /// This column's definition: its row of [`COLUMNS`], or that of a property. A property's label here is the name
@@ -954,6 +961,8 @@ mod tests {
         let author = PropId::new("System.Author").map(ColumnId::Property);
         assert_eq!(ColumnId::of_windows("System.Author"), author);
         assert_eq!(ColumnId::of_windows("System/Author"), None);
+        assert_eq!(ColumnId::own_of_windows("system.size"), Some(ColumnId::Size));
+        assert_eq!(ColumnId::own_of_windows("System.Author"), None);
     }
 
     /// Lists offer every column until this is dropped. Whoever sets it holds the lock.
