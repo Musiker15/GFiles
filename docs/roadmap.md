@@ -61,7 +61,7 @@ the smaller gaps turns out to have no good fix, it moves to the last list with t
 - Making a shortcut, a folder with the selection in it, any new item from a dialog, and an alternate data stream.
 - Moving everything out of the subfolders into one folder.
 - Redo.
-- Play all, a picture for the lock screen, and pictures as a slideshow on the desktop.
+- Play all, open all items of a tag, a picture for the lock screen, and pictures as a slideshow on the desktop.
 - Installing certificates, fonts and drivers.
 - Running as another user or with PowerShell, and a terminal as administrator.
 - Pinning to Start.
@@ -93,6 +93,9 @@ the smaller gaps turns out to have no good fix, it moves to the last list with t
 - There is no tray icon until the first folder has answered, and a second start waits that long.
 - A window started in the notification area isn't maximized when a second start brings it up.
 - "Close all tabs" only hides the window while GFiles runs on.
+- Some builds of Windows don't read the registry entry for `Win+E`, so the key opens GFiles only while it runs. Files
+  writes the same entry and has the same gap. A small helper that starts with Windows and waits for nothing but that key
+  would close it.
 
 ### Stage 3g: Shelf, libraries and sidebar
 
@@ -151,7 +154,6 @@ the smaller gaps turns out to have no good fix, it moves to the last list with t
 
 ### What stays as it is
 
-- On some builds of Windows, `Win+E` opens GFiles only while it runs. They don't read the registry entry for it.
 - Icon files with a path longer than 259 characters can't be read, and a picture's title becomes its subject too. Both
   are how Windows does it.
 - The Recycle Bin and phones open Windows' properties, because their items have no path.

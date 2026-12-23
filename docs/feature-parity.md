@@ -21,20 +21,58 @@ in one tab, which Glint can do (stage 3).
 | CompressIntoZipAction | Content/Archives/Compress | Compress to › Zip file | present |  |
 | PlayAllAction | Content |  | missing | Play the selected media files |
 | RefreshItemsAction | Content | Refresh | present | Refresh · Refresh page contents · Ctrl+R |
+| DecompressArchiveAction | Content/Archives/Decompress | Extract all | partial | Extract files · Ctrl+E · always a folder beside the archive, none to choose |
+| DecompressArchiveHereAction | Content/Archives/Decompress | Extract here | present | Extract here |
+| DecompressArchiveHereSmartAction | Content/Archives/Decompress | Extract all | partial | Extract here (Smart) · Ctrl+Shift+E · a single file goes beside the archive, a single folder still into another one |
 | DecompressArchiveToChildFolderAction | Content/Archives/Decompress | Extract all | present |  |
 | AutoFitColumnsAction | Display |  | missing | Auto-fit columns · Resize columns to fit their content · not found as a command |
 | CustomizeColumnsAction | Display | Columns menu | present | Choose columns · Choose columns to add to the view |
+| GroupAscendingAction | Display |  | missing | Order groups ascending · Sort groups in ascending order |
+| GroupByDateDeletedAction | Display |  | missing | Date deleted · Group items by date deleted |
+| GroupByDateDeletedDayAction | Display |  | missing | Day · Group items by day of date deleted |
+| GroupByDateDeletedMonthAction | Display |  | missing | Month · Group items by month of date deleted |
+| GroupByDateDeletedYearAction | Display |  | missing | Year · Group items by year of date deleted |
+| GroupByDateModifiedAction | Display | Group by | present | Date modified · Group items by date modified |
+| GroupByDateModifiedDayAction | Display |  | missing | Day · Group items by day of date modified |
+| GroupByDateModifiedMonthAction | Display |  | missing | Month · Group items by month of date modified |
+| GroupByDateModifiedYearAction | Display |  | missing | Year · Group items by year of date modified |
+| GroupByFolderPathAction | Display |  | missing | Folder path · Group items by folder path |
+| GroupByMonthAction | Display |  | missing | Month · Group items by month |
+| GroupByNameAction | Display |  | missing | Name · Group items by name |
+| GroupByNoneAction | Display | Group by | present | None · List items without grouping |
+| GroupByOriginalFolderAction | Display |  | missing | Original folder · Group items by original folder |
+| GroupBySizeAction | Display | Group by | present | Size · Group items by size |
+| GroupBySyncStatusAction | Display |  | missing | Sync status · Group items by sync status |
+| GroupByTagAction | Display | Group by | partial | Tags · Group items by tags · by label only |
+| GroupByTypeAction | Display | Group by | present | Type · Group items by type |
+| GroupByYearAction | Display |  | missing | Year · Group items by year |
+| GroupDescendingAction | Display |  | missing | Order groups descending · Sort groups in descending order |
+| LayoutAdaptiveAction | Display |  | missing | Ctrl+Shift+6 · picks the layout by what is in the folder |
+| LayoutCardsAction | Display |  | missing | Ctrl+Shift+3 |
+| LayoutColumnsAction | Display | ColumnsView | present | Ctrl+Shift+5 |
+| LayoutDecreaseSizeAction | Display | GridSmaller | partial | Ctrl+- · tiles only, rows keep their height |
+| LayoutDetailsAction | Display | ListView | present | Ctrl+Shift+1 |
+| LayoutGridAction | Display | GridView | present | Ctrl+Shift+4 |
+| LayoutIncreaseSizeAction | Display | GridLarger | partial | Ctrl++ · tiles only, rows keep their height |
+| LayoutListAction | Display |  | missing | Ctrl+Shift+2 · names in columns |
+| SortAscendingAction | Display | Sort by | present | Sort items ascending · Sort items in ascending order |
+| SortByDateCreatedAction | Display |  | missing | Date created · Sort items by date created |
+| SortByDateDeletedAction | Display |  | missing | Date deleted · Sort items by date deleted |
+| SortByDateModifiedAction | Display | Sort by | present | Date modified · Sort items by date modified |
+| SortByNameAction | Display | Sort by | present | Name · Sort items by name |
+| SortByOriginalFolderAction | Display |  | missing | Original folder · Sort items by original folder |
+| SortByPathAction | Display |  | missing | Path · Sort items by path |
+| SortBySizeAction | Display | Sort by | present | Size · Sort items by size |
+| SortBySyncStatusAction | Display |  | missing | Sync status · Sort items by sync status |
+| SortByTagAction | Display | Sort by | present | Tags · Sort items by tags |
+| SortByTypeAction | Display | Sort by | present | Type · Sort items by type |
+| SortDescendingAction | Display | Sort by | present | Sort items descending · Sort items in descending order |
 | SortFilesAndFoldersTogetherAction | Display | Sort by | partial | Sort files and folders together · Sort files and folders in the same list · only folders first found |
 | SortFilesFirstAction | Display | Sort by | partial | Sort files first · Sort files first then folders · only folders first found |
 | SortFoldersFirstAction | Display | Folders first | present | Sort folders first · Sort folders first then files |
-| LayoutDetailsAction | Display | ListView | present | Ctrl+Shift+1 |
-| LayoutListAction | Display |  | missing | Ctrl+Shift+2 · names in columns |
-| LayoutCardsAction | Display |  | missing | Ctrl+Shift+3 |
-| LayoutGridAction | Display | GridView | present | Ctrl+Shift+4 |
-| LayoutColumnsAction | Display | ColumnsView | present | Ctrl+Shift+5 |
-| LayoutAdaptiveAction | Display |  | missing | Ctrl+Shift+6 · picks the layout by what is in the folder |
-| LayoutDecreaseSizeAction | Display | GridSmaller | partial | Ctrl+- · tiles only, rows keep their height |
-| LayoutIncreaseSizeAction | Display | GridLarger | partial | Ctrl++ · tiles only, rows keep their height |
+| ToggleGroupByDateUnitAction | Display |  | missing | Toggle grouping unit · Toggle unit for grouping by date |
+| ToggleGroupDirectionAction | Display |  | missing | Group order · Toggle group sort direction |
+| ToggleSortDirectionAction | Display | a click on the column | partial | Sort direction · Toggle item sort direction · no command |
 | AddItemAction | FileSystem | New submenu | partial | New · Create new item · Ctrl+Shift+I · no New item dialog |
 | CopyItemFromHomeAction | FileSystem | Copy | present | Copy · from This PC |
 | CopyItemPathAction | FileSystem | Copy path | present | Copy item path · Copy path of selected items · Ctrl+Shift+C |
@@ -56,6 +94,8 @@ in one tab, which Glint can do (stage 3).
 | FormatDriveFromSidebarAction | FileSystem | `FormatDrive` | present |  |
 | OpenFileLocationAction | FileSystem | Open file location | present | Open file location · Open the item's location |
 | OpenItemAction | FileSystem | OpenItem | present | Open · Open parent folder of searched item · Enter |
+| OpenItemWithApplicationPickerAction | FileSystem | Open with… | present | Open with |
+| OpenParentFolderAction | FileSystem | Open file location | present | Open parent folder · Open parent folder of searched item |
 | PasteItemAction | FileSystem | Paste | present | Paste · Paste items to the current folder · Ctrl+V |
 | PasteItemAsShortcutAction | FileSystem | Paste as link | present | Paste shortcut · Paste items to the current folder as shortcuts |
 | PasteItemToSelectionAction | FileSystem | Paste into folder | present | Paste to selected folder · Paste items to the selected folder · Ctrl+Shift+V |
@@ -96,6 +136,7 @@ in one tab, which Glint can do (stage 3).
 | CloseTabsToTheLeftSelectedAction | Navigation |  | missing | Close tabs to the left · Close tabs to the left of selected tab |
 | CloseTabsToTheRightSelectedAction | Navigation |  | missing | Close tabs to the right · Close tabs to the right of selected tab |
 | DuplicateSelectedTabAction | Navigation | Duplicate tab | present | Duplicate tab · Duplicate selected tab · Ctrl+Shift+K |
+| FocusOtherPaneAction | Navigation | SwitchPane | present | Focus other pane · Switch focus to the other pane · Ctrl+Shift+Right |
 | NavigateBackAction | Navigation | Back | present | Back · Navigate backward · Alt+Left |
 | NavigateForwardAction | Navigation | Forward | present | Forward · Navigate forward · Alt+Right |
 | NavigateHomeAction | Navigation | own | present | Navigate to the home page · from the sidebar |
@@ -164,14 +205,15 @@ in one tab, which Glint can do (stage 3).
 | ToggleToolbarAction | Show | own | present | Toggle visibility of the toolbar · Ctrl+Shift+B |
 | CopyItemFromSidebarAction | Sidebar |  | missing | Copy · sidebar menu has no Copy found |
 | PinFolderToSidebarAction | Sidebar | Pin to sidebar | present | Pin to Sidebar · by menu; dropping a folder on the "Pinned" title does nothing yet |
-| UnpinFolderToSidebarAction | Sidebar | Unpin from sidebar | present | Unpin from Sidebar |
+| UnpinFolderFromSidebarAction | Sidebar | Unpin from sidebar | present | Unpin from Sidebar |
 | PinToStartAction | Start |  | missing | Pin to the Start Menu |
 | UnpinFromStartAction | Start |  | missing | Unpin from the Start Menu |
+| OpenAllTaggedAction | Content/Tags |  | missing | Open all · Open all tagged items |
 | RemoveTagsAction | Content/Tags | ClearLabel, EditTags | present | Remove tags · Remove tags from the selected items |
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-158 actions: 97 present, 21 partial, 40 missing.
+200 actions: 112 present, 25 partial, 63 missing.
 
 ## What GFiles has and Files doesn't
 
