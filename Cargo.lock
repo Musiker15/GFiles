@@ -2254,6 +2254,7 @@ dependencies = [
  "fg-theme",
  "glint-core",
  "glint-explorer",
+ "glint-index",
  "glint-kit",
  "glint-model",
  "glint-query",

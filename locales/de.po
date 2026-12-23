@@ -16981,6 +16981,50 @@ msgstr "Ordner und Win+E öffnen sich hier, und Glint wartet ab der Anmeldung im
 msgid "Shown"
 msgstr "Angezeigt"
 
+#: crates/fg-*
+msgid "Widgets"
+msgstr "Widgets"
+
+#: crates/fg-*
+msgid "Choose widgets"
+msgstr "Widgets auswählen"
+
+#: crates/fg-*
+msgid "Every widget is turned off."
+msgstr "Alle Widgets sind ausgeschaltet."
+
+#: crates/fg-*
+msgid "Home page menu"
+msgstr "Menü der Startseite"
+
+#: crates/fg-*
+msgid "File menu"
+msgstr "Menü der Datei"
+
+#: crates/fg-*
+msgid "Clear recent files…"
+msgstr "Zuletzt verwendete Dateien löschen…"
+
+#: crates/fg-*
+msgid "Clear recent files"
+msgstr "Zuletzt verwendete Dateien löschen"
+
+#: crates/fg-*
+msgid "Couldn't clear the recent files"
+msgstr "Die zuletzt verwendeten Dateien konnten nicht gelöscht werden"
+
+#: crates/fg-*
+msgid "Windows' list of the files and folders used lately is emptied, for File Explorer too. The files themselves stay where they are."
+msgstr "Die Windows-Liste der zuletzt verwendeten Dateien und Ordner wird geleert, auch für den Explorer. Die Dateien selbst bleiben, wo sie sind."
+
+#: crates/fg-*
+msgid "The files under each tag come from instant search, which isn't ready."
+msgstr "Die Dateien zu jedem Tag kommen aus der Sofortsuche, und die ist nicht bereit."
+
+#: crates/fg-*
+msgid "Set up instant search"
+msgstr "Sofortsuche einrichten"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

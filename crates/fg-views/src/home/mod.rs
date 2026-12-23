@@ -2,13 +2,15 @@
 //! tags and the files used lately, each in a part that folds. Measures are Files v4.4's (`Views/HomePage.xaml`,
 //! `UserControls/Widgets/`).
 
+mod menu;
 mod recent;
 mod tags;
 
+use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held};
 use crate::place;
 use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
-use crate::sources::{PcSources, Sources};
+use crate::sources::{Marked, PcSources, Sources};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::{self, NavOptions, drive_name};
@@ -19,7 +21,9 @@ use glint_model::entries::FileEntry;
 use glint_model::format::format_size;
 use glint_model::location::Location;
 use glint_model::store::SavedSearch;
+use glint_views::components::menus::OpenMenu;
 use std::cell::Cell;
+use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -61,20 +65,19 @@ enum Part {
     Recent,
 }
 
+/// All of them.
+const PARTS: [Part; 5] = [Part::QuickAccess, Part::Drives, Part::Network, Part::Tags, Part::Recent];
+
 /// The page's parts, each with its word in the settings and its title.
 #[must_use]
 pub fn folds() -> Vec<(String, SharedString)> {
-    [Part::QuickAccess, Part::Drives, Part::Network, Part::Tags, Part::Recent]
-        .map(|part| (part.word(), part.title()))
-        .into()
+    PARTS.map(|part| (part.word(), part.title())).into()
 }
 
 /// The page's parts, each with its key and its title.
 #[must_use]
 pub fn parts() -> Vec<(&'static str, SharedString)> {
-    [Part::QuickAccess, Part::Drives, Part::Network, Part::Tags, Part::Recent]
-        .map(|part| (part.key(), part.title()))
-        .into()
+    PARTS.map(|part| (part.key(), part.title())).into()
 }
 
 impl Part {
@@ -104,6 +107,11 @@ impl Part {
         format!("files:home-{}", self.key())
     }
 
+    /// Whether the page has it at all.
+    fn is_shown(self, cx: &App) -> bool {
+        !choices(cx).hidden_parts.contains(self.key())
+    }
+
     fn is_open(self, cx: &App) -> bool {
         let turned = state::settings(cx).sidebar_folded.contains(&self.word());
         turned == (self == Self::Tags)
@@ -128,6 +136,8 @@ pub enum HomeEvent {
     ContextMenu(Location, Point<Pixels>),
     /// This search: a label was pressed.
     Search(SavedSearch),
+    /// The settings, at this section of them.
+    Settings(Option<&'static str>),
 }
 
 impl EventEmitter<HomeEvent> for HomePage {}
@@ -137,10 +147,17 @@ pub struct HomePage {
     sources: Rc<dyn Sources>,
     pinned: Vec<Location>,
     recent: Vec<FileEntry>,
+    /// The files with a tag, by the search that finds them.
+    marked: HashMap<String, Marked>,
+    /// What `marked` answers or is about to, and the search for it.
+    looked_for: Option<tags::LookedFor>,
+    looking: Option<Task<()>>,
+    menu: Option<OpenMenu>,
+    focus: FocusHandle,
     scroll: ScrollHandle,
     /// The tile that dragged files are over, by its key.
     held: Held<String>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 4],
 }
 
 /// How much of a drive is used, from 0 to 1. `None` where its size isn't known.
@@ -164,6 +181,9 @@ impl HomePage {
         let explorer = explorer::explorer(cx);
         let subscriptions = [
             cx.observe(&explorer, |_, _, cx| cx.notify()),
+            cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
+            // A part that comes back wasn't read while it was away.
+            cx.observe_global::<Chosen>(Self::read),
             cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {
                     this.read(cx);
@@ -174,6 +194,11 @@ impl HomePage {
             sources,
             pinned: Vec::new(),
             recent: Vec::new(),
+            marked: HashMap::new(),
+            looked_for: None,
+            looking: None,
+            menu: None,
+            focus: cx.focus_handle(),
             scroll: ScrollHandle::new(),
             held: Held::default(),
             _subscriptions: subscriptions,
@@ -182,9 +207,28 @@ impl HomePage {
         this
     }
 
-    /// Reads what is pinned and what was used lately again, each shown as it comes.
+    /// What has the keyboard while nothing on the page has it.
+    #[must_use]
+    pub fn focus_handle(&self) -> &FocusHandle {
+        &self.focus
+    }
+
+    /// Reads what is pinned, what was used lately and what has a tag again, each shown as it comes, and none of it for
+    /// a part that isn't shown.
     pub fn read(&mut self, cx: &mut Context<Self>) {
-        let (pinned, recent) = (self.sources.pinned(), self.sources.recent());
+        if Part::QuickAccess.is_shown(cx) {
+            self.read_pinned(cx);
+        }
+        if Part::Recent.is_shown(cx) {
+            self.read_recent(cx);
+        }
+        // Looked for as the page is drawn (`follow_tags`).
+        self.looked_for = None;
+        cx.notify();
+    }
+
+    fn read_pinned(&self, cx: &mut Context<Self>) {
+        let pinned = self.sources.pinned();
         cx.spawn(async move |this, cx| {
             let pinned = pinned.await;
             this.update(cx, |this, cx| {
@@ -194,6 +238,10 @@ impl HomePage {
             .ok();
         })
         .detach();
+    }
+
+    fn read_recent(&self, cx: &mut Context<Self>) {
+        let recent = self.sources.recent();
         cx.spawn(async move |this, cx| {
             let mut recent = recent.await;
             recent.truncate(MOST_RECENT);
@@ -281,6 +329,8 @@ impl HomePage {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |_, event: &MouseDownEvent, _, cx| {
+                    // The page has a menu too.
+                    cx.stop_propagation();
                     cx.emit(HomeEvent::ContextMenu(pointed.clone(), event.position));
                 }),
             )
@@ -295,14 +345,17 @@ impl HomePage {
             })
     }
 
+    /// As many columns as cards of the width `least` fit, six at most, stretched over the page.
+    fn columns(least: f32, window: &Window, cx: &App) -> u16 {
+        let room = window.viewport_size().width - sidebar_width(cx) - BESIDE * 4.;
+        (2..=MOST_COLUMNS)
+            .rev()
+            .find(|&n| f32::from(room) >= f32::from(n) * (least + f32::from(GAP)))
+            .unwrap_or(1)
+    }
+
     fn quick_access(&self, window: &Window, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let explorer = explorer::explorer(cx).read(cx);
-        // As many columns as tiles of the least width fit, six at most, stretched over the page.
-        let room = window.viewport_size().width - sidebar_width(cx) - BESIDE * 4.;
-        let columns = (2..=MOST_COLUMNS)
-            .rev()
-            .find(|&n| f32::from(room) >= f32::from(n) * (TILE_LEAST + f32::from(GAP)))
-            .unwrap_or(1);
         let tiles = self.pinned.iter().map(|location| {
             let name = place::name(explorer, location);
             let picture = place::picture(place::glyph(explorer, location), PICTURE, cx);
@@ -332,7 +385,7 @@ impl HomePage {
         });
         div()
             .grid()
-            .grid_cols(columns)
+            .grid_cols(Self::columns(TILE_LEAST, window, cx))
             .gap(GAP)
             .children(tiles)
             .into_any_element()
@@ -470,6 +523,66 @@ impl HomePage {
             .when(open, |part| part.child(contents))
             .into_any_element()
     }
+
+    /// A part's contents; none where it has nothing to show.
+    fn contents(&self, part: Part, window: &Window, p: &FilesPalette, cx: &Context<Self>) -> Option<AnyElement> {
+        match part {
+            Part::QuickAccess => (!self.pinned.is_empty()).then(|| self.quick_access(window, p, cx)),
+            Part::Drives => self.drives(|kind| !matches!(kind, DriveKind::Network | DriveKind::Wsl), p, cx),
+            Part::Network => self.drives(|kind| kind == DriveKind::Network, p, cx),
+            Part::Tags => Some(self.tags(window, p, cx)),
+            Part::Recent => (!self.recent.is_empty()).then(|| self.recent(p, cx)),
+        }
+    }
+
+    /// What the page says when every part of it is turned off, with the way to get them back.
+    fn nothing_chosen(p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let (hover, held, ring) = (p.control_secondary, p.control_tertiary, p.accent);
+        let place = Rc::new(Cell::new(Bounds::default()));
+        let drawn = place.clone();
+        col()
+            .size_full()
+            .items_center()
+            .justify_center()
+            .gap(px(12.))
+            .child(
+                div()
+                    .text_size(TEXT)
+                    .text_color(p.text_secondary)
+                    .child(t!("Every widget is turned off.")),
+            )
+            .child(
+                row()
+                    .id("fg-home-choose")
+                    .role(Role::Button)
+                    .aria_label(t!("Choose widgets"))
+                    .tab_index(0)
+                    .test_support()
+                    .relative()
+                    .h(px(32.))
+                    .px(px(12.))
+                    .rounded(RADIUS)
+                    .border_1()
+                    .border_color(p.card_stroke)
+                    .bg(p.control)
+                    .text_size(TEXT)
+                    .text_color(p.text)
+                    .hover(move |style| style.bg(hover))
+                    .active(move |style| style.bg(held))
+                    .focus_visible(move |style| style.border_color(ring))
+                    .child(
+                        canvas(move |bounds, _, _| drawn.set(bounds), |_, (), _, _| {})
+                            .absolute()
+                            .size_full(),
+                    )
+                    .child(t!("Choose widgets"))
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        let under: Bounds<Pixels> = place.get();
+                        this.open_page_menu(point(under.left(), under.bottom()), window, cx);
+                    })),
+            )
+            .into_any_element()
+    }
 }
 
 impl Render for HomePage {
@@ -477,31 +590,42 @@ impl Render for HomePage {
         if !cx.has_active_drag() {
             self.held.let_go();
         }
+        self.follow_tags(cx);
         let p = palette(cx);
-        let local = |kind| !matches!(kind, DriveKind::Network | DriveKind::Wsl);
-        let parts = [
-            (!self.pinned.is_empty()).then(|| (Part::QuickAccess, self.quick_access(window, &p, cx))),
-            self.drives(local, &p, cx).map(|drives| (Part::Drives, drives)),
-            self.drives(|kind| kind == DriveKind::Network, &p, cx)
-                .map(|drives| (Part::Network, drives)),
-            Some((Part::Tags, Self::tags(&p, cx))),
-            (!self.recent.is_empty()).then(|| (Part::Recent, self.recent(&p, cx))),
-        ];
+        let shown: Vec<Part> = PARTS.into_iter().filter(|part| part.is_shown(cx)).collect();
+        let empty = shown.is_empty().then(|| Self::nothing_chosen(&p, cx));
+        let parts: Vec<AnyElement> = shown
+            .into_iter()
+            .filter_map(|part| Some(Self::part(part, self.contents(part, window, &p, cx)?, &p, cx)))
+            .collect();
         col()
             .id("fg-home")
             .role(Role::Group)
             .aria_label(t!("Home page"))
             .test_support()
+            .track_focus(&self.focus)
             .size_full()
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, event: &MouseDownEvent, window, cx| {
+                    // The press would take the keyboard from the menu again.
+                    window.prevent_default();
+                    this.open_page_menu(event.position, window, cx);
+                }),
+            )
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                if asks_for_menu(event) {
+                    cx.stop_propagation();
+                    let corner = this.scroll.bounds().origin;
+                    this.open_page_menu(corner + point(BESIDE, BESIDE), window, cx);
+                }
+            }))
             .overflow_y_scroll()
             .track_scroll(&self.scroll)
             .p(BESIDE)
             .gap(BETWEEN)
-            .children(
-                parts
-                    .into_iter()
-                    .flatten()
-                    .map(|(part, contents)| Self::part(part, contents, &p, cx)),
-            )
+            .children(parts)
+            .children(empty)
+            .children(self.menu.as_ref().map(OpenMenu::layer))
     }
 }

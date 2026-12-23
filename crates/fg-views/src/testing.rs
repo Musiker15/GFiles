@@ -72,10 +72,19 @@ pub(crate) struct FakeSources {
     pub(crate) recent: Vec<glint_model::entries::FileEntry>,
     /// The pinned folders and the recent files never come.
     pub(crate) silent: bool,
+    /// What each search for a tag finds; one that isn't here finds nothing.
+    pub(crate) marked: std::collections::HashMap<String, crate::sources::Marked>,
+    /// Instant search doesn't run.
+    pub(crate) no_index: bool,
+    pub(crate) asked: Asked,
 }
+
+/// What a page asked its sources for, in order.
+pub(crate) type Asked = std::rc::Rc<std::cell::RefCell<Vec<String>>>;
 
 impl crate::sources::Sources for FakeSources {
     fn pinned(&self) -> explorer::Fut<Vec<Location>> {
+        self.asked.borrow_mut().push("pinned".into());
         if self.silent {
             return Box::pin(std::future::pending());
         }
@@ -91,9 +100,28 @@ impl crate::sources::Sources for FakeSources {
     }
 
     fn recent(&self) -> explorer::Fut<Vec<glint_model::entries::FileEntry>> {
+        self.asked.borrow_mut().push("recent".into());
         if self.silent {
             return Box::pin(std::future::pending());
         }
-        Box::pin(std::future::ready(self.recent.clone()))
+        let mut recent = self.recent.clone();
+        let forgotten = self.disk.forgotten().concat();
+        recent.retain(|entry| !forgotten.iter().any(|gone| std::path::Path::new(gone) == &*entry.path));
+        if self.asked.borrow().iter().any(|asked| asked == "clear") {
+            recent.clear();
+        }
+        Box::pin(std::future::ready(recent))
+    }
+
+    fn clear_recent(&self) -> explorer::Fut<Result<(), String>> {
+        self.asked.borrow_mut().push("clear".into());
+        Box::pin(std::future::ready(Ok(())))
+    }
+
+    fn marked(&self, query: &str, _: usize, _: bool) -> explorer::Fut<crate::sources::Marked> {
+        self.asked.borrow_mut().push(query.to_string());
+        let mut found = self.marked.get(query).cloned().unwrap_or_default();
+        found.complete = !self.no_index;
+        Box::pin(std::future::ready(found))
     }
 }

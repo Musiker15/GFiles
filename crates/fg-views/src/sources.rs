@@ -1,17 +1,20 @@
 //! What the sidebar and the home page show that Glint's explorer doesn't hold: Windows' pinned folders, the cloud
-//! providers' folders, the folders in a folder, and the files used lately. All of it is read off the UI thread; a
+//! providers' folders, the folders in a folder, the files used lately and those with a tag. All of it is read off the UI thread; a
 //! source that never answers leaves its part of the view empty and holds nothing up.
 
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_core::shell::in_sta;
-use glint_explorer::core_bridge::Core;
+use glint_explorer::core_bridge::{self, Core};
 use glint_explorer::explorer::{CoreSource, Fut, Source};
+use glint_index::client::{Cancel, PathEvent, search_paths_until};
+use glint_index::proto::{SearchAnswer, SearchMatching, SearchRequest};
 use glint_kit::kit::prelude::App;
 use glint_model::entries::{FileEntry, is_hidden};
 use glint_model::location::{Location, Place};
 use glint_win::shell::home::{Pin, pinned};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::Arc;
 use windows_registry::CURRENT_USER;
 
 /// A cloud provider's folder.
@@ -21,6 +24,16 @@ pub struct CloudFolder {
     pub name: String,
     /// Where it is on disk.
     pub path: PathBuf,
+}
+
+/// The files with a tag, as far as they are known.
+#[derive(Clone, Debug, Default)]
+pub struct Marked {
+    /// The files, the latest first.
+    pub entries: Vec<FileEntry>,
+    /// Whether the drives could be asked. They can't while instant search doesn't run, is of an older version or is
+    /// still reading them; nothing else is asked then, as it would read whole drives.
+    pub complete: bool,
 }
 
 /// Where the sidebar and the home page read from: Windows in the app, a fake in tests.
@@ -33,6 +46,11 @@ pub trait Sources {
     fn folders(&self, location: &Location, hidden: bool) -> Fut<Option<Vec<(String, Location)>>>;
     /// The files used lately, the latest first.
     fn recent(&self) -> Fut<Vec<FileEntry>>;
+    /// Empties the list of those files, which is Windows' own. The files stay.
+    fn clear_recent(&self) -> Fut<Result<(), String>>;
+    /// The `most` latest of what `query` finds on every drive, hidden files with `hidden` only. The search ends when
+    /// the answer isn't waited for any more.
+    fn marked(&self, query: &str, most: usize, hidden: bool) -> Fut<Marked>;
 }
 
 /// This PC's own.
@@ -106,6 +124,90 @@ impl Sources for PcSources {
                 .unwrap_or_default()
         })
     }
+
+    fn clear_recent(&self) -> Fut<Result<(), String>> {
+        let clearing = core_bridge::call(glint_core::recent::recent_clear());
+        Box::pin(async move { clearing.await.map_err(|error| error.to_string()) })
+    }
+
+    fn marked(&self, query: &str, most: usize, hidden: bool) -> Fut<Marked> {
+        let request = SearchRequest {
+            query: query.to_string(),
+            roots: Vec::new(),
+            hidden,
+            exclude: Vec::new(),
+            max_results: Some(MOST_MARKED),
+            matching: SearchMatching::default(),
+            answer: SearchAnswer::default(),
+        };
+        let until = Until(Arc::default());
+        let cancel = until.0.clone();
+        let asking = spawn_blocking(move || ask_index(request, most, &cancel));
+        Box::pin(async move {
+            let _until = until;
+            asking.await.unwrap_or_default()
+        })
+    }
+}
+
+/// How many files with a tag are looked at for the latest ones: the index has them in an order of its own.
+const MOST_MARKED: usize = 5000;
+
+/// Ends its search when it goes.
+struct Until(Arc<Cancel>);
+
+impl Drop for Until {
+    fn drop(&mut self) {
+        self.0.cancel();
+    }
+}
+
+/// Asks instant search, and nothing else, on every drive it has read.
+fn ask_index(mut request: SearchRequest, most: usize, cancel: &Cancel) -> Marked {
+    let Some(roots) = ready_drives() else {
+        return Marked::default();
+    };
+    request.roots = roots;
+    let (mut entries, mut complete) = (Vec::new(), false);
+    let asked = search_paths_until(&request, cancel, |event| {
+        match event {
+            PathEvent::Plan { .. } => {}
+            PathEvent::Hits(hits) => entries.extend(
+                hits.into_iter()
+                    .map(|hit| core_bridge::file_entry(hit.into(), "", None)),
+            ),
+            PathEvent::Done { .. } => complete = true,
+        }
+        true
+    });
+    if asked.is_err() || !complete {
+        return Marked::default();
+    }
+    Marked {
+        entries: latest(entries, most),
+        complete,
+    }
+}
+
+/// The drives the index has read, `C:\\` and so on. None while it can't answer for any, or not as this version asks.
+fn ready_drives() -> Option<Vec<String>> {
+    let status = glint_index::client::status().ok()?;
+    if glint_index::update::newer(glint_index::VERSION, &status.version) {
+        return None;
+    }
+    let ready = status
+        .volumes
+        .into_iter()
+        .filter(|volume| volume.state == glint_core::index::VolumeState::Ready);
+    let roots: Vec<String> = ready.map(|volume| format!("{}\\", volume.volume)).collect();
+    (!roots.is_empty()).then_some(roots)
+}
+
+/// The `most` latest of `entries`, the latest first.
+fn latest(mut entries: Vec<FileEntry>, most: usize) -> Vec<FileEntry> {
+    entries.sort_by_key(|entry| std::cmp::Reverse(entry.modified));
+    entries.truncate(most);
+    entries
 }
 
 /// Where a provider puts its folder for File Explorer's sidebar: a key per folder, named by a class of its own.
@@ -179,6 +281,14 @@ mod tests {
                 path: "C:\\Users\\me\\OneDrive".into()
             })
         );
+    }
+
+    #[test]
+    fn the_latest_files_of_a_tag_come_first_and_only_so_many() {
+        let file = |name: &str, modified| glint_explorer::explorer::fake::file("C:\\x", name, 1, modified);
+        let found = latest(vec![file("old", 1), file("new", 9), file("middle", 5)], 2);
+        let names: Vec<&str> = found.iter().map(|entry| entry.name.as_str()).collect();
+        assert_eq!(names, ["new", "middle"]);
     }
 
     #[test]

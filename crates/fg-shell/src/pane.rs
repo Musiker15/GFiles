@@ -192,13 +192,12 @@ impl PaneViews {
                 .time_machine
                 .as_ref()
                 .map(|view| view.read(cx).focus_handle().clone()),
-            // The window has it while the home page is shown.
-            Shown::ThisPc => None,
+            Shown::ThisPc => Some(self.home.read(cx).focus_handle().clone()),
         };
         handle.is_some_and(|handle| handle.contains_focused(window, cx))
     }
 
-    /// Gives the keyboard to the view shown. False on the home page, whose tiles take it when tabbed to.
+    /// Gives the keyboard to the view shown. False when there is none.
     pub(crate) fn focus(&self, window: &mut Window, cx: &mut App) -> bool {
         let handle = match shown_in(self.pane, cx) {
             Some(Shown::List | Shown::Columns) => {
@@ -215,7 +214,8 @@ impl PaneViews {
                 .time_machine
                 .as_ref()
                 .map(|view| view.read(cx).focus_handle().clone()),
-            Some(Shown::ThisPc) | None => None,
+            Some(Shown::ThisPc) => Some(self.home.read(cx).focus_handle().clone()),
+            None => None,
         };
         if let Some(handle) = &handle {
             window.focus(handle, cx);

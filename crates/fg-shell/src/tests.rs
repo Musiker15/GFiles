@@ -6,7 +6,7 @@ use crate::window::{FilesWindow, Parts};
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::NavToolbar;
 use fg_views::sidebar::FilesSidebar;
-use fg_views::sources::{CloudFolder, Sources};
+use fg_views::sources::{CloudFolder, Marked, Sources};
 use glint_core::queue::{JobState, JobView};
 use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::fake::{FakeDisk, file, folder};
@@ -74,6 +74,12 @@ impl Sources for NoSources {
     fn recent(&self) -> Fut<Vec<FileEntry>> {
         RECENT_READS.with(|reads| reads.set(reads.get() + 1));
         Box::pin(std::future::ready(Vec::new()))
+    }
+    fn clear_recent(&self) -> Fut<Result<(), String>> {
+        Box::pin(std::future::ready(Ok(())))
+    }
+    fn marked(&self, _: &str, _: usize, _: bool) -> Fut<Marked> {
+        Box::pin(std::future::ready(Marked::default()))
     }
 }
 

@@ -14,6 +14,7 @@ workspace = true
 gpui-kit = "=0.9.1"
 glint-model = { path = "../glint-model" }
 glint-core = { path = "../glint-core" }
+glint-index = { path = "../glint-index" }
 glint-win = { path = "../glint-win" }
 glint-kit = { path = "../glint-kit" }
 glint-explorer = { path = "../glint-explorer" }
