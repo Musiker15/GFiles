@@ -256,6 +256,39 @@ fn rights_are_saved_after_everything_else(cx: &mut TestAppContext) {
     assert!(std::fs::write(&path, "x").is_err());
 }
 
+/// Windows may write the list anew while another page is saved. That is this window's own doing, and nobody else's.
+#[gpui_kit::test]
+fn rights_are_saved_though_the_other_pages_touched_them(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let host = Rc::new(FakeHost {
+        renamed: Some(|path| {
+            let before = rights(path).expect("read");
+            let mut other = before.entries.clone().expect("there is a list");
+            other.insert(0, entry(sid(USERS), Verdict::Allow, mask::READ));
+            write_entries(path, &before, &other).expect("written");
+        }),
+        ..FakeHost::default()
+    });
+    let (mut visual, view) = security(cx, &host, path);
+    deny_writing(&mut visual, &view);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.txt");
+    let weak = view.downgrade();
+    drop(view);
+    save(&mut visual);
+    glint::click(&mut visual, "fg-properties-sure");
+    settle_saved(cx, &mut visual, &weak);
+    let path = folder.path().join("b.txt");
+    assert!(
+        entries_of(&path, &me())
+            .iter()
+            .any(|entry| entry.verdict == Verdict::Deny)
+    );
+    assert_eq!(entries_of(&path, &sid(USERS)), [], "the list is the one that was shown");
+}
+
 #[gpui_kit::test]
 fn a_denial_is_asked_about_first(cx: &mut TestAppContext) {
     let _guard = glint::lock();

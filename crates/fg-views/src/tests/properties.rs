@@ -60,6 +60,8 @@ pub(super) struct FakeHost {
     pub(super) revealed: RefCell<Vec<PathBuf>>,
     /// What each rename was asked for.
     pub(super) renames: RefCell<Vec<(PathBuf, String)>>,
+    /// What else happens to an item that is renamed.
+    pub(super) renamed: Option<fn(&Path)>,
     /// What each drive was to be called.
     pub(super) labels: RefCell<Vec<(PathBuf, String)>>,
     /// The drives to be formatted, each with what closes Windows' window.
@@ -89,7 +91,11 @@ impl Host for FakeHost {
             return Task::ready(Err(why));
         }
         let to = path.with_file_name(name);
-        Task::ready(fs::rename(path, &to).map(|()| to).map_err(|error| error.to_string()))
+        let moved = fs::rename(path, &to).map_err(|error| error.to_string());
+        if let (Ok(()), Some(renamed)) = (&moved, self.renamed) {
+            renamed(&to);
+        }
+        Task::ready(moved.map(|()| to))
     }
 
     fn changed(&self, paths: &[PathBuf], _: &mut App) {

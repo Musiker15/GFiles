@@ -94,6 +94,12 @@ pub(crate) trait PageView: Render + Sized {
         self.is_changed(cx)
     }
 
+    /// The pages are about to be saved, which writes to the items: what others may have changed is looked for now,
+    /// before this window's own writing looks the same.
+    fn before_saving(&mut self, _cx: &mut Context<Self>) -> Task<()> {
+        Task::ready(())
+    }
+
     /// Saves what protects the items from being written to, once all pages are saved.
     fn protect(&mut self, _cx: &mut Context<Self>) -> Task<Saved> {
         Task::ready(Ok(()))
@@ -136,6 +142,7 @@ pub(crate) trait AnyPage {
     fn is_changed(&self, cx: &App) -> bool;
     fn save(&self, cx: &mut App) -> Task<Saved>;
     fn is_unwritten(&self, cx: &App) -> bool;
+    fn before_saving(&self, cx: &mut App) -> Task<()>;
     fn protect(&self, cx: &mut App) -> Task<Saved>;
     fn question(&self, cx: &App) -> Option<SharedString>;
     fn is_writing(&self, cx: &App) -> bool;
@@ -161,6 +168,10 @@ impl<P: PageView> AnyPage for Entity<P> {
 
     fn is_unwritten(&self, cx: &App) -> bool {
         self.read(cx).is_unwritten(cx)
+    }
+
+    fn before_saving(&self, cx: &mut App) -> Task<()> {
+        self.update(cx, P::before_saving)
     }
 
     fn protect(&self, cx: &mut App) -> Task<Saved> {
