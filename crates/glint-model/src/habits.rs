@@ -6,7 +6,7 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 
 /// How dates are written in a list.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Dates {
     /// "Today 21:31", then the short date and the time.
     #[default]
@@ -42,7 +42,7 @@ impl Dates {
 }
 
 /// How sizes are written in a list.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Sizes {
     /// 1 KB is 1024 bytes, as Windows writes it.
     #[default]
