@@ -270,7 +270,13 @@ fn cases(page: SettingsPage) -> Vec<Case> {
                 "None",
                 "Type",
             ),
-            turns!("groups-descending", list.groups_desc, "false", "true"),
+            (
+                "group-order",
+                Do::Choose(1, "Ascending"),
+                |cx| of(cx, |s| format!("{:?}", s.list.groups_desc)),
+                "None",
+                "Some(false)",
+            ),
             (
                 "date-groups",
                 Do::Choose(2, "Day"),
@@ -548,7 +554,7 @@ fn every_row_is_found_by_its_name(cx: &mut TestAppContext) {
         for (words, label) in [
             ("files first", "Order of files and folders"),
             ("month day", "Group dates by"),
-            ("reverse groups", "Groups in descending order"),
+            ("reverse groups", "Order of the groups"),
             ("auto width", "Fit the columns to what is in them"),
         ] {
             assert_eq!(found(words, cx)[0].label, label, "{words}");

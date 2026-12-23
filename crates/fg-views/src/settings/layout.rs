@@ -9,13 +9,19 @@ use glint_kit::{i18n, t};
 use glint_model::columns::{ColumnId, offered, switched};
 use glint_model::entries::{Folders, SortKey};
 use glint_model::groups::{DateUnit, GroupBy};
+use glint_views::components::row_facts::column_name;
 
 /// What a list can be sorted by: its name, or any of its columns.
-fn sorts() -> Vec<(SortKey, SharedString)> {
+fn sorts(now: SortKey, cx: &App) -> Vec<(SortKey, SharedString)> {
     let columns = offered(false)
         .into_iter()
         .map(|column| (column.def().sort, i18n::translate(column.def().label)));
-    std::iter::once((SortKey::Name, t!("Name"))).chain(columns).collect()
+    let mut sorts: Vec<_> = std::iter::once((SortKey::Name, t!("Name"))).chain(columns).collect();
+    // A property that a list was sorted by is there while it is chosen.
+    if let SortKey::Property(prop) = now {
+        sorts.push((now, column_name(ColumnId::Property(prop), cx)));
+    }
+    sorts
 }
 
 /// A switch for each column. The last one shown stays.
@@ -79,6 +85,31 @@ fn folders(cx: &App) -> Row {
     )
 }
 
+/// What it is called that groups stand from the last to the first, from the first to the last, or as usual.
+#[must_use]
+pub fn group_order_name(desc: Option<bool>) -> SharedString {
+    match desc {
+        None => t!("Usual, with the newest dates first"),
+        Some(false) => t!("Ascending"),
+        Some(true) => t!("Descending"),
+    }
+}
+
+/// Which way round the groups stand.
+fn group_order(cx: &App) -> Row {
+    let orders = [None, Some(false), Some(true)].map(|desc| (desc, group_order_name(desc)));
+    let now = state::settings(cx).list.groups_desc;
+    rows::choice(
+        "group-order",
+        t!("Order of the groups"),
+        &now,
+        orders.into(),
+        |desc, cx| {
+            state::update(cx, |settings| settings.list.groups_desc = desc);
+        },
+    )
+}
+
 /// How long a stretch of time each group by a date is.
 fn date_groups(cx: &App) -> Row {
     let units = [
@@ -93,7 +124,7 @@ fn date_groups(cx: &App) -> Row {
 }
 
 /// What a list can be grouped by: nothing, its name, the kind of file, or a column.
-fn groups() -> Vec<(GroupBy, SharedString)> {
+fn groups(now: GroupBy, cx: &App) -> Vec<(GroupBy, SharedString)> {
     let first = [
         (GroupBy::None, t!("Nothing")),
         (GroupBy::Name, t!("Name")),
@@ -102,7 +133,11 @@ fn groups() -> Vec<(GroupBy, SharedString)> {
     let columns = offered(false)
         .into_iter()
         .filter_map(|column| GroupBy::of(column).map(|by| (by, i18n::translate(column.def().label))));
-    first.into_iter().chain(columns).collect()
+    let mut groups: Vec<_> = first.into_iter().chain(columns).collect();
+    if let GroupBy::Column(id @ ColumnId::Property(_)) = now {
+        groups.push((now, column_name(id, cx)));
+    }
+    groups
 }
 
 /// The page's own rows.
@@ -122,22 +157,29 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         ))
         .sign(IconName::LayoutGrid),
         first_layout(cx),
-        rows::choice("sort", t!("Sort by"), &settings.sort.key, sorts(), |key, cx| {
-            state::update(cx, |settings| settings.sort.key = key);
-        })
+        rows::choice(
+            "sort",
+            t!("Sort by"),
+            &settings.sort.key,
+            sorts(settings.sort.key, cx),
+            |key, cx| {
+                state::update(cx, |settings| settings.sort.key = key);
+            },
+        )
         .sign(IconName::ArrowDownAZ),
         rows::flag("descending", t!("Sort in descending order"), |s| &mut s.sort.desc, cx),
         folders(cx),
-        rows::choice("group", t!("Group by"), &settings.group_by, groups(), |by, cx| {
-            state::update(cx, |settings| settings.group_by = by);
-        })
+        rows::choice(
+            "group",
+            t!("Group by"),
+            &settings.group_by,
+            groups(settings.group_by, cx),
+            |by, cx| {
+                state::update(cx, |settings| settings.group_by = by);
+            },
+        )
         .sign(IconName::Layers),
-        rows::flag(
-            "groups-descending",
-            t!("Groups in descending order"),
-            |s| &mut s.list.groups_desc,
-            cx,
-        ),
+        group_order(cx),
         date_groups(cx),
         columns(cx),
         rows::flag(

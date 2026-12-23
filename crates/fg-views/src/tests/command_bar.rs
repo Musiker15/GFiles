@@ -319,11 +319,11 @@ fn the_sort_menu_places_the_folders_and_turns_the_groups(cx: &mut TestAppContext
     assert_eq!(tab(&mut visual, |tab| tab.folders), Folders::Mixed);
     arrange(&mut visual, &["Group by", "Date modified"]);
     arrange(&mut visual, &["Group by", "Day"]);
-    arrange(&mut visual, &["Group by", "Descending"]);
+    arrange(&mut visual, &["Group by", "Ascending"]);
     let wanted = Grouping {
         by: GroupBy::Date,
         unit: DateUnit::Day,
-        desc: true,
+        desc: Some(false),
     };
     assert_eq!(tab(&mut visual, |tab| tab.group), wanted);
     arrange(&mut visual, &["Group by", "More", "Path"]);

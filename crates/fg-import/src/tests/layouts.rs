@@ -206,6 +206,18 @@ fn a_new_column_of_files_stands_where_files_puts_it() {
     assert_eq!(order.len(), 16);
 }
 
+/// Files cuts the last backslash off every path, also that of a drive.
+#[test]
+fn a_drives_layout_is_that_of_its_root() {
+    let list = json!([
+        { "FilePath": "D:", "LayoutPreferencesManager": { "LayoutMode": 1 } },
+        { "FilePath": "d:\\", "LayoutPreferencesManager": { "LayoutMode": 4 } },
+    ]);
+    let read = parse_export(list.to_string().as_bytes()).unwrap();
+    assert_eq!(read.len(), 1, "both are one drive");
+    assert_eq!(read[0].path, Path::new(r"D:\"));
+}
+
 #[test]
 fn a_folder_listed_twice_counts_once() {
     let path = r"C:\Plans";

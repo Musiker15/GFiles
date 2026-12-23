@@ -262,6 +262,13 @@ impl FromFiles {
             // The dialog may be closed by now, and then nobody wants it.
             this.update(cx, |this, cx| {
                 if this.seq == seq {
+                    // A Files with one layout for all folders has old ones it doesn't use.
+                    let alike = |source: &Source| {
+                        let settings = source.settings.as_ref();
+                        settings
+                            .is_some_and(|all| all.get("SyncFolderPreferencesAcrossDirectories") == Some(&true.into()))
+                    };
+                    this.layouts = !matches!(&read, Ok(Some((source, ..))) if alike(source));
                     this.phase = match read {
                         Ok(Some((source, planned, layouts))) => {
                             Phase::Ready(Box::new(Offer::of(source, planned, layouts, cx)))
@@ -385,6 +392,12 @@ fn take_settings(changes: Vec<Change>, layouts: Vec<(Location, FolderView)>, win
             change.apply(settings, look);
         }
     });
+    // One that got a view of its own while the dialog was open keeps it.
+    let memory = explorer::explorer(cx).read(cx).memory();
+    let layouts: Vec<_> = layouts
+        .into_iter()
+        .filter(|(folder, _)| memory.folder_view(folder).is_none())
+        .collect();
     if !layouts.is_empty() {
         let put = layouts.iter().cloned().map(|(folder, view)| (folder, Some(view)));
         let put = put.collect();

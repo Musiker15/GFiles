@@ -152,8 +152,8 @@ pub enum Set {
     GroupBy(GroupBy),
     /// How long a stretch of time each group by a date is.
     GroupUnit(DateUnit),
-    /// Whether the groups stand the other way round.
-    GroupDescending(bool),
+    /// Whether the groups stand from the last to the first, or as they usually do.
+    GroupDescending(Option<bool>),
     /// Whether columns fit what is in them when a folder opens.
     FitColumns(bool),
     /// Whether each folder keeps a view of its own.
@@ -644,8 +644,10 @@ impl Reader<'_> {
         self.set(Group::Layout, by.map(Set::GroupBy));
         let unit = self.number("DefaultGroupByDateUnit").and_then(date_unit);
         self.set(Group::Layout, unit.map(Set::GroupUnit));
-        let desc = self.descending("DefaultDirectoryGroupDirection");
-        self.set(Group::Layout, desc.map(Set::GroupDescending));
+        // Files begins with the oldest dates. Only who chose that wants it here too.
+        let chosen = self.chosen("DefaultDirectoryGroupDirection");
+        let desc = self.descending("DefaultDirectoryGroupDirection").filter(|_| chosen);
+        self.set(Group::Layout, desc.map(|desc| Set::GroupDescending(Some(desc))));
 
         let all_alike = self.flag("SyncFolderPreferencesAcrossDirectories");
         self.set(Group::Layout, all_alike.map(|alike| Set::PerFolder(!alike)));

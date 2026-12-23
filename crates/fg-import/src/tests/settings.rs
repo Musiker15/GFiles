@@ -170,7 +170,7 @@ fn each_setting_goes_where_the_table_says() {
             "DefaultDirectoryGroupDirection",
             json!(1),
             Layout,
-            Set::GroupDescending(true),
+            Set::GroupDescending(Some(true)),
         ),
         (
             "AutoSizeColumnsInDetailsLayout",

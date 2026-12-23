@@ -82,8 +82,8 @@ const WORDS: &[(&str, &str)] = &[
     ),
     ("group", "group by groups headers"),
     (
-        "groups-descending",
-        "groups in descending order reverse ascending turn direction",
+        "group-order",
+        "order of the groups descending ascending reverse turn direction newest oldest first",
     ),
     ("date-groups", "group dates by year month day unit"),
     ("columns", "columns details headers"),

@@ -18979,6 +18979,14 @@ msgstr "Mehr, als {app} sich merkt"
 msgid "Which folders have a layout of their own couldn't be read."
 msgstr "Welche Ordner ein eigenes Layout haben, konnte nicht gelesen werden."
 
+#: crates/fg-*
+msgid "Order of the groups"
+msgstr "Reihenfolge der Gruppen"
+
+#: crates/fg-*
+msgid "Usual, with the newest dates first"
+msgstr "Wie üblich, neueste Daten zuerst"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

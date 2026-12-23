@@ -187,7 +187,7 @@ pub(crate) fn layout(item: &Value) -> Option<FolderLayout> {
     let path = item.get("FilePath")?.as_str().filter(|path| !path.is_empty())?;
     let says = item.get("LayoutPreferencesManager").filter(|says| says.is_object())?;
     let mut layout = FolderLayout {
-        path: path.into(),
+        path: whole(path),
         id: item.get("Frn").and_then(Value::as_u64),
         view: FolderView::default(),
     };
@@ -235,6 +235,14 @@ pub(crate) fn layout(item: &Value) -> Option<FolderLayout> {
     }
     view.columns = says.get("ColumnsViewModel").and_then(|says| columns(says, bin));
     (layout.view != FolderView::default()).then_some(layout)
+}
+
+/// `path` with the backslash that Files cuts off the root of a drive: `D:` alone is where a program is on it.
+fn whole(path: &str) -> PathBuf {
+    match path.as_bytes() {
+        [letter, b':'] if letter.is_ascii_alphabetic() => format!("{path}\\").into(),
+        _ => path.into(),
+    }
 }
 
 /// The columns that are shown, in Files' order. None where nothing is said of them.

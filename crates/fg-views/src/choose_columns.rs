@@ -15,6 +15,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::collate::sort_key;
 use glint_model::columns::{BIN_COLUMNS, ColumnId, RESULTS_COLUMNS, moved, offered};
+use glint_model::props::PropId;
 use glint_model::store::Settings;
 use glint_views::dialogs::{self, cancel_button, main_action};
 use gpui_kit::component::tooltip::Tooltip;
@@ -195,6 +196,10 @@ fn parts(fixed: &[ColumnId], known: &[Known]) -> Vec<Part> {
     for known in known {
         // Windows has properties of its own for some of the fixed ones.
         if ColumnId::own_of_windows(&known.name).is_some() || known.name == NAME {
+            continue;
+        }
+        // One without a dot is no property once it is read back from the settings.
+        if !known.name.contains('.') || !PropId::is_name(&known.name) {
             continue;
         }
         let choice = Choice {

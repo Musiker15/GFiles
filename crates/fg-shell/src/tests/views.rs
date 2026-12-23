@@ -357,9 +357,10 @@ fn the_palette_turns_the_groups_and_turns_them_back(cx: &mut TestAppContext) {
     let sort = |visual: &mut VisualTestContext| read(visual, |e| e.active_tab().expect("a tab").sort);
     choose_in_palette(&mut visual, "Group by Date modified");
     assert_eq!(group(&mut visual).by, GroupBy::Date);
-    for wanted in [true, false] {
+    // The newest dates come first until then.
+    for wanted in [false, true] {
         choose_in_palette(&mut visual, "Groups the other way round");
-        assert_eq!(group(&mut visual).desc, wanted);
+        assert_eq!(group(&mut visual).desc, Some(wanted));
     }
     for wanted in [DateUnit::Month, DateUnit::Day, DateUnit::Year] {
         choose_in_palette(&mut visual, "Switch between groups by year, month and day");

@@ -29,6 +29,9 @@ fn author() -> ColumnId {
 /// Windows' properties, of which two are called the same.
 fn windows() -> Arc<[Known]> {
     [
+        // The settings couldn't keep these two.
+        known("Nodot", "Verfasst"),
+        known("Acme.Bad-Name", "Verfassung"),
         known("System.Zone", "Zone"),
         known("System.Author", "Verfasser"),
         known("System.Title", "Titel"),

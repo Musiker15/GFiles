@@ -102,7 +102,7 @@ pub(crate) fn name(set: &Set) -> SharedString {
         Set::Place(_) => t!("Order of files and folders"),
         Set::GroupBy(_) => t!("Group by"),
         Set::GroupUnit(_) => t!("Group dates by"),
-        Set::GroupDescending(_) => t!("Groups in descending order"),
+        Set::GroupDescending(_) => t!("Order of the groups"),
         Set::FitColumns(_) => t!("Fit the columns to what is in them"),
         Set::PerFolder(_) => t!("Each folder keeps its own view"),
         Set::Columns(_) => t!("Columns"),
@@ -197,6 +197,7 @@ pub(crate) fn value(set: &Set) -> SharedString {
         Set::Place(Folders::First) => t!("Folders first"),
         Set::Place(Folders::Last) => t!("Files first"),
         Set::Place(Folders::Mixed) => t!("Files and folders together"),
+        Set::GroupDescending(desc) => settings::group_order_name(*desc),
         Set::GroupUnit(DateUnit::Year) => t!("Year"),
         Set::GroupUnit(DateUnit::Month) => t!("Month"),
         Set::GroupUnit(DateUnit::Day) => t!("Day"),
@@ -240,7 +241,6 @@ pub(crate) fn value(set: &Set) -> SharedString {
         | Set::Hidden(is)
         | Set::ConfirmDelete(is)
         | Set::Thumbnails(is)
-        | Set::GroupDescending(is)
         | Set::FitColumns(is)
         | Set::PerFolder(is)
         | Set::SidebarOpen(is)

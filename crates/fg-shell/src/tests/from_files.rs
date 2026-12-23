@@ -710,6 +710,20 @@ fn unticked_the_layouts_stay_behind(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn layouts_files_doesnt_use_any_more_are_not_ticked(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let folders = Folders::new("alike", &["a"]);
+    let mut fake = folders.as_cards(&["a"]);
+    let Value::Object(settings) = json!({ "SyncFolderPreferencesAcrossDirectories": true }) else {
+        unreachable!()
+    };
+    fake.files.as_mut().unwrap().settings = Some(settings);
+    let mut rig = Rig::new(cx, fake);
+    rig.click("from-files-apply");
+    assert_eq!(kept(&mut rig.visual, &folders.place("a")), None);
+}
+
+#[gpui_kit::test]
 fn the_oldest_of_ours_isnt_pushed_out(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let folders = Folders::new("room", &["a", "b", "c"]);
