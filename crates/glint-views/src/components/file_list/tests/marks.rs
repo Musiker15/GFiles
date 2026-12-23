@@ -358,3 +358,36 @@ fn in_a_mirrored_layout_the_note_is_at_the_names_end_the_pill_dot_at_its_start_a
     assert_eq!(places[0], (true, true), "left to right");
     assert_eq!(places[1], (false, false), "right to left, all of it mirrored");
 }
+
+/// Two labels can have one color, so an app can have them named: after the item's name, unless a column names them.
+#[gpui_kit::test]
+fn labels_and_tags_are_named_after_the_name_where_that_is_the_habit(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let items = [
+        (ALPHA, marks(Some("Red"), &["Work", "Tax", "2026", "Old"], None)),
+        (BETA, marks(None, &["Work"], None)),
+    ];
+    let (mut ui, gate) = open_marked(cx, &small_disk(), "C:\\x", &items);
+    gate.open();
+    until(&mut ui, "the dots", |ui| has(ui, ("file-list-tags", 1usize)));
+    assert!(!has(&mut ui, ("file-list-mark-names", 1usize)), "not in Glint");
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        mark_names: true,
+        ..Default::default()
+    });
+    ui.visual.update(|window, _| window.refresh());
+    ui.frame();
+    assert!(!has(&mut ui, ("file-list-tags", 1usize)), "names instead of dots");
+    assert!(!has(&mut ui, ("file-list-mark-names", 0usize)));
+    ui.visual.update(|window, _| {
+        let names = window.find(("file-list-mark-names", 1usize));
+        assert_eq!(names.label(), Some("Red, Work, Tax, 2026 and Old"));
+        assert_eq!(window.find(("file-list-mark-names", 3usize)).label(), Some("Work"));
+        // In the row, side by side, and the label is first.
+        let row = window.find(("file-row", 1usize)).bounds();
+        assert!(row.contains(&names.bounds().center()) && names.bounds().right() <= row.right());
+        let plate = |n: usize| window.find(("file-list-mark-name", 16 + n)).bounds();
+        assert!(plate(0).right() <= plate(1).left() && plate(3).right() <= names.bounds().right());
+        assert!(window.try_find(("file-list-mark-name", 16 + 4usize)).is_none(), "+1");
+    });
+}

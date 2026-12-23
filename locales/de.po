@@ -17317,6 +17317,14 @@ msgstr "Ordner mit einem Klick öffnen"
 msgid "{entry} in the context menu"
 msgstr "{entry} im Kontextmenü"
 
+#: crates/fg-*
+msgid "Show the names of labels and tags after the item's name"
+msgstr "Namen von Labels und Tags hinter dem Elementnamen anzeigen"
+
+#: crates/fg-*
+msgid "They tell labels of the same color apart"
+msgstr "So lassen sich Labels mit derselben Farbe unterscheiden"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

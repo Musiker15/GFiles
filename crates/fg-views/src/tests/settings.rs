@@ -129,6 +129,7 @@ fn folder_cases() -> Vec<Case> {
         habit!("dot-files", dot_files, "true", "false"),
         habit!("extensions", extensions, "true", "false"),
         habit!("warn-extension", warn_extension, "true", "false"),
+        habit!("mark-names", mark_names, "true", "false"),
         (
             "sizes",
             Do::Choose(1, "Binary (1 KiB is 1024 bytes)"),

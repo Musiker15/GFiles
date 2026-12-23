@@ -102,6 +102,8 @@ pub struct Habits {
     pub follow_new_tab: bool,
     /// Going up selects the folder that was left.
     pub select_left_folder: bool,
+    /// An item's label and its tags are named after its name.
+    pub mark_names: bool,
     /// How dates are written.
     pub dates: Dates,
     /// How sizes are written.
@@ -128,6 +130,7 @@ const GLINT: Habits = Habits {
     folders_in_new_tab: false,
     follow_new_tab: false,
     select_left_folder: true,
+    mark_names: false,
     dates: Dates::Named,
     sizes: Sizes::Windows,
 };
@@ -135,8 +138,8 @@ const GLINT: Habits = Habits {
 /// A switch of [`Habits`], and the word it is kept as.
 pub type Switch = (&'static str, fn(&mut Habits) -> &mut bool);
 
-/// Every switch, in the order of the bits.
-pub const SWITCHES: [Switch; 12] = [
+/// Every switch.
+pub const SWITCHES: [Switch; 13] = [
     ("dot_files", |habits| &mut habits.dot_files),
     ("system_files", |habits| &mut habits.system_files),
     ("extensions", |habits| &mut habits.extensions),
@@ -149,6 +152,7 @@ pub const SWITCHES: [Switch; 12] = [
     ("folders_in_new_tab", |habits| &mut habits.folders_in_new_tab),
     ("follow_new_tab", |habits| &mut habits.follow_new_tab),
     ("select_left_folder", |habits| &mut habits.select_left_folder),
+    ("mark_names", |habits| &mut habits.mark_names),
 ];
 
 /// Where the two bits of the dates begin, and those of the sizes.
@@ -177,6 +181,7 @@ impl Habits {
             | bit(self.folders_in_new_tab, 9)
             | bit(self.follow_new_tab, 10)
             | bit(self.select_left_folder, 11)
+            | bit(self.mark_names, 16)
             | ((self.dates as u32) << DATES)
             | ((self.sizes as u32) << SIZES)
     }
@@ -198,6 +203,7 @@ impl Habits {
             folders_in_new_tab: on(bits, 9),
             follow_new_tab: on(bits, 10),
             select_left_folder: on(bits, 11),
+            mark_names: on(bits, 16),
             dates: Dates::ALL[((bits >> DATES) & 3) as usize],
             sizes: match (bits >> SIZES) & 3 {
                 1 => Sizes::Binary,

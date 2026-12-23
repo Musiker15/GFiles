@@ -56,7 +56,8 @@ pub struct Choices {
     pub language: Option<String>,
 }
 
-/// How lists behave in Files, but with dates and sizes written as before anyone has chosen.
+/// How lists behave in Files, but with dates and sizes written as before anyone has chosen, and with the names of the
+/// tags after an item's own.
 #[must_use]
 pub fn habits_of_files() -> Habits {
     Habits {
@@ -64,6 +65,8 @@ pub fn habits_of_files() -> Habits {
         warn_extension: true,
         blank_goes_up: true,
         check_boxes: true,
+        // Two tags can have one color.
+        mark_names: true,
         ..Habits::default()
     }
 }

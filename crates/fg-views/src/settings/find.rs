@@ -102,6 +102,10 @@ const WORDS: &[(&str, &str)] = &[
         "show files starting with a dot dotfiles hidden gitignore config",
     ),
     ("warn-extension", "show warning when changing file extensions rename"),
+    (
+        "mark-names",
+        "show the names of labels and tags after the item's name color same",
+    ),
     ("sizes", "size format kb kib mb binary decimal units bytes"),
     ("dates", "date format time today relative ago iso universal"),
     ("one-click", "open items with a single click one mouse double"),

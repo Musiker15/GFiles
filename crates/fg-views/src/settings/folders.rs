@@ -117,6 +117,14 @@ fn shown(cx: &App) -> Vec<Row> {
         )
         .hint(t!("When a file is renamed in the list or among the tiles"))
         .sign(IconName::TriangleAlert),
+        rows::habit(
+            "mark-names",
+            t!("Show the names of labels and tags after the item's name"),
+            |h| &mut h.mark_names,
+            cx,
+        )
+        .hint(t!("They tell labels of the same color apart"))
+        .sign(IconName::Tag),
         rows::choice(
             "sizes",
             t!("Size format"),
