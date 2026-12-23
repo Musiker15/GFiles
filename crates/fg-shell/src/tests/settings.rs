@@ -3,6 +3,7 @@
 use super::pairs::act;
 use super::*;
 use fg_views::settings;
+use glint_explorer::explorer::{UndoAction, UndoWhat};
 use glint_views::components::settings::open_at;
 use gpui_kit::px;
 
@@ -105,7 +106,7 @@ fn file_commands_have_nothing_to_act_on(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");
     open_settings(&mut visual);
-    for keys in ["delete", "ctrl-v", "f2", "f5", "ctrl-a", "enter"] {
+    for keys in ["delete", "ctrl-v", "f2", "f5", "ctrl-a", "enter", "alt-up"] {
         press(&mut visual, keys);
         assert!(testing::has_id(&mut visual, TAB), "{keys}");
         assert!(!visual.update(WindowExt::has_active_dialog), "{keys}");
@@ -203,4 +204,39 @@ fn win_e_opens_the_home_page_beside_the_settings(cx: &mut TestAppContext) {
     frame(&mut visual);
     assert!(!testing::has_id(&mut visual, TAB));
     assert_eq!(name_of_tab(&mut visual), "Home page");
+}
+
+/// Whoever presses it here means a setting, and not the file they moved an hour ago.
+#[gpui_kit::test]
+fn undo_leaves_the_last_file_operation_alone(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let step = UndoAction::RemoveLinks(Vec::new());
+    act(&mut visual, |e, cx| {
+        e.remember_undo(UndoWhat::Link("a".into()), step, cx);
+    });
+    open_settings(&mut visual);
+    press(&mut visual, "ctrl-z");
+    assert!(read(&mut visual, |e| e.next_undo().is_some()));
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("C:\\x"), NavOptions::default(), cx);
+    });
+    press(&mut visual, "ctrl-z");
+    assert!(read(&mut visual, |e| e.next_undo().is_none()), "in a folder it works");
+}
+
+#[gpui_kit::test]
+fn a_second_pane_opens_beside_the_settings_and_each_closes(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let split = |visual: &mut VisualTestContext| read(visual, |e| e.other_pane(e.active_pane()).is_some());
+    for closed in [0, 1] {
+        let mut visual = open(cx, &disk(), "C:\\x");
+        open_settings(&mut visual);
+        press(&mut visual, "ctrl-shift-d");
+        assert!(split(&mut visual));
+        assert!(testing::has_id(&mut visual, TAB), "they stay beside it");
+        act(&mut visual, |e, cx| e.close_pane(closed, cx));
+        assert!(!split(&mut visual));
+        assert_eq!(testing::has_id(&mut visual, TAB), closed == 1);
+    }
 }

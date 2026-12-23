@@ -1,7 +1,7 @@
 //! `GFiles --bench-scroll <folder>` with `GLINT_FRAME_STATS=<file>`: the part of Glint's measured run
 //! (`glint-ui/src/selftest/bench.rs`, copied here, as glint-ui is not a dependency) that GFiles can be measured on
 //! the same way: the folder opened and left five times, opened again, scrolled with the wheel, then shown as tiles,
-//! scrolled and zoomed. The steps have Glint's names (`open`, `leave`, `scroll`, `change view`, `grid scroll`,
+//! scrolled and zoomed. The settings come last, opened and closed ten times. The steps have Glint's names (`open`, `leave`, `scroll`, `change view`, `grid scroll`,
 //! `grid zoom`), so `scripts/compare.ps1` reads the same measures from both reports.
 //! The pointer and the wheel are made up and given to GFiles' own window; the real ones are left alone.
 
@@ -12,6 +12,7 @@ use glint_kit::perf;
 use glint_model::location::Location;
 use glint_model::store::ViewMode;
 use glint_views::components::menus::ask_for_properties;
+use glint_views::components::settings::open_at;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -109,7 +110,7 @@ async fn run(folder: &Location, window: AnyWindowHandle, cx: &mut AsyncApp) -> R
         rest(cx).await;
     }
     show_as(ViewMode::List, cx).await;
-    Ok(())
+    settings(window, cx).await
 }
 
 const GONE: Stopped = "the window is gone";
@@ -160,6 +161,48 @@ async fn properties(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(), St
             }
         });
         rest(cx).await;
+    }
+    Ok(())
+}
+
+/// A section of each page of the settings.
+const PAGES: [&str; 9] = [
+    "files",
+    "appearance",
+    "grid",
+    "copying",
+    "instant-search",
+    "context-menu",
+    "labels",
+    "tools",
+    "about",
+];
+
+/// Opens the settings, goes through their pages and closes them, ten times. The memory after the first time and after
+/// the last says whether something of them stays.
+///
+/// # Errors
+///
+/// When the window is gone.
+async fn settings(window: AnyWindowHandle, cx: &mut AsyncApp) -> Result<(), Stopped> {
+    perf::step("settings");
+    for time in 1..=WINDOWS {
+        for page in PAGES {
+            check(
+                in_window(window, cx, |window, cx| {
+                    open_at(window, cx, Some(page));
+                }),
+                GONE,
+            )?;
+            rest(cx).await;
+        }
+        cx.update(|cx| explorer::explorer(cx).update(cx, |e, cx| e.close_tab(None, cx)));
+        rest(cx).await;
+        match time {
+            1 => perf::note_memory("settings once"),
+            WINDOWS => perf::note_memory("settings ten times"),
+            _ => {}
+        }
     }
     Ok(())
 }

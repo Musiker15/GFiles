@@ -1,7 +1,7 @@
 //! Settings → Advanced: the settings themselves. Export and import, the folder they are in, what can be taken over from
 //! Files, and the way back to the first ones.
 
-use crate::{first_start, from_files};
+use crate::{first_start, from_files, look};
 use fg_views::settings::KeptSlot;
 use glint_explorer::core_bridge::Core;
 use glint_explorer::persistence::{self, Unsaved};
@@ -70,6 +70,7 @@ fn open_folder(folder: &Path, cx: &mut App) {
 pub(crate) fn reset(cx: &mut App) {
     state::update(cx, |settings| *settings = persistence::first_settings());
     first_start(cx);
+    look::change(&look::Look::default(), cx);
 }
 
 fn ask_to_reset(window: &mut Window, cx: &mut App) {
@@ -89,7 +90,19 @@ impl Render for Kept {
         let t = theme::tokens(cx).clone();
         let resets = widgets::button("kept-reset", t!("Reset"), Some(IconName::RotateCcw))
             .on_click(|_, window, cx| ask_to_reset(window, cx));
-        let mut rows = vec![self.transfer.clone().into_any_element()];
+        let left_out = t!(
+            "The file doesn't have what the home page and the sidebar show, the toolbar, the status bar, the row height and the pages opened on startup."
+        );
+        let left_out = div()
+            .id("kept-left-out")
+            .role(Role::Note)
+            .aria_label(left_out.clone())
+            .test_support()
+            .text_size(theme::size::XS)
+            .text_start()
+            .text_color(t.muted_foreground)
+            .child(left_out);
+        let mut rows = vec![self.transfer.clone().into_any_element(), left_out.into_any_element()];
         rows.extend(folder_row(&t, cx));
         if from_files::is_offered(cx) {
             rows.push(take_over(&t));

@@ -328,7 +328,12 @@ fn one_layout_for_all_is_per_folder_views_turned_round(cx: &mut TestAppContext) 
 fn switching_the_last_column_off_isnt_offered(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, view) = settings(cx);
-    visual.update(|_, cx| state::update(cx, |s| s.list_columns = vec![ColumnId::Type, ColumnId::Size]));
+    visual.update(|_, cx| {
+        state::update(cx, |s| {
+            s.folder.per_folder_views = false;
+            s.list_columns = vec![ColumnId::Type, ColumnId::Size];
+        });
+    });
     show(&mut visual, &view, SettingsPage::Layout);
     glint::click(&mut visual, "fg-setting-columns-row");
     frame(&mut visual);
@@ -524,4 +529,17 @@ fn every_command_is_listed_with_its_keys(cx: &mut TestAppContext) {
     });
     let settings = glint::by_id(&mut visual, line("Settings"));
     assert_eq!(settings.label(), Some("Settings: Ctrl+,"));
+}
+
+/// They count where folders have none of their own, and that is only with one layout for all.
+#[gpui_kit::test]
+fn the_columns_are_greyed_out_while_each_folder_has_its_own(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    show(&mut visual, &view, SettingsPage::Layout);
+    glint::click(&mut visual, "fg-setting-columns-row");
+    frame(&mut visual);
+    assert!(greyed(&mut visual, control_id("column-type")));
+    press(&mut visual, "one-layout");
+    assert!(!greyed(&mut visual, control_id("column-type")));
 }

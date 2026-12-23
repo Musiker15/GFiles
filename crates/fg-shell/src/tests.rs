@@ -83,7 +83,7 @@ impl Sources for NoSources {
     fn clear_recent(&self) -> Fut<Result<(), String>> {
         Box::pin(std::future::ready(Ok(())))
     }
-    fn marked(&self, _: &str, _: usize, _: bool) -> Fut<Marked> {
+    fn marked(&self, _: &str, _: usize, _: bool, _: Vec<String>) -> Fut<Marked> {
         Box::pin(std::future::ready(Marked::default()))
     }
 }

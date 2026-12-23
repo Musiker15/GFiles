@@ -125,8 +125,9 @@ impl crate::sources::Sources for FakeSources {
         Box::pin(std::future::ready(Ok(())))
     }
 
-    fn marked(&self, query: &str, _: usize, _: bool) -> explorer::Fut<crate::sources::Marked> {
+    fn marked(&self, query: &str, _: usize, _: bool, exclude: Vec<String>) -> explorer::Fut<crate::sources::Marked> {
         self.asked.borrow_mut().push(query.to_string());
+        self.asked.borrow_mut().push(format!("without {}", exclude.join(", ")));
         let mut found = self.marked.get(query).cloned().unwrap_or_default();
         found.complete = !self.no_index;
         Box::pin(std::future::ready(found))

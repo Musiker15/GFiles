@@ -13,8 +13,11 @@ const MOST: usize = 8;
 /// The least width of a card.
 const CARD_LEAST: f32 = 220.;
 
-/// What the page looks for: the search of each tag, and whether hidden files are found too.
-pub(super) type LookedFor = (Vec<String>, bool);
+/// The folder of what was deleted, on every drive.
+const BIN: &str = "$Recycle.Bin";
+
+/// What the page looks for: the search of each tag, whether hidden files are found too, and the folders left out.
+pub(super) type LookedFor = (Vec<String>, bool, Vec<String>);
 
 impl HomePage {
     /// Looks for the files of each tag, unless that is done or under way. Asked as the page is drawn, so nothing is
@@ -23,19 +26,23 @@ impl HomePage {
         let wanted = (Part::Tags.is_shown(cx) && Part::Tags.is_open(cx)).then(|| {
             let settings = state::settings(cx);
             let queries = settings.labels.iter().map(|label| find_marked(label).query);
-            (queries.collect::<Vec<_>>(), settings.show_hidden)
+            let mut left_out = settings.find_exclusions.clone();
+            left_out.push(BIN.to_string());
+            (queries.collect::<Vec<_>>(), settings.show_hidden, left_out)
         });
         if wanted == self.looked_for {
             return;
         }
         self.looking = None;
         self.looked_for.clone_from(&wanted);
-        let Some((queries, hidden)) = wanted else { return };
+        let Some((queries, hidden, left_out)) = wanted else {
+            return;
+        };
         self.marked.retain(|query, _| queries.contains(query));
         let sources = self.sources.clone();
         self.looking = Some(cx.spawn(async move |this, cx| {
             for query in queries {
-                let found = sources.marked(&query, MOST, hidden).await;
+                let found = sources.marked(&query, MOST, hidden, left_out.clone()).await;
                 let complete = found.complete;
                 let kept = this.update(cx, |this, cx| {
                     this.marked.insert(query, found);

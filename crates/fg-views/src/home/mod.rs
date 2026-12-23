@@ -13,6 +13,7 @@ use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
 use crate::sources::{Marked, PcSources, Sources};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::{Drive, DriveKind};
+use glint_explorer::explorer::tags::{self as marks, TagsChanged};
 use glint_explorer::explorer::{self, NavOptions, drive_name};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -157,7 +158,7 @@ pub struct HomePage {
     scroll: ScrollHandle,
     /// The tile that dragged files are over, by its key.
     held: Held<String>,
-    _subscriptions: [Subscription; 4],
+    _subscriptions: [Subscription; 5],
 }
 
 /// How much of a drive is used, from 0 to 1. `None` where its size isn't known.
@@ -179,11 +180,16 @@ impl HomePage {
     /// The page with sources of your own (tests).
     pub fn with_sources(sources: Rc<dyn Sources>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let explorer = explorer::explorer(cx);
+        let marks = marks::hub(cx);
         let subscriptions = [
             cx.observe(&explorer, |_, _, cx| cx.notify()),
             cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
             // A part that comes back wasn't read while it was away.
             cx.observe_global::<Chosen>(Self::read),
+            cx.subscribe(&marks, |this, _, _: &TagsChanged, cx| {
+                this.looked_for = None;
+                cx.notify();
+            }),
             cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {
                     this.read(cx);

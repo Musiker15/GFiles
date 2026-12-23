@@ -9,6 +9,8 @@ use crate::testing::{Asked, FakeSources, choose, drive, frame, on_explorer, open
 use glint_core::fsx::DriveKind;
 use glint_explorer::explorer::explorer;
 use glint_explorer::explorer::fake::{FakeDisk, file};
+use glint_explorer::explorer::tags::{self, TagsChanged};
+use glint_explorer::state;
 use glint_kit::kit::prelude::{Context, ElementId, Entity, MouseButton, Pixels, Point, Window, point, px};
 use glint_model::location::Location;
 use glint_views::testing as glint;
@@ -433,4 +435,33 @@ fn folded_tags_arent_searched(cx: &mut TestAppContext) {
     assert!(once > 0);
     click(&mut visual, id_of("fg-home-title", "tags"));
     assert_eq!(searches(), once);
+}
+
+/// A file that just got a tag is there without asking for it.
+#[gpui_kit::test]
+fn a_changed_tag_is_looked_for_again(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _, asked) = page_on(cx, tagged());
+    let searches = || asked.borrow().iter().filter(|asked| asked.starts_with("tag:")).count();
+    click(&mut visual, id_of("fg-home-title", "tags"));
+    let once = searches();
+    visual.update(|_, cx| {
+        let paths = vec!["C:\\x\\plan.txt".to_string()];
+        tags::hub(cx).update(cx, |_, cx| cx.emit(TagsChanged { paths }));
+    });
+    frame(&mut visual);
+    assert_eq!(searches(), 2 * once);
+}
+
+/// As the search behind "Show all" does.
+#[gpui_kit::test]
+fn what_searches_leave_out_isnt_under_a_tag(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _, asked) = page_on(cx, tagged());
+    click(&mut visual, id_of("fg-home-title", "tags"));
+    let asked_without = |words: &str| asked.borrow().iter().any(|asked| asked == words);
+    assert!(asked_without("without node_modules, .git, $Recycle.Bin"));
+    visual.update(|_, cx| state::update(cx, |s| s.find_exclusions = vec!["old".into()]));
+    frame(&mut visual);
+    assert!(asked_without("without old, $Recycle.Bin"), "asked again");
 }

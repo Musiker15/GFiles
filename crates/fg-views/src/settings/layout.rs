@@ -15,9 +15,10 @@ fn sorts() -> Vec<(SortKey, SharedString)> {
     std::iter::once((SortKey::Name, t!("Name"))).chain(columns).collect()
 }
 
-/// A switch for each column. The last one shown stays.
+/// A switch for each column. The last one shown stays, and none does anything while each folder has columns of its own.
 fn columns(cx: &App) -> Row {
-    let shown = &state::settings(cx).list_columns;
+    let settings = state::settings(cx);
+    let (shown, own) = (&settings.list_columns, settings.folder.per_folder_views);
     let row = |column: ColumnId| {
         let on = shown.contains(&column);
         let name = i18n::translate(column.def().label);
@@ -31,10 +32,14 @@ fn columns(cx: &App) -> Row {
                 settings.list_columns = in_order(&columns);
             });
         })
-        .fixed(on && shown.len() == 1)
+        .fixed(own || on && shown.len() == 1)
     };
     rows::expander("columns", t!("Columns"), COLUMN_ORDER.map(row).into())
-        .hint(t!("What the list shows beside the name"))
+        .hint(if own {
+            t!("Each folder has its own, under a right-click on the list's header. To choose them here for all folders, turn on the sync above.")
+        } else {
+            t!("What the list shows beside the name")
+        })
         .sign(IconName::Columns3)
 }
 

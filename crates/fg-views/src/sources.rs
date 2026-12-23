@@ -65,8 +65,8 @@ pub trait Sources {
     /// Empties the list of those files, which is Windows' own. The files stay.
     fn clear_recent(&self) -> Fut<Result<(), String>>;
     /// The `most` latest of what `query` finds on every drive, hidden files with `hidden` only. The search ends when
-    /// the answer isn't waited for any more.
-    fn marked(&self, query: &str, most: usize, hidden: bool) -> Fut<Marked>;
+    /// the answer isn't waited for any more. Nothing comes from below a folder that `exclude` names.
+    fn marked(&self, query: &str, most: usize, hidden: bool, exclude: Vec<String>) -> Fut<Marked>;
 }
 
 /// This PC's own.
@@ -159,12 +159,12 @@ impl Sources for PcSources {
         Box::pin(async move { clearing.await.map_err(|error| error.to_string()) })
     }
 
-    fn marked(&self, query: &str, most: usize, hidden: bool) -> Fut<Marked> {
+    fn marked(&self, query: &str, most: usize, hidden: bool, exclude: Vec<String>) -> Fut<Marked> {
         let request = SearchRequest {
             query: query.to_string(),
             roots: Vec::new(),
             hidden,
-            exclude: Vec::new(),
+            exclude,
             max_results: Some(MOST_MARKED),
             matching: SearchMatching::default(),
             answer: SearchAnswer::default(),

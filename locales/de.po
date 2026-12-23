@@ -429,7 +429,7 @@ msgid ""
 "Glint needs 7-Zip to open it, and Settings → Tools installs 7-Zip in one "
 "click."
 msgstr ""
-"Glint braucht 7-Zip, um es zu öffnen, und unter Einstellungen → Tools wird "
+"Glint braucht 7-Zip, um es zu öffnen, und unter Einstellungen → Erweitert wird "
 "7-Zip mit einem Klick installiert."
 
 #: crates/glint-core/src/archive/mod.rs
@@ -1839,7 +1839,7 @@ msgstr "Kein Tool heißt {id}"
 #: crates/glint-core/src/tools.rs
 msgid "{name} isn't installed. Settings → Tools installs it."
 msgstr ""
-"{name} ist nicht installiert. Unter Einstellungen → Tools lässt es sich "
+"{name} ist nicht installiert. Unter Einstellungen → Erweitert lässt es sich "
 "installieren."
 
 #: crates/glint-core/src/tools.rs
@@ -2234,7 +2234,7 @@ msgid ""
 "Quick search"
 msgstr ""
 "{shortcut} wird bereits von einer anderen App verwendet: Wählen Sie unter "
-"Einstellungen → Schnellsuche eine andere"
+"Einstellungen → Suche eine andere"
 
 #: crates/glint-explorer/src/platform/tray.rs
 msgid "Couldn't tell where Glint is"
@@ -8339,7 +8339,7 @@ msgstr "Alle anzeigen"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Search again without the limit (Settings → Find files)"
-msgstr "Erneut ohne das Limit suchen (Einstellungen → Dateien finden)"
+msgstr "Erneut ohne das Limit suchen (Einstellungen → Suche)"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Inside files too"
@@ -10042,7 +10042,7 @@ msgstr "README: {name}"
 
 #: crates/glint-views/src/components/readme/mod.rs
 msgid "Don't show READMEs above the list (Settings → Files)"
-msgstr "READMEs nicht über der Liste anzeigen (Einstellungen → Dateien)"
+msgstr "READMEs nicht über der Liste anzeigen (Einstellungen → Dateien und Ordner)"
 
 #: crates/glint-views/src/components/readme/mod.rs
 msgid "Don't show READMEs"
@@ -17059,7 +17059,7 @@ msgstr "Jede öffnet sich in einem Tab"
 
 #: crates/fg-*
 msgid "Browse…"
-msgstr "Durchsuchen …"
+msgstr "Durchsuchen…"
 
 #: crates/fg-*
 msgid "The first tab shows"
@@ -17144,6 +17144,14 @@ msgstr "Kein Befehl enthält „{words}“"
 #: crates/fg-*
 msgid "Restore every option to its default"
 msgstr "Setzt jede Option auf ihren Standard zurück"
+
+#: crates/fg-*
+msgid "Each folder has its own, under a right-click on the list's header. To choose them here for all folders, turn on the sync above."
+msgstr "Jeder Ordner hat eigene, zu finden mit Rechtsklick auf den Kopf der Liste. Um sie hier für alle Ordner festzulegen, schalten Sie oben „Layout und Sortierung für alle Ordner gleich“ ein."
+
+#: crates/fg-*
+msgid "The file doesn't have what the home page and the sidebar show, the toolbar, the status bar, the row height and the pages opened on startup."
+msgstr "Nicht in der Datei: was Startseite und Seitenleiste zeigen, Werkzeugleiste, Statusleiste, Zeilenhöhe und die Seiten beim Start."
 
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
