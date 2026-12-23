@@ -105,6 +105,16 @@ GFiles builds on the first three. In place of `glint-ui`, which is Glint's windo
 
 `crates/fg-shell/src/window.rs` lays it out like that of Files v4.4. The tab bar is in the title bar, the navigation toolbar under it. Below them are the sidebar and, beside it, the page: a card with rounded corners that has the command bar over it and the info pane at its end when that is open. The tab bar, the toolbars, the sidebar and the home page are in `crates/fg-views`; the list, the grid, the columns, the menus and the dialogs are those of `glint-views`.
 
+The settings show in a tab instead of Glint's dialog. `fg_views::settings::open` is where every way to them ends, also those inside `glint-views` (`components::settings::use_own`). The tab lies on This PC and counts as the settings until it goes anywhere (`settings/mark.rs` compares `Tab::times_sent`), so the tab bar, the session and the history know nothing about them. What acts on files or on the folder does nothing while they are in front.
+
+A page (`SettingsPage` in `fg-views/src/settings/mod.rs`) has GFiles' own rows first and then whole sections of Glint's settings, drawn by Glint's own `SettingsView`:
+
+- **A row of ours is data** (`settings/rows.rs`): a key, a name, what it is set to now and what a choice does. The page asks for its rows anew each time it is drawn, so a setting changed elsewhere shows at once. A new row needs an entry in `WORDS` in `settings/find.rs`, or a test fails.
+- **A section of Glint is on exactly one page**, or in `REPLACED` with the reason why it isn't. A test goes through all of Glint's sections, so one that comes with a new version of Glint makes it fail until someone decides where it goes.
+- **No switch without an effect.** What GFiles can't do yet isn't in its settings.
+
+What GFiles keeps beside Glint's settings (hidden parts and sections, the toolbar, the status bar, start pages) is `fg_views::choices`, saved in `gfiles.json`. Change it with `choices::change`, and Glint's settings with `state::update`: both save and redraw by themselves.
+
 Colors come from the same tokens as everywhere. `fg_theme::files_tokens` puts Windows 11's Fluent colors into them, and `fg_theme::palette` has the few that no token stands for.
 
 ## The window of Glint: one bar, a rail, a sheet with a dock

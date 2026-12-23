@@ -2,7 +2,7 @@
 
 If you used [Files](https://files.community) before, GFiles can take over your tags, which items have them, and most
 of the settings both apps have. It offers this once, at the first start that finds Files on the PC. Later it is under
-Settings, About, "Take over from Files".
+Settings, Advanced, "Take over from Files".
 
 The dialog shows what it found before anything happens. You can leave out the tags or any group of settings, and
 unfold a group to see each value as it is now and as it would be. Nothing changes until you press "Take over". Tags
@@ -25,11 +25,11 @@ the same name. A click on the label in the sidebar finds both.
 
 | Group | What it covers |
 | :--- | :--- |
-| Appearance | Theme, Mica, font, toolbar, size of the rows, info pane |
+| Appearance | Theme, Mica, font, toolbar, status bar, size of the rows, info pane |
 | Files and folders | Hidden items, asking before something goes to the Recycle Bin, thumbnails |
 | Layout | Sorting, grouping, folders first, a layout for each folder or one for all, columns with their order and width, size of the tiles |
-| Sidebar and home page | Width, whether the sidebar is open, which sections are folded |
-| Starting and closing | Bringing tabs back, running on when the window is closed, the icon in the notification area |
+| Sidebar and home page | Width, whether the sidebar is open, which sections and widgets show, which sections are folded |
+| Starting and closing | Bringing tabs back or opening pages you chose, running on when the window is closed, the icon in the notification area |
 
 ## What stays behind
 

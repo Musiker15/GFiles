@@ -1,6 +1,6 @@
 # Tools
 
-GFiles runs command-line tools for some of its features, most of them written in Rust. Three come with it. Most of the rest install when a feature first needs one: that feature shows an **Install** card, and **Settings → Tools** lists every tool by what it's for, with its version, what GFiles uses it for, where it came from, a progress bar while it installs, and **Install**, **Update** (or **Update all**) or **Remove**.
+GFiles runs command-line tools for some of its features, most of them written in Rust. Three come with it. Most of the rest install when a feature first needs one: that feature shows an **Install** card, and **Settings → Advanced → Tools** lists every tool by what it's for, with its version, what GFiles uses it for, where it came from, a progress bar while it installs, and **Install**, **Update** (or **Update all**) or **Remove**.
 
 ## Bundled
 
@@ -22,13 +22,13 @@ ripgrep and fd are the official Windows x64 releases, unmodified, installed next
 | [7-Zip](https://7-zip.org) | Disk images, installers and packages opened like folders: ISO, IMG, VHD(X), VMDK, DMG, WIM, ext4/APFS images, NSIS installers, DEB, RPM | its release's installer, 26.06, whose 7z payload GFiles unpacks itself (nothing in it runs); a 7-Zip installed in Program Files is used too |
 | [stet](https://github.com/AndyCappDev/stet) | EPS drawings, Illustrator's among them, in previews and thumbnails: a PostScript interpreter written in Rust, in a process of its own that has limits on its time and memory and reads no file but the drawing and the PC's fonts | its GitHub release, 0.13.0 |
 
-**From a script.** `GFiles.exe tools install <id>…` installs tools the same way as Settings → Tools (the ids are in [`tools.rs`](../crates/glint-core/src/tools.rs)). One that's on the PC already is left as it is.
+**From a script.** `GFiles.exe tools install <id>…` installs tools the same way as Settings → Advanced (the ids are in [`tools.rs`](../crates/glint-core/src/tools.rs)). One that's on the PC already is left as it is.
 
 ## Where they go
 
 Every tool installs on every PC, with winget or without it: each has its own release pinned, and that comes first.
 
--   **From its own release** (first for every tool): downloaded over HTTPS from the URL pinned in [`crates/glint-core/src/tools.rs`](../crates/glint-core/src/tools.rs), through the PC's proxy if it has one (a download that can't connect, or breaks off, is tried again over IPv4 alone, which gets through on networks whose IPv6 is broken), checked against the SHA-256 pinned beside it (a download that doesn't match is thrown away), and only the program (and anything it needs beside it) taken out, into `%LOCALAPPDATA%\dev.musiker15.gfiles\tools\<tool>\`, for your account alone, with no administrator prompt. Beside it GFiles writes `glint-version.txt`, the version it put there, so the version is known without running the program. **Update** in Settings → Tools appears only for a copy GFiles downloaded whose version is known and older than the one pinned now. It replaces the copy in place, even while it runs: a running program's file can be renamed, so its files are moved aside, into a folder ending in `.old` in `tools`. One that can't be deleted yet stays there. `cargo test --lib -- --ignored pinned_releases` downloads and unpacks every pinned release, to check new pins.
+-   **From its own release** (first for every tool): downloaded over HTTPS from the URL pinned in [`crates/glint-core/src/tools.rs`](../crates/glint-core/src/tools.rs), through the PC's proxy if it has one (a download that can't connect, or breaks off, is tried again over IPv4 alone, which gets through on networks whose IPv6 is broken), checked against the SHA-256 pinned beside it (a download that doesn't match is thrown away), and only the program (and anything it needs beside it) taken out, into `%LOCALAPPDATA%\dev.musiker15.gfiles\tools\<tool>\`, for your account alone, with no administrator prompt. Beside it GFiles writes `glint-version.txt`, the version it put there, so the version is known without running the program. **Update** in Settings → Advanced appears only for a copy GFiles downloaded whose version is known and older than the one pinned now. It replaces the copy in place, even while it runs: a running program's file can be renamed, so its files are moved aside, into a folder ending in `.old` in `tools`. One that can't be deleted yet stays there. `cargo test --lib -- --ignored pinned_releases` downloads and unpacks every pinned release, to check new pins.
 -   **With winget**, only when the release can't be downloaded (a network that blocks GitHub) and never over a copy GFiles downloaded: `winget install --id <id> --exact --source winget --scope user`, silently, with its progress in the card and a **Stop**. winget doesn't come first because its source updates are slow, it shows a prompt now and then, and it can install a newer version than GFiles knows. Its copy would also stand behind one GFiles downloaded earlier, and **Update** would never go away.
 -   **Already on the PC**: GFiles uses a copy it finds on `PATH`, in winget's links and packages, Scoop's shims, Cargo's `bin` or Chocolatey's `bin`, and installs nothing.
 
@@ -36,6 +36,6 @@ GFiles builds each tool's arguments itself, from typed options (the UI never pas
 
 ## Removing them
 
--   **Downloaded by GFiles**: **Remove** in Settings → Tools deletes its folder.
+-   **Downloaded by GFiles**: **Remove** in Settings → Advanced deletes its folder.
 -   **Installed with winget**: GFiles leaves those alone, since you may use them elsewhere too. Remove one with `winget uninstall --id <id>`, or in **Settings → Apps → Installed apps** in Windows.
 -   **After uninstalling GFiles**: `scripts/install.ps1 -Uninstall` keeps GFiles' data. The tools it downloaded are in `%LOCALAPPDATA%\dev.musiker15.gfiles\tools`, which you can delete.

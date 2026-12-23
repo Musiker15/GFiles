@@ -171,7 +171,7 @@ in one tab, which Glint can do (stage 3).
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-158 actions: 89 present, 20 partial, 49 missing.
+158 actions: 96 present, 19 partial, 43 missing.
 
 ## What GFiles has and Files doesn't
 

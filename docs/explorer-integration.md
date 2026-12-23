@@ -1,6 +1,6 @@
 # Opening folders from File Explorer
 
-GFiles can open folders for the rest of Windows. These options are off until you turn them on in **Settings → Windows**, and none needs administrator rights.
+GFiles can open folders for the rest of Windows. These options are off until you turn them on in **Settings → Advanced**, and none needs administrator rights.
 
 > [!NOTE]
 > Coming from Files? Turn off *Set Files as the default file manager* there first, then turn the switches on here. Files deletes the whole Win+E key when it is turned off, whoever wrote it last.
@@ -21,7 +21,7 @@ GFiles can open folders for the rest of Windows. These options are off until you
 
 Since an update of late 2026, Windows 11 24H2 and later (builds 26100 and up) may start File Explorer for Win+E without reading the registry key, whichever file manager wrote it ([report](https://github.com/shadijhade/glint/issues/62)). Microsoft turns this on PC by PC. On those builds a running GFiles therefore takes Win+E itself, while the switch is on, with a low-level keyboard hook (`crates/glint-win/src/hotkey/taken.rs`). The hook looks only for E with a Windows key down, and passes every other key on.
 
-Two cases stay with Windows, which then reads the key or opens File Explorer: GFiles isn't running, and the window in front runs as administrator (Windows keeps its keys from programs with fewer rights). *Keep running in the tray* and *Start with Windows*, in **Settings → Quick search**, keep GFiles there. On these builds the Win+E switch comes with a button that turns both on. Closing the window leaves GFiles running in the notification area unless you turn that off.
+Two cases stay with Windows, which then reads the key or opens File Explorer: GFiles isn't running, and the window in front runs as administrator (Windows keeps its keys from programs with fewer rights). *Keep running in the tray* and *Start with Windows*, in **Settings → Advanced**, keep GFiles there. On these builds the Win+E switch comes with a button that turns both on. Closing the window leaves GFiles running in the notification area unless you turn that off.
 
 ## The command line
 
