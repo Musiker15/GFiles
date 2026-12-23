@@ -137,20 +137,18 @@ impl FileGrid {
         };
         // Resting on a tile finds out what isn't known about its item, so its menu opens knowing it;
         // leaving before the wait is over asks nothing.
-        self.pointed.resting = if hovered {
-            crate::aware::rest_on(entry.clone(), cx)
-        } else {
-            None
-        };
         let path = entry.path.clone();
-        self.pointed.selecting = (hovered && habits().hover_selects).then(|| {
-            let path = path.clone();
-            cx.spawn_in(window, async move |this, cx| {
-                cx.background_executor().timer(SELECTS_AFTER).await;
-                this.update_in(cx, |this, window, cx| this.select_rested(&path, window, cx))
-                    .ok();
-            })
-        });
+        if self.pointed.comes_to(&path, hovered) {
+            self.pointed.resting = crate::aware::rest_on(entry.clone(), cx);
+            self.pointed.selecting = habits().hover_selects.then(|| {
+                let path = path.clone();
+                cx.spawn_in(window, async move |this, cx| {
+                    cx.background_executor().timer(SELECTS_AFTER).await;
+                    this.update_in(cx, |this, window, cx| this.select_rested(&path, window, cx))
+                        .ok();
+                })
+            });
+        }
         if scrub::scrubbable(entry) {
             if hovered {
                 let thumb = self.thumb;

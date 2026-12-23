@@ -433,6 +433,14 @@ fn resting_selects_after_a_second_and_leaves_several_alone(cx: &mut TestAppConte
         ui.rest_on(2);
         ui.wait(SELECTS_AFTER);
         assert_eq!(ui.selected(), ["two.txt"], "{view:?}");
+        // On to the next one: that hears of the pointer before the one it left does.
+        ui.rest_on(0);
+        ui.rest_on(1);
+        ui.wait(SELECTS_AFTER);
+        assert_eq!(ui.selected(), ["one.txt"], "{view:?}: further on");
+        ui.rest_on(2);
+        ui.wait(SELECTS_AFTER);
+        assert_eq!(ui.selected(), ["two.txt"], "{view:?}: and further");
         ui.hold(Modifiers::control());
         ui.rest_on(0);
         ui.wait(SELECTS_AFTER);

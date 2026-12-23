@@ -63,6 +63,21 @@ pub(crate) struct Pointed {
     pub(crate) resting: Option<Task<()>>,
     /// And, where resting selects, the wait before it is selected.
     pub(crate) selecting: Option<Task<()>>,
+    /// The item both waits are for.
+    over: Option<PathBuf>,
+}
+
+impl Pointed {
+    /// The pointer came to the item at `path`, or left it. Whether the waits are to begin, for this item. The next item
+    /// may hear of the pointer before the one it left does: that one no longer stops anything.
+    pub(crate) fn comes_to(&mut self, path: &Path, hovered: bool) -> bool {
+        if hovered || self.over.as_deref() == Some(path) {
+            self.resting = None;
+            self.selecting = None;
+            self.over = hovered.then(|| path.to_path_buf());
+        }
+        hovered
+    }
 }
 
 /// Whether one click opens `entry`. An item in the Recycle Bin is only looked at, and a window that answers a

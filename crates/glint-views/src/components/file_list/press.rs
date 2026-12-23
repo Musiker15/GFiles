@@ -43,17 +43,14 @@ impl FileList {
     /// menu opens knowing it. Leaving before the wait is over asks nothing.
     /// Where resting selects, the item is selected after a second.
     pub(super) fn rest_on_row(&mut self, i: usize, hovered: bool, window: &Window, cx: &mut Context<Self>) {
-        self.pointed.resting = None;
-        self.pointed.selecting = None;
-        if !hovered {
-            return;
-        }
         let entry = self
             .explorer
             .read(cx)
             .pane_tab(self.pane)
             .and_then(|tab| tab.rows.get(i).cloned());
-        if let Some(entry) = entry {
+        if let Some(entry) = entry
+            && self.pointed.comes_to(&entry.path, hovered)
+        {
             if habits().hover_selects {
                 let path = entry.path.clone();
                 self.pointed.selecting = Some(cx.spawn_in(window, async move |this, cx| {
