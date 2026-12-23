@@ -17025,6 +17025,14 @@ msgstr "Die Dateien zu jedem Tag kommen aus der Sofortsuche, und die ist nicht b
 msgid "Set up instant search"
 msgstr "Sofortsuche einrichten"
 
+#: crates/fg-*
+msgid "Libraries"
+msgstr "Bibliotheken"
+
+#: crates/fg-*
+msgid "Hide {section}"
+msgstr "{section} ausblenden"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

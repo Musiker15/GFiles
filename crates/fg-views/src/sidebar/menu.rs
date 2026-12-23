@@ -1,0 +1,105 @@
+//! The sidebar's own menus: the one of a section's title, the one of the empty part and the one of a library. A folder's
+//! is the window's.
+
+use super::model::{Item, Row, Section, Target};
+use super::{FilesSidebar, place_of};
+use crate::choices::{self, choices};
+use crate::sidebar::FilesSidebarEvent;
+use glint_explorer::explorer;
+use glint_kit::kit::prelude::*;
+use glint_kit::t;
+use glint_model::location::Location;
+use glint_views::components::menus::{self, Entry, MenuViewEvent, Node, OpenMenu, Opens};
+use std::path::PathBuf;
+
+/// What a row of these menus asks for.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Wish {
+    /// This section shown, or not any more.
+    Turn(Section),
+    Open(Location),
+    OpenInTab(Location),
+    Properties(PathBuf),
+}
+
+/// The menu of the empty part: a check for each section.
+fn all_sections(cx: &App) -> Vec<Node> {
+    Section::SWITCHED
+        .map(|section| {
+            Entry::pick(
+                FilesSidebar::title(section),
+                FilesSidebar::sign(section),
+                Wish::Turn(section),
+            )
+            .checked(!choices(cx).hidden_sections.contains(section.key()))
+            .node()
+        })
+        .into()
+}
+
+fn of_library(file: PathBuf, folder: Location) -> Vec<Node> {
+    vec![
+        Entry::pick(t!("Open"), IconName::FolderOpen, Wish::Open(folder.clone())).node(),
+        Entry::pick(t!("Open in new tab"), IconName::SquarePlus, Wish::OpenInTab(folder)).node(),
+        Entry::pick(t!("Properties"), IconName::Info, Wish::Properties(file)).node(),
+    ]
+}
+
+impl FilesSidebar {
+    /// Opens the menu of `row`, or of the empty part without one, at this point of the window.
+    pub(super) fn open_menu(
+        &mut self,
+        row: Option<&Row>,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (rows, name) = match row {
+            None
+            | Some(Row::Heading {
+                section: Section::Home, ..
+            }) => (all_sections(cx), t!("Sections of the sidebar")),
+            Some(Row::Heading { section, .. }) => {
+                let hide = t!("Hide {section}", section = Self::title(*section));
+                let hide = Entry::pick(hide, IconName::EyeOff, Wish::Turn(*section)).node();
+                (vec![hide], Self::title(*section))
+            }
+            Some(Row::Item {
+                item:
+                    Item {
+                        name,
+                        target: Target::Library { file, folder },
+                        ..
+                    },
+                ..
+            }) => (of_library(file.clone(), folder.clone()), name.clone().into()),
+            Some(row) => {
+                if let Some(place) = place_of(row) {
+                    cx.emit(FilesSidebarEvent::ContextMenu(place, at));
+                }
+                return;
+            }
+        };
+        self.menu = Some(OpenMenu::open(rows, name, at, Opens::Down, window, cx, Self::heard));
+        cx.notify();
+    }
+
+    fn heard(&mut self, event: MenuViewEvent, window: &mut Window, cx: &mut Context<Self>) {
+        self.menu = None;
+        cx.notify();
+        let MenuViewEvent::Chose(run) = event else { return };
+        match run.picked::<Wish>().cloned() {
+            Some(Wish::Turn(section)) => choices::change(cx, |choices| {
+                if !choices.hidden_sections.remove(section.key()) {
+                    choices.hidden_sections.insert(section.key().into());
+                }
+            }),
+            Some(Wish::Open(folder)) => Self::open_place(&folder, cx),
+            Some(Wish::OpenInTab(folder)) => {
+                explorer::explorer(cx).update(cx, |e, cx| e.open_in_new_tab(folder, cx));
+            }
+            Some(Wish::Properties(file)) => menus::ask_for_properties(vec![file], window, cx),
+            None => {}
+        }
+    }
+}

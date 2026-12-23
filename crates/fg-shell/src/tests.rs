@@ -6,7 +6,7 @@ use crate::window::{FilesWindow, Parts};
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::NavToolbar;
 use fg_views::sidebar::FilesSidebar;
-use fg_views::sources::{CloudFolder, Marked, Sources};
+use fg_views::sources::{CloudFolder, LibraryPlace, Marked, Sources};
 use glint_core::queue::{JobState, JobView};
 use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::fake::{FakeDisk, file, folder};
@@ -67,6 +67,9 @@ impl Sources for NoSources {
         Box::pin(std::future::ready(Vec::new()))
     }
     fn cloud(&self) -> Fut<Vec<CloudFolder>> {
+        Box::pin(std::future::ready(Vec::new()))
+    }
+    fn libraries(&self) -> Fut<Vec<LibraryPlace>> {
         Box::pin(std::future::ready(Vec::new()))
     }
     fn folders(&self, _: &Location, _: bool) -> Fut<Option<Vec<(String, Location)>>> {

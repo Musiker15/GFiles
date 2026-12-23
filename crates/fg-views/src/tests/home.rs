@@ -5,7 +5,7 @@ use crate::choices;
 use crate::home::{HomeEvent, HomePage};
 use crate::sidebar::id_of;
 use crate::sources::Marked;
-use crate::testing::{Asked, FakeSources, drive, frame, on_explorer, open};
+use crate::testing::{Asked, FakeSources, choose, drive, frame, on_explorer, open};
 use glint_core::fsx::DriveKind;
 use glint_explorer::explorer::explorer;
 use glint_explorer::explorer::fake::{FakeDisk, file};
@@ -216,16 +216,6 @@ fn page_menu(visual: &mut VisualTestContext) {
     let page = glint::bounds_of(visual, "fg-home");
     right_click(visual, point(page.center().x, page.bottom() - px(10.)));
     assert!(glint::has(visual, "Home page menu"));
-}
-
-/// Chooses the row `name` of the menu that is open, by typing it. A row with a menu of its own opens that.
-fn choose(visual: &mut VisualTestContext, name: &str) {
-    for letter in name.chars() {
-        visual.update(|window, cx| window.input(&letter.to_string(), cx));
-    }
-    frame(visual);
-    glint::press(visual, "enter");
-    frame(visual);
 }
 
 /// What the page asks of its window from now on.

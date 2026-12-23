@@ -205,6 +205,12 @@ fn each_setting_goes_where_the_table_says() {
             Sidebar,
             fold("files:network", true),
         ),
+        (
+            "IsLibrarySectionExpanded",
+            json!(true),
+            Sidebar,
+            fold("files:library", true),
+        ),
         ("IsWslSectionExpanded", json!(true), Sidebar, fold("files:wsl", true)),
         (
             "IsFileTagsSectionExpanded",

@@ -142,7 +142,11 @@ fn the_sidebar_and_the_home_page_have_a_menu(cx: &mut TestAppContext) {
     }
     press(&mut visual, "shift-f10");
     opened(&mut visual);
-    assert!(!testing::has(&mut visual, "Folder menu"), "a section's title has none");
+    assert!(
+        testing::has(&mut visual, "Hide Drives"),
+        "a section's title has its own"
+    );
+    press(&mut visual, "escape");
     press(&mut visual, "down");
     for key in ["shift-f10", "menu"] {
         press(&mut visual, key);

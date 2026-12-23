@@ -549,8 +549,9 @@ impl Reader<'_> {
 
     fn sidebar(&mut self) {
         /// The parts that fold, and their words in GFiles' settings.
-        const SECTIONS: [(&str, &str); 11] = [
+        const SECTIONS: [(&str, &str); 12] = [
             ("IsPinnedSectionExpanded", "files:pinned"),
+            ("IsLibrarySectionExpanded", "files:library"),
             ("IsDriveSectionExpanded", "files:drives"),
             ("IsCloudDriveSectionExpanded", "files:cloud"),
             ("IsNetworkSectionExpanded", "files:network"),

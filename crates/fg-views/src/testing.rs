@@ -5,6 +5,7 @@ use glint_explorer::explorer::{self, NavOptions};
 use glint_kit::kit::prelude::{AppContext as _, ElementId, Entity, Render, Window};
 use glint_model::location::Location;
 use glint_views::testing;
+use gpui_kit::test::TestWindowExt;
 use gpui_kit::{App, TestAppContext, VisualTestContext};
 
 /// A window showing the view `build` makes, its explorer on `path` of `disk`, mirrored for right to left when `rtl`.
@@ -34,7 +35,7 @@ pub(crate) fn open<V: Render>(
 /// Lets the explorer's work and a frame finish.
 pub(crate) fn frame(visual: &mut VisualTestContext) {
     visual.run_until_parked();
-    visual.update(gpui_kit::test::TestWindowExt::render_frame);
+    visual.update(TestWindowExt::render_frame);
 }
 
 /// Runs `act` on the explorer, then lets its work and a frame finish.
@@ -69,6 +70,7 @@ pub(crate) struct FakeSources {
     pub(crate) disk: FakeDisk,
     pub(crate) pinned: Vec<Location>,
     pub(crate) cloud: Vec<crate::sources::CloudFolder>,
+    pub(crate) libraries: Vec<crate::sources::LibraryPlace>,
     pub(crate) recent: Vec<glint_model::entries::FileEntry>,
     /// The pinned folders and the recent files never come.
     pub(crate) silent: bool,
@@ -93,6 +95,11 @@ impl crate::sources::Sources for FakeSources {
 
     fn cloud(&self) -> explorer::Fut<Vec<crate::sources::CloudFolder>> {
         Box::pin(std::future::ready(self.cloud.clone()))
+    }
+
+    fn libraries(&self) -> explorer::Fut<Vec<crate::sources::LibraryPlace>> {
+        self.asked.borrow_mut().push("libraries".into());
+        Box::pin(std::future::ready(self.libraries.clone()))
     }
 
     fn folders(&self, location: &Location, hidden: bool) -> explorer::Fut<Option<Vec<(String, Location)>>> {
@@ -124,4 +131,14 @@ impl crate::sources::Sources for FakeSources {
         found.complete = !self.no_index;
         Box::pin(std::future::ready(found))
     }
+}
+
+/// Chooses the row `name` of the menu that is open, by typing it. A row with a menu of its own opens that.
+pub(crate) fn choose(visual: &mut VisualTestContext, name: &str) {
+    for letter in name.chars() {
+        visual.update(|window, cx| TestWindowExt::input(window, &letter.to_string(), cx));
+    }
+    frame(visual);
+    testing::press(visual, "enter");
+    frame(visual);
 }

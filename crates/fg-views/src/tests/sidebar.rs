@@ -1,10 +1,11 @@
 //! The sidebar in a window: a press opens a place and marks it, a drive opens into its folders without waiting, a
 //! source that never answers holds nothing up, a drive that goes away goes from the tree, the keyboard, the mirror.
 
+use crate::choices;
 use crate::sidebar::model::Section;
-use crate::sidebar::{FilesSidebar, FilesSidebarEvent, id_of, key_of, set_width, width};
-use crate::sources::CloudFolder;
-use crate::testing::{FakeSources, drive, frame, on_explorer, open};
+use crate::sidebar::{FilesSidebar, FilesSidebarEvent, id_of, key_of, key_of_library, set_width, width};
+use crate::sources::{CloudFolder, LibraryPlace};
+use crate::testing::{Asked, FakeSources, choose, drive, frame, on_explorer, open};
 use glint_core::fsx::DriveKind;
 use glint_explorer::explorer::explorer;
 use glint_explorer::explorer::fake::{FakeDisk, folder};
@@ -315,4 +316,126 @@ fn a_label_with_a_comma_finds_no_others(cx: &mut TestAppContext) {
     assert!(finds(&query, "Home, garden", &[]), "{query}");
     assert!(finds(&query, "Yard", &[]));
     assert!(!finds(&query, "Home", &[]));
+}
+
+/// Hides these sections and shows the others.
+fn hide(cx: &mut TestAppContext, sections: &[&str]) {
+    let hidden = sections.iter().map(|section| (*section).to_string()).collect();
+    cx.update(|cx| choices::change(cx, |choices| choices.hidden_sections = hidden));
+}
+
+/// A library of two folders, of which the second gets what is saved in it.
+fn papers() -> LibraryPlace {
+    LibraryPlace {
+        name: "Papers".into(),
+        file: "C:\\Libraries\\Papers.library-ms".into(),
+        folder: Location::parse("D:\\"),
+        folders: vec![
+            ("Users".into(), Location::parse("C:\\Users")),
+            ("Stick".into(), Location::parse("D:\\")),
+        ],
+    }
+}
+
+/// The sidebar with a library, with these sections hidden, and what it read.
+fn with_library(cx: &mut TestAppContext, hidden: &[&str]) -> (VisualTestContext, Asked) {
+    hide(cx, hidden);
+    let disk = disk();
+    let sources = FakeSources {
+        disk: disk.clone(),
+        libraries: vec![papers()],
+        ..FakeSources::default()
+    };
+    let asked = sources.asked.clone();
+    let build = move |window: &mut Window, cx: &mut Context<Beside>| Beside {
+        side: cx.new(|cx| FilesSidebar::with_sources(Rc::new(sources), window, cx)),
+    };
+    let (mut visual, _) = open(cx, &disk, "C:\\Users", false, build);
+    on_explorer(&mut visual, |e, cx| e.refresh_drives(cx).detach());
+    (visual, asked)
+}
+
+fn right_click(visual: &mut VisualTestContext, at: Point<Pixels>) {
+    visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::default());
+    visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::default());
+    frame(visual);
+}
+
+fn heading(section: Section) -> ElementId {
+    id_of("fg-side", section.key())
+}
+
+#[gpui_kit::test]
+fn a_library_opens_its_folder_and_shows_all_of_them(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = with_library(cx, &[]);
+    let key = key_of_library(&papers());
+    click(&mut visual, id_of("fg-side", &key));
+    assert_eq!(shown(&mut visual), "D:\\", "the folder that gets what is saved");
+    assert!(there(&mut visual, id_of("fg-side-bar", &key)), "it is marked");
+    click(&mut visual, id_of("fg-side-chevron", &key));
+    for folder in ["C:\\Users", "D:\\"] {
+        let folder = format!("{key}/{}", Location::parse(folder).fold_key());
+        assert!(there(&mut visual, id_of("fg-side", &folder)), "{folder}");
+    }
+}
+
+#[gpui_kit::test]
+fn hidden_libraries_arent_read(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked) = with_library(cx, &["library"]);
+    assert!(!asked.borrow().contains(&"libraries".to_string()));
+    let library = id_of("fg-side", &key_of_library(&papers()));
+    assert!(!there(&mut visual, library.clone()));
+    hide(&mut visual, &[]);
+    frame(&mut visual);
+    assert!(asked.borrow().contains(&"libraries".to_string()));
+    assert!(there(&mut visual, library));
+}
+
+#[gpui_kit::test]
+fn a_heading_hides_its_section_and_the_empty_part_brings_it_back(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = with_library(cx, &[]);
+    let at = glint::by_id(&mut visual, heading(Section::Drives)).bounds().center();
+    right_click(&mut visual, at);
+    choose(&mut visual, "Hide Drives");
+    assert!(!there(&mut visual, heading(Section::Drives)));
+    assert!(!there(&mut visual, row(Section::Drives, "C:\\")));
+    visual.update(|_, cx| assert!(choices::choices(cx).hidden_sections.contains("drives")));
+    let tree = glint::bounds_of(&mut visual, "fg-side-tree");
+    right_click(&mut visual, point(tree.center().x, tree.bottom() - px(10.)));
+    choose(&mut visual, "Drives");
+    assert!(there(&mut visual, row(Section::Drives, "C:\\")));
+}
+
+/// Without a section to press, the row of the home page has the menu.
+#[gpui_kit::test]
+fn with_every_section_hidden_the_home_page_and_its_menu_are_left(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = with_library(cx, &Section::SWITCHED.map(Section::key));
+    assert!(!there(&mut visual, heading(Section::Pinned)));
+    click(&mut visual, heading(Section::Home));
+    visual.update(|window, cx| window.click("fg-side-tree", cx));
+    glint::press(&mut visual, "home");
+    glint::press(&mut visual, "shift-f10");
+    choose(&mut visual, "Tags");
+    assert!(there(&mut visual, heading(Section::Tags)));
+}
+
+#[gpui_kit::test]
+fn a_librarys_menu_opens_its_properties(cx: &mut TestAppContext) {
+    thread_local! {
+        static ASKED: RefCell<Vec<std::path::PathBuf>> = const { RefCell::new(Vec::new()) };
+    }
+    let _guard = glint::lock();
+    let (mut visual, _) = with_library(cx, &[]);
+    visual.update(|_, cx| {
+        glint_views::components::menus::use_properties(cx, Rc::new(|paths, _, _| ASKED.set(paths)));
+    });
+    let line = id_of("fg-side", &key_of_library(&papers()));
+    let at = glint::by_id(&mut visual, line).bounds().center();
+    right_click(&mut visual, at);
+    choose(&mut visual, "Properties");
+    assert_eq!(ASKED.take(), [papers().file]);
 }

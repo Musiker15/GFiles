@@ -1,7 +1,8 @@
 //! What the sidebar and the home page show that Glint's explorer doesn't hold: Windows' pinned folders, the cloud
-//! providers' folders, the folders in a folder, the files used lately and those with a tag. All of it is read off the UI thread; a
-//! source that never answers leaves its part of the view empty and holds nothing up.
+//! providers' folders, the libraries, the folders in a folder, the files used lately and those with a tag. All of it is
+//! read off the UI thread; a source that never answers leaves its part of the view empty and holds nothing up.
 
+use fg_properties::LibraryFile;
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_core::shell::in_sta;
 use glint_explorer::core_bridge::{self, Core};
@@ -26,6 +27,19 @@ pub struct CloudFolder {
     pub path: PathBuf,
 }
 
+/// A library of Windows, which has at least one folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LibraryPlace {
+    /// What Windows calls it.
+    pub name: String,
+    /// The file that holds it.
+    pub file: PathBuf,
+    /// The folder that gets what is saved in it, or its first.
+    pub folder: Location,
+    /// All its folders by name.
+    pub folders: Vec<(String, Location)>,
+}
+
 /// The files with a tag, as far as they are known.
 #[derive(Clone, Debug, Default)]
 pub struct Marked {
@@ -42,6 +56,8 @@ pub trait Sources {
     fn pinned(&self) -> Fut<Vec<Location>>;
     /// The cloud folders File Explorer shows beside the drives.
     fn cloud(&self) -> Fut<Vec<CloudFolder>>;
+    /// The libraries File Explorer shows at its side, by name.
+    fn libraries(&self) -> Fut<Vec<LibraryPlace>>;
     /// The folders in `location`, by name, hidden ones with `hidden` only. `None` when it can't be listed.
     fn folders(&self, location: &Location, hidden: bool) -> Fut<Option<Vec<(String, Location)>>>;
     /// The files used lately, the latest first.
@@ -111,6 +127,19 @@ impl Sources for PcSources {
         Box::pin(async { spawn_blocking(cloud_folders).await.unwrap_or_default() })
     }
 
+    fn libraries(&self) -> Fut<Vec<LibraryPlace>> {
+        Box::pin(async {
+            let found = spawn_blocking(fg_properties::libraries).await;
+            let found = found.unwrap_or_else(|error| Err(std::io::Error::other(error)));
+            found
+                .inspect_err(|error| glint_core::crash::note(format_args!("couldn't list the libraries: {error}")))
+                .unwrap_or_default()
+                .into_iter()
+                .filter_map(library_place)
+                .collect()
+        })
+    }
+
     fn folders(&self, location: &Location, hidden: bool) -> Fut<Option<Vec<(String, Location)>>> {
         folders_in(&*self.listing, location, hidden)
     }
@@ -148,6 +177,25 @@ impl Sources for PcSources {
             asking.await.unwrap_or_default()
         })
     }
+}
+
+fn library_place(library: LibraryFile) -> Option<LibraryPlace> {
+    let folder = library
+        .shows
+        .default
+        .as_ref()
+        .or_else(|| library.shows.folders.first())?;
+    let named = |folder: &PathBuf| {
+        let location = Location::from_path(folder);
+        let name = folder.file_name().map(|name| name.display().to_string());
+        (name.unwrap_or_else(|| location.text().into_owned()), location)
+    };
+    Some(LibraryPlace {
+        name: library.name,
+        file: library.path,
+        folder: Location::from_path(folder),
+        folders: library.shows.folders.iter().map(named).collect(),
+    })
 }
 
 /// How many files with a tag are looked at for the latest ones: the index has them in an order of its own.
