@@ -1,6 +1,7 @@
 mod archive;
 mod follow;
 mod found;
+mod layouts;
 mod marks;
 mod registry;
 mod settings;

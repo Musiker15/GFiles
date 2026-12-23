@@ -6,10 +6,10 @@ use fg_views::layout_menu::first_layouts;
 use fg_views::settings;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
-use glint_model::columns::{COLUMN_ORDER, ColumnId};
-use glint_model::entries::SortKey;
+use glint_model::columns::{ColumnId, offered};
+use glint_model::entries::{Folders, SortKey};
 use glint_model::grid::TILE_SIZES;
-use glint_model::groups::GROUP_BYS;
+use glint_model::groups::{DateUnit, GROUP_BYS, GroupBy};
 use glint_model::store::{Backdrop, Theme};
 use serde_json::Value;
 
@@ -46,7 +46,11 @@ fn px_of(width: f64) -> SharedString {
 }
 
 fn column(id: ColumnId) -> SharedString {
-    i18n::translate(id.def().label)
+    match id {
+        // The name programs use, as `System.Author`, without what comes before.
+        ColumnId::Property(prop) => prop.name().rsplit('.').next().unwrap_or_default().to_string().into(),
+        _ => i18n::translate(id.def().label),
+    }
 }
 
 /// The sections of the sidebar and the parts of the home page fold by such a `word`.
@@ -95,8 +99,11 @@ pub(crate) fn name(set: &Set) -> SharedString {
         Set::ConfirmDelete(_) => t!("Ask before moving to the Recycle Bin"),
         Set::Thumbnails(_) => t!("Thumbnails in the list"),
         Set::Sort(_) => t!("Sort by"),
-        Set::FoldersFirst(_) => t!("Folders first"),
+        Set::Place(_) => t!("Order of files and folders"),
         Set::GroupBy(_) => t!("Group by"),
+        Set::GroupUnit(_) => t!("Group dates by"),
+        Set::GroupDescending(_) => t!("Groups in descending order"),
+        Set::FitColumns(_) => t!("Fit the columns to what is in them"),
         Set::PerFolder(_) => t!("Each folder keeps its own view"),
         Set::Columns(_) => t!("Columns"),
         Set::Width(id, _) => t!("Width of the column {column}", column = column(*id)),
@@ -165,10 +172,13 @@ pub(crate) fn value(set: &Set) -> SharedString {
             name.map(|(_, name)| name).unwrap_or_default()
         }
         Set::Sort(sort) => {
-            let by = COLUMN_ORDER.iter().find(|id| id.def().sort == sort.key);
-            let by = match by {
-                Some(id) if sort.key != SortKey::Name => column(*id),
-                _ => t!("Name"),
+            let by = match sort.key {
+                SortKey::Name => t!("Name"),
+                SortKey::Property(prop) => column(ColumnId::Property(prop)),
+                key => {
+                    let id = offered(false).into_iter().find(|id| id.def().sort == key);
+                    id.map(column).unwrap_or_default()
+                }
             };
             if sort.desc {
                 t!("{column}, descending", column = by)
@@ -178,8 +188,18 @@ pub(crate) fn value(set: &Set) -> SharedString {
         }
         Set::GroupBy(by) => {
             let option = GROUP_BYS.iter().find(|option| option.by == *by);
-            option.map(|option| i18n::translate(option.label)).unwrap_or_default()
+            match by {
+                GroupBy::Name => t!("Name"),
+                GroupBy::Column(id) => column(*id),
+                _ => option.map(|option| i18n::translate(option.label)).unwrap_or_default(),
+            }
         }
+        Set::Place(Folders::First) => t!("Folders first"),
+        Set::Place(Folders::Last) => t!("Files first"),
+        Set::Place(Folders::Mixed) => t!("Files and folders together"),
+        Set::GroupUnit(DateUnit::Year) => t!("Year"),
+        Set::GroupUnit(DateUnit::Month) => t!("Month"),
+        Set::GroupUnit(DateUnit::Day) => t!("Day"),
         Set::Columns(ids) if ids.is_empty() => t!("None"),
         Set::Columns(ids) => {
             let names: Vec<SharedString> = ids.iter().map(|id| column(*id)).collect();
@@ -220,7 +240,8 @@ pub(crate) fn value(set: &Set) -> SharedString {
         | Set::Hidden(is)
         | Set::ConfirmDelete(is)
         | Set::Thumbnails(is)
-        | Set::FoldersFirst(is)
+        | Set::GroupDescending(is)
+        | Set::FitColumns(is)
         | Set::PerFolder(is)
         | Set::SidebarOpen(is)
         | Set::RestoreTabs(is)
@@ -253,7 +274,7 @@ fn theirs(key: &str) -> Option<SharedString> {
         "ShowFilterHeader" => t!("Filter above the list"),
         "EnableThumbnailCache" | "ThumbnailCacheSizeLimit" => t!("Thumbnail cache"),
         "EnableSmoothScrolling" => t!("Smooth scrolling"),
-        "DefaultSortOption" | "DefaultSortFilesFirst" | "DefaultSortColumnId" => t!("Sort by"),
+        "DefaultSortOption" => t!("Sort by"),
         "ColumnsViewSize" => t!("Size of the items in columns"),
         "ShowBackgroundRunningNotification" => t!("Notice that the app keeps running"),
         "OpenInIDEOption" | "IDEPath" => t!("Open in an IDE"),
@@ -265,11 +286,10 @@ fn theirs(key: &str) -> Option<SharedString> {
         | "ShowCreateFolderWithSelection"
         | "ShowCreateAlternateDataStream"
         | "ShowCreateShortcut" => t!("Entries of the context menu"),
-        "DefaultPropertyColumns" | "AutoSizeColumnsInDetailsLayout" => t!("Columns"),
         _ if key.starts_with("AppThemeBackgroundImage") => t!("Background image"),
         _ if key.starts_with("AppTheme") => t!("Colors of the window"),
         _ if key.starts_with("Archive") => t!("How archives are created"),
-        _ if key.starts_with("DefaultGroup") || key == "DefaultDirectoryGroupDirection" => t!("Group by"),
+        "DefaultGroupOption" => t!("Group by"),
         _ if key.ends_with("Section") || key.ends_with("SectionExpanded") => t!("Sections of the sidebar"),
         _ if key.starts_with("Show") && key.ends_with("Column") => t!("Columns"),
         _ => return None,
@@ -281,7 +301,6 @@ fn their_value(without: &Without) -> Option<SharedString> {
     match (without.key.as_str(), &without.value) {
         ("AppThemeBackdropMaterial", _) => Some(t!("Acrylic")),
         ("DeleteConfirmationPolicy", _) => Some(t!("Never")),
-        ("DefaultSortFilesFirst", _) => Some(t!("Files first")),
         (_, Value::Bool(is)) => Some(on(*is)),
         (_, Value::String(text)) if !text.trim().is_empty() => Some(text.clone().into()),
         _ => None,

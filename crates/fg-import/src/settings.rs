@@ -1,13 +1,14 @@
 //! What Files' settings are in GFiles, and which have no counterpart there.
 
 use crate::defaults;
+use crate::layouts::{date_unit, folders, group_by, in_order, of_id, sort_key};
 use glint_model::columns::ColumnId;
-use glint_model::entries::{Sort, SortKey};
+use glint_model::entries::{Folders, Sort};
 use glint_model::grid::{CARDS_DEFAULT, CARDS_SIZES, NAMES_DEFAULT, NAMES_SIZES, TILE_SIZES, TileSize};
-use glint_model::groups::GroupBy;
+use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use glint_model::num::nearest_f32;
-use glint_model::store::{Backdrop, ColumnWidths, Settings, Theme};
+use glint_model::store::{Backdrop, Settings, Theme};
 use serde_json::{Map, Value};
 use std::collections::{BTreeSet, HashSet};
 
@@ -145,10 +146,16 @@ pub enum Set {
     Thumbnails(bool),
     /// How a folder is sorted.
     Sort(Sort),
-    /// Whether folders come before files.
-    FoldersFirst(bool),
+    /// Where folders stand among the files.
+    Place(Folders),
     /// How a folder is grouped.
     GroupBy(GroupBy),
+    /// How long a stretch of time each group by a date is.
+    GroupUnit(DateUnit),
+    /// Whether the groups stand the other way round.
+    GroupDescending(bool),
+    /// Whether columns fit what is in them when a folder opens.
+    FitColumns(bool),
     /// Whether each folder keeps a view of its own.
     PerFolder(bool),
     /// The columns after the name.
@@ -235,14 +242,14 @@ impl Set {
             Self::ConfirmDelete(_) => Self::ConfirmDelete(settings.file_ops.confirm_delete),
             Self::Thumbnails(_) => Self::Thumbnails(settings.preview.list_thumbnails),
             Self::Sort(_) => Self::Sort(settings.sort),
-            Self::FoldersFirst(_) => Self::FoldersFirst(settings.folders_first),
+            Self::Place(_) => Self::Place(settings.folders()),
             Self::GroupBy(_) => Self::GroupBy(settings.group_by),
+            Self::GroupUnit(_) => Self::GroupUnit(settings.group_unit),
+            Self::GroupDescending(_) => Self::GroupDescending(settings.list.groups_desc),
+            Self::FitColumns(_) => Self::FitColumns(settings.list.fit_columns),
             Self::PerFolder(_) => Self::PerFolder(settings.folder.per_folder_views),
             Self::Columns(_) => Self::Columns(settings.list_columns.clone()),
-            Self::Width(column, _) => {
-                let mut widths = settings.columns.clone();
-                Self::Width(*column, (*width_of(&mut widths, *column)?)?)
-            }
+            Self::Width(column, _) => Self::Width(*column, settings.columns.get(column.def().width)?),
             Self::FirstLayout(_) => Self::FirstLayout(look.choices.habits.first_layout),
             Self::TileSize(_) => Self::TileSize(settings.tile_size),
             Self::NamesSize(_) => Self::NamesSize(look.names_size),
@@ -278,17 +285,6 @@ impl Set {
             Self::KeepInTray(_) => Self::KeepInTray(settings.startup.keep_in_tray),
             Self::TrayIcon(_) => Self::TrayIcon(!settings.tray.hide_icon),
         })
-    }
-}
-
-/// Where a column's width is kept, for those Files has too.
-fn width_of(widths: &mut ColumnWidths, column: ColumnId) -> Option<&mut Option<f64>> {
-    match column {
-        ColumnId::Modified => Some(&mut widths.date),
-        ColumnId::Type => Some(&mut widths.r#type),
-        ColumnId::Size => Some(&mut widths.size),
-        ColumnId::Label => Some(&mut widths.label),
-        _ => None,
     }
 }
 
@@ -330,15 +326,14 @@ impl Change {
             Set::ConfirmDelete(asks) => settings.file_ops.confirm_delete = *asks,
             Set::Thumbnails(shown) => settings.preview.list_thumbnails = *shown,
             Set::Sort(sort) => settings.sort = *sort,
-            Set::FoldersFirst(first) => settings.folders_first = *first,
+            Set::Place(folders) => settings.set_folders(*folders),
             Set::GroupBy(by) => settings.group_by = *by,
+            Set::GroupUnit(unit) => settings.group_unit = *unit,
+            Set::GroupDescending(desc) => settings.list.groups_desc = *desc,
+            Set::FitColumns(on) => settings.list.fit_columns = *on,
             Set::PerFolder(own) => settings.folder.per_folder_views = *own,
             Set::Columns(columns) => settings.list_columns.clone_from(columns),
-            Set::Width(column, width) => {
-                if let Some(slot) = width_of(&mut settings.columns, *column) {
-                    *slot = Some(*width);
-                }
-            }
+            Set::Width(column, width) => settings.columns.set(column.def().width, Some(*width)),
             Set::FirstLayout(layout) => look.choices.habits.first_layout = *layout,
             Set::TileSize(size) => settings.tile_size = *size,
             Set::NamesSize(step) => look.names_size = *step,
@@ -384,11 +379,7 @@ impl Change {
                 let group = self.group;
                 Self { group, set }.apply(settings, look);
             }
-            (None, Set::Width(column, _)) => {
-                if let Some(slot) = width_of(&mut settings.columns, *column) {
-                    *slot = None;
-                }
-            }
+            (None, Set::Width(column, _)) => settings.columns.set(column.def().width, None),
             (None, _) => {}
         }
     }
@@ -624,47 +615,37 @@ impl Reader<'_> {
     }
 
     fn layout(&mut self) {
-        let key = match self.number("DefaultSortOption") {
-            Some(0) => Some(SortKey::Name),
-            Some(1) => Some(SortKey::Modified),
-            Some(3) => Some(SortKey::Size),
-            Some(4) => Some(SortKey::Type),
-            Some(6) => Some(SortKey::Label),
-            Some(2 | 5 | 7..=10) => {
+        let named = self.value("DefaultSortColumnId");
+        let key = self.number("DefaultSortOption").and_then(|option| match option {
+            // Only the Recycle Bin has something to sort by there.
+            7 | 8 => {
                 self.without("DefaultSortOption");
                 None
             }
-            _ => None,
-        };
-        let desc = match self.number("DefaultDirectorySortDirection") {
-            Some(0) => Some(false),
-            Some(1) => Some(true),
-            _ => None,
-        };
+            _ => sort_key(option, named.as_str().unwrap_or_default()),
+        });
+        let desc = self.descending("DefaultDirectorySortDirection");
         let sort = key.zip(desc).map(|(key, desc)| Set::Sort(Sort { key, desc }));
         self.set(Group::Layout, sort);
 
         let among = self.flag("DefaultSortDirectoriesAlongsideFiles");
-        let after = self.flag("DefaultSortFilesFirst");
-        if after == Some(true) {
-            self.without("DefaultSortFilesFirst");
-        }
-        let first = among.zip(after).map(|(among, after)| !among && !after);
-        self.set(Group::Layout, first.map(Set::FoldersFirst));
+        let files_first = self.flag("DefaultSortFilesFirst");
+        let place = among.zip(files_first).map(|(among, first)| folders(among, first));
+        self.set(Group::Layout, place.map(Set::Place));
 
-        let by = match self.number("DefaultGroupOption") {
-            Some(0) => Some(GroupBy::None),
-            Some(2) => Some(GroupBy::Date),
-            Some(4) => Some(GroupBy::Size),
-            Some(5) => Some(GroupBy::Type),
-            Some(7) => Some(GroupBy::Label),
-            Some(1 | 3 | 6 | 8..=11) => {
+        let named = self.value("DefaultGroupColumnId");
+        let by = self.number("DefaultGroupOption").and_then(|option| match option {
+            8 | 9 => {
                 self.without("DefaultGroupOption");
                 None
             }
-            _ => None,
-        };
+            _ => group_by(option, named.as_str().unwrap_or_default()),
+        });
         self.set(Group::Layout, by.map(Set::GroupBy));
+        let unit = self.number("DefaultGroupByDateUnit").and_then(date_unit);
+        self.set(Group::Layout, unit.map(Set::GroupUnit));
+        let desc = self.descending("DefaultDirectoryGroupDirection");
+        self.set(Group::Layout, desc.map(Set::GroupDescending));
 
         let all_alike = self.flag("SyncFolderPreferencesAcrossDirectories");
         self.set(Group::Layout, all_alike.map(|alike| Set::PerFolder(!alike)));
@@ -694,56 +675,89 @@ impl Reader<'_> {
         );
     }
 
-    fn columns(&mut self) {
-        /// Files' columns that GFiles has too, in the order Files begins with: the name in `ColumnOrder`, whether it
-        /// is shown, its width.
-        const COLUMNS: [(&str, &str, &str, ColumnId); 4] = [
-            ("Files.Tags", "ShowFileTagColumn", "TagColumnWidth", ColumnId::Label),
-            (
-                "System.DateModified",
-                "ShowDateColumn",
-                "DateModifiedColumnWidth",
-                ColumnId::Modified,
-            ),
-            (
-                "System.ItemTypeText",
-                "ShowTypeColumn",
-                "TypeColumnWidth",
-                ColumnId::Type,
-            ),
-            ("System.Size", "ShowSizeColumn", "SizeColumnWidth", ColumnId::Size),
-        ];
-        let order: Option<Vec<String>> = match self.value("ColumnOrder") {
-            Value::Null => Some(Vec::new()),
-            Value::Array(names) => Some(names.iter().filter_map(|n| n.as_str().map(String::from)).collect()),
+    /// `SortDirection.cs`
+    fn descending(&mut self, key: &'static str) -> Option<bool> {
+        match self.number(key)? {
+            0 => Some(false),
+            1 => Some(true),
             _ => None,
+        }
+    }
+
+    fn columns(&mut self) {
+        /// Files' columns that say something in any folder: the name in `ColumnOrder`, whether it is shown, its width.
+        const COLUMNS: [(&str, &str, &str); 5] = [
+            ("Files.Tags", "ShowFileTagColumn", "TagColumnWidth"),
+            ("System.DateModified", "ShowDateColumn", "DateModifiedColumnWidth"),
+            ("System.DateCreated", "ShowDateCreatedColumn", "DateCreatedColumnWidth"),
+            ("System.ItemTypeText", "ShowTypeColumn", "TypeColumnWidth"),
+            ("System.Size", "ShowSizeColumn", "SizeColumnWidth"),
+        ];
+        let fits = self.flag("AutoSizeColumnsInDetailsLayout");
+        self.set(Group::Layout, fits.map(Set::FitColumns));
+
+        let words = |value: &Value| -> Option<Vec<String>> {
+            match value {
+                Value::Null => Some(Vec::new()),
+                Value::Array(words) => Some(words.iter().filter_map(|n| n.as_str().map(String::from)).collect()),
+                _ => None,
+            }
         };
-        let mut shown = Some(Vec::new());
-        for (name, flag, _, column) in COLUMNS {
+        let order = words(&self.value("ColumnOrder"));
+        // Each is a property's name and the width it has, if someone dragged it.
+        let added = words(&self.value("DefaultPropertyColumns")).unwrap_or_default();
+        let added: Vec<(&str, Option<f64>)> = added
+            .iter()
+            .map(|entry| match entry.rsplit_once('|') {
+                Some((id, width)) => (id, width.parse().ok()),
+                None => (entry.as_str(), None),
+            })
+            .collect();
+        let properties: Vec<&str> = added.iter().map(|(id, _)| *id).collect();
+        let mut shown = Some(properties.clone());
+        for (id, flag, _) in COLUMNS {
             let flag = self.flag(flag);
             shown = shown.zip(flag).map(|(mut shown, flag)| {
                 if flag {
-                    shown.push((name, column));
+                    shown.push(id);
                 }
                 shown
             });
         }
-        let columns = order.zip(shown).map(|(order, mut shown)| {
-            shown.sort_by_key(|(name, _)| order.iter().position(|n| n == name).unwrap_or(usize::MAX));
-            let ours = |column: &&ColumnId| COLUMNS.iter().all(|(.., theirs)| theirs != *column);
-            let only_here = self.now.list_columns.iter().filter(ours).copied();
-            shown.into_iter().map(|(_, column)| column).chain(only_here).collect()
+        let columns = order.zip(shown).map(|(order, shown)| {
+            let order: Vec<&str> = order.iter().map(String::as_str).collect();
+            let ids = in_order(&order, &properties)
+                .into_iter()
+                .filter(|id| shown.contains(id));
+            let mut columns: Vec<ColumnId> = ids.filter_map(of_id).collect();
+            let theirs = |column: &ColumnId| COLUMNS.iter().any(|(id, ..)| of_id(id) == Some(*column));
+            for column in &self.now.list_columns {
+                if !theirs(column) && !columns.contains(column) {
+                    columns.push(*column);
+                }
+            }
+            columns
         });
         self.set(Group::Layout, columns.map(Set::Columns));
 
-        for (.., key, column) in COLUMNS {
+        for (id, _, key) in COLUMNS {
             let value = self.value(key);
             // Someone dragged it. The width Files begins with says nothing about GFiles' columns.
             if !defaults::is_default(key, &value) {
-                let width = value.as_f64().map(|width| width.clamp(COLUMN.0, COLUMN.1));
-                self.set(Group::Layout, width.map(|width| Set::Width(column, width)));
+                self.width(id, value.as_f64());
             }
         }
+        for (id, width) in added {
+            self.width(id, width);
+        }
+    }
+
+    fn width(&mut self, id: &str, width: Option<f64>) {
+        let set = of_id(id).zip(width.filter(|width| width.is_finite()));
+        self.set(
+            Group::Layout,
+            set.map(|(column, width)| Set::Width(column, width.clamp(COLUMN.0, COLUMN.1))),
+        );
     }
 
     fn sidebar(&mut self) {

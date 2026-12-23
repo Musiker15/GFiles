@@ -1,6 +1,7 @@
 use super::{Dir, TAGS};
 use crate::WindowLook;
 use crate::found::read_with;
+use crate::registry::Listed;
 use crate::{Files, Tag, find};
 use glint_model::store::Settings;
 use std::path::PathBuf;
@@ -71,7 +72,7 @@ fn colors_come_with_and_without_alpha() {
     // Files writes a mark in front of some of its files.
     dir.file("filetags.json", format!("\u{feff}{TAGS}"));
     dir.file("user_settings.json", "\u{feff}{\"ShowHiddenItems\":true}");
-    let source = read_with(&files(&dir), || Ok(Vec::new()));
+    let source = read_with(&files(&dir), || Ok(Listed::default()));
     let tag = |uid: &str, name: &str, color| Tag {
         uid: uid.into(),
         name: name.into(),
@@ -92,7 +93,7 @@ fn tags_nobody_changed_are_the_four_files_begins_with() {
     let dir = Dir::new("defaults");
     dir.file("user_settings.json", "{}");
     let names = |dir: &Dir| -> Vec<String> {
-        let read = read_with(&files(dir), || Ok(Vec::new()));
+        let read = read_with(&files(dir), || Ok(Listed::default()));
         read.tags.into_iter().map(|tag| tag.name).collect()
     };
     assert_eq!(names(&dir), ["Home", "Work", "Photos", "Important"]);
@@ -109,7 +110,7 @@ fn a_broken_tag_list_falls_back_to_the_settings_alone() {
     let dir = Dir::new("broken");
     dir.file("filetags.json", r#"{"FileTagList":[{"TagNa"#);
     dir.file("user_settings.json", r#"{"ShowHiddenItems":true}"#);
-    let source = read_with(&files(&dir), || Ok(Vec::new()));
+    let source = read_with(&files(&dir), || Ok(Listed::default()));
     assert_eq!(source.tags, []);
     assert!(source.tagged.is_err());
     assert_eq!(source.settings.unwrap()["ShowHiddenItems"], true);
@@ -120,7 +121,7 @@ fn broken_settings_leave_the_tags_and_are_not_taken_for_defaults() {
     let dir = Dir::new("settings");
     dir.file("filetags.json", TAGS);
     dir.file("user_settings.json", "[1, 2");
-    let source = read_with(&files(&dir), || Ok(Vec::new()));
+    let source = read_with(&files(&dir), || Ok(Listed::default()));
     assert_eq!(source.tags.len(), 2);
     assert_eq!(source.tagged, Ok(Vec::new()));
     assert_eq!(source.settings, None);

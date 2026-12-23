@@ -1,8 +1,10 @@
-//! What Files' list of tagged items is worth today: the stream `:files` at an item is what Files itself reads, and
-//! an item moved by another program is found by its number.
+//! What Files' lists of tagged items and of folders with a layout are worth today. For a tag the stream `:files` at an
+//! item is what Files itself reads. An item or a folder moved by another program is found by its number.
 
-use crate::{Tagged, by_number};
+use crate::{FolderLayout, Tagged, by_number};
 use glint_core::marks::caps;
+use glint_model::location::Location;
+use glint_model::store::FolderView;
 use glint_win::volumes::NoDiskDialogs;
 use std::collections::HashSet;
 use std::io::{self, Read as _};
@@ -46,7 +48,7 @@ enum Now {
 /// Looks at each of `tagged`. Only reads, and brings no file down from the cloud. Blocks.
 #[must_use]
 pub fn follow(tagged: Vec<Tagged>) -> Followed {
-    let up = roots_up(&tagged);
+    let up = roots_up(tagged.iter().map(|item| item.path.as_path()));
     let mut followed = Followed {
         tagged: Vec::with_capacity(tagged.len()),
         moved: 0,
@@ -113,10 +115,7 @@ fn look(item: Tagged) -> Now {
 fn moved(item: &Tagged) -> Option<Tagged> {
     let path = by_number::path_of(&root_of(&item.path)?, item.id?)?;
     // Deleted, which isn't moved.
-    let in_bin = path
-        .components()
-        .any(|part| part.as_os_str().eq_ignore_ascii_case("$Recycle.Bin"));
-    if in_bin {
+    if in_bin(&path) {
         return None;
     }
     let uids = stream(&path).ok()?;
@@ -158,12 +157,66 @@ pub(crate) fn root_of(path: &Path) -> Option<PathBuf> {
     Some(root.into())
 }
 
-/// The roots of `tagged` that answer in time. Each is asked on a thread of its own, which ends when Windows gives up
+/// The folders with a layout of their own as they are now.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct FollowedLayouts {
+    /// Each folder once, where it is, with its view. One on a drive that doesn't answer stays as Files listed it.
+    pub views: Vec<(Location, FolderView)>,
+    /// How many of these another program moved.
+    pub moved: usize,
+    /// How many are gone from their drive.
+    pub not_found: usize,
+}
+
+/// Looks for the folder of each of `layouts`. Only reads. Blocks.
+#[must_use]
+pub fn follow_layouts(layouts: Vec<FolderLayout>) -> FollowedLayouts {
+    let up = roots_up(layouts.iter().map(|layout| layout.path.as_path()));
+    let mut followed = FollowedLayouts::default();
+    let mut seen = HashSet::new();
+    let mut gone = Vec::new();
+    for layout in layouts {
+        let place = Location::from_path(&layout.path);
+        let root = root_of(&layout.path);
+        let there = match &root {
+            Some(root) => !up.contains(root) || layout.path.is_dir(),
+            None => place.is_recycle_bin(),
+        };
+        if !there {
+            gone.push((root, layout));
+        } else if seen.insert(place.lower_key()) {
+            followed.views.push((place, layout.view));
+        }
+    }
+    // Those that moved come after those that didn't: a folder that has a layout under its own path keeps that one.
+    for (root, layout) in gone {
+        let path = root.zip(layout.id).and_then(|(root, id)| by_number::path_of(&root, id));
+        match path.filter(|path| !in_bin(path) && path.is_dir()) {
+            Some(path) => {
+                let place = Location::from_path(path);
+                if seen.insert(place.lower_key()) {
+                    followed.moved += 1;
+                    followed.views.push((place, layout.view));
+                }
+            }
+            None => followed.not_found += 1,
+        }
+    }
+    followed
+}
+
+/// Whether `path` is in a drive's Recycle Bin.
+fn in_bin(path: &Path) -> bool {
+    path.components()
+        .any(|part| part.as_os_str().eq_ignore_ascii_case("$Recycle.Bin"))
+}
+
+/// The roots of `paths` that answer in time. Each is asked on a thread of its own, which ends when Windows gives up
 /// on a server.
-fn roots_up(tagged: &[Tagged]) -> HashSet<PathBuf> {
+fn roots_up<'a>(paths: impl Iterator<Item = &'a Path>) -> HashSet<PathBuf> {
     let (send, answers) = mpsc::channel();
     let mut asked = HashSet::new();
-    for root in tagged.iter().filter_map(|item| root_of(&item.path)) {
+    for root in paths.filter_map(root_of) {
         if asked.insert(root.clone()) {
             let send = send.clone();
             std::thread::spawn(move || {

@@ -85,6 +85,7 @@ fn source(dir: &Dir, tagged: Vec<Tagged>) -> Source {
         from: dir.join("filetags.json"),
         tags: vec![tag("g", "Garden", 0x0000_72BD), tag("b", "Bills", 0x00D9_5319)],
         tagged: Ok(tagged),
+        layouts: Ok(Vec::new()),
         settings: None,
     }
 }

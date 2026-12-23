@@ -2,13 +2,13 @@
 
 use super::*;
 use crate::from_files::{self, Reader, words};
-use fg_import::{Set, Source, Tag, Tagged};
+use fg_import::{FolderLayout, Set, Source, Tag, Tagged};
 use glint_core::host::ipc::Channel;
 use glint_core::marks::import::Became;
 use glint_core::marks::{ImportOptions, ImportPlan, ImportReport, Marks, Progress};
 use glint_explorer::state;
 use glint_model::habits::SWITCHES;
-use glint_model::store::{Settings, Theme};
+use glint_model::store::{FolderView, FolderViewPatch, MAX_FOLDER_VIEWS, Settings, Theme, ViewMode};
 use glint_views::components::menus;
 use glint_views::dialogs::action_run::{CoreError, Fut as Call};
 use glint_views::dialogs::marks_import::Backend;
@@ -137,6 +137,7 @@ fn source(file: &Own) -> Source {
             id: None,
             uids: vec![GARDEN.into()],
         }]),
+        layouts: Ok(Vec::new()),
         settings: Some(settings),
     }
 }
@@ -242,6 +243,7 @@ fn the_dialog_says_what_it_found(cx: &mut TestAppContext) {
     let mut rig = Rig::new(cx, of(&file));
     assert_eq!(rig.label("from-files-tags-found"), "2 tags · 1 item");
     assert!(rig.has("from-files-pinned"));
+    assert!(!rig.has("from-files-layouts"), "there are none to speak of");
     assert!(!rig.has("from-files-change-0"), "a group is folded at first");
     rig.click("from-files-more-look");
     assert_eq!(rig.label("from-files-change-0"), "Theme: now System, then Dark");
@@ -595,4 +597,152 @@ fn every_switch_and_menu_entry_has_a_name_of_its_own() {
     }
     let all: std::collections::BTreeSet<_> = menus::Optional::ALL.map(|entry| entry.key().to_string()).into();
     assert_eq!(look.choices.menu_left_out, all);
+}
+
+/// Folders of the test's own, gone when it ends.
+struct Folders(PathBuf);
+
+impl Folders {
+    fn new(name: &str, folders: &[&str]) -> Self {
+        let root = std::env::temp_dir().join(format!("fg-from-files-{}-{name}", std::process::id()));
+        for folder in folders {
+            std::fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        Self(root)
+    }
+
+    fn place(&self, name: &str) -> Location {
+        Location::from_path(self.0.join(name))
+    }
+
+    /// A Files that shows each of `folders` as cards, and has no tags and no settings.
+    fn as_cards(&self, folders: &[&str]) -> Fake {
+        let layouts = folders.iter().map(|name| FolderLayout {
+            path: self.0.join(name),
+            id: None,
+            view: cards(),
+        });
+        Fake {
+            files: Some(Source {
+                from: PathBuf::from("C:\\files\\filetags.json"),
+                tags: Vec::new(),
+                tagged: Ok(Vec::new()),
+                layouts: Ok(layouts.collect()),
+                settings: None,
+            }),
+            ..Fake::default()
+        }
+    }
+}
+
+impl Drop for Folders {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+fn cards() -> FolderView {
+    FolderView {
+        view: Some(ViewMode::Cards),
+        ..FolderView::default()
+    }
+}
+
+/// The layout kept for `place`.
+fn kept(visual: &mut VisualTestContext, place: &Location) -> Option<ViewMode> {
+    read(visual, |e| e.memory().folder_view(place).and_then(|own| own.view))
+}
+
+/// Someone shows these folders as a grid.
+fn as_grid(visual: &mut VisualTestContext, places: impl IntoIterator<Item = Location>) {
+    let view = FolderView {
+        view: Some(ViewMode::Grid),
+        at: 5,
+        ..FolderView::default()
+    };
+    let views = places.into_iter().map(|place| (place, Some(view.clone()))).collect();
+    visual.update(|_, cx| explorer::explorer(cx).update(cx, |e, cx| e.put_folder_views(views, cx)));
+}
+
+#[gpui_kit::test]
+fn single_folders_get_their_layouts_and_lose_them_with_undo(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let folders = Folders::new("come", &["a", "b", "c"]);
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let [a, b, c] = ["a", "b", "c"].map(|name| folders.place(name));
+    as_grid(&mut visual, [c.clone()]);
+    let mut rig = Rig::in_window(visual, folders.as_cards(&["a", "b", "c", "gone"])).read();
+    assert_eq!(rig.label("from-files-layouts-found"), "2 folders");
+    assert_eq!(
+        rig.label("from-files-layouts-own"),
+        "With another layout here, which they keep: 1"
+    );
+    assert_eq!(rig.label("from-files-layouts-gone"), "Not found, so left out: 1");
+    assert_eq!(kept(&mut rig.visual, &a), None, "nothing happens before Take over");
+    rig.take_over();
+    let now = |rig: &mut Rig| [&a, &b, &c].map(|place| kept(&mut rig.visual, place));
+    assert_eq!(
+        now(&mut rig),
+        [Some(ViewMode::Cards), Some(ViewMode::Cards), Some(ViewMode::Grid)],
+        "a layout someone chose here stays"
+    );
+    // Someone changes one of them since.
+    as_grid(&mut rig.visual, [b.clone()]);
+    rig.click("from-files-undo");
+    assert_eq!(now(&mut rig), [None, Some(ViewMode::Grid), Some(ViewMode::Grid)]);
+}
+
+#[gpui_kit::test]
+fn unticked_the_layouts_stay_behind(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let folders = Folders::new("unticked", &["a"]);
+    let mut rig = Rig::new(cx, folders.as_cards(&["a"]));
+    rig.click("from-files-layouts");
+    assert!(
+        testing::by_id(&mut rig.visual, "from-files-apply")
+            .disabled()
+            .unwrap_or(false)
+    );
+    rig.click("from-files-layouts");
+    rig.click("from-files-layouts");
+    rig.click("from-files-apply");
+    assert_eq!(kept(&mut rig.visual, &folders.place("a")), None);
+}
+
+#[gpui_kit::test]
+fn the_oldest_of_ours_isnt_pushed_out(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let folders = Folders::new("room", &["a", "b", "c"]);
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let ours = (0..MAX_FOLDER_VIEWS - 2).map(|n| Location::parse(&format!("C:\\ours\\{n}")));
+    as_grid(&mut visual, ours.clone());
+    let mut rig = Rig::in_window(visual, folders.as_cards(&["a", "b", "c"])).read();
+    assert_eq!(rig.label("from-files-layouts-found"), "2 folders");
+    assert_eq!(rig.label("from-files-layouts-no-room"), "More than GFiles remembers: 1");
+    rig.take_over();
+    let all = |visual: &mut VisualTestContext| ours.clone().all(|place| kept(visual, &place).is_some());
+    assert!(all(&mut rig.visual));
+    // The next one chosen here takes the room of one that came along.
+    rig.visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| {
+            let mut app = e.memory().app().clone();
+            let grid = FolderViewPatch {
+                view: Some(ViewMode::Grid),
+                ..FolderViewPatch::default()
+            };
+            app.set_folder_view(&Location::parse("C:\\new"), Some(grid), 9);
+            e.set_memory(explorer::Memory::from_app_state(app), cx);
+        });
+    });
+    assert!(all(&mut rig.visual));
+}
+
+#[gpui_kit::test]
+fn layouts_that_couldnt_be_read_are_said(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let folders = Folders::new("unread", &[]);
+    let mut fake = folders.as_cards(&[]);
+    fake.files.as_mut().unwrap().layouts = Err("no".into());
+    let mut rig = Rig::new(cx, fake);
+    assert!(rig.has("from-files-layouts-unread"));
 }

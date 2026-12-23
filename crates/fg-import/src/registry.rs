@@ -1,11 +1,14 @@
-//! Files' list of tagged items: `HKCU\Software\Files Community\<name>\v1\FileTags`, a key per path.
+//! Files' list of tagged items, `HKCU\Software\Files Community\<name>\v1\FileTags`, and that of folders with a layout
+//! of their own beside it, `LayoutPreferences`. Each has a key per path and one per number.
 //!
 //! Files is a packaged app, so Windows keeps what it writes there in a file of the package's own, which no other
 //! program sees and which stays locked while Files' server runs. A program started in the package sees the key, so
 //! `reg.exe` is started there to export it.
 
+use crate::layouts::{FolderLayout, layout, once};
 use crate::{MAX_BYTES, Tagged};
 use glint_core::proc::spawn_tool;
+use serde_json::{Map, Value};
 use std::collections::HashSet;
 use std::io::{self, Read as _};
 use std::os::windows::fs::OpenOptionsExt as _;
@@ -52,12 +55,12 @@ pub(crate) fn tidy(temp: &Path, now: SystemTime) {
     }
 }
 
-/// What the Files with this package family lists as tagged. `temp` holds the export for a moment.
+/// What the Files with this package family lists. `temp` holds the export for a moment.
 ///
 /// # Errors
 ///
 /// In words for the log, when Windows doesn't let the package's key be read.
-pub(crate) fn export(family: &str, temp: &Path) -> Result<Vec<Tagged>, String> {
+pub(crate) fn export(family: &str, temp: &Path) -> Result<Listed, String> {
     // Two windows may ask at once.
     static NEXT: AtomicU32 = AtomicU32::new(0);
     let next = NEXT.fetch_add(1, Ordering::Relaxed);
@@ -149,18 +152,20 @@ fn text_of(units: &[u16]) -> String {
     String::from_utf16_lossy(units)
 }
 
-/// The values of one key that matter here.
-#[derive(Default)]
-struct Entry {
-    path: Option<String>,
-    id: Option<u64>,
-    uids: Vec<String>,
+/// What Files keeps of single items.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Listed {
+    /// What has a tag.
+    pub tagged: Vec<Tagged>,
+    /// The folders with a layout of their own.
+    pub layouts: Vec<FolderLayout>,
 }
 
-/// The tagged items in `reg.exe`'s `text`. Files lists each twice, under its path and under its number: the first
-/// counts, and the second only where the first is missing.
-pub(crate) fn parse_reg(text: &str) -> Vec<Tagged> {
+/// What is in `reg.exe`'s `text`. Files lists each item twice, under its path and under its number: the first counts,
+/// and the second only where the first is missing.
+pub(crate) fn parse_reg(text: &str) -> Listed {
     let (mut by_path, mut by_number) = (Vec::new(), Vec::new());
+    let (mut layouts, mut layouts_by_number) = (Vec::new(), Vec::new());
     // A long value goes on in the next line after a backslash.
     let text = text.replace("\r\n", "\n").replace("\\\n", "");
     let mut lines = text.lines().peekable();
@@ -168,53 +173,89 @@ pub(crate) fn parse_reg(text: &str) -> Vec<Tagged> {
         let Some(key) = line.strip_prefix('[').and_then(|line| line.strip_suffix(']')) else {
             continue;
         };
-        let mut entry = Entry::default();
-        while let Some(value) = lines.next_if(|line| !line.starts_with('[')) {
-            read_value(value, &mut entry);
+        let mut values = Map::new();
+        while let Some(line) = lines.next_if(|line| !line.starts_with('[')) {
+            if let Some((name, value)) = read_value(line) {
+                put(&mut values, &name, value);
+            }
         }
-        let Some((_, under)) = key.split_once(r"\v1\FileTags\") else {
-            continue;
-        };
-        let Some(path) = entry.path.filter(|path| !path.is_empty() && !entry.uids.is_empty()) else {
-            continue;
-        };
-        let into = if under.starts_with(r"FRN\") {
-            &mut by_number
-        } else {
-            &mut by_path
-        };
-        into.push((path, entry.id, entry.uids));
+        if let Some((_, under)) = key.split_once(r"\v1\LayoutPreferences\") {
+            let into = if under.starts_with(r"FRN\") {
+                &mut layouts_by_number
+            } else {
+                &mut layouts
+            };
+            into.extend(layout(&Value::Object(values)));
+        } else if let Some((_, under)) = key.split_once(r"\v1\FileTags\")
+            && let Some(item) = tagged(&values)
+        {
+            let into = if under.starts_with(r"FRN\") {
+                &mut by_number
+            } else {
+                &mut by_path
+            };
+            into.push(item);
+        }
     }
+    layouts.append(&mut layouts_by_number);
     by_path.append(&mut by_number);
     let mut seen = HashSet::new();
-    by_path
-        .into_iter()
-        .filter(|(path, ..)| seen.insert(path.to_lowercase()))
-        .map(|(path, id, uids)| Tagged {
-            path: path.into(),
-            id,
-            uids,
-        })
-        .collect()
+    by_path.retain(|(path, _)| seen.insert(path.to_lowercase()));
+    Listed {
+        tagged: by_path.into_iter().map(|(_, item)| item).collect(),
+        layouts: once(layouts),
+    }
 }
 
-fn read_value(line: &str, entry: &mut Entry) {
-    if let Some(text) = line
-        .strip_prefix(r#""FilePath"=""#)
-        .and_then(|text| text.strip_suffix('"'))
-    {
-        entry.path = Some(unescaped(text));
-    } else if let Some(bytes) = line.strip_prefix(r#""Frn"=hex(b):"#).and_then(hex) {
-        entry.id = bytes.try_into().ok().map(u64::from_le_bytes);
-    } else if let Some(bytes) = line.strip_prefix(r#""Tags"=hex(7):"#).and_then(hex) {
+/// The item whose tags are these `values`, with its path. None when it has none.
+fn tagged(values: &Map<String, Value>) -> Option<(String, Tagged)> {
+    let path = values.get("FilePath")?.as_str().filter(|path| !path.is_empty())?;
+    let uids: Vec<String> = values
+        .get("Tags")?
+        .as_array()?
+        .iter()
+        .filter_map(|uid| uid.as_str().map(str::to_owned))
+        .collect();
+    let item = Tagged {
+        path: path.into(),
+        id: values.get("Frn").and_then(Value::as_u64),
+        uids,
+    };
+    (!item.uids.is_empty()).then(|| (path.to_owned(), item))
+}
+
+/// Puts `value` where the dots in `name` say, as Files' export nests it.
+fn put(values: &mut Map<String, Value>, name: &str, value: Value) {
+    match name.split_once('.') {
+        None => {
+            values.insert(name.to_owned(), value);
+        }
+        Some((first, rest)) => {
+            let inside = values.entry(first).or_insert_with(|| Value::Object(Map::new()));
+            if let Value::Object(inside) = inside {
+                put(inside, rest, value);
+            }
+        }
+    }
+}
+
+/// The name and the value in a line of `reg.exe`'s: a text, a number or a list of texts.
+fn read_value(line: &str) -> Option<(String, Value)> {
+    let (name, value) = line.strip_prefix('"')?.split_once("\"=")?;
+    let value = if let Some(text) = value.strip_prefix('"') {
+        unescaped(text.strip_suffix('"')?).into()
+    } else if let Some(number) = value.strip_prefix("dword:") {
+        u32::from_str_radix(number, 16).ok()?.into()
+    } else if let Some(bytes) = value.strip_prefix("hex(b):") {
+        u64::from_le_bytes(hex(bytes)?.try_into().ok()?).into()
+    } else {
+        let bytes = hex(value.strip_prefix("hex(7):")?)?;
         let (units, _) = bytes.as_chunks::<2>();
         let units: Vec<u16> = units.iter().map(|&unit| u16::from_le_bytes(unit)).collect();
-        entry.uids = units
-            .split(|&unit| unit == 0)
-            .filter(|uid| !uid.is_empty())
-            .map(text_of)
-            .collect();
-    }
+        let texts = units.split(|&unit| unit == 0).filter(|text| !text.is_empty());
+        texts.map(|text| Value::from(text_of(text))).collect()
+    };
+    Some((unescaped(name), value))
 }
 
 /// `text` of a string value without the backslash `reg.exe` puts before a backslash and a quote.

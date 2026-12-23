@@ -1,4 +1,5 @@
-//! What GFiles takes over from Files (<https://files.community>): its tags, what has them, and its settings.
+//! What GFiles takes over from Files (<https://files.community>): its tags, what has them, the layouts of single folders,
+//! and its settings.
 //!
 //! Everything here only reads. No file, stream or registry key of Files' is written, and none of its processes is
 //! touched.
@@ -10,6 +11,7 @@ mod by_number;
 mod defaults;
 mod follow;
 mod found;
+mod layouts;
 mod marks;
 mod registry;
 mod settings;
@@ -18,8 +20,9 @@ mod settings;
 mod tests;
 
 pub use archive::read_archive;
-pub use follow::{Followed, follow};
+pub use follow::{Followed, FollowedLayouts, follow, follow_layouts};
 pub use found::{find, packages, read};
+pub use layouts::FolderLayout;
 pub use marks::{Marked, Planned, plan, to_export};
 pub use settings::{Change, Choices, Group, Mapped, Set, WindowLook, Without, habits_of_files, map};
 
@@ -70,6 +73,8 @@ pub struct Source {
     pub tags: Vec<Tag>,
     /// What has a tag, or why that can't be told.
     pub tagged: Result<Vec<Tagged>, String>,
+    /// The folders with a layout of their own, or why they can't be told.
+    pub layouts: Result<Vec<FolderLayout>, String>,
     /// The settings that were ever changed, by Files' names. None when they can't be read: a setting that is only
     /// missing has Files' default, which would be wrong for all of them then.
     pub settings: Option<Map<String, Value>>,

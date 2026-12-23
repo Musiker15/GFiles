@@ -1,35 +1,40 @@
 use super::Dir;
 use crate::Tagged;
-use crate::registry::{command, parse_reg, take, tidy};
+use crate::registry::{Listed, command, parse_reg, take, tidy};
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 
-const HEAD: &str = "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\Files Community]\r\n\r\n\
+pub(super) const HEAD: &str = "Windows Registry Editor Version 5.00\r\n\r\n[HKEY_CURRENT_USER\\Software\\Files Community]\r\n\r\n\
                     [HKEY_CURRENT_USER\\Software\\Files Community\\Files\\v1]\r\n\r\n";
+
+/// `reg.exe`'s text of a list of texts, with its lines broken as `reg.exe` breaks them.
+pub(super) fn texts(list: &[&str]) -> String {
+    let bytes = list
+        .iter()
+        .flat_map(|text| text.encode_utf16().chain([0]))
+        .chain([0])
+        .flat_map(u16::to_le_bytes);
+    let mut out = "hex(7):".to_string();
+    for (n, byte) in bytes.enumerate() {
+        if n > 0 {
+            out.push(',');
+        }
+        if n > 0 && n % 25 == 0 {
+            out.push_str("\\\r\n  ");
+        }
+        write!(out, "{byte:02x}").unwrap();
+    }
+    out
+}
 
 /// `reg.exe`'s text of one tagged item under `key`, with its lines broken as `reg.exe` breaks them.
 fn item(key: &str, path: &str, uids: &[&str], id: u64) -> String {
-    let mut bytes: Vec<u8> = uids
-        .iter()
-        .flat_map(|uid| uid.encode_utf16().chain([0]))
-        .chain([0])
-        .flat_map(u16::to_le_bytes)
-        .collect();
-    let mut tags = String::new();
-    for (n, byte) in bytes.drain(..).enumerate() {
-        if n > 0 {
-            tags.push(',');
-        }
-        if n > 0 && n % 25 == 0 {
-            tags.push_str("\\\r\n  ");
-        }
-        write!(tags, "{byte:02x}").unwrap();
-    }
+    let tags = texts(uids);
     let id: Vec<String> = id.to_le_bytes().iter().map(|byte| format!("{byte:02x}")).collect();
     format!(
         "[HKEY_CURRENT_USER\\Software\\Files Community\\Files\\v1\\FileTags\\{key}]\r\n\"FilePath\"=\"{}\"\r\n\
-         \"Tags\"=hex(7):{tags}\r\n\"Frn\"=hex(b):{}\r\n\r\n",
+         \"Tags\"={tags}\r\n\"Frn\"=hex(b):{}\r\n\r\n",
         path.replace('\\', "\\\\"),
         id.join(",")
     )
@@ -54,7 +59,7 @@ fn an_export_of_the_key_gives_each_item_once() {
     ]
     .concat();
     assert_eq!(
-        parse_reg(&text),
+        parse_reg(&text).tagged,
         [
             Tagged {
                 path: path.into(),
@@ -72,7 +77,7 @@ fn an_export_of_the_key_gives_each_item_once() {
 
 #[test]
 fn no_tags_key_means_nothing_is_tagged() {
-    assert_eq!(parse_reg(HEAD), []);
+    assert_eq!(parse_reg(HEAD), Listed::default());
 }
 
 #[test]
@@ -82,7 +87,7 @@ fn a_cut_off_export_never_panics() {
         let _ = parse_reg(whole.get(..end).unwrap());
     }
     let odd = "[HKEY_CURRENT_USER\\Software\\Files Community\\Files\\v1\\FileTags\\C:]\r\n\"FilePath\"=\"\r\n\"Tags\"=hex(7):zz,1\r\n";
-    assert_eq!(parse_reg(odd), []);
+    assert_eq!(parse_reg(odd), Listed::default());
 }
 
 /// What is run is fixed text: a name or a path reaches it only through the environment.

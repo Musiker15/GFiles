@@ -18963,6 +18963,22 @@ msgstr "Zwischen Gruppen nach Jahr, Monat und Tag wechseln"
 msgid "Choose columns…"
 msgstr "Spalten auswählen…"
 
+#: crates/fg-*
+msgid "Layouts of single folders"
+msgstr "Layouts einzelner Ordner"
+
+#: crates/fg-*
+msgid "With another layout here, which they keep"
+msgstr "Hier mit einem anderen Layout, das bleibt"
+
+#: crates/fg-*
+msgid "More than {app} remembers"
+msgstr "Mehr, als {app} sich merkt"
+
+#: crates/fg-*
+msgid "Which folders have a layout of their own couldn't be read."
+msgstr "Welche Ordner ein eigenes Layout haben, konnte nicht gelesen werden."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 
