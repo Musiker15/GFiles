@@ -114,4 +114,4 @@ pub(crate) fn select_rested(
 }
 
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;

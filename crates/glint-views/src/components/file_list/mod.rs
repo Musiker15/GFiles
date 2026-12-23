@@ -36,6 +36,7 @@ pub(crate) use states::{no_differences_note, nothing_found_hint};
 
 use crate::actions;
 use crate::components::autoscroll::{self, Autoscroll};
+use crate::components::check_box;
 use crate::components::clicks::Pointed;
 use crate::components::file_grid::thumbnail::{self, Thumbnails};
 use crate::components::read_ahead::ReadAhead;
@@ -1265,7 +1266,7 @@ impl FileList {
             window.request_animation_frame();
         }
         Rc::new(Frame {
-            habits: glint_model::habits::habits(),
+            habits: check_box::habits_in(self.explorer.read(cx)),
             morph,
             settle,
             order: Some((view.sort, view.group)),

@@ -3,6 +3,7 @@
 
 use super::layout::Dates;
 use super::{FileList, Frame, InsideInfo, Track};
+use crate::components::check_box::check_box;
 use crate::components::file_grid::thumbnail::thumbnail_square;
 use crate::components::menus::{on_disk, tooltip_under};
 use crate::components::row_facts::{Media, MediaCells, media_cells};
@@ -586,10 +587,38 @@ impl FileList {
         }
     }
 
+    /// The check box in place of the icon `mark` of a selected row, and of any other while the pointer is on its icon.
+    fn mark_or_box(mark: AnyElement, row: &RowCtx, cx: &mut Context<Self>) -> AnyElement {
+        const GROUP: &str = "file-list-mark";
+        let RowCtx { frame, entry, i, t, .. } = *row;
+        let list = cx.weak_entity();
+        let toggle = move |window: &mut Window, cx: &mut App| {
+            list.update(cx, |list, cx| list.box_down(i, window, cx)).ok();
+        };
+        let name = SharedString::from(entry.name.clone());
+        let square = check_box(("file-list-check", i), name, row.selected, t, toggle);
+        let cell = div().relative().flex_none().size(px(frame.box_px));
+        if row.selected {
+            return cell.child(square.absolute().inset_0()).into_any_element();
+        }
+        cell.group(GROUP)
+            .child(div().group_hover(GROUP, |mark| mark.opacity(0.)).child(mark))
+            .child(
+                square
+                    .absolute()
+                    .inset_0()
+                    .opacity(0.)
+                    .group_hover(GROUP, |square| square.opacity(1.)),
+            )
+            .into_any_element()
+    }
+
     /// The name's cell: the item's icon (a picture's or a video's own small image, a program's own icon, once it is in),
     /// then the name, or the box it is renamed in, and what is said of the item after it.
     fn name_cell(&self, row: &RowCtx, read: &mut RowRead, cx: &mut Context<Self>) -> Stateful<Div> {
         let RowCtx { frame, entry, i, t, .. } = *row;
+        #[cfg(test)]
+        crate::components::check_box::tests::row_drawn();
         let kind = kind_of(entry);
         let renaming = frame.renaming.as_deref() == Some(entry.path.as_path());
         let known = entry
@@ -610,6 +639,7 @@ impl FileList {
             .and_then(|(morph, along)| Some((morph.from(&entry.path, cx)?, *along)));
         let mark = match flying {
             Some((from, along)) => crate::stage::flown(mark, from, None, along).into_any_element(),
+            None if frame.habits.check_boxes && !renaming => Self::mark_or_box(mark, row, cx),
             None => mark,
         };
         let (name_text, name_tip) = drawn_names(entry, frame.habits.extensions);

@@ -96,6 +96,21 @@ impl FileGrid {
         }
     }
 
+    /// A press on the check box of tile `index`: it alone goes into the selection or out of it.
+    pub(super) fn box_down(&mut self, index: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.dragging = None;
+        self.press = None;
+        self.pointed.selecting = None;
+        self.pointed.last_press.forget();
+        window.focus(&self.focus, cx);
+        self.activate_pane(cx);
+        self.sync_busy();
+        if let Some(entry) = self.snapshot(cx).and_then(|(rows, _)| rows.get(index).cloned()) {
+            self.explorer
+                .update(cx, |explorer, cx| explorer.toggle_selected(&entry.path, cx));
+        }
+    }
+
     /// The button went up on tile `index`: a right-click asks for the menu.
     pub(super) fn tile_context_menu(&mut self, index: usize, event: &MouseUpEvent, cx: &mut Context<Self>) {
         let Some((rows, _)) = self.snapshot(cx) else {

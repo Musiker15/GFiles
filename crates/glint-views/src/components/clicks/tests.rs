@@ -20,14 +20,14 @@ use std::path::Path;
 use std::rc::Rc;
 use std::time::Duration;
 
-const VIEWS: [ViewMode; 2] = [ViewMode::List, ViewMode::Grid];
+pub(in crate::components) const VIEWS: [ViewMode; 2] = [ViewMode::List, ViewMode::Grid];
 
-struct Ui {
-    visual: VisualTestContext,
-    explorer: Entity<Explorer>,
+pub(in crate::components) struct Ui {
+    pub(in crate::components) visual: VisualTestContext,
+    pub(in crate::components) explorer: Entity<Explorer>,
     /// The files that were opened, by name: no app opens any of them, and each says so once.
     opened: Rc<RefCell<Vec<String>>>,
-    grid: bool,
+    pub(in crate::components) grid: bool,
 }
 
 /// `C:\x\in` with the folder `deep` first, then two files and an archive; `deep` begins with a folder too.
@@ -53,7 +53,7 @@ fn disk() -> FakeDisk {
 }
 
 /// A window with the view `mode` on `path`, clicks and resting as `habits` say.
-fn open(cx: &mut TestAppContext, mode: ViewMode, path: &str, habits: Habits) -> Ui {
+pub(in crate::components) fn open(cx: &mut TestAppContext, mode: ViewMode, path: &str, habits: Habits) -> Ui {
     let disk = disk();
     cx.update(testing::init);
     set_habits(habits);
@@ -96,13 +96,13 @@ fn open(cx: &mut TestAppContext, mode: ViewMode, path: &str, habits: Habits) -> 
 }
 
 impl Ui {
-    fn frame(&mut self) {
+    pub(in crate::components) fn frame(&mut self) {
         self.visual.run_until_parked();
         self.visual.update(TestWindowExt::render_frame);
     }
 
     /// The middle of item `i`.
-    fn item(&mut self, i: usize) -> Point<Pixels> {
+    pub(in crate::components) fn item(&mut self, i: usize) -> Point<Pixels> {
         let id = if self.grid { "file-grid-tile" } else { "file-row" };
         self.visual.update(|window, cx| {
             window.render_frame(cx);
@@ -111,7 +111,7 @@ impl Ui {
     }
 
     /// A place below the items.
-    fn blank(&mut self) -> Point<Pixels> {
+    pub(in crate::components) fn blank(&mut self) -> Point<Pixels> {
         let id = if self.grid { "file-grid-body" } else { "file-list-area" };
         self.visual.update(|window, cx| {
             window.render_frame(cx);
@@ -121,7 +121,7 @@ impl Ui {
     }
 
     /// The button goes down at `at`, for the `count`th time there.
-    fn down(&mut self, at: Point<Pixels>, count: usize) {
+    pub(in crate::components) fn down(&mut self, at: Point<Pixels>, count: usize) {
         self.visual.update(|window, cx| {
             window.pointer_move(at, None, cx);
             let press = MouseDownEvent {
@@ -136,45 +136,45 @@ impl Ui {
         self.frame();
     }
 
-    fn up(&mut self, at: Point<Pixels>) {
+    pub(in crate::components) fn up(&mut self, at: Point<Pixels>) {
         self.visual
             .update(|window, cx| window.pointer_up(at, MouseButton::Left, cx));
         self.frame();
     }
 
-    fn drag_to(&mut self, at: Point<Pixels>) {
+    pub(in crate::components) fn drag_to(&mut self, at: Point<Pixels>) {
         self.visual
             .update(|window, cx| window.pointer_move(at, Some(MouseButton::Left), cx));
         self.frame();
     }
 
-    fn click(&mut self, at: Point<Pixels>, count: usize) {
+    pub(in crate::components) fn click(&mut self, at: Point<Pixels>, count: usize) {
         self.down(at, count);
         self.up(at);
     }
 
-    fn hold(&mut self, modifiers: Modifiers) {
+    pub(in crate::components) fn hold(&mut self, modifiers: Modifiers) {
         self.visual.update(|window, cx| window.change_modifiers(modifiers, cx));
     }
 
-    fn rest_on(&mut self, i: usize) {
+    pub(in crate::components) fn rest_on(&mut self, i: usize) {
         let at = self.item(i);
         self.visual.update(|window, cx| window.pointer_move(at, None, cx));
         self.frame();
     }
 
-    fn wait(&mut self, time: Duration) {
+    pub(in crate::components) fn wait(&mut self, time: Duration) {
         self.visual.executor().advance_clock(time);
         self.frame();
     }
 
-    fn path(&self) -> String {
+    pub(in crate::components) fn path(&self) -> String {
         self.explorer.read_with(&self.visual, |e, _| {
             e.current_location().to_path_buf().display().to_string()
         })
     }
 
-    fn selected(&self) -> Vec<String> {
+    pub(in crate::components) fn selected(&self) -> Vec<String> {
         self.explorer.read_with(&self.visual, |e, _| {
             let mut names: Vec<String> = e
                 .active_tab()
@@ -185,12 +185,23 @@ impl Ui {
         })
     }
 
-    fn opened(&self) -> Vec<String> {
+    pub(in crate::components) fn opened(&self) -> Vec<String> {
         self.opened.borrow().clone()
+    }
+    /// Begins to rename `path`.
+    pub(in crate::components) fn rename(&mut self, path: &str) {
+        let explorer = self.explorer.clone();
+        self.visual.update(|_, cx| {
+            explorer.update(cx, |e, cx| {
+                e.select_only(Some(Path::new(path)), cx);
+                e.begin_rename(Some(Path::new(path)), cx);
+            });
+        });
+        self.frame();
     }
 }
 
-const ONE_CLICK: Habits = Habits {
+pub(in crate::components) const ONE_CLICK: Habits = Habits {
     click_opens_files: true,
     click_opens_folders: true,
     ..GLINT
@@ -453,15 +464,7 @@ fn resting_selects_nothing_while_a_name_is_typed(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     for view in VIEWS {
         let mut ui = open(cx, view, "C:\\x\\in", RESTS);
-        let explorer = ui.explorer.clone();
-        ui.visual.update(|_, cx| {
-            explorer.update(cx, |e, cx| {
-                let one = Path::new("C:\\x\\in\\one.txt");
-                e.select_only(Some(one), cx);
-                e.begin_rename(Some(one), cx);
-            });
-        });
-        ui.frame();
+        ui.rename("C:\\x\\in\\one.txt");
         ui.rest_on(2);
         ui.wait(SELECTS_AFTER);
         assert_eq!(ui.selected(), ["one.txt"], "{view:?}");

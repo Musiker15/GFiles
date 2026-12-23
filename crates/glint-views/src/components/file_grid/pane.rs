@@ -6,6 +6,7 @@ use super::{
     MouseUpEvent, PaneView, Path, Pixels, Rc, Size, SortPlace, SortScope, Window, ahead, empty, handler, keep_place,
     lego, nearest_f32, place_of, px, settle, size, state, theme, tile, top_of,
 };
+use crate::components::check_box;
 use crate::components::file_list::calm::LeftOut;
 use glint_model::paths::RelativeTo;
 
@@ -341,7 +342,7 @@ impl FileGrid {
         // One more row is a lot where a row is over half the view: fewer, larger thumbnails.
         let tall = m.room.height.is_some_and(|height| m.layout.row_height * 2. > height);
         Rc::new(tile::Frame {
-            habits: glint_model::habits::habits(),
+            habits: check_box::habits_in(self.explorer.read(cx)),
             morph,
             settle,
             painted: self.settle.painted.clone(),
@@ -396,6 +397,7 @@ impl FileGrid {
             on_down: handler(cx, |this, (i, event): &(usize, MouseDownEvent), window, cx| {
                 this.tile_down(*i, event, window, cx);
             }),
+            on_box: handler(cx, |this, i: &usize, window, cx| this.box_down(*i, window, cx)),
             on_right_up: handler(cx, |this, (i, event): &(usize, MouseUpEvent), _, cx| {
                 this.tile_context_menu(*i, event, cx);
             }),

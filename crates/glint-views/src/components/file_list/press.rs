@@ -202,6 +202,19 @@ impl FileList {
         }
     }
 
+    /// A press on the check box of row `i`: it alone goes into the selection or out of it.
+    pub(super) fn box_down(&mut self, i: usize, window: &mut Window, cx: &mut Context<Self>) {
+        self.take_focus(window, cx);
+        self.press = None;
+        self.pointed.selecting = None;
+        self.pointed.last_press.forget();
+        let tab = self.explorer.read(cx).pane_tab(self.pane);
+        if let Some(entry) = tab.and_then(|tab| tab.rows.get(i).cloned()) {
+            self.explorer
+                .update(cx, |explorer, cx| explorer.toggle_selected(&entry.path, cx));
+        }
+    }
+
     /// A press on the empty part of the list: without Ctrl or Shift it clears the selection, and dragging from here
     /// draws a rectangle that selects the rows it crosses (added to what was selected with Ctrl), the list scrolling
     /// while the pointer is held near its top or bottom. A double-click goes to the folder above where that is the

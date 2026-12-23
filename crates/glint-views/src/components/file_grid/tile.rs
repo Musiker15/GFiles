@@ -4,6 +4,7 @@
 use super::covers::{FolderCovers, PrintSize};
 use super::thumbnail::{Corners, FOLDER_FILLS, Look, PAGE_FILLS, Thumbnails, Want, corners, lowered, thumbnail_square};
 use crate::art::Print;
+use crate::components::check_box::check_box;
 use crate::components::file_list::diff;
 use crate::components::file_list::gone::Painted;
 use crate::components::menus::tooltip_under;
@@ -99,6 +100,8 @@ pub(super) struct Frame {
     /// The scrub overlay of the video tile the pointer is on, and that tile's path.
     pub scrub: Option<(PathBuf, Entity<crate::components::preview::player::Scrub>)>,
     pub on_down: Handler<(usize, MouseDownEvent)>,
+    /// The button went down on a tile's check box.
+    pub on_box: Handler<usize>,
     pub on_right_up: Handler<(usize, MouseUpEvent)>,
     pub on_hover: Handler<(usize, bool)>,
     /// The rename box, drawn in place of the name of the item it is for.
@@ -475,6 +478,9 @@ fn tile(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> AnyElement 
                         }),
                 )
                 .child(label)
+                .when(frame.habits.check_boxes && !renaming, |tile| {
+                    tile.child(corner_box(frame, i, entry, selected))
+                })
                 .when(frame.names, |tile| tile.child(peek_line(i, shown_focus, peek, line, t))),
         );
     // Hop mode (Alt+J): the tile is a target, and a hint on it acts as a click on it.
@@ -504,6 +510,33 @@ fn tile(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> AnyElement 
         }
         None => cell.into_any_element(),
     }
+}
+
+/// The check box at the tile's top corner, at the reading direction's start: on a selected tile, and on the one the
+/// pointer is on.
+fn corner_box(frame: &Frame, i: usize, entry: &FileEntry, selected: bool) -> impl IntoElement + use<> {
+    let on_box = frame.on_box.clone();
+    let name = SharedString::from(entry.name.clone());
+    let square = check_box(
+        ("file-grid-check", i),
+        name,
+        selected,
+        &frame.tokens,
+        move |window, cx| {
+            on_box(&i, window, cx);
+        },
+    )
+    .absolute()
+    .top(space(0.5))
+    .size(rems(1.5));
+    let square = if i18n::is_rtl() {
+        square.right(space(0.5))
+    } else {
+        square.left(space(0.5))
+    };
+    square.when(!selected, |square| {
+        square.opacity(0.).group_hover(TILE_GROUP, |square| square.opacity(1.))
+    })
 }
 
 /// The pictures that stand in the folder `entry` now, the one in front first.
