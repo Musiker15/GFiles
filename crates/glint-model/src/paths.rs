@@ -699,6 +699,19 @@ pub fn extension_start(name: &str, dir: bool) -> Option<usize> {
     Some(stem.len())
 }
 
+/// A name as a list shows it: a file's without what follows its last dot where extensions aren't shown
+/// ([`habits`](crate::habits)). A folder's is left whole, and so is one that would be empty (".gitignore").
+#[must_use]
+pub fn shown_name(name: &str, dir: bool, extensions: bool) -> &str {
+    if dir || extensions {
+        return name;
+    }
+    match name.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => stem,
+        _ => name,
+    }
+}
+
 /// A name and its extension, without its dot (see [`extension_start`]).
 #[must_use]
 pub fn split_extension(name: &str, dir: bool) -> (&str, &str) {
@@ -718,6 +731,20 @@ mod tests {
 
     fn strings(items: &[&str]) -> Vec<String> {
         items.iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn a_name_loses_its_last_extension_only() {
+        let shown = |name| shown_name(name, false, false);
+        assert_eq!(shown("photo.jpg"), "photo");
+        assert_eq!(shown("backup.tar.gz"), "backup.tar");
+        assert_eq!(shown("bill.pdf.exe"), "bill.pdf");
+        assert_eq!(shown("ends."), "ends");
+        for whole in ["LICENSE", ".gitignore", ""] {
+            assert_eq!(shown(whole), whole);
+        }
+        assert_eq!(shown_name("v1.2", true, false), "v1.2", "a folder has no extension");
+        assert_eq!(shown_name("photo.jpg", false, true), "photo.jpg");
     }
 
     #[test]

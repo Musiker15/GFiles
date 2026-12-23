@@ -8,7 +8,7 @@
 
 pub(crate) mod asks;
 pub(crate) mod calm;
-mod cells;
+pub(crate) mod cells;
 pub mod diff;
 pub(crate) mod gone;
 mod header;
@@ -289,6 +289,8 @@ pub(crate) type WhereOf = RelativeTo;
 /// What `uniform_list` draws a frame from, kept in an `Rc` because its callback outlives `render`.
 pub(crate) struct Frame {
     pub rows: Rows,
+    /// How the list behaves.
+    pub habits: glint_model::habits::Habits,
     pub selected: Selection,
     pub focus_path: Option<PathBuf>,
     pub renaming: Option<PathBuf>,
@@ -1130,6 +1132,7 @@ impl Frame {
     fn blank(cx: &App) -> Self {
         Self {
             rows: Rows::empty(),
+            habits: glint_model::habits::habits(),
             selected: Selection::default(),
             focus_path: None,
             renaming: None,
@@ -1259,6 +1262,7 @@ impl FileList {
             window.request_animation_frame();
         }
         Rc::new(Frame {
+            habits: glint_model::habits::habits(),
             morph,
             settle,
             order: Some((view.sort, view.group)),

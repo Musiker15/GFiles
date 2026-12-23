@@ -341,6 +341,7 @@ impl FileGrid {
         // One more row is a lot where a row is over half the view: fewer, larger thumbnails.
         let tall = m.room.height.is_some_and(|height| m.layout.row_height * 2. > height);
         Rc::new(tile::Frame {
+            habits: glint_model::habits::habits(),
             morph,
             settle,
             painted: self.settle.painted.clone(),

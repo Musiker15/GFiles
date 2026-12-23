@@ -489,6 +489,29 @@ fn the_row_being_renamed_shows_a_box_with_the_name_selected_and_enter_renames(cx
 }
 
 #[gpui_kit::test]
+fn without_extensions_the_rename_box_has_the_whole_name(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    disk.folder(
+        "C:\\h",
+        vec![file("C:\\h", "plan.pdf", 1, 0), file("C:\\h", "plan.docx", 1, 0)],
+    );
+    let mut ui = open(cx, &disk, "C:\\h");
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        extensions: false,
+        ..Default::default()
+    });
+    ui.frame();
+    assert_eq!(
+        ui.labels(),
+        ["plan.docx", "plan.pdf"],
+        "sorted and read out by the whole name"
+    );
+    ui.begin_rename("C:\\h\\plan.pdf");
+    assert_eq!(ui.box_text().as_deref(), Some("plan.pdf"));
+}
+
+#[gpui_kit::test]
 fn escape_cancels_the_rename_and_leaving_the_box_renames(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let disk = small_disk();
@@ -643,6 +666,25 @@ fn a_folder_of_only_hidden_items_offers_to_show_them(cx: &mut TestAppContext) {
     ui.visual.update(|window, cx| window.click("file-list-show-hidden", cx));
     ui.frame();
     assert_eq!(ui.labels(), [".secret"]);
+}
+
+#[gpui_kit::test]
+fn a_folder_of_dot_files_offers_nothing_that_wouldnt_show_them(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    disk.folder("C:\\h", vec![file("C:\\h", ".env", 1, 0)]);
+    let mut ui = open(cx, &disk, "C:\\h");
+    assert_eq!(ui.labels(), [".env"]);
+    ui.visual.update(|_, cx| {
+        glint_model::habits::set_habits(glint_model::habits::Habits {
+            dot_files: false,
+            ..Default::default()
+        });
+        state::update(cx, |_| {});
+    });
+    ui.frame();
+    assert_eq!(ui.role_of("This folder only has hidden items."), Some(Role::Status));
+    assert!(!testing::has_id(&mut ui.visual, "file-list-show-hidden"));
 }
 
 #[gpui_kit::test]

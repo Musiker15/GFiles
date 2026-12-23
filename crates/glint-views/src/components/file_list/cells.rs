@@ -18,7 +18,7 @@ use glint_model::format::{format_date_shared, format_day_shared, format_full_dat
 use glint_model::groups::GroupHeader;
 use glint_model::marks::{Label, Marks, comment_brief, shown};
 use glint_model::num::{nearest_f32, nearest_f64, saturating_u32};
-use glint_model::paths::{into_text, parent_path};
+use glint_model::paths::{into_text, parent_path, shown_name};
 use gpui_kit::{HighlightStyle, StyledText};
 use std::collections::HashMap;
 use std::path::Path;
@@ -612,9 +612,7 @@ impl FileList {
             Some((from, along)) => crate::stage::flown(mark, from, None, along).into_any_element(),
             None => mark,
         };
-        // The name as drawn, which is also its tooltip's text (so one string serves both).
-        let name_text = isolate(entry.name.clone());
-        let name_tip = name_text.clone();
+        let (name_text, name_tip) = drawn_names(entry, frame.habits.extensions);
         let mut name_cell = row_start()
             .id(("file-list-name", i))
             .gap(space(2.))
@@ -990,6 +988,18 @@ pub(super) fn where_track<E: Styled>(cell: E) -> E {
     let mut cell = cell.flex_1().min_w_0();
     cell.style().flex_grow = Some(0.9);
     cell
+}
+
+/// An item's name as it is drawn, and as its tooltip says it: that is the whole one. Drawn whole too, one string serves
+/// both.
+pub(crate) fn drawn_names(entry: &FileEntry, extensions: bool) -> (SharedString, SharedString) {
+    let whole = isolate(entry.name.clone());
+    let drawn = shown_name(&entry.name, entry.dir, extensions);
+    if drawn.len() == entry.name.len() {
+        (whole.clone(), whole)
+    } else {
+        (isolate(drawn.to_string()), whole)
+    }
 }
 
 #[cfg(test)]

@@ -16,8 +16,9 @@ use glint_model::entries::{CloudState, DiffStatus, FileEntry, cloud_state, is_hi
 use glint_model::file_types::{folder_icons, has_own_icon, kind_of, type_label};
 use glint_model::format::{format_full_date, format_size};
 use glint_model::grid::GridTile;
+use glint_model::habits::Habits;
 use glint_model::marks::{Shown, shown};
-use glint_model::paths::{RelativeTo, into_text};
+use glint_model::paths::{RelativeTo, into_text, shown_name};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -32,6 +33,8 @@ pub(super) type Handler<E> = Rc<dyn Fn(&E, &mut Window, &mut App)>;
 /// Everything the visible tiles need, gathered when the grid renders.
 pub(super) struct Frame {
     pub rows: crate::explorer::Rows,
+    /// How the grid behaves.
+    pub habits: Habits,
     pub selection: crate::explorer::Selection,
     /// The item the keyboard is on.
     pub focus: Option<PathBuf>,
@@ -444,9 +447,10 @@ fn tile(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> AnyElement 
     let name = entry.name.clone();
     let aria = marked_name(&name, seen.as_ref(), comment);
     let wash = seen.as_ref().and_then(|seen| pill_wash(seen, cx));
+    let shown = shown_name(&name, entry.dir, frame.habits.extensions);
     let label = match plate {
-        Plate::None => name_label(i, &name, renaming, wash, t),
-        Plate::Shown | Plate::Pointed => name_plate(i, &name, renaming, wash, plate, t),
+        Plate::None => name_label(i, shown, renaming, wash, t),
+        Plate::Shown | Plate::Pointed => name_plate(i, shown, renaming, wash, plate, t),
     };
     let renaming = renaming.is_some();
 

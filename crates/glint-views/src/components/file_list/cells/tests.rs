@@ -188,3 +188,16 @@ fn the_date_titles_are_made_for_the_tooltip_only() {
         "the Recycle Bin's title says so"
     );
 }
+
+#[test]
+fn a_name_is_drawn_without_its_extension_and_the_tooltip_has_it_whole() {
+    let names = |entry: &FileEntry, extensions| {
+        let (drawn, tip) = drawn_names(entry, extensions);
+        (drawn.to_string(), tip.to_string())
+    };
+    let bill = file("C:\\x", "bill.pdf.exe", 1, 0);
+    assert_eq!(names(&bill, true), ("bill.pdf.exe".into(), "bill.pdf.exe".into()));
+    assert_eq!(names(&bill, false), ("bill.pdf".into(), "bill.pdf.exe".into()));
+    let dir = folder("C:\\x", "v1.2");
+    assert_eq!(names(&dir, false), ("v1.2".into(), "v1.2".into()));
+}
