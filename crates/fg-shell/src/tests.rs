@@ -46,6 +46,7 @@ mod session;
 mod settings;
 mod split;
 mod views;
+mod window;
 
 thread_local! {
     /// Where the next window opened gets its thumbnails; none without one.
