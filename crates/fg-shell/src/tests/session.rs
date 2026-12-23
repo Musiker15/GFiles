@@ -261,3 +261,88 @@ fn with_restoring_off_the_home_page_opens(cx: &mut TestAppContext) {
     );
     visual.update(|_, cx| assert!(!state::settings(cx).startup.restore_tabs));
 }
+
+/// What a start opens with these pages, as `off` says not to bring the tabs back: the tabs, and the one in front.
+fn with_pages(cx: &mut TestAppContext, restore: bool, pages: &[&str], folders: &[&str]) -> (Vec<String>, String) {
+    let dir = Dir::new(&format!("pages-{restore}-{}-{}", pages.len(), folders.len()));
+    let file = dir.0.join("gfiles.json");
+    std::fs::write(&file, serde_json::json!({ "start_pages": pages }).to_string()).unwrap();
+    LOOK.set(Some(file));
+    let mut kept = saved();
+    kept.settings.startup.restore_tabs = restore;
+    let disk = disk();
+    disk.folder("D:\\new", vec![]);
+    let mut visual = start(cx, &disk, kept, folders);
+    let tabs = read(&mut visual, |e| {
+        e.panes()[0]
+            .tabs
+            .iter()
+            .filter_map(|id| Some(e.tab(*id)?.location.text().into_owned()))
+            .collect()
+    });
+    (tabs, shown(&mut visual))
+}
+
+#[gpui_kit::test]
+fn start_pages_open_as_tabs_with_the_first_in_front(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (tabs, front) = with_pages(cx, false, &["D:\\new", "", "C:\\x"], &[]);
+    assert_eq!(tabs, ["D:\\new", "", "C:\\x"]);
+    assert_eq!(front, "D:\\new");
+}
+
+#[gpui_kit::test]
+fn a_folder_that_was_asked_for_comes_before_start_pages(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (tabs, front) = with_pages(cx, false, &["D:\\new"], &["C:\\x"]);
+    assert_eq!((tabs.len(), front.as_str()), (1, "C:\\x"));
+}
+
+#[gpui_kit::test]
+fn my_tabs_come_before_start_pages(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (tabs, front) = with_pages(cx, true, &["D:\\new"], &[]);
+    assert_eq!(tabs, ["C:\\x", "C:\\x\\docs"]);
+    assert_eq!(front, "C:\\x");
+}
+
+/// It was on a drive that isn't there any more.
+#[gpui_kit::test]
+fn a_start_page_that_is_gone_leaves_the_others(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (tabs, _) = with_pages(cx, false, &["E:\\gone", "C:\\x"], &[]);
+    assert_eq!((tabs.len(), tabs[1].as_str()), (2, "C:\\x"));
+}
+
+/// Neither do the pages of a start come back after starts that failed: one of them may be why.
+#[gpui_kit::test]
+fn the_home_page_opens_in_place_of_start_pages_after_failed_starts(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    RESTORE.set(Some(Restore::HomePage("C:\\kept.json".into())));
+    let (tabs, _) = with_pages(cx, false, &["D:\\new", "C:\\x"], &[]);
+    assert_eq!(tabs, [""]);
+}
+
+/// A first page that never answers doesn't keep the others away.
+#[gpui_kit::test]
+fn the_other_start_pages_dont_wait_for_the_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(testing::init);
+    let disk = disk();
+    disk.folder("Z:\\", vec![]);
+    let _never = disk.hold("Z:\\");
+    cx.update(|cx| {
+        persistence::init_with(cx, AppState::default());
+        state::update(cx, |settings| settings.startup.restore_tabs = false);
+        explorer::init_with(cx, disk.source());
+        fg_views::choices::change(cx, |choices| choices.start_pages = vec!["Z:\\".into(), "C:\\x".into()]);
+        crate::first_folders(Vec::new(), cx).detach();
+    });
+    cx.run_until_parked();
+    cx.update(|cx| {
+        let e = explorer::explorer(cx).read(cx);
+        let tabs: Vec<_> = e.tabs().map(|tab| tab.location.text().into_owned()).collect();
+        assert_eq!(tabs.len(), 2, "{tabs:?}");
+        assert!(tabs.contains(&"C:\\x".to_string()));
+    });
+}

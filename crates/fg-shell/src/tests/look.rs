@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::look::{self, Look};
+use fg_views::choices::{self, Choices, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar::{set_width, width};
 use std::path::{Path, PathBuf};
@@ -55,19 +56,28 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
     });
     press(&mut visual, "ctrl-b");
     press(&mut visual, "ctrl-shift-b");
+    let chosen = Choices {
+        hidden_parts: ["drives".to_string()].into(),
+        hidden_sections: ["wsl".to_string()].into(),
+        status_bar: false,
+        start_pages: vec![String::new(), "C:\\x".into()],
+    };
+    visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);
     let expected = Look {
         sidebar_width: 320.,
         sidebar_open: false,
         toolbar_shown: false,
         row_size: 4,
+        choices: chosen.clone(),
     };
-    assert_eq!(kept(&dir.file()), Some(expected));
+    assert_eq!(kept(&dir.file()), Some(expected.clone()));
 
     // The next run.
     visual.update(|_, cx| {
         set_width(cx, px(200.));
         set_row_size(cx, 1);
+        choices::change(cx, |choices| *choices = Choices::default());
     });
     LOOK.set(Some(dir.file()));
     let mut again = cx.add_empty_window().clone();
@@ -75,6 +85,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         look::init_at(cx, Some(dir.file()));
         assert_eq!((width(cx), row_size(cx)), (px(320.), 4));
         assert_eq!(look::of_start(cx), expected);
+        assert_eq!(*choices(cx), chosen);
     });
     LOOK.set(None);
 }
@@ -95,6 +106,67 @@ fn a_damaged_file_gives_the_defaults(cx: &mut TestAppContext) {
         ..Look::default()
     };
     assert_eq!(half, expected);
+}
+
+#[test]
+fn an_older_file_gives_the_defaults_for_what_it_lacks() {
+    let older = look::parse(br#"{"sidebar_width": 300, "sidebar_open": true, "toolbar_shown": true, "row_size": 2}"#);
+    assert_eq!(older.sidebar_width.round(), 300.);
+    assert_eq!(older.choices, Choices::default());
+    assert!(older.choices.status_bar && older.choices.hidden_parts.is_empty());
+    assert_eq!(older.choices.hidden_sections, ["library".to_string()].into());
+}
+
+#[test]
+fn one_bad_value_leaves_the_others() {
+    let read = look::parse(
+        br#"{"hidden_parts": 7, "hidden_sections": [], "status_bar": "no", "start_pages": ["", 3, "C:\\x"]}"#,
+    );
+    let expected = Choices {
+        hidden_sections: std::collections::BTreeSet::new(),
+        start_pages: vec![String::new(), "C:\\x".into()],
+        ..Choices::default()
+    };
+    assert_eq!(read.choices, expected);
+}
+
+#[gpui_kit::test]
+fn a_key_of_a_newer_version_survives_a_write(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let dir = Dir::new("newer");
+    std::fs::write(dir.file(), r#"{"sidebar_width": 300, "later": {"a": [1, "ä"]}}"#).unwrap();
+    let mut visual = open_with(cx, &dir.file());
+    visual.update(|_, cx| choices::change(cx, |choices| choices.status_bar = false));
+    wait(&mut visual, 600);
+    let written: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.file()).unwrap()).unwrap();
+    assert_eq!(written["later"], serde_json::json!({"a": [1, "\u{e4}"]}));
+    assert_eq!(
+        (&written["status_bar"], &written["sidebar_width"]),
+        (&false.into(), &300.0.into())
+    );
+}
+
+#[gpui_kit::test]
+fn a_measured_run_keeps_no_choice(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(|cx| crate::keep_nothing(false, cx));
+    let dir = Dir::new("measured");
+    let mut visual = open_with(cx, &dir.file());
+    visual.update(|_, cx| choices::change(cx, |choices| choices.status_bar = false));
+    wait(&mut visual, 600);
+    visual.update(|_, cx| look::flush(cx));
+    assert_eq!(kept(&dir.file()), None);
+}
+
+#[gpui_kit::test]
+fn the_status_bar_goes_and_comes_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    for shown in [false, true] {
+        visual.update(|_, cx| choices::change(cx, |choices| choices.status_bar = shown));
+        frame(&mut visual);
+        assert_eq!(testing::has_id(&mut visual, ("fg-status", 0usize)), shown);
+    }
 }
 
 #[gpui_kit::test]
@@ -123,6 +195,7 @@ fn a_secondary_window_never_writes_the_look(cx: &mut TestAppContext) {
     visual.update(|_, cx| {
         assert_eq!(width(cx), px(300.), "it reads it");
         set_width(cx, px(320.));
+        choices::change(cx, |choices| choices.start_pages.push("C:\\x".into()));
     });
     wait(&mut visual, 600);
     visual.update(|_, cx| look::flush(cx));

@@ -82,9 +82,33 @@ pub(super) fn name(set: &Set) -> SharedString {
         Set::SidebarWidth(_) => t!("Width of the sidebar"),
         Set::SidebarOpen(_) => t!("Sidebar"),
         Set::Section { word, .. } => section(word),
+        Set::Part { key, .. } => {
+            let part = fg_views::home::parts().into_iter().find(|(own, _)| own == key);
+            t!(
+                "{section} on the home page",
+                section = part.map(|(_, title)| title).unwrap_or_default()
+            )
+        }
+        Set::ShownSection { key, .. } => {
+            let section = fg_views::sidebar::sections().into_iter().find(|(own, _)| own == key);
+            t!(
+                "{section} in the sidebar",
+                section = section.map(|(_, title)| title).unwrap_or_default()
+            )
+        }
+        Set::StatusBar(_) => t!("Status bar"),
+        Set::StartPages(_) => t!("What opens at the start"),
         Set::RestoreTabs(_) => t!("Reopen my tabs"),
         Set::KeepInTray(_) => t!("Keep running in the tray"),
         Set::TrayIcon(_) => t!("Icon in the tray"),
+    }
+}
+
+fn page_name(page: &str) -> SharedString {
+    if page.is_empty() {
+        t!("Home page")
+    } else {
+        page.to_string().into()
     }
 }
 
@@ -133,7 +157,20 @@ pub(super) fn value(set: &Set) -> SharedString {
                 t!("Folded")
             }
         }
+        Set::Part { shown, .. } | Set::ShownSection { shown, .. } => {
+            if *shown {
+                t!("Shown")
+            } else {
+                t!("Hidden")
+            }
+        }
+        Set::StartPages(pages) if pages.is_empty() => t!("Home page"),
+        Set::StartPages(pages) => {
+            let names: Vec<SharedString> = pages.iter().map(|page| page_name(page)).collect();
+            i18n::list(&names).into()
+        }
         Set::Toolbar(is)
+        | Set::StatusBar(is)
         | Set::InfoPane(is)
         | Set::Hidden(is)
         | Set::ConfirmDelete(is)
@@ -212,7 +249,6 @@ fn theirs(key: &str) -> Option<SharedString> {
         _ if key.starts_with("AppTheme") => t!("Colors of the window"),
         _ if key.starts_with("Archive") => t!("How archives are created"),
         _ if key.starts_with("DefaultGroup") || key == "DefaultDirectoryGroupDirection" => t!("Group by"),
-        _ if key.starts_with("Show") && key.ends_with("Widget") => t!("Parts of the home page"),
         _ if key.ends_with("Section") || key.ends_with("SectionExpanded") => t!("Sections of the sidebar"),
         _ if key.starts_with("Show") && key.ends_with("Column") => t!("Columns"),
         _ => return None,

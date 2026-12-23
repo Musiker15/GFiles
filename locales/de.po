@@ -16977,6 +16977,10 @@ msgstr "{what} aus „Zuletzt verwendet“ entfernt"
 msgid "Folders and Win+E open here, and Glint waits in the tray from when you sign in"
 msgstr "Ordner und Win+E öffnen sich hier, und Glint wartet ab der Anmeldung im Infobereich"
 
+#: crates/fg-*
+msgid "Shown"
+msgstr "Angezeigt"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

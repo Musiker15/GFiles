@@ -67,6 +67,14 @@ pub fn folds() -> Vec<(String, SharedString)> {
         .into()
 }
 
+/// The page's parts, each with its key and its title.
+#[must_use]
+pub fn parts() -> Vec<(&'static str, SharedString)> {
+    [Part::QuickAccess, Part::Drives, Part::Network, Part::Tags, Part::Recent]
+        .map(|part| (part.key(), part.title()))
+        .into()
+}
+
 impl Part {
     fn key(self) -> &'static str {
         match self {

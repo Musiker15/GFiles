@@ -124,6 +124,21 @@ impl Focusable for FilesSidebar {
     }
 }
 
+/// The sections that can be switched off, each with its key and its title.
+#[must_use]
+pub fn sections() -> Vec<(&'static str, SharedString)> {
+    let titled = |section: Section| (section.key(), FilesSidebar::title(section));
+    vec![
+        titled(Section::Pinned),
+        ("library", t!("Libraries")),
+        titled(Section::Drives),
+        titled(Section::Cloud),
+        titled(Section::Network),
+        titled(Section::Wsl),
+        titled(Section::Tags),
+    ]
+}
+
 /// The settings' word for a folded section: Glint keeps its own by their titles, these stand apart from them.
 fn folded_word(section: Section) -> String {
     format!("files:{}", section.key())

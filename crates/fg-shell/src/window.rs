@@ -6,6 +6,7 @@ use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
 use crate::{actions, background, look, pairs, properties, status_line};
 use fg_theme::{FilesPalette, palette};
+use fg_views::choices::{self, choices};
 use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
 use fg_views::home::HomePage;
@@ -141,6 +142,8 @@ impl FilesWindow {
                 this.follow_info(window, cx);
                 cx.notify();
             }),
+            // The status bar was, or something else that is kept beside the window's look.
+            cx.observe_global::<choices::Chosen>(|_, cx| cx.notify()),
             // The info pane was turned on or off.
             cx.observe_global_in::<state::UiState>(window, Self::follow_info),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
@@ -323,7 +326,7 @@ impl FilesWindow {
                     .min_h_0()
                     .children(self.views_of(pane).map(|views| views.view(cx))),
             )
-            .when(!Self::shows_home_in(pane, cx), |card| {
+            .when(!Self::shows_home_in(pane, cx) && choices(cx).status_bar, |card| {
                 card.child(status_line::status_line(pane, cx))
             })
             .into_any_element()

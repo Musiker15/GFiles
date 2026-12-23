@@ -21,7 +21,7 @@ pub use archive::read_archive;
 pub use follow::{Followed, follow};
 pub use found::{find, packages, read};
 pub use marks::{Marked, Planned, plan, to_export};
-pub use settings::{Change, Group, Mapped, Set, WindowLook, Without, map};
+pub use settings::{Change, Choices, Group, Mapped, Set, WindowLook, Without, map};
 
 use serde_json::{Map, Value};
 use std::io;
