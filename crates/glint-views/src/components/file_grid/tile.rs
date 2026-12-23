@@ -8,6 +8,7 @@ use crate::art::Print;
 use crate::components::check_box::check_box;
 use crate::components::file_list::diff;
 use crate::components::file_list::gone::Painted;
+use crate::components::file_list::group_header;
 use crate::components::menus::tooltip_under;
 use crate::components::row_facts::{Media, RowFacts, Want as FactsWant};
 use crate::dialogs::tags::{tag_color, tag_dots};
@@ -23,7 +24,7 @@ use glint_model::marks::{Shown, shown};
 use glint_model::num::nearest_f32;
 use glint_model::paths::{RelativeTo, into_text, shown_name};
 use glint_model::store::ViewMode;
-use glint_model::tiles::Plan;
+use glint_model::tiles::{Plan, Slot};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -112,6 +113,8 @@ pub(super) struct Frame {
     pub on_box: Handler<usize>,
     pub on_right_up: Handler<(usize, MouseUpEvent)>,
     pub on_hover: Handler<(usize, bool)>,
+    /// The left button went down on a group's head.
+    pub on_head: Handler<(usize, MouseDownEvent)>,
     /// The rename box, drawn in place of the name of the item it is for.
     pub rename: Option<super::rename::RenameView>,
     /// What the folders read ahead hold (the one under the pointer, the one the keyboard is on): their tiles say it.
@@ -217,12 +220,18 @@ pub(super) fn drawn(
     }
     release_images(window, frame.thumbs.update(cx, |thumbs, _| thumbs.take_evicted()));
     let (rtl, flow) = (i18n::is_rtl(), plan.flow());
-    let mut tiles = Vec::new();
+    let place = |slot: Slot| {
+        let left = if rtl { wide - slot.x - slot.width } else { slot.x };
+        Bounds::new(point(px(left), px(slot.y)), size(px(slot.width), px(slot.height)))
+    };
+    let mut tiles: Vec<AnyElement> = plan
+        .heads_seen(from, to)
+        .filter_map(|group| Some(placed(head(frame, group)?, place(plan.head(group))).into_any_element()))
+        .collect();
     for i in plan.seen(from, to) {
         let Some(entry) = frame.rows.get(i) else { break };
         let slot = plan.slot(i);
-        let left = if rtl { wide - slot.x - slot.width } else { slot.x };
-        let at = Bounds::new(point(px(left), px(slot.y)), size(px(slot.width), px(slot.height)));
+        let at = place(slot);
         let drawn = match frame.layout {
             ViewMode::Names => super::names::line(frame, i, entry, cx),
             ViewMode::Cards => super::cards::card(frame, i, entry, cx),
@@ -244,6 +253,16 @@ pub(super) fn drawn(
         window.request_animation_frame();
     }
     tiles
+}
+
+/// The head over the tiles of a group, as the list has it.
+fn head(frame: &Frame, group: usize) -> Option<Div> {
+    let header = super::pane::heads(&frame.rows)?.headers.get(group)?;
+    let on_head = frame.on_head.clone();
+    let line = group_header(header, group, &frame.tokens, move |event, window, cx| {
+        on_head(&(group, event.clone()), window, cx);
+    });
+    Some(div().overflow_hidden().child(line))
 }
 
 /// `drawn` at its place in the content.

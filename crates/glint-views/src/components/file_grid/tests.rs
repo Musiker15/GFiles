@@ -192,6 +192,7 @@ impl Env {
 mod ahead;
 mod cards;
 mod covers;
+mod groups;
 mod lines;
 mod marks;
 mod names;

@@ -212,6 +212,29 @@ impl FileList {
         }
     }
 
+    /// The left button went down on a group's header: where every layout is offered, that selects the group (with Ctrl
+    /// too). Elsewhere a header is an empty part of the list.
+    pub(super) fn head_down(
+        &mut self,
+        group: usize,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        if !habits().all_layouts {
+            return;
+        }
+        cx.stop_propagation();
+        self.take_focus(window, cx);
+        let add = event.modifiers.control || event.modifiers.platform;
+        let pane = self.pane;
+        self.explorer.update(cx, |explorer, cx| {
+            if let Some(rows) = explorer.pane_tab(pane).map(|tab| tab.rows.clone()) {
+                explorer.select_group(&rows, group, add, cx);
+            }
+        });
+    }
+
     /// A press on the empty part of the list: without Ctrl or Shift it clears the selection, and dragging from here
     /// draws a rectangle that selects the rows it crosses (added to what was selected with Ctrl), the list scrolling
     /// while the pointer is held near its top or bottom. A double-click goes to the folder above where that is the

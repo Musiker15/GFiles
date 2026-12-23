@@ -143,7 +143,7 @@ pub struct RowSpec {
     pub choosing: Option<Choosing>,
     /// The search box's text, narrowing what's shown (`matcher`: terms, `ext:pdf`, `size:>10mb`…).
     pub filter: String,
-    /// Group by headers. Only the list shows them: the grid and columns views pass [`GroupBy::None`].
+    /// Group by headers. A view that shows none passes [`GroupBy::None`].
     pub group: GroupBy,
     /// Whether the entries arrived presorted from the engine (a listing does; a search's results don't).
     pub presorted: bool,
@@ -210,6 +210,7 @@ pub struct Sections {
 /// The headers of a grouped list and where its lines are (`Grouped` without its copy of the rows).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct GroupLayout {
+    /// The headers, in the order they are shown in.
     pub headers: Vec<GroupHeader>,
     /// Each list line: a row's index, or (as -1 - i) header i, or a line under a row (see [`Rows::line`]).
     pub lines: Vec<i32>,

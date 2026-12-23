@@ -872,14 +872,10 @@ impl Explorer {
         self.freezes.holds(tab.id) && tab.find.is_none()
     }
 
-    /// The sort and the grouping a tab's rows follow: a frozen tab's rows keep the listing's order, and only the list
-    /// has headers (the grid and the columns view show items plain).
+    /// The sort and the grouping a tab's rows follow: a frozen tab's rows keep the listing's order, and not every view
+    /// has headers ([`Tab::heads_by`]).
     fn rows_order(&self, tab: &Tab) -> (Sort, GroupBy) {
-        let group = if tab.view == ViewMode::List {
-            tab.group
-        } else {
-            GroupBy::None
-        };
+        let group = tab.heads_by();
         let sort = if self.held(tab) {
             Sort {
                 key: glint_model::entries::SortKey::Name,

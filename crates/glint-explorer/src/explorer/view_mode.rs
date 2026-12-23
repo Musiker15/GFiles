@@ -100,7 +100,7 @@ impl Explorer {
             t.usual = usual;
         });
         if shown != view {
-            // Only the list has group headers: the rows change with the view.
+            // Not every view has group headers: the rows can change with it.
             self.rebuild_rows(id, cx);
             cx.emit(ExplorerEvent::ViewChanged(id));
         }

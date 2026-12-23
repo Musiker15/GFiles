@@ -13,6 +13,7 @@ use glint_model::columns::{ColumnId, FolderKind};
 use glint_model::entries::{FileEntry, Sort, SortKey};
 use glint_model::grid::TileSize;
 use glint_model::groups::GroupBy;
+use glint_model::habits::habits;
 use glint_model::location::Location;
 use glint_model::store::Settings;
 use std::collections::HashSet;
@@ -479,6 +480,16 @@ pub struct Tab {
 }
 
 impl Tab {
+    /// What its rows stand under heads by, as it shows them: the list always, the tiles where every layout is offered,
+    /// and columns never.
+    pub(super) fn heads_by(&self) -> GroupBy {
+        match self.view {
+            ViewMode::List => self.group,
+            ViewMode::Grid | ViewMode::Names | ViewMode::Cards if habits().all_layouts => self.group,
+            _ => GroupBy::None,
+        }
+    }
+
     /// Whether it shows a real folder: not This PC, the Recycle Bin, Recent, a server's list of shares, or a search's
     /// results.
     pub fn shows_a_folder(&self) -> bool {

@@ -34,7 +34,8 @@ use marks::{RowMarks, comment_cell, label_cell, note_mark, tags_cell};
 #[cfg(test)]
 pub(super) use marks::{chips_fit, first_line};
 pub(in crate::components) use marks::{mark_names, row_marks};
-use values::{date_cell, group_header, header_count, hit_parts, said_cell, size_cell, taken_cell, text_cell};
+pub(in crate::components) use values::group_header;
+use values::{date_cell, header_count, hit_parts, said_cell, size_cell, taken_cell, text_cell};
 
 /// The height of a line, 1.875 rem (30 px at the usual size): a 28 px highlight with a pixel of air above and
 /// below, so rows selected together read as rows, not as one slab.
@@ -195,7 +196,12 @@ impl FileList {
             Line::Header(index, header) => match frame.rows.sections() {
                 // A search's two parts: what it found by name, and inside files.
                 Some(sections) => Self::section_header(frame, header, index, index == sections.inside, t, cx),
-                None => group_header(header, index, t),
+                None => group_header(
+                    header,
+                    index,
+                    t,
+                    cx.listener(move |this, event, window, cx| this.head_down(index, event, window, cx)),
+                ),
             },
             Line::Hit(at) => Self::hit_element(frame, t, line, at, cx),
             Line::Blank => div().h(row_height()).into_any_element(),

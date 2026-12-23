@@ -221,6 +221,25 @@ impl FileGrid {
         self.sync_busy();
     }
 
+    /// The left button went down on a group's head: that selects the group (with Ctrl too).
+    pub(super) fn head_down(
+        &mut self,
+        group: usize,
+        event: &MouseDownEvent,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        cx.stop_propagation();
+        window.focus(&self.focus, cx);
+        self.activate_pane(cx);
+        let Some((rows, _)) = self.snapshot(cx) else {
+            return;
+        };
+        let add = event.modifiers.control || event.modifiers.platform;
+        self.explorer
+            .update(cx, |explorer, cx| explorer.select_group(&rows, group, add, cx));
+    }
+
     /// The pointer moved with a marquee under way.
     fn marquee_moved(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
         if event.pressed_button != Some(MouseButton::Left) {

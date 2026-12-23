@@ -8,7 +8,10 @@ use super::{
 };
 use crate::components::check_box;
 use crate::components::file_list::calm::LeftOut;
+use crate::components::file_list::row_height;
+use crate::explorer::{GroupLayout, Rows};
 use glint_model::grid::{cards_size, names_size};
+use glint_model::habits::habits;
 use glint_model::paths::RelativeTo;
 
 /// How the tiles of a layout follow each other: names fill columns, everything else rows.
@@ -18,6 +21,13 @@ pub(super) fn flow_of(layout: ViewMode) -> Flow {
     } else {
         Flow::Across
     }
+}
+
+/// The groups the tiles of `rows` stand in, each under its head. Rows on their way to or from the list can have heads
+/// that are only the list's: where the grid has none, and a search's parts.
+pub(super) fn heads(rows: &Rows) -> Option<&GroupLayout> {
+    rows.groups()
+        .filter(|groups| habits().all_layouts && groups.sections.is_none())
 }
 
 /// Whether pictures `side` wide show what is in a file in `layout`, and not only its kind.
@@ -128,7 +138,9 @@ impl FileGrid {
         // A folder being read and a search still finding bring their tiles in as they come.
         let tab = self.explorer.read(cx).pane_tab(self.pane);
         let coming = tab.is_none_or(|tab| tab.loading || tab.find.as_ref().is_some_and(|find| find.running));
-        let settles = same_place && same_order && same_layout && !coming && !cx.reduce_motion();
+        // The way between two places is reckoned in whole lines of tiles, which groups break.
+        let grouped = heads(old).is_some() || heads(&pane.rows).is_some();
+        let settles = same_place && same_order && same_layout && !grouped && !coming && !cx.reduce_motion();
         self.settle.tiles = settles
             .then(|| {
                 let view = settle::View {
@@ -211,7 +223,11 @@ impl FileGrid {
             width: tile.width,
             height: tile.height,
         };
-        let plan = Plan::new(flow, cell, space, room.pad(), 0.0, pane.rows.len(), &[]);
+        let firsts: Vec<usize> = heads(&pane.rows)
+            .map(|groups| groups.headers.iter().map(|head| head.first).collect())
+            .unwrap_or_default();
+        let head = f32::from(row_height().to_pixels(px(rem)));
+        let plan = Plan::new(flow, cell, space, room.pad(), head, pane.rows.len(), &firsts);
         Measured {
             width,
             body_height,
@@ -458,6 +474,9 @@ impl FileGrid {
             }),
             on_hover: handler(cx, |this, (i, hovered): &(usize, bool), window, cx| {
                 this.tile_hover(*i, *hovered, window, cx);
+            }),
+            on_head: handler(cx, |this, (group, event): &(usize, MouseDownEvent), window, cx| {
+                this.head_down(*group, event, window, cx);
             }),
             rename: self.rename_view(cx),
         })

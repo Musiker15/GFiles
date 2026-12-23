@@ -26,6 +26,7 @@ mod tests;
 mod thumbs;
 mod typeahead;
 
+pub(in crate::components) use cells::group_header;
 pub use cells::{ROW_HEIGHT, drop_path, row_height, set_row_height, set_selection_pill};
 pub use rename::{
     BOX_CONTEXT as RENAME_CONTEXT, INVALID_NAME_CHARS, RenameNext, RenamePrevious,

@@ -4,6 +4,7 @@
 
 use super::errors::EjectError;
 use super::model::{Explorer, Prefs};
+use super::rows::Rows;
 use super::tab::{PathSet, Selection, Tab};
 use super::types::{ExplorerEvent, TabId};
 use super::view_mode::views_per_folder;
@@ -35,6 +36,34 @@ impl Explorer {
             paths: Arc::clone(&tab.selection.paths),
             anchor,
             focus,
+        };
+        self.apply_selection(id, selection, cx);
+    }
+
+    /// Selects the items under the head `group` of `rows`, the first of them the anchor and the focus: instead of what
+    /// was selected, or with `add` (Ctrl) too. Does nothing if there is no such head. The active tab's.
+    pub fn select_group(&mut self, rows: &Rows, group: usize, add: bool, cx: &mut Context<Self>) {
+        let id = self.active_tab_id();
+        let head = rows.groups().and_then(|groups| groups.headers.get(group));
+        let (Some(tab), Some(head)) = (self.tabs.get(&id), head) else {
+            return;
+        };
+        let (Some(last), Some(first)) = ((head.first + head.count).checked_sub(1), rows.get(head.first)) else {
+            return;
+        };
+        let paths = if add {
+            let mut paths = PathSet::clone(&tab.selection.paths);
+            for row in (head.first..=last).filter_map(|i| rows.get(i)) {
+                paths.insert(&row.path);
+            }
+            paths
+        } else {
+            PathSet::of_rows(rows, head.first, last)
+        };
+        let selection = Selection {
+            paths: Arc::new(paths),
+            anchor: Some(first.path.clone()),
+            focus: Some(first.path.clone()),
         };
         self.apply_selection(id, selection, cx);
     }
