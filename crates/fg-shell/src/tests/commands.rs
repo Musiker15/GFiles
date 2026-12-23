@@ -2,8 +2,9 @@
 //! can be done with a search's results.
 
 use super::menu::{choose, opened, right_click, spot};
-use super::pairs::{act, bar, folders};
+use super::pairs::{act, bar, beside, folders, two_folders};
 use super::*;
+use fg_views::choices;
 use glint_core::queue::{JobKind, JobState, JobView};
 use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::Wider;
@@ -69,6 +70,26 @@ fn the_palette_opens_and_runs_a_command(cx: &mut TestAppContext) {
     assert!(testing::has_id(&mut visual, "fg-sidebar"));
     choose_in_palette(&mut visual, "Show or hide the sidebar");
     assert!(!testing::has_id(&mut visual, "fg-sidebar"));
+}
+
+/// A switch hid something that is selected. What isn't seen isn't moved.
+#[gpui_kit::test]
+fn the_palette_leaves_alone_what_is_hidden(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = two_folders();
+    disk.folder(
+        "C:\\x",
+        vec![file("C:\\x", ".env", 1, 0), file("C:\\x", "seen.txt", 1, 0)],
+    );
+    let mut visual = open(cx, &disk, "C:\\x");
+    beside(&mut visual, "C:\\y");
+    act(&mut visual, |e, cx| e.focus_pane(0, cx));
+    choose_in_palette(&mut visual, "Select all");
+    visual.update(|_, cx| choices::change(cx, |choices| choices.habits.dot_files = false));
+    frame(&mut visual);
+    choose_in_palette(&mut visual, "Move the selection to the other pane");
+    assert!(disk.exists("C:\\y\\seen.txt") && !disk.exists("C:\\x\\seen.txt"));
+    assert!(disk.exists("C:\\x\\.env") && !disk.exists("C:\\y\\.env"));
 }
 
 #[gpui_kit::test]

@@ -55,6 +55,8 @@ merged, everything on this list has to be carried forward.
 | 45 | glint-views | `components/menus/left_out.rs` (new), `components/menus/mod.rs` | An app can leave entries out of the context menus (`menus::leave_out`); Glint leaves out none | Files' setting "Customize the right click context menu" | not yet |
 | 46 | glint-kit, glint-model | `i18n.rs` in both | An app can say which language to speak (`init_with`), which comes before Windows' and after `GLINT_LANGUAGE`, and can list the languages by their own names | Files' setting "Language" | not yet |
 | 47 | glint-explorer | `explorer/{model,start}.rs` | `Explorer::bring_tabs_back`: one start restores the tabs whatever the settings say | GFiles starts itself again for a new language, and nobody asked for the tabs to go | not yet |
+| 48 | glint-views, glint-explorer | `components/palette/mod.rs`, `explorer/ops.rs` | The palette's commands and "to the other pane" act only on the selected items that are shown | A selected item that a switch had hidden was moved, copied or tagged along with the others, unseen. In Glint too, with "Show hidden items" | not yet |
+| 49 | glint-views | `components/clicks.rs`, `file_list/press.rs`, `file_grid/pointer.rs` | Leaving an item stops only its own wait | Coming from the row above, the new row hears of the pointer before the old one does. Resting then selected nothing (patch 43), and in Glint the item wasn't looked at ahead | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

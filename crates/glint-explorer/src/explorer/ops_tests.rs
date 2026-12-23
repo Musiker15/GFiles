@@ -1528,6 +1528,26 @@ fn two_panes(h: &Harness, cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn only_what_is_shown_of_the_selection_goes_to_the_other_pane(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.folder(
+        "C:\\a",
+        vec![file("C:\\a", "one.txt", 100, 10), file("C:\\a", ".env", 1, 10)],
+    );
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        dot_files: false,
+        ..Default::default()
+    });
+    two_panes(&h, cx);
+    h.run(cx, |e, cx| {
+        e.set_selection(["C:\\a\\one.txt", "C:\\a\\.env"], None, None, cx);
+    });
+    h.task(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, None, cx));
+    assert!(h.disk.exists("C:\\b\\one.txt") && !h.disk.exists("C:\\b\\.env"));
+}
+
+#[gpui_kit::test]
 fn copying_to_the_other_pane_copies_the_selection_and_shows_it_there(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);
