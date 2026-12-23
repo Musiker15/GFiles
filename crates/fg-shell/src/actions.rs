@@ -3,10 +3,10 @@
 
 use crate::window::FilesWindow;
 use crate::{compare, drives, keys, pairs, settings_tab};
-use fg_views::closing;
 use fg_views::layout_menu::{can_map, choose_view, toggle_disk_usage};
 use fg_views::settings;
 use fg_views::tab_bar;
+use fg_views::{choices, closing};
 use glint_core::shell::Deleting;
 use glint_explorer::explorer::{self, ClipboardMode, Explorer, NewItem, Tab};
 use glint_explorer::state;
@@ -243,9 +243,8 @@ fn clean_up(window: &mut Window, cx: &mut App) {
 /// The commands Files has beside Glint's ([`keys`]).
 fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|this, _: &keys::ToggleSidebar, _, cx| this.toggle_sidebar(cx)))
-        .on_action(cx.listener(|this, _: &keys::ToggleToolbar, _, cx| {
-            this.toolbar_shown = !this.toolbar_shown;
-            cx.notify();
+        .on_action(cx.listener(|_, _: &keys::ToggleToolbar, _, cx| {
+            choices::change(cx, |choices| choices.toolbar = !choices.toolbar);
         }))
         .on_action(cx.listener(|_, _: &actions::TogglePreview, _, cx| preview::toggle_pane(cx)))
         .on_action(cx.listener(|_, _: &keys::CopyPathQuoted, window, cx| {

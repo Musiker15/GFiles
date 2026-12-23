@@ -46,8 +46,6 @@ pub struct FilesWindow {
     pub(crate) nav: Entity<NavToolbar>,
     sidebar: Entity<FilesSidebar>,
     pub(crate) sidebar_shown: bool,
-    /// The command bar over the page, which Ctrl+Shift+B hides.
-    pub(crate) toolbar_shown: bool,
     pub(crate) commands: Entity<FilesCommandBar>,
     /// The views of each pane there is, by its number ([`pairs`]).
     pub(crate) panes: [Option<PaneViews>; 2],
@@ -184,7 +182,6 @@ impl FilesWindow {
             nav,
             sidebar,
             sidebar_shown: look.sidebar_open,
-            toolbar_shown: look.toolbar_shown,
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
             panes: [Some(first), None],
             make_home: home,
@@ -366,7 +363,7 @@ impl FilesWindow {
                     page.pl(beside).pr(BY_WINDOW)
                 }
             })
-            .when(!home && self.toolbar_shown, |page| {
+            .when(!home && choices(cx).toolbar, |page| {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.commands.clone()))
             })
             .child(

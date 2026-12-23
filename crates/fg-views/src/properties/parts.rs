@@ -12,7 +12,7 @@ use gpui_kit::{FocusId, canvas, point};
 /// The air round a page, and between its cards.
 pub(super) const AROUND: Pixels = px(12.);
 pub(super) const BETWEEN: Pixels = px(4.);
-pub(super) const RADIUS: Pixels = px(4.);
+pub(crate) const RADIUS: Pixels = px(4.);
 /// A folding part's title.
 const TITLE: Pixels = px(48.);
 const CHEVRON: Pixels = px(12.);
@@ -163,7 +163,7 @@ pub(crate) fn follow_focus(scrolled: &Entity<Scrolled>, area: Bounds<Pixels>, wi
 }
 
 /// A card.
-pub(super) fn card(p: &FilesPalette) -> Div {
+pub(crate) fn card(p: &FilesPalette) -> Div {
     col()
         .rounded(RADIUS)
         .border_1()

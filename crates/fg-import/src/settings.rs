@@ -39,6 +39,8 @@ pub struct Choices {
     pub hidden_parts: BTreeSet<String>,
     /// The sections of the sidebar that are switched off.
     pub hidden_sections: BTreeSet<String>,
+    /// Whether the toolbar over the files is shown.
+    pub toolbar: bool,
     /// Whether the status bar is shown.
     pub status_bar: bool,
     /// What opens at a start that brings no tabs back, each in a tab. Empty for what Glint's settings say.
@@ -51,6 +53,7 @@ impl Default for Choices {
         Self {
             hidden_parts: BTreeSet::new(),
             hidden_sections: BTreeSet::from(["library".to_string()]),
+            toolbar: true,
             status_bar: true,
             start_pages: Vec::new(),
         }
@@ -64,8 +67,6 @@ pub struct WindowLook {
     pub sidebar_width: f32,
     /// Whether the sidebar shows more than its icons.
     pub sidebar_open: bool,
-    /// Whether the toolbar is shown.
-    pub toolbar_shown: bool,
     /// The step of the lists' rows, 1 to 5.
     pub row_size: usize,
     /// What is shown besides, and what opens at the start.
@@ -78,7 +79,6 @@ impl Default for WindowLook {
         Self {
             sidebar_width: 255.,
             sidebar_open: true,
-            toolbar_shown: true,
             row_size: 2,
             choices: Choices::default(),
         }
@@ -165,7 +165,7 @@ impl Set {
             Self::Theme(_) => Self::Theme(settings.theme),
             Self::Backdrop(_) => Self::Backdrop(settings.backdrop),
             Self::Font(_) => Self::Font(settings.font.clone()),
-            Self::Toolbar(_) => Self::Toolbar(look.toolbar_shown),
+            Self::Toolbar(_) => Self::Toolbar(look.choices.toolbar),
             Self::RowSize(_) => Self::RowSize(look.row_size),
             Self::InfoPane(_) => Self::InfoPane(settings.preview.show_preview_pane),
             Self::Hidden(_) => Self::Hidden(settings.show_hidden),
@@ -240,7 +240,7 @@ impl Change {
             Set::Theme(theme) => settings.theme = *theme,
             Set::Backdrop(backdrop) => settings.backdrop = *backdrop,
             Set::Font(font) => settings.font.clone_from(font),
-            Set::Toolbar(shown) => look.toolbar_shown = *shown,
+            Set::Toolbar(shown) => look.choices.toolbar = *shown,
             Set::RowSize(step) => look.row_size = *step,
             Set::InfoPane(shown) => settings.preview.show_preview_pane = *shown,
             Set::Hidden(shown) => settings.show_hidden = *shown,

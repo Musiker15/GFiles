@@ -59,6 +59,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
     let chosen = Choices {
         hidden_parts: ["drives".to_string()].into(),
         hidden_sections: ["wsl".to_string()].into(),
+        toolbar: false,
         status_bar: false,
         start_pages: vec![String::new(), "C:\\x".into()],
     };
@@ -67,7 +68,6 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
     let expected = Look {
         sidebar_width: 320.,
         sidebar_open: false,
-        toolbar_shown: false,
         row_size: 4,
         choices: chosen.clone(),
     };

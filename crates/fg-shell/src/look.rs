@@ -1,6 +1,6 @@
-//! What GFiles keeps of its look that Glint has no place for: how wide the sidebar is and whether it shows, whether the
-//! toolbar does, how high the rows are, and what is chosen for the home page, the sidebar and the start. It is a file beside Glint's saved state, read before the first frame and
-//! written once nothing has changed for a moment.
+//! What GFiles keeps of its look that Glint has no place for: how wide the sidebar is and whether it shows, how high the
+//! rows are, whether the bars show, and what is chosen for the home page, the sidebar and the start. It is a file beside
+//! Glint's saved state, read before the first frame and written once nothing has changed for a moment.
 
 use crate::window::FilesWindow;
 use crate::{NAME, keeps};
@@ -50,7 +50,6 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             .filter(|width| width.is_finite())
             .unwrap_or(own.sidebar_width),
         sidebar_open: flag("sidebar_open", own.sidebar_open),
-        toolbar_shown: flag("toolbar_shown", own.toolbar_shown),
         row_size: read
             .get("row_size")
             .and_then(|value| serde_json::from_value(value.clone()).ok())
@@ -58,6 +57,7 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
         choices: Choices {
             hidden_parts: words(&read, "hidden_parts").map_or(own.choices.hidden_parts, BTreeSet::from_iter),
             hidden_sections: words(&read, "hidden_sections").map_or(own.choices.hidden_sections, BTreeSet::from_iter),
+            toolbar: flag("toolbar_shown", own.choices.toolbar),
             status_bar: flag("status_bar", own.choices.status_bar),
             start_pages: words(&read, "start_pages").unwrap_or(own.choices.start_pages),
         },
@@ -144,7 +144,6 @@ pub(crate) fn change(look: &Look, cx: &mut App) {
     if let Some(window) = window(cx) {
         window.update(cx, |window, cx| {
             window.sidebar_shown = look.sidebar_open;
-            window.toolbar_shown = look.toolbar_shown;
             cx.notify();
         });
     }
@@ -154,7 +153,6 @@ fn of(window: &FilesWindow, cx: &App) -> Look {
     Look {
         sidebar_width: f32::from(sidebar::width(cx)),
         sidebar_open: window.sidebar_shown,
-        toolbar_shown: window.toolbar_shown,
         row_size: row_size(cx),
         choices: choices(cx).clone(),
     }
@@ -201,7 +199,7 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
     let ours = json!({
         "sidebar_width": look.sidebar_width,
         "sidebar_open": look.sidebar_open,
-        "toolbar_shown": look.toolbar_shown,
+        "toolbar_shown": look.choices.toolbar,
         "row_size": look.row_size,
         "hidden_parts": look.choices.hidden_parts,
         "hidden_sections": look.choices.hidden_sections,

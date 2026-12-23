@@ -86,6 +86,7 @@ fn the_import_can_be_taken_back() {
     let expected = Choices {
         hidden_parts: ["drives".to_string(), "tags".to_string()].into(),
         hidden_sections: ["wsl".to_string()].into(),
+        toolbar: true,
         status_bar: false,
         start_pages: vec!["C:\\x".into()],
     };

@@ -2,10 +2,17 @@
 //! Glint has most of the settings; it draws its sections itself (`SettingsView::section`), and each is on one of the
 //! pages here. Measures are Files v4.4's (`Views/Settings/SettingsPage.xaml`).
 
+mod appearance;
+mod folders;
+mod general;
+mod layout;
 mod mark;
 mod nav;
+mod rows;
 
+pub use general::FolderPicker;
 pub use mark::{Marked, drawn, in_front, let_go, open, shows, tab, tidy, view};
+pub use rows::control_id;
 
 use crate::choices::Chosen;
 use crate::properties::parts::{Scrolled, follow_focus};
@@ -15,6 +22,8 @@ use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_views::components::settings::{SettingsView, widgets};
 use gpui_kit::canvas;
+use rows::Row;
+use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 
 /// Narrower than this, the list of pages shows its signs alone.
@@ -113,7 +122,7 @@ impl SettingsPage {
         match self {
             Self::General => &["history"],
             Self::Appearance => &["appearance", "text", "touchpad", "wallpaper"],
-            Self::Layout => &["grid", "preview", "quick-look"],
+            Self::Layout => &["grid", "quick-look"],
             Self::Folders => &["gallery", "copying", "deleting", "quick-names", "cleanup"],
             Self::Search => &[
                 "instant-search",
@@ -129,13 +138,35 @@ impl SettingsPage {
         }
     }
 
+    /// GFiles' own settings on the page, which come first.
+    fn rows(self, cx: &App) -> Vec<Row> {
+        match self {
+            Self::General => general::rows(cx),
+            Self::Appearance => appearance::rows(cx),
+            Self::Layout => layout::rows(cx),
+            Self::Folders => folders::rows(cx),
+            _ => Vec::new(),
+        }
+    }
+
+    /// The keys and the names of [`Self::rows`], and of those inside them.
+    #[cfg(test)]
+    pub(crate) fn own(self, cx: &App) -> Vec<(String, SharedString)> {
+        let mut own = Vec::new();
+        for row in self.rows(cx) {
+            own.push((row.key, row.label));
+            own.extend(row.inside.into_iter().map(|row| (row.key, row.label)));
+        }
+        own
+    }
+
     /// The page that has Glint's section `section` ("settings-about" or "about"), or what stands for it here.
     #[must_use]
     pub fn of_section(section: &str) -> Option<Self> {
         let slot = section.strip_prefix("settings-").unwrap_or(section);
         match slot {
             "overview" | "files" | "sidebar" => Some(Self::General),
-            "panes" => Some(Self::Layout),
+            "panes" | "preview" => Some(Self::Layout),
             "listing" => Some(Self::Folders),
             _ => Self::ALL.into_iter().find(|page| page.sections().contains(&slot)),
         }
@@ -158,6 +189,8 @@ pub struct SettingsTab {
     /// The section kept at the top, and until when.
     held: Option<(String, Instant)>,
     narrow: bool,
+    /// The cards that are unfolded, by their rows' keys.
+    unfolded: BTreeSet<String>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -186,6 +219,7 @@ impl SettingsTab {
             order: Vec::new(),
             held: None,
             narrow: window.viewport_size().width < NARROW,
+            unfolded: BTreeSet::new(),
             _subscriptions: subscriptions,
         };
         this.answer(window, cx);
@@ -278,13 +312,14 @@ impl SettingsTab {
             .text_start()
             .child(page.name());
         let mut contents = vec![title.into_any_element()];
+        contents.extend(page.rows(cx).iter().map(|row| self.own_row(row, cx)));
         // A section with the name of its page has no title of its own.
         widgets::on_page(Some(page.name()));
         self.order.clear();
         for slot in page.sections() {
             if let Some(section) = self.glint.update(cx, |glint, cx| glint.section(slot, cx)) {
                 self.order.push((contents.len(), slot));
-                contents.push(div().w_full().flex_none().pb(px(16.)).child(section).into_any_element());
+                contents.push(div().w_full().flex_none().pt(px(12.)).child(section).into_any_element());
             }
         }
         contents

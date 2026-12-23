@@ -17033,6 +17033,102 @@ msgstr "Bibliotheken"
 msgid "Hide {section}"
 msgstr "{section} ausblenden"
 
+#: crates/fg-*
+msgid "Add page"
+msgstr "Seite hinzufügen"
+
+#: crates/fg-*
+msgid "On startup"
+msgstr "Beim Start"
+
+#: crates/fg-*
+msgid "Open a new tab"
+msgstr "Einen neuen Tab öffnen"
+
+#: crates/fg-*
+msgid "Continue where you left off"
+msgstr "Dort weitermachen, wo Sie aufgehört haben"
+
+#: crates/fg-*
+msgid "Open a specific page or pages"
+msgstr "Bestimmte Seiten öffnen"
+
+#: crates/fg-*
+msgid "Each opens in a tab"
+msgstr "Jede öffnet sich in einem Tab"
+
+#: crates/fg-*
+msgid "Browse…"
+msgstr "Durchsuchen …"
+
+#: crates/fg-*
+msgid "The first tab shows"
+msgstr "Der erste Tab zeigt"
+
+#: crates/fg-*
+msgid "At a start with no other tabs to open"
+msgstr "Wenn beim Start keine anderen Tabs zu öffnen sind"
+
+#: crates/fg-*
+msgid "What the home page shows"
+msgstr "Was die Startseite zeigt"
+
+#: crates/fg-*
+msgid "The sections it has"
+msgstr "Welche Abschnitte sie hat"
+
+#: crates/fg-*
+msgid "Show toolbar"
+msgstr "Werkzeugleiste anzeigen"
+
+#: crates/fg-*
+msgid "Show status bar"
+msgstr "Statusleiste anzeigen"
+
+#: crates/fg-*
+msgid "What the list shows beside the name"
+msgstr "Was die Liste neben dem Namen zeigt"
+
+#: crates/fg-*
+msgid "Compact"
+msgstr "Kompakt"
+
+#: crates/fg-*
+msgid "Sync layout and sorting preferences across folders"
+msgstr "Layout und Sortierung für alle Ordner gleich"
+
+#: crates/fg-*
+msgid "Off, each folder keeps its columns, its sorting, its groups and its layout as you last set them there"
+msgstr "Ausgeschaltet behält jeder Ordner seine Spalten, seine Sortierung, seine Gruppen und sein Layout, wie Sie sie dort zuletzt eingestellt haben"
+
+#: crates/fg-*
+msgid "Sort in descending order"
+msgstr "In absteigender Reihenfolge sortieren"
+
+#: crates/fg-*
+msgid "Row height"
+msgstr "Zeilenhöhe"
+
+#: crates/fg-*
+msgid "Show the info pane"
+msgstr "Infobereich anzeigen"
+
+#: crates/fg-*
+msgid "Beside the files, with a preview and the details of what is selected"
+msgstr "Neben den Dateien, mit einer Vorschau und den Details der Auswahl"
+
+#: crates/fg-*
+msgid "For files that GFiles can't show itself, such as older Office documents and fonts"
+msgstr "Für Dateien, die GFiles nicht selbst anzeigen kann, etwa ältere Office-Dokumente und Schriften"
+
+#: crates/fg-*
+msgid "Files and folders that Windows marks as hidden"
+msgstr "Dateien und Ordner, die Windows als ausgeblendet kennzeichnet"
+
+#: crates/fg-*
+msgid "Pictures and videos show a small one in place of their type's icon"
+msgstr "Bilder und Videos zeigen statt des Symbols ihres Typs eine kleine Vorschau"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
