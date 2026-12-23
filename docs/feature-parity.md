@@ -48,7 +48,7 @@ in one tab, which Glint can do (stage 3).
 | GroupByYearAction | Display |  | missing | Year · Group items by year |
 | GroupDescendingAction | Display |  | missing | Order groups descending · Sort groups in descending order |
 | LayoutAdaptiveAction | Display |  | missing | Ctrl+Shift+6 · picks the layout by what is in the folder |
-| LayoutCardsAction | Display |  | missing | Ctrl+Shift+3 |
+| LayoutCardsAction | Display | CardsView | present | Ctrl+Shift+3 |
 | LayoutColumnsAction | Display | ColumnsView | present | Ctrl+Shift+5 |
 | LayoutDecreaseSizeAction | Display | GridSmaller | partial | Ctrl+- · tiles only, rows keep their height |
 | LayoutDetailsAction | Display | ListView | present | Ctrl+Shift+1 |
@@ -213,7 +213,7 @@ in one tab, which Glint can do (stage 3).
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-200 actions: 113 present, 25 partial, 62 missing.
+200 actions: 114 present, 25 partial, 61 missing.
 
 ## What GFiles has and Files doesn't
 

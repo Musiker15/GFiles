@@ -17341,6 +17341,22 @@ msgstr "Als Details anzeigen"
 msgid "Show as cards"
 msgstr "Als Karten anzeigen"
 
+#: crates/fg-*
+msgid "Modified: {date}"
+msgstr "Geändert: {date}"
+
+#: crates/fg-*
+msgid "Dimensions: {size}"
+msgstr "Abmessungen: {size}"
+
+#: crates/fg-*
+msgid "Duration: {time}"
+msgstr "Dauer: {time}"
+
+#: crates/fg-*
+msgid "Version: {version}"
+msgstr "Version: {version}"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

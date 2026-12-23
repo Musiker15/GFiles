@@ -165,17 +165,24 @@ fn the_size_slider_sets_the_row_height(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn the_slider_sets_the_size_of_the_list(cx: &mut TestAppContext) {
+fn the_slider_sets_the_size_of_the_list_and_of_the_cards(cx: &mut TestAppContext) {
+    use glint_model::grid::{cards_size, names_size};
     let _guard = glint::lock();
     let (mut visual, _) = window(cx);
-    visual.update(|_, cx| LayoutChoice::List.choose(cx));
-    frame(&mut visual);
     let rows = visual.update(|_, cx| row_size(cx));
-    click(&mut visual, "fg-layout");
-    let slider = glint::bounds_of(&mut visual, "fg-layout-size");
-    for (x, size) in [(slider.right() - px(2.), 5), (slider.left() + px(2.), 1)] {
-        glint::press_at(&mut visual, point(x, slider.center().y), 1);
-        assert_eq!(glint_model::grid::names_size(), size);
+    for (layout, size, steps) in [
+        (LayoutChoice::List, names_size as fn() -> usize, 5),
+        (LayoutChoice::Cards, cards_size, 4),
+    ] {
+        visual.update(|_, cx| layout.choose(cx));
+        frame(&mut visual);
+        click(&mut visual, "fg-layout");
+        let slider = glint::bounds_of(&mut visual, "fg-layout-size");
+        for (x, wanted) in [(slider.right() - px(2.), steps), (slider.left() + px(2.), 1)] {
+            glint::press_at(&mut visual, point(x, slider.center().y), 1);
+            assert_eq!(size(), wanted, "{layout:?}");
+        }
+        glint::press(&mut visual, "escape");
     }
     assert_eq!(visual.update(|_, cx| row_size(cx)), rows, "the rows keep theirs");
 }
