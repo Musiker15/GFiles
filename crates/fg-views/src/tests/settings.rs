@@ -107,6 +107,32 @@ macro_rules! turns {
     };
 }
 
+/// A row that turns one of the switches for how lists behave.
+macro_rules! habit {
+    ($row:literal, $field:ident, $before:literal, $after:literal) => {
+        (
+            $row,
+            Do::Turn,
+            |cx| choices(cx).habits.$field.to_string(),
+            $before,
+            $after,
+        )
+    };
+}
+
+fn folder_cases() -> Vec<Case> {
+    vec![
+        turns!("hidden", show_hidden, "false", "true"),
+        // Greyed out until hidden items show, which the row before sees to.
+        habit!("system-files", system_files, "false", "true"),
+        habit!("dot-files", dot_files, "true", "false"),
+        habit!("extensions", extensions, "true", "false"),
+        turns!("thumbnails", preview.list_thumbnails, "true", "false"),
+        turns!("stripes", list.stripes, "false", "true"),
+        turns!("readme", folder.show_readme, "true", "false"),
+    ]
+}
+
 fn cases(page: SettingsPage) -> Vec<Case> {
     match page {
         SettingsPage::General => vec![
@@ -198,12 +224,7 @@ fn cases(page: SettingsPage) -> Vec<Case> {
             turns!("info-pane", preview.show_preview_pane, "true", "false"),
             turns!("windows-previewers", preview.windows_previewers, "true", "false"),
         ],
-        SettingsPage::Folders => vec![
-            turns!("hidden", show_hidden, "false", "true"),
-            turns!("thumbnails", preview.list_thumbnails, "true", "false"),
-            turns!("stripes", list.stripes, "false", "true"),
-            turns!("readme", folder.show_readme, "true", "false"),
-        ],
+        SettingsPage::Folders => folder_cases(),
         _ => Vec::new(),
     }
 }
@@ -542,4 +563,20 @@ fn the_columns_are_greyed_out_while_each_folder_has_its_own(cx: &mut TestAppCont
     assert!(greyed(&mut visual, control_id("column-type")));
     press(&mut visual, "one-layout");
     assert!(!greyed(&mut visual, control_id("column-type")));
+}
+
+#[gpui_kit::test]
+fn system_files_need_hidden_items(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    show(&mut visual, &view, SettingsPage::Folders);
+    assert!(greyed(&mut visual, control_id("system-files")));
+    press(&mut visual, "hidden");
+    assert!(!greyed(&mut visual, control_id("system-files")));
+    press(&mut visual, "system-files");
+    press(&mut visual, "dot-files");
+    press(&mut visual, "extensions");
+    let now = visual.update(|_, cx| choices(cx).habits);
+    assert_eq!((now.system_files, now.dot_files, now.extensions), (true, false, false));
+    assert_eq!(glint_model::habits::habits(), now, "and the lists behave so");
 }

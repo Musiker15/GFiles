@@ -1,10 +1,11 @@
-//! Files' layout flyout (`UserControls/Toolbar.xaml:238-760`): the views, the size of the rows or the tiles, and whether
-//! hidden items show. Choosing a view closes it, as in Files; the slider and
-//! the checkbox leave it open.
+//! Files' layout flyout (`UserControls/Toolbar.xaml:238-760`): the views, the size of the rows or the tiles, and which
+//! items and how much of their names show. Choosing a view closes it, as in Files; the slider and the checkboxes leave
+//! it open.
 //!
 //! Files' List, Cards and Adaptive layouts have no view in Glint's engine yet; the disk map takes a place beside the
 //! other three (`docs/feature-parity.md`).
 
+use crate::choices::{self, choices};
 use fg_theme::palette;
 use glint_explorer::explorer::{self, Tab};
 use glint_explorer::state;
@@ -12,6 +13,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::theme::{elevation, size, tokens};
 use glint_kit::{actions, i18n, t};
 use glint_model::grid::TILE_SIZES;
+use glint_model::habits::Habits;
 use glint_model::store::ViewMode;
 use glint_views::components::command_bar::keyed;
 use glint_views::components::preview::Cover;
@@ -385,6 +387,16 @@ impl Render for LayoutMenu {
         let now = LayoutChoice::of(cx);
         let map = can_map(cx);
         let hidden = state::settings(cx).show_hidden;
+        let mut habits = choices(cx).habits;
+        let mut habit = |id: &'static str, label: SharedString, field: fn(&mut Habits) -> &mut bool| {
+            Checkbox::new(id)
+                .label(label)
+                .checked(*field(&mut habits))
+                .on_click(move |on, _, cx| {
+                    let on = *on;
+                    choices::change(cx, |choices| *field(&mut choices.habits) = on);
+                })
+        };
         let layouts = LayoutChoice::ALL.map(|choice| {
             let on = choice == now;
             Button::new(choice.id())
@@ -448,5 +460,13 @@ impl Render for LayoutMenu {
                         state::update(cx, |settings| settings.show_hidden = on);
                     }),
             )
+            .child(habit("fg-layout-dots", t!("Show files starting with a dot"), |h| {
+                &mut h.dot_files
+            }))
+            .child(habit(
+                "fg-layout-extensions",
+                t!("Show extensions for known file types"),
+                |h| &mut h.extensions,
+            ))
     }
 }

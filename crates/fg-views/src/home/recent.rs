@@ -9,7 +9,9 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{art, t};
 use glint_model::entries::FileEntry;
 use glint_model::file_types::kind_of;
+use glint_model::habits::habits;
 use glint_model::location::Location;
+use glint_model::paths::shown_name;
 use glint_views::dialogs;
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -54,8 +56,14 @@ impl HomePage {
         // Where the line was drawn, for the menu that the keyboard opens.
         let place = Rc::new(Cell::new(Bounds::default()));
         let drawn = place.clone();
+        let whole = SharedString::from(&entry.name);
+        let shown = SharedString::from(shown_name(&entry.name, entry.dir, habits().extensions).to_string());
+        let cut = shown != whole;
         row_start()
             .id(id)
+            .when(cut, |line| {
+                line.tooltip(move |window, cx| tooltip(whole.clone(), window, cx))
+            })
             .role(Role::Button)
             .aria_label(entry.name.clone())
             .tab_index(0)
@@ -80,7 +88,7 @@ impl HomePage {
                     .min_w_0()
                     .text_size(TEXT)
                     .truncate()
-                    .child(entry.name.clone()),
+                    .child(shown.clone()),
             )
             .on_click(move |_, _, cx| {
                 explorer::explorer(cx).update(cx, |e, cx| e.open_entry(&opened, cx).detach());

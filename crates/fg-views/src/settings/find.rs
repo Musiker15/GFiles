@@ -69,6 +69,15 @@ const WORDS: &[(&str, &str)] = &[
         "use windows' previewers preview handlers office documents fonts",
     ),
     ("hidden", "show hidden items files system"),
+    (
+        "system-files",
+        "show protected system files operating hidden desktop.ini",
+    ),
+    (
+        "dot-files",
+        "show files starting with a dot dotfiles hidden gitignore config",
+    ),
+    ("extensions", "show extensions for known file types name endings suffix"),
     ("thumbnails", "thumbnails in the list pictures videos previews icons"),
     ("stripes", "stripes in the list zebra alternate rows shade"),
     ("readme", "a folder's readme above the list markdown"),

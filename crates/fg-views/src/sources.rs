@@ -10,7 +10,7 @@ use glint_explorer::explorer::{CoreSource, Fut, Source};
 use glint_index::client::{Cancel, PathEvent, search_paths_until};
 use glint_index::proto::{SearchAnswer, SearchMatching, SearchRequest};
 use glint_kit::kit::prelude::App;
-use glint_model::entries::{FileEntry, is_hidden};
+use glint_model::entries::{FileEntry, LeftOut, shows};
 use glint_model::location::{Location, Place};
 use glint_win::shell::home::{Pin, pinned};
 use std::path::PathBuf;
@@ -89,10 +89,9 @@ pub fn folders_in(listing: &dyn Source, location: &Location, hidden: bool) -> Fu
     let listed = listing.list(location);
     Box::pin(async move {
         let listed = listed.await.ok()?;
-        let folders = listed
-            .entries
-            .iter()
-            .filter(|entry| entry.dir && (hidden || !is_hidden(entry)));
+        let left_out = LeftOut::now();
+        let folders = listed.entries.iter();
+        let folders = folders.filter(|entry| entry.dir && shows(entry, hidden, left_out));
         Some(
             folders
                 .map(|entry| (entry.name.clone(), Location::from_path(&entry.path)))

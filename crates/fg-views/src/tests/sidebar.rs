@@ -142,6 +142,22 @@ fn a_drive_opens_into_its_folders_without_waiting(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn an_open_folder_is_read_again_when_dot_files_go(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let disk = disk();
+    disk.folder("C:\\", vec![folder("C:\\", ".cache"), folder("C:\\", "Users")]);
+    let mut visual = sidebar(cx, &disk, false, false);
+    let drive = key_of(Section::Drives, &Location::parse("C:\\"));
+    click(&mut visual, id_of("fg-side-chevron", &drive));
+    let inside = |path: &str| id_of("fg-side", &format!("{drive}/{}", Location::parse(path).fold_key()));
+    assert!(there(&mut visual, inside("C:\\.cache")));
+    visual.update(|_, cx| choices::change(cx, |choices| choices.habits.dot_files = false));
+    frame(&mut visual);
+    assert!(!there(&mut visual, inside("C:\\.cache")));
+    assert!(there(&mut visual, inside("C:\\Users")));
+}
+
+#[gpui_kit::test]
 fn a_quick_access_read_that_never_answers_holds_nothing_up(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let mut visual = sidebar(cx, &disk(), true, false);

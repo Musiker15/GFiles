@@ -17153,6 +17153,26 @@ msgstr "Jeder Ordner hat eigene, zu finden mit Rechtsklick auf den Kopf der List
 msgid "The file doesn't have what the home page and the sidebar show, the toolbar, the status bar, the row height and the pages opened on startup."
 msgstr "Nicht in der Datei: was Startseite und Seitenleiste zeigen, Werkzeugleiste, Statusleiste, Zeilenhöhe und die Seiten beim Start."
 
+#: crates/fg-*
+msgid "Hidden files that Windows itself needs, such as desktop.ini"
+msgstr "Versteckte Dateien, die Windows selbst braucht, etwa desktop.ini"
+
+#: crates/fg-*
+msgid "Show files starting with a dot"
+msgstr "Dateien, die mit einem Punkt beginnen, anzeigen"
+
+#: crates/fg-*
+msgid "Files and folders such as .gitignore and .config"
+msgstr "Dateien und Ordner wie .gitignore und .config"
+
+#: crates/fg-*
+msgid "Show extensions for known file types"
+msgstr "Dateierweiterungen für bekannte Dateitypen anzeigen"
+
+#: crates/fg-*
+msgid "Without them the whole name is in the tooltip and in the rename box"
+msgstr "Ohne sie steht der ganze Name im Tooltip und im Feld beim Umbenennen"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
