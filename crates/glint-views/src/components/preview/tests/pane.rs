@@ -18,6 +18,50 @@ fn nothing_selected_shows_the_folders_card(cx: &mut TestAppContext) {
     assert!(env.has("Preview pane"));
 }
 
+/// The card counts the items of a folder that has been read. Of one whose first listing is on its way it says the
+/// name alone: "0 items" would be said of a folder that has some.
+#[gpui_kit::test]
+fn the_folders_card_counts_no_items_before_the_folder_is_read(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = setup(cx);
+    assert!(env.has("25 items"));
+    // A tab opens on the folder in it, which is empty, and the read of that one is held back.
+    let inside = env.path("sub");
+    let held = env.disk.hold(&inside);
+    env.explorer.update(&mut env.visual, |e, cx| {
+        e.new_tab(Some(Location::from_path(&inside)), cx);
+    });
+    env.visual.run_until_parked();
+    assert!(env.has("Select a file to preview it"), "the card of the tab in front");
+    assert!(!env.has("25 items"), "the tab before is not what the card is about");
+    assert!(!env.has("0 items"), "nothing is counted yet");
+    drop(held);
+    env.until("the folder is read", |env| env.has("0 items"));
+}
+
+/// Nor does the card count what a search has found while it has found nothing and is still looking.
+#[gpui_kit::test]
+fn the_folders_card_counts_no_items_while_a_search_has_found_none(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = setup(cx);
+    assert!(env.has("25 items"));
+    let live = env.disk.live_find("rep");
+    env.explorer.update(&mut env.visual, |e, cx| {
+        e.run_find("rep", &explorer::Wider::default(), cx).detach();
+    });
+    env.visual.run_until_parked();
+    assert!(!env.has("25 items"), "the card is about what was found");
+    assert!(!env.has("0 items"), "nothing is counted while it looks");
+    let ended = explorer::Found::Finished {
+        count: 0,
+        elapsed: 1.,
+        limited: false,
+        fuzzy: false,
+    };
+    live.try_send(ended).expect("the search listens");
+    env.until("the search has ended", |env| env.has("0 items"));
+}
+
 #[gpui_kit::test]
 fn one_file_is_shown_once_the_selection_has_rested(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -45,6 +89,23 @@ fn one_file_is_shown_once_the_selection_has_rested(cx: &mut TestAppContext) {
         assert!(matches!(probe.state(), Probed::Text(_)));
     });
     assert_eq!(env.fake.count("text "), 1, "the file is read once");
+}
+
+/// A pane made over a selected file shows it from its first frame: the selection rested before there was a pane,
+/// and the folder's card would be there for a moment otherwise.
+#[gpui_kit::test]
+fn a_pane_made_over_a_selected_file_shows_it_at_once(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = setup(cx);
+    env.select("notes.txt");
+    let made = env
+        .visual
+        .update(|window, cx| cx.new(|cx| PreviewPane::new(window, cx)));
+    let shown = made.read_with(&env.visual, |pane, _| pane.shown().clone());
+    assert!(
+        matches!(shown, Shown::One(ref entry) if entry.name == "notes.txt"),
+        "{shown:?}"
+    );
 }
 
 #[gpui_kit::test]
@@ -381,14 +442,14 @@ fn the_panes_width_follows_the_saved_width_inside_its_limits() {
     // Unsaved: 28% of the container, at most 28 rem.
     near(pane_width(None, 1000., rem, false), 280.);
     near(pane_width(None, 3000., rem, false), 448.);
-    // Saved: kept, unless it leaves the list less than its share (19 rem here) or goes past 60%.
+    // Saved: kept, unless it leaves the list less than its share (14 rem here) or goes past 60%.
     near(pane_width(Some(400.), 1200., rem, false), 400.);
     near(pane_width(Some(2000.), 1200., rem, false), 720.);
     near(pane_width(Some(2000.), 800., rem, false), 480.);
-    near(pane_width(Some(2000.), 600., rem, false), 296.);
+    near(pane_width(Some(2000.), 500., rem, false), 276.);
     // A narrow container: the minimum, 16 rem, or what is left, wins.
     near(pane_width(Some(100.), 1200., rem, false), 256.);
-    near(pane_width(Some(100.), 400., rem, false), 96.);
+    near(pane_width(Some(100.), 400., rem, false), 176.);
     // From md the list keeps 30 rem.
     near(pane_width(Some(2000.), 1000., rem, true), 520.);
 }

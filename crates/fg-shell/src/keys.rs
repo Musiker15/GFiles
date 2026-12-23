@@ -69,6 +69,8 @@ pub(crate) const LEFT_OUT: &[&str] = &[
     "dual",
     // Glint pins them to its own sidebar.
     "pin-group",
+    // The section of Settings, by its id: other programs' Open and Save dialogs stay Windows' own.
+    "file-dialogs",
 ];
 
 /// Commands Files has no key for either, and one that Glint's own words don't fit.

@@ -18,6 +18,8 @@ pub struct Summary {
     /// The folder, or where a search looks.
     pub path: String,
     pub items: usize,
+    /// `items` is how many there are ([`Tab::is_counted`]).
+    pub counted: bool,
     /// Everything inside, once known: the Recycle Bin's, from its listing.
     pub total: Option<u64>,
     /// Windows keeps this account out of it: there is nothing listed to count.
@@ -54,6 +56,7 @@ impl Summary {
                 .map_or_else(|| tab.location.text(), |find| find.scope.text())
                 .into_owned(),
             items: tab.rows.len(),
+            counted: tab.is_counted(),
             total: scan.total.or(sized),
             no_access: tab.is_closed() && !find,
         }
@@ -190,6 +193,7 @@ pub(super) struct Fingerprint {
     pub(super) selection: Selection,
     pub(super) summary_path: String,
     closed: bool,
+    counted: bool,
     /// The folder sizes measured for the folder, once done.
     sized: Option<u64>,
 }
@@ -202,6 +206,7 @@ impl PartialEq for Fingerprint {
             && self.selection.same_paths(&other.selection)
             && self.summary_path == other.summary_path
             && self.closed == other.closed
+            && self.counted == other.counted
             && self.sized == other.sized
     }
 }
@@ -220,6 +225,7 @@ impl Fingerprint {
                 .map_or_else(|| tab.location.text(), |f| f.scope.text())
                 .into_owned(),
             closed: tab.is_closed(),
+            counted: tab.is_counted(),
             sized,
         }
     }

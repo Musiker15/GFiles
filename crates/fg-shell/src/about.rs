@@ -2,14 +2,17 @@
 //! from Files, and Reset. Glint leaves the page to the app, through its [`AboutSlot`]. Updates come with the installer.
 
 use crate::{NAME, first_start, from_files};
-use glint_explorer::state;
+use glint_explorer::persistence::{self, Unsaved};
+use glint_explorer::{explorer, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, t, theme};
-use glint_model::store::Settings;
+use glint_model::location::Location;
+use glint_model::paths::into_text;
 use glint_views::components::settings::transfer::Transfer;
 use glint_views::components::settings::{AboutSlot, Backend, widgets};
 use glint_views::dialogs;
 use gpui_kit::{Image, ImageFormat};
+use std::path::Path;
 use std::sync::{Arc, LazyLock};
 
 const REPOSITORY: &str = "https://github.com/Musiker15/GFiles";
@@ -92,9 +95,33 @@ fn show_shortcuts(window: &mut Window, cx: &mut App) {
     });
 }
 
+/// Where the settings are kept, and the button that opens the folder. None when Windows doesn't say where.
+fn folder_row(t: &theme::Tokens, cx: &App) -> Option<AnyElement> {
+    let folder = glint_core::host::PathResolver.app_data_dir().ok()?;
+    let read_only = persistence::unsaved(cx).contains(&Unsaved::ReadOnly);
+    // The path has a line of its own: it reads left to right in every language.
+    let path = into_text(folder.clone());
+    let hint: SharedString = if read_only {
+        format!("{path}\n{}", t!("Changes won't be saved")).into()
+    } else {
+        path.into()
+    };
+    let open = widgets::button("about-folder", t!("Open"), Some(IconName::FolderOpen))
+        .accessibility_label(t!("Open the settings folder"))
+        .on_click(move |_, window, cx| open_folder(&folder, window, cx));
+    Some(widgets::setting_row(t!("Settings folder"), Some(hint), vec![open.into_any_element()], t).into_any_element())
+}
+
+/// Closes Settings, and shows `folder` in a tab of its own.
+fn open_folder(folder: &Path, window: &mut Window, cx: &mut App) {
+    window.close_dialog(cx);
+    let folder = Location::from_path(folder);
+    explorer::explorer(cx).update(cx, |tabs, cx| tabs.new_tab(Some(folder), cx));
+}
+
 /// Every setting as at the first start, which isn't Glint's.
 pub(crate) fn reset(cx: &mut App) {
-    state::update(cx, |settings| *settings = Settings::default());
+    state::update(cx, |settings| *settings = persistence::first_settings());
     first_start(cx);
 }
 
@@ -126,8 +153,9 @@ impl Render for About {
                 &t,
             )
             .into_any_element(),
-            self.transfer.clone().into_any_element(),
         ];
+        rows.extend(folder_row(&t, cx));
+        rows.push(self.transfer.clone().into_any_element());
         if from_files::is_offered(cx) {
             rows.push(take_over(&t));
         }

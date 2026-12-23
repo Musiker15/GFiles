@@ -236,7 +236,9 @@ impl ImageSource {
             }
             return failed;
         }
-        let out = crate::host::temp_dir().join(format!("7z-{}-{}", std::process::id(), unique()));
+        let out = crate::host::PathResolver
+            .temp_dir()
+            .join(format!("7z-{}-{}", std::process::id(), unique()));
         let list = out.with_extension("txt");
         let result = (|| -> Result<(), Failure> {
             std::fs::create_dir_all(&out).map_err(|e| Failure::Io(e.into()))?;

@@ -3,12 +3,13 @@
 
 use crate::NAME;
 use glint_explorer::explorer::{self, Notice};
-use glint_explorer::persistence::{self, SaveError};
+use glint_explorer::persistence::{self, SaveError, Unsaved};
 use glint_kit::actions;
 use glint_kit::i18n::{self, Separator};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
+use glint_model::paths::into_text;
 use glint_views::notices::{name_of, on_server_only};
 
 /// "Windows keeps it closed": one at a time.
@@ -112,29 +113,60 @@ pub(crate) fn say(note: Notification, cx: &mut App) {
 /// Says that the settings couldn't be saved, and why (`notify_save_failed` in `glint-ui/src/startup.rs`).
 pub(crate) fn save_failed(cx: &mut App, why: &SaveError) {
     glint_core::crash::note(format_args!("couldn't save the settings: {why}"));
-    let words = match why {
-        SaveError::Encode(_) => t!("Glint couldn't write them out as text."),
-        SaveError::Write(_) => match i18n::os_reason(why) {
-            Some(reason) => t!("Couldn't write the settings file: {reason}", reason = reason),
-            None => t!("Couldn't write the settings file."),
-        },
-        SaveError::NoWorker(_) => {
-            t!("Glint couldn't start saving them as they change. They will be saved when Glint quits.")
-        }
-    };
-    let note = Notification::error(words).title(t!("Couldn't save your settings"));
+    let note = Notification::error(save_failed_words(why)).title(t!("Couldn't save your settings"));
     // A task: it may be called while the window is being updated.
     cx.spawn(async move |cx| cx.update(|cx| say(note, cx))).detach();
 }
 
-/// Says that the saved settings couldn't be read at start, if so: they were set aside, or left as they are, and then
-/// this run saves nothing (`notify_corrupt_settings`).
-pub(crate) fn settings_unread(cx: &mut App) {
+/// Why the settings couldn't be saved.
+pub(crate) fn save_failed_words(why: &SaveError) -> SharedString {
+    match why {
+        SaveError::Encode(_) => t!("Glint couldn't write them out as text."),
+        SaveError::Write(error) => match (error.folder(), i18n::os_reason(why)) {
+            (Some(folder), Some(reason)) => t!(
+                "Couldn't write in {folder}: {reason}",
+                folder = into_text(folder),
+                reason = reason
+            ),
+            _ => t!("Couldn't write the settings file."),
+        },
+        SaveError::NoWorker(_) => {
+            t!("Glint couldn't start saving them as they change. They will be saved when Glint quits.")
+        }
+    }
+}
+
+/// What is said when this run saves nothing: a title, and why.
+pub(crate) fn unsaved_words(why: Unsaved) -> (SharedString, SharedString) {
+    match why {
+        Unsaved::Unreadable => (
+            t!("Your saved settings couldn't be read"),
+            t!("Glint started with its defaults and left the file as it is. What you change now won't be saved."),
+        ),
+        Unsaved::InUse => (
+            t!("Changes won't be saved"),
+            t!(
+                "This portable Glint is also open elsewhere, on this PC or on another one, and that one does the saving. To save here, close it there and start Glint again."
+            ),
+        ),
+        Unsaved::ReadOnly => {
+            let folder = glint_core::host::PathResolver.app_data_dir().unwrap_or_default();
+            (
+                t!("Changes won't be saved"),
+                t!("Glint can't write in {folder}.", folder = into_text(folder)),
+            )
+        }
+    }
+}
+
+/// Says that this run saves nothing, and why, and that the saved settings couldn't be read and were set aside
+/// (`notify_settings_trouble`).
+pub(crate) fn settings_trouble(cx: &mut App) {
     let title = t!("Your saved settings couldn't be read");
-    if persistence::file_kept(cx) {
-        let words =
-            t!("Glint started with its defaults and left the file as it is. What you change now won't be saved.");
-        say(Notification::warning(words).title(title.clone()), cx);
+    for why in persistence::unsaved(cx).to_vec() {
+        let (title, words) = unsaved_words(why);
+        // It is so until the app ends, so the notice goes when it is closed.
+        say(Notification::warning(words).title(title).autohide(false), cx);
     }
     let aside = persistence::corrupt_file_set_aside(cx).map(name_of);
     if let Some(name) = aside {

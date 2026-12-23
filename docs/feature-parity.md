@@ -195,3 +195,5 @@ Glint's own window shows some things that ours doesn't:
 - Standing in for the Open and Save dialogs of other programs, and `Ctrl+Alt+G` to take such a dialog to the open folder.
 - Following XYplorer's tags as they change.
 - An updater.
+- A portable copy that keeps its settings beside the program. The code came with Glint 0.27, but nobody has tried it with
+  GFiles, and there is no package for it.

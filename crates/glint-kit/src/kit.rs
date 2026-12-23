@@ -25,10 +25,11 @@ pub use presence::{
     Arrival, FoldArrow, Leaves, Uncovered, afterimages, arrives, fold_arrow, leaves, settling, uncovered,
 };
 
-/// Gives the kit's controls what they take from Glint: the menu of a text box, in the interface's language. It comes
-/// after `gpui_kit::init`.
+/// Gives the kit's controls what they take from Glint, in the interface's language: the menu of a text box, and what the
+/// button is called that closes a dialog or a notice. It comes after `gpui_kit::init`.
 pub fn init(cx: &mut App) {
     gpui_kit::component::input::set_context_menu(edit_menu::of, cx);
+    gpui_kit::component::set_close_name(|| crate::t!("Close"), cx);
 }
 
 /// What `build` makes for the box it is given, built once that box is laid out: in the same frame, so it is
@@ -623,6 +624,11 @@ impl<T: Styled + Sized> Logical for T {}
 /// never put the wrapped string in a path, an input's value or an accessibility label ([`spoken`] takes the controls
 /// out of a label made of drawn text).
 pub fn isolate(text: impl Into<SharedString>) -> SharedString {
+    if i18n::is_rtl() {
+        // Beside other text that reads the same way: an embedding, which the window's text honours to the end of the
+        // line, where it leaves an ellipsis or an extension after an isolate at the wrong side.
+        return rtl_line(text);
+    }
     enclose_if_rtl(text.into(), '\u{2067}', '\u{2069}')
 }
 
@@ -661,10 +667,11 @@ pub fn rtl_line(text: impl Into<SharedString>) -> SharedString {
 /// LRE … PDF around `text` while the interface's language is written right to left (Arabic), else as it is.
 /// Without it, "158 KB" at the end of an Arabic line reads "KB 158": the bidirectional algorithm sets the number
 /// apart from its unit. An embedding, as [`rtl_line`] uses: the window's text doesn't honour the newer isolates
-/// for this (LRI … PDI changed nothing on screen). Visual text only, as with [`isolate`].
+/// for this (LRI … PDI changed nothing on screen). Visual text only, as with [`isolate`]. What `format_size` and
+/// `format_duration` give is in order already, and stays as it is.
 pub fn ltr_unit(text: impl Into<SharedString>) -> SharedString {
     let text = text.into();
-    if glint_model::i18n::is_rtl(i18n::language()) {
+    if glint_model::i18n::is_rtl(i18n::language()) && !text.starts_with('\u{202A}') {
         format!("\u{202A}{text}\u{202C}").into()
     } else {
         text

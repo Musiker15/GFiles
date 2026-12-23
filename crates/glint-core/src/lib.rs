@@ -40,6 +40,7 @@ pub mod media_tools;
 pub mod newmenu;
 pub mod ocr;
 pub mod openers;
+pub mod portable;
 pub mod postscript;
 pub mod proc;
 #[cfg(test)]
@@ -139,12 +140,11 @@ pub async fn stop_tools(state: State<'_, AppState>) -> Result<(), host::async_ru
 }
 
 /// Whether the setup program installed this copy (it leaves `uninstall.exe` next to the app; the Scoop
-/// manifest deletes the one 7-Zip extracts). Only those update themselves: a Scoop or portable copy, or
-/// a dev build, is updated by whatever put it there, so the app just links to the new release.
+/// manifest deletes the one 7-Zip extracts). Only those update themselves: a Scoop or [portable] copy, one that was only
+/// unpacked, or a dev build, is updated by whatever put it there, so the app just links to the new release.
 #[must_use]
 pub fn installed_by_setup() -> bool {
-    let mark = INSTALL_MARK.get().copied().unwrap_or("uninstall.exe");
-    std::env::current_exe().is_ok_and(|exe| is_marked(&exe, mark))
+    std::env::current_exe().is_ok_and(|exe| is_marked(&exe, install_mark()))
 }
 
 /// The file next to the app that says it was installed, where an app named one ([`set_install_mark`]).
@@ -154,6 +154,11 @@ static INSTALL_MARK: std::sync::OnceLock<&'static str> = std::sync::OnceLock::ne
 /// app that embeds Glint's crates and is installed another way. The first call holds.
 pub fn set_install_mark(file: &'static str) -> bool {
     INSTALL_MARK.set(file).is_ok()
+}
+
+/// The file that says a copy was installed.
+pub(crate) fn install_mark() -> &'static str {
+    INSTALL_MARK.get().copied().unwrap_or("uninstall.exe")
 }
 
 /// Whether `mark` is next to `exe`.

@@ -19,7 +19,9 @@ fn parts(pane: usize, cx: &App) -> Vec<SharedString> {
     let Some(tab) = explorer::explorer(cx).read(cx).pane_tab(pane) else {
         return Vec::new();
     };
-    let mut parts = vec![plural(tab.rows.len(), "item").into()];
+    // Before the folder is read, and while a search has found nothing yet, there is no count to give.
+    let items = tab.is_counted().then(|| plural(tab.rows.len(), "item").into());
+    let mut parts: Vec<SharedString> = items.into_iter().collect();
     let selected = tab.selection.len();
     if selected > 0 {
         parts.push(t!("{items} selected", items = plural(selected, "item")));

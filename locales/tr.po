@@ -942,6 +942,14 @@ msgstr "İşlem beklenmedik şekilde başarısız oldu"
 msgid "Stopped before it finished"
 msgstr "Bitmeden durduruldu"
 
+#: crates/glint-core/src/index.rs
+msgid ""
+"A portable Glint uses instant search when an installed Glint has turned it "
+"on. It can't turn it on, update it or turn it off itself."
+msgstr ""
+"Taşınabilir Glint, yüklü bir Glint açtıysa anında aramayı kullanır. Onu "
+"kendisi açamaz, güncelleyemez veya kapatamaz."
+
 #. a count of one: {n} is 1
 #: crates/glint-core/src/jq.rs
 msgid "{n} second"
@@ -1391,6 +1399,10 @@ msgstr ""
 "okuyamadı: {error}"
 
 #: crates/glint-core/src/remote/smb.rs
+msgid "Glint has no password for {share} on this PC"
+msgstr "Glint'in bu bilgisayarda {share} için parolası yok"
+
+#: crates/glint-core/src/remote/smb.rs
 msgid "{server} didn't take that user name and password"
 msgstr "{server} bu kullanıcı adını ve parolayı kabul etmedi"
 
@@ -1586,6 +1598,14 @@ msgstr "Windows {name} programını bulamıyor"
 #: crates/glint-core/src/shell/error.rs
 msgid "Only a drive with a letter can be ejected"
 msgstr "Yalnızca harfi olan bir sürücü çıkarılabilir"
+
+#: crates/glint-core/src/shell/error.rs
+msgid ""
+"Glint is running from this drive. Quit Glint, then eject the drive in File "
+"Explorer."
+msgstr ""
+"Glint bu sürücüden çalışıyor. Glint'ten çıkın, ardından sürücüyü Dosya "
+"Gezgini'nde çıkarın."
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Windows didn't eject it: something on it may still be open"
@@ -2153,6 +2173,10 @@ msgstr ""
 msgid "Windows doesn't let Glint start when you sign in"
 msgstr "Oturum açtığınızda Windows Glint'in başlatılmasına izin vermiyor"
 
+#: crates/glint-explorer/src/platform/tray.rs
+msgid "Glint (portable)"
+msgstr "Glint (taşınabilir)"
+
 #: crates/glint-explorer/src/platform/tray.rs crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -2174,7 +2198,7 @@ msgstr "Hızlı arama"
 msgid "Quit Glint"
 msgstr "Glint'ten çık"
 
-#: crates/glint-kit/src/actions.rs
+#: crates/glint-kit/src/actions.rs crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/menus/folder.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -2593,6 +2617,16 @@ msgstr "Her ikisinde de metni bulun"
 #: crates/glint-kit/src/kit/edit_menu.rs
 msgid "Redo"
 msgstr "Yinele"
+
+#: crates/glint-kit/src/kit.rs
+#: crates/glint-views/src/components/pane_bars/mod.rs
+#: crates/glint-views/src/components/preview/frame/menu.rs
+#: crates/glint-views/src/components/preview/frame.rs
+#: crates/glint-views/src/dialogs/marks_export.rs
+#: crates/glint-views/src/dialogs/marks_import/happened.rs
+#: crates/glint-views/src/dialogs/marks_import.rs
+msgid "Close"
+msgstr "Kapat"
 
 #: crates/glint-kit/src/kit.rs
 msgid "{free} free of {total}"
@@ -3315,12 +3349,19 @@ msgid "Install"
 msgstr "Yükle"
 
 #: crates/glint-ui/src/about.rs
-msgid "Download the installer from GitHub"
-msgstr "Yükleyiciyi GitHub'dan indirin"
+msgid ""
+"Get Glint-portable.zip, quit Glint, and unpack the zip over Glint's folder"
+msgstr ""
+"Glint-portable.zip dosyasını indirin, Glint'ten çıkın ve zip'i Glint'in "
+"klasörünün üzerine çıkarın"
 
 #: crates/glint-ui/src/about.rs crates/glint-ui/src/updater/view.rs
 msgid "Download"
 msgstr "İndir"
+
+#: crates/glint-ui/src/about.rs
+msgid "Download the installer from GitHub"
+msgstr "Yükleyiciyi GitHub'dan indirin"
 
 #: crates/glint-ui/src/about.rs
 msgid "You have the latest version"
@@ -3442,6 +3483,36 @@ msgstr ""
 #: crates/glint-ui/src/about.rs
 msgid "Copy diagnostics"
 msgstr "Tanılamayı kopyala"
+
+#: crates/glint-ui/src/about.rs crates/glint-ui/src/startup.rs
+msgid "Changes won't be saved"
+msgstr "Değişiklikler kaydedilmeyecek"
+
+#: crates/glint-ui/src/about.rs
+msgid ""
+"A portable Glint keeps everything here. To back it up or take it along, copy "
+"the folder Glint is in"
+msgstr ""
+"Taşınabilir Glint her şeyi burada tutar. Yedeklemek veya yanınızda götürmek "
+"için Glint'in bulunduğu klasörü kopyalayın"
+
+#: crates/glint-ui/src/about.rs
+msgid ""
+"The .portable file beside Glint doesn't count, as an installer looks after "
+"this copy. The portable one is Glint-portable.zip, on GitHub"
+msgstr ""
+"Glint'in yanındaki .portable dosyası geçerli değil, çünkü bu kopyayı bir "
+"yükleyici yönetiyor. Taşınabilir olan, GitHub'daki Glint-portable.zip "
+"dosyasıdır"
+
+#: crates/glint-ui/src/about.rs
+msgid "Open the settings folder"
+msgstr "Ayarlar klasörünü aç"
+
+#: crates/glint-ui/src/about.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "Settings folder"
+msgstr "Ayarlar klasörü"
 
 #: crates/glint-ui/src/about.rs
 msgid "Reset settings"
@@ -3659,9 +3730,8 @@ msgid "Glint couldn't write them out as text."
 msgstr "Glint bunları metin olarak yazamadı."
 
 #: crates/glint-ui/src/startup.rs
-#: crates/glint-views/src/components/settings/transfer.rs
-msgid "Couldn't write the settings file: {reason}"
-msgstr "Ayarlar dosyası yazılamadı: {reason}"
+msgid "Couldn't write in {folder}: {reason}"
+msgstr "{folder} içine yazılamadı: {reason}"
 
 #: crates/glint-ui/src/startup.rs
 #: crates/glint-views/src/components/settings/transfer.rs
@@ -3677,6 +3747,15 @@ msgstr ""
 "kaydedilecekler."
 
 #: crates/glint-ui/src/startup.rs
+msgid "Glint started with its defaults and kept the old file as {name}."
+msgstr ""
+"Glint varsayılan değerleriyle başladı ve eski dosyayı {name} olarak tuttu."
+
+#: crates/glint-ui/src/startup.rs
+msgid "Your saved settings couldn't be read"
+msgstr "Kayıtlı ayarlarınız okunamadı"
+
+#: crates/glint-ui/src/startup.rs
 msgid ""
 "Glint started with its defaults and left the file as it is. What you change "
 "now won't be saved."
@@ -3685,13 +3764,18 @@ msgstr ""
 "değiştirdiğiniz şey kaydedilmeyecek."
 
 #: crates/glint-ui/src/startup.rs
-msgid "Your saved settings couldn't be read"
-msgstr "Kayıtlı ayarlarınız okunamadı"
+msgid ""
+"This portable Glint is also open elsewhere, on this PC or on another one, "
+"and that one does the saving. To save here, close it there and start Glint "
+"again."
+msgstr ""
+"Bu taşınabilir Glint başka bir yerde, bu bilgisayarda veya başka birinde de "
+"açık ve değişiklikler yalnızca orada kaydediliyor. Burada kaydetmek için onu "
+"orada kapatıp Glint'i yeniden başlatın."
 
 #: crates/glint-ui/src/startup.rs
-msgid "Glint started with its defaults and kept the old file as {name}."
-msgstr ""
-"Glint varsayılan değerleriyle başladı ve eski dosyayı {name} olarak tuttu."
+msgid "Glint can't write in {folder}."
+msgstr "Glint {folder} içine yazamıyor."
 
 #: crates/glint-ui/src/startup.rs
 msgid "Close Glint?"
@@ -4616,17 +4700,7 @@ msgstr "Daha fazla"
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/settings/transfer.rs
-#: crates/glint-views/src/components/sidebar/pins.rs
-#: crates/glint-views/src/components/sidebar/tag_dialogs.rs
-#: crates/glint-views/src/components/sidebar/workspaces.rs
-#: crates/glint-views/src/dialogs/batch_rename/dialog/chrome.rs
-#: crates/glint-views/src/dialogs/comment.rs
-#: crates/glint-views/src/dialogs/marks_export.rs
-#: crates/glint-views/src/dialogs/marks_import.rs
 #: crates/glint-views/src/dialogs/mod.rs
-#: crates/glint-views/src/dialogs/password.rs
-#: crates/glint-views/src/dialogs/remote.rs
-#: crates/glint-views/src/dialogs/tags/dialog.rs
 #: crates/glint-views/src/dialogs/versions.rs
 msgid "Cancel"
 msgstr "İptal"
@@ -4748,6 +4822,11 @@ msgid "Basket: {summary}"
 msgstr "Sepet: {summary}"
 
 #: crates/glint-views/src/components/basket_drawer.rs
+#: crates/glint-views/src/components/command_bar/mod.rs
+msgid "Basket"
+msgstr "Sepet"
+
+#: crates/glint-views/src/components/basket_drawer.rs
 msgid "Clear"
 msgstr "Temizle"
 
@@ -4765,17 +4844,8 @@ msgid "Close the basket (Esc)"
 msgstr "Sepeti kapatın (Esc)"
 
 #: crates/glint-views/src/components/basket_drawer.rs
-msgid "Compare needs exactly two files in the basket"
-msgstr "Karşılaştırmak için sepette tam olarak iki dosya olmalı"
-
-#: crates/glint-views/src/components/basket_drawer.rs
 msgid "Open a folder here first: it takes what the basket holds"
 msgstr "Önce burada bir klasör açın: sepettekiler oraya aktarılır"
-
-#: crates/glint-views/src/components/basket_drawer.rs
-#: crates/glint-views/src/components/command_bar/menus.rs
-msgid "Batch rename"
-msgstr "Toplu yeniden adlandırma"
 
 #: crates/glint-views/src/components/basket_drawer.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
@@ -4786,11 +4856,8 @@ msgid "Compare"
 msgstr "Karşılaştır"
 
 #: crates/glint-views/src/components/basket_drawer.rs
-#: crates/glint-views/src/components/command_bar/menus.rs
-#: crates/glint-views/src/components/preview/pane/several.rs
-#: crates/glint-views/src/components/status_bar/pieces.rs
-msgid "Zip"
-msgstr "ZIP oluştur"
+msgid "Compare needs exactly two files in the basket"
+msgstr "Karşılaştırmak için sepette tam olarak iki dosya olmalı"
 
 #: crates/glint-views/src/components/basket_drawer.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
@@ -4803,13 +4870,20 @@ msgid "Copy here"
 msgstr "Buraya kopyala"
 
 #: crates/glint-views/src/components/basket_drawer.rs
-msgid "Drag any row to take all of it out of the window"
-msgstr "Herhangi bir satırı sürükleyerek tümünü pencereden dışarı taşıyın"
+#: crates/glint-views/src/components/command_bar/menus.rs
+msgid "Batch rename"
+msgstr "Toplu yeniden adlandırma"
 
 #: crates/glint-views/src/components/basket_drawer.rs
-#: crates/glint-views/src/components/command_bar/mod.rs
-msgid "Basket"
-msgstr "Sepet"
+#: crates/glint-views/src/components/command_bar/menus.rs
+#: crates/glint-views/src/components/preview/pane/several.rs
+#: crates/glint-views/src/components/status_bar/pieces.rs
+msgid "Zip"
+msgstr "ZIP oluştur"
+
+#: crates/glint-views/src/components/basket_drawer.rs
+msgid "Drag any row to take all of it out of the window"
+msgstr "Herhangi bir satırı sürükleyerek tümünü pencereden dışarı taşıyın"
 
 #: crates/glint-views/src/components/basket_drawer.rs
 msgid "In the basket ({n})"
@@ -4878,10 +4952,10 @@ msgstr "Geri Yükle: seçimi her birinin silindiği klasöre geri yükleyin"
 #: crates/glint-views/src/components/command_bar/groups.rs
 msgid ""
 "Empty the Recycle Bin: everything in it, on every drive, deleted for good "
-"(Windows asks first)"
+"(Glint asks first)"
 msgstr ""
 "Geri Dönüşüm Kutusu’nu boşalt. Tüm sürücülerin geri dönüşüm kutularındaki "
-"öğeler kalıcı olarak silinir. Windows önce onay ister."
+"öğeler kalıcı olarak silinir. Glint önce onay ister."
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
 #: crates/glint-views/src/components/command_bar/groups.rs
@@ -5185,7 +5259,6 @@ msgstr "Gizli öğeleri göster"
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/frame.rs
-#: crates/glint-views/src/dialogs/compare_files/dialog.rs
 msgid "Compare “{a}” and “{b}”"
 msgstr "“{a}” ve “{b}”yi karşılaştırın"
 
@@ -5411,6 +5484,7 @@ msgid "Couldn't compare deeper: {error}"
 msgstr "Daha derin bir karşılaştırma yapılamadı: {error}"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
 msgid "Compare options"
 msgstr "Karşılaştırma seçenekleri"
 
@@ -5427,6 +5501,7 @@ msgid "Selected across panes:"
 msgstr "Bölmeler arasında seçildi:"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
+#: crates/glint-views/src/dialogs/compare_files/dialog.rs
 msgid "Compare files"
 msgstr "Dosyaları karşılaştır"
 
@@ -5458,6 +5533,18 @@ msgid "Open a folder in the other pane to compare"
 msgstr "Karşılaştırmak için diğer bölmede bir klasör açın"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
+msgid "Sync {n} →"
+msgstr "{n} öğeyi eşitle →"
+
+#: crates/glint-views/src/components/compare_bar/mod.rs
+msgid "← Sync {n}"
+msgstr "← {n} öğeyi eşitle"
+
+#: crates/glint-views/src/components/compare_bar/mod.rs
+msgid "Sync {n}"
+msgstr "{n} öğeyi eşitle"
+
+#: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "Stop comparing panes"
 msgstr "Bölmeleri karşılaştırmayı durdur"
 
@@ -5473,14 +5560,6 @@ msgstr "Farkları seç ({n})"
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "Select all items that differ in this pane"
 msgstr "Bu bölmede farklı olan tüm öğeleri seçin"
-
-#: crates/glint-views/src/components/compare_bar/mod.rs
-msgid "Sync {n} →"
-msgstr "{n} öğeyi eşitle →"
-
-#: crates/glint-views/src/components/compare_bar/mod.rs
-msgid "← Sync {n}"
-msgstr "← {n} öğeyi eşitle"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "Copy what's missing or newer here, in subfolders too, to the other pane"
@@ -5818,6 +5897,10 @@ msgid "What grew"
 msgstr "Neler büyüdü?"
 
 #: crates/glint-views/src/components/disk_usage/view.rs
+msgid "Color map by"
+msgstr "Renk haritası:"
+
+#: crates/glint-views/src/components/disk_usage/view.rs
 msgid "Color tiles by file type (T)"
 msgstr "Döşemeleri dosya türüne göre renklendir (T)"
 
@@ -5844,10 +5927,6 @@ msgid ""
 msgstr ""
 "Döşemeleri, anında arama dizininin günlük işaretlerine göre son bir gün, "
 "hafta veya ayda büyüyenlere göre renklendir (T)"
-
-#: crates/glint-views/src/components/disk_usage/view.rs
-msgid "Color map by"
-msgstr "Renk haritası:"
 
 #: crates/glint-views/src/components/disk_usage/view.rs
 msgid "tiles"
@@ -5940,10 +6019,6 @@ msgstr "Bir arşivin içinde hiçbir şey büyümez."
 msgid "Windows asks for administrator approval"
 msgstr "Windows yönetici onayı ister"
 
-#: crates/glint-views/src/components/disk_usage/view.rs
-msgid "What grew in the last"
-msgstr "Şu sürede büyüyenler:"
-
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/disk_usage/view.rs
 msgid "{n} day"
@@ -5953,6 +6028,10 @@ msgstr "{n} gün"
 #: crates/glint-views/src/components/disk_usage/view.rs
 msgid "{n} days"
 msgstr "{n} gün"
+
+#: crates/glint-views/src/components/disk_usage/view.rs
+msgid "What grew in the last"
+msgstr "Şu sürede büyüyenler:"
 
 #: crates/glint-views/src/components/disk_usage/view.rs
 msgid "Couldn't map “{title}”"
@@ -6759,6 +6838,31 @@ msgid ""
 msgstr ""
 "Uykuda, kapalı veya başka bir ağda olabilir. {server} cevap verir vermez "
 "“{share}” açılır."
+
+#: crates/glint-views/src/components/file_list/states.rs
+msgid ""
+"Glint knows your user name for “{share}”, but no password is kept on this "
+"PC. Type it to sign in."
+msgstr ""
+"Glint “{share}” için kullanıcı adınızı biliyor, ancak bu bilgisayarda "
+"kayıtlı parola yok. Oturum açmak için parolayı yazın."
+
+#: crates/glint-views/src/components/file_list/states.rs
+msgid ""
+"{server} wants a user name and password. A portable Glint keeps the password "
+"until you sign out of Windows, and never in its folder."
+msgstr ""
+"{server} kullanıcı adı ve parola istiyor. Taşınabilir Glint parolayı siz "
+"Windows oturumunu kapatana kadar tutar ve asla kendi klasöründe saklamaz."
+
+#: crates/glint-views/src/components/file_list/states.rs
+msgid ""
+"{server} wants a user name and password for “{share}”. A portable Glint "
+"keeps the password until you sign out of Windows, and never in its folder."
+msgstr ""
+"{server}, “{share}” için kullanıcı adı ve parola istiyor. Taşınabilir Glint "
+"parolayı siz Windows oturumunu kapatana kadar tutar ve asla kendi klasöründe "
+"saklamaz."
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid ""
@@ -8137,16 +8241,6 @@ msgstr "Bu aramayı kenar çubuğundan çıkar"
 msgid "Keep this search in the sidebar, to run it again with one click"
 msgstr ""
 "Tek tıklamayla tekrar çalıştırmak için bu aramayı kenar çubuğunda tutun"
-
-#: crates/glint-views/src/components/pane_bars/mod.rs
-#: crates/glint-views/src/components/preview/frame/menu.rs
-#: crates/glint-views/src/components/preview/frame.rs
-#: crates/glint-views/src/dialogs/marks_export.rs
-#: crates/glint-views/src/dialogs/marks_import/happened.rs
-#: crates/glint-views/src/dialogs/marks_import.rs
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "Close"
-msgstr "Kapat"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Back to the folder (Esc)"
@@ -10148,9 +10242,16 @@ msgid "Right-click menu"
 msgstr "Sağ tıklama menüsü"
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "Use Glint in Open and Save dialogs"
-msgstr "Açma ve Kaydetme iletişim kutularında Glint'i kullan"
+msgid ""
+"Other programs' Open, Save As and folder dialogs show Glint in their place "
+"while Glint is running. To keep that when its window is closed, turn on Keep "
+"running in the tray. Programs that run as administrator keep Windows' "
+"dialogs."
+msgstr ""
+"Glint çalışırken diğer programların Aç, Farklı Kaydet ve klasör iletişim "
+"kutularının yerinde Glint görünür. Penceresi kapatıldığında da böyle kalması "
+"için “Bildirim alanında çalışmaya devam et” seçeneğini açın. Yönetici olarak "
+"çalışan programlar Windows iletişim kutularını kullanmaya devam eder."
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid ""
@@ -10164,6 +10265,11 @@ msgstr ""
 "alanında çalışmaya devam et” ve “Windows ile başlat” seçeneklerini açın. "
 "Yönetici olarak çalışan programlar Windows iletişim kutularını kullanmaya "
 "devam eder."
+
+#: crates/glint-views/src/components/settings/file_dialogs.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "Use Glint in Open and Save dialogs"
+msgstr "Açma ve Kaydetme iletişim kutularında Glint'i kullan"
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid "Programs that keep Windows' dialogs"
@@ -10667,6 +10773,10 @@ msgid "A shortcut of your own"
 msgstr "Kendi kısayolunuz"
 
 #: crates/glint-views/src/components/settings/general.rs
+msgid "In the tray, when you sign in"
+msgstr "Oturum açtığınızda bildirim alanında başlar"
+
+#: crates/glint-views/src/components/settings/general.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Keep running in the tray"
 msgstr "Bildirim alanında çalışmaya devam et"
@@ -10695,10 +10805,6 @@ msgstr ""
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Start with Windows"
 msgstr "Windows ile başlat"
-
-#: crates/glint-views/src/components/settings/general.rs
-msgid "In the tray, when you sign in"
-msgstr "Oturum açtığınızda bildirim alanında başlar"
 
 #: crates/glint-views/src/components/settings/general.rs
 msgid "In the background"
@@ -10869,8 +10975,23 @@ msgstr "Başlıyor…"
 
 #: crates/glint-views/src/components/settings/instant.rs
 msgid ""
+"Installed, but the service isn't running. An installed Glint can start it "
+"again."
+msgstr ""
+"Yüklü, ancak hizmet çalışmıyor. Yüklü bir Glint onu yeniden başlatabilir."
+
+#: crates/glint-views/src/components/settings/instant.rs
+msgid ""
 "Installed, but the service isn't running. Turning it on starts it again."
 msgstr "Yüklü, ancak hizmet çalışmıyor. Açtığınızda yeniden başlatılır."
+
+#: crates/glint-views/src/components/settings/instant.rs
+msgid ""
+"Another account on this PC turned it on. An installed Glint can allow yours "
+"too."
+msgstr ""
+"Bunu bu bilgisayardaki başka bir hesap açtı. Yüklü bir Glint sizin "
+"hesabınıza da izin verebilir."
 
 #: crates/glint-views/src/components/settings/instant.rs
 msgid "Another account on this PC turned it on. Allow yours too to use it."
@@ -10968,6 +11089,24 @@ msgstr ""
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Needs Glint installed with its setup program or Scoop"
 msgstr "Glint'in kurulum programıyla veya Scoop ile yüklenmiş olması gerekir"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"Folders and Win+E open here, other programs' Open and Save dialogs show "
+"Glint, and Glint waits in the tray from when you sign in"
+msgstr ""
+"Klasörler ve Win+E burada açılır, diğer programların Aç ve Kaydet iletişim "
+"kutularında Glint görünür ve Glint oturum açtığınızdan itibaren tepside "
+"bekler"
+
+#: crates/glint-views/src/components/settings/integration.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "Use Glint as the main file explorer"
+msgstr "Glint'i ana dosya gezgini olarak kullan"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "In place of File Explorer"
+msgstr "Dosya Gezgini yerine"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
@@ -11242,6 +11381,10 @@ msgstr "Tümünü güncelle"
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "On {keys}, from any app"
 msgstr "{keys} ile, her uygulamadan"
+
+#: crates/glint-views/src/components/settings/overview.rs
+msgid "Glint is the main file explorer"
+msgstr "Ana dosya gezgini Glint"
 
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "Folders open in Glint"
@@ -11631,6 +11774,18 @@ msgstr "Tüm araçları yeniden ara"
 #: crates/glint-views/src/components/settings/tools.rs
 msgid ""
 "ripgrep and fd come with Glint, and pdu's engine is built in. Other tools "
+"install when a feature needs them, in this Glint's own folder, from the "
+"tool's own release, which Glint checks against the checksum it knows for it "
+"before unpacking anything."
+msgstr ""
+"ripgrep ve fd, Glint ile birlikte gelir; pdu'nun motoru yerleşiktir. Diğer "
+"araçlar, bir özellik gerektirdiğinde bu Glint'in kendi klasörüne, aracın "
+"kendi yayınından yüklenir; Glint hiçbir şeyi açmadan önce indirilen dosyayı "
+"bildiği sağlama toplamıyla karşılaştırır."
+
+#: crates/glint-views/src/components/settings/tools.rs
+msgid ""
+"ripgrep and fd come with Glint, and pdu's engine is built in. Other tools "
 "install when a feature needs them, for your account only, from the tool's "
 "own release, which Glint checks against the checksum it knows for it before "
 "unpacking anything. winget is only tried when that download can't be had."
@@ -11787,6 +11942,10 @@ msgstr "{n} hatırlanan klasör"
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "{n} remembered folders"
 msgstr "{n} hatırlanan klasör"
+
+#: crates/glint-views/src/components/settings/transfer.rs
+msgid "Couldn't write the settings file: {reason}"
+msgstr "Ayarlar dosyası yazılamadı: {reason}"
 
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Couldn't read the settings file: {reason}"
@@ -14056,16 +14215,8 @@ msgid "Go to byte offset"
 msgstr "Bayt uzaklığına git"
 
 #: crates/glint-views/src/dialogs/compare_files/bytes.rs
-msgid "Prev"
-msgstr "Önceki"
-
-#: crates/glint-views/src/dialogs/compare_files/bytes.rs
 msgid "Previous difference (Alt+Up)"
 msgstr "Önceki fark (Alt+Yukarı)"
-
-#: crates/glint-views/src/dialogs/compare_files/bytes.rs
-msgid "Next"
-msgstr "Sonraki"
 
 #: crates/glint-views/src/dialogs/compare_files/bytes.rs
 msgid "Next difference (Alt+Down)"
@@ -14092,10 +14243,6 @@ msgid "Compare as"
 msgstr "Şu şekilde karşılaştır"
 
 #: crates/glint-views/src/dialogs/compare_files/dialog.rs
-msgid "Swap"
-msgstr "Yer değiştir"
-
-#: crates/glint-views/src/dialogs/compare_files/dialog.rs
 msgid "Swap the sides"
 msgstr "Tarafları değiştir"
 
@@ -14116,6 +14263,10 @@ msgid "This image can't be shown here"
 msgstr "Bu resim burada gösterilemiyor"
 
 #: crates/glint-views/src/dialogs/compare_files/pictures.rs
+msgid "Show them"
+msgstr "Göster"
+
+#: crates/glint-views/src/dialogs/compare_files/pictures.rs
 msgid "Swipe"
 msgstr "Kaydır"
 
@@ -14126,10 +14277,6 @@ msgstr "Üst üste"
 #: crates/glint-views/src/dialogs/compare_files/pictures.rs
 msgid "Pixel diff"
 msgstr "Piksel farkı"
-
-#: crates/glint-views/src/dialogs/compare_files/pictures.rs
-msgid "Show them"
-msgstr "Göster"
 
 #: crates/glint-views/src/dialogs/compare_files/pictures.rs
 msgid "Where the swipe is"
@@ -14195,6 +14342,22 @@ msgstr "Her iki dosyada metin bul…"
 msgid "Diff minimap — click to jump to change"
 msgstr "Fark mini haritası: bir değişikliğe gitmek için tıklayın"
 
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
+msgid "By the code's structure"
+msgstr "Kodun yapısına göre"
+
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
+msgid "Ignore spaces at the ends of lines"
+msgstr "Satır sonlarındaki boşlukları yoksay"
+
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
+msgid "Ignore all spaces"
+msgstr "Tüm boşlukları yoksay"
+
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
+msgid "Ignore case differences"
+msgstr "Büyük/küçük harf farklarını yoksay"
+
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "lines"
 msgstr "satır"
@@ -14229,58 +14392,40 @@ msgstr ""
 "Satır satır karşılaştırıldı, satır içinde sözcük ve karakter vurgusuyla"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "· {engine} in {time}"
-msgstr "· {time} içinde {engine}"
+msgid "{engine} in {time}"
+msgstr "{time} içinde {engine}"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid ""
 "Difftastic compares code by its structure: what changed in it, not its "
-"layout. It installs with winget."
+"layout."
 msgstr ""
 "Difftastic, kodu yapısına göre karşılaştırır: düzenini değil, içinde neyin "
-"değiştiğini gösterir. winget ile yüklenir."
+"değiştiğini gösterir."
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Rows to show"
 msgstr "Gösterilecek satırlar"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
+msgid "Every line"
+msgstr "Her satır"
+
+#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Context"
 msgstr "Bağlam"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Diffs"
-msgstr "Farklar"
+msgid "The changes and the lines around them"
+msgstr "Değişiklikler ve çevrelerindeki satırlar"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "WS: Exact"
-msgstr "Boşluklar: Tam eşleşme"
+msgid "Changes"
+msgstr "Değişiklikler"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Whitespace: comparing all whitespace (click to ignore trailing)"
-msgstr ""
-"Boşluklar: tümü karşılaştırılıyor (sondakileri yok saymak için tıklayın)"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "WS: Trim"
-msgstr "Boşluklar: Kırp"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid ""
-"Whitespace: ignoring trailing whitespace (click to ignore all whitespace)"
-msgstr "Boşluklar: sondakiler yok sayılıyor (tümünü yok saymak için tıklayın)"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "WS: Ignore"
-msgstr "Boşluklar: Yoksay"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Whitespace: ignoring all whitespace (click to compare all)"
-msgstr "Boşluklar: tümü yok sayılıyor (tümünü karşılaştırmak için tıklayın)"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Ignore case differences"
-msgstr "Büyük/küçük harf farklarını yoksay"
+msgid "Only the lines that changed"
+msgstr "Yalnızca değişen satırlar"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Find in files (Ctrl+F)"
@@ -14293,14 +14438,6 @@ msgstr "Önceki değişiklik (Alt+Yukarı)"
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Next change (Alt+Down)"
 msgstr "Sonraki değişiklik (Alt+Aşağı)"
-
-#: crates/glint-views/src/dialogs/compare_files/text.rs
-msgid "Using Difftastic structural diff (click for line-by-line diff)"
-msgstr "Difftastic yapısal farkı kullanılıyor (satır satır fark için tıklayın)"
-
-#: crates/glint-views/src/dialogs/compare_files/text.rs
-msgid "Using line-by-line diff (click for Difftastic structural diff)"
-msgstr "Satır satır fark kullanılıyor (Difftastic yapısal farkı için tıklayın)"
 
 #: crates/glint-views/src/dialogs/compare_files/text.rs
 msgid "Comparing the files…"
@@ -14929,6 +15066,17 @@ msgstr ""
 #: crates/glint-views/src/dialogs/remote.rs
 msgid ""
 "Windows' own SMB client opens it, without a drive letter or a place in File "
+"Explorer. Windows Credential Manager keeps the password until you sign out "
+"of Windows. It's never in Glint's folder."
+msgstr ""
+"Bunu Windows'un kendi SMB istemcisi açar; sürücü harfi almaz ve Dosya "
+"Gezgini'nde yer kaplamaz. Windows Kimlik Bilgisi Yöneticisi, parolayı siz "
+"Windows oturumunu kapatana kadar tutar. Parola asla Glint'in klasöründe "
+"bulunmaz."
+
+#: crates/glint-views/src/dialogs/remote.rs
+msgid ""
+"Windows' own SMB client opens it, without a drive letter or a place in File "
 "Explorer. The password stays in Windows Credential Manager, never in Glint's "
 "settings."
 msgstr ""
@@ -15415,16 +15563,16 @@ msgid "Copied {name}"
 msgstr "{name} kopyalandı"
 
 #: crates/glint-views/src/dialogs/xray.rs
-msgid "Of the first 256 MB ·"
-msgstr "İlk 256 MB için ·"
+msgid "Of the whole file, in {time}"
+msgstr "Dosyanın tamamının, {time} içinde"
+
+#: crates/glint-views/src/dialogs/xray.rs
+msgid "Of the first 256 MB, in {time}"
+msgstr "İlk 256 MB'ın, {time} içinde"
 
 #: crates/glint-views/src/dialogs/xray.rs
 msgid "Hash the whole file"
 msgstr "Tüm dosyanın sağlama toplamını hesapla"
-
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "{ms} ms"
-msgstr "{ms} ms"
 
 #: crates/glint-views/src/dialogs/xray.rs
 msgid "Hashing the whole file…"
@@ -15443,21 +15591,13 @@ msgid "Couldn't X-Ray this item"
 msgstr "Bu öğenin röntgeni çekilemedi"
 
 #: crates/glint-views/src/dialogs/xray.rs
-msgid "SHA-256, BLAKE3 and CRC32 of the whole file"
-msgstr "Tüm dosyanın SHA-256, BLAKE3 ve CRC32'si"
-
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "SHA-256, BLAKE3 and CRC32 of the first 256 MB"
-msgstr "İlk 256 MB'ın SHA-256, BLAKE3 ve CRC32'si"
+msgid "A SHA-256, BLAKE3 or CRC32 checksum, as a download page publishes it"
+msgstr ""
+"Bir indirme sayfasının yayınladığı SHA-256, BLAKE3 veya CRC32 sağlama toplamı"
 
 #: crates/glint-views/src/dialogs/xray.rs
 msgid "Checksums"
 msgstr "Sağlama toplamları"
-
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "A SHA-256, BLAKE3 or CRC32 checksum, as a download page publishes it"
-msgstr ""
-"Bir indirme sayfasının yayınladığı SHA-256, BLAKE3 veya CRC32 sağlama toplamı"
 
 #: crates/glint-views/src/dialogs/xray.rs
 msgid "File X-Ray: {name}"
@@ -16648,6 +16788,78 @@ msgstr "“{name}” son öğelerden çıkarıldı"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "{what} son öğelerden çıkarıldı"
+
+#~ msgid ""
+#~ "Difftastic compares code by its structure: what changed in it, not its "
+#~ "layout. It installs with winget."
+#~ msgstr ""
+#~ "Difftastic, kodu yapısına göre karşılaştırır: düzenini değil, içinde "
+#~ "neyin değiştiğini gösterir. winget ile yüklenir."
+
+#~ msgid ""
+#~ "Folders and Win+E open here, other programs' Open and Save dialogs show "
+#~ "Glint, and Glint waits in the tray from when you sign in. Each can be "
+#~ "changed on its own below."
+#~ msgstr ""
+#~ "Klasörler ve Win+E burada açılır, diğer programların Aç ve Kaydet "
+#~ "iletişim kutularında Glint görünür ve Glint oturum açtığınızdan itibaren "
+#~ "tepside bekler. Her biri aşağıda ayrı ayrı değiştirilebilir."
+
+#~ msgid "Of the first 256 MB ·"
+#~ msgstr "İlk 256 MB için ·"
+
+#~ msgid "{ms} ms"
+#~ msgstr "{ms} ms"
+
+#~ msgid "SHA-256, BLAKE3 and CRC32 of the whole file"
+#~ msgstr "Tüm dosyanın SHA-256, BLAKE3 ve CRC32'si"
+
+#~ msgid "SHA-256, BLAKE3 and CRC32 of the first 256 MB"
+#~ msgstr "İlk 256 MB'ın SHA-256, BLAKE3 ve CRC32'si"
+
+#~ msgid "Prev"
+#~ msgstr "Önceki"
+
+#~ msgid "Next"
+#~ msgstr "Sonraki"
+
+#~ msgid "Swap"
+#~ msgstr "Yer değiştir"
+
+#~ msgid "· {engine} in {time}"
+#~ msgstr "· {time} içinde {engine}"
+
+#~ msgid "Diffs"
+#~ msgstr "Farklar"
+
+#~ msgid "WS: Exact"
+#~ msgstr "Boşluklar: Tam eşleşme"
+
+#~ msgid "Whitespace: comparing all whitespace (click to ignore trailing)"
+#~ msgstr ""
+#~ "Boşluklar: tümü karşılaştırılıyor (sondakileri yok saymak için tıklayın)"
+
+#~ msgid "WS: Trim"
+#~ msgstr "Boşluklar: Kırp"
+
+#~ msgid ""
+#~ "Whitespace: ignoring trailing whitespace (click to ignore all whitespace)"
+#~ msgstr ""
+#~ "Boşluklar: sondakiler yok sayılıyor (tümünü yok saymak için tıklayın)"
+
+#~ msgid "WS: Ignore"
+#~ msgstr "Boşluklar: Yoksay"
+
+#~ msgid "Whitespace: ignoring all whitespace (click to compare all)"
+#~ msgstr "Boşluklar: tümü yok sayılıyor (tümünü karşılaştırmak için tıklayın)"
+
+#~ msgid "Using Difftastic structural diff (click for line-by-line diff)"
+#~ msgstr ""
+#~ "Difftastic yapısal farkı kullanılıyor (satır satır fark için tıklayın)"
+
+#~ msgid "Using line-by-line diff (click for Difftastic structural diff)"
+#~ msgstr ""
+#~ "Satır satır fark kullanılıyor (Difftastic yapısal farkı için tıklayın)"
 
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Bul ve değiştir"

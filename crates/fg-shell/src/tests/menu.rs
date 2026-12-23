@@ -220,7 +220,6 @@ fn restoring_from_the_recycle_bin(cx: &mut TestAppContext) {
 
 fn with_something_in_the_bin(cx: &mut TestAppContext) -> (FakeDisk, VisualTestContext) {
     let disk = disk();
-    disk.set_recycle_answer(true);
     let mut visual = open(cx, &disk, "C:\\x");
     press(&mut visual, "end");
     press(&mut visual, "delete");

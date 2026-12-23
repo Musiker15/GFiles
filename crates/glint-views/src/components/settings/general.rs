@@ -3,6 +3,7 @@
 //! History. Each control reads `state::settings` and writes through `state::update`.
 
 use super::SettingsView;
+use super::integration::needs_installing;
 use super::labels;
 use super::shortcut;
 use super::widgets::{self, Named, named, setting_row};
@@ -217,9 +218,12 @@ impl SettingsView {
         setting_row(label, hint, vec![control], t).into_any_element()
     }
 
-    /// The section `slot` draws (`settings-<slot>`), or None for one that draws nothing. The Overview is drawn by
-    /// the view itself.
+    /// The section `slot` draws (`settings-<slot>`), or None for one that draws nothing, or that the app leaves out
+    /// ([`crate::actions::leave_out`]). The Overview is drawn by the view itself.
     pub(super) fn section_of(&mut self, slot: &str, t: &theme::Tokens, cx: &mut Context<Self>) -> Option<AnyElement> {
+        if crate::actions::is_left_out(slot) {
+            return None;
+        }
         let s = state::settings(cx).clone();
         Some(match slot {
             "appearance" => Self::appearance(&s, t, cx),
@@ -236,6 +240,7 @@ impl SettingsView {
             "quick-look" => Self::quick_look(&s, t),
             "copying" => Self::copying(&s, t),
             "deleting" => Self::deleting(&s, t),
+            "main-explorer" => self.main_explorer(&s, t, cx),
             "file-explorer" => self.file_explorer(t),
             "file-dialogs" => Self::file_dialogs(&s, t),
             "context-menu" => self.custom_menu.clone().into_any_element(),
@@ -395,8 +400,14 @@ impl SettingsView {
             .into_any_element()
     }
 
-    /// Glint without its window: in the tray, and from when a person signs in.
+    /// Glint without its window: in the tray, and from when a person signs in, which a portable copy can't be.
     fn background(s: &Settings, t: &theme::Tokens) -> AnyElement {
+        let portable = glint_core::portable::is_portable();
+        let starts_hint = if portable {
+            needs_installing()
+        } else {
+            t!("In the tray, when you sign in")
+        };
         let rows = vec![
             Self::flag(
                 "keep-in-tray",
@@ -423,9 +434,9 @@ impl SettingsView {
             widgets::switch_row(
                 "start-with-windows",
                 t!("Start with Windows"),
-                Some(t!("In the tray, when you sign in")),
-                s.startup.start_with_windows && s.startup.keep_in_tray,
-                !s.startup.keep_in_tray,
+                Some(starts_hint),
+                s.startup.start_with_windows && s.startup.keep_in_tray && !portable,
+                portable || !s.startup.keep_in_tray,
                 |on, _, cx| state::update(cx, |s| s.startup.start_with_windows = on),
                 t,
             )

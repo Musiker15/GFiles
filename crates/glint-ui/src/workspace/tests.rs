@@ -352,6 +352,23 @@ fn the_windows_light_is_the_color_of_the_place_shown_and_turns_when_the_place_ch
         (light.hue, light.from, light.turn),
         (Some(accent.h), Some(documents.h), turns + 1)
     );
+    // While the theme turns the accent is another in every frame: the light goes straight for the last of them.
+    let (now, last) = visual.update(|_, cx| {
+        use glint_model::store::Theme;
+        cx.set_reduce_motion(false);
+        let other = if theme::tokens(cx).dark {
+            Theme::Light
+        } else {
+            Theme::Dark
+        };
+        state::update(cx, |settings| settings.theme = other);
+        let looks = theme::Looks::from(state::settings(cx));
+        theme::set_looks(cx, looks);
+        theme::apply(cx);
+        (theme::tokens(cx).primary, theme::settled(cx).primary)
+    });
+    assert!(now == accent && last != accent);
+    assert_eq!(tone(&mut visual), last);
 }
 
 #[gpui_kit::test]
@@ -2688,6 +2705,76 @@ fn a_pane_the_person_opens_arrives_and_what_the_window_opens_with_is_there(cx: &
     assert_eq!(came(&mut visual), (true, false));
 }
 
+/// The preview pane moved to its other place comes there as one that was asked for does, also in a window
+/// that opened with it: the person asked for it there.
+#[gpui_kit::test]
+fn the_preview_pane_comes_to_the_place_it_is_moved_to(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, workspace) = open_workspace(cx, false);
+    let came = |visual: &mut VisualTestContext| {
+        visual.run_until_parked();
+        visual.update(TestWindowExt::render_frame);
+        workspace.read_with(visual, |w, _| w.beside.preview_came)
+    };
+    assert!(!came(&mut visual), "the window opened with its preview pane");
+    let beside = bounds_of(&mut visual, "preview-pane");
+    visual.update(|window, cx| window.dispatch_action(Box::new(actions::MovePreview), cx));
+    assert!(came(&mut visual), "it comes to the sidebar's foot");
+    assert!(visual.update(|window, _| window.try_find("sidebar-preview").is_some()));
+    visual.update(|window, cx| window.dispatch_action(Box::new(actions::MovePreview), cx));
+    assert!(came(&mut visual), "and back beside the files");
+    assert!(visual.update(|window, _| window.try_find("sidebar-preview").is_none()));
+    assert_eq!(bounds_of(&mut visual, "preview-pane"), beside);
+    // A change of folder brings it back as it brings any: it is simply there.
+    for to in [glint_model::paths::THIS_PC, "C:\\Work"] {
+        let to = Location::parse(to);
+        visual.update(|_, cx| {
+            Workspace::explorer(cx, |e, cx| e.navigate(to, explorer::NavOptions::default(), cx));
+        });
+        came(&mut visual);
+    }
+    assert!(!came(&mut visual));
+}
+
+/// The preview pane at the sidebar's foot is painted on its way out for a moment, where it was: hidden, and
+/// moved back beside the files.
+#[gpui_kit::test]
+fn the_preview_at_the_sidebars_foot_is_painted_on_its_way_out(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, _workspace) = open_workspace(cx, false);
+    let going = |visual: &mut VisualTestContext| {
+        visual.run_until_parked();
+        visual.update(TestWindowExt::render_frame);
+        visual.update(|_, cx| crate::kit::leaving(cx))
+    };
+    let act = |visual: &mut VisualTestContext, action: &dyn Action| {
+        visual.update(|window, cx| window.dispatch_action(action.boxed_clone(), cx));
+    };
+    let a_moment = std::time::Duration::from_millis(400);
+    visual.update(|_, cx| cx.set_reduce_motion(false));
+    // Moved to the sidebar's foot: the pane beside the files is the one that goes.
+    act(&mut visual, &actions::MovePreview);
+    assert_eq!(going(&mut visual), 1);
+    visual.executor().advance_clock(a_moment);
+    assert_eq!(going(&mut visual), 0);
+    assert!(visual.update(|window, _| window.try_find("sidebar-preview").is_some()));
+    // Hidden there.
+    act(&mut visual, &actions::TogglePreview);
+    assert_eq!(going(&mut visual), 1);
+    assert!(visual.update(|window, _| window.try_find("sidebar-preview").is_none()));
+    visual.executor().advance_clock(a_moment);
+    assert_eq!(going(&mut visual), 0);
+    // Shown again, and moved back beside the files.
+    act(&mut visual, &actions::TogglePreview);
+    going(&mut visual);
+    visual.executor().advance_clock(a_moment);
+    assert_eq!(going(&mut visual), 0);
+    act(&mut visual, &actions::MovePreview);
+    assert_eq!(going(&mut visual), 1);
+    visual.executor().advance_clock(a_moment);
+    assert_eq!(going(&mut visual), 0);
+}
+
 /// The preview pane's coming and going leaves the panes where they are in the window's tree: nothing in them
 /// arrives a second time. The line under a head, which grows to its width as the head arrives, is whole in the
 /// first frame of the room the files have next.
@@ -2735,6 +2822,59 @@ fn nothing_in_the_panes_arrives_again_as_the_preview_pane_comes_and_goes(cx: &mu
             assert!(shown == ((then.1 - pane).abs() < 0.5), "{then:?} of {pane}");
         }
     }
+}
+
+/// A pane's head is made for the width its pane has in the same frame: low in a narrow pane, tall where there is
+/// room. Read back from the frame before, it stayed tall for the first frame of panes the preview pane had just
+/// made narrow, and the files under it moved up a frame later.
+#[gpui_kit::test]
+fn a_panes_head_is_made_for_the_width_its_pane_has_in_the_same_frame(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, workspace) = open_workspace(cx, false);
+    visual.update(|_, cx| explorer::explorer(cx).update(cx, Explorer::toggle_dual));
+    // How tall and how wide the first pane's head is in the frame on screen, and how wide its pane. No other
+    // frame is drawn to find out.
+    let head = |visual: &mut VisualTestContext| {
+        visual.update(|window, _| {
+            let head = window.find(("pane-head", 0usize)).bounds().size;
+            let pane = window.find(("pane", 0usize)).bounds().size.width;
+            (f32::from(head.height), f32::from(head.width), f32::from(pane))
+        })
+    };
+    let settled = |visual: &mut VisualTestContext| {
+        for _ in 0..3 {
+            visual.run_until_parked();
+            visual.update(TestWindowExt::render_frame);
+            visual.executor().advance_clock(std::time::Duration::from_millis(600));
+        }
+        head(visual)
+    };
+    settled(&mut visual);
+    let mut tall = Vec::new();
+    for _ in 0..3 {
+        // The toggle draws one frame.
+        visual.update(|window, cx| window.dispatch_action(actions::TogglePreview.boxed_clone(), cx));
+        let first = head(&mut visual);
+        let then = settled(&mut visual);
+        let shown = workspace.read_with(&visual, |w, _| w.preview.is_some());
+        assert!(
+            (first.1 - first.2).abs() < 0.5,
+            "the head is as wide as its pane: {first:?}"
+        );
+        assert!(
+            (first.2 - then.2).abs() < 0.5,
+            "the pane has its room at once: {first:?} {then:?}"
+        );
+        assert!(
+            (first.0 - then.0).abs() < 0.5,
+            "preview pane {shown}: {first:?} {then:?}"
+        );
+        tall.push(then.0);
+    }
+    assert!(
+        (tall[0] - tall[1]).abs() > 4. && (tall[0] - tall[2]).abs() < 0.5,
+        "the head is lower in the narrow panes: {tall:?}"
+    );
 }
 
 /// The line over the pane the keyboard is in goes across when the keyboard changes panes: out of the one, into

@@ -2172,7 +2172,7 @@ dependencies = [
 
 [[package]]
 name = "fg-app"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "embed-resource",
  "fg-properties",
@@ -2188,7 +2188,7 @@ dependencies = [
 
 [[package]]
 name = "fg-import"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "glint-core",
  "glint-model",
@@ -2201,7 +2201,7 @@ dependencies = [
 
 [[package]]
 name = "fg-properties"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "crc32fast",
  "glint-model",
@@ -2217,7 +2217,7 @@ dependencies = [
 
 [[package]]
 name = "fg-shell"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "async-channel",
  "fg-import",
@@ -2237,7 +2237,7 @@ dependencies = [
 
 [[package]]
 name = "fg-theme"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "glint-kit",
  "glint-model",
@@ -2246,7 +2246,7 @@ dependencies = [
 
 [[package]]
 name = "fg-views"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "async-channel",
  "fg-properties",
@@ -2697,7 +2697,7 @@ dependencies = [
 
 [[package]]
 name = "glint"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "embed-resource",
  "glint-core",
@@ -2707,7 +2707,7 @@ dependencies = [
 
 [[package]]
 name = "glint-core"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "blake3",
  "bzip2",
@@ -2762,7 +2762,7 @@ dependencies = [
 
 [[package]]
 name = "glint-explorer"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "async-channel",
  "glint-core",
@@ -2783,7 +2783,7 @@ dependencies = [
 
 [[package]]
 name = "glint-index"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "base64 0.22.1",
  "glint-num",
@@ -2801,7 +2801,7 @@ dependencies = [
 
 [[package]]
 name = "glint-kit"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "async-channel",
  "glint-core",
@@ -2814,7 +2814,7 @@ dependencies = [
 
 [[package]]
 name = "glint-model"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "chrono",
  "glint-num",
@@ -2829,14 +2829,14 @@ dependencies = [
 
 [[package]]
 name = "glint-num"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "num-traits",
 ]
 
 [[package]]
 name = "glint-query"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "glint-num",
  "thiserror 2.0.21",
@@ -2844,7 +2844,7 @@ dependencies = [
 
 [[package]]
 name = "glint-ui"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "async-channel",
  "glint-core",
@@ -2864,7 +2864,7 @@ dependencies = [
 
 [[package]]
 name = "glint-views"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "async-channel",
  "glint-core",
@@ -2880,7 +2880,7 @@ dependencies = [
 
 [[package]]
 name = "glint-win"
-version = "0.26.0"
+version = "0.27.0"
 dependencies = [
  "glint-num",
  "thiserror 2.0.21",

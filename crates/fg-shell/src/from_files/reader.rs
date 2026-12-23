@@ -31,7 +31,7 @@ impl Reader for Pc {
     }
 
     fn read(&self) -> Fut<Option<Source>, CoreError> {
-        off_the_window(|| Ok(files().map(|files| fg_import::read(&files, &host::temp_dir()))))
+        off_the_window(|| Ok(files().map(|files| fg_import::read(&files, &host::PathResolver.temp_dir()))))
     }
 
     fn read_archive(&self, path: String) -> Fut<Source, CoreError> {

@@ -3,7 +3,8 @@
 
 #![cfg_attr(test, allow(clippy::missing_panics_doc, reason = "a test panics when it fails"))]
 
-use glint_core::host::{PathResolver, identifier, instance_prefix, set_identifier, temp_dir};
+use glint_core::host::{PathResolver, identifier, instance_prefix, set_identifier};
+use glint_core::portable::looked_after;
 
 #[test]
 fn an_identifier_set_before_first_use_names_the_data_folders() {
@@ -25,6 +26,24 @@ fn an_app_with_its_own_identifier_has_its_own_temp_folder_and_name() {
     let _ = set_identifier("dev.musiker15.gfiles");
     assert_eq!(identifier(), "dev.musiker15.gfiles");
     assert_eq!(instance_prefix(), "dev.musiker15.gfiles");
-    assert_eq!(temp_dir(), std::env::temp_dir().join("dev.musiker15.gfiles"));
-    assert_ne!(temp_dir(), std::env::temp_dir().join("Glint"));
+    assert_eq!(
+        PathResolver.temp_dir(),
+        std::env::temp_dir().join("dev.musiker15.gfiles")
+    );
+    assert_ne!(PathResolver.temp_dir(), std::env::temp_dir().join("Glint"));
+}
+
+/// The mark of the app's own installer says that a copy is looked after, as Glint's uninstaller does: such a copy isn't
+/// portable, whatever is beside it.
+#[test]
+fn an_app_with_its_own_install_mark_has_its_copies_looked_after() {
+    let _ = glint_core::set_install_mark("GFiles.install.json");
+    let folder = std::env::temp_dir().join(format!("gfiles-mark-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let exe = folder.join("GFiles.exe");
+    let before = looked_after(&exe);
+    std::fs::write(folder.join("GFiles.install.json"), "{}").unwrap();
+    let after = looked_after(&exe);
+    std::fs::remove_dir_all(&folder).unwrap();
+    assert_eq!((before, after), (false, true));
 }

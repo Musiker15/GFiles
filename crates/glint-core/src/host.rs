@@ -74,13 +74,6 @@ pub fn instance_prefix() -> &'static str {
     prefix_for(identifier())
 }
 
-/// This app's own folder in `%TEMP%`, `%TEMP%\\Glint` for Glint: what it extracts from archives, makes playable or
-/// stages for a while, and sweeps again at its next start.
-#[must_use]
-pub fn temp_dir() -> PathBuf {
-    std::env::temp_dir().join(instance_prefix())
-}
-
 /// Why the app handle couldn't do what was asked, in words in the interface's language.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum Error {
@@ -196,7 +189,8 @@ impl<T: Send + Sync + 'static> Clone for State<'_, T> {
 }
 
 /// Where the app's folders are on Windows, named for [`identifier`] (`IDENTIFIER`, or the Store copy's), as
-/// copies before 0.10 made them.
+/// copies before 0.10 made them. A portable copy has one folder, beside its program, in place of the two
+/// ([`crate::portable`]): no file has the same name in both.
 #[derive(Debug)]
 pub struct PathResolver;
 
@@ -209,21 +203,42 @@ impl PathResolver {
     fn known(var: &'static str) -> Result<PathBuf> {
         std::env::var_os(var).map(PathBuf::from).ok_or(Error::Unset(var))
     }
-    /// `%APPDATA%\<identifier>`, `%APPDATA%\com.shado.shadui-ripgrep` for Glint.
+    /// `%APPDATA%\<identifier>`, `%APPDATA%\com.shado.shadui-ripgrep` for Glint, or a portable copy's own.
     ///
     /// # Errors
     ///
     /// When `APPDATA` isn't set.
     pub fn app_data_dir(&self) -> Result<PathBuf> {
-        Ok(Self::known("APPDATA")?.join(identifier()))
+        Self::beside_program_or("APPDATA")
     }
-    /// `%LOCALAPPDATA%\<identifier>`, `%LOCALAPPDATA%\com.shado.shadui-ripgrep` for Glint.
+    /// `%LOCALAPPDATA%\<identifier>`, `%LOCALAPPDATA%\com.shado.shadui-ripgrep` for Glint, or a portable copy's own.
     ///
     /// # Errors
     ///
     /// When `LOCALAPPDATA` isn't set.
     pub fn app_local_data_dir(&self) -> Result<PathBuf> {
-        Ok(Self::known("LOCALAPPDATA")?.join(identifier()))
+        Self::beside_program_or("LOCALAPPDATA")
+    }
+    /// The data folder of a portable copy, or the one named for the app in the folder that `var` names.
+    ///
+    /// # Errors
+    ///
+    /// When `var` is needed and isn't set.
+    fn beside_program_or(var: &'static str) -> Result<PathBuf> {
+        match crate::portable::data() {
+            Some(data) => Ok(data.to_path_buf()),
+            None => Ok(Self::known(var)?.join(identifier())),
+        }
+    }
+    /// `%TEMP%\<prefix>` ([`instance_prefix`]), `%TEMP%\Glint` for Glint, for what is unpacked, converted or drawn to be looked at. A portable copy's is one of its own, so
+    /// that it can go with the copy ([`crate::portable::clear_temp`]), and so that neither Glint clears away what the
+    /// other has handed to a program.
+    #[must_use]
+    pub fn temp_dir(&self) -> PathBuf {
+        std::env::temp_dir().join(match crate::portable::name() {
+            Some(name) => format!("{} {name}", instance_prefix()),
+            None => instance_prefix().to_owned(),
+        })
     }
 }
 

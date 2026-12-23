@@ -301,6 +301,44 @@ fn the_status_line_counts_the_items_and_sizes_the_selection(cx: &mut TestAppCont
     assert_eq!(said(&mut visual), "3 items, 3 items selected");
 }
 
+/// Before a folder is read there is no count of its items, and "0 items" would be said of one that has some.
+#[gpui_kit::test]
+fn the_status_line_counts_nothing_before_the_folder_is_read(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    let held = disk.hold("C:\\x\\docs");
+    // In a tab of its own: one that has shown a folder keeps its rows until the next one is read.
+    pairs::act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\x\\docs")), cx));
+    let mut line = || {
+        testing::by_id(&mut visual, ("fg-status", 0usize))
+            .label()
+            .map(String::from)
+            .unwrap_or_default()
+    };
+    assert_eq!(line(), "");
+    drop(held);
+    frame(&mut visual);
+    let line = testing::by_id(&mut visual, ("fg-status", 0usize));
+    assert_eq!(line.label(), Some("0 items"), "it is empty");
+}
+
+/// A run that can't keep what is changed says so, and until it is closed.
+#[gpui_kit::test]
+fn a_run_that_saves_nothing_says_why(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    TestAppContext::update(&visual, |cx| {
+        persistence::init_unsaved(cx, &[persistence::Unsaved::ReadOnly]);
+        crate::notices::settings_trouble(cx);
+    });
+    frame(&mut visual);
+    assert_eq!(testing::notices(&mut visual), 1);
+    let (title, words) = crate::notices::unsaved_words(persistence::Unsaved::ReadOnly);
+    assert_eq!(title.as_ref(), "Changes won't be saved");
+    assert!(words.contains("can't write in"), "{words}");
+}
+
 #[gpui_kit::test]
 fn a_notice_from_the_explorer_shows_in_the_window(cx: &mut TestAppContext) {
     let _guard = testing::lock();

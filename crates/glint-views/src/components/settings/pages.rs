@@ -200,7 +200,7 @@ impl Page {
             Page::Find => &["find-files-by-name", "search-text-ripgrep", "text-search-skips"],
             Page::Quick => &["quick-search", "background"],
             Page::Tools => &["tools"],
-            Page::Windows => &["file-explorer", "file-dialogs"],
+            Page::Windows => &["main-explorer", "file-explorer", "file-dialogs"],
             Page::About => &["about"],
         }
     }
@@ -225,6 +225,9 @@ pub struct Entry {
 const fn entry(page: Page, label: &'static str, words: &'static str) -> Entry {
     Entry { page, label, words }
 }
+
+/// The row of About that says where Glint keeps its settings.
+const SETTINGS_FOLDER: &str = glint_model::english!("Settings folder");
 
 /// Every setting search finds. The labels are the rows' own (English is the key of the words drawn), so a
 /// row renamed in its page must be renamed here too, and a new switch needs an entry:
@@ -491,6 +494,11 @@ pub const SEARCH: &[Entry] = &[
     ),
     entry(
         Page::Windows,
+        glint_model::english!("Use Glint as the main file explorer"),
+        "default replace instead of windows explorer everywhere always take over folders win+e dialogs",
+    ),
+    entry(
+        Page::Windows,
         glint_model::english!("Open in Glint from File Explorer"),
         "explorer right-click context menu shell folders drives",
     ),
@@ -641,6 +649,11 @@ pub const SEARCH: &[Entry] = &[
         glint_model::english!("Install updates automatically"),
         "update upgrade new version background restart scoop",
     ),
+    entry(
+        Page::About,
+        SETTINGS_FOLDER,
+        "portable data configuration config backup back up state.json appdata location path move another pc",
+    ),
 ];
 
 /// What search found: each entry whose name or words have every word typed at the start of one of theirs, the
@@ -658,6 +671,8 @@ pub fn find(query: &str) -> Vec<&'static Entry> {
     };
     let mut found: Vec<(bool, &'static Entry)> = SEARCH
         .iter()
+        // The Microsoft Store's copy can't show its folder, so it has no such row.
+        .filter(|entry| entry.label != SETTINGS_FOLDER || !glint_core::packaged())
         .filter_map(|entry| {
             // The name on screen, when it isn't the English one. A word is looked for anywhere in it: Chinese puts no
             // spaces between words, German joins them, and Arabic puts the article on them.

@@ -3,7 +3,7 @@
 
 #![cfg_attr(test, allow(clippy::missing_panics_doc, reason = "a test panics when it fails"))]
 
-use glint_core::host::{IDENTIFIER, PathResolver, identifier, instance_prefix, set_identifier, temp_dir};
+use glint_core::host::{IDENTIFIER, PathResolver, identifier, instance_prefix, set_identifier};
 
 #[test]
 fn an_identifier_set_after_first_use_is_refused() {
@@ -18,5 +18,5 @@ fn an_identifier_set_after_first_use_is_refused() {
 #[test]
 fn glint_keeps_its_temp_folder_and_name() {
     assert_eq!(instance_prefix(), "Glint");
-    assert_eq!(temp_dir(), std::env::temp_dir().join("Glint"));
+    assert_eq!(PathResolver.temp_dir(), std::env::temp_dir().join("Glint"));
 }

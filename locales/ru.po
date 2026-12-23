@@ -964,6 +964,14 @@ msgstr "Операция неожиданно завершилась неуда�
 msgid "Stopped before it finished"
 msgstr "Остановлено до завершения"
 
+#: crates/glint-core/src/index.rs
+msgid ""
+"A portable Glint uses instant search when an installed Glint has turned it "
+"on. It can't turn it on, update it or turn it off itself."
+msgstr ""
+"Портативный Glint пользуется мгновенным поиском, если его включил "
+"установленный Glint. Сам он не может его включить, обновить или выключить."
+
 #. a count of one: {n} is 1
 #: crates/glint-core/src/jq.rs
 msgid "{n} second"
@@ -1466,6 +1474,10 @@ msgstr ""
 "{error}"
 
 #: crates/glint-core/src/remote/smb.rs
+msgid "Glint has no password for {share} on this PC"
+msgstr "На этом компьютере у Glint нет пароля для {share}"
+
+#: crates/glint-core/src/remote/smb.rs
 msgid "{server} didn't take that user name and password"
 msgstr "{server} не принял это имя пользователя и пароль"
 
@@ -1663,6 +1675,14 @@ msgstr "Windows не может найти программу {name}"
 #: crates/glint-core/src/shell/error.rs
 msgid "Only a drive with a letter can be ejected"
 msgstr "Извлечь можно только диск с буквой"
+
+#: crates/glint-core/src/shell/error.rs
+msgid ""
+"Glint is running from this drive. Quit Glint, then eject the drive in File "
+"Explorer."
+msgstr ""
+"Glint запущен с этого диска. Выйдите из Glint, затем извлеките диск в "
+"Проводнике."
 
 #: crates/glint-core/src/shell/error.rs
 msgid "Windows didn't eject it: something on it may still be open"
@@ -2262,6 +2282,10 @@ msgstr ""
 msgid "Windows doesn't let Glint start when you sign in"
 msgstr "Windows не позволяет Glint запускаться при входе"
 
+#: crates/glint-explorer/src/platform/tray.rs
+msgid "Glint (portable)"
+msgstr "Glint (портативный)"
+
 #: crates/glint-explorer/src/platform/tray.rs crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/settings/appearance.rs
 #: crates/glint-views/src/components/settings/pages.rs
@@ -2283,7 +2307,7 @@ msgstr "Быстрый поиск"
 msgid "Quit Glint"
 msgstr "Выйти из Glint"
 
-#: crates/glint-kit/src/actions.rs
+#: crates/glint-kit/src/actions.rs crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/menus/folder.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
@@ -2701,6 +2725,16 @@ msgstr "Найти текст в обоих"
 #: crates/glint-kit/src/kit/edit_menu.rs
 msgid "Redo"
 msgstr "Повторить"
+
+#: crates/glint-kit/src/kit.rs
+#: crates/glint-views/src/components/pane_bars/mod.rs
+#: crates/glint-views/src/components/preview/frame/menu.rs
+#: crates/glint-views/src/components/preview/frame.rs
+#: crates/glint-views/src/dialogs/marks_export.rs
+#: crates/glint-views/src/dialogs/marks_import/happened.rs
+#: crates/glint-views/src/dialogs/marks_import.rs
+msgid "Close"
+msgstr "Закрыть"
 
 #: crates/glint-kit/src/kit.rs
 msgid "{free} free of {total}"
@@ -3420,12 +3454,19 @@ msgid "Install"
 msgstr "Установить"
 
 #: crates/glint-ui/src/about.rs
-msgid "Download the installer from GitHub"
-msgstr "Скачать установщик с GitHub"
+msgid ""
+"Get Glint-portable.zip, quit Glint, and unpack the zip over Glint's folder"
+msgstr ""
+"Скачайте Glint-portable.zip, выйдите из Glint и распакуйте архив поверх "
+"папки Glint"
 
 #: crates/glint-ui/src/about.rs crates/glint-ui/src/updater/view.rs
 msgid "Download"
 msgstr "Скачать"
+
+#: crates/glint-ui/src/about.rs
+msgid "Download the installer from GitHub"
+msgstr "Скачать установщик с GitHub"
 
 #: crates/glint-ui/src/about.rs
 msgid "You have the latest version"
@@ -3546,6 +3587,35 @@ msgstr ""
 #: crates/glint-ui/src/about.rs
 msgid "Copy diagnostics"
 msgstr "Скопировать диагностику"
+
+#: crates/glint-ui/src/about.rs crates/glint-ui/src/startup.rs
+msgid "Changes won't be saved"
+msgstr "Изменения не сохранятся"
+
+#: crates/glint-ui/src/about.rs
+msgid ""
+"A portable Glint keeps everything here. To back it up or take it along, copy "
+"the folder Glint is in"
+msgstr ""
+"Портативный Glint хранит всё здесь. Чтобы сделать резервную копию или взять "
+"его с собой, скопируйте папку, в которой находится Glint"
+
+#: crates/glint-ui/src/about.rs
+msgid ""
+"The .portable file beside Glint doesn't count, as an installer looks after "
+"this copy. The portable one is Glint-portable.zip, on GitHub"
+msgstr ""
+"Файл .portable рядом с Glint не учитывается: этой копией управляет "
+"установщик. Портативный Glint — это Glint-portable.zip на GitHub"
+
+#: crates/glint-ui/src/about.rs
+msgid "Open the settings folder"
+msgstr "Открыть папку настроек"
+
+#: crates/glint-ui/src/about.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "Settings folder"
+msgstr "Папка настроек"
 
 #: crates/glint-ui/src/about.rs
 msgid "Reset settings"
@@ -3775,9 +3845,8 @@ msgid "Glint couldn't write them out as text."
 msgstr "Glint не смог записать их как текст."
 
 #: crates/glint-ui/src/startup.rs
-#: crates/glint-views/src/components/settings/transfer.rs
-msgid "Couldn't write the settings file: {reason}"
-msgstr "Не удалось записать файл настроек: {reason}"
+msgid "Couldn't write in {folder}: {reason}"
+msgstr "Не удалось записать в {folder}: {reason}"
 
 #: crates/glint-ui/src/startup.rs
 #: crates/glint-views/src/components/settings/transfer.rs
@@ -3793,6 +3862,16 @@ msgstr ""
 "выходе из Glint."
 
 #: crates/glint-ui/src/startup.rs
+msgid "Glint started with its defaults and kept the old file as {name}."
+msgstr ""
+"Glint запустился со значениями по умолчанию и сохранил старый файл как "
+"{name}."
+
+#: crates/glint-ui/src/startup.rs
+msgid "Your saved settings couldn't be read"
+msgstr "Сохранённые настройки не удалось прочесть"
+
+#: crates/glint-ui/src/startup.rs
 msgid ""
 "Glint started with its defaults and left the file as it is. What you change "
 "now won't be saved."
@@ -3801,14 +3880,18 @@ msgstr ""
 "вы измените сейчас, не сохранится."
 
 #: crates/glint-ui/src/startup.rs
-msgid "Your saved settings couldn't be read"
-msgstr "Сохранённые настройки не удалось прочесть"
+msgid ""
+"This portable Glint is also open elsewhere, on this PC or on another one, "
+"and that one does the saving. To save here, close it there and start Glint "
+"again."
+msgstr ""
+"Этот портативный Glint открыт ещё где-то, на этом или другом компьютере, и "
+"изменения сохраняются только там. Чтобы сохранять здесь, закройте его там и "
+"запустите Glint снова."
 
 #: crates/glint-ui/src/startup.rs
-msgid "Glint started with its defaults and kept the old file as {name}."
-msgstr ""
-"Glint запустился со значениями по умолчанию и сохранил старый файл как "
-"{name}."
+msgid "Glint can't write in {folder}."
+msgstr "Glint не может записывать в {folder}."
 
 #: crates/glint-ui/src/startup.rs
 msgid "Close Glint?"
@@ -4757,17 +4840,7 @@ msgstr "Ещё"
 #: crates/glint-views/src/components/answer_bar/draw.rs
 #: crates/glint-views/src/components/copy_queue/mod.rs
 #: crates/glint-views/src/components/settings/transfer.rs
-#: crates/glint-views/src/components/sidebar/pins.rs
-#: crates/glint-views/src/components/sidebar/tag_dialogs.rs
-#: crates/glint-views/src/components/sidebar/workspaces.rs
-#: crates/glint-views/src/dialogs/batch_rename/dialog/chrome.rs
-#: crates/glint-views/src/dialogs/comment.rs
-#: crates/glint-views/src/dialogs/marks_export.rs
-#: crates/glint-views/src/dialogs/marks_import.rs
 #: crates/glint-views/src/dialogs/mod.rs
-#: crates/glint-views/src/dialogs/password.rs
-#: crates/glint-views/src/dialogs/remote.rs
-#: crates/glint-views/src/dialogs/tags/dialog.rs
 #: crates/glint-views/src/dialogs/versions.rs
 msgid "Cancel"
 msgstr "Отмена"
@@ -4889,6 +4962,11 @@ msgid "Basket: {summary}"
 msgstr "Подборка: {summary}"
 
 #: crates/glint-views/src/components/basket_drawer.rs
+#: crates/glint-views/src/components/command_bar/mod.rs
+msgid "Basket"
+msgstr "Подборка"
+
+#: crates/glint-views/src/components/basket_drawer.rs
 msgid "Clear"
 msgstr "Очистить"
 
@@ -4906,17 +4984,8 @@ msgid "Close the basket (Esc)"
 msgstr "Закрыть подборку (Esc)"
 
 #: crates/glint-views/src/components/basket_drawer.rs
-msgid "Compare needs exactly two files in the basket"
-msgstr "Для сравнения в подборке должно быть ровно два файла"
-
-#: crates/glint-views/src/components/basket_drawer.rs
 msgid "Open a folder here first: it takes what the basket holds"
 msgstr "Сначала откройте здесь папку: в неё попадёт то, что в подборке"
-
-#: crates/glint-views/src/components/basket_drawer.rs
-#: crates/glint-views/src/components/command_bar/menus.rs
-msgid "Batch rename"
-msgstr "Пакетное переименование"
 
 #: crates/glint-views/src/components/basket_drawer.rs
 #: crates/glint-views/src/components/command_bar/groups.rs
@@ -4927,11 +4996,8 @@ msgid "Compare"
 msgstr "Сравнить"
 
 #: crates/glint-views/src/components/basket_drawer.rs
-#: crates/glint-views/src/components/command_bar/menus.rs
-#: crates/glint-views/src/components/preview/pane/several.rs
-#: crates/glint-views/src/components/status_bar/pieces.rs
-msgid "Zip"
-msgstr "Архивировать"
+msgid "Compare needs exactly two files in the basket"
+msgstr "Для сравнения в подборке должно быть ровно два файла"
 
 #: crates/glint-views/src/components/basket_drawer.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
@@ -4944,13 +5010,20 @@ msgid "Copy here"
 msgstr "Копировать сюда"
 
 #: crates/glint-views/src/components/basket_drawer.rs
-msgid "Drag any row to take all of it out of the window"
-msgstr "Перетащите любую строку, чтобы вынести всё из окна"
+#: crates/glint-views/src/components/command_bar/menus.rs
+msgid "Batch rename"
+msgstr "Пакетное переименование"
 
 #: crates/glint-views/src/components/basket_drawer.rs
-#: crates/glint-views/src/components/command_bar/mod.rs
-msgid "Basket"
-msgstr "Подборка"
+#: crates/glint-views/src/components/command_bar/menus.rs
+#: crates/glint-views/src/components/preview/pane/several.rs
+#: crates/glint-views/src/components/status_bar/pieces.rs
+msgid "Zip"
+msgstr "Архивировать"
+
+#: crates/glint-views/src/components/basket_drawer.rs
+msgid "Drag any row to take all of it out of the window"
+msgstr "Перетащите любую строку, чтобы вынести всё из окна"
 
 #: crates/glint-views/src/components/basket_drawer.rs
 msgid "In the basket ({n})"
@@ -5019,9 +5092,9 @@ msgstr "Восстановить: вернуть выделенное в пап�
 #: crates/glint-views/src/components/command_bar/groups.rs
 msgid ""
 "Empty the Recycle Bin: everything in it, on every drive, deleted for good "
-"(Windows asks first)"
+"(Glint asks first)"
 msgstr ""
-"Очистить Корзину: всё в ней, на всех дисках, будет удалено навсегда (Windows "
+"Очистить Корзину: всё в ней, на всех дисках, будет удалено навсегда (Glint "
 "сначала спросит)"
 
 #. {0}, {1}: the keys that do it (Ctrl+X), which Glint fills in
@@ -5323,7 +5396,6 @@ msgstr "Показать скрытые элементы"
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/frame.rs
-#: crates/glint-views/src/dialogs/compare_files/dialog.rs
 msgid "Compare “{a}” and “{b}”"
 msgstr "Сравнить «{a}» и «{b}»"
 
@@ -5571,6 +5643,7 @@ msgid "Couldn't compare deeper: {error}"
 msgstr "Не удалось сравнить глубже: {error}"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
 msgid "Compare options"
 msgstr "Параметры сравнения"
 
@@ -5587,6 +5660,7 @@ msgid "Selected across panes:"
 msgstr "Выделено в панелях:"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
+#: crates/glint-views/src/dialogs/compare_files/dialog.rs
 msgid "Compare files"
 msgstr "Сравнить файлы"
 
@@ -5616,6 +5690,18 @@ msgid "Open a folder in the other pane to compare"
 msgstr "Откройте папку в другой панели для сравнения"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
+msgid "Sync {n} →"
+msgstr "Синхронизировать {n} →"
+
+#: crates/glint-views/src/components/compare_bar/mod.rs
+msgid "← Sync {n}"
+msgstr "← Синхронизировать {n}"
+
+#: crates/glint-views/src/components/compare_bar/mod.rs
+msgid "Sync {n}"
+msgstr "Синхронизировать {n}"
+
+#: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "Stop comparing panes"
 msgstr "Прекратить сравнение панелей"
 
@@ -5631,14 +5717,6 @@ msgstr "Выделить различия ({n})"
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "Select all items that differ in this pane"
 msgstr "Выделить все отличающиеся элементы в этой панели"
-
-#: crates/glint-views/src/components/compare_bar/mod.rs
-msgid "Sync {n} →"
-msgstr "Синхронизировать {n} →"
-
-#: crates/glint-views/src/components/compare_bar/mod.rs
-msgid "← Sync {n}"
-msgstr "← Синхронизировать {n}"
 
 #: crates/glint-views/src/components/compare_bar/mod.rs
 msgid "Copy what's missing or newer here, in subfolders too, to the other pane"
@@ -5975,6 +6053,10 @@ msgid "What grew"
 msgstr "Что выросло"
 
 #: crates/glint-views/src/components/disk_usage/view.rs
+msgid "Color map by"
+msgstr "Раскраска карты"
+
+#: crates/glint-views/src/components/disk_usage/view.rs
 msgid "Color tiles by file type (T)"
 msgstr "Раскрасить плитки по типу файлов (T)"
 
@@ -6001,10 +6083,6 @@ msgid ""
 msgstr ""
 "Раскрасить плитки по тому, что выросло за последний день, неделю или месяц, "
 "по ежедневным отметкам индекса мгновенного поиска (T)"
-
-#: crates/glint-views/src/components/disk_usage/view.rs
-msgid "Color map by"
-msgstr "Раскраска карты"
 
 #: crates/glint-views/src/components/disk_usage/view.rs
 msgid "tiles"
@@ -6097,10 +6175,6 @@ msgstr "Внутри архива ничего не растёт."
 msgid "Windows asks for administrator approval"
 msgstr "Windows запросит разрешение администратора"
 
-#: crates/glint-views/src/components/disk_usage/view.rs
-msgid "What grew in the last"
-msgstr "Что выросло за"
-
 #. a count of one: {n} is 1
 #: crates/glint-views/src/components/disk_usage/view.rs
 msgid "{n} day"
@@ -6121,6 +6195,10 @@ msgstr "{n} день"
 msgctxt "few"
 msgid "{n} days"
 msgstr "{n} дня"
+
+#: crates/glint-views/src/components/disk_usage/view.rs
+msgid "What grew in the last"
+msgstr "Что выросло за"
 
 #: crates/glint-views/src/components/disk_usage/view.rs
 msgid "Couldn't map “{title}”"
@@ -6962,6 +7040,31 @@ msgid ""
 msgstr ""
 "Возможно, он спит, выключен или в другой сети. «{share}» откроется, как "
 "только {server} ответит."
+
+#: crates/glint-views/src/components/file_list/states.rs
+msgid ""
+"Glint knows your user name for “{share}”, but no password is kept on this "
+"PC. Type it to sign in."
+msgstr ""
+"Glint знает имя пользователя для «{share}», но пароль на этом компьютере не "
+"сохранён. Введите его, чтобы войти."
+
+#: crates/glint-views/src/components/file_list/states.rs
+msgid ""
+"{server} wants a user name and password. A portable Glint keeps the password "
+"until you sign out of Windows, and never in its folder."
+msgstr ""
+"{server} запрашивает имя пользователя и пароль. Портативный Glint хранит "
+"пароль до выхода из Windows и никогда не хранит его в своей папке."
+
+#: crates/glint-views/src/components/file_list/states.rs
+msgid ""
+"{server} wants a user name and password for “{share}”. A portable Glint "
+"keeps the password until you sign out of Windows, and never in its folder."
+msgstr ""
+"{server} запрашивает имя пользователя и пароль для «{share}». Портативный "
+"Glint хранит пароль до выхода из Windows и никогда не хранит его в своей "
+"папке."
 
 #: crates/glint-views/src/components/file_list/states.rs
 msgid ""
@@ -8402,16 +8505,6 @@ msgstr "Убрать этот поиск с боковой панели"
 msgid "Keep this search in the sidebar, to run it again with one click"
 msgstr ""
 "Оставить этот поиск на боковой панели, чтобы повторять его одним кликом"
-
-#: crates/glint-views/src/components/pane_bars/mod.rs
-#: crates/glint-views/src/components/preview/frame/menu.rs
-#: crates/glint-views/src/components/preview/frame.rs
-#: crates/glint-views/src/dialogs/marks_export.rs
-#: crates/glint-views/src/dialogs/marks_import/happened.rs
-#: crates/glint-views/src/dialogs/marks_import.rs
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "Close"
-msgstr "Закрыть"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Back to the folder (Esc)"
@@ -10544,9 +10637,16 @@ msgid "Right-click menu"
 msgstr "Контекстное меню"
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
-#: crates/glint-views/src/components/settings/pages.rs
-msgid "Use Glint in Open and Save dialogs"
-msgstr "Использовать Glint в диалогах открытия и сохранения"
+msgid ""
+"Other programs' Open, Save As and folder dialogs show Glint in their place "
+"while Glint is running. To keep that when its window is closed, turn on Keep "
+"running in the tray. Programs that run as administrator keep Windows' "
+"dialogs."
+msgstr ""
+"Пока Glint запущен, диалоги «Открыть», «Сохранить как» и выбора папки в "
+"других программах показывают вместо себя Glint. Чтобы так было и после "
+"закрытия его окна, включите «Оставаться в области уведомлений». Программы, "
+"запущенные от имени администратора, сохраняют диалоги Windows."
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid ""
@@ -10559,6 +10659,11 @@ msgstr ""
 "других программах показывают вместо себя Glint. Чтобы это работало всегда, "
 "включите «Оставаться в области уведомлений» и «Запускать вместе с Windows». "
 "Программы, запущенные от имени администратора, сохраняют диалоги Windows."
+
+#: crates/glint-views/src/components/settings/file_dialogs.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "Use Glint in Open and Save dialogs"
+msgstr "Использовать Glint в диалогах открытия и сохранения"
 
 #: crates/glint-views/src/components/settings/file_dialogs.rs
 msgid "Programs that keep Windows' dialogs"
@@ -11071,6 +11176,10 @@ msgid "A shortcut of your own"
 msgstr "Своё сочетание клавиш"
 
 #: crates/glint-views/src/components/settings/general.rs
+msgid "In the tray, when you sign in"
+msgstr "В области уведомлений, при входе в систему"
+
+#: crates/glint-views/src/components/settings/general.rs
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Keep running in the tray"
 msgstr "Оставаться в области уведомлений"
@@ -11098,10 +11207,6 @@ msgstr ""
 #: crates/glint-views/src/components/settings/pages.rs
 msgid "Start with Windows"
 msgstr "Запускать вместе с Windows"
-
-#: crates/glint-views/src/components/settings/general.rs
-msgid "In the tray, when you sign in"
-msgstr "В области уведомлений, при входе в систему"
 
 #: crates/glint-views/src/components/settings/general.rs
 msgid "In the background"
@@ -11284,9 +11389,25 @@ msgstr "Запуск…"
 
 #: crates/glint-views/src/components/settings/instant.rs
 msgid ""
+"Installed, but the service isn't running. An installed Glint can start it "
+"again."
+msgstr ""
+"Установлен, но служба не запущена. Установленный Glint может запустить её "
+"снова."
+
+#: crates/glint-views/src/components/settings/instant.rs
+msgid ""
 "Installed, but the service isn't running. Turning it on starts it again."
 msgstr ""
 "Установлен, но служба не запущена. Включите его, чтобы запустить её снова."
+
+#: crates/glint-views/src/components/settings/instant.rs
+msgid ""
+"Another account on this PC turned it on. An installed Glint can allow yours "
+"too."
+msgstr ""
+"Его включила другая учётная запись на этом компьютере. Установленный Glint "
+"может разрешить его и вашей."
 
 #: crates/glint-views/src/components/settings/instant.rs
 msgid "Another account on this PC turned it on. Allow yours too to use it."
@@ -11382,6 +11503,24 @@ msgstr ""
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Needs Glint installed with its setup program or Scoop"
 msgstr "Нужен Glint, установленный программой установки или через Scoop"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid ""
+"Folders and Win+E open here, other programs' Open and Save dialogs show "
+"Glint, and Glint waits in the tray from when you sign in"
+msgstr ""
+"Папки и Win+E открываются здесь, вместо диалогов открытия и сохранения "
+"других программ появляется Glint, и он ждёт в области уведомлений с момента "
+"входа в систему"
+
+#: crates/glint-views/src/components/settings/integration.rs
+#: crates/glint-views/src/components/settings/pages.rs
+msgid "Use Glint as the main file explorer"
+msgstr "Использовать Glint как основной проводник"
+
+#: crates/glint-views/src/components/settings/integration.rs
+msgid "In place of File Explorer"
+msgstr "Вместо Проводника"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid ""
@@ -11666,6 +11805,10 @@ msgstr "Обновить все"
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "On {keys}, from any app"
 msgstr "По {keys}, из любого приложения"
+
+#: crates/glint-views/src/components/settings/overview.rs
+msgid "Glint is the main file explorer"
+msgstr "Glint — основной проводник"
 
 #: crates/glint-views/src/components/settings/overview.rs
 msgid "Folders open in Glint"
@@ -12053,6 +12196,18 @@ msgstr "Найти все инструменты заново"
 #: crates/glint-views/src/components/settings/tools.rs
 msgid ""
 "ripgrep and fd come with Glint, and pdu's engine is built in. Other tools "
+"install when a feature needs them, in this Glint's own folder, from the "
+"tool's own release, which Glint checks against the checksum it knows for it "
+"before unpacking anything."
+msgstr ""
+"ripgrep и fd поставляются с Glint, а ядро pdu встроено. Остальные "
+"инструменты устанавливаются, когда они понадобятся, в папку этого Glint и из "
+"собственного релиза инструмента, который Glint перед распаковкой сверяет с "
+"известной ему контрольной суммой."
+
+#: crates/glint-views/src/components/settings/tools.rs
+msgid ""
+"ripgrep and fd come with Glint, and pdu's engine is built in. Other tools "
 "install when a feature needs them, for your account only, from the tool's "
 "own release, which Glint checks against the checksum it knows for it before "
 "unpacking anything. winget is only tried when that download can't be had."
@@ -12286,6 +12441,10 @@ msgstr "{n} запомненная папка"
 msgctxt "few"
 msgid "{n} remembered folders"
 msgstr "{n} запомненные папки"
+
+#: crates/glint-views/src/components/settings/transfer.rs
+msgid "Couldn't write the settings file: {reason}"
+msgstr "Не удалось записать файл настроек: {reason}"
 
 #: crates/glint-views/src/components/settings/transfer.rs
 msgid "Couldn't read the settings file: {reason}"
@@ -14755,16 +14914,8 @@ msgid "Go to byte offset"
 msgstr "Перейти к смещению байта"
 
 #: crates/glint-views/src/dialogs/compare_files/bytes.rs
-msgid "Prev"
-msgstr "Назад"
-
-#: crates/glint-views/src/dialogs/compare_files/bytes.rs
 msgid "Previous difference (Alt+Up)"
 msgstr "Предыдущее различие (Alt+Up)"
-
-#: crates/glint-views/src/dialogs/compare_files/bytes.rs
-msgid "Next"
-msgstr "Далее"
 
 #: crates/glint-views/src/dialogs/compare_files/bytes.rs
 msgid "Next difference (Alt+Down)"
@@ -14791,10 +14942,6 @@ msgid "Compare as"
 msgstr "Сравнить как"
 
 #: crates/glint-views/src/dialogs/compare_files/dialog.rs
-msgid "Swap"
-msgstr "Поменять местами"
-
-#: crates/glint-views/src/dialogs/compare_files/dialog.rs
 msgid "Swap the sides"
 msgstr "Поменять стороны местами"
 
@@ -14815,6 +14962,10 @@ msgid "This image can't be shown here"
 msgstr "Это изображение нельзя показать здесь"
 
 #: crates/glint-views/src/dialogs/compare_files/pictures.rs
+msgid "Show them"
+msgstr "Показать их"
+
+#: crates/glint-views/src/dialogs/compare_files/pictures.rs
 msgid "Swipe"
 msgstr "Шторка"
 
@@ -14825,10 +14976,6 @@ msgstr "Наложение"
 #: crates/glint-views/src/dialogs/compare_files/pictures.rs
 msgid "Pixel diff"
 msgstr "Разница пикселей"
-
-#: crates/glint-views/src/dialogs/compare_files/pictures.rs
-msgid "Show them"
-msgstr "Показать их"
 
 #: crates/glint-views/src/dialogs/compare_files/pictures.rs
 msgid "Where the swipe is"
@@ -14904,6 +15051,22 @@ msgstr "Найти текст в любом из файлов…"
 msgid "Diff minimap — click to jump to change"
 msgstr "Миникарта различий — щёлкните, чтобы перейти к изменению"
 
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
+msgid "By the code's structure"
+msgstr "По структуре кода"
+
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
+msgid "Ignore spaces at the ends of lines"
+msgstr "Не учитывать пробелы в конце строк"
+
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
+msgid "Ignore all spaces"
+msgstr "Не учитывать никакие пробелы"
+
+#: crates/glint-views/src/dialogs/compare_files/text/options.rs
+msgid "Ignore case differences"
+msgstr "Не учитывать регистр"
+
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "lines"
 msgstr "построчно"
@@ -14937,59 +15100,40 @@ msgid "Compared line by line with intra-line word & character highlighting"
 msgstr "Сравнение построчно, с подсветкой слов и знаков внутри строк"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "· {engine} in {time}"
-msgstr "· {engine} за {time}"
+msgid "{engine} in {time}"
+msgstr "{engine} за {time}"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid ""
 "Difftastic compares code by its structure: what changed in it, not its "
-"layout. It installs with winget."
+"layout."
 msgstr ""
 "Difftastic сравнивает код по структуре: что в нём изменилось, а не "
-"оформление. Устанавливается через winget."
+"оформление."
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Rows to show"
 msgstr "Какие строки показывать"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
+msgid "Every line"
+msgstr "Все строки"
+
+#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Context"
 msgstr "Контекст"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Diffs"
-msgstr "Различия"
+msgid "The changes and the lines around them"
+msgstr "Изменения и строки вокруг них"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "WS: Exact"
-msgstr "Пробелы: точно"
+msgid "Changes"
+msgstr "Изменения"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Whitespace: comparing all whitespace (click to ignore trailing)"
-msgstr ""
-"Пробелы: сравниваются все (щёлкните, чтобы не учитывать их в конце строк)"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "WS: Trim"
-msgstr "Пробелы: без концов"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid ""
-"Whitespace: ignoring trailing whitespace (click to ignore all whitespace)"
-msgstr ""
-"Пробелы: не учитываются в конце строк (щёлкните, чтобы не учитывать никакие)"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "WS: Ignore"
-msgstr "Пробелы: без учёта"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Whitespace: ignoring all whitespace (click to compare all)"
-msgstr "Пробелы: не учитываются никакие (щёлкните, чтобы сравнивать все)"
-
-#: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
-msgid "Ignore case differences"
-msgstr "Не учитывать регистр"
+msgid "Only the lines that changed"
+msgstr "Только изменённые строки"
 
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Find in files (Ctrl+F)"
@@ -15002,15 +15146,6 @@ msgstr "Предыдущее изменение (Alt+Up)"
 #: crates/glint-views/src/dialogs/compare_files/text/toolbar.rs
 msgid "Next change (Alt+Down)"
 msgstr "Следующее изменение (Alt+Down)"
-
-#: crates/glint-views/src/dialogs/compare_files/text.rs
-msgid "Using Difftastic structural diff (click for line-by-line diff)"
-msgstr "Сравнение по структуре через Difftastic (щёлкните для построчного)"
-
-#: crates/glint-views/src/dialogs/compare_files/text.rs
-msgid "Using line-by-line diff (click for Difftastic structural diff)"
-msgstr ""
-"Построчное сравнение (щёлкните для сравнения по структуре через Difftastic)"
 
 #: crates/glint-views/src/dialogs/compare_files/text.rs
 msgid "Comparing the files…"
@@ -15693,6 +15828,16 @@ msgstr ""
 #: crates/glint-views/src/dialogs/remote.rs
 msgid ""
 "Windows' own SMB client opens it, without a drive letter or a place in File "
+"Explorer. Windows Credential Manager keeps the password until you sign out "
+"of Windows. It's never in Glint's folder."
+msgstr ""
+"Его открывает собственный клиент SMB Windows, без буквы диска и без места в "
+"Проводнике. Диспетчер учётных данных Windows хранит пароль до выхода из "
+"Windows. В папке Glint его никогда нет."
+
+#: crates/glint-views/src/dialogs/remote.rs
+msgid ""
+"Windows' own SMB client opens it, without a drive letter or a place in File "
 "Explorer. The password stays in Windows Credential Manager, never in Glint's "
 "settings."
 msgstr ""
@@ -16232,16 +16377,16 @@ msgid "Copied {name}"
 msgstr "Скопировано: {name}"
 
 #: crates/glint-views/src/dialogs/xray.rs
-msgid "Of the first 256 MB ·"
-msgstr "По первым 256 МБ ·"
+msgid "Of the whole file, in {time}"
+msgstr "Всего файла, за {time}"
+
+#: crates/glint-views/src/dialogs/xray.rs
+msgid "Of the first 256 MB, in {time}"
+msgstr "Первых 256 МБ, за {time}"
 
 #: crates/glint-views/src/dialogs/xray.rs
 msgid "Hash the whole file"
 msgstr "Хешировать весь файл"
-
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "{ms} ms"
-msgstr "{ms} мс"
 
 #: crates/glint-views/src/dialogs/xray.rs
 msgid "Hashing the whole file…"
@@ -16260,22 +16405,14 @@ msgid "Couldn't X-Ray this item"
 msgstr "Не удалось сделать рентген этого элемента"
 
 #: crates/glint-views/src/dialogs/xray.rs
-msgid "SHA-256, BLAKE3 and CRC32 of the whole file"
-msgstr "SHA-256, BLAKE3 и CRC32 всего файла"
-
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "SHA-256, BLAKE3 and CRC32 of the first 256 MB"
-msgstr "SHA-256, BLAKE3 и CRC32 первых 256 МБ"
-
-#: crates/glint-views/src/dialogs/xray.rs
-msgid "Checksums"
-msgstr "Контрольные суммы"
-
-#: crates/glint-views/src/dialogs/xray.rs
 msgid "A SHA-256, BLAKE3 or CRC32 checksum, as a download page publishes it"
 msgstr ""
 "Контрольная сумма SHA-256, BLAKE3 или CRC32, как её публикует страница "
 "загрузки"
+
+#: crates/glint-views/src/dialogs/xray.rs
+msgid "Checksums"
+msgstr "Контрольные суммы"
 
 #: crates/glint-views/src/dialogs/xray.rs
 msgid "File X-Ray: {name}"
@@ -18045,6 +18182,79 @@ msgstr "Убрано из недавних: «{name}»"
 #: crates/glint-views/src/notices.rs
 msgid "Took {what} out of Recent"
 msgstr "Убрано из недавних: {what}"
+
+#~ msgid ""
+#~ "Difftastic compares code by its structure: what changed in it, not its "
+#~ "layout. It installs with winget."
+#~ msgstr ""
+#~ "Difftastic сравнивает код по структуре: что в нём изменилось, а не "
+#~ "оформление. Устанавливается через winget."
+
+#~ msgid ""
+#~ "Folders and Win+E open here, other programs' Open and Save dialogs show "
+#~ "Glint, and Glint waits in the tray from when you sign in. Each can be "
+#~ "changed on its own below."
+#~ msgstr ""
+#~ "Папки и Win+E открываются здесь, вместо диалогов открытия и сохранения "
+#~ "других программ появляется Glint, и он ждёт в области уведомлений с "
+#~ "момента входа в систему. Каждое можно изменить отдельно ниже."
+
+#~ msgid "Of the first 256 MB ·"
+#~ msgstr "По первым 256 МБ ·"
+
+#~ msgid "{ms} ms"
+#~ msgstr "{ms} мс"
+
+#~ msgid "SHA-256, BLAKE3 and CRC32 of the whole file"
+#~ msgstr "SHA-256, BLAKE3 и CRC32 всего файла"
+
+#~ msgid "SHA-256, BLAKE3 and CRC32 of the first 256 MB"
+#~ msgstr "SHA-256, BLAKE3 и CRC32 первых 256 МБ"
+
+#~ msgid "Prev"
+#~ msgstr "Назад"
+
+#~ msgid "Next"
+#~ msgstr "Далее"
+
+#~ msgid "Swap"
+#~ msgstr "Поменять местами"
+
+#~ msgid "· {engine} in {time}"
+#~ msgstr "· {engine} за {time}"
+
+#~ msgid "Diffs"
+#~ msgstr "Различия"
+
+#~ msgid "WS: Exact"
+#~ msgstr "Пробелы: точно"
+
+#~ msgid "Whitespace: comparing all whitespace (click to ignore trailing)"
+#~ msgstr ""
+#~ "Пробелы: сравниваются все (щёлкните, чтобы не учитывать их в конце строк)"
+
+#~ msgid "WS: Trim"
+#~ msgstr "Пробелы: без концов"
+
+#~ msgid ""
+#~ "Whitespace: ignoring trailing whitespace (click to ignore all whitespace)"
+#~ msgstr ""
+#~ "Пробелы: не учитываются в конце строк (щёлкните, чтобы не учитывать "
+#~ "никакие)"
+
+#~ msgid "WS: Ignore"
+#~ msgstr "Пробелы: без учёта"
+
+#~ msgid "Whitespace: ignoring all whitespace (click to compare all)"
+#~ msgstr "Пробелы: не учитываются никакие (щёлкните, чтобы сравнивать все)"
+
+#~ msgid "Using Difftastic structural diff (click for line-by-line diff)"
+#~ msgstr "Сравнение по структуре через Difftastic (щёлкните для построчного)"
+
+#~ msgid "Using line-by-line diff (click for Difftastic structural diff)"
+#~ msgstr ""
+#~ "Построчное сравнение (щёлкните для сравнения по структуре через "
+#~ "Difftastic)"
 
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Поиск и замена"

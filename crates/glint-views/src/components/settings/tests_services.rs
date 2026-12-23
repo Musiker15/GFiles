@@ -97,6 +97,56 @@ fn instant_search_that_stays_on_says_why_unless_the_prompt_was_declined(cx: &mut
     }
 }
 
+/// A portable copy uses the service of an installed Glint: the page and the overview say how that does, and have no
+/// button that changes it.
+#[gpui_kit::test]
+fn a_portable_copy_shows_instant_search_without_a_button(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _pretended = glint_core::portable::testing::as_portable(r"E:\Glint");
+    let buttons = ["overview-index", "instant-on", "instant-off"].map(|slot| format!("settings-button-{slot}"));
+    for (state, title) in [
+        (IndexState::Off, "Index file names and folder sizes"),
+        (IndexState::Stopped, "Index file names and folder sizes"),
+        (IndexState::NoAccess, "Index file names and folder sizes"),
+        (IndexState::On, "On"),
+    ] {
+        let fake = Arc::new(Fake::new());
+        {
+            let mut index = lock(&fake.index);
+            index.state = state;
+            index.version = Some("0.1.0".into());
+        }
+        let (mut visual, view) = open_settings(cx, &fake, None);
+        let instant = visual.update(|_, cx| view.read(cx).instant.clone());
+        settle(&mut visual, |cx| {
+            cx.update(|_, cx| instant.read(cx).info().is_some_and(|i| i.state == state))
+        });
+        for button in &buttons {
+            assert_eq!(label_of(&mut visual, button), None, "{state:?} in the overview");
+        }
+        go_to(&mut visual, "instant-search");
+        // An older service has an update ready, which the installed Glint sees to.
+        assert!(has(&mut visual, title), "{state:?}");
+        for button in &buttons {
+            assert_eq!(label_of(&mut visual, button), None, "{state:?}");
+        }
+    }
+}
+
+/// The page tells a portable copy's person who can turn the service on, as nothing there can.
+#[test]
+fn a_portable_copy_names_the_installed_glint_for_what_it_cannot_do() {
+    let said = |state| state_hint(state, &[], None).to_string();
+    let theirs = [IndexState::Stopped, IndexState::NoAccess];
+    for state in theirs {
+        assert!(!said(state).contains("An installed Glint"), "{state:?}");
+    }
+    let _pretended = glint_core::portable::testing::as_portable(r"E:\Glint");
+    for state in theirs {
+        assert!(said(state).contains("An installed Glint can"), "{state:?}");
+    }
+}
+
 /// While a turn from another view (the status bar, This PC, the offer) is under way the card starts none, and it
 /// shows how the turn went once it ends.
 #[gpui_kit::test]
@@ -181,6 +231,38 @@ fn file_explorer_switches_change_together(cx: &mut TestAppContext) {
     });
 }
 
+/// One switch has Glint wherever File Explorer would be, and there from sign-in on. Turned off, File Explorer is back, and
+/// Glint stays in the tray and on File Explorer's menu.
+#[gpui_kit::test]
+fn one_switch_makes_glint_the_main_explorer_and_gives_the_place_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = Arc::new(Fake::new());
+    let (mut visual, view) = open_settings(cx, &fake, None);
+    go_to(&mut visual, "file-explorer");
+    let is_main = |visual: &mut VisualTestContext| {
+        view.read_with(visual, |view, cx| view.is_main_explorer(state::settings(cx), cx))
+    };
+    assert!(!is_main(&mut visual));
+    reveal(&mut visual, &view, "settings-switch-main-explorer");
+    click(&mut visual, "settings-switch-main-explorer");
+    settle(&mut visual, |_| {
+        fake.calls()
+            .contains(&"set_explorer_integration true true Some(true)".to_string())
+    });
+    settle(&mut visual, is_main);
+    let now = settings(&mut visual);
+    assert!(now.file_dialogs.on && now.startup.keep_in_tray && now.startup.start_with_windows);
+    click(&mut visual, "settings-switch-main-explorer");
+    settle(&mut visual, |_| {
+        fake.calls()
+            .contains(&"set_explorer_integration true false Some(false)".to_string())
+    });
+    settle(&mut visual, |visual| !is_main(visual));
+    let now = settings(&mut visual);
+    assert!(!now.file_dialogs.on);
+    assert!(now.startup.keep_in_tray, "it stays in the tray");
+}
+
 #[gpui_kit::test]
 fn the_icons_settings_draws_are_in_the_embedded_assets(_cx: &mut TestAppContext) {
     use gpui_kit::AssetSource as _;
@@ -215,6 +297,32 @@ fn the_icons_settings_draws_are_in_the_embedded_assets(_cx: &mut TestAppContext)
         let path = name.path();
         assert!(matches!(AllAssets.load(&path), Ok(Some(_))), "{path} is not embedded");
     }
+}
+
+/// An app that can't stand in for other programs' dialogs offers no switch for it, and the one switch neither promises it
+/// nor sets it.
+#[gpui_kit::test]
+fn without_the_dialogs_the_one_switch_leaves_them_alone(cx: &mut TestAppContext) {
+    struct Back;
+    impl Drop for Back {
+        fn drop(&mut self) {
+            crate::actions::leave_out(&[]);
+        }
+    }
+    let _guard = testing::lock();
+    let _back = Back;
+    crate::actions::leave_out(&["file-dialogs"]);
+    let fake = Arc::new(Fake::new());
+    let (mut visual, view) = open_settings(cx, &fake, None);
+    go_to(&mut visual, "file-explorer");
+    assert!(label_of(&mut visual, "settings-switch-file-dialogs").is_none());
+    reveal(&mut visual, &view, "settings-switch-main-explorer");
+    click(&mut visual, "settings-switch-main-explorer");
+    settle(&mut visual, |visual| {
+        view.read_with(visual, |view, cx| view.is_main_explorer(state::settings(cx), cx))
+    });
+    let now = settings(&mut visual);
+    assert!(!now.file_dialogs.on && now.startup.keep_in_tray && now.startup.start_with_windows);
 }
 
 /// A drive's line counts its items in the forms the interface's language has for a count, such as Arabic's for two,

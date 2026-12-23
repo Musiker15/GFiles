@@ -75,6 +75,28 @@ fn the_accent_is_left_to_windows() {
     }
 }
 
+/// While the theme turns the palette is on its way as the tokens are, not at one end until half way.
+#[test]
+fn the_palette_turns_with_the_tokens() {
+    let at = |darkness| {
+        files_palette(&Tokens {
+            darkness,
+            ..files_tokens(Tokens::light(), &looks())
+        })
+    };
+    let (light, dark) = (at(0.), at(1.));
+    assert!(close(light.text, argb(0xE400_0000)) && close(dark.text, argb(0xFFFF_FFFF)));
+    let mut last = light.text.l;
+    for step in [0.25, 0.5, 0.75, 1.] {
+        let now = at(step).text.l;
+        assert!(now > last, "{step}: {now} after {last}");
+        last = now;
+    }
+    let half = at(0.5).mica_layer;
+    let (a, b) = (light.mica_layer.a, dark.mica_layer.a);
+    assert!((half.a - f32::midpoint(a, b)).abs() < 1e-3, "{half:?}");
+}
+
 #[test]
 fn the_palette_is_fluents_for_the_mode() {
     let light = files_palette(&files_tokens(Tokens::light(), &looks()));

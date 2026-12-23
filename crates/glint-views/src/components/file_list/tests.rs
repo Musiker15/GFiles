@@ -805,6 +805,36 @@ fn a_server_that_wants_a_password_is_signed_in_to_for_all_it_shares(cx: &mut Tes
     );
 }
 
+/// A connection from another PC's settings has its user name and no password: that is said, not that the password was
+/// refused. A portable copy, which keeps a password until its person signs out of Windows, says so where it asks for one.
+#[gpui_kit::test]
+fn a_share_without_a_password_on_this_pc_asks_for_it(cx: &mut TestAppContext) {
+    use glint_core::remote::smb::Trouble;
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let share = "\\\\nas\\photos";
+    disk.refuse_share(share, Trouble::NoPassword);
+    let mut ui = open(cx, &disk, share);
+    assert_eq!(
+        ui.described("Sign in to nas").as_deref(),
+        Some("Glint knows your user name for “photos”, but no password is kept on this PC. Type it to sign in.")
+    );
+    assert_eq!(ui.role_of("Sign in…"), Some(Role::Button));
+    let _pretended = glint_core::portable::testing::as_portable(r"E:\Glint");
+    for trouble in [Trouble::NoPassword, Trouble::SignIn] {
+        disk.refuse_share(share, trouble);
+        ui.explorer.update(&mut ui.visual, |e, cx| e.reload(None, cx).detach());
+        ui.frame();
+        assert_eq!(
+            ui.described("Sign in to nas").as_deref(),
+            Some(
+                "nas wants a user name and password for “photos”. A portable Glint keeps the password until you sign out of Windows, and never in its folder."
+            ),
+            "{trouble:?}"
+        );
+    }
+}
+
 #[gpui_kit::test]
 fn a_share_whose_kept_password_cannot_be_read_says_so_and_offers_a_new_one(cx: &mut TestAppContext) {
     use glint_core::remote::smb::Trouble;
@@ -3425,6 +3455,12 @@ fn way_of(ui: &mut Ui, line: usize) -> Option<settle::Way> {
         .and_then(|(settle, along)| settle.way(line, *along))
 }
 
+/// How many lines that went are drawn on their way out in this frame.
+fn going_out(ui: &mut Ui) -> usize {
+    let frame = ui.frame_of();
+    frame.settle.as_ref().map_or(0, |(settle, _)| settle.gone().len())
+}
+
 #[gpui_kit::test]
 fn the_rows_under_a_file_that_went_come_up_and_one_that_came_is_uncovered(cx: &mut TestAppContext) {
     use settle::Way;
@@ -3445,6 +3481,11 @@ fn the_rows_under_a_file_that_went_come_up_and_one_that_came_is_uncovered(cx: &m
             "line {line}: {way:?}"
         );
     }
+    assert_eq!(
+        going_out(&mut ui),
+        1,
+        "the file that went is drawn while they come up over it"
+    );
     // They get there, and the list is still.
     ui.visual.executor().advance_clock(Duration::from_millis(400));
     assert!(ui.frame_of().settle.is_none());
@@ -3459,6 +3500,12 @@ fn the_rows_under_a_file_that_went_come_up_and_one_that_came_is_uncovered(cx: &m
         matches!(under, Some(Way::Off(off)) if (-1. ..0.).contains(&off)),
         "{under:?}"
     );
+    assert_eq!(going_out(&mut ui), 0, "no file went");
+    ui.visual.executor().advance_clock(Duration::from_millis(400));
+    assert!(ui.frame_of().settle.is_none());
+    // The last one goes: nothing in view has another place, and it is still seen to go.
+    now_holds(&mut ui, &disk, &["apple.txt", "berry.png"]);
+    assert_eq!((way_of(&mut ui, 2), going_out(&mut ui)), (None, 1));
     ui.visual.executor().advance_clock(Duration::from_millis(400));
     assert!(ui.frame_of().settle.is_none());
     // Another order is another list: it is simply shown.
@@ -3517,6 +3564,7 @@ fn at_its_end_the_list_stays_there_and_the_rows_over_a_file_that_went_come_down(
     );
     assert_eq!(under, None);
     assert_eq!(way_of(&mut ui, 58), None);
+    assert_eq!(going_out(&mut ui), 1);
     let now = top(&ui);
     assert!((now - (end - 1.)).abs() < 0.01, "{end} -> {now}");
 }

@@ -13,10 +13,38 @@ fn the_info_page_says_what_this_is(cx: &mut TestAppContext) {
         open_at(window, cx, Some(ABOUT));
     });
     frame(&mut visual);
-    for button in ["about-github", "about-shortcuts", "about-from-files", "about-reset"] {
+    for button in [
+        "about-github",
+        "about-shortcuts",
+        "about-folder",
+        "about-from-files",
+        "about-reset",
+    ] {
         let id = format!("settings-button-{button}");
         assert!(testing::has_id(&mut visual, SharedString::from(id)), "{button}");
     }
+}
+
+/// The folder of the settings opens in a tab of its own, and Settings goes.
+#[gpui_kit::test]
+fn the_settings_folder_opens_in_a_tab(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let folder = glint_core::host::PathResolver.app_data_dir().expect("the folder");
+    let disk = disk();
+    disk.folder(&glint_model::paths::into_text(folder.clone()), vec![]);
+    let mut visual = open(cx, &disk, "C:\\x");
+    visual.update(|window, cx| {
+        open_at(window, cx, Some(ABOUT));
+    });
+    frame(&mut visual);
+    let button = "settings-button-about-folder";
+    testing::click(&mut visual, button);
+    frame(&mut visual);
+    assert_eq!(
+        read(&mut visual, |e| e.current_location().clone()),
+        Location::from_path(folder)
+    );
+    assert!(!testing::has_id(&mut visual, button), "Settings is closed");
 }
 
 /// It keeps no settings, so there is nothing to take over into.

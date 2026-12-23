@@ -325,7 +325,7 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
             window_state::show_hwnd(hwnd);
         }
     });
-    notices::settings_unread(cx);
+    notices::settings_trouble(cx);
     let targets = match secondary::current() {
         Some(second) => vec![LaunchTarget {
             path: second.folder.clone(),
