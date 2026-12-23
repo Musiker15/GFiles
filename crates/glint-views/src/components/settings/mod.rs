@@ -229,6 +229,33 @@ impl SettingsView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        Self::new_in(ScrollHandle::new(), backend, store, section, window, cx)
+    }
+
+    /// Settings for an app that shows their sections on pages of its own ([`SettingsView::section`]), which `scroll`
+    /// scrolls. The view itself isn't drawn.
+    pub fn for_sections(scroll: ScrollHandle, window: &mut Window, cx: &mut App) -> Entity<Self> {
+        let backend = app_backend(cx);
+        let view = cx.new(|cx| Self::new_in(scroll, backend, glint_core::store_copy(), None, window, cx));
+        cx.set_global(Open(view.downgrade()));
+        view
+    }
+
+    /// The section `slot` ("copying") as its page draws it. None for one there isn't, and for the Overview, which only
+    /// the view itself draws.
+    pub fn section(&mut self, slot: &str, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let t = theme::tokens(cx).clone();
+        self.section_of(slot, &t, cx)
+    }
+
+    fn new_in(
+        scroll: ScrollHandle,
+        backend: Arc<dyn Backend>,
+        store: bool,
+        section: Option<&str>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         let settings = state::settings(cx).clone();
         let input = |window: &mut Window, cx: &mut Context<Self>, text: &str, placeholder: SharedString| {
             cx.new(|cx| {
@@ -296,7 +323,6 @@ impl SettingsView {
         widgets::mark(None);
 
         let page = section.and_then(Page::of_section).unwrap_or(Page::Overview);
-        let scroll = ScrollHandle::new();
         let mut this = Self {
             backend,
             scroll: scroll.clone(),
@@ -728,11 +754,24 @@ pub fn handed_to_main(window: &mut Window, cx: &mut App, section: Option<&str>) 
     true
 }
 
-/// Opens Settings at the top, or scrolled to `section` ("settings-about"; [`ABOUT`]). The returned view takes
-/// [`SettingsView::set_quick_taken`].
-pub fn open_at(window: &mut Window, cx: &mut App, section: Option<&str>) -> Entity<SettingsView> {
+/// How the app opens Settings that it lays out itself ([`use_own`]).
+struct Own(fn(Option<&str>, &mut Window, &mut App));
+
+impl Global for Own {}
+
+/// From now on [`open_at`] calls `open` with the section asked for, and the dialog doesn't open.
+pub fn use_own(cx: &mut App, open: fn(Option<&str>, &mut Window, &mut App)) {
+    cx.set_global(Own(open));
+}
+
+/// Opens Settings at the top, or scrolled to `section` ("settings-about"; [`ABOUT`]).
+pub fn open_at(window: &mut Window, cx: &mut App, section: Option<&str>) {
+    if let Some(open) = cx.try_global::<Own>().map(|own| own.0) {
+        open(section, window, cx);
+        return;
+    }
     let backend = app_backend(cx);
-    open_with(window, cx, backend, glint_core::store_copy(), section)
+    open_with(window, cx, backend, glint_core::store_copy(), section);
 }
 
 /// [`open_at`] over a given backend (tests pass a fake).

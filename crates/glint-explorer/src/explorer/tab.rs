@@ -651,6 +651,12 @@ impl Tab {
         self.is_this_pc() && self.find.is_none()
     }
 
+    /// How often the tab was sent somewhere. Another number than before: it has moved on, if only to where it was.
+    #[must_use]
+    pub fn times_sent(&self) -> u64 {
+        self.nav.seq
+    }
+
     /// What a tab shows: a folder, or a search's results. Scroll positions and thumbnail timings are kept by it
     /// for each view.
     pub fn view_key(&self) -> String {
