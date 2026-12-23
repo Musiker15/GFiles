@@ -158,6 +158,9 @@ Neither of the two has these. They come after the first release, each as a part 
 - 5e: profiles, each with its own settings, tabs, pinned folders and tags, and a way to switch between them.
 - 5f: extensions that add commands and previews. One is installed from a folder or a zip on the PC, or by the address of
   its GitHub repository, where GFiles finds the extension by itself. Before it is added, GFiles shows what it may do.
+- 5g, optional: tools for PDFs, such as combining, splitting, making smaller and protecting. They would build on the
+  engine of [PdfCraft](https://github.com/storytold/pdfcraft) (Rust, Apache-2.0 or MIT) and stay off until a setting
+  turns them on.
 
 ### What stays as it is
 
@@ -195,7 +198,7 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3i | GFiles in the Open and Save dialogs of other programs, and what else Glint has and GFiles doesn't | planned |
 | 3j | The smaller gaps from the check notes | planned |
 | 4 | The first release: installer, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
-| 5 | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles, extensions ([list](#stage-5-beyond-files-and-glint)) | planned |
+| 5 | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles, extensions, and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | planned |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 
