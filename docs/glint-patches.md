@@ -59,6 +59,7 @@ merged, everything on this list has to be carried forward.
 | 49 | glint-views | `components/clicks.rs`, `file_list/press.rs`, `file_grid/pointer.rs` | Leaving an item stops only its own wait | Coming from the row above, the new row hears of the pointer before the old one does. Resting then selected nothing (patch 43), and in Glint the item wasn't looked at ahead | not yet |
 | 50 | glint-model | `tiles.rs` | A plan of where each tile lies: in rows or in columns, with or without groups | The List and Cards layouts of Files and groups in the grid need more than equal rows | not yet |
 | 51 | glint-model, glint-views | `habits.rs` (`mark_names`); `components/file_list/cells.rs`, `cells/marks.rs` | An app can have labels and tags named after an item's name, each with a tag symbol in its color, instead of the tags' dots | Two labels can have the same color, and a row's wash doesn't say which one it is. Glint without the app shows the dots as before | not yet |
+| 52 | glint-views | `components/file_grid/*`, `components/autoscroll.rs`, `file_list/gone.rs` | The grid draws, scrolls and finds its tiles by the plan of patch 50, down or sideways | Layouts whose tiles run down in columns, or stand in groups, can share the grid's selection, dragging, renaming and thumbnails. A grid without either looks and behaves as before | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

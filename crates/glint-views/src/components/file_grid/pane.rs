@@ -2,9 +2,9 @@
 //! tiles gathered.
 
 use super::{
-    App, Cell, Context, DropOver, FileGrid, GridLayout, GridRoom, LAST_SIZE, Measured, Metrics, MouseDownEvent,
-    MouseUpEvent, PaneView, Path, Pixels, Rc, Size, SortPlace, SortScope, Window, ahead, empty, handler, keep_place,
-    lego, nearest_f32, place_of, px, settle, size, state, theme, tile, top_of,
+    App, Cell, Context, DropOver, FileGrid, Flow, GridLayout, GridRoom, LAST_SIZE, Measured, Metrics, MouseDownEvent,
+    MouseUpEvent, PaneView, Path, Pixels, Plan, Rc, Size, SortPlace, SortScope, TileCell, Window, ahead, empty,
+    handler, lego, px, settle, size, state, theme, tile,
 };
 use crate::components::check_box;
 use crate::components::file_list::calm::LeftOut;
@@ -99,7 +99,7 @@ impl FileGrid {
     pub(super) fn settle_tiles(&mut self, pane: &PaneView, m: &Measured, window: &Window, cx: &App) {
         let same_place = self.placed_for.as_ref() == Some(&(pane.tab_id, pane.grid_key()));
         let same_order = self.settle.order.replace(pane.sort) == Some(pane.sort);
-        let same_layout = self.layout == Some(m.layout);
+        let same_layout = self.same_layout(m);
         let Some(old) = self.drawn.as_ref().filter(|old| !old.same_lists(&pane.rows)) else {
             // The same tiles, laid out anew: they are where that puts them.
             if !same_layout {
@@ -115,10 +115,10 @@ impl FileGrid {
             .then(|| {
                 let view = settle::View {
                     top: self.scroll_top(),
-                    tall: m.body_height,
+                    tall: m.screen,
                     row: m.layout.row_height,
                     cols: m.cols,
-                    lines: m.line_count,
+                    lines: m.plan.lines(),
                     drawn: self.settle.painted.lines(),
                 };
                 let (before, now) = (self.settle.tiles.as_deref(), cx.background_executor().now());
@@ -181,20 +181,32 @@ impl FileGrid {
             });
         }
         self.thumb = fit.tile.thumb;
+        // What the tiles can fill: the bar is at the end of the rows, or under the columns.
+        let body_height = f32::from(body.height);
+        let (space, edge, screen) = match self.flow {
+            Flow::Across => ((room.width, body_height), room.width, body_height),
+            Flow::Down => ((width, (body_height - gutter).max(0.0)), width, width),
+        };
+        let cell = TileCell {
+            width: fit.tile.width,
+            height: fit.tile.height,
+        };
+        let plan = Plan::new(self.flow, cell, space, room.pad(), 0.0, pane.rows.len(), &[]);
         Measured {
             width,
-            gutter,
-            body_height: f32::from(body.height),
+            body_height,
             room,
             guessed: last.is_none(),
-            cols: fit.cols,
+            cols: plan.per_line(),
             tile: fit.tile,
             square: self.settled_size(pane, room, fit.tile.thumb, last.is_some(), cx),
             layout: GridLayout {
-                cols: fit.cols,
-                row_height: fit.tile.height,
+                cols: plan.per_line(),
+                row_height: plan.line_size(),
             },
-            line_count: pane.rows.len().div_ceil(fit.cols),
+            plan: Rc::new(plan),
+            edge,
+            screen,
         }
     }
 
@@ -202,6 +214,7 @@ impl FileGrid {
     /// under it (a zoom, a resize).
     pub(super) fn keep_scroll(&mut self, pane: &PaneView, m: &Measured, cx: &mut Context<Self>) {
         let place_key = (pane.tab_id, pane.grid_key());
+        self.scroll.turn(m.plan.flow(), m.most());
         if self.placed_for.as_ref() != Some(&place_key) {
             self.placed_for = Some(place_key);
             self.autoscroll = None;
@@ -209,7 +222,7 @@ impl FileGrid {
             self.scrolled_to = None;
             self.shown.set(0);
             self.set_scroll_top(if pane.saved > 0.0 {
-                m.wanted_top(top_of(pane.saved, m.layout))
+                m.wanted_top(m.plan.top(pane.saved))
             } else {
                 0.0
             });
@@ -220,20 +233,17 @@ impl FileGrid {
                 thumbs.forget_lane(&pane.lane, cx);
                 thumbs.time(&pane.lane, &scope_key, cx);
             });
-        } else if let Some(was) = self.layout.filter(|was| *was != m.layout) {
+        } else if let Some(was) = self.plan.clone().filter(|_| !self.same_layout(m)) {
             // Looking the focused item up is a scan of the rows, so it is done only when it is needed.
             let focus_row = Self::focus_index(&pane.rows, &pane.selection);
-            let next = keep_place(was, m.layout, self.scroll_top(), m.body_height, m.line_count, focus_row);
-            self.set_scroll_top(next);
+            self.set_scroll_top(m.plan.keep(&was, self.scroll_top(), m.screen, focus_row));
         }
-        self.layout = Some(m.layout);
+        self.plan = Some(m.plan.clone());
         self.drawn = Some(pane.rows.clone());
         self.metrics = Some(Metrics {
             cols: m.cols,
             row_height: m.layout.row_height,
-            pad: m.room.pad(),
-            col_w: m.tile.width,
-            content_w: m.room.width,
+            edge: m.edge,
             inset: m.room.rem * 0.125,
             rem: m.room.rem,
         });
@@ -249,10 +259,12 @@ impl FileGrid {
         if let Some((path, under)) = self.landing.take()
             && let Some(at) = pane.rows.position_of(&path)
         {
-            let row_top = nearest_f32(at / m.cols) * m.layout.row_height;
-            let shown_at = row_top - self.scroll_top();
-            if shown_at < 0.0 || shown_at + m.layout.row_height > m.body_height {
-                let top = under.map_or(row_top, |y| row_top + m.layout.row_height / 2.0 - y);
+            let (from, to) = m.plan.line_of(at);
+            let along = self.scroll_top();
+            if from < along || to - along > m.screen {
+                // The list told how far down it was: that says nothing about columns.
+                let down = under.filter(|_| m.plan.flow() == Flow::Across);
+                let top = down.map_or(from, |y| f32::midpoint(from, to) - y);
                 self.set_scroll_top(m.wanted_top(top));
             }
             // The zoom keeps what the pointer is on in view, not what the keyboard is on.
@@ -263,7 +275,7 @@ impl FileGrid {
         if focus != self.scrolled_to {
             let row = Self::focus_index(&pane.rows, &pane.selection);
             if let Some(row) = row {
-                self.scroll_to_row(row / m.cols);
+                self.scroll.bring(row);
             }
             self.awaits_row = focus.is_some() && row.is_none();
             self.scrolled_to.clone_from(&focus);
@@ -287,16 +299,16 @@ impl FileGrid {
                     m.room.scale,
                 ),
                 rows: &pane.rows,
-                layout: m.layout,
+                plan: &m.plan,
                 top: scroll_top,
-                body_height: m.body_height,
+                screen: m.screen,
                 square: m.square,
                 scale: m.room.scale,
             },
             cx,
         );
 
-        let place = place_of(self.scroll_top(), m.layout);
+        let place = m.plan.place(self.scroll_top());
         if self.saved_place != Some(place) {
             self.saved_place = Some(place);
             self.explorer.update(cx, |explorer, _| {
@@ -373,10 +385,9 @@ impl FileGrid {
             tile: m.tile,
             square: m.square,
             names: pane.names,
-            cols: m.cols,
-            lines: m.line_count,
+            plan: m.plan.clone(),
+            edge: m.edge,
             beyond: (!m.guessed).then_some(if tall { 1 } else { 2 }),
-            pad: m.room.pad(),
             place: pane.scope,
             sizes: pane.sizes,
             measuring: pane.measuring,

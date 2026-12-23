@@ -6,6 +6,8 @@
 //!   anywhere else the scrolling stays on, steered by the pointer alone, until the next click, Esc, a turn of the
 //!   wheel or another window coming to the front. The click that ends it goes no further.
 //!
+//! What scrolls sideways is steered to the left and the right.
+//!
 //! A view keeps an `Option<Autoscroll>` ([`Autoscrolls`]), starts it from its middle-button press ([`press`]) and
 //! draws [`layer`] while it is on.
 
@@ -61,6 +63,8 @@ pub struct Autoscroll {
     opens: Option<PathBuf>,
     /// What scrolls: the list or the grid the button went down on.
     handle: ScrollHandle,
+    /// Which way it scrolls.
+    axis: Axis,
     /// Whether its window was the active one when it started: the scrolling ends when that changes.
     active: bool,
     /// When the view last moved, by the executor's clock.
@@ -77,13 +81,14 @@ pub trait Autoscrolls: Sized + 'static {
     fn autoscroll(&mut self) -> &mut Option<Autoscroll>;
 }
 
-/// The middle button went down at `at`, over what `handle` scrolls, on `opens` (the folder or archive a click would
-/// open in a new tab; None anywhere else). The scrolling starts, at rest until the pointer moves away from the mark.
+/// The middle button went down at `at`, over what `handle` scrolls along its axis, on `opens` (the folder or archive a
+/// click would open in a new tab; None anywhere else). The scrolling starts, at rest until the pointer moves away from
+/// the mark.
 pub fn press<V: Autoscrolls>(
     view: &mut V,
     at: Point<Pixels>,
     opens: Option<PathBuf>,
-    handle: ScrollHandle,
+    (handle, axis): (ScrollHandle, Axis),
     window: &mut Window,
     cx: &mut Context<V>,
 ) {
@@ -93,6 +98,7 @@ pub fn press<V: Autoscrolls>(
         phase: Phase::Held { steered: false },
         opens,
         handle,
+        axis,
         active: window.is_window_active(),
         last: None,
         ticker: Keep::default(),
@@ -134,26 +140,26 @@ fn step<V: Autoscrolls>(view: &mut V, window: &mut Window, cx: &mut Context<V>) 
         .replace(now)
         .map_or(TICK, |last| now.saturating_duration_since(last));
     let dy = match scroll.phase {
-        Phase::Held { .. } | Phase::Free => speed(f32::from(scroll.pointer.y - scroll.origin.y)),
+        Phase::Held { .. } | Phase::Free => speed(f32::from((scroll.pointer - scroll.origin).along(scroll.axis))),
         Phase::Ending(_) => 0.,
     };
-    if dy != 0. && scroll_by(&scroll.handle, dy * since.min(LONGEST_STEP).as_secs_f32()) {
+    if dy != 0. && scroll_by(&scroll.handle, scroll.axis, dy * since.min(LONGEST_STEP).as_secs_f32()) {
         cx.notify();
     }
     true
 }
 
-/// Scrolls `handle` by `dy` pixels (down above zero), no further than its content goes. False when it was already
-/// as far as it goes.
-fn scroll_by(handle: &ScrollHandle, dy: f32) -> bool {
-    let most = f32::from(handle.max_offset().y).max(0.);
+/// Scrolls `handle` by `dy` pixels along `axis` (down or to the right above zero), no further than its content goes.
+/// False when it was already as far as it goes.
+fn scroll_by(handle: &ScrollHandle, axis: Axis, dy: f32) -> bool {
+    let most = f32::from(handle.max_offset().along(axis)).max(0.);
     let offset = handle.offset();
-    let top = -f32::from(offset.y);
+    let top = -f32::from(offset.along(axis));
     let next = (top + dy).clamp(0., most);
     if (next - top).abs() < 0.01 {
         return false;
     }
-    handle.set_offset(point(offset.x, px(-next)));
+    handle.set_offset(offset.apply_along(axis, |_| px(-next)));
     true
 }
 
@@ -235,12 +241,18 @@ fn released<V: Autoscrolls>(view: &mut V, button: MouseButton, cx: &mut Context<
 /// What a view draws while the scrolling is on: the mark where the middle button went down, and the listeners on
 /// the whole window that steer the scrolling and end it.
 pub fn layer<V: Autoscrolls>(scroll: &Autoscroll, view: WeakEntity<V>, cx: &App) -> impl IntoElement + use<V> {
-    let t = theme::tokens(cx);
+    let (t, axis) = (theme::tokens(cx), scroll.axis);
     let half = px(MARK / 2.);
+    let ends = match scroll.axis {
+        Axis::Vertical => [IconName::ChevronUp, IconName::ChevronDown],
+        Axis::Horizontal => [IconName::ChevronLeft, IconName::ChevronRight],
+    };
     let mark = matches!(scroll.phase, Phase::Held { .. } | Phase::Free).then(|| {
         deferred(
             anchored().position(scroll.origin - point(half, half)).child(
-                col()
+                div()
+                    .flex()
+                    .when(scroll.axis == Axis::Vertical, Styled::flex_col)
                     .id("autoscroll-mark")
                     .test_support()
                     .size(px(MARK))
@@ -252,8 +264,7 @@ pub fn layer<V: Autoscrolls>(scroll: &Autoscroll, view: WeakEntity<V>, cx: &App)
                     .border_color(t.border)
                     .shadow(theme::elevation::floating(cx))
                     .text_color(t.muted_foreground)
-                    .child(icon(IconName::ChevronUp).size(rems(0.75)))
-                    .child(icon(IconName::ChevronDown).size(rems(0.75))),
+                    .children(ends.map(|end| icon(end).size(rems(0.75)))),
             ),
         )
         .with_priority(Z_HINTS)
@@ -261,14 +272,17 @@ pub fn layer<V: Autoscrolls>(scroll: &Autoscroll, view: WeakEntity<V>, cx: &App)
     div()
         .absolute()
         .inset_0()
-        .child(canvas(|_, _, _| {}, move |_, (), window, _| listen(&view, window)).size_full())
+        .child(canvas(|_, _, _| {}, move |_, (), window, _| listen(&view, axis, window)).size_full())
         .children(mark)
 }
 
 /// The window's listeners for this frame: the pointer steers, a press ends the scrolling (and is taken, with its
 /// release), the middle button let go decides what a click was, and the wheel takes over.
-fn listen<V: Autoscrolls>(view: &WeakEntity<V>, window: &mut Window) {
-    window.set_window_cursor_style(CursorStyle::ResizeUpDown);
+fn listen<V: Autoscrolls>(view: &WeakEntity<V>, axis: Axis, window: &mut Window) {
+    window.set_window_cursor_style(match axis {
+        Axis::Vertical => CursorStyle::ResizeUpDown,
+        Axis::Horizontal => CursorStyle::ResizeLeftRight,
+    });
     window.on_mouse_event({
         let view = view.clone();
         move |event: &MouseMoveEvent, phase, _, cx| {

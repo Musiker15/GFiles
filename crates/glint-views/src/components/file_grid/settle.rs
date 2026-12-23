@@ -4,6 +4,8 @@
 //! it goes out of its row at the one end and comes into the other row at its edge, so nothing moves further than
 //! the places that came or went. A tile that has just come is uncovered as the one on its place goes on, and one
 //! that went is covered as the tiles after it come over it.
+//!
+//! Where the tiles fill columns, a "row" here is a column and what is said of along a row is said of down it.
 
 use crate::components::file_list::gone::Painted;
 use crate::components::file_list::settle::{self as rows, Gone, MOST};
@@ -11,6 +13,7 @@ use crate::explorer::Rows;
 use crate::kit::prelude::*;
 use glint_model::entries::Sort;
 use glint_model::num::{nearest_f32, saturating_usize};
+use glint_model::tiles::Flow;
 use std::ops::Range;
 use std::rc::Rc;
 use std::time::Instant;
@@ -111,32 +114,46 @@ impl Settle {
     }
 }
 
-/// `cell`, a tile `wide` by `high` in a row of the grid, drawn `way`. A tile on its way is only painted there:
-/// it is laid out, and pressed, where it rests. One that came is cut to what shows of it.
-pub(super) fn drawn(cell: AnyElement, way: Way, wide: f32, high: f32, rtl: bool) -> AnyElement {
-    // Places go on toward the end of the row: to the left where the rows are mirrored.
-    let on = if rtl { -way.on } else { way.on };
-    let place = div()
-        .flex_none()
-        .w(px(wide))
-        .h_full()
-        .paint_offset(px(on * wide), px(way.down * high));
+/// How far sideways and down `on` places and `down` rows are, for tiles of `size` that run like `flow`.
+fn moved(flow: Flow, (on, down): (f32, f32), size: Size<f32>, rtl: bool) -> Point<Pixels> {
+    let (across, below) = match flow {
+        Flow::Across => (on, down),
+        Flow::Down => (down, on),
+    };
+    // What goes on toward the end goes to the left in a mirrored window.
+    let across = if rtl { -across } else { across };
+    point(px(across * size.width), px(below * size.height))
+}
+
+/// `cell`, a tile of `size` in the grid, drawn `way`. A tile on its way is only painted there: it is laid out, and
+/// pressed, where it rests. One that came is cut to what shows of it.
+pub(super) fn drawn(cell: AnyElement, way: Way, size: Size<f32>, flow: Flow, rtl: bool) -> Div {
+    let to = moved(flow, (way.on, way.down), size, rtl);
+    let place = div().paint_offset(to.x, to.y);
     let Some((from, to)) = way.shown else {
-        return place.child(cell).into_any_element();
+        return place.child(cell);
     };
-    let cut = div()
-        .absolute()
-        .top_0()
-        .h(px(high))
-        .w(px(wide * (to - from)))
-        .overflow_hidden();
-    let whole = div().absolute().top_0().h(px(high)).w(px(wide));
-    let (cut, whole) = if rtl {
-        (cut.right(px(wide * from)), whole.right(px(-wide * from)))
-    } else {
-        (cut.left(px(wide * from)), whole.left(px(-wide * from)))
+    let Size {
+        width: wide,
+        height: high,
+    } = size;
+    let cut = div().absolute().overflow_hidden();
+    let whole = div().absolute().h(px(high)).w(px(wide));
+    let (cut, whole) = match flow {
+        Flow::Across => {
+            let (cut, whole) = (cut.top_0().h(px(high)).w(px(wide * (to - from))), whole.top_0());
+            if rtl {
+                (cut.right(px(wide * from)), whole.right(px(-wide * from)))
+            } else {
+                (cut.left(px(wide * from)), whole.left(px(-wide * from)))
+            }
+        }
+        Flow::Down => (
+            cut.left_0().w(px(wide)).top(px(high * from)).h(px(high * (to - from))),
+            whole.left_0().top(px(-high * from)),
+        ),
     };
-    place.relative().child(cut.child(whole.child(cell))).into_any_element()
+    place.child(cut.child(whole.child(cell)))
 }
 
 /// Where `gone`, a tile that went from its row, is drawn `along` the way with the grid `down` that many rows, and
@@ -145,16 +162,19 @@ pub(super) fn going(
     gone: &Gone,
     (along, down): (f32, f32),
     place: Bounds<Pixels>,
+    flow: Flow,
     rtl: bool,
 ) -> (Point<Pixels>, Bounds<Pixels>) {
     let (on, shown) = gone.way(along);
-    let Size { width, height } = place.size;
-    let on = if rtl { -on } else { on };
-    let at = point(place.origin.x + width * on, place.origin.y + height * down);
+    let at = place.origin + moved(flow, (on, down), place.size.map(f32::from), rtl);
     // The tile after it covers it from the end of the row.
-    let shown = size(width * shown, height);
-    let from = if rtl { at.x + width - shown.width } else { at.x };
-    (at, Bounds::new(point(from, at.y), shown))
+    let size = place.size;
+    let seen = match flow {
+        Flow::Across => size.apply_along(Axis::Horizontal, |wide| wide * shown),
+        Flow::Down => size.apply_along(Axis::Vertical, |high| high * shown),
+    };
+    let from = if rtl { at.x + size.width - seen.width } else { at.x };
+    (at, Bounds::new(point(from, at.y), seen))
 }
 
 #[cfg(test)]
@@ -249,11 +269,11 @@ mod tests {
         let settle = Settle::between(&old, &rows(&fewer), &row, None, Instant::now()).expect("a tile went");
         let [gone] = settle.gone() else { panic!("one tile went") };
         let place = Bounds::new(point(px(100.), px(40.)), size(px(80.), px(100.)));
-        let (at, shown) = going(gone, (0.75, 0.), place, false);
+        let (at, shown) = going(gone, (0.75, 0.), place, Flow::Across, false);
         assert_eq!(at, place.origin);
         assert_eq!(shown, Bounds::new(place.origin, size(px(20.), px(100.))));
         // In a mirrored row the next one comes from the left.
-        let (at, shown) = going(gone, (0.75, 0.), place, true);
+        let (at, shown) = going(gone, (0.75, 0.), place, Flow::Across, true);
         assert_eq!(at, place.origin);
         assert_eq!(shown, Bounds::new(point(px(160.), px(40.)), size(px(20.), px(100.))));
     }

@@ -1343,7 +1343,8 @@ impl FileList {
             .settle
             .as_ref()
             .map_or((Vec::new(), 1.), |(settle, along)| (settle.gone().to_vec(), *along));
-        let gone = gone::layer(&self.painted, &self.scroll, gone, move |gone, place| {
+        let scroll = self.scroll.0.borrow().base_handle.clone();
+        let gone = gone::layer(&self.painted, &scroll, gone, move |gone, place| {
             settle::going(gone, along, place)
         });
         let list = uniform_list("file-list-lines", frame.lines, cx.processor(Self::render_lines))

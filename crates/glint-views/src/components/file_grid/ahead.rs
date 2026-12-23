@@ -7,11 +7,10 @@
 //! the tile size changing drops what was asked for ahead (real asks are never touched), and a prefetch is only
 //! ever made when no real thumbnail waits.
 
-use super::GridLayout;
 use super::thumbnail::{Thumbnails, Want, is_eligible};
 use crate::explorer::Rows;
 use crate::kit::prelude::*;
-use glint_model::num::saturating_usize;
+use glint_model::tiles::Plan;
 use std::hash::{Hash, Hasher};
 
 /// The most thumbnails asked for ahead at once: a screenful of the biggest windows, not a whole folder.
@@ -28,10 +27,11 @@ pub(super) struct Scrolled<'a> {
     /// What the grid shows, as a number (`context_of`).
     pub context: u64,
     pub rows: &'a Rows,
-    pub layout: GridLayout,
-    /// The scroll position.
+    /// Where the tiles lie.
+    pub plan: &'a Plan,
+    /// The scroll position, and how much is seen from there on.
     pub top: f32,
-    pub body_height: f32,
+    pub screen: f32,
     /// The square a thumbnail fits in, in logical pixels, and the window's device pixels per logical pixel.
     pub square: f32,
     pub scale: f32,
@@ -46,7 +46,7 @@ pub(super) struct ScrollAhead {
     dir: i8,
     /// A fingerprint of what the grid shows (folder, number of items, tile size, scale): another one starts over.
     context: u64,
-    /// The lines last asked for ahead (first, end) and the direction, so the same ones are not asked again.
+    /// The items last asked for ahead (first, end) and the direction, so the same ones are not asked again.
     asked: Option<(usize, usize, i8)>,
     /// The tab the prefetches were asked in.
     lane: String,
@@ -60,9 +60,9 @@ impl ScrollAhead {
             lane,
             context,
             rows,
-            layout,
+            plan,
             top,
-            body_height,
+            screen,
             square,
             scale,
         } = at;
@@ -86,20 +86,20 @@ impl ScrollAhead {
             self.dir = dir;
             self.forget(thumbs, cx);
         }
-        let len = rows.len();
-        if dir == 0 || body_height <= 0.0 || len == 0 {
+        if dir == 0 || screen <= 0.0 || rows.is_empty() {
             return;
         }
-        let cols = layout.cols.max(1);
-        let lines = len.div_ceil(cols);
-        let row_height = layout.row_height.max(1.0);
-        let first = saturating_usize((top / row_height).floor().max(0.0)).min(lines);
-        let end = saturating_usize(((top + body_height) / row_height).ceil().max(0.0)).min(lines);
-        let screen = end.saturating_sub(first).max(1);
+        let seen = plan.seen(top, top + screen - super::view::HAIR);
+        let Some(last) = seen.end.checked_sub(1).filter(|_| !seen.is_empty()) else {
+            return;
+        };
+        // As many lines again as are in view.
+        let (start, end) = (plan.line_of(seen.start).0, plan.line_of(last).1);
+        let more = end - start - super::view::HAIR;
         let (from, to) = if dir > 0 {
-            (end, end.saturating_add(screen).min(lines))
+            (seen.end, plan.seen(end, end + more).end.max(seen.end))
         } else {
-            (first.saturating_sub(screen), first)
+            (plan.seen(start - more, start).start.min(seen.start), seen.start)
         };
         if self.asked == Some((from, to, dir)) {
             return;
@@ -109,11 +109,11 @@ impl ScrollAhead {
             return;
         }
         // Nothing on screen has a thumbnail (folders, plain documents): the folder is not one to prefetch for.
-        let mut on_screen = (first * cols)..(end * cols).min(len);
+        let mut on_screen = seen;
         if !on_screen.any(|i| rows.get(i).is_some_and(is_eligible)) {
             return;
         }
-        let ahead = (from * cols)..(to * cols).min(len);
+        let ahead = from..to;
         let nearest_first: Box<dyn Iterator<Item = usize>> = if dir > 0 {
             Box::new(ahead)
         } else {

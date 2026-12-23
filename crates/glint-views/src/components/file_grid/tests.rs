@@ -193,6 +193,7 @@ mod ahead;
 mod covers;
 mod marks;
 mod names;
+mod plan;
 mod settling;
 
 fn plain() -> Rc<Fake> {

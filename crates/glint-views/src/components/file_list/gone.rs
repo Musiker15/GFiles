@@ -85,7 +85,7 @@ impl Painted {
 /// shows of it there. The lines painted after it are the ones `painted` has from here on.
 pub(crate) fn layer(
     painted: &Painted,
-    scroll: &UniformListScrollHandle,
+    scroll: &ScrollHandle,
     gone: Vec<Gone>,
     way: impl Fn(&Gone, Bounds<Pixels>) -> (Point<Pixels>, Bounds<Pixels>) + 'static,
 ) -> Canvas<()> {
@@ -93,7 +93,7 @@ pub(crate) fn layer(
     canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {
-            let content = bounds.origin + scroll.0.borrow().base_handle.offset();
+            let content = bounds.origin + scroll.offset();
             for gone in &gone {
                 if let Some(image) = gone.image.as_deref() {
                     let place = Bounds::new(image.place.origin + content - image.content, image.place.size);

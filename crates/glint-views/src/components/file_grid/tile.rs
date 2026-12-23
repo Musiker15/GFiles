@@ -3,6 +3,7 @@
 
 use super::covers::{FolderCovers, PrintSize};
 use super::thumbnail::{Corners, FOLDER_FILLS, Look, PAGE_FILLS, Thumbnails, Want, corners, lowered, thumbnail_square};
+use super::view::HAIR;
 use crate::art::Print;
 use crate::components::check_box::check_box;
 use crate::components::file_list::diff;
@@ -19,7 +20,9 @@ use glint_model::format::{format_full_date, format_size};
 use glint_model::grid::GridTile;
 use glint_model::habits::Habits;
 use glint_model::marks::{Shown, shown};
+use glint_model::num::nearest_f32;
 use glint_model::paths::{RelativeTo, into_text, shown_name};
+use glint_model::tiles::Plan;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::hash::{Hash, Hasher};
@@ -62,14 +65,13 @@ pub(super) struct Frame {
     /// A name under every picture. Without, a name lies over the foot of its tile, and over a picture only while the
     /// tile is pointed at.
     pub names: bool,
-    pub cols: usize,
-    /// How many rows of tiles there are.
-    pub lines: usize,
-    /// Rows asked for above and below the visible ones, so that their thumbnails are in before they scroll in. None while
-    /// the tiles' size is a guess, when nothing is asked for.
+    /// Where each tile lies.
+    pub plan: Rc<Plan>,
+    /// How far from the left edge the tiles begin in a mirrored window.
+    pub edge: f32,
+    /// Lines asked for before and after the visible ones, so that their thumbnails are in before they scroll in. None
+    /// while the tiles' size is a guess, when nothing is asked for.
     pub beyond: Option<usize>,
-    /// The space at either end of a row, pixels.
-    pub pad: f32,
     /// Where the folder is: items from many folders (search results, the Recycle Bin's) say where each is, under
     /// its name, and the Gallery's tiles are its photos alone.
     pub place: super::SortScope,
@@ -188,55 +190,58 @@ fn tooltip_text(frame: &Frame, entry: &FileEntry) -> SharedString {
     lines.join("\n").into()
 }
 
-/// The rows of tiles `range` (row numbers), as the list callback draws them. Also tells the thumbnail service what
-/// is on screen, and frees what it let go of from the GPU's atlas.
-pub(super) fn rows_in(frame: &Rc<Frame>, range: Range<usize>, window: &mut Window, cx: &mut App) -> Vec<AnyElement> {
-    let cols = frame.cols.max(1);
-    let len = frame.rows.len();
-    let first = range.start.saturating_mul(cols).min(len);
-    let end = range.end.saturating_mul(cols).min(len);
-    // The list also asks for its first row alone, to measure it: that is no view of the grid, and telling the
-    // service about it would make it drop the real ones and ask for them again every frame.
-    let measuring = range == (0..1) && frame.lines > 1;
-    if !measuring {
-        if let Some(beyond) = frame.beyond {
-            let items = range.start.saturating_sub(beyond).saturating_mul(cols).min(len)
-                ..range.end.saturating_add(beyond).saturating_mul(cols).min(len);
-            show_thumbnails(frame, items.clone(), cx);
-            ask_tags(frame, items, cx);
-        }
-        release_images(window, frame.thumbs.update(cx, |thumbs, _| thumbs.take_evicted()));
+/// The tiles that are seen from one distance along the way they scroll to another, each at its place in a content that
+/// is `wide`. Also tells the thumbnail service what is on screen, and frees what it let go of from the GPU's atlas.
+pub(super) fn drawn(
+    frame: &Rc<Frame>,
+    (from, to): (f32, f32),
+    wide: f32,
+    window: &mut Window,
+    cx: &mut App,
+) -> Vec<AnyElement> {
+    let plan = &frame.plan;
+    // A line that begins where the view ends is not in it.
+    let to = to - HAIR;
+    if let Some(beyond) = frame.beyond {
+        let more = nearest_f32(beyond) * plan.line_size();
+        let items = plan.seen(from - more, to + more);
+        show_thumbnails(frame, items.clone(), cx);
+        ask_tags(frame, items, cx);
     }
-    let rtl = i18n::is_rtl();
-    let rows = range
-        .map(|r| {
-            let mut tiles = Vec::with_capacity(cols);
-            for i in (r * cols).max(first)..((r + 1) * cols).min(end) {
-                if let Some(entry) = frame.rows.get(i) {
-                    let cell = frame.painted.noted(i, tile(frame, i, entry, cx));
-                    let cell = cell.flex_none().w(px(frame.tile.width)).h_full().into_any_element();
-                    let way = frame.settle.as_ref().and_then(|(settle, along)| settle.way(i, *along));
-                    tiles.push(match way {
-                        Some(way) => super::settle::drawn(cell, way, frame.tile.width, frame.tile.height, rtl),
-                        None => cell,
-                    });
-                }
+    release_images(window, frame.thumbs.update(cx, |thumbs, _| thumbs.take_evicted()));
+    let (rtl, flow) = (i18n::is_rtl(), plan.flow());
+    let mut tiles = Vec::new();
+    for i in plan.seen(from, to) {
+        let Some(entry) = frame.rows.get(i) else { break };
+        let slot = plan.slot(i);
+        let left = if rtl { wide - slot.x - slot.width } else { slot.x };
+        let at = Bounds::new(point(px(left), px(slot.y)), size(px(slot.width), px(slot.height)));
+        let cell = frame.painted.noted(i, tile(frame, i, entry, cx));
+        let way = frame.settle.as_ref().and_then(|(settle, along)| settle.way(i, *along));
+        tiles.push(match way {
+            Some(way) => {
+                let cell = cell.size_full().into_any_element();
+                let size = size(slot.width, slot.height);
+                placed(super::settle::drawn(cell, way, size, flow, rtl), at).into_any_element()
             }
-            row_start()
-                .id(("file-grid-row", r))
-                .w_full()
-                .h(px(frame.tile.height))
-                .px(px(frame.pad))
-                .items_start()
-                .children(tiles)
-                .into_any_element()
-        })
-        .collect();
+            None => placed(cell, at).into_any_element(),
+        });
+    }
     // Pictures that have just come in are fading in over their icons: keep drawing until they are in.
-    if frame.arriving.take() && !measuring {
+    if frame.arriving.take() {
         window.request_animation_frame();
     }
-    rows
+    tiles
+}
+
+/// `drawn` at its place in the content.
+fn placed<E: Styled>(drawn: E, at: Bounds<Pixels>) -> E {
+    drawn
+        .absolute()
+        .left(at.origin.x)
+        .top(at.origin.y)
+        .w(at.size.width)
+        .h(at.size.height)
 }
 
 /// Asks for the tags of the tiles in `items` (the ones on screen and those just beyond), unless that is what was asked
@@ -1101,8 +1106,8 @@ fn corner_mark(i: usize, what: &'static str, mark: Mark, at: (Plate, Corners), c
     on_corner(mark, !i18n::is_rtl(), at, cx)
 }
 
-/// Puts `mark` on the lower corner of a tile's picture at its `right` or its left, and over the plate of the name that is
-/// there to stay. It stands on a chip of its own: a green dot would be lost on a green page.
+/// Puts `mark` on the lower corner of a tile's picture at its `right` or its left, and over the plate of the name that
+/// is there to stay. It stands on a chip of its own: a green dot would be lost on a green page.
 fn on_corner(mark: impl IntoElement, right: bool, (plate, corners): (Plate, Corners), cx: &App) -> Div {
     let chip = row()
         .p(space(0.5))

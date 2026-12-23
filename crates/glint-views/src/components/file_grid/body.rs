@@ -1,13 +1,53 @@
-//! The body of the grid: the tiles in their rows, the pointer listeners over them and the marquee.
+//! The body of the grid: the tiles in their places, the pointer listeners over them and the marquee.
 
 use super::{
-    Context, DispatchPhase, FileGrid, FileGridEvent, HitboxBehavior, InteractiveElement, IntoElement, Measured,
-    MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement, PathBuf, PinchEvent, Pixels, Point, Rc, Role,
-    ScrollEvent, ScrollableElement, SortScope, StatefulInteractiveElement, Styled, TestSupportExt, Window, autoscroll,
-    canvas, div, empty, px, settle, t, theme, tile, uniform_list,
+    AnyElement, App, Axis, Context, DispatchPhase, FileGrid, FileGridEvent, Flow, HitboxBehavior, InteractiveElement,
+    IntoElement, Measured, MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement, PathBuf, PinchEvent, Pixels,
+    Point, Rc, Role, Scroll, ScrollEvent, ScrollableElement, Size, Slot, SortScope, StatefulInteractiveElement, Styled,
+    TestSupportExt, Window, autoscroll, canvas, div, empty, fitted, px, settle, size, t, theme, tile,
 };
 use crate::components::file_list::gone;
 use crate::i18n;
+
+/// The tiles in a view of `room`, in what scrolls them. Made when the room is known, so what is scrolled into view, and
+/// which tiles are, is told by the frame it is drawn in.
+fn content(
+    frame: &Rc<tile::Frame>,
+    scroll: &Scroll,
+    room: Size<Pixels>,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    let flow = frame.plan.flow();
+    let screen = f32::from(match flow {
+        Flow::Across => room.height,
+        Flow::Down => room.width,
+    });
+    let along = scroll.lay(&frame.plan, screen);
+    let length = frame.plan.length();
+    let whole = match flow {
+        Flow::Across => size(px(frame.edge), px(length)),
+        // Columns that don't fill the view begin at its start all the same.
+        Flow::Down => size(px(length.max(screen)), room.height),
+    };
+    let tiles = tile::drawn(frame, (along, along + screen), f32::from(whole.width), window, cx);
+    let content = div()
+        .relative()
+        .flex_none()
+        .w(whole.width)
+        .h(whole.height)
+        .children(tiles);
+    let rows = div()
+        .id("file-grid-rows")
+        .size_full()
+        .track_scroll(&scroll.handle)
+        .child(content);
+    match flow {
+        Flow::Across => rows.overflow_y_scroll(),
+        Flow::Down => rows.overflow_x_scroll().wheel_from_end(i18n::is_rtl()),
+    }
+    .into_any_element()
+}
 
 impl FileGrid {
     /// The tiles, and over them what a folder with none says, the marquee and the pointer taps.
@@ -20,13 +60,11 @@ impl FileGrid {
         tokens: &theme::Tokens,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
-        let list = uniform_list("file-grid-rows", m.line_count, {
-            let frame = frame.clone();
-            move |range, window, cx| tile::rows_in(&frame, range, window, cx)
+        let list = fitted({
+            let (frame, scroll) = (frame.clone(), self.scroll.clone());
+            move |bounds, window, cx| content(&frame, &scroll, bounds.size, window, cx)
         })
-        .track_scroll(&self.scroll)
-        .size_full()
-        .pr(px(m.gutter));
+        .size_full();
         // How a folder's tiles arrive is the pane's stage's to say (`crate::stage`): into a folder, out of one. A
         // change of their size is the grid's own: only the tiles zoom, under a header that stays.
         let list = div().size_full().relative().child(self.gone(frame)).child(list);
@@ -39,7 +77,7 @@ impl FileGrid {
         } else {
             t!("Files")
         };
-        div()
+        let body = div()
             .id("file-grid-body")
             .test_support()
             .relative()
@@ -64,20 +102,23 @@ impl FileGrid {
                         }),
                     )
                     .child(list),
-            )
-            .vertical_scrollbar(&self.scroll)
-            .children(empty.map(|empty| {
-                let tab = self.explorer.read(cx).pane_tab_id(self.pane);
-                div().absolute().inset_0().child(empty::view(&empty, tab, cx))
-            }))
-            .children(self.marquee_rect(tokens))
-            .child(self.taps(m.width, m.body_height, cx))
-            // The middle button's scrolling: its mark, and the window's pointer while it lasts.
-            .children(
-                self.autoscroll
-                    .as_ref()
-                    .map(|scroll| autoscroll::layer(scroll, cx.weak_entity(), cx)),
-            )
+            );
+        let body = match frame.plan.flow() {
+            Flow::Across => body.vertical_scrollbar(&self.scroll.handle),
+            Flow::Down => body.horizontal_scrollbar(&self.scroll.handle),
+        };
+        body.children(empty.map(|empty| {
+            let tab = self.explorer.read(cx).pane_tab_id(self.pane);
+            div().absolute().inset_0().child(empty::view(&empty, tab, cx))
+        }))
+        .children(self.marquee_rect(tokens))
+        .child(self.taps(m.width, m.body_height, cx))
+        // The middle button's scrolling: its mark, and the window's pointer while it lasts.
+        .children(
+            self.autoscroll
+                .as_ref()
+                .map(|scroll| autoscroll::layer(scroll, cx.weak_entity(), cx)),
+        )
     }
 
     /// The layer under the tiles that draws the ones that went.
@@ -85,9 +126,9 @@ impl FileGrid {
         let (gone, along) = frame.settle.as_ref().map_or((Vec::new(), (1., 0.)), |(settle, along)| {
             (settle.gone().to_vec(), (*along, settle.down(*along)))
         });
-        let rtl = i18n::is_rtl();
-        gone::layer(&self.settle.painted, &self.scroll, gone, move |gone, place| {
-            settle::going(gone, along, place, rtl)
+        let (rtl, flow) = (i18n::is_rtl(), frame.plan.flow());
+        gone::layer(&self.settle.painted, &self.scroll.handle, gone, move |gone, place| {
+            settle::going(gone, along, place, flow, rtl)
         })
     }
 
@@ -100,32 +141,38 @@ impl FileGrid {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let handle = self.scroll.0.borrow().base_handle.clone();
-        autoscroll::press(self, at, opens, handle, window, cx);
+        let axis = match self.flow {
+            Flow::Across => Axis::Vertical,
+            Flow::Down => Axis::Horizontal,
+        };
+        let handle = self.scroll.handle.clone();
+        autoscroll::press(self, at, opens, (handle, axis), window, cx);
     }
 
     /// The marquee being dragged, as a rectangle over the body (clipped to it): from where it started in the
     /// content, so it stays with the tiles as the body scrolls, to the pointer.
     fn marquee_rect(&self, tokens: &theme::Tokens) -> Option<impl IntoElement> {
         let marquee = self.marquee.as_ref().filter(|marquee| marquee.shown)?;
-        let body = self.body.get();
-        let (width, height) = (f32::from(body.size.width), f32::from(body.size.height));
-        let end = self.content_point(marquee.pointer);
-        let (left, right) = (marquee.start.x.min(end.x), marquee.start.x.max(end.x));
-        let top = marquee.start.y.min(end.y) - self.scroll_top();
-        let bottom = marquee.start.y.max(end.y) - self.scroll_top();
+        let view = self.view()?;
+        let (start, end) = (marquee.start, view.in_content(marquee.pointer));
+        let covered = view.on_screen(Slot {
+            x: start.x.min(end.x),
+            y: start.y.min(end.y),
+            width: (end.x - start.x).abs(),
+            height: (end.y - start.y).abs(),
+        });
         // Kept to the body, so it neither draws over the header nor grows past the window.
-        let (left, right) = (left.clamp(0.0, width), right.clamp(0.0, width));
-        let (top, bottom) = (top.clamp(0.0, height), bottom.clamp(0.0, height));
+        let shown = covered.intersect(&view.body);
+        let at = shown.origin - view.body.origin;
         // An accent outline over a faint accent fill.
         let mark = div()
             .id("file-grid-marquee")
             .test_support()
             .absolute()
-            .left(px(left))
-            .top(px(top))
-            .w(px(right - left))
-            .h(px(bottom - top))
+            .left(at.x)
+            .top(at.y)
+            .w(shown.size.width)
+            .h(shown.size.height)
             .rounded(theme::size::RADIUS_SM)
             .border_1()
             .border_color(tokens.primary.opacity(0.8))
