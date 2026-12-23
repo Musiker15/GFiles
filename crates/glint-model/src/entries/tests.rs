@@ -810,3 +810,21 @@ fn dual_pane_comparison() {
         DiffStatus::Unique
     );
 }
+
+/// Files' rule (`Win32StorageEnumerator.cs`): a hidden item needs hidden items on, and one of Windows' own the system
+/// files as well; a dot in front counts by itself.
+#[test]
+fn shows_follows_files_for_every_combination() {
+    for case in 0..64_u32 {
+        let on = |bit: u32| (case >> bit) & 1 == 1;
+        let (hidden, system, dot, show_hidden, show_system, show_dot) = (on(0), on(1), on(2), on(3), on(4), on(5));
+        let mut item = entry_with(if dot { ".x" } else { "x" }, 1, 1);
+        item.attrs = if hidden { attr::HIDDEN } else { 0 } | if system { attr::SYSTEM } else { 0 };
+        let left_out = LeftOut {
+            dot_files: !show_dot,
+            system_files: !show_system,
+        };
+        let expected = (!hidden || (show_hidden && (!system || show_system))) && (!dot || show_dot);
+        assert_eq!(shows(&item, show_hidden, left_out), expected, "{case:06b}");
+    }
+}

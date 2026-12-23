@@ -14,7 +14,7 @@ use crate::components::status_bar::summary::spectrum_sized;
 use crate::explorer::{Explorer, KnownId, Listed};
 use crate::kit::prelude::*;
 use crate::{i18n, state, theme};
-use glint_model::entries::{FileEntry, is_hidden};
+use glint_model::entries::{FileEntry, LeftOut, shows};
 use glint_model::location::Location;
 use std::time::Duration;
 
@@ -60,10 +60,12 @@ impl Facts {
     /// What `listed` holds, in the head's words and colors (as a folder's row says it: `file_list::Peek`).
     fn of(listed: &Listed, show_hidden: bool) -> Facts {
         let visible: Vec<FileEntry>;
-        let entries: &[FileEntry] = if show_hidden {
+        let left_out = LeftOut::now();
+        let entries: &[FileEntry] = if show_hidden && left_out == LeftOut::default() {
             &listed.entries
         } else {
-            visible = listed.entries.iter().filter(|e| !is_hidden(e)).cloned().collect();
+            let shown = listed.entries.iter().filter(|e| shows(e, show_hidden, left_out));
+            visible = shown.cloned().collect();
             &visible
         };
         let kinds = spectrum_sized(entries, None);

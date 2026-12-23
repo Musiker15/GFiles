@@ -598,7 +598,6 @@ impl Tab {
     }
 
     /// What `rows` were last built from.
-    #[cfg(any(test, feature = "test-support"))]
     pub fn rows_spec(&self) -> Option<&RowSpec> {
         self.rows_spec.as_ref()
     }

@@ -9,6 +9,7 @@ use glint_model::aware::Clip;
 use glint_model::entries::{Sort, SortKey};
 use glint_model::grid::TileSize;
 use glint_model::groups::GroupBy;
+use glint_model::habits::{Habits, set_habits};
 use glint_model::location::Location;
 use glint_model::store::{Session, SessionPane, StartFolder};
 use gpui_kit::{AppContext as _, Entity, TestAppContext};
@@ -1156,6 +1157,45 @@ fn the_sort_in_settings_orders_the_rows_and_follows_changes(cx: &mut TestAppCont
     assert_eq!(h.names(cx).len(), 5);
     assert!(h.names(cx).contains(&".secret".to_string()));
     h.read(cx, |e| assert_eq!(e.active_tab().expect("a tab").rows.hidden, 0));
+}
+
+#[gpui_kit::test]
+fn rows_are_made_again_when_dot_files_go(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.folder(
+        "C:\\d",
+        vec![
+            file("C:\\d", ".env", 1, 1),
+            file("C:\\d", "a.txt", 1, 1),
+            file("C:\\d", "b.txt", 1, 1),
+        ],
+    );
+    assert!(h.go(cx, "C:\\d"));
+    h.explorer.update(cx, |e, cx| {
+        let rows = e.active_tab().expect("a tab").rows.clone();
+        e.select_all(&rows, cx);
+    });
+    let chosen = |cx: &mut TestAppContext| {
+        h.read(cx, |e| {
+            let tab = e.active_tab().expect("a tab");
+            let chosen = tab.rows.chosen(&tab.selection);
+            chosen.into_iter().map(|entry| entry.name.clone()).collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(chosen(cx).len(), 3);
+    for (dot_files, names) in [(false, vec!["a.txt", "b.txt"]), (true, vec![".env", "a.txt", "b.txt"])] {
+        cx.update(|cx| {
+            set_habits(Habits {
+                dot_files,
+                ..Habits::default()
+            });
+            crate::state::update(cx, |_| {});
+        });
+        cx.run_until_parked();
+        assert_eq!(h.names(cx), names);
+        assert_eq!(chosen(cx), names, "what is shown stays selected");
+    }
 }
 
 #[gpui_kit::test]

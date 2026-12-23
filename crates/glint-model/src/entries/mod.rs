@@ -265,6 +265,37 @@ pub fn is_hidden(e: &FileEntry) -> bool {
     e.attrs & attr::HIDDEN != 0
 }
 
+/// What a list leaves out beside hidden items, by how the app has lists behave ([`habits`](crate::habits)).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LeftOut {
+    /// Names that start with a dot.
+    pub dot_files: bool,
+    /// Hidden items that are Windows' own (hidden and system), even where hidden items are shown.
+    pub system_files: bool,
+}
+
+impl LeftOut {
+    /// What is left out now.
+    #[must_use]
+    pub fn now() -> Self {
+        let habits = crate::habits::habits();
+        Self {
+            dot_files: !habits.dot_files,
+            system_files: !habits.system_files,
+        }
+    }
+}
+
+/// Whether a list has `entry`: hidden items only where they are shown, and nothing of what is `left_out`. An item that
+/// is marked as Windows' own but not as hidden is always there, as in File Explorer.
+#[must_use]
+pub fn shows(entry: &FileEntry, show_hidden: bool, left_out: LeftOut) -> bool {
+    if is_hidden(entry) && (!show_hidden || (left_out.system_files && entry.attrs & attr::SYSTEM != 0)) {
+        return false;
+    }
+    !(left_out.dot_files && entry.name.starts_with('.'))
+}
+
 /// OneDrive-style placeholders: reading them would start a download.
 #[must_use]
 pub fn is_online_only(e: &FileEntry) -> bool {

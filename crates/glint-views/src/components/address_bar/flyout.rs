@@ -10,7 +10,7 @@ use crate::components::peek_card::{self, PeekHost};
 use crate::explorer::{self, Visit};
 use crate::kit::prelude::*;
 use crate::{i18n, state, t, theme};
-use glint_model::entries::{FileEntry, is_archive_file, is_hidden};
+use glint_model::entries::{FileEntry, LeftOut, is_archive_file, shows};
 use glint_model::location::{Location, Place};
 use glint_model::num::saturating_usize;
 use std::ops::Range;
@@ -94,9 +94,10 @@ pub(super) fn crumb_item(crumb: &CrumbView) -> Suggestion {
 
 /// The subfolders and archives of a listing.
 fn folder_items(entries: &[FileEntry], show_hidden: bool) -> Vec<Suggestion> {
+    let left_out = LeftOut::now();
     entries
         .iter()
-        .filter(|e| (e.dir || is_archive_file(e)) && (show_hidden || !is_hidden(e)))
+        .filter(|e| (e.dir || is_archive_file(e)) && shows(e, show_hidden, left_out))
         .map(|e| {
             let look = if e.dir { Look::Folder } else { Look::Archive };
             Suggestion::opening(e.name.clone(), Location::from_path(&e.path), look)

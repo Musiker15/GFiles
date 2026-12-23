@@ -888,6 +888,7 @@ impl Explorer {
             sort,
             folders_first: held || prefs.list.folders_first,
             show_hidden: prefs.list.show_hidden,
+            left_out: glint_model::entries::LeftOut::now(),
             choosing: self.narrowed_to(),
             filter: tab.filter.clone(),
             group,

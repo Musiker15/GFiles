@@ -1,5 +1,5 @@
 use super::*;
-use glint_model::entries::{RawEntry, attr, with_details};
+use glint_model::entries::{RawEntry, attr, is_hidden, with_details};
 
 #[test]
 fn a_path_is_found_where_it_is_whichever_row_was_found_last() {
@@ -763,4 +763,31 @@ fn sorting_twenty_thousand_rows_costs_less_with_name_keys() {
         "{} rows, name sort: comparing names {before:.2} ms, name keys {after:.2} ms",
         entries.len()
     );
+}
+
+#[test]
+fn dot_files_and_system_files_are_left_out_and_counted() {
+    let mut system = hidden("desktop.ini");
+    system.attrs |= attr::SYSTEM;
+    let entries: Arc<[FileEntry]> = Arc::from(vec![
+        file(".gitignore", 1, 1),
+        system,
+        hidden("secret"),
+        file("z.txt", 1, 1),
+    ]);
+    let mut spec = RowSpec {
+        show_hidden: true,
+        ..Default::default()
+    };
+    assert_eq!(build_rows(&entries, &spec, 0).len(), 4);
+    spec.left_out.system_files = true;
+    assert_eq!(
+        names(&build_rows(&entries, &spec, 0)),
+        [".gitignore", "secret", "z.txt"]
+    );
+    spec.left_out.dot_files = true;
+    let rows = build_rows(&entries, &spec, 0);
+    assert_eq!((names(&rows), rows.hidden), (vec!["secret".into(), "z.txt".into()], 2));
+    spec.show_hidden = false;
+    assert_eq!(names(&build_rows(&entries, &spec, 0)), ["z.txt"]);
 }
