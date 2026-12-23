@@ -45,6 +45,7 @@ merged, everything on this list has to be carried forward.
 | 35 | glint-views | `components/settings/mod.rs` (`use_own`, `open_at`, `SettingsView::for_sections`, `SettingsView::section`) | An app can open Settings of its own wherever Glint would open the dialog, and draw each of Glint's sections on a page of its own | GFiles shows its settings in a tab, laid out like those of Files | not yet |
 | 36 | glint-explorer | `explorer/tab.rs` (`Tab::times_sent`), `explorer/nav.rs` (`navigate_landing`) | A tab says how often it was sent somewhere | The tab with the settings lies on This PC; once it goes anywhere, even to This PC again, it is an ordinary tab | not yet |
 | 37 | glint-views | `dialogs/shortcuts.rs` (`Group::title`, `Row::is_about`, `combination`) | The titles, the search and the key caps of the sheet of keys are public | The settings of GFiles list every command with its keys, drawn like the sheet | not yet |
+| 38 | glint-model, glint-views | `habits.rs` (new), `lib.rs`; `testing.rs` (`init`) | An app can say how lists behave (`habits`, `set_habits`): what they leave out, what a click does, how dates and sizes are written | The settings of GFiles offer what Files' do. Without an app that sets them, Glint behaves as before | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
