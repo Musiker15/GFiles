@@ -123,6 +123,18 @@ pub enum DateUnit {
     Day,
 }
 
+impl DateUnit {
+    /// The next shorter stretch, and after the shortest the longest again.
+    #[must_use]
+    pub fn next(self) -> Self {
+        match self {
+            Self::Year => Self::Month,
+            Self::Month => Self::Day,
+            Self::Day => Self::Year,
+        }
+    }
+}
+
 /// How a list is grouped.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Grouping {

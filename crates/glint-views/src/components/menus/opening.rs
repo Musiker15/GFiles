@@ -4,6 +4,7 @@ use super::folder;
 use super::windows::own_command;
 use super::{Awaited, FolderHead, LOOK_FIRST, MenuHost, Shown, Waiting, editor_name, folder_entry, kinds};
 use super::{Connection, FolderCtx, FolderView, ItemCtx, SidebarSeat, folder_menu, running, shell_menu_fits};
+use crate::components::arrange::Arranged;
 use crate::components::preview::Cover;
 use crate::core_bridge::{self, main_window};
 use crate::explorer::{same_item, try_explorer};
@@ -329,6 +330,7 @@ impl MenuHost {
                     tab: Some(tab.id),
                     restore_shown,
                     look,
+                    arranged: Arranged::of(tab, cx),
                 },
                 title,
                 tab.rows.len(),

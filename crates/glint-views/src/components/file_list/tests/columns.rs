@@ -4,7 +4,8 @@
 use super::*;
 use crate::components::row_facts::{self, fake};
 use crate::explorer::Wider;
-use glint_model::entries::RawEntry;
+use glint_model::entries::{Folders, RawEntry};
+use glint_model::groups::DateUnit;
 use glint_model::habits::{Habits, set_habits};
 use glint_model::props::PropId;
 use std::sync::Arc;
@@ -489,4 +490,33 @@ fn a_column_without_text_stays(cx: &mut TestAppContext) {
     ui.frame();
     assert_eq!(width_of(&mut ui, "Artist"), usual);
     assert_eq!(kept(&mut ui).artist, None);
+}
+
+#[gpui_kit::test]
+fn the_heads_menu_turns_the_groups_and_shows_a_column_it_sorts_by(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &fake::Media::with(vec![]));
+    set_columns(&mut ui, vec![ColumnId::Type, ColumnId::Size]);
+    let arranged = |ui: &Ui| {
+        let tab = |e: &Explorer, _: &App| e.active_tab().map(|t| (t.sort, t.folders, t.group));
+        ui.explorer.read_with(&ui.visual, tab).expect("a tab")
+    };
+    ui.header_menu(&["Group by", "More", "Date created"]);
+    assert_eq!(arranged(&ui).2.by, GroupBy::Column(ColumnId::Created));
+    ui.header_menu(&["Group by", "Month"]);
+    ui.header_menu(&["Group by", "Descending"]);
+    let group = arranged(&ui).2;
+    assert_eq!((group.unit, group.desc), (DateUnit::Month, true));
+    ui.header_menu(&["Sort by", "Files first"]);
+    assert_eq!(arranged(&ui).1, Folders::Last);
+    // As a click on its head does: the newest first, and the column shows.
+    ui.header_menu(&["Sort by", "More", "Date created"]);
+    let sort = arranged(&ui).0;
+    assert_eq!((sort.key, sort.desc), (SortKey::Created, true));
+    assert_eq!(
+        ui.events().last(),
+        Some(&FileListEvent::SetColumns {
+            columns: vec![ColumnId::Created, ColumnId::Type, ColumnId::Size]
+        })
+    );
 }

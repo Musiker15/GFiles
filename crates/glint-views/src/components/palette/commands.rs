@@ -7,6 +7,7 @@ mod files;
 mod groups;
 
 use crate::actions::{self, Binding};
+use crate::components::arrange::{Arrange, Arranged};
 use crate::components::menus::{MenuEvent, key_text};
 use crate::explorer::{Drive, KnownId, TabId, UndoWhat};
 use crate::kit::prelude::*;
@@ -67,6 +68,8 @@ pub enum Change {
     Sort(SortKey),
     /// Sort the tab by the key it is sorted by: up (false) or down (true).
     SortOrder(bool),
+    /// Sort or group the tab, where an app offers every column.
+    Arrange(Arrange),
     /// Tiles of this size, in the grid.
     Tiles(TileSize),
     /// Dark or light theme.
@@ -326,6 +329,8 @@ pub struct Inputs {
     pub listing: Listing,
     /// How the tab's folder is shown.
     pub view: View,
+    /// How the tab is sorted and grouped, where an app offers every column.
+    pub arranged: Option<Arranged>,
     /// Whether the folder is closed to this account.
     pub closed: Closed,
     /// The tab's id.
@@ -596,7 +601,7 @@ pub(super) const FOR_CHOOSING: [&str; 25] = [
 /// Two more, where an app offers these layouts.
 const LAYOUTS_FOR_CHOOSING: [&str; 2] = ["view-names", "view-cards"];
 /// What the ids of more of them begin with.
-const SETS_FOR_CHOOSING: [&str; 3] = ["sort-", "group-", "tiles-"];
+const SETS_FOR_CHOOSING: [&str; 4] = ["sort-", "group-", "place-", "tiles-"];
 
 fn helps_to_choose(id: &str) -> bool {
     FOR_CHOOSING.contains(&id)

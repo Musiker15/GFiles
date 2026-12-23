@@ -3,7 +3,8 @@
 
 use super::{FileList, FileListEvent, Frame, Resize, Source, TabView, Track, layout};
 use crate::actions;
-use crate::components::menus::{Entry, MenuViewEvent, Node, OpenMenu, Opens, visible_items};
+use crate::components::arrange::{Arrange, Arranged};
+use crate::components::menus::{Entry, MenuViewEvent, Node, OpenMenu, Opens, Run, visible_items};
 use crate::components::row_facts::column_name;
 use crate::kit::prelude::*;
 use crate::theme::{self, Tokens};
@@ -320,7 +321,11 @@ impl FileList {
         let offered = offered(view.source.recycled()).into_iter().chain(props);
         HeaderMenu {
             offered: offered.map(|id| (id, column_name(id, cx))).collect(),
-            all: habits().all_columns,
+            arranged: self
+                .explorer
+                .read(cx)
+                .pane_tab(self.pane)
+                .and_then(|tab| Arranged::of(tab, cx)),
             columns: view.columns.clone(),
             sort: view.sort,
             group: view.group,
@@ -413,6 +418,18 @@ impl FileList {
                     explorer.set_group(by, cx);
                 });
             }
+            // As a click on the column does.
+            HeaderPick::Arrange(Arrange::Sort(key)) => {
+                let column = data.arranged.as_ref().and_then(|arranged| arranged.column_of(key));
+                self.header_pick(HeaderPick::Sort { key, column }, data, window, cx);
+            }
+            HeaderPick::Arrange(how) => {
+                let pane = self.pane;
+                self.explorer.update(cx, |explorer, cx| {
+                    explorer.focus_pane(pane, cx);
+                    how.run(explorer, cx);
+                });
+            }
             HeaderPick::Sort { key, column } => {
                 if data.sort.key != key {
                     self.sort_by(key, cx);
@@ -460,6 +477,8 @@ enum HeaderPick {
     /// "Like other folders again".
     LikeOthers,
     Group(GroupBy),
+    /// Sorts or groups the list, where an app offers every column.
+    Arrange(Arrange),
     /// Sorts by `key`; `column` is the column that sort is of, shown if it wasn't.
     Sort {
         key: SortKey,
@@ -472,8 +491,8 @@ enum HeaderPick {
 struct HeaderMenu {
     /// The columns to choose from, with what they are called.
     offered: Vec<(ColumnId, SharedString)>,
-    /// They are only the usual ones of all there are.
-    all: bool,
+    /// How the list is sorted and grouped, where the columns offered are only the usual ones of all there are.
+    arranged: Option<Arranged>,
     columns: Vec<ColumnId>,
     sort: Sort,
     group: GroupBy,
@@ -515,7 +534,7 @@ impl HeaderMenu {
                 );
             }
         }
-        if self.all {
+        if self.arranged.is_some() {
             nodes.push(Node::Separator);
             for (label, icon, pick) in [
                 (t!("More columns…"), IconName::Columns2, HeaderPick::MoreColumns),
@@ -535,6 +554,18 @@ impl HeaderMenu {
             );
         }
         // Sort by and Group by are submenus: the columns are what a right-click on the header is for.
+        let submenu = |label: SharedString, icon: IconName, items: Vec<Node>| Node::Menu {
+            label,
+            icon: Some(icon),
+            disabled: false,
+            items,
+        };
+        if let Some(arranged) = &self.arranged {
+            let run = |how| Run::pick(HeaderPick::Arrange(how));
+            nodes.push(submenu(t!("Sort by"), IconName::ArrowUpDown, arranged.sort_rows(run)));
+            nodes.push(submenu(t!("Group by"), IconName::Layers, arranged.group_rows(run)));
+            return nodes;
+        }
         let mut grouping = Vec::new();
         for option in GROUP_BYS {
             row(
@@ -562,12 +593,6 @@ impl HeaderMenu {
                 HeaderPick::Sort { key, column },
             );
         }
-        let submenu = |label: SharedString, icon: IconName, items: Vec<Node>| Node::Menu {
-            label,
-            icon: Some(icon),
-            disabled: false,
-            items,
-        };
         nodes.push(submenu(t!("Sort by"), IconName::ArrowUpDown, sorting));
         nodes.push(submenu(t!("Group by"), IconName::Layers, grouping));
         nodes
@@ -586,7 +611,7 @@ mod tests {
                 .iter()
                 .map(|id| (*id, SharedString::from(id.def().label)))
                 .collect(),
-            all: false,
+            arranged: None,
             columns: vec![ColumnId::Modified],
             sort: Sort {
                 key: SortKey::Name,
