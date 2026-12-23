@@ -54,6 +54,40 @@ pub enum Language {
 }
 
 impl Language {
+    /// The languages to choose from, by their own names. The pseudo-language is for looking at layouts.
+    pub const OFFERED: [Language; 8] = [
+        Language::De,
+        Language::En,
+        Language::Es,
+        Language::Pl,
+        Language::Ru,
+        Language::Tr,
+        Language::Ar,
+        Language::ZhHans,
+    ];
+
+    /// What those who speak it call the language: whoever ended up in a wrong one finds their own.
+    #[must_use]
+    pub fn own_name(self) -> &'static str {
+        match self {
+            Language::En => "English",
+            Language::ZhHans => "简体中文",
+            Language::Pseudo => "Pseudo",
+            Language::De => "Deutsch",
+            Language::Ar => "العربية",
+            Language::Ru => "Русский",
+            Language::Es => "Español",
+            Language::Tr => "Türkçe",
+            Language::Pl => "Polski",
+        }
+    }
+
+    /// The language a settings file names by `code`: one of [`Self::OFFERED`].
+    #[must_use]
+    pub fn offered(code: &str) -> Option<Language> {
+        Self::from_code(code).filter(|language| Self::OFFERED.contains(language))
+    }
+
     /// The language's code, as `GLINT_LANGUAGE` and its catalog's file name have it: "en", "zh-CN", "de", "ar",
     /// "ru", "es", "tr", "pl", "qps-ploc".
     #[must_use]

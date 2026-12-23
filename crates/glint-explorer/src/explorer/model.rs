@@ -230,6 +230,18 @@ pub(super) struct Startup {
     /// The session is saved only once start-up has restored it, so starting can't overwrite it.
     pub(super) restored: bool,
     pub(super) first_painted: bool,
+    /// Which tabs come back.
+    pub(super) tabs: TabsBack,
+}
+
+/// Whether a start brings last time's tabs back.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(super) enum TabsBack {
+    /// As the settings say.
+    #[default]
+    AsSet,
+    /// Whatever they say: the app started itself again.
+    Always,
 }
 
 /// Everything about what Glint is showing: one or two panes of tabs, the drives and the well-known folders.
