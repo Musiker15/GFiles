@@ -61,8 +61,6 @@ plain colour in place of Mica.
 - Reads of a drive that never answers pile up: each new try waits next to the old ones.
 - An open folder in the sidebar isn't read again when its subfolders change.
 - The strip that resizes the sidebar has no role for screen readers and can't be moved with the keyboard.
-- Settings and F1 come from Glint. They say "Glint" and show things this window doesn't have yet. The switch for the
-  instant search service there controls the same Windows service as an installed Glint.
-- After a search by tag, Escape in the sidebar doesn't leave the results.
+- F1 comes from Glint and shows things this window doesn't have. The switch for the instant search service in the
+  settings controls the same Windows service as an installed Glint.
 - The labels aren't handed to Glint's core, so a search inside it doesn't know them.
-- Missing until stage 1b: grid and columns views, two panes, context menus, drops from other apps.

@@ -402,6 +402,7 @@
             "IsProcessorFeaturePresent",
             "IsThreadAFiber",
             "IsValidCodePage",
+            "K32GetProcessMemoryInfo",
             "LCMapStringEx",
             "LCMapStringW",
             "LeaveCriticalSection",

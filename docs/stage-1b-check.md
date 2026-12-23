@@ -74,19 +74,11 @@ The copy queue's panel under its button was not looked at in GFiles. Tests cover
 
 ## 4. Known gaps
 
-- List, Cards and Adaptive layouts, and a row height to choose, are missing.
 - Dropping a folder on the "Pinned" title doesn't pin it, and a tab can't be dragged out into a window of its own.
-- "Recent files" on the home page have no menu until stage 2.
-- A saved workspace keeps the second pane of the active tab only. Saving the session comes with stage 1c.
-- "Duplicate tab" copies the first pane only.
-- In a narrow window, files dropped on a tab in the background can go into its second pane, which is hidden. The label
-  at the pointer names the folder.
-- Folders opened one after another with the middle button in the second pane stand in the reverse order.
 - Hop mode doesn't mark the home page's tiles or the toolbars' buttons.
 - With the second pane active, the palette doesn't offer "Next tab" and "Previous tab". Their keys work.
 - The Recycle Bin's icon is hard to see in the dark theme.
-- Settings and F1 still come from Glint. "Edit sidebar" and the place of the preview pane are in there and do nothing
-  here.
+- F1 still comes from Glint.
 - Open from [stage 1a](stage-1a-check.md#4-known-gaps): reads of a drive that never answers pile up, an open folder in
   the sidebar isn't read again when its subfolders change, and the strip that resizes the sidebar can't be moved with
   the keyboard.

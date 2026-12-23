@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 23 December 2026. Stages 1 and 2 are done.
+As of 23 December 2026. Stages 1, 2 and 3a are done.
 
 ## What works
 
@@ -8,7 +8,9 @@ As of 23 December 2026. Stages 1 and 2 are done.
   sidebar with its folder tree and the status line.
 - The home page: pinned folders, drives, network shares, tags with their files, and recent files. Each can be switched
   off.
-- Details, grid and columns views, in the light and the dark theme.
+- The six layouts of Files: details, list, cards, columns, grid and adaptive, in the light and the dark theme. Each has
+  sizes of its own, every one but the columns shows groups, and you choose in which one folders open
+  ([check](stage-3a-check.md)).
 - Two panes per tab, beside or over each other.
 - Context menus on files, folders, the sidebar and the home page.
 - Dragging files between panes, tabs, the sidebar and other apps.
@@ -36,14 +38,6 @@ As of 23 December 2026. Stages 1 and 2 are done.
 This is every gap we know of, checked against the code on 23 December 2026, under the stage that is to close it. If one of
 the smaller gaps turns out to have no good fix, it moves to the last list with the reason.
 
-### Stage 3a: layouts
-
-- The List, Cards and Adaptive layouts.
-- Groups show in the details view only, and `Ctrl+-` and `Ctrl++` resize nothing but the grid.
-- A default layout for folders that have none of their own.
-- The status bar counts selected items that a switch hides, and F2 on such an item does nothing.
-- With one click for folders, a third fast click acts in the folder the first one opened.
-- The columns view has no check boxes, and a screen reader may not offer to press the ones elsewhere.
 
 ### Stage 3b: columns, sorting and groups
 
@@ -53,7 +47,7 @@ the smaller gaps turns out to have no good fix, it moves to the last list with t
 - Groups by day, month or year.
 - Files before folders, or both mixed.
 - Columns as wide as what is in them.
-- Default columns can be chosen only while all folders share one layout.
+
 - The import leaves the layouts of single folders behind.
 
 ### Stage 3c: files and folders
@@ -177,8 +171,8 @@ the smaller gaps turns out to have no good fix, it moves to the last list with t
 | 2b | Security, signatures, compatibility, libraries and album covers in the properties window ([check](stage-2b-check.md)) | done |
 | 2c | More on the home page, a section for libraries in the sidebar, settings laid out like those of Files ([check](stage-2c-check.md)) | done |
 | 2d | The settings of Files that change lists, clicks and menus: file extensions, dot and system files, opening with a single click, a double-click on empty space, check boxes, formats of dates and sizes, a warning when an extension changes, what the context menu shows, the language ([check](stage-2d-check.md)) | done |
-| 3a | The List, Cards and Adaptive layouts, groups in every layout but the columns, sizes for each layout, a default layout | next |
-| 3b | All the columns of Files, sorting and grouping by them, groups by day, month or year, files before folders or among them, columns as wide as what is in them | planned |
+| 3a | The List, Cards and Adaptive layouts, groups in every layout but the columns, sizes for each layout, a default layout ([check](stage-3a-check.md)) | done |
+| 3b | All the columns of Files, sorting and grouping by them, groups by day, month or year, files before folders or among them, columns as wide as what is in them | next |
 | 3c | The rest of the [actions of Files](feature-parity.md) on files and folders, among them shortcuts, a folder made from the selection, redo and alternate data streams | planned |
 | 3d | Git, with a settings page of its own | planned |
 | 3e | Keys you can change, a toolbar you can arrange, a command for every switch | planned |
