@@ -17285,6 +17285,14 @@ msgstr "Auswahlkästchen beim Auswählen von Elementen anzeigen"
 msgid "Also on the item the pointer is on"
 msgstr "Auch auf dem Element unter dem Zeiger"
 
+#: crates/fg-*
+msgid "Customize the context menu"
+msgstr "Rechtsklick-Kontextmenü anpassen"
+
+#: crates/fg-*
+msgid "Only the menu changes, keys and commands stay"
+msgstr "Betrifft nur das Menü, Tasten und Befehle bleiben"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

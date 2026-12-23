@@ -190,6 +190,15 @@ fn general_cases() -> Vec<Case> {
         hides!("section-network", "network", hidden_sections),
         hides!("section-wsl", "wsl", hidden_sections),
         hides!("section-tags", "tags", hidden_sections),
+        hides!("menu-copy-path", "copy-path", menu_left_out),
+        hides!("menu-pin", "pin", menu_left_out),
+        hides!("menu-marks", "marks", menu_left_out),
+        hides!("menu-new-tab", "new-tab", menu_left_out),
+        hides!("menu-other-pane", "other-pane", menu_left_out),
+        hides!("menu-terminal", "terminal", menu_left_out),
+        hides!("menu-copy-to", "copy-to", menu_left_out),
+        hides!("menu-compress", "compress", menu_left_out),
+        hides!("menu-new-window", "new-window", menu_left_out),
     ]
 }
 
@@ -272,7 +281,7 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         show(&mut visual, &view, page);
         // The cards that fold have no setting of their own.
         let folds: &[&str] = match page {
-            SettingsPage::General => &["widgets", "sections"],
+            SettingsPage::General => &["widgets", "sections", "context-menu"],
             SettingsPage::Layout => &["columns"],
             SettingsPage::Folders => &["one-click"],
             _ => &[],

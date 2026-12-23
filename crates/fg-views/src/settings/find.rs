@@ -40,6 +40,25 @@ const WORDS: &[(&str, &str)] = &[
     ("section-network", "network sidebar shares nas"),
     ("section-wsl", "wsl sidebar linux"),
     ("section-tags", "tags sidebar labels"),
+    (
+        "context-menu",
+        "customize the context menu right-click right click entries hide items",
+    ),
+    ("menu-copy-path", "copy path context menu right-click"),
+    ("menu-pin", "pin to sidebar context menu right-click unpin"),
+    ("menu-marks", "marks context menu right-click labels tags comments"),
+    ("menu-new-tab", "open in new tab context menu right-click"),
+    (
+        "menu-other-pane",
+        "open in the other pane context menu right-click side by side split",
+    ),
+    (
+        "menu-terminal",
+        "open in terminal context menu right-click powershell command prompt",
+    ),
+    ("menu-copy-to", "move or copy to context menu right-click send to"),
+    ("menu-compress", "compress to context menu right-click zip archive 7z"),
+    ("menu-new-window", "open in new window context menu right-click"),
     ("toolbar", "show toolbar command bar buttons hide"),
     ("status-bar", "show status bar bottom items count hide"),
     (

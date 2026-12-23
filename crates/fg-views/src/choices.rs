@@ -4,6 +4,7 @@
 use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
 use glint_model::habits::{habits, set_habits};
+use glint_views::components::menus::{self, Optional};
 use std::sync::LazyLock;
 
 pub use fg_import::Choices;
@@ -30,6 +31,11 @@ pub fn change(cx: &mut App, change: impl FnOnce(&mut Choices)) {
     let behaves = wanted.habits;
     let otherwise = behaves != habits();
     set_habits(behaves);
+    let menus = &wanted.menu_left_out;
+    if *menus != choices(cx).menu_left_out {
+        // A word this version doesn't know stays in the settings and leaves out nothing.
+        menus::leave_out(cx, menus.iter().filter_map(|key| Optional::of(key)).collect());
+    }
     if wanted != *choices(cx) {
         cx.set_global(Chosen(wanted));
     }

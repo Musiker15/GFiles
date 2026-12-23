@@ -15,6 +15,7 @@ use glint_model::habits::Dates;
 use glint_model::i18n;
 use glint_model::location::{Location, Place};
 use glint_model::store::StartFolder;
+use glint_views::components::menus::Optional;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -218,6 +219,33 @@ fn dates(cx: &App) -> Row {
     .sign(IconName::CalendarDays)
 }
 
+/// What an entry of the context menus is called there.
+fn entry_name(entry: Optional) -> SharedString {
+    match entry {
+        Optional::CopyPath => t!("Copy path"),
+        Optional::Pin => t!("Pin to sidebar"),
+        Optional::Marks => t!("Marks"),
+        Optional::NewTab => t!("Open in new tab"),
+        Optional::OtherPane => t!("Open in the other pane"),
+        Optional::Terminal => t!("Open in Terminal"),
+        Optional::CopyTo => t!("Move or copy to"),
+        Optional::Compress => t!("Compress to"),
+        Optional::NewWindow => t!("Open in new window"),
+    }
+}
+
+/// A switch for each entry that the context menus can do without.
+fn context_menu(cx: &App) -> Row {
+    let entries = Optional::ALL.map(|entry| (entry.key(), entry_name(entry))).to_vec();
+    rows::expander(
+        "context-menu",
+        t!("Customize the context menu"),
+        parts("menu", entries, |choices| &mut choices.menu_left_out, cx),
+    )
+    .hint(t!("Only the menu changes, keys and commands stay"))
+    .sign(IconName::ListChecks)
+}
+
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
     let widgets = parts("widget", home::parts(), |choices| &mut choices.hidden_parts, cx);
@@ -236,6 +264,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         rows::expander("sections", t!("Sidebar"), sections)
             .hint(t!("The sections it has"))
             .sign(IconName::PanelLeft),
+        context_menu(cx),
         rows::habit(
             "follow-new-tab",
             t!("Always switch to a newly opened tab"),
