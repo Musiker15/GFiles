@@ -135,9 +135,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::drives::init(cx);
         // Never Windows' own window.
         cx.set_global(crate::drives::Formats(|_, _, _| Task::ready(())));
-        if let Some(file) = LOOK.take() {
-            crate::look::init_at(cx, Some(file));
-        }
+        crate::look::init_at(cx, LOOK.take());
     });
     let source = disk.source();
     let (mut visual, files) = testing::open_window(cx, |window, cx| {

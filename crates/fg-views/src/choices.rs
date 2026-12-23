@@ -1,7 +1,9 @@
 //! What GFiles shows and opens beyond Glint's settings: the parts of the home page, the sections of the sidebar, the
 //! status bar and the pages of a start. The shell reads it before the first window and writes what changes.
 
+use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
+use glint_model::habits::{habits, set_habits};
 use std::sync::LazyLock;
 
 pub use fg_import::Choices;
@@ -20,11 +22,19 @@ pub fn choices(cx: &App) -> &Choices {
     cx.try_global::<Chosen>().map_or(&OWN, |chosen| &chosen.0)
 }
 
-/// Chooses something else. Who observes [`Chosen`] hears of it if it is.
+/// Chooses something else. Who observes [`Chosen`] hears of it if it is. Where lists are to behave otherwise, every tab
+/// makes its rows again.
 pub fn change(cx: &mut App, change: impl FnOnce(&mut Choices)) {
     let mut wanted = choices(cx).clone();
     change(&mut wanted);
+    let behaves = wanted.habits;
+    let otherwise = behaves != habits();
+    set_habits(behaves);
     if wanted != *choices(cx) {
         cx.set_global(Chosen(wanted));
+    }
+    if otherwise && cx.has_global::<UiState>() {
+        // The tabs, the sidebar and the columns all follow the settings.
+        state::update(cx, |_| {});
     }
 }

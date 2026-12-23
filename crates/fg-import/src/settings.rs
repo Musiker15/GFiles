@@ -5,6 +5,7 @@ use glint_model::columns::ColumnId;
 use glint_model::entries::{Sort, SortKey};
 use glint_model::grid::{TILE_SIZES, TileSize};
 use glint_model::groups::GroupBy;
+use glint_model::habits::Habits;
 use glint_model::num::nearest_f32;
 use glint_model::store::{Backdrop, ColumnWidths, Settings, Theme};
 use serde_json::{Map, Value};
@@ -45,6 +46,26 @@ pub struct Choices {
     pub status_bar: bool,
     /// What opens at a start that brings no tabs back, each in a tab. Empty for what Glint's settings say.
     pub start_pages: Vec<String>,
+    /// How lists behave.
+    pub habits: Habits,
+    /// The status bar counts files and folders apart.
+    pub files_and_folders: bool,
+    /// The entries the context menu leaves out.
+    pub menu_left_out: BTreeSet<String>,
+    /// The language's code, or none for that of Windows.
+    pub language: Option<String>,
+}
+
+/// How lists behave in Files, but with dates and sizes written as before anyone has chosen.
+#[must_use]
+pub fn habits_of_files() -> Habits {
+    Habits {
+        system_files: false,
+        warn_extension: true,
+        blank_goes_up: true,
+        check_boxes: true,
+        ..Habits::default()
+    }
 }
 
 impl Default for Choices {
@@ -56,6 +77,10 @@ impl Default for Choices {
             toolbar: true,
             status_bar: true,
             start_pages: Vec::new(),
+            habits: habits_of_files(),
+            files_and_folders: false,
+            menu_left_out: BTreeSet::new(),
+            language: None,
         }
     }
 }

@@ -89,6 +89,7 @@ fn the_import_can_be_taken_back() {
         toolbar: true,
         status_bar: false,
         start_pages: vec!["C:\\x".into()],
+        ..Choices::default()
     };
     assert_eq!(look.choices, expected);
     // Shown again since: that stays.
