@@ -440,7 +440,7 @@ pub(crate) fn first_folders(mut targets: Vec<LaunchTarget>, cx: &mut App) -> Tas
         cx.subscribe(&explorer, move |explorer, event, cx| {
             if matches!(event, ExplorerEvent::TabsChanged) {
                 for page in std::mem::take(&mut behind) {
-                    explorer.update(cx, |explorer, cx| explorer.open_in_new_tab(page, cx));
+                    explorer.update(cx, |explorer, cx| explorer.open_behind(page, cx));
                 }
             }
         })

@@ -197,6 +197,7 @@ fn disk() -> FakeDisk {
         ],
     );
     disk.folder("C:\\x\\docs", vec![]);
+    disk.folder("C:\\one", vec![file("C:\\one", "only.txt", 1, 0)]);
     disk
 }
 
@@ -327,12 +328,17 @@ fn the_status_line_counts_files_and_folders(cx: &mut TestAppContext) {
     };
     visual.update(|_, cx| choices::change(cx, |choices| choices.files_and_folders = true));
     frame(&mut visual);
-    assert_eq!(said(&mut visual), "2 files, 1 folder");
-    pairs::act(&mut visual, |e, cx| {
-        e.navigate(Location::parse("C:\\x\\docs"), NavOptions::default(), cx);
-    });
-    frame(&mut visual);
-    assert_eq!(said(&mut visual), "0 items");
+    for (folder, count) in [
+        ("C:\\x", "2 files, 1 folder"),
+        ("C:\\one", "1 file, 0 folders"),
+        ("C:\\x\\docs", "0 items"),
+    ] {
+        pairs::act(&mut visual, |e, cx| {
+            e.navigate(Location::parse(folder), NavOptions::default(), cx);
+        });
+        frame(&mut visual);
+        assert_eq!(said(&mut visual), count, "{folder}");
+    }
 }
 
 /// The one file of `C:\x` that is renamed here gets another extension, by Enter or by Tab.

@@ -17245,6 +17245,38 @@ msgstr "Beispiel: {date}"
 msgid "Relative"
 msgstr "Relativ"
 
+#: crates/fg-*
+msgid "Ctrl and Shift still select"
+msgstr "Strg und Umschalt wählen weiterhin aus"
+
+#: crates/fg-*
+msgid "Select files and folders when hovering over them"
+msgstr "Dateien und Ordner beim Überfahren auswählen"
+
+#: crates/fg-*
+msgid "Once the pointer has rested on one for a second"
+msgstr "Sobald der Zeiger eine Sekunde darauf ruht"
+
+#: crates/fg-*
+msgid "Double-click a blank space to go up one folder"
+msgstr "Auf einer freien Fläche doppelklicken, um einen Ordner nach oben zu gehen"
+
+#: crates/fg-*
+msgid "Select the previous folder when going up"
+msgstr "Beim Wechsel nach oben den vorherigen Ordner auswählen"
+
+#: crates/fg-*
+msgid "The list scrolls to it"
+msgstr "Die Liste scrollt dorthin"
+
+#: crates/fg-*
+msgid "Always switch to a newly opened tab"
+msgstr "Immer zu einem neu geöffneten Tab wechseln"
+
+#: crates/fg-*
+msgid "Otherwise it opens in the background"
+msgstr "Sonst öffnet er sich im Hintergrund"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
@@ -17717,7 +17749,7 @@ msgstr "Dateien anzeigen, die mit einem Punkt beginnen"
 
 #: crates/fg-*
 msgid "Open items with a single click"
-msgstr "Elemente mit einem Klick öffnen"
+msgstr "Elemente mit einem einzigen Klick öffnen"
 
 #: crates/fg-*
 msgid "Open folders in a new tab"

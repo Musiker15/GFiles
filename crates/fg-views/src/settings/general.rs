@@ -236,6 +236,14 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         rows::expander("sections", t!("Sidebar"), sections)
             .hint(t!("The sections it has"))
             .sign(IconName::PanelLeft),
+        rows::habit(
+            "follow-new-tab",
+            t!("Always switch to a newly opened tab"),
+            |h| &mut h.follow_new_tab,
+            cx,
+        )
+        .hint(t!("Otherwise it opens in the background"))
+        .sign(IconName::SquarePlus),
         dates(cx),
     ]
 }

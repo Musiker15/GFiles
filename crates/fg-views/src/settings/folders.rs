@@ -18,6 +18,56 @@ fn size_name(sizes: Sizes) -> SharedString {
 
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
+    let mut rows = shown(cx);
+    rows.extend(clicks(cx));
+    rows
+}
+
+/// What a click opens, and what the pointer and a new tab do.
+fn clicks(cx: &App) -> Vec<Row> {
+    let one_click = vec![
+        rows::habit("click-files", t!("Files"), |h| &mut h.click_opens_files, cx),
+        rows::habit("click-folders", t!("Folders"), |h| &mut h.click_opens_folders, cx),
+    ];
+    vec![
+        rows::expander("one-click", t!("Open items with a single click"), one_click)
+            .hint(t!("Ctrl and Shift still select"))
+            .sign(IconName::MousePointerClick),
+        rows::habit(
+            "hover-selects",
+            t!("Select files and folders when hovering over them"),
+            |h| &mut h.hover_selects,
+            cx,
+        )
+        .hint(t!("Once the pointer has rested on one for a second"))
+        .sign(IconName::ListChecks),
+        rows::habit(
+            "blank-goes-up",
+            t!("Double-click a blank space to go up one folder"),
+            |h| &mut h.blank_goes_up,
+            cx,
+        )
+        .sign(IconName::ArrowUp),
+        rows::habit(
+            "folders-in-new-tab",
+            t!("Open folders in a new tab"),
+            |h| &mut h.folders_in_new_tab,
+            cx,
+        )
+        .sign(IconName::FolderOpen),
+        rows::habit(
+            "select-left-folder",
+            t!("Select the previous folder when going up"),
+            |h| &mut h.select_left_folder,
+            cx,
+        )
+        .hint(t!("The list scrolls to it"))
+        .sign(IconName::FolderInput),
+    ]
+}
+
+/// What a list shows of an item.
+fn shown(cx: &App) -> Vec<Row> {
     let hidden = state::settings(cx).show_hidden;
     vec![
         rows::flag("hidden", t!("Show hidden items"), |s| &mut s.show_hidden, cx)

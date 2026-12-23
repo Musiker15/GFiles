@@ -266,7 +266,11 @@ fn with_restoring_off_the_home_page_opens(cx: &mut TestAppContext) {
 fn with_pages(cx: &mut TestAppContext, restore: bool, pages: &[&str], folders: &[&str]) -> (Vec<String>, String) {
     let dir = Dir::new(&format!("pages-{restore}-{}-{}", pages.len(), folders.len()));
     let file = dir.0.join("gfiles.json");
-    std::fs::write(&file, serde_json::json!({ "start_pages": pages }).to_string()).unwrap();
+    std::fs::write(
+        &file,
+        serde_json::json!({ "start_pages": pages, "habits": { "follow_new_tab": true } }).to_string(),
+    )
+    .unwrap();
     LOOK.set(Some(file));
     let mut kept = saved();
     kept.settings.startup.restore_tabs = restore;
@@ -283,6 +287,7 @@ fn with_pages(cx: &mut TestAppContext, restore: bool, pages: &[&str], folders: &
     (tabs, shown(&mut visual))
 }
 
+/// Even where a new tab comes to the front, as in all of these.
 #[gpui_kit::test]
 fn start_pages_open_as_tabs_with_the_first_in_front(cx: &mut TestAppContext) {
     let _guard = testing::lock();

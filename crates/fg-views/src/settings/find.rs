@@ -80,6 +80,26 @@ const WORDS: &[(&str, &str)] = &[
     ("warn-extension", "show warning when changing file extensions rename"),
     ("sizes", "size format kb kib mb binary decimal units bytes"),
     ("dates", "date format time today relative ago iso universal"),
+    ("one-click", "open items with a single click one mouse double"),
+    ("click-files", "files open with a single click one mouse double"),
+    ("click-folders", "folders open with a single click one mouse double"),
+    (
+        "hover-selects",
+        "select files and folders when hovering over them pointer mouse rest",
+    ),
+    (
+        "blank-goes-up",
+        "double-click a blank space to go up one folder double click empty parent directory",
+    ),
+    ("folders-in-new-tab", "open folders in a new tab"),
+    (
+        "follow-new-tab",
+        "always switch to a newly opened tab focus front background",
+    ),
+    (
+        "select-left-folder",
+        "select the previous folder when going up scroll parent back",
+    ),
     ("count", "item count format files folders status bar number"),
     ("extensions", "show extensions for known file types name endings suffix"),
     ("thumbnails", "thumbnails in the list pictures videos previews icons"),

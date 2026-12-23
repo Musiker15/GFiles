@@ -138,6 +138,12 @@ fn folder_cases() -> Vec<Case> {
         turns!("thumbnails", preview.list_thumbnails, "true", "false"),
         turns!("stripes", list.stripes, "false", "true"),
         turns!("readme", folder.show_readme, "true", "false"),
+        habit!("click-files", click_opens_files, "false", "true"),
+        habit!("click-folders", click_opens_folders, "false", "true"),
+        habit!("hover-selects", hover_selects, "false", "true"),
+        habit!("blank-goes-up", blank_goes_up, "true", "false"),
+        habit!("folders-in-new-tab", folders_in_new_tab, "false", "true"),
+        habit!("select-left-folder", select_left_folder, "true", "false"),
     ]
 }
 
@@ -164,6 +170,7 @@ fn general_cases() -> Vec<Case> {
             "named",
             "relative",
         ),
+        habit!("follow-new-tab", follow_new_tab, "false", "true"),
         hides!("widget-quick-access", "quick-access", hidden_parts),
         hides!("widget-drives", "drives", hidden_parts),
         hides!("widget-network", "network", hidden_parts),
@@ -266,6 +273,7 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         let folds: &[&str] = match page {
             SettingsPage::General => &["widgets", "sections"],
             SettingsPage::Layout => &["columns"],
+            SettingsPage::Folders => &["one-click"],
             _ => &[],
         };
         for card in folds {
