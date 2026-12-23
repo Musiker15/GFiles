@@ -214,14 +214,14 @@ fn leaving_without_saving_writes_nothing(cx: &mut TestAppContext) {
 
 /// Waits until all is saved and the window is gone, and tries again where the window offers to: another program, such as
 /// a virus scanner, may hold a picture for a moment that has just got a new name.
-fn settle_saved(cx: &TestAppContext, visual: &mut VisualTestContext) {
+fn settle_saved(cx: &TestAppContext, visual: &mut VisualTestContext, view: &WeakEntity<PropertiesWindow>) {
     let from = std::time::Instant::now();
     let mut again = 0;
     while !cx.windows().is_empty() {
-        assert!(
-            from.elapsed().as_secs() < 20,
-            "it isn't saved, tried again {again} times"
-        );
+        if from.elapsed().as_secs() >= 20 {
+            let state = visual.update(|_, cx| view.read_with(cx, PropertiesWindow::how_it_goes));
+            panic!("it isn't saved, tried again {again} times: {state:?}");
+        }
         if glint::has_id(visual, "fg-properties-retry") {
             glint::click(visual, "fg-properties-retry");
             again += 1;
@@ -244,10 +244,11 @@ fn rights_are_saved_after_everything_else(cx: &mut TestAppContext) {
     deny_writing(&mut visual, &view);
     open(&mut visual, "general");
     type_name(&mut visual, &view, "b.jpg");
+    let weak = view.downgrade();
     drop(view);
     save(&mut visual);
     glint::click(&mut visual, "fg-properties-sure");
-    settle_saved(cx, &mut visual);
+    settle_saved(cx, &mut visual, &weak);
     let path = folder.path().join("b.jpg");
     assert_eq!(title(&path), one("New"));
     let denied = entries_of(&path, &me());
