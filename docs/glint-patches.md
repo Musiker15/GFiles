@@ -57,6 +57,7 @@ merged, everything on this list has to be carried forward.
 | 47 | glint-explorer | `explorer/{model,start}.rs` | `Explorer::bring_tabs_back`: one start restores the tabs whatever the settings say | GFiles starts itself again for a new language, and nobody asked for the tabs to go | not yet |
 | 48 | glint-views, glint-explorer | `components/palette/mod.rs`, `explorer/ops.rs` | The palette's commands and "to the other pane" act only on the selected items that are shown | A selected item that a switch had hidden was moved, copied or tagged along with the others, unseen. In Glint too, with "Show hidden items" | not yet |
 | 49 | glint-views | `components/clicks.rs`, `file_list/press.rs`, `file_grid/pointer.rs` | Leaving an item stops only its own wait | Coming from the row above, the new row hears of the pointer before the old one does. Resting then selected nothing (patch 43), and in Glint the item wasn't looked at ahead | not yet |
+| 50 | glint-model | `tiles.rs` | A plan of where each tile lies: in rows or in columns, with or without groups | The List and Cards layouts of Files and groups in the grid need more than equal rows | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

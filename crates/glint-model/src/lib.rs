@@ -55,6 +55,7 @@ pub mod rank;
 pub mod sidebar;
 pub mod store;
 pub mod text;
+pub mod tiles;
 pub mod time_machine;
 pub mod usage;
 pub mod wallpaper;
