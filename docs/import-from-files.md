@@ -45,6 +45,20 @@ is the closest GFiles has. Keyboard shortcuts, the buttons of the toolbar, layou
 the history aren't imported either. Files keeps its language where only Windows gets at it, so you choose that under
 Settings, General.
 
+These settings of Files are planned for [stage 3](roadmap.md#stages): alternate data streams, folder aliases, files
+before folders, groups by day, month or year, columns as wide as what is in them, two panes in every new tab, and the
+buttons for tabs and running operations.
+
+A few won't come, because GFiles works differently there:
+
+| Setting in Files | In GFiles |
+| :--- | :--- |
+| Smooth scrolling | Lists follow the wheel or the touchpad at once |
+| Search in natural language | Search is by name, content and [filters](features.md) |
+| Size of the thumbnail cache | GFiles uses the thumbnails Windows keeps, and a small cache in memory with a fixed limit |
+| Direction in which the mouse wheel goes through the tabs | The wheel doesn't switch tabs |
+| One click in the columns view | A click on a folder always opens it in the next column |
+
 ## If the tags can't be read
 
 Files keeps the list of tagged items in a part of the registry that only Files itself can see. GFiles asks Windows to

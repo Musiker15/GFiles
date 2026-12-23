@@ -73,7 +73,7 @@ Not looked at yet, because it takes the screen:
 ## 4. Known gaps
 
 - Keys can be looked up under Actions, but not changed. That comes in stage 3.
-- Settings that change how lists, clicks and menus behave are left for [stage 2d](roadmap.md#stages), such as file
+- Settings that change how lists, clicks and menus behave came with [stage 2d](stage-2d-check.md), such as file
   extensions or opening with a single click.
 - The exported settings file doesn't have what the home page and the sidebar show, the bars, the row height and the
   start pages. The page says so.
