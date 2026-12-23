@@ -700,8 +700,8 @@ impl FileList {
                 MouseButton::Middle,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| this.row_down(i, event, window, cx)),
             );
-        let line = line.on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-            this.rest_on_row(i, *hovered, cx);
+        let line = line.on_hover(cx.listener(move |this, hovered: &bool, window, cx| {
+            this.rest_on_row(i, *hovered, window, cx);
             if let Some(path) = &folder {
                 this.hover_folder_row(path, *hovered, cx);
                 this.explorer.update(cx, |explorer, cx| {

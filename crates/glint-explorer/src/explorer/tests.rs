@@ -2340,3 +2340,98 @@ fn a_big_listing_is_let_go_of_a_moment_later_and_a_small_one_at_once(cx: &mut Te
     cx.run_until_parked();
     assert_eq!(Arc::strong_count(&big), 1);
 }
+
+#[gpui_kit::test]
+fn a_folder_opens_in_a_tab_of_its_own(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    assert!(h.go(cx, "C:\\a"));
+    set_habits(Habits {
+        folders_in_new_tab: true,
+        ..Default::default()
+    });
+    let open = |cx: &mut TestAppContext, entry: glint_model::entries::FileEntry| {
+        let opened = h.explorer.update(cx, |e, cx| e.open_entry(&entry, cx));
+        assert!(cx.foreground_executor().block_test(opened));
+        cx.run_until_parked();
+    };
+    let row = |cx: &TestAppContext, name: &str| {
+        h.read(cx, |e| {
+            let tab = e.active_tab().expect("a tab");
+            tab.rows.iter().find(|row| row.name == name).cloned().expect("a row")
+        })
+    };
+    let sub = row(cx, "sub");
+    open(cx, sub);
+    assert_eq!(h.tab_paths(cx, 0), ["C:\\a", "C:\\a\\sub"]);
+    assert_eq!(h.path(cx), "C:\\a\\sub", "it is in front");
+    // A file opens as ever, and going up stays in its tab.
+    h.disk.on_open("C:\\a\\sub\\deep.txt", None);
+    let deep = row(cx, "deep.txt");
+    open(cx, deep);
+    let up = h.explorer.update(cx, Explorer::go_up);
+    assert!(cx.foreground_executor().block_test(up));
+    assert_eq!(h.tab_paths(cx, 0), ["C:\\a", "C:\\a"]);
+}
+
+#[gpui_kit::test]
+fn a_new_tab_comes_to_the_front(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    assert!(h.go(cx, "C:\\a"));
+    set_habits(Habits {
+        follow_new_tab: true,
+        ..Default::default()
+    });
+    h.run(cx, |e, cx| e.open_in_new_tab(Location::from_path("C:\\b"), cx));
+    assert_eq!(h.path(cx), "C:\\b");
+    h.run(cx, |e, cx| e.open_in_new_tab(Location::from_path("C:\\c"), cx));
+    assert_eq!(h.tab_paths(cx, 0), ["C:\\a", "C:\\b", "C:\\c"]);
+    assert_eq!(h.path(cx), "C:\\c");
+}
+
+#[gpui_kit::test]
+fn going_up_selects_nothing_when_told_so(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    assert!(h.go(cx, "C:\\a"));
+    set_habits(Habits {
+        select_left_folder: false,
+        ..Default::default()
+    });
+    let up = h.explorer.update(cx, Explorer::go_up);
+    assert!(cx.foreground_executor().block_test(up));
+    assert_eq!(h.path(cx), "C:\\");
+    assert_eq!(h.selected(cx), Vec::<String>::new());
+    // What a navigation asks for is selected all the same.
+    h.run(cx, |e, cx| {
+        let options = NavOptions {
+            select: Some(vec!["C:\\b".into()]),
+            ..Default::default()
+        };
+        e.navigate(Location::from_path("C:\\"), options, cx);
+    });
+    assert_eq!(h.selected(cx), ["b"]);
+}
+
+#[gpui_kit::test]
+fn resting_selects_in_a_tab_that_isnt_the_active_one(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    assert!(h.go(cx, "C:\\a"));
+    h.run(cx, Explorer::toggle_dual);
+    let other = h.read(cx, |e| e.pane_tab_id(0));
+    h.run(cx, |e, cx| {
+        e.select_rested(other, Path::new("C:\\a\\notes.md"), false, false, cx);
+    });
+    h.read(cx, |e| {
+        assert_eq!(e.active_pane(), 1);
+        let tab = e.pane_tab(0).expect("a tab");
+        assert!(tab.selection.contains(Path::new("C:\\a\\notes.md")));
+    });
+    assert_eq!(h.selected(cx), Vec::<String>::new());
+}

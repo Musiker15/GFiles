@@ -8,7 +8,23 @@ use super::{
     nearest_f32, scrub,
 };
 
+use crate::components::clicks::{self, SELECTS_AFTER, Spot};
+use crate::kit::prelude::App;
+use glint_model::habits::habits;
+
 impl FileGrid {
+    /// `item`, or the empty part, in what the grid shows now.
+    fn spot(&self, item: Option<&Path>, cx: &App) -> Option<Spot> {
+        Spot::in_pane(self.pane, item, self.explorer.read(cx))
+    }
+
+    /// The pointer has rested on `path` for a second. The grid doesn't take the keyboard for it.
+    fn select_rested(&mut self, path: &Path, window: &Window, cx: &mut Context<Self>) {
+        if self.press.is_none() && self.marquee.is_none() && self.dragging.is_none() {
+            clicks::select_rested(self.pane, path, &self.explorer.clone(), window, cx);
+        }
+    }
+
     /// A press on tile `index`, and the double-click that opens.
     pub(super) fn tile_down(
         &mut self,
@@ -18,6 +34,7 @@ impl FileGrid {
         cx: &mut Context<Self>,
     ) {
         self.dragging = None;
+        self.pointed.selecting = None;
         window.focus(&self.focus, cx);
         self.activate_pane(cx);
         let Some((rows, selection)) = self.snapshot(cx) else {
@@ -60,12 +77,17 @@ impl FileGrid {
                         explorer.select_only(Some(entry.path.as_path()), cx);
                     }
                 });
+                let spot = self.spot(Some(&entry.path), cx);
+                let twice = self.pointed.last_press.again(spot, event);
+                let explorer = self.explorer.read(cx);
+                let one_click = clicks::one_click_opens(&entry, explorer);
                 self.press = Some(Press {
                     at: event.position,
                     narrow_to: keep.then(|| entry.path.clone()),
+                    opens: clicks::opens_when_let_go(&entry, event, explorer).then(|| entry.clone()),
                 });
                 self.sync_busy();
-                if event.click_count == 2 {
+                if twice && event.click_count == 2 && !one_click {
                     self.explorer
                         .update(cx, |explorer, cx| explorer.open_entry(&entry, cx).detach());
                 }
@@ -88,7 +110,8 @@ impl FileGrid {
         }
     }
 
-    /// Resting on any tile finds out what isn't known about its item (`aware::rest_on`). Hovering a folder tile reads
+    /// Resting on any tile finds out what isn't known about its item (`aware::rest_on`), and selects it where that is
+    /// the habit. Hovering a folder tile reads
     /// it ahead; leaving it lets go. A video tile gets its scrub overlay while the pointer is on it, and only then.
     pub(super) fn tile_hover(&mut self, index: usize, hovered: bool, window: &Window, cx: &mut Context<Self>) {
         let Some((rows, _)) = self.snapshot(cx) else {
@@ -99,12 +122,20 @@ impl FileGrid {
         };
         // Resting on a tile finds out what isn't known about its item, so its menu opens knowing it;
         // leaving before the wait is over asks nothing.
-        self.resting = if hovered {
+        self.pointed.resting = if hovered {
             crate::aware::rest_on(entry.clone(), cx)
         } else {
             None
         };
         let path = entry.path.clone();
+        self.pointed.selecting = (hovered && habits().hover_selects).then(|| {
+            let path = path.clone();
+            cx.spawn_in(window, async move |this, cx| {
+                cx.background_executor().timer(SELECTS_AFTER).await;
+                this.update_in(cx, |this, window, cx| this.select_rested(&path, window, cx))
+                    .ok();
+            })
+        });
         if scrub::scrubbable(entry) {
             if hovered {
                 let thumb = self.thumb;
@@ -129,7 +160,8 @@ impl FileGrid {
     }
 
     /// A press on the empty part: without Ctrl or Shift it clears the selection, and dragging draws a marquee that
-    /// selects what it covers, added to what was selected with Ctrl.
+    /// selects what it covers, added to what was selected with Ctrl. A double-click goes to the folder above where that
+    /// is the habit.
     pub(super) fn background_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         self.dragging = None;
         window.focus(&self.focus, cx);
@@ -138,6 +170,11 @@ impl FileGrid {
             self.middle_down(None, event.position, window, cx);
         }
         if event.button != MouseButton::Left {
+            return;
+        }
+        let spot = self.spot(None, cx);
+        if self.pointed.last_press.again(spot, event) && clicks::goes_up(event, window) {
+            self.explorer.update(cx, |explorer, cx| explorer.go_up(cx).detach());
             return;
         }
         if !event.modifiers.control && !event.modifiers.shift {
@@ -304,6 +341,7 @@ impl FileGrid {
             return;
         }
         self.press = None;
+        self.pointed.last_press.forget();
         self.sync_busy();
         let Some((rows, selection)) = self.snapshot(cx) else {
             return;
@@ -326,15 +364,19 @@ impl FileGrid {
     }
 
     /// A button went up anywhere: a press on a multi-selection that wasn't a drag narrows to its item, and a
-    /// marquee ends.
+    /// marquee ends. A press that opens its item does so now.
     pub(super) fn pointer_released(&mut self, event: &MouseUpEvent, cx: &mut Context<Self>) {
         if event.button != MouseButton::Left {
             return;
         }
         if self.marquee.as_ref().is_some_and(|marquee| marquee.shown) {
+            self.pointed.last_press.forget();
             self.marquee_apply(cx);
         }
-        let narrow = self.press.take().and_then(|press| press.narrow_to);
+        let (narrow, opens) = self
+            .press
+            .take()
+            .map_or((None, None), |press| (press.narrow_to, press.opens));
         let had_marquee = self.marquee.is_some();
         self.marquee = None;
         self.marquee_scroll = None;
@@ -345,6 +387,16 @@ impl FileGrid {
         if let Some(path) = narrow {
             self.explorer
                 .update(cx, |explorer, cx| explorer.select_only(Some(path.as_path()), cx));
+        }
+        // One click opens it, if the grid still shows the folder it was in.
+        if let Some(entry) = opens
+            && self
+                .pointed
+                .last_press
+                .was_on(self.spot(Some(&entry.path), cx).as_ref())
+        {
+            self.explorer
+                .update(cx, |explorer, cx| explorer.open_entry(&entry, cx).detach());
         }
     }
 

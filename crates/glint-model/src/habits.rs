@@ -158,6 +158,9 @@ const SIZES: u32 = 14;
 static NOW: AtomicU32 = AtomicU32::new(GLINT.pack());
 
 impl Habits {
+    /// How Glint behaves, for a constant that differs from it.
+    pub const GLINT: Self = GLINT;
+
     const fn pack(self) -> u32 {
         const fn bit(on: bool, at: u32) -> u32 {
             (on as u32) << at

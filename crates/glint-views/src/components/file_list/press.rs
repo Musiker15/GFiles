@@ -1,9 +1,11 @@
 //! A press on a row or on the empty part and what it opens or selects, and resting the pointer on a row.
 
 use super::{FileList, FileListEvent};
+use crate::components::clicks::{self, SELECTS_AFTER, Spot};
 use crate::explorer::OpenHow;
 use crate::kit::prelude::*;
 use glint_model::entries::{is_archive_file, is_recycled};
+use glint_model::habits::habits;
 use glint_model::paths::in_archive_path;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -39,8 +41,10 @@ impl FileList {
 
     /// The pointer came to row `i`, or left it: resting there finds out what isn't known about its item, so its
     /// menu opens knowing it. Leaving before the wait is over asks nothing.
-    pub(super) fn rest_on_row(&mut self, i: usize, hovered: bool, cx: &mut Context<Self>) {
-        self.resting = None;
+    /// Where resting selects, the item is selected after a second.
+    pub(super) fn rest_on_row(&mut self, i: usize, hovered: bool, window: &Window, cx: &mut Context<Self>) {
+        self.pointed.resting = None;
+        self.pointed.selecting = None;
         if !hovered {
             return;
         }
@@ -50,8 +54,28 @@ impl FileList {
             .pane_tab(self.pane)
             .and_then(|tab| tab.rows.get(i).cloned());
         if let Some(entry) = entry {
-            self.resting = crate::aware::rest_on(entry, cx);
+            if habits().hover_selects {
+                let path = entry.path.clone();
+                self.pointed.selecting = Some(cx.spawn_in(window, async move |this, cx| {
+                    cx.background_executor().timer(SELECTS_AFTER).await;
+                    this.update_in(cx, |this, window, cx| this.select_rested(&path, window, cx))
+                        .ok();
+                }));
+            }
+            self.pointed.resting = crate::aware::rest_on(entry, cx);
         }
+    }
+
+    /// The pointer has rested on `path` for a second. The list doesn't take the keyboard for it.
+    fn select_rested(&mut self, path: &Path, window: &Window, cx: &mut Context<Self>) {
+        if self.press.is_none() && self.marquee.is_none() && self.dragging.is_empty() {
+            clicks::select_rested(self.pane, path, &self.explorer.clone(), window, cx);
+        }
+    }
+
+    /// `item`, or the empty part, in what the list shows now.
+    fn spot(&self, item: Option<&Path>, cx: &App) -> Option<Spot> {
+        Spot::in_pane(self.pane, item, self.explorer.read(cx))
     }
 
     /// A press on a line under a file's row (a line of it that matched the search): the file's row is pressed, and
@@ -82,6 +106,10 @@ impl FileList {
         self.row_down(row, event, window, cx);
         if event.button != MouseButton::Left {
             return;
+        }
+        // One press on a line shows it, whatever one press on its file does.
+        if let Some(press) = &mut self.press {
+            press.opens = None;
         }
         if let Some((path, line)) = spot {
             crate::components::preview::spot(cx, path, *line);
@@ -119,6 +147,7 @@ impl FileList {
             return;
         };
         let Some(entry) = rows.get(i).cloned() else { return };
+        self.pointed.selecting = None;
         let additive = event.modifiers.control || event.modifiers.platform;
         match event.button {
             MouseButton::Middle => {
@@ -157,8 +186,13 @@ impl FileList {
                         explorer.select_only(Some(entry.path.as_path()), cx);
                     }
                 });
-                self.begin_press(keep.then(|| entry.path.clone()), event.position);
-                if event.click_count >= 2 {
+                let spot = self.spot(Some(&entry.path), cx);
+                let twice = self.pointed.last_press.again(spot, event);
+                let explorer = self.explorer.read(cx);
+                let one_click = clicks::one_click_opens(&entry, explorer);
+                let opens = clicks::opens_when_let_go(&entry, event, explorer).then(|| entry.clone());
+                self.begin_press(keep.then(|| entry.path.clone()), opens, event.position);
+                if twice && !one_click {
                     self.press = None;
                     self.explorer
                         .update(cx, |explorer, cx| explorer.open_entry(&entry, cx).detach());
@@ -170,11 +204,17 @@ impl FileList {
 
     /// A press on the empty part of the list: without Ctrl or Shift it clears the selection, and dragging from here
     /// draws a rectangle that selects the rows it crosses (added to what was selected with Ctrl), the list scrolling
-    /// while the pointer is held near its top or bottom.
+    /// while the pointer is held near its top or bottom. A double-click goes to the folder above where that is the
+    /// habit.
     pub(super) fn background_down(&mut self, event: &MouseDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         self.take_focus(window, cx);
         match event.button {
             MouseButton::Left => {
+                let spot = self.spot(None, cx);
+                if self.pointed.last_press.again(spot, event) && clicks::goes_up(event, window) {
+                    self.explorer.update(cx, |explorer, cx| explorer.go_up(cx).detach());
+                    return;
+                }
                 let additive = event.modifiers.control || event.modifiers.platform;
                 if !additive && !event.modifiers.shift {
                     self.explorer.update(cx, |explorer, cx| explorer.select_only(None, cx));
@@ -194,11 +234,22 @@ impl FileList {
         }
     }
 
-    /// The button is let go: a press kept on one item of a selection narrows to it.
+    /// The button is let go: a press kept on one item of a selection narrows to it, and one that opens its item does
+    /// so now, if the list still shows the folder it was in.
     pub(super) fn release(&mut self, cx: &mut Context<Self>) {
-        if let Some(path) = self.press.take().and_then(|press| press.narrow_to) {
+        let Some(press) = self.press.take() else { return };
+        if let Some(path) = press.narrow_to {
             self.explorer
                 .update(cx, |explorer, cx| explorer.select_only(Some(path.as_path()), cx));
+        }
+        if let Some(entry) = press.opens
+            && self
+                .pointed
+                .last_press
+                .was_on(self.spot(Some(&entry.path), cx).as_ref())
+        {
+            self.explorer
+                .update(cx, |explorer, cx| explorer.open_entry(&entry, cx).detach());
         }
     }
 }

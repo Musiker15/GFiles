@@ -36,6 +36,7 @@ pub(crate) use states::{no_differences_note, nothing_found_hint};
 
 use crate::actions;
 use crate::components::autoscroll::{self, Autoscroll};
+use crate::components::clicks::Pointed;
 use crate::components::file_grid::thumbnail::{self, Thumbnails};
 use crate::components::read_ahead::ReadAhead;
 use crate::components::row_facts::{self, Media, RowFacts, Want};
@@ -144,6 +145,8 @@ struct Resize {
 /// dragged; released without a drag, the row alone is selected.
 struct Press {
     narrow_to: Option<PathBuf>,
+    /// The item, where one click opens it: it opens when the button is let go.
+    opens: Option<FileEntry>,
     /// Where the button went down, in window pixels: moving 6 px from here with it held is a drag.
     at: Point<Pixels>,
 }
@@ -498,8 +501,8 @@ pub struct FileList {
     restoring: bool,
     /// The folder the keyboard is on, read ahead after a moment.
     read_ahead: ReadAhead,
-    /// The pointer rests on a row: the wait before its item is looked at ahead (`aware::rest_on`).
-    resting: Option<Task<()>>,
+    /// What the left button last went down on, and what the pointer rests on.
+    pointed: Pointed,
     /// The folder the pointer is on, while it is: only its row builds the words of what it holds, since only a
     /// row the pointer or the keyboard is on shows them.
     hovered_folder: Option<PathBuf>,
@@ -578,7 +581,7 @@ impl FileList {
             saved_top: 0.,
             restoring: false,
             read_ahead: ReadAhead::default(),
-            resting: None,
+            pointed: Pointed::default(),
             hovered_folder: None,
             expanded_at: None,
             this: cx.weak_entity(),

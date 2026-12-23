@@ -33,6 +33,7 @@ mod tests;
 
 use crate::actions::{GridLarger, GridReset, GridSmaller, OpenInNewTab, OpenItem, SelectAll, ShowItemMenu};
 use crate::components::autoscroll::{self, Autoscroll, Autoscrolls};
+use crate::components::clicks::Pointed;
 use crate::components::file_list::calm::{self, Eased};
 use crate::components::file_list::lego;
 use crate::components::read_ahead::ReadAhead;
@@ -107,6 +108,8 @@ struct Press {
     /// Pressing an item of a multi-selection keeps the selection until release, so all of it can be dragged;
     /// released without dragging, the selection narrows to this item.
     narrow_to: Option<PathBuf>,
+    /// The item, where one click opens it: it opens when the button is let go.
+    opens: Option<FileEntry>,
 }
 
 /// A marquee being dragged out over the empty part.
@@ -285,8 +288,8 @@ pub struct FileGrid {
     /// It had no row then: a new file in a big folder is selected a moment before the rows are in order with it.
     awaits_row: bool,
     press: Option<Press>,
-    /// The pointer rests on a tile: the wait before its item is looked at ahead (`aware::rest_on`).
-    resting: Option<Task<()>>,
+    /// What the left button last went down on, and what the pointer rests on.
+    pointed: Pointed,
     /// The folder the keyboard is on, read ahead after a moment.
     read_ahead: ReadAhead,
     /// The tags of the tiles: the dots.
@@ -419,7 +422,7 @@ impl FileGrid {
             awaits_row: false,
             scroll_ahead: ahead::ScrollAhead::default(),
             press: None,
-            resting: None,
+            pointed: Pointed::default(),
             read_ahead: ReadAhead::default(),
             facts,
             asked,
