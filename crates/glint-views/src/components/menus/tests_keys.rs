@@ -41,6 +41,8 @@ fn command_key(command: Command) -> &'static str {
         Command::ListView => "cmd:list-view",
         Command::GridView => "cmd:grid-view",
         Command::ColumnsView => "cmd:columns-view",
+        Command::NamesView => "cmd:names-view",
+        Command::CardsView => "cmd:cards-view",
         Command::ToggleHidden => "cmd:toggle-hidden",
         Command::TogglePreview => "cmd:toggle-preview",
         Command::GridLarger => "cmd:grid-larger",

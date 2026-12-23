@@ -548,6 +548,8 @@ pub fn actions_with(inputs: &Inputs, labels: &[String]) -> Vec<Command> {
         (true, ViewMode::List) => Shape::List,
         (true, ViewMode::Grid) => Shape::Grid,
         (true, ViewMode::Columns) => Shape::Columns,
+        (true, ViewMode::Names) => Shape::Names,
+        (true, ViewMode::Cards) => Shape::Cards,
     };
     find_and_view(inputs, &place, shape, &mut push);
     tile_commands(inputs, can_grid, grid, &mut push);
@@ -591,11 +593,15 @@ pub(super) const FOR_CHOOSING: [&str; 25] = [
     "select-all",
     "invert-selection",
 ];
+/// Two more, where an app offers these layouts.
+const LAYOUTS_FOR_CHOOSING: [&str; 2] = ["view-names", "view-cards"];
 /// What the ids of more of them begin with.
 const SETS_FOR_CHOOSING: [&str; 3] = ["sort-", "group-", "tiles-"];
 
 fn helps_to_choose(id: &str) -> bool {
-    FOR_CHOOSING.contains(&id) || SETS_FOR_CHOOSING.iter().any(|set| id.starts_with(set))
+    FOR_CHOOSING.contains(&id)
+        || LAYOUTS_FOR_CHOOSING.contains(&id)
+        || SETS_FOR_CHOOSING.iter().any(|set| id.starts_with(set))
 }
 
 /// [`all_with`] without labels.

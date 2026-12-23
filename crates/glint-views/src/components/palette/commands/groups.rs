@@ -12,6 +12,7 @@ use crate::{i18n, notices, t};
 use glint_model::entries::{SortKey, is_closed};
 use glint_model::grid::{TILE_SIZES, TileSize};
 use glint_model::groups::{GROUP_BYS, GroupBy};
+use glint_model::habits::habits;
 use glint_model::location::{self, Location};
 use glint_model::paths::into_text;
 use glint_model::store::{PreviewPlace, Theme};
@@ -27,6 +28,10 @@ pub(super) enum Shape {
     Grid,
     /// In columns.
     Columns,
+    /// By their names.
+    Names,
+    /// As cards.
+    Cards,
 }
 
 /// Get access, Find, the Recycle Bin's selection, folder sizes, the list or grid, disk usage and Time Machine.
@@ -85,21 +90,7 @@ pub(super) fn find_and_view(inputs: &Inputs, place: &Place, shape: Shape, push: 
             MenuEvent::FolderSizes,
         ),
     );
-    push(
-        matches!(shape, Shape::Grid | Shape::Columns),
-        Command::action("view-list", t!("Show as a list"), I::List, || {
-            Box::new(actions::ListView)
-        }),
-    );
-    push(
-        matches!(shape, Shape::List | Shape::Columns),
-        Command::action(
-            "view-grid",
-            t!("Show as a grid, with thumbnails"),
-            I::LayoutGrid,
-            || Box::new(actions::GridView),
-        ),
-    );
+    layouts(shape, push);
     sort_rows(shape, push);
     push(
         on_disk && !inputs.listing.in_archive,
@@ -122,11 +113,48 @@ pub(super) fn find_and_view(inputs: &Inputs, place: &Place, shape: Shape, push: 
     );
 }
 
+/// The layouts the tab could have, but for the columns.
+fn layouts(shape: Shape, push: &mut impl FnMut(bool, Command)) {
+    use IconName as I;
+    let all = habits().all_layouts;
+    let other = |than: Shape| shape != Shape::ListOnly && shape != than;
+    let details = if all {
+        t!("Show as details")
+    } else {
+        t!("Show as a list")
+    };
+    push(
+        other(Shape::List),
+        Command::action("view-list", details, I::List, || Box::new(actions::ListView)),
+    );
+    push(
+        all && other(Shape::Names),
+        Command::action("view-names", t!("Show as a list"), I::TextAlignStart, || {
+            Box::new(actions::NamesView)
+        }),
+    );
+    push(
+        all && other(Shape::Cards),
+        Command::action("view-cards", t!("Show as cards"), I::LayoutList, || {
+            Box::new(actions::CardsView)
+        }),
+    );
+    push(
+        other(Shape::Grid),
+        Command::action(
+            "view-grid",
+            t!("Show as a grid, with thumbnails"),
+            I::LayoutGrid,
+            || Box::new(actions::GridView),
+        ),
+    );
+}
+
 /// The columns view, the sort keys and the order, where a tab lists something.
 fn sort_rows(shape: Shape, push: &mut impl FnMut(bool, Command)) {
     use IconName as I;
     push(
-        matches!(shape, Shape::List | Shape::Grid),
+        !matches!(shape, Shape::ListOnly | Shape::Columns),
         Command::action("view-columns", t!("Show in columns"), I::Columns3, || {
             Box::new(actions::ColumnsView)
         }),

@@ -104,6 +104,8 @@ pub struct Habits {
     pub select_left_folder: bool,
     /// An item's label and its tags are named after its name.
     pub mark_names: bool,
+    /// Every layout is offered, the names and the cards too. The app says so, not the person: it is no [`Switch`].
+    pub all_layouts: bool,
     /// How dates are written.
     pub dates: Dates,
     /// How sizes are written.
@@ -131,6 +133,7 @@ const GLINT: Habits = Habits {
     follow_new_tab: false,
     select_left_folder: true,
     mark_names: false,
+    all_layouts: false,
     dates: Dates::Named,
     sizes: Sizes::Windows,
 };
@@ -182,6 +185,7 @@ impl Habits {
             | bit(self.follow_new_tab, 10)
             | bit(self.select_left_folder, 11)
             | bit(self.mark_names, 16)
+            | bit(self.all_layouts, 17)
             | ((self.dates as u32) << DATES)
             | ((self.sizes as u32) << SIZES)
     }
@@ -204,6 +208,7 @@ impl Habits {
             follow_new_tab: on(bits, 10),
             select_left_folder: on(bits, 11),
             mark_names: on(bits, 16),
+            all_layouts: on(bits, 17),
             dates: Dates::ALL[((bits >> DATES) & 3) as usize],
             sizes: match (bits >> SIZES) & 3 {
                 1 => Sizes::Binary,

@@ -725,6 +725,18 @@ fn a_folders_grouping_is_kept_beside_its_sort_and_nothing_is_one_too() {
 }
 
 #[test]
+fn an_unknown_view_is_the_list() {
+    for view in ViewMode::ALL {
+        let text = serde_json::to_string(&view).expect("JSON");
+        assert_eq!(text, format!("{:?}", view.key()));
+        assert_eq!(serde_json::from_str::<ViewMode>(&text).expect("a view"), view);
+    }
+    // One word of a version after this one costs no more than itself.
+    let kept: Vec<ViewMode> = serde_json::from_str(r#"["grid","timeline","cards"]"#).expect("views");
+    assert_eq!(kept, [ViewMode::Grid, ViewMode::List, ViewMode::Cards]);
+}
+
+#[test]
 fn visits_count_and_forget_the_least_used() {
     let mut s = AppState::default();
     s.record_visit(&place("C:\\a"), 1000);
@@ -789,7 +801,8 @@ fn wrong_shaped_parts_load_as_defaults() {
     let session = s.session.unwrap();
     assert!(session.dual);
     assert_eq!(session.panes[0].paths, [place("C:\\")]);
-    assert_eq!(session.panes[0].views, None);
+    // A view of another version is the list, and the others are as they were.
+    assert_eq!(session.panes[0].views, Some(vec![ViewMode::List, ViewMode::List]));
     assert_eq!((s.remotes[0].id.as_str(), s.remotes[0].user.as_str()), ("r", ""));
 }
 

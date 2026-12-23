@@ -229,6 +229,33 @@ fn columns_stay_from_folder_to_folder_until_a_list_or_a_grid_is_chosen(cx: &mut 
     assert_eq!(r.session(cx), [ViewMode::Columns, ViewMode::List]);
 }
 
+#[gpui_kit::test]
+fn a_saved_view_comes_back_as_it_was(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let tabs = ViewMode::ALL.map(|view| (A, view));
+    let r = rig_restored(cx, &tabs);
+    assert_eq!(r.session(cx), ViewMode::ALL);
+    let tabs = r.read(cx, |e| e.panes()[0].tabs.clone());
+    for (tab, view) in tabs.into_iter().zip(ViewMode::ALL) {
+        r.run(cx, |e, cx| e.activate_tab(tab, cx));
+        assert_eq!(r.shown(cx), view);
+    }
+}
+
+#[gpui_kit::test]
+fn each_folder_keeps_names_and_cards(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    for (folder, view) in [(A, ViewMode::Names), (B, ViewMode::Cards)] {
+        r.go(cx, folder);
+        r.choose(cx, view);
+        assert_eq!(r.kept(cx, folder), Some(view));
+    }
+    assert_eq!(r.opened(cx, C), ViewMode::List, "one that was never set");
+    assert_eq!(r.opened(cx, A), ViewMode::Names);
+    assert_eq!(r.opened(cx, B), ViewMode::Cards);
+}
+
 /// What a tab showed was every folder's until now: one that was all grids goes on so.
 #[gpui_kit::test]
 fn a_tab_of_grids_from_before_goes_on_with_them_until_a_list_is_chosen(cx: &mut TestAppContext) {

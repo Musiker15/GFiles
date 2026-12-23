@@ -8,6 +8,7 @@ use crate::explorer::QuarterTurn;
 use crate::explorer::fake::{file_at, folder, path_with_unit};
 use glint_model::aware::Probed;
 use glint_model::entries::attr;
+use glint_model::store::ViewMode;
 
 /// The rows a menu has at its top level (not the strip's buttons, headings or lines).
 fn top(nodes: &[Node]) -> Vec<String> {
@@ -468,6 +469,52 @@ fn inside_an_archive_rows_that_cant_apply_are_absent_and_read_only_ones_are_grey
 }
 
 #[test]
+fn glints_own_menus_offer_three_views() {
+    use glint_model::habits::{Habits, set_habits};
+    let _guard = english();
+    let offered = |shown: ViewMode| {
+        let c = FolderCtx {
+            view: Some(FolderView {
+                look: folder::Look {
+                    view: shown,
+                    ..folder::Look::default()
+                },
+                ..FolderView::default()
+            }),
+            ..FolderCtx::default()
+        };
+        let menu = folder_menu(&Location::from_path("C:\\x"), true, &c);
+        let views = submenu(&menu, "View");
+        let known = ["Details", "List", "Cards", "Grid", "Grid, with thumbnails", "Columns"];
+        known
+            .into_iter()
+            .filter_map(|label| find(views, label).map(|entry| (label, entry.check == Some(true))))
+            .collect::<Vec<_>>()
+    };
+    set_habits(Habits::GLINT);
+    assert_eq!(
+        offered(ViewMode::Grid),
+        [("List", false), ("Grid, with thumbnails", true), ("Columns", false)]
+    );
+    set_habits(Habits {
+        all_layouts: true,
+        ..Habits::GLINT
+    });
+    let all = offered(ViewMode::Names);
+    set_habits(Habits::GLINT);
+    assert_eq!(
+        all,
+        [
+            ("Details", false),
+            ("List", true),
+            ("Cards", false),
+            ("Grid", false),
+            ("Columns", false)
+        ]
+    );
+}
+
+#[test]
 fn the_folders_view_sort_and_group_rows_dispatch_what_the_dock_and_the_header_do() {
     let _guard = english();
     let c = FolderCtx {
@@ -518,7 +565,7 @@ fn the_folders_view_sort_and_group_rows_dispatch_what_the_dock_and_the_header_do
     // The grid adds its tile sizes.
     let mut grid = c;
     if let Some(v) = &mut grid.view {
-        v.look.view = glint_model::store::ViewMode::Grid;
+        v.look.view = ViewMode::Grid;
     }
     let menu = folder_menu(&Location::from_path("C:\\x"), true, &grid);
     let view = submenu(&menu, "View");

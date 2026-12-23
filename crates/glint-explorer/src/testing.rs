@@ -26,6 +26,7 @@ use std::rc::Rc;
 pub fn init(cx: &mut App) {
     // How lists behave is the process's: a test that set it would change the next one's.
     glint_model::habits::set_habits(glint_model::habits::Habits::default());
+    glint_model::grid::set_names_size(glint_model::grid::NAMES_DEFAULT);
     glint_kit::testing::init(cx);
     state::init(cx);
     state::update(cx, |settings| settings.backdrop = Backdrop::Solid);

@@ -1,14 +1,14 @@
-//! Whether a tab shows its folder as a list, as a grid or in columns.
+//! Whether a tab shows its folder as a list, as tiles (a grid, names or cards) or in columns.
 //!
-//! With Settings → "Each folder keeps its own view" a list or a grid is the folder's, as its sort, its grouping and its
-//! columns are: chosen in a folder, it is how that one opens from then on, in any tab, and the other folders stay as
-//! they are. A folder with none of its own opens as its kind does, the Gallery as a grid and the others as lists. Two
-//! things are the tab's all the same ([`Usual`]):
+//! With Settings → "Each folder keeps its own view" a list or tiles are the folder's, as its sort, its grouping and its
+//! columns are: chosen in a folder, that is how it opens from then on, in any tab, and the other folders stay as they
+//! are. A folder with none of its own opens as its kind does, the Gallery as a grid and the others as lists. Two things
+//! are the tab's all the same ([`Usual`]):
 //!
-//! - Columns are a way to walk from folder to folder, so they stay from one to the next until a list or a grid is
+//! - Columns are a way to walk from folder to folder, so they stay from one to the next until something else is
 //!   chosen.
-//! - A tab that showed every folder as a grid, as tabs do while no folder keeps its own, goes on with grids for the
-//!   folders without one until a list is chosen in it.
+//! - A tab that showed every folder as tiles, as tabs do while no folder keeps its own, goes on with them for the
+//!   folders without a view of their own until a list is chosen in it.
 //!
 //! A search's results are shown as the folder was, or as chosen for them alone; the folder is as before once they are
 //! left. Without the setting a tab shows everything one way.
@@ -22,11 +22,11 @@ use glint_model::location::Location;
 use glint_model::store::FolderViewPatch;
 use gpui_kit::{App, Context};
 
-/// How a tab shows the folders that have no list or grid of their own.
+/// How a tab shows the folders that have no view of their own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Usual {
-    /// As grids, not as lists.
-    grids: bool,
+    /// As lists or as some kind of tiles, never [`ViewMode::Columns`].
+    rest: ViewMode,
     /// In columns, as it does the folders that have their own.
     columns: bool,
 }
@@ -35,31 +35,23 @@ impl Usual {
     /// As the session, a workspace or another tab has it ([`Usual::view`]).
     pub(super) fn of(view: ViewMode) -> Usual {
         Usual {
-            grids: view == ViewMode::Grid,
+            rest: if view.tiled() { view } else { ViewMode::List },
             columns: view == ViewMode::Columns,
         }
     }
 
     /// What the session and the workspaces keep of it, and what a new tab takes over.
     pub(super) fn view(self) -> ViewMode {
-        if self.columns {
-            ViewMode::Columns
-        } else {
-            self.list_or_grid()
-        }
+        if self.columns { ViewMode::Columns } else { self.rest }
     }
 
-    fn list_or_grid(self) -> ViewMode {
-        if self.grids { ViewMode::Grid } else { ViewMode::List }
-    }
-
-    /// `view` was chosen in the tab. A grid that the folder keeps (`kept`) says nothing about the other folders.
+    /// `view` was chosen in the tab. Tiles that the folder keeps (`kept`) say nothing about the other folders.
     fn choose(&mut self, view: ViewMode, kept: bool) {
         self.columns = view == ViewMode::Columns;
         match view {
-            ViewMode::List => self.grids = false,
-            ViewMode::Grid if !kept => self.grids = true,
-            ViewMode::Grid | ViewMode::Columns => {}
+            ViewMode::List => self.rest = ViewMode::List,
+            ViewMode::Grid | ViewMode::Names | ViewMode::Cards if !kept => self.rest = view,
+            _ => {}
         }
     }
 }
@@ -70,7 +62,7 @@ pub(super) fn views_per_folder(cx: &App) -> bool {
 }
 
 impl Explorer {
-    /// Shows a tab's items (the active tab's by default) as a list, as a grid or in columns: from now on in the folder
+    /// Shows a tab's items (the active tab's by default) as a list, as tiles or in columns: from now on in the folder
     /// it is in, in the results it shows, or in all of the tab, as the module's notes say.
     pub fn set_view(&mut self, view: ViewMode, tab: Option<TabId>, cx: &mut Context<Self>) {
         // Columns are for walking about. A window that answers a program's dialog has none, and lists what it asks for.
@@ -149,7 +141,7 @@ impl Explorer {
             .filter(a_folders)
             .or(of_its_kind)
             .or_else(|| left.filter(a_folders))
-            .unwrap_or_else(|| tab.usual.list_or_grid())
+            .unwrap_or(tab.usual.rest)
     }
 
     /// The view kept for `folder` is gone: the tabs on it show it as they do the folders without one.

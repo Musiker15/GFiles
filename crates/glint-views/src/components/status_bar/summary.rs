@@ -27,7 +27,6 @@ fn format_duration(ms: f64) -> String {
 fn format_took(took: Duration) -> String {
     format_duration(took.as_secs_f64() * 1000.0)
 }
-use glint_model::store::ViewMode;
 use gpui_kit::SharedString;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -286,8 +285,8 @@ impl Summary {
                 elapsed: line.elapsed,
             }),
             lane: tab.id.to_string(),
-            thumbs_scope: if matches!(tab.view, ViewMode::Grid) {
-                format!("{}:grid", tab.view_key())
+            thumbs_scope: if tab.view.tiled() {
+                format!("{}:{}", tab.view_key(), tab.view.key())
             } else {
                 String::new()
             },
