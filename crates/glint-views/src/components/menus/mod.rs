@@ -19,6 +19,7 @@ pub mod head;
 mod in_dialog;
 mod item;
 pub(crate) mod kinds;
+mod left_out;
 mod of_the_app;
 mod open;
 mod opening;
@@ -59,6 +60,7 @@ pub use event::{CloudPin, CompressFormat, MenuEvent};
 pub use folder::{Connection, FolderCtx, FolderView, SidebarSeat, folder_menu};
 pub use item::{ItemCtx, item_menu, shell_menu_fits};
 pub use kinds::on_disk;
+pub use left_out::{Optional, leave_out};
 pub use of_the_app::{PlaceRows, also_for_places};
 pub use open::{OpenMenu, Opens};
 pub use running::{ask_for_properties, show_properties, use_properties};
@@ -418,9 +420,10 @@ impl MenuHost {
         with_head(nodes, head(), extra)
     }
 
-    /// `nodes` as this window has them: a window that answers a program's dialog can do less. `files` says that a file is
-    /// among what the menu is for.
+    /// `nodes` as this window has them: without what the app leaves out, and a window that answers a program's dialog can
+    /// do less. `files` says that a file is among what the menu is for.
     fn fitted(nodes: Vec<Node>, files: bool, cx: &App) -> Vec<Node> {
+        let nodes = left_out::as_chosen(nodes, cx);
         if try_explorer(cx).is_some_and(|explorer| explorer.read(cx).choosing().is_some()) {
             in_dialog::fitted(nodes, files)
         } else {

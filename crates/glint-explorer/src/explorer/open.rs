@@ -14,6 +14,7 @@ use crate::aware;
 use glint_core::access::Access;
 use glint_model::aware::Clip;
 use glint_model::entries::{FileEntry, is_archive_file, is_archived, is_closed, is_recycled};
+use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::paths::{into_text, is_gallery, is_recent, is_recycle_bin, is_shadow_path};
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
@@ -97,7 +98,8 @@ impl Explorer {
         })
     }
 
-    /// Enter or double-click on a row. A folder or an archive opens as a folder; a file opens with its app. The Recycle
+    /// Enter or double-click on a row. A folder or an archive opens as a folder (a folder in a tab of its own where that
+    /// is the habit); a file opens with its app. The Recycle
     /// Bin's items are looked at, not opened; items listed from the index in a closed folder can't be opened. Resolves
     /// whether something opened.
     ///
@@ -124,6 +126,10 @@ impl Explorer {
         // What another window opens, one that answers a program's dialog hands to the program.
         if self.choosing().is_some() && !entry.dir {
             return Self::choose(vec![entry.clone()], cx);
+        }
+        if entry.dir && habits().folders_in_new_tab && self.choosing().is_none() {
+            self.open_beside(Location::from_path(entry.path.clone()), true, cx);
+            return Task::ready(true);
         }
         // An archive opens like a folder.
         if entry.dir || is_archive_file(entry) {

@@ -7,7 +7,9 @@ use super::{
     SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Which, Window, calm,
     col, div, format_count, i18n, icon, into_text, isolate, rems, row_start, same_item, space, t, theme, uniform_list,
 };
+use crate::components::file_list::cells::drawn_names;
 use crate::components::menus::tooltip_under;
+use glint_model::habits::habits;
 
 impl ColumnsView {
     /// The rows `range` of a side column.
@@ -53,7 +55,7 @@ impl ColumnsView {
             Which::Parent => t!("{name}, in the folder above", name = name),
             Which::Next => t!("{name}, in the focused folder", name = name),
         };
-        let tip = isolate(name.clone());
+        let (shown, tip) = drawn_names(entry, habits().extensions);
         let id = match which {
             Which::Parent => ("columns-parent-row", index),
             Which::Next => ("columns-next-row", index),
@@ -116,7 +118,7 @@ impl ColumnsView {
                 this.rest_on_row(which, index, *hovered, cx);
             }))
             .child(glyph)
-            .child(div().min_w_0().flex_1().truncate().child(isolate(name)))
+            .child(div().min_w_0().flex_1().truncate().child(shown))
             .when(entry.dir, |row| {
                 row.child(
                     icon(if rtl {

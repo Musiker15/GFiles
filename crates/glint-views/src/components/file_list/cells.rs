@@ -3,6 +3,7 @@
 
 use super::layout::Dates;
 use super::{FileList, Frame, InsideInfo, Track};
+use crate::components::check_box::check_box;
 use crate::components::file_grid::thumbnail::thumbnail_square;
 use crate::components::menus::{on_disk, tooltip_under};
 use crate::components::row_facts::{Media, MediaCells, media_cells};
@@ -18,7 +19,7 @@ use glint_model::format::{format_date_shared, format_day_shared, format_full_dat
 use glint_model::groups::GroupHeader;
 use glint_model::marks::{Label, Marks, comment_brief, shown};
 use glint_model::num::{nearest_f32, nearest_f64, saturating_u32};
-use glint_model::paths::{into_text, parent_path};
+use glint_model::paths::{into_text, parent_path, shown_name};
 use gpui_kit::{HighlightStyle, StyledText};
 use std::collections::HashMap;
 use std::path::Path;
@@ -586,10 +587,38 @@ impl FileList {
         }
     }
 
+    /// The check box in place of the icon `mark` of a selected row, and of any other while the pointer is on its icon.
+    fn mark_or_box(mark: AnyElement, row: &RowCtx, cx: &mut Context<Self>) -> AnyElement {
+        const GROUP: &str = "file-list-mark";
+        let RowCtx { frame, entry, i, t, .. } = *row;
+        let list = cx.weak_entity();
+        let toggle = move |window: &mut Window, cx: &mut App| {
+            list.update(cx, |list, cx| list.box_down(i, window, cx)).ok();
+        };
+        let name = SharedString::from(entry.name.clone());
+        let square = check_box(("file-list-check", i), name, row.selected, t, toggle);
+        let cell = div().relative().flex_none().size(px(frame.box_px));
+        if row.selected {
+            return cell.child(square.absolute().inset_0()).into_any_element();
+        }
+        cell.group(GROUP)
+            .child(div().group_hover(GROUP, |mark| mark.opacity(0.)).child(mark))
+            .child(
+                square
+                    .absolute()
+                    .inset_0()
+                    .opacity(0.)
+                    .group_hover(GROUP, |square| square.opacity(1.)),
+            )
+            .into_any_element()
+    }
+
     /// The name's cell: the item's icon (a picture's or a video's own small image, a program's own icon, once it is in),
     /// then the name, or the box it is renamed in, and what is said of the item after it.
     fn name_cell(&self, row: &RowCtx, read: &mut RowRead, cx: &mut Context<Self>) -> Stateful<Div> {
         let RowCtx { frame, entry, i, t, .. } = *row;
+        #[cfg(test)]
+        crate::components::check_box::tests::row_drawn();
         let kind = kind_of(entry);
         let renaming = frame.renaming.as_deref() == Some(entry.path.as_path());
         let known = entry
@@ -610,11 +639,10 @@ impl FileList {
             .and_then(|(morph, along)| Some((morph.from(&entry.path, cx)?, *along)));
         let mark = match flying {
             Some((from, along)) => crate::stage::flown(mark, from, None, along).into_any_element(),
+            None if frame.habits.check_boxes && !renaming => Self::mark_or_box(mark, row, cx),
             None => mark,
         };
-        // The name as drawn, which is also its tooltip's text (so one string serves both).
-        let name_text = isolate(entry.name.clone());
-        let name_tip = name_text.clone();
+        let (name_text, name_tip) = drawn_names(entry, frame.habits.extensions);
         let mut name_cell = row_start()
             .id(("file-list-name", i))
             .gap(space(2.))
@@ -702,8 +730,8 @@ impl FileList {
                 MouseButton::Middle,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| this.row_down(i, event, window, cx)),
             );
-        let line = line.on_hover(cx.listener(move |this, hovered: &bool, _, cx| {
-            this.rest_on_row(i, *hovered, cx);
+        let line = line.on_hover(cx.listener(move |this, hovered: &bool, window, cx| {
+            this.rest_on_row(i, *hovered, window, cx);
             if let Some(path) = &folder {
                 this.hover_folder_row(path, *hovered, cx);
                 this.explorer.update(cx, |explorer, cx| {
@@ -990,6 +1018,18 @@ pub(super) fn where_track<E: Styled>(cell: E) -> E {
     let mut cell = cell.flex_1().min_w_0();
     cell.style().flex_grow = Some(0.9);
     cell
+}
+
+/// An item's name as it is drawn, and as its tooltip says it: that is the whole one. Drawn whole too, one string serves
+/// both.
+pub(crate) fn drawn_names(entry: &FileEntry, extensions: bool) -> (SharedString, SharedString) {
+    let whole = isolate(entry.name.clone());
+    let drawn = shown_name(&entry.name, entry.dir, extensions);
+    if drawn.len() == entry.name.len() {
+        (whole.clone(), whole)
+    } else {
+        (isolate(drawn.to_string()), whole)
+    }
 }
 
 #[cfg(test)]

@@ -12,8 +12,8 @@
 use super::choose::Choosing;
 use super::types::{Hit, Hits};
 use glint_model::entries::{
-    DiffStatus, EntryTest, FactsOf, FileEntry, MarkReads, MarksOf, MediaFacts, Reads, SizeOf, Sort, SortKey, TakenOf,
-    by_name, entry_order_by, is_hidden, matcher, matcher_marks,
+    DiffStatus, EntryTest, FactsOf, FileEntry, LeftOut, MarkReads, MarksOf, MediaFacts, Reads, SizeOf, Sort, SortKey,
+    TakenOf, by_name, entry_order_by, matcher, matcher_marks, shows,
 };
 use glint_model::groups::{GroupBy, GroupHeader, GroupedOrder, SizeOf as GroupSizeOf, group_order_marked};
 use glint_model::natural::NameKeys;
@@ -137,6 +137,8 @@ pub struct RowSpec {
     pub folders_first: bool,
     /// Settings → Files → Show hidden items.
     pub show_hidden: bool,
+    /// What is left out besides.
+    pub left_out: LeftOut,
     /// What another program's dialog asks for, in a window that answers it: the files it doesn't are left out.
     pub choosing: Option<Choosing>,
     /// The search box's text, narrowing what's shown (`matcher`: terms, `ext:pdf`, `size:>10mb`…).
@@ -170,6 +172,7 @@ impl Default for RowSpec {
             },
             folders_first: true,
             show_hidden: false,
+            left_out: LeftOut::default(),
             choosing: None,
             filter: String::new(),
             group: GroupBy::None,
@@ -307,7 +310,8 @@ impl Rows {
 
     /// Which rows these are: the same number is the same rows in the same order, and rows built again (sorted,
     /// filtered, read again) have another one. A selection that is a run of rows says which rows by it.
-    pub(super) fn id(&self) -> u64 {
+    #[must_use]
+    pub fn id(&self) -> u64 {
         self.id
     }
 
@@ -530,7 +534,11 @@ pub(super) fn build_rows_while(
     };
     let (mut hidden, mut other_kinds) = (0usize, 0usize);
     let diffs = spec.diffs.as_ref().map(|d| &d.comparison.diffs);
-    let narrowing = test.is_some() || !spec.show_hidden || spec.choosing.is_some() || diffs.is_some();
+    let narrowing = test.is_some()
+        || !spec.show_hidden
+        || spec.left_out != LeftOut::default()
+        || spec.choosing.is_some()
+        || diffs.is_some();
 
     let mut order: Option<Vec<u32>> = None;
     if narrowing {
@@ -644,7 +652,7 @@ fn grouped(sorted: &Rows, spec: &RowSpec, now: i64, mark_reads: Option<MarkReads
 struct Kept {
     /// Their positions in the listing, in its order.
     order: Vec<u32>,
-    /// How many were left out for being hidden.
+    /// How many were left out for being hidden, or what [`RowSpec::left_out`] says.
     hidden: usize,
     /// How many were left out only for being what a dialog doesn't ask for.
     other_kinds: usize,
@@ -664,7 +672,7 @@ fn kept_positions(
         if i % 8192 == 0 && !wanted() {
             return None;
         }
-        if !spec.show_hidden && is_hidden(entry) {
+        if !shows(entry, spec.show_hidden, spec.left_out) {
             hidden += 1;
             continue;
         }

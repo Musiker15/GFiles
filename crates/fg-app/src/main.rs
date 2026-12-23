@@ -2,6 +2,7 @@
 //! `GFiles --bench-scroll <folder>` runs the measured run on the folder (`fg_app::bench`) and quits.
 //! `GFiles --remove-integration` takes out what File Explorer and Windows run this copy for, shows nothing, and ends with 0,
 //! or with 1 if something was left.
+//! `GFiles --after=<process>` is how it starts itself again: it waits for that process to end and brings the tabs back.
 //! `GFiles --set-owner <sid> <item> <path>` is how it runs itself as an administrator: it gives the item to that account,
 //! shows nothing, and ends with 0 or the code of Windows' error (`fg_properties::owner_worker`).
 #![forbid(unsafe_code)]
@@ -41,7 +42,9 @@ fn main() {
         }
         return;
     }
-    let args = std::env::args_os().skip(1);
+    let mut args = std::env::args_os().skip(1).peekable();
+    // Started by the last one, which has to end first: this one would hand itself over to it.
+    let again = fg_shell::wait_for_the_last(args.peek().map(std::ffi::OsString::as_os_str));
     // One GFiles runs: a later start hands it its folders and ends here, before any window.
     let launched = match app::launched(args, app::measuring(), launch::begin) {
         Ok(launched) => launched,
@@ -50,7 +53,7 @@ fn main() {
             std::process::exit(2);
         }
     };
-    let code = app::run(launched);
+    let code = app::run(launched, again);
     if code != 0 {
         std::process::exit(code);
     }

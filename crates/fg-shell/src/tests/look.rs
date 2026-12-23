@@ -5,6 +5,7 @@ use crate::look::{self, Look};
 use fg_views::choices::{self, Choices, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar::{set_width, width};
+use glint_model::habits::{Dates, Habits, Sizes, habits};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -62,6 +63,16 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         toolbar: false,
         status_bar: false,
         start_pages: vec![String::new(), "C:\\x".into()],
+        habits: Habits {
+            hover_selects: true,
+            dot_files: false,
+            dates: Dates::Universal,
+            sizes: Sizes::Decimal,
+            ..Habits::default()
+        },
+        files_and_folders: true,
+        menu_left_out: ["pin".to_string(), "later".to_string()].into(),
+        language: Some("tr".into()),
     };
     visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);
@@ -86,6 +97,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         assert_eq!((width(cx), row_size(cx)), (px(320.), 4));
         assert_eq!(look::of_start(cx), expected);
         assert_eq!(*choices(cx), chosen);
+        assert_eq!(habits(), chosen.habits, "and lists behave so");
     });
     LOOK.set(None);
 }
@@ -130,16 +142,51 @@ fn one_bad_value_leaves_the_others() {
     assert_eq!(read.choices, expected);
 }
 
+#[test]
+fn habits_are_read_each_on_its_own() {
+    let own = fg_import::habits_of_files();
+    let read = |text: &str| look::parse(text.as_bytes()).choices.habits;
+    assert_eq!(read("{}"), own);
+    assert_eq!(read(r#"{"habits": 3}"#), own);
+    let some =
+        read(r#"{"habits": {"hover_selects": true, "check_boxes": "no", "extensions": false, "sizes": "binary"}}"#);
+    let expected = Habits {
+        hover_selects: true,
+        extensions: false,
+        sizes: Sizes::Binary,
+        ..own
+    };
+    assert_eq!(some, expected);
+    assert_eq!(
+        read(r#"{"habits": {"dates": "moon", "sizes": 4}}"#),
+        own,
+        "a format it doesn't know"
+    );
+}
+
+#[gpui_kit::test]
+fn lists_behave_as_in_files_before_anyone_chose(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _visual = open(cx, &disk(), "C:\\x");
+    assert_eq!(habits(), fg_import::habits_of_files());
+}
+
 #[gpui_kit::test]
 fn a_key_of_a_newer_version_survives_a_write(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let dir = Dir::new("newer");
-    std::fs::write(dir.file(), r#"{"sidebar_width": 300, "later": {"a": [1, "ä"]}}"#).unwrap();
+    std::fs::write(
+        dir.file(),
+        r#"{"sidebar_width": 300, "later": {"a": [1, "ä"]}, "habits": {"soon": 1}}"#,
+    )
+    .unwrap();
     let mut visual = open_with(cx, &dir.file());
     visual.update(|_, cx| choices::change(cx, |choices| choices.status_bar = false));
     wait(&mut visual, 600);
     let written: serde_json::Value = serde_json::from_slice(&std::fs::read(dir.file()).unwrap()).unwrap();
     assert_eq!(written["later"], serde_json::json!({"a": [1, "\u{e4}"]}));
+    assert_eq!(written["habits"]["soon"], 1);
+    assert_eq!(written["habits"]["blank_goes_up"], true);
     assert_eq!(
         (&written["status_bar"], &written["sidebar_width"]),
         (&false.into(), &300.0.into())
@@ -228,4 +275,25 @@ fn quitting_writes_what_was_still_waiting(cx: &mut TestAppContext) {
     frame(&mut visual);
     visual.update(|_, cx| look::flush(cx));
     assert_eq!(kept(&dir.file()).map(|look| look.sidebar_width), Some(301.));
+}
+
+#[test]
+fn the_language_is_read_without_the_rest_of_the_file() {
+    let dir = Dir::new("language");
+    let file = dir.file();
+    assert_eq!(look::language_in(&file), None, "there is no file");
+    for (text, language) in [
+        (r#"{"language": "tr"}"#, Some("tr")),
+        (
+            r#"{"sidebar_width": "wide", "language": "tr", "habits": 3}"#,
+            Some("tr"),
+        ),
+        (r#"{"language": 3}"#, None),
+        (r#"{"language": null}"#, None),
+        ("{}", None),
+        ("not a file of ours", None),
+    ] {
+        std::fs::write(&file, text).unwrap();
+        assert_eq!(look::language_in(&file).as_deref(), language, "{text}");
+    }
 }

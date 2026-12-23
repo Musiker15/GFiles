@@ -11,6 +11,7 @@ use super::tab::{PathSet, Step};
 use super::types::{
     Engine, ExplorerEvent, FindRun, ListError, ListKind, Listed, LoadState, Loaded, NavOptions, NoAccess, Notice, TabId,
 };
+use glint_model::habits::habits;
 use glint_model::location::Location;
 use gpui_kit::{Context, Task};
 use std::path::{Path, PathBuf};
@@ -218,7 +219,8 @@ enum Wanted {
 }
 
 /// What to select once the folder at `location` is open: what was asked for; on a refresh the selection kept; a new
-/// tab selects what it was opened with; going up selects the folder we came out of, the last one after several steps.
+/// tab selects what it was opened with; going up selects the folder we came out of, the last one after several steps,
+/// unless the habit is not to.
 fn wanted_selection(state: &super::tab::Tab, select: Option<&Vec<PathBuf>>, same: bool, location: &Location) -> Wanted {
     if let Some(select) = select {
         Wanted::Paths(select.clone())
@@ -229,7 +231,7 @@ fn wanted_selection(state: &super::tab::Tab, select: Option<&Vec<PathBuf>>, same
             Some(Step::Up { from }) => from,
             _ => &state.location,
         };
-        if !left.is_this_pc() && left.parent().same(location) {
+        if habits().select_left_folder && !left.is_this_pc() && left.parent().same(location) {
             // The folder left is an item of its parent's listing, named by its path.
             Wanted::Paths(vec![left.to_path_buf()])
         } else {

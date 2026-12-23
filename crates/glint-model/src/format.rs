@@ -17,21 +17,24 @@ use std::fmt::Write as _;
 use std::sync::{Arc, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use crate::habits::{Dates, Sizes, habits};
 use crate::i18n::{Language, count_text, fill};
 use chrono::{DateTime, Datelike, Local, NaiveDate, TimeZone, Timelike};
 use glint_win::locale::{DatePicture, Locale, Moment, Seconds, Setting};
 
 const UNITS: [&str; 6] = ["B", "KB", "MB", "GB", "TB", "PB"];
+const BINARY_UNITS: [&str; 6] = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
 const DAY: i64 = 86_400_000;
 const MINUTE: i64 = 60_000;
 /// How many formatted dates a cache holds before it is cleared.
 const MAX_CACHE_SIZE: usize = 4096;
 
-/// 1536 becomes "1.5 KB", and 12345678 becomes "12 MB". Plain bytes stay whole: "512 B".
+/// 1536 becomes "1.5 KB", and 12345678 becomes "12 MB". Plain bytes stay whole: "512 B". The [`habits`] say which units
+/// they are written in.
 // A value of 10 or more in its unit is rounded to a whole number: 12345678 gives "12 MB", not "11.8 MB".
 #[must_use]
 pub fn format_size(bytes: u64) -> String {
-    in_order(format_size_in(bytes, None), crate::i18n::current())
+    in_order(format_size_as(bytes, habits().sizes, None), crate::i18n::current())
 }
 
 /// `text`, a number and its unit or a time ("1.5 KB", "9:31 PM"), in that order in every language: in one that is written
@@ -46,9 +49,55 @@ fn in_order(text: String, language: Language) -> String {
     }
 }
 
+/// [`format_size`] in the units of `sizes`, and the digits as `locale` groups them.
+fn format_size_as(bytes: u64, sizes: Sizes, locale: Option<&str>) -> String {
+    match sizes {
+        Sizes::Windows => format_size_in(bytes, locale),
+        Sizes::Binary => format_size_by_1024(bytes, &BINARY_UNITS, locale),
+        Sizes::Decimal => format_size_by_1000(bytes, locale),
+    }
+}
+
+fn format_size_by_1000(bytes: u64, locale: Option<&str>) -> String {
+    if bytes < 1000 {
+        return format!("{bytes} B");
+    }
+    let bytes = u128::from(bytes);
+    let (mut unit, mut one) = (1, 1000u128);
+    while unit < UNITS.len() - 1 && bytes >= one * 1000 {
+        unit += 1;
+        one *= 1000;
+    }
+    write_size(
+        (bytes < 10 * one).then(|| (bytes * 10 + one / 2) / one),
+        || (bytes + one / 2) / one,
+        UNITS[unit],
+        locale,
+    )
+}
+
+/// `tenths` with a decimal, or without any what `whole` says, and the unit.
+fn write_size(tenths: Option<u128>, whole: impl FnOnce() -> u128, unit: &str, locale: Option<&str>) -> String {
+    let mut text = String::with_capacity(16);
+    if let Some(tenths) = tenths {
+        let _ = write!(text, "{}.{}", tenths / 10, tenths % 10);
+    } else {
+        let mut digits = [0u8; 20];
+        let whole = u64::try_from(whole()).unwrap_or(u64::MAX);
+        push_grouped(&mut text, ascii_digits(whole, &mut digits), locale);
+    }
+    text.push(' ');
+    text.push_str(unit);
+    text
+}
+
+fn format_size_in(bytes: u64, locale: Option<&str>) -> String {
+    format_size_by_1024(bytes, &UNITS, locale)
+}
+
 // Every visible row and tile calls this on every frame, so it makes one allocation (the text) and no call into
 // Windows. The rounding uses integers, and the digits are grouped using the locale's style, read once.
-fn format_size_in(bytes: u64, locale: Option<&str>) -> String {
+fn format_size_by_1024(bytes: u64, units: &[&str; 6], locale: Option<&str>) -> String {
     if bytes < 1024 {
         return format!("{bytes} B");
     }
@@ -64,20 +113,9 @@ fn format_size_in(bytes: u64, locale: Option<&str>) -> String {
         shift += 10;
     }
     let half = 1u128 << (shift - 1);
-    let mut text = String::with_capacity(16);
-    if whole < 10 << shift {
-        // The nearest tenth, taking the larger when two are equally near.
-        let tenths = u64::try_from((whole * 10 + half) >> shift).unwrap_or(u64::MAX);
-        let _ = write!(text, "{}.{}", tenths / 10, tenths % 10);
-    } else {
-        // Halves go up.
-        let rounded = u64::try_from((whole + half) >> shift).unwrap_or(u64::MAX);
-        let mut digits = [0u8; 20];
-        push_grouped(&mut text, ascii_digits(rounded, &mut digits), locale);
-    }
-    text.push(' ');
-    text.push_str(UNITS[unit]);
-    text
+    // The nearest tenth, taking the larger when two are equally near. Whole numbers: halves go up.
+    let tenths = (whole < 10 << shift).then(|| (whole * 10 + half) >> shift);
+    write_size(tenths, || (whole + half) >> shift, units[unit], locale)
 }
 
 /// A count in the user's own grouping: 1234 becomes "1,234" in en-US.
@@ -195,10 +233,72 @@ pub(crate) fn number_text(x: f64) -> String {
 ///
 /// `ms` is Unix milliseconds, and 0 means no date at all, which gives an empty string. `now` is the time to judge
 /// "today" against; `None` means the clock, and then the labels are cached (per language, since "Today" is a word).
-/// `language` is the interface language for "Today" and "Yesterday".
+/// `language` is the interface language for "Today" and "Yesterday". The [`habits`] may choose another form than this.
 #[must_use]
 pub fn format_date(ms: i64, now: Option<i64>, language: Language) -> String {
-    format_date_in(ms, now, None, language)
+    match habits().dates {
+        Dates::Named => format_date_in(ms, now, None, language),
+        dates => format_date_shared_as(ms, now.unwrap_or_else(now_ms), dates, language).to_string(),
+    }
+}
+
+/// `ms`, which isn't 0, in the form `dates`, with "5 minutes ago" judged against `now`.
+fn format_date_as(ms: i64, now: i64, dates: Dates, locale: Option<&str>, language: Language) -> String {
+    let Some(date) = local_datetime(ms) else {
+        return String::new();
+    };
+    match dates {
+        Dates::Named => format_date_with_today(ms, local_midnight(now), locale, language),
+        Dates::Relative => {
+            relative(ms, now, locale, language).unwrap_or_else(|| in_order(format_long_date(&date, locale), language))
+        }
+        Dates::System => {
+            let time = format_time(&date, locale, Seconds::Hidden);
+            in_order(format!("{} {time}", format_short_date(&date, locale)), language)
+        }
+        Dates::Universal => numbers_in_order(date.format("%Y-%m-%d %H:%M:%S").to_string(), language),
+    }
+}
+
+/// Digits, which are read from the left in every language, though nothing but [`in_order`]'s marks keeps the day before
+/// the time in one that is written from the right.
+fn numbers_in_order(text: String, language: Language) -> String {
+    if crate::i18n::is_rtl(language) {
+        format!("\u{202A}{text}\u{202C}")
+    } else {
+        text
+    }
+}
+
+/// How long ago `ms` was, for a week: "5 minutes ago". None for what is older or still to come. Files counts so
+/// (`ApplicationDateTimeFormatter.cs`): whole days are 24 hours, whatever the calendar says.
+fn relative(ms: i64, now: i64, locale: Option<&str>, language: Language) -> Option<String> {
+    let seconds = now.checked_sub(ms).filter(|ago| (0..7 * DAY).contains(ago))? / 1000;
+    let (n, one, other) = match seconds {
+        0 => return Some(crate::i18n::translate(language, crate::english!("Now")).to_string()),
+        1..60 => (
+            seconds,
+            crate::english!("{n} second ago"),
+            crate::english!("{n} seconds ago"),
+        ),
+        60..3600 => (
+            seconds / 60,
+            crate::english!("{n} minute ago"),
+            crate::english!("{n} minutes ago"),
+        ),
+        3600..86_400 => (
+            seconds / 3600,
+            crate::english!("{n} hour ago"),
+            crate::english!("{n} hours ago"),
+        ),
+        _ => (
+            seconds / 86_400,
+            crate::english!("{n} day ago"),
+            crate::english!("{n} days ago"),
+        ),
+    };
+    let n = usize::try_from(n).ok()?;
+    Some(plural_sentence_in(n, one, other, &[], locale, language))
 }
 
 fn format_date_in(ms: i64, now: Option<i64>, locale: Option<&str>, language: Language) -> String {
@@ -250,19 +350,60 @@ fn dated_in(ms: i64, today: i64, locale: Option<&str>) -> Option<Dated> {
 /// so a repeated date costs a hash lookup and a reference count, with no allocation.
 #[must_use]
 pub fn format_date_shared(ms: i64, now: i64, language: Language) -> Arc<str> {
+    format_date_shared_as(ms, now, habits().dates, language)
+}
+
+fn format_date_shared_as(ms: i64, now: i64, dates: Dates, language: Language) -> Arc<str> {
     if ms == 0 {
         return empty_text();
     }
-    cached_date(ms, now, None, language)
+    if dates == Dates::Named {
+        return cached_date(ms, now, None, language);
+    }
+    // It ages, so it isn't kept.
+    if dates == Dates::Relative
+        && let Some(text) = relative(ms, now, None, language)
+    {
+        return text.into();
+    }
+    // Universal has seconds. The others are the same for all of a minute.
+    let step = if dates == Dates::Universal { 1000 } else { MINUTE };
+    let key = (dates, ms.div_euclid(step), language);
+    with_cache(|cache| {
+        if let Some(hit) = cache.others.get(&key) {
+            return hit.clone();
+        }
+        if cache.others.len() >= MAX_CACHE_SIZE {
+            cache.others.clear();
+        }
+        let text: Arc<str> = format_date_as(ms, now, dates, None, language).into();
+        cache.others.insert(key, text.clone());
+        text
+    })
 }
 
 /// The day of [`format_date_shared`] without the time, for where there is no room for both: "Yesterday", "Oct 3, 2026".
 /// Today it is the time instead: "9:31 PM".
 #[must_use]
 pub fn format_day_shared(ms: i64, now: i64, language: Language) -> Arc<str> {
+    format_day_shared_as(ms, now, habits().dates, language)
+}
+
+fn format_day_shared_as(ms: i64, now: i64, dates: Dates, language: Language) -> Arc<str> {
     let Some(date) = local_datetime(ms).filter(|_| ms != 0) else {
         return empty_text();
     };
+    match dates {
+        Dates::Named => {}
+        Dates::Universal => return numbers_in_order(date.format("%Y-%m-%d").to_string(), language).into(),
+        Dates::Relative | Dates::System => {
+            let ago = (dates == Dates::Relative)
+                .then(|| relative(ms, now, None, language))
+                .flatten();
+            let day = || with_cache(|cache| in_order(day_cached(cache, &date).clone(), language));
+            return ago.unwrap_or_else(day).into();
+        }
+    }
     with_cache(|cache| {
         let today = today_start_cached(cache, now);
         if ms >= today && ms < cache.today_end {
@@ -360,6 +501,8 @@ struct DateCache {
     /// Short labels by minute (Unix milliseconds / 60,000) and language.
     short_cur: HashMap<(i64, Language), Arc<str>>,
     short_prev: HashMap<(i64, Language), Arc<str>>,
+    /// The labels in the forms an app can choose instead, by the form, the minute or second, and the language.
+    others: HashMap<(Dates, i64, Language), Arc<str>>,
     full_cur: HashMap<i64, Arc<str>>,
     full_prev: HashMap<i64, Arc<str>>,
     /// User-locale formatted times by minute-of-day (0..1440): at most 1,440 entries.

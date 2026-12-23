@@ -24,6 +24,8 @@ use std::rc::Rc;
 /// (`glint_kit::testing::init`), the settings without Mica, and core without its housekeeping threads. After this a
 /// test can open windows.
 pub fn init(cx: &mut App) {
+    // How lists behave is the process's: a test that set it would change the next one's.
+    glint_model::habits::set_habits(glint_model::habits::Habits::default());
     glint_kit::testing::init(cx);
     state::init(cx);
     state::update(cx, |settings| settings.backdrop = Backdrop::Solid);

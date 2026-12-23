@@ -1,15 +1,130 @@
 //! What a list shows of files and folders.
 
 use super::rows::{self, Row};
+use crate::choices::{self, choices};
+use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_model::habits::Sizes;
+
+/// What a format for sizes is called.
+#[must_use]
+pub fn size_name(sizes: Sizes) -> SharedString {
+    match sizes {
+        Sizes::Windows => t!("As in Windows (1 KB is 1024 bytes)"),
+        Sizes::Binary => t!("Binary (1 KiB is 1024 bytes)"),
+        Sizes::Decimal => t!("Decimal (1 KB is 1000 bytes)"),
+    }
+}
 
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
+    let mut rows = shown(cx);
+    rows.extend(clicks(cx));
+    rows
+}
+
+/// What a click opens, and what the pointer and a new tab do.
+fn clicks(cx: &App) -> Vec<Row> {
+    let one_click = vec![
+        rows::habit("click-files", t!("Files"), |h| &mut h.click_opens_files, cx),
+        rows::habit("click-folders", t!("Folders"), |h| &mut h.click_opens_folders, cx),
+    ];
+    vec![
+        rows::expander("one-click", t!("Open items with a single click"), one_click)
+            .hint(t!("Ctrl and Shift still select"))
+            .sign(IconName::MousePointerClick),
+        rows::habit(
+            "check-boxes",
+            t!("Show check boxes when selecting items"),
+            |h| &mut h.check_boxes,
+            cx,
+        )
+        .hint(t!("Also on the item the pointer is on"))
+        .sign(IconName::CircleCheck),
+        rows::habit(
+            "hover-selects",
+            t!("Select files and folders when hovering over them"),
+            |h| &mut h.hover_selects,
+            cx,
+        )
+        .hint(t!("Once the pointer has rested on one for a second"))
+        .sign(IconName::ListChecks),
+        rows::habit(
+            "blank-goes-up",
+            t!("Double-click a blank space to go up one folder"),
+            |h| &mut h.blank_goes_up,
+            cx,
+        )
+        .sign(IconName::ArrowUp),
+        rows::habit(
+            "folders-in-new-tab",
+            t!("Open folders in a new tab"),
+            |h| &mut h.folders_in_new_tab,
+            cx,
+        )
+        .sign(IconName::FolderOpen),
+        rows::habit(
+            "select-left-folder",
+            t!("Select the previous folder when going up"),
+            |h| &mut h.select_left_folder,
+            cx,
+        )
+        .hint(t!("The list scrolls to it"))
+        .sign(IconName::FolderInput),
+    ]
+}
+
+/// What a list shows of an item.
+fn shown(cx: &App) -> Vec<Row> {
+    let hidden = state::settings(cx).show_hidden;
     vec![
         rows::flag("hidden", t!("Show hidden items"), |s| &mut s.show_hidden, cx)
             .hint(t!("Files and folders that Windows marks as hidden"))
             .sign(IconName::Eye),
+        rows::habit(
+            "system-files",
+            t!("Show protected system files"),
+            |h| &mut h.system_files,
+            cx,
+        )
+        .hint(t!("Hidden files that Windows itself needs, such as desktop.ini"))
+        .sign(IconName::Shield)
+        .fixed(!hidden),
+        rows::habit(
+            "dot-files",
+            t!("Show files starting with a dot"),
+            |h| &mut h.dot_files,
+            cx,
+        )
+        .hint(t!("Files and folders such as .gitignore and .config"))
+        .sign(IconName::Ellipsis),
+        rows::habit(
+            "extensions",
+            t!("Show extensions for known file types"),
+            |h| &mut h.extensions,
+            cx,
+        )
+        .hint(t!(
+            "Without them the whole name is in the tooltip and in the rename box"
+        ))
+        .sign(IconName::FileType),
+        rows::habit(
+            "warn-extension",
+            t!("Show warning when changing file extensions"),
+            |h| &mut h.warn_extension,
+            cx,
+        )
+        .hint(t!("When a file is renamed in the list or among the tiles"))
+        .sign(IconName::TriangleAlert),
+        rows::choice(
+            "sizes",
+            t!("Size format"),
+            &choices(cx).habits.sizes,
+            Sizes::ALL.map(|sizes| (sizes, size_name(sizes))).to_vec(),
+            |sizes, cx| choices::change(cx, |choices| choices.habits.sizes = sizes),
+        )
+        .sign(IconName::HardDrive),
         rows::flag(
             "thumbnails",
             t!("Thumbnails in the list"),

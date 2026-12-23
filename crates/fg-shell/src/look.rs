@@ -1,6 +1,6 @@
 //! What GFiles keeps of its look that Glint has no place for: how wide the sidebar is and whether it shows, how high the
-//! rows are, whether the bars show, and what is chosen for the home page, the sidebar and the start. It is a file beside
-//! Glint's saved state, read before the first frame and written once nothing has changed for a moment.
+//! rows are, whether the bars show, how lists behave, and what is chosen for the home page, the sidebar and the start. It
+//! is a file beside Glint's saved state, read before the first frame and written once nothing has changed for a moment.
 
 use crate::window::FilesWindow;
 use crate::{NAME, keeps};
@@ -10,6 +10,7 @@ use fg_views::sidebar;
 use glint_explorer::persistence;
 use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
+use glint_model::habits::{Dates, Habits, SWITCHES, Sizes};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -60,8 +61,52 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             toolbar: flag("toolbar_shown", own.choices.toolbar),
             status_bar: flag("status_bar", own.choices.status_bar),
             start_pages: words(&read, "start_pages").unwrap_or(own.choices.start_pages),
+            habits: habits_in(&read, own.choices.habits),
+            files_and_folders: flag("files_and_folders", own.choices.files_and_folders),
+            menu_left_out: words(&read, "menu_left_out").map_or(own.choices.menu_left_out, BTreeSet::from_iter),
+            language: language(&read),
         },
     }
+}
+
+/// The language that was chosen, if one was. Before anything else of the app: the first text drawn is in it already.
+#[must_use]
+pub fn language_of_start() -> Option<String> {
+    language_in(&persistence::state_path()?.with_file_name(FILE))
+}
+
+/// The language that `file` has.
+pub(crate) fn language_in(file: &Path) -> Option<String> {
+    language(&serde_json::from_slice(&std::fs::read(file).ok()?).ok()?)
+}
+
+fn language(read: &Value) -> Option<String> {
+    read.get("language").and_then(Value::as_str).map(String::from)
+}
+
+/// How lists behave by what `read` says, and by `own` where it says nothing.
+fn habits_in(read: &Value, own: Habits) -> Habits {
+    let read = &read["habits"];
+    let mut habits = own;
+    for (key, switch) in SWITCHES {
+        if let Some(on) = read[key].as_bool() {
+            *switch(&mut habits) = on;
+        }
+    }
+    habits.dates = read["dates"].as_str().and_then(Dates::of_key).unwrap_or(own.dates);
+    habits.sizes = read["sizes"].as_str().and_then(Sizes::of_key).unwrap_or(own.sizes);
+    habits
+}
+
+/// `habits` as they are kept, beside what else a newer version `had` there.
+fn habits_out(mut habits: Habits, had: Option<&Value>) -> Value {
+    let mut all = had.and_then(Value::as_object).cloned().unwrap_or_default();
+    for (key, switch) in SWITCHES {
+        all.insert(key.into(), (*switch(&mut habits)).into());
+    }
+    all.insert("dates".into(), habits.dates.key().into());
+    all.insert("sizes".into(), habits.sizes.key().into());
+    Value::Object(all)
 }
 
 /// The words of the list `key`, if it is one.
@@ -205,6 +250,10 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "hidden_sections": look.choices.hidden_sections,
         "status_bar": look.choices.status_bar,
         "start_pages": look.choices.start_pages,
+        "habits": habits_out(look.choices.habits, others.get("habits")),
+        "files_and_folders": look.choices.files_and_folders,
+        "menu_left_out": look.choices.menu_left_out,
+        "language": look.choices.language,
     });
     let mut all = others.clone();
     if let Value::Object(ours) = ours {

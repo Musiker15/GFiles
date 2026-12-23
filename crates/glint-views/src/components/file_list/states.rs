@@ -263,15 +263,15 @@ impl FileList {
                 .aria_label(t!("This folder only has hidden items."))
                 .child(faded(t, IconName::EyeOff))
                 .child(title(t, t!("This folder only has hidden items.")))
-                .child(
+                .children(super::calm::hidden_would_show(view.id, cx).then(|| {
                     Button::new("file-list-show-hidden")
                         .outline()
                         .small()
                         .label(t!("Show hidden items"))
                         .on_click(cx.listener(|_, _, _, cx| {
                             state::update(cx, |settings| settings.show_hidden = true);
-                        })),
-                )
+                        }))
+                }))
                 .test_support()
                 .into_any_element();
         }

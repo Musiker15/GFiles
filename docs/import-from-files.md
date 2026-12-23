@@ -25,18 +25,39 @@ the same name. A click on the label in the sidebar finds both.
 
 | Group | What it covers |
 | :--- | :--- |
-| Appearance | Theme, Mica, font, toolbar, status bar, size of the rows, info pane |
-| Files and folders | Hidden items, asking before something goes to the Recycle Bin, thumbnails |
+| Appearance | Theme, Mica, font, toolbar, status bar and how it counts items, size of the rows, info pane |
+| Files and folders | Hidden items, system files, files starting with a dot, extensions and the warning when one changes, asking before something goes to the Recycle Bin, thumbnails, the formats of dates and sizes, opening with one click, check boxes, selecting by hovering, what a double click on empty space does, new tabs, going up, the entries of the context menu |
 | Layout | Sorting, grouping, folders first, a layout for each folder or one for all, columns with their order and width, size of the tiles |
 | Sidebar and home page | Width, whether the sidebar is open, which sections and widgets show, which sections are folded |
 | Starting and closing | Bringing tabs back or opening pages you chose, running on when the window is closed, the icon in the notification area |
 
+Two of these work a little differently here:
+
+- Files can open things with one click for touch alone, which is what it begins with. GFiles makes no difference between
+  a finger and a mouse, so one click only comes along if Files does it with a mouse.
+- The formats of dates and sizes only come along if you chose one in Files.
+
 ## What stays behind
 
 The dialog lists the settings you changed in Files that GFiles has no counterpart for. Some examples are the column
-"Date created", showing protected system files, colors and the background image. Acrylic becomes Mica, which
+"Date created", folder aliases, colors and the background image. Acrylic becomes Mica, which
 is the closest GFiles has. Keyboard shortcuts, the buttons of the toolbar, layouts of single folders, open tabs and
-the history aren't imported either.
+the history aren't imported either. Files keeps its language where only Windows gets at it, so you choose that under
+Settings, General.
+
+These settings of Files are planned for [stage 3](roadmap.md#stages): alternate data streams, folder aliases, files
+before folders, groups by day, month or year, columns as wide as what is in them, two panes in every new tab, and the
+buttons for tabs and running operations.
+
+A few won't come, because GFiles works differently there:
+
+| Setting in Files | In GFiles |
+| :--- | :--- |
+| Smooth scrolling | Lists follow the wheel or the touchpad at once |
+| Search in natural language | Search is by name, content and [filters](features.md) |
+| Size of the thumbnail cache | GFiles uses the thumbnails Windows keeps, and a small cache in memory with a fixed limit |
+| Direction in which the mouse wheel goes through the tabs | The wheel doesn't switch tabs |
+| One click in the columns view | A click on a folder always opens it in the next column |
 
 ## If the tags can't be read
 

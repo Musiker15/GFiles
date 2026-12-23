@@ -234,19 +234,34 @@ pub struct Choice {
     id: &'static str,
     label: SharedString,
     run: MainAction,
+    /// Whether Escape, the close button and the backdrop do what it does.
+    leaves: bool,
 }
 
 impl Choice {
     /// The button `id`, which says `label` and does `run` once the dialog is closed.
     pub fn new(id: &'static str, label: SharedString, run: impl Fn(&mut Window, &mut App) + 'static) -> Self {
         let run = std::rc::Rc::new(run);
-        Self { id, label, run }
+        Self {
+            id,
+            label,
+            run,
+            leaves: false,
+        }
     }
 
     /// The button `id`, which says `label` and only closes the dialog, as Escape does.
     #[must_use]
     pub fn leave(id: &'static str, label: SharedString) -> Self {
-        Self::new(id, label, |_, _| {})
+        Self::leave_and(id, label, |_, _| {})
+    }
+
+    /// The button `id`, which says `label` and does `run` once the dialog is closed, as leaving it any other way does.
+    pub fn leave_and(id: &'static str, label: SharedString, run: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        Self {
+            leaves: true,
+            ..Self::new(id, label, run)
+        }
     }
 
     fn take(&self, window: &mut Window, cx: &mut App) {
@@ -291,6 +306,7 @@ pub fn choose(
 ) {
     window.open_dialog(cx, move |dialog, _window, _cx| {
         let on_enter = main.clone();
+        let on_leave = others.iter().find(|choice| choice.leaves).cloned();
         let main_button = match question {
             Question::Plain => main.button().primary(),
             Question::Danger => main.button().danger(),
@@ -299,6 +315,12 @@ pub fn choose(
             .title(title.clone())
             .right_to_left(i18n::is_rtl())
             .w(px(440.))
+            .on_cancel(move |_, window, cx| {
+                if let Some(leave) = &on_leave {
+                    (leave.run)(window, cx);
+                }
+                true
+            })
             // Enter is the main button, unless that button destroys something that can't be taken back: then
             // only a deliberate click does it, and Enter does nothing (Escape still cancels).
             .on_ok(move |_, window, cx| {

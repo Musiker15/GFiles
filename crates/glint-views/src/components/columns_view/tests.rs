@@ -362,6 +362,27 @@ fn hidden_items_show_only_when_the_setting_says_so_without_listing_again(cx: &mu
 }
 
 #[gpui_kit::test]
+fn the_columns_follow_when_dot_files_go(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = setup(cx, false);
+    rig.navigate(ME);
+    rig.focus_item(PROJECTS);
+    rig.visual
+        .update(|_, cx| state::update(cx, |settings| settings.show_hidden = true));
+    settle(&mut rig.visual);
+    assert!(rig.names(Which::Next).contains(&".secret".to_string()));
+    rig.visual.update(|_, cx| {
+        glint_model::habits::set_habits(glint_model::habits::Habits {
+            dot_files: false,
+            ..Default::default()
+        });
+        state::update(cx, |_| {});
+    });
+    settle(&mut rig.visual);
+    assert!(!rig.names(Which::Next).contains(&".secret".to_string()));
+}
+
+#[gpui_kit::test]
 fn a_listing_that_arrives_late_for_another_folder_is_dropped(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut rig = setup(cx, false);

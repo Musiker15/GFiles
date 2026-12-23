@@ -32,6 +32,7 @@ pub mod format;
 pub mod front_matter;
 pub mod grid;
 pub mod groups;
+pub mod habits;
 pub mod hex;
 pub mod i18n;
 pub mod json_tree;

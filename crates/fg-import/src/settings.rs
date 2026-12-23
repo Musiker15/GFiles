@@ -5,6 +5,7 @@ use glint_model::columns::ColumnId;
 use glint_model::entries::{Sort, SortKey};
 use glint_model::grid::{TILE_SIZES, TileSize};
 use glint_model::groups::GroupBy;
+use glint_model::habits::{Dates, Habits, SWITCHES, Sizes};
 use glint_model::num::nearest_f32;
 use glint_model::store::{Backdrop, ColumnWidths, Settings, Theme};
 use serde_json::{Map, Value};
@@ -45,6 +46,26 @@ pub struct Choices {
     pub status_bar: bool,
     /// What opens at a start that brings no tabs back, each in a tab. Empty for what Glint's settings say.
     pub start_pages: Vec<String>,
+    /// How lists behave.
+    pub habits: Habits,
+    /// The status bar counts files and folders apart.
+    pub files_and_folders: bool,
+    /// The entries the context menu leaves out.
+    pub menu_left_out: BTreeSet<String>,
+    /// The language's code, or none for that of Windows.
+    pub language: Option<String>,
+}
+
+/// How lists behave in Files, but with dates and sizes written as before anyone has chosen.
+#[must_use]
+pub fn habits_of_files() -> Habits {
+    Habits {
+        system_files: false,
+        warn_extension: true,
+        blank_goes_up: true,
+        check_boxes: true,
+        ..Habits::default()
+    }
 }
 
 impl Default for Choices {
@@ -56,6 +77,10 @@ impl Default for Choices {
             toolbar: true,
             status_bar: true,
             start_pages: Vec::new(),
+            habits: habits_of_files(),
+            files_and_folders: false,
+            menu_left_out: BTreeSet::new(),
+            language: None,
         }
     }
 }
@@ -147,6 +172,26 @@ pub enum Set {
     },
     /// Whether the status bar is shown.
     StatusBar(bool),
+    /// Whether the status bar counts files and folders apart.
+    CountParts(bool),
+    /// A switch for how lists behave.
+    Habit {
+        /// Its word in [`SWITCHES`].
+        key: &'static str,
+        /// Whether it is on.
+        on: bool,
+    },
+    /// How dates are written.
+    Dates(Dates),
+    /// How sizes are written.
+    Sizes(Sizes),
+    /// Whether the context menu has an entry.
+    MenuEntry {
+        /// The entry.
+        key: &'static str,
+        /// Whether it is there.
+        shown: bool,
+    },
     /// What opens at a start that brings no tabs back.
     StartPages(Vec<String>),
     /// Whether the last tabs open again.
@@ -196,6 +241,17 @@ impl Set {
                 shown: !look.choices.hidden_sections.contains(*key),
             },
             Self::StatusBar(_) => Self::StatusBar(look.choices.status_bar),
+            Self::CountParts(_) => Self::CountParts(look.choices.files_and_folders),
+            Self::Habit { key, .. } => Self::Habit {
+                key,
+                on: *switch(&mut { look.choices.habits }, key)?,
+            },
+            Self::Dates(_) => Self::Dates(look.choices.habits.dates),
+            Self::Sizes(_) => Self::Sizes(look.choices.habits.sizes),
+            Self::MenuEntry { key, .. } => Self::MenuEntry {
+                key,
+                shown: !look.choices.menu_left_out.contains(*key),
+            },
             Self::StartPages(_) => Self::StartPages(look.choices.start_pages.clone()),
             Self::RestoreTabs(_) => Self::RestoreTabs(settings.startup.restore_tabs),
             Self::KeepInTray(_) => Self::KeepInTray(settings.startup.keep_in_tray),
@@ -213,6 +269,12 @@ fn width_of(widths: &mut ColumnWidths, column: ColumnId) -> Option<&mut Option<f
         ColumnId::Label => Some(&mut widths.label),
         _ => None,
     }
+}
+
+/// The switch that is kept as `key`.
+fn switch<'a>(habits: &'a mut Habits, key: &str) -> Option<&'a mut bool> {
+    let (_, field) = SWITCHES.iter().find(|(own, _)| *own == key)?;
+    Some(field(habits))
 }
 
 /// Takes `key` out of what is `hidden`, or puts it in.
@@ -268,6 +330,15 @@ impl Change {
             Set::Part { key, shown } => show(&mut look.choices.hidden_parts, key, *shown),
             Set::ShownSection { key, shown } => show(&mut look.choices.hidden_sections, key, *shown),
             Set::StatusBar(shown) => look.choices.status_bar = *shown,
+            Set::CountParts(apart) => look.choices.files_and_folders = *apart,
+            Set::Habit { key, on } => {
+                if let Some(switch) = switch(&mut look.choices.habits, key) {
+                    *switch = *on;
+                }
+            }
+            Set::Dates(dates) => look.choices.habits.dates = *dates,
+            Set::Sizes(sizes) => look.choices.habits.sizes = *sizes,
+            Set::MenuEntry { key, shown } => show(&mut look.choices.menu_left_out, key, *shown),
             Set::StartPages(pages) => look.choices.start_pages.clone_from(pages),
             Set::RestoreTabs(on) => settings.startup.restore_tabs = *on,
             Set::KeepInTray(on) => settings.startup.keep_in_tray = *on,
@@ -330,6 +401,8 @@ pub fn map(files: &Map<String, Value>, now: &Settings, look: &WindowLook) -> Map
     };
     read.window();
     read.items();
+    read.habits();
+    read.menus();
     read.layout();
     read.columns();
     read.sidebar();
@@ -355,6 +428,12 @@ impl Reader<'_> {
             None | Some(Value::Null) => defaults::of(key).map_or(Value::Null, defaults::Own::value),
             Some(value) => value.clone(),
         }
+    }
+
+    /// Whether `key` has a value in Files' file.
+    fn chosen(&mut self, key: &'static str) -> bool {
+        self.used.insert(key);
+        self.files.get(key).is_some_and(|value| !value.is_null())
     }
 
     fn flag(&mut self, key: &'static str) -> Option<bool> {
@@ -421,6 +500,12 @@ impl Reader<'_> {
         self.set(Group::Look, shown.map(Set::InfoPane));
         let shown = self.flag("ShowStatusBar");
         self.set(Group::Look, shown.map(Set::StatusBar));
+        let apart = match self.number("StatusBarItemCountFormat") {
+            Some(0) => Some(false),
+            Some(1) => Some(true),
+            _ => None,
+        };
+        self.set(Group::Look, apart.map(Set::CountParts));
     }
 
     fn items(&mut self) {
@@ -439,6 +524,76 @@ impl Reader<'_> {
         self.set(Group::Files, asks.map(Set::ConfirmDelete));
         let shown = self.flag("ShowThumbnails");
         self.set(Group::Files, shown.map(Set::Thumbnails));
+    }
+
+    fn habits(&mut self) {
+        /// Files' switches, and their words in GFiles.
+        const SAME: [(&str, &str); 10] = [
+            ("ShowProtectedSystemFiles", "system_files"),
+            ("ShowDotFiles", "dot_files"),
+            ("ShowFileExtensions", "extensions"),
+            ("ShowFileExtensionWarning", "warn_extension"),
+            ("ShowCheckboxesWhenSelectingItems", "check_boxes"),
+            ("SelectFilesOnHover", "hover_selects"),
+            ("DoubleClickToGoUp", "blank_goes_up"),
+            ("OpenFoldersInNewTab", "folders_in_new_tab"),
+            ("ScrollToPreviousFolderWhenNavigatingUp", "select_left_folder"),
+            ("AlwaysSwitchToNewlyOpenedTab", "follow_new_tab"),
+        ];
+        /// `SingleClickOpenMode.cs`: never, with a finger alone, with a mouse alone, always.
+        const CLICKS: [(&str, &str); 2] = [
+            ("OpenFilesWithSingleClick", "click_opens_files"),
+            ("OpenFoldersWithSingleClick", "click_opens_folders"),
+        ];
+        for (name, key) in SAME {
+            let on = self.flag(name);
+            self.set(Group::Files, on.map(|on| Set::Habit { key, on }));
+        }
+        for (name, key) in CLICKS {
+            let on = match self.number(name) {
+                Some(0 | 1) => Some(false),
+                Some(2 | 3) => Some(true),
+                _ => None,
+            };
+            self.set(Group::Files, on.map(|on| Set::Habit { key, on }));
+        }
+        // Files begins with formats of its own. Nobody asked for those, so only one that was chosen counts.
+        if self.chosen("DateTimeFormat") {
+            let dates = match self.number("DateTimeFormat") {
+                Some(0) => Some(Dates::Relative),
+                Some(1) => Some(Dates::System),
+                Some(2) => Some(Dates::Universal),
+                _ => None,
+            };
+            self.set(Group::Files, dates.map(Set::Dates));
+        }
+        if self.chosen("SizeUnitFormat") {
+            let sizes = match self.number("SizeUnitFormat") {
+                Some(0) => Some(Sizes::Binary),
+                Some(1) => Some(Sizes::Decimal),
+                _ => None,
+            };
+            self.set(Group::Files, sizes.map(Set::Sizes));
+        }
+    }
+
+    fn menus(&mut self) {
+        /// The entries of the context menu, and their words in GFiles.
+        const ENTRIES: [(&str, &str); 9] = [
+            ("ShowCopyPath", "copy-path"),
+            ("ShowPinToSideBar", "pin"),
+            ("ShowEditTagsMenu", "marks"),
+            ("ShowOpenInNewTab", "new-tab"),
+            ("ShowOpenInNewPane", "other-pane"),
+            ("ShowOpenTerminal", "terminal"),
+            ("ShowSendToMenu", "copy-to"),
+            ("ShowCompressionOptions", "compress"),
+            ("ShowOpenInNewWindow", "new-window"),
+        ];
+        for (name, key) in ENTRIES {
+            let shown = self.flag(name);
+            self.set(Group::Files, shown.map(|shown| Set::MenuEntry { key, shown }));
+        }
     }
 
     fn layout(&mut self) {

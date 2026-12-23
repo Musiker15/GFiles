@@ -3,6 +3,7 @@
 
 use crate::restore_guard::Restore;
 use crate::window::{FilesWindow, Parts};
+use fg_views::choices;
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::NavToolbar;
 use fg_views::sidebar::FilesSidebar;
@@ -23,6 +24,7 @@ use glint_views::components::file_grid::thumbnail::{self, ThumbSource};
 use glint_views::testing;
 use gpui_kit::test::TestWindowExt;
 use gpui_kit::{TestAppContext, VisualTestContext};
+use std::path::Path;
 use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
@@ -135,9 +137,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::drives::init(cx);
         // Never Windows' own window.
         cx.set_global(crate::drives::Formats(|_, _, _| Task::ready(())));
-        if let Some(file) = LOOK.take() {
-            crate::look::init_at(cx, Some(file));
-        }
+        crate::look::init_at(cx, LOOK.take());
     });
     let source = disk.source();
     let (mut visual, files) = testing::open_window(cx, |window, cx| {
@@ -197,6 +197,7 @@ fn disk() -> FakeDisk {
         ],
     );
     disk.folder("C:\\x\\docs", vec![]);
+    disk.folder("C:\\one", vec![file("C:\\one", "only.txt", 1, 0)]);
     disk
 }
 
@@ -315,6 +316,78 @@ fn the_status_line_counts_the_items_and_sizes_the_selection(cx: &mut TestAppCont
     // With a folder among them there is no size to say.
     press(&mut visual, "ctrl-a");
     assert_eq!(said(&mut visual), "3 items, 3 items selected");
+}
+
+#[gpui_kit::test]
+fn the_status_line_counts_files_and_folders(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let said = |visual: &mut VisualTestContext| {
+        let line = testing::by_id(visual, ("fg-status", 0usize));
+        line.label().unwrap_or_default().to_string()
+    };
+    visual.update(|_, cx| choices::change(cx, |choices| choices.files_and_folders = true));
+    frame(&mut visual);
+    for (folder, count) in [
+        ("C:\\x", "2 files, 1 folder"),
+        ("C:\\one", "1 file, 0 folders"),
+        ("C:\\x\\docs", "0 items"),
+    ] {
+        pairs::act(&mut visual, |e, cx| {
+            e.navigate(Location::parse(folder), NavOptions::default(), cx);
+        });
+        frame(&mut visual);
+        assert_eq!(said(&mut visual), count, "{folder}");
+    }
+}
+
+/// The one file of `C:\x` that is renamed here gets another extension, by Enter or by Tab.
+#[gpui_kit::test]
+fn no_keeps_the_name_and_yes_renames(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for (key, answer, renamed) in [
+        ("enter", "rename-no", false),
+        ("enter", "escape", false),
+        ("enter", "rename-yes", true),
+        ("tab", "escape", false),
+        ("tab", "rename-no", false),
+        ("tab", "rename-yes", true),
+    ] {
+        let disk = disk();
+        let mut visual = open(cx, &disk, "C:\\x");
+        press(&mut visual, "home");
+        press(&mut visual, "down");
+        press(&mut visual, "f2");
+        frame(&mut visual);
+        // The name without its extension is selected.
+        press(&mut visual, "ctrl-a");
+        visual.simulate_input("alpha.md");
+        press(&mut visual, key);
+        frame(&mut visual);
+        assert!(asked(&mut visual), "{key}");
+        assert!(disk.exists("C:\\x\\alpha.txt"));
+        if answer == "escape" {
+            press(&mut visual, "escape");
+        } else {
+            visual.update(|window, cx| window.click(answer, cx));
+        }
+        frame(&mut visual);
+        assert!(!asked(&mut visual), "{key} and {answer}: asked once");
+        assert_eq!(disk.exists("C:\\x\\alpha.md"), renamed, "{key} and {answer}");
+        let box_on = read(&mut visual, |e| e.active_tab().and_then(|tab| tab.renaming.clone()));
+        let expected = match (key, renamed) {
+            ("tab", true) => Some("C:\\x\\beta.md"),
+            ("tab", false) => Some("C:\\x\\alpha.txt"),
+            _ => None,
+        };
+        assert_eq!(box_on.as_deref(), expected.map(Path::new), "{key} and {answer}");
+        if key == "tab" && !renamed {
+            // The box has the keyboard again, with what was typed.
+            press(&mut visual, "enter");
+            frame(&mut visual);
+            assert!(asked(&mut visual), "it can be tried again");
+        }
+    }
 }
 
 /// Before a folder is read there is no count of its items, and "0 items" would be said of one that has some.

@@ -11,6 +11,7 @@
 //! ([`Action`](super::ExplorerEvent::Action), `Export`,
 //! [`Request`](super::ExplorerEvent::Request)).
 
+use super::rename::AfterRename;
 use super::types::TabId;
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
@@ -128,6 +129,20 @@ pub enum Request {
     OpenMany {
         /// What to open.
         files: Vec<FileEntry>,
+    },
+    /// Ask whether a file may take a name with another extension, and answer with
+    /// [`Explorer::rename_anyway`](super::Explorer::rename_anyway) or
+    /// [`Explorer::keep_name`](super::Explorer::keep_name). Only asked where the
+    /// [`habits`](glint_model::habits::habits) say so.
+    ChangeExtension {
+        /// The tab it is renamed in.
+        tab: TabId,
+        /// The file.
+        path: PathBuf,
+        /// The name it is to take.
+        name: String,
+        /// What follows, once it has the name.
+        then: AfterRename,
     },
     /// Hand these files to the dialog that the window answers: where another window would open them, this one chooses
     /// them ([`Choosing`](super::Choosing)).

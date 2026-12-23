@@ -800,7 +800,7 @@ fn with_tab(inputs: Inputs, e: &Explorer, tab: &crate::explorer::Tab, cx: &App) 
         } else {
             tab.rows.chosen(&tab.selection).into_iter().cloned().collect()
         },
-        selected: tab.selection.iter().map(std::path::Path::to_path_buf).collect(),
+        selected: tab.selected_paths(),
         // The commands' events carry the focused item's path as text.
         focus_path: tab.selection.focus().map(into_text),
         archive_outer: archive.map(|a| a.outer.clone()),

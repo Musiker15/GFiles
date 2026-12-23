@@ -50,7 +50,7 @@ use super::source::Fut;
 use super::tab::{PathSet, Selection};
 use super::types::TabId;
 use crate::core_bridge::CallError;
-use glint_model::entries::{DiffStatus, FileEntry, compare_entries, is_hidden};
+use glint_model::entries::{DiffStatus, FileEntry, LeftOut, compare_entries, shows};
 use glint_model::location::Location;
 use gpui_kit::{AppContext as _, Context, Task};
 use std::collections::HashMap;
@@ -112,7 +112,7 @@ pub(super) fn compare_listings(
 
 /// Compares the items of `own` with the namesakes in `other` (`comparison`): `own_sizes` and `other_sizes` are the
 /// folders' sizes "Folder sizes" measured, by name, which decide whether two folders of the same name differ.
-/// Hidden items are left out of both unless `show_hidden`. `deep` has the deeper comparison's statuses for this pane
+/// Hidden items are left out of both unless `show_hidden`, and so is what lists leave out besides. `deep` has the deeper comparison's statuses for this pane
 /// (by lowercase name): an item it covers takes its status; any other is compared by name, kind, date and size.
 pub(super) fn compare_listings_deep(
     own: &[FileEntry],
@@ -122,14 +122,15 @@ pub(super) fn compare_listings_deep(
     other_sizes: Option<&HashMap<String, u64>>,
     deep: Option<&HashMap<String, DiffStatus>>,
 ) -> Comparison {
+    let left_out = LeftOut::now();
     let others: HashMap<&str, &FileEntry> = other
         .iter()
-        .filter(|e| show_hidden || !is_hidden(e))
+        .filter(|e| shows(e, show_hidden, left_out))
         .map(|e| (e.lower.as_str(), e))
         .collect();
     let mut out = Comparison::default();
     for entry in own {
-        if !show_hidden && is_hidden(entry) {
+        if !shows(entry, show_hidden, left_out) {
             continue;
         }
         let namesake = others.get(entry.lower.as_str()).copied();
@@ -232,6 +233,7 @@ struct Barred {
 #[derive(Clone, Debug, PartialEq)]
 struct Key {
     show_hidden: bool,
+    left_out: LeftOut,
     panes: Vec<(TabId, Location, usize, usize, u64, usize, usize)>,
     /// The deeper answer's number, and whether each pane reads it.
     deep: (u64, bool, bool),
@@ -425,6 +427,7 @@ impl Explorer {
         self.compare.deep.valid = [deep[0].is_some(), deep[1].is_some()];
         let key = Key {
             show_hidden,
+            left_out: LeftOut::now(),
             panes: sides
                 .iter()
                 .map(|s| {

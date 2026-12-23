@@ -10,8 +10,12 @@ use glint_explorer::platform::pickers::{self, Options};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_model::format::{format_date, now_ms};
+use glint_model::habits::Dates;
+use glint_model::i18n::{self, Language};
 use glint_model::location::{Location, Place};
 use glint_model::store::StartFolder;
+use glint_views::components::menus::Optional;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -72,6 +76,43 @@ type AsksForFolder = dyn Fn(&mut Window, &mut App) -> Task<Option<PathBuf>>;
 pub struct FolderPicker(pub Rc<AsksForFolder>);
 
 impl Global for FolderPicker {}
+
+/// How the app starts itself again. The shell says, which knows how it ends.
+pub struct StartAgain(pub fn(&mut Window, &mut App));
+
+impl Global for StartAgain {}
+
+/// The language, and what is left to do for another one.
+fn language(cx: &App) -> Row {
+    let wanted = choices(cx).language.as_deref();
+    let mut options = vec![(None, t!("Same as Windows"))];
+    options.extend(Language::OFFERED.map(|language| (Some(language), language.own_name().into())));
+    let row = rows::choice(
+        "language",
+        t!("Language"),
+        // One that nobody knows is Windows'.
+        &wanted.and_then(Language::offered),
+        options,
+        |language, cx| {
+            let code = language.map(|language| language.code().to_string());
+            choices::change(cx, |choices| choices.language = code);
+        },
+    )
+    .sign(IconName::Languages);
+    if glint_kit::i18n::next_with(wanted) == glint_kit::i18n::language() {
+        return row;
+    }
+    row.over(vec![rows::button(
+        "language-restart",
+        t!("{app} speaks it after a restart", app = i18n::app_name()),
+        (t!("Restart now"), IconName::RotateCw),
+        |window, cx| {
+            if let Some(restart) = cx.try_global::<StartAgain>().map(|again| again.0) {
+                restart(window, cx);
+            }
+        },
+    )])
+}
 
 fn pick_folder(window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>> {
     if let Some(picker) = cx.try_global::<FolderPicker>().cloned() {
@@ -194,6 +235,65 @@ fn parts(
     all.into_iter().map(row).collect()
 }
 
+/// What a format for dates is called.
+#[must_use]
+pub fn date_name(dates: Dates) -> SharedString {
+    match dates {
+        Dates::Named => t!("Today, yesterday, then the date"),
+        Dates::Relative => t!("Relative"),
+        Dates::System => t!("System"),
+        Dates::Universal => t!("Universal"),
+    }
+}
+
+/// How dates are written, with one from a moment ago as it would be written now.
+fn dates(cx: &App) -> Row {
+    let now = now_ms();
+    let example = format_date(now - 5 * 60_000, Some(now), i18n::current());
+    rows::choice(
+        "dates",
+        t!("Date format"),
+        &choices(cx).habits.dates,
+        Dates::ALL.map(|dates| (dates, date_name(dates))).to_vec(),
+        |dates, cx| choices::change(cx, |choices| choices.habits.dates = dates),
+    )
+    .hint(t!("For example: {date}", date = example))
+    .sign(IconName::CalendarDays)
+}
+
+/// What an entry of the context menus is called there.
+fn entry_name(entry: Optional) -> SharedString {
+    match entry {
+        Optional::CopyPath => t!("Copy path"),
+        Optional::Pin => t!("Pin to sidebar"),
+        Optional::Marks => t!("Marks"),
+        Optional::NewTab => t!("Open in new tab"),
+        Optional::OtherPane => t!("Open in the other pane"),
+        Optional::Terminal => t!("Open in Terminal"),
+        Optional::CopyTo => t!("Move or copy to"),
+        Optional::Compress => t!("Compress to"),
+        Optional::NewWindow => t!("Open in new window"),
+    }
+}
+
+/// The entries that the context menus can do without: their words in the settings, and what they are called.
+#[must_use]
+pub fn menu_entries() -> Vec<(&'static str, SharedString)> {
+    Optional::ALL.map(|entry| (entry.key(), entry_name(entry))).to_vec()
+}
+
+/// A switch for each entry that the context menus can do without.
+fn context_menu(cx: &App) -> Row {
+    let entries = menu_entries();
+    rows::expander(
+        "context-menu",
+        t!("Customize the context menu"),
+        parts("menu", entries, |choices| &mut choices.menu_left_out, cx),
+    )
+    .hint(t!("Only the menu changes, keys and commands stay"))
+    .sign(IconName::ListChecks)
+}
+
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
     let widgets = parts("widget", home::parts(), |choices| &mut choices.hidden_parts, cx);
@@ -204,6 +304,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         cx,
     );
     vec![
+        language(cx),
         start(cx),
         start_folder(cx),
         rows::expander("widgets", t!("Widgets"), widgets)
@@ -212,5 +313,15 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         rows::expander("sections", t!("Sidebar"), sections)
             .hint(t!("The sections it has"))
             .sign(IconName::PanelLeft),
+        context_menu(cx),
+        rows::habit(
+            "follow-new-tab",
+            t!("Always switch to a newly opened tab"),
+            |h| &mut h.follow_new_tab,
+            cx,
+        )
+        .hint(t!("Otherwise it opens in the background"))
+        .sign(IconName::SquarePlus),
+        dates(cx),
     ]
 }

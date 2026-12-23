@@ -69,6 +69,8 @@ pub(super) struct SecurityPage {
     below: bool,
     /// The boxes there are those of the single rights.
     single: bool,
+    /// Nobody else had changed them when saving began: what is another now was this window's own doing.
+    only_ours: bool,
     scrolled: ScrollHandle,
     rows: Rows,
     host: SharedHost,
@@ -84,6 +86,7 @@ impl SecurityPage {
             trouble: None,
             below: false,
             single: false,
+            only_ours: false,
             scrolled: ScrollHandle::new(),
             rows: Rows::default(),
             host,
@@ -581,12 +584,30 @@ impl PageView for SecurityPage {
         Task::ready(Ok(()))
     }
 
+    fn before_saving(&mut self, cx: &mut Context<Self>) -> Task<()> {
+        self.only_ours = false;
+        let Some(edited) = self.edited().filter(|edited| edited.is_changed()) else {
+            return Task::ready(());
+        };
+        let (path, before) = (self.item.path.clone(), edited.before.clone());
+        let same = cx.background_spawn(async move { rights(&path).is_ok_and(|now| now.has_the_list_of(&before)) });
+        cx.spawn(async move |this, cx| {
+            let same = same.await;
+            this.update(cx, |this, _| this.only_ours = same).ok();
+        })
+    }
+
     fn protect(&mut self, cx: &mut Context<Self>) -> Task<Saved> {
         let Some(edited) = self.edited().filter(|edited| edited.is_changed()) else {
             return Task::ready(Ok(()));
         };
         let (path, before, entries) = (self.item.path.clone(), edited.before.clone(), edited.entries.clone());
-        let written = cx.background_spawn(async move { write_entries(&path, &before, &entries) });
+        let only_ours = std::mem::take(&mut self.only_ours);
+        let written = cx.background_spawn(async move {
+            // Windows may have written the list anew while the other pages were saved.
+            let before = if only_ours { rights(&path)? } else { before };
+            write_entries(&path, &before, &entries)
+        });
         cx.spawn(async move |this, cx| {
             let written = written.await;
             if !matches!(written, Err(RightsError::Windows(_))) {

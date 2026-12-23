@@ -2,10 +2,14 @@
 //! those are. Measures are Files v4.4's (`UserControls/StatusBar.xaml:29-92`).
 
 use fg_theme::palette;
-use glint_explorer::explorer;
+use fg_views::choices::choices;
+use glint_explorer::explorer::{self, Rows};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::format::{format_size, plural};
+use glint_model::i18n;
+use std::cell::RefCell;
+use std::collections::HashMap;
 
 const HEIGHT: Pixels = px(32.);
 const ENDS: Pixels = px(8.);
@@ -20,7 +24,13 @@ fn parts(pane: usize, cx: &App) -> Vec<SharedString> {
         return Vec::new();
     };
     // Before the folder is read, and while a search has found nothing yet, there is no count to give.
-    let items = tab.is_counted().then(|| plural(tab.rows.len(), "item").into());
+    let items = tab.is_counted().then(|| {
+        if choices(cx).files_and_folders && !tab.rows.is_empty() {
+            files_and_folders(pane, &tab.rows)
+        } else {
+            plural(tab.rows.len(), "item").into()
+        }
+    });
     let mut parts: Vec<SharedString> = items.into_iter().collect();
     let selected = tab.selection.len();
     if selected > 0 {
@@ -36,6 +46,27 @@ fn parts(pane: usize, cx: &App) -> Vec<SharedString> {
         parts.extend(bytes.map(|bytes| SharedString::from(format_size(bytes))));
     }
     parts
+}
+
+/// "12 files, 3 folders". A folder can have 100,000 items and this is said on each frame, so what was counted is kept
+/// until the pane has other rows.
+fn files_and_folders(pane: usize, rows: &Rows) -> SharedString {
+    thread_local! {
+        static SAID: RefCell<HashMap<usize, (u64, i18n::Language, SharedString)>> = RefCell::default();
+    }
+    let (id, language) = (rows.id(), i18n::current());
+    SAID.with_borrow_mut(|said| {
+        if let Some((of, words, text)) = said.get(&pane)
+            && (*of, *words) == (id, language)
+        {
+            return text.clone();
+        }
+        let folders = rows.iter().filter(|entry| entry.dir).count();
+        let (files, folders) = (plural(rows.len() - folders, "file"), plural(folders, "folder"));
+        let text = t!("{files}, {folders}", files = files, folders = folders);
+        said.insert(pane, (id, language, text.clone()));
+        text
+    })
 }
 
 /// The status line of pane `pane`.

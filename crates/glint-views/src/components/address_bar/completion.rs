@@ -5,7 +5,7 @@
 //! folder in the background and draws the result.
 
 use crate::explorer::{Drive, DriveKind, KnownFolder, KnownId, drive_name};
-use glint_model::entries::{FileEntry, is_archive_file, is_hidden};
+use glint_model::entries::{FileEntry, LeftOut, is_archive_file, shows};
 use glint_model::location::Location;
 use glint_model::paths::into_text;
 use glint_model::rank::{edits_allowed, typo_distance};
@@ -233,8 +233,9 @@ pub(super) fn suggest(ctx: &Ask<'_>) -> Vec<Suggestion> {
     // Typed with a typo ("Dowloads"): names a letter or two off, fewest first, after the rest.
     let mut close: Vec<(Suggestion, usize)> = Vec::new();
     let typos = edits_allowed(prefix) > 0;
+    let left_out = LeftOut::now();
     for entry in entries {
-        if !ctx.show_hidden && is_hidden(entry) {
+        if !shows(entry, ctx.show_hidden, left_out) {
             continue;
         }
         let make = || {

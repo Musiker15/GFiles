@@ -593,3 +593,87 @@ fn a_size_and_a_time_keep_their_unit_after_the_number_beside_arabic_words() {
         assert_eq!(in_order(as_it_is.into(), Language::Ar), as_it_is);
     }
 }
+
+#[test]
+fn sizes_in_each_format() {
+    let us = |bytes, sizes| format_size_as(bytes, sizes, Some("en-US"));
+    for (bytes, windows, binary, decimal) in [
+        (0, "0 B", "0 B", "0 B"),
+        (999, "999 B", "999 B", "999 B"),
+        (1000, "1000 B", "1000 B", "1.0 KB"),
+        (1023, "1023 B", "1023 B", "1.0 KB"),
+        (1024, "1.0 KB", "1.0 KiB", "1.0 KB"),
+        (1536, "1.5 KB", "1.5 KiB", "1.5 KB"),
+        (999_499, "976 KB", "976 KiB", "999 KB"),
+        (10 << 20, "10 MB", "10 MiB", "10 MB"),
+        (u64::MAX, "16,384 PB", "16,384 PiB", "18,447 PB"),
+    ] {
+        assert_eq!(us(bytes, Sizes::Windows), windows);
+        assert_eq!(us(bytes, Sizes::Binary), binary);
+        assert_eq!(us(bytes, Sizes::Decimal), decimal);
+    }
+}
+
+#[test]
+fn dates_in_each_format() {
+    let noon = noon_oct_14_2026();
+    let us = |dates| format_date_as(noon - 5 * MINUTE, noon, dates, Some("en-US"), Language::En);
+    assert_eq!(us(Dates::Named).replace('\u{202F}', " "), "Today 11:55 AM");
+    assert_eq!(us(Dates::Relative), "5 minutes ago");
+    assert_eq!(us(Dates::System).replace('\u{202F}', " "), "Oct 14, 2026 11:55 AM");
+    assert_eq!(us(Dates::Universal), "2026-10-14 11:55:00");
+    let german = format_date_as(noon - DAY, noon, Dates::Relative, Some("de-DE"), Language::De);
+    assert_eq!(german, "vor 1 Tag");
+    let arabic = format_date_as(noon, noon, Dates::Universal, Some("ar-SA"), Language::Ar);
+    assert_eq!(arabic, "\u{202A}2026-10-14 12:00:00\u{202C}");
+}
+
+#[test]
+fn a_relative_date_ages() {
+    let noon = noon_oct_14_2026();
+    let after = |ago: i64| format_date_as(noon, noon + ago, Dates::Relative, Some("en-US"), Language::En);
+    for (ago, said) in [
+        (999, "Now"),
+        (1000, "1 second ago"),
+        (59_999, "59 seconds ago"),
+        (MINUTE, "1 minute ago"),
+        (2 * 60 * MINUTE - 1, "1 hour ago"),
+        (23 * 60 * MINUTE, "23 hours ago"),
+        (DAY, "1 day ago"),
+        (7 * DAY - 1, "6 days ago"),
+        (7 * DAY, "Wednesday, October 14, 2026"),
+    ] {
+        assert_eq!(after(ago), said, "{ago}");
+    }
+    // The shared label isn't one that was kept.
+    let shared = |ago| format_date_shared_as(noon, noon + ago, Dates::Relative, Language::En);
+    assert_ne!(shared(MINUTE), shared(2 * MINUTE));
+}
+
+#[test]
+fn a_date_from_the_future_is_written_out() {
+    let noon = noon_oct_14_2026();
+    let ahead = format_date_as(noon + 1, noon, Dates::Relative, Some("en-US"), Language::En);
+    assert_eq!(ahead, "Wednesday, October 14, 2026");
+}
+
+#[test]
+fn two_files_of_one_minute_differ_in_the_universal_format() {
+    let noon = noon_oct_14_2026();
+    let shared = |ms, dates| format_date_shared_as(ms, noon, dates, Language::En).to_string();
+    assert_eq!(shared(noon, Dates::Universal), "2026-10-14 12:00:00");
+    assert_eq!(shared(noon + 7000, Dates::Universal), "2026-10-14 12:00:07");
+    // Another form has none of the labels of the one before.
+    assert_ne!(shared(noon, Dates::System), shared(noon, Dates::Universal));
+    assert_eq!(shared(0, Dates::Universal), "");
+}
+
+#[test]
+fn a_day_alone_in_each_format() {
+    let noon = noon_oct_14_2026();
+    let day = |dates| format_day_shared_as(noon - 9 * DAY, noon, dates, Language::En).to_string();
+    assert_eq!(day(Dates::Universal), "2026-10-05");
+    assert_eq!(day(Dates::System), day(Dates::Relative));
+    let near = format_day_shared_as(noon - 2 * DAY, noon, Dates::Relative, Language::En);
+    assert_eq!(&*near, "2 days ago");
+}

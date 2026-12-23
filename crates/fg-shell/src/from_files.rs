@@ -5,7 +5,7 @@
 //! come as an import of Glint's, with its progress, what happened and its Undo.
 
 mod reader;
-mod words;
+pub(crate) mod words;
 
 use crate::{keeps, look};
 use fg_import::{Change, Group, Mapped, Planned, Set, Source, Tag, WindowLook};

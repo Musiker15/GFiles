@@ -8,6 +8,7 @@ use super::model::{ClosedFolder, ClosedTab, DualView, Explorer, Was};
 use super::sets::TabSet;
 use super::tab::Tab;
 use super::types::{ExplorerEvent, LaunchTarget, NavOptions, Pane, TabId, ViewMode};
+use glint_model::habits::habits;
 use glint_model::location::Location;
 use gpui_kit::{Context, Task};
 use std::path::Path;
@@ -129,9 +130,20 @@ impl Explorer {
         self.activate_tab(id, cx);
     }
 
-    /// Middle-click on a folder: a new tab for it next to the current one, staying where you are.
-    /// Several in a row go after each other, as in a browser.
+    /// Middle-click on a folder: a new tab for it next to the current one, staying where you are unless new tabs are
+    /// followed. Several in a row go after each other, as in a browser.
     pub fn open_in_new_tab(&mut self, location: Location, cx: &mut Context<Self>) {
+        self.open_beside(location, habits().follow_new_tab, cx);
+    }
+
+    /// A new tab for `location` next to the current one, which stays in front whatever the habit: for tabs nobody asked
+    /// for just now.
+    pub fn open_behind(&mut self, location: Location, cx: &mut Context<Self>) {
+        self.open_beside(location, false, cx);
+    }
+
+    /// A new tab for `location` next to the current one, which stays in front unless the new one is `shown`.
+    pub(super) fn open_beside(&mut self, location: Location, shown: bool, cx: &mut Context<Self>) {
         if self.keeps_to_one_tab(Some(location.clone()), cx) {
             return;
         }
@@ -147,6 +159,9 @@ impl Explorer {
         };
         let added = self.add_tab(location, pane, Some(after), None, None);
         self.opened_from = Some((from, added));
+        if shown {
+            self.activate_tab(added, cx);
+        }
         cx.emit(ExplorerEvent::TabsChanged);
         self.changed(cx);
     }

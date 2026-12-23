@@ -1528,6 +1528,26 @@ fn two_panes(h: &Harness, cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn only_what_is_shown_of_the_selection_goes_to_the_other_pane(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.folder(
+        "C:\\a",
+        vec![file("C:\\a", "one.txt", 100, 10), file("C:\\a", ".env", 1, 10)],
+    );
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        dot_files: false,
+        ..Default::default()
+    });
+    two_panes(&h, cx);
+    h.run(cx, |e, cx| {
+        e.set_selection(["C:\\a\\one.txt", "C:\\a\\.env"], None, None, cx);
+    });
+    h.task(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, None, cx));
+    assert!(h.disk.exists("C:\\b\\one.txt") && !h.disk.exists("C:\\b\\.env"));
+}
+
+#[gpui_kit::test]
 fn copying_to_the_other_pane_copies_the_selection_and_shows_it_there(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);
@@ -2722,4 +2742,85 @@ fn marks_that_didnt_come_along_with_a_move_are_told_with_why(cx: &mut TestAppCon
         before,
         "nothing to tell when every item's marks came along"
     );
+}
+
+/// The names asked about because their extension changes, with what follows each.
+fn asked_names(h: &Harness) -> Vec<(String, AfterRename)> {
+    let asked = |event: &ExplorerEvent| match event {
+        ExplorerEvent::Request(Request::ChangeExtension { name, then, .. }) => Some((name.clone(), then.clone())),
+        _ => None,
+    };
+    h.events.borrow().iter().filter_map(asked).collect()
+}
+
+fn warned(cx: &mut TestAppContext) -> Harness {
+    let h = harness(cx);
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        warn_extension: true,
+        ..Default::default()
+    });
+    assert!(h.go(cx, "C:\\a"));
+    h
+}
+
+#[gpui_kit::test]
+fn another_extension_asks_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = warned(cx);
+    let one = Path::new("C:\\a\\one.txt");
+    h.run(cx, |e, cx| e.begin_rename(Some(one), cx));
+    assert!(!h.task(cx, |e, cx| e.commit_rename("one.md", cx)));
+    assert_eq!(asked_names(&h), [("one.md".to_string(), AfterRename::Nothing)]);
+    assert_eq!(h.disk.ops(), []);
+    assert_eq!(h.renaming(cx), None, "Enter closed the box");
+    // Yes renames without asking again.
+    assert!(h.task(cx, |e, cx| {
+        let tab = e.active_tab_id();
+        e.rename_anyway(tab, one, "one.md", AfterRename::Nothing, cx)
+    }));
+    assert!(h.disk.exists("C:\\a\\one.md"));
+    assert_eq!(asked_names(&h).len(), 1);
+}
+
+#[gpui_kit::test]
+fn only_the_case_of_an_extension_doesnt_ask(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = warned(cx);
+    h.run(cx, |e, cx| e.begin_rename(Some(Path::new("C:\\a\\one.txt")), cx));
+    assert!(h.task(cx, |e, cx| e.commit_rename("uno.TXT", cx)));
+    assert_eq!(asked_names(&h), []);
+}
+
+#[gpui_kit::test]
+fn a_folder_with_a_dot_never_asks(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = warned(cx);
+    h.run(cx, |e, cx| e.begin_rename(Some(Path::new("C:\\a\\sub")), cx));
+    assert!(h.task(cx, |e, cx| e.commit_rename("sub.v2", cx)));
+    assert_eq!(asked_names(&h), []);
+}
+
+#[gpui_kit::test]
+fn tab_in_the_box_stays_until_the_answer_and_goes_on_after_a_yes(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = warned(cx);
+    let one = Path::new("C:\\a\\one.txt");
+    let next = AfterRename::Step(Some("C:\\a\\two.txt".into()));
+    h.run(cx, |e, cx| e.begin_rename(Some(one), cx));
+    assert!(!step(&h, cx, "one.md", RenameStep::Next));
+    assert_eq!(asked_names(&h), [("one.md".to_string(), next.clone())]);
+    // The question takes the keyboard from the box, which says what is in it once more.
+    assert!(!h.task(cx, |e, cx| e.commit_rename("one.md", cx)));
+    assert_eq!(asked_names(&h).len(), 1);
+    // No: the box is as it was, and can be typed in again.
+    h.run(cx, |e, _| e.keep_name(e.active_tab_id()));
+    assert_eq!(h.renaming(cx).as_deref(), Some(one));
+    assert!(!step(&h, cx, "one.md", RenameStep::Next));
+    assert_eq!(asked_names(&h).len(), 2);
+    assert!(h.task(cx, |e, cx| {
+        let tab = e.active_tab_id();
+        e.rename_anyway(tab, one, "one.md", next, cx)
+    }));
+    assert!(h.disk.exists("C:\\a\\one.md"));
+    assert_eq!(h.renaming(cx).as_deref(), Some(Path::new("C:\\a\\two.txt")));
 }

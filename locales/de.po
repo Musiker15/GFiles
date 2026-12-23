@@ -17153,6 +17153,170 @@ msgstr "Jeder Ordner hat eigene, zu finden mit Rechtsklick auf den Kopf der List
 msgid "The file doesn't have what the home page and the sidebar show, the toolbar, the status bar, the row height and the pages opened on startup."
 msgstr "Nicht in der Datei: was Startseite und Seitenleiste zeigen, Werkzeugleiste, Statusleiste, Zeilenhöhe und die Seiten beim Start."
 
+#: crates/fg-*
+msgid "Hidden files that Windows itself needs, such as desktop.ini"
+msgstr "Versteckte Dateien, die Windows selbst braucht, etwa desktop.ini"
+
+#: crates/fg-*
+msgid "Show files starting with a dot"
+msgstr "Dateien, die mit einem Punkt beginnen, anzeigen"
+
+#: crates/fg-*
+msgid "Files and folders such as .gitignore and .config"
+msgstr "Dateien und Ordner wie .gitignore und .config"
+
+#: crates/fg-*
+msgid "Show extensions for known file types"
+msgstr "Dateierweiterungen für bekannte Dateitypen anzeigen"
+
+#: crates/fg-*
+msgid "Without them the whole name is in the tooltip and in the rename box"
+msgstr "Ohne sie steht der ganze Name im Tooltip und im Feld beim Umbenennen"
+
+#: crates/fg-*
+msgid "Now"
+msgstr "Jetzt"
+
+#: crates/fg-*
+msgid "{n} second ago"
+msgstr "vor {n} Sekunde"
+
+#: crates/fg-*
+msgid "{n} seconds ago"
+msgstr "vor {n} Sekunden"
+
+#: crates/fg-*
+msgid "If you change a file name extension, the file might become unusable. Are you sure you want to change it?"
+msgstr "Wenn Sie eine Dateinamenerweiterung ändern, wird die Datei möglicherweise unbrauchbar. Möchten Sie das wirklich ändern?"
+
+#: crates/fg-*
+msgid "{files}, {folders}"
+msgstr "{files}, {folders}"
+
+#: crates/fg-*
+msgid "Show warning when changing file extensions"
+msgstr "Warnung beim Ändern von Dateierweiterungen anzeigen"
+
+#: crates/fg-*
+msgid "When a file is renamed in the list or among the tiles"
+msgstr "Beim Umbenennen in der Liste oder in den Kacheln"
+
+#: crates/fg-*
+msgid "As in Windows (1 KB is 1024 bytes)"
+msgstr "Wie Windows (1 KB sind 1024 Bytes)"
+
+#: crates/fg-*
+msgid "Binary (1 KiB is 1024 bytes)"
+msgstr "Binär (1 KiB sind 1024 Bytes)"
+
+#: crates/fg-*
+msgid "Decimal (1 KB is 1000 bytes)"
+msgstr "Dezimal (1 KB sind 1000 Bytes)"
+
+#: crates/fg-*
+msgid "Item count format"
+msgstr "Zählung in der Statusleiste"
+
+#: crates/fg-*
+msgid "Total item count"
+msgstr "Alle Elemente zusammen"
+
+#: crates/fg-*
+msgid "Separate file and folder counts"
+msgstr "Dateien und Ordner getrennt"
+
+#: crates/fg-*
+msgid "What the status bar says of a folder"
+msgstr "Was die Statusleiste zu einem Ordner sagt"
+
+#: crates/fg-*
+msgid "Today, yesterday, then the date"
+msgstr "Heute, gestern, danach das Datum"
+
+#: crates/fg-*
+msgid "Universal"
+msgstr "Universell"
+
+#: crates/fg-*
+msgid "For example: {date}"
+msgstr "Beispiel: {date}"
+
+#: crates/fg-*
+msgid "Relative"
+msgstr "Relativ"
+
+#: crates/fg-*
+msgid "Ctrl and Shift still select"
+msgstr "Strg und Umschalt wählen weiterhin aus"
+
+#: crates/fg-*
+msgid "Select files and folders when hovering over them"
+msgstr "Dateien und Ordner beim Überfahren auswählen"
+
+#: crates/fg-*
+msgid "Once the pointer has rested on one for a second"
+msgstr "Sobald der Zeiger eine Sekunde darauf ruht"
+
+#: crates/fg-*
+msgid "Double-click a blank space to go up one folder"
+msgstr "Auf einer freien Fläche doppelklicken, um einen Ordner nach oben zu gehen"
+
+#: crates/fg-*
+msgid "Select the previous folder when going up"
+msgstr "Beim Wechsel nach oben den vorherigen Ordner auswählen"
+
+#: crates/fg-*
+msgid "The list scrolls to it"
+msgstr "Die Liste scrollt dorthin"
+
+#: crates/fg-*
+msgid "Always switch to a newly opened tab"
+msgstr "Immer zu einem neu geöffneten Tab wechseln"
+
+#: crates/fg-*
+msgid "Otherwise it opens in the background"
+msgstr "Sonst öffnet er sich im Hintergrund"
+
+#: crates/fg-*
+msgid "Show check boxes when selecting items"
+msgstr "Auswahlkästchen beim Auswählen von Elementen anzeigen"
+
+#: crates/fg-*
+msgid "Also on the item the pointer is on"
+msgstr "Auch auf dem Element unter dem Zeiger"
+
+#: crates/fg-*
+msgid "Customize the context menu"
+msgstr "Rechtsklick-Kontextmenü anpassen"
+
+#: crates/fg-*
+msgid "Only the menu changes, keys and commands stay"
+msgstr "Betrifft nur das Menü, Tasten und Befehle bleiben"
+
+#: crates/fg-*
+msgid "Same as Windows"
+msgstr "Wie Windows"
+
+#: crates/fg-*
+msgid "{app} speaks it after a restart"
+msgstr "{app} verwendet sie nach einem Neustart"
+
+#: crates/fg-*
+msgid "Couldn't start {app} again"
+msgstr "{app} konnte nicht neu gestartet werden"
+
+#: crates/fg-*
+msgid "Open files with a single click"
+msgstr "Dateien mit einem Klick öffnen"
+
+#: crates/fg-*
+msgid "Open folders with a single click"
+msgstr "Ordner mit einem Klick öffnen"
+
+#: crates/fg-*
+msgid "{entry} in the context menu"
+msgstr "{entry} im Kontextmenü"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
@@ -17620,44 +17784,16 @@ msgid "Show alternate data streams"
 msgstr "Alternative Datenströme anzeigen"
 
 #: crates/fg-*
-msgid "Show dot files"
-msgstr "Dateien anzeigen, die mit einem Punkt beginnen"
-
-#: crates/fg-*
 msgid "Open items with a single click"
-msgstr "Elemente mit einem Klick öffnen"
+msgstr "Elemente mit einem einzigen Klick öffnen"
 
 #: crates/fg-*
 msgid "Open folders in a new tab"
 msgstr "Ordner in einem neuen Tab öffnen"
 
 #: crates/fg-*
-msgid "Scroll to the previous folder when going up"
-msgstr "Beim Hochgehen zum vorherigen Ordner rollen"
-
-#: crates/fg-*
-msgid "Show file extensions"
-msgstr "Dateiendungen anzeigen"
-
-#: crates/fg-*
 msgid "Ask before deleting"
 msgstr "Vor dem Löschen fragen"
-
-#: crates/fg-*
-msgid "Select items the pointer rests on"
-msgstr "Elemente unter dem Mauszeiger auswählen"
-
-#: crates/fg-*
-msgid "Double-click an empty spot to go up"
-msgstr "Doppelklick auf eine freie Stelle geht nach oben"
-
-#: crates/fg-*
-msgid "Warn when a file extension changes"
-msgstr "Warnen, wenn sich eine Dateiendung ändert"
-
-#: crates/fg-*
-msgid "Check boxes on selected items"
-msgstr "Kontrollkästchen an ausgewählten Elementen"
 
 #: crates/fg-*
 msgid "Size format"
@@ -17678,10 +17814,6 @@ msgstr "Ordner aus anderen Apps in einem Tab öffnen"
 #: crates/fg-*
 msgid "Date format"
 msgstr "Datumsformat"
-
-#: crates/fg-*
-msgid "Switch to new tabs"
-msgstr "Zu neuen Tabs wechseln"
 
 #: crates/fg-*
 msgid "Scroll direction over the tabs"

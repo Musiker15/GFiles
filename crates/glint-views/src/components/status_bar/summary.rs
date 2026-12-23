@@ -9,7 +9,7 @@ use crate::explorer::{Engine, FindEngine, Rows, Selection, SizeRun, Tab, TabId};
 use crate::i18n::{self, Separator};
 use crate::t;
 use glint_model::english;
-use glint_model::entries::FileEntry;
+use glint_model::entries::{FileEntry, LeftOut, shows};
 use glint_model::file_types::{TYPE_GROUPS, TypeGroup, group_filter, type_group};
 use glint_model::format::{format_count, plural};
 
@@ -66,19 +66,22 @@ pub(crate) fn spectrum(entries: &[FileEntry]) -> Vec<Category> {
 
 /// `spectrum`, with the folder sizes measured for the folder: a folder weighs what was measured for it, or nothing.
 pub(crate) fn spectrum_sized(entries: &[FileEntry], sizes: Option<&SizeRun>) -> Vec<Category> {
-    spectrum_sized_filtered(entries, sizes, false)
+    spectrum_sized_filtered(entries, sizes, None)
 }
 
-/// [`spectrum_sized`], optionally skipping hidden entries inline without cloning the listing.
+/// Whether hidden items show, and what a list leaves out besides.
+pub(crate) type Showing = (bool, LeftOut);
+
+/// [`spectrum_sized`] of what a list has, by `showing`, without cloning the listing; of everything without one.
 pub(crate) fn spectrum_sized_filtered(
     entries: &[FileEntry],
     sizes: Option<&SizeRun>,
-    skip_hidden: bool,
+    showing: Option<Showing>,
 ) -> Vec<Category> {
     let mut out: Vec<Category> = Vec::new();
     for entry in entries
         .iter()
-        .filter(|e| !skip_hidden || !glint_model::entries::is_hidden(e))
+        .filter(|e| showing.is_none_or(|(hidden, left_out)| shows(e, hidden, left_out)))
         .take(SAMPLE)
     {
         let group = if entry.dir { FOLDERS } else { *type_group(entry) };
@@ -340,7 +343,7 @@ const SPECTRA_KEPT: usize = 6;
 
 type SizedBy = Option<(std::sync::Weak<HashMap<String, u64>>, u64)>;
 /// Make-ups kept: keyed by `Weak` so old listings are freed off the UI thread by `let_go` rather than pinned here.
-type Spectra = Vec<(std::sync::Weak<[FileEntry]>, bool, SizedBy, Vec<Category>)>;
+type Spectra = Vec<(std::sync::Weak<[FileEntry]>, Option<Showing>, SizedBy, Vec<Category>)>;
 
 thread_local! {
     /// The make-ups worked out last, newest first. A cache, not state: the bar and both panes' heads ask from the
@@ -351,14 +354,14 @@ thread_local! {
 /// [`spectrum_sized`] of a listing, worked out once for it and its folder sizes: the bar and each pane's head ask
 /// on every change of the explorer (an arrow key), and the listing is nearly always the one asked about before.
 pub(crate) fn spectrum_of(entries: &Arc<[FileEntry]>, sizes: Option<&SizeRun>) -> Vec<Category> {
-    spectrum_of_shown(entries, sizes, false)
+    spectrum_of_shown(entries, sizes, None)
 }
 
-/// [`spectrum_of`], optionally skipping hidden entries inline without cloning the listing.
+/// [`spectrum_of`] of what a list has, by `showing`, without cloning the listing.
 pub(crate) fn spectrum_of_shown(
     entries: &Arc<[FileEntry]>,
     sizes: Option<&SizeRun>,
-    skip_hidden: bool,
+    showing: Option<Showing>,
 ) -> Vec<Category> {
     let entries_ptr = Arc::as_ptr(entries);
     let sized_ptr = sizes.map(|run| (Arc::as_ptr(&run.sizes), run.version));
@@ -370,17 +373,17 @@ pub(crate) fn spectrum_of_shown(
     SPECTRA.with(|kept| {
         let mut kept = kept.borrow_mut();
         kept.retain(|(listing, _, _, _)| listing.strong_count() > 0);
-        if let Some(at) = kept.iter().position(|(listing, hidden, by, _)| {
-            *hidden == skip_hidden && std::ptr::addr_eq(std::sync::Weak::as_ptr(listing), entries_ptr) && same_sizes(by)
+        if let Some(at) = kept.iter().position(|(listing, kept, by, _)| {
+            *kept == showing && std::ptr::addr_eq(std::sync::Weak::as_ptr(listing), entries_ptr) && same_sizes(by)
         }) {
             let hit = kept.remove(at);
             let spectrum = hit.3.clone();
             kept.insert(0, hit);
             return spectrum;
         }
-        let spectrum = spectrum_sized_filtered(entries, sizes, skip_hidden);
+        let spectrum = spectrum_sized_filtered(entries, sizes, showing);
         let weak_sizes = sizes.map(|run| (Arc::downgrade(&run.sizes), run.version));
-        kept.insert(0, (Arc::downgrade(entries), skip_hidden, weak_sizes, spectrum.clone()));
+        kept.insert(0, (Arc::downgrade(entries), showing, weak_sizes, spectrum.clone()));
         kept.truncate(SPECTRA_KEPT);
         spectrum
     })

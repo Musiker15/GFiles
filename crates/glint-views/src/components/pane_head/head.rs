@@ -152,7 +152,12 @@ impl Head {
             .as_ref()
             .map(|listing| {
                 let sizes = explorer.size_run(&tab.location);
-                spectrum_of_shown(&listing.entries, sizes, tab.rows.hidden > 0)
+                let showing = tab.rows_spec().filter(|_| tab.rows.hidden > 0);
+                spectrum_of_shown(
+                    &listing.entries,
+                    sizes,
+                    showing.map(|spec| (spec.show_hidden, spec.left_out)),
+                )
             })
             .unwrap_or_default();
         Some(Head {

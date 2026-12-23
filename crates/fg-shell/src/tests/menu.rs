@@ -404,3 +404,75 @@ fn the_menu_mirrors_right_to_left(cx: &mut TestAppContext) {
         "it opens to the left of the pointer: {menu:?} {at:?}"
     );
 }
+
+/// Whether the menu of the first file, and that of its folder, have the entry "Copy path".
+fn have_copy_path(visual: &mut VisualTestContext) -> [bool; 2] {
+    press(visual, "end");
+    let last = selected(visual);
+    let at = spot(visual, 0, &last[0]);
+    let beside = below(visual, 0);
+    [at, beside].map(|at| {
+        right_click(visual, at);
+        assert!(testing::has(visual, "Item menu") || testing::has(visual, "Folder menu"));
+        let has = testing::has(visual, "Copy path");
+        press(visual, "escape");
+        has
+    })
+}
+
+#[gpui_kit::test]
+fn an_entry_that_is_left_out_goes_at_once_and_comes_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| choices::change(cx, |choices| choices.toolbar = false));
+    frame(&mut visual);
+    assert_eq!(have_copy_path(&mut visual), [true, true]);
+    let leave_out = |visual: &mut VisualTestContext, words: &[&str]| {
+        let words = words.iter().map(ToString::to_string).collect();
+        visual.update(|_, cx| choices::change(cx, |choices| choices.menu_left_out = words));
+        frame(visual);
+    };
+    // A word of a later version changes nothing.
+    leave_out(&mut visual, &["later"]);
+    assert_eq!(have_copy_path(&mut visual), [true, true]);
+    leave_out(&mut visual, &["copy-path", "later"]);
+    assert_eq!(have_copy_path(&mut visual), [false, false]);
+    leave_out(&mut visual, &[]);
+    assert_eq!(have_copy_path(&mut visual), [true, true]);
+}
+
+/// How many commands the palette has for each of some words.
+fn in_the_palette(visual: &mut VisualTestContext) -> Vec<usize> {
+    press(visual, "ctrl-shift-p");
+    let counts = [
+        "Open in Terminal",
+        "path",
+        "tab",
+        "window",
+        "pin",
+        "compress",
+        "copy",
+        "tags",
+    ]
+    .map(|words| {
+        visual.update(|window, cx| glint_views::components::palette::type_query(words, window, cx));
+        frame(visual);
+        (0_usize..200)
+            .take_while(|at| testing::has_id(visual, ("palette-item", *at)))
+            .count()
+    });
+    press(visual, "escape");
+    counts.to_vec()
+}
+
+#[gpui_kit::test]
+fn the_palette_keeps_every_command(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "end");
+    let before = in_the_palette(&mut visual);
+    assert!(before[0] > 0, "{before:?}");
+    let all = menus::Optional::ALL.map(|one| one.key().to_string()).into();
+    visual.update(|_, cx| choices::change(cx, |choices| choices.menu_left_out = all));
+    assert_eq!(in_the_palette(&mut visual), before);
+}

@@ -37,7 +37,31 @@ impl Explorer {
 
     /// Selects just this item (or nothing), and puts the focus and the anchor on it.
     pub fn select_only(&mut self, path: Option<&Path>, cx: &mut Context<Self>) {
-        let id = self.active_tab_id();
+        self.select_only_in(self.active_tab_id(), path, cx);
+    }
+
+    /// The pointer rested on `path`, an item of tab `id`, which need not be the active one. Alone it is selected, but
+    /// a selection of several stays; with `add` it is added, with `range` everything from the anchor to it is selected.
+    pub fn select_rested(&mut self, id: TabId, path: &Path, add: bool, range: bool, cx: &mut Context<Self>) {
+        let Some(tab) = self.tabs.get(&id) else {
+            return;
+        };
+        let rows = tab.rows.clone();
+        let Some(at) = rows.position_of(path) else {
+            return;
+        };
+        if range {
+            self.select_range_in(id, &rows, at, add, cx);
+        } else if add {
+            if !tab.selection.contains(path) {
+                self.toggle_in(id, path, cx);
+            }
+        } else if tab.selection.len() <= 1 {
+            self.select_only_in(id, Some(path), cx);
+        }
+    }
+
+    fn select_only_in(&mut self, id: TabId, path: Option<&Path>, cx: &mut Context<Self>) {
         let selection = Selection {
             paths: Arc::new(path.into_iter().collect()),
             anchor: path.map(Path::to_path_buf),
@@ -54,7 +78,10 @@ impl Explorer {
     /// Ctrl-click: adds the item to the selection, or takes it out; the focus and the anchor go to
     /// it.
     pub fn toggle_selected(&mut self, path: &Path, cx: &mut Context<Self>) {
-        let id = self.active_tab_id();
+        self.toggle_in(self.active_tab_id(), path, cx);
+    }
+
+    fn toggle_in(&mut self, id: TabId, path: &Path, cx: &mut Context<Self>) {
         let Some(tab) = self.tabs.get(&id) else {
             return;
         };
@@ -73,7 +100,10 @@ impl Explorer {
     /// Shift-selection from the anchor to row `to`; with `add` (Ctrl+Shift) it extends the selection instead
     /// of replacing it. Does nothing if there is no such row.
     pub fn select_range(&mut self, rows: &Rows, to: usize, add: bool, cx: &mut Context<Self>) {
-        let id = self.active_tab_id();
+        self.select_range_in(self.active_tab_id(), rows, to, add, cx);
+    }
+
+    fn select_range_in(&mut self, id: TabId, rows: &Rows, to: usize, add: bool, cx: &mut Context<Self>) {
         let Some(tab) = self.tabs.get(&id) else {
             return;
         };

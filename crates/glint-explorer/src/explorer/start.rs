@@ -6,7 +6,7 @@
 //! folders go to core from the model.) `init_explorer` takes the folders the app was started with as an argument; the
 //! launch module reads them.
 
-use super::model::{DualView, Explorer, Prefs};
+use super::model::{DualView, Explorer, Prefs, TabsBack};
 use super::nav::{Walk, Walking, navigate_in};
 use super::saved_sets::open_list;
 use super::sets::TabSet;
@@ -97,13 +97,21 @@ impl Explorer {
         })
     }
 
+    /// Has this start bring last time's tabs back whatever the settings say. Before [`Self::init_explorer`]: for an app
+    /// that started itself again, where nobody asked for its tabs to go.
+    pub fn bring_tabs_back(&mut self) {
+        self.startup.tabs = TabsBack::Always;
+    }
+
     /// Sets up the tabs the app starts with, and says which folders to open (the first half of `init`).
     fn begin(&mut self, launch: &[LaunchTarget], cx: &mut Context<Self>) -> Start {
         let prefs = Prefs::read(cx);
         let home = self.home_folder();
         let session = self.memory.session().cloned();
         let restored = match session {
-            Some(session) if prefs.restore_tabs => self.restore_session(&session),
+            Some(session) if prefs.restore_tabs || self.startup.tabs == TabsBack::Always => {
+                self.restore_session(&session)
+            }
             _ => false,
         };
         let start = if restored {

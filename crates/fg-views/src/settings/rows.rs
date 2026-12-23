@@ -2,11 +2,13 @@
 //! at the end. What a page has is told by data, so that the search and the tests know of every row.
 
 use super::SettingsTab;
+use crate::choices::{self, choices};
 use crate::properties::parts::{RADIUS, card};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::theme::{size, tokens};
+use glint_model::habits::Habits;
 use glint_model::store::Settings;
 use glint_views::components::settings::widgets::with_mark;
 use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
@@ -117,6 +119,14 @@ pub(super) fn flag(key: &'static str, label: SharedString, field: fn(&mut Settin
     let on = *field(&mut state::settings(cx).clone());
     switch(key, label, on, move |on, cx| {
         state::update(cx, |settings| *field(settings) = on);
+    })
+}
+
+/// A switch for how lists behave.
+pub(super) fn habit(key: &'static str, label: SharedString, field: fn(&mut Habits) -> &mut bool, cx: &App) -> Row {
+    let on = *field(&mut { choices(cx).habits });
+    switch(key, label, on, move |on, cx| {
+        choices::change(cx, |choices| *field(&mut choices.habits) = on);
     })
 }
 

@@ -17,6 +17,7 @@ use gpui_kit::test::TestWindowExt;
 use gpui_kit::{App, TestAppContext, VisualTestContext};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The settings in a window high enough for all of a page.
 fn settings(cx: &mut TestAppContext) -> (VisualTestContext, Entity<SettingsTab>) {
@@ -107,42 +108,111 @@ macro_rules! turns {
     };
 }
 
+/// A row that turns one of the switches for how lists behave.
+macro_rules! habit {
+    ($row:literal, $field:ident, $before:literal, $after:literal) => {
+        (
+            $row,
+            Do::Turn,
+            |cx| choices(cx).habits.$field.to_string(),
+            $before,
+            $after,
+        )
+    };
+}
+
+fn folder_cases() -> Vec<Case> {
+    vec![
+        turns!("hidden", show_hidden, "false", "true"),
+        // Greyed out until hidden items show, which the row before sees to.
+        habit!("system-files", system_files, "false", "true"),
+        habit!("dot-files", dot_files, "true", "false"),
+        habit!("extensions", extensions, "true", "false"),
+        habit!("warn-extension", warn_extension, "true", "false"),
+        (
+            "sizes",
+            Do::Choose(1, "Binary (1 KiB is 1024 bytes)"),
+            |cx| choices(cx).habits.sizes.key().to_string(),
+            "windows",
+            "binary",
+        ),
+        turns!("thumbnails", preview.list_thumbnails, "true", "false"),
+        turns!("stripes", list.stripes, "false", "true"),
+        turns!("readme", folder.show_readme, "true", "false"),
+        habit!("click-files", click_opens_files, "false", "true"),
+        habit!("click-folders", click_opens_folders, "false", "true"),
+        habit!("check-boxes", check_boxes, "true", "false"),
+        habit!("hover-selects", hover_selects, "false", "true"),
+        habit!("blank-goes-up", blank_goes_up, "true", "false"),
+        habit!("folders-in-new-tab", folders_in_new_tab, "false", "true"),
+        habit!("select-left-folder", select_left_folder, "true", "false"),
+    ]
+}
+
+fn general_cases() -> Vec<Case> {
+    vec![
+        (
+            "language",
+            Do::Choose(1, "Deutsch"),
+            |cx| format!("{:?}", choices(cx).language),
+            "None",
+            "Some(\"de\")",
+        ),
+        (
+            "start",
+            Do::Choose(0, "Open a new tab"),
+            |cx| of(cx, |s| s.startup.restore_tabs.to_string()),
+            "true",
+            "false",
+        ),
+        (
+            "start-folder",
+            Do::Choose(3, "Last folder"),
+            |cx| of(cx, |s| format!("{:?}", s.start_folder)),
+            "Home",
+            "Last",
+        ),
+        (
+            "dates",
+            Do::Choose(1, "Relative"),
+            |cx| choices(cx).habits.dates.key().to_string(),
+            "named",
+            "relative",
+        ),
+        habit!("follow-new-tab", follow_new_tab, "false", "true"),
+        hides!("widget-quick-access", "quick-access", hidden_parts),
+        hides!("widget-drives", "drives", hidden_parts),
+        hides!("widget-network", "network", hidden_parts),
+        hides!("widget-tags", "tags", hidden_parts),
+        hides!("widget-recent", "recent", hidden_parts),
+        hides!("section-pinned", "pinned", hidden_sections),
+        (
+            "section-library",
+            Do::Turn,
+            |cx| choices(cx).hidden_sections.contains("library").to_string(),
+            "true",
+            "false",
+        ),
+        hides!("section-drives", "drives", hidden_sections),
+        hides!("section-cloud", "cloud", hidden_sections),
+        hides!("section-network", "network", hidden_sections),
+        hides!("section-wsl", "wsl", hidden_sections),
+        hides!("section-tags", "tags", hidden_sections),
+        hides!("menu-copy-path", "copy-path", menu_left_out),
+        hides!("menu-pin", "pin", menu_left_out),
+        hides!("menu-marks", "marks", menu_left_out),
+        hides!("menu-new-tab", "new-tab", menu_left_out),
+        hides!("menu-other-pane", "other-pane", menu_left_out),
+        hides!("menu-terminal", "terminal", menu_left_out),
+        hides!("menu-copy-to", "copy-to", menu_left_out),
+        hides!("menu-compress", "compress", menu_left_out),
+        hides!("menu-new-window", "new-window", menu_left_out),
+    ]
+}
+
 fn cases(page: SettingsPage) -> Vec<Case> {
     match page {
-        SettingsPage::General => vec![
-            (
-                "start",
-                Do::Choose(0, "Open a new tab"),
-                |cx| of(cx, |s| s.startup.restore_tabs.to_string()),
-                "true",
-                "false",
-            ),
-            (
-                "start-folder",
-                Do::Choose(3, "Last folder"),
-                |cx| of(cx, |s| format!("{:?}", s.start_folder)),
-                "Home",
-                "Last",
-            ),
-            hides!("widget-quick-access", "quick-access", hidden_parts),
-            hides!("widget-drives", "drives", hidden_parts),
-            hides!("widget-network", "network", hidden_parts),
-            hides!("widget-tags", "tags", hidden_parts),
-            hides!("widget-recent", "recent", hidden_parts),
-            hides!("section-pinned", "pinned", hidden_sections),
-            (
-                "section-library",
-                Do::Turn,
-                |cx| choices(cx).hidden_sections.contains("library").to_string(),
-                "true",
-                "false",
-            ),
-            hides!("section-drives", "drives", hidden_sections),
-            hides!("section-cloud", "cloud", hidden_sections),
-            hides!("section-network", "network", hidden_sections),
-            hides!("section-wsl", "wsl", hidden_sections),
-            hides!("section-tags", "tags", hidden_sections),
-        ],
+        SettingsPage::General => general_cases(),
         SettingsPage::Appearance => vec![
             (
                 "toolbar",
@@ -150,6 +220,14 @@ fn cases(page: SettingsPage) -> Vec<Case> {
                 |cx| choices(cx).toolbar.to_string(),
                 "true",
                 "false",
+            ),
+            // Before the bar is off, which greys it out.
+            (
+                "count",
+                Do::Choose(1, "Separate file and folder counts"),
+                |cx| choices(cx).files_and_folders.to_string(),
+                "false",
+                "true",
             ),
             (
                 "status-bar",
@@ -198,12 +276,7 @@ fn cases(page: SettingsPage) -> Vec<Case> {
             turns!("info-pane", preview.show_preview_pane, "true", "false"),
             turns!("windows-previewers", preview.windows_previewers, "true", "false"),
         ],
-        SettingsPage::Folders => vec![
-            turns!("hidden", show_hidden, "false", "true"),
-            turns!("thumbnails", preview.list_thumbnails, "true", "false"),
-            turns!("stripes", list.stripes, "false", "true"),
-            turns!("readme", folder.show_readme, "true", "false"),
-        ],
+        SettingsPage::Folders => folder_cases(),
         _ => Vec::new(),
     }
 }
@@ -216,8 +289,9 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         show(&mut visual, &view, page);
         // The cards that fold have no setting of their own.
         let folds: &[&str] = match page {
-            SettingsPage::General => &["widgets", "sections"],
+            SettingsPage::General => &["widgets", "sections", "context-menu"],
             SettingsPage::Layout => &["columns"],
+            SettingsPage::Folders => &["one-click"],
             _ => &[],
         };
         for card in folds {
@@ -542,4 +616,54 @@ fn the_columns_are_greyed_out_while_each_folder_has_its_own(cx: &mut TestAppCont
     assert!(greyed(&mut visual, control_id("column-type")));
     press(&mut visual, "one-layout");
     assert!(!greyed(&mut visual, control_id("column-type")));
+}
+
+#[gpui_kit::test]
+fn system_files_need_hidden_items(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    show(&mut visual, &view, SettingsPage::Folders);
+    assert!(greyed(&mut visual, control_id("system-files")));
+    press(&mut visual, "hidden");
+    assert!(!greyed(&mut visual, control_id("system-files")));
+    press(&mut visual, "system-files");
+    press(&mut visual, "dot-files");
+    press(&mut visual, "extensions");
+    let now = visual.update(|_, cx| choices(cx).habits);
+    assert_eq!((now.system_files, now.dot_files, now.extensions), (true, false, false));
+    assert_eq!(glint_model::habits::habits(), now, "and the lists behave so");
+}
+
+#[gpui_kit::test]
+fn the_row_offers_a_restart_only_when_it_is_due(cx: &mut TestAppContext) {
+    static RESTARTS: AtomicUsize = AtomicUsize::new(0);
+    let _guard = glint::lock();
+    RESTARTS.store(0, Ordering::Relaxed);
+    let (mut visual, _) = settings(cx);
+    visual.update(|_, cx| {
+        cx.set_global(settings::StartAgain(|_, _| {
+            RESTARTS.fetch_add(1, Ordering::Relaxed);
+        }));
+    });
+    let due = |visual: &mut VisualTestContext| glint::has_id(visual, control_id("language-restart"));
+    let language = |visual: &mut VisualTestContext| visual.update(|_, cx| choices(cx).language.clone());
+    assert!(!due(&mut visual));
+    // These tests speak English.
+    choose(&mut visual, "language", 2);
+    assert_eq!(language(&mut visual).as_deref(), Some("en"));
+    assert!(!due(&mut visual), "it speaks it already");
+    choose(&mut visual, "language", 6);
+    assert_eq!(chosen(&mut visual, "language"), "Türkçe");
+    assert!(due(&mut visual));
+    press(&mut visual, "language-restart");
+    assert_eq!(RESTARTS.load(Ordering::Relaxed), 1);
+    choose(&mut visual, "language", 0);
+    assert_eq!(language(&mut visual), None);
+    assert!(!due(&mut visual));
+    // One of a later version is Windows' and stays where it is.
+    visual.update(|_, cx| choices::change(cx, |choices| choices.language = Some("tlh".into())));
+    frame(&mut visual);
+    assert_eq!(chosen(&mut visual, "language"), "Same as Windows");
+    assert!(!due(&mut visual));
+    assert_eq!(language(&mut visual).as_deref(), Some("tlh"));
 }

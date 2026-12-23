@@ -21,6 +21,8 @@ pub(crate) fn open<V: Render>(
     testing::set_rtl(rtl);
     cx.update(|cx| explorer::init_with(cx, disk.source()));
     cx.update(fg_theme::init);
+    // Lists behave as GFiles has them.
+    cx.update(|cx| crate::choices::change(cx, |_| {}));
     let explorer = cx.update(|cx| explorer::explorer(cx));
     let task = explorer.update(cx, |e, cx| {
         e.navigate_task(Location::parse(path), NavOptions::default(), cx)

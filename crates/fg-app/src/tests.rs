@@ -107,7 +107,7 @@ fn any_other_start_asks_for_a_running_copy() {
     assert_eq!(launched(&["C:\\x"], false), Launched::Run(Request::default()));
     let handed_over = app::launched(args(&["C:\\x"]), false, || Startup::Exit);
     assert_eq!(handed_over, Ok(Launched::Exit));
-    assert_eq!(app::run(Launched::Exit), 0, "nothing opens");
+    assert_eq!(app::run(Launched::Exit, false), 0, "nothing opens");
 }
 
 #[test]

@@ -164,6 +164,19 @@ fn the_size_slider_sets_the_row_height(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn the_flyout_says_what_of_names_shows(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    click(&mut visual, "fg-layout");
+    for id in ["fg-layout-dots", "fg-layout-extensions"] {
+        click(&mut visual, id);
+        assert!(glint::has_id(&mut visual, "fg-layout-menu"), "{id} leaves it open");
+    }
+    let habits = glint_model::habits::habits();
+    assert!(!habits.dot_files && !habits.extensions);
+}
+
+#[gpui_kit::test]
 fn the_slider_moves_with_the_arrow_keys(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _) = window(cx);

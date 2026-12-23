@@ -146,19 +146,19 @@ in one tab, which Glint can do (stage 3).
 | ClearSelectionAction | Content/Selection | Esc | partial | Clear selection · Clear selected items · no command of its own |
 | InvertSelectionAction | Content/Selection | Invert selection | present | Invert selection · Invert selected items |
 | SelectAllAction | Content/Selection | SelectAll | present | Select all · Select all items · Ctrl+A |
-| ToggleSelectAction | Content/Selection |  | missing | Toggle selection · Toggle item selection · Ctrl+Space |
+| ToggleSelectAction | Content/Selection | Ctrl+Space, check boxes | present | Toggle selection · Toggle item selection · Ctrl+Space |
 | ShareItemAction | Content/Share | Share | present | Share |
 | CopyItemFromShelfAction | Shelf | Basket | partial | Copy · the basket is the shelf's counterpart |
 | CutItemFromShelfAction | Shelf | Basket | partial | Cut · the basket is the shelf's counterpart |
 | DeleteItemFromShelfAction | Shelf | Basket › Take out | partial | Delete |
 | ToggleDetailsPaneAction | Show | TogglePreview | partial | Toggle the details pane · Toggle the details pane to view basic file properties · one pane for preview and details |
-| ToggleDotFilesSettingAction | Show |  | missing | Show dot files · Toggle visibility of dot files |
+| ToggleDotFilesSettingAction | Show | Settings › files and folders | partial | Show dot files · Toggle visibility of dot files · setting, no command |
 | ToggleDualPaneAction | Show | DualPane | present | Toggle dual pane · Toggle dual pane mode · Ctrl+Shift+S |
 | ToggleFilterHeaderAction | Show | type to filter | partial | Toggle filter header · Toggle visibility of the filter header · Ctrl+Shift+F |
 | ToggleInfoPaneAction | Show | TogglePreview | present | Toggle visibility of the detail/preview panes · Ctrl+Alt+I · preview and details in one pane |
 | TogglePreviewPaneAction | Show | TogglePreview | present | Toggle the preview pane · Toggle the preview pane to view file previews |
 | ToggleShelfPaneAction | Show | ToggleBasket | present | Toggle shelf pane · Toggle the visibility of the shelf pane |
-| ToggleShowFileExtensionsAction | Show |  | missing | File extensions · Toggle visibility of file extensions |
+| ToggleShowFileExtensionsAction | Show | Settings › files and folders | partial | File extensions · Toggle visibility of file extensions · setting, no command |
 | ToggleShowHiddenItemsAction | Show | ToggleHidden | present | Hidden items · Toggle visibility of hidden items · Ctrl+H |
 | ToggleSidebarAction | Show | own | present | Toggle whether to show sidebar · Ctrl+B |
 | ToggleToolbarAction | Show | own | present | Toggle visibility of the toolbar · Ctrl+Shift+B |
@@ -171,7 +171,7 @@ in one tab, which Glint can do (stage 3).
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-158 actions: 96 present, 19 partial, 43 missing.
+158 actions: 97 present, 21 partial, 40 missing.
 
 ## What GFiles has and Files doesn't
 

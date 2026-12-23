@@ -1,13 +1,15 @@
 //! Taking over tags and settings from Files: what the dialog says, what it takes, and its Undo.
 
 use super::*;
-use crate::from_files::{self, Reader};
-use fg_import::{Source, Tag, Tagged};
+use crate::from_files::{self, Reader, words};
+use fg_import::{Set, Source, Tag, Tagged};
 use glint_core::host::ipc::Channel;
 use glint_core::marks::import::Became;
 use glint_core::marks::{ImportOptions, ImportPlan, ImportReport, Marks, Progress};
 use glint_explorer::state;
+use glint_model::habits::SWITCHES;
 use glint_model::store::{Settings, Theme};
+use glint_views::components::menus;
 use glint_views::dialogs::action_run::{CoreError, Fut as Call};
 use glint_views::dialogs::marks_import::Backend;
 use glint_win::window::Hwnd;
@@ -559,4 +561,38 @@ fn the_scrollbar_has_room_beside_the_groups(cx: &mut TestAppContext) {
     let more = testing::bounds_of(&mut rig.visual, "from-files-more-without");
     let edge = testing::bounds_of(&mut rig.visual, "from-files-apply");
     assert!(more.right() + px(12.) <= edge.right(), "{more:?} {edge:?}");
+}
+
+/// The import brings these over by their words, which the settings name.
+#[test]
+fn every_switch_and_menu_entry_has_a_name_of_its_own() {
+    let habits = SWITCHES.map(|(key, _)| Set::Habit { key, on: true });
+    let entries = menus::Optional::ALL.map(|entry| Set::MenuEntry {
+        key: entry.key(),
+        shown: false,
+    });
+    let mut names = std::collections::HashSet::new();
+    for set in habits.into_iter().chain(entries) {
+        let name = words::name(&set);
+        assert!(
+            !name.contains('_') && !name.starts_with(' '),
+            "{set:?} is called {name:?}"
+        );
+        assert!(names.insert(name), "{set:?}");
+        assert_ne!(words::value(&set), "");
+    }
+    // The import knows every entry of the menus.
+    let Value::Object(files) = json!({
+        "ShowOpenInNewTab": false, "ShowOpenInNewWindow": false, "ShowOpenInNewPane": false, "ShowCopyPath": false,
+        "ShowPinToSideBar": false, "ShowCompressionOptions": false, "ShowSendToMenu": false, "ShowOpenTerminal": false,
+        "ShowEditTagsMenu": false,
+    }) else {
+        unreachable!()
+    };
+    let (mut settings, mut look) = (Settings::default(), fg_import::WindowLook::default());
+    for change in fg_import::map(&files, &settings.clone(), &look).changes {
+        change.apply(&mut settings, &mut look);
+    }
+    let all: std::collections::BTreeSet<_> = menus::Optional::ALL.map(|entry| entry.key().to_string()).into();
+    assert_eq!(look.choices.menu_left_out, all);
 }

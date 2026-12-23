@@ -14,9 +14,10 @@ use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::DriveKind;
 use glint_explorer::explorer::tags::{self, Tags, TagsChanged};
 use glint_explorer::explorer::{self, NavOptions};
-use glint_explorer::state;
+use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, i18n, t, theme};
+use glint_model::entries::LeftOut;
 use glint_model::location::Location;
 use glint_model::marks::Label;
 use glint_model::store::SavedSearch;
@@ -111,6 +112,8 @@ pub struct FilesSidebar {
     libraries: Vec<LibraryPlace>,
     /// The open items, by key, with what is in them.
     open: HashMap<String, Children>,
+    /// Whether hidden items show, and what is left out besides, as the open items were read.
+    showing: (bool, LeftOut),
     /// The item pressed last: of several rows for the place shown, it is the one marked.
     chosen: Option<String>,
     /// The row the keyboard is on, and its key: rows that come or go above it move it, not the keyboard.
@@ -168,6 +171,8 @@ impl FilesSidebar {
             cx.subscribe(&tags, |_, _, _: &TagsChanged, cx| cx.notify()),
             // A section that comes back wasn't read while it was away.
             cx.observe_global::<Chosen>(Self::read),
+            // Hidden items shown or left out: what is open is read again.
+            cx.observe_global::<UiState>(Self::follow_showing),
             // What is pinned changes in File Explorer, while another window is in front.
             cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {
@@ -184,6 +189,7 @@ impl FilesSidebar {
             cloud: Vec::new(),
             libraries: Vec::new(),
             open: HashMap::new(),
+            showing: (state::settings(cx).show_hidden, LeftOut::now()),
             chosen: None,
             at: 0,
             at_key: String::new(),
@@ -377,6 +383,28 @@ impl FilesSidebar {
         }
         self.open.insert(key.to_string(), Children::Loading);
         cx.notify();
+        self.read_folders(key, location, cx);
+    }
+
+    /// Reads the folders in every open item again once lists leave out something else than they did.
+    fn follow_showing(&mut self, cx: &mut Context<Self>) {
+        let showing = (state::settings(cx).show_hidden, LeftOut::now());
+        if std::mem::replace(&mut self.showing, showing) == showing {
+            return;
+        }
+        for row in self.rows(cx) {
+            if let Row::Item {
+                key, item, open: true, ..
+            } = &row
+                && let Target::Place(location) = &item.target
+            {
+                self.read_folders(key, location, cx);
+            }
+        }
+    }
+
+    /// Reads the folders in `location` for the open item `key`.
+    fn read_folders(&self, key: &str, location: &Location, cx: &mut Context<Self>) {
         let folders = self.sources.folders(location, state::settings(cx).show_hidden);
         let key = key.to_string();
         cx.spawn(async move |this, cx| {

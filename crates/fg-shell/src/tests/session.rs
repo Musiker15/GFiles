@@ -266,7 +266,11 @@ fn with_restoring_off_the_home_page_opens(cx: &mut TestAppContext) {
 fn with_pages(cx: &mut TestAppContext, restore: bool, pages: &[&str], folders: &[&str]) -> (Vec<String>, String) {
     let dir = Dir::new(&format!("pages-{restore}-{}-{}", pages.len(), folders.len()));
     let file = dir.0.join("gfiles.json");
-    std::fs::write(&file, serde_json::json!({ "start_pages": pages }).to_string()).unwrap();
+    std::fs::write(
+        &file,
+        serde_json::json!({ "start_pages": pages, "habits": { "follow_new_tab": true } }).to_string(),
+    )
+    .unwrap();
     LOOK.set(Some(file));
     let mut kept = saved();
     kept.settings.startup.restore_tabs = restore;
@@ -283,6 +287,7 @@ fn with_pages(cx: &mut TestAppContext, restore: bool, pages: &[&str], folders: &
     (tabs, shown(&mut visual))
 }
 
+/// Even where a new tab comes to the front, as in all of these.
 #[gpui_kit::test]
 fn start_pages_open_as_tabs_with_the_first_in_front(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -335,7 +340,7 @@ fn the_other_start_pages_dont_wait_for_the_first(cx: &mut TestAppContext) {
         persistence::init_with(cx, AppState::default());
         state::update(cx, |settings| settings.startup.restore_tabs = false);
         explorer::init_with(cx, disk.source());
-        fg_views::choices::change(cx, |choices| choices.start_pages = vec!["Z:\\".into(), "C:\\x".into()]);
+        choices::change(cx, |choices| choices.start_pages = vec!["Z:\\".into(), "C:\\x".into()]);
         crate::first_folders(Vec::new(), cx).detach();
     });
     cx.run_until_parked();
@@ -345,4 +350,17 @@ fn the_other_start_pages_dont_wait_for_the_first(cx: &mut TestAppContext) {
         assert_eq!(tabs.len(), 2, "{tabs:?}");
         assert!(tabs.contains(&"C:\\x".to_string()));
     });
+}
+
+#[gpui_kit::test]
+fn the_tabs_come_back_after_a_restart(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(|cx| cx.set_global(crate::again::Again));
+    let mut off = saved();
+    off.settings.startup.restore_tabs = false;
+    let mut visual = start(cx, &disk(), off, &[]);
+    assert_eq!(places(&mut visual), ["C:\\x\\docs", "C:\\x"]);
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 4);
+    // For this start alone.
+    visual.update(|_, cx| assert!(!state::settings(cx).startup.restore_tabs));
 }

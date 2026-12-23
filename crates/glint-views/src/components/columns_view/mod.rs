@@ -27,7 +27,7 @@ use crate::explorer::{
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::{Answer, Under};
 use crate::{aware, drops, i18n, state, t, theme};
-use glint_model::entries::{FileEntry, is_archive_file, is_archived, is_hidden, is_recycled};
+use glint_model::entries::{FileEntry, LeftOut, is_archive_file, is_archived, is_recycled, shows};
 use glint_model::file_types::kind_of;
 use glint_model::format::format_count;
 use glint_model::location::Location;
@@ -129,11 +129,11 @@ impl Side {
         self.shown.get(shown_index).and_then(|&i| self.raw.as_ref()?.get(i))
     }
 
-    /// Which items show, for `show_hidden`.
-    fn filter(&mut self, show_hidden: bool) {
+    /// Which items show, for `show_hidden` and what is left out besides.
+    fn filter(&mut self, (show_hidden, left_out): (bool, LeftOut)) {
         self.shown = match &self.raw {
             Some(raw) => (0..raw.len())
-                .filter(|&i| show_hidden || raw.get(i).is_some_and(|e| !is_hidden(e)))
+                .filter(|&i| raw.get(i).is_some_and(|e| shows(e, show_hidden, left_out)))
                 .collect(),
             None => Vec::new(),
         };
@@ -152,7 +152,8 @@ pub struct ColumnsView {
     tab_location: Option<Location>,
     /// The list's focused item: what the last column shows.
     focused: Option<FileEntry>,
-    show_hidden: bool,
+    /// Whether hidden items show, and what is left out besides.
+    showing: (bool, LeftOut),
     /// A press on a row that may become a drag out of the window.
     press: Option<Press>,
     /// Whether a press is under way: the window-level listeners painted each frame do nothing otherwise.
@@ -209,7 +210,7 @@ impl ColumnsView {
             next: Side::new(cx),
             tab_location: None,
             focused: None,
-            show_hidden: state::settings(cx).show_hidden,
+            showing: (state::settings(cx).show_hidden, LeftOut::now()),
             press: None,
             tracking: Rc::new(Cell::new(false)),
             autoscroll: None,
@@ -318,7 +319,7 @@ impl ColumnsView {
                     .cloned(),
             )
         };
-        let show_hidden = state::settings(cx).show_hidden;
+        let showing = (state::settings(cx).show_hidden, LeftOut::now());
         let moved = self.tab_location.as_ref() != Some(&location);
         let mut changed = moved;
 
@@ -327,11 +328,11 @@ impl ColumnsView {
             // The columns are other folders now: the middle button's scrolling was for the ones before.
             self.autoscroll = None;
         }
-        if self.show_hidden != show_hidden {
-            self.show_hidden = show_hidden;
+        if self.showing != showing {
+            self.showing = showing;
             for which in [Which::Parent, Which::Next] {
                 let side = self.side_mut(which);
-                side.filter(show_hidden);
+                side.filter(showing);
                 side.cursor = side.cursor.min(side.shown.len().saturating_sub(1));
             }
             changed = true;
@@ -442,14 +443,14 @@ impl ColumnsView {
 
     /// A listing arrived (unless a newer one was asked for meanwhile).
     fn loaded(&mut self, which: Which, seq: u64, entries: Arc<[FileEntry]>, cx: &mut Context<Self>) {
-        let show_hidden = self.show_hidden;
+        let showing = self.showing;
         let side = self.side_mut(which);
         if side.seq != seq {
             return;
         }
         side.raw = Some(entries);
         side.failure = None;
-        side.filter(show_hidden);
+        side.filter(showing);
         // The folder above starts on the open folder, and shows it.
         if which == Which::Parent {
             self.follow_open();

@@ -185,13 +185,13 @@ pub(super) fn view(empty: &Empty, tab: TabId, cx: &App) -> impl IntoElement {
             .test_support()
             .child(faded(t, IconName::EyeOff))
             .child(strong(t, t!("This folder only has hidden items.")))
-            .child(
+            .children(calm::hidden_would_show(tab, cx).then(|| {
                 Button::new("file-grid-show-hidden")
                     .outline()
                     .small()
                     .label(t!("Show hidden items"))
-                    .on_click(|_, _, cx| state::update(cx, |settings| settings.show_hidden = true)),
-            )
+                    .on_click(|_, _, cx| state::update(cx, |settings| settings.show_hidden = true))
+            }))
             .into_any_element(),
         Empty::Folder { archive } => folder_empty(centered, t, *archive, cx),
     }

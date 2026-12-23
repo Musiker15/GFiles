@@ -5,6 +5,7 @@ use crate::explorer::{Choosing, Explorer, Selection, Tab, TabId};
 use crate::kit::prelude::*;
 use crate::t;
 use crate::theme::{self, Tokens};
+use glint_model::entries;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -36,6 +37,14 @@ pub(crate) fn title(t: &Tokens, text: SharedString) -> Div {
         .text_color(t.foreground)
         .max_w(rems(28.))
         .child(isolate(text))
+}
+
+/// Whether showing hidden items would put anything in the list of `tab`: not where it leaves its items out for something
+/// else, such as the dot their names start with.
+pub(crate) fn hidden_would_show(tab: TabId, cx: &App) -> bool {
+    let left_out = entries::LeftOut::now();
+    let here = crate::explorer::explorer(cx).read(cx).tab(tab);
+    here.is_none_or(|tab| tab.entries().iter().any(|entry| entries::shows(entry, true, left_out)))
 }
 
 /// Why a window that answers a program's dialog lists nothing where there is something.

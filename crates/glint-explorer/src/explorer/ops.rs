@@ -373,9 +373,10 @@ impl Explorer {
     ) -> Task<()> {
         let tab_id = self.active_tab_id();
         let paths = paths.unwrap_or_else(|| {
+            // Only what is shown of the selection.
             self.tabs
                 .get(&tab_id)
-                .map(|t| t.selection.iter().map(Path::to_path_buf).collect())
+                .map(super::Tab::selected_paths)
                 .unwrap_or_default()
         });
         let Some((target_tab, target)) = self.other_pane_folder() else {

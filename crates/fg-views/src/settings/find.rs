@@ -21,6 +21,11 @@ const FADES: Duration = motion::SLOW;
 /// The English names of GFiles' own rows with other words for them, by the rows' keys.
 const WORDS: &[(&str, &str)] = &[
     (
+        "language",
+        "language translation sprache idioma język язык dil اللغة 语言 german english",
+    ),
+    ("language-restart", "speaks it after a restart language gfiles now"),
+    (
         "start",
         "on startup launch begin session restore reopen tabs last pages home",
     ),
@@ -40,6 +45,25 @@ const WORDS: &[(&str, &str)] = &[
     ("section-network", "network sidebar shares nas"),
     ("section-wsl", "wsl sidebar linux"),
     ("section-tags", "tags sidebar labels"),
+    (
+        "context-menu",
+        "customize the context menu right-click right click entries hide items",
+    ),
+    ("menu-copy-path", "copy path context menu right-click"),
+    ("menu-pin", "pin to sidebar context menu right-click unpin"),
+    ("menu-marks", "marks context menu right-click labels tags comments"),
+    ("menu-new-tab", "open in new tab context menu right-click"),
+    (
+        "menu-other-pane",
+        "open in the other pane context menu right-click side by side split",
+    ),
+    (
+        "menu-terminal",
+        "open in terminal context menu right-click powershell command prompt",
+    ),
+    ("menu-copy-to", "move or copy to context menu right-click send to"),
+    ("menu-compress", "compress to context menu right-click zip archive 7z"),
+    ("menu-new-window", "open in new window context menu right-click"),
     ("toolbar", "show toolbar command bar buttons hide"),
     ("status-bar", "show status bar bottom items count hide"),
     (
@@ -69,6 +93,43 @@ const WORDS: &[(&str, &str)] = &[
         "use windows' previewers preview handlers office documents fonts",
     ),
     ("hidden", "show hidden items files system"),
+    (
+        "system-files",
+        "show protected system files operating hidden desktop.ini",
+    ),
+    (
+        "dot-files",
+        "show files starting with a dot dotfiles hidden gitignore config",
+    ),
+    ("warn-extension", "show warning when changing file extensions rename"),
+    ("sizes", "size format kb kib mb binary decimal units bytes"),
+    ("dates", "date format time today relative ago iso universal"),
+    ("one-click", "open items with a single click one mouse double"),
+    ("click-files", "files open with a single click one mouse double"),
+    ("click-folders", "folders open with a single click one mouse double"),
+    (
+        "check-boxes",
+        "show check boxes when selecting items checkbox checkboxes tick selection",
+    ),
+    (
+        "hover-selects",
+        "select files and folders when hovering over them pointer mouse rest",
+    ),
+    (
+        "blank-goes-up",
+        "double-click a blank space to go up one folder double click empty parent directory",
+    ),
+    ("folders-in-new-tab", "open folders in a new tab"),
+    (
+        "follow-new-tab",
+        "always switch to a newly opened tab focus front background",
+    ),
+    (
+        "select-left-folder",
+        "select the previous folder when going up scroll parent back",
+    ),
+    ("count", "item count format files folders status bar number"),
+    ("extensions", "show extensions for known file types name endings suffix"),
     ("thumbnails", "thumbnails in the list pictures videos previews icons"),
     ("stripes", "stripes in the list zebra alternate rows shade"),
     ("readme", "a folder's readme above the list markdown"),

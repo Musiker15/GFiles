@@ -1,7 +1,7 @@
 //! Running on after the window was closed: what goes on, what is asked, and what brings the window back.
 
 use super::*;
-use crate::{background, launches, show_first};
+use crate::{again, background, launches, show_first};
 use glint_explorer::explorer::DropAction;
 use glint_explorer::platform::launch::{LaunchEvent, Target};
 use glint_explorer::platform::tray;
@@ -9,6 +9,7 @@ use glint_explorer::state;
 use glint_model::store::StartFolder;
 use std::cell::Cell;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
 /// Running on, until it is dropped.
@@ -266,4 +267,60 @@ fn that_it_runs_on_is_said_once(cx: &mut TestAppContext) {
     TestAppContext::update(&visual, |cx| background::tell_once(cx, true));
     TestAppContext::update(&visual, |cx| background::tell_once(cx, true));
     assert_eq!(told(), 1);
+}
+
+static STARTS: AtomicUsize = AtomicUsize::new(0);
+
+/// Starts the app again, without starting one: how many were started, and whether something is asked.
+fn again(visual: &mut VisualTestContext) -> (usize, bool) {
+    let count = || {
+        STARTS.fetch_add(1, Ordering::Relaxed);
+        Ok(())
+    };
+    visual.update(|window, cx| again::end_and(count, window, cx));
+    frame(visual);
+    (STARTS.load(Ordering::Relaxed), asked(visual))
+}
+
+#[gpui_kit::test]
+fn starting_again_starts_one_and_keeps_the_session(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    STARTS.store(0, Ordering::Relaxed);
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-t");
+    assert_eq!(again(&mut visual), (1, false));
+    let kept = TestAppContext::update(&visual, |cx| persistence::app(cx).and_then(|app| app.session.clone()));
+    assert_eq!(kept.map(|session| session.panes[0].paths.len()), Some(2));
+}
+
+#[gpui_kit::test]
+fn cancelling_the_question_doesnt_restart(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    STARTS.store(0, Ordering::Relaxed);
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    let _copying = copy(&mut visual, &disk);
+    assert_eq!(again(&mut visual), (0, true));
+    press(&mut visual, "escape");
+    frame(&mut visual);
+    assert!(!asked(&mut visual));
+    assert_eq!(STARTS.load(Ordering::Relaxed), 0);
+    // Asked again, and answered with yes.
+    assert_eq!(again(&mut visual), (0, true));
+    testing::click(&mut visual, "confirm-ok");
+    visual.run_until_parked();
+    assert_eq!(STARTS.load(Ordering::Relaxed), 1);
+}
+
+#[gpui_kit::test]
+fn the_app_stays_if_no_other_one_starts(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|window, cx| {
+        again::end_and(|| Err(std::io::Error::other("no such program")), window, cx);
+    });
+    frame(&mut visual);
+    assert_eq!(testing::notices(&mut visual), 1);
 }

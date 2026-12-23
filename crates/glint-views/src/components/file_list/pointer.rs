@@ -197,8 +197,8 @@ impl FileList {
     }
 
     /// A press on an item may turn into a drag: remembered with where it began (`press.current`).
-    pub(super) fn begin_press(&mut self, narrow_to: Option<PathBuf>, at: Point<Pixels>) {
-        self.press = Some(Press { narrow_to, at });
+    pub(super) fn begin_press(&mut self, narrow_to: Option<PathBuf>, opens: Option<FileEntry>, at: Point<Pixels>) {
+        self.press = Some(Press { narrow_to, opens, at });
         self.tracking.set(true);
     }
 
@@ -227,6 +227,7 @@ impl FileList {
         );
         if dx.hypot(dy) >= DRAG_AFTER {
             self.press = None;
+            self.pointed.last_press.forget();
             self.stop_tracking_if_idle();
             self.drag_out(window, cx);
         }
@@ -234,7 +235,10 @@ impl FileList {
 
     /// The left button went up: a marquee ends, a press kept on one item of a selection narrows to it.
     pub(super) fn pointer_released(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if self.marquee.is_some() {
+        if let Some(marquee) = &self.marquee {
+            if marquee.drawn {
+                self.pointed.last_press.forget();
+            }
             self.commit_marquee(window, cx);
             self.marquee = None;
             cx.notify();
