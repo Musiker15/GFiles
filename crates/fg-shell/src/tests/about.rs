@@ -53,9 +53,8 @@ fn another_windows_process_offers_no_import(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");
     let _secondary = secondary::as_secondary(secondary::window_on("C:\\x"));
-    visual.update(|window, cx| {
-        open_at(window, cx, Some(ABOUT));
-    });
+    // Asked for, they would open in the first window.
+    visual.update(|_, cx| fg_views::settings::open(Some(ABOUT), cx));
     frame(&mut visual);
     assert!(!testing::has_id(&mut visual, "settings-button-about-from-files"));
     assert!(testing::has_id(&mut visual, "settings-button-about-reset"));

@@ -8,7 +8,7 @@ mod drive;
 mod general;
 mod hashes;
 mod library;
-mod parts;
+pub(crate) mod parts;
 mod readers;
 mod security;
 mod shortcut;

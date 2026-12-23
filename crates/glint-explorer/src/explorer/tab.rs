@@ -385,6 +385,8 @@ pub(super) enum Step {
 pub(super) struct NavState {
     /// The newest navigation's number: a result that comes back with an older one is stale and dropped.
     pub seq: u64,
+    /// How often the tab was sent somewhere ([`Tab::times_sent`]).
+    pub sent: u64,
     /// When the navigation that is showing began, until `mark_shown` times it.
     pub started: Option<Instant>,
     /// The folder was to be read again while a navigation was under way: it is, once that has landed, if
@@ -651,10 +653,11 @@ impl Tab {
         self.is_this_pc() && self.find.is_none()
     }
 
-    /// How often the tab was sent somewhere. Another number than before: it has moved on, if only to where it was.
+    /// How often the tab was sent somewhere, not counting the folder it was opened with and a folder read again.
+    /// Another number than before: it has moved on, if only to where it was.
     #[must_use]
     pub fn times_sent(&self) -> u64 {
-        self.nav.seq
+        self.nav.sent
     }
 
     /// What a tab shows: a folder, or a search's results. Scroll positions and thumbnail timings are kept by it

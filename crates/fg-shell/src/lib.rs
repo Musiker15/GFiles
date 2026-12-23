@@ -27,6 +27,7 @@ mod pairs;
 mod pane;
 mod properties;
 mod restore_guard;
+mod settings_tab;
 mod status_line;
 mod window;
 
@@ -138,6 +139,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     look_like_files(cx);
     offer_to_keep_running(cx);
     about::init(cx);
+    settings_tab::init(cx);
     properties::init(cx);
     drives::init(cx);
     look::init(cx);

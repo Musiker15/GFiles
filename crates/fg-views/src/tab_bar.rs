@@ -5,7 +5,7 @@
 use crate::drops::{self, Held, OPENS_TAB};
 use crate::{closing, place};
 use fg_theme::{FilesPalette, palette};
-use glint_explorer::explorer::{self, Explorer, TabId};
+use glint_explorer::explorer::{self, Explorer, Tab, TabId};
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::location::{Location, Place};
@@ -162,16 +162,13 @@ impl TabBar {
             .filter_map(|&id| {
                 // Files names both panes (`NavigationHelpers.cs:170`), and has the first one's icon.
                 let folders = explorer.set_of(id).map_or_else(|| vec![id], |set| set.laid.panes());
-                let folders: Vec<&Location> = folders
-                    .into_iter()
-                    .filter_map(|id| Some(&explorer.tab(id)?.location))
-                    .collect();
-                let names = folders.iter().map(|folder| place::name(explorer, folder));
+                let folders: Vec<&Tab> = folders.into_iter().filter_map(|id| explorer.tab(id)).collect();
+                let names = folders.iter().map(|tab| place::tab_name(explorer, tab, cx));
                 Some(TabView {
                     id,
                     key: usize::try_from(id.0).unwrap_or(usize::MAX),
                     name: names.collect::<Vec<_>>().join(" | ").into(),
-                    glyph: place::glyph(explorer, folders.first()?),
+                    glyph: place::tab_glyph(explorer, folders.first()?, cx),
                     active: id == front,
                     separated: false,
                 })

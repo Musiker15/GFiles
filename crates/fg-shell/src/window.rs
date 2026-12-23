@@ -11,6 +11,7 @@ use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::{self, NavToolbar};
+use fg_views::settings;
 use fg_views::sidebar::FilesSidebar;
 use fg_views::split::split;
 use fg_views::tab_bar::{self, TabBar};
@@ -110,6 +111,7 @@ impl FilesWindow {
             cx.on_release(|_, cx| {
                 core_bridge::unregister_window(cx, core_bridge::MAIN);
                 cx.defer(properties::close_all);
+                cx.defer(settings::let_go);
             }),
             // Windows switched between light and dark: the "System" theme follows it.
             window.observe_window_appearance(|_, cx| theme::on_appearance_changed(cx)),
@@ -135,6 +137,8 @@ impl FilesWindow {
             // A tab's map or Time Machine turned on or off changes what its pane shows.
             cx.observe_in(&usage, window, |this, _, window, cx| this.follow(window, cx)),
             cx.observe_in(&moments, window, |this, _, window, cx| this.follow(window, cx)),
+            // So does a tab that has the settings from now on.
+            cx.observe_global_in::<settings::Marked>(window, Self::follow),
             cx.subscribe_in(&explorer, window, Self::on_explorer),
             // A window that is narrow has one pane, and gets the other back once there is room.
             cx.observe_window_bounds(window, |this, window, cx| {
@@ -264,6 +268,7 @@ impl FilesWindow {
     /// anything until a click (`Workspace::follow_panes`).
     fn follow(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.follow_split(window, cx);
+        settings::tidy(cx);
         let active = explorer::explorer(cx).read(cx).active_pane();
         for (pane, views) in self.panes.iter_mut().enumerate() {
             let Some(views) = views else { continue };

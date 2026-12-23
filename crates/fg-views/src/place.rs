@@ -1,7 +1,8 @@
 //! What a place is called and the picture it carries, the same in a tab, the sidebar and the home page.
 
+use crate::settings;
 use glint_core::fsx::DriveKind;
-use glint_explorer::explorer::{Explorer, drive_at};
+use glint_explorer::explorer::{Explorer, Tab, drive_at};
 use glint_kit::kit::prelude::*;
 use glint_kit::{art, t, theme};
 use glint_model::location::{Location, Place};
@@ -22,6 +23,16 @@ pub fn name(explorer: &Explorer, location: &Location) -> SharedString {
     }
 }
 
+/// What a tab is called: like where it is, or "Settings" while it shows them.
+#[must_use]
+pub fn tab_name(explorer: &Explorer, tab: &Tab, cx: &App) -> SharedString {
+    if settings::shows(tab, cx) {
+        t!("Settings")
+    } else {
+        name(explorer, &tab.location)
+    }
+}
+
 /// What a place's picture shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Glyph {
@@ -39,6 +50,18 @@ pub enum Glyph {
     Recent,
     /// Glint's own Gallery page.
     Gallery,
+    /// The settings.
+    Settings,
+}
+
+/// Which picture `tab` has.
+#[must_use]
+pub fn tab_glyph(explorer: &Explorer, tab: &Tab, cx: &App) -> Glyph {
+    if settings::shows(tab, cx) {
+        Glyph::Settings
+    } else {
+        glyph(explorer, &tab.location)
+    }
 }
 
 /// Which picture `location` has.
@@ -68,6 +91,7 @@ pub fn picture(glyph: Glyph, across: Pixels, cx: &App) -> AnyElement {
         Glyph::Folder => art::folder(across, theme::folder_tone(cx), None, cx).into_any_element(),
         Glyph::RecycleBin => sign(IconName::Trash, theme::place_tone(theme::Place::RecycleBin, cx)),
         Glyph::Recent => sign(IconName::Clock, theme::place_tone(theme::Place::Recent, cx)),
+        Glyph::Settings => sign(IconName::Settings, theme::tokens(cx).muted_foreground),
         Glyph::Gallery => sign(IconName::Images, theme::place_tone(theme::Place::Gallery, cx)),
     }
 }

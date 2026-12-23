@@ -8,6 +8,7 @@ pub mod model;
 use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held, OPENS_ROW};
 use crate::place::{self, Glyph};
+use crate::settings;
 use crate::sources::{CloudFolder, LibraryPlace, PcSources, Sources};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::DriveKind;
@@ -333,7 +334,12 @@ impl FilesSidebar {
 
     /// Which row stands for the place shown: the one pressed, if it does, else the first.
     fn current(&self, rows: &[Row], cx: &App) -> Option<usize> {
-        let shown = explorer::explorer(cx).read(cx).active_tab()?.location.clone();
+        let tab = explorer::explorer(cx).read(cx).active_tab()?;
+        if settings::shows(tab, cx) {
+            // The line at the foot stands for them.
+            return None;
+        }
+        let shown = tab.location.clone();
         if shown.is_this_pc() {
             return Some(0);
         }
@@ -817,9 +823,10 @@ impl FilesSidebar {
     }
 
     /// Settings, under a line at the foot of the card, in line with the sections' titles (`MainPage.xaml:304-337`).
-    fn footer(p: &FilesPalette) -> impl IntoElement {
+    fn footer(p: &FilesPalette, cx: &App) -> impl IntoElement + use<> {
+        let tab = explorer::explorer(cx).read(cx).active_tab();
         let look = Look {
-            current: false,
+            current: tab.is_some_and(|tab| settings::shows(tab, cx)),
             keyboard: false,
             lit: false,
         };
@@ -1014,7 +1021,7 @@ impl Render for FilesSidebar {
                             .track_scroll(&self.scroll)
                             .children(lines),
                     )
-                    .child(Self::footer(&p)),
+                    .child(Self::footer(&p, cx)),
             )
             .child(Self::handle())
             .children(self.menu.as_ref().map(OpenMenu::layer))

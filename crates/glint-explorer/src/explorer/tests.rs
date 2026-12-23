@@ -645,6 +645,24 @@ fn history_keeps_the_last_hundred_folders(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_tab_counts_how_often_it_was_sent_somewhere(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    let sent = |cx: &TestAppContext| h.read(cx, |e| e.active_tab().map(Tab::times_sent));
+    h.run(cx, |e, cx| e.new_tab(Some(Location::parse("C:\\a")), cx));
+    cx.run_until_parked();
+    let opened = sent(cx).expect("a tab");
+    h.run(cx, |e, cx| e.reload(None, cx).detach());
+    cx.run_until_parked();
+    assert_eq!(sent(cx), Some(opened), "read again, it stays where it is");
+    assert!(h.go(cx, "C:\\a"));
+    assert_eq!(sent(cx), Some(opened + 1), "even to where it is");
+    assert!(h.go(cx, "C:\\b"));
+    assert_eq!(sent(cx), Some(opened + 2));
+}
+
+#[gpui_kit::test]
 fn new_tabs_open_beside_the_current_one_and_closing_picks_a_neighbour(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);
