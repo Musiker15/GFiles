@@ -17277,6 +17277,14 @@ msgstr "Immer zu einem neu geöffneten Tab wechseln"
 msgid "Otherwise it opens in the background"
 msgstr "Sonst öffnet er sich im Hintergrund"
 
+#: crates/fg-*
+msgid "Show check boxes when selecting items"
+msgstr "Auswahlkästchen beim Auswählen von Elementen anzeigen"
+
+#: crates/fg-*
+msgid "Also on the item the pointer is on"
+msgstr "Auch auf dem Element unter dem Zeiger"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

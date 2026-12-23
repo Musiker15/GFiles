@@ -84,6 +84,10 @@ const WORDS: &[(&str, &str)] = &[
     ("click-files", "files open with a single click one mouse double"),
     ("click-folders", "folders open with a single click one mouse double"),
     (
+        "check-boxes",
+        "show check boxes when selecting items checkbox checkboxes tick selection",
+    ),
+    (
         "hover-selects",
         "select files and folders when hovering over them pointer mouse rest",
     ),

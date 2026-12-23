@@ -140,6 +140,7 @@ fn folder_cases() -> Vec<Case> {
         turns!("readme", folder.show_readme, "true", "false"),
         habit!("click-files", click_opens_files, "false", "true"),
         habit!("click-folders", click_opens_folders, "false", "true"),
+        habit!("check-boxes", check_boxes, "true", "false"),
         habit!("hover-selects", hover_selects, "false", "true"),
         habit!("blank-goes-up", blank_goes_up, "true", "false"),
         habit!("folders-in-new-tab", folders_in_new_tab, "false", "true"),

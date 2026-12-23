@@ -34,6 +34,14 @@ fn clicks(cx: &App) -> Vec<Row> {
             .hint(t!("Ctrl and Shift still select"))
             .sign(IconName::MousePointerClick),
         rows::habit(
+            "check-boxes",
+            t!("Show check boxes when selecting items"),
+            |h| &mut h.check_boxes,
+            cx,
+        )
+        .hint(t!("Also on the item the pointer is on"))
+        .sign(IconName::CircleCheck),
+        rows::habit(
             "hover-selects",
             t!("Select files and folders when hovering over them"),
             |h| &mut h.hover_selects,
