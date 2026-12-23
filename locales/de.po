@@ -17129,6 +17129,22 @@ msgstr "Dateien und Ordner, die Windows als ausgeblendet kennzeichnet"
 msgid "Pictures and videos show a small one in place of their type's icon"
 msgstr "Bilder und Videos zeigen statt des Symbols ihres Typs eine kleine Vorschau"
 
+#: crates/fg-*
+msgid "Without a key"
+msgstr "Ohne Taste"
+
+#: crates/fg-*
+msgid "Find a command"
+msgstr "Befehl suchen"
+
+#: crates/fg-*
+msgid "No command has “{words}” in it"
+msgstr "Kein Befehl enthält „{words}“"
+
+#: crates/fg-*
+msgid "Restore every option to its default"
+msgstr "Setzt jede Option auf ihren Standard zurück"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

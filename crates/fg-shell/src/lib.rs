@@ -17,6 +17,7 @@ mod events;
 mod from_files;
 mod info_pane;
 mod integration;
+mod kept;
 mod keys;
 mod launches;
 mod lego;
@@ -139,6 +140,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     look_like_files(cx);
     offer_to_keep_running(cx);
     about::init(cx);
+    kept::init(cx);
     settings_tab::init(cx);
     properties::init(cx);
     drives::init(cx);

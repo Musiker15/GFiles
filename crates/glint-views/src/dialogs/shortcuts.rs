@@ -35,7 +35,8 @@ impl Group {
     ];
 
     /// The section's heading.
-    fn title(self) -> SharedString {
+    #[must_use]
+    pub fn title(self) -> SharedString {
         match self {
             Self::Files => t!("Files"),
             Self::Tabs => t!("Tabs and panes"),
@@ -184,7 +185,8 @@ impl Row {
 
     /// It is about every one of these words, which are in lower case: what it does has a word that starts with it, in the
     /// language on screen or in English, or it is one of the keys ("k", "shift") or a part of a combination ("ctrl+s").
-    fn is_about(&self, words: &[String]) -> bool {
+    #[must_use]
+    pub fn is_about(&self, words: &[String]) -> bool {
         let (shown, english) = (i18n::translate(self.what).to_lowercase(), self.what.to_lowercase());
         let starts = |text: &str, word: &str| text.split(|c: char| !c.is_alphanumeric()).any(|w| w.starts_with(word));
         let keys: Vec<String> = self.keys.iter().map(|label| label.to_lowercase()).collect();
@@ -406,7 +408,8 @@ fn key_cap(key: &str, t: &theme::Tokens) -> Div {
 }
 
 /// Keys pressed together. They stand left to right in Arabic too, as "Ctrl+Shift+R" is said.
-fn combination(label: &str, t: &theme::Tokens) -> Div {
+#[must_use]
+pub fn combination(label: &str, t: &theme::Tokens) -> Div {
     row()
         .flex_none()
         .gap(space(1.))

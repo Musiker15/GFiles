@@ -177,6 +177,12 @@ pub(super) fn expander(key: impl Into<String>, label: SharedString, rows: Vec<Ro
     row
 }
 
+/// The word a row is marked by when the search opened it: names aren't enough, "Tags" is one of the home page's and one
+/// of the sidebar's.
+pub(super) fn mark_of(key: &str) -> SharedString {
+    format!("fg-setting-{key}-row").into()
+}
+
 /// The id of what a row is operated by.
 #[must_use]
 pub fn control_id(key: &str) -> SharedString {
@@ -284,7 +290,7 @@ fn words(row: &Row, p: &FilesPalette) -> AnyElement {
 fn line(row: &Row, least: Pixels, cx: &App) -> Stateful<Div> {
     let p = palette(cx);
     let line = row_start()
-        .id(SharedString::from(format!("fg-setting-{}-row", row.key)))
+        .id(mark_of(&row.key))
         .role(Role::Group)
         .aria_label(row.label.clone())
         .relative()
@@ -295,7 +301,7 @@ fn line(row: &Row, least: Pixels, cx: &App) -> Stateful<Div> {
         .gap_y(px(8.))
         .px(px(16.))
         .py(px(10.));
-    with_mark(line, &row.label, tokens(cx))
+    with_mark(line, &mark_of(&row.key), tokens(cx))
         .children(row.sign.map(|sign| icon(sign).size(px(18.)).flex_none()))
         .child(words(row, &p))
         .children(controls(row))

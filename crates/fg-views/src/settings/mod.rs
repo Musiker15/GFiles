@@ -3,6 +3,8 @@
 //! pages here. Measures are Files v4.4's (`Views/Settings/SettingsPage.xaml`).
 
 mod appearance;
+mod commands;
+mod find;
 mod folders;
 mod general;
 mod layout;
@@ -10,6 +12,9 @@ mod mark;
 mod nav;
 mod rows;
 
+#[cfg(test)]
+pub(crate) use find::words_for;
+pub use find::{Found, NOT_HERE, found, page_of};
 pub use general::FolderPicker;
 pub use mark::{Marked, drawn, in_front, let_go, open, shows, tab, tidy, view};
 pub use rows::control_id;
@@ -20,6 +25,7 @@ use fg_theme::palette;
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_kit::theme::tokens;
 use glint_views::components::settings::{SettingsView, widgets};
 use gpui_kit::canvas;
 use rows::Row;
@@ -32,6 +38,33 @@ const NARROW: Pixels = px(640.);
 const BETWEEN: Pixels = px(4.);
 /// How long a section asked for is kept at the top while what is above it still finds its height.
 const HELD_FOR: Duration = Duration::from_millis(600);
+
+/// Glint's sections that no page has, and why. A section asked for by its name still opens the page with what stands for
+/// it ([`SettingsPage::of_section`]).
+pub const REPLACED: &[(&str, &str)] = &[
+    ("overview", "the list of pages is the overview here, as in Files"),
+    ("files", "General says itself what a start opens"),
+    ("listing", "rows of Layout and of Files and folders"),
+    (
+        "sidebar",
+        "GFiles has a sidebar of its own, whose sections General lists",
+    ),
+    ("panes", "the address bar shows the path of the pane with the keyboard"),
+    ("preview", "rows of Layout, and the info pane has one place"),
+    (
+        "file-dialogs",
+        "other programs' Open and Save dialogs stay Windows' own",
+    ),
+];
+
+/// The section of the settings themselves: their file and folder, taking over those of Files, and the way back to the
+/// first ones. The app draws it, through [`KeptSlot`].
+const KEPT: &str = "kept";
+
+/// Makes the section "kept" of the page Advanced.
+pub struct KeptSlot(pub fn(&mut App) -> AnyView);
+
+impl Global for KeptSlot {}
 
 /// A page, in Files' order. "Search" is Glint's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -133,7 +166,7 @@ impl SettingsPage {
             ],
             Self::Actions => &["context-menu"],
             Self::Tags => &["labels", "marks"],
-            Self::Advanced => &["main-explorer", "file-explorer", "background", "tools"],
+            Self::Advanced => &[KEPT, "main-explorer", "file-explorer", "background", "tools"],
             Self::About => &["about"],
         }
     }
@@ -189,6 +222,12 @@ pub struct SettingsTab {
     /// The section kept at the top, and until when.
     held: Option<(String, Instant)>,
     narrow: bool,
+    /// What is typed in the box over the commands.
+    commands: Entity<InputState>,
+    /// What [`KeptSlot`] made.
+    kept: Option<AnyView>,
+    /// The row the search opened.
+    marked: Option<find::Shown>,
     /// The cards that are unfolded, by their rows' keys.
     unfolded: BTreeSet<String>,
     _subscriptions: Vec<Subscription>,
@@ -200,12 +239,28 @@ impl SettingsTab {
         let scroll = ScrollHandle::new();
         let glint = SettingsView::for_sections(scroll.clone(), window, cx);
         let search = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Search settings")));
+        let commands = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Find a command")));
+        let kept = cx.try_global::<KeptSlot>().map(|slot| slot.0).map(|make| make(cx));
         let subscriptions = vec![
             cx.observe(&glint, |_, _, cx| cx.notify()),
             cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
             cx.observe_global::<Chosen>(|_, cx| cx.notify()),
             cx.observe_global_in::<mark::Asked>(window, Self::answer),
             escape_clears(&search, cx),
+            cx.subscribe_in(&search, window, |this, _, event: &InputEvent, window, cx| match event {
+                InputEvent::PressEnter { .. } => this.open_first(window, cx),
+                InputEvent::Change => {
+                    this.scroll.set_offset(point(px(0.), px(0.)));
+                    cx.notify();
+                }
+                _ => {}
+            }),
+            escape_clears(&commands, cx),
+            cx.subscribe(&commands, |_, _, event: &InputEvent, cx| {
+                if matches!(event, InputEvent::Change) {
+                    cx.notify();
+                }
+            }),
         ];
         widgets::mark(None);
         let mut this = Self {
@@ -219,6 +274,9 @@ impl SettingsTab {
             order: Vec::new(),
             held: None,
             narrow: window.viewport_size().width < NARROW,
+            commands,
+            kept,
+            marked: None,
             unfolded: BTreeSet::new(),
             _subscriptions: subscriptions,
         };
@@ -272,6 +330,7 @@ impl SettingsTab {
             self.order.clear();
         }
         widgets::mark(None);
+        self.marked = None;
         self.held = None;
         self.scroll.set_offset(point(px(0.), px(0.)));
         if let Some(section) = section {
@@ -301,26 +360,51 @@ impl SettingsTab {
     /// The page shown: its name, its own settings, and Glint's sections.
     fn contents(&mut self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let page = self.page;
+        let typed = self.searched(cx);
+        let typed = typed.trim();
+        let title = if typed.is_empty() {
+            page.name()
+        } else {
+            t!("Search results")
+        };
+        let said = title.clone();
         let title = div()
             .id("fg-settings-title")
             .role(Role::Heading)
-            .aria_label(page.name())
+            .aria_label(said)
             .test_support()
             .pb(px(12.))
             .text_size(px(20.))
             .font_weight(FontWeight::SEMIBOLD)
             .text_start()
-            .child(page.name());
+            .child(title);
         let mut contents = vec![title.into_any_element()];
+        if !typed.is_empty() {
+            self.order.clear();
+            contents.push(Self::results(typed, cx));
+            return contents;
+        }
         contents.extend(page.rows(cx).iter().map(|row| self.own_row(row, cx)));
         // A section with the name of its page has no title of its own.
         widgets::on_page(Some(page.name()));
         self.order.clear();
         for slot in page.sections() {
-            if let Some(section) = self.glint.update(cx, |glint, cx| glint.section(slot, cx)) {
+            let section = if *slot == KEPT {
+                self.kept.clone().map(IntoElement::into_any_element)
+            } else {
+                self.glint.update(cx, |glint, cx| glint.section(slot, cx))
+            };
+            if let Some(section) = section {
                 self.order.push((contents.len(), slot));
-                contents.push(div().w_full().flex_none().pt(px(12.)).child(section).into_any_element());
+                // In Glint they are a page of their own, whose name says what they are.
+                let title = (*slot == "tools").then(|| widgets::title_row(t!("Tools"), None, None, tokens(cx)));
+                let section = div().w_full().flex_none().pt(px(12.)).children(title).child(section);
+                contents.push(section.into_any_element());
             }
+        }
+        // They are many, so they come last.
+        if page == SettingsPage::Actions {
+            contents.push(self.all_commands(cx));
         }
         contents
     }
@@ -365,11 +449,13 @@ impl SettingsTab {
 }
 
 impl Render for SettingsTab {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = palette(cx);
         let narrow = self.narrow;
+        self.dim_mark(window, cx);
         let contents = self.contents(cx);
         self.hold();
+        self.reveal_marked(cx);
         let scrolled = self.scrolled.clone();
         let inside = scrolled.read(cx).inside().clone();
         // After the contents, so that they have their places.

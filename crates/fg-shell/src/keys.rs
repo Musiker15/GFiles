@@ -58,7 +58,7 @@ pub(crate) const DROPPED: &[(&str, &str)] = &[
 
 /// What Glint can do and GFiles can't, so that nothing offers it.
 pub(crate) const LEFT_OUT: &[&str] = &[
-    // Which sections the sidebar shows is one of Files' settings (stage 2).
+    // Which sections the sidebar shows is on the page General of the settings.
     "glint::EditSidebar",
     // The info pane has one place here, at the end of the window.
     "glint::MovePreview",

@@ -2,14 +2,18 @@
 
 use crate::choices::{self, choices};
 use crate::layout_menu::row_size;
-use crate::settings::{FolderPicker, SettingsPage, SettingsTab, control_id};
+use crate::settings::{self, FolderPicker, NOT_HERE, REPLACED, SettingsPage, SettingsTab, control_id, found, page_of};
 use crate::testing::{frame, greyed, open};
 use glint_explorer::explorer::fake::FakeDisk;
 use glint_explorer::state;
+use glint_kit::actions;
 use glint_kit::kit::prelude::{Entity, SharedString, Task, px, size};
 use glint_model::columns::ColumnId;
 use glint_model::store::Settings;
+use glint_views::components::settings::pages::{Page, SEARCH};
+use glint_views::components::settings::widgets;
 use glint_views::testing as glint;
+use gpui_kit::test::TestWindowExt;
 use gpui_kit::{App, TestAppContext, VisualTestContext};
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -340,4 +344,184 @@ fn switching_the_last_column_off_isnt_offered(cx: &mut TestAppContext) {
     );
     press(&mut visual, "column-type");
     assert!(!greyed(&mut visual, control_id("column-size")));
+}
+
+#[test]
+fn every_section_of_glint_is_on_one_page_or_replaced_for_a_reason() {
+    let ours: Vec<&str> = SettingsPage::ALL
+        .iter()
+        .flat_map(|page| page.sections())
+        .copied()
+        .collect();
+    for section in Page::ALL.into_iter().flat_map(Page::sections) {
+        let pages = ours.iter().filter(|slot| *slot == section).count();
+        let reason = REPLACED.iter().find(|(slot, _)| slot == section).map(|(_, why)| *why);
+        assert_eq!(
+            pages,
+            usize::from(reason.is_none()),
+            "{section} is on one page, or has a reason: {reason:?}"
+        );
+        assert!(reason.is_none_or(|why| why.len() > 10), "{section}");
+        // Whoever asks for it gets to a page all the same: Glint's overview links to each.
+        let page = SettingsPage::of_section(section);
+        assert!(
+            page.is_some() || *section == "file-dialogs",
+            "{section} leads somewhere"
+        );
+    }
+    for (section, _) in REPLACED {
+        assert!(Page::of_section(section).is_some(), "Glint has no {section}");
+    }
+}
+
+#[test]
+fn the_overview_isnt_missed() {
+    // What it links to are Glint's pages, by their ids or their sections.
+    for page in Page::ALL {
+        let first = page.sections()[0];
+        assert!(SettingsPage::of_section(first).is_some(), "{first}");
+    }
+    assert_eq!(SettingsPage::of_section("overview"), Some(SettingsPage::General));
+}
+
+#[gpui_kit::test]
+fn every_row_is_found_by_its_name(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = settings(cx);
+    visual.update(|_, cx| {
+        for page in SettingsPage::ALL {
+            for (key, label) in page.own(cx) {
+                let words = settings::words_for(&key).unwrap_or_else(|| panic!("{key} has no words"));
+                let english = label.to_lowercase();
+                assert!(
+                    english.split_whitespace().all(|word| words.contains(word)),
+                    "the words of {key} have its English name"
+                );
+                let hits = found(&label, cx);
+                assert!(hits.iter().any(|hit| hit.page == page && hit.label == label), "{label}");
+            }
+        }
+        // Glint's are found by their names, or it is said why not.
+        for entry in SEARCH.iter().filter(|entry| !NOT_HERE.contains(&entry.label)) {
+            let hits = found(entry.label, cx);
+            let label = glint_kit::i18n::translate(entry.label);
+            let hit = hits
+                .iter()
+                .any(|hit| hit.label == label && Some(hit.page) == page_of(entry));
+            assert!(hit, "{}", entry.label);
+        }
+        for label in NOT_HERE {
+            assert!(SEARCH.iter().any(|entry| entry.label == *label), "Glint has no {label}");
+        }
+        // By another word, too, and those called so come first.
+        assert_eq!(found("zebra", cx)[0].label, "Stripes in the list");
+        assert_eq!(found("thumb list", cx)[0].label, "Thumbnails in the list");
+        assert_eq!(found("dark", cx)[0].page, SettingsPage::Appearance);
+        assert_eq!(found("export", cx)[0].page, SettingsPage::Advanced);
+        assert_eq!(found("  ", cx), []);
+    });
+}
+
+/// Types `words` into the search box.
+fn search(visual: &mut VisualTestContext, view: &Entity<SettingsTab>, words: &str) {
+    visual.update(|window, cx| view.update(cx, |view, cx| view.focus_search(window, cx)));
+    for letter in words.chars() {
+        visual.update(|window, cx| TestWindowExt::input(window, &letter.to_string(), cx));
+    }
+    frame(visual);
+}
+
+#[gpui_kit::test]
+fn a_result_opens_its_page_at_the_row(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    // In a window too low for the page.
+    visual.simulate_resize(size(px(1100.), px(400.)));
+    frame(&mut visual);
+    search(&mut visual, &view, "comment column");
+    assert!(
+        !glint::has_id(&mut visual, control_id("start")),
+        "the results are in place of the page"
+    );
+    let hit = glint::by_id(&mut visual, ("fg-settings-found", 0_usize));
+    assert_eq!(hit.label(), Some("Layout › Columns › Comment"));
+    glint::click(&mut visual, ("fg-settings-found", 0_usize));
+    for _ in 0..4 {
+        frame(&mut visual);
+    }
+    visual.update(|_, cx| {
+        let view = view.read(cx);
+        assert_eq!(view.page(), SettingsPage::Layout);
+        assert_eq!(view.searched(cx), "", "the search is put away");
+    });
+    // The card is open, the row is marked and in the window.
+    let row = glint::by_id(&mut visual, SharedString::from("fg-setting-column-comment-row")).bounds();
+    let body = glint::by_id(&mut visual, "fg-settings-body").bounds();
+    let marked = widgets::marked_at().expect("a marked row");
+    assert_eq!((marked.top(), marked.bottom()), (row.top(), row.bottom()));
+    assert!(
+        row.top() >= body.top() && row.bottom() <= body.bottom(),
+        "{row:?} in {body:?}"
+    );
+
+    // Enter opens the first one: one of Glint's, whose row is marked by its name.
+    search(&mut visual, &view, "blur");
+    glint::press(&mut visual, "enter");
+    for _ in 0..4 {
+        frame(&mut visual);
+    }
+    assert_eq!(visual.update(|_, cx| view.read(cx).page()), SettingsPage::Appearance);
+}
+
+/// Each of Glint's settings that a search finds is drawn on the page it says, unless it only shows at times.
+#[gpui_kit::test]
+fn what_is_found_is_on_its_page(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    let mut missing = Vec::new();
+    for entry in SEARCH {
+        let Some(page) = page_of(entry) else { continue };
+        show(&mut visual, &view, page);
+        widgets::mark(Some(glint_kit::i18n::translate(entry.label)));
+        frame(&mut visual);
+        frame(&mut visual);
+        if widgets::marked_at().is_none() {
+            missing.push(entry.label);
+        }
+    }
+    widgets::mark(None);
+    assert_eq!(missing, Vec::<&str>::new());
+}
+
+#[gpui_kit::test]
+fn nothing_found_says_so(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    search(&mut visual, &view, "zzzz");
+    let said = glint::by_id(&mut visual, "fg-settings-nothing-found");
+    assert_eq!(said.label(), Some("No setting matches “zzzz”"));
+    // Enter then opens nothing, and Escape brings the page back.
+    glint::press(&mut visual, "enter");
+    frame(&mut visual);
+    assert!(glint::has_id(&mut visual, "fg-settings-nothing-found"));
+    glint::press(&mut visual, "escape");
+    frame(&mut visual);
+    assert!(glint::has_id(&mut visual, control_id("start")));
+}
+
+#[gpui_kit::test]
+fn every_command_is_listed_with_its_keys(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    visual.simulate_resize(size(px(1100.), px(12000.)));
+    show(&mut visual, &view, SettingsPage::Actions);
+    let line = |what: &str| crate::sidebar::id_of("fg-command", what);
+    // One frame for all of them.
+    visual.update(|window, _| {
+        for binding in actions::bindings() {
+            assert!(window.try_find(line(binding.what)).is_some(), "{}", binding.what);
+        }
+    });
+    let settings = glint::by_id(&mut visual, line("Settings"));
+    assert_eq!(settings.label(), Some("Settings: Ctrl+,"));
 }

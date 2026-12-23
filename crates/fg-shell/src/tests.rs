@@ -129,6 +129,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         glint_kit::actions::init(cx);
         crate::look_like_files(cx);
         crate::about::init(cx);
+        crate::kept::init(cx);
         crate::settings_tab::init(cx);
         crate::properties::init(cx);
         crate::drives::init(cx);
