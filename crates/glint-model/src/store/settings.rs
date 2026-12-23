@@ -2,7 +2,7 @@
 
 use super::saved_paths::PathOut;
 use super::{PathsOut, read_paths};
-use crate::columns::ColumnId;
+use crate::columns::{ColumnId, read_columns};
 use crate::custom::{CustomCommand, read_commands};
 use crate::entries::{Sort, SortKey};
 use crate::file_dialog::FileDialogSettings;
@@ -10,8 +10,10 @@ use crate::grid::TileSize;
 use crate::groups::GroupBy;
 use crate::marks::{Label, default_labels};
 use crate::path_json;
+use crate::props::PropId;
 use crate::wallpaper::WallpaperSettings;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 /// The interface's theme.
@@ -142,8 +144,7 @@ pub enum StartFolder {
 }
 
 /// The list's columns whose width can be dragged (the name takes what's left).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Column {
     /// The modified-date column.
     Date,
@@ -167,6 +168,18 @@ pub enum Column {
     Tags,
     /// The first line of the item's comment.
     Comment,
+    /// The date the item was made.
+    Created,
+    /// The item's path.
+    Path,
+    /// The folder a recycled item was in.
+    Origin,
+    /// When a recycled item was deleted.
+    Deleted,
+    /// The state of a cloud file.
+    Sync,
+    /// A property that Windows knows by name.
+    Property(PropId),
 }
 
 /// Widths dragged in the list's header, in pixels; unset: the default (`Partial<Record<Column, number>>`).
@@ -205,6 +218,80 @@ pub struct ColumnWidths {
     /// The comment column's width.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comment: Option<f64>,
+    /// The created-date column's width.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created: Option<f64>,
+    /// The path column's width.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<f64>,
+    /// The width of the column for where a recycled item was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin: Option<f64>,
+    /// The deleted-date column's width.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deleted: Option<f64>,
+    /// The width of the column for the state of cloud files.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sync: Option<f64>,
+    /// The widths of the columns for properties of Windows, by the property's name.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub props: BTreeMap<String, f64>,
+}
+
+impl ColumnWidths {
+    /// The width dragged for `column`, in pixels, if there is one.
+    #[must_use]
+    pub fn get(&self, column: Column) -> Option<f64> {
+        match column {
+            Column::Date => self.date,
+            Column::Type => self.r#type,
+            Column::Size => self.size,
+            Column::Taken => self.taken,
+            Column::Dimensions => self.dimensions,
+            Column::Duration => self.duration,
+            Column::Artist => self.artist,
+            Column::Album => self.album,
+            Column::Label => self.label,
+            Column::Tags => self.tags,
+            Column::Comment => self.comment,
+            Column::Created => self.created,
+            Column::Path => self.path,
+            Column::Origin => self.origin,
+            Column::Deleted => self.deleted,
+            Column::Sync => self.sync,
+            Column::Property(prop) => self.props.get(prop.name()).copied(),
+        }
+    }
+
+    /// Keeps `width` for `column`, or forgets the one it has with `None`.
+    pub fn set(&mut self, column: Column, width: Option<f64>) {
+        let slot = match column {
+            Column::Date => &mut self.date,
+            Column::Type => &mut self.r#type,
+            Column::Size => &mut self.size,
+            Column::Taken => &mut self.taken,
+            Column::Dimensions => &mut self.dimensions,
+            Column::Duration => &mut self.duration,
+            Column::Artist => &mut self.artist,
+            Column::Album => &mut self.album,
+            Column::Label => &mut self.label,
+            Column::Tags => &mut self.tags,
+            Column::Comment => &mut self.comment,
+            Column::Created => &mut self.created,
+            Column::Path => &mut self.path,
+            Column::Origin => &mut self.origin,
+            Column::Deleted => &mut self.deleted,
+            Column::Sync => &mut self.sync,
+            Column::Property(prop) => {
+                match width {
+                    Some(width) => self.props.insert(prop.name().to_string(), width),
+                    None => self.props.remove(prop.name()),
+                };
+                return;
+            }
+        };
+        *slot = width;
+    }
 }
 
 /// Glint's settings. They are saved flat, in the order of the `lenient_deserialize!` list below, whichever group a
@@ -822,6 +909,12 @@ lenient_deserialize!(ColumnWidths {
     "label" => label,
     "tags" => tags,
     "comment" => comment,
+    "created" => created,
+    "path" => path,
+    "origin" => origin,
+    "deleted" => deleted,
+    "sync" => sync,
+    "props" => props,
 });
 lenient_deserialize!(CleanupSettings {
     "lastKind" => last_kind,
@@ -855,7 +948,7 @@ lenient_deserialize!(Settings {
     "folderTree" => sidebar.folder_tree,
     "treeFollows" => sidebar.tree_follows,
     "perFolderViews" => folder.per_folder_views,
-    "listColumns" => list_columns,
+    "listColumns" => list_columns with read_columns,
     "galleryFolders" => gallery_folders with read_paths,
     "copyQueue" => file_ops.copy_queue,
     "fastMoves" => transfers.fast,

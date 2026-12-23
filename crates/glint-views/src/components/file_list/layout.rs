@@ -4,7 +4,7 @@
 //! easy to test.
 
 use glint_model::columns::{ColumnId, DropAt, GridTrack, grid_tracks};
-use glint_model::store::{Column, ColumnWidths};
+use glint_model::store::Column;
 
 /// The narrowest and widest a column can be dragged.
 pub(super) const MIN_WIDTH: f32 = 40.;
@@ -13,50 +13,17 @@ pub(super) const MAX_WIDTH: f32 = 480.;
 /// A column's width when nobody dragged it, in rems.
 pub(super) fn default_rems(width: Column) -> f32 {
     match width {
-        Column::Date | Column::Taken => 9.5,
+        Column::Date | Column::Taken | Column::Created | Column::Deleted => 9.5,
         Column::Type => 8.,
         Column::Size => 5.5,
         // The marks' columns are a label's pill, a few tags' chips and a comment's first line.
         Column::Dimensions | Column::Label => 7.,
         Column::Duration => 4.5,
-        Column::Artist | Column::Album | Column::Tags => 9.,
-        Column::Comment => 14.,
+        // A property's own width comes from Windows. This one stands in until it has said it.
+        Column::Artist | Column::Album | Column::Tags | Column::Property(_) => 9.,
+        Column::Comment | Column::Path | Column::Origin => 14.,
+        Column::Sync => 3.5,
     }
-}
-
-/// The width dragged for a column, in pixels, if there is one (`settings.columns[column]`).
-pub(super) fn saved_width(widths: &ColumnWidths, width: Column) -> Option<f64> {
-    match width {
-        Column::Date => widths.date,
-        Column::Type => widths.r#type,
-        Column::Size => widths.size,
-        Column::Taken => widths.taken,
-        Column::Dimensions => widths.dimensions,
-        Column::Duration => widths.duration,
-        Column::Artist => widths.artist,
-        Column::Album => widths.album,
-        Column::Label => widths.label,
-        Column::Tags => widths.tags,
-        Column::Comment => widths.comment,
-    }
-}
-
-/// Stores a dragged width, or forgets it with `None` (a double-click on the edge: "as it was").
-pub(super) fn set_saved_width(widths: &mut ColumnWidths, width: Column, value: Option<f64>) {
-    let slot = match width {
-        Column::Date => &mut widths.date,
-        Column::Type => &mut widths.r#type,
-        Column::Size => &mut widths.size,
-        Column::Taken => &mut widths.taken,
-        Column::Dimensions => &mut widths.dimensions,
-        Column::Duration => &mut widths.duration,
-        Column::Artist => &mut widths.artist,
-        Column::Album => &mut widths.album,
-        Column::Label => &mut widths.label,
-        Column::Tags => &mut widths.tags,
-        Column::Comment => &mut widths.comment,
-    };
-    *slot = value;
 }
 
 /// A dragged width kept between [`MIN_WIDTH`] and [`MAX_WIDTH`], to the nearest whole pixel (halves up).
@@ -202,19 +169,6 @@ mod tests {
         assert_eq!(drag_line(Some(400.), 300., -200.), (Some(MAX_WIDTH), 220.));
         // Widths from a settings file somebody wrote by hand don't matter either.
         assert_eq!(drag_line(Some(5.), 2000., 10.), (Some(MAX_WIDTH), MAX_WIDTH));
-    }
-
-    #[test]
-    fn dragged_widths_round_trip_through_the_settings() {
-        let mut widths = ColumnWidths::default();
-        assert_eq!(saved_width(&widths, Column::Size), None);
-        set_saved_width(&mut widths, Column::Size, Some(120.));
-        set_saved_width(&mut widths, Column::Type, Some(90.));
-        assert_eq!(saved_width(&widths, Column::Size), Some(120.));
-        assert_eq!(saved_width(&widths, Column::Type), Some(90.));
-        set_saved_width(&mut widths, Column::Size, None);
-        assert_eq!(saved_width(&widths, Column::Size), None);
-        assert_eq!(saved_width(&widths, Column::Date), None);
     }
 
     #[test]

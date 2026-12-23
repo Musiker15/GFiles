@@ -905,6 +905,12 @@ fn track_cells(mut fill: Stateful<Div>, row: &RowCtx, read: &RowRead, text: &Row
                 // `box_px` is 1.25 rem: the text size's rem, for the chips' estimated widths.
                 ColumnId::Tags => tags_cell(i, width, marked, frame.box_px / 1.25, t),
                 ColumnId::Comment => comment_cell(i, width, marked, t),
+                ColumnId::Created
+                | ColumnId::Path
+                | ColumnId::Origin
+                | ColumnId::Deleted
+                | ColumnId::Sync
+                | ColumnId::Property(_) => text_cell(width, String::new(), false, t),
             }),
         };
     }

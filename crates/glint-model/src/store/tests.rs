@@ -801,7 +801,8 @@ fn unknown_enum_values_and_wrong_types_cost_only_their_field() {
     // Group by Git, until 0.18.
     assert_eq!(s.settings.group_by, GroupBy::None);
     assert_eq!(s.settings.max_history_items, d.max_history_items);
-    assert_eq!(s.settings.list_columns, d.list_columns);
+    // One column of another version is left out, and the others stay.
+    assert_eq!(s.settings.list_columns, [ColumnId::Modified]);
     assert_eq!(s.settings.theme, Theme::Dark);
     assert!(s.settings.show_hidden);
     assert!(s.settings.sort.desc);
@@ -1132,4 +1133,48 @@ fn workspace_names_are_single_spaced_and_not_too_long() {
         clean_workspace_name(&"é".repeat(100)).chars().count(),
         LONGEST_WORKSPACE_NAME
     );
+}
+
+#[test]
+fn one_unknown_column_leaves_the_others() {
+    let read = |columns: &str| {
+        let text = format!(
+            r#"{{"state":{{"settings":{{"listColumns":{columns}}},"folderViews":{{"c:/a":{{"columns":{columns},"at":3}}}}}},"version":0}}"#
+        );
+        let state = load_persisted(&text);
+        let own = state.folder_views.get("c:/a").and_then(|view| view.columns.clone());
+        (state.settings.list_columns, own)
+    };
+    let known = vec![ColumnId::Size, ColumnId::Created];
+    assert_eq!(read(r#"["size","moon",7,"created"]"#), (known.clone(), Some(known)));
+    // Nothing chosen is a choice too, and nothing that this version knows isn't one.
+    assert_eq!(read("[]"), (Vec::new(), Some(Vec::new())));
+    assert_eq!(read(r#"["moon"]"#), (Settings::default().list_columns, None));
+}
+
+#[test]
+fn a_property_width_survives_a_restart() {
+    let author = Column::Property(crate::props::PropId::new("System.Author").expect("a property"));
+    let written = |state: &AppState| persisted_json(state).expect("it is written");
+    let mut state = AppState::default();
+    let plain = written(&state);
+    let widths = [
+        Column::Date,
+        Column::Created,
+        Column::Path,
+        Column::Origin,
+        Column::Deleted,
+        Column::Sync,
+        author,
+    ];
+    for (at, column) in (100..).zip(widths) {
+        state.settings.columns.set(column, Some(f64::from(at)));
+    }
+    let read = load_persisted(&written(&state));
+    for (at, column) in (100..).zip(widths) {
+        assert_eq!(read.settings.columns.get(column), Some(f64::from(at)), "{column:?}");
+        state.settings.columns.set(column, None);
+    }
+    assert_eq!(read.settings.columns.get(Column::Size), None);
+    assert_eq!(written(&state), plain, "what nobody dragged isn't written");
 }

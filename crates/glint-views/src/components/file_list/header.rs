@@ -9,6 +9,7 @@ use crate::{i18n, state, t};
 use glint_model::columns::{COLUMN_ORDER, ColumnId, DESCENDING};
 use glint_model::entries::{Sort, SortKey};
 use glint_model::groups::{GROUP_BYS, GroupBy};
+use glint_model::habits::habits;
 use glint_model::num::nearest_f32;
 use glint_model::store::Column;
 use std::time::{Duration, Instant};
@@ -175,7 +176,7 @@ impl FileList {
                 if event.click_count >= 2 {
                     state::update(cx, |settings| {
                         for column in before.into_iter().chain([after]) {
-                            layout::set_saved_width(&mut settings.columns, column, None);
+                            settings.columns.set(column, None);
                         }
                     });
                     return;
@@ -218,7 +219,7 @@ impl FileList {
                 return px(before);
             }
         }
-        match layout::saved_width(&state::settings(cx).columns, name) {
+        match state::settings(cx).columns.get(name) {
             Some(width) => px(nearest_f32(width)),
             None => rems(layout::default_rems(name)).to_pixels(window.rem_size()),
         }
@@ -244,9 +245,9 @@ impl FileList {
         if let Some((before, after)) = resize.now {
             state::update(cx, |settings| {
                 if let Some(column) = resize.before {
-                    layout::set_saved_width(&mut settings.columns, column, before.map(f64::from));
+                    settings.columns.set(column, before.map(f64::from));
                 }
-                layout::set_saved_width(&mut settings.columns, resize.after, Some(f64::from(after)));
+                settings.columns.set(resize.after, Some(f64::from(after)));
             });
         }
         cx.notify();
@@ -422,8 +423,12 @@ struct HeaderMenu {
 }
 
 impl HeaderMenu {
-    /// The columns shown with `id` added, in their usual order.
+    /// The columns shown with `id` added: in their usual order, or where they can be put in any, at its usual place
+    /// among them.
     fn with_column(&self, id: ColumnId) -> Vec<ColumnId> {
+        if habits().all_columns {
+            return glint_model::columns::switched(&self.columns, id, true);
+        }
         let mut all: Vec<&str> = self.columns.iter().map(|c| c.as_str()).collect();
         all.push(id.as_str());
         glint_model::columns::in_order(&all)

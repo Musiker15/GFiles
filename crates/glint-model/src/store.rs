@@ -51,7 +51,7 @@ pub const MAX_FOLDER_VIEWS: usize = 500;
 /// The most folders whose visits are kept.
 pub const MAX_VISITS: usize = 300;
 
-use crate::columns::ColumnId;
+use crate::columns::{ColumnId, read_own_columns};
 use crate::entries::Sort;
 use crate::file_dialog::DialogMemory;
 use crate::groups::GroupBy;
@@ -196,7 +196,7 @@ impl Default for AppState {
 }
 
 lenient_deserialize!(FolderView {
-    "columns" => columns,
+    "columns" => columns with read_own_columns,
     "sort" => sort,
     "groupBy" => group_by,
     "view" => view,

@@ -68,6 +68,7 @@ pub fn habits_of_files() -> Habits {
         // Two tags can have one color.
         mark_names: true,
         all_layouts: true,
+        all_columns: true,
         first_layout: FirstLayout::Adaptive,
         ..Habits::default()
     }

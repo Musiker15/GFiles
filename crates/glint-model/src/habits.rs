@@ -159,6 +159,8 @@ pub struct Habits {
     pub mark_names: bool,
     /// Every layout is offered, the names and the cards too. The app says so, not the person: it is no [`Switch`].
     pub all_layouts: bool,
+    /// Every column is offered, those for properties of Windows too, in any order. The app says so, as above.
+    pub all_columns: bool,
     /// How a folder without a layout of its own opens, while each folder can have one.
     pub first_layout: FirstLayout,
     /// How dates are written.
@@ -189,6 +191,7 @@ const GLINT: Habits = Habits {
     select_left_folder: true,
     mark_names: false,
     all_layouts: false,
+    all_columns: false,
     first_layout: FirstLayout::AsLeft,
     dates: Dates::Named,
     sizes: Sizes::Windows,
@@ -243,6 +246,7 @@ impl Habits {
             | bit(self.select_left_folder, 11)
             | bit(self.mark_names, 16)
             | bit(self.all_layouts, 17)
+            | bit(self.all_columns, 21)
             | ((self.dates as u32) << DATES)
             | ((self.sizes as u32) << SIZES)
             | ((self.first_layout as u32) << FIRST)
@@ -267,6 +271,7 @@ impl Habits {
             select_left_folder: on(bits, 11),
             mark_names: on(bits, 16),
             all_layouts: on(bits, 17),
+            all_columns: on(bits, 21),
             first_layout: match (bits >> FIRST) & 7 {
                 1 => FirstLayout::Adaptive,
                 2 => FirstLayout::Details,
@@ -296,6 +301,10 @@ pub fn habits() -> Habits {
 pub fn set_habits(habits: Habits) {
     NOW.store(habits.pack(), Ordering::Relaxed);
 }
+
+/// Held by a test that sets the habits, and by one that needs them to be Glint's: tests of a crate share one process.
+#[cfg(test)]
+pub(crate) static HABITS_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 #[cfg(test)]
 mod tests {
@@ -335,7 +344,20 @@ mod tests {
     }
 
     #[test]
+    fn what_an_app_offers_survives_being_packed() {
+        for (all_layouts, all_columns) in [(true, false), (false, true), (true, true)] {
+            let wanted = Habits {
+                all_layouts,
+                all_columns,
+                ..GLINT
+            };
+            assert_eq!(Habits::unpack(wanted.pack()), wanted);
+        }
+    }
+
+    #[test]
     fn without_an_app_the_habits_are_glints() {
+        let _lock = HABITS_LOCK.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         assert_eq!(habits(), Habits::default());
     }
 }

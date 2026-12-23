@@ -6,7 +6,7 @@ use crate::layout_menu::{first_layouts, row_size, set_row_size};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
-use glint_model::columns::{COLUMN_ORDER, ColumnId, in_order};
+use glint_model::columns::{COLUMN_ORDER, ColumnId, switched};
 use glint_model::entries::SortKey;
 use glint_model::groups::GROUP_BYS;
 
@@ -25,12 +25,7 @@ fn columns(cx: &App) -> Row {
         let name = i18n::translate(column.def().label);
         rows::switch(format!("column-{}", column.as_str()), name, on, move |on, cx| {
             state::update(cx, |settings| {
-                let mut columns: Vec<&str> = settings.list_columns.iter().map(|one| one.as_str()).collect();
-                columns.retain(|one| *one != column.as_str());
-                if on {
-                    columns.push(column.as_str());
-                }
-                settings.list_columns = in_order(&columns);
+                settings.list_columns = switched(&settings.list_columns, column, on);
             });
         })
         .fixed(on && shown.len() == 1)
