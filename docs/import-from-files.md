@@ -44,13 +44,17 @@ columns in the same order.
 - The path and the cloud status are columns that Files hides in most folders, whatever their layout says. You can add
   them to a folder with a right-click on the list's header.
 
+If Files shows all folders alike, it doesn't use the layouts it still has of single ones. They aren't ticked then.
+
 These layouts share an Undo with the settings. It leaves a folder alone if you changed it in the meantime.
 
-Two of the settings work a little differently here:
+Some of the settings work a little differently here:
 
 - Files can open things with one click for touch alone, which is what it begins with. GFiles makes no difference between
   a finger and a mouse, so one click only comes along if Files does it with a mouse.
 - The formats of dates and sizes only come along if you chose one in Files.
+- Groups by date begin with the newest in GFiles and with the oldest in Files. Files' order only comes along if you
+  chose it there, and for folders with a layout of their own.
 
 ## What stays behind
 

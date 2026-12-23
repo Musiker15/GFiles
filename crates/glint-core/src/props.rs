@@ -1,7 +1,7 @@
 //! What files say for the properties Windows knows by name (`System.Author`), for the columns of a list.
 //!
 //! A file's values come from the property handler of its type, a piece of some program's code. One can take its time or
-//! never come back, so the files are read on a thread of their own: a file that takes longer than [`PATIENCE`] says
+//! never come back, so the files are read on a thread of their own: a file that takes longer than ten seconds says
 //! nothing, and another thread goes on with the next.
 
 use crate::host::async_runtime::{JoinError, spawn_blocking};
