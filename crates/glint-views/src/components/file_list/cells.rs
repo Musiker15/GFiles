@@ -27,12 +27,13 @@ use std::path::Path;
 mod marks;
 mod values;
 
+pub(super) use marks::describe_marked;
 #[cfg(test)]
 use marks::describe_row;
-use marks::{RowMarks, comment_cell, label_cell, mark_names, note_mark, tags_cell};
+use marks::{RowMarks, comment_cell, label_cell, note_mark, tags_cell};
 #[cfg(test)]
 pub(super) use marks::{chips_fit, first_line};
-pub(super) use marks::{describe_marked, row_marks};
+pub(in crate::components) use marks::{mark_names, row_marks};
 use values::{date_cell, group_header, header_count, hit_parts, said_cell, size_cell, taken_cell, text_cell};
 
 /// The height of a line, 1.875 rem (30 px at the usual size): a 28 px highlight with a pixel of air above and

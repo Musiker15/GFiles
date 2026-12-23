@@ -57,7 +57,7 @@ pub(super) const MOST_CHIPS: usize = 16;
 
 /// What a row draws of its item's marks, made only for an item whose marks are read and not empty: a row
 /// without marks makes none of this.
-pub(in crate::components::file_list) struct RowMarks {
+pub(in crate::components) struct RowMarks {
     pub label: Option<LabelLook>,
     /// The tags to draw: the item's, less the one drawn as its label (a 0.16 color tag).
     pub tags: Vec<String>,
@@ -66,7 +66,7 @@ pub(in crate::components::file_list) struct RowMarks {
 }
 
 /// A label as a row draws it: its name, its own color, and the wash that color makes.
-pub(in crate::components::file_list) struct LabelLook {
+pub(in crate::components) struct LabelLook {
     pub name: String,
     pub tone: Hsla,
     pub wash: Hsla,
@@ -74,7 +74,7 @@ pub(in crate::components::file_list) struct LabelLook {
 
 /// What `marks` are drawn as, with the labels this PC has. A label this PC lacks is drawn in `tag_color` of its
 /// name, as strongly washed as any label is (`theme::label_wash`).
-pub(in crate::components::file_list) fn row_marks(marks: &Marks, labels: &[Label]) -> RowMarks {
+pub(in crate::components) fn row_marks(marks: &Marks, labels: &[Label]) -> RowMarks {
     let shown = shown(labels, marks);
     let label = shown.label.map(|name| {
         if let Some(own) = shown.place.and_then(|at| labels.get(at)) {
@@ -163,7 +163,12 @@ const MOST_NAMED: usize = 3;
 
 /// The names of an item's label and `tags`, after its own: a small plate for each, with a tag in its color, and "+N" for
 /// more tags than are named. They give way before the name does, but some of the first stays.
-pub(super) fn mark_names(i: usize, label: Option<&LabelLook>, tags: &[String], t: &Tokens) -> Option<AnyElement> {
+pub(in crate::components) fn mark_names(
+    i: usize,
+    label: Option<&LabelLook>,
+    tags: &[String],
+    t: &Tokens,
+) -> Option<AnyElement> {
     if label.is_none() && tags.is_empty() {
         return None;
     }

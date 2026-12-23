@@ -22,6 +22,7 @@ use glint_model::habits::Habits;
 use glint_model::marks::{Shown, shown};
 use glint_model::num::nearest_f32;
 use glint_model::paths::{RelativeTo, into_text, shown_name};
+use glint_model::store::ViewMode;
 use glint_model::tiles::Plan;
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -30,6 +31,9 @@ use std::ops::Range;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// How dim an item is that is the same in both panes.
+pub(super) const SAME_OPACITY: f32 = diff::SAME_OPACITY;
 
 /// A listener made by the grid for its tiles' elements: they get the tile's index with the event.
 pub(super) type Handler<E> = Rc<dyn Fn(&E, &mut Window, &mut App)>;
@@ -59,6 +63,8 @@ pub(super) struct Frame {
     /// A File Lego recipe that is arming on this tile's target `(target_path, turn)`: the ring filling around the
     /// badge.
     pub lego_arming: Option<(PathBuf, u64)>,
+    /// What the tiles are: pictures over names, names in columns or cards.
+    pub layout: ViewMode,
     pub tile: GridTile,
     /// The square their thumbnails are asked for at: the tiles' own, but while the pane is being resized.
     pub square: f32,
@@ -216,7 +222,11 @@ pub(super) fn drawn(
         let slot = plan.slot(i);
         let left = if rtl { wide - slot.x - slot.width } else { slot.x };
         let at = Bounds::new(point(px(left), px(slot.y)), size(px(slot.width), px(slot.height)));
-        let cell = frame.painted.noted(i, tile(frame, i, entry, cx));
+        let drawn = match frame.layout {
+            ViewMode::Names => super::names::line(frame, i, entry, cx),
+            _ => tile(frame, i, entry, cx),
+        };
+        let cell = frame.painted.noted(i, drawn);
         let way = frame.settle.as_ref().and_then(|(settle, along)| settle.way(i, *along));
         tiles.push(match way {
             Some(way) => {
@@ -277,6 +287,11 @@ impl Frame {
         items.filter_map(|i| self.rows.get(i))
     }
 
+    /// Whether the picture of `entry` is asked for: its content where the tiles show it, else an icon of its own.
+    pub(super) fn wants_picture(&self, entry: &FileEntry) -> bool {
+        super::pane::pictured(self.layout, self.tile.thumb, self.rem) || has_own_icon(entry)
+    }
+
     /// Whether a frame of the video `entry` is shown over its tile.
     fn scrubs(&self, entry: &FileEntry, cx: &App) -> bool {
         let over = self.scrub.as_ref().filter(|(path, _)| *path == entry.path);
@@ -328,6 +343,7 @@ fn show_thumbnails(frame: &Frame, items: Range<usize>, cx: &mut App) {
     let wants: Vec<Want> = frame
         .items(items.clone())
         .chain(frame.files_in_folders(items, cx))
+        .filter(|entry| frame.wants_picture(entry))
         .filter_map(|entry| Want::for_entry(entry, frame.square, frame.scale))
         .collect();
     let (viewer, lane) = (frame.viewer, frame.lane.clone());
@@ -337,8 +353,8 @@ fn show_thumbnails(frame: &Frame, items: Range<usize>, cx: &mut App) {
 }
 
 /// How a tile is painted: the fills and the outline its state calls for.
-struct Paint {
-    selected: bool,
+pub(super) struct Paint {
+    pub selected: bool,
     shown_focus: bool,
     fill: Fill,
     background: Hsla,
@@ -357,7 +373,12 @@ enum Fill {
 }
 
 impl Paint {
-    fn of(frame: &Frame, entry: &FileEntry) -> Paint {
+    /// Whether the files being dragged would go into the item.
+    pub(super) fn dropping(&self) -> bool {
+        self.fill == Fill::Dropping
+    }
+
+    pub(super) fn of(frame: &Frame, entry: &FileEntry) -> Paint {
         let t = &frame.tokens;
         let selected = frame.selection.contains(&entry.path);
         let focused = frame.focus.as_deref() == Some(entry.path.as_path());
@@ -431,13 +452,7 @@ fn tile(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> AnyElement 
     let (square, seen, comment) = marks_corner(frame, i, entry, square, (plate, corners), cx);
     let square = scrub_and_lego(frame, i, entry, square, cx);
 
-    let location = if frame.place.located() && !frame.place.gallery() {
-        where_of(&frame.scope, entry)
-    } else {
-        String::new()
-    };
-    let size = size_text(entry, frame.place.located(), frame.sizes.as_deref(), frame.measuring);
-    let line = if location.is_empty() { size } else { location };
+    let line = under_name(frame, entry);
     // A folder read ahead says what it holds on the line where a file says its size: while the pointer is on its
     // tile, and on the tile the keyboard is on. One whose size was measured keeps saying that.
     let peek = (entry.dir && line.is_empty())
@@ -448,7 +463,7 @@ fn tile(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> AnyElement 
     let faded = faded(entry, &frame.cut, frame.dragging.as_deref());
     // The same in both panes: dimmer (`opacity-60`, which wins over the other dimming), unless selected.
     let faded = if !selected && status == Some(DiffStatus::Same) {
-        Some(diff::SAME_OPACITY)
+        Some(SAME_OPACITY)
     } else {
         faded
     };
@@ -470,6 +485,12 @@ fn tile(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> AnyElement 
         .p(space(0.5))
         .child(
             pointer_handlers(tile_box(frame, i, &paint, faded, aria, &line), frame, i, renaming)
+                .flex()
+                .flex_col()
+                .items_center()
+                .px(space(1.5))
+                .pt(space(2.))
+                .text_center()
                 // The picture comes toward the eye under the pointer, and gives under a press (not with Windows'
                 // animation effects off: it would jump).
                 .child(
@@ -488,20 +509,7 @@ fn tile(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> AnyElement 
                 })
                 .when(frame.names, |tile| tile.child(peek_line(i, shown_focus, peek, line, t))),
         );
-    // Hop mode (Alt+J): the tile is a target, and a hint on it acts as a click on it.
-    let cell = crate::components::hop::mark(cell, || {
-        let (on_down, path) = (frame.on_down.clone(), entry.path.clone());
-        crate::components::hop::Mark::new(
-            crate::components::hop::Kind::Tile,
-            frame.viewer.as_u64(),
-            entry.name.clone(),
-            move |window, cx| {
-                on_down(&(i, crate::components::hop::click(Point::default())), window, cx);
-                // The pane is the keyboard's now; the item is the selection even if it was one of several.
-                crate::explorer::explorer(cx).update(cx, |e, cx| e.select_only(Some(&path), cx));
-            },
-        )
-    });
+    let cell = hop_target(cell, frame, i, entry);
     // The list has just given way to the grid: the tile is on its way from its row, its picture out of the
     // row's.
     let flying = frame
@@ -515,6 +523,37 @@ fn tile(frame: &Rc<Frame>, i: usize, entry: &FileEntry, cx: &App) -> AnyElement 
         }
         None => cell.into_any_element(),
     }
+}
+
+/// The line under a tile's name: where the item is among items from many folders, else its size.
+pub(super) fn under_name(frame: &Frame, entry: &FileEntry) -> String {
+    let location = if frame.place.located() && !frame.place.gallery() {
+        where_of(&frame.scope, entry)
+    } else {
+        String::new()
+    };
+    if location.is_empty() {
+        size_text(entry, frame.place.located(), frame.sizes.as_deref(), frame.measuring)
+    } else {
+        location
+    }
+}
+
+/// Hop mode (Alt+J): the tile in `cell` is a target, and a hint on it acts as a click on it.
+pub(super) fn hop_target(cell: Div, frame: &Frame, i: usize, entry: &FileEntry) -> Div {
+    crate::components::hop::mark(cell, || {
+        let (on_down, path) = (frame.on_down.clone(), entry.path.clone());
+        crate::components::hop::Mark::new(
+            crate::components::hop::Kind::Tile,
+            frame.viewer.as_u64(),
+            entry.name.clone(),
+            move |window, cx| {
+                on_down(&(i, crate::components::hop::click(Point::default())), window, cx);
+                // The pane is the keyboard's now; the item is the selection even if it was one of several.
+                crate::explorer::explorer(cx).update(cx, |e, cx| e.select_only(Some(&path), cx));
+            },
+        )
+    })
 }
 
 /// The check box at the tile's top corner, at the reading direction's start: on a selected tile, and on the one the
@@ -657,32 +696,30 @@ fn marks_corner<'a>(
     (square, seen, comment)
 }
 
+/// File Lego: the ring filling while the pointer dwells on this tile, then the pill saying what the drop does.
+pub(super) fn lego_badge(frame: &Frame, i: usize, entry: &FileEntry, cx: &App) -> Option<AnyElement> {
+    let (turn, words) = match (&frame.lego_arming, &frame.drop_pill) {
+        (Some((path, turn)), _) if *path == entry.path => (*turn, None),
+        (_, Some((path, words))) if *path == entry.path => (0, Some(SharedString::from(words.clone()))),
+        _ => return None,
+    };
+    let id = ("file-grid-lego-pill", i);
+    Some(crate::components::file_list::lego::badge(
+        id,
+        turn,
+        words,
+        &frame.tokens,
+        cx,
+    ))
+}
+
 /// The video's scrub overlay and File Lego's badge, over the picture.
 fn scrub_and_lego(frame: &Frame, i: usize, entry: &FileEntry, mut square: Div, cx: &App) -> Div {
-    let t = &frame.tokens;
     if let Some((_, over)) = frame.scrub.as_ref().filter(|(path, _)| *path == entry.path) {
         square = square.child(over.clone());
     }
-    // File Lego: the ring filling while the pointer dwells on this tile, then the pill saying what the drop does.
     // Over the picture's bottom edge, so it never moves a name.
-    let badge = match (&frame.lego_arming, &frame.drop_pill) {
-        (Some((path, turn)), _) if *path == entry.path => Some(crate::components::file_list::lego::badge(
-            ("file-grid-lego-pill", i),
-            *turn,
-            None,
-            t,
-            cx,
-        )),
-        (_, Some((path, words))) if *path == entry.path => Some(crate::components::file_list::lego::badge(
-            ("file-grid-lego-pill", i),
-            0,
-            Some(SharedString::from(words.clone())),
-            t,
-            cx,
-        )),
-        _ => None,
-    };
-    if let Some(badge) = badge {
+    if let Some(badge) = lego_badge(frame, i, entry, cx) {
         square = square.child(
             div()
                 .absolute()
@@ -789,7 +826,7 @@ fn name_label(
     t: &theme::Tokens,
 ) -> AnyElement {
     match renaming {
-        Some(rename) => super::rename::box_element(rename, t),
+        Some(rename) => super::rename::box_element(rename, t).into_any_element(),
         // A label is the name's ground: a pill hugging its lines, under the tile's own fill.
         None => match wash {
             Some(wash) => div()
@@ -828,15 +865,16 @@ pub(super) fn two_lines(name: impl IntoElement) -> Div {
         .child(name)
 }
 
-/// The tile's box: its look for the state it is in, and what a screen reader says of it.
-fn tile_box(
+/// The tile's box: its look for the state it is in, and what a screen reader says of it. How its content stands in it is
+/// the caller's to say.
+pub(super) fn tile_box(
     frame: &Frame,
     i: usize,
     paint: &Paint,
     faded: Option<f32>,
     aria: String,
     line: &str,
-) -> impl Styled + StatefulInteractiveElement + ParentElement + IntoElement + use<> {
+) -> impl Styled + StatefulInteractiveElement + ParentElement + IntoElement + FluentBuilder + use<> {
     let t = &frame.tokens;
     let Paint {
         selected,
@@ -860,11 +898,6 @@ fn tile_box(
         .relative()
         .size_full()
         .min_w_0()
-        .flex()
-        .flex_col()
-        .items_center()
-        .px(space(1.5))
-        .pt(space(2.))
         .rounded(theme::size::RADIUS_LG)
         .border_1()
         .border_color(border)
@@ -876,7 +909,6 @@ fn tile_box(
                 theme::size::RADIUS_LG,
             ))
         })
-        .text_center()
         .when(!(fill == Fill::Dropping || selected && frame.inactive), |tile| {
             tile.hover(move |hover| hover.bg(over))
         })
@@ -884,7 +916,7 @@ fn tile_box(
 }
 
 /// What the pointer does on a tile: presses, hover and the tooltip.
-fn pointer_handlers<T: StatefulInteractiveElement + FluentBuilder>(
+pub(super) fn pointer_handlers<T: StatefulInteractiveElement + FluentBuilder>(
     tile: T,
     frame: &Rc<Frame>,
     i: usize,
@@ -959,7 +991,7 @@ fn peek_line(i: usize, shown_focus: bool, peek: Option<SharedString>, line: Stri
 }
 
 /// What a screen reader says of a tile: its name, then its label, tags and the comment's first line, when it has them.
-fn marked_name(name: &str, seen: Option<&Shown>, comment: Option<&str>) -> String {
+pub(super) fn marked_name(name: &str, seen: Option<&Shown>, comment: Option<&str>) -> String {
     let label = seen
         .and_then(|seen| seen.label.as_deref())
         .map(|label| t!("label {name}", name = label));
@@ -995,7 +1027,7 @@ pub(super) fn pill_wash(seen: &Shown, cx: &App) -> Option<Hsla> {
 }
 
 /// The small note beside a tile's dots: a comment is there, its words in the tooltip.
-fn note_mark(i: usize, comment: &str, t: &theme::Tokens) -> impl IntoElement {
+pub(super) fn note_mark(i: usize, comment: &str, t: &theme::Tokens) -> impl IntoElement {
     let tip = SharedString::from(glint_model::marks::comment_brief(comment).into_owned());
     div()
         .id(("file-grid-note", i))
@@ -1031,14 +1063,14 @@ pub(super) fn faded(entry: &FileEntry, cut: &HashSet<PathBuf>, dragging: Option<
 }
 
 /// What a corner mark shows: its icon, color and the words a screen reader says.
-struct Mark {
+pub(super) struct Mark {
     glyph: IconName,
     color: Hsla,
     label: SharedString,
 }
 
 /// File Explorer's marks for cloud files' states.
-fn cloud_mark(state: CloudState, t: &theme::Tokens) -> Mark {
+pub(super) fn cloud_mark(state: CloudState, t: &theme::Tokens) -> Mark {
     match state {
         CloudState::Online => Mark {
             glyph: IconName::Cloud,
@@ -1064,7 +1096,7 @@ fn cloud_mark(state: CloudState, t: &theme::Tokens) -> Mark {
 }
 
 /// A key for a password, or a crossed-out file for what Glint can't read.
-fn lock_mark(entry: &FileEntry, t: &theme::Tokens) -> Mark {
+pub(super) fn lock_mark(entry: &FileEntry, t: &theme::Tokens) -> Mark {
     let password = entry.attrs & glint_model::entries::attr::ENCRYPTED != 0;
     Mark {
         glyph: if password { IconName::KeyRound } else { IconName::FileX },
@@ -1096,14 +1128,19 @@ fn top_badge(pill: impl IntoElement, t: &theme::Tokens) -> Div {
 
 /// A small mark on the thumbnail's bottom corner at the reading direction's end.
 fn corner_mark(i: usize, what: &'static str, mark: Mark, at: (Plate, Corners), cx: &App) -> impl IntoElement + use<> {
-    let mark = div()
+    on_corner(sign(i, what, mark, rems(1.)), !i18n::is_rtl(), at, cx)
+}
+
+/// `mark` alone, `side` wide.
+pub(super) fn sign(i: usize, what: &'static str, mark: Mark, side: Rems) -> impl IntoElement {
+    div()
         .id((SharedString::from(format!("file-grid-{what}")), i))
         .role(Role::Image)
         .aria_label(mark.label)
         .test_support()
-        .size(rems(1.))
-        .child(icon(mark.glyph).size(rems(1.)).text_color(mark.color));
-    on_corner(mark, !i18n::is_rtl(), at, cx)
+        .flex_none()
+        .size(side)
+        .child(icon(mark.glyph).size(side).text_color(mark.color))
 }
 
 /// Puts `mark` on the lower corner of a tile's picture at its `right` or its left, and over the plate of the name that

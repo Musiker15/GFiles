@@ -4,12 +4,14 @@
 use super::*;
 use glint_model::tiles::Flow;
 
-/// The tiles run like `flow`, and are drawn so.
+/// Shows the layout whose tiles run like `flow`.
 fn run(env: &mut Env, flow: Flow) {
-    env.grid.update(&mut env.visual, |grid, cx| {
-        grid.flow = flow;
-        cx.notify();
-    });
+    let view = if flow == Flow::Down {
+        ViewMode::Names
+    } else {
+        ViewMode::Grid
+    };
+    env.explorer.update(&mut env.visual, |e, cx| e.set_view(view, None, cx));
     env.frame();
     env.visual.run_until_parked();
     env.frame();

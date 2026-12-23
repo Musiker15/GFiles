@@ -15,7 +15,9 @@ mod drop;
 mod empty;
 mod folder_picture;
 mod header;
+mod item;
 mod keys;
+mod names;
 mod pane;
 mod picture_size;
 mod pointer;
@@ -49,6 +51,7 @@ use glint_model::columns::DESCENDING;
 use glint_model::entries::{FileEntry, Sort, SortKey, is_archive_file, is_archived, is_recycled};
 use glint_model::grid::{GridLayout, GridRoom, GridTile, Point as ContentPoint};
 use glint_model::num::saturating_usize;
+use glint_model::store::ViewMode;
 use glint_model::tiles::{Cell as TileCell, Flow, Plan, Slot};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
@@ -246,8 +249,8 @@ pub struct FileGrid {
     covers: Entity<FolderCovers>,
     focus: FocusHandle,
     scroll: Scroll,
-    /// How the tiles follow each other.
-    flow: Flow,
+    /// What the tiles are, as the tab was drawn last.
+    layout: ViewMode,
     /// Where the body (below the header) was drawn last frame, shared with the paint callbacks.
     body: Rc<Cell<Bounds<Pixels>>>,
     /// Whether a press is under way (the window-level pointer listeners only do anything then).
@@ -395,7 +398,7 @@ impl FileGrid {
             covers,
             focus: cx.focus_handle(),
             scroll: Scroll::default(),
-            flow: Flow::Across,
+            layout: ViewMode::Grid,
             body: Rc::new(Cell::new(Bounds::default())),
             busy: Rc::new(Cell::new(false)),
             shown: Rc::new(Cell::new(0)),
@@ -679,7 +682,9 @@ struct PaneView {
     searched: String,
     /// In the pane the keyboard isn't acting on.
     inactive: bool,
-    /// How big the tab's tiles are.
+    /// What the tiles are.
+    layout: ViewMode,
+    /// How big the tab's tiles are in the grid.
     tile_size: glint_model::grid::TileSize,
     /// A name under every picture.
     names: bool,
@@ -698,7 +703,7 @@ struct PaneView {
 impl PaneView {
     /// What the tab's scroll position and layout are kept under.
     fn grid_key(&self) -> String {
-        format!("{}:grid", self.view_key)
+        format!("{}:{}", self.view_key, self.layout.key())
     }
 }
 
@@ -714,6 +719,8 @@ struct Measured {
     tile: GridTile,
     /// The square that thumbnails are asked for at.
     square: f32,
+    /// The space around a tile in its cell.
+    inset: f32,
     layout: GridLayout,
     /// Where each tile lies.
     plan: Rc<Plan>,

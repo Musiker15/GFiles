@@ -282,6 +282,37 @@ fn a_long_name_wraps_in_the_box_over_the_tiles_two_lines(cx: &mut TestAppContext
     assert!(wrapped.is_contained_within(&tile), "{tile:?} {wrapped:?}");
 }
 
+/// In the layout of names the box is one line high, beside the picture, and as wide as the line leaves it.
+#[gpui_kit::test]
+fn renaming_shows_the_box_in_place(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let long = "a very long name that does not fit on one line of a column at all, however wide it is.txt";
+    let disk = FakeDisk::new();
+    disk.folder("C:\\x", vec![file("C:\\x", long, 1, 1), file("C:\\x", "b.txt", 1, 1)]);
+    let mut env = env(cx, &disk, plain());
+    env.explorer
+        .update(&mut env.visual, |e, cx| e.set_view(ViewMode::Names, None, cx));
+    for tile in [0, 1] {
+        env.click(tile);
+        env.f2();
+        env.frame();
+        let (line, picture, boxed) = env.visual.update(|window, cx| {
+            window.render_frame(cx);
+            (
+                window.find(("file-grid-tile", tile)).bounds(),
+                window.find(("file-grid-picture", tile)).bounds(),
+                window.find("file-grid-rename").bounds(),
+            )
+        });
+        assert!(boxed.is_contained_within(&line), "{boxed:?} in {line:?}");
+        assert!(boxed.left() >= picture.right(), "{boxed:?} after {picture:?}");
+        assert!(boxed.size.width > line.size.width * 0.8, "{boxed:?} in {line:?}");
+        env.press("escape");
+        assert!(!env.has_box());
+    }
+    assert_eq!(env.names(), [long, "b.txt"]);
+}
+
 #[gpui_kit::test]
 fn escape_ends_a_search_and_clears_a_filter(cx: &mut TestAppContext) {
     let _guard = testing::lock();

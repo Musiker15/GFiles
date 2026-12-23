@@ -4,7 +4,7 @@ use super::{
     AnyElement, App, Axis, Context, DispatchPhase, FileGrid, FileGridEvent, Flow, HitboxBehavior, InteractiveElement,
     IntoElement, Measured, MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement, PathBuf, PinchEvent, Pixels,
     Point, Rc, Role, Scroll, ScrollEvent, ScrollableElement, Size, Slot, SortScope, StatefulInteractiveElement, Styled,
-    TestSupportExt, Window, autoscroll, canvas, div, empty, fitted, px, settle, size, t, theme, tile,
+    TestSupportExt, Window, autoscroll, canvas, div, empty, fitted, pane, px, settle, size, t, theme, tile,
 };
 use crate::components::file_list::gone;
 use crate::i18n;
@@ -141,7 +141,7 @@ impl FileGrid {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let axis = match self.flow {
+        let axis = match pane::flow_of(self.layout) {
             Flow::Across => Axis::Vertical,
             Flow::Down => Axis::Horizontal,
         };

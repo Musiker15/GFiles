@@ -191,6 +191,7 @@ impl Env {
 
 mod ahead;
 mod covers;
+mod lines;
 mod marks;
 mod names;
 mod plan;
@@ -2125,6 +2126,31 @@ fn a_tiles_spot_is_where_the_tile_is_drawn(cx: &mut TestAppContext) {
             .update(|_, cx| grid.read(cx).spot_of(Path::new("C:\\x\\nothing"))),
         None
     );
+}
+
+/// The names of labels and tags stand after the name in the layout of names, as they do in the list.
+#[gpui_kit::test]
+fn a_line_says_its_label_and_tags_by_name(cx: &mut TestAppContext) {
+    use crate::components::row_facts::{self, fake};
+    use crate::explorer::tags;
+    use std::sync::Arc;
+    let _guard = testing::lock();
+    let backend = fake::MarksBackend::with(&[("C:\\x\\a.jpg", testing::marks(Some("Red"), &["work"], None))]);
+    let (backend, source): (Arc<dyn tags::Backend>, Arc<dyn row_facts::MediaSource>) =
+        (backend, fake::Media::with(vec![]));
+    cx.update(|cx| {
+        tags::init_with(cx, backend);
+        row_facts::init_with(cx, source);
+    });
+    let mut env = env(cx, &disk(0), plain());
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        mark_names: true,
+        ..glint_model::habits::Habits::GLINT
+    });
+    env.explorer
+        .update(&mut env.visual, |e, cx| e.set_view(ViewMode::Names, None, cx));
+    env.settle(|env| testing::has_id(&mut env.visual, ("file-list-mark-names", 1usize)));
+    assert!(!testing::has_id(&mut env.visual, ("file-list-mark-names", 2usize)));
 }
 
 mod marked_tiles {
