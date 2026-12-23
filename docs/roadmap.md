@@ -38,10 +38,10 @@ The gaps we know of are listed in [stage-1d-check.md](stage-1d-check.md#4-known-
 [stage-2c-check.md](stage-2c-check.md#4-known-gaps) and [stage-2d-check.md](stage-2d-check.md#4-known-gaps). The biggest
 ones:
 
-- The List, Cards and Adaptive layouts of Files.
-- More than two panes in a tab, and dragging a tab out into a window of its own.
-- An updater and a proper installer.
-- The Open and Save dialogs of other programs stay Windows' own.
+- The List, Cards and Adaptive layouts of Files (stage 3a).
+- More than two panes in a tab, and dragging a tab out into a window of its own (stage 3f).
+- The Open and Save dialogs of other programs stay Windows' own (stage 3i).
+- An updater and a proper installer (stage 4).
 
 ## Stages
 
@@ -56,8 +56,17 @@ ones:
 | 2b | Security, signatures, compatibility, libraries and album covers in the properties window ([check](stage-2b-check.md)) | done |
 | 2c | More on the home page, a section for libraries in the sidebar, settings laid out like those of Files ([check](stage-2c-check.md)) | done |
 | 2d | The settings of Files that change lists, clicks and menus: file extensions, dot and system files, opening with a single click, a double-click on empty space, check boxes, formats of dates and sizes, a warning when an extension changes, what the context menu shows, the language ([check](stage-2d-check.md)) | done |
-| 3 | Git, the Shelf, keys you can change, a toolbar you can arrange, GFiles in the Open and Save dialogs of other programs, a library's folders as one list, themes you can make and import, the rest of the [actions of Files](feature-parity.md), and the settings of Files that are still missing: alternate data streams, folder aliases, files before folders, groups by day, month or year, columns as wide as what is in them, two panes in every new tab, and the buttons for tabs and running operations | planned |
-| 4 | The first release: installer, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
+| 3a | The List, Cards and Adaptive layouts, groups in every layout but the columns, sizes for each layout, a default layout | next |
+| 3b | All the columns of Files, sorting and grouping by them, groups by day, month or year, files before folders or among them, columns as wide as what is in them | planned |
+| 3c | The rest of the [actions of Files](feature-parity.md) on files and folders, among them shortcuts, a folder made from the selection, redo and alternate data streams | planned |
+| 3d | Git, with a settings page of its own | planned |
+| 3e | Keys you can change, a toolbar you can arrange, a command for every switch | planned |
+| 3f | More than two panes in a tab, tabs you can drag out into a window, two panes in every new tab, the buttons for tabs and running operations, a compact window | planned |
+| 3g | The Shelf, a library's folders as one list, folder aliases, a sidebar you can rearrange | planned |
+| 3h | Themes you can make and import, with the colors and the background picture of Files | planned |
+| 3i | GFiles in the Open and Save dialogs of other programs, and what else Glint has and GFiles doesn't | planned |
+| 3j | The smaller gaps from the check notes | planned |
+| 4 | The first release: installer, updater, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 
@@ -66,5 +75,6 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
 - [ ] Replace all 31 pictures and recordings in `screenshots/`, which still show Glint, with ones of GFiles. The file
       names stay, because `docs/features.md` and `crates/glint/msix/listing.json` use them.
 - [ ] An installer.
+- [ ] An updater.
 - [ ] Code signing.
 - [ ] Private vulnerability reporting.
