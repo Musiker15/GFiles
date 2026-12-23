@@ -5,6 +5,7 @@ use super::*;
 use glint_core::thumbs::Thumbnail;
 use glint_explorer::core_bridge::CallError;
 use glint_model::grid::TileSize;
+use glint_model::groups::GroupBy;
 use glint_model::store::ViewMode;
 use glint_views::components::file_grid::thumbnail::Ask;
 use glint_views::components::shown::{Shown, shown_in};
@@ -207,6 +208,25 @@ fn the_disk_map_and_time_machine_take_the_page_and_escape_leaves_them(cx: &mut T
     action(&mut visual, Box::new(glint_kit::actions::DiskUsage));
     press(&mut visual, "escape");
     assert_eq!(view(&mut visual), Some(Shown::List));
+}
+
+#[gpui_kit::test]
+fn the_groups_go_from_layout_to_layout(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| e.set_group(GroupBy::Kind, cx));
+    });
+    for (key, heads) in [
+        ("ctrl-shift-1", true),
+        ("ctrl-shift-2", true),
+        ("ctrl-shift-3", true),
+        ("ctrl-shift-4", true),
+        ("ctrl-shift-5", false),
+    ] {
+        press(&mut visual, key);
+        assert_eq!(testing::has_id(&mut visual, ("file-group", 0usize)), heads, "{key}");
+    }
 }
 
 #[gpui_kit::test]
