@@ -4,6 +4,7 @@
 use super::fake::*;
 use super::*;
 use crate::testing;
+use glint_model::columns::{ColumnId, FolderKind};
 use glint_model::grid::TileSize;
 use glint_model::habits::{FirstLayout, Habits, habits, set_habits};
 use glint_model::location::Location;
@@ -314,6 +315,34 @@ fn the_setting_works_at_the_next_folder(cx: &mut TestAppContext) {
     cx.run_until_parked();
     assert_eq!(r.shown(cx), ViewMode::Grid, "what is open stays as it is");
     assert_eq!(r.opened(cx, A), ViewMode::Names);
+}
+
+/// The switches in Settings did nothing while each folder kept its own, and so were greyed out.
+#[gpui_kit::test]
+fn folders_begin_with_the_columns_of_the_settings(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, _) = rig_of(cx, FirstLayout::Details, &[(PHOTOS, "jpg")]);
+    let columns = |cx: &TestAppContext| r.read(cx, |e| e.active_tab().expect("a tab").columns.clone());
+    let choose = |cx: &mut TestAppContext, list: &[ColumnId]| {
+        let list = list.to_vec();
+        cx.update(|cx| crate::state::update(cx, |settings| settings.list_columns = list));
+        cx.run_until_parked();
+    };
+    r.go(cx, A);
+    choose(cx, &[ColumnId::Tags, ColumnId::Size]);
+    assert_eq!(columns(cx), [ColumnId::Tags, ColumnId::Size], "at once");
+    r.go(cx, PHOTOS);
+    assert!(columns(cx).contains(&ColumnId::Taken), "what suits pictures stays");
+    r.go(cx, B);
+    r.run(cx, |e, cx| e.set_columns(vec![ColumnId::Type], cx));
+    choose(cx, &[ColumnId::Modified]);
+    assert_eq!(columns(cx), [ColumnId::Type], "and so does what someone chose there");
+    r.go(cx, A);
+    assert_eq!(columns(cx), [ColumnId::Modified]);
+    // In Glint the settings count only while all folders are alike.
+    set_habits(Habits::default());
+    choose(cx, &[ColumnId::Size]);
+    assert_eq!(columns(cx), FolderKind::General.def().columns);
 }
 
 /// Issue 57: choosing a grid or a list changed the tab, so the last choice was how every folder showed.

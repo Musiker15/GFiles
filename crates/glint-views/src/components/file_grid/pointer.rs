@@ -421,9 +421,11 @@ impl FileGrid {
         self.zoom_by(crate::stage::Notches::of_pinch(event.delta), event.position, cx);
     }
 
-    /// This pane's tiles `steps` sizes bigger (smaller below zero), or medium again for 0. The other pane's stay.
+    /// This pane's tiles `steps` sizes bigger (smaller below zero), or medium again for 0. The other pane's stay. Names
+    /// and cards have sizes the app keeps, so there the key goes on to it.
     pub(super) fn zoom_tiles(&mut self, steps: i64, cx: &mut Context<Self>) {
         if self.layout != ViewMode::Grid {
+            cx.propagate();
             return;
         }
         let pane = self.pane;
