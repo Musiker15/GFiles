@@ -2,8 +2,7 @@
 //! items and how much of their names show. Choosing a view closes it, as in Files; the slider and the checkboxes leave
 //! it open.
 //!
-//! Files' List, Cards and Adaptive layouts have no view in Glint's engine yet; the disk map takes a place beside the
-//! other three (`docs/feature-parity.md`).
+//! The disk map, which Files doesn't have, takes a place beside its layouts (`docs/feature-parity.md`).
 
 use crate::choices::{self, choices};
 use fg_theme::palette;
@@ -12,7 +11,7 @@ use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::theme::{elevation, size, tokens};
 use glint_kit::{actions, i18n, t};
-use glint_model::grid::TILE_SIZES;
+use glint_model::grid::{self, NAMES_SIZES, TILE_SIZES};
 use glint_model::habits::Habits;
 use glint_model::store::ViewMode;
 use glint_views::components::command_bar::keyed;
@@ -39,6 +38,8 @@ const TRACK: Pixels = px(4.);
 pub enum LayoutChoice {
     /// Rows with columns.
     Details,
+    /// Names in columns.
+    List,
     /// Tiles.
     Grid,
     /// The list between the folder above and the one selected.
@@ -49,7 +50,7 @@ pub enum LayoutChoice {
 
 impl LayoutChoice {
     /// In the order the flyout has them.
-    pub const ALL: [Self; 4] = [Self::Details, Self::Grid, Self::Columns, Self::DiskMap];
+    pub const ALL: [Self; 5] = [Self::Details, Self::List, Self::Grid, Self::Columns, Self::DiskMap];
 
     /// The active tab's.
     #[must_use]
@@ -59,6 +60,7 @@ impl LayoutChoice {
             return Self::DiskMap;
         }
         match model.active_tab().map(|tab| tab.view) {
+            Some(ViewMode::Names) => Self::List,
             Some(ViewMode::Grid) => Self::Grid,
             Some(ViewMode::Columns) => Self::Columns,
             _ => Self::Details,
@@ -69,6 +71,7 @@ impl LayoutChoice {
     pub fn choose(self, cx: &mut App) {
         match self {
             Self::Details => choose_view(ViewMode::List, cx),
+            Self::List => choose_view(ViewMode::Names, cx),
             Self::Grid => choose_view(ViewMode::Grid, cx),
             Self::Columns => choose_view(ViewMode::Columns, cx),
             Self::DiskMap if Self::of(cx) != Self::DiskMap => toggle_disk_usage(cx),
@@ -78,7 +81,8 @@ impl LayoutChoice {
 
     pub(crate) fn sign(self) -> IconName {
         match self {
-            Self::Details => IconName::List,
+            Self::Details => IconName::TextAlignJustify,
+            Self::List => IconName::List,
             Self::Grid => IconName::LayoutGrid,
             Self::Columns => IconName::Columns3,
             Self::DiskMap => IconName::LayoutDashboard,
@@ -88,6 +92,7 @@ impl LayoutChoice {
     pub(crate) fn name(self) -> SharedString {
         match self {
             Self::Details => t!("Details"),
+            Self::List => t!("List"),
             Self::Grid => t!("Grid"),
             Self::Columns => t!("Columns"),
             Self::DiskMap => t!("Disk usage"),
@@ -97,6 +102,7 @@ impl LayoutChoice {
     fn tip(self) -> SharedString {
         match self {
             Self::Details => keyed("Details ({0})", &[&actions::ListView]),
+            Self::List => keyed("List ({0})", &[&actions::NamesView]),
             Self::Grid => keyed("Grid ({0})", &[&actions::GridView]),
             Self::Columns => keyed("Columns ({0})", &[&actions::ColumnsView]),
             Self::DiskMap => keyed("Disk usage ({0})", &[&actions::DiskUsage]),
@@ -106,6 +112,7 @@ impl LayoutChoice {
     fn id(self) -> &'static str {
         match self {
             Self::Details => "fg-layout-details",
+            Self::List => "fg-layout-list",
             Self::Grid => "fg-layout-grid",
             Self::Columns => "fg-layout-columns",
             Self::DiskMap => "fg-layout-map",
@@ -204,6 +211,7 @@ impl LayoutMenu {
     fn size(cx: &App) -> Option<(usize, usize)> {
         match LayoutChoice::of(cx) {
             LayoutChoice::Details | LayoutChoice::Columns => Some((row_size(cx) - 1, ROW_HEIGHTS.len())),
+            LayoutChoice::List => Some((grid::names_size() - 1, NAMES_SIZES)),
             LayoutChoice::Grid => {
                 let size = explorer::explorer(cx).read(cx).tile_size(None, cx);
                 let at = TILE_SIZES.iter().position(|spec| spec.size == size);
@@ -219,11 +227,16 @@ impl LayoutMenu {
         if to == at {
             return;
         }
-        if LayoutChoice::of(cx) == LayoutChoice::Grid {
-            let size = TILE_SIZES[to].size;
-            explorer::explorer(cx).update(cx, |e, cx| e.set_tile_size(size, None, cx));
-        } else {
-            set_row_size(cx, to + 1);
+        match LayoutChoice::of(cx) {
+            LayoutChoice::Grid => {
+                let size = TILE_SIZES[to].size;
+                explorer::explorer(cx).update(cx, |e, cx| e.set_tile_size(size, None, cx));
+            }
+            LayoutChoice::List => {
+                grid::set_names_size(to + 1);
+                cx.refresh_windows();
+            }
+            _ => set_row_size(cx, to + 1),
         }
         cx.notify();
     }

@@ -68,6 +68,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
             dot_files: false,
             dates: Dates::Universal,
             sizes: Sizes::Decimal,
+            all_layouts: true,
             ..Habits::default()
         },
         files_and_folders: true,

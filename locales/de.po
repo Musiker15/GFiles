@@ -17325,6 +17325,22 @@ msgstr "Namen von Labels und Tags hinter dem Elementnamen anzeigen"
 msgid "They tell labels of the same color apart"
 msgstr "So lassen sich Labels mit derselben Farbe unterscheiden"
 
+#: crates/fg-*
+msgid "Cards"
+msgstr "Karten"
+
+#: crates/fg-*
+msgid "Cards ({0})"
+msgstr "Karten ({0})"
+
+#: crates/fg-*
+msgid "Show as details"
+msgstr "Als Details anzeigen"
+
+#: crates/fg-*
+msgid "Show as cards"
+msgstr "Als Karten anzeigen"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

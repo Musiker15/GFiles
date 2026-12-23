@@ -69,6 +69,20 @@ fn each_layout_draws_its_view(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn ctrl_shift_2_shows_the_list(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-shift-2");
+    assert_eq!(view(&mut visual), Some(Shown::Grid));
+    let view = read(&mut visual, |e| e.active_tab().expect("a tab").view);
+    assert_eq!(view, ViewMode::Names);
+    assert!(testing::has_id(&mut visual, ("file-grid-picture", 0usize)));
+    press(&mut visual, "home");
+    press(&mut visual, "down");
+    assert_eq!(chosen(&mut visual), ["alpha.txt"], "the names have the keyboard");
+}
+
+#[gpui_kit::test]
 fn the_keyboard_follows_the_view(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");

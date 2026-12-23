@@ -67,6 +67,7 @@ pub fn habits_of_files() -> Habits {
         check_boxes: true,
         // Two tags can have one color.
         mark_names: true,
+        all_layouts: true,
         ..Habits::default()
     }
 }

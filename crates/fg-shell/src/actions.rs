@@ -95,6 +95,8 @@ fn moving(root: Root, cx: &mut Context<FilesWindow>) -> Root {
 fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|_, _: &actions::ListView, _, cx| choose_view(ViewMode::List, cx)))
         .on_action(cx.listener(|_, _: &actions::GridView, _, cx| choose_view(ViewMode::Grid, cx)))
+        .on_action(cx.listener(|_, _: &actions::NamesView, _, cx| choose_view(ViewMode::Names, cx)))
+        .on_action(cx.listener(|_, _: &actions::CardsView, _, cx| choose_view(ViewMode::Cards, cx)))
         .on_action(cx.listener(|_, _: &actions::ColumnsView, _, cx| choose_view(ViewMode::Columns, cx)))
         .on_action(cx.listener(|_, _: &actions::FlatView, _, cx| {
             explorer(cx, |e, cx| e.toggle_flat_view(cx).detach());

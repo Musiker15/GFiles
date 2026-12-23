@@ -50,8 +50,6 @@ macro_rules! bind {
 
 /// Glint's keys that mean something else in Files, for a layout GFiles doesn't have yet.
 pub(crate) const DROPPED: &[(&str, &str)] = &[
-    // Files: the list layout (Glint: the grid).
-    ("ctrl-shift-2", "Workspace"),
     // Files: the adaptive layout (Glint: the list).
     ("ctrl-shift-6", "Workspace"),
 ];
@@ -86,8 +84,10 @@ static WITHOUT_KEYS: &[glint::Offered] = &[
 
 /// Files' keys, each with the file of its action.
 pub(crate) static FILES: &[Binding] = &[
-    // Display/LayoutAction.cs:22, 79, 100
-    bind!("ctrl-shift-1", "Workspace", glint::ListView, "List"),
+    // Display/LayoutAction.cs:22, 41, 60, 79, 100
+    bind!("ctrl-shift-1", "Workspace", glint::ListView, "Details"),
+    bind!("ctrl-shift-2", "Workspace", glint::NamesView, "List"),
+    bind!("ctrl-shift-3", "Workspace", glint::CardsView, "Cards"),
     bind!("ctrl-shift-4", "Workspace", glint::GridView, "Grid"),
     bind!("ctrl-shift-5", "Workspace", glint::ColumnsView, "Columns"),
     // Show/ToggleSidebarAction.cs:39, ToggleToolbarAction.cs:21, ToggleInfoPaneAction.cs:24, ToggleDualPaneAction.cs:22

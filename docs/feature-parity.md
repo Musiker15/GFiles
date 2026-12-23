@@ -54,7 +54,7 @@ in one tab, which Glint can do (stage 3).
 | LayoutDetailsAction | Display | ListView | present | Ctrl+Shift+1 |
 | LayoutGridAction | Display | GridView | present | Ctrl+Shift+4 |
 | LayoutIncreaseSizeAction | Display | GridLarger | partial | Ctrl++ · tiles only, rows keep their height |
-| LayoutListAction | Display |  | missing | Ctrl+Shift+2 · names in columns |
+| LayoutListAction | Display | NamesView | present | Ctrl+Shift+2 |
 | SortAscendingAction | Display | Sort by | present | Sort items ascending · Sort items in ascending order |
 | SortByDateCreatedAction | Display |  | missing | Date created · Sort items by date created |
 | SortByDateDeletedAction | Display |  | missing | Date deleted · Sort items by date deleted |
@@ -213,7 +213,7 @@ in one tab, which Glint can do (stage 3).
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-200 actions: 112 present, 25 partial, 63 missing.
+200 actions: 113 present, 25 partial, 62 missing.
 
 ## What GFiles has and Files doesn't
 

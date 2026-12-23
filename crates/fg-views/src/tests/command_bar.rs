@@ -115,6 +115,7 @@ fn the_layout_button_shows_the_view_it_is_on(cx: &mut TestAppContext) {
         (LayoutChoice::Grid, "Layout: Grid"),
         (LayoutChoice::DiskMap, "Layout: Disk usage"),
         (LayoutChoice::Columns, "Layout: Columns"),
+        (LayoutChoice::List, "Layout: List"),
         (LayoutChoice::Details, "Layout: Details"),
     ] {
         visual.update(|_, cx| choice.choose(cx));
@@ -161,6 +162,22 @@ fn the_size_slider_sets_the_row_height(cx: &mut TestAppContext) {
     assert!(glint::has_id(&mut visual, "fg-layout-menu"), "it stays for another try");
     visual.update(|_, cx| set_row_size(cx, 2));
     assert_eq!(height(&mut visual).round(), 36., "the usual one");
+}
+
+#[gpui_kit::test]
+fn the_slider_sets_the_size_of_the_list(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    visual.update(|_, cx| LayoutChoice::List.choose(cx));
+    frame(&mut visual);
+    let rows = visual.update(|_, cx| row_size(cx));
+    click(&mut visual, "fg-layout");
+    let slider = glint::bounds_of(&mut visual, "fg-layout-size");
+    for (x, size) in [(slider.right() - px(2.), 5), (slider.left() + px(2.), 1)] {
+        glint::press_at(&mut visual, point(x, slider.center().y), 1);
+        assert_eq!(glint_model::grid::names_size(), size);
+    }
+    assert_eq!(visual.update(|_, cx| row_size(cx)), rows, "the rows keep theirs");
 }
 
 #[gpui_kit::test]
