@@ -616,15 +616,14 @@ fn every_command_is_listed_with_its_keys(cx: &mut TestAppContext) {
     assert_eq!(settings.label(), Some("Settings: Ctrl+,"));
 }
 
-/// They count where folders have none of their own, and that is only with one layout for all.
 #[gpui_kit::test]
-fn the_columns_are_greyed_out_while_each_folder_has_its_own(cx: &mut TestAppContext) {
+fn the_columns_can_be_chosen_whether_folders_have_their_own_or_not(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, view) = settings(cx);
     show(&mut visual, &view, SettingsPage::Layout);
     glint::click(&mut visual, "fg-setting-columns-row");
     frame(&mut visual);
-    assert!(greyed(&mut visual, control_id("column-type")));
+    assert!(!greyed(&mut visual, control_id("column-type")));
     press(&mut visual, "one-layout");
     assert!(!greyed(&mut visual, control_id("column-type")));
 }

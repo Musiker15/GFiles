@@ -2,14 +2,13 @@
 
 use super::rows::{self, Row};
 use crate::choices::{self, choices};
-use crate::layout_menu::{LayoutChoice, row_size, set_row_size};
+use crate::layout_menu::{first_layouts, row_size, set_row_size};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
 use glint_model::columns::{COLUMN_ORDER, ColumnId, in_order};
 use glint_model::entries::SortKey;
 use glint_model::groups::GROUP_BYS;
-use glint_model::habits::FirstLayout;
 
 /// What a list can be sorted by: its name, or any of its columns.
 fn sorts() -> Vec<(SortKey, SharedString)> {
@@ -17,7 +16,7 @@ fn sorts() -> Vec<(SortKey, SharedString)> {
     std::iter::once((SortKey::Name, t!("Name"))).chain(columns).collect()
 }
 
-/// A switch for each column. The last one shown stays, and none does anything while each folder has columns of its own.
+/// A switch for each column. The last one shown stays.
 fn columns(cx: &App) -> Row {
     let settings = state::settings(cx);
     let (shown, own) = (&settings.list_columns, settings.folder.per_folder_views);
@@ -34,11 +33,11 @@ fn columns(cx: &App) -> Row {
                 settings.list_columns = in_order(&columns);
             });
         })
-        .fixed(own || on && shown.len() == 1)
+        .fixed(on && shown.len() == 1)
     };
     rows::expander("columns", t!("Columns"), COLUMN_ORDER.map(row).into())
         .hint(if own {
-            t!("Each folder has its own, under a right-click on the list's header. To choose them here for all folders, turn on the sync above.")
+            t!("For every folder where you haven't chosen others with a right-click on the list's header. Folders of pictures, videos or music begin with columns that suit them.")
         } else {
             t!("What the list shows beside the name")
         })
@@ -48,20 +47,11 @@ fn columns(cx: &App) -> Row {
 /// The layout of folders without one of their own; there are such only while each can have one.
 fn first_layout(cx: &App) -> Row {
     let own = state::settings(cx).folder.per_folder_views;
-    let layouts = [
-        (FirstLayout::Details, LayoutChoice::Details),
-        (FirstLayout::Names, LayoutChoice::List),
-        (FirstLayout::Cards, LayoutChoice::Cards),
-        (FirstLayout::Grid, LayoutChoice::Grid),
-        (FirstLayout::Columns, LayoutChoice::Columns),
-        (FirstLayout::Adaptive, LayoutChoice::Adaptive),
-    ];
-    let layouts = layouts.map(|(layout, choice)| (layout, choice.name()));
     rows::choice(
         "first-layout",
         t!("Default layout"),
         &choices(cx).habits.first_layout,
-        layouts.into(),
+        first_layouts().into(),
         |layout, cx| choices::change(cx, |choices| choices.habits.first_layout = layout),
     )
     .hint(if own {

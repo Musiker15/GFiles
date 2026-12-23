@@ -50,10 +50,10 @@ in one tab, which Glint can do (stage 3).
 | LayoutAdaptiveAction | Display | Adaptive | present | Ctrl+Shift+6 · a grid for pictures, videos and music, details for the rest |
 | LayoutCardsAction | Display | CardsView | present | Ctrl+Shift+3 |
 | LayoutColumnsAction | Display | ColumnsView | present | Ctrl+Shift+5 |
-| LayoutDecreaseSizeAction | Display | GridSmaller | partial | Ctrl+- · tiles only, rows keep their height |
+| LayoutDecreaseSizeAction | Display | GridSmaller | present | Ctrl+- |
 | LayoutDetailsAction | Display | ListView | present | Ctrl+Shift+1 |
 | LayoutGridAction | Display | GridView | present | Ctrl+Shift+4 |
-| LayoutIncreaseSizeAction | Display | GridLarger | partial | Ctrl++ · tiles only, rows keep their height |
+| LayoutIncreaseSizeAction | Display | GridLarger | present | Ctrl++ |
 | LayoutListAction | Display | NamesView | present | Ctrl+Shift+2 |
 | SortAscendingAction | Display | Sort by | present | Sort items ascending · Sort items in ascending order |
 | SortByDateCreatedAction | Display |  | missing | Date created · Sort items by date created |

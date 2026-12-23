@@ -5,6 +5,8 @@
 //! The disk map, which Files doesn't have, takes a place beside its layouts (`docs/feature-parity.md`).
 
 use crate::choices::{self, choices};
+use crate::settings;
+use fg_import::WindowLook;
 use fg_theme::palette;
 use glint_explorer::explorer::{self, Tab};
 use glint_explorer::state;
@@ -12,10 +14,11 @@ use glint_kit::kit::prelude::*;
 use glint_kit::theme::{elevation, size, tokens};
 use glint_kit::{actions, i18n, t};
 use glint_model::grid::{self, CARDS_SIZES, NAMES_SIZES, TILE_SIZES};
-use glint_model::habits::Habits;
+use glint_model::habits::{FirstLayout, Habits};
 use glint_model::store::ViewMode;
 use glint_views::components::command_bar::keyed;
 use glint_views::components::preview::Cover;
+use glint_views::components::shown::{Shown, shown_in};
 use glint_views::components::{disk_usage, file_list, time_machine};
 use std::cell::Cell;
 use std::rc::Rc;
@@ -174,6 +177,20 @@ impl LayoutChoice {
     }
 }
 
+/// What a folder without a layout of its own can open as, in the order of the flyout, each with its name.
+#[must_use]
+pub fn first_layouts() -> [(FirstLayout, SharedString); 6] {
+    [
+        (FirstLayout::Details, LayoutChoice::Details),
+        (FirstLayout::Names, LayoutChoice::List),
+        (FirstLayout::Cards, LayoutChoice::Cards),
+        (FirstLayout::Grid, LayoutChoice::Grid),
+        (FirstLayout::Columns, LayoutChoice::Columns),
+        (FirstLayout::Adaptive, LayoutChoice::Adaptive),
+    ]
+    .map(|(layout, choice)| (layout, choice.name()))
+}
+
 /// The active tab's view, and out of its map or Time Machine (`Workspace::choose_view`).
 pub fn choose_view(view: ViewMode, cx: &mut App) {
     let tab = explorer::explorer(cx).read(cx).active_tab_id();
@@ -238,6 +255,65 @@ pub fn set_row_size(cx: &mut App, step: usize) {
     file_list::set_row_height(cx, rems(height / 16.));
 }
 
+/// The size of the layout the active tab is drawn in, from 0, and how many it has. None where there is none to choose.
+fn size_of(cx: &App) -> Option<(usize, usize)> {
+    match LayoutChoice::shown(cx) {
+        LayoutChoice::Details | LayoutChoice::Columns => Some((row_size(cx) - 1, ROW_HEIGHTS.len())),
+        LayoutChoice::List => Some((grid::names_size() - 1, NAMES_SIZES)),
+        LayoutChoice::Cards => Some((grid::cards_size() - 1, CARDS_SIZES)),
+        LayoutChoice::Grid => {
+            let size = explorer::explorer(cx).read(cx).tile_size(None, cx);
+            let at = TILE_SIZES.iter().position(|spec| spec.size == size);
+            Some((at.unwrap_or_default(), TILE_SIZES.len()))
+        }
+        LayoutChoice::Adaptive | LayoutChoice::DiskMap => None,
+    }
+}
+
+/// Gives the layout the active tab is drawn in the size `to`, from 0, or the biggest there is.
+fn set_size(to: usize, cx: &mut App) {
+    let Some((at, steps)) = size_of(cx) else { return };
+    let to = to.min(steps - 1);
+    if to == at {
+        return;
+    }
+    match LayoutChoice::shown(cx) {
+        LayoutChoice::Grid => {
+            let size = TILE_SIZES[to].size;
+            explorer::explorer(cx).update(cx, |e, cx| e.set_tile_size(size, None, cx));
+        }
+        LayoutChoice::List => grid::set_names_size(to + 1),
+        LayoutChoice::Cards => grid::set_cards_size(to + 1),
+        _ => set_row_size(cx, to + 1),
+    }
+    // Only the grid's is a setting of Glint's, so nobody hears of the others.
+    cx.refresh_windows();
+}
+
+/// Draws the active tab's items `steps` sizes bigger, smaller below zero, and in the usual size for 0. Nothing happens
+/// where no files are shown: on the home page, in the settings and on the disk map.
+pub fn resize(steps: i64, cx: &mut App) {
+    let pane = explorer::explorer(cx).read(cx).active_pane();
+    let files = matches!(shown_in(pane, cx), Some(Shown::Grid | Shown::List | Shown::Columns));
+    if !files || settings::in_front(cx).is_some() {
+        return;
+    }
+    let shown = LayoutChoice::shown(cx);
+    if shown == LayoutChoice::Grid {
+        // It passes over the sizes that come to the same tiles in the room there is.
+        explorer::explorer(cx).update(cx, |e, cx| e.zoom_grid(steps, None, cx));
+        return;
+    }
+    let Some((at, _)) = size_of(cx) else { return };
+    let to = match (steps, shown) {
+        (0, LayoutChoice::List) => grid::NAMES_DEFAULT - 1,
+        (0, LayoutChoice::Cards) => grid::CARDS_DEFAULT - 1,
+        (0, _) => WindowLook::default().row_size - 1,
+        (steps, _) => at.saturating_add_signed(isize::try_from(steps).unwrap_or_default()),
+    };
+    set_size(to, cx);
+}
+
 /// A step or a count of them, for drawing.
 fn small(n: usize) -> f32 {
     f32::from(u8::try_from(n).unwrap_or(u8::MAX))
@@ -281,54 +357,15 @@ impl LayoutMenu {
         }
     }
 
-    /// The size's step, from 0, and how many there are; None where there is none to choose.
-    fn size(cx: &App) -> Option<(usize, usize)> {
-        match LayoutChoice::shown(cx) {
-            LayoutChoice::Details | LayoutChoice::Columns => Some((row_size(cx) - 1, ROW_HEIGHTS.len())),
-            LayoutChoice::List => Some((grid::names_size() - 1, NAMES_SIZES)),
-            LayoutChoice::Cards => Some((grid::cards_size() - 1, CARDS_SIZES)),
-            LayoutChoice::Grid => {
-                let size = explorer::explorer(cx).read(cx).tile_size(None, cx);
-                let at = TILE_SIZES.iter().position(|spec| spec.size == size);
-                Some((at.unwrap_or_default(), TILE_SIZES.len()))
-            }
-            LayoutChoice::Adaptive | LayoutChoice::DiskMap => None,
-        }
-    }
-
-    fn put(to: usize, cx: &mut Context<Self>) {
-        let Some((at, steps)) = Self::size(cx) else { return };
-        let to = to.min(steps - 1);
-        if to == at {
-            return;
-        }
-        match LayoutChoice::shown(cx) {
-            LayoutChoice::Grid => {
-                let size = TILE_SIZES[to].size;
-                explorer::explorer(cx).update(cx, |e, cx| e.set_tile_size(size, None, cx));
-            }
-            LayoutChoice::List => {
-                grid::set_names_size(to + 1);
-                cx.refresh_windows();
-            }
-            LayoutChoice::Cards => {
-                grid::set_cards_size(to + 1);
-                cx.refresh_windows();
-            }
-            _ => set_row_size(cx, to + 1),
-        }
-        cx.notify();
-    }
-
-    fn step(up: bool, cx: &mut Context<Self>) {
-        if let Some((at, _)) = Self::size(cx) {
-            Self::put(if up { at + 1 } else { at.saturating_sub(1) }, cx);
+    fn step(up: bool, cx: &mut App) {
+        if let Some((at, _)) = size_of(cx) {
+            set_size(if up { at + 1 } else { at.saturating_sub(1) }, cx);
         }
     }
 
     /// Puts the size where the pointer at `x` is on the track.
-    fn put_at(&self, x: Pixels, cx: &mut Context<Self>) {
-        let Some((_, steps)) = Self::size(cx) else { return };
+    fn put_at(&self, x: Pixels, cx: &mut App) {
+        let Some((_, steps)) = size_of(cx) else { return };
         let track = self.track.get();
         let along = if i18n::is_rtl() {
             track.right() - x
@@ -338,7 +375,7 @@ impl LayoutMenu {
         let share = (f32::from(along) / f32::from(track.size.width).max(1.)).clamp(0., 1.);
         let off = |step: &usize| (share - small(*step) / small(steps - 1).max(1.)).abs();
         let nearest = (0..steps).min_by(|a, b| off(a).total_cmp(&off(b)));
-        Self::put(nearest.unwrap_or_default(), cx);
+        set_size(nearest.unwrap_or_default(), cx);
     }
 
     fn dragged(&mut self, event: &MouseMoveEvent, cx: &mut Context<Self>) {
@@ -361,8 +398,8 @@ impl LayoutMenu {
             "down" => Self::step(false, cx),
             "right" => Self::step(!rtl, cx),
             "left" => Self::step(rtl, cx),
-            "home" => Self::put(0, cx),
-            "end" => Self::put(usize::MAX, cx),
+            "home" => set_size(0, cx),
+            "end" => set_size(usize::MAX, cx),
             _ => return,
         }
         cx.stop_propagation();
@@ -535,7 +572,7 @@ impl Render for LayoutMenu {
             .shadow(elevation::floating(cx))
             .child(div().font_weight(FontWeight::MEDIUM).child(t!("Layout")))
             .child(row_start().gap(BUTTON_GAP).children(layouts))
-            .children(Self::size(cx).map(|(at, steps)| {
+            .children(size_of(cx).map(|(at, steps)| {
                 col()
                     .gap(BUTTON_GAP)
                     .child(div().text_size(size::SM).child(t!("Size")))

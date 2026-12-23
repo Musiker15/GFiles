@@ -5,6 +5,7 @@ use crate::look::{self, Look};
 use fg_views::choices::{self, Choices, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar::{set_width, width};
+use glint_model::grid::{cards_size, names_size, set_cards_size, set_names_size};
 use glint_model::habits::{Dates, FirstLayout, Habits, Sizes, habits};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -54,6 +55,8 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
     visual.update(|_, cx| {
         set_width(cx, px(320.));
         set_row_size(cx, 4);
+        set_names_size(5);
+        set_cards_size(3);
     });
     press(&mut visual, "ctrl-b");
     press(&mut visual, "ctrl-shift-b");
@@ -82,6 +85,8 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         sidebar_width: 320.,
         sidebar_open: false,
         row_size: 4,
+        names_size: 5,
+        cards_size: 3,
         choices: chosen.clone(),
     };
     assert_eq!(kept(&dir.file()), Some(expected.clone()));
@@ -90,6 +95,8 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
     visual.update(|_, cx| {
         set_width(cx, px(200.));
         set_row_size(cx, 1);
+        set_names_size(1);
+        set_cards_size(1);
         choices::change(cx, |choices| *choices = Choices::default());
     });
     LOOK.set(Some(dir.file()));
@@ -97,6 +104,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
     again.update(|_, cx| {
         look::init_at(cx, Some(dir.file()));
         assert_eq!((width(cx), row_size(cx)), (px(320.), 4));
+        assert_eq!((names_size(), cards_size()), (5, 3));
         assert_eq!(look::of_start(cx), expected);
         assert_eq!(*choices(cx), chosen);
         assert_eq!(habits(), chosen.habits, "and lists behave so");
@@ -114,7 +122,9 @@ fn a_damaged_file_gives_the_defaults(cx: &mut TestAppContext) {
     assert!(testing::has_id(&mut visual, "fg-command-bar"));
     visual.update(|_, cx| assert_eq!((width(cx), row_size(cx)), (px(255.), 2)));
     // One field that makes no sense doesn't take the others with it.
-    let half = look::parse(br#"{"sidebar_width": "wide", "sidebar_open": false, "row_size": -3, "new": {}}"#);
+    let half = look::parse(
+        br#"{"sidebar_width": "wide", "sidebar_open": false, "row_size": -3, "names_size": "big", "cards_size": 1.5}"#,
+    );
     let expected = Look {
         sidebar_open: false,
         ..Look::default()
@@ -222,10 +232,14 @@ fn the_status_bar_goes_and_comes_back(cx: &mut TestAppContext) {
 fn values_out_of_range_are_clamped(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let dir = Dir::new("range");
-    std::fs::write(dir.file(), r#"{"sidebar_width": 9000, "row_size": 77}"#).unwrap();
+    std::fs::write(
+        dir.file(),
+        r#"{"sidebar_width": 9000, "row_size": 77, "names_size": 0, "cards_size": 77}"#,
+    )
+    .unwrap();
     let mut visual = open_with(cx, &dir.file());
     visual.update(|_, cx| {
-        assert_eq!(row_size(cx), 5);
+        assert_eq!((row_size(cx), names_size(), cards_size()), (5, 1, 4));
         let wide = width(cx);
         set_width(cx, px(9000.));
         assert_eq!(wide, width(cx), "as wide as it can be dragged");
@@ -245,6 +259,8 @@ fn a_secondary_window_never_writes_the_look(cx: &mut TestAppContext) {
         assert_eq!(width(cx), px(300.), "it reads it");
         set_width(cx, px(320.));
         choices::change(cx, |choices| choices.start_pages.push("C:\\x".into()));
+        set_names_size(5);
+        set_cards_size(4);
     });
     wait(&mut visual, 600);
     visual.update(|_, cx| look::flush(cx));

@@ -3,7 +3,7 @@
 use crate::defaults;
 use glint_model::columns::ColumnId;
 use glint_model::entries::{Sort, SortKey};
-use glint_model::grid::{TILE_SIZES, TileSize};
+use glint_model::grid::{CARDS_DEFAULT, CARDS_SIZES, NAMES_DEFAULT, NAMES_SIZES, TILE_SIZES, TileSize};
 use glint_model::groups::GroupBy;
 use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use glint_model::num::nearest_f32;
@@ -99,6 +99,10 @@ pub struct WindowLook {
     pub sidebar_open: bool,
     /// The step of the lists' rows, 1 to 5.
     pub row_size: usize,
+    /// The step of the names in the layout List, 1 to 5.
+    pub names_size: usize,
+    /// The step of the cards, 1 to 4.
+    pub cards_size: usize,
     /// What is shown besides, and what opens at the start.
     pub choices: Choices,
 }
@@ -110,6 +114,8 @@ impl Default for WindowLook {
             sidebar_width: 255.,
             sidebar_open: true,
             row_size: 2,
+            names_size: NAMES_DEFAULT,
+            cards_size: CARDS_DEFAULT,
             choices: Choices::default(),
         }
     }
@@ -148,8 +154,14 @@ pub enum Set {
     Columns(Vec<ColumnId>),
     /// A column's width in pixels.
     Width(ColumnId, f64),
+    /// How a folder without a layout of its own opens.
+    FirstLayout(FirstLayout),
     /// How big the grid's tiles are.
     TileSize(TileSize),
+    /// The step of the names in the layout List, 1 to 5.
+    NamesSize(usize),
+    /// The step of the cards, 1 to 4.
+    CardsSize(usize),
     /// In pixels.
     SidebarWidth(f32),
     /// Whether the sidebar shows more than its icons.
@@ -230,7 +242,10 @@ impl Set {
                 let mut widths = settings.columns.clone();
                 Self::Width(*column, (*width_of(&mut widths, *column)?)?)
             }
+            Self::FirstLayout(_) => Self::FirstLayout(look.choices.habits.first_layout),
             Self::TileSize(_) => Self::TileSize(settings.tile_size),
+            Self::NamesSize(_) => Self::NamesSize(look.names_size),
+            Self::CardsSize(_) => Self::CardsSize(look.cards_size),
             Self::SidebarWidth(_) => Self::SidebarWidth(look.sidebar_width),
             Self::SidebarOpen(_) => Self::SidebarOpen(look.sidebar_open),
             Self::Section { word, .. } => Self::Section {
@@ -323,7 +338,10 @@ impl Change {
                     *slot = Some(*width);
                 }
             }
+            Set::FirstLayout(layout) => look.choices.habits.first_layout = *layout,
             Set::TileSize(size) => settings.tile_size = *size,
+            Set::NamesSize(step) => look.names_size = *step,
+            Set::CardsSize(step) => look.cards_size = *step,
             Set::SidebarWidth(width) => look.sidebar_width = *width,
             Set::SidebarOpen(open) => look.sidebar_open = *open,
             Set::Section { word, open } => {
@@ -496,11 +514,8 @@ impl Reader<'_> {
 
         let shown = self.flag("ShowToolbar");
         self.set(Group::Look, shown.map(Set::Toolbar));
-        let step = self.number("DetailsViewSize").filter(|step| (1..=5).contains(step));
-        self.set(
-            Group::Look,
-            step.and_then(|step| usize::try_from(step).ok()).map(Set::RowSize),
-        );
+        let step = self.step("DetailsViewSize", 5);
+        self.set(Group::Look, step.map(Set::RowSize));
         let shown = self.flag("IsInfoPaneEnabled");
         self.set(Group::Look, shown.map(Set::InfoPane));
         let shown = self.flag("ShowStatusBar");
@@ -601,6 +616,12 @@ impl Reader<'_> {
         }
     }
 
+    /// The size that `key` has, of `steps`.
+    fn step(&mut self, key: &'static str, steps: usize) -> Option<usize> {
+        let step = usize::try_from(self.number(key)?).ok()?;
+        (1..=steps).contains(&step).then_some(step)
+    }
+
     fn layout(&mut self) {
         let key = match self.number("DefaultSortOption") {
             Some(0) => Some(SortKey::Name),
@@ -646,6 +667,23 @@ impl Reader<'_> {
 
         let all_alike = self.flag("SyncFolderPreferencesAcrossDirectories");
         self.set(Group::Layout, all_alike.map(|alike| Set::PerFolder(!alike)));
+
+        // `FolderLayoutModes.cs`
+        let first = match self.number("DefaultLayoutMode") {
+            Some(0) => Some(FirstLayout::Details),
+            Some(1) => Some(FirstLayout::Names),
+            Some(2) => Some(FirstLayout::Cards),
+            Some(3) => Some(FirstLayout::Columns),
+            Some(4) => Some(FirstLayout::Grid),
+            Some(5) => Some(FirstLayout::Adaptive),
+            _ => None,
+        };
+        self.set(Group::Layout, first.map(Set::FirstLayout));
+        // `ListViewSizeKind.cs`, `CardsViewSizeKind.cs`
+        let step = self.step("ListViewSize", NAMES_SIZES);
+        self.set(Group::Layout, step.map(Set::NamesSize));
+        let step = self.step("CardsViewSize", CARDS_SIZES);
+        self.set(Group::Layout, step.map(Set::CardsSize));
 
         // `LayoutSizeKindHelper.cs`, `GetGridViewItemWidth`: 80 px, and 20 more with each step.
         let tile = self.number("GridViewSize").filter(|step| (1..=12).contains(step));

@@ -91,6 +91,13 @@ pub(crate) static FILES: &[Binding] = &[
         LayoutAdaptive,
         "The layout that suits what is in the folder"
     ),
+    // Display/LayoutAction.cs, LayoutIncreaseSizeAction and LayoutDecreaseSizeAction. In every layout, not only the grid.
+    bind!("ctrl-+", "Workspace", glint::GridLarger, "Larger items"),
+    bind!("ctrl-=", "Workspace", glint::GridLarger, "Larger items"),
+    bind!("ctrl-shift-=", "Workspace", glint::GridLarger, "Larger items"),
+    bind!("ctrl--", "Workspace", glint::GridSmaller, "Smaller items"),
+    bind!("ctrl-shift--", "Workspace", glint::GridSmaller, "Smaller items"),
+    bind!("ctrl-0", "Workspace", glint::GridReset, "Items in the usual size"),
     // Show/ToggleSidebarAction.cs:39, ToggleToolbarAction.cs:21, ToggleInfoPaneAction.cs:24, ToggleDualPaneAction.cs:22
     bind!("ctrl-b", "Workspace", ToggleSidebar, "Show or hide the sidebar"),
     bind!("ctrl-shift-b", "Workspace", ToggleToolbar, "Show or hide the toolbar"),

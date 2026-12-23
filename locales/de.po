@@ -17385,6 +17385,34 @@ msgstr "Alle Ordner haben dasselbe Layout. Um ein Standardlayout zu wählen, sch
 msgid "The layout that suits what is in the folder"
 msgstr "Das Layout, das zum Inhalt des Ordners passt"
 
+#: crates/fg-*
+msgid "Size of the list"
+msgstr "Größe der Liste"
+
+#: crates/fg-*
+msgid "Size of the cards"
+msgstr "Größe der Karten"
+
+#: crates/fg-*
+msgid "{step} of 4"
+msgstr "{step} von 4"
+
+#: crates/fg-*
+msgid "Size of the items in columns"
+msgstr "Größe der Elemente in Spalten"
+
+#: crates/fg-*
+msgid "Larger items"
+msgstr "Größere Elemente"
+
+#: crates/fg-*
+msgid "Items in the usual size"
+msgstr "Elemente in der üblichen Größe"
+
+#: crates/fg-*
+msgid "For every folder where you haven't chosen others with a right-click on the list's header. Folders of pictures, videos or music begin with columns that suit them."
+msgstr "Für jeden Ordner, in dem Sie nicht mit Rechtsklick auf den Kopf der Liste andere gewählt haben. Ordner mit Bildern, Videos oder Musik beginnen mit passenden eigenen Spalten."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
