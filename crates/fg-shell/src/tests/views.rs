@@ -230,6 +230,28 @@ fn the_groups_go_from_layout_to_layout(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn the_key_for_the_adaptive_layout_turns_it_on_and_off(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let photos = (0..6).map(|n| file("C:\\photos", &format!("{n}.jpg"), 1, 0));
+    disk.folder("C:\\photos", photos.collect());
+    let mut visual = open(cx, &disk, "C:\\photos");
+    let follows = |visual: &mut VisualTestContext| {
+        visual.update(|_, cx| explorer::explorer(cx).read(cx).follows_the_folder(None, cx))
+    };
+    assert_eq!(view(&mut visual), Some(Shown::Grid), "as in Files before anyone chose");
+    assert!(follows(&mut visual));
+    press(&mut visual, "ctrl-shift-1");
+    assert_eq!(view(&mut visual), Some(Shown::List));
+    press(&mut visual, "ctrl-shift-6");
+    assert_eq!(view(&mut visual), Some(Shown::Grid));
+    // Again, the grid stays and is the folder's own.
+    press(&mut visual, "ctrl-shift-6");
+    assert_eq!(view(&mut visual), Some(Shown::Grid));
+    assert!(!follows(&mut visual));
+}
+
+#[gpui_kit::test]
 fn a_view_is_kept_for_each_folder(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");

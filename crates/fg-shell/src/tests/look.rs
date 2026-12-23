@@ -5,7 +5,7 @@ use crate::look::{self, Look};
 use fg_views::choices::{self, Choices, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar::{set_width, width};
-use glint_model::habits::{Dates, Habits, Sizes, habits};
+use glint_model::habits::{Dates, FirstLayout, Habits, Sizes, habits};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -69,6 +69,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
             dates: Dates::Universal,
             sizes: Sizes::Decimal,
             all_layouts: true,
+            first_layout: FirstLayout::Cards,
             ..Habits::default()
         },
         files_and_folders: true,
@@ -159,7 +160,7 @@ fn habits_are_read_each_on_its_own() {
     };
     assert_eq!(some, expected);
     assert_eq!(
-        read(r#"{"habits": {"dates": "moon", "sizes": 4}}"#),
+        read(r#"{"habits": {"dates": "moon", "sizes": 4, "first_layout": "moon"}}"#),
         own,
         "a format it doesn't know"
     );

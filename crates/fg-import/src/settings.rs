@@ -5,7 +5,7 @@ use glint_model::columns::ColumnId;
 use glint_model::entries::{Sort, SortKey};
 use glint_model::grid::{TILE_SIZES, TileSize};
 use glint_model::groups::GroupBy;
-use glint_model::habits::{Dates, Habits, SWITCHES, Sizes};
+use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use glint_model::num::nearest_f32;
 use glint_model::store::{Backdrop, ColumnWidths, Settings, Theme};
 use serde_json::{Map, Value};
@@ -68,6 +68,7 @@ pub fn habits_of_files() -> Habits {
         // Two tags can have one color.
         mark_names: true,
         all_layouts: true,
+        first_layout: FirstLayout::Adaptive,
         ..Habits::default()
     }
 }

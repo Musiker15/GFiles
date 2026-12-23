@@ -70,6 +70,10 @@ const WORDS: &[(&str, &str)] = &[
         "one-layout",
         "sync layout and sorting preferences across folders each own view same per folder",
     ),
+    (
+        "first-layout",
+        "default layout adaptive automatic new folders view details list cards grid columns",
+    ),
     ("sort", "sort by order name date size type"),
     ("descending", "sort in descending order reverse ascending"),
     ("folders-first", "folders first sort priority top"),

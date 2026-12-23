@@ -239,6 +239,14 @@ fn cases(page: SettingsPage) -> Vec<Case> {
             ),
         ],
         SettingsPage::Layout => vec![
+            // Before all folders share one, which greys it out.
+            (
+                "first-layout",
+                Do::Choose(3, "Grid"),
+                |cx| format!("{:?}", choices(cx).habits.first_layout),
+                "Adaptive",
+                "Grid",
+            ),
             turns!("one-layout", folder.per_folder_views, "true", "false"),
             (
                 "sort",
@@ -393,8 +401,10 @@ fn one_layout_for_all_is_per_folder_views_turned_round(cx: &mut TestAppContext) 
     show(&mut visual, &view, SettingsPage::Layout);
     let own = |visual: &mut VisualTestContext| visual.update(|_, cx| state::settings(cx).folder.per_folder_views);
     assert!(own(&mut visual), "each folder has its own to begin with");
+    assert!(!greyed(&mut visual, control_id("first-layout")));
     press(&mut visual, "one-layout");
     assert!(!own(&mut visual), "one for all");
+    assert!(greyed(&mut visual, control_id("first-layout")), "no folder is without");
     press(&mut visual, "one-layout");
     assert!(own(&mut visual));
 }

@@ -33,6 +33,14 @@ const PART_GAP: Pixels = px(12.);
 const THUMB: Pixels = px(18.);
 const TRACK: Pixels = px(4.);
 
+gpui_kit::actions!(
+    gfiles,
+    [
+        /// The layout that suits what is in the folder, or the one shown, for good.
+        LayoutAdaptive
+    ]
+);
+
 /// A layout the flyout offers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LayoutChoice {
@@ -46,24 +54,38 @@ pub enum LayoutChoice {
     Grid,
     /// The list between the folder above and the one selected.
     Columns,
+    /// The one that suits what is in the folder.
+    Adaptive,
     /// What fills the folder.
     DiskMap,
 }
 
 impl LayoutChoice {
     /// In the order the flyout has them.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::Details,
         Self::List,
         Self::Cards,
         Self::Grid,
         Self::Columns,
+        Self::Adaptive,
         Self::DiskMap,
     ];
 
-    /// The active tab's.
+    /// The one chosen for the active tab.
     #[must_use]
     pub fn of(cx: &App) -> Self {
+        let shown = Self::shown(cx);
+        if shown != Self::DiskMap && explorer::explorer(cx).read(cx).follows_the_folder(None, cx) {
+            Self::Adaptive
+        } else {
+            shown
+        }
+    }
+
+    /// The one the active tab is drawn in, which is never [`Self::Adaptive`].
+    #[must_use]
+    pub fn shown(cx: &App) -> Self {
         let model = explorer::explorer(cx).read(cx);
         if disk_usage::visible(cx, model.active_tab_id()) {
             return Self::DiskMap;
@@ -85,8 +107,18 @@ impl LayoutChoice {
             Self::Cards => choose_view(ViewMode::Cards, cx),
             Self::Grid => choose_view(ViewMode::Grid, cx),
             Self::Columns => choose_view(ViewMode::Columns, cx),
+            Self::Adaptive => suit_the_folder(cx),
             Self::DiskMap if Self::of(cx) != Self::DiskMap => toggle_disk_usage(cx),
             Self::DiskMap => {}
+        }
+    }
+
+    /// Whether the active tab can be shown so.
+    fn offered(self, cx: &App) -> bool {
+        match self {
+            Self::Adaptive => explorer::explorer(cx).read(cx).can_follow_the_folder(None, cx),
+            Self::DiskMap => can_map(cx),
+            _ => true,
         }
     }
 
@@ -97,6 +129,7 @@ impl LayoutChoice {
             Self::Cards => IconName::LayoutList,
             Self::Grid => IconName::LayoutGrid,
             Self::Columns => IconName::Columns3,
+            Self::Adaptive => IconName::WandSparkles,
             Self::DiskMap => IconName::LayoutDashboard,
         }
     }
@@ -108,12 +141,17 @@ impl LayoutChoice {
             Self::Cards => t!("Cards"),
             Self::Grid => t!("Grid"),
             Self::Columns => t!("Columns"),
+            Self::Adaptive => t!("Adaptive"),
             Self::DiskMap => t!("Disk usage"),
         }
     }
 
-    fn tip(self) -> SharedString {
+    fn tip(self, cx: &App) -> SharedString {
         match self {
+            Self::Adaptive if !state::settings(cx).folder.per_folder_views => {
+                t!("Adaptive isn't available while all folders share one layout")
+            }
+            Self::Adaptive => keyed("Adaptive ({0})", &[&LayoutAdaptive]),
             Self::Details => keyed("Details ({0})", &[&actions::ListView]),
             Self::List => keyed("List ({0})", &[&actions::NamesView]),
             Self::Cards => keyed("Cards ({0})", &[&actions::CardsView]),
@@ -130,6 +168,7 @@ impl LayoutChoice {
             Self::Cards => "fg-layout-cards",
             Self::Grid => "fg-layout-grid",
             Self::Columns => "fg-layout-columns",
+            Self::Adaptive => "fg-layout-adaptive",
             Self::DiskMap => "fg-layout-map",
         }
     }
@@ -141,6 +180,26 @@ pub fn choose_view(view: ViewMode, cx: &mut App) {
     disk_usage::set(cx, tab, false);
     time_machine::set(cx, tab, false);
     explorer::explorer(cx).update(cx, |e, cx| e.set_view(view, None, cx));
+}
+
+/// Shows the active tab's folder as suits what is in it, whatever was chosen there.
+fn suit_the_folder(cx: &mut App) {
+    let model = explorer::explorer(cx);
+    let tab = model.read(cx).active_tab_id();
+    if model.read(cx).can_follow_the_folder(None, cx) {
+        disk_usage::set(cx, tab, false);
+        time_machine::set(cx, tab, false);
+        model.update(cx, |e, cx| e.follow_the_folder(None, cx));
+    }
+}
+
+/// [`LayoutChoice::Adaptive`], or, where that is chosen, the layout shown for good (`LayoutAction.cs:145-152`).
+pub fn toggle_adaptive(cx: &mut App) {
+    if LayoutChoice::of(cx) == LayoutChoice::Adaptive {
+        LayoutChoice::shown(cx).choose(cx);
+    } else {
+        suit_the_folder(cx);
+    }
 }
 
 /// Whether the active tab can show a map or Time Machine: a folder on a drive or a share, and no search in it.
@@ -224,7 +283,7 @@ impl LayoutMenu {
 
     /// The size's step, from 0, and how many there are; None where there is none to choose.
     fn size(cx: &App) -> Option<(usize, usize)> {
-        match LayoutChoice::of(cx) {
+        match LayoutChoice::shown(cx) {
             LayoutChoice::Details | LayoutChoice::Columns => Some((row_size(cx) - 1, ROW_HEIGHTS.len())),
             LayoutChoice::List => Some((grid::names_size() - 1, NAMES_SIZES)),
             LayoutChoice::Cards => Some((grid::cards_size() - 1, CARDS_SIZES)),
@@ -233,7 +292,7 @@ impl LayoutMenu {
                 let at = TILE_SIZES.iter().position(|spec| spec.size == size);
                 Some((at.unwrap_or_default(), TILE_SIZES.len()))
             }
-            LayoutChoice::DiskMap => None,
+            LayoutChoice::Adaptive | LayoutChoice::DiskMap => None,
         }
     }
 
@@ -243,7 +302,7 @@ impl LayoutMenu {
         if to == at {
             return;
         }
-        match LayoutChoice::of(cx) {
+        match LayoutChoice::shown(cx) {
             LayoutChoice::Grid => {
                 let size = TILE_SIZES[to].size;
                 explorer::explorer(cx).update(cx, |e, cx| e.set_tile_size(size, None, cx));
@@ -418,7 +477,6 @@ impl Render for LayoutMenu {
         let p = palette(cx);
         let t = tokens(cx).clone();
         let now = LayoutChoice::of(cx);
-        let map = can_map(cx);
         let hidden = state::settings(cx).show_hidden;
         let mut habits = choices(cx).habits;
         let mut habit = |id: &'static str, label: SharedString, field: fn(&mut Habits) -> &mut bool| {
@@ -436,9 +494,9 @@ impl Render for LayoutMenu {
                 .ghost()
                 .toggled(on)
                 .selected(on)
-                .disabled(choice == LayoutChoice::DiskMap && !map)
+                .disabled(!choice.offered(cx))
                 .accessibility_label(choice.name())
-                .tooltip(choice.tip())
+                .tooltip(choice.tip(cx))
                 .h_auto()
                 .min_w(px(72.))
                 .py(px(8.))

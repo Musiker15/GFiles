@@ -10,7 +10,7 @@ use fg_views::sidebar;
 use glint_explorer::persistence;
 use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
-use glint_model::habits::{Dates, Habits, SWITCHES, Sizes};
+use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use serde_json::{Map, Value, json};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -95,6 +95,8 @@ fn habits_in(read: &Value, own: Habits) -> Habits {
     }
     habits.dates = read["dates"].as_str().and_then(Dates::of_key).unwrap_or(own.dates);
     habits.sizes = read["sizes"].as_str().and_then(Sizes::of_key).unwrap_or(own.sizes);
+    let first_layout = read["first_layout"].as_str().and_then(FirstLayout::of_key);
+    habits.first_layout = first_layout.unwrap_or(own.first_layout);
     habits
 }
 
@@ -106,6 +108,7 @@ fn habits_out(mut habits: Habits, had: Option<&Value>) -> Value {
     }
     all.insert("dates".into(), habits.dates.key().into());
     all.insert("sizes".into(), habits.sizes.key().into());
+    all.insert("first_layout".into(), habits.first_layout.key().into());
     Value::Object(all)
 }
 

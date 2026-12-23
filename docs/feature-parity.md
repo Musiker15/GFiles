@@ -47,7 +47,7 @@ in one tab, which Glint can do (stage 3).
 | GroupByTypeAction | Display | Group by | present | Type · Group items by type |
 | GroupByYearAction | Display |  | missing | Year · Group items by year |
 | GroupDescendingAction | Display |  | missing | Order groups descending · Sort groups in descending order |
-| LayoutAdaptiveAction | Display |  | missing | Ctrl+Shift+6 · picks the layout by what is in the folder |
+| LayoutAdaptiveAction | Display | Adaptive | present | Ctrl+Shift+6 · a grid for pictures, videos and music, details for the rest |
 | LayoutCardsAction | Display | CardsView | present | Ctrl+Shift+3 |
 | LayoutColumnsAction | Display | ColumnsView | present | Ctrl+Shift+5 |
 | LayoutDecreaseSizeAction | Display | GridSmaller | partial | Ctrl+- · tiles only, rows keep their height |

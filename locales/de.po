@@ -17357,6 +17357,34 @@ msgstr "Dauer: {time}"
 msgid "Version: {version}"
 msgstr "Version: {version}"
 
+#: crates/fg-*
+msgid "Adaptive"
+msgstr "Adaptiv"
+
+#: crates/fg-*
+msgid "Adaptive ({0})"
+msgstr "Adaptiv ({0})"
+
+#: crates/fg-*
+msgid "Adaptive isn't available while all folders share one layout"
+msgstr "„Adaptiv“ ist nicht verfügbar, solange alle Ordner dasselbe Layout haben"
+
+#: crates/fg-*
+msgid "Default layout"
+msgstr "Standardlayout"
+
+#: crates/fg-*
+msgid "How a folder opens that has no layout of its own yet. Adaptive shows pictures, videos and music as a grid and other files with their details."
+msgstr "So öffnet sich ein Ordner, der noch kein eigenes Layout hat. „Adaptiv“ zeigt Bilder, Videos und Musik als Raster und andere Dateien mit ihren Details."
+
+#: crates/fg-*
+msgid "All folders share one layout. To choose a default for new ones, turn off the sync above."
+msgstr "Alle Ordner haben dasselbe Layout. Um ein Standardlayout zu wählen, schalten Sie oben „Layout und Sortierung für alle Ordner gleich“ aus."
+
+#: crates/fg-*
+msgid "The layout that suits what is in the folder"
+msgstr "Das Layout, das zum Inhalt des Ordners passt"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

@@ -5,6 +5,7 @@ use crate::layout_menu::{LayoutChoice, row_size, set_row_size};
 use crate::testing::{frame, greyed, on_explorer, open};
 use glint_explorer::explorer::fake::{FakeDisk, file, folder};
 use glint_explorer::explorer::{self, NavOptions};
+use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
 use glint_model::entries::{Sort, SortKey};
@@ -123,6 +124,30 @@ fn the_layout_button_shows_the_view_it_is_on(cx: &mut TestAppContext) {
         assert_eq!(visual.update(|_, cx| LayoutChoice::of(cx)), choice);
         assert!(glint::has(&mut visual, name), "{name}");
     }
+}
+
+#[gpui_kit::test]
+fn the_flyout_offers_the_layout_that_suits_the_folder(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    visual.update(|_, cx| LayoutChoice::Grid.choose(cx));
+    frame(&mut visual);
+    click(&mut visual, "fg-layout");
+    click(&mut visual, "fg-layout-adaptive");
+    assert_eq!(tab(&mut visual, |tab| tab.view), ViewMode::List, "texts in rows");
+    assert_eq!(visual.update(|_, cx| LayoutChoice::of(cx)), LayoutChoice::Adaptive);
+    assert!(glint::has(&mut visual, "Layout: Adaptive"));
+    // The slider is that of the layout it came to.
+    click(&mut visual, "fg-layout");
+    assert!(glint::has_id(&mut visual, "fg-layout-size"));
+    click(&mut visual, "fg-layout-details");
+    assert_eq!(visual.update(|_, cx| LayoutChoice::of(cx)), LayoutChoice::Details);
+    assert!(glint::has(&mut visual, "Layout: Details"));
+    // With one layout for all there is nothing to go by.
+    visual.update(|_, cx| state::update(cx, |settings| settings.folder.per_folder_views = false));
+    frame(&mut visual);
+    click(&mut visual, "fg-layout");
+    assert!(greyed(&mut visual, "fg-layout-adaptive"));
 }
 
 #[gpui_kit::test]
