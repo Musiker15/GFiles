@@ -292,7 +292,7 @@ pub fn usage_entries(map: &UsageMap) -> Vec<FileEntry> {
                     size: crate::num::saturating_u64(size_at(map, i)),
                     modified: crate::num::saturating_i64(map.modified.get(i).copied().unwrap_or(0.0)),
                     attrs: map.attrs.get(i).copied().unwrap_or(0),
-                    origin: None,
+                    ..RawEntry::default()
                 },
                 "",
             )

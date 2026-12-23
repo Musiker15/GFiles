@@ -108,6 +108,8 @@ pub struct FileEntry {
     pub size: u64,
     /// Last write time, ms since the Unix epoch (0 when unknown).
     pub modified: i64,
+    /// When it was made, ms since the Unix epoch (0 when unknown: the index, archives and phones don't say).
+    pub created: i64,
     /// The `FILE_ATTRIBUTE_*` bits, with Glint's own from [`attr`].
     pub attrs: u32,
     /// Lowercased name, for sorting and filtering.
@@ -145,6 +147,8 @@ pub struct RawEntry {
     pub size: u64,
     /// Last write time in milliseconds since the Unix epoch, 0 when unknown.
     pub modified: i64,
+    /// When it was made in milliseconds since the Unix epoch, 0 when unknown.
+    pub created: i64,
     /// The `FILE_ATTRIBUTE_*` bits, with Glint's own from [`attr`].
     pub attrs: u32,
     /// In the Recycle Bin, the folder the item was deleted from.
@@ -166,6 +170,7 @@ pub fn with_details(raw: RawEntry, dir: impl AsRef<Path>) -> FileEntry {
         dir: raw.dir,
         size: raw.size,
         modified: raw.modified,
+        created: raw.created,
         attrs: raw.attrs,
         lower,
         ext_at,

@@ -62,11 +62,11 @@ pub fn list(path: &str, started: Instant) -> Option<Result<fsx::Listing, Failure
                 let node = tree.node(c);
                 fsx::Entry {
                     name: node.name.to_string().into(),
-                    path: None,
                     dir: node.dir,
                     size: node.size,
                     modified: node.modified,
                     attrs: node.attrs,
+                    ..fsx::Entry::default()
                 }
             })
             .collect();

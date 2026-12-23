@@ -21,11 +21,8 @@ fn names(list: &[&str]) -> Vec<String> {
         .iter()
         .map(|n| Entry {
             name: n.trim_end_matches('/').into(),
-            path: None,
             dir: n.ends_with('/'),
-            size: 0,
-            modified: 0,
-            attrs: 0,
+            ..Entry::default()
         })
         .collect();
     sort_entries(&mut entries);
@@ -319,11 +316,8 @@ fn sort_by_whole_keys(entries: &mut Vec<Entry>) {
 fn entry(name: String, dir: bool) -> Entry {
     Entry {
         name: name.into(),
-        path: None,
         dir,
-        size: 0,
-        modified: 0,
-        attrs: 0,
+        ..Entry::default()
     }
 }
 

@@ -68,6 +68,7 @@ fn to_model_entries(folder: &Path, raw: Vec<fsx::Entry>) -> Vec<FileEntry> {
                     dir: e.dir,
                     size: e.size,
                     modified: e.modified,
+                    created: e.created,
                     attrs: e.attrs,
                     origin: None,
                 },

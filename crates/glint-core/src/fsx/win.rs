@@ -5,15 +5,16 @@ use std::ffi::OsString;
 use std::io;
 use std::path::Path;
 
-/// An entry with these attributes, size and last write. A folder is sized 0.
-fn entry(name: OsString, attrs: u32, size: u64, modified: u64) -> Entry {
+/// An entry with these attributes and this size, `written` last and `made` at these ticks. A folder is sized 0.
+fn entry(name: OsString, attrs: u32, size: u64, written: u64, made: u64) -> Entry {
     let dir = attrs & DIRECTORY != 0;
     Entry {
         name,
         path: None,
         dir,
         size: if dir { 0 } else { size },
-        modified: glint_win::time::unix_ms(modified).unwrap_or(0),
+        modified: glint_win::time::unix_ms(written).unwrap_or(0),
+        created: glint_win::time::unix_ms(made).unwrap_or(0),
         attrs,
     }
 }
@@ -87,7 +88,13 @@ pub fn read_some(dir: &Path, most: usize) -> io::Result<Vec<Entry>> {
         let found = found?;
         if !found.is_dot() {
             let attrs = shown(found.attributes(), found.reparse_tag());
-            entries.push(entry(found.name(), attrs, found.size(), found.modified()));
+            entries.push(entry(
+                found.name(),
+                attrs,
+                found.size(),
+                found.modified(),
+                found.created(),
+            ));
         }
     }
     drop(scan);
@@ -128,7 +135,13 @@ pub(super) fn read_subdirs(dir: &Path, hidden: bool) -> io::Result<Vec<Entry>> {
     while let Some(found) = scan.next_entry() {
         let found = found?;
         if shown_folder(found, hidden) {
-            entries.push(entry(found.name(), found.attributes(), 0, found.modified()));
+            entries.push(entry(
+                found.name(),
+                found.attributes(),
+                0,
+                found.modified(),
+                found.created(),
+            ));
         }
     }
     Ok(entries)
@@ -182,7 +195,13 @@ pub fn stat(path: &Path) -> Option<Entry> {
 pub fn stat_sized(path: &Path) -> Option<(Entry, u64)> {
     let found = files::metadata(path).ok()?;
     Some((
-        entry(OsString::new(), found.attributes, found.size, found.modified),
+        entry(
+            OsString::new(),
+            found.attributes,
+            found.size,
+            found.modified,
+            found.created,
+        ),
         found.size,
     ))
 }

@@ -828,3 +828,15 @@ fn shows_follows_files_for_every_combination() {
         assert_eq!(shows(&item, show_hidden, left_out), expected, "{case:06b}");
     }
 }
+
+#[test]
+fn an_entry_grows_by_eight_bytes_at_most() {
+    // A folder of a hundred thousand holds as many of them: one more field is counted, not slipped in.
+    assert!(size_of::<FileEntry>() <= 136 + 8, "{}", size_of::<FileEntry>());
+    let raw = RawEntry {
+        name: "a.txt".into(),
+        created: 7,
+        ..RawEntry::default()
+    };
+    assert_eq!(with_details(raw, "C:\\x").created, 7);
+}

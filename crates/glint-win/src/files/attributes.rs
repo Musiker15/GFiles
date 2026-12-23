@@ -22,6 +22,8 @@ pub struct Metadata {
     pub size: u64,
     /// When it was last written, in 100 ns ticks since 1601 (a `FILETIME`). 0 when the file system doesn't say.
     pub modified: u64,
+    /// When it was made, in the same ticks. 0 when the file system doesn't say.
+    pub created: u64,
 }
 
 /// What Windows knows of `path` without opening it.
@@ -35,11 +37,12 @@ pub fn metadata(path: &Path) -> io::Result<Metadata> {
     // SAFETY: `wide` ends in a zero and outlives the call; `data` is a `WIN32_FILE_ATTRIBUTE_DATA`, the structure
     // `GetFileExInfoStandard` fills.
     unsafe { GetFileAttributesExW(PCWSTR(wide.as_ptr()), GetFileExInfoStandard, (&raw mut data).cast()) }?;
-    let written = data.ftLastWriteTime;
+    let (written, made) = (data.ftLastWriteTime, data.ftCreationTime);
     Ok(Metadata {
         attributes: data.dwFileAttributes,
         size: (u64::from(data.nFileSizeHigh) << 32) | u64::from(data.nFileSizeLow),
         modified: (u64::from(written.dwHighDateTime) << 32) | u64::from(written.dwLowDateTime),
+        created: (u64::from(made.dwHighDateTime) << 32) | u64::from(made.dwLowDateTime),
     })
 }
 

@@ -230,6 +230,7 @@ impl From<HitOf<PathBuf>> for Entry {
             size: hit.size,
             modified: hit.modified,
             attrs: hit.attrs,
+            ..Entry::default()
         }
     }
 }

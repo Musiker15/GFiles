@@ -384,6 +384,7 @@ fn file_entries(listed: Vec<crate::fsx::Entry>, dir: &str) -> Vec<glint_model::e
                 dir: e.dir,
                 size: e.size,
                 modified: e.modified,
+                created: e.created,
                 attrs: e.attrs,
                 ..RawEntry::default()
             };

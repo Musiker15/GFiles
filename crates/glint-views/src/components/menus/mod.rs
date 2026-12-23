@@ -355,6 +355,7 @@ fn folder_entry(path: &str, modified: i64) -> FileEntry {
         dir: true,
         size: 0,
         modified,
+        created: 0,
         attrs: glint_model::entries::attr::DIRECTORY,
         ext_at: glint_model::entries::NO_EXT,
         origin: None,

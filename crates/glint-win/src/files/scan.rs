@@ -158,6 +158,13 @@ impl Found<'_> {
         (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
     }
 
+    /// When it was made, in the same ticks. 0 when the file system doesn't say.
+    #[must_use]
+    pub fn created(&self) -> u64 {
+        let time = self.0.ftCreationTime;
+        (u64::from(time.dwHighDateTime) << 32) | u64::from(time.dwLowDateTime)
+    }
+
     /// Its reparse point's tag. Windows sets it only when the attributes have `FILE_ATTRIBUTE_REPARSE_POINT`.
     #[must_use]
     pub fn reparse_tag(&self) -> u32 {
@@ -227,6 +234,39 @@ mod tests {
         // 2020-09-13 as a FILETIME: written after it.
         assert!(modified > 132_444_736_000_000_000, "{modified}");
         drop(scan);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_scan_says_when_an_item_was_made() {
+        use std::os::windows::fs::FileTimesExt;
+        use std::time::{Duration, SystemTime};
+        const MADE: u64 = 1_000_000_000;
+        const WRITTEN: u64 = 1_500_000_000;
+        let dir = folder("made");
+        let file = std::fs::File::create(dir.join("a.txt")).expect("a file");
+        let at = |seconds| SystemTime::UNIX_EPOCH + Duration::from_secs(seconds);
+        file.set_times(
+            std::fs::FileTimes::new()
+                .set_created(at(MADE))
+                .set_modified(at(WRITTEN)),
+        )
+        .expect("its times are set");
+        drop(file);
+        let mut scan = Scan::open(&dir, Wanted::All).expect("the folder is listed");
+        let mut times = None;
+        while let Some(found) = scan.next_entry() {
+            let found = found.expect("the entry is read");
+            if !found.is_dot() {
+                times = Some((found.created(), found.modified()));
+            }
+        }
+        // Seconds since 1970 as ticks since 1601.
+        let ticks = |seconds| (seconds + 11_644_473_600) * 10_000_000;
+        assert_eq!(times, Some((ticks(MADE), ticks(WRITTEN))));
+        drop(scan);
+        let of_one = crate::files::metadata(&dir.join("a.txt")).expect("the file is known");
+        assert_eq!((of_one.created, of_one.modified), (ticks(MADE), ticks(WRITTEN)));
         let _ = std::fs::remove_dir_all(&dir);
     }
 

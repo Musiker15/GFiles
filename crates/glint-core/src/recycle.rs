@@ -97,6 +97,7 @@ fn item(recycled: &Path) -> Option<(Entry, PathBuf)> {
         dir: found.dir,
         size: if found.dir { size } else { found.size },
         modified: deleted,
+        created: found.created,
         attrs: found.attrs | RECYCLED,
     };
     Some((entry, original.parent()?.to_path_buf()))
@@ -292,6 +293,28 @@ mod tests {
         // Without its record, or not a `$R` name: not an item.
         assert!(item(&at("$RLONELY.txt")).is_none());
         assert!(item(&at("$IAB12CD.txt")).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_recycled_item_keeps_both_dates() {
+        use std::os::windows::fs::FileTimesExt;
+        let dir = std::env::temp_dir().join(format!("glint-recycle-dates-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let recycled = dir.join("$RDATES.txt");
+        let made = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        std::fs::File::create(&recycled)
+            .unwrap()
+            .set_times(std::fs::FileTimes::new().set_created(made))
+            .unwrap();
+        std::fs::write(
+            dir.join("$IDATES.txt"),
+            info(2, 5, 133_617_168_000_000_000, r"C:\Users\me\Desktop\notes.txt"),
+        )
+        .unwrap();
+        let (file, _) = item(&recycled).unwrap();
+        // When it was made, and when it was deleted.
+        assert_eq!((file.created, file.modified), (1_000_000_000_000, 1_717_243_200_000));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
