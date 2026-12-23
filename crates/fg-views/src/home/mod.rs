@@ -2,18 +2,20 @@
 //! tags and the files used lately, each in a part that folds. Measures are Files v4.4's (`Views/HomePage.xaml`,
 //! `UserControls/Widgets/`).
 
+mod recent;
+mod tags;
+
 use crate::drops::{self, Held};
 use crate::place;
-use crate::sidebar::{asks_for_menu, find_marked, id_of, width as sidebar_width};
+use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
 use crate::sources::{PcSources, Sources};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::{self, NavOptions, drive_name};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
-use glint_kit::{art, i18n, t};
+use glint_kit::{i18n, t};
 use glint_model::entries::FileEntry;
-use glint_model::file_types::kind_of;
 use glint_model::format::format_size;
 use glint_model::location::Location;
 use glint_model::store::SavedSearch;
@@ -420,83 +422,6 @@ impl HomePage {
             .map(|drive| self.drive_tile(drive, p, cx))
             .collect();
         (!tiles.is_empty()).then(|| row_start().flex_wrap().gap(GAP).children(tiles).into_any_element())
-    }
-
-    fn tags(p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
-        let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
-        let labels = state::settings(cx).labels.iter().map(|label| {
-            let search = find_marked(label);
-            row_start()
-                .id(id_of("fg-home-label", &label.name))
-                .role(Role::Button)
-                .aria_label(label.name.clone())
-                .tab_index(0)
-                .test_support()
-                .hover(move |style| style.bg(hover))
-                .active(move |style| style.bg(held))
-                .focus_visible(move |style| style.bg(hover))
-                .on_click(cx.listener(move |_, _, _, cx| cx.emit(HomeEvent::Search(search.clone()))))
-                .h(px(24.))
-                .px(px(8.))
-                .gap(px(6.))
-                .rounded(px(12.))
-                .bg(p.control)
-                .text_size(SMALL)
-                .text_color(p.text)
-                .child(div().size(px(8.)).rounded_full().bg(rgb(label.color)))
-                .child(label.name.clone())
-        });
-        row_start().flex_wrap().gap(GAP).children(labels).into_any_element()
-    }
-
-    fn recent(&self, p: &FilesPalette, cx: &App) -> AnyElement {
-        let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
-        let lines = self.recent.iter().enumerate().map(|(at, entry)| {
-            let opened = entry.clone();
-            let folder: SharedString = entry
-                .path
-                .parent()
-                .map(|folder| Location::from_path(folder).text().into_owned())
-                .unwrap_or_default()
-                .into();
-            row_start()
-                .id(("fg-home-recent", at))
-                .role(Role::Button)
-                .aria_label(entry.name.clone())
-                .aria_description(folder.clone())
-                .tab_index(0)
-                .test_support()
-                .h(LINE)
-                .px(GAP)
-                .gap(px(14.))
-                .rounded(RADIUS)
-                .text_color(p.text)
-                .hover(move |style| style.bg(hover))
-                .active(move |style| style.bg(held))
-                .focus_visible(move |style| style.bg(hover))
-                .child(div().flex_none().child(art::kind(kind_of(entry), SIGN, cx)))
-                .child(
-                    div()
-                        .flex_initial()
-                        .min_w_0()
-                        .text_size(TEXT)
-                        .truncate()
-                        .child(entry.name.clone()),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .text_size(SMALL)
-                        .text_color(p.text_secondary)
-                        .truncate()
-                        .child(folder),
-                )
-                .on_click(move |_, _, cx| {
-                    explorer::explorer(cx).update(cx, |e, cx| e.open_entry(&opened, cx).detach());
-                })
-        });
-        col().children(lines).into_any_element()
     }
 
     /// A part: its title, which folds it, and its contents while it is open.
