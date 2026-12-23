@@ -5,11 +5,12 @@ use super::fake::*;
 use super::*;
 use crate::testing;
 use glint_model::columns::{ColumnId, FolderKind};
+use glint_model::entries::Folders;
 use glint_model::grid::TileSize;
 use glint_model::habits::{FirstLayout, Habits, habits, set_habits};
 use glint_model::location::Location;
 use glint_model::paths::{GALLERY, THIS_PC};
-use glint_model::store::{AppState, Session, SessionPane, Workspace};
+use glint_model::store::{AppState, FolderView, Session, SessionPane, Workspace};
 use gpui_kit::{Entity, TestAppContext};
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -691,4 +692,36 @@ fn a_workspace_keeps_each_tabs_way_and_the_folders_keep_theirs(cx: &mut TestAppC
     assert_eq!((r.path(cx).as_str(), r.shown(cx)), (B, ViewMode::Columns));
     r.run(cx, |e, cx| e.select_tab(1, cx));
     assert_eq!((r.path(cx).as_str(), r.shown(cx)), (A, ViewMode::Grid));
+}
+
+#[gpui_kit::test]
+fn views_that_come_with_an_import_show_at_once_and_go_with_its_undo(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    per_folder(cx, true);
+    r.go(cx, A);
+    assert_eq!(r.shown(cx), ViewMode::List);
+    let cards = FolderView {
+        view: Some(ViewMode::Cards),
+        folders: Some(Folders::Last),
+        ..FolderView::default()
+    };
+    let had = r.explorer.update(cx, |e, cx| {
+        let views = vec![
+            (Location::parse(A), Some(cards.clone())),
+            (Location::parse(B), Some(cards.clone())),
+        ];
+        e.put_folder_views(views, cx)
+    });
+    let shown = |cx: &mut TestAppContext| {
+        (
+            r.shown(cx),
+            r.explorer.read_with(cx, |e, _| e.active_tab().map(|t| t.folders)),
+        )
+    };
+    assert_eq!(shown(cx), (ViewMode::Cards, Some(Folders::Last)));
+    r.explorer.update(cx, |e, cx| e.put_folder_views(had, cx));
+    assert_eq!(shown(cx), (ViewMode::List, Some(Folders::First)));
+    r.go(cx, B);
+    assert_eq!(shown(cx), (ViewMode::List, Some(Folders::First)));
 }

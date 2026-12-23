@@ -13,7 +13,7 @@ use glint_model::format::now_ms;
 use glint_model::groups::{DateUnit, GroupBy, Grouping};
 use glint_model::habits::habits;
 use glint_model::location::Location;
-use glint_model::store::{FolderViewPatch, Settings};
+use glint_model::store::{FolderView, FolderViewPatch, Settings};
 use gpui_kit::{Context, Task};
 use std::path::Path;
 use std::sync::Arc;
@@ -219,6 +219,23 @@ impl Explorer {
         cx.notify();
     }
 
+    /// Gives each of these folders its view as it is, and with none takes away the one it has, as an import and its Undo
+    /// do. Says what each had.
+    pub fn put_folder_views(
+        &mut self,
+        views: Vec<(Location, Option<FolderView>)>,
+        cx: &mut Context<Self>,
+    ) -> Vec<(Location, Option<FolderView>)> {
+        let had = self.memory.put_folder_views(views);
+        cx.emit(ExplorerEvent::MemoryChanged);
+        for (folder, _) in &had {
+            self.show_folder_as_kept(folder, cx);
+        }
+        self.refresh_views(cx);
+        cx.notify();
+        had
+    }
+
     /// Keeps `change` in the own view of the folder that tab `id` shows. Returns false, having changed nothing, where
     /// no folder keeps one: without Settings → "Each folder keeps its own view", on This PC and in a search's results.
     pub(super) fn keep_in_folder(&mut self, id: TabId, change: FolderViewPatch, cx: &mut Context<Self>) -> bool {
@@ -235,7 +252,7 @@ impl Explorer {
     pub fn reset_folder_view(&mut self, folder: &Location, cx: &mut Context<Self>) {
         self.memory.set_folder_view(folder, None, now_ms());
         cx.emit(ExplorerEvent::MemoryChanged);
-        self.forget_view_of(folder, cx);
+        self.show_folder_as_kept(folder, cx);
         self.refresh_views(cx);
         cx.notify();
     }
