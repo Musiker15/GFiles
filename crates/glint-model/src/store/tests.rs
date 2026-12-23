@@ -1,6 +1,6 @@
 use super::*;
 use crate::custom::CustomCommand;
-use crate::entries::SortKey;
+use crate::entries::{Folders, SortKey};
 use crate::grid::TileSize;
 use crate::groups::GroupBy;
 use crate::paths::KnownId;
@@ -1177,4 +1177,47 @@ fn a_property_width_survives_a_restart() {
     }
     assert_eq!(read.settings.columns.get(Column::Size), None);
     assert_eq!(written(&state), plain, "what nobody dragged isn't written");
+}
+
+#[test]
+fn an_old_state_says_folders_first() {
+    let read =
+        |settings: &str| load_persisted(&format!(r#"{{"state":{{"settings":{{{settings}}}}},"version":0}}"#)).settings;
+    assert_eq!(read("").folders(), Folders::First);
+    assert_eq!(read(r#""foldersFirst":true"#).folders(), Folders::First);
+    assert_eq!(read(r#""foldersFirst":false"#).folders(), Folders::Mixed);
+    assert_eq!(
+        read(r#""foldersFirst":false,"filesFirst":true"#).folders(),
+        Folders::Last
+    );
+    for folders in [Folders::First, Folders::Last, Folders::Mixed] {
+        let mut state = AppState::default();
+        state.settings.set_folders(folders);
+        let text = persisted_json(&state).expect("it is written");
+        assert_eq!(load_persisted(&text).settings.folders(), folders);
+        assert_eq!(
+            text.contains("filesFirst"),
+            folders == Folders::Last,
+            "said only where it is so"
+        );
+    }
+}
+
+#[test]
+fn a_folder_keeps_where_its_folders_are() {
+    let mut state = AppState::default();
+    let folder = Location::parse("C:\\a");
+    let own = |folders| FolderViewPatch {
+        folders,
+        ..FolderViewPatch::default()
+    };
+    state.set_folder_view(&folder, Some(own(Some(Folders::Last))), 1);
+    // Another change leaves it.
+    state.set_folder_view(&folder, Some(own(None)), 2);
+    let text = persisted_json(&state).expect("it is written");
+    let read = load_persisted(&text);
+    assert_eq!(
+        read.folder_view(&folder).and_then(|view| view.folders),
+        Some(Folders::Last)
+    );
 }

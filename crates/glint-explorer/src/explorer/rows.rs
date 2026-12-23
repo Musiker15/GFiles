@@ -12,8 +12,8 @@
 use super::choose::Choosing;
 use super::types::{Hit, Hits};
 use glint_model::entries::{
-    DiffStatus, EntryTest, FactsOf, FileEntry, LeftOut, MarkReads, MarksOf, MediaFacts, Reads, SizeOf, Sort, SortKey,
-    TakenOf, by_name, entry_order_by, matcher, matcher_marks, shows,
+    DiffStatus, EntryTest, FactsOf, FileEntry, Folders, LeftOut, MarkReads, MarksOf, MediaFacts, Reads, SizeOf, Sort,
+    SortKey, TakenOf, by_name, entry_order_by, matcher, matcher_marks, shows,
 };
 use glint_model::groups::{GroupBy, GroupHeader, GroupedOrder, SizeOf as GroupSizeOf, group_order_marked};
 use glint_model::natural::NameKeys;
@@ -133,8 +133,8 @@ impl PartialEq for RowInside {
 pub struct RowSpec {
     /// The sort key and its direction.
     pub sort: Sort,
-    /// Settings → Files → Folders first.
-    pub folders_first: bool,
+    /// Where the folders stand among the files.
+    pub folders: Folders,
     /// Settings → Files → Show hidden items.
     pub show_hidden: bool,
     /// What is left out besides.
@@ -170,7 +170,7 @@ impl Default for RowSpec {
                 key: SortKey::Name,
                 desc: false,
             },
-            folders_first: true,
+            folders: Folders::First,
             show_hidden: false,
             left_out: LeftOut::default(),
             choosing: None,
@@ -521,7 +521,8 @@ pub(super) fn build_rows_while(
     now: i64,
     wanted: &dyn Fn() -> bool,
 ) -> Rows {
-    let by_default = spec.presorted && spec.folders_first && spec.sort.key == SortKey::Name && !spec.sort.desc;
+    let by_default =
+        spec.presorted && spec.folders == Folders::First && spec.sort.key == SortKey::Name && !spec.sort.desc;
     // `matcher` is `None` for text that filters nothing (empty, or asking the models).
     let of = spec.marked.as_ref().map(|m| marks_reader(&m.marks));
     let mark_reads = spec
@@ -746,10 +747,11 @@ fn sort_order<'s>(
         taken_of: taken_of.as_ref().map(|f| -> &TakenOf { f }),
         facts_of: facts_of.as_ref().map(|f| -> &FactsOf { f }),
         marks,
+        ..Reads::default()
     };
     let compare = entry_order_by(
         spec.sort,
-        spec.folders_first,
+        spec.folders,
         spec.presorted,
         reads,
         |slot: &Slot| slot.entry,

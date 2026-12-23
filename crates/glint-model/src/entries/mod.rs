@@ -17,8 +17,8 @@ pub use filter::{
     is_path_term, is_prop_term, matcher, matcher_at, matcher_marks, prop_test, terms,
 };
 pub use sort::{
-    FactsOf, MarkReads, MarksOf, Reads, SizeOf, Sort, SortKey, TakenOf, by_name, entry_order, entry_order_by,
-    natural_compare, sort_entries,
+    FactsOf, Folders, MarkReads, MarksOf, PropsOf, Reads, SizeOf, Sort, SortKey, TakenOf, by_name, entry_order,
+    entry_order_by, natural_compare, sort_entries, sync_rank,
 };
 
 /// Windows `FILE_ATTRIBUTE_*` bits that Glint reads, and some of Glint's own (Windows doesn't use them).

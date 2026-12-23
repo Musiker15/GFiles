@@ -1,18 +1,19 @@
 //! Sort orders: the sort keys, natural comparison, and ordering a list of entries.
 
-use super::{FileEntry, MediaFacts};
+use super::{CloudState, FileEntry, MediaFacts};
 use crate::collate::sort_key;
 use crate::marks::{Label, Marks, shown};
 use crate::natural::trim_zeros;
+use crate::props::{PropId, PropOrder, PropValue};
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::collections::HashMap;
+use std::path::Path;
 use std::rc::Rc;
 
 /// What a listing is sorted by.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SortKey {
     /// By name in natural order.
     Name,
@@ -38,6 +39,84 @@ pub enum SortKey {
     Tags,
     /// By comment.
     Comment,
+    /// By the time it was made.
+    Created,
+    /// By path.
+    Path,
+    /// By the folder a recycled item was in.
+    Origin,
+    /// By the state of a cloud file.
+    Sync,
+    /// By a property that Windows knows by name.
+    Property(PropId),
+}
+
+/// The keys but the properties', by the words they are saved as.
+const SAVED: [(&str, SortKey); 16] = [
+    ("name", SortKey::Name),
+    ("modified", SortKey::Modified),
+    ("taken", SortKey::Taken),
+    ("type", SortKey::Type),
+    ("size", SortKey::Size),
+    ("dimensions", SortKey::Dimensions),
+    ("duration", SortKey::Duration),
+    ("artist", SortKey::Artist),
+    ("album", SortKey::Album),
+    ("label", SortKey::Label),
+    ("tags", SortKey::Tags),
+    ("comment", SortKey::Comment),
+    ("created", SortKey::Created),
+    ("path", SortKey::Path),
+    ("origin", SortKey::Origin),
+    ("sync", SortKey::Sync),
+];
+
+impl Serialize for SortKey {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        let word = SAVED.iter().find(|(_, key)| key == self).map(|(word, _)| *word);
+        serializer.serialize_str(match self {
+            Self::Property(prop) => prop.name(),
+            _ => word.unwrap_or("name"),
+        })
+    }
+}
+
+impl<'de> Deserialize<'de> for SortKey {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = String::deserialize(deserializer)?;
+        let own = SAVED.iter().find(|(word, _)| *word == text).map(|(_, key)| *key);
+        // As with a column, a word without a dot is a key of another version.
+        own.or_else(|| {
+            text.contains('.')
+                .then(|| PropId::new(&text).map(Self::Property))
+                .flatten()
+        })
+        .ok_or_else(|| serde::de::Error::custom("not a sort key"))
+    }
+}
+
+/// Where the folders stand among the files, whatever the list is sorted by.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Folders {
+    /// Before every file.
+    #[default]
+    First,
+    /// Behind every file.
+    Last,
+    /// Among them.
+    Mixed,
+}
+
+impl Folders {
+    /// Which of a list's two parts an entry is in: 0 before 1.
+    fn part(self, dir: bool) -> u8 {
+        match self {
+            Self::First => u8::from(!dir),
+            Self::Last => u8::from(dir),
+            Self::Mixed => 0,
+        }
+    }
 }
 
 /// A sort: by what, and which way.
@@ -104,6 +183,21 @@ pub type FactsOf<'f> = dyn Fn(&FileEntry) -> Option<&'f MediaFacts> + 'f;
 /// none).
 pub type MarksOf<'f> = dyn Fn(&FileEntry) -> Option<&'f Marks> + 'f;
 
+/// What a file says for a property of Windows (`None` when unread or nothing).
+pub type PropsOf<'f> = dyn Fn(&FileEntry, PropId) -> Option<&'f PropValue> + 'f;
+
+/// Where the state of a cloud file stands in a sort: on its way, online only, on this device, always kept there. `None`
+/// for a file that isn't in a cloud.
+#[must_use]
+pub fn sync_rank(entry: &FileEntry) -> Option<u8> {
+    Some(match super::cloud_state(entry)? {
+        CloudState::Pending => 0,
+        CloudState::Online => 1,
+        CloudState::Local => 2,
+        CloudState::Kept => 3,
+    })
+}
+
 /// What sorting, grouping and filtering by a mark read: each entry's marks, and this PC's labels (their order is
 /// the order labels sort and group in, and a 0.16 color tag reads as its label: `marks::shown`).
 #[derive(Clone, Copy)]
@@ -129,23 +223,23 @@ impl std::fmt::Debug for MarkReads<'_, '_> {
 pub fn sort_entries<'a, 'f: 'a>(
     mut entries: Vec<FileEntry>,
     sort: Sort,
-    folders_first: bool,
+    folders: Folders,
     presorted: bool,
     size_of: Option<&'a SizeOf<'a>>,
     taken_of: Option<&'a TakenOf<'a>>,
     facts_of: Option<&'a FactsOf<'f>>,
 ) -> Vec<FileEntry> {
-    if presorted && folders_first && sort.key == SortKey::Name && !sort.desc {
+    if presorted && folders == Folders::First && sort.key == SortKey::Name && !sort.desc {
         return entries;
     }
-    entries.sort_by(entry_order(sort, folders_first, presorted, size_of, taken_of, facts_of));
+    entries.sort_by(entry_order(sort, folders, presorted, size_of, taken_of, facts_of));
     entries
 }
 
 /// How `sort_entries` orders two entries.
 pub fn entry_order<'a, 'f: 'a>(
     sort: Sort,
-    folders_first: bool,
+    folders: Folders,
     presorted: bool,
     size_of: Option<&'a SizeOf<'a>>,
     taken_of: Option<&'a TakenOf<'a>>,
@@ -155,9 +249,9 @@ pub fn entry_order<'a, 'f: 'a>(
         size_of,
         taken_of,
         facts_of,
-        marks: None,
+        ..Reads::default()
     };
-    entry_order_by(sort, folders_first, presorted, reads, entry_itself, by_name)
+    entry_order_by(sort, folders, presorted, reads, entry_itself, by_name)
 }
 
 pub(super) fn entry_itself(entry: &FileEntry) -> &FileEntry {
@@ -165,7 +259,7 @@ pub(super) fn entry_itself(entry: &FileEntry) -> &FileEntry {
 }
 
 /// What a sort reads about an entry besides the entry itself.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Default)]
 pub struct Reads<'a, 'f> {
     /// Reads a folder's calculated size, for sorting folders by size.
     pub size_of: Option<&'a SizeOf<'a>>,
@@ -176,6 +270,8 @@ pub struct Reads<'a, 'f> {
     pub facts_of: Option<&'a FactsOf<'f>>,
     /// For a sort by label, tags or comment; without it those keep the name's order.
     pub marks: Option<MarkReads<'a, 'f>>,
+    /// For a sort by a property of Windows; without it those keep the name's order.
+    pub props: Option<&'a PropsOf<'f>>,
 }
 
 impl std::fmt::Debug for Reads<'_, '_> {
@@ -313,12 +409,92 @@ impl<'a, 'f> FactOrder<'a, 'f> {
     }
 }
 
+/// What a sort goes by where an entry may have nothing to go by. Such an entry comes last in both directions, unlike
+/// under the keys above, where nothing is the least there is.
+#[derive(PartialEq, PartialOrd)]
+enum Known {
+    Number(f64),
+    Time(i64),
+    /// A folder's path in lower case, compared as names are.
+    Folder(String),
+    /// Text as Windows orders it ([`sort_key`]).
+    Text(Vec<u8>),
+}
+
+impl Known {
+    fn compare(&self, other: &Self) -> Ordering {
+        match (self, other) {
+            (Self::Folder(a), Self::Folder(b)) => natural_compare(a, b),
+            _ => self.partial_cmp(other).unwrap_or(Ordering::Equal),
+        }
+    }
+}
+
+/// The order by what only some entries have: when an item was made, where it was deleted from, its cloud state, a
+/// property of Windows.
+struct KnownOrder<'a, 'f> {
+    props: Option<&'a PropsOf<'f>>,
+    key: SortKey,
+    kept: PerRow<Option<Known>>,
+}
+
+impl KnownOrder<'_, '_> {
+    /// What `e` has to go by, worked out once in a sort.
+    fn of(&self, e: &FileEntry) -> Rc<Option<Known>> {
+        self.kept.get(e, || {
+            Rc::new(match self.key {
+                SortKey::Origin => e.origin.as_deref().map(|folder| Known::Folder(lower(folder))),
+                SortKey::Property(id) => self
+                    .props
+                    .and_then(|props| props(e, id))
+                    .and_then(|said| match said.order {
+                        PropOrder::Number(number) => (!number.is_nan()).then_some(Known::Number(number)),
+                        PropOrder::Time(at) => Some(Known::Time(at)),
+                        PropOrder::Text => (!said.text.is_empty()).then(|| Known::Text(sort_key(&said.text))),
+                    }),
+                _ => None,
+            })
+        })
+    }
+
+    /// The order of `a` and `b`, already turned around for `desc`, or `None` for a key that every entry has something
+    /// for.
+    fn compare(&self, a: &FileEntry, b: &FileEntry, desc: bool) -> Option<Ordering> {
+        match self.key {
+            SortKey::Created => {
+                let made = |e: &FileEntry| (e.created != 0).then_some(e.created);
+                Some(nothing_last(made(a), made(b), desc, Ord::cmp))
+            }
+            SortKey::Sync => Some(nothing_last(sync_rank(a), sync_rank(b), desc, Ord::cmp)),
+            SortKey::Origin | SortKey::Property(_) => {
+                let (a, b) = (self.of(a), self.of(b));
+                Some(nothing_last((*a).as_ref(), (*b).as_ref(), desc, |a, b| a.compare(b)))
+            }
+            _ => None,
+        }
+    }
+}
+
+/// `a` against `b`, turned around for `desc`, and whichever is nothing behind the other either way.
+fn nothing_last<T>(a: Option<T>, b: Option<T>, desc: bool, order: impl Fn(&T, &T) -> Ordering) -> Ordering {
+    match (a, b) {
+        (Some(a), Some(b)) if desc => order(&b, &a),
+        (Some(a), Some(b)) => order(&a, &b),
+        (a, b) => b.is_some().cmp(&a.is_some()),
+    }
+}
+
+/// A path in lower case, as `FileEntry::lower` has a name.
+fn lower(path: &Path) -> String {
+    crate::paths::into_text(path).to_lowercase()
+}
+
 /// [`entry_order`] over any items that stand for entries: `entry` says which, and `name_order` compares two
 /// items by name (natural order, ties by the name as written, as `by_name` does), so that a caller that has made
 /// the names' keys ([`crate::natural::NameKeys`]) compares those instead of reading each name again.
 pub fn entry_order_by<'a, 'f: 'a, T, E, N>(
     sort: Sort,
-    folders_first: bool,
+    folders: Folders,
     presorted: bool,
     reads: Reads<'a, 'f>,
     entry: E,
@@ -333,10 +509,18 @@ where
         taken_of,
         facts_of,
         marks,
+        props,
     } = reads;
+    let known = KnownOrder {
+        props,
+        key: sort.key,
+        kept: PerRow::new(),
+    };
+    let paths = PerRow::<str>::new();
+    let path = move |e: &FileEntry| paths.get(e, || lower(&e.path).into());
     let marks = MarkOrder::new(marks, sort.key);
     let facts = FactOrder::new(facts_of, sort.key);
-    let group = move |e: &FileEntry| usize::from(!(folders_first && e.dir));
+    let group = move |e: &FileEntry| folders.part(e.dir);
     // A row's size and taken time are asked of its closures once, like the facts and the marks: a sort
     // compares a row many times, and each ask is a hash lookup by path in the app.
     let sizes = PerRow::<u64>::new();
@@ -349,6 +533,9 @@ where
         group(a)
             .cmp(&group(b))
             .then_with(|| {
+                if let Some(by) = known.compare(a, b, sort.desc) {
+                    return by;
+                }
                 let by = match sort.key {
                     SortKey::Name => name_order(item_a, item_b),
                     SortKey::Modified => a.modified.cmp(&b.modified),
@@ -367,6 +554,9 @@ where
                     SortKey::Artist | SortKey::Album => facts.text_key(a).cmp(&facts.text_key(b)),
                     // Without `reads.marks` these keep the name's order.
                     SortKey::Label | SortKey::Tags | SortKey::Comment => marks.compare(a, b),
+                    SortKey::Path => natural_compare(&path(a), &path(b)),
+                    // `known` has said it.
+                    SortKey::Created | SortKey::Origin | SortKey::Sync | SortKey::Property(_) => Ordering::Equal,
                 };
                 if sort.desc { by.reverse() } else { by }
             })

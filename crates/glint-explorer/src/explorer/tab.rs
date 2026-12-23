@@ -10,7 +10,7 @@ use super::rows::{RowFileMarks, RowFileMedia, RowSpec, Rows};
 use super::types::{FindRun, Listed, LoadState, NoAccess, TabId, ViewMode};
 use super::view_mode::Usual;
 use glint_model::columns::{ColumnId, FolderKind};
-use glint_model::entries::{FileEntry, Sort, SortKey};
+use glint_model::entries::{FileEntry, Folders, Sort, SortKey};
 use glint_model::grid::TileSize;
 use glint_model::groups::GroupBy;
 use glint_model::habits::habits;
@@ -447,6 +447,8 @@ pub struct Tab {
     pub tiles: Option<TileSize>,
     /// The sort in force here: the folder's own, else its kind's, else Settings' (resolved, not stored).
     pub sort: Sort,
+    /// Where its folders stand among the files (resolved like [`Tab::sort`]).
+    pub folders: Folders,
     /// Group by in force (the list only): the folder's own, else Settings' (resolved like [`Tab::sort`]).
     pub group: GroupBy,
     /// The grouping chosen for its search's results, if one was: else they are grouped as the folder is. The next search
@@ -529,6 +531,7 @@ impl Tab {
                 key: SortKey::Name,
                 desc: false,
             },
+            folders: Folders::First,
             group: GroupBy::None,
             results_group: None,
             columns: Vec::new(),

@@ -119,11 +119,11 @@ impl ColumnId {
         let own = COLUMNS.iter().find(|(id, _)| *id == self);
         own.map_or_else(
             || {
-                let width = match self {
-                    ColumnId::Property(prop) => Column::Property(prop),
-                    _ => Column::Type,
+                let (width, sort) = match self {
+                    ColumnId::Property(prop) => (Column::Property(prop), SortKey::Property(prop)),
+                    _ => (Column::Type, SortKey::Name),
                 };
-                def(self.as_str(), width, SortKey::Name, Some(DropAt::Md), false, false)
+                def(self.as_str(), width, sort, Some(DropAt::Md), false, false)
             },
             |(_, def)| *def,
         )
@@ -338,7 +338,7 @@ pub static COLUMNS: [(ColumnId, ColumnDef); 16] = [
         def(
             crate::english!("Date created"),
             Column::Created,
-            SortKey::Name,
+            SortKey::Created,
             Some(DropAt::Md),
             false,
             false,
@@ -349,7 +349,7 @@ pub static COLUMNS: [(ColumnId, ColumnDef); 16] = [
         def(
             crate::english!("Path"),
             Column::Path,
-            SortKey::Name,
+            SortKey::Path,
             Some(DropAt::Md),
             false,
             false,
@@ -360,7 +360,7 @@ pub static COLUMNS: [(ColumnId, ColumnDef); 16] = [
         def(
             crate::english!("Original location"),
             Column::Origin,
-            SortKey::Name,
+            SortKey::Origin,
             Some(DropAt::Md),
             false,
             false,
@@ -371,7 +371,7 @@ pub static COLUMNS: [(ColumnId, ColumnDef); 16] = [
         def(
             crate::english!("Date deleted"),
             Column::Deleted,
-            SortKey::Name,
+            SortKey::Modified,
             Some(DropAt::Sm),
             false,
             false,
@@ -382,7 +382,7 @@ pub static COLUMNS: [(ColumnId, ColumnDef); 16] = [
         def(
             crate::english!("Status"),
             Column::Sync,
-            SortKey::Name,
+            SortKey::Sync,
             Some(DropAt::Md),
             false,
             false,

@@ -320,7 +320,7 @@ fn sorted(entries: Vec<FileEntry>) -> Vec<FileEntry> {
             key: SortKey::Name,
             desc: false,
         },
-        true,
+        glint_model::entries::Folders::First,
         false,
         None,
         None,

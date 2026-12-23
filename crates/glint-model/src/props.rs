@@ -4,7 +4,7 @@
 //! knows it is found out where it is shown, so a list keeps a column whose program isn't installed at the moment.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use std::sync::{PoisonError, RwLock};
+use std::sync::{Arc, PoisonError, RwLock};
 
 /// The longest name a property can have here. Windows' own have up to 60 characters.
 const LONGEST: usize = 128;
@@ -51,6 +51,26 @@ impl PropId {
         let names = NAMES.read().unwrap_or_else(PoisonError::into_inner);
         names.get(usize::from(self.0)).copied().unwrap_or_default()
     }
+}
+
+/// What a file says for a property.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PropValue {
+    /// The value as it is shown, in Windows' words.
+    pub text: Arc<str>,
+    /// What a sort goes by.
+    pub order: PropOrder,
+}
+
+/// How two values of a property compare.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum PropOrder {
+    /// As numbers.
+    Number(f64),
+    /// As times, in ms since the Unix epoch.
+    Time(i64),
+    /// By [`PropValue::text`], as names compare.
+    Text,
 }
 
 impl std::fmt::Debug for PropId {

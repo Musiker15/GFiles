@@ -4,7 +4,7 @@ use super::saved_paths::PathOut;
 use super::{PathsOut, read_paths};
 use crate::columns::{ColumnId, read_columns};
 use crate::custom::{CustomCommand, read_commands};
-use crate::entries::{Sort, SortKey};
+use crate::entries::{Folders, Sort, SortKey};
 use crate::file_dialog::FileDialogSettings;
 use crate::grid::TileSize;
 use crate::groups::GroupBy;
@@ -479,11 +479,13 @@ pub struct GridSettings {
     pub names: bool,
 }
 
-/// How the list's rows look.
+/// How the list's rows look and lie.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ListSettings {
     /// Whether every other row has a light ground, off by default.
     pub stripes: bool,
+    /// Whether files sort before folders, where [`Settings::folders_first`] is off. Off by default.
+    pub files_first: bool,
 }
 
 /// What Quick Look does when Space opens it.
@@ -796,6 +798,24 @@ where
     }
 }
 
+impl Settings {
+    /// Where the folders stand among the files.
+    #[must_use]
+    pub fn folders(&self) -> Folders {
+        match (self.folders_first, self.list.files_first) {
+            (true, _) => Folders::First,
+            (false, true) => Folders::Last,
+            (false, false) => Folders::Mixed,
+        }
+    }
+
+    /// Puts the folders before the files, behind them or among them.
+    pub fn set_folders(&mut self, folders: Folders) {
+        self.folders_first = folders == Folders::First;
+        self.list.files_first = folders == Folders::Last;
+    }
+}
+
 impl Serialize for Settings {
     fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
         use serde::ser::SerializeStruct as _;
@@ -819,6 +839,7 @@ impl Serialize for Settings {
             self.panes.paths,
             self.tray.hide_icon,
             is_chosen(&self.file_dialogs),
+            is_chosen(&self.list.files_first),
         ];
         let fields = 52 + chosen.iter().filter(|chosen| **chosen).count();
         let mut out = serializer.serialize_struct("Settings", fields)?;
@@ -841,6 +862,7 @@ impl Serialize for Settings {
         out.serialize_field("restoreTabs", &self.startup.restore_tabs)?;
         out.serialize_field("showHidden", &self.show_hidden)?;
         out.serialize_field("foldersFirst", &self.folders_first)?;
+        write_chosen(&mut out, "filesFirst", &self.list.files_first)?;
         out.serialize_field("groupBy", &self.group_by)?;
         out.serialize_field("showPreviewPane", &self.preview.show_preview_pane)?;
         out.serialize_field("folderTree", &self.sidebar.folder_tree)?;
@@ -943,6 +965,7 @@ lenient_deserialize!(Settings {
     "restoreTabs" => startup.restore_tabs,
     "showHidden" => show_hidden,
     "foldersFirst" => folders_first,
+    "filesFirst" => list.files_first,
     "groupBy" => group_by,
     "showPreviewPane" => preview.show_preview_pane,
     "folderTree" => sidebar.folder_tree,

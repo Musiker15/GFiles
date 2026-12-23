@@ -22,7 +22,7 @@ use crate::core_bridge::{self, CoreEvent};
 use crate::state::UiState;
 use glint_core::shell::Mover;
 use glint_model::columns::{ColumnId, FolderKind, FolderPlace, folder_kind_of, in_order};
-use glint_model::entries::{FileEntry, Sort};
+use glint_model::entries::{FileEntry, Folders, Sort};
 use glint_model::format::now_ms;
 use glint_model::grid::{GridRoom, TileSize};
 use glint_model::groups::GroupBy;
@@ -138,7 +138,7 @@ pub(super) struct Prefs {
 /// How a folder's items are arranged and which are shown.
 #[derive(Clone, Debug)]
 pub(super) struct ListPrefs {
-    pub folders_first: bool,
+    pub folders: Folders,
     pub show_hidden: bool,
     pub per_folder_views: bool,
     pub group_by: GroupBy,
@@ -178,7 +178,7 @@ impl Prefs {
     fn of(settings: &Settings) -> Prefs {
         Prefs {
             list: ListPrefs {
-                folders_first: settings.folders_first,
+                folders: settings.folders(),
                 show_hidden: settings.show_hidden,
                 per_folder_views: settings.folder.per_folder_views,
                 group_by: settings.group_by,
@@ -683,6 +683,23 @@ impl Explorer {
         }
     }
 
+    /// Puts the folders of the active tab's list before the files, behind them or among them: in this folder alone or in
+    /// every one, as [`set_sort`](Self::set_sort) does.
+    pub fn set_folders(&mut self, folders: Folders, cx: &mut Context<Self>) {
+        let id = self.active_tab_id();
+        self.set_frozen(Some(id), false, cx);
+        let own = FolderViewPatch {
+            folders: Some(folders),
+            ..Default::default()
+        };
+        if self.keep_in_folder(id, own, cx) {
+            self.refresh_views(cx);
+            cx.notify();
+        } else {
+            crate::state::update(cx, |settings| settings.set_folders(folders));
+        }
+    }
+
     /// The text in a tab's search box, which narrows what the list shows (the tab's by default).
     pub fn set_filter(&mut self, text: &str, tab: Option<TabId>, cx: &mut Context<Self>) {
         let id = tab.unwrap_or_else(|| self.active_tab_id());
@@ -838,9 +855,14 @@ impl Explorer {
             .filter(|_| find && per_folder)
             .or_else(|| kept.and_then(|v| v.group_by))
             .unwrap_or(prefs.list.group_by);
-        let changed = tab.sort != sort || tab.group != group || tab.columns != columns;
+        let folders = own
+            .filter(|_| per_folder)
+            .and_then(|view| view.folders)
+            .unwrap_or(prefs.list.folders);
+        let changed = tab.sort != sort || tab.folders != folders || tab.group != group || tab.columns != columns;
         self.update_tab(id, |t| {
             t.sort = sort;
+            t.folders = folders;
             t.group = group;
             t.columns = columns;
         });
@@ -904,7 +926,7 @@ impl Explorer {
         let (sort, group) = self.rows_order(tab);
         Some(RowSpec {
             sort,
-            folders_first: held || prefs.list.folders_first,
+            folders: if held { Folders::First } else { tab.folders },
             show_hidden: prefs.list.show_hidden,
             left_out: glint_model::entries::LeftOut::now(),
             choosing: self.narrowed_to(),
@@ -1111,7 +1133,7 @@ const KIND_SAMPLE: usize = 8_192;
 fn is_plain(spec: &RowSpec) -> bool {
     use glint_model::entries::SortKey;
     spec.presorted
-        && spec.folders_first
+        && spec.folders == Folders::First
         && spec.sort.key == SortKey::Name
         && !spec.sort.desc
         && spec.filter.trim().is_empty()

@@ -52,7 +52,7 @@ pub const MAX_FOLDER_VIEWS: usize = 500;
 pub const MAX_VISITS: usize = 300;
 
 use crate::columns::{ColumnId, read_own_columns};
-use crate::entries::Sort;
+use crate::entries::{Folders, Sort};
 use crate::file_dialog::DialogMemory;
 use crate::groups::GroupBy;
 use crate::location::Location;
@@ -73,6 +73,9 @@ pub struct FolderView {
     /// What the list is grouped by, `GroupBy::None` for no headers. `None` means the folder uses `Settings::group_by`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_by: Option<GroupBy>,
+    /// Where the folders in it stand among the files. `None` means the folder uses `Settings::folders`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub folders: Option<Folders>,
     /// The way the folder is shown. `None` means it was never set for this folder.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub view: Option<ViewMode>,
@@ -92,6 +95,8 @@ pub struct FolderViewPatch {
     pub sort: Option<Sort>,
     /// The grouping to set, or `None` to leave the folder's as it is.
     pub group_by: Option<GroupBy>,
+    /// Where the folders stand among the files, or `None` to leave that as it is.
+    pub folders: Option<Folders>,
     /// The view to set, or `None` to leave the folder's as it is.
     pub view: Option<ViewMode>,
     /// Takes the folder's view back and shows it as suits what is in it, until a view is set again.
@@ -199,6 +204,7 @@ lenient_deserialize!(FolderView {
     "columns" => columns with read_own_columns,
     "sort" => sort,
     "groupBy" => group_by,
+    "folders" => folders,
     "view" => view,
     "adaptive" => adaptive,
     "at" => at,
@@ -530,6 +536,9 @@ impl AppState {
                 }
                 if change.group_by.is_some() {
                     next.group_by = change.group_by;
+                }
+                if change.folders.is_some() {
+                    next.folders = change.folders;
                 }
                 if change.adaptive || change.view.is_some() {
                     next.view = change.view;
