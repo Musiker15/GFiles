@@ -27,8 +27,19 @@ Measured on December 23, 2026 with `scripts/compare.ps1`:
 
 GFiles before and after this stage, 15 starts each in turn: 330 ms and 333 ms, which is within what the runs vary by.
 
-Scrolling through 100,000 files in the grid, the list and the cards isn't measured on the finished stage yet, because it
-takes the screen. Tests check that only the tiles in view are built, however many there are.
+Scrolling through 100,000 files, the time to draw a frame. The median of four runs' medians, both versions in turn:
+
+| | Before this stage | After |
+|---|---|---|
+| Details | 2.5 ms | 2.5 ms |
+| Grid | 3.3 ms | 3.2 ms |
+| Resizing the grid | 2.7 ms | 2.7 ms |
+| List | new | 4.7 ms |
+| Cards | new | 3.1 ms |
+
+The slowest frame of the list took 8.6 ms, that of the cards 6.3 ms. In one run of the four everything was slower, the
+details by a millisecond. Three runs before that varied by as much in both versions, on a PC that was busy with other
+things. Tests check that only the tiles in view are built, however many there are.
 
 ## 2. Checked
 
@@ -43,9 +54,15 @@ A review of the whole stage found three faults the tests had missed. All are fix
 - In the list, the title of a group wider than the window scrolled away, and a click on the empty strip it left selected
   the whole group and jumped to its start.
 
-Not looked at yet, because it takes the screen:
+On the screen we looked at the layouts with groups, sizes, labels, renaming and the arrow keys, in dark and light, and at
+150 % also mirrored in Arabic. That found one fault, now fixed: in Arabic the headings and check boxes of the layout menu
+stood on the left. The check boxes of the properties window and of the import had the same fault.
 
-- The layouts beside Files v4.4, in dark and light, at 100 % and 150 %, and mirrored.
+Not checked yet:
+
+- The layouts beside a running Files v4.4. They were built from its source code.
+- `Ctrl` and the plus key pressed by hand on a German keyboard. The tool we checked with can't press that key. `Ctrl+-`
+  works.
 - The check boxes with a screen reader.
 
 ## 3. Where it differs from Files on purpose
@@ -61,5 +78,7 @@ Not looked at yet, because it takes the screen:
 ## 4. Known gaps
 
 - Tiles don't glide to their new places while they are in groups.
+- At 150 % in a small window, the last names in the strip "Sort by" are cut off. The sort menu in the command bar has them
+  all.
 - In a pane that has only shown the details so far, the very first frame of the list has a single row of names.
 - With the same folder in both panes, choosing Adaptive in one of them changes the other as well.
