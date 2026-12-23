@@ -10,6 +10,7 @@ pub(crate) mod asks;
 pub(crate) mod calm;
 pub(crate) mod cells;
 pub mod diff;
+mod fit;
 pub(crate) mod gone;
 mod header;
 mod heads;
@@ -505,6 +506,8 @@ pub struct FileList {
     resizing: Option<Resize>,
     /// The head of a column that is held.
     moving: Option<heads::Moving>,
+    /// The widths the columns gave themselves.
+    fitted: fit::Fitted,
     /// Which rows were selected just now: their fill eases in.
     eased: calm::Eased,
     /// The header's right-click menu, while it is open.
@@ -592,6 +595,7 @@ impl FileList {
             box_width: 0.,
             resizing: None,
             moving: None,
+            fitted: fit::Fitted::default(),
             eased: calm::Eased::default(),
             header_menu: None,
             header_dismissed: None,
@@ -662,6 +666,7 @@ impl FileList {
                 if changed {
                     this.dirty = true;
                     this.asked = None;
+                    this.fitted.changed();
                 }
                 // The selection's tags are read for the Tags submenu, whether or not its rows are on screen.
                 if let ExplorerEvent::SelectionChanged(tab) = event {
@@ -680,10 +685,14 @@ impl FileList {
             // Tags or media facts were read (or must be read again): the dots and cells are drawn, and asked for.
             cx.observe(facts, |this, _, cx| {
                 this.asked = None;
+                this.fitted.changed();
                 cx.notify();
             }),
             // Column widths and the text size are settings.
-            cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
+            cx.observe_global::<state::UiState>(|this, cx| {
+                this.fitted.changed();
+                cx.notify();
+            }),
             // A click or a key in this list makes its pane the one the toolbar and the keys act on.
             cx.on_focus_in(focus, window, |this, _, cx| {
                 let pane = this.pane;
@@ -906,6 +915,7 @@ impl FileList {
             });
         }
         self.shown.place = place;
+        self.fitted.forget();
     }
 
     /// The grid gave way to the list: the item the zoom was over is brought to where the grid had it.
@@ -1580,6 +1590,7 @@ impl FileList {
         let syncing = crate::perf::span("list sync");
         self.sync(&view, window, cx);
         self.settle_rows(&view, window, cx);
+        self.fit_by_itself(window, cx);
         drop(syncing);
 
         // Files being dragged over the list light the folder under them; nothing once the drag has left.
@@ -1606,6 +1617,11 @@ impl FileList {
             .on_action(cx.listener(|this, _: &actions::OpenItem, _, cx| this.open_selected(cx)))
             .on_action(cx.listener(|this, _: &actions::OpenInNewTab, _, cx| this.open_in_tabs(cx)))
             .on_action(cx.listener(|this, _: &actions::SelectAll, _, cx| this.select_all(cx)))
+            .when(habits().all_columns, |root| {
+                root.on_action(cx.listener(|this, _: &actions::FitColumns, window, cx| {
+                    this.fit_columns(None, window, cx);
+                }))
+            })
             .on_action(cx.listener(|this, _: &actions::ShowItemMenu, window, cx| this.keyboard_menu(window, cx)))
             .on_key_down(cx.listener(Self::on_key_down))
             .on_mouse_up(

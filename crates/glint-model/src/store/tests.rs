@@ -1240,6 +1240,16 @@ fn an_unknown_group_is_none() {
 }
 
 #[test]
+fn columns_that_fit_by_themselves_are_written_once_chosen() {
+    let mut state = AppState::default();
+    let plain = persisted_json(&state).expect("it is written");
+    assert!(!plain.contains("fitColumns"), "{plain}");
+    state.settings.list.fit_columns = true;
+    let kept = persisted_json(&state).expect("it is written");
+    assert!(load_persisted(&kept).settings.list.fit_columns, "{kept}");
+}
+
+#[test]
 fn the_unit_is_kept_with_the_folder() {
     let mut state = AppState::default();
     let folder = Location::parse("C:\\a");

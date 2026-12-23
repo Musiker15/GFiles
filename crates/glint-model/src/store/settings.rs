@@ -144,7 +144,7 @@ pub enum StartFolder {
 }
 
 /// The list's columns whose width can be dragged (the name takes what's left).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Column {
     /// The modified-date column.
     Date,
@@ -482,6 +482,7 @@ pub struct GridSettings {
 }
 
 /// How the list's rows look and lie.
+#[expect(clippy::struct_excessive_bools, reason = "each is a switch of its own")]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ListSettings {
     /// Whether every other row has a light ground, off by default.
@@ -490,6 +491,8 @@ pub struct ListSettings {
     pub files_first: bool,
     /// Whether the groups stand the other way round, off by default.
     pub groups_desc: bool,
+    /// Whether the columns make themselves as wide as what is in them, off by default.
+    pub fit_columns: bool,
 }
 
 /// What Quick Look does when Space opens it.
@@ -854,6 +857,7 @@ impl Settings {
             is_chosen(&self.file_dialogs),
             is_chosen(&self.list.files_first),
             is_chosen(&self.list.groups_desc),
+            is_chosen(&self.list.fit_columns),
             is_chosen(&self.group_unit),
         ];
         chosen.iter().filter(|chosen| **chosen).count()
@@ -888,6 +892,7 @@ impl Serialize for Settings {
         out.serialize_field("groupBy", &self.group_by)?;
         write_chosen(&mut out, "groupUnit", &self.group_unit)?;
         write_chosen(&mut out, "groupDesc", &self.list.groups_desc)?;
+        write_chosen(&mut out, "fitColumns", &self.list.fit_columns)?;
         out.serialize_field("showPreviewPane", &self.preview.show_preview_pane)?;
         out.serialize_field("folderTree", &self.sidebar.folder_tree)?;
         out.serialize_field("treeFollows", &self.sidebar.tree_follows)?;
@@ -993,6 +998,7 @@ lenient_deserialize!(Settings {
     "groupBy" => group_by,
     "groupUnit" => group_unit,
     "groupDesc" => list.groups_desc,
+    "fitColumns" => list.fit_columns,
     "showPreviewPane" => preview.show_preview_pane,
     "folderTree" => sidebar.folder_tree,
     "treeFollows" => sidebar.tree_follows,

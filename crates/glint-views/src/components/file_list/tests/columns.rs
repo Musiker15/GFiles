@@ -340,3 +340,153 @@ fn the_headers_menu_offers_every_column_and_gives_the_usual_widths_back(cx: &mut
     ui.header_menu(&["Usual widths"]);
     assert_eq!(ui.visual.update(|_, cx| state::settings(cx).columns.size), None);
 }
+
+/// How wide the head of the column sorted by `key` is.
+fn width_of(ui: &mut Ui, key: &str) -> f32 {
+    ui.visual.update(|window, cx| {
+        window.render_frame(cx);
+        window.find(format!("file-list-sort-{key}")).bounds().size.width.into()
+    })
+}
+
+fn kept(ui: &mut Ui) -> glint_model::store::ColumnWidths {
+    ui.visual.update(|_, cx| state::settings(cx).columns.clone())
+}
+
+/// A folder with a type much longer than its column, and `more` files of a short one.
+fn long_types(more: usize) -> FakeDisk {
+    let disk = FakeDisk::new();
+    let mut files = vec![file("C:\\x", &format!("a.{}", "w".repeat(24)), 1, MADE)];
+    files.extend((0..more).map(|i| file("C:\\x", &format!("b{i:06}.txt"), 1, MADE)));
+    disk.folder("C:\\x", files);
+    disk.folder("C:\\y", vec![file("C:\\y", "short.md", 1, MADE)]);
+    disk
+}
+
+#[gpui_kit::test]
+fn a_double_click_fits_the_column(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &long_types(3), "C:\\x", &fake::Media::with(vec![]));
+    let (date, kind) = (width_of(&mut ui, "Modified"), width_of(&mut ui, "Type"));
+    ui.visual
+        .update(|window, cx| window.double_click("file-list-edge-size", cx));
+    ui.frame();
+    assert!(width_of(&mut ui, "Type") > kind, "wider than {kind}");
+    assert_eq!(width_of(&mut ui, "Modified"), date, "not beside the edge");
+    let kept = kept(&mut ui);
+    assert!(kept.r#type.is_some() && kept.size.is_some() && kept.date.is_none());
+}
+
+#[gpui_kit::test]
+fn glints_double_click_takes_the_width_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &long_types(3), "C:\\x");
+    ui.visual
+        .update(|_, cx| state::update(cx, |settings| settings.columns.r#type = Some(200.)));
+    ui.frame();
+    ui.visual
+        .update(|window, cx| window.double_click("file-list-edge-size", cx));
+    ui.frame();
+    assert_eq!(kept(&mut ui).r#type, None);
+}
+
+#[gpui_kit::test]
+fn the_name_keeps_its_room_beside_a_long_column(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let far = format!("C:\\x\\{}", "far\\".repeat(60));
+    disk.folder("C:\\x", vec![file(&far, "a.txt", 1, MADE)]);
+    let mut ui = open_all(cx, &disk, "C:\\x", &fake::Media::with(vec![]));
+    ui.visual.simulate_resize(size(px(800.), px(700.)));
+    set_columns(&mut ui, vec![ColumnId::Modified, ColumnId::Path, ColumnId::Size]);
+    assert_eq!(heads(&ui).len(), 3);
+    ui.header_menu(&["Fit all columns"]);
+    ui.frame();
+    assert_eq!(kept(&mut ui).path, Some(480.), "no wider than a column goes");
+    assert_eq!(heads(&ui), [ColumnId::Modified, ColumnId::Size]);
+    assert!(width_of(&mut ui, "Name") >= 14. * 16.);
+}
+
+#[gpui_kit::test]
+fn a_hundred_thousand_rows_measure_a_few(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let mut files: Vec<_> = (0..100_000)
+        .map(|i| file("C:\\x", &format!("a{i:06}.txt"), 1, MADE))
+        .collect();
+    files.push(file("C:\\x", &format!("z.{}", "w".repeat(24)), 1, MADE));
+    disk.folder("C:\\x", files);
+    let mut ui = open_all(cx, &disk, "C:\\x", &fake::Media::with(vec![]));
+    let usual = width_of(&mut ui, "Type");
+    ui.header_menu(&["Fit all columns"]);
+    ui.frame();
+    let far = width_of(&mut ui, "Type");
+    assert!(far < usual, "the long one is out of sight: {far}");
+    // Scrolled to, it counts.
+    ui.press("end");
+    ui.header_menu(&["Fit all columns"]);
+    ui.frame();
+    assert!(width_of(&mut ui, "Type") > usual);
+}
+
+fn fit_by_itself(ui: &mut Ui) {
+    ui.visual
+        .update(|_, cx| state::update(cx, |settings| settings.list.fit_columns = true));
+    stand_still(ui);
+}
+
+/// The time the rows must have stood still passes.
+fn stand_still(ui: &mut Ui) {
+    ui.frame();
+    ui.visual.executor().advance_clock(Duration::from_millis(300));
+    ui.frame();
+}
+
+#[gpui_kit::test]
+fn fitting_by_itself_saves_nothing(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &long_types(3), "C:\\x", &fake::Media::with(vec![]));
+    let usual = width_of(&mut ui, "Type");
+    fit_by_itself(&mut ui);
+    let long = width_of(&mut ui, "Type");
+    assert!(long > usual, "{long}");
+    assert_eq!(kept(&mut ui), glint_model::store::ColumnWidths::default());
+    // Another folder has its own.
+    go(&mut ui, "C:\\y");
+    stand_still(&mut ui);
+    assert!(width_of(&mut ui, "Type") < long);
+    // Switched off, they are as they were.
+    ui.visual
+        .update(|_, cx| state::update(cx, |settings| settings.list.fit_columns = false));
+    ui.frame();
+    assert_eq!(width_of(&mut ui, "Type"), usual);
+}
+
+#[gpui_kit::test]
+fn a_dragged_column_stays_while_the_folder_is_open(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &long_types(3), "C:\\x", &fake::Media::with(vec![]));
+    fit_by_itself(&mut ui);
+    let fitted = width_of(&mut ui, "Modified");
+    drag_edge(&mut ui, "type", -25.);
+    let dragged = width_of(&mut ui, "Type");
+    assert_eq!(width_of(&mut ui, "Modified"), fitted - 25.);
+    set_columns(
+        &mut ui,
+        vec![ColumnId::Modified, ColumnId::Created, ColumnId::Type, ColumnId::Size],
+    );
+    stand_still(&mut ui);
+    assert_eq!(width_of(&mut ui, "Type"), dragged);
+}
+
+#[gpui_kit::test]
+fn a_column_without_text_stays(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open_all(cx, &small_disk(), "C:\\x", &fake::Media::with(vec![]));
+    set_columns(&mut ui, vec![ColumnId::Artist, ColumnId::Size]);
+    let usual = width_of(&mut ui, "Artist");
+    ui.header_menu(&["Fit all columns"]);
+    ui.frame();
+    assert_eq!(width_of(&mut ui, "Artist"), usual);
+    assert_eq!(kept(&mut ui).artist, None);
+}

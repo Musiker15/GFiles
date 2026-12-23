@@ -83,7 +83,7 @@ impl FileList {
                             .test_support()
                             .into_any_element(),
                     );
-                    before = Some(def.width);
+                    before = Some(id);
                 }
             }
         }
@@ -145,21 +145,29 @@ impl FileList {
     /// pointer and while it is `held`, when the pointer may be elsewhere.
     fn column_edge(
         id: ColumnId,
-        before: Option<Column>,
+        before: Option<ColumnId>,
         held: bool,
         label: &SharedString,
         t: &Tokens,
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let after = id.def().width;
+        let fits = habits().all_columns;
+        let hint = move || {
+            if fits {
+                t!("double-click: as wide as what is in it")
+            } else {
+                t!("double-click: as it was")
+            }
+        };
         let lit = t.primary.opacity(0.4);
         let edge = div()
             .id(SharedString::from(format!("file-list-edge-{}", id.as_str())))
             .role(Role::Splitter)
             .aria_orientation(Orientation::Vertical)
             .aria_label(t!("{name} column width", name = label))
-            .aria_description(t!("double-click: as it was"))
-            .tooltip(|window, cx| tooltip(t!("double-click: as it was"), window, cx))
+            .aria_description(hint())
+            .tooltip(move |window, cx| tooltip(hint(), window, cx))
             .absolute()
             .top_0()
             .h_full()
@@ -177,15 +185,20 @@ impl FileList {
             cx.listener(move |this, event: &MouseDownEvent, window, cx| {
                 // Not a click on the button it sits on: that would sort.
                 cx.stop_propagation();
+                if event.click_count >= 2 && fits {
+                    let beside: Vec<_> = before.into_iter().chain([id]).collect();
+                    this.fit_columns(Some(&beside), window, cx);
+                    return;
+                }
                 if event.click_count >= 2 {
                     state::update(cx, |settings| {
-                        for column in before.into_iter().chain([after]) {
+                        for column in before.map(|id| id.def().width).into_iter().chain([after]) {
                             settings.columns.set(column, None);
                         }
                     });
                     return;
                 }
-                this.start_resize(before, after, event.position.x, window, cx);
+                this.start_resize(before.map(|id| id.def().width), after, event.position.x, window, cx);
             }),
         )
         .test_support()
@@ -222,6 +235,9 @@ impl FileList {
             if let Some(before) = before.filter(|_| resize.before == Some(name)) {
                 return px(before);
             }
+        }
+        if let Some(width) = self.fitted.width(name) {
+            return px(width);
         }
         match state::settings(cx).columns.get(name) {
             Some(width) => px(nearest_f32(width)),
@@ -261,6 +277,9 @@ impl FileList {
     pub(super) fn end_resize(&mut self, cx: &mut Context<Self>) {
         let Some(resize) = self.resizing.take() else { return };
         if let Some((before, after)) = resize.now {
+            for column in resize.before.into_iter().chain([resize.after]) {
+                self.fitted.dragged(column);
+            }
             state::update(cx, |settings| {
                 if let Some(column) = resize.before {
                     settings.columns.set(column, before.map(f64::from));
@@ -372,7 +391,11 @@ impl FileList {
     fn header_pick(&mut self, pick: HeaderPick, data: &HeaderMenu, window: &mut Window, cx: &mut Context<Self>) {
         match pick {
             HeaderPick::MoreColumns => window.dispatch_action(Box::new(actions::ChooseColumns), cx),
-            HeaderPick::UsualWidths => state::update(cx, |settings| settings.columns = ColumnWidths::default()),
+            HeaderPick::FitColumns => self.fit_columns(None, window, cx),
+            HeaderPick::UsualWidths => {
+                self.fitted.forget();
+                state::update(cx, |settings| settings.columns = ColumnWidths::default());
+            }
             HeaderPick::Column(id) => {
                 let next = if data.columns.contains(&id) {
                     data.columns.iter().copied().filter(|&c| c != id).collect()
@@ -430,6 +453,8 @@ enum HeaderPick {
     Column(ColumnId),
     /// The dialog with every column.
     MoreColumns,
+    /// Every column as wide as what is in it.
+    FitColumns,
     /// Every column as wide as it is when nobody has dragged it.
     UsualWidths,
     /// "Like other folders again".
@@ -494,6 +519,7 @@ impl HeaderMenu {
             nodes.push(Node::Separator);
             for (label, icon, pick) in [
                 (t!("More columns…"), IconName::Columns2, HeaderPick::MoreColumns),
+                (t!("Fit all columns"), IconName::MoveHorizontal, HeaderPick::FitColumns),
                 (t!("Usual widths"), IconName::RotateCcw, HeaderPick::UsualWidths),
             ] {
                 row(&mut nodes, label, icon, None, pick);

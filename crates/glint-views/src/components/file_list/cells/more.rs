@@ -8,6 +8,7 @@ use crate::kit::label_and_value;
 use crate::kit::prelude::*;
 use crate::theme;
 use glint_model::columns::ColumnId;
+use glint_model::entries::FileEntry;
 use glint_model::format::{format_date_shared, format_day_shared};
 use glint_model::paths::into_text;
 use glint_model::props::{PropId, PropOrder, PropValue};
@@ -100,6 +101,21 @@ pub(super) fn more_cell(id: ColumnId, width: Pixels, row: &RowCtx, props: &Props
         }
         Some(Says::Text(text)) => said_cell((id.as_str(), i), width, text, t),
         None => cell.test_support().into_any_element(),
+    }
+}
+
+/// The text of the column `id` for `entry`, as a list whose columns make themselves as wide as it measures it. A date
+/// has none: all of them are as wide.
+pub(in crate::components::file_list) fn text_of(
+    id: ColumnId,
+    entry: &FileEntry,
+    prop: Option<&PropValue>,
+) -> Option<String> {
+    match id {
+        ColumnId::Path => Some(into_text(entry.path.as_path())),
+        ColumnId::Origin => entry.origin.as_deref().map(into_text),
+        ColumnId::Property(_) => prop.map(|value| value.text.to_string()),
+        _ => None,
     }
 }
 

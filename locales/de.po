@@ -18827,6 +18827,14 @@ msgstr "Weitere Spalten …"
 msgid "Usual widths"
 msgstr "Übliche Breiten"
 
+#: crates/fg-*
+msgid "Fit all columns"
+msgstr "Alle Spalten anpassen"
+
+#: crates/fg-*
+msgid "double-click: as wide as what is in it"
+msgstr "Doppelklick: so breit wie der Inhalt"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

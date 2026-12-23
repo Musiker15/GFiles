@@ -29,15 +29,16 @@ mod marks;
 mod more;
 mod values;
 
-pub(super) use marks::describe_marked;
+pub(super) use marks::RowMarks;
+#[cfg(test)]
+pub(super) use marks::chips_fit;
 #[cfg(test)]
 use marks::describe_row;
-use marks::{RowMarks, comment_cell, label_cell, note_mark, tags_cell};
-#[cfg(test)]
-pub(super) use marks::{chips_fit, first_line};
+pub(super) use marks::{chips_wide, describe_marked, first_line};
+use marks::{comment_cell, label_cell, note_mark, tags_cell};
 pub(in crate::components) use marks::{mark_names, row_marks};
-pub(super) use more::is_more;
 use more::{Props, describe_more, more_cell};
+pub(super) use more::{is_more, text_of};
 pub(in crate::components) use values::group_header;
 use values::{date_cell, full_date_title, header_count, hit_parts, said_cell, size_cell, taken_cell, text_cell};
 
