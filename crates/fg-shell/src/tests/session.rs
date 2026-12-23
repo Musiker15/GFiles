@@ -351,3 +351,16 @@ fn the_other_start_pages_dont_wait_for_the_first(cx: &mut TestAppContext) {
         assert!(tabs.contains(&"C:\\x".to_string()));
     });
 }
+
+#[gpui_kit::test]
+fn the_tabs_come_back_after_a_restart(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.update(|cx| cx.set_global(crate::again::Again));
+    let mut off = saved();
+    off.settings.startup.restore_tabs = false;
+    let mut visual = start(cx, &disk(), off, &[]);
+    assert_eq!(places(&mut visual), ["C:\\x\\docs", "C:\\x"]);
+    assert_eq!(read(&mut visual, |e| e.tabs().count()), 4);
+    // For this start alone.
+    visual.update(|_, cx| assert!(!state::settings(cx).startup.restore_tabs));
+}

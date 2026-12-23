@@ -21,6 +21,11 @@ const FADES: Duration = motion::SLOW;
 /// The English names of GFiles' own rows with other words for them, by the rows' keys.
 const WORDS: &[(&str, &str)] = &[
     (
+        "language",
+        "language translation sprache idioma język язык dil اللغة 语言 german english",
+    ),
+    ("language-restart", "speaks it after a restart language gfiles now"),
+    (
         "start",
         "on startup launch begin session restore reopen tabs last pages home",
     ),

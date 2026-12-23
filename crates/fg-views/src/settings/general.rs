@@ -12,7 +12,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::format::{format_date, now_ms};
 use glint_model::habits::Dates;
-use glint_model::i18n;
+use glint_model::i18n::{self, Language};
 use glint_model::location::{Location, Place};
 use glint_model::store::StartFolder;
 use glint_views::components::menus::Optional;
@@ -76,6 +76,43 @@ type AsksForFolder = dyn Fn(&mut Window, &mut App) -> Task<Option<PathBuf>>;
 pub struct FolderPicker(pub Rc<AsksForFolder>);
 
 impl Global for FolderPicker {}
+
+/// How the app starts itself again. The shell says, which knows how it ends.
+pub struct StartAgain(pub fn(&mut Window, &mut App));
+
+impl Global for StartAgain {}
+
+/// The language, and what is left to do for another one.
+fn language(cx: &App) -> Row {
+    let wanted = choices(cx).language.as_deref();
+    let mut options = vec![(None, t!("Same as Windows"))];
+    options.extend(Language::OFFERED.map(|language| (Some(language), language.own_name().into())));
+    let row = rows::choice(
+        "language",
+        t!("Language"),
+        // One that nobody knows is Windows'.
+        &wanted.and_then(Language::offered),
+        options,
+        |language, cx| {
+            let code = language.map(|language| language.code().to_string());
+            choices::change(cx, |choices| choices.language = code);
+        },
+    )
+    .sign(IconName::Languages);
+    if glint_kit::i18n::next_with(wanted) == glint_kit::i18n::language() {
+        return row;
+    }
+    row.over(vec![rows::button(
+        "language-restart",
+        t!("{app} speaks it after a restart", app = i18n::app_name()),
+        (t!("Restart now"), IconName::RotateCw),
+        |window, cx| {
+            if let Some(restart) = cx.try_global::<StartAgain>().map(|again| again.0) {
+                restart(window, cx);
+            }
+        },
+    )])
+}
 
 fn pick_folder(window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>> {
     if let Some(picker) = cx.try_global::<FolderPicker>().cloned() {
@@ -256,6 +293,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         cx,
     );
     vec![
+        language(cx),
         start(cx),
         start_folder(cx),
         rows::expander("widgets", t!("Widgets"), widgets)

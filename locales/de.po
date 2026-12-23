@@ -17293,6 +17293,18 @@ msgstr "Rechtsklick-Kontextmenü anpassen"
 msgid "Only the menu changes, keys and commands stay"
 msgstr "Betrifft nur das Menü, Tasten und Befehle bleiben"
 
+#: crates/fg-*
+msgid "Same as Windows"
+msgstr "Wie Windows"
+
+#: crates/fg-*
+msgid "{app} speaks it after a restart"
+msgstr "{app} verwendet sie nach einem Neustart"
+
+#: crates/fg-*
+msgid "Couldn't start {app} again"
+msgstr "{app} konnte nicht neu gestartet werden"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

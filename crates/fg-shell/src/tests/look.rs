@@ -276,3 +276,24 @@ fn quitting_writes_what_was_still_waiting(cx: &mut TestAppContext) {
     visual.update(|_, cx| look::flush(cx));
     assert_eq!(kept(&dir.file()).map(|look| look.sidebar_width), Some(301.));
 }
+
+#[test]
+fn the_language_is_read_without_the_rest_of_the_file() {
+    let dir = Dir::new("language");
+    let file = dir.file();
+    assert_eq!(look::language_in(&file), None, "there is no file");
+    for (text, language) in [
+        (r#"{"language": "tr"}"#, Some("tr")),
+        (
+            r#"{"sidebar_width": "wide", "language": "tr", "habits": 3}"#,
+            Some("tr"),
+        ),
+        (r#"{"language": 3}"#, None),
+        (r#"{"language": null}"#, None),
+        ("{}", None),
+        ("not a file of ours", None),
+    ] {
+        std::fs::write(&file, text).unwrap();
+        assert_eq!(look::language_in(&file).as_deref(), language, "{text}");
+    }
+}

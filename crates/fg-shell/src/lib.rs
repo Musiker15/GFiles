@@ -9,6 +9,7 @@
 
 mod about;
 mod actions;
+mod again;
 mod background;
 mod basket;
 mod compare;
@@ -75,7 +76,9 @@ pub fn name_the_app() {
     glint_core::set_install_mark(INSTALL_MARK);
 }
 
+pub use again::wait_for_the_last;
 pub use integration::remove_integration;
+pub use look::language_of_start;
 
 /// Ends the app, whose last window is gone. What a properties window was writing is written to its end, and a window
 /// that was opened meanwhile keeps the app.
@@ -258,6 +261,8 @@ pub struct Opening {
     /// The run is measured: the window has the place and size scripts/bench.mjs and scripts/compare.ps1 give Glint's, so
     /// the two draw alike, and nothing is kept of it.
     pub measured: bool,
+    /// The app started itself again: its tabs come back whatever the settings say.
+    pub again: bool,
 }
 
 impl From<launch::Request> for Opening {
@@ -266,6 +271,7 @@ impl From<launch::Request> for Opening {
             open: request.open.iter().map(launches::target).collect(),
             tray: request.tray,
             measured: false,
+            again: false,
         }
     }
 }
@@ -277,7 +283,15 @@ impl From<launch::Request> for Opening {
 ///
 /// Any error from GPUI opening the window.
 pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
-    let Opening { open, tray, measured } = opening;
+    let Opening {
+        open,
+        tray,
+        measured,
+        again,
+    } = opening;
+    if again {
+        cx.set_global(again::Again);
+    }
     let grown = interface_size::times();
     let bounds = if measured {
         Bounds::new(point(px(80.), px(60.)), size(px(1600.), px(1000.)))
@@ -406,7 +420,12 @@ pub(crate) fn first_folders(mut targets: Vec<LaunchTarget>, cx: &mut App) -> Tas
     let explorer = explorer::explorer(cx);
     let restored = cx.try_global::<Restored>().map(|restored| restored.0.clone());
     let failed = matches!(restored, Some(Restore::HomePage(_)));
-    let tabs_return = state::settings(cx).startup.restore_tabs
+    let again = cx.has_global::<again::Again>();
+    if again {
+        explorer.update(cx, |explorer, _| explorer.bring_tabs_back());
+    }
+    let tabs_wanted = again || state::settings(cx).startup.restore_tabs;
+    let tabs_return = tabs_wanted
         && explorer
             .read(cx)
             .memory()
@@ -418,7 +437,7 @@ pub(crate) fn first_folders(mut targets: Vec<LaunchTarget>, cx: &mut App) -> Tas
         targets.extend(pages.next().map(|path| LaunchTarget { path, select: None }));
         behind.extend(pages);
     }
-    let expected = if targets.is_empty() && state::settings(cx).startup.restore_tabs {
+    let expected = if targets.is_empty() && tabs_wanted {
         let session = explorer.read(cx).memory().session();
         session.and_then(|session| {
             let pane = session.panes.get(session.active_pane)?;

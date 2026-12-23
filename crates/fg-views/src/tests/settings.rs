@@ -17,6 +17,7 @@ use gpui_kit::test::TestWindowExt;
 use gpui_kit::{App, TestAppContext, VisualTestContext};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The settings in a window high enough for all of a page.
 fn settings(cx: &mut TestAppContext) -> (VisualTestContext, Entity<SettingsTab>) {
@@ -150,6 +151,13 @@ fn folder_cases() -> Vec<Case> {
 
 fn general_cases() -> Vec<Case> {
     vec![
+        (
+            "language",
+            Do::Choose(1, "Deutsch"),
+            |cx| format!("{:?}", choices(cx).language),
+            "None",
+            "Some(\"de\")",
+        ),
         (
             "start",
             Do::Choose(0, "Open a new tab"),
@@ -624,4 +632,38 @@ fn system_files_need_hidden_items(cx: &mut TestAppContext) {
     let now = visual.update(|_, cx| choices(cx).habits);
     assert_eq!((now.system_files, now.dot_files, now.extensions), (true, false, false));
     assert_eq!(glint_model::habits::habits(), now, "and the lists behave so");
+}
+
+#[gpui_kit::test]
+fn the_row_offers_a_restart_only_when_it_is_due(cx: &mut TestAppContext) {
+    static RESTARTS: AtomicUsize = AtomicUsize::new(0);
+    let _guard = glint::lock();
+    RESTARTS.store(0, Ordering::Relaxed);
+    let (mut visual, _) = settings(cx);
+    visual.update(|_, cx| {
+        cx.set_global(settings::StartAgain(|_, _| {
+            RESTARTS.fetch_add(1, Ordering::Relaxed);
+        }));
+    });
+    let due = |visual: &mut VisualTestContext| glint::has_id(visual, control_id("language-restart"));
+    let language = |visual: &mut VisualTestContext| visual.update(|_, cx| choices(cx).language.clone());
+    assert!(!due(&mut visual));
+    // These tests speak English.
+    choose(&mut visual, "language", 2);
+    assert_eq!(language(&mut visual).as_deref(), Some("en"));
+    assert!(!due(&mut visual), "it speaks it already");
+    choose(&mut visual, "language", 6);
+    assert_eq!(chosen(&mut visual, "language"), "Türkçe");
+    assert!(due(&mut visual));
+    press(&mut visual, "language-restart");
+    assert_eq!(RESTARTS.load(Ordering::Relaxed), 1);
+    choose(&mut visual, "language", 0);
+    assert_eq!(language(&mut visual), None);
+    assert!(!due(&mut visual));
+    // One of a later version is Windows' and stays where it is.
+    visual.update(|_, cx| choices::change(cx, |choices| choices.language = Some("tlh".into())));
+    frame(&mut visual);
+    assert_eq!(chosen(&mut visual, "language"), "Same as Windows");
+    assert!(!due(&mut visual));
+    assert_eq!(language(&mut visual).as_deref(), Some("tlh"));
 }

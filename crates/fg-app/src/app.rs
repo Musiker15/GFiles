@@ -85,11 +85,12 @@ fn unquoted(arg: OsString) -> OsString {
     text.into()
 }
 
-/// Runs the app until its window closes: on what `request` asks for, or `measured`. Returns the exit code core asked for
+/// Runs the app until its window closes: on what `launched` asks for, and where it started itself `again` with the tabs it
+/// had. Returns the exit code core asked for
 /// (0 normally).
 #[must_use]
-pub fn run(launched: Launched) -> i32 {
-    let (opening, scrolled) = match launched {
+pub fn run(launched: Launched, again: bool) -> i32 {
+    let (mut opening, scrolled) = match launched {
         Launched::Exit => return 0,
         Launched::Run(request) => (Opening::from(request), None),
         Launched::Measured(Measured { folder, scroll }) => {
@@ -101,16 +102,18 @@ pub fn run(launched: Launched) -> i32 {
                 open: targets.collect(),
                 tray: false,
                 measured: true,
+                again: false,
             };
             (opening, folder.filter(|_| scroll))
         }
     };
+    opening.again = again;
     let shows = !opening.tray;
     // The last session's folders are read ahead; a secondary window has its own one.
     if !secondary::is_secondary() {
         glint_core::startup::begin();
     }
-    i18n::init();
+    i18n::init_with(fg_shell::language_of_start().as_deref());
     glint_core::startup::mark("before gpui");
     let app = application().with_assets(assets::AllAssets);
     perf::keep_frames();

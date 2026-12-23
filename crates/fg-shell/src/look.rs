@@ -64,9 +64,24 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             habits: habits_in(&read, own.choices.habits),
             files_and_folders: flag("files_and_folders", own.choices.files_and_folders),
             menu_left_out: words(&read, "menu_left_out").map_or(own.choices.menu_left_out, BTreeSet::from_iter),
-            language: read.get("language").and_then(Value::as_str).map(String::from),
+            language: language(&read),
         },
     }
+}
+
+/// The language that was chosen, if one was. Before anything else of the app: the first text drawn is in it already.
+#[must_use]
+pub fn language_of_start() -> Option<String> {
+    language_in(&persistence::state_path()?.with_file_name(FILE))
+}
+
+/// The language that `file` has.
+pub(crate) fn language_in(file: &Path) -> Option<String> {
+    language(&serde_json::from_slice(&std::fs::read(file).ok()?).ok()?)
+}
+
+fn language(read: &Value) -> Option<String> {
+    read.get("language").and_then(Value::as_str).map(String::from)
 }
 
 /// How lists behave by what `read` says, and by `own` where it says nothing.

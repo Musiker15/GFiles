@@ -28,6 +28,11 @@ fn working(cx: &App) -> bool {
 /// Whether `window` may close now. While something runs it may not, and the question whether to close it anyway is
 /// shown, whose yes closes it.
 pub fn may_close(window: &mut Window, cx: &mut App) -> bool {
+    may_close_or(window, cx, |window, _| window.remove_window())
+}
+
+/// [`may_close`], where the question's yes does `yes`.
+pub fn may_close_or(window: &mut Window, cx: &mut App, yes: impl Fn(&mut Window, &mut App) + 'static) -> bool {
     if !working(cx) {
         return true;
     }
@@ -38,7 +43,7 @@ pub fn may_close(window: &mut Window, cx: &mut App) -> bool {
         t!("A copy, a move or a delete is still running, and closing the window stops it where it is."),
         t!("Close anyway"),
         Question::Danger,
-        |window, _| window.remove_window(),
+        yes,
     );
     false
 }
