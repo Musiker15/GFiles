@@ -131,10 +131,12 @@ impl FileGrid {
         match tab.renaming.as_deref() {
             Some(path) if current != Some(path) => {
                 // Another item than the box is for: that box is over (it had its say when it lost the keyboard).
-                let Some(entry) = tab.rows.iter().find(|entry| entry.path == path) else {
+                let Some((at, entry)) = tab.rows.iter().enumerate().find(|(_, entry)| entry.path == path) else {
                     return;
                 };
                 let (path, name, dir) = (entry.path.clone(), entry.name.clone(), entry.dir);
+                // The wheel may have taken the item out of sight, and only what is seen has a box.
+                self.scroll.bring(at);
                 self.start_rename(&path, &name, dir, window, cx);
             }
             None if current.is_some() => self.end_rename(window, cx),

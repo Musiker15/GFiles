@@ -946,10 +946,13 @@ impl FileList {
         let current = self.rename.as_ref().map(|rename| rename.path.as_path());
         match renaming {
             Some(path) if current != Some(path) => {
-                let Some(entry) = tab.rows.iter().find(|entry| entry.path == path) else {
+                let Some((at, entry)) = tab.rows.iter().enumerate().find(|(_, entry)| entry.path == path) else {
                     return;
                 };
                 let (path, name, dir) = (entry.path.clone(), entry.name.clone(), entry.dir);
+                // The wheel may have taken the row out of sight, and only what is seen has a box.
+                self.scroll
+                    .scroll_to_item(layout_rows::line_of_row(&tab.rows, at), ScrollStrategy::Nearest);
                 self.start_rename(&path, &name, dir, window, cx);
             }
             None if current.is_some() => self.end_rename(window, cx),

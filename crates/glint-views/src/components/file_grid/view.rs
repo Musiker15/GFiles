@@ -113,6 +113,15 @@ impl Scroll {
         along.max(0.)
     }
 
+    /// How long the view was along the way the tiles scrolled, when they were drawn last.
+    pub(super) fn screen(&self) -> f32 {
+        let Size { width, height } = self.handle.bounds().size.map(f32::from);
+        match self.flow.get() {
+            Flow::Across => height,
+            Flow::Down => width,
+        }
+    }
+
     /// Scrolls to `along`, which the next frame keeps inside the content.
     pub(super) fn set(&self, along: f32) {
         let along = along.max(0.);

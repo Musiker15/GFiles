@@ -3758,3 +3758,21 @@ fn without_the_setting_no_pill_is_drawn(cx: &mut TestAppContext) {
         assert!(window.try_find(("file-row-pill", 1usize)).is_none());
     });
 }
+
+#[gpui_kit::test]
+fn renaming_brings_a_row_out_of_sight_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &big_disk(2_000), "C:\\big");
+    ui.click(1);
+    ui.list.update(&mut ui.visual, |list, cx| {
+        list.scroll.scroll_to_item(1_500, ScrollStrategy::Top);
+        cx.notify();
+    });
+    ui.frame();
+    ui.frame();
+    assert!(ui.list.read_with(&ui.visual, |list, _| list.scroll_top()) > 1_000.);
+    ui.explorer.update(&mut ui.visual, |e, cx| e.begin_rename(None, cx));
+    ui.frame();
+    ui.frame();
+    assert_eq!(ui.role_of("New name"), Some(Role::TextInput));
+}

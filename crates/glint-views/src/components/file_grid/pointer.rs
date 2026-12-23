@@ -239,8 +239,13 @@ impl FileGrid {
             return;
         };
         let add = event.modifiers.control || event.modifiers.platform;
-        self.explorer
-            .update(cx, |explorer, cx| explorer.select_group(&rows, group, add, cx));
+        let pane = self.pane;
+        // The keyboard goes to the group's first item, which can be far from here: the view stays.
+        self.scrolled_to = self.explorer.update(cx, |explorer, cx| {
+            explorer.select_group(&rows, group, add, cx);
+            let tab = explorer.pane_tab(pane)?;
+            tab.selection.focus().map(Path::to_path_buf)
+        });
     }
 
     /// The pointer moved with a marquee under way.

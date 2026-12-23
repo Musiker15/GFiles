@@ -298,6 +298,23 @@ impl Plan {
         }
     }
 
+    /// Where the head of a group is drawn in a view that begins at `from`. Over columns it goes along with the view up to
+    /// the last of them, so it can be read as long as any of them is seen.
+    #[must_use]
+    pub fn head_from(&self, group: usize, from: f32) -> Slot {
+        let head = self.head(group);
+        let end = head.x + head.width;
+        let start = from.min(end - self.cell.width);
+        if self.flow == Flow::Across || start <= head.x {
+            return head;
+        }
+        Slot {
+            x: start,
+            width: end - start,
+            ..head
+        }
+    }
+
     /// The item under a point, if there is one: heads and what is beside the tiles are none.
     #[must_use]
     pub fn at(&self, point: Point) -> Option<usize> {
@@ -713,6 +730,22 @@ mod tests {
         let plan = columns(3, 20, &[0, 5, 9]);
         assert_eq!((plan.seen(210.0, 300.0), plan.heads_seen(210.0, 300.0)), (5..8, 1..2));
         assert_eq!(rows(3, 0, &[]).seen(0.0, 100.0), 0..0);
+    }
+
+    #[test]
+    fn a_head_over_columns_goes_along_to_the_last_of_them() {
+        // Five columns of three, 100 wide each, after a space of 8.
+        let plan = columns(3, 20, &[0, 15]);
+        let reach = |from: f32| {
+            let head = plan.head_from(0, from);
+            (head.x, head.x + head.width)
+        };
+        assert_eq!(reach(0.0), (8.0, 508.0));
+        assert_eq!(reach(250.0), (250.0, 508.0));
+        assert_eq!(reach(470.0), (408.0, 508.0), "whole over the last column");
+        assert_eq!(plan.head_from(1, 250.0), plan.head(1), "one that begins in view stays");
+        let plan = rows(3, 20, &[0, 15]);
+        assert_eq!(plan.head_from(0, 100.0), plan.head(0), "over rows it goes with them");
     }
 
     #[test]

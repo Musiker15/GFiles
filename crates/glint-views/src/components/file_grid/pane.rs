@@ -267,20 +267,34 @@ impl FileGrid {
     }
 
     /// Scroll position: restored for a folder just opened; kept (around the focused tile) when the layout changes
-    /// under it (a zoom, a resize).
+    /// under it (a zoom, a resize, names or cards in place of tiles).
     pub(super) fn keep_scroll(&mut self, pane: &PaneView, m: &Measured, cx: &mut Context<Self>) {
         let place_key = (pane.tab_id, pane.grid_key());
+        let turned = self
+            .plan
+            .clone()
+            .filter(|_| self.placed_for.as_ref() != Some(&place_key) && self.showed(pane))
+            .map(|was| {
+                let along = self.scroll_top();
+                let seen = was.seen(along, along + self.scroll.screen());
+                let focus_row = Self::focus_index(&pane.rows, &pane.selection).filter(|row| seen.contains(row));
+                match pane.rows.len().checked_sub(1) {
+                    Some(last) if focus_row.is_none() => m.plan.line_of(seen.start.min(last)).0,
+                    _ => m.plan.keep(&was, along, m.screen, focus_row),
+                }
+            });
         self.scroll.turn(m.plan.flow(), m.most());
         if self.placed_for.as_ref() != Some(&place_key) {
             self.placed_for = Some(place_key);
             self.autoscroll = None;
             self.type_ahead.reset();
-            self.scrolled_to = None;
+            // In another layout of the same folder what was seen stays in view, wherever the keyboard is.
+            self.scrolled_to = turned.and_then(|_| pane.selection.focus()).map(Path::to_path_buf);
             self.shown.set(0);
-            self.set_scroll_top(if pane.saved > 0.0 {
-                m.wanted_top(m.plan.top(pane.saved))
-            } else {
-                0.0
+            self.set_scroll_top(match turned {
+                Some(along) => along,
+                None if pane.saved > 0.0 => m.wanted_top(m.plan.top(pane.saved)),
+                None => 0.0,
             });
             self.saved_place = Some(pane.saved);
             let (thumbs, scope_key) = (self.thumbs.clone(), pane.grid_key());
@@ -303,6 +317,14 @@ impl FileGrid {
             inset: m.inset,
             rem: m.room.rem,
         });
+    }
+
+    /// Whether this is the folder that was drawn last, in whichever layout.
+    fn showed(&self, pane: &PaneView) -> bool {
+        self.placed_for.as_ref().is_some_and(|(tab, key)| {
+            let place = key.rsplit_once(':').map(|(place, _)| place);
+            *tab == pane.tab_id && place == Some(pane.view_key.as_str())
+        })
     }
 
     /// The focused item stays in view as the keyboard moves it.

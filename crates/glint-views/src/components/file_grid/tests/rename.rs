@@ -462,3 +462,36 @@ fn a_tab_rename_that_fails_keeps_the_box_and_what_was_typed(cx: &mut TestAppCont
     env.press("enter");
     env.settle(|env| env.names().contains(&"c.txt".to_string()));
 }
+
+#[gpui_kit::test]
+fn renaming_brings_an_item_out_of_sight_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(2_000), plain());
+    for view in [ViewMode::Grid, ViewMode::Names, ViewMode::Cards] {
+        env.explorer.update(&mut env.visual, |e, cx| e.set_view(view, None, cx));
+        env.visual.run_until_parked();
+        env.grid.update(&mut env.visual, |grid, cx| {
+            grid.set_scroll_top(0.);
+            cx.notify();
+        });
+        env.frame();
+        env.click(1);
+        env.grid.update(&mut env.visual, |grid, cx| {
+            grid.set_scroll_top(9_000.);
+            cx.notify();
+        });
+        env.frame();
+        env.f2();
+        env.frame();
+        assert!(env.has_box(), "{view:?}");
+        let (body, boxed) = env.visual.update(|window, _| {
+            (
+                window.find("file-grid-body").bounds(),
+                window.find("file-grid-rename").bounds(),
+            )
+        });
+        assert!(boxed.is_contained_within(&body), "{view:?}: {boxed:?} in {body:?}");
+        env.press("escape");
+        assert!(!env.has_box());
+    }
+}

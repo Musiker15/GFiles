@@ -285,3 +285,37 @@ fn a_file_that_went_from_a_column_lets_the_tiles_after_it_come_up(cx: &mut TestA
     // It is laid out where it rests all the while.
     assert_eq!(painted(&mut env, 1), rests);
 }
+
+#[gpui_kit::test]
+fn the_place_is_kept_from_one_layout_to_the_next(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(2_000 - 4), plain());
+    for (rtl, focused) in [(false, false), (false, true), (true, false)] {
+        testing::set_rtl(rtl);
+        run(&mut env, Flow::Across);
+        env.press("escape");
+        if focused {
+            // Out of sight once the wheel has turned: the place is what is seen, not what the keyboard is on.
+            env.grid.update(&mut env.visual, |grid, _| grid.set_scroll_top(0.));
+            env.frame();
+            env.click(1);
+        }
+        env.grid.update(&mut env.visual, |grid, cx| {
+            grid.set_scroll_top(9_000.);
+            cx.notify();
+        });
+        env.frame();
+        let first = env.grid.read_with(&env.visual, |grid, _| {
+            let plan = grid.plan.clone().expect("drawn");
+            plan.seen(grid.scroll_top(), grid.scroll_top() + 1.).start
+        });
+        assert!(first > 100, "{first}");
+        for view in [ViewMode::Names, ViewMode::Cards, ViewMode::Grid] {
+            env.explorer.update(&mut env.visual, |e, cx| e.set_view(view, None, cx));
+            env.frame();
+            env.visual.run_until_parked();
+            env.frame();
+            assert_in_view(&mut env, first, &format!("{view:?}, rtl {rtl}, focused {focused}"));
+        }
+    }
+}

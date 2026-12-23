@@ -226,7 +226,10 @@ pub(super) fn drawn(
     };
     let mut tiles: Vec<AnyElement> = plan
         .heads_seen(from, to)
-        .filter_map(|group| Some(placed(head(frame, group)?, place(plan.head(group))).into_any_element()))
+        .filter_map(|group| {
+            let at = place(plan.head_from(group, from));
+            Some(placed(head(frame, group)?, at).into_any_element())
+        })
         .collect();
     for i in plan.seen(from, to) {
         let Some(entry) = frame.rows.get(i) else { break };

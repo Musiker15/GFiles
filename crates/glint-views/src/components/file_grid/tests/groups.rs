@@ -159,3 +159,46 @@ fn the_keys_step_over_the_heads(cx: &mut TestAppContext) {
         );
     }
 }
+
+/// The columns of a group can be wider than the view: its head goes along, so the space over them never says nothing,
+/// and a click on it leaves the view where it is.
+#[gpui_kit::test]
+fn the_head_of_a_wide_group_stays_in_view(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = grouped(cx, 2_000);
+    for rtl in [false, true] {
+        testing::set_rtl(rtl);
+        show(&mut env, ViewMode::Names);
+        let firsts = firsts(&env);
+        let (group, ends) = firsts
+            .windows(2)
+            .enumerate()
+            .max_by_key(|(_, ends)| ends[1] - ends[0])
+            .expect("groups");
+        let middle = usize::midpoint(ends[0], ends[1]);
+        env.grid.update(&mut env.visual, |grid, cx| {
+            let plan = grid.plan.clone().expect("drawn");
+            grid.set_scroll_top(plan.line_of(middle).0);
+            cx.notify();
+        });
+        env.frame();
+        let along = |env: &Env| env.grid.read_with(&env.visual, |grid, _| grid.scroll_top());
+        let before = along(&env);
+        let head = spot(&mut env, ("file-group", group));
+        let body = env.visual.update(|window, _| window.find("file-grid-body").bounds());
+        let (start, edge) = if rtl {
+            (head.right(), body.right())
+        } else {
+            (head.left(), body.left())
+        };
+        assert!((start - edge).abs() < px(1.), "rtl {rtl}: {head:?} in {body:?}");
+        // On its name, at the start of the view.
+        let name = if rtl { head.size.width - px(50.) } else { px(50.) };
+        env.visual.update(|window, cx| {
+            window.click_at(("file-group", group), point(name, head.size.height / 2.), cx);
+        });
+        env.frame();
+        assert_eq!(env.selected().len(), ends[1] - ends[0]);
+        assert!((along(&env) - before).abs() < 1., "rtl {rtl}: the view stays");
+    }
+}
