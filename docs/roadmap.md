@@ -187,7 +187,7 @@ the smaller gaps turns out to have no good fix, it moves to the last list with t
 | 3h | Themes you can make and import, with the colors and the background picture of Files | planned |
 | 3i | GFiles in the Open and Save dialogs of other programs, and what else Glint has and GFiles doesn't | planned |
 | 3j | The smaller gaps from the check notes | planned |
-| 4 | The first release: installer, updater, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
+| 4 | The first release: installer, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 
@@ -197,5 +197,10 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
       names stay, because `docs/features.md` and `crates/glint/msix/listing.json` use them.
 - [ ] An installer.
 - [ ] An updater.
+- [ ] GFiles in winget and Scoop. `.github/workflows/packages.yml` already gives each published release to both, but
+      for Glint: the name of the installer, the package's id, the bucket `shadijhade/scoop-bucket` and
+      `scripts/package-manifests.mjs` have to become those of GFiles. It needs a Scoop bucket of our own and the
+      secrets `SCOOP_BUCKET_KEY` and `WINGET_TOKEN`. The installer comes first, because both packages install from it,
+      and so does the updater, whose `latest.json` the workflow checks. `release.yml` still releases from `master`.
 - [ ] Code signing.
 - [ ] Private vulnerability reporting.
