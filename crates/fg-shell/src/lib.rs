@@ -12,6 +12,7 @@ mod actions;
 mod background;
 mod basket;
 mod compare;
+mod drives;
 mod events;
 mod from_files;
 mod info_pane;
@@ -138,6 +139,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     offer_to_keep_running(cx);
     about::init(cx);
     properties::init(cx);
+    drives::init(cx);
     look::init(cx);
 }
 

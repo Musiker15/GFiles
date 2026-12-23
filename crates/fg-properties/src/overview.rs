@@ -321,6 +321,12 @@ fn same_drive(one: &Path, other: &Path) -> bool {
     }
 }
 
+/// Whether Windows runs from the drive with this `root`.
+#[must_use]
+pub fn has_windows(root: &Path) -> bool {
+    std::env::var_os("SystemRoot").is_some_and(|windows| same_drive(Path::new(&windows), root))
+}
+
 /// What Windows knows of the drive with this `root`.
 ///
 /// # Errors
@@ -345,7 +351,7 @@ pub fn drive(root: &Path) -> io::Result<DriveAbout> {
         capacity: space.total,
         network: matches!(kind, DriveType::Remote),
         disc: matches!(kind, DriveType::CdRom),
-        windows: std::env::var_os("SystemRoot").is_some_and(|windows| same_drive(Path::new(&windows), root)),
+        windows: has_windows(root),
         keeps_rights: volume_flags(root) & FILE_PERSISTENT_ACLS != 0,
     })
 }

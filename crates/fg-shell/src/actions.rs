@@ -2,7 +2,7 @@
 //! `glint-ui/src/workspace/chrome/handlers.rs`; where Files does something else, Files' way holds (spec, 13).
 
 use crate::window::FilesWindow;
-use crate::{compare, keys, pairs};
+use crate::{compare, drives, keys, pairs};
 use fg_views::closing;
 use fg_views::layout_menu::{can_map, choose_view, toggle_disk_usage};
 use fg_views::tab_bar;
@@ -269,6 +269,8 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             explorer(cx, |e, cx| e.close_other_tabs(e.lead_of(e.active_tab_id()), cx));
         }))
         .on_action(cx.listener(|_, _: &keys::OpenTerminal, window, cx| open_terminal(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::FormatDrive, window, cx| drives::format_shown(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::CleanUpDrive, _, cx| drives::clean_up_shown(cx)))
         .on_action(cx.listener(|_, _: &keys::ToggleFullScreen, window, _| window.toggle_fullscreen()))
 }
 

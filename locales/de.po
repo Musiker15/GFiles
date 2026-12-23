@@ -17003,15 +17003,15 @@ msgstr "Menü der Datei"
 
 #: crates/fg-*
 msgid "Clear recent files…"
-msgstr "Zuletzt verwendete Dateien löschen…"
+msgstr "Liste der letzten Dateien leeren…"
 
 #: crates/fg-*
 msgid "Clear recent files"
-msgstr "Zuletzt verwendete Dateien löschen"
+msgstr "Liste der letzten Dateien leeren"
 
 #: crates/fg-*
 msgid "Couldn't clear the recent files"
-msgstr "Die zuletzt verwendeten Dateien konnten nicht gelöscht werden"
+msgstr "Die Liste der letzten Dateien konnte nicht geleert werden"
 
 #: crates/fg-*
 msgid "Windows' list of the files and folders used lately is emptied, for File Explorer too. The files themselves stay where they are."

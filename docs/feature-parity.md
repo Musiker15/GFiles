@@ -51,9 +51,9 @@ in one tab, which Glint can do (stage 3).
 | DeleteItemPermanentlyAction | FileSystem | DeletePermanently | present | Delete permanently · Shift+Delete |
 | EmptyRecycleBinAction | FileSystem | Empty the Recycle Bin | present | Empty Recycle Bin · Empty the contents of Recycle Bin |
 | FlattenFolderAction | FileSystem | FlatView (a view, not a move) | missing | Flatten folder · Move all contents from subfolders into the selected location |
-| FormatDriveAction | FileSystem |  | missing | Format · Open "Format Drive" menu for selected item |
-| FormatDriveFromHomeAction | FileSystem |  | missing |  |
-| FormatDriveFromSidebarAction | FileSystem |  | missing |  |
+| FormatDriveAction | FileSystem | `FormatDrive` | present | Format · Open "Format Drive" menu for selected item |
+| FormatDriveFromHomeAction | FileSystem | `FormatDrive` | present |  |
+| FormatDriveFromSidebarAction | FileSystem | `FormatDrive` | present |  |
 | OpenFileLocationAction | FileSystem | Open file location | present | Open file location · Open the item's location |
 | OpenItemAction | FileSystem | OpenItem | present | Open · Open parent folder of searched item · Enter |
 | PasteItemAction | FileSystem | Paste | present | Paste · Paste items to the current folder · Ctrl+V |
@@ -119,9 +119,9 @@ in one tab, which Glint can do (stage 3).
 | OpenRepoInIDEAction | Open | Open in {app} | partial |  |
 | OpenSettingsAction | Open | OpenSettings | present | Settings · Open settings page · Ctrl+OemComma |
 | OpenSettingsFileAction | Open |  | missing | Edit settings file · Open settings file in your default editor · Ctrl+Shift+OemComma |
-| OpenStorageSenseAction | Open |  | missing | Cleanup · Open the Storage Sense page in Windows Settings |
-| OpenStorageSenseFromHomeAction | Open |  | missing |  |
-| OpenStorageSenseFromSidebarAction | Open |  | missing |  |
+| OpenStorageSenseAction | Open | `CleanUpDrive` | present | Cleanup · Open the Storage Sense page in Windows Settings |
+| OpenStorageSenseFromHomeAction | Open | `CleanUpDrive` | present |  |
+| OpenStorageSenseFromSidebarAction | Open | `CleanUpDrive` | present |  |
 | OpenTerminalAction | Open | Open in Terminal | present | Open in Windows Terminal · Open folder in terminal · Ctrl+Oem3 |
 | OpenTerminalAsAdminAction | Open |  | missing | Open in Windows Terminal as administrator · Open folder in terminal as administrator · Ctrl+Shift+Oem3 |
 | OpenTerminalFromHomeAction | Open | Open in Terminal | present | Open in Windows Terminal · Open folder in terminal |

@@ -131,6 +131,23 @@ fn show(subject: Subject, over: &Window, cx: &mut App) {
     cx.default_global::<Windows>().0.push(Open { window, view });
 }
 
+/// Shows Windows' window that formats the drive `letter`, until it is closed.
+pub(crate) fn format_window(letter: char, window: &mut Window, cx: &mut App) -> Task<()> {
+    let owner = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
+    let (closed, waits) = async_channel::bounded::<()>(1);
+    // Windows' window runs until it is closed, on the thread that showed it.
+    let shown = std::thread::Builder::new().name("format".into()).spawn(move || {
+        fg_properties::format_dialog(owner, letter);
+        drop(closed);
+    });
+    if let Err(error) = shown {
+        glint_core::crash::note(format_args!("couldn't show the window that formats: {error}"));
+    }
+    cx.background_spawn(async move {
+        waits.recv().await.ok();
+    })
+}
+
 /// A window of `size` with its corner at `at`, moved so far that all of it is in `area`.
 fn placed(at: Point<Pixels>, size: Size<Pixels>, area: Bounds<Pixels>) -> Bounds<Pixels> {
     let last = area.bottom_right() - point(size.width, size.height);
@@ -225,19 +242,7 @@ impl Host for Shell {
     }
 
     fn format(&self, letter: char, window: &mut Window, cx: &mut App) -> Task<()> {
-        let owner = core_bridge::hwnd_of(window).map_or(0, glint_win::window::Hwnd::raw);
-        let (closed, waits) = async_channel::bounded::<()>(1);
-        // Windows' window runs until it is closed, on the thread that showed it.
-        let shown = std::thread::Builder::new().name("format".into()).spawn(move || {
-            fg_properties::format_dialog(owner, letter);
-            drop(closed);
-        });
-        if let Err(error) = shown {
-            glint_core::crash::note(format_args!("couldn't show the window that formats: {error}"));
-        }
-        cx.background_spawn(async move {
-            waits.recv().await.ok();
-        })
+        format_window(letter, window, cx)
     }
 
     fn show_certificate(&self, path: &Path, place: SignedIn, window: &mut Window, _: &mut App) {
@@ -323,7 +328,7 @@ impl Host for Shell {
     }
 
     fn clean_up(&self, cx: &mut App) {
-        cx.open_url("ms-settings:storagesense");
+        crate::drives::clean_up(cx);
     }
 }
 

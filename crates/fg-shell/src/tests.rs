@@ -30,6 +30,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 mod about;
 mod background;
 mod commands;
+mod drives;
 mod drops;
 mod from_files;
 mod info;
@@ -125,6 +126,9 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::look_like_files(cx);
         crate::about::init(cx);
         crate::properties::init(cx);
+        crate::drives::init(cx);
+        // Never Windows' own window.
+        cx.set_global(crate::drives::Formats(|_, _, _| Task::ready(())));
         if let Some(file) = LOOK.take() {
             crate::look::init_at(cx, Some(file));
         }
