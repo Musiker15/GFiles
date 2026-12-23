@@ -413,6 +413,8 @@ pub struct Tab {
     pub id: TabId,
     /// False until its first folder has opened (that one doesn't go into Back history).
     pub ready: bool,
+    /// The kind the folder was of as it opened, which decides its first layout. [`Self::kind`] goes on with the files.
+    pub(super) opened_as: FolderKind,
     /// Where the tab is: a folder, This PC, the Recycle Bin, Recent or the Gallery.
     pub location: Location,
     /// The folder's contents, as the engine sent them. `None` for This PC and before the first folder opens.
@@ -503,6 +505,7 @@ impl Tab {
         Tab {
             id,
             ready: false,
+            opened_as: FolderKind::General,
             location,
             listing: None,
             load: LoadState::Idle,

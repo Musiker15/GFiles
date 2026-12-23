@@ -2,13 +2,14 @@
 //!
 //! With Settings → "Each folder keeps its own view" a list or tiles are the folder's, as its sort, its grouping and its
 //! columns are: chosen in a folder, that is how it opens from then on, in any tab, and the other folders stay as they
-//! are. A folder with none of its own opens as its kind does, the Gallery as a grid and the others as lists. Two things
-//! are the tab's all the same ([`Usual`]):
+//! are. A folder with none of its own opens as its kind does, the Gallery as a grid and the others as lists. An app can
+//! have it open some other way ([`FirstLayout`]), as suits what is in it too: that is decided as the folder opens, and
+//! files that come or go later don't turn the view. Two things are the tab's all the same ([`Usual`]):
 //!
 //! - Columns are a way to walk from folder to folder, so they stay from one to the next until something else is
 //!   chosen.
 //! - A tab that showed every folder as tiles, as tabs do while no folder keeps its own, goes on with them for the
-//!   folders without a view of their own until a list is chosen in it.
+//!   folders without a view of their own until a list is chosen in it (unless [`FirstLayout`] says how those open).
 //!
 //! A search's results are shown as the folder was, or as chosen for them alone; the folder is as before once they are
 //! left. Without the setting a tab shows everything one way.
@@ -18,6 +19,7 @@ use super::model::{Explorer, Prefs};
 use super::tab::Tab;
 use super::types::{ExplorerEvent, TabId, ViewMode};
 use glint_model::format::now_ms;
+use glint_model::habits::{FirstLayout, habits};
 use glint_model::location::Location;
 use glint_model::store::FolderViewPatch;
 use gpui_kit::{App, Context};
@@ -71,6 +73,7 @@ impl Explorer {
         }
         let id = tab.unwrap_or_else(|| self.active_tab_id());
         let per_folder = views_per_folder(cx);
+        let followed = self.follows_the_folder(Some(id), cx);
         let Some(tab) = self.tabs.get(&id) else {
             return;
         };
@@ -93,6 +96,10 @@ impl Explorer {
             usual.choose(view, kept);
         }
         if (shown, was) == (view, usual) {
+            if followed {
+                // It looks the same, but was chosen now.
+                self.tab_changed(id, cx);
+            }
             return;
         }
         self.update_tab(id, |t| {
@@ -126,8 +133,78 @@ impl Explorer {
         }
     }
 
+    /// Whether a tab's folder can go by what is in it: while each folder has a view of its own, and not in results.
+    #[must_use]
+    pub fn can_follow_the_folder(&self, tab: Option<TabId>, cx: &App) -> bool {
+        let tab = self.tabs.get(&tab.unwrap_or_else(|| self.active_tab_id()));
+        views_per_folder(cx) && tab.is_some_and(|tab| tab.find.is_none() && !tab.is_this_pc())
+    }
+
+    /// Whether a tab shows its folder as suits what is in it.
+    #[must_use]
+    pub fn follows_the_folder(&self, tab: Option<TabId>, cx: &App) -> bool {
+        let id = tab.unwrap_or_else(|| self.active_tab_id());
+        let Some(tab) = self.tabs.get(&id).filter(|_| self.can_follow_the_folder(tab, cx)) else {
+            return false;
+        };
+        let own = self.memory.folder_view(&tab.location);
+        !tab.usual.columns
+            && own.is_none_or(|own| own.view.is_none())
+            && self.first_layout(tab) == FirstLayout::Adaptive
+    }
+
+    /// Forgets the view chosen in a tab's folder (the active tab's by default) and shows it as suits what is in it, now
+    /// and from then on.
+    pub fn follow_the_folder(&mut self, tab: Option<TabId>, cx: &mut Context<Self>) {
+        let id = tab.unwrap_or_else(|| self.active_tab_id());
+        if !self.can_follow_the_folder(tab, cx) {
+            return;
+        }
+        let Some(folder) = self.tabs.get(&id).map(|tab| tab.location.clone()) else {
+            return;
+        };
+        let change = FolderViewPatch {
+            adaptive: true,
+            ..Default::default()
+        };
+        self.memory.set_folder_view(&folder, Some(change), now_ms());
+        cx.emit(ExplorerEvent::MemoryChanged);
+        self.update_tab(id, |tab| {
+            tab.usual.columns = false;
+            tab.opened_as = tab.kind;
+        });
+        self.forget_view_of(&folder, cx);
+        self.refresh_views(cx);
+        self.tab_changed(id, cx);
+    }
+
+    /// How a tab's folder opens without a view of its own.
+    fn first_layout(&self, tab: &Tab) -> FirstLayout {
+        let adaptive = self.memory.folder_view(&tab.location).is_some_and(|own| own.adaptive);
+        if adaptive {
+            FirstLayout::Adaptive
+        } else {
+            habits().first_layout
+        }
+    }
+
+    /// The view that [`Self::first_layout`] means for a tab's folder, or `None` where that is the tab's own way.
+    fn first_view(&self, tab: &Tab) -> Option<ViewMode> {
+        Some(match self.first_layout(tab) {
+            FirstLayout::AsLeft => return None,
+            FirstLayout::Adaptive if tab.opened_as.suits_tiles() => ViewMode::Grid,
+            // Columns are for walking about, which a program's dialog has none of.
+            FirstLayout::Columns if self.choosing().is_none() => ViewMode::Columns,
+            FirstLayout::Adaptive | FirstLayout::Details | FirstLayout::Columns => ViewMode::List,
+            FirstLayout::Names => ViewMode::Names,
+            FirstLayout::Cards => ViewMode::Cards,
+            FirstLayout::Grid => ViewMode::Grid,
+        })
+    }
+
     /// How a tab shows the folder it is in while each folder keeps its own view: as the folder's own, else as its
-    /// kind's, else as it was when the tab `left` it, else as the tab shows such folders.
+    /// kind's, else as folders open that have none, else as it was when the tab `left` it, else as the tab shows such
+    /// folders.
     fn kept_view(&self, tab: &Tab, left: Option<ViewMode>) -> ViewMode {
         let of_its_kind = tab.kind.def().view;
         if tab.usual.columns && of_its_kind.is_none() {
@@ -140,6 +217,7 @@ impl Explorer {
             .and_then(|own| own.view)
             .filter(a_folders)
             .or(of_its_kind)
+            .or_else(|| self.first_view(tab))
             .or_else(|| left.filter(a_folders))
             .unwrap_or(tab.usual.rest)
     }

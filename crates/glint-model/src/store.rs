@@ -76,6 +76,9 @@ pub struct FolderView {
     /// The way the folder is shown. `None` means it was never set for this folder.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub view: Option<ViewMode>,
+    /// The folder is shown as suits what is in it, whatever others without a view of their own open as.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub adaptive: bool,
     /// Unix milliseconds.
     pub at: i64,
 }
@@ -91,6 +94,8 @@ pub struct FolderViewPatch {
     pub group_by: Option<GroupBy>,
     /// The view to set, or `None` to leave the folder's as it is.
     pub view: Option<ViewMode>,
+    /// Takes the folder's view back and shows it as suits what is in it, until a view is set again.
+    pub adaptive: bool,
 }
 
 /// A name search kept in the sidebar: what was typed, and the folder it searches (This PC: every drive).
@@ -195,6 +200,7 @@ lenient_deserialize!(FolderView {
     "sort" => sort,
     "groupBy" => group_by,
     "view" => view,
+    "adaptive" => adaptive,
     "at" => at,
 });
 lenient_deserialize!(SavedSearch { "query" => query, "folder" => folder });
@@ -525,8 +531,9 @@ impl AppState {
                 if change.group_by.is_some() {
                     next.group_by = change.group_by;
                 }
-                if change.view.is_some() {
+                if change.adaptive || change.view.is_some() {
                     next.view = change.view;
+                    next.adaptive = change.adaptive;
                 }
                 next.at = now;
                 self.folder_views.insert(key, next);

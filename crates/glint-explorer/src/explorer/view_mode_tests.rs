@@ -5,6 +5,7 @@ use super::fake::*;
 use super::*;
 use crate::testing;
 use glint_model::grid::TileSize;
+use glint_model::habits::{FirstLayout, Habits, habits, set_habits};
 use glint_model::location::Location;
 use glint_model::paths::{GALLERY, THIS_PC};
 use glint_model::store::{AppState, Session, SessionPane, Workspace};
@@ -123,6 +124,196 @@ impl Rig {
 fn per_folder(cx: &mut TestAppContext, on: bool) {
     cx.update(|cx| crate::state::update(cx, |settings| settings.folder.per_folder_views = on));
     cx.run_until_parked();
+}
+
+const PHOTOS: &str = "C:\\photos";
+
+/// [`rig`] with a folder of five files named `one.<ext>` for each of `kinds`, and every layout offered.
+fn rig_of(cx: &mut TestAppContext, first_layout: FirstLayout, kinds: &[(&str, &str)]) -> (Rig, FakeDisk) {
+    let (explorer, disk, events) = explorer_on_disk(cx);
+    disk.folder(A, vec![file(A, "one.txt", 1, 1)]);
+    disk.folder(B, vec![file(B, "two.txt", 1, 1)]);
+    for (path, ext) in kinds {
+        fill(&disk, path, ext, 5);
+    }
+    set_habits(Habits {
+        all_layouts: true,
+        first_layout,
+        ..habits()
+    });
+    (Rig { explorer, events }, disk)
+}
+
+/// Puts `count` files that end in `ext` into `path`, and nothing else.
+fn fill(disk: &FakeDisk, path: &str, ext: &str, count: usize) {
+    let files = (0..count).map(|n| file(path, &format!("{n}.{ext}"), 1, 1));
+    disk.folder(path, files.collect());
+}
+
+#[gpui_kit::test]
+fn a_folder_of_pictures_opens_as_a_grid(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, _) = rig_of(cx, FirstLayout::Adaptive, &[(PHOTOS, "jpg")]);
+    assert_eq!(r.opened(cx, PHOTOS), ViewMode::Grid);
+    assert!(r.explorer.read_with(cx, |e, cx| e.follows_the_folder(None, cx)));
+    assert_eq!(r.opened(cx, A), ViewMode::List, "and the next as suits that one");
+    assert_eq!(r.back(cx), ViewMode::Grid);
+    assert_eq!(r.kept(cx, PHOTOS), None, "nobody chose it");
+}
+
+#[gpui_kit::test]
+fn music_and_videos_too_and_text_not(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let kinds = [("C:\\songs", "mp3"), ("C:\\films", "mp4"), ("C:\\notes", "txt")];
+    let (r, disk) = rig_of(cx, FirstLayout::Adaptive, &kinds);
+    assert_eq!(r.opened(cx, "C:\\songs"), ViewMode::Grid);
+    assert_eq!(r.opened(cx, "C:\\films"), ViewMode::Grid);
+    assert_eq!(r.opened(cx, "C:\\notes"), ViewMode::List);
+    fill(&disk, "C:\\few", "jpg", 4);
+    assert_eq!(r.opened(cx, "C:\\few"), ViewMode::List, "four files say too little");
+}
+
+#[gpui_kit::test]
+fn a_layout_someone_chose_stays(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, _) = rig_of(cx, FirstLayout::Adaptive, &[(PHOTOS, "jpg")]);
+    r.go(cx, PHOTOS);
+    r.choose(cx, ViewMode::Cards);
+    assert!(!r.explorer.read_with(cx, |e, cx| e.follows_the_folder(None, cx)));
+    r.go(cx, A);
+    assert_eq!(r.back(cx), ViewMode::Cards);
+    // In columns a tab stays until something else is chosen.
+    r.go(cx, A);
+    r.choose(cx, ViewMode::Columns);
+    assert_eq!(r.opened(cx, PHOTOS), ViewMode::Columns);
+}
+
+/// The grid it is shown as already, but from now on whatever comes into the folder.
+#[gpui_kit::test]
+fn choosing_the_layout_it_has_already_keeps_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, disk) = rig_of(cx, FirstLayout::Adaptive, &[(PHOTOS, "jpg")]);
+    r.go(cx, PHOTOS);
+    r.events.borrow_mut().clear();
+    r.choose(cx, ViewMode::Grid);
+    let tab = r.read(cx, Explorer::active_tab_id);
+    assert!(
+        r.events.borrow().contains(&ExplorerEvent::TabChanged(tab)),
+        "the button says so"
+    );
+    assert!(!r.explorer.read_with(cx, |e, cx| e.follows_the_folder(None, cx)));
+    fill(&disk, PHOTOS, "txt", 9);
+    r.go(cx, A);
+    assert_eq!(r.back(cx), ViewMode::Grid);
+}
+
+#[gpui_kit::test]
+fn a_tab_that_comes_back_on_pictures_is_a_grid(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, _) = rig_of(cx, FirstLayout::Adaptive, &[(PHOTOS, "jpg")]);
+    let there = LaunchTarget {
+        path: Location::parse(PHOTOS),
+        select: None,
+    };
+    r.task(cx, |e, cx| e.init_explorer(vec![there], cx));
+    assert_eq!(r.shown(cx), ViewMode::Grid);
+}
+
+#[gpui_kit::test]
+fn adaptive_takes_the_choice_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for first in [FirstLayout::Adaptive, FirstLayout::Names] {
+        let (r, _) = rig_of(cx, first, &[(PHOTOS, "jpg")]);
+        for chosen in [ViewMode::List, ViewMode::Columns] {
+            r.go(cx, PHOTOS);
+            r.choose(cx, chosen);
+            r.run(cx, |e, cx| e.follow_the_folder(None, cx));
+            assert_eq!(r.shown(cx), ViewMode::Grid, "{first:?}, {chosen:?}");
+            assert!(r.explorer.read_with(cx, |e, cx| e.follows_the_folder(None, cx)));
+            r.go(cx, A);
+            assert_eq!(r.back(cx), ViewMode::Grid, "and from then on");
+        }
+    }
+}
+
+#[gpui_kit::test]
+fn files_that_come_later_dont_turn_the_layout(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, disk) = rig_of(cx, FirstLayout::Adaptive, &[(PHOTOS, "jpg")]);
+    r.go(cx, PHOTOS);
+    fill(&disk, PHOTOS, "txt", 9);
+    r.task(cx, |e, cx| e.reload(None, cx));
+    assert_eq!(r.read(cx, |e| e.active_tab().expect("a tab").rows.len()), 9);
+    assert_eq!(r.shown(cx), ViewMode::Grid);
+    // A search and its end are no opening either.
+    r.find(cx, "3");
+    r.run(cx, Explorer::clear_find);
+    assert_eq!(r.shown(cx), ViewMode::Grid);
+    r.go(cx, A);
+    assert_eq!(
+        r.back(cx),
+        ViewMode::List,
+        "the next time it opens it is a folder of texts"
+    );
+}
+
+#[gpui_kit::test]
+fn with_one_layout_for_all_there_is_no_adaptive(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, _) = rig_of(cx, FirstLayout::Adaptive, &[(PHOTOS, "jpg")]);
+    per_folder(cx, false);
+    assert_eq!(r.opened(cx, PHOTOS), ViewMode::List);
+    assert!(!r.explorer.read_with(cx, |e, cx| e.can_follow_the_folder(None, cx)));
+    r.run(cx, |e, cx| e.follow_the_folder(None, cx));
+    assert_eq!(r.shown(cx), ViewMode::List);
+    per_folder(cx, true);
+}
+
+#[gpui_kit::test]
+fn glint_opens_folders_as_before(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, _) = rig_of(cx, FirstLayout::AsLeft, &[(PHOTOS, "jpg")]);
+    assert_eq!(r.opened(cx, PHOTOS), ViewMode::List);
+    assert!(!r.explorer.read_with(cx, |e, cx| e.follows_the_folder(None, cx)));
+}
+
+#[gpui_kit::test]
+fn a_fixed_default_is_what_new_folders_open_as(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for (first, view) in [
+        (FirstLayout::Details, ViewMode::List),
+        (FirstLayout::Names, ViewMode::Names),
+        (FirstLayout::Cards, ViewMode::Cards),
+        (FirstLayout::Grid, ViewMode::Grid),
+        (FirstLayout::Columns, ViewMode::Columns),
+    ] {
+        let (r, _) = rig_of(cx, first, &[(PHOTOS, "jpg")]);
+        assert_eq!(r.opened(cx, PHOTOS), view);
+        assert_eq!(r.opened(cx, A), view);
+        let other = if view == ViewMode::Cards {
+            ViewMode::List
+        } else {
+            ViewMode::Cards
+        };
+        r.choose(cx, other);
+        assert_eq!(r.opened(cx, B), view, "a choice in one folder is that folder's");
+        assert_eq!(r.back(cx), other);
+    }
+}
+
+#[gpui_kit::test]
+fn the_setting_works_at_the_next_folder(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, _) = rig_of(cx, FirstLayout::Adaptive, &[(PHOTOS, "jpg")]);
+    r.go(cx, PHOTOS);
+    set_habits(Habits {
+        first_layout: FirstLayout::Names,
+        ..habits()
+    });
+    cx.update(|cx| crate::state::update(cx, |_| {}));
+    cx.run_until_parked();
+    assert_eq!(r.shown(cx), ViewMode::Grid, "what is open stays as it is");
+    assert_eq!(r.opened(cx, A), ViewMode::Names);
 }
 
 /// Issue 57: choosing a grid or a list changed the tab, so the last choice was how every folder showed.

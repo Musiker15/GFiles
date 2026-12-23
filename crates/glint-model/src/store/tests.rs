@@ -650,6 +650,31 @@ fn pins_saved_searches_and_remotes_toggle_and_replace() {
 }
 
 #[test]
+fn a_folder_goes_by_what_is_in_it_until_a_view_is_set() {
+    let mut state = AppState::default();
+    let folder = Location::parse("C:\\a");
+    let mut set = |view: Option<ViewMode>, adaptive: bool| {
+        let change = FolderViewPatch {
+            view,
+            adaptive,
+            ..Default::default()
+        };
+        state.set_folder_view(&folder, Some(change), 1);
+        state.folder_view(&folder).cloned().expect("a view of its own")
+    };
+    set(Some(ViewMode::Cards), false);
+    let own = set(None, true);
+    assert_eq!((own.view, own.adaptive), (None, true));
+    let text = serde_json::to_string(&own).unwrap();
+    assert!(text.contains(r#""adaptive":true"#), "{text}");
+    assert_eq!(serde_json::from_str::<FolderView>(&text).unwrap(), own);
+    let own = set(Some(ViewMode::List), false);
+    assert_eq!((own.view, own.adaptive), (Some(ViewMode::List), false));
+    let text = serde_json::to_string(&own).unwrap();
+    assert!(!text.contains("adaptive"), "what Glint kept stays as it was: {text}");
+}
+
+#[test]
 fn folder_views_merge_by_lower_case_path_and_forget_the_oldest() {
     let mut s = AppState::default();
     let grid = FolderViewPatch {
