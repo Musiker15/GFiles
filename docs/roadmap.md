@@ -131,7 +131,7 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
       ([how](releasing.md#the-keys-for-scoop-and-winget)).
 - [ ] GFiles in winget. Every release opens a pull request there, and Microsoft has to accept the first one.
 - [ ] GFiles in the Microsoft Store. The [package](../crates/fg-app/msix/README.md) is ready and tried on every pull request.
-      It needs an account at Partner Center, which has to reserve the name, and Microsoft has to accept it.
+      The name is reserved. The first submission is made by hand, and Microsoft has to accept it.
 - [ ] Code signing. The first release goes out unsigned, so SmartScreen warns about the setup. SignPath's program for open
       source wants a project that is better known first; we can apply again later. The workflow signs with SignPath once
       its two secrets are set.
