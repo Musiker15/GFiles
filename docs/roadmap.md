@@ -14,7 +14,9 @@ As of 23 December 2026. Stages 1, 2 and 3a are done.
 - Every column of Files and every property Windows knows, in any order. A list can be sorted and grouped by each of
   them, by day, month or year for dates, with folders first, files first or both mixed
   ([check](stage-3b-check.md)).
-- Two panes per tab, beside or over each other.
+- Up to six panes per tab, beside or over each other.
+- Tabs that go into a window of their own when you drag them out, and a small window that stays in front
+  ([check](stage-3f-check.md)).
 - Context menus on files, folders, the sidebar and the home page.
 - Dragging files between panes, tabs, the sidebar and other apps.
 - The info pane with a preview of pictures, PDFs, text and more.
@@ -43,25 +45,9 @@ This is every gap we know of, checked against the code on 23 December 2026, unde
 the smaller gaps turns out to have no good fix, it moves to the last list with the reason.
 
 
-### Stage 3f: tabs, panes and windows
-
-- More than two panes in a tab, and groups of them pinned to the sidebar.
-- Dragging a tab out into a window of its own.
-- Two panes in every new tab, and opening the current folder in the other pane.
-- The buttons for tab actions and for running operations as Files has them, and closing the tabs to the left or right.
-- A compact window that stays on top.
-- The taskbar button's list of places and its progress bar.
-- The palette doesn't offer "Next tab" and "Previous tab" while the second pane is active. Their keys work.
-- Only the tab in front is checked at the start.
-- There is no tray icon until the first folder has answered, and a second start waits that long.
-- A window started in the notification area isn't maximized when a second start brings it up.
-- "Close all tabs" only hides the window while GFiles runs on.
-- Some builds of Windows don't read the registry entry for `Win+E`, so the key opens GFiles only while it runs. Files
-  writes the same entry and has the same gap. A small helper that starts with Windows and waits for nothing but that key
-  would close it.
-
 ### Stage 3g: Shelf, libraries and sidebar
 
+- Groups of panes pinned to the sidebar.
 - The Shelf. Until then the basket takes its place.
 - A library opens one of its folders, not all of them in one list, and keeps its old name in the sidebar after a rename.
 - "Open in new tab" stays in a library's menu when it is switched off.
@@ -161,8 +147,8 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3c | The rest of the [actions of Files](feature-parity.md) on files and folders, among them shortcuts, a folder made from the selection, redo and alternate data streams ([check](stage-3c-check.md)) | done |
 | 3d | Git, with its columns and a settings page of its own ([check](stage-3d-check.md)) | done |
 | 3e | Keys you can change, a toolbar you can arrange, a command for every switch, a bar that filters the list ([check](stage-3e-check.md)) | done |
-| 3f | More than two panes in a tab, tabs you can drag out into a window, two panes in every new tab, the buttons for tabs and running operations, a compact window | next |
-| 3g | The Shelf, a library's folders as one list, folder aliases, a sidebar you can rearrange | planned |
+| 3f | Up to six panes in a tab, menus for tabs, tabs that go into a window of their own, two panes in new tabs, a small window in front, the taskbar's list, `Win+E` while GFiles doesn't run ([check](stage-3f-check.md)) | done |
+| 3g | The Shelf, a library's folders as one list, folder aliases, a sidebar you can rearrange | next |
 | 3h | Themes you can make and import, with the colors and the background picture of Files | planned |
 | 3i | GFiles in the Open and Save dialogs of other programs, and what else Glint has and GFiles doesn't | planned |
 | 3j | The smaller gaps from the check notes | planned |

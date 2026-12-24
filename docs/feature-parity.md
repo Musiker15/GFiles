@@ -7,9 +7,6 @@ The third column has the matching command or menu label in GFiles. It was filled
 that come from Glint by name; "own" is what we added. The rows stage 1b touched (layouts, panes, tabs, paths, the
 info pane, the sidebar and the toolbar) were checked in GFiles, the others weren't yet.
 
-Missing beside the actions: dragging a tab out of the strip into a window of its own, and more than two folders tiled
-in one tab, which Glint can do (stage 3).
-
 | Action in Files | Category | In GFiles | Status | Note |
 |---|---|---|---|---|
 | SetAsAppBackgroundAction | Content/Background | Set as GFiles' wallpaper | present | Application · Set selected picture as the app background |
@@ -109,8 +106,8 @@ in one tab, which Glint can do (stage 3).
 | GitPushAction | Git | Git: Push | present |  |
 | GitSyncAction | Git | Git: Sync | present |  |
 | EditPathAction | Global | FocusAddress | present | Edit path · Edit path in the OmniBar · Ctrl+L |
-| EnterCompactOverlayAction | Global |  | missing | Enter compact overlay · Enter compact overlay mode · Ctrl+Alt+Up |
-| ExitCompactOverlayAction | Global |  | missing | Exit compact overlay · Exit compact overlay mode · Ctrl+Alt+Down |
+| EnterCompactOverlayAction | Global | own | present | Enter compact overlay · Enter compact overlay mode · Ctrl+Alt+Up |
+| ExitCompactOverlayAction | Global | own | present | Exit compact overlay · Exit compact overlay mode · Ctrl+Alt+Down |
 | GoToFolderAliasAction | Global |  | missing | Go to folder alias · Go to a folder alias in the Omnibar · not found by name |
 | OpenHelpAction | Global | own | present | Help · Open the online help page in your browser · F1 |
 | RedoAction | Global | Redo | present | Redo · Redo the last file operation |
@@ -119,7 +116,7 @@ in one tab, which Glint can do (stage 3).
 | SetDefaultThemeAction | Global | own | present | System Theme · Switch to System Theme |
 | SetLightThemeAction | Global | own | present | Light Theme · Switch to Light Theme |
 | ToggleAppThemeAction | Global | own | present | Toggle Theme · Toggle the app theme · Ctrl+Alt+T |
-| ToggleCompactOverlayAction | Global |  | missing | Toggle compact overlay · Toggle compact overlay mode · F12 |
+| ToggleCompactOverlayAction | Global | own | present | Toggle compact overlay · Toggle compact overlay mode · F12 |
 | ToggleFullScreenAction | Global | own | present | Full screen · Toggle full screen mode · F11 |
 | UndoAction | Global | Undo | present | Undo · Undo the last file operation · Ctrl+Z |
 | RotateLeftAction | Content/ImageManipulation | Rotate left | present | Rotate left |
@@ -133,8 +130,8 @@ in one tab, which Glint can do (stage 3).
 | CloseAllTabsAction | Navigation | own | present | Close all tabs including the current tab · Ctrl+Shift+W |
 | CloseOtherTabsSelectedAction | Navigation | Close other tabs | present | Close other tabs · Close tabs other than selected tab |
 | CloseSelectedTabAction | Navigation | CloseTab | present | Close tab · Close current tab · Ctrl+W |
-| CloseTabsToTheLeftSelectedAction | Navigation |  | missing | Close tabs to the left · Close tabs to the left of selected tab |
-| CloseTabsToTheRightSelectedAction | Navigation |  | missing | Close tabs to the right · Close tabs to the right of selected tab |
+| CloseTabsToTheLeftSelectedAction | Navigation | own | present | Close tabs to the left · Close tabs to the left of selected tab |
+| CloseTabsToTheRightSelectedAction | Navigation | own | present | Close tabs to the right · Close tabs to the right of selected tab |
 | DuplicateSelectedTabAction | Navigation | Duplicate tab | present | Duplicate tab · Duplicate selected tab · Ctrl+Shift+K |
 | FocusOtherPaneAction | Navigation | SwitchPane | present | Focus other pane · Switch focus to the other pane · Ctrl+Shift+Right |
 | NavigateBackAction | Navigation | Back | present | Back · Navigate backward · Alt+Left |
@@ -167,7 +164,7 @@ in one tab, which Glint can do (stage 3).
 | OpenTerminalAsAdminAction | Open | Open in Terminal as administrator | present | Open in Windows Terminal as administrator · Open folder in terminal as administrator · Ctrl+Shift+Oem3 |
 | OpenTerminalFromHomeAction | Open | Open in Terminal | present | Open in Windows Terminal · Open folder in terminal |
 | OpenTerminalFromSidebarAction | Open | Open in Terminal | present | Open in Windows Terminal · Open folder in terminal |
-| OpenCurrentFolderInOtherPaneAction | Navigation/OpenCurrentFolderInOtherPane | OtherPane | partial | Open current folder in other pane · Open the current folder in the other pane |
+| OpenCurrentFolderInOtherPaneAction | Navigation/OpenCurrentFolderInOtherPane | own | present | Open current folder in other pane · Open the current folder in the other pane |
 | OpenInNewPaneAction | Navigation/OpenInNewPane | Open in the other pane | present |  |
 | OpenInNewPaneFromHomeAction | Navigation/OpenInNewPane | Open in the other pane | present |  |
 | OpenInNewPaneFromSidebarAction | Navigation/OpenInNewPane | Open in the other pane | present |  |
@@ -213,7 +210,7 @@ in one tab, which Glint can do (stage 3).
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-200 actions: 186 present, 5 partial, 9 missing.
+200 actions: 192 present, 4 partial, 4 missing.
 
 ## What GFiles has and Files doesn't
 
