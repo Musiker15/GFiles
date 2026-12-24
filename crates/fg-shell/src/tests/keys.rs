@@ -242,7 +242,7 @@ fn the_buttons_work_wherever_the_keyboard_is(cx: &mut TestAppContext) {
         .to_vec();
     visual.update(|_, cx| {
         choices::change(cx, |choices| {
-            choices.toolbar_items = Some([("AlwaysVisible".to_owned(), items)].into())
+            choices.toolbar_items = Some([("AlwaysVisible".to_owned(), items)].into());
         });
     });
     frame(&mut visual);
@@ -273,7 +273,7 @@ fn flat_view_goes_off_by_its_button_too(cx: &mut TestAppContext) {
     let item = fg_import::ToolItem::new(fg_import::Stands::Command("FlatView".into()));
     visual.update(|_, cx| {
         choices::change(cx, |choices| {
-            choices.toolbar_items = Some([("AlwaysVisible".to_owned(), vec![item])].into())
+            choices.toolbar_items = Some([("AlwaysVisible".to_owned(), vec![item])].into());
         });
     });
     frame(&mut visual);
@@ -295,14 +295,14 @@ fn backspace_at_the_start_of_a_name_goes_nowhere(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "");
     act(&mut visual, |e, cx| {
-        e.navigate(Location::parse("C:\\x"), NavOptions::default(), cx)
+        e.navigate(Location::parse("C:\\x"), NavOptions::default(), cx);
     });
     opened(&mut visual);
     assert_eq!(shown(&mut visual), "C:\\x");
     for layout in ["ctrl-shift-1", "ctrl-shift-4"] {
         press(&mut visual, layout);
         act(&mut visual, |e, cx| {
-            e.select_only(Some("C:\\x\\alpha.txt".as_ref()), cx)
+            e.select_only(Some("C:\\x\\alpha.txt".as_ref()), cx);
         });
         press(&mut visual, "f2");
         press(&mut visual, "home");

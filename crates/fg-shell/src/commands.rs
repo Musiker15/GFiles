@@ -165,7 +165,7 @@ fn rotate(now: &Now, turn: QuarterTurn) -> Option<MenuEvent> {
 /// Everything of the Recycle Bin, what a filter hides as well.
 fn all_of_the_bin(cx: &App) -> Vec<PathBuf> {
     let tab = explorer::explorer(cx).read(cx).active_tab();
-    let entries = tab.map(|tab| tab.entries()).unwrap_or_default();
+    let entries = tab.map(explorer::Tab::entries).unwrap_or_default();
     entries
         .iter()
         .filter(|entry| is_recycled(entry))

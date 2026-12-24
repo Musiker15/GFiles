@@ -315,7 +315,7 @@ fn german(stroke: Keystroke) -> KeybindingKeystroke {
 #[test]
 fn a_key_with_shift_is_the_same_whichever_way_windows_tells_of_it() {
     let _set = set();
-    combination::set_keyboard(Some(std::rc::Rc::new(german)));
+    combination::set_keyboard(Some(Rc::new(german)));
     let typed = Keystroke {
         modifiers: Modifiers::control(),
         key: "$".into(),

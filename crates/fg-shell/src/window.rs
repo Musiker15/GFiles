@@ -103,8 +103,7 @@ impl FilesWindow {
             home,
             queue,
         } = parts;
-        let page = home(window, cx);
-        let first = PaneViews::new(0, page, window, cx);
+        let first = PaneViews::new(0, home(window, cx), window, cx);
         let explorer = explorer::explorer(cx);
         let (usage, moments) = (disk_usage::shared(cx), time_machine::shared(cx));
         let menus = cx.new(MenuHost::new);
@@ -179,13 +178,8 @@ impl FilesWindow {
                 this.on_drawer(event, window, cx);
             }),
         ];
-        let filter = Self::filter_bar(&mut subscriptions, window, cx);
-        // Whether there is a repository, and an editor, is known only there.
-        let hub = git::hub(cx);
-        subscriptions.push(cx.observe(&hub, |this, _, cx| {
-            this.commands.update(cx, FilesCommandBar::look_again);
-        }));
-        let look = look::of_start(cx);
+        let filter = Self::bars(&mut subscriptions, window, cx);
+        let sidebar_shown = look::of_start(cx).sidebar_open;
         look::belongs_to(cx.weak_entity(), cx);
         closing::watch_queue(cx, &queue);
         pairs::make_room(pairs::has_room(window), cx);
@@ -197,7 +191,7 @@ impl FilesWindow {
             tabs: cx.new(|cx| TabBar::new(window, cx)),
             nav,
             sidebar,
-            sidebar_shown: look.sidebar_open,
+            sidebar_shown,
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
             filter,
             panes: [Some(first), None],
@@ -299,16 +293,17 @@ impl FilesWindow {
         cx.notify();
     }
 
-    /// The bar that filters the list, and what is done about what it says.
-    fn filter_bar(
-        subscriptions: &mut Vec<Subscription>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Entity<FilterBar> {
+    /// The bar that filters the list, with what is done about what it says, and about what changes the bar over it.
+    fn bars(subscriptions: &mut Vec<Subscription>, window: &mut Window, cx: &mut Context<Self>) -> Entity<FilterBar> {
         let bar = cx.new(|cx| FilterBar::new(window, cx));
         subscriptions.push(cx.subscribe_in(&bar, window, |this, _, event, window, cx| match event {
             FilterBarEvent::ToList => this.focus_files(window, cx),
             FilterBarEvent::Close => this.toggle_filter_bar(window, cx),
+        }));
+        // Whether there is a repository, and an editor, is known only there.
+        let hub = git::hub(cx);
+        subscriptions.push(cx.observe(&hub, |this, _, cx| {
+            this.commands.update(cx, FilesCommandBar::look_again);
         }));
         bar
     }
