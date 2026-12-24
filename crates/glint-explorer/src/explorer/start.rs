@@ -235,6 +235,15 @@ impl Explorer {
         self.give_keyboard(pane);
     }
 
+    /// Watches these folders too from now on, in place of those named before: an app's own view shows what is in them,
+    /// and hears core's "dir-changed" itself.
+    pub fn watch_also(&mut self, folders: Vec<PathBuf>) {
+        if self.watching_also != folders {
+            self.watching_also = folders;
+            self.sync_watches();
+        }
+    }
+
     /// Watches the folders on screen, and only those: a tab out of sight is re-read when it's
     /// shown. A folder changing raises core's "dir-changed", which `reload_folder` answers.
     pub(super) fn sync_watches(&mut self) {
@@ -255,6 +264,12 @@ impl Explorer {
                     Some(slot) => slot.1 = folder,
                     None => folders.push((key, folder)),
                 }
+            }
+        }
+        for folder in &self.watching_also {
+            let key = into_text(folder.clone()).to_lowercase();
+            if !folders.iter().any(|(k, _)| *k == key) {
+                folders.push((key, folder.clone()));
             }
         }
         let key = folders.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>().join("|");
