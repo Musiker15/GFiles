@@ -267,47 +267,51 @@ fn tool_cases() -> Vec<Case> {
     ]
 }
 
+fn appearance_cases() -> Vec<Case> {
+    vec![
+        (
+            "toolbar",
+            Do::Turn,
+            |cx| choices(cx).toolbar.to_string(),
+            "true",
+            "false",
+        ),
+        // Before the bar is off, which greys it out.
+        (
+            "count",
+            Do::Choose(1, "Separate file and folder counts"),
+            |cx| choices(cx).files_and_folders.to_string(),
+            "false",
+            "true",
+        ),
+        (
+            "status-bar",
+            Do::Turn,
+            |cx| choices(cx).status_bar.to_string(),
+            "true",
+            "false",
+        ),
+        (
+            "tab-actions",
+            Do::Turn,
+            |cx| choices(cx).tab_actions.to_string(),
+            "true",
+            "false",
+        ),
+        (
+            "status-center",
+            Do::Choose(1, "While something runs"),
+            |cx| choices(cx).status_center.to_string(),
+            "true",
+            "false",
+        ),
+    ]
+}
+
 fn cases(page: SettingsPage) -> Vec<Case> {
     match page {
         SettingsPage::General => general_cases(),
-        SettingsPage::Appearance => vec![
-            (
-                "toolbar",
-                Do::Turn,
-                |cx| choices(cx).toolbar.to_string(),
-                "true",
-                "false",
-            ),
-            // Before the bar is off, which greys it out.
-            (
-                "count",
-                Do::Choose(1, "Separate file and folder counts"),
-                |cx| choices(cx).files_and_folders.to_string(),
-                "false",
-                "true",
-            ),
-            (
-                "status-bar",
-                Do::Turn,
-                |cx| choices(cx).status_bar.to_string(),
-                "true",
-                "false",
-            ),
-            (
-                "tab-actions",
-                Do::Turn,
-                |cx| choices(cx).tab_actions.to_string(),
-                "true",
-                "false",
-            ),
-            (
-                "status-center",
-                Do::Choose(1, "While something runs"),
-                |cx| choices(cx).status_center.to_string(),
-                "true",
-                "false",
-            ),
-        ],
+        SettingsPage::Appearance => appearance_cases(),
         SettingsPage::DevTools => tool_cases(),
         SettingsPage::Layout => vec![
             // Before all folders share one, which greys it out.
