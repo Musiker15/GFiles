@@ -18,7 +18,17 @@ Windows has to do is in the new crate `fg-actions`. Glint's crates changed in [p
 
 ## 1. Speed
 
-SPEED
+Measured on December 24, 2026 with `scripts/compare.ps1`, while the PC was busy with other work, so all numbers are higher
+than usual and vary a lot:
+
+| Warm start, median of 7 | Glint | GFiles |
+|---|---|---|
+| Into a folder | 321 ms | 340 ms |
+| With the info pane | 321 ms | 333 ms |
+| With five tabs | 339 ms | 302 ms |
+
+Nothing of this stage runs at the start or while a list scrolls. Which actions fit is worked out when a menu or the
+palette opens.
 
 ## 2. Checked
 
