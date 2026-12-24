@@ -101,6 +101,7 @@ merged, everything on this list has to be carried forward.
 | 91 | glint-views | `components/sidebar/groups.rs`, `pins.rs` | The name of a pinned group, which one is shown and the box that renames it are public | GFiles' sidebar lists the groups too | no |
 | 92 | glint-model, glint-explorer, glint-views | `merged.rs`, `explorer/core_source.rs`, `explorer/nav/reload.rs`, `explorer/open.rs`, `explorer/model.rs`, `components/address_bar/mod.rs` | A file that stands for several folders is listed as one folder, once the app says how it is read | Windows' libraries open as in Files | no |
 | 93 | glint-kit | `theme.rs`, `theme/turn.rs` | An app says which material the window has, and how much of its color lies over it (`set_material_hook`) | GFiles has acrylic and plain Mica too | no |
+| 94 | glint-kit | `art/emblem.rs` | The Recycle Bin's icon is lighter in the dark | It was hard to see | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
