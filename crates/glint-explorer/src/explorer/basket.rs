@@ -11,8 +11,9 @@ use super::ops::notify_failed;
 use super::ops_types::{Failing, JobKind, OpNotice};
 use super::queue::queue_take;
 use super::types::ExplorerEvent;
-use glint_model::paths::{in_archive_path, is_recycle_bin, parent_path, same_path};
+use glint_model::paths::{in_archive_path, is_recycle_bin, parent_path, path_key, same_path};
 use gpui_kit::{Context, Task};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 impl Explorer {
@@ -33,13 +34,14 @@ impl Explorer {
     /// were added.
     pub fn add_to_basket(&mut self, paths: Vec<String>, cx: &mut Context<Self>) {
         let mut added = 0;
+        let mut held: HashSet<String> = self.ops.basket.iter().map(|held| path_key(held)).collect();
         for path in paths {
             // The folder it is in says whether it is inside an archive. Its own name doesn't: a zip, a Word file or a
             // program is a file like any other.
             if path.is_empty() || in_archive_path(&parent_path(&path)) || is_recycle_bin(&path) {
                 continue;
             }
-            if self.ops.basket.iter().any(|held| same_path(held, &path)) {
+            if !held.insert(path_key(&path)) {
                 continue;
             }
             self.ops.basket.push(path);
@@ -56,9 +58,14 @@ impl Explorer {
 
     /// Takes out of the basket the items a queued move took where it went: `moved` are where they were.
     pub(super) fn basket_moved<'a>(&mut self, moved: impl IntoIterator<Item = &'a str>, cx: &mut Context<Self>) {
-        let moved: Vec<&str> = moved.into_iter().collect();
+        self.take_from_basket(moved, cx);
+    }
+
+    /// Takes these items out of the basket.
+    pub fn take_from_basket<'a>(&mut self, paths: impl IntoIterator<Item = &'a str>, cx: &mut Context<Self>) {
+        let gone: HashSet<String> = paths.into_iter().map(path_key).collect();
         let before = self.ops.basket.len();
-        self.ops.basket.retain(|held| !moved.iter().any(|m| same_path(m, held)));
+        self.ops.basket.retain(|held| !gone.contains(&path_key(held)));
         if self.ops.basket.len() != before {
             cx.notify();
         }
