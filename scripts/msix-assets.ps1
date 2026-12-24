@@ -1,4 +1,4 @@
-# The MSIX package's logos (scripts/msix.mjs), drawn from Glint's icon at each scale Windows asks for:
+# The MSIX package's logos (scripts/msix.mjs), drawn from the app's icon at each scale Windows asks for:
 # the app's icon (Start, the taskbar, the Store's lists) at every target size, plain and unplated, and
 # the tiles with room around the icon. Usage: msix-assets.ps1 -Source <icon.png> -Out <Assets folder>
 param([Parameter(Mandatory)][string]$Source, [Parameter(Mandatory)][string]$Out)

@@ -1,8 +1,8 @@
-// Sends a version of Glint to the Microsoft Store without Partner Center's pages: the package `npm run msix`
+// Sends a version of GFiles to the Microsoft Store without Partner Center's pages: the package `npm run msix`
 // made, what's new in it and, with --listing, the Store listing itself (its screenshots and their captions, the
-// description and the features) from crates/glint/msix/listing.json. It talks to the Microsoft Store submission
+// description and the features) from crates/fg-app/msix/listing.json. It talks to the Microsoft Store submission
 // API (scripts/lib/store-submission.mjs) as the Microsoft Entra application Partner Center has been told about
-// (crates/glint/msix/README.md says how to make one).
+// (crates/fg-app/msix/README.md says how to make one).
 //
 // Usage: npm run store [-- --draft | --submit | --commit | --status | --discard]
 //                         [--listing] [--keep-packages] [--replace-pending] [--msix <file>] [--out <folder>]
@@ -16,7 +16,7 @@
 //   --listing          the Store listing too: screenshots and captions, description and features (listing.json)
 //   --keep-packages    leaves the packages the Store has; by default the new one replaces those of its architecture
 //   --replace-pending  with --draft or --submit: deletes a submission that is pending first (default: stops)
-//   --msix <file>      the package; default release/v<version>/Glint_<version>_x64.msix (--out names that folder)
+//   --msix <file>      the package; default release/v<version>/GFiles_<version>_x64.msix (--out names that folder)
 //
 // The application's ids and key come from PARTNER_CENTER_TENANT_ID, PARTNER_CENTER_CLIENT_ID and
 // PARTNER_CENTER_CLIENT_SECRET (the names Microsoft's own tools use); the key is asked for when it isn't set.
@@ -25,7 +25,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import { root, workspaceVersion } from "./lib/project.mjs";
+import { APP, appVersion, root } from "./lib/project.mjs";
 import {
     SCREENSHOT,
     StoreError,
@@ -62,13 +62,15 @@ if (chosen.length > 1) fail(`One of ${chosen.join(", ")} at a time.`);
 const mode = chosen[0]?.slice(2) ?? "look";
 const sends = mode === "draft" || mode === "submit";
 
-const version = workspaceVersion();
-const store = JSON.parse(readFileSync(join(root, "crates", "glint", "msix", "store.json"), "utf8"));
-if (!store.storeId) fail("crates/glint/msix/store.json has no storeId (the app's Store ID, from Partner Center's Product identity).");
+// store.json and listing.json. The tests bring their own.
+const folder = process.env.GFILES_STORE_FOLDER ?? join(root, "crates", "fg-app", "msix");
+const version = appVersion();
+const store = JSON.parse(readFileSync(join(folder, "store.json"), "utf8"));
+if (!store.storeId) fail("crates/fg-app/msix/store.json has no storeId (the app's Store ID, from Partner Center's Product identity).");
 const partnerCenter = `https://partner.microsoft.com/dashboard/products/${store.storeId}/overview`;
 
 // The package: read and checked before anything is asked of the Store.
-const msixFile = resolve(option("--msix") ?? join(option("--out") ?? join(root, "release", `v${version}`), `Glint_${version}_x64.msix`));
+const msixFile = resolve(option("--msix") ?? join(option("--out") ?? join(root, "release", `v${version}`), `${APP}_${version}_x64.msix`));
 let msix;
 let identity = { architecture: "x64" };
 if (existsSync(msixFile)) {
@@ -84,11 +86,11 @@ if (existsSync(msixFile)) {
 }
 
 // The listing file: what's new for this version, and the listing's own content for --listing.
-const listingFile = join(root, "crates", "glint", "msix", "listing.json");
+const listingFile = join(folder, "listing.json");
 const listing = existsSync(listingFile) ? JSON.parse(readFileSync(listingFile, "utf8")) : {};
 const problems = listingProblems(listing, (file) => existsSync(join(root, file)));
-if (problems.length) fail(`crates/glint/msix/listing.json:\n  ${problems.join("\n  ")}`);
-if (has("--listing") && !existsSync(listingFile)) fail("--listing needs crates/glint/msix/listing.json.");
+if (problems.length) fail(`crates/fg-app/msix/listing.json:\n  ${problems.join("\n  ")}`);
+if (has("--listing") && !existsSync(listingFile)) fail("--listing needs crates/fg-app/msix/listing.json.");
 
 /** Reads a line without echoing it, from the person running this. */
 function askHidden(prompt) {
@@ -110,7 +112,7 @@ function credentials() {
         fail(
             "Set PARTNER_CENTER_TENANT_ID and PARTNER_CENTER_CLIENT_ID: the Microsoft Entra application Partner Center knows\n" +
                 "  (Account settings → User management → Microsoft Entra applications, with the Manager role).\n" +
-                "  crates/glint/msix/README.md says how to make one.",
+                "  crates/fg-app/msix/README.md says how to make one.",
         );
     }
     const clientSecret = process.env.PARTNER_CENTER_CLIENT_SECRET?.trim() || askHidden("Key of the Partner Center application (its client secret)");

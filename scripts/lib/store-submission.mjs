@@ -1,4 +1,4 @@
-// The Microsoft Store submission API, as much of it as sending a version of Glint needs (scripts/store.mjs):
+// The Microsoft Store submission API, as much of it as sending a version of GFiles needs (scripts/store.mjs):
 // signing in as the Microsoft Entra application Partner Center knows, reading the app and its submissions,
 // turning a copy of the last published submission into the new one (the package swapped, and the listing's
 // screenshots and words when asked), the ZIP the new files travel in, and its upload to the storage address the
@@ -90,7 +90,7 @@ export function storeClient(token, appId) {
 
 /**
  * Checks a listing file's words against the Store's limits and gives the problems, as sentences (none: []).
- * `listing` is crates/glint/msix/listing.json, read; `fileExists(path)` says whether a screenshot is there.
+ * `listing` is crates/fg-app/msix/listing.json, read; `fileExists(path)` says whether a screenshot is there.
  */
 export function listingProblems(listing, fileExists = () => true) {
     const problems = [];
