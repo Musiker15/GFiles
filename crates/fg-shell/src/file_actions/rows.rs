@@ -2,11 +2,15 @@
 
 #[cfg(test)]
 use super::chosen;
+use super::extract::folder_name;
+use super::rules::Shown;
 use super::{FileAction, rules, run, shown};
 use fg_views::choices::choices;
 use glint_explorer::explorer;
 use glint_kit::i18n;
+use glint_kit::kit::isolate;
 use glint_kit::kit::prelude::*;
+use glint_kit::t;
 use glint_model::entries::FileEntry;
 use glint_views::components::menus::{self, Entry, ItemRows, ListRows, Node, Run};
 
@@ -55,6 +59,7 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
         there.map(|action| row(*action)).collect()
     };
     ItemRows {
+        extract: extracts(shown, &items),
         open: rows(&[
             A::PlayAll,
             A::RunAsAnotherUser,
@@ -68,6 +73,30 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
         organize: rows(&[A::FolderWithSelection, A::Shortcut, A::Flatten]),
         more: rows(&[A::PinToStart, A::Stream]),
     }
+}
+
+/// The ways to extract `items`, in place of Glint's one.
+fn extracts(shown: Shown, items: &[&FileEntry]) -> Vec<Node> {
+    use FileAction as A;
+    if !rules::fits(A::ExtractFiles, shown, items) {
+        return Vec::new();
+    }
+    let own = match items {
+        [one] => t!("Extract to “{name}”", name = isolate(folder_name(&one.path))),
+        _ => t!("Extract each to a folder of its own"),
+    };
+    let own = Entry::pick(own, A::ExtractToFolder.icon(), A::ExtractToFolder).node();
+    let mut rows = vec![row(A::ExtractFiles), row(A::ExtractHere), row(A::ExtractSmart), own];
+    // Several at once can't lie about in one folder.
+    if items.len() > 1 {
+        rows.remove(1);
+    }
+    vec![Node::Menu {
+        label: t!("Extract"),
+        icon: Some(IconName::ArchiveRestore),
+        disabled: false,
+        items: rows,
+    }]
 }
 
 fn new(cx: &App) -> Vec<Node> {
@@ -87,9 +116,10 @@ fn chose(picked: &Run, window: &mut Window, cx: &mut App) {
 #[cfg(test)]
 pub(crate) fn labels(cx: &App) -> Vec<SharedString> {
     let rows = items(&chosen(cx), cx);
-    let all = [rows.open, rows.kinds, rows.organize, rows.more].concat();
+    let all = [rows.extract, rows.open, rows.kinds, rows.organize, rows.more].concat();
     let label = |node| match node {
         Node::Item(entry) => entry.label,
+        Node::Menu { label, .. } => label,
         _ => SharedString::default(),
     };
     all.into_iter().map(label).collect()

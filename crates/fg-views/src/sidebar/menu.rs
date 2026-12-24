@@ -9,6 +9,7 @@ use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
+use glint_model::store::SavedSearch;
 use glint_views::components::menus::{self, Entry, MenuViewEvent, Node, OpenMenu, Opens};
 use std::path::PathBuf;
 
@@ -20,6 +21,10 @@ enum Wish {
     Open(Location),
     OpenInTab(Location),
     Properties(PathBuf),
+    /// What this finds, listed.
+    Show(SavedSearch),
+    /// What this finds, opened.
+    OpenAll(SavedSearch),
 }
 
 /// The menu of the empty part: a check for each section.
@@ -42,6 +47,14 @@ fn of_library(file: PathBuf, folder: Location) -> Vec<Node> {
         Entry::pick(t!("Open"), IconName::FolderOpen, Wish::Open(folder.clone())).node(),
         Entry::pick(t!("Open in new tab"), IconName::SquarePlus, Wish::OpenInTab(folder)).node(),
         Entry::pick(t!("Properties"), IconName::Info, Wish::Properties(file)).node(),
+    ]
+}
+
+/// The menu of a tag that `search` finds the files of.
+fn of_tag(search: SavedSearch) -> Vec<Node> {
+    vec![
+        Entry::pick(t!("Show all"), IconName::Search, Wish::Show(search.clone())).node(),
+        Entry::pick(t!("Open all"), IconName::FolderOpen, Wish::OpenAll(search)).node(),
     ]
 }
 
@@ -73,6 +86,10 @@ impl FilesSidebar {
                     },
                 ..
             }) => (of_library(file.clone(), folder.clone()), name.clone().into()),
+            Some(Row::Item { item, .. }) if Self::finds(item, cx).is_some() => {
+                let rows = Self::finds(item, cx).map(of_tag).unwrap_or_default();
+                (rows, item.name.clone().into())
+            }
             Some(row) => {
                 if let Some(place) = place_of(row) {
                     cx.emit(FilesSidebarEvent::ContextMenu(place, at));
@@ -99,6 +116,8 @@ impl FilesSidebar {
                 explorer::explorer(cx).update(cx, |e, cx| e.open_in_new_tab(folder, cx));
             }
             Some(Wish::Properties(file)) => menus::ask_for_properties(vec![file], window, cx),
+            Some(Wish::Show(search)) => cx.emit(FilesSidebarEvent::Search(search)),
+            Some(Wish::OpenAll(search)) => cx.emit(FilesSidebarEvent::OpenAll(search)),
             None => {}
         }
     }

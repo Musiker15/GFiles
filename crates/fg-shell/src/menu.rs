@@ -2,6 +2,7 @@
 //! `glint-ui/src/workspace/commands/menu.rs`, `commands.rs` and `commands/files.rs`), and where the menus open.
 
 use crate::actions::explorer;
+use crate::file_actions::extract::{Where, extract};
 use crate::settings_tab;
 use crate::window::FilesWindow;
 use glint_explorer::explorer::{self, DropAction, Explorer, JobKind};
@@ -200,7 +201,8 @@ impl FilesWindow {
             MenuEvent::ImportMarks { source } => dialogs::marks_import::open(window, cx, source.clone()),
             MenuEvent::ExportMarks { folder } => dialogs::marks_export::open(window, cx, folder.clone()),
             // Archives and disk images.
-            MenuEvent::ExtractHere { path } => explorer(cx, |e, cx| e.extract_here(path, cx).detach()),
+            // The palette's and the command bar's for one archive.
+            MenuEvent::ExtractHere { path } => extract(vec![path.clone()], Where::Smart, window, cx),
             MenuEvent::Mount { path } => explorer(cx, |e, cx| e.mount_image(path, None, cx).detach()),
             MenuEvent::Compress { paths, format } => {
                 compress(paths.clone(), *format, cx);

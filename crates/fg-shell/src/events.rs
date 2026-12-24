@@ -9,8 +9,9 @@ use crate::window::FilesWindow;
 use fg_views::home::HomeEvent;
 use fg_views::nav_toolbar::NavToolbarEvent;
 use fg_views::sidebar::FilesSidebarEvent;
+use fg_views::sources::Marked;
 use glint_explorer::core_bridge::MAIN;
-use glint_explorer::explorer::{AfterRename, Explorer, ExplorerEvent, Request, TabId, Wider};
+use glint_explorer::explorer::{AfterRename, Explorer, ExplorerEvent, OPENED_UNASKED, Request, TabId, Wider};
 use glint_explorer::persistence;
 use glint_explorer::platform::dragdrop::{self, DragEnd, Offer};
 use glint_explorer::platform::{launch, secondary};
@@ -223,9 +224,40 @@ impl FilesWindow {
     pub(crate) fn on_sidebar(&mut self, event: &FilesSidebarEvent, window: &mut Window, cx: &mut Context<Self>) {
         match event {
             FilesSidebarEvent::Search(search) => run_search(search, cx),
+            FilesSidebarEvent::OpenAll(search) => self.open_all(search, window, cx),
             FilesSidebarEvent::Opened => self.focus_files(window, cx),
             FilesSidebarEvent::ContextMenu(place, at) => self.place_menu(place, *at, window, cx),
         }
+    }
+
+    /// Opens the files with a tag, as a selection opens: many are asked about first, and folders open only where there
+    /// is no file, the first of them.
+    fn open_all(&self, search: &SavedSearch, window: &Window, cx: &mut Context<Self>) {
+        let finding = self.sidebar.read(cx).all_marked(search, cx);
+        cx.spawn_in(window, async move |_, cx| {
+            let Marked { mut entries, complete } = finding.await;
+            cx.update(|window, cx| {
+                if entries.iter().all(|entry| entry.dir) {
+                    entries.truncate(1);
+                } else {
+                    entries.retain(|entry| !entry.dir);
+                }
+                if entries.len() > OPENED_UNASKED {
+                    Self::open_many(entries, window, cx);
+                } else if !entries.is_empty() {
+                    explorer(cx, |e, cx| e.open_entries(&entries, cx));
+                } else {
+                    let says = if complete {
+                        t!("Nothing has this tag.")
+                    } else {
+                        t!("The files under each tag come from instant search, which isn't ready.")
+                    };
+                    window.push_notification(Notification::info(says), cx);
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// What a pane's home page asks for.
@@ -233,6 +265,7 @@ impl FilesWindow {
         match event {
             HomeEvent::ContextMenu(place, at) => self.place_menu(place, *at, window, cx),
             HomeEvent::Search(search) => run_search(search, cx),
+            HomeEvent::OpenAll(search) => self.open_all(search, window, cx),
             HomeEvent::Settings(section) => settings_tab::open(*section, window, cx),
         }
     }

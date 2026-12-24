@@ -1,6 +1,7 @@
 //! What Files can do with files and folders and Glint can't: shortcuts, a folder with the selection in it, flattening a
 //! folder, installing, running in another way, pictures on the screen. [`rules`] says where each fits.
 
+pub(crate) mod extract;
 mod new_item;
 mod new_shortcut;
 mod new_stream;
@@ -11,6 +12,7 @@ mod system;
 use crate::actions::explorer;
 use crate::keys;
 use crate::window::FilesWindow;
+use extract::Where;
 use fg_actions::Failure;
 use glint_core::shell::{Confirmation, Deleting};
 use glint_explorer::explorer::{self, Explorer, FileOp, NavOptions, UndoAction, UndoId, UndoWhat};
@@ -79,6 +81,10 @@ file_actions! {
     FolderWithSelection, FolderWithSelection, "Create folder with selection", FolderPlus;
     Stream, CreateStream, "Create alternate data stream…", Layers;
     Flatten, FlattenFolder, "Flatten folder…", FolderInput;
+    ExtractFiles, ExtractFiles, "Extract files…", FolderArchive;
+    ExtractHere, ExtractHere, "Extract here", ArchiveRestore;
+    ExtractSmart, ExtractSmart, "Extract here (smart)", ArchiveRestore;
+    ExtractToFolder, ExtractToFolder, "Extract to a folder of its own", ArchiveRestore;
     PinToStart, PinToStart, "Pin to Start", Pin;
     InstallCertificate, InstallCertificate, "Install certificate", ShieldCheck;
     InstallFont, InstallFont, "Install font", Type;
@@ -156,6 +162,10 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         FileAction::NewItem => return new_item::open(window, cx),
         FileAction::NewShortcut => return new_shortcut::open(folder(cx).unwrap_or_default(), window, cx),
         FileAction::Stream => return new_stream::open(paths, window, cx),
+        FileAction::ExtractFiles => return extract::open(paths, window, cx),
+        FileAction::ExtractHere => return extract::extract(paths, Where::Here, window, cx),
+        FileAction::ExtractSmart => return extract::extract(paths, Where::Smart, window, cx),
+        FileAction::ExtractToFolder => return extract::extract(paths, Where::OwnFolder, window, cx),
         FileAction::PinToStart => match folder(cx) {
             Some(folder) if paths.is_empty() => Job::Verb {
                 verb: "pintostartscreen",

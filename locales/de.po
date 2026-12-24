@@ -19227,6 +19227,66 @@ msgstr "{n} Verknüpfung"
 msgid "{n} shortcuts"
 msgstr "{n} Verknüpfungen"
 
+#: crates/fg-*
+msgid "Nothing has this tag."
+msgstr "Nichts hat dieses Tag."
+
+#: crates/fg-*
+msgid "Extract files…"
+msgstr "Dateien entpacken…"
+
+#: crates/fg-*
+msgid "Extract files"
+msgstr "Dateien entpacken"
+
+#: crates/fg-*
+msgid "Extract here (smart)"
+msgstr "Hier entpacken (Smart)"
+
+#: crates/fg-*
+msgid "Extract “{name}”"
+msgstr "„{name}“ entpacken"
+
+#: crates/fg-*
+msgid "Extract {archives}"
+msgstr "{archives} entpacken"
+
+#: crates/fg-*
+msgid "Where to extract to"
+msgstr "Wohin entpackt wird"
+
+#: crates/fg-*
+msgid "Each archive gets a folder of its own there."
+msgstr "Jedes Archiv bekommt dort einen eigenen Ordner."
+
+#: crates/fg-*
+msgid "Open the folder afterwards"
+msgstr "Zielordner nach Abschluss öffnen"
+
+#: crates/fg-*
+msgid "Extract to a folder of its own"
+msgstr "In einen eigenen Ordner entpacken"
+
+#: crates/fg-*
+msgid "Extract to “{name}”"
+msgstr "Nach „{name}“ entpacken"
+
+#: crates/fg-*
+msgid "Extract each to a folder of its own"
+msgstr "Jedes in einen eigenen Ordner entpacken"
+
+#: crates/fg-*
+msgid "Open all"
+msgstr "Alle öffnen"
+
+#: crates/fg-*
+msgid "{n} archive"
+msgstr "{n} Archiv"
+
+#: crates/fg-*
+msgid "{n} archives"
+msgstr "{n} Archive"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

@@ -1,7 +1,7 @@
 //! The part of the home page for the tags: a card for each, with the files that have it (`FileTagsWidget.xaml`).
 
 use super::{GAP, HomeEvent, HomePage, Part, RADIUS, SMALL, TEXT};
-use crate::sidebar::{find_marked, id_of};
+use crate::sidebar::{find_marked, id_of, left_out};
 use fg_theme::FilesPalette;
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -13,9 +13,6 @@ const MOST: usize = 8;
 /// The least width of a card.
 const CARD_LEAST: f32 = 220.;
 
-/// The folder of what was deleted, on every drive.
-const BIN: &str = "$Recycle.Bin";
-
 /// What the page looks for: the search of each tag, whether hidden files are found too, and the folders left out.
 pub(super) type LookedFor = (Vec<String>, bool, Vec<String>);
 
@@ -26,9 +23,7 @@ impl HomePage {
         let wanted = (Part::Tags.is_shown(cx) && Part::Tags.is_open(cx)).then(|| {
             let settings = state::settings(cx);
             let queries = settings.labels.iter().map(|label| find_marked(label).query);
-            let mut left_out = settings.find_exclusions.clone();
-            left_out.push(BIN.to_string());
-            (queries.collect::<Vec<_>>(), settings.show_hidden, left_out)
+            (queries.collect::<Vec<_>>(), settings.show_hidden, left_out(settings))
         });
         if wanted == self.looked_for {
             return;
@@ -120,7 +115,8 @@ impl HomePage {
             .gap(px(4.))
             .justify_between()
             .child(Self::chip(label, p, cx).font_weight(FontWeight::SEMIBOLD))
-            .children((!entries.is_empty()).then(|| Self::all_of(label, p, cx)));
+            .children((!entries.is_empty()).then(|| Self::all_of(label, p, cx)))
+            .children((!entries.is_empty()).then(|| Self::open_all(label, p, cx)));
         col()
             .id(id_of("fg-home-tag", &label.name))
             .role(Role::Group)
@@ -145,6 +141,15 @@ impl HomePage {
             .aria_description(label.name.clone())
             .test_support()
             .on_click(cx.listener(move |_, _, _, cx| cx.emit(HomeEvent::Search(search.clone()))))
+    }
+
+    /// Opens all the files of a tag.
+    fn open_all(label: &Label, p: &FilesPalette, cx: &Context<Self>) -> impl IntoElement + use<> {
+        let search = find_marked(label);
+        Self::link(id_of("fg-home-label-open", &label.name), t!("Open all"), p)
+            .aria_description(label.name.clone())
+            .test_support()
+            .on_click(cx.listener(move |_, _, _, cx| cx.emit(HomeEvent::OpenAll(search.clone()))))
     }
 
     /// Why there are no files under the tags, and where that is changed.

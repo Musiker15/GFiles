@@ -60,6 +60,8 @@ thread_local! {
     static LOOK: std::cell::RefCell<Option<std::path::PathBuf>> = const { std::cell::RefCell::new(None) };
     /// The window opened last.
     static WINDOW: std::cell::RefCell<Option<WeakEntity<FilesWindow>>> = const { std::cell::RefCell::new(None) };
+    /// What has a tag, whichever it is.
+    static MARKED: std::cell::RefCell<Marked> = std::cell::RefCell::default();
     /// How often the recent files were asked for.
     static RECENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -88,7 +90,7 @@ impl Sources for NoSources {
         Box::pin(std::future::ready(Ok(())))
     }
     fn marked(&self, _: &str, _: usize, _: bool, _: Vec<String>) -> Fut<Marked> {
-        Box::pin(std::future::ready(Marked::default()))
+        Box::pin(std::future::ready(MARKED.with_borrow(Clone::clone)))
     }
 }
 

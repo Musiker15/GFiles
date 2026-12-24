@@ -2,7 +2,7 @@
 //! all ask here, and an action that doesn't fit does nothing.
 
 use super::FileAction;
-use glint_model::entries::FileEntry;
+use glint_model::entries::{FileEntry, is_archive_file};
 use glint_views::components::menus::on_disk;
 
 /// What the active tab shows.
@@ -39,6 +39,9 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
         A::FolderWithSelection => shown.folder && some,
         A::Stream => some && chosen.iter().all(|entry| !entry.dir),
         A::Flatten => some && one && chosen.iter().all(|entry| entry.dir),
+        A::ExtractFiles | A::ExtractHere | A::ExtractSmart | A::ExtractToFolder => {
+            some && chosen.iter().all(|entry| is_archive_file(entry))
+        }
         A::PinToStart if chosen.is_empty() => shown.folder,
         A::PinToStart => {
             some && chosen
@@ -70,6 +73,13 @@ mod tests {
         nothing: false,
     };
 
+    const EXTRACTS: [FileAction; 4] = [
+        FileAction::ExtractFiles,
+        FileAction::ExtractHere,
+        FileAction::ExtractSmart,
+        FileAction::ExtractToFolder,
+    ];
+
     fn fitting(shown: Shown, chosen: &[FileEntry]) -> Vec<FileAction> {
         let chosen: Vec<&FileEntry> = chosen.iter().collect();
         let all = FileAction::ALL.into_iter();
@@ -90,6 +100,7 @@ mod tests {
             (vec!["a.txt"], vec![]),
             (vec!["a.cer", "b.PFX"], vec![A::InstallCertificate]),
             (vec!["a.ttf"], vec![A::InstallFont]),
+            (vec!["a.zip", "b.7z"], EXTRACTS.to_vec()),
             (vec!["a.inf"], vec![A::InstallDriver, A::Notepad]),
             (vec!["a.inf", "b.inf"], vec![A::Notepad]),
             (vec!["a.exe"], vec![A::RunAsAnotherUser, A::PinToStart]),

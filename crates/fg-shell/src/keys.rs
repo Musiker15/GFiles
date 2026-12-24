@@ -22,7 +22,10 @@ mod commands {
             ToggleToolbar,
             CopyPathQuoted,
             PasteIntoSelection,
+            ExtractFiles,
             ExtractHere,
+            ExtractSmart,
+            ExtractToFolder,
             DuplicateTab,
             CloseAllTabs,
             CloseOtherTabs,
@@ -195,8 +198,9 @@ pub(crate) static FILES: &[Binding] = &[
         "Paste into the folder selected"
     ),
     bind!("ctrl-alt-c", "FileList", CopyPathQuoted, "Copy the path with quotes"),
-    // Content/Archives/Decompress/DecompressArchive.cs:29
-    bind!("ctrl-e", "Workspace", ExtractHere, "Extract here"),
+    // Content/Archives/Decompress/DecompressArchive.cs:29, DecompressArchiveHereSmart.cs:19
+    bind!("ctrl-e", "Workspace", ExtractFiles, "Extract files…"),
+    bind!("ctrl-shift-e", "Workspace", ExtractSmart, "Extract here (smart)"),
     // Open/OpenClassicPropertiesAction.cs
     bind!("alt-shift-enter", "FileList", WindowsProperties, "Windows' properties"),
     // Navigation/DuplicateSelectedTabAction.cs:21, CloseSelectedTabAction.cs:16, 19, CloseAllTabsAction.cs:16

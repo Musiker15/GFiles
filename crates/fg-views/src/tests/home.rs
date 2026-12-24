@@ -383,6 +383,12 @@ fn files_are_under_their_tag_with_a_way_to_all(cx: &mut TestAppContext) {
         matches!(&found[..], [HomeEvent::Search(search)] if search.query == "tag:\"Red\""),
         "{found:?}"
     );
+    click(&mut visual, id_of("fg-home-label-open", "Red"));
+    let found = heard.take();
+    assert!(
+        matches!(&found[..], [HomeEvent::OpenAll(search)] if search.query == "tag:\"Red\""),
+        "{found:?}"
+    );
     assert!(
         !glint::has_id(&mut visual, id_of("fg-home-label-all", "Blue")),
         "nothing to show all of"

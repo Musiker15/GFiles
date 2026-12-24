@@ -6,7 +6,10 @@ use super::pairs::act;
 use super::*;
 use crate::file_actions::{Job, System, Uses};
 use fg_actions::{Failure, Plan};
-use glint_explorer::explorer::{UndoAction, UndoWhat};
+use fg_views::sidebar::FilesSidebarEvent;
+use fg_views::sources::Marked;
+use glint_explorer::explorer::{ExtractTo, OPENED_UNASKED, UndoAction, UndoWhat};
+use glint_views::components::sidebar::tag_search;
 use std::io;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -412,4 +415,129 @@ fn the_menu_has_a_row_for_each_until_it_is_switched_off(cx: &mut TestAppContext)
         all.contains(&"Flatten folder…".into()),
         "it is there once someone wants it: {all:?}"
     );
+}
+
+/// Has the sidebar ask for everything with a tag, which is `entries`.
+fn open_all(rig: &mut Rig, entries: Vec<FileEntry>, complete: bool) {
+    MARKED.set(Marked { entries, complete });
+    let files = WINDOW.with_borrow(|files| files.as_ref().and_then(WeakEntity::upgrade));
+    let event = FilesSidebarEvent::OpenAll(tag_search("Red"));
+    rig.visual.update(|window, cx| {
+        files
+            .unwrap()
+            .update(cx, |files, cx| files.on_sidebar(&event, window, cx));
+    });
+    rig.settle();
+    MARKED.take();
+}
+
+#[gpui_kit::test]
+fn all_the_files_of_a_tag_open_and_many_are_asked_about(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.txt", "b.txt"]);
+    let some = |names: &[&str]| names.iter().map(|name| file("C:\\x", name, 1, 1)).collect::<Vec<_>>();
+    // No app opens these here, which is said of each that is tried.
+    let mut found = some(&["a.txt", "b.txt"]);
+    found.push(folder("C:\\", "y"));
+    let before = testing::notices(&mut rig.visual);
+    open_all(&mut rig, found, true);
+    assert_eq!(testing::notices(&mut rig.visual), before + 2);
+    let shown = read(&mut rig.visual, |e| e.current_location().text().into_owned());
+    assert_eq!(shown, "C:\\x", "folders stay closed beside files");
+    open_all(&mut rig, Vec::new(), true);
+    assert_eq!(
+        testing::notices(&mut rig.visual),
+        before + 3,
+        "it says that nothing has it"
+    );
+    let many: Vec<String> = (0..=OPENED_UNASKED).map(|n| format!("{n}.txt")).collect();
+    let many: Vec<&str> = many.iter().map(String::as_str).collect();
+    open_all(&mut rig, some(&many), true);
+    assert!(asked(&mut rig.visual));
+    assert_eq!(testing::notices(&mut rig.visual), before + 3);
+}
+
+#[gpui_kit::test]
+fn extracting_files_asks_where_to_and_opens_the_folder_when_ticked(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.tar.gz", "b.txt"]);
+    rig.disk
+        .archive_contents("C:\\x\\a.tar.gz", &[("one.txt", 1), ("two.txt", 1)]);
+    rig.select(&["b.txt"]);
+    press(&mut rig.visual, "ctrl-e");
+    assert!(!testing::has_id(&mut rig.visual, "fg-extract"), "that is no archive");
+    rig.select(&["a.tar.gz"]);
+    press(&mut rig.visual, "ctrl-e");
+
+    testing::click(&mut rig.visual, "fg-extract-open");
+    press(&mut rig.visual, "enter");
+    rig.settle();
+    let to = ExtractTo::Into("C:\\x\\a".into());
+    assert_eq!(rig.disk.extracted_to(), [(PathBuf::from("C:\\x\\a.tar.gz"), to)]);
+    assert!(rig.there("C:\\x\\a\\one.txt"));
+    let shown = read(&mut rig.visual, |e| e.current_location().text().into_owned());
+    assert_eq!(shown, "C:\\x\\a");
+}
+
+#[gpui_kit::test]
+fn a_folder_that_isnt_whole_is_not_extracted_to(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.zip"]);
+    rig.select(&["a.zip"]);
+    press(&mut rig.visual, "ctrl-e");
+    press(&mut rig.visual, "ctrl-a");
+    type_in(&mut rig, "somewhere");
+    press(&mut rig.visual, "enter");
+    rig.settle();
+    assert_eq!(rig.disk.extracted_to(), []);
+    assert!(testing::has_id(&mut rig.visual, "fg-extract"), "the dialog stays");
+}
+
+#[gpui_kit::test]
+fn each_way_to_extract_goes_where_it_says(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.zip", "b.zip"]);
+    let to = |name: &str, to: ExtractTo| (Path::new("C:\\x").join(name), to);
+    rig.select(&["a.zip", "b.zip"]);
+    press(&mut rig.visual, "ctrl-shift-e");
+    rig.settle();
+    let smart = || ExtractTo::Smart("C:\\x".into());
+    assert_eq!(rig.disk.extracted_to(), [to("a.zip", smart()), to("b.zip", smart())]);
+    rig.select(&["a.zip"]);
+    rig.choose("Extract here");
+    let here = to("a.zip", ExtractTo::Into("C:\\x".into()));
+    assert_eq!(rig.disk.extracted_to().last(), Some(&here));
+    rig.select(&["a.zip"]);
+    rig.choose("Extract to a folder of its own");
+    assert_eq!(rig.disk.extractions().len(), 1);
+}
+
+/// Every password is right.
+struct AnyPassword;
+
+impl glint_views::dialogs::password::Backend for AnyPassword {
+    fn unlock(&self, _: String, _: String) -> glint_views::dialogs::password::Fut<()> {
+        Box::pin(std::future::ready(Ok(())))
+    }
+}
+
+#[gpui_kit::test]
+fn a_password_is_asked_for_first_and_doesnt_hold_up_the_others(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.zip", "b.zip"]);
+    rig.visual
+        .update(|_, cx| glint_views::dialogs::password::init_with(cx, Arc::new(AnyPassword)));
+    rig.disk.lock_archive("C:\\x\\a.zip", Some("C:\\x\\a.zip\\secret.txt"));
+    rig.select(&["a.zip", "b.zip"]);
+    press(&mut rig.visual, "ctrl-shift-e");
+    rig.settle();
+    let archives = |rig: &Rig| -> Vec<PathBuf> { rig.disk.extracted_to().into_iter().map(|(path, _)| path).collect() };
+    assert_eq!(archives(&rig), [Path::new("C:\\x\\b.zip")]);
+    assert!(testing::has_id(&mut rig.visual, "password-dialog"));
+    type_in(&mut rig, "x");
+    rig.disk.lock_archive("C:\\x\\a.zip", None);
+    press(&mut rig.visual, "enter");
+    rig.settle();
+    assert_eq!(archives(&rig), [Path::new("C:\\x\\b.zip"), Path::new("C:\\x\\a.zip")]);
+    assert!(!testing::has_id(&mut rig.visual, "password-dialog"));
 }

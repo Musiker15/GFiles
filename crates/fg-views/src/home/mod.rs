@@ -137,6 +137,8 @@ pub enum HomeEvent {
     ContextMenu(Location, Point<Pixels>),
     /// This search: a label was pressed.
     Search(SavedSearch),
+    /// Opens every file that this finds.
+    OpenAll(SavedSearch),
     /// The settings, at this section of them.
     Settings(Option<&'static str>),
 }

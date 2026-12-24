@@ -14,7 +14,7 @@ use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
-use glint_model::entries::{FileEntry, is_archive_file};
+use glint_model::entries::FileEntry;
 use glint_model::mosaic::Side;
 use glint_model::paths::into_text;
 use glint_model::store::ViewMode;
@@ -261,7 +261,6 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             }
         }))
         .on_action(cx.listener(|_, _: &keys::PasteIntoSelection, _, cx| paste_into_selection(cx)))
-        .on_action(cx.listener(|_, _: &keys::ExtractHere, _, cx| extract_selection(cx)))
         .on_action(cx.listener(|_, _: &keys::DuplicateTab, _, cx| {
             explorer(cx, |e, cx| e.duplicate_tab(e.lead_of(e.active_tab_id()), cx));
         }))
@@ -287,23 +286,6 @@ fn paste_into_selection(cx: &mut App) {
             _ => return,
         };
         e.paste(dest.as_deref(), cx).detach();
-    });
-}
-
-/// Extracts each archive among what is selected into a new folder beside it.
-fn extract_selection(cx: &mut App) {
-    explorer(cx, |e, cx| {
-        let Some(tab) = e.active_tab() else { return };
-        let archives: Vec<PathBuf> = tab
-            .rows
-            .chosen(&tab.selection)
-            .into_iter()
-            .filter(|entry| is_archive_file(entry))
-            .map(|entry| entry.path.clone())
-            .collect();
-        for archive in archives {
-            e.extract_here(&archive, cx).detach();
-        }
     });
 }
 
