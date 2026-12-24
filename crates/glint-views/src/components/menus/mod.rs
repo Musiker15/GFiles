@@ -59,7 +59,7 @@ pub(crate) use dropdown::Dropdown;
 pub use event::{CloudPin, CompressFormat, MenuEvent};
 pub use folder::{Connection, FolderCtx, FolderView, SidebarSeat, folder_menu};
 pub use item::{ItemCtx, item_menu, shell_menu_fits};
-pub use kinds::on_disk;
+pub use kinds::{can_backdrop, can_rotate, can_wallpaper, on_disk};
 pub use left_out::{Optional, leave_out};
 pub use of_the_app::{ItemRows, ListRows, PlaceRows, also_for_lists, also_for_places};
 pub use open::{OpenMenu, Opens};

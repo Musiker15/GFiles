@@ -1,6 +1,7 @@
 //! What GFiles shows and opens beyond Glint's settings: the parts of the home page, the sections of the sidebar, the
 //! status bar and the pages of a start. The shell reads it before the first window and writes what changes.
 
+use crate::keys;
 use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
 use glint_model::habits::{habits, set_habits};
@@ -38,6 +39,9 @@ pub fn change(cx: &mut App, change: impl FnOnce(&mut Choices)) {
     if *menus != choices(cx).menu_left_out {
         // A word this version doesn't know stays in the settings and leaves out nothing.
         menus::leave_out(cx, menus.iter().filter_map(|key| Optional::of(key)).collect());
+    }
+    if wanted.keys != choices(cx).keys {
+        keys::apply(&wanted.keys, cx);
     }
     if wanted != *choices(cx) {
         cx.set_global(Chosen(wanted));

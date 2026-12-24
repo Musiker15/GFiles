@@ -4,6 +4,7 @@
 
 use crate::window::FilesWindow;
 use crate::{NAME, keeps};
+use fg_import::{OCCASIONS, Toolbar, read_toolbar, write_toolbar};
 use fg_views::choices::{self, Choices, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar;
@@ -13,7 +14,7 @@ use glint_kit::kit::prelude::*;
 use glint_model::grid::{cards_size, names_size, set_cards_size, set_names_size};
 use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -72,6 +73,9 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             git: flag("git", own.choices.git),
             editor: read.get("editor").and_then(Value::as_str).map(String::from),
             editor_everywhere: flag("editor_everywhere", own.choices.editor_everywhere),
+            keys: keys_in(&read),
+            toolbar_items: read.get("toolbar_items").and_then(read_toolbar),
+            filter_bar: flag("filter_bar", own.choices.filter_bar),
         },
     }
 }
@@ -119,6 +123,23 @@ fn habits_out(mut habits: Habits, had: Option<&Value>) -> Value {
     Value::Object(all)
 }
 
+/// The keys that were changed, by the names of their commands.
+fn keys_in(read: &Value) -> BTreeMap<String, Vec<String>> {
+    let all = read["keys"].as_object().into_iter().flatten();
+    all.filter_map(|(id, _)| Some((id.clone(), words(&read["keys"], id)?)))
+        .collect()
+}
+
+/// The toolbar as it is kept, beside the occasions a newer version `had` there.
+fn toolbar_out(items: Option<&Toolbar>, had: Option<&Value>) -> Option<Value> {
+    let mut all = had.and_then(Value::as_object).cloned().unwrap_or_default();
+    all.retain(|occasion, _| !OCCASIONS.contains(&occasion.as_str()));
+    if let Value::Object(ours) = write_toolbar(items?) {
+        all.extend(ours);
+    }
+    Some(Value::Object(all))
+}
+
 /// The words of the list `key`, if it is one.
 fn words(read: &Value, key: &str) -> Option<Vec<String>> {
     let list = read.get(key)?.as_array()?;
@@ -153,12 +174,48 @@ pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
     look.names_size = names_size();
     look.cards_size = cards_size();
     choose(&look, cx);
+    if let Some(file) = file.clone().filter(|_| secondary::is_secondary()) {
+        follow_first(file, cx);
+    }
     cx.set_global(Kept {
         look,
         others: serde_json::from_slice(&bytes).unwrap_or_default(),
         file: file.filter(|_| !secondary::is_secondary() && keeps(cx)),
         waiting: None,
         soon: None,
+    });
+}
+
+/// Keeps a later window's keys and toolbar as the first one has them, for as long as it is open: a key that was moved
+/// must not go on doing the old thing there.
+fn follow_first(file: PathBuf, cx: &mut App) {
+    let (changed_in, changed) = async_channel::unbounded::<()>();
+    let watch = secondary::watch_file(&file, move || {
+        // Nobody listens any more only as the app ends.
+        changed_in.try_send(()).ok();
+    });
+    let Some(watch) = watch else { return };
+    cx.spawn(async move |cx| {
+        let _watch = watch;
+        while changed.recv().await.is_ok() {
+            let from = file.clone();
+            if let Ok(bytes) = cx.background_spawn(async move { std::fs::read(from) }).await {
+                cx.update(|cx| take_over(&bytes, cx));
+            }
+        }
+    })
+    .detach();
+}
+
+/// Takes the keys and the toolbar that `bytes` say. A file that is only half there says nothing.
+pub(crate) fn take_over(bytes: &[u8], cx: &mut App) {
+    if serde_json::from_slice::<Map<String, Value>>(bytes).is_err() {
+        return;
+    }
+    let first = parse(bytes).choices;
+    choices::change(cx, |choices| {
+        choices.keys = first.keys;
+        choices.toolbar_items = first.toolbar_items;
     });
 }
 
@@ -280,6 +337,9 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "git": look.choices.git,
         "editor": look.choices.editor,
         "editor_everywhere": look.choices.editor_everywhere,
+        "keys": look.choices.keys,
+        "toolbar_items": toolbar_out(look.choices.toolbar_items.as_ref(), others.get("toolbar_items")),
+        "filter_bar": look.choices.filter_bar,
     });
     let mut all = others.clone();
     if let Value::Object(ours) = ours {

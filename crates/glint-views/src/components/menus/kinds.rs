@@ -61,18 +61,21 @@ pub(crate) fn is_picture_file(e: &FileEntry) -> bool {
 }
 
 /// A picture Windows can set as the desktop background.
-pub(crate) fn can_wallpaper(e: &FileEntry) -> bool {
+#[must_use]
+pub fn can_wallpaper(e: &FileEntry) -> bool {
     !e.dir && on_disk(e) && has(WALLPAPER, e.ext())
 }
 
 /// A picture Glint shows behind its own window (`glint_model::wallpaper::KINDS`), there to be read each time it
 /// comes.
-pub(crate) fn can_backdrop(e: &FileEntry) -> bool {
+#[must_use]
+pub fn can_backdrop(e: &FileEntry) -> bool {
     !e.dir && readable(e) && glint_model::wallpaper::is_picture(&e.path)
 }
 
 /// A picture Glint turns in place.
-pub(crate) fn can_rotate(e: &FileEntry) -> bool {
+#[must_use]
+pub fn can_rotate(e: &FileEntry) -> bool {
     !e.dir && on_disk(e) && has(ROTATE, e.ext())
 }
 

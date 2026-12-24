@@ -1,29 +1,36 @@
 //! What the window's keys and buttons do: Glint's actions, which the list passes up to the window's root. They follow
 //! `glint-ui/src/workspace/chrome/handlers.rs`; where Files does something else, Files' way holds (spec, 13).
 
+use crate::commands::{self, RunCommand};
 use crate::window::FilesWindow;
 use crate::{compare, drives, file_actions, keys, pairs, settings_tab};
 use fg_views::choose_columns;
 use fg_views::layout_menu::{LayoutAdaptive, can_map, choose_view, resize, toggle_adaptive, toggle_disk_usage};
 use fg_views::settings;
+use fg_views::sort_menu::Pick;
 use fg_views::tab_bar;
 use fg_views::{choices, closing};
 use glint_core::shell::Deleting;
 use glint_explorer::explorer::{self, ClipboardMode, Explorer, NewItem, Tab};
+use glint_explorer::platform::secondary;
 use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
-use glint_kit::t;
+use glint_kit::{t, theme};
 use glint_model::entries::FileEntry;
+use glint_model::location::Location;
 use glint_model::mosaic::Side;
 use glint_model::paths::into_text;
-use glint_model::store::ViewMode;
+use glint_model::store::{Theme, ViewMode};
 use glint_views::components::address_bar::AddressBar;
 use glint_views::components::{disk_usage, hop, menus, palette, preview, time_machine};
 use glint_views::{clipboard, dialogs, marking, notices};
 use std::path::PathBuf;
 
 type Root = Stateful<Div>;
+
+/// Where someone finds out how GFiles works.
+const HELP: &str = "https://github.com/Musiker15/GFiles/tree/main/docs";
 
 /// Runs `act` on the explorer.
 pub(crate) fn explorer(cx: &mut App, act: impl FnOnce(&mut Explorer, &mut Context<Explorer>)) {
@@ -43,6 +50,8 @@ pub(crate) fn on_root(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     let root = tools(root, cx);
     let root = marks(root, cx);
     let root = file_actions::on_root(root, cx);
+    let root = switches(root, cx);
+    let root = of_the_list(root, cx);
     of_files(root, cx)
 }
 
@@ -272,6 +281,59 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &keys::FormatDrive, window, cx| drives::format_shown(window, cx)))
         .on_action(cx.listener(|_, _: &keys::CleanUpDrive, _, cx| drives::clean_up_shown(cx)))
         .on_action(cx.listener(|_, _: &keys::ToggleFullScreen, window, _| window.toggle_fullscreen()))
+}
+
+/// Files' commands for the settings, and those that open something of the app's own.
+fn switches(root: Root, cx: &mut Context<FilesWindow>) -> Root {
+    root.on_action(cx.listener(|_, run: &RunCommand, window, cx| commands::run(run.code, window, cx)))
+        .on_action(cx.listener(|this, _: &keys::ToggleFilterBar, window, cx| this.toggle_filter_bar(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::ToggleDotFiles, _, cx| {
+            choices::change(cx, |choices| choices.habits.dot_files = !choices.habits.dot_files);
+        }))
+        .on_action(cx.listener(|_, _: &keys::ToggleExtensions, _, cx| {
+            choices::change(cx, |choices| choices.habits.extensions = !choices.habits.extensions);
+        }))
+        .on_action(cx.listener(|_, _: &keys::SetLightTheme, _, cx| set_theme(Theme::Light, cx)))
+        .on_action(cx.listener(|_, _: &keys::SetDarkTheme, _, cx| set_theme(Theme::Dark, cx)))
+        .on_action(cx.listener(|_, _: &keys::SetWindowsTheme, _, cx| set_theme(Theme::System, cx)))
+        .on_action(cx.listener(|_, _: &keys::SwitchTheme, _, cx| {
+            let dark = theme::tokens(cx).dark;
+            set_theme(if dark { Theme::Light } else { Theme::Dark }, cx);
+        }))
+        .on_action(cx.listener(|_, _: &keys::CustomizeToolbar, window, cx| customize_toolbar(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::OpenHelp, _, cx| cx.open_url(HELP)))
+}
+
+/// The first window keeps the toolbar, so a later one sends there: to the page with the button for it.
+fn customize_toolbar(window: &mut Window, cx: &mut App) {
+    if secondary::is_secondary() {
+        secondary::open_main_settings(window, cx, Some("settings-context-menu"));
+    } else {
+        fg_views::toolbar::customize(window, cx);
+    }
+}
+
+/// What the list does itself while it has the keyboard, for a button of the toolbar and for a key that works anywhere.
+fn of_the_list(root: Root, cx: &mut Context<FilesWindow>) -> Root {
+    root.on_action(cx.listener(|_, _: &actions::SelectAll, _, cx| Pick::All.run(cx)))
+        .on_action(cx.listener(|_, _: &actions::OpenItem, _, cx| {
+            explorer(cx, |e, cx| e.open_selection(e.active_pane(), cx));
+        }))
+        .on_action(cx.listener(|_, _: &actions::OpenInNewTab, _, cx| {
+            explorer(cx, |e, cx| {
+                let chosen = e.active_tab().map(|tab| tab.rows.chosen(&tab.selection));
+                let folders = chosen.into_iter().flatten().filter(|entry| entry.dir);
+                let folders: Vec<_> = folders.map(|entry| Location::from_path(&entry.path)).collect();
+                for folder in folders {
+                    e.open_in_new_tab(folder, cx);
+                }
+            });
+        }))
+        .on_action(cx.listener(|this, _: &actions::FitColumns, window, cx| this.fit_columns(window, cx)))
+}
+
+fn set_theme(theme: Theme, cx: &mut App) {
+    state::update(cx, |settings| settings.theme = theme);
 }
 
 /// Pastes into the one folder that is selected, or into the folder shown with nothing selected, as Files does

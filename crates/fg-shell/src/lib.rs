@@ -12,6 +12,7 @@ mod actions;
 mod again;
 mod background;
 mod basket;
+mod commands;
 mod compare;
 mod drives;
 mod events;
@@ -132,6 +133,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     fg_theme::init(cx);
     keys::set();
     glint_keys::init(cx);
+    fg_views::keys::follow_keyboard(cx);
     core_bridge::init(cx);
     status_bar::init(cx);
     explorer::init(cx);
@@ -149,6 +151,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     settings_tab::init(cx);
     properties::init(cx);
     drives::init(cx);
+    commands::init(cx);
     file_actions::rows::init(cx);
     git::columns::init();
     look::init(cx);

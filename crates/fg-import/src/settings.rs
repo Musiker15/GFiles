@@ -1,7 +1,9 @@
 //! What Files' settings are in GFiles, and which have no counterpart there.
 
 use crate::defaults;
+use crate::keys::{Takes, read_keys, toolbar_here};
 use crate::layouts::{date_unit, folders, group_by, in_order, of_id, sort_key};
+use crate::toolbar::{Toolbar, first_toolbar, read_toolbar};
 use glint_model::columns::ColumnId;
 use glint_model::entries::{Folders, Sort};
 use glint_model::grid::{CARDS_DEFAULT, CARDS_SIZES, NAMES_DEFAULT, NAMES_SIZES, TILE_SIZES, TileSize};
@@ -10,7 +12,7 @@ use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use glint_model::num::nearest_f32;
 use glint_model::store::{Backdrop, Settings, Theme};
 use serde_json::{Map, Value};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// How narrow and how wide GFiles' sidebar can be, as Files'.
 const SIDEBAR: (f64, f64) = (180., 500.);
@@ -65,6 +67,12 @@ pub struct Choices {
     pub editor: Option<String>,
     /// Whether its button is there in every folder, not only in Git repositories.
     pub editor_everywhere: bool,
+    /// The keys someone changed: for a command, by its name, all it has instead of its first ones.
+    pub keys: BTreeMap<String, Vec<String>>,
+    /// The buttons of the toolbar, once someone changed them.
+    pub toolbar_items: Option<Toolbar>,
+    /// Whether the bar that filters the list is over it.
+    pub filter_bar: bool,
 }
 
 /// How lists behave in Files, but with dates and sizes written as before anyone has chosen, and with the names of the
@@ -102,6 +110,9 @@ impl Default for Choices {
             git: true,
             editor: None,
             editor_everywhere: false,
+            keys: BTreeMap::new(),
+            toolbar_items: None,
+            filter_bar: false,
         }
     }
 }
@@ -213,6 +224,12 @@ pub enum Set {
     StatusBar(bool),
     /// Whether the status bar counts files and folders apart.
     CountParts(bool),
+    /// The keys that were changed, by command.
+    Keys(BTreeMap<String, Vec<String>>),
+    /// The buttons of the toolbar, or none for the first ones.
+    ToolbarItems(Option<Toolbar>),
+    /// Whether the bar that filters the list is over it.
+    FilterBar(bool),
     /// The code editor that folders open in, by its id.
     Editor(Option<String>),
     /// Whether its button is there in every folder.
@@ -288,6 +305,9 @@ impl Set {
             },
             Self::StatusBar(_) => Self::StatusBar(look.choices.status_bar),
             Self::CountParts(_) => Self::CountParts(look.choices.files_and_folders),
+            Self::Keys(_) => Self::Keys(look.choices.keys.clone()),
+            Self::ToolbarItems(_) => Self::ToolbarItems(look.choices.toolbar_items.clone()),
+            Self::FilterBar(_) => Self::FilterBar(look.choices.filter_bar),
             Self::Editor(_) => Self::Editor(look.choices.editor.clone()),
             Self::EditorEverywhere(_) => Self::EditorEverywhere(look.choices.editor_everywhere),
             Self::Habit { key, .. } => Self::Habit {
@@ -370,6 +390,9 @@ impl Change {
             Set::ShownSection { key, shown } => show(&mut look.choices.hidden_sections, key, *shown),
             Set::StatusBar(shown) => look.choices.status_bar = *shown,
             Set::CountParts(apart) => look.choices.files_and_folders = *apart,
+            Set::Keys(keys) => look.choices.keys.clone_from(keys),
+            Set::ToolbarItems(items) => look.choices.toolbar_items.clone_from(items),
+            Set::FilterBar(shown) => look.choices.filter_bar = *shown,
             Set::Editor(editor) => look.choices.editor.clone_from(editor),
             Set::EditorEverywhere(on) => look.choices.editor_everywhere = *on,
             Set::Habit { key, on } => {
@@ -428,7 +451,7 @@ pub struct Mapped {
 /// What `files` change in a GFiles that is set as `now` and `look`. A setting that isn't in `files` has Files'
 /// default. One whose value makes no sense is left out.
 #[must_use]
-pub fn map(files: &Map<String, Value>, now: &Settings, look: &WindowLook) -> Mapped {
+pub fn map(files: &Map<String, Value>, now: &Settings, look: &WindowLook, takes: Takes<'_>) -> Mapped {
     let mut read = Reader {
         files,
         now,
@@ -437,6 +460,7 @@ pub fn map(files: &Map<String, Value>, now: &Settings, look: &WindowLook) -> Map
         mapped: Mapped::default(),
     };
     read.window();
+    read.commands(takes);
     read.items();
     read.habits();
     read.menus();
@@ -541,6 +565,30 @@ impl Reader<'_> {
         };
         self.set(Group::Look, apart.map(Set::CountParts));
         self.editor();
+    }
+
+    /// The keys, and the buttons of the toolbar.
+    fn commands(&mut self, takes: Takes<'_>) {
+        let shown = self.flag("ShowFilterHeader");
+        self.set(Group::Look, shown.map(Set::FilterBar));
+        if self.chosen("ActionsV2") {
+            let (keys, whole) = read_keys(&self.value("ActionsV2"), takes);
+            self.set(Group::Look, (!keys.is_empty()).then_some(Set::Keys(keys)));
+            if !whole {
+                self.without("ActionsV2");
+            }
+        }
+        if self.chosen("CustomToolbarItems")
+            && let Some(theirs) = read_toolbar(&self.value("CustomToolbarItems"))
+        {
+            // Files saves its own as well once someone opened the dialog.
+            let own = theirs.is_empty() || theirs == first_toolbar();
+            let (items, whole) = toolbar_here(theirs, takes);
+            self.set(Group::Look, Some(Set::ToolbarItems((!own).then_some(items))));
+            if !whole {
+                self.without("CustomToolbarItems");
+            }
+        }
     }
 
     /// `DevToolsSettingsService.cs`

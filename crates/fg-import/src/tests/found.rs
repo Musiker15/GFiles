@@ -1,4 +1,4 @@
-use super::{Dir, TAGS};
+use super::{ALL, Dir, TAGS};
 use crate::WindowLook;
 use crate::found::read_with;
 use crate::registry::Listed;
@@ -152,6 +152,7 @@ fn reads_the_files_of_this_pc() {
         &read.settings.unwrap_or_default(),
         &Settings::default(),
         &WindowLook::default(),
+        ALL,
     );
     let groups: Vec<_> = mapped.changes.iter().map(|change| change.group).collect();
     let without: Vec<_> = mapped.without.iter().map(|without| &without.key).collect();

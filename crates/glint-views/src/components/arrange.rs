@@ -177,7 +177,8 @@ impl Arranged {
     }
 
     /// Whether the groups stand from the last to the first: dates do unless someone turned them.
-    fn groups_descending(&self) -> bool {
+    #[must_use]
+    pub fn groups_descending(&self) -> bool {
         self.group.desc.unwrap_or_else(|| self.dated())
     }
 

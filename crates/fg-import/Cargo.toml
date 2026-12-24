@@ -14,7 +14,7 @@ workspace = true
 glint-model = { path = "../glint-model" }
 glint-core = { path = "../glint-core" }
 glint-win = { path = "../glint-win" }
-windows = { workspace = true, features = ["Win32_Security", "Win32_Storage_FileSystem"] }
+windows = { workspace = true, features = ["Win32_Security", "Win32_Storage_FileSystem", "Win32_UI_Input_KeyboardAndMouse"] }
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 # The settings export of Files is a zip. The version is glint-core's.

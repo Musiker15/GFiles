@@ -1,6 +1,7 @@
 //! The part of the home page for the tags: a card for each, with the files that have it (`FileTagsWidget.xaml`).
 
 use super::{GAP, HomeEvent, HomePage, Part, RADIUS, SMALL, TEXT};
+use crate::hop;
 use crate::sidebar::{find_marked, id_of, left_out};
 use fg_theme::FilesPalette;
 use glint_explorer::state;
@@ -75,15 +76,14 @@ impl HomePage {
         let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
         let search = find_marked(label);
         let chip = row_start()
+            .relative()
             .id(id_of("fg-home-label", &label.name))
             .role(Role::Button)
             .aria_label(label.name.clone())
             .tab_index(0)
-            .test_support()
             .hover(move |style| style.bg(hover))
             .active(move |style| style.bg(held))
             .focus_visible(move |style| style.bg(hover))
-            .on_click(cx.listener(move |_, _, _, cx| cx.emit(HomeEvent::Search(search.clone()))))
             .h(px(24.))
             .min_w_0()
             .px(px(8.))
@@ -93,7 +93,11 @@ impl HomePage {
             .text_color(p.text)
             .child(div().flex_none().size(px(8.)).rounded_full().bg(rgb(label.color)))
             .child(div().min_w_0().truncate().child(label.name.clone()));
-        div().min_w_0().rounded(px(12.)).child(chip)
+        let search = cx.listener(move |_, _, _, cx| cx.emit(HomeEvent::Search(search.clone())));
+        div()
+            .min_w_0()
+            .rounded(px(12.))
+            .child(hop::pressed(chip, label.name.clone(), search).test_support())
     }
 
     /// A tag with its files, the latest first.

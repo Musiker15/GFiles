@@ -8,7 +8,8 @@
 //! nothing handles does nothing.
 
 use glint_model::mosaic::Side;
-use gpui_kit::{Action, App, KeyBinding, KeyBindingContextPredicate};
+use gpui_kit::{Action, App, Global, KeyBinding, KeyBindingContextPredicate};
+use std::ops::Range;
 use std::rc::Rc;
 use std::sync::{Arc, PoisonError, RwLock};
 
@@ -648,7 +649,30 @@ pub fn init(cx: &mut App) {
     for problem in refused {
         glint_core::crash::note(format_args!("skipping a key binding GPUI can't parse: {problem}"));
     }
+    let begin = cx.key_bindings().borrow().bindings().len();
+    cx.set_global(Bound(begin..begin + bindings.len()));
     cx.bind_keys(bindings);
+}
+
+/// Where the keys that [`init`] bound are among all that are.
+struct Bound(Range<usize>);
+
+impl Global for Bound {}
+
+/// Binds the keys as [`bindings`] has them now, in the place of those bound before: for an app that calls
+/// [`set_app_bindings`] again while it runs. What other parts bind stays, before and after them. Does nothing before
+/// [`init`].
+pub fn rebind(cx: &mut App) {
+    let Some(Bound(old)) = cx.try_global::<Bound>() else {
+        return;
+    };
+    let old = old.clone();
+    let (new, _) = load(cx);
+    let mut all: Vec<KeyBinding> = cx.key_bindings().borrow().bindings().cloned().collect();
+    cx.set_global(Bound(old.start..old.start + new.len()));
+    all.splice(old, new);
+    cx.clear_key_bindings();
+    cx.bind_keys(all);
 }
 
 #[cfg(test)]
@@ -725,6 +749,40 @@ mod tests {
         assert_eq!(table.len(), glints.len() + ADDED.len() - 2);
         set_app_bindings(&[], &[]);
         assert_eq!(now(), glints);
+    }
+
+    #[gpui_kit::test]
+    fn keys_bound_again_take_the_place_of_the_old_ones(cx: &mut gpui_kit::TestAppContext) {
+        let names = |cx: &App| {
+            let map = cx.key_bindings();
+            let map = map.borrow();
+            map.bindings()
+                .map(|bound| (format!("{:?}", bound.keystrokes()), bound.action().name()))
+                .collect::<Vec<_>>()
+        };
+        cx.update(|cx| {
+            let other = |keys| KeyBinding::new(keys, Undo, Some("Other"));
+            cx.bind_keys([other("ctrl-1")]);
+            init(cx);
+            cx.bind_keys([other("ctrl-2")]);
+            let before = names(cx);
+            rebind(cx);
+            assert_eq!(names(cx), before);
+            // As if the app had taken all but one out.
+            let one = KeyBinding::new("ctrl-9", Up, Some("Workspace"));
+            let count = bindings().count();
+            let mut all: Vec<KeyBinding> = cx.key_bindings().borrow().bindings().cloned().collect();
+            all.splice(1..=count, [one]);
+            cx.clear_key_bindings();
+            cx.bind_keys(all);
+            cx.set_global(Bound(1..2));
+            rebind(cx);
+            assert_eq!(
+                names(cx),
+                before,
+                "the old one is gone, and the others are where they were"
+            );
+        });
     }
 
     /// The names are the process's, and no other test here reads them.

@@ -2,25 +2,27 @@
 
 use super::*;
 use crate::look::{self, Look};
+use fg_import::{Stands, ToolItem};
 use fg_views::choices::{self, Choices, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar::{set_width, width};
 use glint_model::grid::{cards_size, names_size, set_cards_size, set_names_size};
 use glint_model::habits::{Dates, FirstLayout, Habits, Sizes, habits};
+use glint_model::store::ViewMode;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// A folder of the test's own, gone when it ends.
-struct Dir(PathBuf);
+pub(super) struct Dir(PathBuf);
 
 impl Dir {
-    fn new(name: &str) -> Self {
+    pub(super) fn new(name: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("fg-look-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
     }
 
-    fn file(&self) -> PathBuf {
+    pub(super) fn file(&self) -> PathBuf {
         self.0.join("gfiles.json")
     }
 }
@@ -82,6 +84,19 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         git: false,
         editor: Some("zed".into()),
         editor_everywhere: true,
+        keys: [
+            ("SortByName".to_string(), vec!["ctrl-alt-n".to_string()]),
+            ("DeleteItem".to_string(), Vec::new()),
+        ]
+        .into(),
+        toolbar_items: Some(
+            [(
+                "AlwaysVisible".to_string(),
+                vec![ToolItem::new(Stands::Command("CutItem".into()))],
+            )]
+            .into(),
+        ),
+        filter_bar: true,
     };
     visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);
@@ -318,4 +333,46 @@ fn the_language_is_read_without_the_rest_of_the_file() {
         std::fs::write(&file, text).unwrap();
         assert_eq!(look::language_in(&file).as_deref(), language, "{text}");
     }
+}
+
+#[gpui_kit::test]
+fn what_a_newer_version_has_in_the_toolbar_stays_in_the_file(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let dir = Dir::new("newer");
+    let kept =
+        r#"{"toolbar_items": {"Tomorrow": [{"CommandCode": "X"}], "AlwaysVisible": [{"CommandCode": "CutItem"}]}}"#;
+    std::fs::write(dir.file(), kept).unwrap();
+    let mut visual = open_with(cx, &dir.file());
+    visual.update(|_, cx| set_width(cx, px(320.)));
+    wait(&mut visual, 600);
+    let text = std::fs::read_to_string(dir.file()).unwrap();
+    let read: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(read["sidebar_width"], 320., "it was written again");
+    assert_eq!(read["toolbar_items"]["Tomorrow"][0]["CommandCode"], "X");
+    assert_eq!(read["toolbar_items"]["AlwaysVisible"][0]["CommandCode"], "CutItem");
+}
+
+#[gpui_kit::test]
+fn a_later_window_takes_the_keys_and_the_toolbar_of_the_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| {
+        choices::change(cx, |choices| choices.filter_bar = true);
+        look::take_over(
+            br#"{"keys": {"LayoutGrid": ["f8"]}, "toolbar_items": {"AlwaysVisible": []}, "filter_bar": false}"#,
+            cx,
+        );
+        assert_eq!(choices(cx).keys["LayoutGrid"], ["f8"]);
+        assert!(choices(cx).filter_bar, "that is this window's");
+        look::take_over(b"{\"keys\": {", cx);
+        assert_eq!(choices(cx).keys["LayoutGrid"], ["f8"], "half a file says nothing");
+    });
+    frame(&mut visual);
+    assert!(!testing::has_id(&mut visual, "fg-tool-CutItem"));
+    press(&mut visual, "f8");
+    assert_eq!(
+        read(&mut visual, |e| e.active_tab().map(|tab| tab.view)),
+        Some(ViewMode::Grid)
+    );
+    visual.update(|_, cx| choices::change(cx, |choices| *choices = Choices::default()));
 }

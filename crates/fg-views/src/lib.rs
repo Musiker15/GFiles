@@ -9,8 +9,12 @@ pub mod choices;
 pub mod choose_columns;
 pub mod closing;
 pub mod command_bar;
+pub mod commands;
 mod drops;
+pub mod filter_bar;
 pub mod home;
+pub mod hop;
+pub mod keys;
 pub mod layout_menu;
 pub mod nav_toolbar;
 pub mod place;
@@ -21,6 +25,7 @@ pub mod sort_menu;
 pub mod sources;
 pub mod split;
 pub mod tab_bar;
+pub mod toolbar;
 
 #[cfg(test)]
 mod testing;

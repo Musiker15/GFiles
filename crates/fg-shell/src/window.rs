@@ -10,6 +10,7 @@ use fg_theme::{FilesPalette, palette};
 use fg_views::choices::{self, choices};
 use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
+use fg_views::filter_bar::{FilterBar, FilterBarEvent};
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::{self, NavToolbar};
 use fg_views::settings;
@@ -48,6 +49,8 @@ pub struct FilesWindow {
     pub(crate) sidebar: Entity<FilesSidebar>,
     pub(crate) sidebar_shown: bool,
     pub(crate) commands: Entity<FilesCommandBar>,
+    /// The bar that filters the list, shown once someone wants it.
+    filter: Entity<FilterBar>,
     /// The views of each pane there is, by its number ([`pairs`]).
     pub(crate) panes: [Option<PaneViews>; 2],
     make_home: MakeHome,
@@ -61,6 +64,8 @@ pub struct FilesWindow {
     pub(crate) hop: Entity<HopOverlay>,
     /// What the status line of each pane says of its repository.
     git_lines: [Entity<GitLine>; 2],
+    /// The list was asked to fit its columns.
+    fitting: bool,
     /// The active tab, as of the last change to the tabs.
     active_tab: Option<TabId>,
     /// Gone with the window: Windows then knows it takes no files any more.
@@ -98,8 +103,7 @@ impl FilesWindow {
             home,
             queue,
         } = parts;
-        let page = home(window, cx);
-        let first = PaneViews::new(0, page, window, cx);
+        let first = PaneViews::new(0, home(window, cx), window, cx);
         let explorer = explorer::explorer(cx);
         let (usage, moments) = (disk_usage::shared(cx), time_machine::shared(cx));
         let menus = cx.new(MenuHost::new);
@@ -108,7 +112,7 @@ impl FilesWindow {
             queue.hang_from(tab_bar::HEIGHT + nav_toolbar::HEIGHT + OVER_QUEUE, cx);
         });
         core_bridge::register_window(cx, core_bridge::MAIN, window);
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             cx.on_release(|_, cx| {
                 core_bridge::unregister_window(cx, core_bridge::MAIN);
                 cx.defer(properties::close_all);
@@ -174,7 +178,8 @@ impl FilesWindow {
                 this.on_drawer(event, window, cx);
             }),
         ];
-        let look = look::of_start(cx);
+        let filter = Self::bars(&mut subscriptions, window, cx);
+        let sidebar_shown = look::of_start(cx).sidebar_open;
         look::belongs_to(cx.weak_entity(), cx);
         closing::watch_queue(cx, &queue);
         pairs::make_room(pairs::has_room(window), cx);
@@ -186,8 +191,9 @@ impl FilesWindow {
             tabs: cx.new(|cx| TabBar::new(window, cx)),
             nav,
             sidebar,
-            sidebar_shown: look.sidebar_open,
+            sidebar_shown,
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
+            filter,
             panes: [Some(first), None],
             make_home: home,
             info: None,
@@ -197,6 +203,7 @@ impl FilesWindow {
             before_drawer: None,
             hop: cx.new(|cx| HopOverlay::new(window, cx)),
             git_lines: [cx.new(GitLine::new), cx.new(GitLine::new)],
+            fitting: false,
             active_tab: None,
             _drop_target: Self::take_drops(window, cx),
             _subscriptions: subscriptions,
@@ -284,6 +291,44 @@ impl FilesWindow {
         self.follow_drawer(cx);
         self.follow_git(cx);
         cx.notify();
+    }
+
+    /// The bar that filters the list, with what is done about what it says, and about what changes the bar over it.
+    fn bars(subscriptions: &mut Vec<Subscription>, window: &mut Window, cx: &mut Context<Self>) -> Entity<FilterBar> {
+        let bar = cx.new(|cx| FilterBar::new(window, cx));
+        subscriptions.push(cx.subscribe_in(&bar, window, |this, _, event, window, cx| match event {
+            FilterBarEvent::ToList => this.focus_files(window, cx),
+            FilterBarEvent::Close => this.toggle_filter_bar(window, cx),
+        }));
+        // Whether there is a repository, and an editor, is known only there.
+        let hub = git::hub(cx);
+        subscriptions.push(cx.observe(&hub, |this, _, cx| {
+            this.commands.update(cx, FilesCommandBar::look_again);
+        }));
+        bar
+    }
+
+    /// Has the list fit its columns, which only it can: with the keyboard in it, it hears of it.
+    pub(crate) fn fit_columns(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // It is back here because no list took it.
+        if std::mem::replace(&mut self.fitting, true) {
+            return;
+        }
+        self.focus_files(window, cx);
+        window.dispatch_action(Box::new(glint_kit::actions::FitColumns), cx);
+        // After that.
+        cx.defer_in(window, |this, _, _| this.fitting = false);
+    }
+
+    /// Shows the bar that filters the list, with the keyboard in it, or takes it away with what it filtered by.
+    pub(crate) fn toggle_filter_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        choices::change(cx, |choices| choices.filter_bar = !choices.filter_bar);
+        if choices(cx).filter_bar && !Self::shows_home(cx) {
+            self.filter.update(cx, |bar, cx| bar.focus(window, cx));
+        } else {
+            actions::explorer(cx, |e, cx| e.set_filter("", None, cx));
+            self.focus_files(window, cx);
+        }
     }
 
     /// Something that is kept beside the window's look was chosen.
@@ -389,6 +434,9 @@ impl FilesWindow {
             })
             .when(!home && choices(cx).toolbar, |page| {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.commands.clone()))
+            })
+            .when(!home && choices(cx).filter_bar, |page| {
+                page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.filter.clone()))
             })
             .child(
                 div()

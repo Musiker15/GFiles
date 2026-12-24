@@ -2,6 +2,7 @@
 //! address bar (crumbs, typed paths, search) drawn as Files' pill. Measures are Files v4.4's
 //! (`UserControls/NavigationToolbar.xaml`, `Files.App.Controls/Omnibar/Omnibar.xaml`).
 
+use crate::hop;
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
@@ -97,10 +98,10 @@ impl NavToolbar {
 
     /// Files' status centre button (`NavigationToolbar.xaml:456-494`): how many tasks run in a ring that shows how far
     /// they are, or its sign once all are done.
-    fn status_button(queue: Progress, p: &FilesPalette, cx: &Context<Self>) -> Button {
+    fn status_button(queue: Progress, p: &FilesPalette, cx: &Context<Self>) -> Div {
         let label = queue.label();
         let button = if queue.running == 0 {
-            Self::button("fg-status-center", IconName::Copy, label)
+            Self::button("fg-status-center", IconName::Copy, label.clone())
         } else {
             let ring = ProgressCircle::new("fg-status-ring")
                 .value(nearest_f32(usize_from_u64(queue.percent)))
@@ -121,10 +122,11 @@ impl NavToolbar {
                 .w(BUTTON_WIDTH)
                 .h(BUTTON_HEIGHT)
                 .accessibility_label(label.clone())
-                .tooltip(label)
+                .tooltip(label.clone())
                 .child(div().relative().size(RING).child(ring).child(count))
         };
-        button.on_click(cx.listener(|_, _, _, cx| cx.emit(NavToolbarEvent::ShowQueue)))
+        let show = cx.listener(|_, _, _, cx| cx.emit(NavToolbarEvent::ShowQueue));
+        hop::button(button, label, true, show)
     }
 
     fn button(id: &'static str, sign: IconName, label: SharedString) -> Button {
@@ -164,29 +166,36 @@ impl Render for NavToolbar {
             .px(ENDS)
             .gap(GAP)
             .bg(p.mica_layer)
-            .child(
-                Self::button("fg-nav-sidebar", IconName::PanelLeft, t!("Show or hide the sidebar"))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(NavToolbarEvent::ToggleSidebar))),
-            )
-            .child(
-                Self::button("fg-nav-back", back_icon(), t!("Back"))
-                    .disabled(!back)
-                    .on_click(move |_, _, cx| to_back.update(cx, |e, cx| e.go_back(cx).detach())),
-            )
-            .child(
-                Self::button("fg-nav-forward", forward_icon(), t!("Forward"))
-                    .disabled(!forward)
-                    .on_click(move |_, _, cx| to_forward.update(cx, |e, cx| e.go_forward(cx).detach())),
-            )
-            .child(
-                Self::button("fg-nav-up", IconName::ArrowUp, t!("Up"))
-                    .disabled(!up)
-                    .on_click(move |_, _, cx| to_up.update(cx, |e, cx| e.go_up(cx).detach())),
-            )
-            .child(
-                Self::button("fg-nav-refresh", IconName::RotateCw, t!("Refresh"))
-                    .on_click(cx.listener(|_, _, _, cx| cx.emit(NavToolbarEvent::Refresh))),
-            )
+            .child(hop::button(
+                Self::button("fg-nav-sidebar", IconName::PanelLeft, t!("Show or hide the sidebar")),
+                t!("Show or hide the sidebar"),
+                true,
+                cx.listener(|_, _, _, cx| cx.emit(NavToolbarEvent::ToggleSidebar)),
+            ))
+            .child(hop::button(
+                Self::button("fg-nav-back", back_icon(), t!("Back")),
+                t!("Back"),
+                back,
+                move |_, _, cx| to_back.update(cx, |e, cx| e.go_back(cx).detach()),
+            ))
+            .child(hop::button(
+                Self::button("fg-nav-forward", forward_icon(), t!("Forward")),
+                t!("Forward"),
+                forward,
+                move |_, _, cx| to_forward.update(cx, |e, cx| e.go_forward(cx).detach()),
+            ))
+            .child(hop::button(
+                Self::button("fg-nav-up", IconName::ArrowUp, t!("Up")),
+                t!("Up"),
+                up,
+                move |_, _, cx| to_up.update(cx, |e, cx| e.go_up(cx).detach()),
+            ))
+            .child(hop::button(
+                Self::button("fg-nav-refresh", IconName::RotateCw, t!("Refresh")),
+                t!("Refresh"),
+                true,
+                cx.listener(|_, _, _, cx| cx.emit(NavToolbarEvent::Refresh)),
+            ))
             .child(
                 row()
                     .id("fg-omnibar")

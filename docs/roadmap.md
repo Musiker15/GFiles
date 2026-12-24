@@ -19,6 +19,7 @@ As of 23 December 2026. Stages 1, 2 and 3a are done.
 - Dragging files between panes, tabs, the sidebar and other apps.
 - The info pane with a preview of pictures, PDFs, text and more.
 - The command palette, the basket, hop mode, labels and tags.
+- Keys and buttons of the toolbar that you can change, and a bar that filters the list ([check](stage-3e-check.md)).
 - New folder, cut, copy, paste, rename and delete, with undo and an optional copy queue.
 - Your tabs, split ones included, the window's place and the sidebar's width come back at the next start.
 - One GFiles runs. Starting it again, `Win+E` and folders from other programs go to the window that is open.
@@ -41,14 +42,6 @@ As of 23 December 2026. Stages 1, 2 and 3a are done.
 This is every gap we know of, checked against the code on 23 December 2026, under the stage that is to close it. If one of
 the smaller gaps turns out to have no good fix, it moves to the last list with the reason.
 
-
-### Stage 3e: keys, toolbar and commands
-
-- Keys you can change and a toolbar you can arrange, and both in the import.
-- Commands for the theme, extensions, files starting with a dot, the filter header, the details pane and clearing the
-  selection.
-- Hop mode doesn't mark the home page's tiles or the toolbars' buttons.
-- F1 opens Glint's list of keys instead of help for GFiles.
 
 ### Stage 3f: tabs, panes and windows
 
@@ -167,8 +160,8 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3b | All the columns of Files, sorting and grouping by them, groups by day, month or year, files before folders or among them, columns as wide as what is in them, the layouts of single folders in the import ([check](stage-3b-check.md)) | done |
 | 3c | The rest of the [actions of Files](feature-parity.md) on files and folders, among them shortcuts, a folder made from the selection, redo and alternate data streams ([check](stage-3c-check.md)) | done |
 | 3d | Git, with its columns and a settings page of its own ([check](stage-3d-check.md)) | done |
-| 3e | Keys you can change, a toolbar you can arrange, a command for every switch | next |
-| 3f | More than two panes in a tab, tabs you can drag out into a window, two panes in every new tab, the buttons for tabs and running operations, a compact window | planned |
+| 3e | Keys you can change, a toolbar you can arrange, a command for every switch, a bar that filters the list ([check](stage-3e-check.md)) | done |
+| 3f | More than two panes in a tab, tabs you can drag out into a window, two panes in every new tab, the buttons for tabs and running operations, a compact window | next |
 | 3g | The Shelf, a library's folders as one list, folder aliases, a sidebar you can rearrange | planned |
 | 3h | Themes you can make and import, with the colors and the background picture of Files | planned |
 | 3i | GFiles in the Open and Save dialogs of other programs, and what else Glint has and GFiles doesn't | planned |

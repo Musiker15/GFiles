@@ -39,6 +39,7 @@ mod from_files;
 mod git;
 mod info;
 mod integration;
+mod keys;
 mod launches;
 mod look;
 mod menu;
@@ -189,6 +190,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::settings_tab::init(cx);
         crate::properties::init(cx);
         crate::drives::init(cx);
+        crate::commands::init(cx);
         crate::file_actions::rows::init(cx);
         crate::git::columns::init();
         // Never the one of this PC.
@@ -348,7 +350,7 @@ fn ctrl_c_and_the_command_bars_button_copy_the_selection(cx: &mut TestAppContext
         if by_key {
             press(&mut visual, "ctrl-c");
         } else {
-            visual.update(|window, cx| window.click("fg-copy", cx));
+            visual.update(|window, cx| window.click("fg-tool-CopyItem", cx));
             frame(&mut visual);
         }
         let held = disk.clipboard().map(|held| held.paths);

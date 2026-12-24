@@ -51,3 +51,10 @@ pub(crate) const TAGS: &str = r##"{"FileTagList":[
     {"TagName":"Garden","ColorString":"#FF0072BD","Uid":"11111111-aaaa-4aaa-8aaa-111111111111"},
     {"TagName":"Bills","ColorString":"#D95319","Uid":"22222222-bbbb-4bbb-8bbb-222222222222"}
 ]}"##;
+
+/// Every command and every key can come along.
+const ALL: crate::Takes<'_> = crate::Takes {
+    command: &|_| true,
+    key: &|_| true,
+    first: &|_| Vec::new(),
+};

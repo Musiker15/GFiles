@@ -112,7 +112,7 @@ file_actions! {
 }
 
 /// What the active tab shows, for the rules.
-fn shown(cx: &App) -> Shown {
+pub(crate) fn shown(cx: &App) -> Shown {
     let explorer = explorer::explorer(cx).read(cx);
     explorer.active_tab().map_or_else(Shown::default, |tab| {
         let folder = tab.shows_a_folder() && tab.archive().is_none() && !tab.is_closed() && !tab.is_recycle_bin();

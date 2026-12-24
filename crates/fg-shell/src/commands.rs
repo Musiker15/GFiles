@@ -1,0 +1,1140 @@
+//! Every command there is a key or a button for, under the name Files gives it (`CommandCodes`), or one of our own where
+//! Files has none. The keys someone chose, the toolbar and what comes over from Files go by these names. A command that
+//! Glint or the window answers as an action is that action. The others are done here.
+
+use crate::actions::explorer;
+use crate::file_actions::rules::{self, Shown};
+use crate::file_actions::{self, FileAction};
+use crate::{drives, keys};
+use fg_import::Takes;
+use fg_views::commands::{self, Command};
+use fg_views::keys::Chosen;
+use fg_views::layout_menu::{LayoutAdaptive, LayoutChoice};
+use fg_views::sort_menu::Pick;
+use glint_core::shell::QuarterTurn;
+use glint_explorer::explorer::{self, NavOptions};
+use glint_explorer::{core_bridge, state};
+use glint_kit::actions as glint;
+use glint_kit::kit::prelude::*;
+use glint_kit::t;
+use glint_model::archives::CompressFormat;
+use glint_model::columns::ColumnId;
+use glint_model::english;
+use glint_model::entries::{FileEntry, Folders, SortKey, is_recycled};
+use glint_model::groups::{DateUnit, GroupBy};
+use glint_model::location::{Location, Place};
+use glint_model::paths::into_text;
+use glint_model::store::ViewMode;
+use glint_views::components::arrange::{Arrange, Arranged};
+use glint_views::components::command_bar::Facts;
+use glint_views::components::menus::{self, MenuEvent, can_backdrop, can_rotate, can_wallpaper, on_disk};
+use glint_views::components::palette;
+use glint_views::components::sidebar::pins;
+use glint_views::notices;
+use std::path::PathBuf;
+use std::sync::LazyLock;
+
+/// Does the command of this name, one that has no action of its own.
+#[derive(Clone, PartialEq, Eq, Debug, Action)]
+#[action(namespace = gfiles, no_json)]
+pub(crate) struct RunCommand {
+    pub(crate) code: &'static str,
+}
+
+/// How a command is done, and when.
+#[derive(Clone, Copy)]
+enum Does {
+    /// As its action, which what has the keyboard answers, when this says so.
+    Action(fn(&Now, &App) -> bool),
+    /// As this one of the actions on files and folders, by their rules.
+    File(FileAction),
+    /// With the list: sorted, grouped or selected another way.
+    List(Pick),
+    /// Groups it by this date, each group as long as this.
+    Dates(GroupBy, DateUnit),
+    /// As this event of a menu. None where it doesn't fit.
+    Menu(fn(&Now) -> Option<MenuEvent>),
+    /// This, whenever something of [`Now`] says so.
+    Do(fn(&Now) -> bool, fn(&mut Window, &mut App)),
+}
+
+/// What is shown and selected.
+struct Now<'a> {
+    facts: Facts,
+    /// The folder, where there is one to make something in.
+    folder: Option<PathBuf>,
+    chosen: Vec<&'a FileEntry>,
+    /// For the actions on files.
+    shown: Shown,
+    /// It is only asked what fits, so nothing has the paths written down for it: there can be a hundred thousand.
+    only_asked: bool,
+    /// The folder isn't empty.
+    some_entries: bool,
+}
+
+impl<'a> Now<'a> {
+    fn read(only_asked: bool, cx: &'a App) -> Self {
+        let mapped = LayoutChoice::of(cx) == LayoutChoice::DiskMap;
+        let explorer = explorer::explorer(cx).read(cx);
+        let facts = Facts::read(explorer, mapped, state::settings(cx));
+        let tab = explorer.active_tab();
+        Self {
+            folder: tab
+                .filter(|_| facts.can_make() && !facts.access.read_only)
+                .map(|tab| tab.location.to_path_buf()),
+            chosen: tab.map(|tab| tab.rows.chosen(&tab.selection)).unwrap_or_default(),
+            shown: file_actions::shown(cx),
+            only_asked,
+            some_entries: tab.is_some_and(|tab| !tab.entries().is_empty()),
+            facts,
+        }
+    }
+
+    fn one(&self) -> Option<&'a FileEntry> {
+        match *self.chosen.as_slice() {
+            [one] => Some(one),
+            _ => None,
+        }
+    }
+
+    /// The paths of what is selected, where something is and `fits` says so of all of it. None are in it where it is only
+    /// asked.
+    fn all(&self, fits: impl Fn(&FileEntry) -> bool) -> Option<Vec<PathBuf>> {
+        let fit = !self.chosen.is_empty() && self.chosen.iter().all(|entry| fits(entry));
+        let taken = if self.only_asked { 0 } else { self.chosen.len() };
+        fit.then(|| self.chosen.iter().take(taken).map(|entry| entry.path.clone()).collect())
+    }
+
+    /// The folder selected, or the one shown where nothing is.
+    fn a_folder(&self) -> Option<Location> {
+        match self.chosen.as_slice() {
+            [] => self.folder.as_deref().map(Location::from_path),
+            [one] if one.dir && on_disk(one) => Some(Location::from_path(&one.path)),
+            _ => None,
+        }
+    }
+}
+
+fn texts(paths: Vec<PathBuf>) -> Vec<String> {
+    paths.into_iter().map(into_text).collect()
+}
+
+fn always(_: &Now, _: &App) -> bool {
+    true
+}
+
+fn some(now: &Now, _: &App) -> bool {
+    !now.chosen.is_empty()
+}
+
+/// Something is selected and can be changed.
+fn some_to_change(now: &Now, _: &App) -> bool {
+    !now.chosen.is_empty() && !now.facts.access.read_only
+}
+
+fn in_a_folder(now: &Now, _: &App) -> bool {
+    now.folder.is_some()
+}
+
+fn a_list(now: &Now, _: &App) -> bool {
+    now.facts.can_view()
+}
+
+fn two_panes(_: &Now, cx: &App) -> bool {
+    explorer::explorer(cx).read(cx).is_split()
+}
+
+fn formats_drive(_: &Now, cx: &App) -> bool {
+    drives::can(keys::FormatDrive.name(), cx).unwrap_or(false)
+}
+
+fn cleans_drive(_: &Now, cx: &App) -> bool {
+    drives::can(keys::CleanUpDrive.name(), cx).unwrap_or(false)
+}
+
+fn compress(now: &Now, format: CompressFormat) -> Option<MenuEvent> {
+    let paths = texts(now.all(on_disk).filter(|_| now.folder.is_some())?);
+    Some(MenuEvent::Compress { paths, format })
+}
+
+fn rotate(now: &Now, turn: QuarterTurn) -> Option<MenuEvent> {
+    let paths = now.all(can_rotate)?;
+    Some(MenuEvent::Rotate { paths, turn })
+}
+
+/// Everything of the Recycle Bin, what a filter hides as well.
+fn all_of_the_bin(cx: &App) -> Vec<PathBuf> {
+    let tab = explorer::explorer(cx).read(cx).active_tab();
+    let entries = tab.map(explorer::Tab::entries).unwrap_or_default();
+    entries
+        .iter()
+        .filter(|entry| is_recycled(entry))
+        .map(|entry| entry.path.clone())
+        .collect()
+}
+
+/// The Recycle Bin is shown, and something is in it.
+fn full_bin(now: &Now) -> bool {
+    now.facts.access.bin && now.some_entries
+}
+
+fn restore_all(_: &mut Window, cx: &mut App) {
+    let paths = all_of_the_bin(cx);
+    if !paths.is_empty() {
+        menus::run(MenuEvent::Restore { paths }, cx);
+    }
+}
+
+fn run_as_admin(window: &mut Window, cx: &mut App) {
+    let one = Now::read(false, cx).one().map(|one| one.path.clone());
+    let (Some(one), Some(main)) = (one, core_bridge::main_window(cx)) else {
+        return;
+    };
+    let work = glint_core::shell::run_as_admin(main, one);
+    notices::report(t!("Couldn't run it as administrator"), work, window, cx);
+}
+
+fn is_program(now: &Now) -> bool {
+    const PROGRAMS: &[&str] = &["exe", "bat", "cmd", "msi", "com"];
+    now.one()
+        .is_some_and(|one| !one.dir && on_disk(one) && PROGRAMS.contains(&one.ext()))
+}
+
+fn in_the_other_pane(_: &mut Window, cx: &mut App) {
+    if let Some(folder) = Now::read(false, cx).a_folder() {
+        explorer(cx, |e, cx| e.open_in_other_pane(folder, None, cx).detach());
+    }
+}
+
+fn toggle_pin(window: &mut Window, cx: &mut App) {
+    if let Some(folder) = Now::read(false, cx).a_folder() {
+        pins::toggle(&folder, window, cx);
+    }
+}
+
+fn go_home(_: &mut Window, cx: &mut App) {
+    let home = Location::Place(Place::ThisPc);
+    explorer(cx, |e, cx| e.navigate(home, NavOptions::default(), cx));
+}
+
+struct Row {
+    command: Command,
+    does: Does,
+}
+
+/// A command that is an action of its own.
+macro_rules! action {
+    ($code:literal, $what:literal, $sign:ident, $action:expr, $when:expr) => {
+        Row {
+            command: Command {
+                code: $code,
+                what: english!($what),
+                sign: IconName::$sign,
+                action: || Box::new($action),
+            },
+            does: Does::Action($when),
+        }
+    };
+}
+
+/// One of [`FileAction`].
+macro_rules! file {
+    ($code:literal, $which:ident) => {
+        Row {
+            command: Command {
+                code: $code,
+                what: FileAction::$which.words(),
+                sign: FileAction::$which.icon(),
+                action: || FileAction::$which.command(),
+            },
+            does: Does::File(FileAction::$which),
+        }
+    };
+}
+
+/// A command done here.
+macro_rules! own {
+    ($code:literal, $what:literal, $sign:ident, $does:expr) => {
+        Row {
+            command: Command {
+                code: $code,
+                what: english!($what),
+                sign: IconName::$sign,
+                action: || Box::new(RunCommand { code: $code }),
+            },
+            does: $does,
+        }
+    };
+}
+
+/// The list sorted or grouped.
+macro_rules! arranged {
+    ($code:literal, $what:literal, $sign:ident, $how:expr) => {
+        own!($code, $what, $sign, Does::List(Pick::Arrange($how)))
+    };
+}
+
+const DELETED: GroupBy = GroupBy::Column(ColumnId::Deleted);
+
+/// In the order the dialog for the toolbar lists them.
+static TABLE: &[Row] = &[
+    // FileSystem
+    file!("AddItem", NewItem),
+    action!("CreateFolder", "New folder", FolderPlus, glint::NewFolder, in_a_folder),
+    own!(
+        "CreateFile",
+        "New text document",
+        FilePlus,
+        Does::Menu(|now| { now.folder.as_ref().map(|_| MenuEvent::NewTextDocument) })
+    ),
+    file!("CreateFolderWithSelection", FolderWithSelection),
+    file!("CreateShortcut", Shortcut),
+    file!("CreateShortcutFromDialog", NewShortcut),
+    file!("CreateAlternateDataStream", Stream),
+    action!("CutItem", "Cut", Scissors, glint::Cut, some_to_change),
+    action!("CopyItem", "Copy", Copy, glint::Copy, some),
+    action!("CopyItemPath", "Copy path", ClipboardCopy, glint::CopyPath, a_list),
+    action!(
+        "CopyItemPathWithQuotes",
+        "Copy the path with quotes",
+        ClipboardCopy,
+        keys::CopyPathQuoted,
+        a_list
+    ),
+    action!("PasteItem", "Paste", ClipboardPaste, glint::Paste, in_a_folder),
+    action!(
+        "PasteItemToSelection",
+        "Paste into the folder selected",
+        ClipboardPaste,
+        keys::PasteIntoSelection,
+        |now, _| { now.a_folder().is_some() }
+    ),
+    own!(
+        "PasteItemAsShortcut",
+        "Paste as link",
+        Link,
+        Does::Menu(|now| {
+            let folder = now.folder.clone()?;
+            Some(MenuEvent::PasteAsLink { folder })
+        })
+    ),
+    action!("Rename", "Rename", PenLine, glint::Rename, some_to_change),
+    own!(
+        "ShareItem",
+        "Share…",
+        Share2,
+        Does::Menu(|now| {
+            let paths = texts(now.all(|entry| !entry.dir && on_disk(entry))?);
+            Some(MenuEvent::Share { paths })
+        })
+    ),
+    // In the Recycle Bin, read-only otherwise, Delete is for good, and allowed.
+    action!("DeleteItem", "Delete", Trash, glint::Delete, |now, cx| {
+        some_to_change(now, cx) || (some(now, cx) && now.facts.access.bin)
+    }),
+    action!(
+        "DeleteItemPermanently",
+        "Delete permanently",
+        Trash,
+        glint::DeletePermanently,
+        |now, cx| { some_to_change(now, cx) || (some(now, cx) && now.facts.access.bin) }
+    ),
+    file!("FlattenFolder", Flatten),
+    own!(
+        "EmptyRecycleBin",
+        "Empty the Recycle Bin",
+        Trash,
+        Does::Menu(|now| { full_bin(now).then_some(MenuEvent::EmptyRecycleBin) })
+    ),
+    own!(
+        "RestoreAllRecycleBin",
+        "Restore all items",
+        Undo2,
+        Does::Do(full_bin, restore_all)
+    ),
+    own!(
+        "RestoreRecycleBin",
+        "Restore",
+        Undo2,
+        Does::Menu(|now| {
+            let paths = now.all(is_recycled)?;
+            Some(MenuEvent::Restore { paths })
+        })
+    ),
+    action!(
+        "FormatDrive",
+        "Format the drive…",
+        HardDrive,
+        keys::FormatDrive,
+        formats_drive
+    ),
+    action!(
+        "OpenStorageSense",
+        "Clean up the drive",
+        BrushCleaning,
+        keys::CleanUpDrive,
+        cleans_drive
+    ),
+    // Open
+    action!("OpenItem", "Open", FolderOpen, glint::OpenItem, some),
+    own!(
+        "OpenItemWithApplicationPicker",
+        "Open with…",
+        AppWindow,
+        Does::Menu(|now| {
+            let path = now.one().filter(|one| !one.dir)?.path.clone();
+            Some(MenuEvent::OpenWithPicker { path })
+        })
+    ),
+    own!(
+        "OpenFileLocation",
+        "Open file location",
+        FolderOpen,
+        Does::Menu(|now| {
+            let path = now
+                .one()
+                .filter(|_| now.facts.shows.find || now.facts.shows.flat)?
+                .path
+                .clone();
+            Some(MenuEvent::OpenFileLocation { path })
+        })
+    ),
+    action!(
+        "OpenInNewTab",
+        "Open in new tab",
+        SquarePlus,
+        glint::OpenInNewTab,
+        |now, _| { now.chosen.iter().any(|entry| entry.dir) }
+    ),
+    own!(
+        "OpenInNewWindow",
+        "Open in new window",
+        AppWindow,
+        Does::Menu(|now| {
+            Some(MenuEvent::OpenInNewWindow {
+                folder: now.a_folder()?,
+            })
+        })
+    ),
+    own!(
+        "OpenInOtherPane",
+        "Open in the other pane",
+        PanelRight,
+        Does::Do(|now| now.a_folder().is_some(), in_the_other_pane)
+    ),
+    action!("OpenProperties", "Properties", Info, glint::Properties, a_list),
+    action!(
+        "OpenClassicProperties",
+        "Windows' properties",
+        Info,
+        keys::WindowsProperties,
+        a_list
+    ),
+    action!(
+        "OpenTerminal",
+        "Open in Terminal",
+        SquareTerminal,
+        keys::OpenTerminal,
+        in_a_folder
+    ),
+    file!("OpenTerminalAsAdmin", TerminalAsAdmin),
+    file!("OpenInIDE", OpenInEditor),
+    file!("OpenRepoInIDE", OpenRepoInEditor),
+    file!("EditInNotepad", Notepad),
+    action!("LaunchPreviewPopup", "Quick Look", Eye, glint::QuickLook, some),
+    // Content
+    action!("RefreshItems", "Refresh", RefreshCw, glint::Refresh, always),
+    own!(
+        "CompressIntoArchive",
+        "Compress with a password…",
+        FileLock,
+        Does::Menu(|now| {
+            let paths = texts(now.all(on_disk).filter(|_| now.folder.is_some())?);
+            Some(MenuEvent::CompressWithPassword { paths })
+        })
+    ),
+    own!(
+        "CompressIntoZip",
+        "Compress to a zip file",
+        FileArchive,
+        Does::Menu(|now| compress(now, CompressFormat::Zip))
+    ),
+    own!(
+        "CompressIntoSevenZip",
+        "Compress to a 7z file",
+        FileArchive,
+        Does::Menu(|now| { compress(now, CompressFormat::SevenZ) })
+    ),
+    file!("DecompressArchive", ExtractFiles),
+    file!("DecompressArchiveHere", ExtractHere),
+    file!("DecompressArchiveHereSmart", ExtractSmart),
+    file!("DecompressArchiveToChildFolder", ExtractToFolder),
+    file!("PlayAll", PlayAll),
+    own!(
+        "RotateLeft",
+        "Rotate left",
+        RotateCcwSquare,
+        Does::Menu(|now| rotate(now, QuarterTurn::Counterclockwise))
+    ),
+    own!(
+        "RotateRight",
+        "Rotate right",
+        RotateCwSquare,
+        Does::Menu(|now| rotate(now, QuarterTurn::Clockwise))
+    ),
+    own!(
+        "SetAsWallpaperBackground",
+        "Set as desktop background",
+        Wallpaper,
+        Does::Menu(|now| {
+            let path = now.one().filter(|one| can_wallpaper(one))?.path.clone();
+            Some(MenuEvent::SetWallpaper { path })
+        })
+    ),
+    file!("SetAsSlideshowBackground", Slideshow),
+    file!("SetAsLockscreenBackground", LockScreen),
+    own!(
+        "SetAsAppBackground",
+        "Set as GFiles' wallpaper",
+        Images,
+        Does::Menu(|now| {
+            Some(MenuEvent::SetOwnWallpaper {
+                paths: now.all(can_backdrop)?,
+            })
+        })
+    ),
+    file!("InstallFont", InstallFont),
+    file!("InstallInfDriver", InstallDriver),
+    file!("InstallCertificate", InstallCertificate),
+    own!(
+        "RunAsAdmin",
+        "Run as administrator",
+        ShieldCheck,
+        Does::Do(is_program, run_as_admin)
+    ),
+    file!("RunAsAnotherUser", RunAsAnotherUser),
+    file!("RunWithPowershell", RunWithPowerShell),
+    // Selection
+    action!("SelectAll", "Select all", ListChecks, glint::SelectAll, a_list),
+    own!(
+        "InvertSelection",
+        "Invert selection",
+        SquareDashedMousePointer,
+        Does::List(Pick::Invert)
+    ),
+    own!("ClearSelection", "Clear selection", X, Does::List(Pick::Clear)),
+    // Display
+    action!("LayoutDetails", "Details", List, glint::ListView, a_list),
+    action!("LayoutList", "List", Columns2, glint::NamesView, a_list),
+    action!("LayoutCards", "Cards", LayoutList, glint::CardsView, a_list),
+    action!("LayoutGrid", "Grid", LayoutGrid, glint::GridView, a_list),
+    action!("LayoutColumns", "Columns", Columns3, glint::ColumnsView, a_list),
+    action!("LayoutAdaptive", "Adaptive", Sparkles, LayoutAdaptive, a_list),
+    action!("LayoutIncreaseSize", "Larger items", ZoomIn, glint::GridLarger, a_list),
+    action!(
+        "LayoutDecreaseSize",
+        "Smaller items",
+        ZoomOut,
+        glint::GridSmaller,
+        a_list
+    ),
+    action!(
+        "CustomizeColumns",
+        "Choose columns…",
+        Columns3,
+        glint::ChooseColumns,
+        a_list
+    ),
+    action!(
+        "AutoFitColumns",
+        "Fit all columns",
+        Columns3,
+        glint::FitColumns,
+        |now, _| { now.facts.can_view() && now.facts.view == ViewMode::List && !now.facts.shows.mapped }
+    ),
+    arranged!("SortByName", "Sort by name", ArrowUpDown, Arrange::Sort(SortKey::Name)),
+    arranged!(
+        "SortByDateModified",
+        "Sort by date modified",
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Modified)
+    ),
+    arranged!(
+        "SortByDateCreated",
+        "Sort by date created",
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Created)
+    ),
+    arranged!("SortBySize", "Sort by size", ArrowUpDown, Arrange::Sort(SortKey::Size)),
+    arranged!("SortByType", "Sort by type", ArrowUpDown, Arrange::Sort(SortKey::Type)),
+    arranged!(
+        "SortBySyncStatus",
+        "Sort by sync status",
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Sync)
+    ),
+    arranged!("SortByTag", "Sort by label", ArrowUpDown, Arrange::Sort(SortKey::Label)),
+    arranged!("SortByPath", "Sort by path", ArrowUpDown, Arrange::Sort(SortKey::Path)),
+    arranged!(
+        "SortByOriginalFolder",
+        "Sort by original folder",
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Origin)
+    ),
+    // What the Recycle Bin has of an item as its date is that.
+    arranged!(
+        "SortByDateDeleted",
+        "Sort by date deleted",
+        ArrowUpDown,
+        Arrange::Sort(SortKey::Modified)
+    ),
+    arranged!(
+        "SortAscending",
+        "Sort ascending",
+        ArrowUp,
+        Arrange::SortDescending(false)
+    ),
+    arranged!(
+        "SortDescending",
+        "Sort descending",
+        ArrowDown,
+        Arrange::SortDescending(true)
+    ),
+    arranged!(
+        "ToggleSortDirection",
+        "Sort the other way round",
+        ArrowUpDown,
+        Arrange::TurnSort
+    ),
+    arranged!(
+        "SortFoldersFirst",
+        "Folders first",
+        Folder,
+        Arrange::Folders(Folders::First)
+    ),
+    arranged!("SortFilesFirst", "Files first", File, Arrange::Folders(Folders::Last)),
+    arranged!(
+        "SortFilesAndFoldersTogether",
+        "Files and folders together",
+        Folders,
+        Arrange::Folders(Folders::Mixed)
+    ),
+    arranged!("GroupByNone", "Without groups", Layers, Arrange::Group(GroupBy::None)),
+    arranged!("GroupByName", "Group by name", Layers, Arrange::Group(GroupBy::Name)),
+    arranged!(
+        "GroupByDateModified",
+        "Group by date modified",
+        Layers,
+        Arrange::Group(GroupBy::Date)
+    ),
+    arranged!(
+        "GroupByDateCreated",
+        "Group by date created",
+        Layers,
+        Arrange::Group(GroupBy::Column(ColumnId::Created))
+    ),
+    arranged!("GroupBySize", "Group by size", Layers, Arrange::Group(GroupBy::Size)),
+    arranged!("GroupByType", "Group by type", Layers, Arrange::Group(GroupBy::Type)),
+    arranged!(
+        "GroupBySyncStatus",
+        "Group by sync status",
+        Layers,
+        Arrange::Group(GroupBy::Column(ColumnId::Sync))
+    ),
+    arranged!("GroupByTag", "Group by label", Layers, Arrange::Group(GroupBy::Label)),
+    arranged!(
+        "GroupByFolderPath",
+        "Group by folder path",
+        Layers,
+        Arrange::Group(GroupBy::Column(ColumnId::Path))
+    ),
+    arranged!(
+        "GroupByOriginalFolder",
+        "Group by original folder",
+        Layers,
+        Arrange::Group(GroupBy::Column(ColumnId::Origin))
+    ),
+    arranged!(
+        "GroupByDateDeleted",
+        "Group by date deleted",
+        Layers,
+        Arrange::Group(DELETED)
+    ),
+    arranged!(
+        "GroupAscending",
+        "Groups in ascending order",
+        ArrowUp,
+        Arrange::GroupsDescending(false)
+    ),
+    arranged!(
+        "GroupDescending",
+        "Groups in descending order",
+        ArrowDown,
+        Arrange::GroupsDescending(true)
+    ),
+    own!(
+        "ToggleGroupDirection",
+        "Groups the other way round",
+        ArrowUpDown,
+        Does::Do(
+            |now| now.facts.can_view(),
+            |_, cx| explorer(cx, |e, cx| {
+                if let Some(desc) = e
+                    .active_tab()
+                    .and_then(|tab| Arranged::of(tab, cx))
+                    .map(|all| all.groups_descending())
+                {
+                    e.set_group_desc(!desc, cx);
+                }
+            })
+        )
+    ),
+    arranged!(
+        "GroupByYear",
+        "Group dates by year",
+        Calendar,
+        Arrange::Unit(DateUnit::Year)
+    ),
+    arranged!(
+        "GroupByMonth",
+        "Group dates by month",
+        Calendar,
+        Arrange::Unit(DateUnit::Month)
+    ),
+    arranged!(
+        "GroupByDay",
+        "Group dates by day",
+        Calendar,
+        Arrange::Unit(DateUnit::Day)
+    ),
+    own!(
+        "GroupByDateDeletedYear",
+        "Group by date deleted, by year",
+        Calendar,
+        Does::Dates(DELETED, DateUnit::Year)
+    ),
+    own!(
+        "GroupByDateDeletedMonth",
+        "Group by date deleted, by month",
+        Calendar,
+        Does::Dates(DELETED, DateUnit::Month)
+    ),
+    own!(
+        "GroupByDateDeletedDay",
+        "Group by date deleted, by day",
+        Calendar,
+        Does::Dates(DELETED, DateUnit::Day)
+    ),
+    own!(
+        "GroupByDateModifiedYear",
+        "Group by date modified, by year",
+        Calendar,
+        Does::Dates(GroupBy::Date, DateUnit::Year)
+    ),
+    own!(
+        "GroupByDateModifiedMonth",
+        "Group by date modified, by month",
+        Calendar,
+        Does::Dates(GroupBy::Date, DateUnit::Month)
+    ),
+    own!(
+        "GroupByDateModifiedDay",
+        "Group by date modified, by day",
+        Calendar,
+        Does::Dates(GroupBy::Date, DateUnit::Day)
+    ),
+    arranged!(
+        "ToggleGroupByDateUnit",
+        "Switch between groups by year, month and day",
+        Calendar,
+        Arrange::NextUnit
+    ),
+    // Navigation
+    action!("NavigateBack", "Back", ArrowLeft, glint::Back, always),
+    action!("NavigateForward", "Forward", ArrowRight, glint::Forward, always),
+    action!("NavigateUp", "Up", ArrowUp, glint::Up, always),
+    own!("NavigateHome", "Home", House, Does::Do(|_| true, go_home)),
+    action!("NewTab", "New tab", SquarePlus, glint::NewTab, always),
+    action!("NewWindow", "New window", AppWindow, glint::NewWindow, always),
+    action!(
+        "DuplicateSelectedTab",
+        "Duplicate the tab",
+        CopyPlus,
+        keys::DuplicateTab,
+        always
+    ),
+    action!("CloseSelectedTab", "Close the tab", X, glint::CloseTab, always),
+    action!(
+        "CloseOtherTabsSelected",
+        "Close the other tabs",
+        X,
+        keys::CloseOtherTabs,
+        always
+    ),
+    action!(
+        "CloseAllTabs",
+        "Close all tabs, and the window",
+        X,
+        keys::CloseAllTabs,
+        always
+    ),
+    action!(
+        "ReopenClosedTab",
+        "Reopen the last closed tab",
+        RotateCcw,
+        glint::ReopenClosedTab,
+        always
+    ),
+    action!("NextTab", "Next tab", ArrowRight, glint::NextTab, always),
+    action!("PreviousTab", "Previous tab", ArrowLeft, glint::PreviousTab, always),
+    action!("ToggleDualPane", "Two panes", Columns2, glint::DualPane, always),
+    action!(
+        "SplitPaneVertically",
+        "Split the tab side by side",
+        Columns2,
+        keys::SplitVertically,
+        always
+    ),
+    action!(
+        "SplitPaneHorizontally",
+        "Split the tab one over the other",
+        Rows2,
+        keys::SplitHorizontally,
+        always
+    ),
+    action!("CloseActivePane", "Close the pane", X, keys::ClosePane, two_panes),
+    action!(
+        "FocusOtherPane",
+        "The other pane",
+        PanelRight,
+        glint::OtherPane,
+        two_panes
+    ),
+    // Global and Show
+    action!("Undo", "Undo", Undo2, glint::Undo, |_, cx| explorer::explorer(cx)
+        .read(cx)
+        .next_undo()
+        .is_some()),
+    action!("Redo", "Redo", Redo2, keys::Redo, |_, cx| explorer::explorer(cx)
+        .read(cx)
+        .next_redo()
+        .is_some()),
+    action!("Search", "Search", Search, glint::SearchHere, always),
+    action!("EditPath", "Type a path", PenLine, glint::FocusAddress, always),
+    action!(
+        "OpenCommandPalette",
+        "Command palette",
+        Command,
+        glint::CommandPalette,
+        always
+    ),
+    action!("OpenSettings", "Settings", Settings, glint::OpenSettings, always),
+    file!("OpenSettingsFile", OpenSettingsFile),
+    action!(
+        "CustomizeToolbar",
+        "Customize toolbar…",
+        SlidersHorizontal,
+        keys::CustomizeToolbar,
+        always
+    ),
+    action!("OpenHelp", "Help", CircleQuestionMark, keys::OpenHelp, always),
+    file!("OpenLogFile", OpenLog),
+    file!("OpenLogFileLocation", OpenLogFolder),
+    action!(
+        "ToggleFullScreen",
+        "Full screen",
+        Maximize2,
+        keys::ToggleFullScreen,
+        always
+    ),
+    action!(
+        "ToggleSidebar",
+        "Show or hide the sidebar",
+        PanelLeft,
+        keys::ToggleSidebar,
+        always
+    ),
+    action!(
+        "ToggleToolbar",
+        "Show or hide the toolbar",
+        PanelTop,
+        keys::ToggleToolbar,
+        always
+    ),
+    action!("ToggleInfoPane", "Info pane", PanelRight, glint::TogglePreview, always),
+    action!("ToggleShelfPane", "Basket", ShoppingBasket, glint::ToggleBasket, always),
+    action!(
+        "ToggleShowHiddenItems",
+        "Hidden items",
+        EyeOff,
+        glint::ToggleHidden,
+        always
+    ),
+    action!(
+        "ToggleDotFilesSetting",
+        "Show or hide files that start with a dot",
+        EyeOff,
+        keys::ToggleDotFiles,
+        always
+    ),
+    action!(
+        "ToggleShowFileExtensions",
+        "Show or hide file extensions",
+        FileType,
+        keys::ToggleExtensions,
+        always
+    ),
+    action!(
+        "ToggleFilterHeader",
+        "Show or hide the filter bar",
+        ListFilter,
+        keys::ToggleFilterBar,
+        always
+    ),
+    action!("SetLightTheme", "Light theme", Sun, keys::SetLightTheme, always),
+    action!("SetDarkTheme", "Dark theme", Moon, keys::SetDarkTheme, always),
+    action!(
+        "SetDefaultTheme",
+        "Windows' theme",
+        Monitor,
+        keys::SetWindowsTheme,
+        always
+    ),
+    action!(
+        "ToggleAppTheme",
+        "Switch between light and dark",
+        SunMoon,
+        keys::SwitchTheme,
+        always
+    ),
+    // Sidebar, Start and Tags
+    own!(
+        "PinFolderToSidebar",
+        "Pin the folder to the sidebar, or unpin it",
+        Pin,
+        Does::Do(|now| now.a_folder().is_some(), toggle_pin)
+    ),
+    file!("PinToStart", PinToStart),
+    action!(
+        "RemoveTags",
+        "Take the label off",
+        Tag,
+        glint::ClearLabel,
+        some_to_change
+    ),
+    // Git
+    file!("GitClone", GitClone),
+    file!("GitInit", GitInit),
+    file!("GitFetch", GitFetch),
+    file!("GitPull", GitPull),
+    file!("GitPush", GitPush),
+    file!("GitSync", GitSync),
+    // Glint's, for which Files has no name.
+    action!(
+        "GitNewBranch",
+        "Git: Create branch…",
+        GitBranch,
+        keys::GitNewBranch,
+        |_, cx| { file_actions::can(keys::GitNewBranch.name(), cx).unwrap_or(false) }
+    ),
+    action!("EditTags", "Edit tags…", Tags, glint::EditTags, some_to_change),
+    action!(
+        "EditComment",
+        "Edit comment…",
+        MessageSquare,
+        glint::EditComment,
+        some_to_change
+    ),
+    action!("AddToBasket", "Add to basket", ShoppingBasket, glint::AddToBasket, some),
+    action!("FlatView", "Flat view", Layers, glint::FlatView, |now, _| {
+        now.facts.shows.flat || now.facts.folder.can_flat
+    }),
+    action!("DiskUsage", "Disk usage", ChartPie, glint::DiskUsage, |now, _| now
+        .facts
+        .can_map()),
+    action!(
+        "TimeMachine",
+        "Time Machine",
+        RotateCcwClock,
+        glint::ToggleTimeMachine,
+        in_a_folder
+    ),
+    action!(
+        "CompareFiles",
+        "Compare files",
+        GitCompare,
+        glint::CompareFiles,
+        |now, _| now.facts.pair.is_some()
+    ),
+    action!(
+        "ComparePanes",
+        "Compare the panes",
+        GitCompare,
+        glint::ComparePanes,
+        two_panes
+    ),
+    action!(
+        "SwapPanes",
+        "Swap the panes",
+        ArrowLeftRight,
+        glint::SwapPanes,
+        two_panes
+    ),
+    action!("CleanUp", "Clean up", BrushCleaning, glint::CleanUp, in_a_folder),
+    action!(
+        "HopMode",
+        "Hop to something by its letters",
+        Keyboard,
+        glint::HopMode,
+        always
+    ),
+    action!(
+        "ShowShortcuts",
+        "Keyboard shortcuts",
+        Keyboard,
+        glint::ShowShortcuts,
+        always
+    ),
+];
+
+static COMMANDS: LazyLock<Vec<Command>> = LazyLock::new(|| TABLE.iter().map(|row| row.command).collect());
+
+/// Names them all, for the keys and the toolbar.
+pub(crate) fn offer() {
+    commands::offer(&COMMANDS);
+}
+
+/// What of Files' keys and buttons can come along.
+pub(crate) const TAKES: Takes<'_> = Takes {
+    command: &|code| commands::of(code).is_some(),
+    key: &|keys| {
+        let stays = fg_views::keys::holder(keys, &Chosen::new()).is_some_and(|holder| holder.stays);
+        !stays && fg_views::keys::check(keys).is_ok()
+    },
+    first: &fg_views::keys::first_keys,
+};
+
+/// Has the toolbar and the palette ask here when each can be used.
+pub(crate) fn init(cx: &mut App) {
+    commands::set_rule(cx, |commands, cx| {
+        let now = Now::read(true, cx);
+        commands.iter().map(|command| can(command.code, &now, cx)).collect()
+    });
+    palette::only_when(cx, |name, cx| {
+        if let Some(can) = drives::can(name, cx).or_else(|| file_actions::can(name, cx)) {
+            can
+        } else if name == keys::Redo.name() {
+            explorer::explorer(cx).read(cx).next_redo().is_some()
+        } else {
+            // What someone put a key on is in the palette under a name of its own.
+            name != RunCommand { code: "" }.name()
+        }
+    });
+}
+
+fn row(code: &str) -> Option<&'static Row> {
+    TABLE.iter().find(|row| row.command.code == code)
+}
+
+/// Whether the command kept under `code` can do something `now`.
+fn can(code: &str, now: &Now, cx: &App) -> bool {
+    let Some(row) = row(code) else { return false };
+    match row.does {
+        Does::Action(when) => when(now, cx),
+        Does::File(action) => rules::fits(action, now.shown, &now.chosen),
+        Does::List(Pick::Clear) => !now.chosen.is_empty(),
+        Does::List(_) | Does::Dates(..) => now.facts.can_view(),
+        Does::Menu(event) => event(now).is_some(),
+        Does::Do(when, _) => when(now),
+    }
+}
+
+/// Does the command kept under `code`, one that has no action of its own, if it can.
+pub(crate) fn run(code: &str, window: &mut Window, cx: &mut App) {
+    let Some(row) = row(code) else { return };
+    let now = Now::read(false, cx);
+    if !can(code, &now, cx) {
+        return;
+    }
+    match row.does {
+        Does::List(pick) => pick.run(cx),
+        Does::Dates(by, unit) => explorer(cx, |e, cx| {
+            e.set_group(by, cx);
+            e.set_group_unit(unit, cx);
+        }),
+        Does::Menu(event) => {
+            if let Some(event) = event(&now) {
+                menus::run(event, cx);
+            }
+        }
+        Does::Do(_, act) => act(window, cx),
+        Does::Action(_) | Does::File(_) => {}
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use fg_import::ALSO;
+    use std::collections::HashSet;
+
+    /// Files' commands that aren't here, and why.
+    const LEFT_OUT: &[&str] = &[
+        // Later stages.
+        "CloseTabsToTheLeftSelected",
+        "CloseTabsToTheRightSelected",
+        "EnterCompactOverlay",
+        "ExitCompactOverlay",
+        "ToggleCompactOverlay",
+        "GoToFolderAlias",
+        "OpenReleaseNotes",
+        "CopyItemFromSidebar",
+        // Windows lets no program do it.
+        "UnpinFromStart",
+        // They are about what a menu was opened on, and need that.
+        "OpenAllTagged",
+        "CopyItemFromShelf",
+        "CutItemFromShelf",
+        "DeleteItemFromShelf",
+        // The list's own key, for the row the keys are at.
+        "ToggleSelect",
+    ];
+
+    #[test]
+    fn every_command_of_files_is_here_or_left_out_for_a_reason() {
+        let list = include_str!("../../../docs/feature-parity.md");
+        let mut missing = Vec::new();
+        for line in list.lines() {
+            let name = line.strip_prefix("| ").and_then(|line| line.split(' ').next());
+            let Some(code) = name.and_then(|name| name.strip_suffix("Action")) else {
+                continue;
+            };
+            let of_a_menu = code.ends_with("FromHome") || code.ends_with("FromSidebar");
+            if code.is_empty() {
+                continue;
+            }
+            let known = row(code).is_some() || ALSO.iter().any(|(other, own)| *other == code && row(own).is_some());
+            assert!(!(known && LEFT_OUT.contains(&code)), "{code} is here after all");
+            if !known && !LEFT_OUT.contains(&code) && (!of_a_menu || code == "PinFolderToSidebar") {
+                missing.push(code);
+            }
+        }
+        assert!(missing.is_empty(), "{missing:?}");
+    }
+
+    #[test]
+    fn no_two_commands_are_the_same() {
+        let (mut codes, mut names, mut actions) = (HashSet::new(), HashSet::new(), Vec::<Box<dyn Action>>::new());
+        for Row { command, .. } in TABLE {
+            assert!(codes.insert(command.code), "{} twice", command.code);
+            assert!(names.insert(command.what), "two are called {}", command.what);
+            let action = (command.action)();
+            let same = actions.iter().any(|other| other.partial_eq(&*action));
+            assert!(!same, "{} does what another one does", command.code);
+            actions.push(action);
+        }
+        for (other, own) in ALSO {
+            assert!(row(other).is_none() && row(own).is_some(), "{other}");
+        }
+    }
+}

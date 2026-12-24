@@ -12,7 +12,7 @@
 
 use super::tile::Handler;
 use super::{FileGrid, keys};
-use crate::actions::{BackOrUp, OpenInNewTab, OpenItem, Properties, Rename};
+use crate::actions::{Back, BackOrUp, OpenInNewTab, OpenItem, Properties, Rename};
 use crate::components::file_list::{
     Finish, RENAME_CONTEXT, RenameNext, RenamePrevious, Step, ensure_rename_keys_bound, finish_rename_in,
     selection_end, step_rename_in, without_line_breaks,
@@ -211,6 +211,7 @@ pub(super) fn box_element(view: &RenameView, t: &theme::Tokens) -> impl Styled +
         .on_action(|_: &Rename, _, _| {})
         .on_action(|_: &Properties, _, _| {})
         .on_action(|_: &BackOrUp, _, _| {})
+        .on_action(|_: &Back, _, _| {})
         .on_action(move |_: &RenameNext, window, cx| next(&Step::Next, window, cx))
         .on_action(move |_: &RenamePrevious, window, cx| previous(&Step::Previous, window, cx))
         .capture_key_down(move |event: &KeyDownEvent, window, cx| {

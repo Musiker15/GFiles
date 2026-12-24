@@ -432,7 +432,7 @@ fn the_import_knows_the_words_of_the_sections() {
         };
         let mut settings = Settings::default();
         let mut look = fg_import::WindowLook::default();
-        for change in fg_import::map(&files, &settings.clone(), &look).changes {
+        for change in fg_import::map(&files, &settings.clone(), &look, crate::commands::TAKES).changes {
             change.apply(&mut settings, &mut look);
         }
         settings.sidebar_folded
@@ -590,7 +590,7 @@ fn every_switch_and_menu_entry_has_a_name_of_its_own() {
         unreachable!()
     };
     let (mut settings, mut look) = (Settings::default(), fg_import::WindowLook::default());
-    for change in fg_import::map(&files, &settings.clone(), &look).changes {
+    for change in fg_import::map(&files, &settings.clone(), &look, crate::commands::TAKES).changes {
         change.apply(&mut settings, &mut look);
     }
     let all: std::collections::BTreeSet<_> = menu.iter().map(|(key, _)| (*key).to_string()).collect();

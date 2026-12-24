@@ -1,15 +1,19 @@
 //! The command bar: its buttons follow the selection and the folder, and send Glint's actions to the window.
 
+use crate::choices;
 use crate::command_bar::FilesCommandBar;
+use crate::commands::Command;
 use crate::layout_menu::{LayoutChoice, row_size, set_row_size};
 use crate::sort_menu::Pick;
 use crate::testing::{frame, greyed, on_explorer, open};
+use fg_import::{Stands, ToolItem};
 use glint_explorer::explorer::fake::{FakeDisk, file, folder};
 use glint_explorer::explorer::{self, NavOptions};
 use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
 use glint_model::columns::ColumnId;
+use glint_model::english;
 use glint_model::entries::{Folders, Sort, SortKey};
 use glint_model::groups::{DateUnit, GroupBy, Grouping};
 use glint_model::location::Location;
@@ -20,6 +24,7 @@ use glint_views::components::menus::Node;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
+use std::cell::Cell;
 
 /// The bar in a window that hears what it sends, as the shell's root does.
 struct Heard {
@@ -62,7 +67,88 @@ fn window_on(cx: &mut TestAppContext, path: &str, rtl: bool) -> (VisualTestConte
         vec![file("C:\\x", "a.txt", 1, 0), file("C:\\x", "b.txt", 1, 0)],
     );
     disk.folder("C:\\y", vec![folder("C:\\y", "z")]);
+    crate::commands::offer(COMMANDS);
+    cx.update(|cx| crate::commands::set_rule(cx, can));
     open(cx, &disk, path, rtl, Heard::new)
+}
+
+macro_rules! command {
+    ($code:literal, $what:literal, $action:ident) => {
+        Command {
+            code: $code,
+            what: english!($what),
+            sign: IconName::File,
+            action: || Box::new(actions::$action),
+        }
+    };
+}
+
+/// A few of those the app has.
+static COMMANDS: &[Command] = &[
+    command!("CreateFolder", "New folder", NewFolder),
+    command!("CutItem", "Cut", Cut),
+    command!("CopyItem", "Copy", Copy),
+    command!("PasteItem", "Paste", Paste),
+    command!("Rename", "Rename", Rename),
+    command!("DeleteItem", "Delete", Delete),
+    command!("RotateLeft", "Rotate left", FreezeOrder),
+    command!("FlatView", "Flat view", FlatView),
+];
+
+thread_local! {
+    /// How often it was asked.
+    static ASKED: Cell<usize> = const { Cell::new(0) };
+}
+
+/// "b.txt" is a picture here.
+fn can(commands: &[&Command], cx: &App) -> Vec<bool> {
+    ASKED.set(ASKED.get() + 1);
+    let tab = explorer::explorer(cx).read(cx).active_tab();
+    let chosen = tab.map(|tab| tab.rows.chosen(&tab.selection)).unwrap_or_default();
+    let can = |command: &&Command| match command.code {
+        "CreateFolder" | "PasteItem" | "FlatView" => true,
+        "RotateLeft" => chosen.iter().any(|entry| entry.name == "b.txt"),
+        _ => !chosen.is_empty(),
+    };
+    commands.iter().map(can).collect()
+}
+
+/// The buttons of the bar's first part, in their order.
+fn tools(visual: &mut VisualTestContext) -> Vec<&'static str> {
+    let mut all: Vec<(Pixels, &str)> = Vec::new();
+    for id in [
+        "fg-tool-NewItem",
+        "fg-tool-CutItem",
+        "fg-tool-CopyItem",
+        "fg-tool-PasteItem",
+        "fg-tool-Rename",
+        "fg-tool-DeleteItem",
+        "fg-tool-RotateLeft",
+        "fg-tool-FlatView",
+        "fg-tool-CreateFolder",
+    ] {
+        if glint::has_id(visual, id) {
+            all.push((glint::bounds_of(visual, id).left(), id.trim_start_matches("fg-tool-")));
+        }
+    }
+    all.sort_by_key(|(left, _)| *left);
+    all.into_iter().map(|(_, id)| id).collect()
+}
+
+fn choose_toolbar(visual: &mut VisualTestContext, toolbar: &[(&str, &[&str])]) {
+    let item = |name: &&str| {
+        ToolItem::new(match *name {
+            "|" => Stands::Line,
+            "New" => Stands::Group("NewItem".into()),
+            code => Stands::Command(code.into()),
+        })
+    };
+    let toolbar = toolbar
+        .iter()
+        .map(|(occasion, names)| ((*occasion).to_owned(), names.iter().map(item).collect()))
+        .collect();
+    visual.update(|_, cx| choices::change(cx, |choices| choices.toolbar_items = Some(toolbar)));
+    frame(visual);
 }
 
 fn click(visual: &mut VisualTestContext, id: &'static str) {
@@ -92,24 +178,223 @@ fn selected(visual: &mut VisualTestContext) -> Vec<String> {
 fn copy_is_greyed_out_without_a_selection_and_sends_glints_action_with_one(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, heard) = window(cx);
-    for id in ["fg-cut", "fg-copy", "fg-rename", "fg-delete"] {
+    for id in [
+        "fg-tool-CutItem",
+        "fg-tool-CopyItem",
+        "fg-tool-Rename",
+        "fg-tool-DeleteItem",
+    ] {
         assert!(greyed(&mut visual, id), "{id} without a selection");
     }
-    assert!(!greyed(&mut visual, "fg-new-folder"));
+    assert!(!greyed(&mut visual, "fg-tool-NewItem"));
     on_explorer(&mut visual, |e, cx| {
         let rows = e.active_tab().map(|tab| tab.rows.clone()).unwrap_or_default();
         e.select_all(&rows, cx);
     });
-    for id in ["fg-cut", "fg-copy", "fg-rename", "fg-delete"] {
+    for id in [
+        "fg-tool-CutItem",
+        "fg-tool-CopyItem",
+        "fg-tool-Rename",
+        "fg-tool-DeleteItem",
+    ] {
         assert!(!greyed(&mut visual, id), "{id} with a selection");
     }
-    visual.update(|window, cx| window.click("fg-copy", cx));
-    visual.update(|window, cx| window.click("fg-new-folder", cx));
-    frame(&mut visual);
+    visual.update(|window, cx| window.click("fg-tool-CopyItem", cx));
+    choose(&mut visual, "fg-tool-NewItem", "New folder");
     assert_eq!(
         heard.read_with(&visual, |heard, _| heard.sent.clone()),
         ["copy", "new folder"]
     );
+}
+
+#[gpui_kit::test]
+fn the_bar_has_what_was_chosen_in_that_order(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    let all = ["|", "DeleteItem", "|", "|", "Tomorrow", "CutItem", "New", "|"];
+    choose_toolbar(&mut visual, &[("AlwaysVisible", &all)]);
+    assert_eq!(tools(&mut visual), ["DeleteItem", "CutItem", "NewItem"]);
+    choose_toolbar(&mut visual, &[]);
+    assert_eq!(tools(&mut visual), [""; 0], "an empty bar stays, with its end");
+    assert!(glint::has_id(&mut visual, "fg-layout") && !glint::has_id(&mut visual, "fg-more"));
+    visual.update(|_, cx| choices::change(cx, |choices| choices.toolbar_items = None));
+    frame(&mut visual);
+    let first = ["NewItem", "CutItem", "CopyItem", "PasteItem", "Rename", "DeleteItem"];
+    assert_eq!(tools(&mut visual), first);
+}
+
+#[gpui_kit::test]
+fn what_suits_the_selection_comes_after_the_rest(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    choose_toolbar(
+        &mut visual,
+        &[
+            ("AlwaysVisible", &["CopyItem"]),
+            ("ImageFiles", &["RotateLeft", "Rename"]),
+            ("OtherContexts", &["FlatView"]),
+        ],
+    );
+    assert_eq!(tools(&mut visual), ["CopyItem", "FlatView"], "nothing special");
+    for (name, wanted) in [
+        ("a.txt", ["CopyItem", "FlatView"].as_slice()),
+        ("b.txt", &["CopyItem", "RotateLeft", "Rename"]),
+    ] {
+        let path = format!("C:\\x\\{name}");
+        on_explorer(&mut visual, |e, cx| e.select_only(Some(path.as_ref()), cx));
+        assert_eq!(tools(&mut visual), wanted, "{name}");
+    }
+}
+
+#[gpui_kit::test]
+fn what_is_selected_is_looked_at_only_when_something_changed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    choose_toolbar(&mut visual, &[("AlwaysVisible", &["CopyItem"])]);
+    let before = ASKED.get();
+    for _ in 0..5 {
+        frame(&mut visual);
+    }
+    assert_eq!(ASKED.get(), before, "drawn again, and nothing asked");
+    assert!(greyed(&mut visual, "fg-tool-CopyItem"));
+    on_explorer(&mut visual, |e, cx| e.select_only(Some("C:\\x\\a.txt".as_ref()), cx));
+    assert!(!greyed(&mut visual, "fg-tool-CopyItem"));
+}
+
+#[gpui_kit::test]
+fn one_command_can_be_there_twice(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    choose_toolbar(&mut visual, &[("AlwaysVisible", &["CopyItem", "CutItem", "CopyItem"])]);
+    let [first, second] = ["fg-tool-CopyItem", "fg-tool-CopyItem-1"].map(|id| glint::bounds_of(&mut visual, id));
+    assert!(first.right() <= second.left());
+}
+
+#[gpui_kit::test]
+fn a_full_bar_keeps_the_rest_in_its_menu(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    for rtl in [false, true] {
+        let (mut visual, _) = window_on(cx, "C:\\x", rtl);
+        let many = ["CutItem", "CopyItem"].repeat(30);
+        choose_toolbar(&mut visual, &[("AlwaysVisible", &many)]);
+        visual.simulate_resize(size(px(900.), px(600.)));
+        frame(&mut visual);
+        for id in ["fg-more", "fg-layout"] {
+            let button = glint::bounds_of(&mut visual, id);
+            assert!(
+                button.left() >= px(0.) && button.right() <= px(900.),
+                "{id}: {button:?}"
+            );
+        }
+        glint::set_rtl(false);
+    }
+}
+
+#[gpui_kit::test]
+fn the_dialog_changes_the_bar_once_it_is_saved(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    choose_toolbar(&mut visual, &[("AlwaysVisible", &["CutItem", "CopyItem"])]);
+    let open = |visual: &mut VisualTestContext| {
+        let view = visual.update(crate::toolbar::open_with);
+        frame(visual);
+        visual.simulate_input("flat");
+        frame(visual);
+        view
+    };
+    let _view = open(&mut visual);
+    for label in ["Add Flat view", "Move Flat view up", "Move Cut down", "Remove Copy"] {
+        glint::click_label(&mut visual, label);
+        frame(&mut visual);
+    }
+    assert!(
+        greyed(&mut visual, ("fg-toolbar-icon", 0usize)),
+        "a picture or a name has to be there"
+    );
+    click(&mut visual, "fg-toolbar-cancel");
+    assert_eq!(tools(&mut visual), ["CutItem", "CopyItem"], "nothing was kept");
+
+    let _view = open(&mut visual);
+    for label in [
+        "Add Flat view",
+        "Move Flat view up",
+        "Remove Copy",
+        "Show the name of Cut",
+    ] {
+        glint::click_label(&mut visual, label);
+        frame(&mut visual);
+    }
+    click(&mut visual, "fg-toolbar-save");
+    assert_eq!(tools(&mut visual), ["CutItem", "FlatView"]);
+    let label = |cx: &App| {
+        choices::choices(cx)
+            .toolbar_items
+            .as_ref()
+            .map(|all| all["AlwaysVisible"][0].label)
+    };
+    assert_eq!(visual.update(|_, cx| label(cx)), Some(true));
+
+    let _view = open(&mut visual);
+    click(&mut visual, "fg-toolbar-first");
+    click(&mut visual, "fg-toolbar-save");
+    let kept = visual.update(|_, cx| choices::choices(cx).toolbar_items.clone());
+    assert_eq!(
+        kept, None,
+        "Files' own aren't kept, so that a later version can have others"
+    );
+}
+
+#[gpui_kit::test]
+fn a_key_is_added_by_pressing_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, heard) = window(cx);
+    let chosen =
+        |visual: &mut VisualTestContext, id: &str| visual.update(|_, cx| choices::choices(cx).keys.get(id).cloned());
+    visual.update(|window, cx| {
+        actions::init(cx);
+        crate::keys::open("CopyItem".into(), "Copy", window, cx);
+    });
+    frame(&mut visual);
+    glint::press(&mut visual, "ctrl-alt-q");
+    assert_eq!(chosen(&mut visual, "CopyItem"), None, "nobody asked for a key yet");
+    click(&mut visual, "fg-keys-add");
+    glint::press(&mut visual, "ctrl-alt-q");
+    let copy = ["ctrl-c", "ctrl-alt-q"].map(String::from).to_vec();
+    assert_eq!(chosen(&mut visual, "CopyItem"), Some(copy.clone()));
+    for (key, why) in [
+        (
+            "x",
+            "X types or moves something. Hold Ctrl or Alt as well, or take a function key.",
+        ),
+        ("alt-f4", "Alt+F4 belongs to Windows."),
+        ("ctrl-3", "Ctrl+3 does “Go to a tab”, and that can't be changed."),
+    ] {
+        click(&mut visual, "fg-keys-add");
+        glint::press(&mut visual, key);
+        assert!(glint::has(&mut visual, why), "{key}");
+        assert_eq!(chosen(&mut visual, "CopyItem"), Some(copy.clone()), "{key}");
+    }
+    // One that does something else: only after a yes.
+    click(&mut visual, "fg-keys-add");
+    glint::press(&mut visual, "ctrl-x");
+    assert!(glint::has_id(&mut visual, "fg-keys-asked"));
+    click(&mut visual, "fg-keys-keep");
+    assert_eq!(chosen(&mut visual, "CutItem"), None);
+    click(&mut visual, "fg-keys-add");
+    glint::press(&mut visual, "ctrl-x");
+    click(&mut visual, "fg-keys-give");
+    assert_eq!(chosen(&mut visual, "CutItem"), Some(Vec::new()));
+    // Escape gives up the key, not the dialog.
+    click(&mut visual, "fg-keys-add");
+    glint::press(&mut visual, "escape");
+    assert!(glint::has_id(&mut visual, "fg-keys"));
+    click(&mut visual, "fg-keys-reset");
+    assert_eq!(chosen(&mut visual, "CopyItem"), None);
+    assert!(
+        heard.read_with(&visual, |heard, _| heard.sent.is_empty()),
+        "none of them did anything"
+    );
+    visual.update(|_, cx| choices::change(cx, |choices| choices.keys.clear()));
 }
 
 #[gpui_kit::test]
@@ -359,12 +644,12 @@ fn a_narrow_window_keeps_every_button_reachable(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, heard) = window(cx);
     let commands = [
-        ("fg-new-folder", "New folder"),
-        ("fg-cut", "Cut"),
-        ("fg-copy", "Copy"),
-        ("fg-paste", "Paste"),
-        ("fg-rename", "Rename"),
-        ("fg-delete", "Delete"),
+        ("fg-tool-NewItem", "New"),
+        ("fg-tool-CutItem", "Cut"),
+        ("fg-tool-CopyItem", "Copy"),
+        ("fg-tool-PasteItem", "Paste"),
+        ("fg-tool-Rename", "Rename"),
+        ("fg-tool-DeleteItem", "Delete"),
     ];
     let ends = ["fg-selection", "fg-sort", "fg-layout", "fg-info-pane"];
     let mut folded = Vec::new();
@@ -394,8 +679,9 @@ fn a_narrow_window_keeps_every_button_reachable(cx: &mut TestAppContext) {
         folded.push(gone.len());
     }
     assert_eq!((folded[0], folded[3]), (0, 6), "{folded:?}");
-    choose(&mut visual, "fg-more", "New folder");
-    assert_eq!(heard.read_with(&visual, |heard, _| heard.sent.clone()), ["new folder"]);
+    on_explorer(&mut visual, |e, cx| e.select_only(Some("C:\\x\\a.txt".as_ref()), cx));
+    choose(&mut visual, "fg-more", "Copy");
+    assert_eq!(heard.read_with(&visual, |heard, _| heard.sent.clone()), ["copy"]);
 }
 
 #[gpui_kit::test]
@@ -403,7 +689,7 @@ fn the_bar_and_its_flyout_mirror_right_to_left(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _) = window_on(cx, "C:\\x", true);
     let [new, layout, info] =
-        ["fg-new-folder", "fg-layout", "fg-info-pane"].map(|id| glint::bounds_of(&mut visual, id));
+        ["fg-tool-NewItem", "fg-layout", "fg-info-pane"].map(|id| glint::bounds_of(&mut visual, id));
     assert!(info.right() <= layout.left() && layout.right() <= new.left());
     click(&mut visual, "fg-layout");
     let details = glint::bounds_of(&mut visual, "fg-layout-details");
