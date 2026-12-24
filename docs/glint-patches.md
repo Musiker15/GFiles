@@ -112,3 +112,4 @@ Changes to the copy of GPUI under `vendor/`. They are kept apart because GPUI is
 
 | # | Crate | File | What | Why | Offered upstream |
 |---|---|---|---|---|---|
+| G1 | gpui-pre-windows | `src/window.rs` | A window that changes its material takes the one before off | Acrylic stayed under Mica, and Mica under acrylic | no |
