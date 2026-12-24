@@ -8,6 +8,8 @@ use std::cmp::Ordering;
 use std::collections::HashMap;
 
 use super::*;
+use crate::props::{PropId, PropOrder, PropValue};
+use std::path::PathBuf;
 
 mod filters;
 mod marks;
@@ -30,7 +32,8 @@ const BY_NAME: Sort = Sort {
 };
 
 fn sorted(list: &[FileEntry], sort: Sort, folders_first: bool, presorted: bool) -> Vec<FileEntry> {
-    sort_entries(list.to_vec(), sort, folders_first, presorted, None, None, None)
+    let folders = if folders_first { Folders::First } else { Folders::Mixed };
+    sort_entries(list.to_vec(), sort, folders, presorted, None, None, None)
 }
 
 /// The core's `natural_cmp` and `natural_key` (glint-core's fsx.rs), copied to check this module's order against
@@ -326,12 +329,12 @@ fn the_listing() -> Vec<FileEntry> {
 }
 
 #[test]
-fn sorting_by_every_key() {
+fn sorting_by_every_sort_key() {
     let presorted = sorted(&the_listing(), BY_NAME, true, false);
     assert_eq!(names(&presorted), "b,a.txt,B.txt,c.md");
     let again = presorted.clone();
     let pointer = presorted.as_ptr();
-    let kept = sort_entries(presorted, BY_NAME, true, true, None, None, None);
+    let kept = sort_entries(presorted, BY_NAME, Folders::First, true, None, None, None);
     assert_eq!(kept.as_ptr(), pointer, "default view must not copy");
     assert_eq!(kept, again);
     let sort = |key, desc, first| names(&sorted(&again, Sort { key, desc }, first, true));
@@ -346,7 +349,7 @@ fn sorting_by_every_key() {
             key: SortKey::Size,
             desc: true,
         },
-        true,
+        Folders::First,
         true,
         Some(&folder_size),
         None,
@@ -367,13 +370,13 @@ fn date_taken_is_when_a_photo_says_else_the_date_modified() {
         desc: false,
     };
     let five = |e: &FileEntry| (e.name == "a.jpg").then_some(5);
-    let by = sort_entries(shots.to_vec(), taken, true, false, None, Some(&five), None);
+    let by = sort_entries(shots.to_vec(), taken, Folders::First, false, None, Some(&five), None);
     assert_eq!(names(&by), "a.jpg,b.jpg,c.txt");
     let desc = Sort {
         key: SortKey::Taken,
         desc: true,
     };
-    let by = sort_entries(shots.to_vec(), desc, true, false, None, Some(&five), None);
+    let by = sort_entries(shots.to_vec(), desc, Folders::First, false, None, Some(&five), None);
     assert_eq!(names(&by), "c.txt,b.jpg,a.jpg");
 }
 
@@ -411,7 +414,15 @@ fn sorting_by_what_songs_and_photos_say() {
     .collect();
     let of = |e: &FileEntry| said.get(&e.path);
     let by = |key, desc| {
-        let sorted = sort_entries(songs.clone(), Sort { key, desc }, true, false, None, None, Some(&of));
+        let sorted = sort_entries(
+            songs.clone(),
+            Sort { key, desc },
+            Folders::First,
+            false,
+            None,
+            None,
+            Some(&of),
+        );
         sorted.iter().map(|e| e.name.clone()).collect::<Vec<_>>()
     };
     assert_eq!(by(SortKey::Duration, false), ["b.mp3", "a.mp3", "c.mp3"]);
@@ -452,7 +463,7 @@ fn sorting_by_dimensions_and_missing_facts() {
         names(&sort_entries(
             pictures.clone(),
             sort,
-            true,
+            Folders::First,
             false,
             None,
             None,
@@ -467,7 +478,7 @@ fn sorting_by_dimensions_and_missing_facts() {
 
 /// Every sort key. (The match makes a key added to `SortKey` fail to build here until it is listed, so that the test
 /// of which sorts go by what files say asks it too.)
-fn every_sort_key() -> [SortKey; 12] {
+fn every_sort_key() -> Vec<SortKey> {
     use SortKey as K;
     let listed = |key: K| match key {
         K::Name
@@ -481,9 +492,14 @@ fn every_sort_key() -> [SortKey; 12] {
         | K::Album
         | K::Label
         | K::Tags
-        | K::Comment => key,
+        | K::Comment
+        | K::Created
+        | K::Path
+        | K::Origin
+        | K::Sync
+        | K::Property(_) => key,
     };
-    [
+    vec![
         K::Name,
         K::Modified,
         K::Taken,
@@ -496,8 +512,15 @@ fn every_sort_key() -> [SortKey; 12] {
         K::Label,
         K::Tags,
         K::Comment,
+        K::Created,
+        K::Path,
+        K::Origin,
+        K::Sync,
+        K::Property(PropId::new("System.Author").expect("a property")),
     ]
+    .into_iter()
     .map(listed)
+    .collect()
 }
 
 /// Three photos whose dates taken, pixels, lengths, artists and albums each put them in another order than their
@@ -537,9 +560,17 @@ fn order_reading(list: &[FileEntry], sort: Sort, said: Option<&HashMap<String, M
         taken_of: taken_of.as_ref().map(|f| -> &TakenOf { f }),
         facts_of: facts_of.as_ref().map(|f| -> &FactsOf { f }),
         marks: None,
+        props: None,
     };
     let mut sorted = list.to_vec();
-    sorted.sort_by(entry_order_by(sort, true, false, reads, entry_itself, by_name));
+    sorted.sort_by(entry_order_by(
+        sort,
+        Folders::First,
+        false,
+        reads,
+        entry_itself,
+        by_name,
+    ));
     names(&sorted)
 }
 
@@ -615,11 +646,12 @@ fn a_sort_by_artist_or_album_reads_a_rows_facts_once_a_row_not_once_a_comparison
             taken_of: None,
             facts_of: Some(&of),
             marks: None,
+            props: None,
         };
         let mut sorted = list.clone();
         sorted.sort_by(entry_order_by(
             Sort { key, desc: false },
-            false,
+            Folders::Mixed,
             false,
             reads,
             entry_itself,
@@ -665,6 +697,7 @@ fn a_sort_by_size_or_date_taken_reads_a_rows_value_once_a_row_not_once_a_compari
         taken_of: None,
         facts_of: None,
         marks: None,
+        props: None,
     };
     let mut sorted = list.clone();
     sorted.sort_by(entry_order_by(
@@ -672,7 +705,7 @@ fn a_sort_by_size_or_date_taken_reads_a_rows_value_once_a_row_not_once_a_compari
             key: SortKey::Size,
             desc: false,
         },
-        false,
+        Folders::Mixed,
         false,
         reads,
         entry_itself,
@@ -691,6 +724,7 @@ fn a_sort_by_size_or_date_taken_reads_a_rows_value_once_a_row_not_once_a_compari
         taken_of: Some(&taken_of),
         facts_of: None,
         marks: None,
+        props: None,
     };
     let mut sorted = list.clone();
     sorted.sort_by(entry_order_by(
@@ -698,7 +732,7 @@ fn a_sort_by_size_or_date_taken_reads_a_rows_value_once_a_row_not_once_a_compari
             key: SortKey::Taken,
             desc: false,
         },
-        false,
+        Folders::Mixed,
         false,
         reads,
         entry_itself,
@@ -725,6 +759,7 @@ fn rows_that_share_an_empty_path_do_not_share_a_cached_value() {
         taken_of: None,
         facts_of: None,
         marks: None,
+        props: None,
     };
     let mut list = vec![big, small];
     list.sort_by(entry_order_by(
@@ -732,7 +767,7 @@ fn rows_that_share_an_empty_path_do_not_share_a_cached_value() {
             key: SortKey::Size,
             desc: false,
         },
-        false,
+        Folders::Mixed,
         false,
         reads,
         entry_itself,
@@ -752,13 +787,14 @@ fn how_long_ten_thousand_songs_take_to_sort_by_artist() {
         taken_of: None,
         facts_of: Some(&of),
         marks: None,
+        props: None,
     };
     let cmp = entry_order_by(
         Sort {
             key: SortKey::Artist,
             desc: false,
         },
-        false,
+        Folders::Mixed,
         false,
         reads,
         entry_itself,
@@ -827,4 +863,176 @@ fn shows_follows_files_for_every_combination() {
         let expected = (!hidden || (show_hidden && (!system || show_system))) && (!dot || show_dot);
         assert_eq!(shows(&item, show_hidden, left_out), expected, "{case:06b}");
     }
+}
+
+#[test]
+fn an_entry_grows_by_eight_bytes_at_most() {
+    // A folder of a hundred thousand holds as many of them: one more field is counted, not slipped in.
+    assert!(size_of::<FileEntry>() <= 136 + 8, "{}", size_of::<FileEntry>());
+    let raw = RawEntry {
+        name: "a.txt".into(),
+        created: 7,
+        ..RawEntry::default()
+    };
+    assert_eq!(with_details(raw, "C:\\x").created, 7);
+}
+
+#[test]
+fn files_first_and_mixed() {
+    let list: Vec<FileEntry> = [("b", true), ("a.txt", false), ("d", true), ("c.txt", false)]
+        .into_iter()
+        .zip(1..)
+        .map(|((name, dir), at)| FileEntry {
+            modified: at,
+            created: at,
+            dir,
+            ..entry(name)
+        })
+        .collect();
+    for key in every_sort_key() {
+        for desc in [false, true] {
+            let is_dir = |folders| -> Vec<bool> {
+                let list = sort_entries(list.clone(), Sort { key, desc }, folders, false, None, None, None);
+                list.iter().map(|e| e.dir).collect()
+            };
+            assert_eq!(is_dir(Folders::First), [true, true, false, false], "{key:?} {desc}");
+            assert_eq!(is_dir(Folders::Last), [false, false, true, true], "{key:?} {desc}");
+        }
+    }
+    let mixed = |key, desc| {
+        names(&sort_entries(
+            list.clone(),
+            Sort { key, desc },
+            Folders::Mixed,
+            false,
+            None,
+            None,
+            None,
+        ))
+    };
+    assert_eq!(mixed(SortKey::Name, false), "a.txt,b,c.txt,d");
+    assert_eq!(mixed(SortKey::Created, true), "c.txt,d,a.txt,b");
+}
+
+/// `list` by `key`, up and down.
+fn both_ways(list: &[FileEntry], key: SortKey, reads: Reads) -> [String; 2] {
+    [false, true].map(|desc| {
+        let mut list = list.to_vec();
+        list.sort_by(entry_order_by(
+            Sort { key, desc },
+            Folders::First,
+            false,
+            reads,
+            |e: &FileEntry| e,
+            by_name,
+        ));
+        names(&list)
+    })
+}
+
+#[test]
+fn nothing_to_sort_by_comes_last_both_ways() {
+    let made = |name: &str, created| FileEntry { created, ..entry(name) };
+    let list = [made("none", 0), made("late", 9), made("early", 3), made("also none", 0)];
+    assert_eq!(
+        both_ways(&list, SortKey::Created, Reads::default()),
+        ["early,late,also none,none", "late,early,also none,none"]
+    );
+    let from = |name: &str, folder: Option<&str>| FileEntry {
+        origin: folder.map(PathBuf::from),
+        ..entry(name)
+    };
+    let list = [from("x", None), from("y", Some(r"C:\b 10")), from("z", Some(r"C:\B 2"))];
+    assert_eq!(both_ways(&list, SortKey::Origin, Reads::default()), ["z,y,x", "y,z,x"]);
+
+    let pages = PropId::new("System.Document.PageCount").expect("a property");
+    let kept: HashMap<&str, PropValue> = [
+        ("nine", PropOrder::Number(9.)),
+        ("ten", PropOrder::Number(10.)),
+        ("odd", PropOrder::Number(f64::NAN)),
+        ("text 10", PropOrder::Text),
+        ("Text 9", PropOrder::Text),
+    ]
+    .map(|(name, order)| {
+        (
+            name,
+            PropValue {
+                text: name.into(),
+                order,
+            },
+        )
+    })
+    .into();
+    let said = |e: &FileEntry, id: PropId| (id == pages).then(|| kept.get(e.name.as_str())).flatten();
+    let reads = Reads {
+        props: Some(&said),
+        ..Reads::default()
+    };
+    let list: Vec<FileEntry> = ["ten", "none", "text 10", "nine", "Text 9"].map(entry).into();
+    assert_eq!(
+        both_ways(&list, SortKey::Property(pages), reads),
+        ["nine,ten,Text 9,text 10,none", "text 10,Text 9,ten,nine,none"]
+    );
+    // Before anything is read, the names' order stays.
+    let unread = both_ways(&list, SortKey::Property(pages), Reads::default());
+    assert_eq!(unread[0], unread[1]);
+}
+
+#[test]
+fn paths_sort_like_names() {
+    let at = |path: &str| FileEntry {
+        path: path.into(),
+        ..entry("x")
+    };
+    let mut list = [at(r"C:\b\x10"), at(r"C:\B\x9"), at(r"C:\a\y"), at(r"C:\b 2\x")];
+    list.sort_by(entry_order(
+        Sort {
+            key: SortKey::Path,
+            desc: false,
+        },
+        Folders::First,
+        false,
+        None,
+        None,
+        None,
+    ));
+    let paths = list.map(|e| e.path.display().to_string());
+    assert_eq!(paths, [r"C:\a\y", r"C:\b 2\x", r"C:\B\x9", r"C:\b\x10"]);
+}
+
+#[test]
+fn sync_goes_by_state() {
+    let with = |name: &str, attrs| FileEntry { attrs, ..entry(name) };
+    let list = [
+        with("kept", attr::PINNED | attr::CLOUD),
+        with("no cloud", 0),
+        with("here", attr::CLOUD),
+        with("online", attr::RECALL_ON_DATA_ACCESS),
+        with("on its way", attr::CLOUD_PENDING),
+    ];
+    let ranks: Vec<Option<u8>> = list.iter().map(sync_rank).collect();
+    assert_eq!(ranks, [Some(3), None, Some(2), Some(1), Some(0)]);
+    assert_eq!(
+        both_ways(&list, SortKey::Sync, Reads::default()),
+        [
+            "on its way,online,here,kept,no cloud",
+            "kept,here,online,on its way,no cloud"
+        ]
+    );
+}
+
+#[test]
+fn a_sort_is_read_back_from_its_text() {
+    for key in every_sort_key() {
+        let sort = Sort { key, desc: true };
+        let text = serde_json::to_string(&sort).expect("it is written");
+        assert_eq!(serde_json::from_str::<Sort>(&text).ok(), Some(sort), "{text}");
+    }
+    let text = |key| serde_json::to_string(&key).expect("it is written");
+    assert_eq!(
+        text(SortKey::Modified),
+        r#""modified""#,
+        "as Glint has always written it"
+    );
+    assert!(serde_json::from_str::<SortKey>(r#""bogus""#).is_err());
 }

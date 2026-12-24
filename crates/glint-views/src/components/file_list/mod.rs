@@ -10,8 +10,10 @@ pub(crate) mod asks;
 pub(crate) mod calm;
 pub(crate) mod cells;
 pub mod diff;
+mod fit;
 pub(crate) mod gone;
 mod header;
+mod heads;
 mod incoming;
 mod keys;
 mod layout;
@@ -46,18 +48,20 @@ use crate::components::seen_listing::SeenListing;
 use crate::components::shown;
 use crate::components::{disk_usage, time_machine};
 use crate::explorer::{
-    self, Comparison, Explorer, ExplorerEvent, FindError, FindRun, LoadState, NoAccess, NotSearched, Rows, Selection,
-    TabId,
+    self, Comparison, Explorer, ExplorerEvent, FindError, FindRun, LoadState, NoAccess, NotSearched, Rows, RowsOrder,
+    Selection, TabId,
 };
 use crate::kit::prelude::*;
 use crate::theme::{self, Tokens};
 use crate::{state, t};
-use glint_model::columns::{ColumnId, FolderKind, GridTrack};
-use glint_model::entries::{FileEntry, Sort};
+use glint_model::columns::{ColumnId, FolderKind, GridTrack, belongs};
+use glint_model::entries::{FileEntry, Sort, SortKey};
 use glint_model::groups::GroupBy;
+use glint_model::habits::habits;
 use glint_model::location::Location;
 use glint_model::num::{nearest_f32, saturating_usize};
 use glint_model::paths::RelativeTo;
+use glint_model::props::PropId;
 use glint_model::store::Column;
 use incoming::DropAt;
 use pointer::{Marquee, layout_rows};
@@ -202,6 +206,7 @@ pub(crate) struct TabView {
     pub columns: Vec<ColumnId>,
     pub sort: Sort,
     pub group: GroupBy,
+    pub order: RowsOrder,
     pub kind: FolderKind,
     pub load: LoadState,
     pub listing: Listing,
@@ -249,6 +254,13 @@ impl Source {
 
     pub(crate) fn recycled(self) -> bool {
         self == Source::RecycleBin
+    }
+
+    /// The rows have a cell for where each is, whatever columns are shown. Where an app offers every column, a search's
+    /// results and the Recycle Bin have one of those for it.
+    fn has_place(self) -> bool {
+        let chosen = matches!(self, Source::Search | Source::RecycleBin) && habits().all_columns;
+        self.located() && !chosen
     }
 }
 
@@ -306,6 +318,10 @@ pub(crate) struct Frame {
     pub facts_key: String,
     /// What the shown columns need read of the media files (none unless one of their columns is shown).
     pub media: Media,
+    /// The properties of Windows among the shown columns.
+    pub props: Arc<[PropId]>,
+    /// The shown columns that only an app has, with what they are called.
+    pub more_names: Vec<(ColumnId, SharedString)>,
     pub inactive: bool,
     pub source: Source,
     pub where_of: Option<WhereOf>,
@@ -352,7 +368,7 @@ pub(crate) struct Frame {
     /// A few rows have just come or gone: the lines in view are on their way to their places, this far along.
     pub settle: Option<(Rc<settle::Settle>, f32)>,
     /// The order the rows are in and how they are grouped (none before the first frame).
-    pub order: Option<(Sort, GroupBy)>,
+    pub order: Option<RowsOrder>,
     /// Whether assistive technology (or tests inspecting descriptions) needs per-row `aria_description`.
     pub a11y_active: bool,
     /// Theme tokens snapshotted once in `FileList::render` so `render_lines` does not re-clone them.
@@ -488,6 +504,10 @@ pub struct FileList {
     /// And the width of the box the whole view was drawn in.
     box_width: f32,
     resizing: Option<Resize>,
+    /// The head of a column that is held.
+    moving: Option<heads::Moving>,
+    /// The widths the columns gave themselves.
+    fitted: fit::Fitted,
     /// Which rows were selected just now: their fill eases in.
     eased: calm::Eased,
     /// The header's right-click menu, while it is open.
@@ -574,6 +594,8 @@ impl FileList {
             width: Rc::new(Cell::new(0.)),
             box_width: 0.,
             resizing: None,
+            moving: None,
+            fitted: fit::Fitted::default(),
             eased: calm::Eased::default(),
             header_menu: None,
             header_dismissed: None,
@@ -644,6 +666,7 @@ impl FileList {
                 if changed {
                     this.dirty = true;
                     this.asked = None;
+                    this.fitted.changed();
                 }
                 // The selection's tags are read for the Tags submenu, whether or not its rows are on screen.
                 if let ExplorerEvent::SelectionChanged(tab) = event {
@@ -662,10 +685,14 @@ impl FileList {
             // Tags or media facts were read (or must be read again): the dots and cells are drawn, and asked for.
             cx.observe(facts, |this, _, cx| {
                 this.asked = None;
+                this.fitted.changed();
                 cx.notify();
             }),
             // Column widths and the text size are settings.
-            cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
+            cx.observe_global::<state::UiState>(|this, cx| {
+                this.fitted.changed();
+                cx.notify();
+            }),
             // A click or a key in this list makes its pane the one the toolbar and the keys act on.
             cx.on_focus_in(focus, window, |this, _, cx| {
                 let pane = this.pane;
@@ -823,7 +850,8 @@ impl FileList {
             selection: tab.selection.clone(),
             columns: tab.columns.clone(),
             sort: tab.sort,
-            group: tab.group,
+            group: tab.group.by,
+            order: tab.order(),
             kind: tab.kind,
             load: tab.load.clone(),
             listing: Listing {
@@ -887,6 +915,7 @@ impl FileList {
             });
         }
         self.shown.place = place;
+        self.fitted.forget();
     }
 
     /// The grid gave way to the list: the item the zoom was over is brought to where the grid had it.
@@ -1016,6 +1045,20 @@ impl FileList {
         }
     }
 
+    /// The columns of `view` that are drawn where there is room. One that says nothing here, and a property Windows
+    /// doesn't know, stay among those chosen.
+    fn shown_columns(&self, view: &TabView, cx: &App) -> Vec<ColumnId> {
+        if !habits().all_columns {
+            return view.columns.clone();
+        }
+        let facts = self.facts.read(cx);
+        let shown = |id: &ColumnId| match id {
+            ColumnId::Property(prop) => !facts.is_unknown(*prop),
+            _ => belongs(*id, view.source.recycled()),
+        };
+        view.columns.iter().copied().filter(shown).collect()
+    }
+
     /// The tracks of a row for the width the list has now, with their widths in pixels, and how the dates in them are
     /// written.
     fn tracks(&self, view: &TabView, window: &Window, cx: &App) -> (Vec<Track>, layout::Dates) {
@@ -1023,7 +1066,12 @@ impl FileList {
         let width = self.width.get();
         let rems_wide = if width > 0. { width / rem } else { FIRST_WIDTH / rem };
         let width_of = |id: ColumnId| f32::from(self.column_width(id.def().width, window, cx));
-        let (tracks, dates) = layout::fit(&view.columns, view.source.located(), rems_wide, |id| width_of(id) / rem);
+        let (tracks, dates) = layout::fit(
+            &self.shown_columns(view, cx),
+            view.source.has_place(),
+            rems_wide,
+            |id| width_of(id) / rem,
+        );
         let tracks = tracks.into_iter().map(|track| match track {
             GridTrack::Name => Track::Name,
             GridTrack::Where => Track::Where,
@@ -1076,6 +1124,7 @@ impl FileList {
         let want = Want {
             tags: true,
             media: frame.media,
+            props: frame.props.clone(),
         };
         let margin = range.len() / 2;
         let (from, to) = (
@@ -1084,7 +1133,8 @@ impl FileList {
         );
         let same = self.asked.as_ref().is_some_and(|asked| {
             asked.key == frame.facts_key
-                && (asked.from, asked.to, asked.rows, asked.want) == (from, to, frame.rows.len(), want)
+                && (asked.from, asked.to, asked.rows) == (from, to, frame.rows.len())
+                && asked.want == want
         });
         if same || from >= to {
             return;
@@ -1094,11 +1144,11 @@ impl FileList {
             from,
             to,
             rows: frame.rows.len(),
-            want,
+            want: want.clone(),
         });
         let entries = cells::entries_on(&frame.rows, from..to);
         self.facts
-            .update(cx, |facts, cx| facts.ask(&frame.facts_key, entries, want, cx));
+            .update(cx, |facts, cx| facts.ask(&frame.facts_key, entries, &want, cx));
     }
 
     /// The tags of what tab `tab` has selected are read, if it is this pane's and the selection is of a size worth
@@ -1135,12 +1185,33 @@ impl FileList {
     }
 }
 
+/// The columns among `tracks` that only an app has, with what they are called.
+fn more_names(tracks: &[Track], cx: &App) -> Vec<(ColumnId, SharedString)> {
+    let more = tracks.iter().filter_map(|track| match track {
+        Track::Column { id, .. } if cells::is_more(*id) => Some(*id),
+        _ => None,
+    });
+    more.map(|id| (id, row_facts::column_name(id, cx))).collect()
+}
+
+/// The properties of Windows among `tracks`.
+fn properties(tracks: &[Track]) -> Arc<[PropId]> {
+    let of = |track: &Track| match track {
+        Track::Column {
+            id: ColumnId::Property(id),
+            ..
+        } => Some(*id),
+        _ => None,
+    };
+    tracks.iter().filter_map(of).collect()
+}
+
 impl Frame {
     /// What the list draws before its first frame: no rows, no columns.
     fn blank(cx: &App) -> Self {
         Self {
             rows: Rows::empty(),
-            habits: glint_model::habits::habits(),
+            habits: habits(),
             selected: Selection::default(),
             focus_path: None,
             renaming: None,
@@ -1148,6 +1219,8 @@ impl Frame {
             dates: layout::Dates::default(),
             facts_key: String::new(),
             media: Media::None,
+            props: Arc::default(),
+            more_names: Vec::new(),
             inactive: false,
             source: Source::Folder,
             where_of: None,
@@ -1181,6 +1254,12 @@ impl Frame {
         }
     }
 
+    /// Whether the column `wanted` is shown.
+    pub(crate) fn has_column(&self, wanted: ColumnId) -> bool {
+        let is_it = |track: &Track| matches!(track, Track::Column { id, .. } if *id == wanted);
+        self.tracks.iter().any(is_it)
+    }
+
     /// The item is the same as its namesake in the other pane (compare panes).
     pub(crate) fn same_as_other(&self, entry: &FileEntry) -> bool {
         self.diffs
@@ -1203,8 +1282,7 @@ impl FileList {
         if old.rows.same_lists(&view.rows) {
             return;
         }
-        let same_list =
-            old.tab == view.id && old.facts_key == view.facts_key && old.order == Some((view.sort, view.group));
+        let same_list = old.tab == view.id && old.facts_key == view.facts_key && old.order == Some(view.order);
         let coming = view.listing.loading || view.find.as_ref().is_some_and(|find| find.running);
         self.settle = (same_list && !coming && !cx.reduce_motion())
             .then(|| {
@@ -1242,6 +1320,12 @@ impl FileList {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Rc<Frame> {
+        let property = |id: &ColumnId| matches!(id, ColumnId::Property(_));
+        let by_property =
+            matches!(view.sort.key, SortKey::Property(_)) || matches!(view.group, GroupBy::Column(id) if property(&id));
+        if by_property || view.columns.iter().any(property) {
+            self.facts.update(cx, RowFacts::ask_catalog);
+        }
         let (tracks, dates) = self.tracks(view, window, cx);
         let (fresh, fresh_turn) = self.eased.read(view.id, &view.selection, cx);
         let explorer = self.explorer.read(cx);
@@ -1273,11 +1357,13 @@ impl FileList {
             habits: check_box::habits_in(self.explorer.read(cx)),
             morph,
             settle,
-            order: Some((view.sort, view.group)),
+            order: Some(view.order),
             rows: view.rows.clone(),
             selected: view.selection.clone(),
             focus_path: view.selection.focus().map(Path::to_path_buf),
             renaming: view.renaming.clone(),
+            more_names: more_names(&tracks, cx),
+            props: properties(&tracks),
             media: if tracks
                 .iter()
                 .any(|track| matches!(track, Track::Column { id, .. } if id.def().facts))
@@ -1291,7 +1377,7 @@ impl FileList {
             facts_key: view.facts_key.clone(),
             inactive: view.inactive,
             source: view.source,
-            where_of: view.source.located().then(|| RelativeTo::new(&view.scope)),
+            where_of: view.source.has_place().then(|| RelativeTo::new(&view.scope)),
             max_size: self.shown.max_size,
             sizes: view.sizes.clone(),
             diffs: view.diffs.as_ref().map(|diffs| diffs.comparison.clone()),
@@ -1507,6 +1593,7 @@ impl FileList {
         let syncing = crate::perf::span("list sync");
         self.sync(&view, window, cx);
         self.settle_rows(&view, window, cx);
+        self.fit_by_itself(window, cx);
         drop(syncing);
 
         // Files being dragged over the list light the folder under them; nothing once the drag has left.
@@ -1533,6 +1620,11 @@ impl FileList {
             .on_action(cx.listener(|this, _: &actions::OpenItem, _, cx| this.open_selected(cx)))
             .on_action(cx.listener(|this, _: &actions::OpenInNewTab, _, cx| this.open_in_tabs(cx)))
             .on_action(cx.listener(|this, _: &actions::SelectAll, _, cx| this.select_all(cx)))
+            .when(habits().all_columns, |root| {
+                root.on_action(cx.listener(|this, _: &actions::FitColumns, window, cx| {
+                    this.fit_columns(None, window, cx);
+                }))
+            })
             .on_action(cx.listener(|this, _: &actions::ShowItemMenu, window, cx| this.keyboard_menu(window, cx)))
             .on_key_down(cx.listener(Self::on_key_down))
             .on_mouse_up(
@@ -1558,6 +1650,7 @@ impl FileList {
                         .border_color(t.primary.opacity(0.6)),
                 )
             })
+            .children(self.moving_layer(cx))
             // While an edge is held, a layer over the whole list takes the pointer: the drag follows it
             // wherever it goes in the list and ends when the button is let go.
             .when_some(self.resizing.as_ref(), |this, resize| {

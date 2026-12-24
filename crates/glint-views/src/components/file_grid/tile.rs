@@ -305,9 +305,13 @@ fn ask_tags(frame: &Frame, items: Range<usize>, cx: &mut App) {
         rows: frame.rows.len(),
         media,
     });
-    let want = FactsWant { tags: true, media };
+    let want = FactsWant {
+        tags: true,
+        media,
+        ..FactsWant::default()
+    };
     frame.facts.update(cx, |facts, cx| {
-        facts.ask(&frame.facts_key, items.filter_map(|i| frame.rows.get(i)), want, cx);
+        facts.ask(&frame.facts_key, items.filter_map(|i| frame.rows.get(i)), &want, cx);
     });
 }
 

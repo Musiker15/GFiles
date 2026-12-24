@@ -4,6 +4,7 @@
 use super::files::{custom_commands, inspect_and_clean, marks, marks_files, share_and_files, to_the_other_pane, tools};
 use super::{Change, Closed, Command, Inputs, Kind, Listing, Run, WorkspaceDo, shortcut_of};
 use crate::actions;
+use crate::components::arrange::Arranged;
 use crate::components::menus::MenuEvent;
 use crate::components::menus::kinds::{can_rotate, on_a_drive, shared_by};
 use crate::explorer::{QuarterTurn, is_disk_image};
@@ -91,7 +92,10 @@ pub(super) fn find_and_view(inputs: &Inputs, place: &Place, shape: Shape, push: 
         ),
     );
     layouts(shape, push);
-    sort_rows(shape, push);
+    match &inputs.arranged {
+        Some(arranged) => arranged_rows(arranged, shape, push),
+        None => sort_rows(shape, push),
+    }
     push(
         on_disk && !inputs.listing.in_archive,
         Command::action(
@@ -150,15 +154,41 @@ fn layouts(shape: Shape, push: &mut impl FnMut(bool, Command)) {
     );
 }
 
-/// The columns view, the sort keys and the order, where a tab lists something.
-fn sort_rows(shape: Shape, push: &mut impl FnMut(bool, Command)) {
-    use IconName as I;
+fn columns_view(shape: Shape, push: &mut impl FnMut(bool, Command)) {
     push(
         !matches!(shape, Shape::ListOnly | Shape::Columns),
-        Command::action("view-columns", t!("Show in columns"), I::Columns3, || {
+        Command::action("view-columns", t!("Show in columns"), IconName::Columns3, || {
             Box::new(actions::ColumnsView)
         }),
     );
+}
+
+/// The columns view, what the list can be sorted and grouped by, and its columns, where an app offers every one.
+fn arranged_rows(arranged: &Arranged, shape: Shape, push: &mut impl FnMut(bool, Command)) {
+    columns_view(shape, push);
+    for (id, label, icon, how, search_only) in arranged.commands() {
+        let mut command = Command::change(id, label, icon, Change::Arrange(how));
+        command.search_only = search_only;
+        push(shape != Shape::ListOnly, command);
+    }
+    push(
+        shape == Shape::List,
+        Command::action("fit-columns", t!("Fit all columns"), IconName::MoveHorizontal, || {
+            Box::new(actions::FitColumns)
+        }),
+    );
+    push(
+        shape == Shape::List,
+        Command::action("choose-columns", t!("Choose columns…"), IconName::Columns2, || {
+            Box::new(actions::ChooseColumns)
+        }),
+    );
+}
+
+/// The columns view, the sort keys and the order, where a tab lists something.
+fn sort_rows(shape: Shape, push: &mut impl FnMut(bool, Command)) {
+    use IconName as I;
+    columns_view(shape, push);
     for (id, label, key) in [
         ("sort-name", t!("Name"), SortKey::Name),
         ("sort-modified", t!("Date modified"), SortKey::Modified),
@@ -452,7 +482,8 @@ pub(super) fn pane_commands(inputs: &Inputs, in_folder: bool, place: &Place, pus
             || Box::new(actions::DualPane),
         ),
     );
-    for spec in GROUP_BYS {
+    // Where an app offers every column, they are beside the sorting.
+    for spec in GROUP_BYS.iter().filter(|_| inputs.arranged.is_none()) {
         let label = if spec.by == GroupBy::None {
             t!("Group by: nothing (no headers in the list)")
         } else {

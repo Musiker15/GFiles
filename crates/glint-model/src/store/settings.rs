@@ -2,16 +2,18 @@
 
 use super::saved_paths::PathOut;
 use super::{PathsOut, read_paths};
-use crate::columns::ColumnId;
+use crate::columns::{ColumnId, read_columns};
 use crate::custom::{CustomCommand, read_commands};
-use crate::entries::{Sort, SortKey};
+use crate::entries::{Folders, Sort, SortKey};
 use crate::file_dialog::FileDialogSettings;
 use crate::grid::TileSize;
-use crate::groups::GroupBy;
+use crate::groups::{DateUnit, GroupBy, Grouping};
 use crate::marks::{Label, default_labels};
 use crate::path_json;
+use crate::props::PropId;
 use crate::wallpaper::WallpaperSettings;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
 /// The interface's theme.
@@ -142,8 +144,7 @@ pub enum StartFolder {
 }
 
 /// The list's columns whose width can be dragged (the name takes what's left).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Column {
     /// The modified-date column.
     Date,
@@ -167,6 +168,18 @@ pub enum Column {
     Tags,
     /// The first line of the item's comment.
     Comment,
+    /// The date the item was made.
+    Created,
+    /// The item's path.
+    Path,
+    /// The folder a recycled item was in.
+    Origin,
+    /// When a recycled item was deleted.
+    Deleted,
+    /// The state of a cloud file.
+    Sync,
+    /// A property that Windows knows by name.
+    Property(PropId),
 }
 
 /// Widths dragged in the list's header, in pixels; unset: the default (`Partial<Record<Column, number>>`).
@@ -205,6 +218,80 @@ pub struct ColumnWidths {
     /// The comment column's width.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub comment: Option<f64>,
+    /// The created-date column's width.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub created: Option<f64>,
+    /// The path column's width.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub path: Option<f64>,
+    /// The width of the column for where a recycled item was.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub origin: Option<f64>,
+    /// The deleted-date column's width.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub deleted: Option<f64>,
+    /// The width of the column for the state of cloud files.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sync: Option<f64>,
+    /// The widths of the columns for properties of Windows, by the property's name.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub props: BTreeMap<String, f64>,
+}
+
+impl ColumnWidths {
+    /// The width dragged for `column`, in pixels, if there is one.
+    #[must_use]
+    pub fn get(&self, column: Column) -> Option<f64> {
+        match column {
+            Column::Date => self.date,
+            Column::Type => self.r#type,
+            Column::Size => self.size,
+            Column::Taken => self.taken,
+            Column::Dimensions => self.dimensions,
+            Column::Duration => self.duration,
+            Column::Artist => self.artist,
+            Column::Album => self.album,
+            Column::Label => self.label,
+            Column::Tags => self.tags,
+            Column::Comment => self.comment,
+            Column::Created => self.created,
+            Column::Path => self.path,
+            Column::Origin => self.origin,
+            Column::Deleted => self.deleted,
+            Column::Sync => self.sync,
+            Column::Property(prop) => self.props.get(prop.name()).copied(),
+        }
+    }
+
+    /// Keeps `width` for `column`, or forgets the one it has with `None`.
+    pub fn set(&mut self, column: Column, width: Option<f64>) {
+        let slot = match column {
+            Column::Date => &mut self.date,
+            Column::Type => &mut self.r#type,
+            Column::Size => &mut self.size,
+            Column::Taken => &mut self.taken,
+            Column::Dimensions => &mut self.dimensions,
+            Column::Duration => &mut self.duration,
+            Column::Artist => &mut self.artist,
+            Column::Album => &mut self.album,
+            Column::Label => &mut self.label,
+            Column::Tags => &mut self.tags,
+            Column::Comment => &mut self.comment,
+            Column::Created => &mut self.created,
+            Column::Path => &mut self.path,
+            Column::Origin => &mut self.origin,
+            Column::Deleted => &mut self.deleted,
+            Column::Sync => &mut self.sync,
+            Column::Property(prop) => {
+                match width {
+                    Some(width) => self.props.insert(prop.name().to_string(), width),
+                    None => self.props.remove(prop.name()),
+                };
+                return;
+            }
+        };
+        *slot = width;
+    }
 }
 
 /// Glint's settings. They are saved flat, in the order of the `lenient_deserialize!` list below, whichever group a
@@ -249,6 +336,8 @@ pub struct Settings {
     /// Group by in the list, headers over each kind, date, size, type or label, in a folder that has no grouping of
     /// its own. Nothing by default.
     pub group_by: GroupBy,
+    /// How long a stretch each group by a date is. A year by default, after this week and month.
+    pub group_unit: DateUnit,
     /// The columns the list shows after the name, in order. The default is Modified, Type and Size.
     pub list_columns: Vec<ColumnId>,
     /// Gallery: folders whose photos and videos it shows, besides Pictures and Videos.
@@ -392,11 +481,17 @@ pub struct GridSettings {
     pub names: bool,
 }
 
-/// How the list's rows look.
+/// How the list's rows look and lie.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct ListSettings {
     /// Whether every other row has a light ground, off by default.
     pub stripes: bool,
+    /// Whether files sort before folders, where [`Settings::folders_first`] is off. Off by default.
+    pub files_first: bool,
+    /// Which way round the groups stand ([`Grouping::desc`]), as usual by default.
+    pub groups_desc: Option<bool>,
+    /// Whether the columns make themselves as wide as what is in them, off by default.
+    pub fit_columns: bool,
 }
 
 /// What Quick Look does when Space opens it.
@@ -593,6 +688,7 @@ impl Default for Settings {
             show_hidden: false,
             folders_first: true,
             group_by: GroupBy::None,
+            group_unit: DateUnit::Year,
             list_columns: vec![ColumnId::Modified, ColumnId::Type, ColumnId::Size],
             gallery_folders: Vec::new(),
             tile_size: TileSize::Medium,
@@ -709,9 +805,35 @@ where
     }
 }
 
-impl Serialize for Settings {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        use serde::ser::SerializeStruct as _;
+impl Settings {
+    /// Where the folders stand among the files.
+    #[must_use]
+    pub fn folders(&self) -> Folders {
+        match (self.folders_first, self.list.files_first) {
+            (true, _) => Folders::First,
+            (false, true) => Folders::Last,
+            (false, false) => Folders::Mixed,
+        }
+    }
+
+    /// How lists are grouped.
+    #[must_use]
+    pub fn grouping(&self) -> Grouping {
+        Grouping {
+            by: self.group_by,
+            unit: self.group_unit,
+            desc: self.list.groups_desc,
+        }
+    }
+
+    /// Puts the folders before the files, behind them or among them.
+    pub fn set_folders(&mut self, folders: Folders) {
+        self.folders_first = folders == Folders::First;
+        self.list.files_first = folders == Folders::Last;
+    }
+
+    /// How many of the settings that are only written once someone chose them are.
+    fn chosen(&self) -> usize {
         let chosen = [
             is_chosen(&self.text_weight),
             is_chosen(&self.font),
@@ -732,8 +854,19 @@ impl Serialize for Settings {
             self.panes.paths,
             self.tray.hide_icon,
             is_chosen(&self.file_dialogs),
+            is_chosen(&self.list.files_first),
+            is_chosen(&self.list.groups_desc),
+            is_chosen(&self.list.fit_columns),
+            is_chosen(&self.group_unit),
         ];
-        let fields = 52 + chosen.iter().filter(|chosen| **chosen).count();
+        chosen.iter().filter(|chosen| **chosen).count()
+    }
+}
+
+impl Serialize for Settings {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct as _;
+        let fields = 52 + self.chosen();
         let mut out = serializer.serialize_struct("Settings", fields)?;
         out.serialize_field("theme", &self.theme)?;
         out.serialize_field("backdrop", &self.backdrop)?;
@@ -754,7 +887,11 @@ impl Serialize for Settings {
         out.serialize_field("restoreTabs", &self.startup.restore_tabs)?;
         out.serialize_field("showHidden", &self.show_hidden)?;
         out.serialize_field("foldersFirst", &self.folders_first)?;
+        write_chosen(&mut out, "filesFirst", &self.list.files_first)?;
         out.serialize_field("groupBy", &self.group_by)?;
+        write_chosen(&mut out, "groupUnit", &self.group_unit)?;
+        write_chosen(&mut out, "groupDesc", &self.list.groups_desc)?;
+        write_chosen(&mut out, "fitColumns", &self.list.fit_columns)?;
         out.serialize_field("showPreviewPane", &self.preview.show_preview_pane)?;
         out.serialize_field("folderTree", &self.sidebar.folder_tree)?;
         out.serialize_field("treeFollows", &self.sidebar.tree_follows)?;
@@ -822,6 +959,12 @@ lenient_deserialize!(ColumnWidths {
     "label" => label,
     "tags" => tags,
     "comment" => comment,
+    "created" => created,
+    "path" => path,
+    "origin" => origin,
+    "deleted" => deleted,
+    "sync" => sync,
+    "props" => props,
 });
 lenient_deserialize!(CleanupSettings {
     "lastKind" => last_kind,
@@ -850,12 +993,16 @@ lenient_deserialize!(Settings {
     "restoreTabs" => startup.restore_tabs,
     "showHidden" => show_hidden,
     "foldersFirst" => folders_first,
+    "filesFirst" => list.files_first,
     "groupBy" => group_by,
+    "groupUnit" => group_unit,
+    "groupDesc" => list.groups_desc,
+    "fitColumns" => list.fit_columns,
     "showPreviewPane" => preview.show_preview_pane,
     "folderTree" => sidebar.folder_tree,
     "treeFollows" => sidebar.tree_follows,
     "perFolderViews" => folder.per_folder_views,
-    "listColumns" => list_columns,
+    "listColumns" => list_columns with read_columns,
     "galleryFolders" => gallery_folders with read_paths,
     "copyQueue" => file_ops.copy_queue,
     "fastMoves" => transfers.fast,

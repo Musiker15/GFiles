@@ -9,9 +9,8 @@
 
 use crate::components::file_list::gone::Painted;
 use crate::components::file_list::settle::{self as rows, Gone, MOST};
-use crate::explorer::Rows;
+use crate::explorer::{Rows, RowsOrder};
 use crate::kit::prelude::*;
-use glint_model::entries::Sort;
 use glint_model::num::{nearest_f32, saturating_usize};
 use glint_model::tiles::Flow;
 use std::ops::Range;
@@ -23,7 +22,7 @@ use std::time::Instant;
 #[derive(Default)]
 pub(super) struct Kept {
     pub tiles: Option<Rc<Settle>>,
-    pub order: Option<Sort>,
+    pub order: Option<RowsOrder>,
     pub painted: Painted,
 }
 

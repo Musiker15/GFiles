@@ -1,6 +1,7 @@
 //! Files' folder in `%LOCALAPPDATA%\Packages`, and what is in it.
 
-use crate::{Files, MAX_BYTES, Source, Tag, Tagged, registry};
+use crate::registry::{self, Listed};
+use crate::{Files, FolderLayout, MAX_BYTES, Source, Tag, Tagged};
 use serde_json::{Map, Value};
 use std::io::{self, Read as _};
 use std::path::{Path, PathBuf};
@@ -67,23 +68,29 @@ pub fn read(files: &Files, temp: &Path) -> Source {
     read_with(files, || registry::export(&files.family, temp))
 }
 
-/// [`read`] with the list of tagged items from `tagged`.
-pub(crate) fn read_with(files: &Files, tagged: impl FnOnce() -> Result<Vec<Tagged>, String>) -> Source {
+/// [`read`] with what Files keeps of single items from `listed`.
+pub(crate) fn read_with(files: &Files, listed: impl FnOnce() -> Result<Listed, String>) -> Source {
     let file = |name: &str| match read_capped(&files.settings.join(name)) {
         Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(None),
         read => read.map(Some),
     };
     let settings = file("user_settings.json").ok().flatten();
     let from = files.settings.join("filetags.json");
-    source(from, settings.as_deref(), file("filetags.json"), tagged)
+    let (tagged, layouts) = match listed() {
+        Ok(listed) => (Ok(listed.tagged), Ok(listed.layouts)),
+        Err(why) => (Err(why.clone()), Err(why)),
+    };
+    source(from, settings.as_deref(), file("filetags.json"), tagged, layouts)
 }
 
-/// What the bytes of the two files say, the tags' being those of `from`, and `tagged` unless the tags themselves can't be read.
+/// What the bytes of the two files say, the tags' being those of `from`, with the `layouts`, and with what is `tagged`
+/// unless the tags themselves can't be read.
 pub(crate) fn source(
     from: PathBuf,
     settings: Option<&[u8]>,
     tags: io::Result<Option<Vec<u8>>>,
-    tagged: impl FnOnce() -> Result<Vec<Tagged>, String>,
+    tagged: Result<Vec<Tagged>, String>,
+    layouts: Result<Vec<FolderLayout>, String>,
 ) -> Source {
     let tags = match tags {
         Ok(None) => Ok(first_tags()),
@@ -91,13 +98,14 @@ pub(crate) fn source(
         Err(e) => Err(format!("filetags.json: {e}")),
     };
     let (tags, tagged) = match tags {
-        Ok(tags) => (tags, tagged()),
+        Ok(tags) => (tags, tagged),
         Err(why) => (Vec::new(), Err(why)),
     };
     Source {
         from,
         tags,
         tagged,
+        layouts,
         settings: settings.and_then(|bytes| serde_json::from_slice::<Map<String, Value>>(unmarked(bytes)).ok()),
     }
 }

@@ -17,8 +17,8 @@ pub use filter::{
     is_path_term, is_prop_term, matcher, matcher_at, matcher_marks, prop_test, terms,
 };
 pub use sort::{
-    FactsOf, MarkReads, MarksOf, Reads, SizeOf, Sort, SortKey, TakenOf, by_name, entry_order, entry_order_by,
-    natural_compare, sort_entries,
+    FactsOf, Folders, MarkReads, MarksOf, PropsOf, Reads, SizeOf, Sort, SortKey, TakenOf, by_name, entry_order,
+    entry_order_by, natural_compare, sort_entries, sync_rank,
 };
 
 /// Windows `FILE_ATTRIBUTE_*` bits that Glint reads, and some of Glint's own (Windows doesn't use them).
@@ -108,6 +108,8 @@ pub struct FileEntry {
     pub size: u64,
     /// Last write time, ms since the Unix epoch (0 when unknown).
     pub modified: i64,
+    /// When it was made, ms since the Unix epoch (0 when unknown: the index, archives and phones don't say).
+    pub created: i64,
     /// The `FILE_ATTRIBUTE_*` bits, with Glint's own from [`attr`].
     pub attrs: u32,
     /// Lowercased name, for sorting and filtering.
@@ -145,6 +147,8 @@ pub struct RawEntry {
     pub size: u64,
     /// Last write time in milliseconds since the Unix epoch, 0 when unknown.
     pub modified: i64,
+    /// When it was made in milliseconds since the Unix epoch, 0 when unknown.
+    pub created: i64,
     /// The `FILE_ATTRIBUTE_*` bits, with Glint's own from [`attr`].
     pub attrs: u32,
     /// In the Recycle Bin, the folder the item was deleted from.
@@ -166,6 +170,7 @@ pub fn with_details(raw: RawEntry, dir: impl AsRef<Path>) -> FileEntry {
         dir: raw.dir,
         size: raw.size,
         modified: raw.modified,
+        created: raw.created,
         attrs: raw.attrs,
         lower,
         ext_at,

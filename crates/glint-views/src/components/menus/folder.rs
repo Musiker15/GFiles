@@ -10,8 +10,9 @@ use super::data::MenuData;
 use super::event::MenuEvent;
 use super::item::{closed_note, open_in_menu, read_only_note, shared_note};
 use super::kinds::on_a_drive;
-use super::spec::{Command, Entry, Node, Task, separator, visible_items, when};
+use super::spec::{Command, Entry, Node, Run, Task, separator, visible_items, when};
 use super::{NoCleanup, custom, quick, why_not_clean_up};
+use crate::components::arrange::Arranged;
 use crate::explorer::{NoAccess, TabId};
 use crate::kit::prelude::*;
 use crate::{i18n, notices, t};
@@ -43,6 +44,8 @@ pub struct FolderView {
     pub restore_shown: Option<(SharedString, Vec<PathBuf>)>,
     /// How the folder is shown now: what View, Sort by and Group by tick.
     pub look: Look,
+    /// The same where an app offers every column, with what else the list could be sorted and grouped by.
+    pub arranged: Option<Arranged>,
 }
 
 /// How a pane shows its folder.
@@ -253,8 +256,12 @@ pub fn folder_menu(place: &Location, current: bool, c: &FolderCtx) -> Vec<Node> 
     // How the folder is shown, sorted and grouped: the dock's and the header's choices, by the same actions.
     if let Some(look) = &look {
         m.push(Some(view_menu(look)));
-        m.push(Some(sort_menu(look.sort)));
-        m.push(Some(group_menu(look.group)));
+        if let Some(arranged) = view.and_then(|v| v.arranged.as_ref()) {
+            m.extend(arranged_menus(arranged).map(Some));
+        } else {
+            m.push(Some(sort_menu(look.sort)));
+            m.push(Some(group_menu(look.group)));
+        }
         m.push(Some(separator()));
     }
     f.place_rows(&mut m);
@@ -355,6 +362,8 @@ fn connection_row(c: &FolderCtx, label: SharedString, icon: IconName, event: fn(
 
 /// The Recycle Bin's menu: its items go back, or for good.
 fn recycle_bin_menu(place: &Location, current: bool, c: &FolderCtx, view: Option<&FolderView>) -> Vec<Node> {
+    let arranged = view.and_then(|v| v.arranged.as_ref()).map(arranged_menus);
+    let [sort, group] = arranged.map_or([None, None], |menus| menus.map(Some));
     let m: Vec<Option<Node>> = vec![
         when(!current, || Node::Item(open_entry(place))),
         when(!current, || Node::Item(open_in_new_tab_entry(place))),
@@ -370,6 +379,8 @@ fn recycle_bin_menu(place: &Location, current: bool, c: &FolderCtx, view: Option
         when(current && view.is_some(), || Node::Item(select_all_entry(false))),
         when(current, || Node::Item(undo_entry(c))),
         when(current, || Node::Item(refresh_entry())),
+        sort,
+        group,
         Some(separator()),
         Some(
             Entry::ask(t!("Empty the Recycle Bin"), IconName::Trash, MenuEvent::EmptyRecycleBin)
@@ -812,6 +823,16 @@ fn group_menu(group: GroupBy) -> Node {
         })
         .collect();
     Node::menu(t!("Group by"), IconName::ListTree, items)
+}
+
+/// Sort by and Group by, where an app offers every column.
+fn arranged_menus(arranged: &Arranged) -> [Node; 2] {
+    let run = |how| Run::Do(Task::Arrange(how));
+    let menu = |label, icon, items: Vec<Node>| Node::menu(label, icon, items.into_iter().map(Some).collect());
+    [
+        menu(t!("Sort by"), IconName::ArrowUpDown, arranged.sort_rows(run)),
+        menu(t!("Group by"), IconName::ListTree, arranged.group_rows(run)),
+    ]
 }
 
 fn open_entry(place: &Location) -> Entry {

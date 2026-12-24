@@ -1,23 +1,26 @@
 //! Taking over tags and settings from Files (<https://files.community>): what is there, what it changes, and what has no
 //! counterpart. Nothing of Files' is changed.
 //!
-//! The dialog opens at once and then reads. The settings are changed first and have an Undo of their own; the tags then
-//! come as an import of Glint's, with its progress, what happened and its Undo.
+//! The dialog opens at once and then reads. The settings and the layouts of single folders are changed first and have an
+//! Undo of their own; the tags then come as an import of Glint's, with its progress, what happened and its Undo.
 
 mod reader;
 pub(crate) mod words;
 
 use crate::{keeps, look};
-use fg_import::{Change, Group, Mapped, Planned, Set, Source, Tag, WindowLook};
+use fg_import::{Change, FollowedLayouts, Group, Mapped, Planned, Set, Source, Tag, WindowLook};
 use fg_views::check_box::check_box;
+use glint_core::host::async_runtime::spawn_blocking;
 use glint_core::marks::import::Has;
 use glint_core::marks::{At, ImportPlan, Planned as PlanItem};
 use glint_explorer::platform::{pickers, secondary};
-use glint_explorer::{core_bridge, persistence, state};
+use glint_explorer::{core_bridge, explorer, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::format::plural;
+use glint_model::location::Location;
 use glint_model::marks::{Meet, meet, tidy};
+use glint_model::store::FolderView;
 use glint_views::dialogs::action_run::{CoreError, Fut};
 use glint_views::dialogs::marks_import::{self, Backend, CoreBackend};
 use glint_views::dialogs::{self, main_action, no_main};
@@ -48,8 +51,57 @@ struct Offer {
     no_list: bool,
     /// None when Files' settings can't be read.
     settings: Option<Mapped>,
+    layouts: Layouts,
     /// The settings that stay behind, in words.
     without: Vec<(SharedString, Option<SharedString>)>,
+}
+
+/// The layouts of single folders, as far as there is a folder for them and room.
+#[derive(Default)]
+struct Layouts {
+    /// What each folder gets that has none of its own here.
+    views: Vec<(Location, FolderView)>,
+    /// Folders another program moved, found where they are now.
+    moved: usize,
+    /// Folders that are gone.
+    not_found: usize,
+    /// Folders that look otherwise here, which they keep.
+    own: usize,
+    /// Folders beyond the number that GFiles remembers.
+    no_room: usize,
+    /// Files' list couldn't be read.
+    unread: bool,
+}
+
+impl Layouts {
+    fn of(followed: FollowedLayouts, unread: bool, cx: &App) -> Self {
+        let memory = explorer::explorer(cx).read(cx).memory();
+        let mut layouts = Self {
+            moved: followed.moved,
+            not_found: followed.not_found,
+            unread,
+            ..Self::default()
+        };
+        for (folder, view) in followed.views {
+            match memory.folder_view(&folder) {
+                None => layouts.views.push((folder, view)),
+                Some(own)
+                    if FolderView {
+                        at: view.at,
+                        ..own.clone()
+                    } != view =>
+                {
+                    layouts.own += 1;
+                }
+                // Taken over before.
+                Some(_) => {}
+            }
+        }
+        let room = memory.folder_views_left();
+        layouts.no_room = layouts.views.len().saturating_sub(room);
+        layouts.views.truncate(room);
+        layouts
+    }
 }
 
 /// Where the reading stands.
@@ -76,6 +128,7 @@ struct FromFiles {
     /// The reading that counts: a file chosen meanwhile is read instead.
     seq: u64,
     tags: bool,
+    layouts: bool,
     /// The groups that aren't wanted.
     left_out: HashSet<Group>,
     open: HashSet<Fold>,
@@ -159,6 +212,7 @@ pub(crate) fn open_with(window: &mut Window, cx: &mut App, reader: Arc<dyn Reade
             phase: Phase::Reading,
             seq: 0,
             tags: true,
+            layouts: true,
             left_out: HashSet::new(),
             open: HashSet::new(),
         };
@@ -198,15 +252,27 @@ impl FromFiles {
         let working = core_bridge::call(async move {
             let Some(source) = reading.await? else { return Ok(None) };
             let planned = fg_import::plan(&source, have).await.map_err(CoreError::failed)?;
-            Ok(Some((source, planned)))
+            let layouts = source.layouts.clone().unwrap_or_default();
+            let layouts = spawn_blocking(move || fg_import::follow_layouts(layouts));
+            let layouts = layouts.await.map_err(CoreError::failed)?;
+            Ok(Some((source, planned, layouts)))
         });
         cx.spawn(async move |this, cx| {
             let read: Result<_, CoreError> = working.await;
             // The dialog may be closed by now, and then nobody wants it.
             this.update(cx, |this, cx| {
                 if this.seq == seq {
+                    // A Files with one layout for all folders has old ones it doesn't use.
+                    let alike = |source: &Source| {
+                        let settings = source.settings.as_ref();
+                        settings
+                            .is_some_and(|all| all.get("SyncFolderPreferencesAcrossDirectories") == Some(&true.into()))
+                    };
+                    this.layouts = !matches!(&read, Ok(Some((source, ..))) if alike(source));
                     this.phase = match read {
-                        Ok(Some((source, planned))) => Phase::Ready(Box::new(Offer::of(source, planned, cx))),
+                        Ok(Some((source, planned, layouts))) => {
+                            Phase::Ready(Box::new(Offer::of(source, planned, layouts, cx)))
+                        }
                         Ok(None) => Phase::Nothing,
                         Err(error) => Phase::Failed(error),
                     };
@@ -255,15 +321,24 @@ impl FromFiles {
         }
     }
 
+    /// The layouts of single folders, when they are wanted.
+    fn wanted_layouts(&self) -> &[(Location, FolderView)] {
+        match &self.phase {
+            Phase::Ready(offer) if self.layouts => &offer.layouts.views,
+            _ => &[],
+        }
+    }
+
     /// Closes the dialog and takes over what is ticked.
     fn apply(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let (changes, plan) = (self.wanted(), self.wanted_marks().cloned());
-        if changes.is_empty() && plan.is_none() {
+        let layouts = self.wanted_layouts().to_vec();
+        if changes.is_empty() && layouts.is_empty() && plan.is_none() {
             return;
         }
         window.close_dialog(cx);
-        if !changes.is_empty() {
-            take_settings(changes, window, cx);
+        if !changes.is_empty() || !layouts.is_empty() {
+            take_settings(changes, layouts, window, cx);
         }
         if let Some(plan) = plan {
             marks_import::apply_plan(window, cx, &self.backend, plan);
@@ -279,9 +354,12 @@ impl FromFiles {
 }
 
 impl Offer {
-    fn of(source: Source, planned: Planned, cx: &App) -> Self {
+    fn of(source: Source, planned: Planned, layouts: FollowedLayouts, cx: &App) -> Self {
         if let Err(why) = &source.tagged {
             glint_core::crash::note(format_args!("Files' list of tagged items wasn't read: {why}"));
+        }
+        if let Err(why) = &source.layouts {
+            glint_core::crash::note(format_args!("Files' layouts of single folders weren't read: {why}"));
         }
         let settings = source
             .settings
@@ -291,6 +369,7 @@ impl Offer {
             marks: brings(&planned.plan),
             planned,
             no_list: source.tagged.is_err(),
+            layouts: Layouts::of(layouts, source.layouts.is_err(), cx),
             without: settings
                 .as_ref()
                 .map(|mapped| words::left_behind(&mapped.without))
@@ -300,8 +379,8 @@ impl Offer {
     }
 }
 
-/// Changes the settings and offers to take that back.
-fn take_settings(changes: Vec<Change>, window: &mut Window, cx: &mut App) {
+/// Changes the settings, gives folders their layouts and offers to take that back.
+fn take_settings(changes: Vec<Change>, layouts: Vec<(Location, FolderView)>, window: &mut Window, cx: &mut App) {
     let mut look = look::now(cx);
     let settings = state::settings(cx);
     let taken: Vec<(Option<Set>, Change)> = changes
@@ -313,8 +392,22 @@ fn take_settings(changes: Vec<Change>, window: &mut Window, cx: &mut App) {
             change.apply(settings, look);
         }
     });
-    let words = plural(taken.len(), "setting");
-    let taken = Arc::new(taken);
+    // One that got a view of its own while the dialog was open keeps it.
+    let memory = explorer::explorer(cx).read(cx).memory();
+    let layouts: Vec<_> = layouts
+        .into_iter()
+        .filter(|(folder, _)| memory.folder_view(folder).is_none())
+        .collect();
+    if !layouts.is_empty() {
+        let put = layouts.iter().cloned().map(|(folder, view)| (folder, Some(view)));
+        let put = put.collect();
+        explorer::explorer(cx).update(cx, |e, cx| e.put_folder_views(put, cx));
+    }
+    let counts = [(taken.len(), "setting"), (layouts.len(), "folder")];
+    let counts = counts.into_iter().filter(|(count, _)| *count > 0);
+    let counts: Vec<String> = counts.map(|(count, noun)| plural(count, noun)).collect();
+    let words = glint_kit::i18n::join(&counts, glint_kit::i18n::Separator::Dot);
+    let taken = Arc::new((taken, layouts));
     let note = Notification::success(words)
         .title(t!("Taken over from Files"))
         .id::<SettingsToast>()
@@ -324,15 +417,31 @@ fn take_settings(changes: Vec<Change>, window: &mut Window, cx: &mut App) {
                 .label(t!("Undo"))
                 .on_click(move |_, window, cx| {
                     change_settings(&mut look::now(cx), cx, |settings, look| {
-                        for (was, change) in taken.iter().rev() {
+                        for (was, change) in taken.0.iter().rev() {
                             change.take_back(was.as_ref(), settings, look);
                         }
                     });
+                    take_layouts_back(&taken.1, cx);
                     window.remove_notification::<SettingsToast>(cx);
                 })
         })
         .hide_after(NOTICE_FOR);
     window.push_notification(note, cx);
+}
+
+/// Takes from these folders the layouts they got, but for those that someone changed since. None had one before.
+fn take_layouts_back(layouts: &[(Location, FolderView)], cx: &mut App) {
+    explorer::explorer(cx).update(cx, |e, cx| {
+        let same = |(folder, view): &&(Location, FolderView)| e.memory().folder_view(folder) == Some(view);
+        let gone: Vec<_> = layouts
+            .iter()
+            .filter(same)
+            .map(|(folder, _)| (folder.clone(), None))
+            .collect();
+        if !gone.is_empty() {
+            e.put_folder_views(gone, cx);
+        }
+    });
 }
 
 /// Changes the settings and the window's look together.
@@ -483,6 +592,58 @@ impl FromFiles {
                     .children(offer.no_list.then(Self::no_list)),
             )
             .into_any_element()
+    }
+
+    /// The folders with a layout of their own. None where Files has none.
+    fn layouts(&self, layouts: &Layouts, t: &theme::Tokens, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let any = !layouts.views.is_empty();
+        let rows = [
+            ("moved", layouts.moved, t!("Moved since, found where they are now")),
+            ("own", layouts.own, t!("With another layout here, which they keep")),
+            ("gone", layouts.not_found, t!("Not found, so left out")),
+            (
+                "no-room",
+                layouts.no_room,
+                t!("More than {app} remembers", app = crate::NAME),
+            ),
+        ];
+        let mut rows: Vec<AnyElement> = rows
+            .into_iter()
+            .filter(|(_, n, _)| *n > 0)
+            .map(|(key, n, words)| {
+                let text = t!("{what}: {n}", what = words, n = n);
+                line(format!("from-files-layouts-{key}"), text.clone(), hint(text, t))
+            })
+            .collect();
+        if layouts.unread {
+            let text = t!("Which folders have a layout of their own couldn't be read.");
+            rows.push(line("from-files-layouts-unread".into(), text.clone(), hint(text, t)));
+        }
+        if !any && rows.is_empty() {
+            return None;
+        }
+        let found: SharedString = plural(layouts.views.len(), "folder").into();
+        Some(
+            col()
+                .gap(space(1.))
+                .child(
+                    row_start()
+                        .gap(space(2.))
+                        .child(
+                            check_box("from-files-layouts")
+                                .label(t!("Layouts of single folders"))
+                                .checked(self.layouts && any)
+                                .disabled(!any)
+                                .on_click(cx.listener(|this, on: &bool, _, cx| {
+                                    this.layouts = *on;
+                                    cx.notify();
+                                })),
+                        )
+                        .child(line("from-files-layouts-found".into(), found.clone(), hint(found, t))),
+                )
+                .child(col().ps(INDENT).gap(space(1.)).children(rows))
+                .into_any_element(),
+        )
     }
 
     /// What has a tag couldn't be read, and the way around it.
@@ -643,6 +804,7 @@ impl FromFiles {
             .overflow_y_scrollbar()
             .child(self.tags(offer, t, cx))
             .child(self.settings(offer, t, cx))
+            .children(self.layouts(&offer.layouts, t, cx))
             .child(line(
                 "from-files-pinned".into(),
                 pinned.clone(),
@@ -658,7 +820,7 @@ impl FromFiles {
     /// The buttons: another source, and the way out, or on.
     fn buttons(&self, cx: &mut Context<Self>) -> Div {
         let ready = matches!(self.phase, Phase::Ready(_));
-        let can = !self.wanted().is_empty() || self.wanted_marks().is_some();
+        let can = !self.wanted().is_empty() || !self.wanted_layouts().is_empty() || self.wanted_marks().is_some();
         if matches!(self.phase, Phase::Reading) {
             no_main(cx);
         } else if ready {

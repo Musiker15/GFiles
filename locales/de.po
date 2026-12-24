@@ -18807,6 +18807,186 @@ msgstr "Unkomprimierte Größe"
 msgid "The entries are in an unusual order. Saving puts them into the usual one, which may change who has access."
 msgstr "Die Einträge stehen in einer ungewöhnlichen Reihenfolge. Beim Speichern kommen sie in die übliche, und dadurch kann sich ändern, wer Zugriff hat."
 
+#: crates/fg-*
+msgid "Not specified"
+msgstr "Nicht angegeben"
+
+#: crates/fg-*
+msgid "Not synced"
+msgstr "Nicht synchronisiert"
+
+#: crates/fg-*
+msgid "No tag"
+msgstr "Ohne Tag"
+
+#: crates/fg-*
+msgid "More columns…"
+msgstr "Weitere Spalten …"
+
+#: crates/fg-*
+msgid "Usual widths"
+msgstr "Übliche Breiten"
+
+#: crates/fg-*
+msgid "Fit all columns"
+msgstr "Alle Spalten anpassen"
+
+#: crates/fg-*
+msgid "double-click: as wide as what is in it"
+msgstr "Doppelklick: so breit wie der Inhalt"
+
+#: crates/fg-*
+msgid "Choose columns"
+msgstr "Spalten auswählen"
+
+#: crates/fg-*
+msgid "Search columns"
+msgstr "Spalten suchen"
+
+#: crates/fg-*
+msgid "All columns"
+msgstr "Alle Spalten"
+
+#: crates/fg-*
+msgid "Shown, in this order"
+msgstr "Angezeigt, in dieser Reihenfolge"
+
+#: crates/fg-*
+msgid "Alt+Up and Alt+Down move a column, Delete removes it"
+msgstr "Alt+Nach oben und Alt+Nach unten verschieben eine Spalte, Entf entfernt sie"
+
+#: crates/fg-*
+msgid "Restore defaults"
+msgstr "Standard wiederherstellen"
+
+#: crates/fg-*
+msgid "No column has “{words}” in it"
+msgstr "Keine Spalte enthält „{words}“"
+
+#: crates/fg-*
+msgid "Other"
+msgstr "Sonstige"
+
+#: crates/fg-*
+msgid "Files and folders together"
+msgstr "Dateien und Ordner gemischt"
+
+#: crates/fg-*
+msgid "Order of files and folders"
+msgstr "Reihenfolge von Dateien und Ordnern"
+
+#: crates/fg-*
+msgid "Year"
+msgstr "Jahr"
+
+#: crates/fg-*
+msgid "Month"
+msgstr "Monat"
+
+#: crates/fg-*
+msgid "Day"
+msgstr "Tag"
+
+#: crates/fg-*
+msgid "Group dates by"
+msgstr "Datumsgruppen nach"
+
+#: crates/fg-*
+msgid "Groups in ascending order"
+msgstr "Gruppen aufsteigend"
+
+#: crates/fg-*
+msgid "Groups in descending order"
+msgstr "Gruppen absteigend"
+
+#: crates/fg-*
+msgid "Groups the other way round"
+msgstr "Gruppen umkehren"
+
+#: crates/fg-*
+msgid "Fit the columns to what is in them"
+msgstr "Spaltenbreite automatisch anpassen"
+
+#: crates/fg-*
+msgid "Each time a folder opens. A column you drag to another width keeps it until you leave the folder."
+msgstr "Jedes Mal, wenn ein Ordner geöffnet wird. Eine Spalte, deren Breite Sie ändern, behält sie, bis Sie den Ordner verlassen."
+
+#: crates/fg-*
+msgid "Date created"
+msgstr "Erstellungsdatum"
+
+#: crates/fg-*
+msgid "Original location"
+msgstr "Ursprungsort"
+
+#: crates/fg-*
+msgid "Status"
+msgstr "Status"
+
+#: crates/fg-*
+msgid "Group by {name}"
+msgstr "Nach {name} gruppieren"
+
+#: crates/fg-*
+msgid "Sort the other way round"
+msgstr "Sortierung umkehren"
+
+#: crates/fg-*
+msgid "Sort folders first"
+msgstr "Ordner zuerst anzeigen"
+
+#: crates/fg-*
+msgid "Sort files first"
+msgstr "Dateien zuerst anzeigen"
+
+#: crates/fg-*
+msgid "Sort files and folders together"
+msgstr "Dateien und Ordner gemischt sortieren"
+
+#: crates/fg-*
+msgid "Group dates by year"
+msgstr "Datumsgruppen nach Jahr"
+
+#: crates/fg-*
+msgid "Group dates by month"
+msgstr "Datumsgruppen nach Monat"
+
+#: crates/fg-*
+msgid "Group dates by day"
+msgstr "Datumsgruppen nach Tag"
+
+#: crates/fg-*
+msgid "Switch between groups by year, month and day"
+msgstr "Zwischen Gruppen nach Jahr, Monat und Tag wechseln"
+
+#: crates/fg-*
+msgid "Choose columns…"
+msgstr "Spalten auswählen…"
+
+#: crates/fg-*
+msgid "Layouts of single folders"
+msgstr "Layouts einzelner Ordner"
+
+#: crates/fg-*
+msgid "With another layout here, which they keep"
+msgstr "Hier mit einem anderen Layout, das bleibt"
+
+#: crates/fg-*
+msgid "More than {app} remembers"
+msgstr "Mehr, als {app} sich merkt"
+
+#: crates/fg-*
+msgid "Which folders have a layout of their own couldn't be read."
+msgstr "Welche Ordner ein eigenes Layout haben, konnte nicht gelesen werden."
+
+#: crates/fg-*
+msgid "Order of the groups"
+msgstr "Reihenfolge der Gruppen"
+
+#: crates/fg-*
+msgid "Usual, with the newest dates first"
+msgstr "Wie üblich, neueste Daten zuerst"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

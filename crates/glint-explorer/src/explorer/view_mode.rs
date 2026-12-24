@@ -173,7 +173,7 @@ impl Explorer {
             tab.usual.columns = false;
             tab.opened_as = tab.kind;
         });
-        self.forget_view_of(&folder, cx);
+        self.show_folder_as_kept(&folder, cx);
         self.refresh_views(cx);
         self.tab_changed(id, cx);
     }
@@ -222,8 +222,8 @@ impl Explorer {
             .unwrap_or(tab.usual.rest)
     }
 
-    /// The view kept for `folder` is gone: the tabs on it show it as they do the folders without one.
-    pub(super) fn forget_view_of(&mut self, folder: &Location, cx: &mut Context<Self>) {
+    /// The view kept for `folder` is gone or another one: the tabs on it show it as it is kept now.
+    pub(super) fn show_folder_as_kept(&mut self, folder: &Location, cx: &mut Context<Self>) {
         let on_it: Vec<TabId> = self
             .tabs
             .values()

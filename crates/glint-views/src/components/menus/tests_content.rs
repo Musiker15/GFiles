@@ -805,3 +805,47 @@ fn read_tags_fills_tags_marks_and_labels_from_what_the_rows_hold_and_reads_nothi
     assert_eq!(data.labels, cx.update(|cx| crate::state::settings(cx).labels.clone()));
     assert_eq!(backend.calls(), reads, "opening a menu reads nothing");
 }
+
+#[test]
+fn where_an_app_offers_every_column_the_folders_menu_has_all_the_ways_to_sort_and_group() {
+    use crate::components::arrange::{Arrange, Arranged};
+    use glint_model::entries::{Folders, Sort, SortKey};
+    let _guard = crate::testing::lock();
+    let sort = Sort {
+        key: SortKey::Name,
+        desc: false,
+    };
+    let columns = [glint_model::columns::ColumnId::Size];
+    let arranged = |bin| {
+        Some(Arranged::new(
+            sort,
+            Folders::First,
+            glint_model::groups::GroupBy::Size.into(),
+            &columns,
+            bin,
+            &[],
+        ))
+    };
+    for (place, bin) in [
+        (Location::from_path("C:\\x"), false),
+        (Location::Place(glint_model::location::Place::RecycleBin), true),
+    ] {
+        let ctx = FolderCtx {
+            view: Some(FolderView {
+                arranged: arranged(bin),
+                ..FolderView::default()
+            }),
+            ..FolderCtx::default()
+        };
+        let menu = folder_menu(&place, true, &ctx);
+        assert_eq!(
+            find(submenu(&menu, "Sort by"), "Files first").map(|e| e.run.clone()),
+            Some(Run::Do(Task::Arrange(Arrange::Folders(Folders::Last)))),
+            "in the bin: {bin}"
+        );
+        assert_eq!(
+            find(submenu(&menu, "Group by"), "Descending").map(|e| e.run.clone()),
+            Some(Run::Do(Task::Arrange(Arrange::GroupsDescending(true))))
+        );
+    }
+}

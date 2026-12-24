@@ -574,6 +574,7 @@ impl Source for CoreSource {
                             dir: entry.dir,
                             size: entry.size,
                             modified: entry.modified,
+                            created: entry.created,
                             attrs: entry.attrs,
                             origin: None,
                         },
@@ -806,11 +807,11 @@ mod tests {
     fn entry(name: &str, dir: bool, size: u64, attrs: u32) -> Entry {
         Entry {
             name: name.into(),
-            path: None,
             dir,
             size,
             modified: 1_700_000_000_000,
             attrs,
+            ..Entry::default()
         }
     }
 

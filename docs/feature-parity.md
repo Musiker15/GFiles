@@ -25,28 +25,28 @@ in one tab, which Glint can do (stage 3).
 | DecompressArchiveHereAction | Content/Archives/Decompress | Extract here | present | Extract here |
 | DecompressArchiveHereSmartAction | Content/Archives/Decompress | Extract all | partial | Extract here (Smart) · Ctrl+Shift+E · a single file goes beside the archive, a single folder still into another one |
 | DecompressArchiveToChildFolderAction | Content/Archives/Decompress | Extract all | present |  |
-| AutoFitColumnsAction | Display |  | missing | Auto-fit columns · Resize columns to fit their content · not found as a command |
-| CustomizeColumnsAction | Display | Columns menu | present | Choose columns · Choose columns to add to the view |
-| GroupAscendingAction | Display |  | missing | Order groups ascending · Sort groups in ascending order |
-| GroupByDateDeletedAction | Display |  | missing | Date deleted · Group items by date deleted |
-| GroupByDateDeletedDayAction | Display |  | missing | Day · Group items by day of date deleted |
-| GroupByDateDeletedMonthAction | Display |  | missing | Month · Group items by month of date deleted |
-| GroupByDateDeletedYearAction | Display |  | missing | Year · Group items by year of date deleted |
+| AutoFitColumnsAction | Display | Fit all columns | present | Auto-fit columns · Resize columns to fit their content · also a double click on a column's edge |
+| CustomizeColumnsAction | Display | Choose columns… | present | Choose columns · Choose columns to add to the view |
+| GroupAscendingAction | Display | Groups in ascending order | present | Order groups ascending · Sort groups in ascending order |
+| GroupByDateDeletedAction | Display | Group by | present | Date deleted · Group items by date deleted |
+| GroupByDateDeletedDayAction | Display | Group by, Group dates by day | present | Day · Group items by day of date deleted |
+| GroupByDateDeletedMonthAction | Display | Group by, Group dates by month | present | Month · Group items by month of date deleted |
+| GroupByDateDeletedYearAction | Display | Group by, Group dates by year | present | Year · Group items by year of date deleted |
 | GroupByDateModifiedAction | Display | Group by | present | Date modified · Group items by date modified |
-| GroupByDateModifiedDayAction | Display |  | missing | Day · Group items by day of date modified |
-| GroupByDateModifiedMonthAction | Display |  | missing | Month · Group items by month of date modified |
-| GroupByDateModifiedYearAction | Display |  | missing | Year · Group items by year of date modified |
-| GroupByFolderPathAction | Display |  | missing | Folder path · Group items by folder path |
-| GroupByMonthAction | Display |  | missing | Month · Group items by month |
-| GroupByNameAction | Display |  | missing | Name · Group items by name |
+| GroupByDateModifiedDayAction | Display | Group by, Group dates by day | present | Day · Group items by day of date modified |
+| GroupByDateModifiedMonthAction | Display | Group by, Group dates by month | present | Month · Group items by month of date modified |
+| GroupByDateModifiedYearAction | Display | Group by, Group dates by year | present | Year · Group items by year of date modified |
+| GroupByFolderPathAction | Display | Group by | present | Folder path · Group items by folder path |
+| GroupByMonthAction | Display | Group dates by month | present | Month · Group items by month |
+| GroupByNameAction | Display | Group by | present | Name · Group items by name |
 | GroupByNoneAction | Display | Group by | present | None · List items without grouping |
-| GroupByOriginalFolderAction | Display |  | missing | Original folder · Group items by original folder |
+| GroupByOriginalFolderAction | Display | Group by | present | Original folder · Group items by original folder |
 | GroupBySizeAction | Display | Group by | present | Size · Group items by size |
-| GroupBySyncStatusAction | Display |  | missing | Sync status · Group items by sync status |
-| GroupByTagAction | Display | Group by | partial | Tags · Group items by tags · by label only |
+| GroupBySyncStatusAction | Display | Group by | present | Sync status · Group items by sync status |
+| GroupByTagAction | Display | Group by | present | Tags · Group items by tags · by the label, and by the other tags |
 | GroupByTypeAction | Display | Group by | present | Type · Group items by type |
-| GroupByYearAction | Display |  | missing | Year · Group items by year |
-| GroupDescendingAction | Display |  | missing | Order groups descending · Sort groups in descending order |
+| GroupByYearAction | Display | Group dates by year | present | Year · Group items by year |
+| GroupDescendingAction | Display | Groups in descending order | present | Order groups descending · Sort groups in descending order |
 | LayoutAdaptiveAction | Display | Adaptive | present | Ctrl+Shift+6 · a grid for pictures, videos and music, details for the rest |
 | LayoutCardsAction | Display | CardsView | present | Ctrl+Shift+3 |
 | LayoutColumnsAction | Display | ColumnsView | present | Ctrl+Shift+5 |
@@ -56,23 +56,23 @@ in one tab, which Glint can do (stage 3).
 | LayoutIncreaseSizeAction | Display | GridLarger | present | Ctrl++ |
 | LayoutListAction | Display | NamesView | present | Ctrl+Shift+2 |
 | SortAscendingAction | Display | Sort by | present | Sort items ascending · Sort items in ascending order |
-| SortByDateCreatedAction | Display |  | missing | Date created · Sort items by date created |
-| SortByDateDeletedAction | Display |  | missing | Date deleted · Sort items by date deleted |
+| SortByDateCreatedAction | Display | Sort by | present | Date created · Sort items by date created |
+| SortByDateDeletedAction | Display | Sort by | present | Date deleted · Sort items by date deleted |
 | SortByDateModifiedAction | Display | Sort by | present | Date modified · Sort items by date modified |
 | SortByNameAction | Display | Sort by | present | Name · Sort items by name |
-| SortByOriginalFolderAction | Display |  | missing | Original folder · Sort items by original folder |
-| SortByPathAction | Display |  | missing | Path · Sort items by path |
+| SortByOriginalFolderAction | Display | Sort by | present | Original folder · Sort items by original folder |
+| SortByPathAction | Display | Sort by | present | Path · Sort items by path |
 | SortBySizeAction | Display | Sort by | present | Size · Sort items by size |
-| SortBySyncStatusAction | Display |  | missing | Sync status · Sort items by sync status |
+| SortBySyncStatusAction | Display | Sort by | present | Sync status · Sort items by sync status |
 | SortByTagAction | Display | Sort by | present | Tags · Sort items by tags |
 | SortByTypeAction | Display | Sort by | present | Type · Sort items by type |
 | SortDescendingAction | Display | Sort by | present | Sort items descending · Sort items in descending order |
-| SortFilesAndFoldersTogetherAction | Display | Sort by | partial | Sort files and folders together · Sort files and folders in the same list · only folders first found |
-| SortFilesFirstAction | Display | Sort by | partial | Sort files first · Sort files first then folders · only folders first found |
+| SortFilesAndFoldersTogetherAction | Display | Files and folders together | present | Sort files and folders together · Sort files and folders in the same list |
+| SortFilesFirstAction | Display | Files first | present | Sort files first · Sort files first then folders |
 | SortFoldersFirstAction | Display | Folders first | present | Sort folders first · Sort folders first then files |
-| ToggleGroupByDateUnitAction | Display |  | missing | Toggle grouping unit · Toggle unit for grouping by date |
-| ToggleGroupDirectionAction | Display |  | missing | Group order · Toggle group sort direction |
-| ToggleSortDirectionAction | Display | a click on the column | partial | Sort direction · Toggle item sort direction · no command |
+| ToggleGroupByDateUnitAction | Display | Switch between groups by year, month and day | present | Toggle grouping unit · Toggle unit for grouping by date |
+| ToggleGroupDirectionAction | Display | Groups the other way round | present | Group order · Toggle group sort direction |
+| ToggleSortDirectionAction | Display | Sort the other way round | present | Sort direction · Toggle item sort direction |
 | AddItemAction | FileSystem | New submenu | partial | New · Create new item · Ctrl+Shift+I · no New item dialog |
 | CopyItemFromHomeAction | FileSystem | Copy | present | Copy · from This PC |
 | CopyItemPathAction | FileSystem | Copy path | present | Copy item path · Copy path of selected items · Ctrl+Shift+C |
@@ -213,7 +213,7 @@ in one tab, which Glint can do (stage 3).
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-200 actions: 114 present, 25 partial, 61 missing.
+200 actions: 144 present, 19 partial, 37 missing.
 
 ## What GFiles has and Files doesn't
 

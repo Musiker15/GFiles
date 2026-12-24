@@ -397,6 +397,7 @@ pub(super) fn delete(state: &mut State, paths: &[PathBuf], how: Deleting) -> Res
                 dir: entry.dir,
                 size: entry.size,
                 modified: 500,
+                created: entry.created,
                 attrs: attr::RECYCLED | if entry.dir { attr::DIRECTORY } else { 0 },
                 origin: from.parent().map(Path::to_path_buf),
             },

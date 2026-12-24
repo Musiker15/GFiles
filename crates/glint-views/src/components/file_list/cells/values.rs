@@ -125,7 +125,14 @@ pub(in crate::components) fn group_header(
         .id(("file-group", index))
         .role(Role::Group)
         .aria_label(header.label.clone())
-        .aria_description(counted.clone())
+        .aria_description(match &header.hint {
+            Some(hint) => i18n::join(&[hint.clone(), counted.clone()], Separator::Dot),
+            None => counted.clone(),
+        })
+        .when_some(header.hint.clone(), |line, hint| {
+            let hint: SharedString = hint.into();
+            line.tooltip(move |window, cx| tooltip_under(hint.clone(), window, cx))
+        })
         .w_full()
         .h(super::row_height())
         .flex_none()

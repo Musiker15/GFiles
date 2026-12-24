@@ -208,6 +208,7 @@ const DEFAULTS: &[(&str, Own)] = &[
     ("ColumnOrder", Nothing),
     ("DefaultPropertyColumns", Nothing),
     ("DateModifiedColumnWidth", Number(200)),
+    ("DateCreatedColumnWidth", Number(200)),
     ("TypeColumnWidth", Number(140)),
     ("SizeColumnWidth", Number(100)),
     ("TagColumnWidth", Number(140)),

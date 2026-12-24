@@ -1,6 +1,8 @@
-//! What Files writes under "Export settings": a zip with its settings, its tags and the list of what has them.
+//! What Files writes under "Export settings": a zip with its settings, its tags, the list of what has them,
+//! and the layouts of single folders.
 
 use crate::found::{source, unmarked};
+use crate::layouts::parse_export;
 use crate::{Error, MAX_BYTES, Source, Tagged};
 use serde_json::Value;
 use std::io::{self, Read as _, Seek};
@@ -24,17 +26,19 @@ pub fn read_archive(path: &Path) -> Result<Source, Error> {
     if matches!((&settings, &tags), (Ok(None), Ok(None))) {
         return Err(Error::NotAnExport);
     }
-    Ok(source(
-        path.to_path_buf(),
-        settings.ok().flatten().as_deref(),
-        tags,
-        || {
-            let list = entry(&mut zip, "filetags.db")
-                .map_err(|e| format!("filetags.db: {e}"))?
-                .ok_or("the export has no filetags.db")?;
-            parse_list(&list).ok_or_else(|| "filetags.db isn't a list of tagged items".into())
-        },
-    ))
+    let tagged = entry(&mut zip, "filetags.db")
+        .map_err(|e| format!("filetags.db: {e}"))
+        .and_then(|list| list.ok_or_else(|| "the export has no filetags.db".into()))
+        .and_then(|list| parse_list(&list).ok_or_else(|| "filetags.db isn't a list of tagged items".into()));
+    // In spite of its name it is a list like the other.
+    let layouts = entry(&mut zip, "user_settings.db")
+        .map_err(|e| format!("user_settings.db: {e}"))
+        .and_then(|list| match list {
+            None => Ok(Vec::new()),
+            Some(list) => parse_export(&list).ok_or_else(|| "user_settings.db isn't a list of layouts".into()),
+        });
+    let settings = settings.ok().flatten();
+    Ok(source(path.to_path_buf(), settings.as_deref(), tags, tagged, layouts))
 }
 
 /// The bytes of the file `name` in the zip, or None when there is none.

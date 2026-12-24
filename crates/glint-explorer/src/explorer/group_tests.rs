@@ -5,7 +5,7 @@ use super::fake::*;
 use super::history::KEPT_RESULTS;
 use super::*;
 use crate::testing;
-use glint_model::groups::GroupBy;
+use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::habits::{Habits, habits, set_habits};
 use glint_model::location::Location;
 use glint_model::paths::{RECYCLE_BIN, THIS_PC};
@@ -61,8 +61,13 @@ impl Rig {
         self.read(cx, |e| {
             let tab = e.active_tab().expect("a tab");
             let headers = tab.rows.groups().is_some();
-            assert_eq!(headers, tab.group != GroupBy::None, "the rows follow {:?}", tab.group);
-            tab.group
+            assert_eq!(
+                headers,
+                tab.group.by != GroupBy::None,
+                "the rows follow {:?}",
+                tab.group
+            );
+            tab.group.by
         })
     }
 
@@ -145,7 +150,7 @@ fn a_folder_keeps_the_grouping_chosen_in_it(cx: &mut TestAppContext) {
     assert_eq!(r.grouped(cx), GroupBy::Date);
     r.run(cx, Explorer::toggle_dual);
     r.group(cx, GroupBy::None);
-    let panes = r.read(cx, |e| [0, 1].map(|pane| e.pane_tab(pane).expect("a tab").group));
+    let panes = r.read(cx, |e| [0, 1].map(|pane| e.pane_tab(pane).expect("a tab").group.by));
     assert_eq!(panes, [GroupBy::None, GroupBy::None]);
     assert_eq!(r.kept(cx, A), Some(GroupBy::None));
 }
@@ -312,4 +317,37 @@ fn a_choice_on_this_pc_is_for_the_folders_without_one(cx: &mut TestAppContext) {
     assert_eq!(shared(cx), GroupBy::Kind);
     assert_eq!(r.opened(cx, B), GroupBy::Kind);
     assert_eq!(r.opened(cx, A), GroupBy::Date);
+}
+
+#[gpui_kit::test]
+fn the_unit_and_the_way_round_are_the_folders_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let rig = rig(cx);
+    let now = |cx: &TestAppContext| {
+        rig.read(cx, |e| {
+            let tab = e.active_tab().expect("a tab");
+            (tab.group.by, tab.group.unit, tab.group.desc)
+        })
+    };
+    rig.opened(cx, A);
+    rig.group(cx, GroupBy::Date);
+    rig.run(cx, |e, cx| e.set_group_unit(DateUnit::Month, cx));
+    rig.run(cx, |e, cx| e.set_group_desc(true, cx));
+    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Month, Some(true)));
+    rig.opened(cx, B);
+    assert_eq!(now(cx), (GroupBy::None, DateUnit::Year, None));
+    rig.opened(cx, A);
+    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Month, Some(true)));
+    // What is chosen for a search's results is theirs alone.
+    rig.find(cx, "one");
+    rig.run(cx, |e, cx| e.set_group_unit(DateUnit::Day, cx));
+    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Day, Some(true)));
+    rig.back(cx, 1);
+    assert_eq!(now(cx), (GroupBy::Date, DateUnit::Month, Some(true)));
+    // One for every folder.
+    cx.update(|cx| crate::state::update(cx, |s| s.folder.per_folder_views = false));
+    rig.run(cx, |e, cx| e.set_group_unit(DateUnit::Day, cx));
+    rig.run(cx, |e, cx| e.set_group_desc(true, cx));
+    rig.opened(cx, B);
+    assert_eq!(now(cx), (GroupBy::None, DateUnit::Day, Some(true)));
 }

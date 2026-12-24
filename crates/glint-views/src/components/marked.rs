@@ -1,6 +1,7 @@
 //! What the rows read beyond the listing reaches them: every entry's marks while a tab's filter holds a marks key, or
 //! its sort or its group is by a mark (`RowFacts::ask_all`), and what every photo, video and song says of itself while
-//! its sort is by that (`RowFacts::ask_all_media`). Once all of it is in, it is handed to the tab's rows, which are
+//! its sort is by that (`RowFacts::ask_all_media`), and what every file says for the properties of Windows that its
+//! rows go by (`RowFacts::ask_all_props`). Once all of it is in, it is handed to the tab's rows, which are
 //! built once. At any other time nothing is read and the rows cost what they cost.
 //!
 //! Only a tab a pane shows is asked about. Nothing here waits or loops: it runs when the explorer says a tab, its
@@ -8,10 +9,11 @@
 //! again) and when the settings change (the labels), and every run only reads what is in memory.
 
 use crate::components::row_facts::{self, RowFacts};
-use crate::explorer::{Explorer, ExplorerEvent, RowFileMarks, RowFileMedia, Tab, TabId, try_explorer};
+use crate::explorer::{Explorer, ExplorerEvent, RowFileMarks, RowFileMedia, RowFileProps, Tab, TabId, try_explorer};
 use crate::state::{self, UiState};
 use glint_model::entries::FileEntry;
 use glint_model::marks::Label;
+use glint_model::props::PropId;
 use gpui_kit::{App, Context, Entity, Global, Subscription};
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -24,40 +26,46 @@ enum Kind {
     /// What every photo, video and song says of itself: for a sort by date taken, dimensions, duration, artist or
     /// album.
     Media,
+    /// What every file says for the properties of Windows that the rows are sorted or grouped by.
+    Props,
 }
 
 impl Kind {
-    const ALL: [Kind; 2] = [Kind::Marks, Kind::Media];
+    const ALL: [Kind; 3] = [Kind::Marks, Kind::Media, Kind::Props];
 
     /// Whether `tab` holds some now.
     fn held(self, tab: &Tab) -> bool {
         match self {
             Kind::Marks => tab.row_marks().is_some(),
             Kind::Media => tab.row_media().is_some(),
+            Kind::Props => tab.row_props().is_some(),
         }
     }
 
-    /// Whether the tab's filter, sort or grouping reads it now.
-    fn wanted(self, explorer: &Explorer, tab: TabId) -> bool {
+    /// Whether the tab's filter, sort or grouping reads it now. `props` are the properties those go by.
+    fn wanted(self, explorer: &Explorer, tab: TabId, props: &[PropId]) -> bool {
         match self {
             Kind::Marks => explorer.wants_row_marks(tab),
             Kind::Media => explorer.wants_row_media(tab),
+            Kind::Props => !props.is_empty(),
         }
     }
 
-    /// Reads it for every one of `entries`, but what is read already or on its way.
-    fn ask_all(self, facts: &mut RowFacts, key: &str, entries: &[FileEntry], cx: &mut Context<RowFacts>) {
+    /// Reads it for every entry of `job`, but what is read already or on its way.
+    fn ask_all(self, facts: &mut RowFacts, job: &Job, cx: &mut Context<RowFacts>) {
         match self {
-            Kind::Marks => facts.ask_all(key, entries, cx),
-            Kind::Media => facts.ask_all_media(key, entries, cx),
+            Kind::Marks => facts.ask_all(&job.key, &job.entries, cx),
+            Kind::Media => facts.ask_all_media(&job.key, &job.entries, cx),
+            Kind::Props => facts.ask_all_props(&job.key, &job.entries, &job.props, cx),
         }
     }
 
-    /// Whether it is read for every entry of the view `key`, and still counts.
-    fn has_all(self, facts: &RowFacts, key: &str) -> bool {
+    /// Whether it is read for every entry of `job`, and still counts.
+    fn has_all(self, facts: &RowFacts, job: &Job) -> bool {
         match self {
-            Kind::Marks => facts.has_all(key),
-            Kind::Media => facts.has_all_media(key),
+            Kind::Marks => facts.has_all(&job.key),
+            Kind::Media => facts.has_all_media(&job.key),
+            Kind::Props => facts.has_all_props(&job.key, &job.props),
         }
     }
 
@@ -89,6 +97,13 @@ impl Kind {
                 let media = RowFileMedia(Arc::new(facts.read(cx).media_among(&job.key, &job.entries)));
                 explorer.update(cx, |e, cx| e.set_row_media(job.id, Some(media), cx));
             }
+            Kind::Props => {
+                let props = RowFileProps {
+                    ids: job.props.clone().into(),
+                    said: Arc::new(facts.read(cx).props_among(&job.key, &job.entries, &job.props)),
+                };
+                explorer.update(cx, |e, cx| e.set_row_props(job.id, Some(props), cx));
+            }
         }
     }
 
@@ -97,6 +112,7 @@ impl Kind {
         explorer.update(cx, |e, cx| match self {
             Kind::Marks => e.set_row_marks(tab, None, cx),
             Kind::Media => e.set_row_media(tab, None, cx),
+            Kind::Props => e.set_row_props(tab, None, cx),
         });
     }
 }
@@ -107,6 +123,8 @@ struct Built {
     entries: Arc<[FileEntry]>,
     /// This PC's labels when it was made (marks go by them, media facts don't).
     labels: Arc<[Label]>,
+    /// The properties it says something for.
+    props: Vec<PropId>,
     /// Every row's was read when it was made, and nothing has been said to change it since.
     ready: bool,
 }
@@ -159,6 +177,8 @@ struct Job {
     kind: Kind,
     key: String,
     entries: Arc<[FileEntry]>,
+    /// The properties to read.
+    props: Vec<PropId>,
     wants: bool,
     shown: bool,
     holds: bool,
@@ -190,17 +210,30 @@ fn sync(cx: &mut App) {
             .tabs()
             .flat_map(|tab| Kind::ALL.map(|kind| (tab, kind)))
             .filter(|(tab, kind)| kind.held(tab) || shown.contains(&tab.id))
-            .map(|(tab, kind)| Job {
-                id: tab.id,
-                kind,
-                key: tab.view_key(),
-                entries: entries_of(tab),
-                wants: kind.wanted(explorer, tab.id),
-                shown: shown.contains(&tab.id),
-                holds: kind.held(tab),
+            .map(|(tab, kind)| {
+                let props = match kind {
+                    Kind::Props => explorer.wants_row_props(tab.id),
+                    Kind::Marks | Kind::Media => Vec::new(),
+                };
+                Job {
+                    id: tab.id,
+                    kind,
+                    key: tab.view_key(),
+                    entries: entries_of(tab),
+                    wants: kind.wanted(explorer, tab.id, &props),
+                    shown: shown.contains(&tab.id),
+                    holds: kind.held(tab),
+                    props,
+                }
             })
             .collect()
     };
+    // What no tab on screen goes by any more isn't read to its end.
+    let by_props = jobs
+        .iter()
+        .filter(|job| job.kind == Kind::Props && job.wants && job.shown);
+    let by_props: Vec<_> = by_props.map(|job| (job.key.clone(), job.props.clone())).collect();
+    facts.update(cx, |facts, _| facts.keep_props(&by_props));
     for job in jobs {
         let slot = (job.id, job.kind);
         if !job.wants {
@@ -213,8 +246,8 @@ fn sync(cx: &mut App) {
         if !job.shown {
             continue;
         }
-        facts.update(cx, |facts, cx| job.kind.ask_all(facts, &job.key, &job.entries, cx));
-        if !job.kind.has_all(facts.read(cx), &job.key) {
+        facts.update(cx, |facts, cx| job.kind.ask_all(facts, &job, cx));
+        if !job.kind.has_all(facts.read(cx), &job) {
             // The tab keeps what it had, unless that is another folder's.
             let follow = cx.global_mut::<Follow>();
             let other = follow.built.get(&slot).is_some_and(|built| built.key != job.key);
@@ -233,7 +266,8 @@ fn sync(cx: &mut App) {
             built.ready
                 && built.key == job.key
                 && Arc::ptr_eq(&built.entries, &job.entries)
-                && (job.kind == Kind::Media || Arc::ptr_eq(&built.labels, &labels))
+                && built.props == job.props
+                && (job.kind != Kind::Marks || Arc::ptr_eq(&built.labels, &labels))
         });
         if current {
             continue;
@@ -244,6 +278,7 @@ fn sync(cx: &mut App) {
                 key: job.key.clone(),
                 entries: job.entries.clone(),
                 labels: labels.clone(),
+                props: job.props.clone(),
                 ready: true,
             },
         );
@@ -654,5 +689,77 @@ mod tests {
         w.sort_by(cx, SortKey::Dimensions);
         w.wait_for(cx, |w, cx| w.names(cx) == ["a.jpg", "c.jpg", "b.jpg"]);
         assert_eq!(w.media.paths_read(), 3);
+    }
+
+    fn author() -> PropId {
+        PropId::new("System.Author").expect("a property")
+    }
+
+    #[gpui_kit::test]
+    fn sorting_reads_every_row_once_and_orders_once(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let w = world(cx, &[]);
+        for (name, by) in [("a1", "Zed"), ("a2", "abba"), ("a4", "Muse")] {
+            w.media.say(&format!("C:\\a\\{name}.txt"), "System.Author", by);
+        }
+        let before = w.rows_changed.get();
+        w.sort_by(cx, SortKey::Property(author()));
+        assert_eq!(
+            w.names(cx),
+            ["a2.txt", "a4.txt", "a1.txt", "a3.txt"],
+            "one that says nothing goes last"
+        );
+        assert_eq!(w.media.prop_batches(), [4], "each file once");
+        assert!(
+            w.rows_changed.get() - before <= 2,
+            "at the choice, and once they are read"
+        );
+        // A group by it goes by what was read.
+        let by = glint_model::groups::GroupBy::of(glint_model::columns::ColumnId::Property(author()));
+        w.explorer.update(cx, |e, cx| e.set_group(by.expect("a grouping"), cx));
+        cx.run_until_parked();
+        let heads = w.explorer.read_with(cx, |e, _| {
+            let groups = e
+                .active_tab()
+                .and_then(|tab| tab.rows.groups().cloned())
+                .expect("groups");
+            groups.headers.iter().map(|head| head.label.clone()).collect::<Vec<_>>()
+        });
+        assert_eq!(heads, ["abba", "Muse", "Zed", "Not specified"]);
+        assert_eq!(w.media.prop_batches(), [4]);
+        // Sorted and grouped by what every file says itself, nothing is held.
+        w.explorer
+            .update(cx, |e, cx| e.set_group(glint_model::groups::GroupBy::None, cx));
+        w.sort_by(cx, SortKey::Name);
+        assert!(
+            w.explorer
+                .read_with(cx, |e, _| e.active_tab().is_some_and(|tab| tab.row_props().is_none()))
+        );
+    }
+
+    #[gpui_kit::test]
+    fn leaving_the_folder_stops_the_reading(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let w = world(cx, &[]);
+        let many = (0..250).map(|i| file("C:\\p", &format!("{i}.txt"), 1, 1)).collect();
+        w.disk.folder("C:\\p", many);
+        w.go(cx, "C:\\p");
+        let (go, hold) = async_channel::bounded(1);
+        *w.media.hold.lock().unwrap() = Some(hold);
+        w.sort_by(cx, SortKey::Property(author()));
+        assert_eq!(w.media.prop_batches(), [100]);
+        cx.update(|cx| {
+            state::update(cx, |s| {
+                s.sort = Sort {
+                    key: SortKey::Name,
+                    desc: false,
+                };
+            });
+        });
+        w.go(cx, "C:\\b");
+        go.try_send(()).expect("the read waits");
+        cx.run_until_parked();
+        let reads = w.media.props_read();
+        assert!(reads.iter().skip(100).all(|name| name == "b1.txt"), "{reads:?}");
     }
 }

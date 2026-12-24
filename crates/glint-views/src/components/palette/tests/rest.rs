@@ -6,10 +6,14 @@ use super::super::commands::{
     ArchiveTop, Change, Command, FOR_CHOOSING, Inputs, Listing, Run, Selection, actions, rank,
 };
 use crate::actions as keys;
+use crate::components::arrange::Arranged;
 use crate::components::menus::MenuEvent;
 use crate::explorer::fake::file;
 use crate::explorer::{QuarterTurn, TabId, UndoWhat, ViewMode};
-use glint_model::entries::{FileEntry, SortKey};
+use glint_model::columns::ColumnId;
+use glint_model::entries::{FileEntry, Folders, Sort, SortKey};
+use glint_model::groups::GroupBy;
+use glint_model::habits::{Habits, habits, set_habits};
 use glint_model::location::{Location, Place};
 use gpui_kit::Action;
 use std::path::PathBuf;
@@ -503,4 +507,143 @@ fn the_baskets_jobs_name_the_basket_and_come_after_the_selections() {
             "{id} comes before the drawer"
         );
     }
+}
+
+/// How a list with these columns is arranged in an app that offers every one: grouped by a date, some files in a cloud.
+fn arranged(bin: bool) -> Arranged {
+    let mut synced = file(HERE, "a.txt", 1, 0);
+    synced.attrs |= glint_model::entries::attr::CLOUD;
+    let sort = Sort {
+        key: SortKey::Name,
+        desc: false,
+    };
+    let columns = [ColumnId::Type, ColumnId::Size];
+    Arranged::new(sort, Folders::First, GroupBy::Date.into(), &columns, bin, &[synced])
+}
+
+/// The habits of an app that offers every column, until this is dropped.
+struct EveryColumn(Habits);
+
+impl EveryColumn {
+    fn set() -> Self {
+        let before = habits();
+        set_habits(Habits {
+            all_columns: true,
+            ..before
+        });
+        Self(before)
+    }
+}
+
+impl Drop for EveryColumn {
+    fn drop(&mut self) {
+        set_habits(self.0);
+    }
+}
+
+#[test]
+fn every_way_files_sorts_and_groups_is_a_command_where_an_app_offers_every_column() {
+    let _guard = crate::testing::lock();
+    let _habits = EveryColumn::set();
+    let outside = Inputs {
+        arranged: Some(arranged(false)),
+        ..in_folder()
+    };
+    let inside = Inputs {
+        path: Location::Place(Place::RecycleBin),
+        arranged: Some(arranged(true)),
+        ..in_folder()
+    };
+    // Files' actions, from `docs/feature-parity.md`. A group by a date and its unit are two commands here.
+    for id in [
+        "sort-ascending",
+        "sort-descending",
+        "sort-turn",
+        "sort-name",
+        "sort-modified",
+        "sort-created",
+        "sort-size",
+        "sort-type",
+        "sort-sync",
+        "sort-label",
+        "sort-path",
+        "place-folders",
+        "place-files",
+        "place-mixed",
+        "group-none",
+        "group-name",
+        "group-modified",
+        "group-created",
+        "group-size",
+        "group-sync",
+        "group-label",
+        "group-type",
+        "group-path",
+        "group-unit-year",
+        "group-unit-month",
+        "group-unit-day",
+        "group-unit-next",
+        "group-ascending",
+        "group-descending",
+        "group-turn",
+        "fit-columns",
+        "choose-columns",
+    ] {
+        assert_eq!(actions(&outside).iter().filter(|c| c.id == id).count(), 1, "{id}");
+    }
+    for id in [
+        "sort-origin",
+        "sort-deleted",
+        "group-origin",
+        "group-deleted",
+        "group-unit-day",
+    ] {
+        assert!(listed(&inside, id), "{id} in the Recycle Bin");
+    }
+    assert!(!listed(&inside, "sort-modified") && !listed(&outside, "sort-origin"));
+    // The columns that aren't shown would crowd the full list.
+    let quiet = |id: &str| find(&actions(&outside), id).map(|c| c.search_only);
+    assert_eq!((quiet("sort-size"), quiet("sort-path")), (Some(false), Some(true)));
+    // This PC lists nothing.
+    let home = Inputs {
+        path: Location::default(),
+        ..outside
+    };
+    for id in [
+        "sort-name",
+        "group-turn",
+        "place-files",
+        "fit-columns",
+        "choose-columns",
+    ] {
+        assert!(!listed(&home, id), "{id} on This PC");
+    }
+}
+
+#[test]
+fn without_every_column_the_palette_has_glints_sorts_and_groups_alone() {
+    let ids: Vec<String> = actions(&in_folder())
+        .into_iter()
+        .map(|c| c.id)
+        .filter(|id| ["sort-", "group-", "place-"].iter().any(|set| id.starts_with(set)))
+        .collect();
+    assert_eq!(
+        ids,
+        [
+            "sort-name",
+            "sort-modified",
+            "sort-type",
+            "sort-size",
+            "sort-taken",
+            "sort-ascending",
+            "sort-descending",
+            "group-none",
+            "group-kind",
+            "group-date",
+            "group-size",
+            "group-type",
+            "group-label"
+        ]
+    );
+    assert!(!listed(&in_folder(), "fit-columns") && !listed(&in_folder(), "choose-columns"));
 }

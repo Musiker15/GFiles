@@ -5,12 +5,13 @@
 
 use crate::entries::{FileEntry, Sort, SortKey};
 use crate::file_types::{TYPE_GROUPS, type_group};
+use crate::habits::habits;
 use crate::num::nearest_f64;
+use crate::props::PropId;
 use crate::store::{Column, ViewMode};
 
 /// The list's columns besides the name (and, in a list of items from many folders, where each is).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
-#[serde(rename_all = "lowercase")]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum ColumnId {
     /// The modified date and time.
     Modified,
@@ -34,7 +35,38 @@ pub enum ColumnId {
     Tags,
     /// Its comment's first line.
     Comment,
+    /// The date it was made.
+    Created,
+    /// Its path.
+    Path,
+    /// In the Recycle Bin: the folder it was deleted from.
+    Origin,
+    /// In the Recycle Bin: when it was deleted.
+    Deleted,
+    /// Whether a cloud file is on this device, online only or on its way.
+    Sync,
+    /// A property that Windows knows by name.
+    Property(PropId),
 }
+
+/// The names Windows and Files give the columns that have one of their own here. A property by such a name is that
+/// column, so that no list offers it twice.
+const OF_WINDOWS: [(&str, ColumnId); 14] = [
+    ("System.DateModified", ColumnId::Modified),
+    ("System.ItemTypeText", ColumnId::Type),
+    ("System.Size", ColumnId::Size),
+    ("System.DateCreated", ColumnId::Created),
+    ("System.ItemPathDisplay", ColumnId::Path),
+    ("System.Recycle.DeletedFrom", ColumnId::Origin),
+    ("System.Recycle.DateDeleted", ColumnId::Deleted),
+    ("System.StorageProviderUIStatus", ColumnId::Sync),
+    ("System.Photo.DateTaken", ColumnId::Taken),
+    ("System.Image.Dimensions", ColumnId::Dimensions),
+    ("System.Media.Duration", ColumnId::Duration),
+    ("System.Music.Artist", ColumnId::Artist),
+    ("System.Music.AlbumTitle", ColumnId::Album),
+    ("Files.Tags", ColumnId::Label),
+];
 
 impl ColumnId {
     /// The id settings files hold: "modified", "taken"...
@@ -52,13 +84,99 @@ impl ColumnId {
             ColumnId::Label => "label",
             ColumnId::Tags => "tags",
             ColumnId::Comment => "comment",
+            ColumnId::Created => "created",
+            ColumnId::Path => "path",
+            ColumnId::Origin => "origin",
+            ColumnId::Deleted => "deleted",
+            ColumnId::Sync => "sync",
+            ColumnId::Property(prop) => prop.name(),
         }
     }
 
-    /// This column's definition (`COLUMNS[id]`).
+    /// The column that [`as_str`](Self::as_str) writes as `text`. `None` for a column of another version, and for what
+    /// can't be a property's name.
     #[must_use]
-    pub fn def(self) -> &'static ColumnDef {
-        &COLUMNS[self as usize].1
+    pub fn parse(text: &str) -> Option<Self> {
+        match COLUMNS.iter().find(|(id, _)| id.as_str() == text) {
+            Some((id, _)) => Some(*id),
+            // Every property's name has a dot. A word without one is a column this version doesn't have.
+            None if text.contains('.') => Self::of_windows(text),
+            None => None,
+        }
+    }
+
+    /// The column for the property that Windows calls `name`: one of our own where there is one.
+    #[must_use]
+    pub fn of_windows(name: &str) -> Option<Self> {
+        Self::own_of_windows(name).or_else(|| PropId::new(name).map(Self::Property))
+    }
+
+    /// The column of our own for the property that Windows calls `name`, if there is one. Unlike
+    /// [`of_windows`](Self::of_windows) it keeps no name, so all the properties Windows knows can be asked about.
+    #[must_use]
+    pub fn own_of_windows(name: &str) -> Option<Self> {
+        let own = OF_WINDOWS.iter().find(|(known, _)| known.eq_ignore_ascii_case(name));
+        own.map(|(_, id)| *id)
+    }
+
+    /// This column's definition: its row of [`COLUMNS`], or that of a property. A property's label here is the name
+    /// Windows gives it, for want of one in the person's language.
+    #[must_use]
+    pub fn def(self) -> ColumnDef {
+        let own = COLUMNS.iter().find(|(id, _)| *id == self);
+        own.map_or_else(
+            || {
+                let (width, sort) = match self {
+                    ColumnId::Property(prop) => (Column::Property(prop), SortKey::Property(prop)),
+                    _ => (Column::Type, SortKey::Name),
+                };
+                def(self.as_str(), width, sort, Some(DropAt::Md), false, false)
+            },
+            |(_, def)| *def,
+        )
+    }
+}
+
+impl serde::Serialize for ColumnId {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for ColumnId {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let text = <String as serde::Deserialize>::deserialize(deserializer)?;
+        Self::parse(&text).ok_or_else(|| serde::de::Error::custom("not a column"))
+    }
+}
+
+/// A saved list of columns without those this version doesn't know.
+///
+/// # Errors
+///
+/// When it isn't a list, or this version knows none of what is in it.
+pub(crate) fn read_columns(saved: serde_json::Value) -> Result<Vec<ColumnId>, serde_json::Error> {
+    let saved: Vec<serde_json::Value> = serde_json::from_value(saved)?;
+    let known: Vec<ColumnId> = saved
+        .iter()
+        .filter_map(|text| text.as_str().and_then(ColumnId::parse))
+        .collect();
+    if known.is_empty() && !saved.is_empty() {
+        return Err(serde::de::Error::custom("no column this version knows"));
+    }
+    Ok(known)
+}
+
+/// [`read_columns`] where there may be no list.
+///
+/// # Errors
+///
+/// As [`read_columns`].
+pub(crate) fn read_own_columns(saved: serde_json::Value) -> Result<Option<Vec<ColumnId>>, serde_json::Error> {
+    if saved.is_null() {
+        Ok(None)
+    } else {
+        read_columns(saved).map(Some)
     }
 }
 
@@ -106,10 +224,8 @@ const fn def(
     }
 }
 
-/// Every column's definition, in `ColumnId` order. Index with `ColumnId::def`.
-///
-/// The position of each row is its `ColumnId` discriminant.
-pub static COLUMNS: [(ColumnId, ColumnDef); 11] = [
+/// The definition of every column but the properties', in `ColumnId` order. `ColumnId::def` looks one up.
+pub static COLUMNS: [(ColumnId, ColumnDef); 16] = [
     (
         ColumnId::Modified,
         def(
@@ -224,6 +340,61 @@ pub static COLUMNS: [(ColumnId, ColumnDef); 11] = [
             false,
         ),
     ),
+    (
+        ColumnId::Created,
+        def(
+            crate::english!("Date created"),
+            Column::Created,
+            SortKey::Created,
+            Some(DropAt::Md),
+            false,
+            false,
+        ),
+    ),
+    (
+        ColumnId::Path,
+        def(
+            crate::english!("Path"),
+            Column::Path,
+            SortKey::Path,
+            Some(DropAt::Md),
+            false,
+            false,
+        ),
+    ),
+    (
+        ColumnId::Origin,
+        def(
+            crate::english!("Original location"),
+            Column::Origin,
+            SortKey::Origin,
+            Some(DropAt::Md),
+            false,
+            false,
+        ),
+    ),
+    (
+        ColumnId::Deleted,
+        def(
+            crate::english!("Date deleted"),
+            Column::Deleted,
+            SortKey::Modified,
+            Some(DropAt::Sm),
+            false,
+            false,
+        ),
+    ),
+    (
+        ColumnId::Sync,
+        def(
+            crate::english!("Status"),
+            Column::Sync,
+            SortKey::Sync,
+            Some(DropAt::Md),
+            false,
+            false,
+        ),
+    ),
 ];
 
 /// Sorts by what an item is marked with: every row's marks are read before they sort.
@@ -240,15 +411,16 @@ pub const MEDIA_SORTS: [SortKey; 5] = [
 ];
 
 /// Sorts whose first click puts the biggest, longest or newest first.
-pub const DESCENDING: [SortKey; 5] = [
+pub const DESCENDING: [SortKey; 6] = [
     SortKey::Modified,
+    SortKey::Created,
     SortKey::Taken,
     SortKey::Size,
     SortKey::Dimensions,
     SortKey::Duration,
 ];
 
-/// The order columns show in, whichever are chosen. The marks' three stand before the size.
+/// The order Glint's columns show in, whichever are chosen. The marks' three stand before the size.
 pub const COLUMN_ORDER: [ColumnId; 11] = [
     ColumnId::Modified,
     ColumnId::Taken,
@@ -263,13 +435,100 @@ pub const COLUMN_ORDER: [ColumnId; 11] = [
     ColumnId::Size,
 ];
 
-/// Chosen columns in their order (unknown ones left out). Takes the ids as text, as settings hold them.
+/// Chosen columns in their order (unknown ones left out): Glint's own order, or where an app offers every column
+/// ([`Habits::all_columns`](crate::habits::Habits::all_columns)), the one they were put in. Takes the ids as text, as
+/// settings hold them.
 pub fn in_order<S: AsRef<str>>(columns: &[S]) -> Vec<ColumnId> {
+    if habits().all_columns {
+        let mut chosen = Vec::with_capacity(columns.len());
+        for id in columns.iter().filter_map(|text| ColumnId::parse(text.as_ref())) {
+            if !chosen.contains(&id) {
+                chosen.push(id);
+            }
+        }
+        return chosen;
+    }
     COLUMN_ORDER
         .iter()
         .copied()
         .filter(|id| columns.iter().any(|c| c.as_ref() == id.as_str()))
         .collect()
+}
+
+/// The order in which every column but the properties is offered, and the place a column gets that joins others.
+pub const USUAL_ORDER: [ColumnId; 16] = [
+    ColumnId::Origin,
+    ColumnId::Deleted,
+    ColumnId::Modified,
+    ColumnId::Created,
+    ColumnId::Taken,
+    ColumnId::Type,
+    ColumnId::Dimensions,
+    ColumnId::Duration,
+    ColumnId::Artist,
+    ColumnId::Album,
+    ColumnId::Label,
+    ColumnId::Tags,
+    ColumnId::Comment,
+    ColumnId::Size,
+    ColumnId::Path,
+    ColumnId::Sync,
+];
+
+/// What the Recycle Bin shows until it is given columns of its own, where an app offers every column.
+pub const BIN_COLUMNS: [ColumnId; 4] = [ColumnId::Origin, ColumnId::Deleted, ColumnId::Type, ColumnId::Size];
+
+/// What a search's results show until they are given columns of their own, where an app offers every column.
+pub const RESULTS_COLUMNS: [ColumnId; 3] = [ColumnId::Path, ColumnId::Modified, ColumnId::Size];
+
+/// Whether `id` says something in the Recycle Bin (`bin`), or outside it: only there does an item have a place and a
+/// time it was deleted, and the time stands where the change stood.
+#[must_use]
+pub fn belongs(id: ColumnId, bin: bool) -> bool {
+    match id {
+        ColumnId::Origin | ColumnId::Deleted => bin,
+        ColumnId::Modified => !bin,
+        _ => true,
+    }
+}
+
+/// The columns offered in the Recycle Bin (`bin`) or outside it, but for the properties: Glint's, or where an app offers
+/// every column, all that [belong](belongs) there.
+#[must_use]
+pub fn offered(bin: bool) -> Vec<ColumnId> {
+    if habits().all_columns {
+        USUAL_ORDER.into_iter().filter(|id| belongs(*id, bin)).collect()
+    } else {
+        COLUMN_ORDER.to_vec()
+    }
+}
+
+/// `columns` with `id` put before `before`, or behind them all.
+#[must_use]
+pub fn moved(columns: &[ColumnId], id: ColumnId, before: Option<ColumnId>) -> Vec<ColumnId> {
+    if before == Some(id) || !columns.contains(&id) {
+        return columns.to_vec();
+    }
+    let mut columns: Vec<ColumnId> = columns.iter().copied().filter(|one| *one != id).collect();
+    let at = before.and_then(|before| columns.iter().position(|one| *one == before));
+    columns.insert(at.unwrap_or(columns.len()), id);
+    columns
+}
+
+/// `columns` with `id` shown or not. The others keep the order they were put in. The new one stands before the first of
+/// them that usually comes after it, and a property behind them all.
+#[must_use]
+pub fn switched(columns: &[ColumnId], id: ColumnId, on: bool) -> Vec<ColumnId> {
+    let mut columns: Vec<ColumnId> = columns.iter().copied().filter(|one| *one != id).collect();
+    if on {
+        let place = |id: ColumnId| USUAL_ORDER.iter().position(|one| *one == id);
+        let at = place(id).and_then(|own| {
+            let later = |one: &ColumnId| place(*one).is_some_and(|other| other > own);
+            columns.iter().position(later)
+        });
+        columns.insert(at.unwrap_or(columns.len()), id);
+    }
+    columns
 }
 
 /// Kinds of folder, each with the columns (and sort) it opens with until it's given its own.
@@ -540,6 +799,7 @@ pub fn clock_time(seconds: f64) -> String {
 mod tests {
     use super::*;
     use crate::entries::{RawEntry, with_details};
+    use crate::props::PropId;
 
     /// `named(...)` of the check file: files of size 1 in `D:/music`.
     fn named(names: &[&str]) -> Vec<FileEntry> {
@@ -562,6 +822,31 @@ mod tests {
     }
 
     // Folder kinds, columns, grid and clock
+    #[test]
+    fn a_column_is_moved_before_another_or_behind_them_all() {
+        let columns = [ColumnId::Modified, ColumnId::Type, ColumnId::Size];
+        let to = |id, before| moved(&columns, id, before);
+        assert_eq!(
+            to(ColumnId::Size, Some(ColumnId::Modified)),
+            [ColumnId::Size, ColumnId::Modified, ColumnId::Type]
+        );
+        assert_eq!(
+            to(ColumnId::Modified, None),
+            [ColumnId::Type, ColumnId::Size, ColumnId::Modified]
+        );
+        assert_eq!(to(ColumnId::Type, Some(ColumnId::Type)), columns);
+        assert_eq!(to(ColumnId::Label, None), columns, "one that isn't shown");
+    }
+
+    #[test]
+    fn the_bin_alone_offers_where_and_when_an_item_was_deleted() {
+        assert!(belongs(ColumnId::Origin, true) && belongs(ColumnId::Deleted, true));
+        assert!(!belongs(ColumnId::Origin, false) && !belongs(ColumnId::Deleted, false));
+        assert!(belongs(ColumnId::Modified, false) && !belongs(ColumnId::Modified, true));
+        assert!(BIN_COLUMNS.iter().all(|id| belongs(*id, true)));
+        assert!(RESULTS_COLUMNS.iter().all(|id| belongs(*id, false)));
+    }
+
     #[test]
     fn folder_kind_by_what_is_in_it() {
         assert_eq!(
@@ -613,10 +898,127 @@ mod tests {
     }
 
     #[test]
-    fn in_order_keeps_chosen_columns_in_their_order() {
+    fn glint_keeps_its_fixed_order() {
+        let _lock = crate::habits::HABITS_LOCK
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        assert_eq!(
+            in_order(&["created", "size", "System.Author", "type", "modified"]),
+            vec![ColumnId::Modified, ColumnId::Type, ColumnId::Size],
+            "what Glint doesn't offer isn't shown"
+        );
         assert_eq!(
             in_order(&["size", "type", "bogus", "modified"]),
             vec![ColumnId::Modified, ColumnId::Type, ColumnId::Size]
+        );
+    }
+
+    #[test]
+    fn every_column_is_read_back_from_its_text() {
+        let author = ColumnId::Property(PropId::new("System.Author").expect("a property"));
+        for id in COLUMNS.iter().map(|(id, _)| *id).chain([author]) {
+            assert_eq!(ColumnId::parse(id.as_str()), Some(id));
+            let kept = serde_json::to_string(&id).expect("it is written");
+            assert_eq!(kept, format!("\"{}\"", id.as_str()));
+            assert_eq!(serde_json::from_str::<ColumnId>(&kept).ok(), Some(id));
+        }
+        assert_eq!(author.as_str(), "System.Author");
+        assert_eq!(
+            ColumnId::parse("bogus"),
+            None,
+            "a word without a dot is a column of another version"
+        );
+        assert!(serde_json::from_str::<ColumnId>("\"bogus\"").is_err());
+    }
+
+    #[test]
+    fn files_names_become_our_columns() {
+        for (name, id) in [
+            ("System.DateModified", ColumnId::Modified),
+            ("System.ItemTypeText", ColumnId::Type),
+            ("System.Size", ColumnId::Size),
+            ("System.DateCreated", ColumnId::Created),
+            ("System.ItemPathDisplay", ColumnId::Path),
+            ("System.Recycle.DeletedFrom", ColumnId::Origin),
+            ("System.Recycle.DateDeleted", ColumnId::Deleted),
+            ("System.StorageProviderUIStatus", ColumnId::Sync),
+            ("System.Photo.DateTaken", ColumnId::Taken),
+            ("System.Image.Dimensions", ColumnId::Dimensions),
+            ("System.Media.Duration", ColumnId::Duration),
+            ("System.Music.Artist", ColumnId::Artist),
+            ("System.Music.AlbumTitle", ColumnId::Album),
+            ("Files.Tags", ColumnId::Label),
+            // Windows doesn't mind the case.
+            ("system.size", ColumnId::Size),
+        ] {
+            assert_eq!(ColumnId::of_windows(name), Some(id), "{name}");
+            assert_eq!(
+                ColumnId::parse(name),
+                Some(id),
+                "{name}: never a second time as a property"
+            );
+        }
+        let author = PropId::new("System.Author").map(ColumnId::Property);
+        assert_eq!(ColumnId::of_windows("System.Author"), author);
+        assert_eq!(ColumnId::of_windows("System/Author"), None);
+        assert_eq!(ColumnId::own_of_windows("system.size"), Some(ColumnId::Size));
+        assert_eq!(ColumnId::own_of_windows("System.Author"), None);
+    }
+
+    /// Lists offer every column until this is dropped. Whoever sets it holds the lock.
+    struct AllColumns(#[expect(dead_code, reason = "held")] std::sync::MutexGuard<'static, ()>);
+
+    impl AllColumns {
+        fn new() -> Self {
+            let lock = crate::habits::HABITS_LOCK
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            crate::habits::set_habits(crate::habits::Habits {
+                all_columns: true,
+                ..crate::habits::Habits::GLINT
+            });
+            Self(lock)
+        }
+    }
+
+    impl Drop for AllColumns {
+        fn drop(&mut self) {
+            crate::habits::set_habits(crate::habits::Habits::GLINT);
+        }
+    }
+
+    #[test]
+    fn a_column_that_joins_others_stands_where_it_usually_does() {
+        use ColumnId::{Created, Modified, Size, Type};
+        let author = ColumnId::Property(PropId::new("System.Author").expect("a property"));
+        assert_eq!(
+            switched(&[Modified, Type, Size], Created, true),
+            [Modified, Created, Type, Size]
+        );
+        assert_eq!(
+            switched(&[Size, Modified], Type, true),
+            [Type, Size, Modified],
+            "the order chosen stays"
+        );
+        assert_eq!(switched(&[Modified, Size], author, true), [Modified, Size, author]);
+        assert_eq!(switched(&[Modified, Size], Modified, true), [Modified, Size], "once");
+        assert_eq!(switched(&[Modified, Size], Modified, false), [Size]);
+        for (id, _) in &COLUMNS {
+            assert!(USUAL_ORDER.contains(id), "{id:?}");
+        }
+    }
+
+    #[test]
+    fn chosen_order_is_kept_with_all_columns() {
+        let _all = AllColumns::new();
+        assert_eq!(
+            in_order(&["size", "System.Author", "bogus", "modified", "size", "created"]),
+            vec![
+                ColumnId::Size,
+                ColumnId::Property(PropId::new("System.Author").expect("a property")),
+                ColumnId::Modified,
+                ColumnId::Created,
+            ]
         );
     }
 
@@ -660,9 +1062,9 @@ mod tests {
 
     #[test]
     fn tables_line_up_with_their_ids() {
-        for (i, (id, def)) in COLUMNS.iter().enumerate() {
-            assert_eq!(*id as usize, i);
-            assert_eq!(id.def(), def);
+        for (id, def) in &COLUMNS {
+            assert_eq!(id.def(), *def);
+            assert_eq!(COLUMNS.iter().filter(|(other, _)| other == id).count(), 1);
         }
         for (i, (kind, def)) in KINDS.iter().enumerate() {
             assert_eq!(*kind as usize, i);

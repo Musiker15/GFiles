@@ -111,6 +111,7 @@ mod tests {
             dir: false,
             size,
             modified: 0,
+            created: 0,
             attrs: 0,
             lower,
             ext_at,

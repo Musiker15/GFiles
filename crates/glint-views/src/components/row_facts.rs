@@ -18,13 +18,21 @@ use crate::kit::prelude::*;
 use crate::t;
 use glint_core::host::async_runtime::{self, JoinError};
 use glint_core::media::{Medium, has_version, medium_of};
+use glint_core::props::{Known, Said};
 use glint_model::columns::clock_time;
 use glint_model::entries::{FileEntry, MediaFacts, is_archived, is_recycled};
 use glint_model::format::{format_date, format_full_date};
 use glint_model::marks::Marks;
+use glint_model::props::PropId;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+
+mod names;
+mod props;
+
+pub use names::column_name;
 
 /// How many paths one `tags_read` call is given.
 const TAGS_BATCH: usize = 200;
@@ -36,6 +44,8 @@ const KEEP_FOLDERS: usize = 8;
 pub const MOST_PER_FOLDER: usize = 20_000;
 /// How many times a read that failed is asked again before the folder is listed again.
 const READ_RETRIES: u8 = 2;
+/// How many rows wait at most to be read for a column of Windows' properties: more than any screen shows.
+const KEPT_ASKS: usize = 500;
 
 /// Which files to read what they say about themselves for.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -62,12 +72,14 @@ impl Media {
 }
 
 /// What to read for the entries asked about.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Want {
     /// Each entry's tags (the dots).
     pub tags: bool,
     /// What the files say about themselves (the Taken, Dimensions, Duration, Artist and Album columns).
     pub media: Media,
+    /// The properties of Windows shown as columns.
+    pub props: Arc<[PropId]>,
 }
 
 /// Photos and videos: the files that can say when they were taken.
@@ -125,6 +137,12 @@ pub(crate) fn on_network(path: &str) -> bool {
 pub trait MediaSource: Send + Sync {
     /// What each file says (`media_details_many`, without covers): None for a file that says nothing.
     fn read(&self, paths: Vec<String>) -> Fut<Vec<Option<MediaFacts>>>;
+
+    /// What each file says for `props` (`glint_core::props::read_many`). Once `stop` is set the answer ends early.
+    fn props(&self, paths: Vec<PathBuf>, props: Vec<PropId>, stop: Arc<AtomicBool>) -> Fut<Vec<Said>>;
+
+    /// The properties Windows knows (`glint_core::props::catalog`).
+    fn catalog(&self) -> Fut<Arc<[Known]>>;
 }
 
 /// Whether the file at `path` is one that says its version, and nothing as a picture, a video or a song does.
@@ -165,6 +183,14 @@ impl MediaSource for CoreMedia {
             }
             Ok(said)
         })
+    }
+
+    fn props(&self, paths: Vec<PathBuf>, props: Vec<PropId>, stop: Arc<AtomicBool>) -> Fut<Vec<Said>> {
+        Box::pin(glint_core::props::read_many(paths, props, stop))
+    }
+
+    fn catalog(&self) -> Fut<Arc<[Known]>> {
+        Box::pin(async { Ok(glint_core::props::catalog().await) })
     }
 }
 
@@ -216,6 +242,8 @@ struct Store {
     media_whole_inflight: bool,
     /// How many entries the last whole read of the media facts was asked with (as `whole_count`).
     media_whole_count: usize,
+    /// What the files say for properties of Windows.
+    props: props::Kept,
     /// Counts the times the folder was listed again; starts at 1 so that 0 can mean "stale".
     epoch: u64,
 }
@@ -236,16 +264,19 @@ impl Store {
             media_whole: false,
             media_whole_inflight: false,
             media_whole_count: 0,
+            props: props::Kept::default(),
             epoch: 1,
         }
     }
 
     /// The folder holds too many reads: it starts over, and the rows on screen are asked for again.
     fn trim(&mut self) {
-        if self.whole || self.whole_inflight.is_some() || self.media_whole || self.media_whole_inflight {
+        let whole = self.whole || self.whole_inflight.is_some() || self.media_whole || self.media_whole_inflight;
+        if whole || self.props.is_whole() {
             return;
         }
-        if self.tags.len() + self.media.len() > MOST_PER_FOLDER {
+        if self.tags.len() + self.media.len() + self.props.len() > MOST_PER_FOLDER {
+            self.props.clear();
             self.tags.clear();
             self.media.clear();
             self.tags_inflight.clear();
@@ -401,6 +432,8 @@ pub struct RowFacts {
     pending_tags: Vec<TagsAsk>,
     pending_whole: Vec<WholeAsk>,
     pending_media: Vec<MediaAsk>,
+    props: props::Line,
+    names: names::Names,
     /// A task is reading (or about to): it takes whatever is pending when it looks.
     flushing: bool,
     next_ticket: u64,
@@ -434,6 +467,8 @@ impl RowFacts {
             pending_tags: Vec::new(),
             pending_whole: Vec::new(),
             pending_media: Vec::new(),
+            props: props::Line::default(),
+            names: names::Names::default(),
             flushing: false,
             next_ticket: 0,
             _subscriptions: subscriptions,
@@ -445,10 +480,12 @@ impl RowFacts {
     pub fn ask<'a>(
         &mut self,
         folder: &str,
-        entries: impl IntoIterator<Item = &'a FileEntry>,
-        want: Want,
+        entries: impl IntoIterator<Item = &'a FileEntry, IntoIter: Clone>,
+        want: &Want,
         cx: &mut Context<Self>,
     ) {
+        let entries = entries.into_iter();
+        self.ask_props(folder, entries.clone(), &want.props, cx);
         if !want.tags && want.media == Media::None {
             return;
         }
@@ -546,7 +583,7 @@ impl RowFacts {
     #[cfg(any(test, feature = "test-support"))]
     #[must_use]
     pub fn reading(&self) -> bool {
-        self.flushing
+        self.flushing || self.reading_props()
     }
 
     /// Takes the reads waiting. With none, the task is over (and the next ask starts another).
@@ -709,6 +746,7 @@ impl RowFacts {
     /// The folder was listed again: its tags are read again for the rows shown, keeping what was read on screen
     /// meanwhile, and its media facts are whole again only once the next whole read finds each file's version read.
     fn listed_again(&mut self, folder: &str, cx: &mut Context<Self>) {
+        self.props_listed_again(folder);
         let Some(store) = self.stores.get_mut(folder) else {
             return;
         };
@@ -1189,6 +1227,7 @@ pub(crate) mod fake {
     use super::*;
     use crate::core_bridge;
     use glint_model::marks::NotMarked;
+    use glint_model::props::{PropOrder, PropValue};
     use std::sync::Mutex;
 
     /// A tags backend over a map (by path in lower case), logging each `read`'s paths.
@@ -1354,6 +1393,9 @@ pub(crate) mod fake {
         }
     }
 
+    /// The files of a read of properties, the properties, and what stops it.
+    type PropRead = (Vec<String>, Vec<PropId>, Arc<AtomicBool>);
+
     /// A media source over a map (by path), logging each `read`'s paths.
     #[derive(Default)]
     pub(crate) struct Media {
@@ -1361,9 +1403,56 @@ pub(crate) mod fake {
         pub reads: Mutex<Vec<Vec<String>>>,
         /// Every read fails.
         pub fails: Mutex<bool>,
+        /// What the files say for properties of Windows, by path and name.
+        pub props: Mutex<HashMap<(String, &'static str), PropValue>>,
+        /// The files of each read of properties, by name, and what stops it.
+        pub prop_reads: Mutex<Vec<PropRead>>,
+        /// The properties Windows knows.
+        pub known: Mutex<Vec<Known>>,
+        /// The next read of properties waits for this.
+        pub hold: Mutex<Option<async_channel::Receiver<()>>>,
     }
 
     impl Media {
+        /// `path` says `text` for the property `name`.
+        pub(crate) fn say(&self, path: &str, name: &'static str, text: &str) {
+            let value = PropValue {
+                text: text.into(),
+                order: text.parse().map_or(PropOrder::Text, PropOrder::Number),
+            };
+            self.props.lock().unwrap().insert((path.to_string(), name), value);
+        }
+
+        /// Windows knows the property `name`, and calls it `label`.
+        pub(crate) fn knows(&self, name: &str, label: &str) {
+            self.known.lock().unwrap().push(Known {
+                name: name.to_string(),
+                label: label.to_string(),
+                width: 120.,
+                time: false,
+            });
+        }
+
+        /// How many files each read of properties was given.
+        pub(crate) fn prop_batches(&self) -> Vec<usize> {
+            self.prop_reads
+                .lock()
+                .unwrap()
+                .iter()
+                .map(|(paths, ..)| paths.len())
+                .collect()
+        }
+
+        /// The files read for properties, by name, in order.
+        pub(crate) fn props_read(&self) -> Vec<String> {
+            self.prop_reads
+                .lock()
+                .unwrap()
+                .iter()
+                .flat_map(|(paths, ..)| paths.clone())
+                .collect()
+        }
+
         pub(crate) fn with(items: Vec<(&str, MediaFacts)>) -> Arc<Self> {
             let fake = Media::default();
             if let Ok(mut map) = fake.facts.lock() {
@@ -1401,6 +1490,36 @@ pub(crate) mod fake {
                     return Err(error);
                 }
                 Ok(paths.iter().map(|p| known.get(p).cloned()).collect())
+            })
+        }
+
+        fn catalog(&self) -> Fut<Arc<[Known]>> {
+            let known = self.known.lock().unwrap().clone().into();
+            Box::pin(async move { Ok(known) })
+        }
+
+        fn props(&self, paths: Vec<PathBuf>, props: Vec<PropId>, stop: Arc<AtomicBool>) -> Fut<Vec<Said>> {
+            let known = self.props.lock().unwrap().clone();
+            let hold = self.hold.lock().unwrap().take();
+            let paths: Vec<String> = paths.iter().map(glint_model::paths::into_text).collect();
+            let name = |path: &String| path.rsplit('\\').next().unwrap_or(path).to_string();
+            let names = paths.iter().map(name).collect();
+            self.prop_reads
+                .lock()
+                .unwrap()
+                .push((names, props.clone(), stop.clone()));
+            Box::pin(async move {
+                if let Some(hold) = hold {
+                    let _ = hold.recv().await;
+                }
+                if stop.load(std::sync::atomic::Ordering::Relaxed) {
+                    return Ok(Vec::new());
+                }
+                let said = |path: &String| -> Said {
+                    let of = |id: &PropId| known.get(&(path.clone(), id.name())).cloned();
+                    props.iter().map(of).collect()
+                };
+                Ok(paths.iter().map(said).collect())
             })
         }
     }

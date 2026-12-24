@@ -6,6 +6,7 @@
 
 pub mod check_box;
 pub mod choices;
+pub mod choose_columns;
 pub mod closing;
 pub mod command_bar;
 mod drops;

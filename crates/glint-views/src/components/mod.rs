@@ -4,6 +4,7 @@
 
 pub mod address_bar;
 pub mod answer_bar;
+pub mod arrange;
 pub mod autoscroll;
 pub mod basket_drawer;
 pub(crate) mod check_box;

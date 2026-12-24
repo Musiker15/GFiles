@@ -98,6 +98,7 @@ impl FileGrid {
             rows: tab.rows.clone(),
             selection: tab.selection.clone(),
             sort: tab.sort,
+            order: tab.order(),
             lane: tab.id.to_string(),
             scope,
             // The tiles say where each result is from the folder's text.
@@ -126,7 +127,7 @@ impl FileGrid {
     /// simply shown. Before the scroll is kept: it is told from what was drawn last.
     pub(super) fn settle_tiles(&mut self, pane: &PaneView, m: &Measured, window: &Window, cx: &App) {
         let same_place = self.placed_for.as_ref() == Some(&(pane.tab_id, pane.grid_key()));
-        let same_order = self.settle.order.replace(pane.sort) == Some(pane.sort);
+        let same_order = self.settle.order.replace(pane.order) == Some(pane.order);
         let same_layout = self.same_layout(m);
         let Some(old) = self.drawn.as_ref().filter(|old| !old.same_lists(&pane.rows)) else {
             // The same tiles, laid out anew: they are where that puts them.

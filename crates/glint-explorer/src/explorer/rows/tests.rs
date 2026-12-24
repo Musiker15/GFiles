@@ -1,5 +1,5 @@
 use super::*;
-use glint_model::entries::{RawEntry, attr, is_hidden, with_details};
+use glint_model::entries::{Folders, RawEntry, attr, is_hidden, with_details};
 
 #[test]
 fn a_path_is_found_where_it_is_whichever_row_was_found_last() {
@@ -120,6 +120,34 @@ fn hidden_items_are_left_out_and_counted() {
     assert!(!rows.is_identity());
 }
 
+/// Settings' "Folders first", on or off.
+fn first_or_mixed(first: bool) -> Folders {
+    if first { Folders::First } else { Folders::Mixed }
+}
+
+#[test]
+fn the_engines_order_is_only_kept_for_folders_first() {
+    let entries = listing();
+    let rows = |folders| {
+        let spec = RowSpec {
+            folders,
+            show_hidden: true,
+            ..RowSpec::default()
+        };
+        build_rows(&entries, &spec, 0)
+    };
+    assert!(rows(Folders::First).is_identity());
+    for folders in [Folders::Last, Folders::Mixed] {
+        assert!(!rows(folders).is_identity(), "{folders:?}");
+    }
+    let last = rows(Folders::Last);
+    let dirs: Vec<bool> = last.iter().map(|e| e.dir).collect();
+    assert!(
+        dirs.is_sorted() && dirs.contains(&true) && dirs.contains(&false),
+        "files, then folders"
+    );
+}
+
 #[test]
 fn sorting_matches_sort_entries_which_the_web_list_used() {
     let entries = listing();
@@ -134,13 +162,13 @@ fn sorting_matches_sort_entries_which_the_web_list_used() {
         let sort = Sort { key, desc };
         let spec = RowSpec {
             sort,
-            folders_first,
+            folders: first_or_mixed(folders_first),
             show_hidden: true,
             ..Default::default()
         };
         let ours = names(&build_rows(&entries, &spec, 0));
         let theirs: Vec<String> =
-            glint_model::entries::sort_entries(entries.to_vec(), sort, folders_first, true, None, None, None)
+            glint_model::entries::sort_entries(entries.to_vec(), sort, spec.folders, true, None, None, None)
                 .into_iter()
                 .map(|e| e.name)
                 .collect();
@@ -222,7 +250,7 @@ fn folders_sort_by_their_measured_size_and_one_with_none_comes_before_an_empty_o
 fn grouping_by_size_puts_a_measured_folder_in_its_size_group() {
     let entries: Arc<[FileEntry]> = Arc::from(vec![folder("big"), folder("unmeasured"), file("a.txt", 20, 1)]);
     let spec = RowSpec {
-        group: GroupBy::Size,
+        group: GroupBy::Size.into(),
         show_hidden: true,
         sizes: Some(RowSizes {
             version: 1,
@@ -245,7 +273,7 @@ fn grouping_by_size_puts_a_measured_folder_in_its_size_group() {
 #[test]
 fn grouping_orders_rows_group_by_group_with_headers() {
     let spec = RowSpec {
-        group: GroupBy::Kind,
+        group: GroupBy::Kind.into(),
         show_hidden: true,
         ..Default::default()
     };
@@ -372,7 +400,7 @@ fn grouped_by_label_the_headers_follow_the_labels_with_no_label_last_and_rows_ke
     let rows = build_rows(
         &entries,
         &RowSpec {
-            group: GroupBy::Label,
+            group: GroupBy::Label.into(),
             marked: Some(marked_with(
                 &[
                     ("a.txt", Some("Blue"), &[]),
@@ -433,14 +461,14 @@ fn a_filter_a_sort_or_a_group_by_a_mark_reads_marks_and_nothing_else_does() {
         key: SortKey::Name,
         desc: false,
     };
-    assert!(reads_marks("x label:red", by_name, GroupBy::None));
+    assert!(reads_marks("x label:red", by_name, GroupBy::None.into()));
     assert!(reads_marks(
         "",
         Sort {
             key: SortKey::Tags,
             desc: false
         },
-        GroupBy::None
+        GroupBy::None.into()
     ));
     assert!(reads_marks(
         "",
@@ -448,17 +476,17 @@ fn a_filter_a_sort_or_a_group_by_a_mark_reads_marks_and_nothing_else_does() {
             key: SortKey::Label,
             desc: true
         },
-        GroupBy::None
+        GroupBy::None.into()
     ));
-    assert!(reads_marks("", by_name, GroupBy::Label));
-    assert!(!reads_marks("x ext:pdf", by_name, GroupBy::None));
+    assert!(reads_marks("", by_name, GroupBy::Label.into()));
+    assert!(!reads_marks("x ext:pdf", by_name, GroupBy::None.into()));
     assert!(!reads_marks(
         "",
         Sort {
             key: SortKey::Size,
             desc: false
         },
-        GroupBy::Kind
+        GroupBy::Kind.into()
     ));
 }
 
@@ -545,10 +573,12 @@ fn specs_with_the_very_same_media_map_are_equal_and_only_the_media_sorts_read_on
     );
     let sort = |key| Sort { key, desc: true };
     for key in glint_model::columns::MEDIA_SORTS {
-        assert!(reads_media(sort(key)), "{key:?}");
+        assert!(reads_media(sort(key), Grouping::default()), "{key:?}");
     }
+    let by_artist = GroupBy::of(ColumnId::Artist).expect("a grouping");
+    assert!(reads_media(sort(SortKey::Name), by_artist.into()));
     for key in [SortKey::Name, SortKey::Modified, SortKey::Size, SortKey::Label] {
-        assert!(!reads_media(sort(key)), "{key:?}");
+        assert!(!reads_media(sort(key), GroupBy::Label.into()), "{key:?}");
     }
 }
 
@@ -690,7 +720,7 @@ fn tricky_listing(count: usize) -> Arc<[FileEntry]> {
 
 /// What the rows were before they used name keys: `entry_order` over the indices.
 fn order_by_comparing_names(entries: &Arc<[FileEntry]>, spec: &RowSpec) -> Vec<usize> {
-    let compare = glint_model::entries::entry_order(spec.sort, spec.folders_first, spec.presorted, None, None, None);
+    let compare = glint_model::entries::entry_order(spec.sort, spec.folders, spec.presorted, None, None, None);
     let mut order: Vec<usize> = (0..entries.len()).filter(|&i| !is_hidden(&entries[i])).collect();
     order.sort_by(|&a, &b| compare(&entries[a], &entries[b]));
     order
@@ -709,10 +739,10 @@ fn rows_sorted_with_name_keys_are_in_the_order_comparing_names_gives() {
     for key in [SortKey::Name, SortKey::Modified, SortKey::Size, SortKey::Type] {
         for desc in [false, true] {
             for presorted in [false, true] {
-                for folders_first in [false, true] {
+                for folders in [Folders::First, Folders::Last, Folders::Mixed] {
                     let spec = RowSpec {
                         sort: Sort { key, desc },
-                        folders_first,
+                        folders,
                         presorted,
                         ..RowSpec::default()
                     };
@@ -722,10 +752,10 @@ fn rows_sorted_with_name_keys_are_in_the_order_comparing_names_gives() {
                     assert_eq!(got.len(), want.len());
                     // Without the engine's order the listing here is not in it, so the by-default shortcut
                     // (which keeps the listing as it is) is not what is being compared.
-                    if !(presorted && folders_first && key == SortKey::Name && !desc) {
+                    if !(presorted && folders == Folders::First && key == SortKey::Name && !desc) {
                         assert_eq!(
                             got, want,
-                            "{key:?} desc={desc} presorted={presorted} folders={folders_first}"
+                            "{key:?} desc={desc} presorted={presorted} folders={folders:?}"
                         );
                     }
                 }

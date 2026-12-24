@@ -254,6 +254,7 @@ pub fn folder_entry(folder: &Location) -> FileEntry {
         dir: true,
         size: 0,
         modified: 0,
+        created: 0,
         attrs: 0,
         lower: folder.text().to_lowercase(),
         ext_at: glint_model::entries::NO_EXT,

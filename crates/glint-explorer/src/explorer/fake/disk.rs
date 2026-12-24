@@ -33,7 +33,7 @@ impl FakeDisk {
                 key: SortKey::Name,
                 desc: false,
             },
-            true,
+            glint_model::entries::Folders::First,
             false,
             None,
             None,

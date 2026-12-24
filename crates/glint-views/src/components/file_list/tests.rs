@@ -17,6 +17,7 @@ use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::time::Duration;
 
+mod columns;
 mod diff_marks;
 
 /// A window with a list on a folder of a fake disk, and the events the list raised.
@@ -1031,7 +1032,7 @@ fn a_click_on_a_header_selects_its_group_where_every_layout_is_offered(cx: &mut 
     );
     glint_model::habits::set_habits(glint_model::habits::Habits {
         all_layouts: true,
-        ..glint_model::habits::habits()
+        ..habits()
     });
     let first = ui.labels().into_iter().take(1).collect::<Vec<_>>();
     assert_eq!(click(&mut ui), first);
@@ -1586,7 +1587,7 @@ fn the_headers_menu_chooses_columns_group_by_and_what_to_sort_by(cx: &mut TestAp
     ui.header_menu(&["Group by", "Kind"]);
     let group = ui
         .explorer
-        .read_with(&ui.visual, |e, _| e.active_tab().map(|t| t.group));
+        .read_with(&ui.visual, |e, _| e.active_tab().map(|t| t.group.by));
     assert_eq!(group, Some(GroupBy::Kind));
     let shared = ui.visual.update(|_, cx| state::settings(cx).group_by);
     assert_eq!(shared, GroupBy::None, "this folder's, not every one's");
@@ -1609,7 +1610,7 @@ fn the_headers_group_by_is_for_its_own_pane(cx: &mut TestAppContext) {
     ui.visual.foreground_executor().block_test(there);
     let panes = |ui: &Ui| {
         ui.explorer.read_with(&ui.visual, |e, _| {
-            (e.active_pane(), [0, 1].map(|pane| e.pane_tab(pane).map(|t| t.group)))
+            (e.active_pane(), [0, 1].map(|pane| e.pane_tab(pane).map(|t| t.group.by)))
         })
     };
     assert_eq!(panes(&ui), (1, [Some(GroupBy::None); 2]));

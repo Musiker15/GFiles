@@ -197,6 +197,7 @@ impl MenuHost {
                     explorer.update(cx, |e, cx| e.set_group(by, cx));
                 }
             }
+            Task::Arrange(how) => Self::arrange(explorer, how, cx),
             Task::TileSize(size) => {
                 if let Some(explorer) = explorer {
                     explorer.update(cx, |e, cx| {
@@ -227,6 +228,13 @@ impl MenuHost {
                 e.set_sort(glint_model::entries::Sort { key, desc }, cx);
             }
         });
+    }
+
+    /// Sorts or groups the open folder as `how` says.
+    fn arrange(explorer: Option<Entity<Explorer>>, how: crate::components::arrange::Arrange, cx: &mut App) {
+        if let Some(explorer) = explorer {
+            explorer.update(cx, |e, cx| how.run(e, cx));
+        }
     }
 
     /// Sorts the open folder up or down, by the key it is sorted by.

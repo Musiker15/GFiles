@@ -1,8 +1,8 @@
 use super::*;
 use crate::custom::CustomCommand;
-use crate::entries::SortKey;
+use crate::entries::{Folders, SortKey};
 use crate::grid::TileSize;
-use crate::groups::GroupBy;
+use crate::groups::{DateUnit, GroupBy, Grouping};
 use crate::paths::KnownId;
 use std::ffi::OsString;
 use std::os::windows::ffi::OsStringExt;
@@ -801,7 +801,8 @@ fn unknown_enum_values_and_wrong_types_cost_only_their_field() {
     // Group by Git, until 0.18.
     assert_eq!(s.settings.group_by, GroupBy::None);
     assert_eq!(s.settings.max_history_items, d.max_history_items);
-    assert_eq!(s.settings.list_columns, d.list_columns);
+    // One column of another version is left out, and the others stay.
+    assert_eq!(s.settings.list_columns, [ColumnId::Modified]);
     assert_eq!(s.settings.theme, Theme::Dark);
     assert!(s.settings.show_hidden);
     assert!(s.settings.sort.desc);
@@ -1131,5 +1132,148 @@ fn workspace_names_are_single_spaced_and_not_too_long() {
     assert_eq!(
         clean_workspace_name(&"é".repeat(100)).chars().count(),
         LONGEST_WORKSPACE_NAME
+    );
+}
+
+#[test]
+fn one_unknown_column_leaves_the_others() {
+    let read = |columns: &str| {
+        let text = format!(
+            r#"{{"state":{{"settings":{{"listColumns":{columns}}},"folderViews":{{"c:/a":{{"columns":{columns},"at":3}}}}}},"version":0}}"#
+        );
+        let state = load_persisted(&text);
+        let own = state.folder_views.get("c:/a").and_then(|view| view.columns.clone());
+        (state.settings.list_columns, own)
+    };
+    let known = vec![ColumnId::Size, ColumnId::Created];
+    assert_eq!(read(r#"["size","moon",7,"created"]"#), (known.clone(), Some(known)));
+    // Nothing chosen is a choice too, and nothing that this version knows isn't one.
+    assert_eq!(read("[]"), (Vec::new(), Some(Vec::new())));
+    assert_eq!(read(r#"["moon"]"#), (Settings::default().list_columns, None));
+}
+
+#[test]
+fn a_property_width_survives_a_restart() {
+    let author = Column::Property(crate::props::PropId::new("System.Author").expect("a property"));
+    let written = |state: &AppState| persisted_json(state).expect("it is written");
+    let mut state = AppState::default();
+    let plain = written(&state);
+    let widths = [
+        Column::Date,
+        Column::Created,
+        Column::Path,
+        Column::Origin,
+        Column::Deleted,
+        Column::Sync,
+        author,
+    ];
+    for (at, column) in (100..).zip(widths) {
+        state.settings.columns.set(column, Some(f64::from(at)));
+    }
+    let read = load_persisted(&written(&state));
+    for (at, column) in (100..).zip(widths) {
+        assert_eq!(read.settings.columns.get(column), Some(f64::from(at)), "{column:?}");
+        state.settings.columns.set(column, None);
+    }
+    assert_eq!(read.settings.columns.get(Column::Size), None);
+    assert_eq!(written(&state), plain, "what nobody dragged isn't written");
+}
+
+#[test]
+fn an_old_state_says_folders_first() {
+    let read =
+        |settings: &str| load_persisted(&format!(r#"{{"state":{{"settings":{{{settings}}}}},"version":0}}"#)).settings;
+    assert_eq!(read("").folders(), Folders::First);
+    assert_eq!(read(r#""foldersFirst":true"#).folders(), Folders::First);
+    assert_eq!(read(r#""foldersFirst":false"#).folders(), Folders::Mixed);
+    assert_eq!(
+        read(r#""foldersFirst":false,"filesFirst":true"#).folders(),
+        Folders::Last
+    );
+    for folders in [Folders::First, Folders::Last, Folders::Mixed] {
+        let mut state = AppState::default();
+        state.settings.set_folders(folders);
+        let text = persisted_json(&state).expect("it is written");
+        assert_eq!(load_persisted(&text).settings.folders(), folders);
+        assert_eq!(
+            text.contains("filesFirst"),
+            folders == Folders::Last,
+            "said only where it is so"
+        );
+    }
+}
+
+#[test]
+fn a_folder_keeps_where_its_folders_are() {
+    let mut state = AppState::default();
+    let folder = Location::parse("C:\\a");
+    let own = |folders| FolderViewPatch {
+        folders,
+        ..FolderViewPatch::default()
+    };
+    state.set_folder_view(&folder, Some(own(Some(Folders::Last))), 1);
+    // Another change leaves it.
+    state.set_folder_view(&folder, Some(own(None)), 2);
+    let text = persisted_json(&state).expect("it is written");
+    let read = load_persisted(&text);
+    assert_eq!(
+        read.folder_view(&folder).and_then(|view| view.folders),
+        Some(Folders::Last)
+    );
+}
+
+#[test]
+fn an_unknown_group_is_none() {
+    let text = r#"{"state":{"settings":{"groupBy":"git","groupUnit":"decade","groupDesc":true},
+        "folderViews":{"c:/a":{"groupBy":"moon","groupUnit":"day","at":3}}},"version":0}"#;
+    let state = load_persisted(text);
+    let turned = Grouping {
+        desc: Some(true),
+        ..Grouping::default()
+    };
+    assert_eq!(state.settings.grouping(), turned);
+    let own = state.folder_views.get("c:/a").expect("the folder's view");
+    assert_eq!(
+        (own.group_by, own.group_unit, own.group_desc),
+        (None, Some(DateUnit::Day), None)
+    );
+}
+
+#[test]
+fn columns_that_fit_by_themselves_are_written_once_chosen() {
+    let mut state = AppState::default();
+    let plain = persisted_json(&state).expect("it is written");
+    assert!(!plain.contains("fitColumns"), "{plain}");
+    state.settings.list.fit_columns = true;
+    let kept = persisted_json(&state).expect("it is written");
+    assert!(load_persisted(&kept).settings.list.fit_columns, "{kept}");
+}
+
+#[test]
+fn the_unit_is_kept_with_the_folder() {
+    let mut state = AppState::default();
+    let folder = Location::parse("C:\\a");
+    let plain = persisted_json(&state).expect("it is written");
+    assert!(!plain.contains("groupUnit") && !plain.contains("groupDesc"), "{plain}");
+    state.settings.group_unit = DateUnit::Month;
+    state.settings.list.groups_desc = Some(true);
+    let own = FolderViewPatch {
+        group_unit: Some(DateUnit::Day),
+        group_desc: Some(false),
+        ..FolderViewPatch::default()
+    };
+    state.set_folder_view(&folder, Some(own), 1);
+    // Another change leaves it.
+    let grouped = FolderViewPatch {
+        group_by: Some(GroupBy::Name),
+        ..FolderViewPatch::default()
+    };
+    state.set_folder_view(&folder, Some(grouped), 2);
+    let read = load_persisted(&persisted_json(&state).expect("it is written"));
+    assert_eq!(read.settings, state.settings);
+    let own = read.folder_view(&folder).expect("the folder's view");
+    assert_eq!(
+        (own.group_by, own.group_unit, own.group_desc),
+        (Some(GroupBy::Name), Some(DateUnit::Day), Some(false))
     );
 }

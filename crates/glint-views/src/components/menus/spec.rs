@@ -567,6 +567,8 @@ pub enum Task {
     SortOrder { desc: bool },
     /// Groups the list (Group by).
     GroupBy(glint_model::groups::GroupBy),
+    /// Sorts or groups the list, where an app offers every column.
+    Arrange(crate::components::arrange::Arrange),
     /// Shows the grid with tiles of this size.
     TileSize(glint_model::grid::TileSize),
 }

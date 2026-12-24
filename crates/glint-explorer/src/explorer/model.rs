@@ -13,7 +13,7 @@ use super::freeze::Freezes;
 use super::memory::Memory;
 use super::mosaic::side_by_side;
 use super::ops_state::OpsState;
-use super::rows::{RowFileMarks, RowFileMedia, RowSpec, Rows, build_rows, build_rows_while};
+use super::rows::{RowFileMarks, RowFileMedia, RowFileProps, RowSpec, Rows, build_rows, build_rows_while};
 use super::sets::TabSet;
 use super::source::Source;
 use super::tab::Tab;
@@ -21,15 +21,16 @@ use super::types::{Drive, ExplorerEvent, KnownFolder, KnownId, Pane, TabId, View
 use crate::core_bridge::{self, CoreEvent};
 use crate::state::UiState;
 use glint_core::shell::Mover;
-use glint_model::columns::{ColumnId, FolderKind, FolderPlace, folder_kind_of, in_order};
-use glint_model::entries::{FileEntry, Sort};
+use glint_model::columns::{BIN_COLUMNS, ColumnId, FolderKind, FolderPlace, RESULTS_COLUMNS, folder_kind_of, in_order};
+use glint_model::entries::{FileEntry, Folders, Sort};
 use glint_model::format::now_ms;
 use glint_model::grid::{GridRoom, TileSize};
-use glint_model::groups::GroupBy;
+use glint_model::groups::{GroupBy, Grouping};
 use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::mosaic::Mosaic;
 use glint_model::paths::{into_text, same_path};
+use glint_model::props::PropId;
 use glint_model::store::{FolderViewPatch, Settings, StartFolder};
 use gpui_kit::{App, AppContext as _, AsyncApp, Context, EventEmitter, Subscription, Task, WeakEntity};
 use std::collections::{HashMap, HashSet};
@@ -138,10 +139,10 @@ pub(super) struct Prefs {
 /// How a folder's items are arranged and which are shown.
 #[derive(Clone, Debug)]
 pub(super) struct ListPrefs {
-    pub folders_first: bool,
+    pub folders: Folders,
     pub show_hidden: bool,
     pub per_folder_views: bool,
-    pub group_by: GroupBy,
+    pub grouping: Grouping,
     pub sort: Sort,
 }
 
@@ -178,10 +179,10 @@ impl Prefs {
     fn of(settings: &Settings) -> Prefs {
         Prefs {
             list: ListPrefs {
-                folders_first: settings.folders_first,
+                folders: settings.folders(),
                 show_hidden: settings.show_hidden,
                 per_folder_views: settings.folder.per_folder_views,
-                group_by: settings.group_by,
+                grouping: settings.grouping(),
                 sort: settings.sort,
             },
             list_columns: settings.list_columns.clone(),
@@ -672,7 +673,12 @@ impl Explorer {
             sort: Some(sort),
             ..Default::default()
         };
-        if self.keep_in_folder(id, own, cx) {
+        // By its path or a property a search's results can be sorted, and few other folders.
+        let results = habits().all_columns && self.tabs.get(&id).is_some_and(|tab| tab.find.is_some());
+        if results {
+            self.update_tab(id, |tab| tab.results_sort = Some(sort));
+        }
+        if results || self.keep_in_folder(id, own, cx) {
             self.refresh_views(cx);
             // What draws from the explorer as a whole, such as a bar that says the order, draws it again, as
             // `on_settings_changed` has it do for the shared sort.
@@ -680,6 +686,23 @@ impl Explorer {
         } else {
             // `state::update` notifies `UiState` observers (`on_settings_changed` → `refresh_views`).
             crate::state::update(cx, |settings| settings.sort = sort);
+        }
+    }
+
+    /// Puts the folders of the active tab's list before the files, behind them or among them: in this folder alone or in
+    /// every one, as [`set_sort`](Self::set_sort) does.
+    pub fn set_folders(&mut self, folders: Folders, cx: &mut Context<Self>) {
+        let id = self.active_tab_id();
+        self.set_frozen(Some(id), false, cx);
+        let own = FolderViewPatch {
+            folders: Some(folders),
+            ..Default::default()
+        };
+        if self.keep_in_folder(id, own, cx) {
+            self.refresh_views(cx);
+            cx.notify();
+        } else {
+            crate::state::update(cx, |settings| settings.set_folders(folders));
         }
     }
 
@@ -809,14 +832,20 @@ impl Explorer {
             return false;
         };
         let find = tab.find.is_some();
-        let per_folder = prefs.list.per_folder_views;
+        let per_folder = prefs.list.per_folder_views || self.keeps_its_own(id);
         let kept = (per_folder && !tab.location.is_this_pc())
             .then(|| self.memory.folder_view(&tab.location))
             .flatten();
         // The folder's own columns and sort (and list or grid), or, until it has its own, its kind's.
         let own = kept.filter(|_| !find);
         let bin = tab.location.is_recycle_bin() && !find;
-        let columns = if find || bin {
+        let columns = if habits().all_columns && find {
+            tab.results_columns.clone().unwrap_or_else(|| RESULTS_COLUMNS.to_vec())
+        } else if habits().all_columns && bin {
+            // Its own are kept even where no other folder keeps any: they'd say nothing elsewhere.
+            let own = self.memory.folder_view(&tab.location).and_then(|v| v.columns.clone());
+            own.unwrap_or_else(|| BIN_COLUMNS.to_vec())
+        } else if find || bin {
             vec![ColumnId::Modified, ColumnId::Size]
         } else {
             let chosen: Vec<&str> = match own.and_then(|v| v.columns.as_ref()) {
@@ -831,16 +860,28 @@ impl Explorer {
         let sort = (!find && per_folder)
             .then(|| own.and_then(|v| v.sort).or_else(|| tab.kind.def().sort))
             .flatten()
+            .or_else(|| tab.results_sort.filter(|_| find && habits().all_columns))
             .unwrap_or(prefs.list.sort);
         // A search's results are grouped as the folder is, until a grouping is chosen for them.
+        let shared = prefs.list.grouping;
+        let own_group = kept.map(|v| Grouping {
+            by: v.group_by.unwrap_or(shared.by),
+            unit: v.group_unit.unwrap_or(shared.unit),
+            desc: v.group_desc.or(shared.desc),
+        });
         let group = tab
             .results_group
-            .filter(|_| find && per_folder)
-            .or_else(|| kept.and_then(|v| v.group_by))
-            .unwrap_or(prefs.list.group_by);
-        let changed = tab.sort != sort || tab.group != group || tab.columns != columns;
+            .filter(|_| find && (per_folder || habits().all_columns))
+            .or(own_group)
+            .unwrap_or(shared);
+        let folders = own
+            .filter(|_| per_folder)
+            .and_then(|view| view.folders)
+            .unwrap_or(prefs.list.folders);
+        let changed = tab.sort != sort || tab.folders != folders || tab.group != group || tab.columns != columns;
         self.update_tab(id, |t| {
             t.sort = sort;
+            t.folders = folders;
             t.group = group;
             t.columns = columns;
         });
@@ -884,7 +925,7 @@ impl Explorer {
 
     /// The sort and the grouping a tab's rows follow: a frozen tab's rows keep the listing's order, and not every view
     /// has headers ([`Tab::heads_by`]).
-    fn rows_order(&self, tab: &Tab) -> (Sort, GroupBy) {
+    fn rows_order(&self, tab: &Tab) -> (Sort, Grouping) {
         let group = tab.heads_by();
         let sort = if self.held(tab) {
             Sort {
@@ -904,7 +945,7 @@ impl Explorer {
         let (sort, group) = self.rows_order(tab);
         Some(RowSpec {
             sort,
-            folders_first: held || prefs.list.folders_first,
+            folders: if held { Folders::First } else { tab.folders },
             show_hidden: prefs.list.show_hidden,
             left_out: glint_model::entries::LeftOut::now(),
             choosing: self.narrowed_to(),
@@ -931,7 +972,12 @@ impl Explorer {
                 .marked
                 .clone()
                 .filter(|_| super::rows::reads_marks(&tab.filter, sort, group)),
-            media: tab.media.clone().filter(|_| super::rows::reads_media(sort)),
+            media: tab.media.clone().filter(|_| super::rows::reads_media(sort, group)),
+            // What was read for another property says nothing for this one.
+            props: tab.props.clone().filter(|props| {
+                let ids = super::rows::reads_props(sort, group);
+                !ids.is_empty() && props.cover(&ids)
+            }),
         })
     }
 
@@ -949,11 +995,33 @@ impl Explorer {
     #[must_use]
     pub fn wants_row_media(&self, id: TabId) -> bool {
         self.tabs.get(&id).is_some_and(|tab| {
-            let (sort, _) = self.rows_order(tab);
+            let (sort, group) = self.rows_order(tab);
             let dated =
                 sort.key == glint_model::entries::SortKey::Taken && tab.location.is_gallery() && tab.find.is_none();
-            super::rows::reads_media(sort) && !dated
+            group.by.reads_media() || super::rows::reads_media(sort, group) && !dated
         })
+    }
+
+    /// The properties the tab's sort and grouping go by now.
+    #[must_use]
+    pub fn wants_row_props(&self, id: TabId) -> Vec<PropId> {
+        self.tabs.get(&id).map_or_else(Vec::new, |tab| {
+            let (sort, group) = self.rows_order(tab);
+            super::rows::reads_props(sort, group)
+        })
+    }
+
+    /// Hands a tab what its files say for those properties, as [`set_row_media`](Self::set_row_media) does.
+    pub fn set_row_props(&mut self, id: TabId, props: Option<RowFileProps>, cx: &mut Context<Self>) {
+        let Some(tab) = self.tabs.get_mut(&id) else {
+            return;
+        };
+        if tab.props == props {
+            return;
+        }
+        tab.props = props;
+        self.rebuild_rows(id, cx);
+        cx.notify();
     }
 
     /// Hands a tab what its files say of themselves, for a sort by it (once every row's is read). The same map again
@@ -1111,11 +1179,11 @@ const KIND_SAMPLE: usize = 8_192;
 fn is_plain(spec: &RowSpec) -> bool {
     use glint_model::entries::SortKey;
     spec.presorted
-        && spec.folders_first
+        && spec.folders == Folders::First
         && spec.sort.key == SortKey::Name
         && !spec.sort.desc
         && spec.filter.trim().is_empty()
-        && spec.group == GroupBy::None
+        && spec.group.by == GroupBy::None
         && spec.choosing.is_none()
         && spec.diffs.is_none()
 }

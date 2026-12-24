@@ -1,7 +1,7 @@
 use super::{Dir, TAGS};
 use crate::{Error, Tagged, read_archive};
 use std::io::Write as _;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn zip(dir: &Dir, entries: &[(&str, &str)]) -> PathBuf {
     let path = dir.join("Files_Backup.zip");
@@ -27,7 +27,10 @@ fn an_export_file_of_files_reads_the_same() {
                 r#"[{"Frn":77,"FilePath":"D:\\Bücher\\a.txt","Tags":["11111111-aaaa-4aaa-8aaa-111111111111"]},
                     {"Frn":null,"FilePath":"D:\\none.txt","Tags":[]}]"#,
             ),
-            ("user_settings.db", "[]"),
+            (
+                "user_settings.db",
+                r#"[{"Frn":8,"FilePath":"D:\\Bücher","LayoutPreferencesManager":{"LayoutMode":4}}]"#,
+            ),
         ],
     );
     let read = read_archive(&path).unwrap();
@@ -40,7 +43,24 @@ fn an_export_file_of_files_reads_the_same() {
             uids: vec!["11111111-aaaa-4aaa-8aaa-111111111111".into()],
         }])
     );
+    let layouts = read.layouts.unwrap();
+    assert_eq!(layouts.len(), 1);
+    assert_eq!(
+        (layouts[0].path.as_path(), layouts[0].id),
+        (Path::new(r"D:\Bücher"), Some(8))
+    );
     assert_eq!(read.settings.unwrap()["ShowHiddenItems"], true);
+}
+
+#[test]
+fn an_export_without_layouts_or_with_broken_ones_still_reads() {
+    let dir = Dir::new("layouts");
+    let read = |entries: &[(&str, &str)]| read_archive(&zip(&dir, entries)).unwrap();
+    let old = read(&[("filetags.json", TAGS)]);
+    assert_eq!(old.layouts, Ok(Vec::new()), "an old Files had none");
+    let broken = read(&[("filetags.json", TAGS), ("user_settings.db", "SQLite format 3")]);
+    assert!(broken.layouts.is_err());
+    assert_eq!(broken.tags.len(), 2);
 }
 
 #[test]

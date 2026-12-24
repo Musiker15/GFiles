@@ -81,6 +81,7 @@ fn task_key(task: &Task) -> String {
             }
         }
         Task::GroupBy(by) => return format!("task:group-by:{}", format!("{by:?}").to_lowercase()),
+        Task::Arrange(how) => return format!("task:arrange:{}", format!("{how:?}").to_lowercase()),
         Task::TileSize(size) => return format!("task:tile-size:{}", size.as_str()),
     };
     key.to_string()

@@ -17,6 +17,7 @@ pub(crate) use find::words_for;
 pub use find::{Found, NOT_HERE, found, page_of};
 pub use folders::size_name;
 pub use general::{FolderPicker, StartAgain, date_name, menu_entries};
+pub use layout::group_order_name;
 pub use mark::{Marked, drawn, in_front, let_go, open, shows, tab, tidy, view};
 pub use rows::control_id;
 

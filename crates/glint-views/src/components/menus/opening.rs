@@ -4,6 +4,7 @@ use super::folder;
 use super::windows::own_command;
 use super::{Awaited, FolderHead, LOOK_FIRST, MenuHost, Shown, Waiting, editor_name, folder_entry, kinds};
 use super::{Connection, FolderCtx, FolderView, ItemCtx, SidebarSeat, folder_menu, running, shell_menu_fits};
+use crate::components::arrange::Arranged;
 use crate::components::preview::Cover;
 use crate::core_bridge::{self, main_window};
 use crate::explorer::{same_item, try_explorer};
@@ -311,7 +312,7 @@ impl MenuHost {
             let look = folder::Look {
                 view: tab.view,
                 sort: tab.sort,
-                group: tab.group,
+                group: tab.group.by,
                 hidden: settings.show_hidden,
                 preview: settings.preview.show_preview_pane,
                 tile: tab.tile_size(settings),
@@ -329,6 +330,7 @@ impl MenuHost {
                     tab: Some(tab.id),
                     restore_shown,
                     look,
+                    arranged: Arranged::of(tab, cx),
                 },
                 title,
                 tab.rows.len(),

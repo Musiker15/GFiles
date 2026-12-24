@@ -288,6 +288,7 @@ mod tests {
             dir: false,
             size: 10,
             modified: 0,
+            created: 0,
             attrs: 0,
         };
         let collector = Mutex::new(Collector::new("note"));

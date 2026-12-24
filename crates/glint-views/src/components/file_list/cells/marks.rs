@@ -111,24 +111,34 @@ pub(in crate::components::file_list) fn first_line(comment: &str) -> &str {
     comment.lines().find(|line| !line.trim().is_empty()).unwrap_or("")
 }
 
+/// The gap between two chips, in rems.
+const BETWEEN_CHIPS: f32 = 0.375;
+
+/// How wide a tag's chip is, in rems: its dot, the gap after it and its letters.
+fn chip(tag: &str) -> f32 {
+    1. + 0.45 * nearest_f32(tag.chars().count())
+}
+
+/// How wide the chips of all `tags` are, in rems, as [`chips_fit`] reckons.
+pub(in crate::components::file_list) fn chips_wide(tags: &[String]) -> f32 {
+    tags.iter().map(|tag| chip(tag)).sum::<f32>() + BETWEEN_CHIPS * nearest_f32(tags.len().saturating_sub(1))
+}
+
 /// How many of `tags` the Tags column draws as chips in `width` pixels, a rem being `rem` pixels: all of them when
 /// they fit, else as many as fit with room for "+N" after them (never fewer than one, never more than
 /// `MOST_CHIPS`). The width of a chip is estimated from its characters: text is not measured on the UI thread
 /// for every row.
 pub(in crate::components::file_list) fn chips_fit(tags: &[String], width: f32, rem: f32) -> usize {
-    // A chip: its dot, the gap after it and its letters; the gap between chips; what "+N" takes.
-    const BETWEEN: f32 = 0.375;
+    // What "+N" takes.
     const MORE: f32 = 1.75;
-    let chip = |tag: &String| 1. + 0.45 * nearest_f32(tag.chars().count());
     let room = if rem > 0. { width / rem } else { 0. };
-    let all: f32 = tags.iter().map(chip).sum::<f32>() + BETWEEN * nearest_f32(tags.len().saturating_sub(1));
-    if all <= room && tags.len() <= MOST_CHIPS {
+    if chips_wide(tags) <= room && tags.len() <= MOST_CHIPS {
         return tags.len();
     }
     let mut used = MORE;
     let mut fit = 0;
     for tag in tags.iter().take(MOST_CHIPS) {
-        used += chip(tag) + BETWEEN;
+        used += chip(tag) + BETWEEN_CHIPS;
         if used > room {
             break;
         }

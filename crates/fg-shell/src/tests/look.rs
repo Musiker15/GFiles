@@ -72,6 +72,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
             dates: Dates::Universal,
             sizes: Sizes::Decimal,
             all_layouts: true,
+            all_columns: true,
             first_layout: FirstLayout::Cards,
             ..Habits::default()
         },

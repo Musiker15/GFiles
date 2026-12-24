@@ -462,6 +462,7 @@ impl Explorer {
                             dir: e.dir,
                             size: e.size,
                             modified: e.modified,
+                            created: e.created,
                             attrs: e.attrs,
                             origin: e.origin.clone(),
                         },

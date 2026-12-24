@@ -16,6 +16,7 @@ mod tests;
 use self::commands::{Closed, Command, History, Inputs, Kind, Listing, Look, Panes, Run, Selection, Tiles, View};
 use self::keys::{PaletteAccept, PaletteCancel, PaletteDown, PaletteKeep, PaletteUp};
 use crate::aware::{self, Aware};
+use crate::components::arrange::Arranged;
 use crate::components::command_bar::Facts;
 use crate::components::tab_strip::glyph_at;
 use crate::explorer::{Explorer, NavOptions, explorer};
@@ -636,6 +637,9 @@ fn apply(change: commands::Change, window: &mut Window, cx: &mut App) {
                 }
             });
         }
+        C::Arrange(how) => {
+            explorer(cx).update(cx, |e, cx| how.run(e, cx));
+        }
         C::Tiles(size) => {
             explorer(cx).update(cx, |e, cx| {
                 e.set_tile_size(size, None, cx);
@@ -781,6 +785,7 @@ fn with_tab(inputs: Inputs, e: &Explorer, tab: &crate::explorer::Tab, cx: &App) 
             mode: tab.view,
             mapped: crate::components::disk_usage::shows(cx, tab.id),
         },
+        arranged: Arranged::of(tab, cx),
         closed: Closed {
             shut: no_access.is_some(),
             unlisted: no_access.is_some() && tab.shared_entries().is_none(),

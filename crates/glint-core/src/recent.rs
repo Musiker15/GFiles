@@ -224,6 +224,7 @@ mod imp {
                 dir: found.dir,
                 size: found.size,
                 modified: *opened,
+                created: found.created,
                 attrs: found.attrs,
             });
         }

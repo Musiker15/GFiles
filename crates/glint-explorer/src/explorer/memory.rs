@@ -11,7 +11,7 @@
 
 use glint_model::location::Location;
 use glint_model::rank::Visit;
-use glint_model::store::{AppState, FolderView, FolderViewPatch, Session};
+use glint_model::store::{AppState, FolderView, FolderViewPatch, MAX_FOLDER_VIEWS, Session};
 
 /// The saved parts the explorer reads and writes.
 #[derive(Clone, Debug, Default)]
@@ -106,6 +106,34 @@ impl Memory {
     pub(super) fn set_folder_view(&mut self, folder: &Location, view: Option<FolderViewPatch>, now: i64) {
         self.app.set_folder_view(folder, view, now);
     }
+
+    /// How many more folders can keep a view of their own before the least lately set are forgotten.
+    #[must_use]
+    pub fn folder_views_left(&self) -> usize {
+        MAX_FOLDER_VIEWS.saturating_sub(self.app.folder_views.len())
+    }
+
+    /// Gives each of these folders its view as it is, and with none takes away the one it has. Says what each had.
+    pub(super) fn put_folder_views(
+        &mut self,
+        views: Vec<(Location, Option<FolderView>)>,
+    ) -> Vec<(Location, Option<FolderView>)> {
+        let kept = &mut self.app.folder_views;
+        let put = |(folder, view): (Location, Option<FolderView>)| {
+            let key = folder.lower_key();
+            let had = kept.get(&key).cloned();
+            match view {
+                Some(view) => {
+                    kept.insert(key, view);
+                }
+                None => {
+                    kept.remove(&key);
+                }
+            }
+            (folder, had)
+        };
+        views.into_iter().map(put).collect()
+    }
 }
 
 #[cfg(test)]
@@ -186,6 +214,39 @@ mod tests {
         assert!(memory.set_last_folder(&a));
         assert_eq!(memory.visits_version(), second, "the last folder isn't a visit");
         assert_ne!(Memory::from_app_state(AppState::default()).visits_version(), second);
+    }
+
+    #[test]
+    fn views_are_put_as_they_are_and_say_what_was_there() {
+        let mut memory = Memory::new();
+        let [a, b] = ["C:\\a", "C:\\b"].map(Location::parse);
+        let view = |mode| FolderView {
+            view: Some(mode),
+            at: 1,
+            ..FolderView::default()
+        };
+        memory.set_folder_view(
+            &a,
+            Some(FolderViewPatch {
+                view: Some(ViewMode::List),
+                ..Default::default()
+            }),
+            5,
+        );
+        assert_eq!(memory.folder_views_left(), MAX_FOLDER_VIEWS - 1);
+        let own = memory.folder_view(&a).cloned();
+        let had = memory.put_folder_views(vec![
+            (Location::parse("c:\\A"), Some(view(ViewMode::Grid))),
+            (b.clone(), Some(view(ViewMode::Names))),
+        ]);
+        assert_eq!(
+            had.iter().map(|(_, had)| had.clone()).collect::<Vec<_>>(),
+            [own.clone(), None]
+        );
+        assert_eq!(memory.folder_view(&a), Some(&view(ViewMode::Grid)));
+        memory.put_folder_views(had);
+        assert_eq!(memory.folder_view(&a), own.as_ref());
+        assert_eq!(memory.folder_view(&b), None);
     }
 
     #[test]

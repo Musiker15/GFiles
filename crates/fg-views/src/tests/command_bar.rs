@@ -2,17 +2,21 @@
 
 use crate::command_bar::FilesCommandBar;
 use crate::layout_menu::{LayoutChoice, row_size, set_row_size};
+use crate::sort_menu::Pick;
 use crate::testing::{frame, greyed, on_explorer, open};
 use glint_explorer::explorer::fake::{FakeDisk, file, folder};
 use glint_explorer::explorer::{self, NavOptions};
 use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
-use glint_model::entries::{Sort, SortKey};
-use glint_model::groups::GroupBy;
+use glint_model::columns::ColumnId;
+use glint_model::entries::{Folders, Sort, SortKey};
+use glint_model::groups::{DateUnit, GroupBy, Grouping};
 use glint_model::location::Location;
 use glint_model::store::ViewMode;
+use glint_views::components::arrange::Arranged;
 use glint_views::components::file_list::row_height;
+use glint_views::components::menus::Node;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
@@ -279,8 +283,53 @@ fn sorting_by_another_key_or_the_same_keeps_the_direction(cx: &mut TestAppContex
         choose(&mut visual, "fg-sort", row);
         assert_eq!(sorted(&mut visual), Sort { key, desc: true }, "{row}");
     }
-    visual.update(|_, cx| crate::sort_menu::Pick::Group(GroupBy::Type).run(cx));
-    assert_eq!(tab(&mut visual, |tab| tab.group), GroupBy::Type);
+}
+
+/// Chooses the row that `path` leads to in the menu for sorting, through its menus.
+fn arrange(visual: &mut VisualTestContext, path: &[&str]) {
+    let rows = visual.update(|_, cx| {
+        let e = explorer::explorer(cx).read(cx);
+        let arranged = e.active_tab().and_then(|tab| Arranged::of(tab, cx));
+        crate::sort_menu::sort_rows(&arranged.expect("a list"))
+    });
+    let (last, menus) = path.split_last().expect("a row");
+    let inside = menus.iter().fold(rows, |rows, name| {
+        let menu = rows.into_iter().find_map(|node| match node {
+            Node::Menu { label, items, .. } if label == *name => Some(items),
+            _ => None,
+        });
+        menu.unwrap_or_else(|| panic!("no menu {name}"))
+    });
+    let pick = inside.into_iter().find_map(|node| match node {
+        Node::Item(entry) if entry.label == *last => entry.run.picked::<Pick>().copied(),
+        _ => None,
+    });
+    let pick = pick.unwrap_or_else(|| panic!("no row {last}"));
+    visual.update(|_, cx| pick.run(cx));
+    frame(visual);
+}
+
+#[gpui_kit::test]
+fn the_sort_menu_places_the_folders_and_turns_the_groups(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    choose(&mut visual, "fg-sort", "Files first");
+    assert_eq!(tab(&mut visual, |tab| tab.folders), Folders::Last);
+    choose(&mut visual, "fg-sort", "Files and folders together");
+    assert_eq!(tab(&mut visual, |tab| tab.folders), Folders::Mixed);
+    arrange(&mut visual, &["Group by", "Date modified"]);
+    arrange(&mut visual, &["Group by", "Day"]);
+    arrange(&mut visual, &["Group by", "Ascending"]);
+    let wanted = Grouping {
+        by: GroupBy::Date,
+        unit: DateUnit::Day,
+        desc: Some(false),
+    };
+    assert_eq!(tab(&mut visual, |tab| tab.group), wanted);
+    arrange(&mut visual, &["Group by", "More", "Path"]);
+    assert_eq!(tab(&mut visual, |tab| tab.group.by), GroupBy::Column(ColumnId::Path));
+    arrange(&mut visual, &["More", "Date created"]);
+    assert_eq!(tab(&mut visual, |tab| tab.sort.key), SortKey::Created);
 }
 
 #[gpui_kit::test]

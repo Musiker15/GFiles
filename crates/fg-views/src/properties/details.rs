@@ -158,7 +158,7 @@ fn name_of(detail: &Detail) -> SharedString {
 }
 
 /// The word and the title of `section`.
-fn title_of(section: Section) -> (&'static str, SharedString) {
+pub(crate) fn title_of(section: Section) -> (&'static str, SharedString) {
     match section {
         Section::General => ("details-general", t!("General")),
         Section::Description => ("details-description", t!("Description")),

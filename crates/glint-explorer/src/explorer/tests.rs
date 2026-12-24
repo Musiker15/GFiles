@@ -6,7 +6,7 @@ use super::tab::Rereading;
 use super::*;
 use crate::{aware, testing};
 use glint_model::aware::Clip;
-use glint_model::entries::{Sort, SortKey};
+use glint_model::entries::{Folders, Sort, SortKey};
 use glint_model::grid::TileSize;
 use glint_model::groups::GroupBy;
 use glint_model::habits::{Habits, set_habits};
@@ -1361,7 +1361,7 @@ fn grouping_gives_the_list_headers_and_the_grid_none(cx: &mut TestAppContext) {
     h.run(cx, |e, cx| e.set_group(GroupBy::Kind, cx));
     h.read(cx, |e| {
         let tab = e.active_tab().expect("a tab");
-        assert_eq!(tab.group, GroupBy::Kind);
+        assert_eq!(tab.group.by, GroupBy::Kind);
         let groups = tab.rows.groups().expect("a grouped list has headers");
         assert!(groups.headers.len() >= 2);
         assert_eq!(tab.rows.len(), 4);
@@ -2469,4 +2469,27 @@ fn resting_selects_in_a_tab_that_isnt_the_active_one(cx: &mut TestAppContext) {
         assert!(tab.selection.contains(Path::new("C:\\a\\notes.md")));
     });
     assert_eq!(h.selected(cx), Vec::<String>::new());
+}
+
+#[gpui_kit::test]
+fn a_folder_keeps_its_place(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    assert!(h.go(cx, "C:\\a"));
+    assert_eq!(h.names(cx), ["sub", "file2.txt", "file10.txt", "notes.md"]);
+    let put = |cx: &mut TestAppContext, folders| {
+        h.explorer.update(cx, |e, cx| e.set_folders(folders, cx));
+        cx.run_until_parked();
+        h.names(cx)
+    };
+    assert_eq!(put(cx, Folders::Last), ["file2.txt", "file10.txt", "notes.md", "sub"]);
+    // Its own: every other folder is as it was.
+    assert_eq!(cx.update(|cx| crate::state::settings(cx).folders()), Folders::First);
+    // One for every folder.
+    cx.update(|cx| crate::state::update(cx, |s| s.folder.per_folder_views = false));
+    cx.run_until_parked();
+    assert_eq!(h.names(cx), ["sub", "file2.txt", "file10.txt", "notes.md"]);
+    assert_eq!(put(cx, Folders::Mixed), ["file2.txt", "file10.txt", "notes.md", "sub"]);
+    assert_eq!(cx.update(|cx| crate::state::settings(cx).folders()), Folders::Mixed);
 }

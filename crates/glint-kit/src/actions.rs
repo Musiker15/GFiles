@@ -73,6 +73,9 @@ mod commands {
             DiskUsage,
             ToggleTimeMachine,
             FreezeOrder,
+            // The columns of the details: which, and in what order
+            ChooseColumns,
+            FitColumns,
             CleanUp,
             // The file list
             OpenItem,

@@ -1,8 +1,8 @@
 use crate::settings::{Change, Choices, Group, Mapped, Set, WindowLook, map};
 use glint_model::columns::ColumnId;
-use glint_model::entries::{Sort, SortKey};
+use glint_model::entries::{Folders, Sort, SortKey};
 use glint_model::grid::TileSize;
-use glint_model::groups::GroupBy;
+use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::habits::{Dates, FirstLayout, SWITCHES, Sizes};
 use glint_model::store::{Backdrop, Settings, Theme};
 use serde_json::{Map, Value, json};
@@ -117,6 +117,7 @@ fn each_setting_goes_where_the_table_says() {
     use Group::{Files, Layout, Look, Sidebar, Start};
     let fold = |word, open| Set::Section { word, open };
     let columns = |ids: &[ColumnId]| Set::Columns(ids.to_vec());
+    let created = Set::GroupBy(GroupBy::Column(ColumnId::Created));
     let rows = [
         ("AppThemeMode", json!("Dark"), Look, Set::Theme(Theme::Dark)),
         ("AppThemeMode", json!("Light"), Look, Set::Theme(Theme::Light)),
@@ -152,7 +153,48 @@ fn each_setting_goes_where_the_table_says() {
             "DefaultSortDirectoriesAlongsideFiles",
             json!(true),
             Layout,
-            Set::FoldersFirst(false),
+            Set::Place(Folders::Mixed),
+        ),
+        ("DefaultSortFilesFirst", json!(true), Layout, Set::Place(Folders::Last)),
+        ("DefaultSortOption", json!(2), Layout, sort(SortKey::Created, false)),
+        ("DefaultSortOption", json!(9), Layout, sort(SortKey::Path, false)),
+        ("DefaultGroupOption", json!(1), Layout, Set::GroupBy(GroupBy::Name)),
+        ("DefaultGroupOption", json!(3), Layout, created),
+        (
+            "DefaultGroupByDateUnit",
+            json!(2),
+            Layout,
+            Set::GroupUnit(DateUnit::Day),
+        ),
+        (
+            "DefaultDirectoryGroupDirection",
+            json!(1),
+            Layout,
+            Set::GroupDescending(Some(true)),
+        ),
+        (
+            "AutoSizeColumnsInDetailsLayout",
+            json!(true),
+            Layout,
+            Set::FitColumns(true),
+        ),
+        (
+            "ShowDateCreatedColumn",
+            json!(true),
+            Layout,
+            columns(&[
+                ColumnId::Label,
+                ColumnId::Modified,
+                ColumnId::Created,
+                ColumnId::Type,
+                ColumnId::Size,
+            ]),
+        ),
+        (
+            "DateCreatedColumnWidth",
+            json!(130),
+            Layout,
+            Set::Width(ColumnId::Created, 130.),
         ),
         ("DefaultGroupOption", json!(2), Layout, Set::GroupBy(GroupBy::Date)),
         ("DefaultGroupOption", json!(4), Layout, Set::GroupBy(GroupBy::Size)),
@@ -398,8 +440,8 @@ fn columns_come_in_the_order_files_has_them() {
         "System.Other"
     ]);
     let got = mapped(&json!({ "ColumnOrder": order, "ShowDateColumn": false }));
-    // One the order doesn't name comes last.
-    let expected = vec![ColumnId::Size, ColumnId::Label, ColumnId::Type];
+    // One the order doesn't name goes to its usual place, as in Files.
+    let expected = vec![ColumnId::Size, ColumnId::Type, ColumnId::Label];
     assert_eq!(
         got.changes,
         [Change {
@@ -436,15 +478,15 @@ fn missing(mapped: &Mapped) -> Vec<&str> {
 fn only_what_differs_from_the_default_is_named_as_missing() {
     let got = mapped(&json!({
         "ShowDotFiles": true,
-        "ShowDateCreatedColumn": true,
+        "ShowPathColumn": false,
         "ThumbnailCacheSizeLimit": 512,
         "CustomToolbarItems": null,
         "TabsOnStartupList": [],
         "NameColumnWidth": 400,
         "FromALaterFiles": 1,
         // These have a counterpart for other values.
-        "DefaultSortOption": 2,
-        "DefaultGroupOption": 3,
+        "DefaultSortOption": 7,
+        "DefaultGroupOption": 9,
         "AppThemeBackdropMaterial": 3,
         "DeleteConfirmationPolicy": 2,
         "DefaultSortFilesFirst": true,
@@ -454,11 +496,10 @@ fn only_what_differs_from_the_default_is_named_as_missing() {
         [
             "AppThemeBackdropMaterial",
             "DefaultGroupOption",
-            "DefaultSortFilesFirst",
             "DefaultSortOption",
             "DeleteConfirmationPolicy",
             "FromALaterFiles",
-            "ShowDateCreatedColumn",
+            "ShowPathColumn",
         ]
     );
     assert_eq!(
@@ -470,7 +511,7 @@ fn only_what_differs_from_the_default_is_named_as_missing() {
             },
             Change {
                 group: Group::Layout,
-                set: Set::FoldersFirst(false)
+                set: Set::Place(Folders::Last)
             },
         ]
     );
@@ -508,12 +549,19 @@ fn every_change_does_what_it_says() {
         "ShowLibrarySection": true, "OpenSpecificPageOnStartup": true, "TabsOnStartupList": ["Home", "C:\\x"],
         "DefaultLayoutMode": 2, "ListViewSize": 4, "CardsViewSize": 3,
     });
+    let layout = json!({
+        "DefaultGroupByDateUnit": 1, "DefaultDirectoryGroupDirection": 1, "AutoSizeColumnsInDetailsLayout": true,
+        "ShowDateCreatedColumn": true, "DateCreatedColumnWidth": 155,
+        "DefaultPropertyColumns": ["System.Title|166", "System.Author"],
+    });
+    let mut files = files(&changed);
+    files.extend(self::files(&layout));
     let (mut settings, mut look) = (Settings::default(), WindowLook::default());
-    for change in map(&files(&changed), &settings, &look).changes {
+    for change in map(&files, &settings, &look).changes {
         change.apply(&mut settings, &mut look);
     }
     assert_ne!((&settings, &look), (&Settings::default(), &WindowLook::default()));
-    assert_eq!(map(&files(&changed), &settings, &look), Mapped::default());
+    assert_eq!(map(&files, &settings, &look), Mapped::default());
 }
 
 #[test]
@@ -690,4 +738,52 @@ fn nothing_of_these_is_listed_as_left_behind() {
         missing(&mapped(&other)),
         ["ShowCreateShortcut", "ShowFlattenOptions", "ShowPinToStart"]
     );
+}
+
+#[test]
+fn the_columns_of_properties_come_along_with_the_width_someone_gave_them() {
+    let [title, author] = ["System.Title", "System.Author"].map(|name| ColumnId::of_windows(name).unwrap());
+    let got = mapped(&json!({
+        "DefaultPropertyColumns": ["System.Title|166", "System.Author", "Files.Git.Other|5"],
+        "ColumnOrder": ["System.Author", "System.ItemNameDisplay"],
+        "DefaultSortOption": 10, "DefaultSortColumnId": "System.Title",
+        "DefaultGroupOption": 11, "DefaultGroupColumnId": "System.Author",
+    }));
+    let columns = vec![
+        author,
+        ColumnId::Label,
+        ColumnId::Modified,
+        ColumnId::Type,
+        ColumnId::Size,
+        title,
+    ];
+    let wanted = [
+        sort(title.def().sort, false),
+        Set::GroupBy(GroupBy::Column(author)),
+        Set::Columns(columns),
+        Set::Width(title, 166.),
+    ];
+    assert_eq!(
+        got.changes.into_iter().map(|change| change.set).collect::<Vec<_>>(),
+        wanted
+    );
+    assert_eq!(got.without, []);
+}
+
+#[test]
+fn the_width_of_any_column_can_be_taken_back() {
+    let title = ColumnId::of_windows("System.Title").unwrap();
+    let (mut settings, mut look) = like_files();
+    let before = settings.clone();
+    for column in [ColumnId::Created, title] {
+        let change = Change {
+            group: Group::Layout,
+            set: Set::Width(column, 99.),
+        };
+        let was = change.set.now(&settings, &look);
+        change.apply(&mut settings, &mut look);
+        assert_ne!(settings, before);
+        change.take_back(was.as_ref(), &mut settings, &mut look);
+        assert_eq!(settings, before);
+    }
 }

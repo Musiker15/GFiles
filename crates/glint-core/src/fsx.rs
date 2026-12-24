@@ -44,7 +44,7 @@ pub(crate) use write::{Transient, replace_with, through_temp};
 pub use write::{replace_contents, write_whole};
 
 /// A file or folder in a listing or a search result.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct Entry {
     /// The name as Windows has it. It may hold an unpaired surrogate, which a `String` can't.
     pub name: OsString,
@@ -56,6 +56,8 @@ pub struct Entry {
     pub size: u64,
     /// Last write time in milliseconds since the Unix epoch, 0 when unknown.
     pub modified: i64,
+    /// When it was made, in the same milliseconds. 0 when unknown: the index, archives and phones don't say.
+    pub created: i64,
     /// Windows `FILE_ATTRIBUTE_*` bits: hidden, system, read-only, online-only…
     pub attrs: u32,
 }
@@ -215,13 +217,9 @@ pub(crate) fn describe(e: &io::Error) -> String {
 /// Builds a search result from a path, with metadata when it can still be read.
 #[must_use]
 pub fn entry_for_path(path: &Path, dir_hint: bool) -> Entry {
-    let mut entry = stat(path).unwrap_or(Entry {
-        name: OsString::new(),
-        path: None,
+    let mut entry = stat(path).unwrap_or_else(|| Entry {
         dir: dir_hint,
-        size: 0,
-        modified: 0,
-        attrs: 0,
+        ..Entry::default()
     });
     entry.name = path.file_name().unwrap_or(path.as_os_str()).to_os_string();
     entry.path = Some(path.to_path_buf());

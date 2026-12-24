@@ -394,6 +394,7 @@ pub fn file_entry(
             dir: attrs & attr::DIRECTORY != 0,
             size: entry.size,
             modified: entry.modified,
+            created: entry.created,
             attrs,
             origin,
         },

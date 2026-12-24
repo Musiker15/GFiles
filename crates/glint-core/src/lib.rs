@@ -43,6 +43,7 @@ pub mod openers;
 pub mod portable;
 pub mod postscript;
 pub mod proc;
+pub mod props;
 #[cfg(test)]
 mod proptests;
 pub mod psd;

@@ -8,6 +8,7 @@ use fg_theme::palette;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, i18n, t};
+use glint_views::components::arrange::Arranged;
 use glint_views::components::command_bar::{Facts, keyed};
 use glint_views::components::disk_usage;
 use glint_views::components::menus::{Entry, MenuViewEvent, Node, OpenMenu, Opens};
@@ -325,9 +326,9 @@ impl FilesCommandBar {
                 let shown = explorer::explorer(cx)
                     .read(cx)
                     .active_tab()
-                    .map(|tab| (tab.sort, tab.group));
-                if let Some((sort, group)) = shown {
-                    let rows = sort_menu::sort_rows(sort, group);
+                    .and_then(|tab| Arranged::of(tab, cx));
+                if let Some(arranged) = shown {
+                    let rows = sort_menu::sort_rows(&arranged);
                     this.show_menu("fg-sort", rows, t!("Sort and group"), window, cx);
                 }
             }));
