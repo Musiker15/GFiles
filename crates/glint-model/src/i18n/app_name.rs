@@ -30,10 +30,26 @@ pub fn app_name() -> &'static str {
     NAME.get().copied().unwrap_or(GLINT)
 }
 
+/// Texts an app words otherwise, each by its English words.
+static OWN_TEXTS: OnceLock<&'static [(&'static str, &'static str)]> = OnceLock::new();
+
+/// Says some texts otherwise in English: an app whose settings are laid out differently has other pages to name. A catalog
+/// has its own words for them. False, and nothing changes, once it was called.
+pub fn set_own_texts(texts: &'static [(&'static str, &'static str)]) -> bool {
+    OWN_TEXTS.set(texts).is_ok()
+}
+
+/// The app's own words for `english`, if there are any. Only texts that name a way through the settings can have some.
+fn own_text(english: &str) -> Option<&'static str> {
+    let texts = OWN_TEXTS.get().filter(|_| english.contains('→'))?;
+    texts.iter().find(|(text, _)| *text == english).map(|(_, own)| *own)
+}
+
 /// `shown`, which is `english` or its translation, with the app's name in it.
 pub(super) fn named<'a>(english: &str, shown: &'a str) -> &'a str {
     /// Each text that names the app, by its words with Glint in them. They are as many as the catalogs have.
     static NAMED: RwLock<Option<HashMap<&'static str, &'static str>>> = RwLock::new(None);
+    let shown = own_text(english).filter(|_| shown == english).unwrap_or(shown);
     let Some(name) = NAME.get().filter(|name| **name != GLINT) else {
         return shown;
     };

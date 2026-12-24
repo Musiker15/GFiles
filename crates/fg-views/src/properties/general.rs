@@ -8,7 +8,7 @@ use self::cover::NewCover;
 use self::unpacked::Unpacked;
 use super::parts::{self, card, divider, fold, in_full, text_line};
 use super::readers::{Readers, Reading};
-use super::{Failure, PageView, Saved, SharedHost, reason};
+use super::{Asks, Failure, PageView, Saved, SharedHost, reason};
 use crate::check_box::check_box;
 use crate::sidebar::id_of;
 use fg_properties::{
@@ -21,6 +21,8 @@ use glint_kit::theme::size;
 use glint_model::entries::{FileEntry, attr};
 use glint_model::file_types::kind_of;
 use glint_model::format::{format_full_date, plural, plural_sentence};
+use glint_model::habits::habits;
+use glint_model::paths::changes_extension;
 use glint_views::components::file_grid::thumbnail::{self, Look, Thumbnails, Want};
 use std::io;
 use std::path::PathBuf;
@@ -896,6 +898,20 @@ impl PageView for GeneralPage {
                 }
             }
             if failures.is_empty() { Ok(()) } else { Err(failures) }
+        })
+    }
+
+    /// Another extension may leave a file no program opens. In the lists that is asked too.
+    fn question(&self, cx: &App) -> Option<Asks> {
+        let State::Items(found) = &self.state else { return None };
+        let [item] = &found.about[..] else { return None };
+        let is_file = !item.folder && item.library.is_none();
+        let typed = self.typed(cx).filter(|_| is_file && habits().warn_extension)?;
+        changes_extension(&item.name, &typed).then(|| Asks {
+            about: t!("Rename"),
+            says: t!(
+                "If you change a file name extension, the file might become unusable. Are you sure you want to change it?"
+            ),
         })
     }
 

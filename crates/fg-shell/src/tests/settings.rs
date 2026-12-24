@@ -240,3 +240,18 @@ fn a_second_pane_opens_beside_the_settings_and_each_closes(cx: &mut TestAppConte
         assert_eq!(testing::has_id(&mut visual, TAB), closed == 1);
     }
 }
+
+#[gpui_kit::test]
+fn the_address_bar_says_that_these_are_the_settings(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let named = |visual: &mut VisualTestContext| {
+        let place = testing::by_id(visual, "address-this-pc");
+        place.label().map(String::from)
+    };
+    visual.update(|window, cx| crate::settings_tab::open(None, window, cx));
+    frame(&mut visual);
+    assert_eq!(named(&mut visual).as_deref(), Some("Settings"));
+    press(&mut visual, "ctrl-t");
+    assert_eq!(named(&mut visual).as_deref(), Some("This PC"));
+}

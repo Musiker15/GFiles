@@ -515,16 +515,23 @@ impl PropertiesWindow {
         if self.saving || window.has_active_dialog(cx) || !self.is_changed(cx) {
             return;
         }
-        let Some(question) = self.pages.iter().find_map(|(_, page)| page.question(cx)) else {
+        let asks: Vec<_> = self.pages.iter().filter_map(|(_, page)| page.question(cx)).collect();
+        let Some(first) = asks.first() else {
             self.save_now(window, cx);
             return;
         };
+        let title = first.about.clone();
+        let question = asks
+            .iter()
+            .map(|asks| asks.says.as_ref())
+            .collect::<Vec<_>>()
+            .join("\n\n");
         let this = cx.weak_entity();
         dialogs::choose(
             window,
             cx,
-            t!("Security"),
-            question,
+            title,
+            question.into(),
             vec![Choice::leave("fg-properties-not-yet", t!("Cancel"))],
             Choice::new("fg-properties-sure", t!("Save"), move |window, cx| {
                 this.update(cx, |this, cx| this.save_now(window, cx)).ok();

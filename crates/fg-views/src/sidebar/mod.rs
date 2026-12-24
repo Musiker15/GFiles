@@ -554,6 +554,10 @@ impl FilesSidebar {
                 for (key, place) in this.open_places(cx).into_iter().take(MOST_READ_AGAIN) {
                     this.read_folders(&key, &place, cx);
                 }
+                // One of the libraries may have another name.
+                if !choices(cx).hidden_sections.contains(Section::Library.key()) {
+                    this.read_libraries(cx);
+                }
                 // Their icons may be others now.
                 this.looks.clear();
                 cx.notify();

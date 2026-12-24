@@ -787,3 +787,60 @@ fn bench_batch_merge_at_two_sizes(cx: &mut TestAppContext) {
         );
     }
 }
+
+/// One file has the label "Paid bills", and no other has any mark.
+struct OneLabel;
+
+impl tags::Backend for OneLabel {
+    fn read(&self, paths: Vec<String>) -> tags::Fut<Vec<Vec<String>>> {
+        Box::pin(async move { Ok(vec![Vec::new(); paths.len()]) })
+    }
+
+    fn set(
+        &self,
+        _: Vec<String>,
+        _: Vec<String>,
+        _: Vec<String>,
+    ) -> tags::Fut<Vec<(String, glint_model::marks::NotMarked)>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn read_marks(&self, paths: Vec<String>) -> tags::Fut<Vec<glint_model::marks::Marks>> {
+        let marks = |path: String| glint_model::marks::Marks {
+            label: path.ends_with("main.rs").then(|| "Paid bills".into()),
+            ..glint_model::marks::Marks::default()
+        };
+        Box::pin(async move { Ok(paths.into_iter().map(marks).collect()) })
+    }
+}
+
+#[gpui_kit::test]
+fn what_is_asked_of_labels_is_asked_of_the_files_found_inside_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.executor().allow_parking();
+    for (query, wanted) in [
+        ("needle label:\"paid bills\"", "main.rs"),
+        ("needle !label:\"paid bills\"", "lib.rs"),
+    ] {
+        let r = rig(cx);
+        cx.update(|cx| tags::init_with(cx, std::sync::Arc::new(OneLabel)));
+        r.go(cx, "C:\\proj\\src");
+        r.find(cx, query, &Wider::default());
+        assert_eq!(r.disk.inside_searches().last().expect("a search").1.query, "needle");
+        let said = glint_core::TextSaid::Matches(vec![
+            inside_match("C:\\proj\\src\\main.rs", "needle();\n", 9, 0, 6),
+            inside_match("C:\\proj\\src\\lib.rs", "needle();\n", 2, 0, 6),
+        ]);
+        let event = inside_event(&r.inside_id(), said);
+        r.explorer.update(cx, |e, cx| e.inside_heard(&event, cx));
+        // The marks are read on threads of core's.
+        let from = std::time::Instant::now();
+        while !r.explorer.read_with(cx, |e, _| e.inside_idle()) {
+            assert!(from.elapsed() < Duration::from_secs(20), "the files come");
+            std::thread::sleep(Duration::from_millis(5));
+            cx.run_until_parked();
+        }
+        let found: Vec<String> = r.run_of(cx).entries.iter().map(|entry| entry.name.clone()).collect();
+        assert_eq!(found, [wanted], "{query}");
+    }
+}

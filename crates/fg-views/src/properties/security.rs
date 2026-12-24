@@ -11,7 +11,7 @@ pub(crate) use advanced::access_name;
 pub(crate) use edited::{Basic, Edited};
 
 use super::parts::{self, RowKey, Rows, card};
-use super::{Failure, PageView, Saved, SharedHost, reason};
+use super::{Asks, Failure, PageView, Saved, SharedHost, reason};
 use crate::check_box::check_box;
 use crate::sidebar::id_of;
 use fg_properties::{AccountKind, Entry, RightsError, Verdict, account, rights, write_entries};
@@ -634,10 +634,14 @@ impl PageView for SecurityPage {
         })
     }
 
-    fn question(&self, _: &App) -> Option<SharedString> {
+    fn question(&self, _: &App) -> Option<Asks> {
         let edited = self.edited().filter(|edited| edited.is_changed())?;
         let windows = std::env::var_os("SystemRoot").is_some_and(|root| is_in(&self.item.path, Path::new(&root)));
-        doubts([edited.denies_more(), self.item.drive, windows, edited.sorts()])
+        let says = doubts([edited.denies_more(), self.item.drive, windows, edited.sorts()])?;
+        Some(Asks {
+            about: t!("Security"),
+            says,
+        })
     }
 
     fn is_writing(&self) -> bool {

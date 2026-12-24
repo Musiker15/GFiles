@@ -677,3 +677,14 @@ fn a_day_alone_in_each_format() {
     let near = format_day_shared_as(noon - 2 * DAY, noon, Dates::Relative, Language::En);
     assert_eq!(&*near, "2 days ago");
 }
+
+#[test]
+fn sizes_have_the_decimal_sign_of_the_region_once_an_app_wants_it() {
+    let sign = Locale::new(None).setting(Setting::DecimalSign).unwrap();
+    OWN_HERE.set(true);
+    let (size, time) = (format_size_as(6451, Sizes::Windows, None), format_duration(1234.));
+    OWN_HERE.set(false);
+    assert_eq!(size, format!("6{sign}3 KB"));
+    assert_eq!(time, format!("1{sign}23 s"));
+    assert_eq!(format_size_as(6451, Sizes::Windows, None), "6.3 KB");
+}

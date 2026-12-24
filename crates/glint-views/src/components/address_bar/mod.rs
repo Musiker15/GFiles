@@ -225,6 +225,22 @@ struct Seen {
     rtl: bool,
 }
 
+/// What an app shows in a tab on This PC in place of it, with its name and its sign.
+type OwnPlace = fn(&App) -> Option<(SharedString, IconName)>;
+
+struct Own(OwnPlace);
+
+impl Global for Own {}
+
+/// Has the bar name what `place` says where the tab in front is on This PC: an app may have its settings there.
+pub fn set_own_place(cx: &mut App, place: OwnPlace) {
+    cx.set_global(Own(place));
+}
+
+fn own_place(cx: &App) -> Option<(SharedString, IconName)> {
+    (cx.try_global::<Own>()?.0)(cx)
+}
+
 /// The names of the fixed places, translated; any other name as it is.
 fn place_name(name: &str) -> String {
     match name {

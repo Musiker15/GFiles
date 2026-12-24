@@ -105,6 +105,11 @@ merged, everything on this list has to be carried forward.
 | 95 | glint-ui, glint-views | `marks_follow.rs` moved from `glint-ui` to `glint-views`, `lib.rs`, `startup.rs` | Following XYplorer's marks takes the type of the window's view | GFiles has a window of its own and follows them too | no |
 | 96 | glint-core | `file_dialog.rs` | A dialog that Glint or GFiles has in hand isn't taken for a forgotten one by the other | Whichever started second would have shown Windows' dialog beside the window that answers it | no |
 | 97 | glint-explorer | `explorer/open.rs`, `explorer/choose.rs` | Several files opened at once are given to a program's dialog together, and an app can ask what the dialog lists | "Open all" on a tag gave the program one file | no |
+| 98 | glint-model, glint-win | `format.rs`, `locale.rs` | Sizes and durations can have the decimal sign of the region settings | "6.3 KB" had a point in German | no |
+| 99 | glint-model | `i18n/app_name.rs`, `i18n.rs` | An app can word some texts otherwise in English | Five hints name a page of the settings that GFiles calls something else | no |
+| 100 | glint-views | `components/address_bar/mod.rs`, `field.rs` | The address bar can name what an app shows on This PC | It said "This PC" over the settings | no |
+| 101 | glint-explorer | `explorer/inside.rs` | What a search asks of labels, tags and comments is asked of the files found by their contents too | `budget label:paid` listed every file with the word in it | no |
+| 102 | glint-views | `components/columns_view/mod.rs`, `columns.rs` | A folder's own icon shows in the side columns | They drew every folder alike | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
@@ -116,3 +121,4 @@ Changes to the copy of GPUI under `vendor/`. They are kept apart because GPUI is
 | # | Crate | File | What | Why | Offered upstream |
 |---|---|---|---|---|---|
 | G1 | gpui-pre-windows | `src/window.rs` | A window that changes its material takes the one before off | Acrylic stayed under Mica, and Mica under acrylic | no |
+| G2 | gpui-pre | `src/text_system/line_wrapper.rs` | A line doesn't break between a drive and the path on it | A long path left "C:" on a line of its own | no |

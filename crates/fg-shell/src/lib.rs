@@ -82,10 +82,36 @@ pub const IDENTIFIER: &str = "dev.musiker15.gfiles";
 /// to run it.
 pub const INSTALL_MARK: &str = "GFiles.install.json";
 
+/// Glint's texts that name a page of its settings, with the page that has it here. German says so in its catalog.
+const OWN_PAGES: [(&str, &str); 5] = [
+    (
+        "Search again without the limit (Settings → Find files)",
+        "Search again without the limit (Settings → Search)",
+    ),
+    (
+        "Don't show READMEs above the list (Settings → Files)",
+        "Don't show READMEs above the list (Settings → Files and folders)",
+    ),
+    (
+        "{shortcut} is already used by another app: choose another one in Settings → Quick search",
+        "{shortcut} is already used by another app: choose another one in Settings → Search",
+    ),
+    (
+        "Glint needs 7-Zip to open it, and Settings → Tools installs 7-Zip in one click.",
+        "Glint needs 7-Zip to open it, and Settings → Advanced installs 7-Zip in one click.",
+    ),
+    (
+        "{name} isn't installed. Settings → Tools installs it.",
+        "{name} isn't installed. Settings → Advanced installs it.",
+    ),
+];
+
 /// Has Glint's crates call the app by its name, in what is shown and in what Windows keeps. First thing in `main`; a
 /// second call changes nothing.
 pub fn name_the_app() {
     glint_model::i18n::set_app_name(NAME);
+    glint_model::i18n::set_own_texts(&OWN_PAGES);
+    glint_model::format::use_decimal_sign();
     glint_core::set_install_mark(INSTALL_MARK);
 }
 
