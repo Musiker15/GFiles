@@ -2,7 +2,9 @@
 
 use crate::choices::{self, choices};
 use crate::layout_menu::row_size;
-use crate::settings::{self, FolderPicker, NOT_HERE, REPLACED, SettingsPage, SettingsTab, control_id, found, page_of};
+use crate::settings::{
+    self, DevTools, FolderPicker, NOT_HERE, REPLACED, SettingsPage, SettingsTab, control_id, found, page_of,
+};
 use crate::testing::{frame, greyed, open};
 use glint_explorer::explorer::fake::FakeDisk;
 use glint_explorer::state;
@@ -229,6 +231,27 @@ fn general_cases() -> Vec<Case> {
     ]
 }
 
+fn tool_cases() -> Vec<Case> {
+    vec![
+        ("git", Do::Turn, |cx| choices(cx).git.to_string(), "true", "false"),
+        // Before no editor is wanted, which greys it out.
+        (
+            "editor-places",
+            Do::Choose(1, "In every folder"),
+            |cx| choices(cx).editor_everywhere.to_string(),
+            "false",
+            "true",
+        ),
+        (
+            "editor",
+            Do::Choose(2, "None"),
+            |cx| format!("{:?}", choices(cx).editor),
+            "None",
+            "Some(\"\")",
+        ),
+    ]
+}
+
 fn cases(page: SettingsPage) -> Vec<Case> {
     match page {
         SettingsPage::General => general_cases(),
@@ -256,6 +279,7 @@ fn cases(page: SettingsPage) -> Vec<Case> {
                 "false",
             ),
         ],
+        SettingsPage::DevTools => tool_cases(),
         SettingsPage::Layout => vec![
             // Before all folders share one, which greys it out.
             (
@@ -336,6 +360,11 @@ fn cases(page: SettingsPage) -> Vec<Case> {
 fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, view) = settings(cx);
+    let tools = DevTools {
+        git: Some(Some("2.56.1".into())),
+        editors: vec![("zed", "Zed")],
+    };
+    visual.update(|_, cx| cx.set_global(tools));
     for page in SettingsPage::ALL {
         show(&mut visual, &view, page);
         // The cards that fold have no setting of their own.

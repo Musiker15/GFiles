@@ -35,6 +35,10 @@ pub enum Group {
 }
 
 /// What GFiles shows and opens beyond Glint's settings. The parts and sections go by their keys.
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each is a switch of its own in the settings"
+)]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Choices {
     /// The parts of the home page that are switched off.
@@ -55,6 +59,12 @@ pub struct Choices {
     pub menu_left_out: BTreeSet<String>,
     /// The language's code, or none for that of Windows.
     pub language: Option<String>,
+    /// Whether the status bar and the columns say something of Git.
+    pub git: bool,
+    /// The code editor that folders open in, by its id: none for the first there is, and an empty one for no editor.
+    pub editor: Option<String>,
+    /// Whether its button is there in every folder, not only in Git repositories.
+    pub editor_everywhere: bool,
 }
 
 /// How lists behave in Files, but with dates and sizes written as before anyone has chosen, and with the names of the
@@ -89,6 +99,9 @@ impl Default for Choices {
             // Files leaves these two to those who want them.
             menu_left_out: BTreeSet::from(["create-stream".to_string(), "flatten".to_string()]),
             language: None,
+            git: true,
+            editor: None,
+            editor_everywhere: false,
         }
     }
 }
@@ -200,6 +213,10 @@ pub enum Set {
     StatusBar(bool),
     /// Whether the status bar counts files and folders apart.
     CountParts(bool),
+    /// The code editor that folders open in, by its id.
+    Editor(Option<String>),
+    /// Whether its button is there in every folder.
+    EditorEverywhere(bool),
     /// A switch for how lists behave.
     Habit {
         /// Its word in [`SWITCHES`].
@@ -271,6 +288,8 @@ impl Set {
             },
             Self::StatusBar(_) => Self::StatusBar(look.choices.status_bar),
             Self::CountParts(_) => Self::CountParts(look.choices.files_and_folders),
+            Self::Editor(_) => Self::Editor(look.choices.editor.clone()),
+            Self::EditorEverywhere(_) => Self::EditorEverywhere(look.choices.editor_everywhere),
             Self::Habit { key, .. } => Self::Habit {
                 key,
                 on: *switch(&mut { look.choices.habits }, key)?,
@@ -351,6 +370,8 @@ impl Change {
             Set::ShownSection { key, shown } => show(&mut look.choices.hidden_sections, key, *shown),
             Set::StatusBar(shown) => look.choices.status_bar = *shown,
             Set::CountParts(apart) => look.choices.files_and_folders = *apart,
+            Set::Editor(editor) => look.choices.editor.clone_from(editor),
+            Set::EditorEverywhere(on) => look.choices.editor_everywhere = *on,
             Set::Habit { key, on } => {
                 if let Some(switch) = switch(&mut look.choices.habits, key) {
                     *switch = *on;
@@ -519,6 +540,41 @@ impl Reader<'_> {
             _ => None,
         };
         self.set(Group::Look, apart.map(Set::CountParts));
+        self.editor();
+    }
+
+    /// `DevToolsSettingsService.cs`
+    fn editor(&mut self) {
+        /// The programs of the editors that are known here, and their ids (`glint_core::openers`).
+        const EDITORS: [(&str, &str); 5] = [
+            ("code", "vscode"),
+            ("cursor", "cursor"),
+            ("zed", "zed"),
+            ("antigravity", "antigravity"),
+            ("antigravity ide", "antigravity"),
+        ];
+        let everywhere = match self.number("OpenInIDEOption") {
+            Some(0) => Some(false),
+            Some(1) => Some(true),
+            _ => None,
+        };
+        self.set(Group::Look, everywhere.map(Set::EditorEverywhere));
+        let path = self.value("IDEPath");
+        // Without one, and with Visual Studio Code's as it begins, both take what there is.
+        if let Some(path) = path.as_str().filter(|_| !defaults::is_default("IDEPath", &path)) {
+            let name = path
+                .trim()
+                .trim_matches('"')
+                .rsplit(['\\', '/'])
+                .next()
+                .unwrap_or_default()
+                .to_lowercase();
+            let name = name.strip_suffix(".exe").unwrap_or(&name);
+            match EDITORS.iter().find(|(own, _)| *own == name) {
+                Some((_, id)) => self.set(Group::Look, Some(Set::Editor(Some((*id).to_string())))),
+                None => self.without("IDEPath"),
+            }
+        }
     }
 
     fn items(&mut self) {

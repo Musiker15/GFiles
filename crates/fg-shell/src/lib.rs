@@ -150,6 +150,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     properties::init(cx);
     drives::init(cx);
     file_actions::rows::init(cx);
+    git::columns::init();
     look::init(cx);
 }
 

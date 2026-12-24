@@ -104,6 +104,8 @@ file_actions! {
     GitNewBranch, GitNewBranch, "Git: Create branch…", GitBranch;
     GitInit, GitInit, "Git: Initialize repository", FolderGit2;
     GitClone, GitClone, "Git: Clone repository…", Download;
+    OpenInEditor, OpenInEditor, "Open the folder in the code editor", Code;
+    OpenRepoInEditor, OpenRepoInEditor, "Open the repository in the code editor", Code;
     OpenLog, OpenLog, "Open the log", FileText;
     OpenLogFolder, OpenLogFolder, "Open the log's folder", FolderOpen;
     OpenSettingsFile, OpenSettingsFile, "Edit the settings file", FileCog;
@@ -118,6 +120,7 @@ fn shown(cx: &App) -> Shown {
             folder,
             nothing: tab.is_this_pc(),
             git: git::place(folder, cx),
+            editor: fg_views::settings::editor(cx).is_some(),
         }
     })
 }
@@ -202,6 +205,8 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         FileAction::GitNewBranch => return git::run(Command::NewBranch, window, cx),
         FileAction::GitInit => return git::run(Command::Init, window, cx),
         FileAction::GitClone => return git::run(Command::Clone, window, cx),
+        FileAction::OpenInEditor => return git::run(Command::OpenInEditor, window, cx),
+        FileAction::OpenRepoInEditor => return git::run(Command::OpenRepoInEditor, window, cx),
         FileAction::OpenLog => Job::Notepad(vec![data_folder().join("panics.log")]),
         FileAction::OpenLogFolder => {
             let folder = Location::from_path(data_folder());

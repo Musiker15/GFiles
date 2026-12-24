@@ -65,10 +65,16 @@ fn whole() -> Vec<String> {
 
 /// What [`whole`] is here.
 fn wanted() -> FolderView {
-    let author = ColumnId::of_windows("System.Author").unwrap();
+    let [author, status] = ["System.Author", "Files.Git.Status"].map(|name| ColumnId::of_windows(name).unwrap());
     FolderView {
-        // The date modified isn't in the order, and goes to its usual place.
-        columns: Some(vec![ColumnId::Size, ColumnId::Modified, author, ColumnId::Created]),
+        // Those that aren't in the order go to their usual places.
+        columns: Some(vec![
+            ColumnId::Size,
+            status,
+            ColumnId::Modified,
+            author,
+            ColumnId::Created,
+        ]),
         sort: Some(Sort {
             key: SortKey::Created,
             desc: true,
@@ -113,7 +119,7 @@ fn a_folders_layout_is_read_from_the_registry() {
 fn and_from_an_export_where_a_choice_is_a_number() {
     let says = json!({
         "ColumnsViewModel": {
-            "Columns": ["System.DateModified|200|1", "System.DateCreated|180.5|1", "System.Author|150|1", "Files.Tags|140|0",
+            "Columns": ["Files.Git.Status|80|1", "System.DateModified|200|1", "System.DateCreated|180.5|1", "System.Author|150|1", "Files.Tags|140|0",
                 "System.ItemTypeText|140|0", "System.ItemPathDisplay|200|1"],
             "ColumnOrder": ["System.Size", "System.Author", "System.ItemNameDisplay", "System.DateCreated"],
         },
@@ -190,9 +196,9 @@ fn every_choice_of_files_has_its_place() {
     let title = ColumnId::of_windows("System.Title").unwrap();
     assert_eq!(sort_key(10, "System.Title"), Some(title.def().sort));
     assert_eq!(group_by(11, "System.Title"), Some(column(title)));
-    for named in ["", "Files.Git.CommitAuthor"] {
-        assert_eq!((sort_key(10, named), group_by(11, named)), (None, None), "{named}");
-    }
+    assert_eq!((sort_key(10, ""), group_by(11, "")), (None, None));
+    let author = ColumnId::of_windows("Files.Git.CommitAuthor").unwrap();
+    assert_eq!(sort_key(10, "Files.Git.CommitAuthor"), Some(author.def().sort));
 }
 
 #[test]
@@ -245,12 +251,20 @@ fn a_folder_listed_twice_counts_once() {
 }
 
 #[test]
-fn git_columns_are_left_out_and_so_are_those_files_hides_there() {
+fn columns_of_git_come_along_and_those_files_hides_there_dont() {
     let says = json!({ "ColumnsViewModel": { "Columns": [
         "Files.Git.Status|80|1", "Files.Git.CommitAuthor|80|1", "System.ItemPathDisplay|200|1",
         "System.StorageProviderUIStatus|50|1", "System.Recycle.DateDeleted|200|1", "System.Recycle.DeletedFrom|200|1",
     ]}});
-    let usual = vec![ColumnId::Label, ColumnId::Modified, ColumnId::Type, ColumnId::Size];
+    let [status, author] = ["Files.Git.Status", "Files.Git.CommitAuthor"].map(|id| ColumnId::of_windows(id).unwrap());
+    let usual = vec![
+        status,
+        author,
+        ColumnId::Label,
+        ColumnId::Modified,
+        ColumnId::Type,
+        ColumnId::Size,
+    ];
     assert_eq!(exported(&says).and_then(|view| view.columns), Some(usual));
     let bin = exported_at("Shell:RecycleBinFolder", &says).and_then(|view| view.columns);
     let wanted = vec![

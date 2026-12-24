@@ -126,6 +126,8 @@ impl FilesWindow {
                 if window.is_window_active() {
                     theme::motion::sync_with_windows(cx);
                     theme::sync_scrollbars_with_windows(cx);
+                    // Files below a folder shown may have changed, which nothing tells.
+                    cx.defer(git::columns::refresh);
                 }
             }),
             // What had the keyboard is gone: the files have it, or no key would do anything.
@@ -148,7 +150,7 @@ impl FilesWindow {
                 cx.notify();
             }),
             // The status bar was, or something else that is kept beside the window's look.
-            cx.observe_global::<choices::Chosen>(|_, cx| cx.notify()),
+            cx.observe_global::<choices::Chosen>(Self::chosen),
             // The info pane was turned on or off.
             cx.observe_global_in::<state::UiState>(window, Self::follow_info),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
@@ -280,6 +282,12 @@ impl FilesWindow {
         }
         self.follow_info(window, cx);
         self.follow_drawer(cx);
+        self.follow_git(cx);
+        cx.notify();
+    }
+
+    /// Something that is kept beside the window's look was chosen.
+    fn chosen(&mut self, cx: &mut Context<Self>) {
         self.follow_git(cx);
         cx.notify();
     }

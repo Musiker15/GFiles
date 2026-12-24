@@ -47,7 +47,7 @@ impl Switching {
 impl Render for Switching {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         main_action(cx, true, |this: &mut Self, window, cx| {
-            this.go(Changes::Bring, window, cx)
+            this.go(Changes::Bring, window, cx);
         });
         let answer = |id: &'static str, label: SharedString, changes: Changes, cx: &mut Context<Self>| {
             Button::new(id)

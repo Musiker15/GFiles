@@ -55,6 +55,9 @@ impl Fake {
         }
     }
 
+    /// # Errors
+    ///
+    /// Once, with what `fails` has.
     fn done<T>(&self, answer: T) -> Result<T, Error> {
         self.fails.lock().unwrap().take().map_or(Ok(answer), Err)
     }
@@ -67,6 +70,10 @@ impl Backend for Fake {
 
     fn version(&self) -> Option<String> {
         self.installed.then(|| "2.56.1".into())
+    }
+
+    fn editors(&self) -> Vec<(&'static str, &'static str)> {
+        vec![("vscode", "VS Code"), ("zed", "Zed")]
     }
 
     fn look(&self, folder: &Path) -> Option<Look> {
@@ -368,4 +375,43 @@ fn without_git_nothing_of_it_is_offered_and_the_branch_still_said(cx: &mut TestA
         .update(|window, cx| glint_views::components::palette::type_query("Git: ", window, cx));
     frame(&mut rig.visual);
     assert!(!testing::has(&mut rig.visual, "Git: Pull"));
+}
+
+#[gpui_kit::test]
+fn the_switch_in_the_settings_takes_git_away(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, Fake::new(), "C:\\repo");
+    for on in [false, true] {
+        rig.visual
+            .update(|_, cx| choices::change(cx, |choices| choices.git = on));
+        rig.settle();
+        assert_eq!(rig.says("fg-git-branch").is_some(), on);
+        let repo = crate::git::columns::says_something_in(Path::new("C:\\repo"));
+        assert_eq!(repo, on, "nor do the columns say anything");
+    }
+}
+
+#[gpui_kit::test]
+fn the_button_for_the_editor_is_where_it_is_wanted(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, Fake::new(), "C:\\repo\\src");
+    assert_eq!(rig.says("fg-git-editor").as_deref(), Some("Open in VS Code"));
+    let change = |rig: &mut Rig, change: fn(&mut choices::Choices)| {
+        rig.visual.update(|_, cx| choices::change(cx, change));
+        rig.settle();
+        rig.says("fg-git-editor")
+    };
+    assert_eq!(
+        change(&mut rig, |c| c.editor = Some("zed".into())).as_deref(),
+        Some("Open in Zed")
+    );
+    assert_eq!(change(&mut rig, |c| c.editor = Some(String::new())), None);
+    act(&mut rig.visual, |e, cx| {
+        e.navigate(Location::parse("C:\\x"), NavOptions::default(), cx);
+    });
+    assert_eq!(change(&mut rig, |c| c.editor = None), None, "that is no repository");
+    assert_eq!(
+        change(&mut rig, |c| c.editor_everywhere = true).as_deref(),
+        Some("Open in VS Code")
+    );
 }

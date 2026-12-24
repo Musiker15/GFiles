@@ -46,6 +46,8 @@ mod commands {
             CleanUpDrive,
             Redo,
             NewItem,
+            OpenInEditor,
+            OpenRepoInEditor,
             NewShortcut,
             CreateShortcut,
             FolderWithSelection,

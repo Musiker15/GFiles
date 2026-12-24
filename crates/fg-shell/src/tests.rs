@@ -107,6 +107,9 @@ impl crate::git::Backend for NoGit {
     fn version(&self) -> Option<String> {
         None
     }
+    fn editors(&self) -> Vec<(&'static str, &'static str)> {
+        Vec::new()
+    }
     fn look(&self, _: &Path) -> Option<crate::git::Look> {
         None
     }
@@ -187,6 +190,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::properties::init(cx);
         crate::drives::init(cx);
         crate::file_actions::rows::init(cx);
+        crate::git::columns::init();
         // Never the one of this PC.
         crate::git::init_with(GIT.take().unwrap_or_else(|| Arc::new(NoGit)), cx);
         // Never Windows' own window.

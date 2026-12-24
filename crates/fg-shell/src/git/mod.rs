@@ -3,6 +3,8 @@
 
 mod backend;
 mod clone;
+pub(crate) mod columns;
+mod editors;
 mod hub;
 mod new_branch;
 mod status;
@@ -12,12 +14,14 @@ mod switching;
 use backend::Act;
 #[cfg(test)]
 pub(crate) use backend::{Act, Backend, Look};
+pub(crate) use editors::ask_version;
 #[cfg(test)]
 pub(crate) use hub::init_with;
 pub(crate) use hub::{Hub, Shown, active, hub, there_is};
 pub(crate) use status::GitLine;
 
 use fg_git::{Branch, Changes, Error, Moved, Repo, Underway};
+use fg_views::choices::choices;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -39,7 +43,7 @@ pub(crate) enum Place {
 /// What of Git the folder the active tab shows takes. `folder` is whether it is one that things can be made in.
 pub(crate) fn place(folder: bool, cx: &App) -> Place {
     let Some(hub) = there_is(cx) else { return Place::None };
-    if !folder || hub.installed() == Some(false) || hub.running().is_some() {
+    if !folder || !choices(cx).git || hub.installed() == Some(false) || hub.running().is_some() {
         Place::None
     } else if active(cx).is_some() {
         Place::Inside
@@ -58,6 +62,10 @@ pub(crate) enum Command {
     NewBranch,
     Init,
     Clone,
+    /// Opens the folder shown in the code editor.
+    OpenInEditor,
+    /// Opens the folder with the files of the repository there.
+    OpenRepoInEditor,
 }
 
 /// Does `command` with the folder shown.
@@ -76,6 +84,8 @@ pub(crate) fn run(command: Command, window: &mut Window, cx: &mut App) {
             let here = active(cx).map(Shown::name).unwrap_or_default();
             return new_branch::open(repo, here, window, cx);
         }
+        (Command::OpenInEditor, _, Some(folder)) => return editors::open(folder, window, cx),
+        (Command::OpenRepoInEditor, Some(repo), _) => return editors::open(repo.root, window, cx),
         (Command::Init, None, Some(folder)) => return init(folder, window, cx),
         (Command::Clone, None, Some(folder)) => return clone::open(folder, window, cx),
         _ => return,

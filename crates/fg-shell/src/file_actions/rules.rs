@@ -15,6 +15,8 @@ pub(crate) struct Shown {
     pub nothing: bool,
     /// What of Git it takes.
     pub git: Place,
+    /// There is a code editor.
+    pub editor: bool,
 }
 
 /// `Files.Shared/Helpers/FileExtensionHelpers.cs`
@@ -62,6 +64,8 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
         A::Notepad => files(SCRIPTS),
         A::NewItem | A::NewShortcut | A::TerminalAsAdmin => shown.folder,
         A::GitFetch | A::GitPull | A::GitPush | A::GitSync | A::GitNewBranch => shown.git == Place::Inside,
+        A::OpenInEditor => shown.folder && shown.editor,
+        A::OpenRepoInEditor => shown.editor && shown.git == Place::Inside,
         A::GitInit | A::GitClone => shown.git == Place::Outside,
         A::OpenLog | A::OpenLogFolder | A::OpenSettingsFile => true,
     }
@@ -77,6 +81,7 @@ mod tests {
         folder: true,
         nothing: false,
         git: Place::None,
+        editor: false,
     };
 
     const EXTRACTS: [FileAction; 4] = [

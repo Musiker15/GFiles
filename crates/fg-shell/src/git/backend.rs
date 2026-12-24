@@ -42,6 +42,8 @@ pub(crate) trait Backend: Send + Sync {
     fn installed(&self) -> bool;
     /// Which `git` there is, to be read by people.
     fn version(&self) -> Option<String>;
+    /// The code editors there are, by their id and name.
+    fn editors(&self) -> Vec<(&'static str, &'static str)>;
     fn look(&self, folder: &Path) -> Option<Look>;
     /// The branch that is checked out ([`Git::current`]).
     ///
@@ -110,6 +112,15 @@ impl Backend for OnPc {
 
     fn version(&self) -> Option<String> {
         self.git().ok()?.version().ok()
+    }
+
+    fn editors(&self) -> Vec<(&'static str, &'static str)> {
+        let found = glint_core::host::async_runtime::block_on(glint_core::openers::openers()).unwrap_or_default();
+        found
+            .iter()
+            .filter(|one| !one.terminal)
+            .map(|one| (one.id, one.name))
+            .collect()
     }
 
     fn look(&self, folder: &Path) -> Option<Look> {

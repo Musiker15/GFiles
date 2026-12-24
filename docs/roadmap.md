@@ -42,10 +42,6 @@ This is every gap we know of, checked against the code on 23 December 2026, unde
 the smaller gaps turns out to have no good fix, it moves to the last list with the reason.
 
 
-### Stage 3d: Git
-
-- Clone, init, fetch, pull, push, sync, branches and the status of files, with columns and a settings page.
-
 ### Stage 3e: keys, toolbar and commands
 
 - Keys you can change and a toolbar you can arrange, and both in the import.
@@ -170,8 +166,8 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3a | The List, Cards and Adaptive layouts, groups in every layout but the columns, sizes for each layout, a default layout ([check](stage-3a-check.md)) | done |
 | 3b | All the columns of Files, sorting and grouping by them, groups by day, month or year, files before folders or among them, columns as wide as what is in them, the layouts of single folders in the import ([check](stage-3b-check.md)) | done |
 | 3c | The rest of the [actions of Files](feature-parity.md) on files and folders, among them shortcuts, a folder made from the selection, redo and alternate data streams ([check](stage-3c-check.md)) | done |
-| 3d | Git, with a settings page of its own | next |
-| 3e | Keys you can change, a toolbar you can arrange, a command for every switch | planned |
+| 3d | Git, with its columns and a settings page of its own ([check](stage-3d-check.md)) | done |
+| 3e | Keys you can change, a toolbar you can arrange, a command for every switch | next |
 | 3f | More than two panes in a tab, tabs you can drag out into a window, two panes in every new tab, the buttons for tabs and running operations, a compact window | planned |
 | 3g | The Shelf, a library's folders as one list, folder aliases, a sidebar you can rearrange | planned |
 | 3h | Themes you can make and import, with the colors and the background picture of Files | planned |

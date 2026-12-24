@@ -2,9 +2,11 @@
 //! comes from there, and the branch, each with its menu. While Git does something, that is said there instead.
 
 use super::hub::{self, Hub, Running, Shown, hub, off_the_window};
-use super::{Act, ask_to_delete, check_out, do_it, new_branch, underway};
+use super::{Act, ask_to_delete, check_out, do_it, editors, new_branch, underway};
 use fg_git::{Branch, Repo};
 use fg_theme::{FilesPalette, palette};
+use fg_views::choices::choices;
+use fg_views::settings::editor;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::format::plural;
@@ -243,7 +245,21 @@ impl Render for GitLine {
         if let Some(running) = hub::there_is(cx).and_then(Hub::running).filter(here) {
             return line.child(Self::divider(&p)).child(Self::busy(running, &p));
         }
-        let Some(shown) = shown else { return line };
+        let editor = editor(cx).filter(|_| shown.is_some() || choices(cx).editor_everywhere);
+        let open = editor.map(|(_, name)| {
+            // The folder of the repository is what one works on, wherever in it one is.
+            let folder = shown
+                .as_ref()
+                .map_or(&self.folder, |shown| &shown.look.repo.root)
+                .clone();
+            Self::button("fg-git-editor", IconName::Code, t!("Open in {app}", app = name), &p)
+                .on_click(move |_, window, cx| editors::open(folder.clone(), window, cx))
+                .test_support()
+        });
+        let Some(shown) = shown else {
+            let line = line.when(open.is_some(), |line| line.child(Self::divider(&p)));
+            return line.children(open);
+        };
         let line = line.child(Self::divider(&p));
         let counts = shown
             .branch
@@ -282,5 +298,7 @@ impl Render for GitLine {
                 .on_click(cx.listener(move |this, event, window, cx| this.open_branches(at_top(event), window, cx)))
                 .test_support(),
         )
+        .when(open.is_some(), |line| line.child(Self::divider(&p)))
+        .children(open)
     }
 }

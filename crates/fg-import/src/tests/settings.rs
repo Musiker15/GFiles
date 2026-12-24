@@ -789,3 +789,23 @@ fn the_width_of_any_column_can_be_taken_back() {
         assert_eq!(settings, before);
     }
 }
+
+#[test]
+fn the_code_editor_comes_over_when_gfiles_knows_it() {
+    assert_eq!(only(&json!({ "OpenInIDEOption": 1 })), Set::EditorEverywhere(true));
+    for (path, id) in [
+        ("C:\\Program Files\\Microsoft VS Code\\Code.exe", "vscode"),
+        ("\"C:\\Apps\\Zed\\zed.exe\"", "zed"),
+        ("cursor", "cursor"),
+    ] {
+        assert_eq!(
+            only(&json!({ "IDEPath": path })),
+            Set::Editor(Some(id.into())),
+            "{path}"
+        );
+    }
+    for path in ["", "code"] {
+        assert_eq!(mapped(&json!({ "IDEPath": path })), Mapped::default());
+    }
+    assert_eq!(missing(&mapped(&json!({ "IDEPath": "C:\\x\\other.exe" }))), ["IDEPath"]);
+}

@@ -2,7 +2,9 @@
 //! is read off the window's thread, again when Git's own files say that something happened.
 
 use super::backend::{Backend, Look, OnPc};
+use super::{columns, editors};
 use fg_git::{Branch, Error, Head, Progress, Repo};
+use fg_views::choices::choices;
 use glint_explorer::core_bridge;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
@@ -61,6 +63,7 @@ pub(crate) struct Hub {
     /// Whether there is a Git. `None` until that is known.
     installed: Option<bool>,
     running: Option<Running>,
+    editors_asked: bool,
     _ticks: Task<()>,
 }
 
@@ -105,6 +108,7 @@ impl Hub {
             looking: HashMap::new(),
             installed: None,
             running: None,
+            editors_asked: false,
             _ticks: ticks,
         }
     }
@@ -116,6 +120,16 @@ impl Hub {
     /// The repository that `folder`, which is on screen, is in.
     pub(crate) fn of(&self, folder: &Path) -> Option<&Shown> {
         self.shown.get(folder)
+    }
+
+    /// Whether a folder on screen is in one.
+    pub(crate) fn shows_any(&self) -> bool {
+        !self.shown.is_empty()
+    }
+
+    /// Tells the columns where they say something.
+    fn tell_columns(&self) {
+        columns::shows(self.shown.keys().cloned().collect());
     }
 
     pub(crate) fn installed(&self) -> Option<bool> {
@@ -141,10 +155,18 @@ impl Hub {
                 }
             }
         }
+        if !choices(cx).git {
+            folders.clear();
+        }
         if folders == self.folders {
             return;
         }
+        // Once, and not at the start: nobody needs them before a folder is shown.
+        if !std::mem::replace(&mut self.editors_asked, true) {
+            cx.defer(editors::look);
+        }
         self.shown.retain(|folder, _| folders.contains(folder));
+        self.tell_columns();
         self.looking.retain(|folder, _| folders.contains(folder));
         let new: Vec<PathBuf> = folders
             .iter()
@@ -206,6 +228,7 @@ impl Hub {
                 let Some(look) = look else {
                     this.shown.remove(&of);
                     this.looking.remove(&of);
+                    this.tell_columns();
                     cx.notify();
                     return None;
                 };
@@ -213,7 +236,13 @@ impl Hub {
                 // How far it was, until that is known again.
                 let had = this.shown.get(&of).and_then(|shown| shown.branch.clone());
                 let branch = had.filter(|branch| look.head == Head::Branch(branch.name.clone()));
-                this.shown.insert(of.clone(), Shown { look, branch });
+                let same = this.shown.insert(of.clone(), Shown { look, branch });
+                this.tell_columns();
+                // Another branch, a commit: the files are no longer what they were for Git.
+                let changed = same.map(|had| had.look) != this.shown.get(&of).map(|shown| shown.look.clone());
+                if changed {
+                    cx.defer(columns::refresh);
+                }
                 cx.notify();
                 let backend = this.backend.clone();
                 Some(off_the_window(

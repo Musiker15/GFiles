@@ -30,7 +30,8 @@ pub struct Branch {
     pub behind: u32,
 }
 
-/// What became of a file since the last commit. A folder has the one that all in it share, or [`Change::Modified`].
+/// What became of a file since the last commit. A folder is [`Change::Modified`] when anything in it isn't as it was, and
+/// new or ignored only as a whole.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Change {
     /// Both sides of a merge changed it.
@@ -38,7 +39,6 @@ pub enum Change {
     Modified,
     Added,
     Renamed,
-    /// Only a folder has it: something in it is gone.
     Deleted,
     /// Git doesn't know it.
     Untracked,
@@ -219,10 +219,11 @@ fn changes_in(said: &[u8], below: &str) -> HashMap<String, Change> {
             Some(b'1') => (fields(9), of_state(state)),
             Some(b'2') => {
                 // Where it was comes as an entry of its own.
-                let from = entries.next();
-                if let Some(from) = from.and_then(|from| child(from, below)).filter(|_| state.contains('R')) {
+                let from_path = entries.next().unwrap_or_default();
+                if let Some(from) = child(from_path, below).filter(|_| state.contains('R')) {
                     // A file that isn't here any more has no row. A folder it was in is changed.
-                    note(&mut found, from, Change::Deleted);
+                    let gone = entry_is(from_path, from, below);
+                    note(&mut found, from, if gone { Change::Deleted } else { Change::Modified });
                 }
                 (
                     fields(10),
@@ -242,12 +243,20 @@ fn changes_in(said: &[u8], below: &str) -> HashMap<String, Change> {
             continue;
         };
         let deeper = path.len() > below.len() + name.len() + 1;
-        // Something ignored in a folder says nothing of the folder.
-        if !(deeper && change == Change::Ignored) {
-            note(&mut found, name, change);
+        match change {
+            // Something ignored in a folder says nothing of the folder.
+            Change::Ignored if deeper => {}
+            Change::Conflict => note(&mut found, name, change),
+            // A folder in which Git knows nothing comes as a whole.
+            _ => note(&mut found, name, if deeper { Change::Modified } else { change }),
         }
     }
     found
+}
+
+/// Whether `path` is the item called `name` right in the folder `below`, and not something in it.
+fn entry_is(path: &str, name: &str, below: &str) -> bool {
+    path.len() == below.len() + name.len()
 }
 
 fn note(found: &mut HashMap<String, Change>, name: &str, change: Change) {
