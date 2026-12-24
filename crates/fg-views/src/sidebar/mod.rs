@@ -16,14 +16,14 @@ use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::DriveKind;
 use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::tags::{self, Tags, TagsChanged};
-use glint_explorer::explorer::{self, Fut, NavOptions};
+use glint_explorer::explorer::{self, ExplorerEvent, Fut, NavOptions};
 use glint_explorer::persistence;
 use glint_explorer::platform::dragdrop::{Answer, DropPlace, Under};
 use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, i18n, t, theme};
 use glint_model::entries::{FileEntry, LeftOut};
-use glint_model::file_types::{is_marked_folder, kind_of};
+use glint_model::file_types::{folder_icons, is_marked_folder, kind_of};
 use glint_model::location::Location;
 use glint_model::marks::Label;
 use glint_model::paths::into_text;
@@ -36,6 +36,7 @@ use model::{Children, Input as Shown, Item, Picture, Row, Section, Target};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Duration;
 
 /// The width it starts with, and the least and the most it can be dragged to (`AppearanceSettingsService.cs:17-19`,
 /// `Constants.cs:77-79`).
@@ -67,8 +68,9 @@ const SECTION_GAP: Pixels = px(12.);
 const HANDLE: Pixels = px(6.);
 /// The most folders of one folder that are shown: the tree is a way to a place, not a listing.
 const MOST_FOLDERS: usize = 500;
-/// The most open folders that are watched for changes.
-const MOST_WATCHED: usize = 64;
+/// The most open folders that are read again after something changed, and how long after it.
+const MOST_READ_AGAIN: usize = 64;
+const SETTLES: Duration = Duration::from_millis(400);
 /// The most tags under the labels.
 const MOST_TAGS: usize = 10;
 
@@ -132,14 +134,14 @@ pub struct FilesSidebar {
     /// The row the keyboard is on, and its key: rows that come or go above it move it, not the keyboard.
     at: usize,
     at_key: String,
-    /// The folders that are watched for it.
-    watched: Vec<PathBuf>,
+    /// The open items are about to be read again.
+    reading: Option<Task<()>>,
     /// The folders among the rows as Windows describes them, which says whether one has an icon of its own. None while
     /// it is found out.
     looks: HashMap<PathBuf, Option<FileEntry>>,
     thumbs: Entity<Thumbnails>,
     /// What icons were asked for last.
-    asked: Vec<PathBuf>,
+    asked: (Vec<PathBuf>, i64),
     /// The row that dragged files are over, by its key.
     held: Held<String>,
     /// The section that a dragged one would take the place of.
@@ -194,6 +196,11 @@ impl FilesSidebar {
         let subscriptions = vec![
             cx.observe(&explorer, |_, _, cx| cx.notify()),
             cx.subscribe(&tags, |_, _, _: &TagsChanged, cx| cx.notify()),
+            cx.subscribe(&explorer, |this, _, event, cx| {
+                if matches!(event, ExplorerEvent::Operation(_) | ExplorerEvent::Busy(_)) {
+                    this.read_again(cx);
+                }
+            }),
             // A section that comes back wasn't read while it was away.
             cx.observe_global::<Chosen>(Self::read),
             // Something was pinned here, or taken out.
@@ -204,6 +211,7 @@ impl FilesSidebar {
             cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {
                     this.read(cx);
+                    this.read_again(cx);
                 }
             }),
         ];
@@ -228,10 +236,10 @@ impl FilesSidebar {
             chosen: None,
             at: 0,
             at_key: String::new(),
-            watched: Vec::new(),
+            reading: None,
             looks: HashMap::new(),
             thumbs,
-            asked: Vec::new(),
+            asked: (Vec::new(), 0),
             held: Held::default(),
             gap: None,
             menu: None,
@@ -262,7 +270,8 @@ impl FilesSidebar {
     fn read_pinned(&self, cx: &mut Context<Self>) {
         let pinned = self.sources.pinned();
         cx.spawn(async move |this, cx| {
-            let pinned = pinned.await;
+            // What was there stays where Windows can't say.
+            let Some(pinned) = pinned.await else { return };
             this.update(cx, |this, cx| {
                 pins::seen(&pinned, cx);
                 this.pinned = pinned;
@@ -496,16 +505,21 @@ impl FilesSidebar {
         self.rows(cx).into_iter().filter_map(place).collect()
     }
 
-    /// Has the folders in open items watched, as far as Windows watches many without harm.
-    fn watch(&mut self, cx: &mut Context<Self>) {
-        let open = self.open_places(cx).into_iter().take(MOST_WATCHED);
-        let mut folders: Vec<PathBuf> = open.map(|(_, place)| place.to_path_buf()).collect();
-        folders.sort();
-        folders.dedup();
-        if folders != self.watched {
-            self.watched.clone_from(&folders);
-            explorer::explorer(cx).update(cx, |e, _| e.watch_also(folders));
-        }
+    /// Reads what is in the open items again in a moment, after something was done here or elsewhere. None of them is
+    /// watched: Windows then lets no folder above it be renamed or moved.
+    fn read_again(&mut self, cx: &mut Context<Self>) {
+        self.reading = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(SETTLES).await;
+            this.update(cx, |this, cx| {
+                for (key, place) in this.open_places(cx).into_iter().take(MOST_READ_AGAIN) {
+                    this.read_folders(&key, &place, cx);
+                }
+                // Their icons may be others now.
+                this.looks.clear();
+                cx.notify();
+            })
+            .ok();
+        }));
     }
 
     /// Something in `folder` changed: where it is open here, what is in it is read again.
@@ -813,7 +827,9 @@ impl FilesSidebar {
     /// The folders being dragged that aren't pinned yet.
     fn to_pin(&self, cx: &App) -> Vec<Location> {
         let folders = glint_views::drops::folders(cx).iter().map(Location::from_path);
-        folders.filter(|folder| !self.pinned.contains(folder)).collect()
+        folders
+            .filter(|folder| !self.pinned.iter().any(|pin| pin.same(folder)))
+            .collect()
     }
 
     /// A section's title is dragged over the one of `over`, where it may go.
@@ -1009,7 +1025,11 @@ impl FilesSidebar {
             .clone()
             .filter(|_| item.opens)
             .map(|location| Self::opener(key, location, *open, p, cx));
-        let (tab, dropped) = (place.clone(), place);
+        let tab = match &item.target {
+            Target::Library { file, .. } => Some(Location::from_path(file)),
+            _ => place.clone(),
+        };
+        let dropped = place;
         let name: SharedString = item.name.clone().into();
         let line = Self::shell(id_of("fg-side", key), id_of("fg-side-bar", key), look, p)
             .aria_label(name.clone())
@@ -1123,6 +1143,10 @@ impl FilesSidebar {
     /// Finds out which of the folders among `rows` have an icon of their own, and has those made.
     fn look_at(&mut self, rows: &[Row], window: &Window, cx: &mut Context<Self>) {
         let folders: Vec<PathBuf> = rows.iter().filter_map(Self::plain_folder).collect();
+        if self.looks.len() > folders.len() {
+            let there: HashSet<&PathBuf> = folders.iter().collect();
+            self.looks.retain(|folder, _| there.contains(folder));
+        }
         let new: Vec<PathBuf> = folders
             .iter()
             .filter(|folder| !self.looks.contains_key(*folder))
@@ -1147,9 +1171,10 @@ impl FilesSidebar {
             entry.is_some_and(is_marked_folder)
         };
         let wanted: Vec<PathBuf> = folders.iter().filter(marked).cloned().collect();
-        if wanted != self.asked {
+        let wanted = (wanted, folder_icons());
+        if wanted != self.asked && self.looks.values().all(Option::is_some) {
             let scale = window.scale_factor();
-            let entries = wanted.iter().filter_map(|folder| self.looks.get(folder)?.as_ref());
+            let entries = wanted.0.iter().filter_map(|folder| self.looks.get(folder)?.as_ref());
             let wants = entries
                 .filter_map(|entry| Want::for_entry(entry, PICTURE.into(), scale))
                 .collect();
@@ -1321,7 +1346,6 @@ impl Render for FilesSidebar {
         let p = palette(cx);
         let rows = self.rows(cx);
         self.look_at(&rows, window, cx);
-        self.watch(cx);
         let current = self.current(&rows, cx);
         let focused = self.focus.is_focused(window);
         self.find_again(&rows);

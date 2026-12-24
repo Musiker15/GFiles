@@ -131,3 +131,51 @@ fn a_window_without_room_has_no_shelf(cx: &mut TestAppContext) {
     frame(&mut visual);
     assert!(there(&mut visual));
 }
+
+/// The list behind it has a selection of its own, and keys that delete.
+#[gpui_kit::test]
+fn a_click_on_it_takes_the_keyboard_from_the_list(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    press(&mut visual, "alt-b");
+    put(&mut visual, &["beta.md", "docs"]);
+    let selected = |visual: &mut VisualTestContext| {
+        act(visual, |e, cx| e.select_only(Some("C:\\x\\alpha.txt".as_ref()), cx));
+        let row = testing::by_id(visual, ("file-row", 1usize)).bounds().center();
+        visual.simulate_click(row, Modifiers::default());
+        frame(visual);
+        assert_eq!(read(visual, |e| e.selected_paths().len()), 1);
+    };
+    for keys in [["delete", "shift-delete"], ["ctrl-x", "delete"]] {
+        selected(&mut visual);
+        let at = item(&mut visual, 0);
+        visual.simulate_click(at, Modifiers::default());
+        frame(&mut visual);
+        for key in keys {
+            press(&mut visual, key);
+        }
+    }
+    assert_eq!(held(&mut visual), [""; 0]);
+    for name in ["alpha.txt", "beta.md", "docs"] {
+        assert!(disk.exists(&format!("C:\\x\\{name}")), "{name}");
+    }
+}
+
+#[gpui_kit::test]
+fn enter_on_its_buttons_does_only_what_they_say(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = two_folders();
+    let mut visual = open(cx, &disk, "C:\\y");
+    press(&mut visual, "alt-b");
+    put(&mut visual, &["beta.md"]);
+    press(&mut visual, "down");
+    visual.update(|window, cx| {
+        while !window.find("fg-shelf-clear").focused().unwrap_or(false) {
+            window.focus_next(cx);
+            window.render_frame(cx);
+        }
+    });
+    press(&mut visual, "enter");
+    assert_eq!(shown(&mut visual), "C:\\y");
+}

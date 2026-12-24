@@ -4,11 +4,12 @@ use crate::compact;
 use crate::window::FilesWindow;
 use fg_views::choices::{self, choices};
 use fg_views::shelf::{Shelf, ShelfEvent};
-use glint_core::shell::Deleting;
-use glint_explorer::explorer::{self, OpNotice};
+use glint_explorer::explorer::{self, DropAction, OpNotice};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::format::{format_count, plural};
+use glint_model::paths::RECYCLE_BIN;
+use std::path::Path;
 
 /// A window that is narrower has no room for it: the files would have next to none.
 const LEAST: Pixels = px(700.);
@@ -54,8 +55,10 @@ impl FilesWindow {
         match event {
             ShelfEvent::Menu(command) => Self::menu_command(command, window, cx),
             ShelfEvent::Delete(paths) => {
-                let deleting = explorer::explorer(cx).update(cx, |e, cx| {
-                    e.delete_paths(paths.clone(), Deleting::ToRecycleBin, None, cx)
+                // Whatever the tab in front shows: they are somewhere else.
+                let bin = Path::new(RECYCLE_BIN);
+                let deleting = explorer::explorer(cx).update(cx, |_, cx| {
+                    explorer::Explorer::drop_files(paths.clone(), bin, DropAction::Move, cx)
                 });
                 cx.spawn(async move |_, cx| {
                     deleting.await;

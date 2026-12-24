@@ -23,6 +23,7 @@ use glint_model::english;
 use glint_model::entries::FileEntry;
 use glint_model::format::plural;
 use glint_model::location::Location;
+use glint_model::merged;
 use glint_model::paths::into_text;
 use glint_views::dialogs::{self, Question};
 use rules::Shown;
@@ -149,10 +150,12 @@ fn data_folder() -> PathBuf {
     glint_core::host::PathResolver.app_data_dir().unwrap_or_default()
 }
 
-/// The folder the active tab shows.
+/// The folder the active tab shows. Of a library it is the one that gets what is made in it.
 fn folder(cx: &App) -> Option<PathBuf> {
     let explorer = explorer::explorer(cx).read(cx);
-    explorer.active_tab().map(|tab| tab.location.to_path_buf())
+    explorer
+        .active_tab()
+        .map(|tab| merged::target(&tab.location.to_path_buf()))
 }
 
 /// Does `action` with what is selected, if it fits.

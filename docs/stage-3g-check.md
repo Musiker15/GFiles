@@ -5,7 +5,7 @@
 | Shelf | A card at the end of the window that keeps files of any folder, in place of Glint's basket |
 | Address | Short names for folders: `@documents` |
 | Libraries | One list of everything in all of their folders |
-| Sidebar | Sections in the order you want, "Copy" in a folder's menu, icons that folders have of their own, a list that follows what changes, an edge you can move with the keyboard |
+| Sidebar | Sections in the order you want, "Copy" in a folder's menu, icons that folders have of their own, open folders that are read again after something was done, an edge you can move with the keyboard |
 | Pins | Folders are pinned to Windows' Quick access, also by dropping them on "Pinned". Groups of panes are pinned too |
 | Import from Files | The Shelf and its button, folder aliases |
 
@@ -36,6 +36,7 @@ alias is a letter like any other, so a folder that begins with one can still be 
 - A folder of a library that can't be read, on a drive that is away for one, is left out. If none can be read, the tab says
   so.
 - Windows has eight seconds to say what is in a library. On one PC it never answered until the next restart.
+- A library has no folder sizes and no disk map.
 - What is pasted, made or dropped there goes into the folder Windows saves to. A search by name looks in all folders, one
   for text only in that one.
 
@@ -43,7 +44,16 @@ alias is a letter like any other, so a folder that begins with one can still be 
 
 Each rule has a test. Pinning is tested against a list of the test's own: no test changes Quick access.
 
-REVIEW
+A review of the whole stage by someone who hadn't written it found fifteen things, all fixed. The ones that mattered:
+
+- After a click on the Shelf the list still had the keyboard, so `Delete` deleted the file selected there.
+- A short drag inside a library moved the file to its default folder, and whether a drop copied or moved went by the
+  drive of the library's file.
+- Folders open in the sidebar were watched, and Windows lets nobody rename or move a folder above a watched one. They are
+  read again after something was done, and when the window comes to the front.
+- When Windows couldn't say what is pinned, the names given to pins were lost.
+- Several commands tried to make things in the library's file: a folder with the selection, a shortcut, a terminal.
+- `Enter` on a button of the Shelf also opened the folder of the item selected.
 
 Not checked yet:
 

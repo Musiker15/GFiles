@@ -53,7 +53,8 @@ pub struct Marked {
 /// Where the sidebar and the home page read from: Windows in the app, a fake in tests.
 pub trait Sources {
     /// What is pinned to Quick access, in File Explorer's order.
-    fn pinned(&self) -> Fut<Vec<Location>>;
+    /// `None` when Windows can't say.
+    fn pinned(&self) -> Fut<Option<Vec<Location>>>;
     /// Pins `place` to Quick access, or takes it out. The folder stays either way.
     fn pin(&self, place: &Location, on: bool) -> Fut<Result<(), String>>;
     /// The cloud folders File Explorer shows beside the drives.
@@ -103,7 +104,7 @@ pub fn folders_in(listing: &dyn Source, location: &Location, hidden: bool) -> Fu
 }
 
 impl Sources for PcSources {
-    fn pinned(&self) -> Fut<Vec<Location>> {
+    fn pinned(&self) -> Fut<Option<Vec<Location>>> {
         Box::pin(async {
             // The shell wants a thread of its own (`in_sta`), and waits for it.
             let pins = spawn_blocking(|| in_sta(pinned)).await;
@@ -111,16 +112,15 @@ impl Sources for PcSources {
                 Ok(Ok(Ok(pins))) => pins,
                 Ok(Ok(Err(error))) => {
                     glint_core::crash::note(format_args!("couldn't list the pinned folders: {error}"));
-                    return Vec::new();
+                    return None;
                 }
-                Ok(Err(_)) | Err(_) => return Vec::new(),
+                Ok(Err(_)) | Err(_) => return None,
             };
-            pins.into_iter()
-                .map(|pin| match pin {
-                    Pin::Folder(path) => Location::from_path(path),
-                    Pin::RecycleBin => Location::Place(Place::RecycleBin),
-                })
-                .collect()
+            let pins = pins.into_iter().map(|pin| match pin {
+                Pin::Folder(path) => Location::from_path(path),
+                Pin::RecycleBin => Location::Place(Place::RecycleBin),
+            });
+            Some(pins.collect())
         })
     }
 

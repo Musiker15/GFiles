@@ -241,7 +241,8 @@ impl HomePage {
     fn read_pinned(&self, cx: &mut Context<Self>) {
         let pinned = self.sources.pinned();
         cx.spawn(async move |this, cx| {
-            let pinned = pinned.await;
+            // What was there stays where Windows can't say.
+            let Some(pinned) = pinned.await else { return };
             this.update(cx, |this, cx| {
                 pins::seen(&pinned, cx);
                 this.pinned = pinned;

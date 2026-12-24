@@ -5,9 +5,11 @@ use glint_model::entries::{attr, natural_compare};
 use glint_model::paths::same_path;
 use glint_win::shell::known_folder;
 use glint_win::text::wide_path;
+use std::collections::BTreeSet;
 use std::io;
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, STGM, STGM_READ, STGM_READWRITE};
 use windows::Win32::UI::Shell::{
@@ -119,8 +121,14 @@ pub fn library(path: &Path) -> io::Result<Library> {
 /// answers when it is asked for one, so it has a few seconds.
 #[must_use]
 pub fn library_file(path: &Path) -> Option<LibraryFile> {
+    /// Those it was asked for and hasn't answered yet: asking again would only leave another thread waiting.
+    static ASKED: Mutex<BTreeSet<PathBuf>> = Mutex::new(BTreeSet::new());
+    let asked = || ASKED.lock().unwrap_or_else(PoisonError::into_inner);
     let (tell, told) = std::sync::mpsc::channel();
     let path = path.to_path_buf();
+    if !asked().insert(path.clone()) {
+        return None;
+    }
     std::thread::spawn(move || {
         let read = in_sta(|| {
             let shows = read(&open(&path, STGM_READ)?)?;
@@ -130,6 +138,7 @@ pub fn library_file(path: &Path) -> Option<LibraryFile> {
                 shows,
             })
         });
+        asked().remove(&path);
         // Nobody waits any more once the time is over.
         tell.send(read).ok();
     });

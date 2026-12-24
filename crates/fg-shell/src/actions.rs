@@ -21,6 +21,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
+use glint_model::merged;
 use glint_model::mosaic::Side;
 use glint_model::paths::into_text;
 use glint_model::store::{Theme, ViewMode};
@@ -255,8 +256,12 @@ fn clean_up(window: &mut Window, cx: &mut App) {
         let shut = tab.is_closed();
         // It moves what it finds to the Recycle Bin, so a place that can't take that can't run it either.
         let read_only = in_archive || shut || (tab.is_recycle_bin() && tab.find.is_none());
-        let why = menus::why_not_clean_up(&tab.location, in_archive, shut, read_only);
-        (tab.location.clone(), why)
+        let place = match &tab.location {
+            Location::Disk(folder) => Location::from_path(merged::target(folder)),
+            other => other.clone(),
+        };
+        let why = menus::why_not_clean_up(&place, in_archive, shut, read_only);
+        (place, why)
     });
     let why = match shown {
         Some((place, None)) => {
@@ -390,7 +395,7 @@ fn open_terminal(window: &mut Window, cx: &mut App) {
         .read(cx)
         .active_tab()
         .filter(|tab| tab.shows_a_folder())
-        .map(|tab| tab.location.to_path_buf());
+        .map(|tab| merged::target(&tab.location.to_path_buf()));
     if let Some(folder) = folder {
         let opening = glint_core::shell::open_terminal(folder);
         notices::report(t!("Couldn't open a terminal"), opening, window, cx);

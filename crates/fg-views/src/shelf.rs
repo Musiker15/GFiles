@@ -192,10 +192,13 @@ impl Shelf {
         self.paths.iter().filter(chosen).cloned().collect()
     }
 
-    fn take_out(&self, cx: &mut Context<Self>) {
+    fn take_out(&mut self, cx: &mut Context<Self>) {
         let gone = self.selected();
         let gone = gone.iter().map(String::as_str);
         self.explorer.update(cx, |e, cx| e.take_from_basket(gone, cx));
+        // The next one is selected then, as in a list of files.
+        self.follow(cx);
+        self.chosen.go(self.chosen.at, &self.paths, Modifiers::none());
     }
 
     fn to_clipboard(&self, mode: ClipboardMode, cx: &mut Context<Self>) {
@@ -439,7 +442,10 @@ impl Shelf {
             .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
+                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    // The list behind it would hear the next key otherwise, and Delete deletes there.
+                    window.focus(&this.focus, cx);
+                    window.prevent_default();
                     this.press = Some(event.position);
                     // One that is selected stays so with the others: they may be about to be dragged.
                     let there = this.paths.get(at).is_some_and(|path| this.chosen.paths.contains(path));
@@ -453,6 +459,7 @@ impl Shelf {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                    window.focus(&this.focus, cx);
                     window.prevent_default();
                     cx.stop_propagation();
                     let there = this.paths.get(at).is_some_and(|path| this.chosen.paths.contains(path));
@@ -494,8 +501,22 @@ impl Shelf {
             )
     }
 
+    /// The part that has the keyboard, and hears its keys: not the buttons under it.
+    fn holder(&self, name: SharedString, cx: &Context<Self>) -> Stateful<Div> {
+        div()
+            .id("fg-shelf-list")
+            .role(Role::ListBox)
+            .aria_label(name)
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::on_key))
+            .flex()
+            .flex_col()
+            .flex_1()
+            .min_h_0()
+    }
+
     /// The list, under it what can be done with all of it.
-    fn list(&self, focused: bool, p: &FilesPalette, cx: &mut Context<Self>) -> [AnyElement; 2] {
+    fn list(&self, name: SharedString, focused: bool, p: &FilesPalette, cx: &mut Context<Self>) -> [AnyElement; 2] {
         let count = self.paths.len();
         let rows = uniform_list(
             "fg-shelf-rows",
@@ -510,9 +531,8 @@ impl Shelf {
         )
         .track_scroll(&self.scroll)
         .size_full();
-        let list = div()
-            .flex_1()
-            .min_h_0()
+        let list = self
+            .holder(name, cx)
             .relative()
             .px(ENDS)
             .pt(ENDS)
@@ -575,17 +595,15 @@ impl Render for Shelf {
             t!("Shelf ({n})", n = format_count(count))
         };
         let parts: Vec<AnyElement> = if count == 0 {
-            vec![Self::empty(&p).into_any_element()]
+            vec![self.holder(name, cx).child(Self::empty(&p)).into_any_element()]
         } else {
-            self.list(focused, &p, cx).into()
+            self.list(name, focused, &p, cx).into()
         };
         col()
             .id("fg-shelf")
-            .role(Role::ListBox)
-            .aria_label(name)
+            .role(Role::Group)
+            .aria_label(t!("Shelf"))
             .test_support()
-            .track_focus(&self.focus)
-            .on_key_down(cx.listener(Self::on_key))
             .w(WIDTH)
             .h_full()
             .flex_none()
@@ -601,7 +619,8 @@ impl Render for Shelf {
             // A press beside the rows lets go of what is selected.
             .on_mouse_down(
                 MouseButton::Left,
-                cx.listener(|this, _, _, cx| {
+                cx.listener(|this, _, window, cx| {
+                    window.focus(&this.focus, cx);
                     this.chosen.paths.clear();
                     cx.notify();
                 }),

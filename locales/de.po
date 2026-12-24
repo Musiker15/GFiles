@@ -20257,7 +20257,7 @@ msgstr "Ablage ({n})"
 
 #: crates/fg-*
 msgid "Pin group to the sidebar"
-msgstr "Gruppe an Seitenleiste anheften"
+msgstr "Gruppe an die Seitenleiste anheften"
 
 #: crates/fg-*
 msgid "Show the button for the Shelf"
@@ -20285,7 +20285,7 @@ msgstr "Kurze Namen für Ordner, zum Beispiel @dokumente"
 
 #: crates/fg-*
 msgid "Usual order of the sections"
-msgstr "Übliche Reihenfolge der Bereiche"
+msgstr "Übliche Reihenfolge der Abschnitte"
 
 #: crates/fg-*
 msgid "Resize the sidebar"

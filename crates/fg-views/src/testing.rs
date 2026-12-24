@@ -102,12 +102,12 @@ impl crate::sources::Sources for FakeSources {
         }
         Box::pin(std::future::ready(Ok(())))
     }
-    fn pinned(&self) -> explorer::Fut<Vec<Location>> {
+    fn pinned(&self) -> explorer::Fut<Option<Vec<Location>>> {
         self.asked.borrow_mut().push("pinned".into());
         if self.silent {
             return Box::pin(std::future::pending());
         }
-        Box::pin(std::future::ready(self.pinned.borrow().clone()))
+        Box::pin(std::future::ready(Some(self.pinned.borrow().clone())))
     }
 
     fn cloud(&self) -> explorer::Fut<Vec<crate::sources::CloudFolder>> {

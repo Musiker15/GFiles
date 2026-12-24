@@ -136,7 +136,7 @@ impl AliasDialog {
     fn typed(&self, cx: &App) -> Alias {
         let path = self.path.read(cx).value();
         Alias {
-            name: self.name.read(cx).value().trim().to_string(),
+            name: aliases::bare(&self.name.read(cx).value()).to_string(),
             path: path.trim().trim_matches('"').to_string(),
         }
     }

@@ -4,7 +4,7 @@ use crate::defaults;
 use crate::keys::{Takes, read_keys, toolbar_here};
 use crate::layouts::{date_unit, folders, group_by, in_order, of_id, sort_key};
 use crate::toolbar::{Toolbar, first_toolbar, read_toolbar};
-use glint_model::aliases::{Alias, can_be_called};
+use glint_model::aliases::{Alias, bare, can_be_called};
 use glint_model::columns::ColumnId;
 use glint_model::entries::{Folders, Sort};
 use glint_model::grid::{CARDS_DEFAULT, CARDS_SIZES, NAMES_DEFAULT, NAMES_SIZES, TILE_SIZES, TileSize};
@@ -1001,10 +1001,11 @@ impl Reader<'_> {
             let (Some(name), Some(path)) = (one["Name"].as_str(), one["Path"].as_str()) else {
                 continue;
             };
-            let there = |alias: &Alias| alias.name.to_lowercase() == name.trim().to_lowercase();
+            let name = bare(name);
+            let there = |alias: &Alias| alias.name.to_lowercase() == name.to_lowercase();
             if can_be_called(name) && !path.trim().is_empty() && !aliases.iter().any(there) {
                 aliases.push(Alias {
-                    name: name.trim().into(),
+                    name: name.into(),
                     path: path.trim().into(),
                 });
             }

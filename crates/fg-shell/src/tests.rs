@@ -75,8 +75,8 @@ thread_local! {
 struct NoSources;
 
 impl Sources for NoSources {
-    fn pinned(&self) -> Fut<Vec<Location>> {
-        Box::pin(std::future::ready(Vec::new()))
+    fn pinned(&self) -> Fut<Option<Vec<Location>>> {
+        Box::pin(std::future::ready(Some(Vec::new())))
     }
     fn pin(&self, _: &Location, _: bool) -> Fut<Result<(), String>> {
         Box::pin(std::future::ready(Ok(())))
