@@ -381,6 +381,24 @@ fn the_win_e_switch_can_offer_to_keep_running(cx: &mut TestAppContext) {
     });
 }
 
+/// An app that takes the key in another way has a switch of its own.
+#[gpui_kit::test]
+fn the_win_e_switch_can_be_left_out(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = Arc::new(Fake::new());
+    let (mut visual, view) = open_settings(cx, &fake, None);
+    go_to(&mut visual, "files");
+    reveal(&mut visual, &view, "settings-switch-file-explorer-menu");
+    assert!(label_of(&mut visual, "settings-switch-file-explorer-win-e").is_some());
+    visual.update(|_, cx| {
+        integration::win_e_is_elsewhere(cx);
+        cx.refresh_windows();
+    });
+    visual.run_until_parked();
+    assert!(label_of(&mut visual, "settings-switch-file-explorer-win-e").is_none());
+    assert!(label_of(&mut visual, "settings-switch-file-explorer-menu").is_some());
+}
+
 #[test]
 fn the_hint_shows_only_where_windows_ignores_the_entry() {
     let startup = |keep_in_tray, start_with_windows| StartupSettings {
