@@ -129,8 +129,9 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
 - [x] A public repository. Nobody can download an update, a winget package or a Scoop package from a private one.
 - [ ] GFiles in winget and Scoop. The workflow, the manifests, the [Scoop bucket](https://github.com/Musiker15/scoop-bucket)
       and [both keys](releasing.md#the-keys-for-scoop-and-winget) are there. The first release starts it.
-- [ ] Code signing. The workflow can do it with SignPath once its two secrets are set. Without it SmartScreen warns about
-      the setup.
+- [ ] Code signing. The first release goes out unsigned, so SmartScreen warns about the setup. SignPath's program for open
+      source wants a project that is better known first; we can apply again later. The workflow signs with SignPath once
+      its two secrets are set.
 - [x] Private vulnerability reporting ([how to report something](../SECURITY.md)).
 - [x] The setup program tried for real, by CI ([what is left](stage-4-check.md#2-not-checked-yet)).
 - [x] A ruleset for `main` that refuses direct pushes, so that every change comes in by a pull request with green

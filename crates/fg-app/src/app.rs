@@ -93,7 +93,10 @@ pub fn run(launched: Launched, again: bool) -> i32 {
     let search = matches!(&launched, Launched::Run(request) if request.quick_search);
     let (mut opening, scrolled) = match launched {
         Launched::Exit => return 0,
-        Launched::Run(request) => (Opening::from(request), None),
+        Launched::Run(request) => {
+            fg_shell::leave_the_start_folder();
+            (Opening::from(request), None)
+        }
         Launched::Measured(Measured { folder, scroll }) => {
             let targets = folder.iter().map(|folder| LaunchTarget {
                 path: folder.clone(),
