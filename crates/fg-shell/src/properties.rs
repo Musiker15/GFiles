@@ -206,9 +206,15 @@ impl Host for Shell {
         let is_program = fg_properties::is_program(path);
         cx.background_spawn(async move {
             let to = renaming.await?;
-            if is_program && let Err(why) = fg_properties::move_layers(CURRENT_USER, &from, &to) {
+            let stays = fg_properties::is_program(&to);
+            if is_program
+                && stays
+                && let Err(why) = fg_properties::copy_layers(CURRENT_USER, &from, &to)
+            {
                 // The name is what was asked for, and that is done.
-                glint_core::crash::note(format_args!("a program's compatibility settings weren't moved: {why}"));
+                glint_core::crash::note(format_args!(
+                    "a program's compatibility settings weren't taken along: {why}"
+                ));
             }
             Ok(to)
         })

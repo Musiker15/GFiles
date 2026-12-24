@@ -410,6 +410,12 @@ pub(crate) fn take_back(cx: &mut App) {
         }
     });
     take_layouts_back(&taken.layouts, cx);
+    if let Some(window) = cx.windows().first() {
+        // It may still offer the same.
+        window
+            .update(cx, |_, window, cx| window.remove_notification::<SettingsToast>(cx))
+            .ok();
+    }
     cx.refresh_windows();
 }
 
@@ -451,10 +457,7 @@ fn take_settings(changes: Vec<Change>, layouts: Vec<(Location, FolderView)>, win
         .action(move |_, _, _| {
             Button::new("from-files-undo")
                 .label(t!("Undo"))
-                .on_click(move |_, window, cx| {
-                    take_back(cx);
-                    window.remove_notification::<SettingsToast>(cx);
-                })
+                .on_click(|_, _, cx| cx.defer(take_back))
         })
         .hide_after(NOTICE_FOR);
     window.push_notification(note, cx);

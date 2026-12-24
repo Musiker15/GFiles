@@ -475,3 +475,67 @@ fn a_look_that_makes_no_sense_changes_nothing_or_what_it_can(cx: &mut TestAppCon
         assert_eq!(now.choices.status_bar, before.choices.status_bar);
     });
 }
+
+#[gpui_kit::test]
+fn what_a_file_adds_takes_nothing_that_was_made_here(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let toolbar: fg_import::Toolbar = [("AlwaysVisible".to_string(), Vec::new())].into();
+    visual.update(|_, cx| {
+        // From a PC where nothing of this was ever changed.
+        let untouched = look::export(cx);
+        choices::change(cx, |choices| {
+            choices.toolbar_items = Some(toolbar.clone());
+            choices.section_order = vec!["tags".into()];
+            choices.start_pages = vec!["C:\\x".into()];
+            choices.keys = [("PasteItem".to_string(), vec!["f7".to_string()])].into();
+        });
+        look::import(&untouched, false, cx);
+        let now = look::now(cx).choices;
+        assert_eq!(now.toolbar_items, Some(toolbar.clone()));
+        assert_eq!(
+            (now.section_order, now.start_pages),
+            (vec!["tags".into()], vec!["C:\\x".into()])
+        );
+
+        // Nor does one that has its own.
+        let other = serde_json::json!({
+            "start_pages": ["D:\\"], "keys": { "CopyItem": ["f7"], "CutItem": ["f7", "f8"] },
+            "aliases": [{ "name": "work", "path": "D:\\Work" }],
+        });
+        look::import(&other, false, cx);
+        let now = look::now(cx).choices;
+        assert_eq!(now.start_pages, ["C:\\x"]);
+        let keys: Vec<_> = now
+            .keys
+            .iter()
+            .map(|(id, keys)| (id.as_str(), keys.join(" ")))
+            .collect();
+        assert_eq!(keys, [("CutItem", "f8".into()), ("PasteItem", "f7".into())]);
+        assert!(now.aliases.iter().flatten().any(|alias| alias.name == "work"));
+    });
+}
+
+#[gpui_kit::test]
+fn the_theme_that_a_file_has_on_is_the_one_that_is_on(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| {
+        choices::change(cx, |choices| {
+            choices.themes = vec![theme("Night", "#FF000000")];
+            choices.coloring = choices::Coloring::Own("Night".into());
+        });
+        let themes = serde_json::json!([
+            { "name": "Night", "dark": { "window": "#FF111111" } },
+            { "name": "Night 2", "dark": { "window": "#FF222222" } },
+        ]);
+        // It says nothing of which one is on.
+        look::import(&serde_json::json!({ "themes": themes }), false, cx);
+        assert_eq!(look::now(cx).choices.coloring, choices::Coloring::Own("Night".into()));
+        choices::change(cx, |choices| choices.themes.truncate(1));
+        let on = choices::Coloring::Own("Night".into()).write();
+        look::import(&serde_json::json!({ "themes": themes, "coloring": on }), false, cx);
+        let now = look::now(cx).choices;
+        assert_eq!(now.coloring.theme(&now.themes).dark, theme("x", "#FF111111").dark);
+    });
+}

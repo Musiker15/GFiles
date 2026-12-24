@@ -30,10 +30,10 @@ use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
 
-/// The air beside a part's contents, and between two parts (`HomePage.xaml:459-530`).
 /// What the reads of these are called.
 const PINNED: &str = "pinned";
 const RECENT: &str = "recent";
+/// The air beside a part's contents, and between two parts (`HomePage.xaml:459-530`).
 const BESIDE: Pixels = px(16.);
 const BETWEEN: Pixels = px(8.);
 /// A part's title line and its chevron (`HomePage.xaml:21-26, 217-230`).

@@ -51,11 +51,13 @@ fn take_over(t: &theme::Tokens) -> AnyElement {
 /// The way back from what came from Files, for as long as the app runs.
 fn take_back(t: &theme::Tokens) -> AnyElement {
     let back = widgets::button("kept-take-back", t!("Undo"), Some(IconName::RotateCcw))
-        .accessibility_label(t!("Undo the import from Files"))
-        .on_click(|_, _, cx| from_files::take_back(cx));
+        .accessibility_label(t!("Undo the settings taken over from Files"))
+        .on_click(|_, _, cx| cx.defer(from_files::take_back));
     widgets::setting_row(
-        t!("Undo the import from Files"),
-        Some(t!("What you changed since then stays")),
+        t!("Undo the settings taken over from Files"),
+        Some(t!(
+            "The layouts of folders too. Tags stay, and so does what you changed since then"
+        )),
         vec![back.into_any_element()],
         t,
     )

@@ -86,7 +86,7 @@ pub(crate) fn reason(error: &io::Error) -> SharedString {
 }
 
 /// What is asked before something is saved.
-pub(super) struct Asks {
+pub(crate) struct Asks {
     /// What it is about, for the title of the question.
     pub(super) about: SharedString,
     /// What may come of it.

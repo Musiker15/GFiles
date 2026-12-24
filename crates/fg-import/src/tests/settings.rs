@@ -553,7 +553,7 @@ fn only_what_differs_from_the_default_is_named_as_missing() {
     let all = json!([alias("a"), alias("A"), alias("b/c"), 7, { "Name": "x" }, alias(" mine ")]);
     let mapped = mapped(&json!({ "FolderAliases": all }));
     assert_eq!(missing(&mapped), [""; 0]);
-    let Set::Aliases(aliases) = &mapped.changes[0].set else {
+    let Set::Aliases(Some(aliases)) = &mapped.changes[0].set else {
         panic!("{:?}", mapped.changes);
     };
     let names: Vec<&str> = aliases.iter().map(|alias| alias.name.as_str()).collect();
@@ -942,4 +942,25 @@ fn the_picture_behind_the_window_comes_along_if_it_is_there() {
     let gone = mapped(&picture(Path::new("C:\\no such\\sea.jpg")));
     assert_eq!(gone.changes, []);
     assert!(missing(&gone).contains(&"AppThemeBackgroundImageSource"));
+}
+
+#[test]
+fn the_first_aliases_come_back_with_undo() {
+    let (mut settings, mut look) = like_files();
+    look.choices.aliases = None;
+    let files = json!({ "FolderAliases": [{ "Name": "work", "Path": "C:\\x" }] });
+    let mapped = map(files.as_object().unwrap(), &settings, &look, ALL);
+    let change = mapped
+        .changes
+        .iter()
+        .find(|change| matches!(change.set, Set::Aliases(_)))
+        .unwrap();
+    let was = change.set.now(&settings, &look);
+    change.apply(&mut settings, &mut look);
+    assert_eq!(look.choices.aliases.as_ref().map(Vec::len), Some(1));
+    change.take_back(was.as_ref(), &mut settings, &mut look);
+    assert_eq!(
+        look.choices.aliases, None,
+        "not an empty list, which would be somebody's choice"
+    );
 }

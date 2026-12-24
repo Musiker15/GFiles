@@ -362,19 +362,18 @@ pub fn is_program(path: &Path) -> bool {
         .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"))
 }
 
-/// Has the program that was `from` and is `to` now run as it did. Windows keeps that by the path, and would have forgotten
-/// it.
+/// Has the program that was `from` and is `to` now run as it did. Windows keeps that by the path. What it keeps under the
+/// old one stays there, for the name to be given back.
 ///
 /// # Errors
 ///
 /// When the registry can't be read or written.
-pub fn move_layers(root: &Key, from: &Path, to: &Path) -> io::Result<()> {
+pub fn copy_layers(root: &Key, from: &Path, to: &Path) -> io::Result<()> {
     let kept = layers(root, from)?;
     if kept == Layers::default() {
         return Ok(());
     }
-    set_layers(root, to, &kept)?;
-    set_layers(root, from, &Layers::default())
+    set_layers(root, to, &kept)
 }
 
 /// Whether something is set for `program` for all users, which counts as well.

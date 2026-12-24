@@ -692,6 +692,25 @@ fn the_window_waits_for_the_new_owner(cx: &mut TestAppContext) {
     settle_windows(cx, 0);
 }
 
+/// With the main window gone nobody is there to be told, and the app is to end.
+#[gpui_kit::test]
+fn a_window_left_alone_goes_after_the_answer(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    for code in [0, 5] {
+        let folder = Folder::new();
+        let (told, waits) = async_channel::bounded(1);
+        let host = Rc::new(FakeHost::default());
+        *host.owning.borrow_mut() = Some(waits);
+        let (mut visual, view) = advanced(cx, &host, folder.file("a.txt", 1));
+        glint::click(&mut visual, "fg-properties-owner-change");
+        visual.update(|window, cx| view.update(cx, |view, cx| view.go(window, cx)));
+        drop(view);
+        assert_eq!(cx.windows().len(), 1);
+        told.try_send(code).expect("sent");
+        settle_windows(cx, 0);
+    }
+}
+
 /// Closed before Windows answered, the window stays if the answer is no good: nobody would hear of it.
 #[gpui_kit::test]
 fn a_window_closed_too_soon_still_says_what_failed(cx: &mut TestAppContext) {
@@ -817,4 +836,21 @@ fn entries_in_an_unusual_order_are_a_reason_to_ask() {
     assert!(!sorts(vec![&denied, &allowed, &inherited]));
     assert!(sorts(vec![&allowed, &denied]));
     assert!(sorts(vec![&inherited, &allowed]));
+}
+
+#[gpui_kit::test]
+fn what_two_pages_ask_is_asked_at_once(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = security(cx, &Rc::default(), folder.file("a.txt", 1));
+    visual.update(|_, cx| crate::choices::change(cx, |choices| choices.habits.warn_extension = true));
+    deny_writing(&mut visual, &view);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.md");
+    save(&mut visual);
+    let asked = visual.update(|_, cx| view.read(cx).questions(cx).len());
+    assert_eq!(asked, 2);
+    assert!(glint::has_id(&mut visual, "fg-properties-sure"));
+    glint::click(&mut visual, "fg-properties-not-yet");
+    drop(view);
 }

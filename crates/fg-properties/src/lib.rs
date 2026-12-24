@@ -33,8 +33,8 @@ pub use change::{Flags, Stream, named_streams, remove_stream, set_flags, unblock
 pub use com::{in_sta, os_error};
 pub use combined::{Combined, combine};
 pub use compatibility::{
-    Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode, compatibility, for_everyone, is_program, layers,
-    move_layers, parse, set_layers, troubleshooter,
+    Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode, compatibility, copy_layers, for_everyone, is_program,
+    layers, parse, set_layers, troubleshooter,
 };
 pub use count::{Totals, count};
 pub use cover::{Cover, CoverKind, picture, set_cover, takes_cover};

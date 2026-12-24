@@ -6,7 +6,7 @@ Settings, Advanced, "Take over from Files".
 
 The dialog shows what it found before anything happens. You can leave out the tags or any group of settings, and
 unfold a group to see each value as it is now and as it would be. Nothing changes until you press "Take over". Tags
-and settings then each have an Undo.
+and settings then each have an Undo. That of the settings stays under **Settings → Advanced** for as long as GFiles runs.
 
 ## What comes along
 
@@ -60,9 +60,8 @@ Some of the settings work a little differently here:
 
 ## What stays behind
 
-The dialog lists the settings you changed in Files that GFiles has no counterpart for. Some examples are folder aliases,
-colors and the background image. Acrylic becomes Mica, which is the closest GFiles has. Open tabs and the history
-aren't imported either. A keyboard shortcut or a toolbar button for something GFiles can't do stays behind, and the
+The dialog lists the settings you changed in Files that GFiles has no counterpart for. Open tabs and the history aren't
+imported. A keyboard shortcut or a toolbar button for something GFiles can't do stays behind, and the
 dialog says so. Files keeps its language where only Windows gets at it, so you choose that under
 Settings, General.
 

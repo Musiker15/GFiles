@@ -17150,10 +17150,6 @@ msgid "Each folder has its own, under a right-click on the list's header. To cho
 msgstr "Jeder Ordner hat eigene, zu finden mit Rechtsklick auf den Kopf der Liste. Um sie hier für alle Ordner festzulegen, schalten Sie oben „Layout und Sortierung für alle Ordner gleich“ ein."
 
 #: crates/fg-*
-msgid "The file doesn't have what the home page and the sidebar show, the toolbar, the status bar, the row height and the pages opened on startup."
-msgstr "Nicht in der Datei: was Startseite und Seitenleiste zeigen, Werkzeugleiste, Statusleiste, Zeilenhöhe und die Seiten beim Start."
-
-#: crates/fg-*
 msgid "Hidden files that Windows itself needs, such as desktop.ini"
 msgstr "Versteckte Dateien, die Windows selbst braucht, etwa desktop.ini"
 
@@ -20524,12 +20520,12 @@ msgid "The widgets that are turned on have nothing to show."
 msgstr "Die eingeschalteten Widgets haben nichts anzuzeigen."
 
 #: crates/fg-*
-msgid "Undo the import from Files"
-msgstr "Import aus Files rückgängig machen"
+msgid "Undo the settings taken over from Files"
+msgstr "Aus Files übernommene Einstellungen rückgängig machen"
 
 #: crates/fg-*
-msgid "What you changed since then stays"
-msgstr "Was Sie seitdem geändert haben, bleibt"
+msgid "The layouts of folders too. Tags stay, and so does what you changed since then"
+msgstr "Auch die Layouts von Ordnern. Tags bleiben, ebenso alles, was Sie seitdem geändert haben"
 
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"

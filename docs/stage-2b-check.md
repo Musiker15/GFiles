@@ -98,7 +98,8 @@ Not looked at yet, because it takes the screen or a prompt for an administrator:
 - Only the owner can be changed as an administrator. To change the permissions of someone else's file, become its owner
   first. A new owner is set for the item alone, not for what is in it.
 - Compatibility settings "for all users" are Windows' own to change.
-- A program renamed in the window keeps its old settings under the old name, as in Windows.
+- A program renamed in the window keeps its settings since [stage 3j](stage-3j-check.md). One renamed in a list doesn't, as in
+  Windows.
 - WMA, MKV, WebM and MOV files get no new cover, and neither does a song whose tags are damaged.
 - A song that has several names on the drive (hard links) gets its new cover under one of them. The others keep the song
   as it was.

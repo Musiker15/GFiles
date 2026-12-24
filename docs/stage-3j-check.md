@@ -3,7 +3,7 @@
 | Where | What is better |
 |---|---|
 | Settings | The exported file has the look of GFiles too: the home page, the sidebar, the bars, the keys, the themes, the language. An import adds to what is here or takes its place |
-| Import from Files | It can be taken back under **Settings → Advanced** for as long as GFiles runs. What was changed since stays |
+| Import from Files | Its settings can be taken back under **Settings → Advanced** for as long as GFiles runs. What was changed since stays |
 | Sizes | They have the decimal sign of Windows' region settings: "6,3 KB" in German |
 | Search | Text in a library is looked for in all its folders. `label:`, `tag:` and `comment:` narrow the files found by what is in them too |
 | Columns view | Folders show the icon that was chosen for them |
@@ -25,9 +25,18 @@ permissions, covers for WMA, MKV, WebM and MOV, songs with hard links, and label
 
 ## 2. Checked
 
-Each rule has a test.
+Each rule has a test, but for three that need the screen or the PC's own registry: the line that no longer breaks after `C:`,
+the icons in the columns view, and the settings of a program renamed for real.
 
-REVIEW
+A review of the whole stage by someone who hadn't written it found fifteen things, all fixed. The ones that mattered:
+
+- A program renamed only in its case lost its compatibility settings, and so did one whose new name was taken back.
+- "Add" of an exported file took the toolbar, the start pages and the short names for folders that someone had made here.
+- Undo of an import left the first short names for folders gone.
+- The icons in the columns view mostly didn't come.
+- A search in files with a label stopped at the limit of lines before it got to the files that have it.
+- The deep comparison kept its answer when files starting with a dot were switched on or off.
+
 Not checked yet: any of this on the screen, and the owner of a file on a real network drive.
 
 ## 3. Worth knowing
