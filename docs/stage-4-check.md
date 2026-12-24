@@ -41,7 +41,8 @@ A review of the whole stage by someone who hadn't written it found thirteen thin
 
 ## 3. Worth knowing
 
-- Without a key in `crates/fg-shell/src/updates.rs` GFiles looks for no updates, and says so under **Settings → Info**.
+- Until the first release a release build of GFiles finds nothing at the address it asks for updates. Debug builds never
+  ask.
 - The service for instant search trusts only Glint's key. GFiles can't update it silently and asks for approval.
 - A copy that `scripts/install.ps1` built doesn't update itself. The setup program takes it over if it is in the usual
   folder.

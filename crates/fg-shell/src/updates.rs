@@ -16,9 +16,9 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::OnceLock;
 
-/// The minisign public key our releases are signed with, in base64. Empty until there is one, and nothing is looked for
-/// then. scripts/release.mjs reads this line, so it stays on one, and signs with no other key.
-pub(crate) const PUBLIC_KEY: &str = "";
+/// The minisign public key our releases are signed with, in base64. Installed copies take updates with no other key.
+/// scripts/release.mjs reads this line, so it stays on one, and signs with no other key either.
+pub(crate) const PUBLIC_KEY: &str = "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDRDMjI3NjAzQjk4NTRFNDcKUldSSFRvVzVBM1lpVER3Z09pMklLYkhzYk5SeDUxM0k2Ykw1QnB2VXpOb0x0SkFPYVYydTA3ZlkK";
 
 /// Where our releases are.
 pub(crate) const GFILES: Publisher = Publisher {
