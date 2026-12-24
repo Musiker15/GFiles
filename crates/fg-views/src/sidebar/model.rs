@@ -25,11 +25,13 @@ pub enum Section {
     Wsl,
     /// Labels and tags.
     Tags,
+    /// The searches someone saved.
+    Searches,
 }
 
 impl Section {
     /// Those that fold and can be switched off: all but the home page, so that there is always a way to somewhere.
-    pub const SWITCHED: [Self; 7] = [
+    pub const SWITCHED: [Self; 8] = [
         Self::Pinned,
         Self::Library,
         Self::Drives,
@@ -37,6 +39,7 @@ impl Section {
         Self::Network,
         Self::Wsl,
         Self::Tags,
+        Self::Searches,
     ];
 
     /// Its name in element ids and in the settings, never shown.
@@ -51,6 +54,7 @@ impl Section {
             Self::Network => "network",
             Self::Wsl => "wsl",
             Self::Tags => "tags",
+            Self::Searches => "searches",
         }
     }
 }
@@ -73,15 +77,22 @@ pub enum Target {
     Tag(String),
     /// Opens this pinned group of folders, in the panes of one tab.
     Group(String),
+    /// Runs this search again.
+    Search {
+        /// What was typed.
+        query: String,
+        /// Where it looks.
+        folder: Location,
+    },
 }
 
 impl Target {
-    /// The place it opens. A label, a tag or a group opens none.
+    /// The place it opens. A label, a tag, a group or a search opens none.
     #[must_use]
     pub fn place(&self) -> Option<&Location> {
         match self {
             Self::Place(location) | Self::Library { folder: location, .. } => Some(location),
-            Self::Label(_) | Self::Tag(_) | Self::Group(_) => None,
+            Self::Label(_) | Self::Tag(_) | Self::Group(_) | Self::Search { .. } => None,
         }
     }
 
@@ -94,6 +105,7 @@ impl Target {
             Self::Label(name) => format!("{under}/label:{name}"),
             Self::Tag(name) => format!("{under}/tag:{name}"),
             Self::Group(id) => format!("{under}/group:{id}"),
+            Self::Search { query, folder } => format!("{under}/search:{}:{query}", folder.fold_key()),
         }
     }
 }
@@ -109,6 +121,8 @@ pub enum Picture {
     Group,
     /// A dot in a label's color (`0xRRGGBB`), or a tag's sign without one.
     Dot(Option<u32>),
+    /// A search.
+    Search,
 }
 
 /// One item of a section.
@@ -141,6 +155,8 @@ pub struct Input {
     pub wsl: Vec<Item>,
     /// Labels, then tags.
     pub tags: Vec<Item>,
+    /// The saved searches.
+    pub searches: Vec<Item>,
 }
 
 /// The sections in the order `wanted` has their keys in. One that isn't in it comes after the one it usually follows.
@@ -179,8 +195,8 @@ pub fn moved(wanted: &[String], section: Section, target: Section) -> Vec<String
 }
 
 /// The sections to show, in the order `wanted`: without the `hidden` ones, which go by their keys. Cloud and WSL are
-/// there only with something in them (`SidebarViewModel.cs:615-634`); the others always are, the home page whatever is
-/// hidden.
+/// there only with something in them (`SidebarViewModel.cs:615-634`), and so are the searches, which Files hasn't; the
+/// others always are, the home page whatever is hidden.
 #[must_use]
 pub fn sections<'a>(input: &'a Input, hidden: &BTreeSet<String>, wanted: &[String]) -> Vec<(Section, &'a [Item])> {
     let switched = in_order(wanted)
@@ -189,7 +205,9 @@ pub fn sections<'a>(input: &'a Input, hidden: &BTreeSet<String>, wanted: &[Strin
     std::iter::once(Section::Home)
         .chain(switched)
         .map(|section| (section, items_of(input, section)))
-        .filter(|(section, items)| !items.is_empty() || !matches!(section, Section::Cloud | Section::Wsl))
+        .filter(|(section, items)| {
+            !items.is_empty() || !matches!(section, Section::Cloud | Section::Wsl | Section::Searches)
+        })
         .collect()
 }
 
@@ -203,6 +221,7 @@ fn items_of(input: &Input, section: Section) -> &[Item] {
         Section::Network => &input.network,
         Section::Wsl => &input.wsl,
         Section::Tags => &input.tags,
+        Section::Searches => &input.searches,
     }
 }
 
@@ -356,6 +375,7 @@ mod tests {
             network: vec![item("Z:\\")],
             wsl: vec![item("\\\\wsl.localhost\\Debian")],
             tags: vec![],
+            searches: vec![item("C:\\found")],
         }
     }
 
@@ -368,10 +388,10 @@ mod tests {
 
     #[test]
     fn sections_come_in_files_order() {
-        use Section::{Cloud, Drives, Home, Library, Network, Pinned, Tags, Wsl};
+        use Section::{Cloud, Drives, Home, Library, Network, Pinned, Searches, Tags, Wsl};
         assert_eq!(
             order(&full()),
-            [Home, Pinned, Library, Drives, Cloud, Network, Wsl, Tags],
+            [Home, Pinned, Library, Drives, Cloud, Network, Wsl, Tags, Searches],
             "libraries come after what is pinned"
         );
     }
@@ -390,7 +410,7 @@ mod tests {
     #[test]
     fn a_hidden_section_is_gone_with_its_gap() {
         use Section::{Drives, Home, Tags};
-        let hidden = ["pinned", "library", "cloud", "network", "wsl"];
+        let hidden = ["pinned", "library", "cloud", "network", "wsl", "searches"];
         assert_eq!(headings(&hidden), [(Home, false), (Drives, true), (Tags, true)]);
         let rows = rows(
             &full(),
@@ -410,7 +430,7 @@ mod tests {
     }
 
     #[test]
-    fn cloud_and_wsl_appear_only_with_entries() {
+    fn cloud_wsl_and_searches_appear_only_with_entries() {
         use Section::{Drives, Home, Library, Network, Pinned, Tags};
         assert_eq!(order(&Input::default()), [Home, Pinned, Library, Drives, Network, Tags]);
     }
@@ -483,15 +503,24 @@ mod tests {
 
     #[test]
     fn a_section_takes_the_place_of_the_one_it_is_moved_to() {
-        use Section::{Cloud, Drives, Library, Network, Pinned, Tags, Wsl};
+        use Section::{Cloud, Drives, Library, Network, Pinned, Searches, Tags, Wsl};
         assert_eq!(in_order(&[]), Section::SWITCHED);
         let up = moved(&[], Tags, Library);
-        assert_eq!(in_order(&up), [Pinned, Tags, Library, Drives, Cloud, Network, Wsl]);
+        assert_eq!(
+            in_order(&up),
+            [Pinned, Tags, Library, Drives, Cloud, Network, Wsl, Searches]
+        );
         let down = moved(&up, Pinned, Drives);
-        assert_eq!(in_order(&down), [Tags, Library, Drives, Pinned, Cloud, Network, Wsl]);
+        assert_eq!(
+            in_order(&down),
+            [Tags, Library, Drives, Pinned, Cloud, Network, Wsl, Searches]
+        );
         // One that came with a newer version follows the one it usually does, and what this one doesn't know stays.
         let kept: Vec<String> = ["later", "tags", "drives", "tags"].map(String::from).into();
-        assert_eq!(in_order(&kept), [Pinned, Library, Tags, Drives, Cloud, Network, Wsl]);
+        assert_eq!(
+            in_order(&kept),
+            [Pinned, Library, Tags, Searches, Drives, Cloud, Network, Wsl]
+        );
         assert_eq!(moved(&kept, Tags, Drives).last().map(String::as_str), Some("later"));
     }
 }

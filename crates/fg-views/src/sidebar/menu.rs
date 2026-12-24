@@ -34,6 +34,8 @@ enum Wish {
     Show(SavedSearch),
     /// What this finds, opened.
     OpenAll(SavedSearch),
+    /// This saved search taken out.
+    Forget(Target),
 }
 
 /// The menu of the empty part: a check for each section.
@@ -70,6 +72,14 @@ fn of_group(id: &str) -> Vec<Node> {
         row(t!("Open"), IconName::FolderOpen, Wish::Group),
         row(t!("Rename in sidebar…"), IconName::PenLine, Wish::Rename),
         row(t!("Unpin group"), IconName::PinOff, Wish::Unpin),
+    ]
+}
+
+/// The menu of the saved search `target`, which is `search`.
+fn of_search(target: Target, search: SavedSearch) -> Vec<Node> {
+    vec![
+        Entry::pick(t!("Open"), IconName::Search, Wish::Show(search)).node(),
+        Entry::pick(t!("Remove from the sidebar"), IconName::X, Wish::Forget(target)).node(),
     ]
 }
 
@@ -131,7 +141,11 @@ impl FilesSidebar {
                 ..
             }) => (of_group(id), name.clone().into()),
             Some(Row::Item { item, .. }) if Self::finds(item, cx).is_some() => {
-                let rows = Self::finds(item, cx).map(of_tag).unwrap_or_default();
+                let rows = Self::finds(item, cx).map(|search| match &item.target {
+                    target @ Target::Search { .. } => of_search(target.clone(), search),
+                    _ => of_tag(search),
+                });
+                let rows = rows.unwrap_or_default();
                 (rows, item.name.clone().into())
             }
             Some(row) => {
@@ -169,6 +183,7 @@ impl FilesSidebar {
             }
             Some(Wish::Properties(file)) => menus::ask_for_properties(vec![file], window, cx),
             Some(Wish::Show(search)) => cx.emit(FilesSidebarEvent::Search(search)),
+            Some(Wish::Forget(target)) => Self::forget(&target, window, cx),
             Some(Wish::OpenAll(search)) => cx.emit(FilesSidebarEvent::OpenAll(search)),
             None => {}
         }

@@ -156,8 +156,8 @@ impl FilesWindow {
             }),
             // The status bar was, or something else that is kept beside the window's look.
             cx.observe_global_in::<choices::Chosen>(window, Self::chosen),
-            // The info pane was turned on or off.
-            cx.observe_global_in::<state::UiState>(window, Self::follow_info),
+            // The info pane was turned on or off, or the README over the files.
+            cx.observe_global_in::<state::UiState>(window, Self::follow_settings),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
                 this.on_nav(event, window, cx);
             }),
@@ -281,6 +281,7 @@ impl FilesWindow {
         let active = explorer::explorer(cx).read(cx).active_pane();
         for (&pane, views) in &mut self.panes {
             let changed = views.follow(window, cx);
+            views.follow_readme(cx);
             if pane == active && changed.is_some_and(|had_keyboard| had_keyboard || self.focus.is_focused(window)) {
                 cx.defer_in(window, Self::focus_files);
             }
@@ -290,6 +291,13 @@ impl FilesWindow {
         self.follow_git(cx);
         aliases::follow(false, cx);
         cx.notify();
+    }
+
+    fn follow_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.follow_info(window, cx);
+        for views in self.panes.values_mut() {
+            views.follow_readme(cx);
+        }
     }
 
     /// The bar that filters the list, with what is done about what it says, and about what changes the bar over it.

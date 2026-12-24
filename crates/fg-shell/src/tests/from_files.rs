@@ -439,6 +439,8 @@ fn the_import_knows_the_words_of_the_sections() {
     };
     let folds = [fg_views::sidebar::folds(), fg_views::home::folds()].concat();
     let mut ours: Vec<String> = folds.into_iter().map(|(word, _)| word).collect();
+    // Files saves no searches.
+    ours.retain(|word| word != "files:searches");
     ours.sort();
     let mut theirs = [mapped(true), mapped(false)].concat();
     theirs.sort();

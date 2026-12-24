@@ -2,6 +2,7 @@
 //! the next.
 
 use super::commands::choose_in_palette;
+use super::pairs::act;
 use super::*;
 use fg_views::layout_menu::row_size;
 use glint_core::thumbs::Thumbnail;
@@ -387,4 +388,64 @@ fn the_palette_fits_the_columns_and_opens_the_dialog_with_all_of_them(cx: &mut T
     assert_ne!(kept(&mut visual), before);
     choose_in_palette(&mut visual, "Choose columns…");
     assert!(testing::has(&mut visual, "Choose columns"));
+}
+
+#[gpui_kit::test]
+fn what_a_search_found_is_said_over_it_with_the_way_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let bar = ("pane-search-bar", 0usize);
+    assert!(!testing::has_id(&mut visual, bar));
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| {
+            e.run_find("alpha", &explorer::Wider::default(), cx).detach();
+        });
+    });
+    frame(&mut visual);
+    assert!(testing::has_id(&mut visual, bar));
+    press(&mut visual, "escape");
+    assert!(!testing::has_id(&mut visual, bar));
+}
+
+#[gpui_kit::test]
+fn a_folder_has_a_head_and_its_readme_where_they_are_wanted(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    // The card reads the file itself.
+    let dir = std::env::temp_dir().join(format!("fg-readme-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("README.md"), "# About these").unwrap();
+    let place = dir.to_str().unwrap();
+    let disk = disk();
+    disk.folder(
+        place,
+        vec![file(place, "README.md", 1024, 0), file(place, "photo.jpg", 2048, 0)],
+    );
+    let mut visual = open(cx, &disk, place);
+    let there = |visual: &mut VisualTestContext| {
+        [
+            testing::has_id(visual, "pane-head-title"),
+            testing::has_id(visual, "readme-card"),
+        ]
+    };
+    let turn = |visual: &mut VisualTestContext, on: bool| {
+        visual.update(|_, cx| {
+            choices::change(cx, |choices| choices.folder_head = on);
+            glint_explorer::state::update(cx, |s| s.folder.show_readme = on);
+        });
+        frame(visual);
+    };
+    turn(&mut visual, false);
+    assert_eq!(there(&mut visual), [false, false]);
+    turn(&mut visual, true);
+    testing::until(&mut visual, "both", frame, |visual| there(visual) == [true, true]);
+    std::fs::remove_dir_all(&dir).unwrap();
+    // The home page has neither, nor has a folder without the file.
+    press(&mut visual, "ctrl-t");
+    assert_eq!(there(&mut visual), [false, false]);
+    press(&mut visual, "ctrl-w");
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("C:\\one"), NavOptions::default(), cx);
+    });
+    frame(&mut visual);
+    assert_eq!(there(&mut visual), [true, false]);
 }

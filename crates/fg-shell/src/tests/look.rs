@@ -97,6 +97,7 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
             .into(),
         ),
         filter_bar: true,
+        folder_head: true,
         material: choices::Material::ThinAcrylic,
         coloring: choices::Coloring::Own("Night".into()),
         themes: vec![night()],

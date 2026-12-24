@@ -20471,6 +20471,18 @@ msgstr "Camouflage"
 msgid "No picture"
 msgstr "Kein Bild"
 
+#: crates/fg-*
+msgid "{query} in {place}"
+msgstr "{query} in {place}"
+
+#: crates/fg-*
+msgid "Show what is in the folder over the list"
+msgstr "Über der Liste zeigen, was im Ordner liegt"
+
+#: crates/fg-*
+msgid "Its name, what it holds, and a button for each kind that shows only that"
+msgstr "Name, Inhalt und für jede Art eine Schaltfläche, die nur diese zeigt"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

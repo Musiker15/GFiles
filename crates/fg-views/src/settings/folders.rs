@@ -175,6 +175,16 @@ fn shown(cx: &App) -> Vec<Row> {
         rows::flag("stripes", t!("Stripes in the list"), |s| &mut s.list.stripes, cx)
             .hint(t!("A light shade on every other row"))
             .sign(IconName::Rows2),
+        rows::switch(
+            "folder-head",
+            t!("Show what is in the folder over the list"),
+            choices(cx).folder_head,
+            |on, cx| choices::change(cx, |choices| choices.folder_head = on),
+        )
+        .hint(t!(
+            "Its name, what it holds, and a button for each kind that shows only that"
+        ))
+        .sign(IconName::ListFilter),
         rows::flag(
             "readme",
             t!("A folder's README above the list"),

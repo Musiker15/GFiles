@@ -45,6 +45,11 @@ const WORDS: &[(&str, &str)] = &[
     ("section-network", "network sidebar shares nas"),
     ("section-wsl", "wsl sidebar linux"),
     ("section-tags", "tags sidebar labels"),
+    ("section-searches", "saved searches sidebar find"),
+    (
+        "folder-head",
+        "show what is in the folder over the list head header title filter kinds chips",
+    ),
     (
         "context-menu",
         "customize the context menu right-click right click entries hide items",

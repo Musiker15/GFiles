@@ -226,7 +226,8 @@ pub(crate) fn remember(restore: Restore, cx: &mut App) {
 }
 
 /// Sets what Files sets otherwise than Glint: all of it at the `first` start ever, and once in a profile from before the
-/// app could run on, whose settings for that had no effect.
+/// app could run on, whose settings for that had no effect. A README over the files and a search from every program are
+/// for those who want them.
 fn choose_for_files(first: bool, cx: &mut App) {
     let once = persistence::first_notice(cx, "files-choices", "1");
     if first {
@@ -237,6 +238,13 @@ fn choose_for_files(first: bool, cx: &mut App) {
             if settings.start_folder == StartFolder::Home {
                 settings.start_folder = StartFolder::ThisPc;
             }
+        });
+    }
+    // These did nothing in the versions before.
+    if persistence::first_notice(cx, "files-choices-2", "1") {
+        state::update(cx, |settings| {
+            settings.folder.show_readme = false;
+            settings.quick_shortcut = None;
         });
     }
 }

@@ -6,20 +6,29 @@
 
 use crate::git::GitLine;
 use crate::window::FilesWindow;
+use fg_views::choices::choices;
 use fg_views::home::HomePage;
 use fg_views::settings;
 use glint_explorer::explorer::{self, TabId};
+use glint_explorer::state;
+use glint_kit::kit::fitted;
 use glint_kit::kit::prelude::*;
 use glint_kit::stage;
+use glint_model::entries::FileEntry;
 use glint_views::components::columns_view::ColumnsView;
 use glint_views::components::compare_bar::CompareBar;
 use glint_views::components::disk_usage::DiskUsage;
 use glint_views::components::file_grid::FileGrid;
 use glint_views::components::file_list::{DragFromArchive, FileList};
+use glint_views::components::gallery_months::GalleryMonths;
+use glint_views::components::pane_bars::PaneBars;
+use glint_views::components::pane_head::PaneHead;
+use glint_views::components::readme::{ReadmeCard, readme_of};
 use glint_views::components::shown::{Shown, shown_in};
 use glint_views::components::time_machine::TimeMachineView;
 use std::cell::OnceCell;
 use std::rc::Rc;
+use std::sync::{Arc, Weak};
 
 /// The view of a pane.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -64,6 +73,9 @@ impl Showing {
     }
 }
 
+/// The listing a README was looked for in, and which file that is.
+type Looked = (Weak<[FileEntry]>, Option<FileEntry>);
+
 /// One pane's views.
 pub(crate) struct PaneViews {
     pane: usize,
@@ -76,6 +88,14 @@ pub(crate) struct PaneViews {
     time_machine: Option<Entity<TimeMachineView>>,
     /// Over the view while the panes are compared; it draws nothing else.
     compare: Entity<CompareBar>,
+    /// Over that: what a search found and how to go on with it. It draws nothing where a folder is listed from the disk.
+    bars: Entity<PaneBars>,
+    /// The folder's head, where one is wanted.
+    head: Entity<PaneHead>,
+    /// The Gallery's months.
+    months: Entity<GalleryMonths>,
+    readme: Option<Entity<ReadmeCard>>,
+    looked: Option<Looked>,
     /// What its status line says of its repository.
     pub(crate) git: Entity<GitLine>,
     showing: Option<Showing>,
@@ -119,6 +139,11 @@ impl PaneViews {
             usage: None,
             time_machine: None,
             compare: cx.new(|cx| CompareBar::new(pane, window, cx)),
+            bars: cx.new(|cx| PaneBars::new(pane, window, cx)),
+            head: cx.new(|cx| PaneHead::new(pane, window, cx)),
+            months: cx.new(|cx| GalleryMonths::new(pane, window, cx)),
+            readme: None,
+            looked: None,
             git: cx.new(GitLine::new),
             showing: None,
             anchor: None,
@@ -215,6 +240,34 @@ impl PaneViews {
         Some(had_keyboard)
     }
 
+    /// The card with the folder's README is there where the settings want one and the folder has one that is listed from
+    /// the disk (`Workspace::sync_readmes`).
+    pub(crate) fn follow_readme(&mut self, cx: &mut Context<FilesWindow>) {
+        let wanted = state::settings(cx).folder.show_readme
+            && matches!(View::of(self.pane, cx), Some(View::Place(Shown::List | Shown::Grid)));
+        let explorer = explorer::explorer(cx).read(cx);
+        let listed = explorer
+            .pane_tab(self.pane)
+            .filter(|tab| wanted && tab.find.is_none() && tab.location.is_folder_path())
+            .and_then(|tab| tab.listing.as_ref())
+            .filter(|listing| !listing.from_index)
+            .map(|listing| listing.entries.clone());
+        let found = listed.and_then(|entries| match &self.looked {
+            // Every key pressed comes by here: the same listing is looked through once.
+            Some((seen, found)) if std::ptr::addr_eq(Weak::as_ptr(seen), Arc::as_ptr(&entries)) => found.clone(),
+            _ => {
+                let found = readme_of(&entries).cloned();
+                self.looked = Some((Arc::downgrade(&entries), found.clone()));
+                found
+            }
+        });
+        match (found, &self.readme) {
+            (Some(entry), Some(card)) => card.update(cx, |card, cx| card.set_entry(entry, cx)),
+            (Some(entry), None) => self.readme = Some(cx.new(|cx| ReadmeCard::new(entry, cx))),
+            (None, _) => self.readme = None,
+        }
+    }
+
     /// Whether the view `shown` has the keyboard.
     fn has_keyboard(&self, shown: View, window: &Window, cx: &App) -> bool {
         let View::Place(shown) = shown else {
@@ -292,10 +345,40 @@ impl PaneViews {
             Some(Shown::List) => None,
         };
         let view = view.unwrap_or_else(|| self.list.clone().into_any_element());
-        col()
-            .size_full()
-            .child(div().flex_none().child(self.compare.clone()))
-            .child(div().flex_1().min_h_0().child(view))
-            .into_any_element()
+        let rows = matches!(shown, Some(Shown::List | Shown::Grid));
+        let gallery = explorer::explorer(cx)
+            .read(cx)
+            .pane_tab(self.pane)
+            .is_some_and(|tab| tab.location.is_gallery());
+        let view = if rows && gallery {
+            row_start()
+                .size_full()
+                .child(div().flex_1().min_w_0().h_full().child(view))
+                .child(div().flex_none().h_full().child(self.months.clone()))
+                .into_any_element()
+        } else {
+            view
+        };
+        let headed = choices(cx).folder_head && (rows || shown == Some(Shown::Columns));
+        let head = headed.then(|| div().flex_none().child(self.head.clone()));
+        let over = [
+            div().flex_none().child(self.bars.clone()),
+            div().flex_none().child(self.compare.clone()),
+        ];
+        let readme = self.readme.clone().filter(|_| rows);
+        let told = self.head.read(cx).told();
+        // The head is lower in a narrow pane: it is told how wide this one is before it is drawn.
+        fitted(move |bounds, _, _| {
+            told.set(f32::from(bounds.size.width));
+            col()
+                .size_full()
+                .children(head)
+                .children(over)
+                .children(readme.map(|card| div().flex_none().child(card)))
+                .child(div().flex_1().min_h_0().child(view))
+                .into_any_element()
+        })
+        .size_full()
+        .into_any_element()
     }
 }

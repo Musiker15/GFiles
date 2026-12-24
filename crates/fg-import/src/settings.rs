@@ -77,6 +77,8 @@ pub struct Choices {
     pub toolbar_items: Option<Toolbar>,
     /// Whether the bar that filters the list is over it.
     pub filter_bar: bool,
+    /// Whether each folder has a head over its files: its name, what is in it, and a filter for each kind.
+    pub folder_head: bool,
     /// What of the desktop shows through the window, where anything does.
     pub material: Material,
     /// The colors of the window.
@@ -139,6 +141,7 @@ impl Default for Choices {
             keys: BTreeMap::new(),
             toolbar_items: None,
             filter_bar: false,
+            folder_head: false,
             material: Material::default(),
             coloring: Coloring::default(),
             themes: Vec::new(),

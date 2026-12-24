@@ -17,7 +17,7 @@ use glint_core::fsx::DriveKind;
 use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::tags::{self, Tags, TagsChanged};
 use glint_explorer::explorer::{self, ExplorerEvent, Fut, NavOptions};
-use glint_explorer::persistence;
+use glint_explorer::persistence::{self, Persistence};
 use glint_explorer::platform::dragdrop::{Answer, DropPlace, Under};
 use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
@@ -33,6 +33,7 @@ use glint_views::components::hop::{self, Kind, Mark};
 use glint_views::components::menus::OpenMenu;
 use glint_views::components::sidebar::{groups, label_search, tag_search};
 use glint_views::components::wallpaper;
+use glint_views::notices::kept::{self, Change};
 use model::{Children, Input as Shown, Item, Picture, Row, Section, Target};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -126,6 +127,8 @@ pub struct FilesSidebar {
     pinned: Vec<Location>,
     cloud: Vec<CloudFolder>,
     libraries: Vec<LibraryPlace>,
+    /// How many searches were saved when last looked.
+    searches: usize,
     /// The open items, by key, with what is in them.
     open: HashMap<String, Children>,
     /// Whether hidden items show, and what is left out besides, as the open items were read.
@@ -168,6 +171,26 @@ pub fn sections() -> Vec<(&'static str, SharedString)> {
         .into()
 }
 
+fn saved_searches(cx: &App) -> &[SavedSearch] {
+    persistence::app(cx).map_or(&[], |app| &app.saved_searches)
+}
+
+/// What stands for `search`: what is searched for, and where if that isn't everywhere.
+fn item_of_search(search: &SavedSearch) -> Item {
+    let (query, folder) = (search.query.clone(), search.folder.clone());
+    let name = if folder.is_this_pc() {
+        query.clone()
+    } else {
+        t!("{query} in {place}", query = query, place = folder.base_name()).to_string()
+    };
+    Item {
+        name,
+        picture: Picture::Search,
+        target: Target::Search { query, folder },
+        opens: false,
+    }
+}
+
 /// The settings' word for a folded section: Glint keeps its own by their titles, these stand apart from them.
 fn folded_word(section: Section) -> String {
     format!("files:{}", section.key())
@@ -204,6 +227,8 @@ impl FilesSidebar {
             }),
             // A section that comes back wasn't read while it was away.
             cx.observe_global::<Chosen>(Self::read),
+            // A search was saved, or one taken out.
+            cx.observe_global::<Persistence>(Self::follow_searches),
             // Something was pinned here, or taken out.
             cx.observe_global::<Pins>(|this, cx| this.read_pinned(cx)),
             // Hidden items shown or left out: what is open is read again.
@@ -232,6 +257,7 @@ impl FilesSidebar {
             pinned: Vec::new(),
             cloud: Vec::new(),
             libraries: Vec::new(),
+            searches: saved_searches(cx).len(),
             open: HashMap::new(),
             showing: (state::settings(cx).show_hidden, LeftOut::now()),
             chosen: None,
@@ -384,6 +410,7 @@ impl FilesSidebar {
             network: drives(|kind| kind == DriveKind::Network),
             wsl: drives(|kind| kind == DriveKind::Wsl),
             tags: labels.chain(tags).collect(),
+            searches: saved_searches(cx).iter().map(item_of_search).collect(),
         }
     }
 
@@ -589,7 +616,7 @@ impl FilesSidebar {
                         explorer::explorer(cx).update(cx, |e, cx| e.open_pinned(id, cx));
                         cx.emit(FilesSidebarEvent::Opened);
                     }
-                    Target::Label(_) | Target::Tag(_) => {
+                    Target::Label(_) | Target::Tag(_) | Target::Search { .. } => {
                         if let Some(search) = Self::finds(item, cx) {
                             cx.emit(FilesSidebarEvent::Search(search));
                         }
@@ -600,7 +627,7 @@ impl FilesSidebar {
         }
     }
 
-    /// The search for what has the label or the tag that `item` stands for.
+    /// The search that `item` stands for: the saved one, or the one for what has its label or its tag.
     fn finds(item: &Item, cx: &App) -> Option<SavedSearch> {
         match &item.target {
             Target::Label(name) => {
@@ -608,8 +635,38 @@ impl FilesSidebar {
                 Some(label.map_or_else(|| label_search(name), find_marked))
             }
             Target::Tag(name) => Some(tag_search(name)),
+            Target::Search { query, folder } => Some(SavedSearch {
+                query: query.clone(),
+                folder: folder.clone(),
+            }),
             Target::Place(_) | Target::Library { .. } | Target::Group(_) => None,
         }
+    }
+
+    /// Takes a saved search out of the sidebar.
+    fn forget(target: &Target, window: &mut Window, cx: &mut Context<Self>) {
+        let Target::Search { query, folder } = target else {
+            return;
+        };
+        kept::make(Change::RemoveSavedSearch, window, cx, |app| {
+            app.saved_searches
+                .retain(|search| search.query != *query || !search.folder.same(folder));
+        });
+        cx.notify();
+    }
+
+    /// One more search was saved than there were: its section is shown, or the press on Save would have done nothing
+    /// one can see.
+    fn follow_searches(&mut self, cx: &mut Context<Self>) {
+        let now = saved_searches(cx).len();
+        if std::mem::replace(&mut self.searches, now) < now
+            && choices(cx).hidden_sections.contains(Section::Searches.key())
+        {
+            choices::change(cx, |choices| {
+                choices.hidden_sections.remove(Section::Searches.key());
+            });
+        }
+        cx.notify();
     }
 
     /// Every file and folder that `search` for a label or a tag finds, as the settings have searches find them.
@@ -661,6 +718,19 @@ impl FilesSidebar {
                     self.press(&row, cx);
                 }
             }
+            "delete" => {
+                if let Some(Row::Item {
+                    item:
+                        Item {
+                            target: target @ Target::Search { .. },
+                            ..
+                        },
+                    ..
+                }) = &row
+                {
+                    Self::forget(target, window, cx);
+                }
+            }
             _ if asks_for_menu(event) => {
                 if let (Some(row), Some(bounds)) = (row, self.scroll.bounds_for_item(self.at)) {
                     self.open_menu(Some(&row), bounds.center(), window, cx);
@@ -696,6 +766,7 @@ impl FilesSidebar {
             Section::Network => t!("Network"),
             Section::Wsl => t!("WSL"),
             Section::Tags => t!("Tags"),
+            Section::Searches => t!("Saved searches"),
         }
     }
 
@@ -710,6 +781,7 @@ impl FilesSidebar {
             Section::Network => IconName::Globe,
             Section::Wsl => IconName::Terminal,
             Section::Tags => IconName::Tag,
+            Section::Searches => IconName::Search,
         }
     }
 
@@ -723,6 +795,7 @@ impl FilesSidebar {
             Section::Cloud => theme::hsl(262., 75., 65.),
             Section::Network => theme::hsl(150., 60., 42.),
             Section::Tags => theme::hsl(32., 90., 55.),
+            Section::Searches => theme::hsl(330., 70., 60.),
         };
         icon(Self::sign(section))
             .size(PICTURE)
@@ -745,6 +818,10 @@ impl FilesSidebar {
                 .child(div().size(px(10.)).rounded_full().bg(rgb(color)))
                 .into_any_element(),
             Picture::Group => icon(IconName::Columns2)
+                .size(PICTURE)
+                .text_color(p.text_secondary)
+                .into_any_element(),
+            Picture::Search => icon(IconName::Search)
                 .size(PICTURE)
                 .text_color(p.text_secondary)
                 .into_any_element(),

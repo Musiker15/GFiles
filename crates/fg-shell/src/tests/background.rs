@@ -254,15 +254,20 @@ fn a_profile_from_before_runs_on_from_now_unless_that_is_turned_off_again(cx: &m
         state::update(cx, |s| {
             s.startup.keep_in_tray = false;
             s.start_folder = StartFolder::Home;
+            s.folder.show_readme = true;
+            s.quick_shortcut = Some("Ctrl+Alt+F".into());
         });
         crate::choose_for_files(false, cx);
         assert_eq!(chosen(cx), (true, StartFolder::ThisPc));
+        assert!(state::settings(cx).quick_shortcut.is_none() && !state::settings(cx).folder.show_readme);
         state::update(cx, |s| {
+            s.folder.show_readme = true;
             s.startup.keep_in_tray = false;
             s.start_folder = StartFolder::Last;
         });
         crate::choose_for_files(false, cx);
         assert_eq!(chosen(cx), (false, StartFolder::Last));
+        assert!(state::settings(cx).folder.show_readme, "that is chosen now");
     });
 }
 
