@@ -22,6 +22,8 @@ Glint's crates changed in [patch 106](glint-patches.md).
 - Signing, with a throwaway key: `latest.json` and the signature hold under the check that the app makes, and a key that
   isn't the app's is refused.
 - `winget validate` accepts the manifests.
+- The draft of 0.1.0: where the setup and the portable zip were built, the update signature against the key in the app,
+  `latest.json` and a start of the portable copy.
 
 A review of the whole stage by someone who hadn't written it found thirteen things, all fixed. The ones that mattered:
 
@@ -30,8 +32,6 @@ A review of the whole stage by someone who hadn't written it found thirteen thin
   asking.
 - With an update waiting, GFiles didn't come back after a new language was chosen.
 - The first release would never have reached the Scoop bucket, and the workflow would have said that all was well.
-- The draft of 0.1.0: where the setup and the portable zip were built, the update signature against the key in the app,
-  `latest.json`, a start of the portable copy, and the winget manifests with `winget validate`.
 
 ## 2. Not checked yet
 
