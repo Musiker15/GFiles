@@ -156,6 +156,13 @@ fn folder_cases() -> Vec<Case> {
         turns!("thumbnails", preview.list_thumbnails, "true", "false"),
         turns!("stripes", list.stripes, "false", "true"),
         turns!("readme", folder.show_readme, "true", "false"),
+        (
+            "folder-head",
+            Do::Turn,
+            |cx| choices(cx).folder_head.to_string(),
+            "false",
+            "true",
+        ),
         habit!("click-files", click_opens_files, "false", "true"),
         habit!("click-folders", click_opens_folders, "false", "true"),
         habit!("check-boxes", check_boxes, "true", "false"),
@@ -229,6 +236,7 @@ fn general_cases() -> Vec<Case> {
         hides!("section-network", "network", hidden_sections),
         hides!("section-wsl", "wsl", hidden_sections),
         hides!("section-tags", "tags", hidden_sections),
+        hides!("section-searches", "searches", hidden_sections),
         hides!("menu-copy-path", "copy-path", menu_left_out),
         hides!("menu-pin", "pin", menu_left_out),
         hides!("menu-marks", "marks", menu_left_out),
@@ -439,8 +447,9 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         }
         let cases = cases(page);
         let mut rows = visual.update(|_, cx| page.own(cx));
-        // Each alias has a menu; `tests::aliases` tries them.
-        rows.retain(|(key, _)| !folds.contains(&key.as_str()) && !key.starts_with("alias-") && key != "themes");
+        // Those with a menu are tried on their own, the aliases in `tests::aliases`.
+        let menu = |key: &str| key.starts_with("alias-") || ["themes", "quick-search"].contains(&key);
+        rows.retain(|(key, _)| !folds.contains(&key.as_str()) && !menu(key));
         let mut rows: Vec<String> = rows.into_iter().map(|(key, _)| key).collect();
         let mut tested: Vec<String> = cases.iter().map(|case| case.0.to_string()).collect();
         rows.sort();
@@ -604,10 +613,7 @@ fn every_section_of_glint_is_on_one_page_or_replaced_for_a_reason() {
         assert!(reason.is_none_or(|why| why.len() > 10), "{section}");
         // Whoever asks for it gets to a page all the same: Glint's overview links to each.
         let page = SettingsPage::of_section(section);
-        assert!(
-            page.is_some() || *section == "file-dialogs",
-            "{section} leads somewhere"
-        );
+        assert!(page.is_some(), "{section} leads somewhere");
     }
     for (section, _) in REPLACED {
         assert!(Page::of_section(section).is_some(), "Glint has no {section}");
@@ -859,4 +865,29 @@ fn the_helper_for_win_e_is_offered_only_where_it_is_needed(cx: &mut TestAppConte
     show(&mut visual, &view, SettingsPage::Advanced);
     press(&mut visual, "win-e");
     assert!(visual.update(|_, cx| cx.global::<WinE>().on));
+}
+
+#[gpui_kit::test]
+fn the_keys_of_quick_search_are_pressed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    let key = |cx: &App| state::settings(cx).quick_shortcut.clone();
+    show(&mut visual, &view, SettingsPage::Search);
+    choose(&mut visual, "quick-search", 0);
+    visual.update(|_, cx| assert_eq!(key(cx), None, "off"));
+    choose(&mut visual, "quick-search", 1);
+    visual.update(crate::quick_keys::open);
+    frame(&mut visual);
+    let press = |visual: &mut VisualTestContext, keys: &str| {
+        visual.update(|window, cx| window.press(keys, cx));
+        frame(visual);
+    };
+    press(&mut visual, "shift-j");
+    assert!(glint::has_id(&mut visual, "fg-quick-refused"));
+    visual.update(|_, cx| assert_eq!(key(cx).as_deref(), Some("Ctrl+Alt+F")));
+    press(&mut visual, "ctrl-c");
+    visual.update(|_, cx| assert_eq!(key(cx).as_deref(), Some("Ctrl+Alt+F"), "or nobody could copy"));
+    press(&mut visual, "ctrl-shift-j");
+    visual.update(|_, cx| assert_eq!(key(cx).as_deref(), Some("Ctrl+Shift+J")));
+    assert!(!glint::has_id(&mut visual, "fg-quick-keys"), "that was all");
 }

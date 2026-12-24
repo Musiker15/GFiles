@@ -25,6 +25,8 @@ As of 23 December 2026. Stages 1, 2 and 3a are done.
   ([check](stage-3g-check.md)).
 - Themes you can make and pass on, a picture behind the window, and Windows 11's materials
   ([check](stage-3h-check.md)).
+- Saved searches, quick search from any program, and GFiles in the Open and Save dialogs of other programs, the last two
+  once you switch them on ([check](stage-3i-check.md)).
 - Keys and buttons of the toolbar that you can change, and a bar that filters the list ([check](stage-3e-check.md)).
 - New folder, cut, copy, paste, rename and delete, with undo and an optional copy queue.
 - Your tabs, split ones included, the window's place and the sidebar's width come back at the next start.
@@ -48,14 +50,6 @@ As of 23 December 2026. Stages 1, 2 and 3a are done.
 This is every gap we know of, checked against the code on 23 December 2026, under the stage that is to close it. If one of
 the smaller gaps turns out to have no good fix, it moves to the last list with the reason.
 
-
-### Stage 3i: other programs' dialogs, and the rest of Glint
-
-- The Open and Save dialogs of other programs stay Windows' own.
-- Saved searches, a bar over the results, and Quick search from any app.
-- A head over each folder with filters by kind, and the folder's README over its files.
-- The gallery's years and months at the side.
-- Following XYplorer's tags as they change.
 
 ### Stage 3j: smaller gaps
 
@@ -138,8 +132,8 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3f | Up to six panes in a tab, menus for tabs, tabs that go into a window of their own, two panes in new tabs, a small window in front, the taskbar's list, `Win+E` while GFiles doesn't run ([check](stage-3f-check.md)) | done |
 | 3g | The Shelf, folder aliases, a library's folders as one list, a sidebar you can rearrange, folders and groups of panes pinned to it ([check](stage-3g-check.md)) | done |
 | 3h | Themes you can make and pass on, a picture behind the window, Mica, Mica Alt and acrylic ([check](stage-3h-check.md)) | done |
-| 3i | GFiles in the Open and Save dialogs of other programs, and what else Glint has and GFiles doesn't | next |
-| 3j | The smaller gaps from the check notes | planned |
+| 3i | GFiles in the Open and Save dialogs of other programs, quick search from any program, saved searches, a head and the README over a folder, the gallery's months, XYplorer's tags ([check](stage-3i-check.md)) | done |
+| 3j | The smaller gaps from the check notes | next |
 | 4 | The first release: installer, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
 | 5 | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles, extensions, and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | planned |
 

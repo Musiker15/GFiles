@@ -19,7 +19,7 @@ use glint_win::file_dialog::{Look, look};
 use glint_win::process::image_path;
 use glint_win::sync::NamedMutex;
 use glint_win::window::{Hwnd, each_top_level};
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io::{self, BufRead as _, BufReader, Read};
 use std::ops::ControlFlow;
 use std::path::PathBuf;
@@ -323,7 +323,8 @@ fn leave(dialog: Hwnd) {
     dialog.bring_to_front();
 }
 
-/// Shows the dialogs again that are hidden for a Glint that has ended, as after a crash.
+/// Shows the dialogs again that are hidden for a Glint that has ended, as after a crash. One that Glint or an app
+/// made of its parts has in hand, beside which this one runs, is that one's.
 fn heal() {
     let mut forgotten = Vec::new();
     each_top_level(|window| {
@@ -341,5 +342,13 @@ fn is_glint(process: usize) -> bool {
     u32::try_from(process)
         .ok()
         .and_then(dialogs::program_name)
-        .is_some_and(|name| name.eq_ignore_ascii_case(dialogs::program()))
+        .is_some_and(|name| stands_in(&name))
+}
+
+/// The programs that stand in for dialogs with the same mark.
+const STAND_INS: [&str; 2] = ["Glint.exe", "GFiles.exe"];
+
+/// Whether the program of this name is one of them, or this one under another name.
+fn stands_in(program: &OsStr) -> bool {
+    program.eq_ignore_ascii_case(dialogs::program()) || STAND_INS.iter().any(|one| program.eq_ignore_ascii_case(one))
 }

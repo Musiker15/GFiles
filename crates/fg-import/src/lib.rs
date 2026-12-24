@@ -29,7 +29,7 @@ pub use colors::{
 };
 pub use follow::{Followed, FollowedLayouts, follow, follow_layouts};
 pub use found::{find, packages, read};
-pub use keys::{ALSO, Takes};
+pub use keys::{ALSO, Takes, types_with_alt_gr};
 pub use layouts::FolderLayout;
 pub use marks::{Marked, Planned, plan, to_export};
 pub use settings::{Change, Choices, Group, Mapped, Set, WindowLook, Without, habits_of_files, map};

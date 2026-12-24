@@ -14,7 +14,7 @@ use glint_explorer::core_bridge::MAIN;
 use glint_explorer::explorer::{AfterRename, Explorer, ExplorerEvent, OPENED_UNASKED, Request, TabId, Wider};
 use glint_explorer::persistence;
 use glint_explorer::platform::dragdrop::{self, DragEnd, Offer};
-use glint_explorer::platform::{launch, secondary};
+use glint_explorer::platform::{file_dialog, launch, secondary};
 use glint_kit::kit::prelude::*;
 use glint_kit::stage::Anchor;
 use glint_kit::t;
@@ -246,7 +246,7 @@ impl FilesWindow {
                 } else {
                     entries.retain(|entry| !entry.dir);
                 }
-                if entries.len() > OPENED_UNASKED {
+                if entries.len() > OPENED_UNASKED && !file_dialog::is_one(cx) {
                     Self::open_many(entries, window, cx);
                 } else if !entries.is_empty() {
                     explorer(cx, |e, cx| e.open_entries(&entries, cx));

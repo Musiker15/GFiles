@@ -181,6 +181,14 @@ impl Explorer {
 
     /// Opens each of `entries`, as a double-click on it does ([`Explorer::open_entry`]).
     pub fn open_entries(&mut self, entries: &[FileEntry], cx: &mut Context<Self>) {
+        if self.choosing().is_some() && entries.len() > 1 {
+            // The dialog takes them together, and one of them alone would be its answer.
+            let files = entries
+                .iter()
+                .filter(|entry| !entry.dir && !is_recycled(entry) && !is_closed(entry));
+            Self::choose(files.cloned().collect(), cx).detach();
+            return;
+        }
         for entry in entries {
             self.open_entry(entry, cx).detach();
         }

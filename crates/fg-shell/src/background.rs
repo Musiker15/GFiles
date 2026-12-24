@@ -2,8 +2,7 @@
 //! Files does unless told otherwise (`Services/Settings/GeneralSettingsService.cs`, `LeaveAppRunning`): closing hides the
 //! window, and the icon in the notification area, Win+E or another start brings it back.
 
-use crate::compact;
-use crate::{NAME, notices};
+use crate::{NAME, answering, compact, notices, quick};
 use async_channel::Sender;
 use fg_views::closing;
 use fg_views::properties::when_saved;
@@ -12,6 +11,7 @@ use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_views::components::quick_search;
 use glint_win::window::Hwnd;
 use std::sync::{Arc, OnceLock};
 
@@ -37,6 +37,9 @@ pub(crate) fn reveal() {
 
 /// Whether `window` closes for good. Its place is kept either way.
 pub(crate) fn may_close(window: &mut Window, cx: &mut App) -> bool {
+    if let Some(may) = answering::may_close(window, cx) {
+        return may;
+    }
     let hwnd = core_bridge::hwnd_of(window);
     if let Some(hwnd) = hwnd {
         compact::save_place(hwnd);
@@ -92,24 +95,36 @@ pub(crate) fn quit(cx: &mut App) {
     }
 }
 
+/// What the icon and the key of quick search ask of GPUI, from outside it.
+enum Asks {
+    Search,
+    Quit,
+}
+
 /// Puts the icon there and follows the settings about it. `in_tray` is a start with `--tray`: it keeps the icon for this
 /// run even if the settings say otherwise, as nothing else shows that the app runs.
 pub(crate) fn start(cx: &mut App, in_tray: bool) {
-    let (asks, heard) = async_channel::unbounded::<()>();
+    let (asks, heard) = async_channel::unbounded::<Asks>();
+    let search = asks.clone();
     let ready = tray::init(tray::Callbacks {
         open_main: Arc::new(reveal),
-        quick_search: None,
-        quit: Arc::new(move || {
+        quick_search: Some(Arc::new(move || {
             // Nothing listens any more only as the app quits.
-            asks.try_send(()).ok();
+            search.try_send(Asks::Search).ok();
+        })),
+        quit: Arc::new(move || {
+            asks.try_send(Asks::Quit).ok();
         }),
     });
     if !ready {
         glint_core::crash::note(format_args!("Windows refused the window of {NAME}'s icon"));
     }
     cx.spawn(async move |cx| {
-        while heard.recv().await.is_ok() {
-            cx.update(quit);
+        while let Ok(ask) = heard.recv().await {
+            cx.update(|cx| match ask {
+                Asks::Search => quick_search::toggle(cx),
+                Asks::Quit => quit(cx),
+            });
         }
     })
     .detach();
@@ -122,6 +137,8 @@ pub(crate) fn start(cx: &mut App, in_tray: bool) {
     cx.observe_global::<state::UiState>(move |cx| apply(cx, in_tray, tray::set_tray))
         .detach();
     follow_start_with_windows(cx, glint_core::installed_by_setup(), tray::set_start_with_windows);
+    quick::init(cx);
+    quick::follow_key(cx, glint_core::portable::is_portable(), tray::set_hotkey);
 }
 
 /// What the icon's settings came to when they were last applied.

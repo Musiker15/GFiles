@@ -102,6 +102,9 @@ merged, everything on this list has to be carried forward.
 | 92 | glint-model, glint-explorer, glint-views | `merged.rs`, `explorer/core_source.rs`, `explorer/nav/reload.rs`, `explorer/open.rs`, `explorer/model.rs`, `components/address_bar/mod.rs` | A file that stands for several folders is listed as one folder, once the app says how it is read | Windows' libraries open as in Files | no |
 | 93 | glint-kit | `theme.rs`, `theme/turn.rs` | An app says which material the window has, and how much of its color lies over it (`set_material_hook`) | GFiles has acrylic and plain Mica too | no |
 | 94 | glint-kit | `art/emblem.rs` | The Recycle Bin's icon is lighter in the dark | It was hard to see | no |
+| 95 | glint-ui, glint-views | `marks_follow.rs` moved from `glint-ui` to `glint-views`, `lib.rs`, `startup.rs` | Following XYplorer's marks takes the type of the window's view | GFiles has a window of its own and follows them too | no |
+| 96 | glint-core | `file_dialog.rs` | A dialog that Glint or GFiles has in hand isn't taken for a forgotten one by the other | Whichever started second would have shown Windows' dialog beside the window that answers it | no |
+| 97 | glint-explorer | `explorer/open.rs`, `explorer/choose.rs` | Several files opened at once are given to a program's dialog together, and an app can ask what the dialog lists | "Open all" on a tag gave the program one file | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

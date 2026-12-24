@@ -317,6 +317,19 @@ fn a_dialog_hidden_for_a_glint_that_has_ended_is_found_and_seen_again() {
 }
 
 #[test]
+fn an_app_of_glints_parts_beside_this_one_keeps_its_dialogs() {
+    for (program, keeps) in [
+        ("GLINT.exe", true),
+        ("GFiles.exe", true),
+        ("explorer.exe", false),
+        ("", false),
+    ] {
+        assert_eq!(stands_in(OsStr::new(program)), keeps, "{program}");
+    }
+    assert!(stands_in(dialogs::program()), "whatever this one is called");
+}
+
+#[test]
 fn the_end_of_a_dialog_is_heard() {
     let at = Folder::new("gone");
     answered(Pick::Folders { multiple: false }, &at.0, |dialog| {

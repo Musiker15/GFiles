@@ -3,7 +3,9 @@
 use crate::toolbar::{Stands, ToolItem, Toolbar};
 use serde_json::Value;
 use std::collections::BTreeMap;
-use windows::Win32::UI::Input::KeyboardAndMouse::{MAPVK_VK_TO_CHAR, MapVirtualKeyW};
+use windows::Win32::UI::Input::KeyboardAndMouse::{
+    GetKeyboardLayout, MAPVK_VK_TO_CHAR, MapVirtualKeyW, ToUnicodeEx, VK_CONTROL, VK_MENU,
+};
 
 /// What Files calls a command that is another one here: it tells apart what the same key or button does, or where a menu
 /// was.
@@ -178,11 +180,45 @@ fn character(code: u32) -> Option<char> {
     char::from_u32(sign & 0xFFFF).filter(|sign| !sign.is_control())
 }
 
+/// Whether the key with this number types something with Alt Gr, on the keyboard Windows is set to. Windows can't tell that
+/// from Ctrl and Alt.
+#[must_use]
+pub fn types_with_alt_gr(code: u32) -> bool {
+    /// Leaves the keyboard's state as it is.
+    const LEAVE_STATE: u32 = 4;
+    let mut held = [0u8; 256];
+    held[usize::from(VK_CONTROL.0)] = 0x80;
+    held[usize::from(VK_MENU.0)] = 0x80;
+    let mut typed = [0u16; 8];
+    // SAFETY: the arrays are locals of the sizes Windows asks for, and the rest are numbers.
+    let signs = unsafe {
+        let layout = GetKeyboardLayout(0);
+        ToUnicodeEx(code, 0, &held, &mut typed, LEAVE_STATE, Some(layout))
+    };
+    // Below zero it waits for another key, as the one for accents does.
+    signs != 0 && !char::from_u32(typed[0].into()).is_some_and(char::is_control)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::toolbar::read_toolbar;
     use serde_json::json;
+
+    #[test]
+    fn a_sign_of_alt_gr_is_known() {
+        let typed: String = (b'0'..=b'Z')
+            .filter(|code| types_with_alt_gr(u32::from(*code)))
+            .map(char::from)
+            .collect();
+        // SAFETY: numbers only.
+        let language = unsafe { GetKeyboardLayout(0) }.0 as usize & 0xFFFF;
+        match language {
+            0x0407 => assert_eq!(typed, "023789EMQ", "German"),
+            0x0409 => assert_eq!(typed, "", "English"),
+            _ => {}
+        }
+    }
 
     fn german(code: u32) -> Option<char> {
         match code {

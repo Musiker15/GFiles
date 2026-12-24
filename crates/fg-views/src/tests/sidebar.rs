@@ -15,7 +15,7 @@ use glint_kit::kit::prelude::*;
 use glint_model::location::Location;
 use glint_model::marks::Label;
 use glint_model::mosaic::{Side, Spot};
-use glint_model::store::AppState;
+use glint_model::store::{AppState, SavedSearch};
 use glint_query::MarksFilter;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
@@ -635,4 +635,63 @@ fn a_group_of_panes_is_pinned_and_opened_again(cx: &mut TestAppContext) {
     let panes = visual.update(|_, cx| explorer(cx).read(cx).on_screen().len());
     assert_eq!(panes, 2);
     assert!(there(&mut visual, id_of("fg-side-bar", &group)));
+}
+
+#[gpui_kit::test]
+fn a_saved_search_stands_in_the_sidebar_until_it_is_taken_out(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let build = |window: &mut Window, cx: &mut Context<Beside>| {
+        persistence::init_with(cx, AppState::default());
+        Beside {
+            side: cx.new(|cx| FilesSidebar::with_sources(Rc::new(FakeSources::default()), window, cx)),
+        }
+    };
+    let (mut visual, beside) = open(cx, &disk(), "C:\\Users", false, build);
+    let heading = id_of("fg-side", Section::Searches.key());
+    assert!(!there(&mut visual, heading.clone()), "nothing is saved");
+    let hide = |choices: &mut choices::Choices| {
+        choices.hidden_sections.insert(Section::Searches.key().into());
+    };
+    visual.update(|_, cx| choices::change(cx, hide));
+    let search = |folder: &str| SavedSearch {
+        query: "invoice".into(),
+        folder: Location::parse(folder),
+    };
+    let save = |visual: &mut VisualTestContext, folder: &str| {
+        let search = search(folder);
+        visual.update(|_, cx| persistence::update_app(cx, |app| app.toggle_saved_search(search)));
+        frame(visual);
+    };
+    save(&mut visual, "C:\\Users");
+    save(&mut visual, "C:\\Windows");
+    assert!(there(&mut visual, heading), "who saves one wants to see it");
+    let row = |folder: &str| {
+        let folder = Location::parse(folder).fold_key();
+        id_of(
+            "fg-side",
+            &format!("{}/search:{folder}:invoice", Section::Searches.key()),
+        )
+    };
+    let side = visual.update(|_, cx| beside.read(cx).side.clone());
+    let heard: Rc<RefCell<Vec<SavedSearch>>> = Rc::default();
+    let asked = heard.clone();
+    let listening = visual.update(|_, cx| {
+        cx.subscribe(&side, move |_, event: &FilesSidebarEvent, _| {
+            if let FilesSidebarEvent::Search(search) = event {
+                asked.borrow_mut().push(search.clone());
+            }
+        })
+    });
+    click(&mut visual, row("C:\\Windows"));
+    assert_eq!(*heard.borrow(), [search("C:\\Windows")], "it looks where it looked");
+    drop(listening);
+    // The key takes out the one it is on, not the other one of that name.
+    visual.update(|window, cx| {
+        window.focus(&side.read(cx).focus_handle(cx), cx);
+        window.press("delete", cx);
+    });
+    frame(&mut visual);
+    let left = visual.update(|_, cx| persistence::app(cx).expect("the state").saved_searches.clone());
+    assert_eq!(left, [search("C:\\Users")]);
+    assert!(!there(&mut visual, row("C:\\Windows")) && there(&mut visual, row("C:\\Users")));
 }

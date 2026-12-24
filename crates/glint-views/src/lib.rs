@@ -18,6 +18,7 @@ pub mod components;
 pub mod dialogs;
 pub mod drops;
 pub mod marking;
+pub mod marks_follow;
 pub mod notices;
 
 #[cfg(any(test, feature = "test-support"))]

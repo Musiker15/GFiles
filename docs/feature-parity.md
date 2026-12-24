@@ -224,13 +224,6 @@ comments, the copy queue and mounting disk images.
 
 Glint's own window shows some things that ours doesn't:
 
-- Saved searches, a bar over the results, and Quick search from any app.
-- A head over each folder with filters by kind, and the folder's README over its files.
-- The gallery's years and months at the side.
-- A wallpaper behind the window. The settings for it are there, but GFiles doesn't draw it.
-- The taskbar button's list of places and its progress bar.
-- Standing in for the Open and Save dialogs of other programs, and `Ctrl+Alt+G` to take such a dialog to the open folder.
-- Following XYplorer's tags as they change.
 - An updater.
 - A portable copy that keeps its settings beside the program. The code came with Glint 0.27, but nobody has tried it with
   GFiles, and there is no package for it.

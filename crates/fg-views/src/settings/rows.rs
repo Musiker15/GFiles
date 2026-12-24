@@ -24,10 +24,18 @@ const HINT_MOST: Rems = rems(36.);
 pub(super) type Act<T> = Rc<dyn Fn(T, &mut Window, &mut App)>;
 
 /// One value of a choice.
-pub(super) struct Pick {
+pub(crate) struct Pick {
     name: SharedString,
     chosen: bool,
     choose: Act<()>,
+}
+
+impl Pick {
+    /// Marked where it is what is `chosen` now.
+    pub(crate) fn chosen(mut self, chosen: bool) -> Self {
+        self.chosen = chosen;
+        self
+    }
 }
 
 /// What changes a setting.
@@ -51,7 +59,7 @@ pub(super) enum Control {
 }
 
 /// A setting.
-pub(super) struct Row {
+pub(crate) struct Row {
     /// Its word in the ids of its elements.
     pub(super) key: String,
     pub(super) label: SharedString,
@@ -80,12 +88,12 @@ impl Row {
         }
     }
 
-    pub(super) fn hint(mut self, hint: SharedString) -> Self {
+    pub(crate) fn hint(mut self, hint: SharedString) -> Self {
         self.hint = Some(hint);
         self
     }
 
-    pub(super) fn sign(mut self, sign: IconName) -> Self {
+    pub(crate) fn sign(mut self, sign: IconName) -> Self {
         self.sign = Some(sign);
         self
     }
@@ -172,7 +180,7 @@ pub(super) fn button(
 }
 
 /// A thing to do in a menu.
-pub(super) fn pick(name: SharedString, run: impl Fn(&mut Window, &mut App) + 'static) -> Pick {
+pub(crate) fn pick(name: SharedString, run: impl Fn(&mut Window, &mut App) + 'static) -> Pick {
     Pick {
         name,
         chosen: false,
@@ -181,7 +189,7 @@ pub(super) fn pick(name: SharedString, run: impl Fn(&mut Window, &mut App) + 'st
 }
 
 /// A row with a button that opens a menu.
-pub(super) fn menu(
+pub(crate) fn menu(
     key: impl Into<String>,
     label: SharedString,
     (name, sign): (SharedString, IconName),

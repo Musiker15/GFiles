@@ -21,7 +21,7 @@ fn has_room(window: &Window) -> bool {
 impl FilesWindow {
     /// Makes the Shelf when it is wanted and has room, and lets go of it when not.
     pub(crate) fn follow_shelf(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let shows = choices(cx).shelf && has_room(window);
+        let shows = choices(cx).shelf && has_room(window) && self.answers.is_none();
         if shows == self.shelf.is_some() {
             return;
         }

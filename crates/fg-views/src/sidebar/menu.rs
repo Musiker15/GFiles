@@ -5,6 +5,7 @@ use super::model::{Item, Row, Section, Target};
 use super::{FilesSidebar, place_of};
 use crate::choices::{self, choices};
 use crate::sidebar::FilesSidebarEvent;
+use crate::sources::opens_all;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -34,6 +35,8 @@ enum Wish {
     Show(SavedSearch),
     /// What this finds, opened.
     OpenAll(SavedSearch),
+    /// This saved search taken out.
+    Forget(Target),
 }
 
 /// The menu of the empty part: a check for each section.
@@ -73,12 +76,21 @@ fn of_group(id: &str) -> Vec<Node> {
     ]
 }
 
-/// The menu of a tag that `search` finds the files of.
-fn of_tag(search: SavedSearch) -> Vec<Node> {
+/// The menu of the saved search `target`, which is `search`.
+fn of_search(target: Target, search: SavedSearch) -> Vec<Node> {
     vec![
-        Entry::pick(t!("Show all"), IconName::Search, Wish::Show(search.clone())).node(),
-        Entry::pick(t!("Open all"), IconName::FolderOpen, Wish::OpenAll(search)).node(),
+        Entry::pick(t!("Open"), IconName::Search, Wish::Show(search)).node(),
+        Entry::pick(t!("Remove from the sidebar"), IconName::X, Wish::Forget(target)).node(),
     ]
+}
+
+/// The menu of a tag that `search` finds the files of.
+fn of_tag(search: SavedSearch, cx: &App) -> Vec<Node> {
+    let all =
+        opens_all(cx).then(|| Entry::pick(t!("Open all"), IconName::FolderOpen, Wish::OpenAll(search.clone())).node());
+    std::iter::once(Entry::pick(t!("Show all"), IconName::Search, Wish::Show(search)).node())
+        .chain(all)
+        .collect()
 }
 
 impl FilesSidebar {
@@ -95,6 +107,11 @@ impl FilesSidebar {
             | Some(Row::Heading {
                 section: Section::Home, ..
             }) => (all_sections(cx), t!("Sections of the sidebar")),
+            // They go with the dialog, and nothing of them is kept.
+            Some(Row::Heading {
+                section: Section::Open | Section::Used,
+                ..
+            }) => return,
             Some(Row::Heading { section, .. }) => {
                 let hide = t!("Hide {section}", section = Self::title(*section));
                 let step = |up: bool, name, sign| {
@@ -131,7 +148,11 @@ impl FilesSidebar {
                 ..
             }) => (of_group(id), name.clone().into()),
             Some(Row::Item { item, .. }) if Self::finds(item, cx).is_some() => {
-                let rows = Self::finds(item, cx).map(of_tag).unwrap_or_default();
+                let rows = Self::finds(item, cx).map(|search| match &item.target {
+                    target @ Target::Search { .. } => of_search(target.clone(), search),
+                    _ => of_tag(search, cx),
+                });
+                let rows = rows.unwrap_or_default();
                 (rows, item.name.clone().into())
             }
             Some(row) => {
@@ -169,6 +190,7 @@ impl FilesSidebar {
             }
             Some(Wish::Properties(file)) => menus::ask_for_properties(vec![file], window, cx),
             Some(Wish::Show(search)) => cx.emit(FilesSidebarEvent::Search(search)),
+            Some(Wish::Forget(target)) => Self::forget(&target, window, cx),
             Some(Wish::OpenAll(search)) => cx.emit(FilesSidebarEvent::OpenAll(search)),
             None => {}
         }

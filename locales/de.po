@@ -20471,6 +20471,54 @@ msgstr "Camouflage"
 msgid "No picture"
 msgstr "Kein Bild"
 
+#: crates/fg-*
+msgid "{query} in {place}"
+msgstr "{query} in {place}"
+
+#: crates/fg-*
+msgid "Show what is in the folder over the list"
+msgstr "Über der Liste zeigen, was im Ordner liegt"
+
+#: crates/fg-*
+msgid "Its name, what it holds, and a button for each kind that shows only that"
+msgstr "Name, Inhalt und für jede Art eine Schaltfläche, die nur diese zeigt"
+
+#: crates/fg-*
+msgid "Other keys…"
+msgstr "Andere Tasten…"
+
+#: crates/fg-*
+msgid "Another program has {shortcut}. Choose other keys."
+msgstr "{shortcut} gehört schon einem anderen Programm. Wählen Sie andere Tasten."
+
+#: crates/fg-*
+msgid "These keys open a small window over any program that finds files on every drive"
+msgstr "Diese Tasten öffnen in jedem Programm ein kleines Fenster, das Dateien auf allen Laufwerken findet"
+
+#: crates/fg-*
+msgid "Keys for quick search"
+msgstr "Tasten für die Schnellsuche"
+
+#: crates/fg-*
+msgid "These won't do. Hold Ctrl, Alt or the Windows key with a letter, a digit, Space or a function key."
+msgstr "Das geht nicht. Halten Sie Strg, Alt oder die Windows-Taste und drücken Sie dazu einen Buchstaben, eine Ziffer, die Leertaste oder eine Funktionstaste."
+
+#: crates/fg-*
+msgid "Press the keys now, all at once."
+msgstr "Drücken Sie jetzt alle Tasten gleichzeitig."
+
+#: crates/fg-*
+msgid "Used before in this program"
+msgstr "In diesem Programm schon verwendet"
+
+#: crates/fg-*
+msgid "These won't do. Hold Ctrl and Alt, or the Windows key, with a letter, a digit, Space or a function key."
+msgstr "Das geht nicht. Halten Sie Strg und Alt oder die Windows-Taste und drücken Sie dazu einen Buchstaben, eine Ziffer, die Leertaste oder eine Funktionstaste."
+
+#: crates/fg-*
+msgid "Other programs need these keys, and would lose them."
+msgstr "Andere Programme brauchen diese Tasten und könnten sie nicht mehr verwenden."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

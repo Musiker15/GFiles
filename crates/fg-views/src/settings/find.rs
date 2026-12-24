@@ -45,6 +45,11 @@ const WORDS: &[(&str, &str)] = &[
     ("section-network", "network sidebar shares nas"),
     ("section-wsl", "wsl sidebar linux"),
     ("section-tags", "tags sidebar labels"),
+    ("section-searches", "saved searches sidebar find"),
+    (
+        "folder-head",
+        "show what is in the folder over the list head header title filter kinds chips",
+    ),
     (
         "context-menu",
         "customize the context menu right-click right click entries hide items",
@@ -167,6 +172,7 @@ const WORDS: &[(&str, &str)] = &[
     ),
     ("sizes", "size format kb kib mb binary decimal units bytes"),
     ("dates", "date format time today relative ago iso universal"),
+    ("quick-search", "quick search shortcut keys hotkey global from anywhere"),
     ("one-click", "open items with a single click one mouse double"),
     ("click-files", "files open with a single click one mouse double"),
     ("click-folders", "folders open with a single click one mouse double"),
@@ -245,6 +251,8 @@ const OTHERS: &[(SettingsPage, &str, &str)] = &[
 
 /// Glint's settings that no page here has: a row of GFiles' own stands for them, or there is nothing they would change.
 pub const NOT_HERE: &[&str] = &[
+    // The row "Quick search" is, with its keys.
+    "Keyboard shortcut",
     // GFiles' own rows.
     "Reopen my tabs",
     "Show hidden items",
@@ -286,7 +294,7 @@ pub fn page_of(entry: &Entry) -> Option<SettingsPage> {
         (Page::Copying | Page::Cleanup | Page::Menu, _) => SettingsPage::Folders,
         (Page::Labels, _) => SettingsPage::Tags,
         (Page::Overview | Page::History, _) => SettingsPage::General,
-        (Page::Instant | Page::Find, _) | (Page::Quick, "Keyboard shortcut") => SettingsPage::Search,
+        (Page::Instant | Page::Find, _) => SettingsPage::Search,
         (Page::Tools | Page::Windows | Page::Quick, _) => SettingsPage::Advanced,
         (Page::About, _) => SettingsPage::About,
     })

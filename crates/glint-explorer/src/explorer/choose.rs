@@ -29,7 +29,8 @@ pub enum Choosing {
 
 impl Choosing {
     /// Whether `entry` is listed. A folder always is: the way to a file goes through it.
-    pub(super) fn lists(&self, entry: &FileEntry) -> bool {
+    #[must_use]
+    pub fn lists(&self, entry: &FileEntry) -> bool {
         entry.dir
             || match self {
                 Self::Folder => false,

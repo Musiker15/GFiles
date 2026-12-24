@@ -1,6 +1,7 @@
 //! The window's content, laid out as Files v4.4's (`Views/MainPage.xaml:112-204`): the tab bar in the title bar, the
 //! navigation toolbar, and under them the sidebar beside the page, which is a card with the command bar over it.
 
+use crate::answering::Answers;
 use crate::compact;
 use crate::git::{self, Hub};
 use crate::info_pane::WithInfo;
@@ -64,6 +65,8 @@ pub struct FilesWindow {
     /// The Shelf, while it shows.
     pub(crate) shelf: Option<Entity<Shelf>>,
     pub(crate) hop: Entity<HopOverlay>,
+    /// What the window has of its own while it answers a program's dialog.
+    pub(crate) answers: Option<Answers>,
     /// The list was asked to fit its columns.
     fitting: bool,
     /// The active tab, as of the last change to the tabs.
@@ -156,8 +159,8 @@ impl FilesWindow {
             }),
             // The status bar was, or something else that is kept beside the window's look.
             cx.observe_global_in::<choices::Chosen>(window, Self::chosen),
-            // The info pane was turned on or off.
-            cx.observe_global_in::<state::UiState>(window, Self::follow_info),
+            // The info pane was turned on or off, or the README over the files.
+            cx.observe_global_in::<state::UiState>(window, Self::follow_settings),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
                 this.on_nav(event, window, cx);
             }),
@@ -183,10 +186,11 @@ impl FilesWindow {
         pairs::make_room(pairs::has_room(window), cx);
         window.on_window_should_close(cx, background::may_close);
         closing::set_rule(cx, background::may_close);
-        cx.defer_in(window, Self::focus_files);
+        cx.defer_in(window, Self::focus_first);
+        let answers = Answers::new(window, cx);
         Self {
             focus: cx.focus_handle(),
-            tabs: cx.new(|cx| TabBar::new(window, cx)),
+            tabs: cx.new(|cx| TabBar::with_lead(answers.as_ref().map(|own| own.asking.clone().into()), window, cx)),
             nav,
             sidebar,
             sidebar_shown,
@@ -199,6 +203,7 @@ impl FilesWindow {
             queue,
             shelf: None,
             hop: cx.new(|cx| HopOverlay::new(window, cx)),
+            answers,
             fitting: false,
             active_tab: None,
             _drop_target: Self::take_drops(window, cx),
@@ -281,6 +286,7 @@ impl FilesWindow {
         let active = explorer::explorer(cx).read(cx).active_pane();
         for (&pane, views) in &mut self.panes {
             let changed = views.follow(window, cx);
+            views.follow_readme(cx);
             if pane == active && changed.is_some_and(|had_keyboard| had_keyboard || self.focus.is_focused(window)) {
                 cx.defer_in(window, Self::focus_files);
             }
@@ -290,6 +296,13 @@ impl FilesWindow {
         self.follow_git(cx);
         aliases::follow(false, cx);
         cx.notify();
+    }
+
+    fn follow_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.follow_info(window, cx);
+        for views in self.panes.values_mut() {
+            views.follow_readme(cx);
+        }
     }
 
     /// The bar that filters the list, with what is done about what it says, and about what changes the bar over it.
@@ -356,7 +369,7 @@ impl FilesWindow {
         let active = explorer::explorer(cx).read(cx).active_tab_id();
         if self.active_tab.replace(active) != Some(active) && !window.has_active_dialog(cx) {
             // Once the panes have followed too.
-            cx.defer_in(window, Self::focus_files);
+            cx.defer_in(window, Self::focus_first);
         }
     }
 
@@ -401,11 +414,16 @@ impl FilesWindow {
                     .min_h_0()
                     .children(self.views_of(pane).map(|views| views.view(cx))),
             )
-            .when(!Self::shows_home_in(pane, cx) && choices(cx).status_bar, |card| {
+            .when(self.has_status_line(pane, cx), |card| {
                 let git = self.views_of(pane).map(|views| views.git.clone());
                 card.child(status_line::status_line(pane, div().children(git), cx))
             })
             .into_any_element()
+    }
+
+    /// Whether pane `pane` has its status line. A window that answers a dialog has the dialog's strip instead.
+    fn has_status_line(&self, pane: usize, cx: &App) -> bool {
+        !Self::shows_home_in(pane, cx) && choices(cx).status_bar && self.answers.is_none()
     }
 
     fn page(&self, p: &FilesPalette, wide: bool, cx: &App) -> impl IntoElement {
@@ -471,7 +489,11 @@ impl Render for FilesWindow {
         let root = col()
             .id("fg-window")
             // Glint's keys are bound in its workspace's context.
-            .key_context("Workspace")
+            .key_context(if self.answers.is_some() {
+                "Workspace FileDialog"
+            } else {
+                "Workspace"
+            })
             .track_focus(&self.focus)
             .relative()
             .size_full()
@@ -496,6 +518,11 @@ impl Render for FilesWindow {
                         body.child(self.sidebar.clone())
                     })
                     .child(self.page(&p, pairs::has_room(window), cx)),
+            )
+            .children(
+                self.answers
+                    .as_ref()
+                    .map(|answers| div().flex_none().child(answers.strip.clone())),
             )
             // Over the page: the copy queue, while it has jobs.
             .child(self.queue.clone())

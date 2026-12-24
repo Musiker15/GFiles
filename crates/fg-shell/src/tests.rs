@@ -30,6 +30,7 @@ use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
 
 mod about;
+mod answering;
 mod background;
 mod commands;
 mod drives;
@@ -45,6 +46,7 @@ mod look;
 mod menu;
 mod pairs;
 mod properties;
+mod quick;
 mod session;
 mod settings;
 mod shelf;
@@ -57,6 +59,8 @@ thread_local! {
     static THUMBS: std::cell::RefCell<Option<Rc<dyn ThumbSource>>> = const { std::cell::RefCell::new(None) };
     /// What the next window opened has kept from last time; nothing without one.
     static SAVED: std::cell::RefCell<Option<AppState>> = const { std::cell::RefCell::new(None) };
+    /// The dialog of a program that the window answers.
+    static ASKED: std::cell::RefCell<Option<glint_core::file_dialog::Asked>> = const { std::cell::RefCell::new(None) };
     /// What of it the next window opened brings back; all without one.
     static RESTORE: std::cell::RefCell<Option<Restore>> = const { std::cell::RefCell::new(None) };
     /// The file the next windows opened read their look from; none keeps nothing.
@@ -202,6 +206,9 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         // Never Windows' own window.
         cx.set_global(crate::drives::Formats(|_, _, _| Task::ready(())));
         crate::look::init_at(cx, LOOK.take());
+        if let Some(asked) = ASKED.take() {
+            glint_explorer::platform::file_dialog::answer(cx, asked);
+        }
     });
     let source = disk.source();
     let (mut visual, files) = testing::open_window(cx, |window, cx| {

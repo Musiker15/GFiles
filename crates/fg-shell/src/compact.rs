@@ -5,7 +5,7 @@
 
 use crate::window::FilesWindow;
 use glint_explorer::core_bridge;
-use glint_explorer::platform::window_state;
+use glint_explorer::platform::{file_dialog, window_state};
 use glint_kit::interface_size;
 use glint_kit::kit::prelude::*;
 use glint_model::num::saturating_i32;
@@ -41,7 +41,8 @@ fn place(area: Rect, (width, height): (i32, i32), air: i32) -> Rect {
 
 /// Makes the window small and keeps it in front, or puts it back where it was.
 pub(crate) fn set(on: bool, window: &mut Window, cx: &mut Context<FilesWindow>) {
-    if on == is_on() || window.is_fullscreen() {
+    // The window of a program's dialog keeps its size for the next one.
+    if on == is_on() || window.is_fullscreen() || file_dialog::is_one(cx) {
         return;
     }
     let Some(hwnd) = core_bridge::hwnd_of(window) else {
