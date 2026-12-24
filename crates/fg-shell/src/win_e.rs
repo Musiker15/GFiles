@@ -60,6 +60,8 @@ pub(crate) fn is_running_helper(process: u32) -> bool {
 /// the key before this one, or gets the start like any other.
 pub fn run_helper() {
     let Some(_one) = alone() else { return };
+    // It waits for days, and would hold on to the folder all the while.
+    crate::leave_the_start_folder();
     let _mine = named(std::process::id());
     let Ok(exe) = std::env::current_exe() else { return };
     if !starts(RUN, &exe) {

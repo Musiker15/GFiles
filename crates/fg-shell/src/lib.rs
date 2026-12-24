@@ -120,6 +120,16 @@ pub fn name_the_app() {
     glint_core::set_install_mark(INSTALL_MARK);
 }
 
+/// Makes the user's folder the current one. Windows starts the app in its own folder, or in the one it was called from,
+/// lets nobody rename or remove a folder that is a process's current one, and hands it on to every program opened from
+/// here. Only after the command line was read: its folders can be relative to the one the app was started in.
+pub fn leave_the_start_folder() {
+    let Some(home) = std::env::home_dir() else { return };
+    if let Err(error) = std::env::set_current_dir(&home) {
+        glint_core::crash::note(format_args!("{NAME} stays in the folder it was started in: {error}"));
+    }
+}
+
 pub use again::wait_for_the_last;
 pub use answering::{answers_a_dialog, read_dialog};
 pub use integration::remove_integration;
