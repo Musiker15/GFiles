@@ -17,6 +17,7 @@ mod drives;
 mod events;
 mod file_actions;
 mod from_files;
+mod git;
 mod info_pane;
 mod integration;
 mod kept;

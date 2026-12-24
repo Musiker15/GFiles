@@ -2,6 +2,7 @@
 //! all ask here, and an action that doesn't fit does nothing.
 
 use super::FileAction;
+use crate::git::Place;
 use glint_model::entries::{FileEntry, is_archive_file};
 use glint_views::components::menus::on_disk;
 
@@ -12,6 +13,8 @@ pub(crate) struct Shown {
     pub folder: bool,
     /// Something of GFiles' own, where nothing is a file: the home page, the settings.
     pub nothing: bool,
+    /// What of Git it takes.
+    pub git: Place,
 }
 
 /// `Files.Shared/Helpers/FileExtensionHelpers.cs`
@@ -58,6 +61,8 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
         A::Slideshow => !one && files(PICTURES),
         A::Notepad => files(SCRIPTS),
         A::NewItem | A::NewShortcut | A::TerminalAsAdmin => shown.folder,
+        A::GitFetch | A::GitPull | A::GitPush | A::GitSync | A::GitNewBranch => shown.git == Place::Inside,
+        A::GitInit | A::GitClone => shown.git == Place::Outside,
         A::OpenLog | A::OpenLogFolder | A::OpenSettingsFile => true,
     }
 }
@@ -71,6 +76,7 @@ mod tests {
     const FOLDER: Shown = Shown {
         folder: true,
         nothing: false,
+        git: Place::None,
     };
 
     const EXTRACTS: [FileAction; 4] = [

@@ -22,6 +22,7 @@ fg-theme = { path = "../fg-theme" }
 fg-views = { path = "../fg-views" }
 windows-registry = { workspace = true }
 fg-properties = { path = "../fg-properties" }
+fg-git = { path = "../fg-git" }
 fg-import = { path = "../fg-import" }
 fg-actions = { path = "../fg-actions" }
 async-channel = "2"

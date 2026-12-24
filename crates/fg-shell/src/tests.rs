@@ -36,6 +36,7 @@ mod drives;
 mod drops;
 mod file_actions;
 mod from_files;
+mod git;
 mod info;
 mod integration;
 mod launches;
@@ -62,6 +63,8 @@ thread_local! {
     static WINDOW: std::cell::RefCell<Option<WeakEntity<FilesWindow>>> = const { std::cell::RefCell::new(None) };
     /// What has a tag, whichever it is.
     static MARKED: std::cell::RefCell<Marked> = std::cell::RefCell::default();
+    /// The Git of the next window opened; none finds no repository.
+    static GIT: std::cell::RefCell<Option<Arc<dyn crate::git::Backend>>> = const { std::cell::RefCell::new(None) };
     /// How often the recent files were asked for.
     static RECENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -91,6 +94,50 @@ impl Sources for NoSources {
     }
     fn marked(&self, _: &str, _: usize, _: bool, _: Vec<String>) -> Fut<Marked> {
         Box::pin(std::future::ready(MARKED.with_borrow(Clone::clone)))
+    }
+}
+
+/// No repository anywhere.
+struct NoGit;
+
+impl crate::git::Backend for NoGit {
+    fn installed(&self) -> bool {
+        false
+    }
+    fn version(&self) -> Option<String> {
+        None
+    }
+    fn look(&self, _: &Path) -> Option<crate::git::Look> {
+        None
+    }
+    fn current(&self, _: &fg_git::Repo) -> Result<Option<fg_git::Branch>, fg_git::Error> {
+        Ok(None)
+    }
+    fn branches(&self, _: &fg_git::Repo) -> Result<Vec<fg_git::Branch>, fg_git::Error> {
+        Ok(Vec::new())
+    }
+    fn uncommitted(&self, _: &fg_git::Repo) -> Result<usize, fg_git::Error> {
+        Ok(0)
+    }
+    fn act(
+        &self,
+        _: &fg_git::Repo,
+        _: &crate::git::Act,
+        _: &std::sync::atomic::AtomicBool,
+        _: &mut dyn FnMut(fg_git::Progress),
+    ) -> Result<fg_git::Moved, fg_git::Error> {
+        Err(fg_git::Error::Stopped)
+    }
+    fn init(&self, _: &Path) -> Result<(), fg_git::Error> {
+        Err(fg_git::Error::Stopped)
+    }
+    fn clone_repo(
+        &self,
+        _: &fg_git::Clone,
+        _: &std::sync::atomic::AtomicBool,
+        _: &mut dyn FnMut(fg_git::Progress),
+    ) -> Result<(), fg_git::Error> {
+        Err(fg_git::Error::Stopped)
     }
 }
 
@@ -140,6 +187,8 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::properties::init(cx);
         crate::drives::init(cx);
         crate::file_actions::rows::init(cx);
+        // Never the one of this PC.
+        crate::git::init_with(GIT.take().unwrap_or_else(|| Arc::new(NoGit)), cx);
         // Never Windows' own window.
         cx.set_global(crate::drives::Formats(|_, _, _| Task::ready(())));
         crate::look::init_at(cx, LOOK.take());
