@@ -168,6 +168,8 @@ await check("what's new goes on its own version only, and --listing swaps the sc
 await check("the listing file in the repository is within the Store's limits, and its screenshots are there", () => {
     assert.deepEqual(listingProblems(listing, (file) => existsSync(join(root, file))), []);
     assert.ok(listing["en-us"].screenshots.length <= LIMITS.screenshots);
+    // A release goes to the Store by itself, and with it what's new.
+    assert.equal(listing.whatsNew.version, version, "whatsNew in crates/fg-app/msix/listing.json is about another version than the app's");
     const long = { "en-us": { features: ["x".repeat(201)], screenshots: [{ file: "a.jpg", caption: "y".repeat(201) }] }, whatsNew: { version: "1.0.0", "en-us": "z".repeat(1501) } };
     assert.equal(listingProblems(long).length, 4);
     assert.deepEqual(statusLines({ errors: [{ code: "InvalidState", details: "No." }], warnings: [], certificationReports: [] }), ["  ✗ InvalidState: No."]);
