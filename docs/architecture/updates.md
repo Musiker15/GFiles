@@ -3,7 +3,7 @@
 GFiles has Glint's updater. It works the way a browser's does, so that nobody has to think about it. The code is `crates/glint-updater`, a crate that both programs use, and this page says "Glint" where it describes that code. What is GFiles' own is in `crates/fg-shell/src/updates.rs`:
 
 - **Where it looks.** `GFILES` names the releases of this repository, their `latest.json` and GFiles' version, which is that of `crates/fg-app` and `crates/fg-shell`. The version of the workspace is Glint's.
-- **The key.** `PUBLIC_KEY` is GFiles' own. While it is empty GFiles looks for nothing, and **Settings → Info** says so. [releasing.md](../releasing.md#the-update-key) says how to make it.
+- **The key.** `PUBLIC_KEY` is GFiles' own. With an empty one GFiles would look for nothing, and **Settings → Info** would say so. [releasing.md](../releasing.md#the-update-key) says how the key is made.
 - **Which copies install updates themselves.** Those with the setup program's `uninstall.exe` beside them. A copy that `scripts/install.ps1` built says that there is a newer version, and no more.
 - **What it asks first.** Glint waits for a running file operation. GFiles asks at once, since the setup closes every window (`confirm`). It also asks when another window is open, or when GFiles stands in for another program's Open or Save dialog, and nothing installs by itself meanwhile. Such a process holds a name with its id, by which the first one tells it from its own helpers (`has_a_window`).
 - **The helper for Win+E** runs all the time and is no reason to wait (`in_background`). The setup ends it and starts it again.

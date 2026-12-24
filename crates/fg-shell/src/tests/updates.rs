@@ -42,6 +42,7 @@ fn updates_are_our_own() {
         assert!(address.contains("/Musiker15/GFiles/"), "{address}");
     }
     assert!(ours.releases.starts_with(crate::REPOSITORY));
+    assert!(!ours.public_key.is_empty(), "without a key nothing is looked for");
     assert_ne!(ours.public_key, GLINT.public_key);
     assert_ne!(ours.scoop, GLINT.scoop);
     assert_eq!(ours.version, env!("CARGO_PKG_VERSION"));

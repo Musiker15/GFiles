@@ -125,8 +125,7 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
       names stay, because `docs/features.md` and `crates/glint/msix/listing.json` use them.
 - [x] A setup program ([README](../crates/fg-app/installer/README.md)) and a [portable zip](portable.md).
 - [x] An updater ([how it works](architecture/updates.md)).
-- [ ] The update key. Until its public half is in `crates/fg-shell/src/updates.rs`, GFiles looks for no updates
-      ([how to make it](releasing.md#the-update-key)).
+- [x] The update key ([how it was made](releasing.md#the-update-key)).
 - [x] A public repository. Nobody can download an update, a winget package or a Scoop package from a private one.
 - [ ] GFiles in winget and Scoop. The workflow and the manifests are there (`.github/workflows/packages.yml`,
       `scripts/packages.mjs`). It needs a Scoop bucket, `Musiker15/scoop-bucket`, and the secrets `SCOOP_BUCKET_KEY` and

@@ -15,7 +15,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkSignature, publicKeyText, signatureOf, trustedComment, unlockSecretKey } from "./minisign.mjs";
+import { checkSignature, parsePublicKey, publicKeyText, signatureOf, trustedComment, unlockSecretKey } from "./minisign.mjs";
+import { KEY_PLACE, updatePubkey } from "./project.mjs";
 
 const vectors = join(import.meta.dirname, "test-vectors");
 const file = join(vectors, "stand-in.exe");
@@ -88,5 +89,6 @@ for (const [label, name, password] of [["a key with a password", "pw", "w14-test
         check("no password is refused for a key that has one", () => assert.throws(() => unlockSecretKey(keyText, ""), /incorrect updater private key password/));
     }
 }
+check(`${KEY_PLACE} is a public key`, () => assert.ok(parsePublicKey(updatePubkey())));
 check("text that isn't a key is refused", () => assert.throws(() => unlockSecretKey("not a key", ""), /isn't a minisign key/));
 console.log(`\n${checks} checks passed: minisign.mjs writes what tauri signer sign writes, and what the app verifies.`);
