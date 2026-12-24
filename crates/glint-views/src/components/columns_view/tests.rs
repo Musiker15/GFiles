@@ -46,6 +46,18 @@ struct Rig {
     disk: FakeDisk,
 }
 
+/// The first column's listing comes after the first frame, and the last one may never have any.
+#[gpui_kit::test]
+fn the_folders_icons_are_asked_for_once_each_listing_is_there(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = setup(cx, false);
+    settle(&mut rig.visual);
+    rig.visual.update(TestWindowExt::render_frame);
+    let asked = rig.view.read_with(&rig.visual, |view, _| view.icons_of);
+    let listed = asked.map(|of| of.listed.map(|(_, came)| came));
+    assert_eq!(listed.map(|[parent, _]| parent), Some(true));
+}
+
 fn settle(visual: &mut VisualTestContext) {
     for _ in 0..30 {
         visual.run_until_parked();

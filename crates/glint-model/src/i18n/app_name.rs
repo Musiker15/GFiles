@@ -41,7 +41,13 @@ pub fn set_own_texts(texts: &'static [(&'static str, &'static str)]) -> bool {
 
 /// The app's own words for `english`, if there are any. Only texts that name a way through the settings can have some.
 fn own_text(english: &str) -> Option<&'static str> {
-    let texts = OWN_TEXTS.get().filter(|_| english.contains('→'))?;
+    own_in(OWN_TEXTS.get()?, english)
+}
+
+fn own_in(texts: &[(&'static str, &'static str)], english: &str) -> Option<&'static str> {
+    if !english.contains('→') {
+        return None;
+    }
     texts.iter().find(|(text, _)| *text == english).map(|(_, own)| *own)
 }
 
@@ -142,6 +148,14 @@ mod tests {
             assert_eq!(renamed(glint, "GFiles"), ours);
         }
         assert_eq!(renamed("Glint's, Glints", "Prism"), "Prism's, Prisms");
+    }
+
+    #[test]
+    fn an_app_names_its_own_pages() {
+        let texts = [("Settings → Tools installs it.", "Settings → Advanced installs it.")];
+        assert_eq!(own_in(&texts, texts[0].0), Some(texts[0].1));
+        assert_eq!(own_in(&texts, "Settings → Other"), None);
+        assert_eq!(own_in(&[("Tools", "Advanced")], "Tools"), None, "it names no way there");
     }
 
     #[test]

@@ -193,6 +193,13 @@ pub(super) struct InsideJob {
     seen: HashSet<String>,
     /// The files of `seen` that the search's filters refused: their lines in any later batch are left out too.
     refused: HashSet<String>,
+    /// The most lines to show, where there is a limit.
+    limit: Option<usize>,
+    /// Whether the search asks something of marks. Most lines are refused then, so the limit counts those that are left,
+    /// and core, which knows nothing of marks, is stopped once it is reached.
+    by_marks: bool,
+    /// The lines core has named, the refused ones too: those are what its own limit counts.
+    named: usize,
     /// The start, which asks core to begin. Dropped with the job.
     _starting: Task<()>,
 }
@@ -280,6 +287,7 @@ impl Explorer {
         };
         let (find_id, scope) = (find.id, find.scope.clone());
         let words = inside_words(&find.query);
+        let by_marks = !inside_marks(&find.query).is_empty();
         if words.is_empty() || !can_search_inside(&scope) {
             return;
         }
@@ -289,6 +297,10 @@ impl Explorer {
         let options = crate::persistence::app(cx).map(|app| app.options).unwrap_or_default();
         self.searching.inside_serial += 1;
         let id = format!("in-{:x}-{}", std::process::id(), self.searching.inside_serial);
+        let limit = prefs
+            .inside_max_results
+            .filter(|max| !wider.unlimited && *max > 0)
+            .and_then(|max| usize::try_from(max).ok());
         let request = InsideRequest {
             id: id.clone(),
             query: words.clone(),
@@ -301,11 +313,7 @@ impl Explorer {
                 prefs.inside_exclusions.clone()
             },
             everything: wider.skip_nothing,
-            max_results: if wider.unlimited {
-                None
-            } else {
-                prefs.inside_max_results.and_then(|max| usize::try_from(max).ok())
-            },
+            max_results: limit.filter(|_| !by_marks),
         };
         self.update_tab(tab, |t| {
             if let Some(find) = &mut t.find {
@@ -343,6 +351,9 @@ impl Explorer {
             started: cx.background_executor().now(),
             seen: HashSet::new(),
             refused: HashSet::new(),
+            limit,
+            by_marks,
+            named: 0,
             _starting: starting,
         });
         self.rebuild_rows(tab, cx);
@@ -564,6 +575,13 @@ impl Explorer {
             return;
         };
         let (tab, find_id, started) = (job.tab, job.find, job.started);
+        let (limit, by_marks) = (job.limit, job.by_marks);
+        for said in &heard.said {
+            if let Said::Matches(found) = said {
+                job.named += found.len();
+            }
+        }
+        let named = job.named;
         // A file is read once, in the batch that first names it, so the job keeps those refused for the batches after.
         job.refused.extend(batch.refused);
         let refused = std::mem::take(&mut job.refused);
@@ -618,14 +636,18 @@ impl Explorer {
         if core_took.is_some() {
             run.inside.took = core_took;
         }
-        let limit = Prefs::one(cx, |s| s.max_results).and_then(|max| usize::try_from(max).ok());
+        let reached = limit.is_some_and(|limit| if by_marks { matches >= limit } else { named >= limit });
+        if by_marks && reached && ended.is_none() {
+            self.source.inside_cancel();
+            ended = Some(None);
+        }
         let ends = ended.is_some();
         if let Some(error) = ended {
             run.inside.running = false;
             if run.inside.took.is_none() {
                 run.inside.took = Some(since(started, cx));
             }
-            run.inside.limited = limit.is_some_and(|limit| matches >= limit);
+            run.inside.limited = reached;
             if error.is_some() {
                 run.inside.error = error;
             }

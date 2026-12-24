@@ -128,8 +128,9 @@ fn decimal_sign() -> &'static str {
     })
 }
 
-/// [`fixed`] with the sign that numbers have.
-fn signed(x: f64, digits: usize) -> String {
+/// [`fixed`] with the decimal sign that numbers have here.
+#[must_use]
+pub fn decimal(x: f64, digits: usize) -> String {
     let text = fixed(x, digits);
     match decimal_sign() {
         "." => text,
@@ -235,11 +236,11 @@ fn plural_sentence_in(
 #[must_use]
 pub fn format_duration(ms: f64) -> String {
     let text = if ms < 10.0 {
-        format!("{} ms", signed(ms, 1))
+        format!("{} ms", decimal(ms, 1))
     } else if ms < 1000.0 {
         format!("{} ms", ms.round())
     } else {
-        format!("{} s", signed(ms / 1000.0, 2))
+        format!("{} s", decimal(ms / 1000.0, 2))
     };
     in_order(text, crate::i18n::current())
 }

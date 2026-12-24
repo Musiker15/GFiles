@@ -844,3 +844,45 @@ fn what_is_asked_of_labels_is_asked_of_the_files_found_inside_too(cx: &mut TestA
         assert_eq!(found, [wanted], "{query}");
     }
 }
+
+/// Core counts lines and knows no labels: with its limit, the files without the label would use it up.
+#[gpui_kit::test]
+fn with_a_label_the_limit_counts_what_is_shown(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    cx.executor().allow_parking();
+    let r = rig(cx);
+    cx.update(|cx| {
+        tags::init_with(cx, std::sync::Arc::new(OneLabel));
+        crate::state::update(cx, |settings| settings.max_results = Some(2));
+    });
+    r.go(cx, "C:\\proj\\src");
+    r.find(cx, "needle", &Wider::default());
+    assert_eq!(
+        r.disk.inside_searches().last().expect("a search").1.max_results,
+        Some(2)
+    );
+    r.find(cx, "needle label:\"paid bills\"", &Wider::default());
+    assert_eq!(r.disk.inside_searches().last().expect("a search").1.max_results, None);
+    let hear = |cx: &mut TestAppContext, file: &str, lines: u64| {
+        let found = (1..=lines)
+            .map(|line| inside_match(file, "needle();\n", line, 0, 6))
+            .collect();
+        let event = inside_event(&r.inside_id(), glint_core::TextSaid::Matches(found));
+        r.explorer.update(cx, |e, cx| e.inside_heard(&event, cx));
+        let from = std::time::Instant::now();
+        while !r.explorer.read_with(cx, |e, _| e.inside_idle()) {
+            assert!(from.elapsed() < Duration::from_secs(20), "the files come");
+            std::thread::sleep(Duration::from_millis(5));
+            cx.run_until_parked();
+        }
+    };
+    hear(cx, "C:\\proj\\src\\lib.rs", 5);
+    let run = r.run_of(cx);
+    assert!(run.inside.running && run.inside.matches == 0, "none of them has it");
+    hear(cx, "C:\\proj\\src\\main.rs", 3);
+    let run = r.run_of(cx);
+    assert!(
+        !run.inside.running && run.inside.limited,
+        "that is enough, and it says so"
+    );
+}

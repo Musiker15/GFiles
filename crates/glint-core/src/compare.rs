@@ -90,6 +90,7 @@ pub async fn compare_folders(
     contents: bool,
     hidden: bool,
     exclude: Vec<String>,
+    left_out: LeftOut,
 ) -> Result<FolderDiff, Error> {
     let mine = LATEST.fetch_add(1, Ordering::Relaxed) + 1;
     spawn_blocking(move || {
@@ -99,7 +100,7 @@ pub async fn compare_folders(
             contents,
             hidden,
             exclude: exclude.iter().map(|e| e.to_lowercase()).collect(),
-            left_out: LeftOut::now(),
+            left_out,
             stop: &stop,
         };
         compare(&left, &right, &options)

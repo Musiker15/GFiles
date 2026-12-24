@@ -43,6 +43,15 @@ use std::sync::Arc;
 /// The most icons of folders that are asked for at once.
 const MOST_ICONS: usize = 500;
 
+/// What the side columns list, for asking for the folders' icons once.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct IconsOf {
+    /// The numbers of the listings, and whether they came.
+    listed: [(u64, bool); 2],
+    showing: (bool, LeftOut),
+    icons: i64,
+}
+
 /// Stands for the side columns' rows where pictures are asked for.
 struct Icons;
 
@@ -177,7 +186,7 @@ pub struct ColumnsView {
     inspector_watch: Vec<Subscription>,
     /// Who asks for the icons that folders in the side columns have of their own, and for which listings it did.
     icons: Entity<Icons>,
-    icons_of: Option<(u64, u64, bool, i64)>,
+    icons_of: Option<IconsOf>,
     icons_watch: Option<Subscription>,
     _subscriptions: Vec<Subscription>,
 }
@@ -434,8 +443,13 @@ impl ColumnsView {
 
     /// Asks for the icons that folders in the side columns have of their own, once for what they list.
     fn ask_for_icons(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let listed = self.parent.raw.is_some() && self.next.raw.is_some();
-        let of = (self.parent.seq, self.next.seq, listed, folder_icons());
+        // Each column's listing comes on its own, and one of them may have none.
+        let listed = |side: &Side| (side.seq, side.raw.is_some());
+        let of = IconsOf {
+            listed: [listed(&self.parent), listed(&self.next)],
+            showing: self.showing,
+            icons: folder_icons(),
+        };
         if self.icons_of.replace(of) == Some(of) {
             return;
         }

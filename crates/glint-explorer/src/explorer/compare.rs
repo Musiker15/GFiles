@@ -608,6 +608,8 @@ pub(super) struct DeepRequest {
     pub hidden: bool,
     /// Names the comparison skips (Settings, Find files, Exclusions).
     pub exclude: Vec<String>,
+    /// What the lists leave out beside hidden items.
+    pub left_out: LeftOut,
 }
 
 impl DeepRequest {
@@ -622,7 +624,8 @@ impl DeepRequest {
                 self.subfolders,
                 self.contents,
                 self.hidden,
-                &self.exclude
+                &self.exclude,
+                self.left_out
             )
         )
     }
@@ -711,6 +714,7 @@ fn core_compare(request: DeepRequest) -> Fut<Result<DeepAnswer, CallError>> {
             contents,
             hidden,
             exclude,
+            left_out,
         } = request;
         glint_core::host::async_runtime::spawn(glint_core::compare::compare_folders(
             left.into(),
@@ -719,6 +723,7 @@ fn core_compare(request: DeepRequest) -> Fut<Result<DeepAnswer, CallError>> {
             contents,
             hidden,
             exclude,
+            left_out,
         ))
         .await
         .map_err(CallError::from)
@@ -870,6 +875,7 @@ impl Explorer {
                 contents: prefs.compare.contents,
                 hidden: prefs.list.show_hidden,
                 exclude: prefs.find.exclusions.clone(),
+                left_out: LeftOut::now(),
             })
     }
 
@@ -888,6 +894,7 @@ impl Explorer {
                 contents: prefs.compare.contents,
                 hidden: prefs.list.show_hidden,
                 exclude: prefs.find.exclusions.clone(),
+                left_out: LeftOut::now(),
             }
             .key(),
         )
