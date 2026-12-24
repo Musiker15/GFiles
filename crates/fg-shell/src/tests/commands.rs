@@ -292,3 +292,29 @@ fn what_is_in_the_basket_can_be_seen(cx: &mut TestAppContext) {
     assert_eq!(read(&mut visual, |e| e.selected_paths().len()), 1);
     assert!(shown(&mut visual) == "C:\\x", "and nothing was deleted");
 }
+
+#[gpui_kit::test]
+fn ctrl_y_does_again_what_ctrl_z_took_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    let redo = |visual: &mut VisualTestContext| {
+        press(visual, "ctrl-shift-p");
+        visual.update(|window, cx| palette::type_query("Redo", window, cx));
+        frame(visual);
+        let there = testing::has(visual, "Redo");
+        press(visual, "escape");
+        there
+    };
+    act(&mut visual, |e, cx| {
+        e.select_only(Some("C:\\x\\alpha.txt".as_ref()), cx);
+    });
+    press(&mut visual, "delete");
+    assert!(!disk.exists("C:\\x\\alpha.txt"));
+    assert!(!redo(&mut visual), "nothing was taken back yet");
+    press(&mut visual, "ctrl-z");
+    assert!(disk.exists("C:\\x\\alpha.txt"));
+    assert!(redo(&mut visual));
+    press(&mut visual, "ctrl-y");
+    assert!(!disk.exists("C:\\x\\alpha.txt"));
+}

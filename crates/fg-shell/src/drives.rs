@@ -34,6 +34,8 @@ pub(crate) fn init(cx: &mut App) {
             can(can_be_formatted)
         } else if name == keys::CleanUpDrive.name() {
             can(can_be_cleaned)
+        } else if name == keys::Redo.name() {
+            explorer::explorer(cx).read(cx).next_redo().is_some()
         } else {
             true
         }

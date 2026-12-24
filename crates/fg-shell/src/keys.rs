@@ -1,6 +1,6 @@
 //! Files' keys over Glint's (Files v4.4, `src/Files.App/Actions/**`, one action per file). Where both bind a key,
 //! Files' meaning holds, once GFiles can do what Files does there; until then Glint's stays. Not bound yet: the filter
-//! header (Ctrl+Shift+F keeps Glint's search), Redo (Ctrl+Y), Add item (Ctrl+Shift+I), the compact overlay (F12) and
+//! header (Ctrl+Shift+F keeps Glint's search), Add item (Ctrl+Shift+I), the compact overlay (F12) and
 //! what belongs to Files alone, such as its log.
 //!
 //! The first key of an action is the one menus and tooltips show, so an action Files adds a second key to has its
@@ -33,6 +33,7 @@ mod commands {
             WindowsProperties,
             FormatDrive,
             CleanUpDrive,
+            Redo,
         ]
     );
 }
@@ -139,6 +140,8 @@ pub(crate) static FILES: &[Binding] = &[
         glint::Delete,
         "To the Recycle Bin (Shift: for good)"
     ),
+    // Global/RedoAction.cs:26
+    bind!("ctrl-y", "FileList", Redo, "Redo"),
     // Navigation/NavigateBackAction.cs:21, 24
     bind!("alt-left", "Workspace", glint::Back, "Back"),
     bind!("backspace", "FileList", glint::Back, "Back"),

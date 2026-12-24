@@ -18987,6 +18987,38 @@ msgstr "Reihenfolge der Gruppen"
 msgid "Usual, with the newest dates first"
 msgstr "Wie üblich, neueste Daten zuerst"
 
+#: crates/fg-*
+msgid "Done again: {step}"
+msgstr "Wiederholt: {step}"
+
+#: crates/fg-*
+msgid "Couldn't redo: {step}"
+msgstr "Konnte nicht wiederholt werden: {step}"
+
+#: crates/fg-*
+msgid "Nothing to redo"
+msgstr "Nichts zu wiederholen"
+
+#: crates/fg-*
+msgid "Doing again: {step}…"
+msgstr "Wird wiederholt: {step}…"
+
+#: crates/fg-*
+msgid "{step} ({what})"
+msgstr "{step} ({what})"
+
+#: crates/fg-*
+msgid "New file"
+msgstr "Neue Datei"
+
+#: crates/fg-*
+msgid "Sync"
+msgstr "Synchronisieren"
+
+#: crates/fg-*
+msgid "Extract"
+msgstr "Entpacken"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

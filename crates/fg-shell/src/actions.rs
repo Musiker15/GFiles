@@ -191,6 +191,7 @@ fn files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &actions::Rename, _, cx| explorer(cx, |e, cx| e.begin_rename(None, cx))))
         .on_action(cx.listener(|_, _: &actions::BatchRename, _, cx| explorer(cx, Explorer::batch_rename)))
         .on_action(cx.listener(|_, _: &actions::Undo, _, cx| explorer(cx, |e, cx| e.undo(None, cx).detach())))
+        .on_action(cx.listener(|_, _: &keys::Redo, _, cx| explorer(cx, |e, cx| e.redo(cx).detach())))
         .on_action(cx.listener(|_, _: &actions::NewFolder, _, cx| {
             explorer(cx, |e, cx| e.new_item(NewItem::Folder, cx).detach());
         }))
