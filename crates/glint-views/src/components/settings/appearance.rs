@@ -13,7 +13,7 @@ const PICTURE: (Rems, Rems) = (rems(9.), rems(5.5));
 impl SettingsView {
     /// The theme and its colors.
     pub(super) fn appearance(s: &Settings, t: &theme::Tokens, cx: &mut Context<Self>) -> AnyElement {
-        let mica_missing = s.backdrop == Backdrop::Mica && !theme::backdrop_on(cx);
+        let mica_missing = s.backdrop == Backdrop::Mica && theme::supported_material().is_none();
         let rows = vec![
             stacked_row(t!("Theme"), None, themes("theme", s.theme, cx), t),
             setting_row(
