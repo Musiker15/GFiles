@@ -86,6 +86,10 @@ synced". Sync the fork by hand before a release, or after that error, and then r
 gh repo sync Musiker15/winget-pkgs --source microsoft/winget-pkgs --branch master
 ```
 
+Before that the job validates the manifests and installs GFiles with winget on its own machine. Afterwards it writes the
+title and the description of the pull request and ticks the boxes of Microsoft's checklist that are true
+(`scripts/winget-pull-request.mjs`). SmartScreen is off in that one step, as nobody could answer it there.
+
 Microsoft's people look at the first pull request for a new package, which can take a few days.
 
 ## Trying it on your own PC
