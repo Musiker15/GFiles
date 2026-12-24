@@ -102,7 +102,7 @@ impl Git {
     ///
     /// # Errors
     ///
-    /// Those of [`Git::reading`].
+    /// Those of `Git::reading`.
     pub fn branches(&self, repo: &Repo, stop: &AtomicBool) -> Result<Vec<Branch>, Error> {
         let count = format!("--count={MOST_BRANCHES}");
         let mut all = Vec::new();
@@ -118,7 +118,7 @@ impl Git {
     ///
     /// # Errors
     ///
-    /// Those of [`Git::reading`].
+    /// Those of `Git::reading`.
     pub fn head(&self, repo: &Repo, stop: &AtomicBool) -> Result<Head, Error> {
         let ask = |args: &[&str]| -> Result<String, Error> {
             let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
@@ -136,7 +136,7 @@ impl Git {
     ///
     /// # Errors
     ///
-    /// Those of [`Git::reading`].
+    /// Those of `Git::reading`.
     pub fn branch(&self, repo: &Repo, name: &str, stop: &AtomicBool) -> Result<Option<Branch>, Error> {
         let whole = format!("refs/heads/{name}");
         let args = ["for-each-ref", FORMAT, &whole].map(OsStr::new);
@@ -149,7 +149,7 @@ impl Git {
     ///
     /// # Errors
     ///
-    /// Those of [`Git::reading`].
+    /// Those of `Git::reading`.
     pub fn current(&self, repo: &Repo, stop: &AtomicBool) -> Result<Option<Branch>, Error> {
         let head = match repo.head() {
             Some(head) => head,
@@ -165,7 +165,7 @@ impl Git {
     ///
     /// # Errors
     ///
-    /// Those of [`Git::reading`].
+    /// Those of `Git::reading`.
     pub fn status(&self, repo: &Repo, folder: &Path, stop: &AtomicBool) -> Result<Status, Error> {
         let args = [
             "status",
@@ -187,7 +187,7 @@ impl Git {
     ///
     /// # Errors
     ///
-    /// Those of [`Git::reading`]. What was found by then is kept.
+    /// Those of `Git::reading`. What was found by then is kept.
     pub fn last_commits(
         &self,
         repo: &Repo,
