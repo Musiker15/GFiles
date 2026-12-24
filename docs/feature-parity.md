@@ -112,13 +112,13 @@ in one tab, which Glint can do (stage 3).
 | EnterCompactOverlayAction | Global |  | missing | Enter compact overlay · Enter compact overlay mode · Ctrl+Alt+Up |
 | ExitCompactOverlayAction | Global |  | missing | Exit compact overlay · Exit compact overlay mode · Ctrl+Alt+Down |
 | GoToFolderAliasAction | Global |  | missing | Go to folder alias · Go to a folder alias in the Omnibar · not found by name |
-| OpenHelpAction | Global |  | missing | Help · Open the online help page in your browser · F1 |
+| OpenHelpAction | Global | own | present | Help · Open the online help page in your browser · F1 |
 | RedoAction | Global | Redo | present | Redo · Redo the last file operation |
 | SearchAction | Global | SearchHere | present | Search · Start search in the OmniBar · Ctrl+F |
-| SetDarkThemeAction | Global | Settings › theme | partial | Dark Theme · Switch to Dark Theme · setting, no command |
-| SetDefaultThemeAction | Global | Settings › theme | partial | System Theme · Switch to System Theme · setting, no command |
-| SetLightThemeAction | Global | Settings › theme | partial | Light Theme · Switch to Light Theme · setting, no command |
-| ToggleAppThemeAction | Global | Settings › theme | partial | Toggle Theme · Toggle the app theme · Ctrl+Alt+T · setting, no command |
+| SetDarkThemeAction | Global | own | present | Dark Theme · Switch to Dark Theme |
+| SetDefaultThemeAction | Global | own | present | System Theme · Switch to System Theme |
+| SetLightThemeAction | Global | own | present | Light Theme · Switch to Light Theme |
+| ToggleAppThemeAction | Global | own | present | Toggle Theme · Toggle the app theme · Ctrl+Alt+T |
 | ToggleCompactOverlayAction | Global |  | missing | Toggle compact overlay · Toggle compact overlay mode · F12 |
 | ToggleFullScreenAction | Global | own | present | Full screen · Toggle full screen mode · F11 |
 | UndoAction | Global | Undo | present | Undo · Undo the last file operation · Ctrl+Z |
@@ -148,7 +148,7 @@ in one tab, which Glint can do (stage 3).
 | ReopenClosedTabAction | Navigation | ReopenClosedTab | present | Reopen tab · Reopen recently closed tab · Ctrl+Shift+T |
 | SplitPaneHorizontallyAction | Navigation | own | present | Split pane horizontally · Alt+Shift+H |
 | SplitPaneVerticallyAction | Navigation | own | present | Split pane vertically · Alt+Shift+V |
-| CustomizeToolbarAction | Open |  | missing | Customize toolbar · Customize toolbar buttons |
+| CustomizeToolbarAction | Open | own | present | Customize toolbar · Customize toolbar buttons |
 | EditInNotepadAction | Open | Edit in Notepad | present | Edit in Notepad · Edit the selected file in Notepad |
 | OpenClassicPropertiesAction | Open | Properties (Windows' dialog) | present | Open File Explorer properties · Open File Explorer properties window · Alt+Shift+Enter |
 | OpenCommandPaletteAction | Open | CommandPalette | present | Command Palette · Open Command Palette in the OmniBar · Ctrl+Shift+P |
@@ -184,7 +184,7 @@ in one tab, which Glint can do (stage 3).
 | RunAsAdminAction | Content/Run | Run as administrator | present | Run as administrator · Run selected application as administrator |
 | RunAsAnotherUserAction | Content/Run | Run as another user | present | Run as another user · Run selected application as another user |
 | RunWithPowershellAction | Content/Run | Run with PowerShell | present | Run with PowerShell · Run selected PowerShell script |
-| ClearSelectionAction | Content/Selection | Esc | partial | Clear selection · Clear selected items · no command of its own |
+| ClearSelectionAction | Content/Selection | own | present | Clear selection · Clear selected items |
 | InvertSelectionAction | Content/Selection | Invert selection | present | Invert selection · Invert selected items |
 | SelectAllAction | Content/Selection | SelectAll | present | Select all · Select all items · Ctrl+A |
 | ToggleSelectAction | Content/Selection | Ctrl+Space, check boxes | present | Toggle selection · Toggle item selection · Ctrl+Space |
@@ -193,13 +193,13 @@ in one tab, which Glint can do (stage 3).
 | CutItemFromShelfAction | Shelf | Basket | partial | Cut · the basket is the shelf's counterpart |
 | DeleteItemFromShelfAction | Shelf | Basket › Take out | partial | Delete |
 | ToggleDetailsPaneAction | Show | TogglePreview | partial | Toggle the details pane · Toggle the details pane to view basic file properties · one pane for preview and details |
-| ToggleDotFilesSettingAction | Show | Settings › files and folders | partial | Show dot files · Toggle visibility of dot files · setting, no command |
+| ToggleDotFilesSettingAction | Show | own | present | Show dot files · Toggle visibility of dot files |
 | ToggleDualPaneAction | Show | DualPane | present | Toggle dual pane · Toggle dual pane mode · Ctrl+Shift+S |
-| ToggleFilterHeaderAction | Show | type to filter | partial | Toggle filter header · Toggle visibility of the filter header · Ctrl+Shift+F |
+| ToggleFilterHeaderAction | Show | own | present | Toggle filter header · Toggle visibility of the filter header · Ctrl+Shift+F |
 | ToggleInfoPaneAction | Show | TogglePreview | present | Toggle visibility of the detail/preview panes · Ctrl+Alt+I · preview and details in one pane |
 | TogglePreviewPaneAction | Show | TogglePreview | present | Toggle the preview pane · Toggle the preview pane to view file previews |
 | ToggleShelfPaneAction | Show | ToggleBasket | present | Toggle shelf pane · Toggle the visibility of the shelf pane |
-| ToggleShowFileExtensionsAction | Show | Settings › files and folders | partial | File extensions · Toggle visibility of file extensions · setting, no command |
+| ToggleShowFileExtensionsAction | Show | own | present | File extensions · Toggle visibility of file extensions |
 | ToggleShowHiddenItemsAction | Show | ToggleHidden | present | Hidden items · Toggle visibility of hidden items · Ctrl+H |
 | ToggleSidebarAction | Show | own | present | Toggle whether to show sidebar · Ctrl+B |
 | ToggleToolbarAction | Show | own | present | Toggle visibility of the toolbar · Ctrl+Shift+B |
@@ -213,7 +213,7 @@ in one tab, which Glint can do (stage 3).
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-200 actions: 176 present, 13 partial, 11 missing.
+200 actions: 186 present, 5 partial, 9 missing.
 
 ## What GFiles has and Files doesn't
 

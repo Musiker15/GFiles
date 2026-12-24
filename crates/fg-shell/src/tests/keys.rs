@@ -39,7 +39,7 @@ fn a_changed_key_does_the_new_thing_and_not_the_old_one(cx: &mut TestAppContext)
     assert_eq!(view(&mut visual), Some(ViewMode::List));
     // From the grid to sorting by size, which has no action of its own.
     change(&mut visual, |chosen| {
-        keys::give("ctrl-shift-4", "SortBySize", chosen).unwrap()
+        keys::give("ctrl-shift-4", "SortBySize", chosen).unwrap();
     });
     press(&mut visual, "ctrl-shift-4");
     assert_eq!(
@@ -47,7 +47,9 @@ fn a_changed_key_does_the_new_thing_and_not_the_old_one(cx: &mut TestAppContext)
         (Some(ViewMode::List), Some(SortKey::Size))
     );
     // Another one for the grid, at once.
-    change(&mut visual, |chosen| keys::give("f8", "LayoutGrid", chosen).unwrap());
+    change(&mut visual, |chosen| {
+        keys::give("f8", "LayoutGrid", chosen).unwrap();
+    });
     press(&mut visual, "f8");
     assert_eq!(view(&mut visual), Some(ViewMode::Grid));
     change(&mut visual, keys::Chosen::clear);
@@ -64,11 +66,13 @@ fn a_changed_key_types_nothing_into_a_box_and_edits_as_ever(cx: &mut TestAppCont
     let mut visual = open(cx, &disk(), "C:\\x");
     // Someone gave Ctrl+V to something else: in a box it still pastes, and the list hears it.
     change(&mut visual, |chosen| {
-        keys::give("ctrl-v", "SortBySize", chosen).unwrap()
+        keys::give("ctrl-v", "SortBySize", chosen).unwrap();
     });
     press(&mut visual, "ctrl-v");
     assert_eq!(sorted(&mut visual), Some(SortKey::Size));
-    change(&mut visual, |chosen| keys::give("f8", "SortByName", chosen).unwrap());
+    change(&mut visual, |chosen| {
+        keys::give("f8", "SortByName", chosen).unwrap();
+    });
     press(&mut visual, "f8");
     visual.write_to_clipboard(ClipboardItem::new_string("alpha".into()));
     press(&mut visual, "ctrl-f");

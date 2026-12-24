@@ -25,7 +25,7 @@ the same name. A click on the label in the sidebar finds both.
 
 | Group | What it covers |
 | :--- | :--- |
-| Appearance | Theme, Mica, font, toolbar, status bar and how it counts items, size of the rows, info pane |
+| Appearance | Theme, Mica, font, toolbar and its buttons, keyboard shortcuts, filter bar, status bar and how it counts items, size of the rows, info pane |
 | Files and folders | Hidden items, system files, files starting with a dot, extensions and the warning when one changes, asking before something goes to the Recycle Bin, thumbnails, the formats of dates and sizes, opening with one click, check boxes, selecting by hovering, what a double click on empty space does, new tabs, going up, the entries of the context menu |
 | Layout | The default layout, sorting and grouping with their directions, groups by year, month or day, whether folders or files come first, a layout for each folder or one for all, columns with their order and width, columns as wide as what is in them, the sizes of the grid, the list and the cards |
 | Sidebar and home page | Width, whether the sidebar is open, which sections and widgets show, which sections are folded |
@@ -61,8 +61,9 @@ Some of the settings work a little differently here:
 ## What stays behind
 
 The dialog lists the settings you changed in Files that GFiles has no counterpart for. Some examples are folder aliases,
-colors and the background image. Acrylic becomes Mica, which is the closest GFiles has. Keyboard shortcuts, the buttons
-of the toolbar, open tabs and the history aren't imported either. Files keeps its language where only Windows gets at it, so you choose that under
+colors and the background image. Acrylic becomes Mica, which is the closest GFiles has. Open tabs and the history
+aren't imported either. A keyboard shortcut or a toolbar button for something GFiles can't do stays behind, and the
+dialog says so. Files keeps its language where only Windows gets at it, so you choose that under
 Settings, General.
 
 These settings of Files are planned for [stage 3](roadmap.md#stages): folder aliases, two panes in every new tab, and
