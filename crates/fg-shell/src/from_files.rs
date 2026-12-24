@@ -380,6 +380,39 @@ impl Offer {
     }
 }
 
+/// What the last import changed, each setting with its value before, and the folders that got a layout.
+struct Taken {
+    settings: Vec<(Option<Set>, Change)>,
+    layouts: Vec<(Location, FolderView)>,
+}
+
+/// It can be taken back until the app ends or another import comes.
+struct Last(Option<Taken>);
+
+impl Global for Last {}
+
+/// Whether there is an import to take back.
+pub(crate) fn can_take_back(cx: &App) -> bool {
+    cx.try_global::<Last>().is_some_and(|last| last.0.is_some())
+}
+
+/// Takes the last import back, but for what was changed since.
+pub(crate) fn take_back(cx: &mut App) {
+    if !can_take_back(cx) {
+        return;
+    }
+    let Some(taken) = cx.global_mut::<Last>().0.take() else {
+        return;
+    };
+    change_settings(&mut look::now(cx), cx, |settings, look| {
+        for (was, change) in taken.settings.iter().rev() {
+            change.take_back(was.as_ref(), settings, look);
+        }
+    });
+    take_layouts_back(&taken.layouts, cx);
+    cx.refresh_windows();
+}
+
 /// Changes the settings, gives folders their layouts and offers to take that back.
 fn take_settings(changes: Vec<Change>, layouts: Vec<(Location, FolderView)>, window: &mut Window, cx: &mut App) {
     let mut look = look::now(cx);
@@ -408,21 +441,18 @@ fn take_settings(changes: Vec<Change>, layouts: Vec<(Location, FolderView)>, win
     let counts = counts.into_iter().filter(|(count, _)| *count > 0);
     let counts: Vec<String> = counts.map(|(count, noun)| plural(count, noun)).collect();
     let words = glint_kit::i18n::join(&counts, glint_kit::i18n::Separator::Dot);
-    let taken = Arc::new((taken, layouts));
+    cx.set_global(Last(Some(Taken {
+        settings: taken,
+        layouts,
+    })));
     let note = Notification::success(words)
         .title(t!("Taken over from Files"))
         .id::<SettingsToast>()
         .action(move |_, _, _| {
-            let taken = taken.clone();
             Button::new("from-files-undo")
                 .label(t!("Undo"))
                 .on_click(move |_, window, cx| {
-                    change_settings(&mut look::now(cx), cx, |settings, look| {
-                        for (was, change) in taken.0.iter().rev() {
-                            change.take_back(was.as_ref(), settings, look);
-                        }
-                    });
-                    take_layouts_back(&taken.1, cx);
+                    take_back(cx);
                     window.remove_notification::<SettingsToast>(cx);
                 })
         })

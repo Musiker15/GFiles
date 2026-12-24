@@ -135,7 +135,7 @@ impl HomePage {
         let forgetting = explorer::explorer(cx).update(cx, |e, cx| e.forget_recent(paths, cx));
         cx.spawn(async move |this, cx| {
             forgetting.await;
-            this.update(cx, |this, cx| this.read_recent(cx)).ok();
+            this.update(cx, Self::read_recent).ok();
         })
         .detach();
     }

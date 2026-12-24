@@ -10,7 +10,7 @@ use crate::drops::{self, Held, OPENS_ROW};
 use crate::pins::{self, Pins};
 use crate::place::{self, Glyph};
 use crate::settings;
-use crate::sources::{CloudFolder, LibraryPlace, Marked, PcSources, Sources};
+use crate::sources::{CloudFolder, LibraryPlace, Marked, PcSources, Sources, Turns};
 use crate::split::{seam, step};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::DriveKind;
@@ -78,6 +78,11 @@ const SETTLES: Duration = Duration::from_millis(400);
 /// The most tags under the labels.
 const MOST_TAGS: usize = 10;
 
+/// What the reads of these are called.
+const PINNED: &str = "pinned";
+const CLOUD: &str = "cloud";
+const LIBRARIES: &str = "libraries";
+
 /// What the sidebar asks of the window.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FilesSidebarEvent {
@@ -133,6 +138,8 @@ pub struct FilesSidebar {
     libraries: Vec<LibraryPlace>,
     /// How many searches were saved when last looked.
     searches: usize,
+    /// The reads that run, by the keys of the items or these names.
+    turns: Turns,
     /// The open items, by key, with what is in them.
     open: HashMap<String, Children>,
     /// Whether hidden items show, and what is left out besides, as the open items were read.
@@ -234,7 +241,7 @@ impl FilesSidebar {
             // A search was saved, or one taken out.
             cx.observe_global::<Persistence>(Self::follow_searches),
             // Something was pinned here, or taken out.
-            cx.observe_global::<Pins>(|this, cx| this.read_pinned(cx)),
+            cx.observe_global::<Pins>(Self::read_pinned),
             // Hidden items shown or left out: what is open is read again.
             cx.observe_global::<UiState>(Self::follow_showing),
             // What is pinned changes in File Explorer, while another window is in front.
@@ -267,6 +274,7 @@ impl FilesSidebar {
             cloud: Vec::new(),
             libraries: Vec::new(),
             searches: saved_searches(cx).len(),
+            turns: Turns::default(),
             open: HashMap::new(),
             showing: (state::settings(cx).show_hidden, LeftOut::now()),
             chosen: None,
@@ -303,14 +311,22 @@ impl FilesSidebar {
         }
     }
 
-    fn read_pinned(&self, cx: &mut Context<Self>) {
+    fn read_pinned(&mut self, cx: &mut Context<Self>) {
+        if !self.turns.begin(PINNED) {
+            return;
+        }
         let pinned = self.sources.pinned();
         cx.spawn(async move |this, cx| {
-            // What was there stays where Windows can't say.
-            let Some(pinned) = pinned.await else { return };
+            let pinned = pinned.await;
             this.update(cx, |this, cx| {
-                pins::seen(&pinned, cx);
-                this.pinned = pinned;
+                // What was there stays where Windows can't say.
+                if let Some(pinned) = pinned {
+                    pins::seen(&pinned, cx);
+                    this.pinned = pinned;
+                }
+                if this.turns.end(PINNED) {
+                    this.read_pinned(cx);
+                }
                 cx.notify();
             })
             .ok();
@@ -318,12 +334,18 @@ impl FilesSidebar {
         .detach();
     }
 
-    fn read_cloud(&self, cx: &mut Context<Self>) {
+    fn read_cloud(&mut self, cx: &mut Context<Self>) {
+        if !self.turns.begin(CLOUD) {
+            return;
+        }
         let cloud = self.sources.cloud();
         cx.spawn(async move |this, cx| {
             let cloud = cloud.await;
             this.update(cx, |this, cx| {
                 this.cloud = cloud;
+                if this.turns.end(CLOUD) {
+                    this.read_cloud(cx);
+                }
                 cx.notify();
             })
             .ok();
@@ -331,7 +353,10 @@ impl FilesSidebar {
         .detach();
     }
 
-    fn read_libraries(&self, cx: &mut Context<Self>) {
+    fn read_libraries(&mut self, cx: &mut Context<Self>) {
+        if !self.turns.begin(LIBRARIES) {
+            return;
+        }
         let libraries = self.sources.libraries();
         cx.spawn(async move |this, cx| {
             let libraries = libraries.await;
@@ -343,6 +368,9 @@ impl FilesSidebar {
                     }
                 }
                 this.libraries = libraries;
+                if this.turns.end(LIBRARIES) {
+                    this.read_libraries(cx);
+                }
                 cx.notify();
             })
             .ok();
@@ -588,7 +616,11 @@ impl FilesSidebar {
     }
 
     /// Reads the folders in `location` for the open item `key`.
-    fn read_folders(&self, key: &str, location: &Location, cx: &mut Context<Self>) {
+    fn read_folders(&mut self, key: &str, location: &Location, cx: &mut Context<Self>) {
+        if !self.turns.begin(key) {
+            return;
+        }
+        let place = location.clone();
         let folders = self.sources.folders(location, state::settings(cx).show_hidden);
         let key = key.to_string();
         cx.spawn(async move |this, cx| {
@@ -597,10 +629,14 @@ impl FilesSidebar {
                 Children::Ready(folders)
             });
             this.update(cx, |this, cx| {
+                let again = this.turns.end(&key);
                 // Closed meanwhile: it stays closed.
                 if let Some(children) = this.open.get_mut(&key) {
                     *children = found;
                     cx.notify();
+                    if again {
+                        this.read_folders(&key, &place, cx);
+                    }
                 }
             })
             .ok();

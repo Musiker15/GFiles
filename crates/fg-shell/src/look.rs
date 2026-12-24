@@ -4,7 +4,7 @@
 
 use crate::window::FilesWindow;
 use crate::{NAME, keeps};
-use fg_import::{OCCASIONS, Toolbar, read_toolbar, write_toolbar};
+use fg_import::{OCCASIONS, Toolbar, free_name, read_toolbar, write_toolbar};
 use fg_views::choices::{self, Choices, Coloring, Material, Theme, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar;
@@ -402,6 +402,64 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         all.extend(ours);
     }
     format!("{:#}\n", Value::Object(all))
+}
+
+/// The name of the look in a file of exported settings.
+pub(crate) const IN_EXPORT: &str = "gfiles";
+
+/// The look now, for such a file.
+pub(crate) fn export(cx: &App) -> Value {
+    serde_json::from_str(&text(&now(cx), &Map::new())).unwrap_or_default()
+}
+
+/// Takes the look of such a file, in place of the one now or laid over it. What the person made here stays then: their
+/// themes, their short names for folders, and the keys of commands that the file says nothing of.
+pub(crate) fn import(given: &Value, replace: bool, cx: &mut App) {
+    let Value::Object(given) = given else { return };
+    let look = if replace {
+        parse(Value::Object(given.clone()).to_string().as_bytes())
+    } else {
+        let now = now(cx);
+        let mut all: Map<String, Value> = serde_json::from_str(&text(&now, &Map::new())).unwrap_or_default();
+        all.extend(given.clone());
+        let mut look = parse(Value::Object(all).to_string().as_bytes());
+        keep_own(&mut look.choices, &now.choices);
+        look
+    };
+    change(&look, cx);
+}
+
+/// Puts what the person made, in `now`, before what came into `look` from a file.
+fn keep_own(look: &mut Choices, now: &Choices) {
+    let came = std::mem::replace(&mut look.themes, now.themes.clone());
+    for mut theme in came {
+        // One with these colors is there from an import before, maybe under another name.
+        let same = look
+            .themes
+            .iter()
+            .find(|one| (one.light, one.dark) == (theme.light, theme.dark));
+        let name = same.map_or_else(|| free_name(&theme.name, &look.themes), |one| one.name.clone());
+        let is_new = same.is_none();
+        if look.coloring == Coloring::Own(theme.name.clone()) {
+            look.coloring = Coloring::Own(name.clone());
+        }
+        if is_new {
+            theme.name = name;
+            look.themes.push(theme);
+        }
+    }
+    if let Some(own) = &now.aliases {
+        let mut aliases = own.clone();
+        for alias in look.aliases.take().unwrap_or_default() {
+            if !aliases.iter().any(|one| one.name.eq_ignore_ascii_case(&alias.name)) {
+                aliases.push(alias);
+            }
+        }
+        look.aliases = Some(aliases);
+    }
+    for (command, keys) in &now.keys {
+        look.keys.entry(command.clone()).or_insert_with(|| keys.clone());
+    }
 }
 
 fn write(file: &Path, text: &str) {

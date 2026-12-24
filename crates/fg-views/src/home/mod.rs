@@ -12,7 +12,7 @@ use crate::hop;
 use crate::pins::{self, Pins};
 use crate::place;
 use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
-use crate::sources::{Marked, PcSources, Sources, can_open};
+use crate::sources::{Marked, PcSources, Sources, Turns, can_open};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::tags::{self as marks, TagsChanged};
@@ -31,6 +31,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 /// The air beside a part's contents, and between two parts (`HomePage.xaml:459-530`).
+/// What the reads of these are called.
+const PINNED: &str = "pinned";
+const RECENT: &str = "recent";
 const BESIDE: Pixels = px(16.);
 const BETWEEN: Pixels = px(8.);
 /// A part's title line and its chevron (`HomePage.xaml:21-26, 217-230`).
@@ -154,6 +157,7 @@ pub struct HomePage {
     recent: Vec<FileEntry>,
     /// The parts whose contents came, empty or not.
     has_read: HashSet<Part>,
+    turns: Turns,
     /// The files with a tag, by the search that finds them.
     marked: HashMap<String, Marked>,
     /// What `marked` answers or is about to, and the search for it.
@@ -192,7 +196,7 @@ impl HomePage {
             cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
             // A part that comes back wasn't read while it was away.
             cx.observe_global::<Chosen>(Self::read),
-            cx.observe_global::<Pins>(|this, cx| this.read_pinned(cx)),
+            cx.observe_global::<Pins>(Self::read_pinned),
             cx.subscribe(&marks, |this, _, _: &TagsChanged, cx| {
                 this.looked_for = None;
                 cx.notify();
@@ -208,6 +212,7 @@ impl HomePage {
             pinned: Vec::new(),
             recent: Vec::new(),
             has_read: HashSet::new(),
+            turns: Turns::default(),
             marked: HashMap::new(),
             looked_for: None,
             looking: None,
@@ -241,15 +246,23 @@ impl HomePage {
         cx.notify();
     }
 
-    fn read_pinned(&self, cx: &mut Context<Self>) {
+    fn read_pinned(&mut self, cx: &mut Context<Self>) {
+        if !self.turns.begin(PINNED) {
+            return;
+        }
         let pinned = self.sources.pinned();
         cx.spawn(async move |this, cx| {
-            // What was there stays where Windows can't say.
-            let Some(pinned) = pinned.await else { return };
+            let pinned = pinned.await;
             this.update(cx, |this, cx| {
-                pins::seen(&pinned, cx);
-                this.pinned = pinned;
+                // What was there stays where Windows can't say.
+                if let Some(pinned) = pinned {
+                    pins::seen(&pinned, cx);
+                    this.pinned = pinned;
+                }
                 this.has_read.insert(Part::QuickAccess);
+                if this.turns.end(PINNED) {
+                    this.read_pinned(cx);
+                }
                 cx.notify();
             })
             .ok();
@@ -257,7 +270,10 @@ impl HomePage {
         .detach();
     }
 
-    fn read_recent(&self, cx: &mut Context<Self>) {
+    fn read_recent(&mut self, cx: &mut Context<Self>) {
+        if !self.turns.begin(RECENT) {
+            return;
+        }
         let recent = self.sources.recent();
         cx.spawn(async move |this, cx| {
             let mut recent = recent.await;
@@ -265,6 +281,9 @@ impl HomePage {
             this.update(cx, |this, cx| {
                 this.recent = recent;
                 this.has_read.insert(Part::Recent);
+                if this.turns.end(RECENT) {
+                    this.read_recent(cx);
+                }
                 cx.notify();
             })
             .ok();

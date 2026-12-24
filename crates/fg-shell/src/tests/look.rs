@@ -397,3 +397,81 @@ fn a_later_window_takes_the_keys_and_the_toolbar_of_the_first(cx: &mut TestAppCo
     );
     visual.update(|_, cx| choices::change(cx, |choices| *choices = Choices::default()));
 }
+
+/// A theme of this name with this color for the window.
+fn theme(name: &str, color: &str) -> choices::Theme {
+    let written = serde_json::json!({ "name": name, "dark": { "window": color } });
+    choices::Theme::read(&written).expect("it has a color")
+}
+
+fn alias(name: &str) -> glint_model::aliases::Alias {
+    glint_model::aliases::Alias {
+        name: name.into(),
+        path: format!("D:\\{name}"),
+    }
+}
+
+#[gpui_kit::test]
+fn the_look_goes_into_a_settings_file_and_comes_out_of_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let there = visual.update(|_, cx| {
+        choices::change(cx, |choices| {
+            choices.themes = vec![theme("Night", "#80102030")];
+            choices.coloring = choices::Coloring::Own("Night".into());
+            choices.status_bar = false;
+            choices.aliases = Some(vec![alias("work")]);
+            choices.keys = [("DeleteItem".to_string(), vec!["f8".to_string()])].into();
+        });
+        (look::export(cx), look::now(cx).choices)
+    });
+    visual.update(|_, cx| {
+        // Another PC, with things of its own.
+        choices::change(cx, |choices| {
+            *choices = Choices::default();
+            choices.shelf = true;
+            choices.themes = vec![theme("Night", "#FF000000")];
+            choices.aliases = Some(vec![alias("Work"), alias("home")]);
+            choices.keys = [("CutItem".to_string(), vec!["f7".to_string()])].into();
+        });
+        look::import(&there.0, false, cx);
+        let now = look::now(cx).choices;
+        assert!(!now.status_bar && !now.shelf, "what the file says goes");
+        let names: Vec<_> = now.themes.iter().map(|theme| theme.name.as_str()).collect();
+        assert_eq!(names, ["Night", "Night 2"], "the person's own stays what it was");
+        assert_eq!(now.themes[0], theme("Night", "#FF000000"));
+        assert_eq!(now.coloring, choices::Coloring::Own("Night 2".into()));
+        let names: Vec<_> = now.aliases.iter().flatten().map(|alias| alias.name.as_str()).collect();
+        assert_eq!(names, ["Work", "home"]);
+        assert_eq!(now.keys.keys().collect::<Vec<_>>(), ["CutItem", "DeleteItem"]);
+        // Once more brings nothing twice.
+        look::import(&there.0, false, cx);
+        let again = look::now(cx).choices;
+        assert_eq!((again.themes, again.coloring), (now.themes, now.coloring));
+
+        look::import(&there.0, true, cx);
+        assert_eq!(look::now(cx).choices, there.1, "in place of everything here");
+    });
+}
+
+#[gpui_kit::test]
+fn a_look_that_makes_no_sense_changes_nothing_or_what_it_can(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| {
+        let before = look::now(cx);
+        for given in [
+            serde_json::json!("words"),
+            serde_json::json!([1, 2]),
+            serde_json::json!({}),
+        ] {
+            look::import(&given, false, cx);
+            assert_eq!(look::now(cx), before, "{given}");
+        }
+        let odd = serde_json::json!({ "row_size": 900, "sidebar_width": -4, "status_bar": "maybe", "keys": 7 });
+        look::import(&odd, false, cx);
+        let now = look::now(cx);
+        assert!(now.sidebar_width >= 100. && now.row_size < 10);
+        assert_eq!(now.choices.status_bar, before.choices.status_bar);
+    });
+}

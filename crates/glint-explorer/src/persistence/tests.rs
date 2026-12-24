@@ -1702,3 +1702,17 @@ fn a_state_file_written_by_this_release_still_loads() {
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn what_an_app_keeps_beside_goes_into_the_file_and_changes_nothing_else() {
+    let dir = temp_dir("beside");
+    let path = dir.join("settings.json");
+    let state = sample();
+    let own = serde_json::json!({ "bar": false });
+    write_settings_file_with(&path, &state, &ALL_PARTS, Some(("look", own.clone()))).expect("writes");
+    let file = read_settings_file(&path).expect("reads");
+    assert_eq!(file.own("look"), Some(&own));
+    assert_eq!(file.count_of(Part::Pinned), 1);
+    write_settings_file(&path, &state, &ALL_PARTS).expect("writes");
+    assert_eq!(read_settings_file(&path).expect("reads").own("look"), None);
+}

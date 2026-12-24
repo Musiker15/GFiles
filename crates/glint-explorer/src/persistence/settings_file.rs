@@ -168,10 +168,32 @@ pub fn export_settings(state: &AppState, parts: &[Part], now_ms: i64) -> Result<
 ///
 /// When the file can't be encoded ([`export_settings`]) or written ([`write_atomic`]).
 pub fn write_settings_file(path: &Path, state: &AppState, parts: &[Part]) -> Result<(), ExportFileError> {
+    write_settings_file_with(path, state, parts, None)
+}
+
+/// What an app keeps beside Glint's settings, as JSON.
+pub type Json = Value;
+
+/// [`write_settings_file`] with what an app keeps beside Glint's settings, under a name of its own.
+///
+/// # Errors
+///
+/// As for [`write_settings_file`].
+pub fn write_settings_file_with(
+    path: &Path,
+    state: &AppState,
+    parts: &[Part],
+    own: Option<(&'static str, Json)>,
+) -> Result<(), ExportFileError> {
     let now = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(0));
-    let text = export_settings(state, parts, now)?;
+    let mut text = export_settings(state, parts, now)?;
+    if let Some((name, value)) = own {
+        let mut all: Map<String, Value> = serde_json::from_str(&text).map_err(ExportError::from)?;
+        all.insert(name.to_owned(), value);
+        text = serde_json::to_string_pretty(&all).map_err(ExportError::from)?;
+    }
     Ok(write_atomic(path, text.as_bytes())?)
 }
 
@@ -211,6 +233,12 @@ impl SettingsFile {
     /// The Glint version that wrote it.
     pub fn app(&self) -> Option<&str> {
         self.root.get("app").and_then(Value::as_str)
+    }
+
+    /// What an app put in under `name` ([`write_settings_file_with`]).
+    #[must_use]
+    pub fn own(&self, name: &str) -> Option<&Json> {
+        self.root.get(name)
     }
 
     fn part_value(&self, part: Part) -> Option<&Value> {

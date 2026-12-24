@@ -10,7 +10,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::location::Location;
 use glint_model::paths::into_text;
-use glint_views::components::settings::transfer::Transfer;
+use glint_views::components::settings::transfer::{Beside, Transfer};
 use glint_views::components::settings::{CoreBackend, widgets};
 use glint_views::dialogs;
 use std::path::Path;
@@ -18,6 +18,11 @@ use std::sync::Arc;
 
 /// Puts them in Settings.
 pub(crate) fn init(cx: &mut App) {
+    cx.set_global(Beside {
+        name: look::IN_EXPORT,
+        give: look::export,
+        take: look::import,
+    });
     cx.set_global(KeptSlot(|cx| {
         let backend = Arc::new(CoreBackend::new(cx.global::<Core>().app.clone()));
         let transfer = cx.new(|_| Transfer::new(backend));
@@ -38,6 +43,20 @@ fn take_over(t: &theme::Tokens) -> AnyElement {
         t!("Take over from Files"),
         Some(t!("Its tags with what has them, and its settings")),
         vec![opens.into_any_element()],
+        t,
+    )
+    .into_any_element()
+}
+
+/// The way back from what came from Files, for as long as the app runs.
+fn take_back(t: &theme::Tokens) -> AnyElement {
+    let back = widgets::button("kept-take-back", t!("Undo"), Some(IconName::RotateCcw))
+        .accessibility_label(t!("Undo the import from Files"))
+        .on_click(|_, _, cx| from_files::take_back(cx));
+    widgets::setting_row(
+        t!("Undo the import from Files"),
+        Some(t!("What you changed since then stays")),
+        vec![back.into_any_element()],
         t,
     )
     .into_any_element()
@@ -90,22 +109,13 @@ impl Render for Kept {
         let t = theme::tokens(cx).clone();
         let resets = widgets::button("kept-reset", t!("Reset"), Some(IconName::RotateCcw))
             .on_click(|_, window, cx| ask_to_reset(window, cx));
-        let left_out = t!(
-            "The file doesn't have what the home page and the sidebar show, the toolbar, the status bar, the row height and the pages opened on startup."
-        );
-        let left_out = div()
-            .id("kept-left-out")
-            .role(Role::Note)
-            .aria_label(left_out.clone())
-            .test_support()
-            .text_size(theme::size::XS)
-            .text_start()
-            .text_color(t.muted_foreground)
-            .child(left_out);
-        let mut rows = vec![self.transfer.clone().into_any_element(), left_out.into_any_element()];
+        let mut rows = vec![self.transfer.clone().into_any_element()];
         rows.extend(folder_row(&t, cx));
         if from_files::is_offered(cx) {
             rows.push(take_over(&t));
+        }
+        if from_files::can_take_back(cx) {
+            rows.push(take_back(&t));
         }
         rows.push(
             widgets::setting_row(

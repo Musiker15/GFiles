@@ -6,7 +6,7 @@ use super::backend::Backend;
 use super::widgets::{self, bad, good};
 use crate::kit::prelude::*;
 use crate::persistence::{
-    self, ALL_PARTS, ExportFileError, Part, ReadSettingsError, SettingsFile, SettingsFileError, Took, WriteError,
+    self, ALL_PARTS, ExportFileError, Json, Part, ReadSettingsError, SettingsFile, SettingsFileError, Took, WriteError,
 };
 use crate::platform::pickers;
 use crate::{core_bridge, t, theme};
@@ -167,6 +167,19 @@ pub fn parse_iso_ms(text: &str) -> Option<i64> {
     Some(((days * 24 + hours) * 60 + minutes) * 60_000 + seconds * 1000 + millis)
 }
 
+/// What an app keeps beside Glint's settings, which goes with the part Settings.
+#[derive(Clone, Copy)]
+pub struct Beside {
+    /// Its name in the file.
+    pub name: &'static str,
+    /// It as it is now.
+    pub give: fn(&App) -> Json,
+    /// Takes in what a file has, in place of what is here (`true`) or added to it.
+    pub take: fn(&Json, bool, &mut App),
+}
+
+impl Global for Beside {}
+
 /// A file chosen for Import, and the parts ticked.
 struct Incoming {
     path: PathBuf,
@@ -225,8 +238,16 @@ impl Transfer {
             };
             let Some(state) = state else { return };
             let target = path.clone();
+            let Ok(own) = this.update(cx, |_, cx| {
+                let beside = cx.try_global::<Beside>().copied()?;
+                Some((beside.name, (beside.give)(cx)))
+            }) else {
+                return;
+            };
             let written = cx
-                .background_spawn(async move { persistence::write_settings_file(&target, &state, &ALL_PARTS) })
+                .background_spawn(
+                    async move { persistence::write_settings_file_with(&target, &state, &ALL_PARTS, own) },
+                )
                 .await;
             this.update_in(cx, |_, window, cx| match written {
                 // The notice names the file by its text.
@@ -301,6 +322,12 @@ impl Transfer {
         let settings = working.settings.clone();
         super::update_kept(cx, move |app| *app = working);
         crate::state::update(cx, move |current| *current = settings);
+        if parts.contains(&Part::Settings)
+            && let Some(beside) = cx.try_global::<Beside>().copied()
+            && let Some(own) = incoming.file.own(beside.name)
+        {
+            (beside.take)(own, replace, cx);
+        }
         good(
             window,
             cx,

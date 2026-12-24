@@ -20523,6 +20523,14 @@ msgstr "Andere Programme brauchen diese Tasten und könnten sie nicht mehr verwe
 msgid "The widgets that are turned on have nothing to show."
 msgstr "Die eingeschalteten Widgets haben nichts anzuzeigen."
 
+#: crates/fg-*
+msgid "Undo the import from Files"
+msgstr "Import aus Files rückgängig machen"
+
+#: crates/fg-*
+msgid "What you changed since then stays"
+msgstr "Was Sie seitdem geändert haben, bleibt"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 
