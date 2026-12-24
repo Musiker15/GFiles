@@ -42,6 +42,8 @@ pub(crate) struct Running {
     /// Where: the folder with the files of the repository, or the one that is made.
     pub(crate) root: PathBuf,
     pub(crate) progress: Option<Progress>,
+    /// Whether it can be ended halfway.
+    pub(crate) stops: bool,
     stop: Arc<AtomicBool>,
 }
 
@@ -155,15 +157,15 @@ impl Hub {
                 }
             }
         }
+        // Once, and not at the start: nobody needs them before a folder is shown.
+        if !folders.is_empty() && !std::mem::replace(&mut self.editors_asked, true) {
+            cx.defer(editors::look);
+        }
         if !choices(cx).git {
             folders.clear();
         }
         if folders == self.folders {
             return;
-        }
-        // Once, and not at the start: nobody needs them before a folder is shown.
-        if !std::mem::replace(&mut self.editors_asked, true) {
-            cx.defer(editors::look);
         }
         self.shown.retain(|folder, _| folders.contains(folder));
         self.tell_columns();
@@ -267,12 +269,13 @@ impl Hub {
         self.looking.insert(folder, task);
     }
 
-    /// Does `work` with the repository at `root`, called `name`, unless something is being done: then there is none.
+    /// Does `work` with the repository at `root`, called `name`, which can be ended halfway if it `stops`, unless something is being done: then there is none.
     /// Resolves how it went.
     pub(crate) fn run<T: Send + 'static>(
         &mut self,
         name: SharedString,
         root: PathBuf,
+        stops: bool,
         work: impl FnOnce(&dyn Backend, &AtomicBool, &mut dyn FnMut(Progress)) -> Result<T, Error> + Send + 'static,
         cx: &mut Context<Self>,
     ) -> Option<Task<Result<T, Error>>> {
@@ -284,6 +287,7 @@ impl Hub {
             name,
             root,
             progress: None,
+            stops,
             stop: stop.clone(),
         });
         cx.notify();

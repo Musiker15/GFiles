@@ -114,6 +114,7 @@ pub(crate) fn do_it(repo: Repo, act: Act, window: &mut Window, cx: &mut App) {
         hub.run(
             name.clone(),
             root,
+            act.stops(),
             move |git, stop, told| git.act(&repo, &act, stop, told),
             cx,
         )
@@ -126,10 +127,16 @@ pub(crate) fn do_it(repo: Repo, act: Act, window: &mut Window, cx: &mut App) {
             let done = doing.await;
             cx.update(|window, cx| match done {
                 Ok(Moved::Whole) => {}
-                Ok(Moved::ChangesWait) => {
-                    let says = t!(
-                        "Your changes don't fit on this branch. They aren't lost: they wait in Git's stash, and `git stash pop` brings them back."
-                    );
+                Ok(moved) => {
+                    let says = if moved == Moved::Conflict {
+                        t!(
+                            "The other branch changed the same lines as you. Both are in the files now: edit them and commit. Your changes are in Git's stash as well, until `git stash drop` removes them."
+                        )
+                    } else {
+                        t!(
+                            "Your changes don't fit on this branch. They aren't lost: they wait in Git's stash, and `git stash pop` brings them back."
+                        )
+                    };
                     window.push_notification(Notification::warning(says).title(name), cx);
                 }
                 Err(error) => tell(&name, &error, window, cx),
@@ -150,6 +157,20 @@ fn busy(window: &mut Window, cx: &mut App) {
 fn tell(name: &SharedString, error: &Error, window: &mut Window, cx: &mut App) {
     let says: SharedString = match error {
         Error::Stopped => return,
+        Error::InStash(why) => {
+            tell(name, why, window, cx);
+            t!(
+                "Your changes couldn't be put back after that. They aren't lost: they wait in Git's stash, and `git stash pop` brings them back."
+            )
+        }
+        Error::TimedOut => t!("Git took too long to answer."),
+        Error::Unsafe => t!(
+            "The settings of this repository lead to another computer or can't be read, so GFiles doesn't have Git look at it."
+        ),
+        Error::Underway(what) => t!(
+            "{what}: switching the branch would lose that. Finish or abort it first.",
+            what = underway(*what)
+        ),
         Error::SignIn(why) => t!(
             "The server doesn't let you in. Git signs in with what it is set up with, such as Git Credential Manager or an SSH key. {why}",
             why = why
@@ -173,7 +194,7 @@ fn init(folder: PathBuf, window: &mut Window, cx: &mut App) {
     let name = t!("Initialize repository");
     let at = folder.clone();
     let doing = hub(cx).update(cx, |hub, cx| {
-        hub.run(name.clone(), folder, move |git, _, _| git.init(&at), cx)
+        hub.run(name.clone(), folder, false, move |git, _, _| git.init(&at), cx)
     });
     let Some(doing) = doing else {
         return busy(window, cx);

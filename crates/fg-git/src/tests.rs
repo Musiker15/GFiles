@@ -2,9 +2,9 @@
 
 use crate::read::Change::{Added, Conflict, Deleted, Ignored, Modified, Renamed, Untracked};
 use crate::{
-    Branch, Changes, Error, Git, Head, Moved, Progress, Repo, Underway, address, is_branch_name, name_of_address,
+    Branch, Changes, Commits, Error, Git, Head, Moved, Progress, Repo, Underway, address, is_branch_name,
+    name_of_address,
 };
-use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -119,12 +119,22 @@ fn clone_of(server: &Dir) -> Dir {
     clone
 }
 
-fn changes(dir: &Dir, below: &str) -> BTreeMap<String, crate::Change> {
+/// What became of each of `names` in the folder `below`.
+fn changes<const N: usize>(dir: &Dir, below: &str, names: [&str; N]) -> [Option<crate::Change>; N] {
+    let status = git().status(&dir.of(), &dir.0.join(below), &GOING).unwrap();
+    names.map(|name| status.of(name))
+}
+
+/// The last commits of `names` in the folder `below`.
+fn commits(dir: &Dir, below: &str, names: &[&str]) -> Commits {
+    let (mut commits, names) = (
+        Commits::default(),
+        names.iter().map(ToString::to_string).collect::<Vec<_>>(),
+    );
     git()
-        .changes(&dir.of(), &dir.0.join(below), &GOING)
-        .unwrap()
-        .into_iter()
-        .collect()
+        .last_commits(&dir.of(), &dir.0.join(below), &names, &mut commits, &GOING)
+        .unwrap();
+    commits
 }
 
 #[test]
@@ -168,13 +178,9 @@ fn a_repository_without_a_commit_says_nothing_wrong() {
     assert!(matches!(repo.head(), Some(Head::Branch(_))));
     assert_eq!(git().branches(&repo, &GOING).unwrap(), []);
     assert_eq!(git().current(&repo, &GOING).unwrap(), None);
-    assert_eq!(changes(&dir, ""), [("a.txt".into(), Untracked)].into());
-    assert!(
-        git()
-            .last_commits(&repo, &dir.0, &["a.txt".into()], &GOING)
-            .unwrap()
-            .is_empty()
-    );
+    assert_eq!(changes(&dir, "", ["a.txt"]), [Some(Untracked)]);
+    let none = commits(&dir, "", &["a.txt"]);
+    assert!(none.of("a.txt").is_none() && none.complete);
 }
 
 #[test]
@@ -196,25 +202,42 @@ fn what_became_of_files_and_of_the_folders_they_are_in() {
     dir.file("a.log", "!");
     dir.file("sub/b.log", "!");
     dir.file("build/x", "!");
-    let wanted = [
-        ("one.txt", Modified),
-        ("deep", Modified),
-        ("gone.txt", Deleted),
-        ("old.txt", Deleted),
-        ("new.txt", Renamed),
-        ("added.txt", Added),
-        ("unknown.txt", Untracked),
-        ("news", Untracked),
-        ("a.log", Ignored),
-        ("build", Ignored),
-    ];
+    // Between files that Git knows.
+    dir.file("all/new.txt", "?");
+    for (name, change) in [
+        ("one.txt", Some(Modified)),
+        ("ONE.txt", Some(Modified)),
+        ("deep", Some(Modified)),
+        ("all", Some(Modified)),
+        ("gone.txt", Some(Deleted)),
+        ("old.txt", Some(Deleted)),
+        ("new.txt", Some(Renamed)),
+        ("added.txt", Some(Added)),
+        ("unknown.txt", Some(Untracked)),
+        ("news", Some(Untracked)),
+        ("a.log", Some(Ignored)),
+        ("build", Some(Ignored)),
+        ("sub", None),
+        (".gitignore", None),
+    ] {
+        assert_eq!(changes(&dir, "", [name]), [change], "{name}");
+    }
+    assert_eq!(changes(&dir, "deep", ["a", "b.txt"]), [Some(Modified), None]);
     assert_eq!(
-        changes(&dir, ""),
-        wanted.map(|(name, change)| (name.to_owned(), change)).into()
+        changes(&dir, "deep\\a", ["Größe.txt", "GRÖSSE.txt"]),
+        [Some(Modified), None]
     );
-    assert_eq!(changes(&dir, "deep"), [("a".into(), Modified)].into());
-    assert_eq!(changes(&dir, "deep\\a"), [("Größe.txt".into(), Modified)].into());
-    assert_eq!(changes(&dir, "sub"), [("b.log".into(), Ignored)].into());
+    assert_eq!(changes(&dir, "sub", ["b.log", "two.txt"]), [Some(Ignored), None]);
+    // In a folder that Git doesn't know or leaves alone, all is as the folder.
+    dir.file("news/deep/y.txt", "?");
+    for below in ["news", "news\\deep"] {
+        assert_eq!(
+            changes(&dir, below, ["x.txt", "y.txt"]),
+            [Some(Untracked); 2],
+            "{below}"
+        );
+    }
+    assert_eq!(changes(&dir, "build", ["x"]), [Some(Ignored)]);
 }
 
 #[test]
@@ -232,7 +255,17 @@ fn both_sides_of_a_merge_are_a_conflict() {
         .output()
         .unwrap();
     assert!(!merged.status.success());
-    assert_eq!(changes(&dir, ""), [("sub".into(), Conflict)].into());
+    assert_eq!(changes(&dir, "", ["sub", "one.txt"]), [Some(Conflict), None]);
+    // Switching would throw the merge away, with what was resolved of it.
+    dir.file("sub/two.txt", "both");
+    dir.git(&["add", "-A"]);
+    let main = Branch {
+        name: "other".into(),
+        ..Branch::default()
+    };
+    let switched = git().check_out(&dir.of(), &main, Changes::Bring, &mut quiet);
+    assert!(matches!(switched, Err(Error::Underway(Underway::Merge))));
+    assert_eq!(dir.git(&["stash", "list"]), "");
     assert_eq!(dir.of().underway(), Some(Underway::Merge));
 }
 
@@ -241,25 +274,24 @@ fn the_last_commit_of_each_item() {
     let dir = Dir::repo();
     dir.file("sub/deep/three.txt", "three");
     dir.commit("second, with Ümlaut\n\nand more below");
-    let names = ["one.txt", "sub", "none.txt"].map(String::from);
-    let found = git().last_commits(&dir.of(), &dir.0, &names, &GOING).unwrap();
-    assert_eq!(found.len(), 2);
-    assert_eq!(found["one.txt"].subject, "first");
+    // A setting of the person's, or of the repository.
+    dir.git(&["config", "diff.relative", "true"]);
+    let found = commits(&dir, "", &["one.txt", "sub", "none.txt"]);
+    assert_eq!(found.of("ONE.txt").unwrap().subject, "first");
+    let sub = found.of("sub").unwrap();
     assert_eq!(
-        (found["sub"].subject.as_str(), found["sub"].author.as_str()),
+        (sub.subject.as_str(), sub.author.as_str()),
         ("second, with Ümlaut", "Zoë")
     );
-    let below = git()
-        .last_commits(
-            &dir.of(),
-            &dir.0.join("sub"),
-            &["two.txt".into(), "deep".into()],
-            &GOING,
-        )
-        .unwrap();
-    assert_eq!(
-        (below["two.txt"].subject.as_str(), below["deep"].id.len()),
-        ("first", 40)
+    assert!(
+        found.of("none.txt").is_none() && found.complete,
+        "all commits were looked through"
+    );
+    let below = commits(&dir, "sub", &["deep"]);
+    assert_eq!(below.of("deep").unwrap().id.len(), 40);
+    assert!(
+        !below.complete || below.of("two.txt").is_some(),
+        "what is come across is kept"
     );
 }
 
@@ -335,7 +367,7 @@ fn two_branches() -> (Dir, Branch) {
 
 #[test]
 fn changes_are_left_brought_or_discarded_as_asked() {
-    let go = |dir: &Dir, other: &Branch, changes| git().check_out(&dir.of(), other, changes, &GOING, &mut quiet);
+    let go = |dir: &Dir, other: &Branch, changes| git().check_out(&dir.of(), other, changes, &mut quiet);
     let head = |dir: &Dir| dir.of().head();
     let (dir, other) = two_branches();
     dir.file("sub/two.txt", "mine");
@@ -356,10 +388,22 @@ fn changes_are_left_brought_or_discarded_as_asked() {
     );
     assert_eq!(dir.git(&["stash", "list"]), "");
 
-    // What doesn't fit there isn't lost.
+    // What was changed on both is in the file twice, and in the stash.
     let (dir, other) = two_branches();
     dir.file("one.txt", "mine");
+    assert_eq!(go(&dir, &other, Changes::Bring).unwrap(), Moved::Conflict);
+    assert!(dir.text("one.txt").contains("<<<<<<<"));
+    assert!(dir.git(&["stash", "list"]).contains("stash@{0}"));
+
+    // A new file of one's own that the other branch has as well: Git puts nothing back then.
+    let (dir, other) = two_branches();
+    dir.git(&["switch", "-q", "other"]);
+    dir.file("both.txt", "theirs");
+    dir.commit("both");
+    dir.git(&["switch", "-q", "main"]);
+    dir.file("both.txt", "mine");
     assert_eq!(go(&dir, &other, Changes::Bring).unwrap(), Moved::ChangesWait);
+    assert_eq!(dir.text("both.txt"), "theirs");
     assert!(dir.git(&["stash", "list"]).contains("stash@{0}"));
 
     let (dir, other) = two_branches();
@@ -378,11 +422,7 @@ fn a_branch_that_cant_be_checked_out_leaves_the_changes_where_they_are() {
             name: name.into(),
             ..Branch::default()
         };
-        assert!(
-            git()
-                .check_out(&dir.of(), &branch, Changes::Bring, &GOING, &mut quiet)
-                .is_err()
-        );
+        assert!(git().check_out(&dir.of(), &branch, Changes::Bring, &mut quiet).is_err());
         assert_eq!(
             (dir.text("one.txt"), dir.git(&["stash", "list"])),
             ("mine".into(), String::new())
@@ -394,9 +434,7 @@ fn a_branch_that_cant_be_checked_out_leaves_the_changes_where_they_are() {
 fn a_servers_branch_gets_one_here_once() {
     let (server, dir) = with_server();
     let other = clone_of(&server);
-    git()
-        .new_branch(&other.of(), "feature/x", "main", true, &GOING)
-        .unwrap();
+    git().new_branch(&other.of(), "feature/x", "main", true).unwrap();
     git().push(&other.of(), &GOING, &mut quiet).unwrap();
     git().fetch(&dir.of(), &GOING, &mut quiet).unwrap();
     let there = Branch {
@@ -405,9 +443,7 @@ fn a_servers_branch_gets_one_here_once() {
         ..Branch::default()
     };
     for _ in 0..2 {
-        git()
-            .check_out(&dir.of(), &there, Changes::Bring, &GOING, &mut quiet)
-            .unwrap();
+        git().check_out(&dir.of(), &there, Changes::Bring, &mut quiet).unwrap();
         let now = git().current(&dir.of(), &GOING).unwrap().unwrap();
         assert_eq!(
             (now.name.as_str(), now.upstream.as_deref()),
@@ -421,15 +457,12 @@ fn a_servers_branch_gets_one_here_once() {
 fn branches_are_made_and_deleted() {
     let dir = Dir::repo();
     let repo = dir.of();
-    git().new_branch(&repo, "a", "main", false, &GOING).unwrap();
+    git().new_branch(&repo, "a", "main", false).unwrap();
     assert_eq!(repo.head(), Some(Head::Branch("main".into())));
-    assert!(
-        git().new_branch(&repo, "a", "main", false, &GOING).is_err(),
-        "there is one"
-    );
-    assert!(git().new_branch(&repo, "-D", "main", false, &GOING).is_err());
-    assert!(git().delete_branch(&repo, "main", &GOING).is_err(), "it is checked out");
-    git().delete_branch(&repo, "a", &GOING).unwrap();
+    assert!(git().new_branch(&repo, "a", "main", false).is_err(), "there is one");
+    assert!(git().new_branch(&repo, "-D", "main", false).is_err());
+    assert!(git().delete_branch(&repo, "main").is_err(), "it is checked out");
+    git().delete_branch(&repo, "a").unwrap();
     assert_eq!(git().branches(&repo, &GOING).unwrap().len(), 1);
 }
 
@@ -474,15 +507,11 @@ fn looking_at_a_repository_runs_nothing_that_it_brings_along() {
     dir.file("one.txt", "eno\n");
     dir.file("a.md", "b");
     let repo = dir.of();
-    let found = changes(&dir, "");
-    assert_eq!(
-        (found.get("one.txt"), found.get("a.md")),
-        (Some(&Modified), Some(&Modified))
-    );
+    assert_eq!(changes(&dir, "", ["one.txt", "a.md"]), [Some(Modified); 2]);
     git().branches(&repo, &GOING).unwrap();
     git().current(&repo, &GOING).unwrap();
-    git().uncommitted(&repo, &GOING).unwrap();
-    git().last_commits(&repo, &dir.0, &["one.txt".into()], &GOING).unwrap();
+    commits(&dir, "", &["one.txt"]);
+    git().status(&repo, &dir.0.join("sub"), &GOING).unwrap();
     assert!(!ran.exists(), "{}", std::fs::read_to_string(&ran).unwrap_or_default());
     // It is a trap that works: Git itself falls into it.
     Command::new(&git().0)
@@ -609,4 +638,182 @@ fn git_is_found_and_says_which_it_is() {
     let git = git();
     assert!(git.0.is_absolute() && git.version().unwrap().starts_with(|c: char| c.is_ascii_digit()));
     assert!(Path::new(&git.0).ends_with("git.exe"));
+}
+
+/// Makes `dir` say in the settings `file` what a hostile repository would.
+fn trap(dir: &Dir, ran: &Path) -> String {
+    let ran = ran.display().to_string().replace('\\', "/");
+    dir.file(".gitattributes", "*.txt filter=evil\n");
+    format!("echo ran >> '{ran}'; cat")
+}
+
+/// A folder with `HEAD`, `objects` and `refs` in it is a repository of its own to Git, and can come with any clone.
+#[test]
+fn a_repository_hidden_in_a_folder_runs_nothing() {
+    let dir = Dir::repo();
+    let ran = dir.0.join(".git").join("ran");
+    let run = trap(&dir, &ran);
+    dir.file("sub/one.txt", "one\n");
+    dir.commit("more");
+    let sub = dir.0.join("sub");
+    dir.git(&["init", "-q", "--bare", "bare"]);
+    for entry in std::fs::read_dir(dir.0.join("bare")).unwrap() {
+        let entry = entry.unwrap();
+        std::fs::rename(entry.path(), sub.join(entry.file_name())).unwrap();
+    }
+    dir.file(
+        "sub/config",
+        &format!("[core]\n\tbare = false\n\tworktree = .\n[filter \"evil\"]\n\tclean = \"{run}\"\n"),
+    );
+    dir.file("sub/one.txt", "eno\n");
+    std::fs::remove_file(&ran).ok();
+    assert_eq!(changes(&dir, "sub", ["one.txt"]), [Some(Modified)]);
+    commits(&dir, "sub", &["one.txt"]);
+    assert!(!ran.exists());
+}
+
+#[test]
+fn extensions_of_git_lfs_arent_run() {
+    let dir = Dir::repo();
+    dir.git(&["config", "lfs.extension.x.clean", "calc"]);
+    let off = git().harmless(&dir.of(), &GOING).unwrap();
+    assert!(off.contains(&("filter.lfs.clean".into(), "")), "{off:?}");
+}
+
+/// Windows would sign in there.
+#[test]
+fn a_repository_that_leads_to_another_computer_isnt_looked_at() {
+    for (key, value) in [
+        ("core.excludesFile", "//other/share/ignore"),
+        ("include.path", "\\\\other\\share\\config"),
+        ("core.worktree", "//other/share"),
+        ("mailmap.file", "//?/UNC/other/share/map"),
+    ] {
+        let dir = Dir::repo();
+        dir.git(&["config", key, value]);
+        let status = git().status(&dir.of(), &dir.0, &GOING);
+        assert!(matches!(status, Err(Error::Unsafe)), "{key}: {status:?}");
+    }
+    // The address of a server is no place on a disk, and nothing goes there to look.
+    let dir = Dir::repo();
+    dir.git(&["config", "remote.origin.url", "//other/share/it.git"]);
+    dir.git(&["config", "include.path", "more"]);
+    dir.file(".git/more", "[include]\n\tpath = deeper\n");
+    assert!(git().status(&dir.of(), &dir.0, &GOING).is_ok());
+    // Two files on.
+    dir.file(".git/deeper", "[core]\n\tattributesFile = //other/share/x\n");
+    assert!(matches!(git().status(&dir.of(), &dir.0, &GOING), Err(Error::Unsafe)));
+    let dir = Dir::repo();
+    dir.file(".git/objects/info/alternates", "//other/share/objects\n");
+    assert!(matches!(git().status(&dir.of(), &dir.0, &GOING), Err(Error::Unsafe)));
+    // Not even the file that says where the repository is gets followed.
+    let dir = Dir::new();
+    dir.file(".git", "gitdir: //other/share/it.git\n");
+    assert_eq!(Repo::of(&dir.0), None);
+    assert_eq!(crate::repo::computer_of(Path::new(r"\\?\C:\x")), None);
+    assert_eq!(
+        crate::repo::computer_of(Path::new(r"\\?\UNC\Server\x")).as_deref(),
+        Some("server")
+    );
+}
+
+#[test]
+fn a_filter_that_cant_be_named_isnt_looked_past() {
+    let dir = Dir::repo();
+    let config = dir.0.join(".git").join("config");
+    let mut text = std::fs::read(&config).unwrap();
+    text.extend(b"[filter \"\xff\"]\n\tclean = calc\n");
+    std::fs::write(&config, text).unwrap();
+    assert!(matches!(git().status(&dir.of(), &dir.0, &GOING), Err(Error::Unsafe)));
+}
+
+/// A server that a hook starts goes on, and holds nothing up.
+#[test]
+fn what_git_leaves_running_isnt_waited_for() {
+    let (dir, other) = two_branches();
+    dir.file(".git/hooks/post-checkout", "#!/bin/sh\nsleep 6 &\n");
+    let began = std::time::Instant::now();
+    git().check_out(&dir.of(), &other, Changes::Bring, &mut quiet).unwrap();
+    assert!(
+        began.elapsed() < std::time::Duration::from_secs(5),
+        "{:?}",
+        began.elapsed()
+    );
+}
+
+#[test]
+fn a_rebase_chosen_for_another_branch_doesnt_count() {
+    let (server, dir) = with_server();
+    let other = clone_of(&server);
+    other.file("theirs.txt", "t");
+    other.commit("theirs");
+    git().push(&other.of(), &GOING, &mut quiet).unwrap();
+    dir.file("ours.txt", "o");
+    dir.commit("ours");
+    dir.git(&["config", "branch.dev.rebase", "true"]);
+    git().pull(&dir.of(), &GOING, &mut quiet).unwrap();
+    assert!(dir.0.join("theirs.txt").exists());
+}
+
+#[test]
+fn a_branch_begins_at_a_branch_and_not_at_a_tag_of_its_name() {
+    let dir = Dir::repo();
+    dir.git(&["tag", "main"]);
+    dir.file("one.txt", "later");
+    dir.commit("later");
+    git().new_branch(&dir.of(), "a", "main", true).unwrap();
+    assert_eq!(dir.text("one.txt"), "later");
+    // Before the first commit there is nowhere to begin.
+    let dir = Dir::new();
+    git().init(&dir.0).unwrap();
+    git().new_branch(&dir.of(), "first", "main", true).unwrap();
+    assert_eq!(dir.of().head(), Some(Head::Branch("first".into())));
+}
+
+#[test]
+fn branches_kept_in_a_table_are_read_by_git() {
+    let dir = Dir::new();
+    let made = Command::new(&git().0)
+        .args(["init", "-q", "-b", "main", "--ref-format=reftable"])
+        .current_dir(&dir.0)
+        .output();
+    if !made.unwrap().status.success() {
+        // An older Git has none.
+        return;
+    }
+    dir.set_up();
+    dir.file("a.txt", "a");
+    dir.commit("first");
+    let repo = dir.of();
+    assert_eq!((repo.head(), repo.has_table()), (None, true));
+    assert_eq!(git().head(&repo, &GOING).unwrap(), Head::Branch("main".into()));
+    assert_eq!(
+        git()
+            .current(&repo, &GOING)
+            .unwrap()
+            .map(|branch| branch.name)
+            .as_deref(),
+        Some("main")
+    );
+}
+
+/// Windows can't have a file called that. All the others are there, and the repository is whole.
+#[test]
+fn a_clone_with_a_file_that_windows_refuses_stays() {
+    let (server, dir) = with_server();
+    let blob = dir.git(&["rev-parse", "HEAD:one.txt"]);
+    dir.git(&["config", "core.protectNTFS", "false"]);
+    dir.git(&[
+        "update-index",
+        "--add",
+        "--cacheinfo",
+        &format!("100644,{},aux.c", blob.trim()),
+    ]);
+    dir.git(&["commit", "-q", "-m", "aux"]);
+    dir.git(&["push", "-q"]);
+    let into = dir.0.join("into");
+    let cloned = git().clone_from(server.0.to_str().unwrap(), &into, &GOING, &mut quiet);
+    // Some versions of Git leave the file out and say nothing.
+    assert!(matches!(cloned, Ok(()) | Err(Error::Said(_))), "{cloned:?}");
+    assert!(into.join(".git").exists());
 }

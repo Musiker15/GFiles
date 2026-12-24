@@ -260,6 +260,21 @@ fn a_failure_is_said_and_a_stop_is_not(cx: &mut TestAppContext) {
     *rig.fake.fails.lock().unwrap() = Some(Error::SignIn("Authentication failed".into()));
     rig.command("Git: Pull");
     assert_eq!(testing::notices(&mut rig.visual), 1);
+    // Where the changes are is said beside what went wrong.
+    *rig.fake.fails.lock().unwrap() = Some(Error::InStash(Box::new(Error::Said("no".into()))));
+    rig.pick("fg-git-branch", &["feature"]);
+    assert_eq!(testing::notices(&mut rig.visual), 3);
+}
+
+#[gpui_kit::test]
+fn the_editors_are_there_without_git(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, Fake::new(), "C:\\x");
+    rig.visual.update(|_, cx| {
+        choices::change(cx, |choices| (choices.git, choices.editor_everywhere) = (false, true));
+    });
+    rig.settle();
+    assert_eq!(rig.says("fg-git-editor").as_deref(), Some("Open in VS Code"));
 }
 
 #[gpui_kit::test]

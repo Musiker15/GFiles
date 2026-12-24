@@ -55,14 +55,17 @@ impl Repo {
             // A worktree or a submodule: the file says where it is.
             Ok(_) => {
                 let text = read(&entry)?;
-                absolute(root, text.strip_prefix("gitdir:")?.trim())
+                here(root, absolute(root, text.strip_prefix("gitdir:")?.trim()))?
             }
             Err(_) => return None,
         };
         if !own.join("HEAD").is_file() {
             return None;
         }
-        let shared = read(&own.join("commondir")).map_or_else(|| own.clone(), |text| absolute(&own, text.trim()));
+        let shared = match read(&own.join("commondir")) {
+            Some(text) => here(root, absolute(&own, text.trim()))?,
+            None => own.clone(),
+        };
         Some(Self {
             root: root.to_path_buf(),
             own,
@@ -70,19 +73,25 @@ impl Repo {
         })
     }
 
-    /// What is checked out. `None` when it can't be read.
+    /// What is checked out. `None` when it can't be read, as where Git keeps the branches in a table
+    /// ([`Self::has_table`]).
     #[must_use]
     pub fn head(&self) -> Option<Head> {
         let text = read(&self.own.join("HEAD"))?;
         let text = text.trim();
         if let Some(name) = text.strip_prefix("ref:") {
             let name = name.trim();
-            return Some(Head::Branch(
-                name.strip_prefix("refs/heads/").unwrap_or(name).to_owned(),
-            ));
+            let name = name.strip_prefix("refs/heads/").unwrap_or(name);
+            return (name != ".invalid").then(|| Head::Branch(name.to_owned()));
         }
         let number = text.len() >= 40 && text.bytes().all(|byte| byte.is_ascii_hexdigit());
         number.then(|| Head::Commit(text.chars().take(7).collect()))
+    }
+
+    /// Whether the branches are in a table that only Git reads. Its `HEAD` says nothing then.
+    #[must_use]
+    pub fn has_table(&self) -> bool {
+        self.shared.join("reftable").is_dir()
     }
 
     /// What Git is in the middle of here.
@@ -103,6 +112,32 @@ impl Repo {
 
 fn is_git(part: &Component) -> bool {
     matches!(part, Component::Normal(name) if name.eq_ignore_ascii_case(".git"))
+}
+
+/// `path`, unless it leads to another computer than `root` is on: a folder that is only looked at must not have Windows
+/// sign in anywhere.
+fn here(root: &Path, path: PathBuf) -> Option<PathBuf> {
+    let there = computer_of(&path);
+    (there.is_none() || there == computer_of(root)).then_some(path)
+}
+
+/// The other computer that `path` is on, in small letters. None for one on this PC, and for a drive with a letter.
+#[expect(
+    clippy::disallowed_methods,
+    reason = "only the beginning counts, and no path is made of it"
+)]
+pub(crate) fn computer_of(path: &Path) -> Option<String> {
+    let text = path.to_string_lossy().replace('/', "\\");
+    let rest = text.strip_prefix(r"\\")?;
+    // `\\?\C:\` is a drive, `\\?\UNC\server\` isn't.
+    let rest = match rest.strip_prefix(['?', '.']).and_then(|rest| rest.strip_prefix('\\')) {
+        Some(device) => match device.split_at_checked(4) {
+            Some((unc, rest)) if unc.eq_ignore_ascii_case(r"UNC\") => rest,
+            _ => return None,
+        },
+        None => rest,
+    };
+    Some(rest.split('\\').next().unwrap_or_default().to_lowercase())
 }
 
 fn absolute(from: &Path, path: &str) -> PathBuf {

@@ -100,6 +100,7 @@ fn start(clone: fg_git::Clone, window: &mut Window, cx: &mut App) {
         hub.run(
             name.clone(),
             into.clone(),
+            true,
             move |git, stop, told| git.clone_repo(&clone, stop, told),
             cx,
         )

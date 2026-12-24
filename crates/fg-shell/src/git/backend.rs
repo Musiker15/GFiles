@@ -36,6 +36,13 @@ pub(crate) enum Act {
     Delete(String),
 }
 
+impl Act {
+    /// Whether someone can end it halfway. What changes files here has to be done to its end.
+    pub(crate) fn stops(&self) -> bool {
+        matches!(self, Self::Fetch | Self::Pull | Self::Push | Self::Sync)
+    }
+}
+
 /// Blocks, all of it but [`Backend::installed`] after the first time.
 pub(crate) trait Backend: Send + Sync {
     /// Whether there is a `git`.
@@ -125,13 +132,17 @@ impl Backend for OnPc {
 
     fn look(&self, folder: &Path) -> Option<Look> {
         let repo = Repo::of(folder)?;
-        let head = repo.head()?;
+        let head = match repo.head() {
+            Some(head) => head,
+            None if repo.has_table() => self.git().ok()?.head(&repo, &AtomicBool::new(false)).ok()?,
+            None => return None,
+        };
         let mut files = vec![
             repo.own.join("HEAD"),
             repo.own.join("index"),
             repo.own.join("COMMIT_EDITMSG"),
         ];
-        files.extend(["FETCH_HEAD", "packed-refs", "config"].map(|name| repo.shared.join(name)));
+        files.extend(["FETCH_HEAD", "packed-refs", "config", "reftable"].map(|name| repo.shared.join(name)));
         if let Head::Branch(name) = &head {
             files.push(repo.shared.join("refs").join("heads").join(name));
             files.push(repo.shared.join("refs").join("remotes").join("origin").join(name));
@@ -166,9 +177,9 @@ impl Backend for OnPc {
             Act::Pull => git.pull(repo, stop, told),
             Act::Push => git.push(repo, stop, told),
             Act::Sync => git.sync(repo, stop, told),
-            Act::CheckOut(branch, changes) => return git.check_out(repo, branch, *changes, stop, told),
-            Act::NewBranch { name, from, check_out } => git.new_branch(repo, name, from, *check_out, stop),
-            Act::Delete(name) => git.delete_branch(repo, name, stop),
+            Act::CheckOut(branch, changes) => return git.check_out(repo, branch, *changes, told),
+            Act::NewBranch { name, from, check_out } => git.new_branch(repo, name, from, *check_out),
+            Act::Delete(name) => git.delete_branch(repo, name),
         }
         .map(|()| Moved::Whole)
     }

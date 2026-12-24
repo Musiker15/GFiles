@@ -11,12 +11,13 @@ mod names;
 mod read;
 mod repo;
 mod run;
+mod settings;
 
 #[cfg(test)]
 mod tests;
 
 pub use act::{Changes, Clone, Moved};
 pub use names::{address, is_branch_name, name_of_address};
-pub use read::{Branch, Change, Commit};
+pub use read::{Branch, Change, Commit, Commits, Status};
 pub use repo::{Head, Repo, Underway};
 pub use run::{Error, Git, Progress};

@@ -173,11 +173,11 @@ impl GitLine {
                     .test_support()
                     .child(says),
             )
-            .child(
+            .children(running.stops.then(|| {
                 Self::button("fg-git-stop", IconName::X, t!("Cancel"), p)
                     .on_click(move |_, _, _| stop.stop())
-                    .test_support(),
-            )
+                    .test_support()
+            }))
             .into_any_element()
     }
 }

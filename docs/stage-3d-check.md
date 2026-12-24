@@ -15,7 +15,11 @@ Stage 3d brought what Files has for Git. Reading and changing repositories is in
 
 ## 1. Speed
 
-SPEED
+The branch comes from Git's own files, without starting `git`. How far it is from the server's, the status and the
+commits are read behind the window, once for a folder and again only when something happened. A list with 100,000 files
+asks `git` once for all of them.
+
+A start isn't measured again: nothing of this runs before a folder is shown.
 
 ## 2. Safety
 
@@ -32,13 +36,26 @@ begin with a dash are refused.
 Each rule has a test, and `fg-git` is tested against real repositories, with a folder as the server. For the rules that
 decide what is run, lost or deleted, the rule was broken on purpose to see its test fail.
 
-REVIEW
+A review of the whole stage found nine faults the tests had missed, and tried most of them in repositories made for it.
+All are fixed:
+
+- A folder in a repository can be a repository of its own to Git, with traps of its own. So can the extensions of Git
+  LFS, and a filter whose name isn't readable text.
+- A repository could lead Windows to sign in on another computer, by a file that names its place or by a setting. Such a
+  repository isn't looked at.
+- Stopping a branch switch left the changes in the stash and the repository locked, without a word. A switch can't be
+  stopped any more, and what waits in the stash is always said.
+- Switching during a merge threw the merge away.
+- Changes brought to a branch that changed the same lines came with the wrong advice.
+- The columns could keep old values when something happened while they were read, asked again and again in a slow
+  repository, and were empty in a folder that Git doesn't know.
+- The button for the code editor was missing when Git was switched off.
 
 Not checked yet:
 
 - Any of this on the screen.
 - A server that asks for a sign-in, with Git Credential Manager and with an SSH key that has a password.
-- A very large repository.
+- A very large repository. Reading its status ends after ten seconds, and the columns stay empty then.
 
 ## 4. Where it differs from Files on purpose
 

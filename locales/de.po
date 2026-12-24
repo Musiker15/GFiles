@@ -19647,6 +19647,26 @@ msgstr "Ordner im Code-Editor öffnen"
 msgid "Open the repository in the code editor"
 msgstr "Repository im Code-Editor öffnen"
 
+#: crates/fg-*
+msgid "The other branch changed the same lines as you. Both are in the files now: edit them and commit. Your changes are in Git's stash as well, until `git stash drop` removes them."
+msgstr "Der andere Branch hat dieselben Zeilen geändert wie Sie. Beides steht jetzt in den Dateien: Bearbeiten Sie sie und committen Sie dann. Ihre Änderungen liegen auch im Stash von Git, bis „git stash drop“ sie entfernt."
+
+#: crates/fg-*
+msgid "Your changes couldn't be put back after that. They aren't lost: they wait in Git's stash, and `git stash pop` brings them back."
+msgstr "Ihre Änderungen ließen sich danach nicht zurückholen. Sie sind nicht verloren: Sie liegen im Stash von Git, und „git stash pop“ holt sie zurück."
+
+#: crates/fg-*
+msgid "Git took too long to answer."
+msgstr "Git hat zu lange für eine Antwort gebraucht."
+
+#: crates/fg-*
+msgid "The settings of this repository lead to another computer or can't be read, so GFiles doesn't have Git look at it."
+msgstr "Die Einstellungen dieses Repositorys führen zu einem anderen Computer oder sind nicht lesbar. GFiles lässt Git deshalb nicht hineinsehen."
+
+#: crates/fg-*
+msgid "{what}: switching the branch would lose that. Finish or abort it first."
+msgstr "{what}: Ein Branch-Wechsel würde das verwerfen. Beenden Sie es zuerst oder brechen Sie es ab."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

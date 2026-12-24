@@ -5,13 +5,13 @@
 //! happens in the repository.
 
 use super::hub::there_is;
-use fg_git::{Change, Commit, Git, Repo};
+use fg_git::{Change, Commits, Git, Repo, Status};
 use glint_core::props::{self, Known, Own, Said};
 use glint_kit::kit::prelude::{App, SharedString};
 use glint_kit::t;
 use glint_model::props::{PropId, PropOrder, PropValue};
 use glint_views::components::row_facts;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError, RwLock};
@@ -36,9 +36,9 @@ struct Folder {
     path: PathBuf,
     /// [`HAPPENED`] when it was read.
     at: u64,
-    repo: Repo,
-    changes: HashMap<String, Change>,
-    commits: Mutex<HashMap<String, Option<Commit>>>,
+    /// None where it couldn't be told, or not in time: asking again for each hundred items wouldn't be any quicker.
+    said: Option<(Repo, Status)>,
+    commits: Mutex<Commits>,
 }
 
 /// Adds the columns, once for the whole run.
@@ -119,13 +119,17 @@ fn of(path: &Path, stop: &AtomicBool) -> Option<Arc<Folder>> {
     if let Some(folder) = last.as_ref().filter(|folder| folder.path == path && folder.at == at) {
         return Some(folder.clone());
     }
-    let repo = Repo::of(path)?;
-    let changes = Git::find()?.changes(&repo, path, stop).ok()?;
+    let said = Repo::of(path).and_then(|repo| {
+        let status = Git::find()?.status(&repo, path, stop).ok()?;
+        Some((repo, status))
+    });
+    if stop.load(Ordering::Relaxed) {
+        return None;
+    }
     let folder = Arc::new(Folder {
         path: path.to_path_buf(),
         at,
-        repo,
-        changes,
+        said,
         commits: Mutex::default(),
     });
     *last = Some(folder.clone());
@@ -135,28 +139,21 @@ fn of(path: &Path, stop: &AtomicBool) -> Option<Arc<Folder>> {
 impl Folder {
     /// Reads the last commits of those of `paths` that aren't known.
     fn read_commits(&self, paths: &[PathBuf], stop: &AtomicBool) {
+        let Some((repo, status)) = &self.said else { return };
         let mut commits = self.commits.lock().unwrap_or_else(PoisonError::into_inner);
+        if commits.complete {
+            return;
+        }
         let names = paths.iter().filter(|path| path.parent() == Some(&self.path));
         let names = names.filter_map(|path| path.file_name()?.to_str());
         // What Git doesn't know has none, and looking for it would go through all commits there are.
-        let has_one = |name: &&str| {
-            let new = [Change::Untracked, Change::Ignored, Change::Added, Change::Renamed];
-            !self.changes.get(*name).is_some_and(|change| new.contains(change)) && *name != ".git"
-        };
-        let names: Vec<String> = names
-            .filter(has_one)
-            .filter(|name| !commits.contains_key(*name))
-            .map(String::from)
-            .collect();
-        if names.is_empty() {
-            return;
-        }
+        let names = names.filter(|name| status.has_a_commit(name) && *name != ".git");
+        let names: Vec<String> = names.map(String::from).collect();
         let Some(git) = Git::find() else { return };
-        if let Ok(mut found) = git.last_commits(&self.repo, &self.path, &names, stop) {
-            for name in names {
-                let commit = found.remove(&name);
-                commits.insert(name, commit);
-            }
+        let read = git.last_commits(repo, &self.path, &names, &mut commits, stop);
+        if read.is_err() && !stop.load(Ordering::Relaxed) {
+            // It took too long: what was found is what there is.
+            commits.complete = true;
         }
     }
 
@@ -166,10 +163,11 @@ impl Folder {
             order: PropOrder::Text,
         };
         if column == STATUS {
-            return self.changes.get(name).and_then(|change| words(*change)).map(text);
+            let (_, status) = self.said.as_ref()?;
+            return status.of(name).and_then(words).map(text);
         }
         let commits = self.commits.lock().unwrap_or_else(PoisonError::into_inner);
-        let commit = commits.get(name)?.as_ref()?;
+        let commit = commits.of(name)?;
         Some(match column {
             DATE => {
                 let since = commit.at.duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default();

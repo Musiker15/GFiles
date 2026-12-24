@@ -1,6 +1,6 @@
 //! Finding `git` and running it.
 
-use crate::repo::Repo;
+use crate::repo::{Repo, Underway};
 use glint_win::job_objects::Job;
 use std::ffi::{OsStr, OsString};
 use std::io::{self, Read};
@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -24,9 +25,21 @@ const MOST_REPORTED: usize = 256 * 1024;
 /// Why something didn't work.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
-    /// It was stopped, or took longer than it may.
+    /// Someone stopped it.
     #[error("stopped")]
     Stopped,
+    /// Looking took longer than it may.
+    #[error("it took too long")]
+    TimedOut,
+    /// The settings of the repository lead to another computer, or can't be made harmless. It isn't looked at.
+    #[error("its settings aren't safe to read")]
+    Unsafe,
+    /// Git is in the middle of a merge or the like, which switching branches would lose.
+    #[error("{0:?} under way")]
+    Underway(Underway),
+    /// What isn't committed waits in the stash, because it couldn't be put back after this went wrong.
+    #[error("{0}")]
+    InStash(Box<Error>),
     /// The server wants someone to sign in, or doesn't let them.
     #[error("{0}")]
     SignIn(String),
@@ -91,7 +104,7 @@ impl Git {
     pub fn version(&self) -> Result<String, Error> {
         let said = run(
             self.command(None).arg("--version"),
-            &AtomicBool::new(false),
+            Some(&AtomicBool::new(false)),
             Some(PATIENCE),
             &mut |_| {},
         )?;
@@ -112,6 +125,11 @@ impl Git {
         }
         // What an outer `git` left behind, when GFiles was started by a hook or an alias.
         for name in [
+            "GIT_CONFIG",
+            "GIT_CONFIG_PARAMETERS",
+            "GIT_CONFIG_COUNT",
+            "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+            "GIT_OBJECT_DIRECTORY",
             "GIT_DIR",
             "GIT_WORK_TREE",
             "GIT_INDEX_FILE",
@@ -134,7 +152,9 @@ impl Git {
         command
     }
 
-    /// Does `args` in `folder` as in a console, tells `progress` how far it is, and ends when `stop` is set.
+    /// Does `args` in `folder` as in a console, tells `progress` how far it is, and ends when `stop` is set. Without a
+    /// `stop` it is done to its end, also when GFiles isn't: ending `git` while it changes files leaves them half done
+    /// and the repository locked.
     ///
     /// # Errors
     ///
@@ -143,10 +163,21 @@ impl Git {
         &self,
         folder: &Path,
         args: &[&OsStr],
-        stop: &AtomicBool,
+        stop: Option<&AtomicBool>,
         progress: &mut dyn FnMut(Progress),
     ) -> Result<Vec<u8>, Error> {
         run(self.command(Some(folder)).args(args), stop, None, progress)
+    }
+
+    /// Asks `args` of no repository: `git` is where none is.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::reading`]'s.
+    pub(crate) fn outside(&self, args: &[&OsStr], stop: &AtomicBool) -> Result<Vec<u8>, Error> {
+        let mut command = self.command(self.0.parent());
+        command.env("GIT_CEILING_DIRECTORIES", self.0.parent().unwrap_or(&self.0));
+        run(command.args(args), Some(stop), Some(PATIENCE), &mut |_| {})
     }
 
     /// Asks `args` in `folder`, a folder of `repo`, without running anything that `repo` names: a repository that came in
@@ -154,7 +185,8 @@ impl Git {
     ///
     /// # Errors
     ///
-    /// When `git` says it didn't work, takes longer than ten seconds, or `stop` is set.
+    /// When `git` says it didn't work, takes longer than ten seconds, `stop` is set, or the settings of `repo` aren't
+    /// safe to read.
     pub(crate) fn reading(
         &self,
         repo: &Repo,
@@ -162,7 +194,6 @@ impl Git {
         args: &[&OsStr],
         stop: &AtomicBool,
     ) -> Result<Vec<u8>, Error> {
-        let mut command = self.command(Some(folder));
         let mut settings: Vec<(OsString, &str)> = [
             ("core.fsmonitor", "false"),
             ("core.hooksPath", "NUL"),
@@ -170,16 +201,14 @@ impl Git {
             ("log.showSignature", "false"),
             ("log.follow", "false"),
             ("submodule.recurse", "false"),
+            ("safe.bareRepository", "explicit"),
         ]
         .map(|(key, value)| (key.into(), value))
         .into();
-        for driver in self.own_filters(repo, stop)? {
-            for (what, value) in [("clean", ""), ("smudge", ""), ("process", ""), ("required", "false")] {
-                let mut key = driver.clone();
-                key.push(what);
-                settings.push((key, value));
-            }
-        }
+        settings.extend(self.harmless(repo, stop)?);
+        let mut command = self.command(Some(folder));
+        // The repository that was looked through, and none that Git would find on its own in a folder below.
+        command.env("GIT_DIR", &repo.own).env("GIT_WORK_TREE", &repo.root);
         command.env("GIT_CONFIG_COUNT", settings.len().to_string());
         for (at, (key, value)) in settings.iter().enumerate() {
             command
@@ -191,62 +220,31 @@ impl Git {
             .env("GIT_OPTIONAL_LOCKS", "0")
             .env("GIT_NO_LAZY_FETCH", "1")
             .env("GIT_ALLOW_PROTOCOL", "none");
-        run(command.args(args), stop, Some(PATIENCE), &mut |_| {})
-    }
-
-    /// The filters that the settings of `repo` itself name, each as `filter.<name>.`. Those of the person stay: Git LFS
-    /// is one.
-    ///
-    /// # Errors
-    ///
-    /// When its settings can't be read.
-    fn own_filters(&self, repo: &Repo, stop: &AtomicBool) -> Result<Vec<OsString>, Error> {
-        use std::os::windows::ffi::OsStringExt as _;
-        let mut command = self.command(Some(&repo.root));
-        // Reading settings runs nothing.
-        command.args(["config", "--list", "--show-scope", "--name-only", "-z", "--includes"]);
-        let said = run(&mut command, stop, Some(PATIENCE), &mut |_| {})?;
-        let mut parts = said.split(|byte| *byte == 0);
-        let mut found = Vec::new();
-        while let (Some(scope), Some(key)) = (parts.next(), parts.next()) {
-            let own = matches!(scope, b"local" | b"worktree" | b"command");
-            let Some(end) = key.iter().rposition(|byte| *byte == b'.') else {
-                continue;
-            };
-            let driver = key.get(..=end).unwrap_or_default();
-            if own
-                && driver.len() > 7
-                && driver
-                    .get(..7)
-                    .is_some_and(|start| start.eq_ignore_ascii_case(b"filter."))
-            {
-                // A name that isn't UTF-8 can't be given back to `git` in the environment.
-                let units: Vec<u16> = lossy(driver).encode_utf16().collect();
-                let driver = OsString::from_wide(&units);
-                if !found.contains(&driver) {
-                    found.push(driver);
-                }
-            }
-        }
-        Ok(found)
+        run(command.args(args), Some(stop), Some(PATIENCE), &mut |_| {})
     }
 }
 
-/// Runs `command` to its end, or ends it and what it started.
+/// What a thread has read so far.
+type Kept = Arc<Mutex<Vec<u8>>>;
+
+/// Runs `command` to its end, or ends it and what it started. Without a `stop` nothing ends it.
 ///
 /// # Errors
 ///
 /// When it doesn't start, says it failed, is stopped, or isn't done after `patience`.
 fn run(
     command: &mut Command,
-    stop: &AtomicBool,
+    stop: Option<&AtomicBool>,
     patience: Option<Duration>,
     progress: &mut dyn FnMut(Progress),
 ) -> Result<Vec<u8>, Error> {
+    /// How long what is still on its way is waited for once `git` is over. Something it left running, such as a server
+    /// that a hook started, can hold the pipes open for good.
+    const LAST_WORDS: Duration = Duration::from_millis(500);
     let began = Instant::now();
     let mut child = command.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn()?;
     // Ends `git`'s own children with it, once this is dropped.
-    let job = Job::ending().ok();
+    let job = stop.and_then(|_| Job::ending().ok());
     if let Some(job) = &job {
         // One that is over already stays out.
         let _ = job.assign(&child);
@@ -255,14 +253,18 @@ fn run(
     let (Some(out), Some(err)) = (child.stdout.take(), child.stderr.take()) else {
         return Err(io::Error::from(io::ErrorKind::BrokenPipe).into());
     };
-    let said = thread::Builder::new()
-        .name("git-said".into())
-        .spawn(move || at_most(out, MOST_SAID))?;
-    let reported = thread::Builder::new()
-        .name("git-reported".into())
-        .spawn(move || lines(err, &tells))?;
+    let (said, reported) = (Kept::default(), Kept::default());
+    let (keeps, words) = (said.clone(), reported.clone());
+    let reading = [
+        thread::Builder::new()
+            .name("git-said".into())
+            .spawn(move || at_most(out, MOST_SAID, &keeps))?,
+        thread::Builder::new()
+            .name("git-reported".into())
+            .spawn(move || lines(err, &tells, &words))?,
+    ];
     let mut last = None;
-    let stopped = loop {
+    let ended = loop {
         match told.recv_timeout(LOOKS) {
             // It says the same number many times over.
             Ok(now) if last.as_ref() != Some(&now) => {
@@ -270,52 +272,66 @@ fn run(
                 last = Some(now);
             }
             Ok(_) | Err(RecvTimeoutError::Timeout) => {}
-            // It has closed its end: it is over, or about to be.
-            Err(RecvTimeoutError::Disconnected) => break false,
+            Err(RecvTimeoutError::Disconnected) => thread::sleep(Duration::from_millis(1)),
         }
-        if stop.load(Ordering::Relaxed) || patience.is_some_and(|patience| began.elapsed() > patience) {
-            break true;
+        if child.try_wait()?.is_some() {
+            break None;
+        }
+        if stop.is_some_and(|stop| stop.load(Ordering::Relaxed)) {
+            break Some(Error::Stopped);
+        }
+        if patience.is_some_and(|patience| began.elapsed() > patience) {
+            break Some(Error::TimedOut);
         }
     };
-    if stopped {
+    if let Some(error) = ended {
         let _ = child.kill();
+        let _ = child.wait();
+        return Err(error);
     }
     let status = child.wait()?;
-    // Something it left running can hold the pipes open.
-    drop(job);
-    let said = said.join().unwrap_or_default();
-    let reported = reported.join().unwrap_or_default();
-    if stopped {
-        Err(Error::Stopped)
-    } else if status.success() {
+    let over = Instant::now();
+    while !reading.iter().all(thread::JoinHandle::is_finished) && over.elapsed() < LAST_WORDS {
+        thread::sleep(Duration::from_millis(5));
+    }
+    if patience.is_none() {
+        // What it left running goes on, as it would in a console.
+        std::mem::forget(job);
+    }
+    let take = |read: &Kept| std::mem::take(&mut *read.lock().unwrap_or_else(PoisonError::into_inner));
+    let (said, reported) = (take(&said), take(&reported));
+    if status.success() {
         Ok(said)
     } else {
-        Err(why(&reported, &lossy(&said)))
+        Err(why(&lossy(&reported), &lossy(&said)))
     }
 }
 
 /// Reads all of `from` and keeps the first `most` bytes: a pipe nobody reads would hold `git` up.
-fn at_most(mut from: impl Read, most: usize) -> Vec<u8> {
-    let (mut kept, mut piece) = (Vec::new(), vec![0; 64 * 1024]);
+fn at_most(mut from: impl Read, most: usize, kept: &Kept) {
+    let mut piece = vec![0; 64 * 1024];
     while let Ok(read @ 1..) = from.read(&mut piece) {
+        let mut kept = kept.lock().unwrap_or_else(PoisonError::into_inner);
         let room = most.saturating_sub(kept.len()).min(read);
         kept.extend_from_slice(piece.get(..room).unwrap_or_default());
     }
-    kept
 }
 
 /// Reads what `git` reports line by line, tells how far it is, and keeps the rest.
-fn lines(mut from: impl Read, tells: &mpsc::Sender<Progress>) -> String {
-    let (mut kept, mut line, mut piece) = (String::new(), Vec::new(), vec![0; 4096]);
-    let mut ends = |line: &mut Vec<u8>| {
+fn lines(mut from: impl Read, tells: &mpsc::Sender<Progress>, kept: &Kept) {
+    let (mut line, mut piece) = (Vec::new(), vec![0; 4096]);
+    let ends = |line: &mut Vec<u8>| {
         let text = lossy(line);
         line.clear();
         if let Some(progress) = progress_of(&text) {
             // Nobody listens any more once it is stopped.
             let _ = tells.send(progress);
-        } else if !text.trim().is_empty() && kept.len() < MOST_REPORTED {
-            kept.push_str(text.trim_end());
-            kept.push('\n');
+        } else if !text.trim().is_empty() {
+            let mut kept = kept.lock().unwrap_or_else(PoisonError::into_inner);
+            if kept.len() < MOST_REPORTED {
+                kept.extend_from_slice(text.trim_end().as_bytes());
+                kept.push(b'\n');
+            }
         }
     };
     while let Ok(read @ 1..) = from.read(&mut piece) {
@@ -328,7 +344,6 @@ fn lines(mut from: impl Read, tells: &mpsc::Sender<Progress>) -> String {
         }
     }
     ends(&mut line);
-    kept
 }
 
 /// How far it is, from a line such as `Receiving objects:  45% (12/34), 1.2 MiB`.
@@ -383,7 +398,12 @@ fn words_of(reported: &str, said: &str) -> String {
             .unwrap_or(line);
         line.to_owned()
     };
-    let bad = |line: &&str| line.starts_with("fatal: ") || line.starts_with("error: ") || line.starts_with('\t');
+    let bad = |line: &&str| {
+        line.contains(crate::act::CLONED)
+            || line.starts_with("fatal: ")
+            || line.starts_with("error: ")
+            || line.starts_with('\t')
+    };
     let mut lines: Vec<String> = reported.lines().filter(bad).map(without).collect();
     if lines.is_empty() {
         let all = if reported.trim().is_empty() { said } else { reported };

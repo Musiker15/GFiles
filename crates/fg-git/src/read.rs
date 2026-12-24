@@ -1,6 +1,6 @@
 //! What a repository says of its branches and its files.
 
-use crate::repo::Repo;
+use crate::repo::{Head, Repo};
 use crate::run::{Error, Git, lossy};
 use std::collections::HashMap;
 use std::ffi::OsStr;
@@ -46,6 +46,45 @@ pub enum Change {
     Ignored,
 }
 
+/// What became of the items of a folder. Windows doesn't tell `A` from `a`, and neither does this.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Status {
+    /// What the folder is itself, when Git doesn't know it or leaves it alone: all in it is the same then.
+    whole: Option<Change>,
+    items: HashMap<String, Change>,
+}
+
+impl Status {
+    /// What became of the item called `name`. None for one that is as it was committed.
+    #[must_use]
+    pub fn of(&self, name: &str) -> Option<Change> {
+        self.whole.or_else(|| self.items.get(&name.to_lowercase()).copied())
+    }
+
+    /// Whether `git` has a commit for it to look for.
+    #[must_use]
+    pub fn has_a_commit(&self, name: &str) -> bool {
+        let new = [Change::Untracked, Change::Ignored, Change::Added, Change::Renamed];
+        !self.of(name).is_some_and(|change| new.contains(&change))
+    }
+}
+
+/// The last commits of the items of a folder, by their names in small letters.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Commits {
+    found: HashMap<String, Commit>,
+    /// All that can be found was: there is nothing more to look for.
+    pub complete: bool,
+}
+
+impl Commits {
+    /// The last commit of the item called `name`, as far as that is known.
+    #[must_use]
+    pub fn of(&self, name: &str) -> Option<&Commit> {
+        self.found.get(&name.to_lowercase())
+    }
+}
+
 /// A commit.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Commit {
@@ -75,29 +114,59 @@ impl Git {
         Ok(all)
     }
 
-    /// The branch that is checked out, with how far it is from its upstream. `None` for a commit without a branch, and
-    /// before the first commit.
+    /// What is checked out, for a repository whose files don't say it ([`Repo::has_table`]).
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Git::reading`].
+    pub fn head(&self, repo: &Repo, stop: &AtomicBool) -> Result<Head, Error> {
+        let ask = |args: &[&str]| -> Result<String, Error> {
+            let args: Vec<&OsStr> = args.iter().map(OsStr::new).collect();
+            Ok(lossy(&self.reading(repo, &repo.root, &args, stop)?).trim().to_owned())
+        };
+        match ask(&["symbolic-ref", "--short", "HEAD"]) {
+            Ok(name) => Ok(Head::Branch(name)),
+            Err(Error::Said(_)) => ask(&["rev-parse", "--short=7", "HEAD"]).map(Head::Commit),
+            Err(error) => Err(error),
+        }
+    }
+
+    /// The branch called `name`, which is checked out, with how far it is from its upstream. `None` before the first
+    /// commit.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`Git::reading`].
+    pub fn branch(&self, repo: &Repo, name: &str, stop: &AtomicBool) -> Result<Option<Branch>, Error> {
+        let whole = format!("refs/heads/{name}");
+        let args = ["for-each-ref", FORMAT, &whole].map(OsStr::new);
+        let said = lossy(&self.reading(repo, &repo.root, &args, stop)?);
+        let mut found = said.lines().filter_map(|line| branch_of(line, "refs/heads/", false));
+        Ok(found.find(|branch| branch.name == name))
+    }
+
+    /// [`Self::branch`] of what is checked out. `None` for a commit without a branch.
     ///
     /// # Errors
     ///
     /// Those of [`Git::reading`].
     pub fn current(&self, repo: &Repo, stop: &AtomicBool) -> Result<Option<Branch>, Error> {
-        let Some(crate::Head::Branch(name)) = repo.head() else {
-            return Ok(None);
+        let head = match repo.head() {
+            Some(head) => head,
+            None => self.head(repo, stop)?,
         };
-        let whole = format!("refs/heads/{name}");
-        let args = ["for-each-ref", FORMAT, &whole].map(OsStr::new);
-        let said = lossy(&self.reading(repo, &repo.root, &args, stop)?);
-        let found = said.lines().filter_map(|line| branch_of(line, "refs/heads/", false));
-        Ok(found.into_iter().find(|branch| branch.name == name))
+        match head {
+            Head::Branch(name) => self.branch(repo, &name, stop),
+            Head::Commit(_) => Ok(None),
+        }
     }
 
-    /// What became of the files and folders right in `folder`, by their names. What isn't named is as it was committed.
+    /// What became of the files and folders right in `folder`.
     ///
     /// # Errors
     ///
     /// Those of [`Git::reading`].
-    pub fn changes(&self, repo: &Repo, folder: &Path, stop: &AtomicBool) -> Result<HashMap<String, Change>, Error> {
+    pub fn status(&self, repo: &Repo, folder: &Path, stop: &AtomicBool) -> Result<Status, Error> {
         let args = [
             "status",
             "--porcelain=v2",
@@ -110,32 +179,38 @@ impl Git {
             ".",
         ];
         let said = self.reading(repo, folder, &args.map(OsStr::new), stop)?;
-        Ok(changes_in(&said, &below(repo, folder)))
+        Ok(status_in(&said, &below(repo, folder)))
     }
 
-    /// The last commit of each of `names`, files and folders right in `folder`. One that no commit has is left out, and so
-    /// is one whose commit is so far back that it isn't found in time.
+    /// Adds the last commits of `names`, files and folders right in `folder`, to `commits`, and those of the others there
+    /// that are come across. How far back it goes has an end.
     ///
     /// # Errors
     ///
-    /// Those of [`Git::reading`].
+    /// Those of [`Git::reading`]. What was found by then is kept.
     pub fn last_commits(
         &self,
         repo: &Repo,
         folder: &Path,
         names: &[String],
+        commits: &mut Commits,
         stop: &AtomicBool,
-    ) -> Result<HashMap<String, Commit>, Error> {
+    ) -> Result<(), Error> {
         /// How many commits one question goes back. Most folders have all their answers in the first.
         const STEPS: [usize; 3] = [200, 2_000, 20_000];
-        let (below, mut found, mut skip) = (below(repo, folder), HashMap::new(), 0);
+        let (below, mut skip) = (below(repo, folder), 0);
         for step in STEPS {
+            let missing = names.iter().any(|name| commits.of(name).is_none());
+            if !missing || commits.complete {
+                return Ok(());
+            }
             let (most, skipped) = (format!("--max-count={step}"), format!("--skip={skip}"));
             let mut args = vec![
                 "log",
                 "-z",
                 "--no-renames",
                 "--name-only",
+                "--no-relative",
                 "--no-show-signature",
                 "--no-ext-diff",
                 "--no-textconv",
@@ -145,19 +220,18 @@ impl Git {
             let args: Vec<&OsStr> = args.into_iter().map(OsStr::new).collect();
             let said = match self.reading(repo, folder, &args, stop) {
                 // There is no commit yet.
-                Err(Error::Said(said)) if said.contains("does not have any commits yet") => return Ok(found),
-                // What was found so far is better than nothing.
-                Err(Error::Stopped) if skip > 0 => return Ok(found),
+                Err(Error::Said(said)) if said.contains("does not have any commits yet") => {
+                    commits.complete = true;
+                    return Ok(());
+                }
                 said => said?,
             };
-            let commits = commits_in(&said, &below, &mut found);
-            if commits < step || names.iter().all(|name| found.contains_key(name)) {
-                break;
-            }
+            commits.complete = commits_in(&said, &below, &mut commits.found) < step;
             skip += step;
         }
-        found.retain(|name, _| names.contains(name));
-        Ok(found)
+        // Further back is too far.
+        commits.complete = true;
+        Ok(())
     }
 }
 
@@ -209,9 +283,9 @@ fn branch_of(line: &str, of: &str, remote: bool) -> Option<Branch> {
 }
 
 /// Reads `git status --porcelain=v2 -z`.
-fn changes_in(said: &[u8], below: &str) -> HashMap<String, Change> {
+fn status_in(said: &[u8], below: &str) -> Status {
     let said = lossy(said);
-    let (mut entries, mut found) = (said.split('\0'), HashMap::<String, Change>::new());
+    let (mut entries, mut status) = (said.split('\0'), Status::default());
     while let Some(entry) = entries.next() {
         let fields = |count: usize| entry.splitn(count, ' ').nth(count - 1);
         let state = entry.get(2..4).unwrap_or_default();
@@ -219,59 +293,60 @@ fn changes_in(said: &[u8], below: &str) -> HashMap<String, Change> {
             Some(b'1') => (fields(9), of_state(state)),
             Some(b'2') => {
                 // Where it was comes as an entry of its own.
-                let from_path = entries.next().unwrap_or_default();
-                if let Some(from) = child(from_path, below).filter(|_| state.contains('R')) {
-                    // A file that isn't here any more has no row. A folder it was in is changed.
-                    let gone = entry_is(from_path, from, below);
-                    note(&mut found, from, if gone { Change::Deleted } else { Change::Modified });
+                let from = entries.next().unwrap_or_default();
+                if state.contains('R') {
+                    status.note(from, below, Change::Deleted);
                 }
-                (
-                    fields(10),
-                    if state.contains('R') {
-                        Change::Renamed
-                    } else {
-                        Change::Added
-                    },
-                )
+                let change = if state.contains('R') {
+                    Change::Renamed
+                } else {
+                    Change::Added
+                };
+                (fields(10), change)
             }
             Some(b'u') => (fields(11), Change::Conflict),
             Some(b'?') => (entry.get(2..), Change::Untracked),
             Some(b'!') => (entry.get(2..), Change::Ignored),
             _ => continue,
         };
-        let Some((path, name)) = path.and_then(|path| child(path, below).map(|name| (path, name))) else {
-            continue;
-        };
-        let deeper = path.len() > below.len() + name.len() + 1;
-        match change {
-            // Something ignored in a folder says nothing of the folder.
-            Change::Ignored if deeper => {}
-            Change::Conflict => note(&mut found, name, change),
-            // A folder in which Git knows nothing comes as a whole.
-            _ => note(&mut found, name, if deeper { Change::Modified } else { change }),
+        if let Some(path) = path {
+            status.note(path, below, change);
         }
     }
-    found
+    status
 }
 
-/// Whether `path` is the item called `name` right in the folder `below`, and not something in it.
-fn entry_is(path: &str, name: &str, below: &str) -> bool {
-    path.len() == below.len() + name.len()
-}
-
-fn note(found: &mut HashMap<String, Change>, name: &str, change: Change) {
-    found
-        .entry(name.to_owned())
-        .and_modify(|had| {
-            if *had != change {
-                *had = if [*had, change].contains(&Change::Conflict) {
-                    Change::Conflict
-                } else {
-                    Change::Modified
-                };
-            }
-        })
-        .or_insert(change);
+impl Status {
+    /// Notes that `change` became of `path`, for the folder `below`.
+    fn note(&mut self, path: &str, below: &str, change: Change) {
+        // The folder itself, or one it is in, comes as a whole: `new/` for all in it.
+        if path.ends_with('/') && below.to_lowercase().starts_with(&path.to_lowercase()) {
+            self.whole = Some(change);
+            return;
+        }
+        let Some(name) = child(path, below) else { return };
+        let deeper = path.len() > below.len() + name.len() + 1;
+        let change = match change {
+            // Something ignored in a folder says nothing of the folder.
+            Change::Ignored if deeper => return,
+            Change::Conflict => change,
+            // A folder in which Git knows nothing comes as a whole.
+            _ if deeper => Change::Modified,
+            _ => change,
+        };
+        self.items
+            .entry(name.to_lowercase())
+            .and_modify(|had| {
+                if *had != change {
+                    *had = if [*had, change].contains(&Change::Conflict) {
+                        Change::Conflict
+                    } else {
+                        Change::Modified
+                    };
+                }
+            })
+            .or_insert(change);
+    }
 }
 
 /// The change of a file from its two letters: what is staged, and what isn't.
@@ -293,10 +368,8 @@ fn commits_in(said: &[u8], below: &str, found: &mut HashMap<String, Commit>) -> 
         if let Some(commit) = part.trim_start_matches('\n').strip_prefix('\u{2}') {
             count += 1;
             last = commit_of(commit);
-        } else if let (Some(commit), Some(name)) = (&last, child(part.trim_start_matches('\n'), below))
-            && !found.contains_key(name)
-        {
-            found.insert(name.to_owned(), commit.clone());
+        } else if let (Some(commit), Some(name)) = (&last, child(part.trim_start_matches('\n'), below)) {
+            found.entry(name.to_lowercase()).or_insert_with(|| commit.clone());
         }
     }
     count

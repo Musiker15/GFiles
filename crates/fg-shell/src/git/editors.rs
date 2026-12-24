@@ -28,8 +28,9 @@ pub(super) fn look(cx: &mut App) {
     .detach();
 }
 
-/// Asks which Git there is, for the settings.
+/// Asks which Git and which editors there are, for the settings.
 pub(crate) fn ask_version(cx: &mut App) {
+    look(cx);
     let backend = hub(cx).read(cx).backend();
     let asking = off_the_window(move || backend.version(), cx);
     cx.spawn(async move |cx| {
