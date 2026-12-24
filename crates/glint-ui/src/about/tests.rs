@@ -8,6 +8,7 @@ use crate::components::settings::tests::{
 use crate::explorer::fake::{FakeDisk, file};
 use crate::kit::prelude::*;
 use crate::testing::{self, Scratch};
+use crate::updater::{install_words, with_notes};
 use crate::{explorer, persistence, state};
 use glint_core::portable::testing::{as_portable, with_ignored_mark};
 use glint_model::location::Location;
@@ -163,17 +164,17 @@ fn about_copies_diagnostics_and_closes_settings_for_the_shortcuts_sheet(cx: &mut
 fn a_versions_hint_and_its_notes_are_joined_as_the_language_does() {
     use glint_model::i18n::{Language, speaking};
     let english = speaking(Language::En, || {
-        super::with_notes("Installing it restarts the app".into(), Some("Faster search")).to_string()
+        with_notes("Installing it restarts the app".into(), Some("Faster search")).to_string()
     });
     assert_eq!(english, "Installing it restarts the app · Faster search");
     let pseudo = speaking(Language::Pseudo, || {
-        super::with_notes("hint".into(), Some("notes")).to_string()
+        with_notes("hint".into(), Some("notes")).to_string()
     });
     assert!(
         pseudo.starts_with('[') && pseudo.contains("hint") && pseudo.contains("notes"),
         "{pseudo}"
     );
-    assert_eq!(super::with_notes("hint".into(), None).as_ref(), "hint");
+    assert_eq!(with_notes("hint".into(), None).as_ref(), "hint");
 }
 
 /// The update model of `updater`'s tests, shared with the Settings that was already open.
@@ -344,7 +345,7 @@ fn an_update_says_what_it_waits_for_to_install(cx: &mut TestAppContext) {
         .update(|_, cx| rig.updater.read(cx).available().cloned())
         .expect("0.99.0 is offered");
     let hint = |install: &Install, quiet: bool, waits: Option<Waits>| {
-        super::install_words(&available, Policy::SelfUpdating, install, quiet, waits)
+        install_words(&available, Policy::SelfUpdating, install, quiet, waits)
             .1
             .to_string()
     };
@@ -537,7 +538,7 @@ fn a_portable_copy_is_updated_by_unpacking_the_new_one(cx: &mut TestAppContext) 
         .update(|_, cx| rig.updater.read(cx).available().cloned())
         .expect("0.99.0 is offered");
     let words = || {
-        let (_, hint, button) = super::install_words(&available, Policy::LinkOnly, &Install::None, false, None);
+        let (_, hint, button) = install_words(&available, Policy::LinkOnly, &Install::None, false, None);
         (hint.to_string(), button.to_string())
     };
     assert_eq!(

@@ -5,7 +5,7 @@ name: CI
 #   fmt      cargo fmt --check
 #   check     clippy with warnings denied, with and without the tests, and the tests of glint-model, glint-query, glint-num,
 #             glint-win, glint-core and glint-index
-#   ui-tests  the tests of glint-kit, glint-explorer, glint-views and glint-ui, and of the fg-* crates
+#   ui-tests  the tests of glint-kit, glint-explorer, glint-views, glint-updater and glint-ui, and of the fg-* crates
 #   imports   a release build, then the check that it imports only what Windows 10 1809 has; not on a push, since it
 #             builds Glint.exe, which we don't ship, and takes a runner about 12 minutes
 #   docs      cargo doc with warnings denied, for every crate
@@ -122,9 +122,9 @@ jobs:
         with:
           workspaces: ". -> target/ui"
 
-      - name: Tests (glint-kit, glint-explorer, glint-views, glint-ui, fg-theme, fg-import, fg-properties, fg-views, fg-shell, fg-app)
+      - name: Tests (glint-kit, glint-explorer, glint-views, glint-updater, glint-ui, fg-theme, fg-import, fg-properties, fg-views, fg-shell, fg-app)
         run: >-
-          cargo test -p glint-kit -p glint-explorer -p glint-views -p glint-ui
+          cargo test -p glint-kit -p glint-explorer -p glint-views -p glint-updater -p glint-ui
           -p fg-theme -p fg-import -p fg-properties -p fg-views -p fg-shell -p fg-app --locked --no-fail-fast
 
   imports:

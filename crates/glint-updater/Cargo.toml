@@ -1,0 +1,39 @@
+[package]
+name = "glint-updater"
+description = "Finding, downloading and installing updates, for Glint and for an app that embeds its crates (the layer between crates/glint-views and the top of crates/glint-ui)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+gpui-kit = "=0.9.1"
+glint-model = { path = "../glint-model" }
+glint-core = { path = "../glint-core" }
+glint-win = { path = "../glint-win" }
+glint-kit = { path = "../glint-kit" }
+glint-explorer = { path = "../glint-explorer" }
+glint-views = { path = "../glint-views" }
+async-channel = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Already in the build (the index service's self-update, glint-core's downloads): the updater checks the installer's
+# minisign signature with the key the releases are signed with, and downloads over rustls.
+minisign-verify = "0.3"
+semver = { workspace = true }
+thiserror = { workspace = true }
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy", "stream"] }
+
+[features]
+# The fakes (`tests`), for the tests of the crates above. The app is built without it.
+test-support = ["gpui-kit/test-support", "glint-kit/test-support", "glint-explorer/test-support", "glint-views/test-support"]
+
+[dev-dependencies]
+gpui-kit = { version = "=0.9.1", features = ["test-support"] }
+glint-kit = { path = "../glint-kit", features = ["test-support"] }
+glint-explorer = { path = "../glint-explorer", features = ["test-support"] }
+glint-views = { path = "../glint-views", features = ["test-support"] }

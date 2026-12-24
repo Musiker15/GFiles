@@ -15,7 +15,6 @@
 mod about;
 mod selftest;
 mod startup;
-pub mod updater;
 mod workspace;
 
 // The kit's modules keep their paths here (`crate::kit`, `crate::theme`, `crate::t!`).
@@ -23,6 +22,7 @@ pub(crate) use glint_kit::{actions, art, i18n, interface_size, keep, kit, perf, 
 // So do the explorer's (`crate::explorer`, `crate::core_bridge`, `crate::state`).
 pub(crate) use glint_explorer::{aware, core_bridge, explorer, persistence, platform, state};
 // So do the views' (`crate::components`, `crate::dialogs`, `crate::notices`).
+pub(crate) use glint_updater as updater;
 pub(crate) use glint_views::{clipboard, components, dialogs, drops, marking, notices};
 
 #[cfg(test)]

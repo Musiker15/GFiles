@@ -91,12 +91,12 @@ if (!prebuilt) {
 // compiled into the app's updater) and the private key work only together.
 const pubkey = updatePubkey();
 if (!parsePublicKey(pubkey)) fail("The update key's public half isn't usable (crates/glint-index/update-pubkey.txt, or GLINT_UPDATE_PUBKEY).");
-// The app's updater has its own copy of the key (crates/glint-ui/src/updater.rs PUBLIC_KEY): the two must be
+// The app's updater has its own copy of the key (crates/glint-updater/src/lib.rs PUBLIC_KEY): the two must be
 // the same text, or the app would refuse what the service accepts, or the other way round.
 {
-    const copy = readFileSync(join(root, "crates", "glint-ui", "src", "updater.rs"), "utf8").match(/pub const PUBLIC_KEY: &str = "([^"]+)"/)?.[1];
+    const copy = readFileSync(join(root, "crates", "glint-updater", "src", "lib.rs"), "utf8").match(/pub const PUBLIC_KEY: &str = "([^"]+)"/)?.[1];
     const committed = readFileSync(COMMITTED_PUBKEY_FILE, "utf8").trim();
-    if (copy !== committed) fail("PUBLIC_KEY in crates/glint-ui/src/updater.rs isn't the key in crates/glint-index/update-pubkey.txt: the app and the service must trust the same one.");
+    if (copy !== committed) fail("PUBLIC_KEY in crates/glint-updater/src/lib.rs isn't the key in crates/glint-index/update-pubkey.txt: the app and the service must trust the same one.");
 }
 if (!hasUpdateKey()) fail("Set TAURI_SIGNING_PRIVATE_KEY (the private key or its path): without it the app couldn't install this release.");
 // The password, asked once and checked now rather than after the build.

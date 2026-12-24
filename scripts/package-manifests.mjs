@@ -97,7 +97,7 @@ ${footer("defaultLocale")}`,
 // Scoop: extracts the NSIS setup with 7-Zip instead of running it, which also lays out the installer's own
 // files ($PLUGINSDIR, NSIS's plug-in folder, and the 0.9 setups' $TEMP, WebView2's bootstrapper), so they're deleted. Without the setup's
 // uninstall.exe the app knows it didn't come from the installer, and updates through Scoop: `scoop update glint`
-// once it has quit, then it starts again (crates/glint-ui/src/updater/scoop.rs), so Scoop's record stays right.
+// once it has quit, then it starts again (crates/glint-updater/src/scoop.rs), so Scoop's record stays right.
 // Uninstalling it (not updating: Scoop's $cmd tells them apart) does what the setup's uninstaller does.
 //
 // File Explorer's entries, and the handler of glint:// links that 0.15 to 0.18 registered: a Scoop copy adds them
