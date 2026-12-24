@@ -71,6 +71,10 @@ pub fn column_name(id: ColumnId, cx: &App) -> SharedString {
         return i18n::translate(id.def().label);
     };
     let label = super::try_shared(cx).and_then(|facts| facts.read(cx).known(prop).map(|known| known.label.clone()));
+    let own = || {
+        glint_core::props::own(prop).and_then(|own| (own.known)().into_iter().find(|known| known.name == prop.name()))
+    };
+    let label = label.or_else(|| own().map(|known| known.label));
     // Until Windows has said it: the end of the name programs use.
     let short = || prop.name().rsplit('.').next().unwrap_or_default().to_owned();
     label.unwrap_or_else(short).into()

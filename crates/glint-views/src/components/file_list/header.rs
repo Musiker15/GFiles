@@ -15,6 +15,7 @@ use glint_model::groups::{GROUP_BYS, GroupBy};
 use glint_model::habits::habits;
 use glint_model::num::nearest_f32;
 use glint_model::store::{Column, ColumnWidths};
+use std::path::Path;
 use std::time::{Duration, Instant};
 
 /// A press on the header that closed its menu is the same press as the click that would open it again.
@@ -317,7 +318,13 @@ impl FileList {
     fn header_menu_data(&self, view: &TabView, cx: &App) -> HeaderMenu {
         // The properties shown can be taken out here. The others are for the dialog with all of them.
         let shown = self.shown_columns(view, cx).into_iter();
-        let props = shown.filter(|id| matches!(id, ColumnId::Property(_)));
+        let mut props: Vec<ColumnId> = shown.filter(|id| matches!(id, ColumnId::Property(_))).collect();
+        // The app's own are few, and what makes this folder special.
+        if habits().all_columns && view.find.is_none() {
+            let own = glint_core::props::own_in(Path::new(&view.scope)).into_iter();
+            let new: Vec<ColumnId> = own.map(ColumnId::Property).filter(|id| !props.contains(id)).collect();
+            props.extend(new);
+        }
         let offered = offered(view.source.recycled()).into_iter().chain(props);
         HeaderMenu {
             offered: offered.map(|id| (id, column_name(id, cx))).collect(),

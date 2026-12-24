@@ -29,6 +29,8 @@ struct Read {
     modified: i64,
     /// Every property read, with nothing for one the file lacks.
     said: Vec<(PropId, Option<PropValue>)>,
+    /// Those that may say something else by now: they are read again, and shown as they are until then.
+    stale: Vec<PropId>,
 }
 
 /// What was read in one folder.
@@ -69,7 +71,9 @@ impl Kept {
     /// Which of `props` aren't read yet for this version of the file.
     fn missing(&self, path: &str, modified: i64, props: &[PropId]) -> Vec<PropId> {
         let read = self.read.get(path).filter(|read| read.modified == modified);
-        let has = |id: &PropId| read.is_some_and(|read| read.said.iter().any(|(known, _)| known == id));
+        let has = |id: &PropId| {
+            read.is_some_and(|read| read.said.iter().any(|(known, _)| known == id) && !read.stale.contains(id))
+        };
         props.iter().copied().filter(|id| !has(id)).collect()
     }
 
@@ -77,11 +81,13 @@ impl Kept {
         let read = self.read.entry(path).or_insert_with(|| Read {
             modified,
             said: Vec::new(),
+            stale: Vec::new(),
         });
         if read.modified != modified {
             read.modified = modified;
             read.said.clear();
         }
+        read.stale.retain(|id| !props.contains(id));
         for (id, value) in props.iter().zip(said) {
             read.said.retain(|(known, _)| known != id);
             read.said.push((*id, value));
@@ -121,6 +127,8 @@ pub(super) struct Line {
     reading: bool,
     /// What is being read now, when that is a folder's rest, and what stops it.
     under_way: Option<(String, Vec<PropId>, Arc<AtomicBool>)>,
+    /// How often the app's own properties changed.
+    own_changed: u64,
 }
 
 /// One read to make.
@@ -237,6 +245,28 @@ impl RowFacts {
             }
             keep
         });
+    }
+
+    /// The app's own properties (`glint_core::props::also`) say something else by now: they are read again as the rows
+    /// ask for them.
+    pub fn refresh_own_props(&mut self, cx: &mut Context<Self>) {
+        let own = |id: &PropId| glint_core::props::own(*id).is_some();
+        for store in self.stores.values_mut() {
+            let kept = &mut store.props;
+            for read in kept.read.values_mut() {
+                read.stale = read.said.iter().map(|(id, _)| *id).filter(own).collect();
+            }
+            kept.whole.retain(|whole| !whole.props.iter().any(own));
+        }
+        self.props.whole.retain(|rest| !rest.props.iter().any(own));
+        self.props.own_changed += 1;
+        cx.notify();
+    }
+
+    /// How often that happened: rows that were asked for before are asked for again.
+    #[must_use]
+    pub fn own_props_changed(&self) -> u64 {
+        self.props.own_changed
     }
 
     /// The folder was listed again: it is whole once every version in it is found read.
