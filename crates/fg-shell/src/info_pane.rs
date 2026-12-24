@@ -51,7 +51,7 @@ impl FilesWindow {
     /// Makes the pane when it is wanted and has room, and lets go of it when not: Windows' previewers are windows of
     /// their own, which close with it. Until it is first wanted there is none, so that the start doesn't wait for it.
     pub(crate) fn follow_info(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let dual = pairs::shown(pairs::has_room(window), cx).panes[1].is_some();
+        let dual = pairs::shown(pairs::has_room(window), cx).count() > 1;
         let fits = fits(window.viewport_size(), Self::shows_home(cx), dual);
         self.commands.update(cx, |bar, cx| bar.set_info_fits(fits, cx));
         let shows = fits && state::settings(cx).preview.show_preview_pane;
@@ -78,22 +78,28 @@ impl RenderOnce for WithInfo {
         // The keys need the room there is, which only the layout knows.
         let room: Rc<Cell<Bounds<Pixels>>> = Rc::default();
         let probe = room.clone();
-        let edge = seam("fg-info-edge", t!("Resize the info pane"), Axis::Horizontal, window, cx)
-            .on_drag(EdgeDrag, |_, _, _, cx| cx.new(|_| NoGhost))
-            .on_click(|event, _, cx| {
-                if event.click_count() == 2 {
-                    keep_width(None, cx);
-                }
-            })
-            .on_key_down(move |event: &KeyDownEvent, _, cx| {
-                let by = step(&event.keystroke.key, Axis::Horizontal);
-                let Some(by) = by.filter(|_| !event.keystroke.modifiers.modified()) else {
-                    return;
-                };
-                cx.stop_propagation();
-                let room = room.get().size.width;
-                keep_width(Some(width_in(width_in(width(cx), room) - by, room)), cx);
-            });
+        let edge = seam(
+            "fg-info-edge".into(),
+            t!("Resize the info pane"),
+            Axis::Horizontal,
+            window,
+            cx,
+        )
+        .on_drag(EdgeDrag, |_, _, _, cx| cx.new(|_| NoGhost))
+        .on_click(|event, _, cx| {
+            if event.click_count() == 2 {
+                keep_width(None, cx);
+            }
+        })
+        .on_key_down(move |event: &KeyDownEvent, _, cx| {
+            let by = step(&event.keystroke.key, Axis::Horizontal);
+            let Some(by) = by.filter(|_| !event.keystroke.modifiers.modified()) else {
+                return;
+            };
+            cx.stop_propagation();
+            let room = room.get().size.width;
+            keep_width(Some(width_in(width_in(width(cx), room) - by, room)), cx);
+        });
         row_start()
             .items_stretch()
             .id("fg-with-info")

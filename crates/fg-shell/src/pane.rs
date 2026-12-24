@@ -4,6 +4,7 @@
 //!
 //! The list is made with the pane; the others when they are first shown, and kept from then on.
 
+use crate::git::GitLine;
 use crate::window::FilesWindow;
 use fg_views::home::HomePage;
 use fg_views::settings;
@@ -75,6 +76,8 @@ pub(crate) struct PaneViews {
     time_machine: Option<Entity<TimeMachineView>>,
     /// Over the view while the panes are compared; it draws nothing else.
     compare: Entity<CompareBar>,
+    /// What its status line says of its repository.
+    pub(crate) git: Entity<GitLine>,
     showing: Option<Showing>,
     /// Where the zoom asked the next view to be: at the item it was over.
     anchor: Option<stage::Anchor>,
@@ -116,6 +119,7 @@ impl PaneViews {
             usage: None,
             time_machine: None,
             compare: cx.new(|cx| CompareBar::new(pane, window, cx)),
+            git: cx.new(GitLine::new),
             showing: None,
             anchor: None,
             subscriptions,
