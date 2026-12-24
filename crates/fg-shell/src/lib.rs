@@ -86,8 +86,13 @@ pub const IDENTIFIER: &str = "dev.musiker15.gfiles";
 /// to run it.
 pub const INSTALL_MARK: &str = "GFiles.install.json";
 
-/// Glint's texts that name a page of its settings, with the page that has it here. German says so in its catalog.
-const OWN_PAGES: [(&str, &str); 5] = [
+/// Glint's texts that name a page of its settings or where Glint is, with what it is here. The catalogs say so
+/// themselves.
+const OWN_TEXTS: [(&str, &str); 6] = [
+    (
+        "Windows doesn't let apps from the Microsoft Store change File Explorer's settings. Glint's setup program, from glint.rafd.tech, can",
+        "Windows doesn't let apps from the Microsoft Store change File Explorer's settings. The setup program from github.com/Musiker15/GFiles can",
+    ),
     (
         "Search again without the limit (Settings → Find files)",
         "Search again without the limit (Settings → Search)",
@@ -115,9 +120,15 @@ const OWN_PAGES: [(&str, &str); 5] = [
 pub fn name_the_app() {
     glint_model::i18n::set_app_name(NAME);
     glint_model::i18n::set_app_version(env!("CARGO_PKG_VERSION"));
-    glint_model::i18n::set_own_texts(&OWN_PAGES);
+    glint_model::i18n::set_own_texts(&OWN_TEXTS);
     glint_model::format::use_decimal_sign();
     glint_core::set_install_mark(INSTALL_MARK);
+}
+
+/// Whether this copy stays where it is, so that Windows may be told to start it: an installed one, or the Microsoft
+/// Store's.
+pub(crate) fn stays() -> bool {
+    glint_core::installed_by_setup() || glint_core::packaged()
 }
 
 /// Makes the user's folder the current one. Windows starts the app in its own folder, or in the one it was called from,

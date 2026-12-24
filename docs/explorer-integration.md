@@ -25,6 +25,14 @@ Two cases stay with Windows, which then reads the key or opens File Explorer: GF
 
 For the first case there is a helper: **Win+E opens GFiles even when it isn't running** under **Settings → Advanced**. It is GFiles.exe started as `GFiles.exe --win-e-helper` with Windows (a value `GFiles Win+E` in the Run key). It has no window, waits for the key and starts GFiles. Switched off, uninstalled or with Win+E given back to File Explorer, it ends within a few seconds.
 
+## The copy from the Microsoft Store
+
+Windows keeps what a packaged app writes to the registry to itself, so File Explorer never sees entries of the Store's
+copy. *Open in GFiles* and opening folders by default are greyed out there; the setup's copy has them. Win+E works through
+the helper alone: **Settings → Advanced → Win+E opens GFiles** starts it, and a startup task of the package starts it at each
+sign-in. It takes the key with the same hook, on every Windows. If Windows' **Startup apps** has turned the task off, turn it
+on there again. [More about the package](../crates/fg-app/msix/README.md)
+
 ## The command line
 
 `GFiles.exe [folder or file]…` opens each folder in a new tab; a file opens its folder with the file selected, and a zip or 7z archive opens like a folder. Relative paths are relative to the current folder. `this-pc:` opens the home page, and File Explorer's own switches are understood: `/select,<path>` opens the folder the item is in with the item selected, and `/e`, `/n` and `/root` are passed over. `--tray` starts GFiles without showing its window, if none is running yet, and `--remove-integration` is for the [uninstaller](#never-a-missing-program). `--quick-search` opens quick search, in the GFiles that runs or in a new one.

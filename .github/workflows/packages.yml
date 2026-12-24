@@ -123,6 +123,19 @@ jobs:
           git commit --message "gfiles: Update to version $VERSION"
           git push
 
+  # The package for the Microsoft Store. It is built and kept, and nothing is sent: a person starts the Store workflow for
+  # that.
+  store:
+    needs: release
+    uses: ./.github/workflows/store.yml
+    with:
+      version: ${{ needs.release.outputs.version }}
+      mode: look
+    secrets:
+      PARTNER_CENTER_TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+      PARTNER_CENTER_CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+      PARTNER_CENTER_CLIENT_SECRET: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+
   winget:
     needs: release
     if: needs.release.outputs.winget == 'true'

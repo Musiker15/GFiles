@@ -11732,7 +11732,7 @@ msgid ""
 "settings. Glint's setup program, from glint.rafd.tech, can"
 msgstr ""
 "لا يسمح Windows لتطبيقات Microsoft Store بتغيير إعدادات مستكشف الملفات. أما "
-"برنامج إعداد Glint، من glint.rafd.tech، فيستطيع"
+"برنامج إعداد GFiles، من github.com/Musiker15/GFiles، فيستطيع"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Needs Glint installed with its setup program or Scoop"

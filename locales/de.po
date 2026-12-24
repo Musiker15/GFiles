@@ -11228,7 +11228,7 @@ msgid ""
 "settings. Glint's setup program, from glint.rafd.tech, can"
 msgstr ""
 "Windows erlaubt Apps aus dem Microsoft Store nicht, die Einstellungen des "
-"Datei-Explorers zu ändern. Das Setup-Programm von Glint von glint.rafd.tech "
+"Datei-Explorers zu ändern. Das Setup-Programm von github.com/Musiker15/GFiles "
 "kann das"
 
 #: crates/glint-views/src/components/settings/integration.rs

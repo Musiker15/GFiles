@@ -176,6 +176,11 @@ jobs:
         shell: pwsh
         run: ./scripts/test-installer.ps1 -Setup target/ui/release/bundle/GFiles-setup.exe
 
+      # Windows PowerShell, whose Appx commands the test needs.
+      - name: Install the Microsoft Store's package and take it off
+        shell: powershell
+        run: ./scripts/test-msix.ps1
+
   docs:
     name: docs
     runs-on: windows-latest

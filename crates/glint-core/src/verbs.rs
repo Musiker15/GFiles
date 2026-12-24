@@ -650,16 +650,20 @@ mod imp {
             .or_else(|| std::env::current_exe().ok())
     }
 
-    /// The Microsoft Store copy's `glint.exe` alias (its manifest's windows.appExecutionAlias), in the
-    /// package's own folder of aliases, where no other app's can take its name.
+    /// The Microsoft Store copy's alias (its manifest's windows.appExecutionAlias), in the package's own folder of
+    /// aliases, where no other app's can take its name.
     fn store_alias() -> Option<PathBuf> {
         let family = crate::package_family()?;
-        let alias = PathBuf::from(std::env::var_os("LOCALAPPDATA")?)
-            .join(r"Microsoft\WindowsApps")
-            .join(family)
-            .join("glint.exe");
+        let local = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
+        let alias = alias_of(&std::env::current_exe().ok()?, &local, family)?;
         // An alias is a link Windows resolves itself, so it's looked at, not through.
         alias.symlink_metadata().is_ok().then_some(alias)
+    }
+
+    /// The alias of `exe` in the package `family`: it has the program's own name, in small letters (`glint.exe`).
+    fn alias_of(exe: &Path, local: &Path, family: &str) -> Option<PathBuf> {
+        let name = exe.file_name()?.to_ascii_lowercase();
+        Some(local.join(r"Microsoft\WindowsApps").join(family).join(name))
     }
 
     /// For an exe Scoop installed (`<root>\apps\<app>\<version>\Glint.exe`), the same exe through the
@@ -750,6 +754,14 @@ mod imp {
                     let _ = registry::delete_if_empty(r"Software\GlintTests");
                 }
             }
+        }
+
+        #[test]
+        fn the_stores_alias_has_the_name_of_the_program() {
+            let alias = |exe: &str| alias_of(Path::new(exe), Path::new(r"C:\Users\me\AppData\Local"), "App_abc");
+            let folder = r"C:\Users\me\AppData\Local\Microsoft\WindowsApps\App_abc";
+            assert_eq!(alias(r"C:\Apps\Glint.exe"), Some(Path::new(folder).join("glint.exe")));
+            assert_eq!(alias(r"C:\Apps\GFiles.exe"), Some(Path::new(folder).join("gfiles.exe")));
         }
 
         #[test]

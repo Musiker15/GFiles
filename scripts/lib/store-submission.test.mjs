@@ -16,7 +16,7 @@ import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { deflateRawSync } from "node:zlib";
-import { root, workspaceVersion } from "./project.mjs";
+import { APP, appVersion, root } from "./project.mjs";
 import { LIMITS, SCREENSHOT, listingProblems, packageIdentity, revise, screenshotName, statusLines, unzipEntry, zip } from "./store-submission.mjs";
 
 let checks = 0;
@@ -26,10 +26,14 @@ const check = async (name, fn) => {
     console.log(`  ok  ${name}`);
 };
 
-const version = workspaceVersion();
-const store = JSON.parse(readFileSync(join(root, "crates", "glint", "msix", "store.json"), "utf8"));
-const listing = JSON.parse(readFileSync(join(root, "crates", "glint", "msix", "listing.json"), "utf8"));
-const work = mkdtempSync(join(tmpdir(), "glint-store-test-"));
+const version = appVersion();
+const ours = join(root, "crates", "fg-app", "msix");
+const listing = JSON.parse(readFileSync(join(ours, "listing.json"), "utf8"));
+const work = mkdtempSync(join(tmpdir(), "gfiles-store-test-"));
+// An identity of the tests' own: ours is empty until Partner Center has given one.
+const store = { name: "12345Test.GFiles", publisher: "CN=00000000-0000-0000-0000-000000000000", publisherDisplayName: "Test", displayName: "GFiles", storeId: "9TESTTESTTES" };
+writeFileSync(join(work, "store.json"), JSON.stringify(store));
+writeFileSync(join(work, "listing.json"), JSON.stringify(listing));
 process.on("exit", () => rmSync(work, { recursive: true, force: true }));
 
 /** The last published submission the stand-in Store starts from: an older package, two screenshots, a logo. */
@@ -50,16 +54,17 @@ const published = () => ({
                     { fileName: "old-2.png", fileStatus: "Uploaded", id: "2", description: "Old two", imageType: SCREENSHOT },
                     { fileName: "logo.png", fileStatus: "Uploaded", id: "3", description: "", imageType: "Icon" },
                 ],
-                title: "Glint - File Explorer",
+                title: "GFiles",
             },
             platformOverrides: {},
         },
+        "de-de": { baseListing: { description: "Die alte Beschreibung.", features: [], releaseNotes: "", images: [], title: "GFiles" }, platformOverrides: {} },
     },
     notesForCertification: "",
     status: "Published",
     statusDetails: { errors: [], warnings: [], certificationReports: [] },
     applicationPackages: [
-        { fileName: "Glint_0.9.5_x64.msix", fileStatus: "Uploaded", id: "10", version: "0.9.5.0", architecture: "x64", minimumDirectXVersion: "None", minimumSystemRam: "None" },
+        { fileName: "GFiles_0.9.5_x64.msix", fileStatus: "Uploaded", id: "10", version: "0.9.5.0", architecture: "x64", minimumDirectXVersion: "None", minimumSystemRam: "None" },
     ],
 });
 
@@ -67,7 +72,7 @@ console.log("The parts:");
 
 await check("a ZIP written here is read back entry for entry, and by Windows' own reader", () => {
     const entries = [
-        { name: "Glint_1.2.3_x64.msix", data: Buffer.from("not really a package") },
+        { name: "GFiles_1.2.3_x64.msix", data: Buffer.from("not really a package") },
         { name: "en-us-01-a picture.png", data: Buffer.alloc(70000, 7) },
         { name: "empty.txt", data: Buffer.alloc(0) },
     ];
@@ -89,7 +94,7 @@ await check("a ZIP written here is read back entry for entry, and by Windows' ow
 function fakeMsix({ name = store.name, publisher = store.publisher, packageVersion = `${version}.0` } = {}) {
     const manifest = Buffer.from(`<?xml version="1.0"?><Package><Identity Name="${name}" Publisher="${publisher}" Version="${packageVersion}" ProcessorArchitecture="x64" /></Package>`);
     const packed = deflateRawSync(manifest);
-    const stored = zip([{ name: "AppxManifest.xml", data: packed }, { name: "Glint.exe", data: Buffer.alloc(5 * 1024 * 1024, 3) }]);
+    const stored = zip([{ name: "AppxManifest.xml", data: packed }, { name: "GFiles.exe", data: Buffer.alloc(5 * 1024 * 1024, 3) }]);
     // Mark the first entry deflated, with its real size, in both of its headers (the ZIP above stores everything).
     const central = stored.indexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
     stored.writeUInt16LE(8, 8);
@@ -105,7 +110,7 @@ await check("a package says who it is: name, publisher, version, architecture", 
     assert.throws(() => packageIdentity(Buffer.from("not a zip at all, just some bytes here")), /Not a ZIP/);
 });
 
-const real = join(root, "release", `v${version}`, `Glint_${version}_x64.msix`);
+const real = join(root, "release", `v${version}`, `${APP}_${version}_x64.msix`);
 if (existsSync(real)) {
     await check(`this version's real package reads the same way (${version})`, () => {
         const id = packageIdentity(readFileSync(real));
@@ -116,12 +121,12 @@ if (existsSync(real)) {
 
 await check("the new package comes and the one it replaces goes; nothing else is touched, nor the input", () => {
     const before = published();
-    const plan = revise(before, { packageName: "Glint_9.9.9_x64.msix", version: "9.9.9", listing });
+    const plan = revise(before, { packageName: "GFiles_9.9.9_x64.msix", version: "9.9.9", listing });
     assert.deepEqual(before, published(), "the submission given is left as it was");
     const [old, added] = plan.submission.applicationPackages;
     assert.equal(old.fileStatus, "PendingDelete");
-    assert.deepEqual(added, { fileName: "Glint_9.9.9_x64.msix", fileStatus: "PendingUpload", minimumDirectXVersion: "None", minimumSystemRam: "None" });
-    assert.deepEqual(plan.files, [{ name: "Glint_9.9.9_x64.msix", source: "package" }]);
+    assert.deepEqual(added, { fileName: "GFiles_9.9.9_x64.msix", fileStatus: "PendingUpload", minimumDirectXVersion: "None", minimumSystemRam: "None" });
+    assert.deepEqual(plan.files, [{ name: "GFiles_9.9.9_x64.msix", source: "package" }]);
     // Without --listing the listing's pictures and words stay; what's new is for another version, so it stays too.
     assert.deepEqual(plan.submission.listings, before.listings);
     assert.match(plan.warnings.join(" "), /written for .*, not 9\.9\.9/);
@@ -152,7 +157,10 @@ await check("what's new goes on its own version only, and --listing swaps the sc
         assert.deepEqual(image, { fileName: screenshotName("en-us", i, wanted.file), fileStatus: "PendingUpload", description: wanted.caption, imageType: SCREENSHOT });
     });
     assert.equal(base.images.find((i) => i.imageType === "Icon").fileStatus, "Uploaded", "the logo is not a screenshot");
-    assert.equal(plan.files.length, 1 + added.length);
+    const german = plan.submission.listings["de-de"].baseListing;
+    assert.equal(german.description, listing["de-de"].description);
+    assert.equal(german.images.length, listing["de-de"].screenshots.length);
+    assert.equal(plan.files.length, 1 + added.length + german.images.length);
     assert.equal(new Set(plan.files.map((f) => f.name)).size, plan.files.length, "every file has a name of its own");
     assert.throws(() => revise(published(), { packageName: "p.msix", version: "1.0.0", listing: { "fr-fr": { features: ["x"] } }, withListing: true }), /no "fr-fr"/);
 });
@@ -216,7 +224,7 @@ function standIn({ pending = false } = {}) {
                 note("app");
                 return send(200, {
                     id: store.storeId,
-                    primaryName: "Glint - File Explorer",
+                    primaryName: "GFiles",
                     lastPublishedApplicationSubmission: { id: "100" },
                     ...(state.pendingId ? { pendingApplicationSubmission: { id: state.pendingId } } : {}),
                 });
@@ -262,7 +270,7 @@ function standIn({ pending = false } = {}) {
     return new Promise((ready) => server.listen(0, "127.0.0.1", () => ready({ state, server, address: `http://127.0.0.1:${server.address().port}` })));
 }
 
-const msixFile = join(work, `Glint_${version}_x64.msix`);
+const msixFile = join(work, `${APP}_${version}_x64.msix`);
 const msixBytes = fakeMsix();
 writeFileSync(msixFile, msixBytes);
 
@@ -275,6 +283,7 @@ function run(address, args, env = {}) {
                 GLINT_STORE_API: address,
                 GLINT_STORE_LOGIN: address,
                 GLINT_STORE_POLL_MS: "20",
+                GFILES_STORE_FOLDER: work,
                 PARTNER_CENTER_TENANT_ID: "tenant-1",
                 PARTNER_CENTER_CLIENT_ID: "client-1",
                 PARTNER_CENTER_CLIENT_SECRET: "the-key",
@@ -297,9 +306,9 @@ await check("a look signs in, reads, says what would change, and changes nothing
     server.close();
     assert.equal(code, 0, out);
     assert.deepEqual(state.requests, ["sign in", "app", "get 100"]);
-    assert.match(out, /- package Glint_0\.9\.5_x64\.msix/);
-    assert.match(out, new RegExp(`\\+ package Glint_${version.replaceAll(".", "\\.")}_x64\\.msix`));
-    assert.match(out, /\+ en-us: screenshot "Any file on any drive, in milliseconds"/);
+    assert.match(out, /- package GFiles_0\.9\.5_x64\.msix/);
+    assert.match(out, new RegExp(`\\+ package GFiles_${version.replaceAll(".", "\\.")}_x64\\.msix`));
+    assert.match(out, /\+ en-us: screenshot "Any file on any NTFS drive, as you type"/);
     assert.match(out, /Nothing was changed/);
 });
 
@@ -315,7 +324,7 @@ await check("--submit --listing: the copy is revised, its files travel in one ZI
         ["sign in", "app", "create", "update 200", "block list", "commit 200", "status 200", "status 200"],
     );
     const sent = state.updated;
-    assert.deepEqual(sent.applicationPackages.map((p) => [p.fileName, p.fileStatus]), [["Glint_0.9.5_x64.msix", "PendingDelete"], [`Glint_${version}_x64.msix`, "PendingUpload"]]);
+    assert.deepEqual(sent.applicationPackages.map((p) => [p.fileName, p.fileStatus]), [["GFiles_0.9.5_x64.msix", "PendingDelete"], [`${APP}_${version}_x64.msix`, "PendingUpload"]]);
     const base = sent.listings["en-us"].baseListing;
     const coming = base.images.filter((i) => i.fileStatus === "PendingUpload");
     assert.equal(coming.length, listing["en-us"].screenshots.length);
@@ -323,7 +332,7 @@ await check("--submit --listing: the copy is revised, its files travel in one ZI
     if (notesAreForThisVersion) assert.equal(base.releaseNotes, listing.whatsNew["en-us"]);
     assert.equal(sent.pricing.priceId, "Free", "what the copy came with goes back as it came");
     // The ZIP the stand-in was given holds the package and every screenshot, byte for byte, under the names sent.
-    assert.deepEqual(unzipEntry(state.blob, `Glint_${version}_x64.msix`), msixBytes);
+    assert.deepEqual(unzipEntry(state.blob, `${APP}_${version}_x64.msix`), msixBytes);
     coming.forEach((image, i) => {
         assert.deepEqual(unzipEntry(state.blob, image.fileName), readFileSync(join(root, listing["en-us"].screenshots[i].file)), image.fileName);
     });
@@ -368,7 +377,7 @@ await check("--commit, --status and --discard act on the pending submission; a w
 
     const test = join(work, "test-package.msix");
     writeFileSync(test, fakeMsix({ name: `${store.name}_test` }));
-    const wrongPackage = spawnSync(process.execPath, [join(root, "scripts", "store.mjs"), "--submit", "--msix", test], { encoding: "utf8" });
+    const wrongPackage = spawnSync(process.execPath, [join(root, "scripts", "store.mjs"), "--submit", "--msix", test], { encoding: "utf8", env: { ...process.env, GFILES_STORE_FOLDER: work } });
     assert.equal(wrongPackage.status, 1);
     assert.match(wrongPackage.stderr, /isn't this version's Store package/);
 });

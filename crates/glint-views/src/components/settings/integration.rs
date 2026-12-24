@@ -23,6 +23,17 @@ pub fn offer_to_keep_running(cx: &mut App) {
     cx.set_global(Offers);
 }
 
+/// Set where the app has a switch of its own for Win+E.
+struct Elsewhere;
+
+impl Global for Elsewhere {}
+
+/// Leaves out the Win+E switch, which needs File Explorer's settings: the app takes the key in another way and has its
+/// own switch for that.
+pub fn win_e_is_elsewhere(cx: &mut App) {
+    cx.set_global(Elsewhere);
+}
+
 /// Whether Win+E, `taken` by the app, sometimes opens File Explorer after all: Windows doesn't read the entry (`unread`)
 /// and the app doesn't always run.
 #[must_use]
@@ -211,7 +222,7 @@ impl Render for FileExplorerRows {
         };
         // Why they can't be changed is said once, by the switch for all of them.
         let hint = |text: SharedString| available.then_some(text);
-        let rows = [
+        let mut rows = vec![
             widgets::switch_row(
                 "file-explorer-menu",
                 t!("Open in Glint from File Explorer"),
@@ -238,7 +249,9 @@ impl Render for FileExplorerRows {
                 }),
                 &t,
             ),
-            widgets::switch_row(
+        ];
+        if !cx.has_global::<Elsewhere>() {
+            rows.push(widgets::switch_row(
                 "file-explorer-win-e",
                 t!("Win+E opens Glint"),
                 hint(win_e_hint),
@@ -248,8 +261,8 @@ impl Render for FileExplorerRows {
                     this.change(menu || on, by_default, on, window, cx);
                 }),
                 &t,
-            ),
-        ];
+            ));
+        }
         let mut rows: Vec<_> = rows.into_iter().map(IntoElement::into_any_element).collect();
         if cx.has_global::<Offers>() && sometimes_misses(win_e, needs_glint_running(), &state::settings(cx).startup) {
             rows.push(keep_running_row(&t));

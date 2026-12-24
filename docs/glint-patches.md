@@ -119,6 +119,10 @@ merged, everything on this list has to be carried forward.
 | 109 | glint-views | `components/file_list/header.rs` (`like_others`), `components/pane_bars/mod.rs` (`search_words`) | The kind of folder in the menu of the heads, and the quotation marks over the results, are those of the language | Both were English in every language | no |
 | 110 | glint-model, glint-core, glint-explorer | `i18n/app_name.rs` (`set_app_version`, `app_version`), `crash.rs`, `persistence/settings_file.rs` | An app says its version once; the exported settings and the list of crashes have it, and the name too | They said the version of Glint's crates | no |
 | 111 | glint-explorer | `platform/window_state.rs` (`name_known_folders`, `said`), `explorer/core_source.rs` | The taskbar's list names its heading, Windows' own folders and the buttons under the preview in the language of the window | They were English in every language | no |
+| 112 | glint-core | `verbs.rs` (`store_alias`, `alias_of`) | The Jump List of a copy from the Microsoft Store starts the alias with the program's own name | It was always `glint.exe` | no |
+| 113 | glint-explorer | `platform/tray.rs` (`startup_task`, `startup_task_is_on`) | An app can turn any startup task of its package on and off, and ask whether it is on | GFiles' package has a second one, for the helper that waits for Win+E | no |
+| 114 | glint-views | `components/settings/integration.rs` (`win_e_is_elsewhere`) | An app can leave out the switch for Win+E | GFiles from the Store has one of its own, and the greyed-out one said it can't be done | no |
+| 115 | glint-model | `i18n/app_name.rs` (`own_in`) | An app can also word the texts otherwise that name Glint itself | The hint in the Store's copy sent people to Glint's setup | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

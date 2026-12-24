@@ -2,6 +2,11 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
+## Next
+
+- **A package for the Microsoft Store**, which updates itself through the Store. `Win+E` can open GFiles there too. *Open in
+  GFiles* in File Explorer needs the copy from the setup program.
+
 ## 0.1.0
 
 The first version of GFiles, a file manager for Windows 10 (1809 or later) and 11. It has the look and the habits of
