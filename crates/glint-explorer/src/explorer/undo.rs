@@ -6,7 +6,7 @@
 
 use super::errors::UndoError;
 use super::model::{Explorer, Prefs, mover};
-use super::ops::{ask_taken, ask_too_big};
+use super::ops::{ask_taken, ask_too_big, way_back};
 use super::ops_state::{UNDO_MOST, UndoStep};
 use super::ops_types::{OpNotice, Working};
 use super::tags::{self, TagsChanged};
@@ -43,6 +43,11 @@ impl UndoRunner for CoreRunner {
 
     fn remove_links(&self, paths: Vec<PathBuf>) -> UndoFut<Result<(), UndoError>> {
         let call = host::async_runtime::spawn(glint_core::links::undo_links(paths));
+        Box::pin(async move { Ok(call.await??) })
+    }
+
+    fn read_marks(&self, paths: Vec<String>) -> UndoFut<Result<Vec<Marks>, UndoError>> {
+        let call = host::async_runtime::spawn(glint_core::marks::marks_read(paths));
         Box::pin(async move { Ok(call.await??) })
     }
 
@@ -97,6 +102,13 @@ struct RunnerOverride(Arc<dyn UndoRunner>);
 
 impl Global for RunnerOverride {}
 
+/// Whether a step is taken back or done again.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Way {
+    Undo,
+    Redo,
+}
+
 impl Explorer {
     /// Sets where the steps that are not Windows' file engine (a batch rename, for example) are
     /// taken back. Tests pass a fake; the app never calls this.
@@ -106,15 +118,43 @@ impl Explorer {
     }
 
     /// Keeps how to take back what was just done, and what it was, for Ctrl+Z (the newest 50 steps).
+    ///
+    /// What was taken back before can't be done again any more: it would come on top of this.
     pub fn remember_undo(&mut self, what: UndoWhat, action: UndoAction, cx: &mut Context<Self>) -> UndoId {
+        self.ops.redo.clear();
+        self.keep_step(Way::Redo, what, action, cx)
+    }
+
+    /// Keeps the way back from what was done in `way`: for Ctrl+Z, or once that was used, for doing it again.
+    fn keep_step(&mut self, way: Way, what: UndoWhat, action: UndoAction, cx: &mut Context<Self>) -> UndoId {
         self.ops.undo_seq += 1;
         let id = UndoId(self.ops.undo_seq);
-        self.ops.undo.push(UndoStep { id, what, action });
-        if self.ops.undo.len() > UNDO_MOST {
-            self.ops.undo.remove(0);
+        let steps = match way {
+            Way::Undo => &mut self.ops.redo,
+            Way::Redo => &mut self.ops.undo,
+        };
+        steps.push(UndoStep { id, what, action });
+        if steps.len() > UNDO_MOST {
+            steps.remove(0);
         }
         cx.emit(ExplorerEvent::UndoChanged);
         id
+    }
+
+    /// What was taken back last and can be done again, if anything.
+    #[must_use]
+    pub fn next_redo(&self) -> Option<&UndoWhat> {
+        self.ops.redo.last().map(|step| &step.what)
+    }
+
+    /// Does again what Ctrl+Z took back last. Says `NothingToRedo` when there is nothing.
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub fn redo(&mut self, cx: &mut Context<Self>) -> Task<()> {
+        let Some(step) = self.ops.redo.pop() else {
+            cx.emit(ExplorerEvent::Operation(OpNotice::NothingToRedo));
+            return Task::ready(());
+        };
+        self.run_step(step, Way::Redo, cx)
     }
 
     /// What Ctrl+Z would take back now, if anything: its id and what it was.
@@ -166,11 +206,21 @@ impl Explorer {
             return Task::ready(());
         };
         let step = self.ops.undo.remove(at);
-        cx.emit(ExplorerEvent::UndoChanged);
         // What offered it (a toast with Undo) has done its job.
         cx.emit(ExplorerEvent::Operation(OpNotice::DismissUndo));
+        self.run_step(step, Way::Undo, cx)
+    }
+
+    /// Runs `step`, which was taken out of what can be undone or done again, and keeps the way back from it for the
+    /// other of the two.
+    fn run_step(&mut self, step: UndoStep, way: Way, cx: &mut Context<Self>) -> Task<()> {
+        cx.emit(ExplorerEvent::UndoChanged);
         let what = step.what;
-        let busy = self.begin_busy(Working::Undoing(what.clone()), cx);
+        let working = match way {
+            Way::Undo => Working::Undoing(what.clone()),
+            Way::Redo => Working::Redoing(what.clone()),
+        };
+        let busy = self.begin_busy(working, cx);
         let runs = step.action.runs();
         // Renamed items may be in folders that are not on screen as the active tab: each is read again.
         let folders = step.action.renamed_folders();
@@ -184,10 +234,16 @@ impl Explorer {
             let mut result = Ok(());
             // The answer to what is asked about a taken name says how that ends.
             let mut asks = false;
+            // The way back from each run, while all of them have one.
+            let mut back = Some(Vec::with_capacity(runs.len()));
             for run in runs {
+                let mut reverse = None;
                 let done = match run {
-                    UndoRun::File(op) => match source.file_op(op, mover).await {
-                        Ok(_) => Ok(()),
+                    UndoRun::File(op) => match source.file_op(op.clone(), mover).await {
+                        Ok(performed) => {
+                            reverse = way_back(&op, &performed);
+                            Ok(())
+                        }
                         // Taking back a copy recycles it, and it may be too big for that. What comes back from the
                         // Recycle Bin may find its name taken.
                         Err(error) => ask_too_big(&this, cx, error, None, None)
@@ -195,10 +251,19 @@ impl Explorer {
                             .or_else(|error| ask_taken(&this, cx, error).map(|()| asks = true))
                             .map_err(UndoError::from),
                     },
-                    UndoRun::RenameBatch(pairs) => runner.rename_batch(pairs).await,
+                    UndoRun::RenameBatch(pairs) => {
+                        let turned = pairs.iter().map(|pair| BatchPair {
+                            from: pair.to.clone(),
+                            to: pair.from.clone(),
+                        });
+                        reverse = Some(UndoAction::RenameBatch(turned.collect()));
+                        runner.rename_batch(pairs).await
+                    }
                     UndoRun::RemoveLinks(paths) => runner.remove_links(paths).await,
                     UndoRun::Marks(items) => {
                         let paths: Vec<String> = items.iter().map(|(path, _)| path.clone()).collect();
+                        let had = runner.read_marks(paths.clone()).await.ok();
+                        reverse = had.map(|had| UndoAction::Marks(paths.iter().cloned().zip(had).collect()));
                         let put = runner.put_marks(items).await;
                         // What shows marks reads them again, whatever went back: a write that failed may have
                         // changed some of an item's marks (`NotMarked::Partly`).
@@ -222,17 +287,35 @@ impl Explorer {
                     result = Err(error);
                     break;
                 }
+                back = back.zip(reverse).map(|(mut back, reverse)| {
+                    back.push(reverse);
+                    back
+                });
             }
             this.update(cx, |this, cx| {
                 this.end_busy(busy, cx);
-                match result {
-                    Ok(()) if asks => {}
-                    Ok(()) => cx.emit(ExplorerEvent::Operation(OpNotice::Undid { what })),
+                let told = match result {
+                    Ok(()) if asks => None,
+                    Ok(()) => {
+                        if let Some(back) = back {
+                            this.keep_step(way, what.clone(), UndoAction::Sequence(back), cx);
+                        }
+                        Some(match way {
+                            Way::Undo => OpNotice::Undid { what },
+                            Way::Redo => OpNotice::Redid { what },
+                        })
+                    }
                     // The notice carries words: the error becomes them here, where the undo is told.
-                    Err(error) => cx.emit(ExplorerEvent::Operation(OpNotice::UndoFailed {
-                        what,
-                        message: error.to_string(),
-                    })),
+                    Err(error) => {
+                        let message = error.to_string();
+                        Some(match way {
+                            Way::Undo => OpNotice::UndoFailed { what, message },
+                            Way::Redo => OpNotice::RedoFailed { what, message },
+                        })
+                    }
+                };
+                if let Some(told) = told {
+                    cx.emit(ExplorerEvent::Operation(told));
                 }
                 this.reload(None, cx).detach();
                 for folder in &folders {
@@ -866,5 +949,134 @@ mod tests {
         assert!(!explorer.update(cx, |e, cx| e.forget_undo(import, cx)), "it is gone");
         assert_eq!(changes.get(), seen + 1);
         assert!(runner.imports_taken_back().is_empty(), "dropping it ran nothing");
+    }
+
+    fn redo_now(cx: &mut TestAppContext, explorer: &gpui_kit::Entity<Explorer>) {
+        let task = explorer.update(cx, Explorer::redo);
+        cx.foreground_executor().block_test(task);
+        cx.run_until_parked();
+    }
+
+    fn next(cx: &TestAppContext, explorer: &gpui_kit::Entity<Explorer>) -> (Option<UndoWhat>, Option<UndoWhat>) {
+        explorer.read_with(cx, |e, _| {
+            (e.next_undo().map(|(_, what)| what.clone()), e.next_redo().cloned())
+        })
+    }
+
+    /// Does `op`, takes it back, does it again and takes it back again, asking each time whether `there` is what is on
+    /// the disk after it.
+    fn there_and_back(op: &FileOp, there: fn(&FakeDisk) -> bool, cx: &mut TestAppContext) {
+        let (disk, explorer, _) = explorer_in_a(cx);
+        let task = explorer.update(cx, |_, cx| Explorer::file_op(op.clone(), cx));
+        cx.foreground_executor().block_test(task).expect("it works");
+        cx.run_until_parked();
+        assert!(there(&disk), "{op:?}");
+        let (Some(what), None) = next(cx, &explorer) else {
+            panic!("{op:?} can be taken back and not be done again")
+        };
+        for _ in 0..2 {
+            undo_now(cx, &explorer, None);
+            assert!(!there(&disk), "{op:?} taken back");
+            assert_eq!(next(cx, &explorer), (None, Some(what.clone())));
+            redo_now(cx, &explorer);
+            assert!(there(&disk), "{op:?} done again");
+            assert_eq!(next(cx, &explorer), (Some(what.clone()), None));
+        }
+    }
+
+    #[gpui_kit::test]
+    fn redo_does_it_again_and_undo_takes_it_back_again(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let one = || vec![PathBuf::from("C:\\a\\1.txt")];
+        there_and_back(
+            &FileOp::Delete {
+                paths: one(),
+                how: Deleting::ToRecycleBin,
+                confirm: Confirmation::Skip,
+            },
+            |disk| !disk.exists("C:\\a\\1.txt") && disk.exists("C:\\a\\2.txt"),
+            cx,
+        );
+        there_and_back(
+            &FileOp::Rename {
+                path: "C:\\a\\1.txt".into(),
+                name: "one.txt".into(),
+            },
+            |disk| disk.exists("C:\\a\\one.txt") && !disk.exists("C:\\a\\1.txt"),
+            cx,
+        );
+    }
+
+    #[gpui_kit::test]
+    fn a_new_step_empties_what_can_be_redone(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (_, explorer, _) = explorer_in_a(cx);
+        explorer.update(cx, |e, cx| e.remember_undo(UndoWhat::BatchRename(2), batch(), cx));
+        undo_now(cx, &explorer, None);
+        assert_eq!(next(cx, &explorer).1, Some(UndoWhat::BatchRename(2)));
+        explorer.update(cx, |e, cx| e.remember_undo(UndoWhat::Link("l".into()), links(), cx));
+        assert_eq!(next(cx, &explorer).1, None);
+        let told = told_by(cx, &explorer);
+        redo_now(cx, &explorer);
+        assert_eq!(*told.borrow(), [OpNotice::NothingToRedo]);
+    }
+
+    #[gpui_kit::test]
+    fn a_batch_and_marks_are_done_again_the_way_they_were(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (_, explorer, runner) = explorer_in_a(cx);
+        let marks = |label: &str| Marks {
+            label: Some(label.into()),
+            ..Marks::default()
+        };
+        let item = |label: &str| ("C:\\a\\1.txt".to_string(), marks(label));
+        // Red was given to what was blue.
+        runner.marks.lock().expect("no panic").push(vec![item("Red")]);
+        let step = UndoAction::Sequence(vec![batch(), UndoAction::Marks(vec![item("Blue")])]);
+        explorer.update(cx, |e, cx| e.remember_undo(UndoWhat::Label(1), step, cx));
+        undo_now(cx, &explorer, None);
+        redo_now(cx, &explorer);
+        let put = runner.marks.lock().expect("no panic").clone();
+        assert_eq!(put, [[item("Red")], [item("Blue")], [item("Red")]]);
+        let batches = runner.batches.lock().expect("no panic").clone();
+        let UndoAction::RenameBatch(pairs) = batch() else {
+            return;
+        };
+        let turned: Vec<BatchPair> = pairs.iter().map(|pair| self::pair(&pair.to, &pair.from)).collect();
+        assert_eq!(batches, [pairs, turned]);
+    }
+
+    #[gpui_kit::test]
+    fn what_cannot_be_redone_is_not_offered(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (_, explorer, _) = explorer_in_a(cx);
+        let mixed = UndoAction::Sequence(vec![batch(), links()]);
+        for (what, step) in [(UndoWhat::Link("l".into()), links()), (UndoWhat::Copy(1), mixed)] {
+            explorer.update(cx, |e, cx| e.remember_undo(what, step, cx));
+            undo_now(cx, &explorer, None);
+            assert_eq!(next(cx, &explorer), (None, None));
+        }
+    }
+
+    #[gpui_kit::test]
+    fn a_redo_that_fails_says_so_and_is_used_up(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (_, explorer, runner) = explorer_in_a(cx);
+        explorer.update(cx, |e, cx| e.remember_undo(UndoWhat::BatchRename(2), batch(), cx));
+        undo_now(cx, &explorer, None);
+        let told = told_by(cx, &explorer);
+        *runner.fail.lock().expect("no panic") = Some(UndoError::WindowClosed);
+        redo_now(cx, &explorer);
+        assert!(
+            matches!(
+                told.borrow().as_slice(),
+                [OpNotice::RedoFailed {
+                    what: UndoWhat::BatchRename(2),
+                    ..
+                }]
+            ),
+            "{told:?}"
+        );
+        assert_eq!(next(cx, &explorer), (None, None));
     }
 }

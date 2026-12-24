@@ -4,7 +4,7 @@
 
 use crate::explorer::UndoWhat;
 use crate::t;
-use glint_model::format::plural_sentence;
+use glint_model::format::{plural, plural_sentence};
 use gpui_kit::SharedString;
 
 /// The notice once Ctrl+Z has taken the step back: "Undid the move of 3 items".
@@ -175,6 +175,35 @@ pub fn failed(what: &UndoWhat) -> SharedString {
         .into(),
         UndoWhat::ImportLabels => t!("Couldn't undo the import of labels"),
     }
+}
+
+/// What a step was, in a few words that stand by themselves: "Move (3 items)".
+#[must_use]
+pub fn step(what: &UndoWhat) -> SharedString {
+    let items = |n: &usize| SharedString::from(plural(*n, "item"));
+    let (step, of) = match what {
+        UndoWhat::Copy(n) => (t!("Copy"), items(n)),
+        UndoWhat::Move(n) => (t!("Move"), items(n)),
+        UndoWhat::Sync(n) => (t!("Sync"), items(n)),
+        UndoWhat::Restore(n) => (t!("Restore"), items(n)),
+        UndoWhat::Delete(n) => (t!("Delete"), items(n)),
+        UndoWhat::BatchRename(n) => (t!("Rename"), items(n)),
+        UndoWhat::ConvertToUtf8(n) => (t!("Convert to UTF-8"), items(n)),
+        UndoWhat::Label(n) => (t!("Label"), items(n)),
+        UndoWhat::Tags(n) => (t!("Tags"), items(n)),
+        UndoWhat::Comment(n) => (t!("Comment"), items(n)),
+        UndoWhat::Marks(n) => (t!("Marks"), items(n)),
+        UndoWhat::Import(n) => (t!("Import marks"), items(n)),
+        UndoWhat::ImportLabels => return t!("Import marks"),
+        UndoWhat::Rename(name) => (t!("Rename"), name.clone().into()),
+        UndoWhat::Paste(name) => (t!("Paste"), name.clone().into()),
+        UndoWhat::NewFolder(name) => (t!("New folder"), name.clone().into()),
+        UndoWhat::NewFile(name) => (t!("New file"), name.clone().into()),
+        UndoWhat::Link(name) => (t!("Paste as link"), name.clone().into()),
+        UndoWhat::Extract(name) => (t!("Extract"), name.clone().into()),
+        UndoWhat::Compress(name) => (t!("Compress to"), name.clone().into()),
+    };
+    t!("{step} ({what})", step = step, what = of)
 }
 
 /// The slow-work notice while Ctrl+Z takes the step back: "Undoing the move of 3 items…".

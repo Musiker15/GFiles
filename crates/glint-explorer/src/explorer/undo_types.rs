@@ -239,6 +239,8 @@ pub trait UndoRunner: Send + Sync {
     fn rename_batch(&self, pairs: Vec<BatchPair>) -> UndoFut<Result<(), UndoError>>;
     /// Removes links Paste as link made, and only the links (`glint_core::links::undo_links`).
     fn remove_links(&self, paths: Vec<PathBuf>) -> UndoFut<Result<(), UndoError>>;
+    /// The marks each of these items has now, in their order (glint-core's `marks_read`).
+    fn read_marks(&self, paths: Vec<String>) -> UndoFut<Result<Vec<Marks>, UndoError>>;
     /// Puts these marks back on these items (glint-core's `marks_put`).
     fn put_marks(&self, items: Vec<(String, Marks)>) -> UndoFut<Result<(), UndoError>>;
     /// Takes back the import with this journal (glint-core's `import_take_back`), saying what became of its items.
@@ -313,6 +315,20 @@ impl UndoRunner for FakeUndoRunner {
         }
         let answer = self.failure().map_or(Ok(()), Err);
         Box::pin(async move { answer })
+    }
+
+    fn read_marks(&self, paths: Vec<String>) -> UndoFut<Result<Vec<Marks>, UndoError>> {
+        // What was put last on each, as a real one would say.
+        let put = self.marks.lock().map(|put| put.clone()).unwrap_or_default();
+        let of = |path: &String| {
+            put.iter()
+                .flatten()
+                .rev()
+                .find(|(own, _)| own == path)
+                .map(|own| own.1.clone())
+        };
+        let marks = paths.iter().map(|path| of(path).unwrap_or_default()).collect();
+        Box::pin(async move { Ok(marks) })
     }
 
     fn put_marks(&self, items: Vec<(String, Marks)>) -> UndoFut<Result<(), UndoError>> {

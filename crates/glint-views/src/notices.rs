@@ -124,6 +124,13 @@ pub fn show(notice: &OpNotice, window: &mut Window, cx: &mut App) {
             .title(undo::failed(what))
             .id::<UndoneToast>(),
         OpNotice::NothingToUndo => Notification::info(t!("Nothing to undo")).id::<UndoneToast>(),
+        OpNotice::Redid { what } => {
+            Notification::success(t!("Done again: {step}", step = undo::step(what))).id::<UndoneToast>()
+        }
+        OpNotice::RedoFailed { what, message } => Notification::error(message.clone())
+            .title(t!("Couldn't redo: {step}", step = undo::step(what)))
+            .id::<UndoneToast>(),
+        OpNotice::NothingToRedo => Notification::info(t!("Nothing to redo")).id::<UndoneToast>(),
         OpNotice::OnClipboard { count, mode } => {
             let message = match mode {
                 ClipboardMode::Cut => t!("Cut {what}", what = items(*count)),
@@ -240,6 +247,7 @@ pub fn busy(event: &BusyEvent, window: &mut Window, cx: &mut App) {
                 Working::Deleting(count) => t!("Deleting {what}…", what = items(*count)),
                 Working::Restoring(count) => t!("Restoring {what}…", what = items(*count)),
                 Working::Undoing(what) => undo::undoing(what),
+                Working::Redoing(what) => t!("Doing again: {step}…", step = undo::step(what)),
             };
             window.push_notification(
                 Notification::info(message)

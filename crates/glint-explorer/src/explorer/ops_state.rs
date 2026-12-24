@@ -32,6 +32,8 @@ pub(super) struct OpsState {
     /// Paths cut to the clipboard here, shown dimmed until pasted (`cut`).
     pub cut: Arc<HashSet<PathBuf>>,
     pub undo: Vec<UndoStep>,
+    /// What Ctrl+Z took back and can be done again, the last taken back at the end.
+    pub redo: Vec<UndoStep>,
     pub undo_seq: u64,
     pub busy: HashMap<u64, BusyWork>,
     pub busy_seq: u64,
@@ -53,6 +55,7 @@ impl OpsState {
         OpsState {
             cut: Arc::new(HashSet::new()),
             undo: Vec::new(),
+            redo: Vec::new(),
             undo_seq: 0,
             busy: HashMap::new(),
             busy_seq: 0,
