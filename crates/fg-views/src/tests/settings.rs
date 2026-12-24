@@ -299,6 +299,13 @@ fn appearance_cases() -> Vec<Case> {
             "false",
         ),
         (
+            "shelf-button",
+            Do::Turn,
+            |cx| choices(cx).shelf_button.to_string(),
+            "false",
+            "true",
+        ),
+        (
             "status-center",
             Do::Choose(1, "While something runs"),
             |cx| choices(cx).status_center.to_string(),
@@ -404,7 +411,7 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         let folds: &[&str] = match page {
             SettingsPage::General => &["widgets", "sections", "context-menu"],
             SettingsPage::Layout => &["columns"],
-            SettingsPage::Folders => &["one-click"],
+            SettingsPage::Folders => &["one-click", "aliases"],
             _ => &[],
         };
         for card in folds {
@@ -414,7 +421,8 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         }
         let cases = cases(page);
         let mut rows = visual.update(|_, cx| page.own(cx));
-        rows.retain(|(key, _)| !folds.contains(&key.as_str()));
+        // Each alias has a menu; `tests::aliases` tries them.
+        rows.retain(|(key, _)| !folds.contains(&key.as_str()) && !key.starts_with("alias-"));
         let mut rows: Vec<String> = rows.into_iter().map(|(key, _)| key).collect();
         let mut tested: Vec<String> = cases.iter().map(|case| case.0.to_string()).collect();
         rows.sort();

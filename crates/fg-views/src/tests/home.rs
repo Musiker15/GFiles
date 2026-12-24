@@ -33,7 +33,7 @@ fn disk() -> FakeDisk {
 fn home(cx: &mut TestAppContext, disk: &FakeDisk, silent: bool, rtl: bool) -> VisualTestContext {
     let sources = FakeSources {
         disk: disk.clone(),
-        pinned: vec![Location::parse("C:\\x"), Location::parse("D:\\")],
+        pinned: Rc::new(RefCell::new(vec![Location::parse("C:\\x"), Location::parse("D:\\")])),
         recent: vec![file("C:\\x", "report.pdf", 10, 0)],
         silent,
         ..FakeSources::default()
@@ -196,7 +196,7 @@ fn page_on(cx: &mut TestAppContext, mut sources: FakeSources) -> (VisualTestCont
 /// Two files used lately and one folder pinned.
 fn used() -> FakeSources {
     FakeSources {
-        pinned: vec![Location::parse("C:\\x")],
+        pinned: Rc::new(RefCell::new(vec![Location::parse("C:\\x")])),
         recent: vec![file("C:\\x", "report.pdf", 10, 0), file("C:\\x", "plan.txt", 10, 0)],
         ..FakeSources::default()
     }

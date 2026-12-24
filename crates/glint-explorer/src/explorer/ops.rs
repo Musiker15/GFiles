@@ -21,6 +21,7 @@ use glint_core::marks::carry::Uncarried;
 use glint_model::entries::child_path;
 use glint_model::format::plural_sentence;
 use glint_model::location::Location;
+use glint_model::merged;
 use glint_model::paths::{base_name, into_text, is_recycle_bin, name_there, server_alone, share_root};
 use gpui_kit::{App, AsyncApp, Context, Task, WeakEntity};
 use std::collections::HashSet;
@@ -373,7 +374,7 @@ impl Explorer {
     pub(super) fn shows(&self, tab: TabId, dest: &Path) -> bool {
         self.tabs
             .get(&tab)
-            .is_some_and(|t| same_item(dest, Path::new(&t.location.os_text())) && t.find.is_none())
+            .is_some_and(|t| t.find.is_none() && is_shown_in(dest, Path::new(&t.location.os_text())))
     }
 
     /// [`Explorer::show_in`] for `dest` when `tab` shows it ([`Explorer::shows`]); `None` when it doesn't.
@@ -384,8 +385,13 @@ impl Explorer {
         select: Vec<PathBuf>,
         cx: &mut Context<Self>,
     ) -> Option<Task<bool>> {
-        self.shows(tab, dest)
-            .then(|| self.show_in(tab, Location::from_path(dest), Some(select), cx))
+        // A library shows what is in its folders, and stays where it is.
+        let own = self.tabs.get(&tab).map(|tab| tab.location.clone());
+        let own = own.filter(|own| matches!(own, Location::Disk(file) if merged::is(file)));
+        self.shows(tab, dest).then(|| {
+            let shown = own.unwrap_or_else(|| Location::from_path(dest));
+            self.show_in(tab, shown, Some(select), cx)
+        })
     }
 
     /// The folder open in the other pane, when there is one to copy or move into: an archive isn't one, nor a
@@ -395,7 +401,7 @@ impl Explorer {
         let other = self.other_pane(self.active_pane)?;
         let tab = self.pane_tab(other)?;
         let can_take = tab.ready && tab.shows_a_folder() && tab.archive().is_none() && !tab.is_closed();
-        can_take.then(|| (tab.id, tab.location.to_path_buf()))
+        can_take.then(|| (tab.id, merged::target(&tab.location.to_path_buf())))
     }
 
     /// Dual-pane view: copies (or moves) items (the selection by default) to the folder open in the other pane, through
@@ -527,6 +533,8 @@ impl Explorer {
         if sources.is_empty() {
             return Task::ready(());
         }
+        // Into a library is into one of its folders.
+        let dest = merged::target(&dest);
         let kind = match action {
             DropAction::Copy => JobKind::Copy,
             DropAction::Move => JobKind::Move,
@@ -811,7 +819,9 @@ fn copy_or_move(kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf) -> (FileOp,
 /// `dest` nor a folder above it, and `dest` is no server's list of shares.
 #[must_use]
 pub fn droppable(path: &Path, dest: &Path) -> bool {
-    listed_server(dest).is_none() && !in_folder(path, dest) && !dest.ancestors().any(|above| same_item(above, path))
+    listed_server(dest).is_none()
+        && !in_folder(path, dest)
+        && !merged::target(dest).ancestors().any(|above| same_item(above, path))
 }
 
 /// The server that shares one of `paths`, and so alone renames, moves and deletes it.
@@ -832,9 +842,15 @@ pub fn is_bin(dest: &Path) -> bool {
     dest.to_str().is_some_and(is_recycle_bin)
 }
 
-/// Whether `path` is an item right in `folder`.
+/// Whether `path` is an item right in `folder`, or in one of the folders that a library shows as one.
 fn in_folder(path: &Path, folder: &Path) -> bool {
-    path.parent().is_some_and(|parent| same_item(parent, folder))
+    path.parent().is_some_and(|parent| is_shown_in(parent, folder))
+}
+
+/// Whether what is in `folder` is what `shown` lists: it is that folder, or a library with it.
+fn is_shown_in(folder: &Path, shown: &Path) -> bool {
+    same_item(folder, shown)
+        || merged::known(shown).is_some_and(|all| all.folders.iter().any(|one| same_item(one, folder)))
 }
 
 /// Asks whether the items that were too big for the Recycle Bin go for good ([`Ask::TooBig`]), when that is why an

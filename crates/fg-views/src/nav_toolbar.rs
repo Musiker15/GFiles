@@ -42,6 +42,8 @@ pub enum NavToolbarEvent {
     Refresh,
     /// Show the copy queue's panel, or hide it.
     ShowQueue,
+    /// Show the Shelf, or hide it.
+    ToggleShelf,
     /// What Glint's address bar says: see [`AddressBarEvent`].
     Address(AddressBarEvent),
 }
@@ -206,6 +208,14 @@ impl Render for NavToolbar {
                     .min_w_0()
                     .child(self.address.clone()),
             )
+            .children(choices(cx).shelf_button.then(|| {
+                hop::button(
+                    Self::button("fg-nav-shelf", IconName::Inbox, t!("Shelf")).selected(choices(cx).shelf),
+                    t!("Shelf"),
+                    true,
+                    cx.listener(|_, _, _, cx| cx.emit(NavToolbarEvent::ToggleShelf)),
+                )
+            }))
             .children(match self.queue {
                 Some(queue) => Some(Self::status_button(queue, &p, cx)),
                 None => choices(cx).status_center.then(|| {

@@ -11,6 +11,7 @@ use fg_views::sidebar;
 use glint_explorer::persistence;
 use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
+use glint_model::aliases::Alias;
 use glint_model::grid::{cards_size, names_size, set_cards_size, set_names_size};
 use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use serde_json::{Map, Value, json};
@@ -76,6 +77,10 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             keys: keys_in(&read),
             toolbar_items: read.get("toolbar_items").and_then(read_toolbar),
             filter_bar: flag("filter_bar", own.choices.filter_bar),
+            section_order: words(&read, "section_order").unwrap_or_default(),
+            aliases: aliases_in(&read),
+            shelf: flag("shelf", own.choices.shelf),
+            shelf_button: flag("shelf_button", own.choices.shelf_button),
             tab_actions: flag("tab_actions", own.choices.tab_actions),
             status_center: flag("status_center", own.choices.status_center),
             two_panes: flag("two_panes", own.choices.two_panes),
@@ -142,6 +147,23 @@ fn toolbar_out(items: Option<&Toolbar>, had: Option<&Value>) -> Option<Value> {
         all.extend(ours);
     }
     Some(Value::Object(all))
+}
+
+/// The short names of folders, if someone changed them.
+fn aliases_in(read: &Value) -> Option<Vec<Alias>> {
+    let text = |one: &Value, key: &str| one[key].as_str().map(String::from);
+    let one = |one: &Value| {
+        Some(Alias {
+            name: text(one, "name")?,
+            path: text(one, "path")?,
+        })
+    };
+    Some(read["aliases"].as_array()?.iter().filter_map(one).collect())
+}
+
+fn aliases_out(all: &[Alias]) -> Vec<Value> {
+    let one = |alias: &Alias| json!({ "name": alias.name, "path": alias.path });
+    all.iter().map(one).collect()
 }
 
 /// The words of the list `key`, if it is one.
@@ -344,6 +366,10 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "keys": look.choices.keys,
         "toolbar_items": toolbar_out(look.choices.toolbar_items.as_ref(), others.get("toolbar_items")),
         "filter_bar": look.choices.filter_bar,
+        "section_order": look.choices.section_order,
+        "aliases": look.choices.aliases.as_ref().map(|all| aliases_out(all)),
+        "shelf": look.choices.shelf,
+        "shelf_button": look.choices.shelf_button,
         "tab_actions": look.choices.tab_actions,
         "status_center": look.choices.status_center,
         "two_panes": look.choices.two_panes,

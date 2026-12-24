@@ -183,7 +183,7 @@ impl<'a> Facts<'a> {
     }
 
     fn pinned(&self) -> bool {
-        self.c.pinned.contains(self.place)
+        self.c.pinned.iter().any(|pin| pin.same(self.place))
     }
 
     fn is_shut(&self) -> bool {

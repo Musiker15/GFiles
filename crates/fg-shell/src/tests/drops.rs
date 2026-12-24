@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// A drag over the window.
-struct Dragging {
+pub(super) struct Dragging {
     paths: Vec<PathBuf>,
     answers: DropAnswers,
 }
@@ -25,7 +25,7 @@ impl Dragging {
         frame(visual);
     }
 
-    fn over(visual: &mut VisualTestContext, paths: &[&str], at: Point<Pixels>) -> Self {
+    pub(super) fn over(visual: &mut VisualTestContext, paths: &[&str], at: Point<Pixels>) -> Self {
         let dragging = Self {
             paths: paths.iter().map(PathBuf::from).collect(),
             answers: DropAnswers::default(),
@@ -41,12 +41,12 @@ impl Dragging {
         self.send(visual, DropEvent::Over { x, y });
     }
 
-    fn taken(&self) -> bool {
+    pub(super) fn taken(&self) -> bool {
         matches!(self.answers.get(), Answer::Accept(_))
     }
 
     /// Lets them go, with the key held that asks for `effect`, or none.
-    fn drop(self, visual: &mut VisualTestContext, at: Point<Pixels>, effect: Option<DropEffect>) {
+    pub(super) fn drop(self, visual: &mut VisualTestContext, at: Point<Pixels>, effect: Option<DropEffect>) {
         let drag = effect.map_or_else(plain_drag, drag_for);
         let (paths, x, y) = (self.paths.clone(), f32::from(at.x), f32::from(at.y));
         self.send(visual, DropEvent::Drop { paths, x, y, drag });

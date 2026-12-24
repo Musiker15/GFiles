@@ -40,7 +40,8 @@ fn names_of(kept: &PinnedSet) -> Vec<String> {
 }
 
 /// What a group is called that wasn't given a name: its folders.
-pub(super) fn own_name(kept: &PinnedSet) -> String {
+#[must_use]
+pub fn own_name(kept: &PinnedSet) -> String {
     i18n::list(&names_of(kept))
 }
 
@@ -79,7 +80,8 @@ pub(super) fn listed(kept: &[PinnedSet], front: Option<&str>) -> Vec<Group> {
 }
 
 /// The pinned group that is on screen, by its id.
-pub(super) fn front(explorer: &explorer::Explorer) -> Option<&str> {
+#[must_use]
+pub fn front(explorer: &explorer::Explorer) -> Option<&str> {
     explorer
         .set_of(explorer.lead_of(explorer.active_tab_id()))?
         .pin

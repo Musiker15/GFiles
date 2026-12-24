@@ -1,6 +1,7 @@
 //! What a list shows of files and folders.
 
 use super::rows::{self, Row};
+use crate::aliases;
 use crate::choices::{self, choices};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -21,7 +22,37 @@ pub fn size_name(sizes: Sizes) -> SharedString {
 pub(super) fn rows(cx: &App) -> Vec<Row> {
     let mut rows = shown(cx);
     rows.extend(clicks(cx));
+    rows.push(short_names(cx));
     rows
+}
+
+/// The folders that the address knows by a short name.
+fn short_names(cx: &App) -> Row {
+    let mut inside: Vec<Row> = aliases::now(cx)
+        .into_iter()
+        .enumerate()
+        .map(|(at, alias)| {
+            let picks = vec![
+                rows::pick(t!("Change…"), move |window, cx| {
+                    aliases::open(Some(at), window, cx);
+                }),
+                rows::pick(t!("Remove"), move |_, cx| aliases::remove(at, cx)),
+            ];
+            let name = isolate(format!("@{}", alias.name));
+            rows::menu(format!("alias-{at}"), name, (t!("Change"), IconName::PenLine), picks).hint(isolate(alias.path))
+        })
+        .collect();
+    let picks = vec![
+        rows::pick(t!("Add alias…"), |window, cx| {
+            aliases::open(None, window, cx);
+        }),
+        rows::pick(t!("Restore defaults"), |_, cx| aliases::restore(cx)),
+    ];
+    let more = t!("Type @ and the name in the address bar to go to the folder");
+    inside.push(rows::menu("alias-add", more, (t!("Add"), IconName::Plus), picks));
+    rows::expander("aliases", t!("Folder aliases"), inside)
+        .hint(t!("Short names for folders, such as @documents"))
+        .sign(IconName::Link)
 }
 
 /// What a click opens, and what the pointer and a new tab do.

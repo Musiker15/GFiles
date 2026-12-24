@@ -19,9 +19,20 @@ use crate::{persistence, t, theme};
 use glint_model::location::Location;
 use glint_model::sidebar::SidebarSection;
 
+/// Pins and unpins places somewhere else than in Glint's own list, for an app that shows another one. It keeps
+/// `AppState::pinned` as that list is, which the menus go by.
+#[derive(Clone, Copy)]
+pub struct Elsewhere(pub fn(&Location, bool, &mut Window, &mut App));
+
+impl Global for Elsewhere {}
+
 /// Pins `place` to the sidebar, or unpins it when it is pinned. `window` says so when that wasn't done.
 pub fn toggle(place: &Location, window: &mut Window, cx: &mut App) {
-    let pinned = persistence::app(cx).is_some_and(|app| app.pinned.contains(place));
+    let pinned = persistence::app(cx).is_some_and(|app| app.pinned.iter().any(|pin| pin.same(place)));
+    if let Some(elsewhere) = cx.try_global::<Elsewhere>().copied() {
+        (elsewhere.0)(place, !pinned, window, cx);
+        return;
+    }
     let change = if pinned { Change::Unpin } else { Change::Pin };
     if kept::make(change, window, cx, |app| app.toggle_pin(place)) && !pinned {
         hidden::show_section(SidebarSection::home_of_pin(place), cx);
@@ -73,7 +84,7 @@ pub fn ask_name(window: &mut Window, cx: &mut App, place: Location) {
 }
 
 /// The same for the pinned group `id`, which is otherwise called by its folders.
-pub(super) fn ask_group_name(window: &mut Window, cx: &mut App, id: &str) {
+pub fn ask_group_name(window: &mut Window, cx: &mut App, id: &str) {
     let Some(kept) = persistence::pinned_sets(cx).iter().find(|kept| kept.id == id) else {
         return;
     };

@@ -7,12 +7,15 @@ use crate::sidebar::{FilesSidebar, FilesSidebarEvent, id_of, key_of, key_of_libr
 use crate::sources::{CloudFolder, LibraryPlace};
 use crate::testing::{Asked, FakeSources, choose, drive, frame, on_explorer, open};
 use glint_core::fsx::DriveKind;
+use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::explorer;
 use glint_explorer::explorer::fake::{FakeDisk, folder};
-use glint_explorer::state;
+use glint_explorer::{persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_model::location::Location;
 use glint_model::marks::Label;
+use glint_model::mosaic::{Side, Spot};
+use glint_model::store::AppState;
 use glint_query::MarksFilter;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
@@ -51,7 +54,7 @@ impl Render for Beside {
 fn sidebar(cx: &mut TestAppContext, disk: &FakeDisk, silent: bool, rtl: bool) -> VisualTestContext {
     let sources = FakeSources {
         disk: disk.clone(),
-        pinned: vec![Location::parse("C:\\Users")],
+        pinned: Rc::new(RefCell::new(vec![Location::parse("C:\\Users")])),
         cloud: vec![CloudFolder {
             name: "OneDrive".into(),
             path: "C:\\OneDrive".into(),
@@ -357,6 +360,7 @@ fn papers() -> LibraryPlace {
 fn with_library(cx: &mut TestAppContext, hidden: &[&str]) -> (VisualTestContext, Asked) {
     hide(cx, hidden);
     let disk = disk();
+    disk.folder("C:\\Libraries\\Papers.library-ms", vec![folder("C:\\Users", "me")]);
     let sources = FakeSources {
         disk: disk.clone(),
         libraries: vec![papers()],
@@ -382,12 +386,16 @@ fn heading(section: Section) -> ElementId {
 }
 
 #[gpui_kit::test]
-fn a_library_opens_its_folder_and_shows_all_of_them(cx: &mut TestAppContext) {
+fn a_library_opens_as_one_folder_and_shows_all_of_them(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _) = with_library(cx, &[]);
     let key = key_of_library(&papers());
     click(&mut visual, id_of("fg-side", &key));
-    assert_eq!(shown(&mut visual), "D:\\", "the folder that gets what is saved");
+    assert_eq!(
+        shown(&mut visual),
+        "C:\\Libraries\\Papers.library-ms",
+        "all of them as one"
+    );
     assert!(there(&mut visual, id_of("fg-side-bar", &key)), "it is marked");
     click(&mut visual, id_of("fg-side-chevron", &key));
     for folder in ["C:\\Users", "D:\\"] {
@@ -475,4 +483,156 @@ fn the_menu_of_a_tag_opens_all_that_has_it(cx: &mut TestAppContext) {
         matches!(&heard.take()[..], [FilesSidebarEvent::OpenAll(search)] if search.query == "tag:\"Red;Rot\""),
         "as a press on it searches"
     );
+}
+
+/// Pins as the app does, with sources that only note it.
+fn pinning(cx: &mut TestAppContext) -> (VisualTestContext, Asked) {
+    let asked = Asked::default();
+    let sources = Rc::new(FakeSources {
+        disk: disk(),
+        pinned: Rc::new(RefCell::new(vec![Location::parse("C:\\Users")])),
+        asked: asked.clone(),
+        ..FakeSources::default()
+    });
+    let build = move |window: &mut Window, cx: &mut Context<Beside>| {
+        persistence::init_with(cx, AppState::default());
+        crate::pins::init(sources.clone(), cx);
+        Beside {
+            side: cx.new(|cx| FilesSidebar::with_sources(sources.clone(), window, cx)),
+        }
+    };
+    let (visual, _) = open(cx, &disk(), "C:\\Users", false, build);
+    (visual, asked)
+}
+
+#[gpui_kit::test]
+fn what_is_pinned_shows_at_once_and_the_menus_know_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked) = pinning(cx);
+    let known = |visual: &mut VisualTestContext| {
+        visual.update(|_, cx| {
+            let app = persistence::app(cx).expect("the state");
+            app.pinned.iter().map(|pin| pin.text().into_owned()).collect::<Vec<_>>()
+        })
+    };
+    assert_eq!(known(&mut visual), ["C:\\Users"]);
+    let toggle = |visual: &mut VisualTestContext, path: &str| {
+        let place = Location::parse(path);
+        visual.update(|window, cx| glint_views::components::sidebar::pins::toggle(&place, window, cx));
+        frame(visual);
+    };
+    toggle(&mut visual, "C:\\Windows");
+    assert!(there(&mut visual, row(Section::Pinned, "C:\\Windows")));
+    assert_eq!(known(&mut visual), ["C:\\Users", "C:\\Windows"]);
+    // The menu's row takes it out now. The other one refuses, and that is said.
+    toggle(&mut visual, "C:\\Windows");
+    assert!(!there(&mut visual, row(Section::Pinned, "C:\\Windows")));
+    toggle(&mut visual, "C:\\refused");
+    assert_eq!(glint::notices(&mut visual), 1);
+    let done: Vec<String> = asked.borrow().iter().filter(|one| one.contains(' ')).cloned().collect();
+    assert_eq!(done, ["pin C:\\Windows", "unpin C:\\Windows", "pin C:\\refused"]);
+}
+
+fn titles(visual: &mut VisualTestContext) -> Vec<&'static str> {
+    let mut shown: Vec<(Pixels, &str)> = Vec::new();
+    for section in Section::SWITCHED {
+        let id = id_of("fg-side", section.key());
+        if there(visual, id.clone()) {
+            shown.push((glint::by_id(visual, id).bounds().top(), section.key()));
+        }
+    }
+    shown.sort_by(|a, b| a.0.as_f32().total_cmp(&b.0.as_f32()));
+    shown.into_iter().map(|(_, key)| key).collect()
+}
+
+#[gpui_kit::test]
+fn a_section_is_moved_by_its_title_and_with_the_keyboard(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = sidebar(cx, &disk(), false, false);
+    let at_first = titles(&mut visual);
+    assert_eq!(at_first, ["pinned", "drives", "cloud", "network", "tags"]);
+    let middle =
+        |visual: &mut VisualTestContext, key: &str| glint::by_id(visual, id_of("fg-side", key)).bounds().center();
+    let (from, to) = (middle(&mut visual, "tags"), middle(&mut visual, "drives"));
+    let none = Modifiers::default();
+    visual.simulate_mouse_down(from, MouseButton::Left, none);
+    for at in [from - point(px(0.), px(20.)), to] {
+        visual.simulate_mouse_move(at, MouseButton::Left, none);
+        frame(&mut visual);
+    }
+    visual.simulate_mouse_up(to, MouseButton::Left, none);
+    frame(&mut visual);
+    assert_eq!(titles(&mut visual), ["pinned", "tags", "drives", "cloud", "network"]);
+    // The first one goes no further up; down it goes past the next.
+    visual.update(|window, cx| {
+        while !window.find("fg-side-tree").focused().unwrap_or(false) {
+            window.focus_next(cx);
+            window.render_frame(cx);
+        }
+    });
+    glint::press(&mut visual, "home");
+    glint::press(&mut visual, "down");
+    glint::press(&mut visual, "alt-shift-up");
+    assert_eq!(titles(&mut visual)[0], "pinned");
+    glint::press(&mut visual, "alt-shift-down");
+    assert_eq!(titles(&mut visual), ["tags", "pinned", "drives", "cloud", "network"]);
+}
+
+#[gpui_kit::test]
+fn an_open_folder_shows_what_comes_into_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let disk = disk();
+    let mut visual = sidebar(cx, &disk, false, false);
+    let drive = key_of(Section::Drives, &Location::parse("D:\\"));
+    click(&mut visual, id_of("fg-side-chevron", &drive));
+    let new = format!("{drive}/{}", Location::parse("D:\\new").fold_key());
+    assert!(!there(&mut visual, id_of("fg-side", &new)));
+    disk.folder("D:\\", vec![folder("D:\\", "new")]);
+    visual.update(|_, cx| core_bridge::emit(cx, CoreEvent::DirChanged("d:\\".into())));
+    frame(&mut visual);
+    assert!(there(&mut visual, id_of("fg-side", &new)));
+}
+
+#[gpui_kit::test]
+fn the_arrow_keys_make_it_wider(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = sidebar(cx, &disk(), false, false);
+    let before = visual.update(|_, cx| width(cx));
+    let handle = glint::by_id(&mut visual, "fg-side-handle");
+    assert_eq!(handle.role(), Some(Role::Splitter));
+    glint::click(&mut visual, "fg-side-handle");
+    glint::press(&mut visual, "right");
+    assert!(visual.update(|_, cx| width(cx)) > before);
+    visual.update(|_, cx| set_width(cx, before));
+}
+
+#[gpui_kit::test]
+fn a_group_of_panes_is_pinned_and_opened_again(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = pinning(cx);
+    on_explorer(&mut visual, |e, cx| {
+        e.set_most_panes(6);
+        let spot = Spot::Beside(e.active_pane(), Side::End);
+        e.tile_folder(Location::parse("D:\\"), &spot, cx);
+        let lead = e.lead_of(e.active_tab_id());
+        assert!(e.pin_set(lead, cx));
+    });
+    frame(&mut visual);
+    let id = visual.update(|_, cx| persistence::pinned_sets(cx)[0].id.clone());
+    let group = format!("pinned/group:{id}");
+    assert!(
+        there(&mut visual, id_of("fg-side-bar", &group)),
+        "it is what is shown, not one of its folders"
+    );
+    on_explorer(&mut visual, |e, cx| {
+        e.new_tab(None, cx);
+        let lead = e.tab_of_pinned(&id).expect("it is open");
+        e.close_tab(Some(lead), cx);
+    });
+    frame(&mut visual);
+    assert!(!there(&mut visual, id_of("fg-side-bar", &group)));
+    click(&mut visual, id_of("fg-side", &group));
+    let panes = visual.update(|_, cx| explorer(cx).read(cx).on_screen().len());
+    assert_eq!(panes, 2);
+    assert!(there(&mut visual, id_of("fg-side-bar", &group)));
 }

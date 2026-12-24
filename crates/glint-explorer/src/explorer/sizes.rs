@@ -169,7 +169,8 @@ impl Explorer {
         let Some(location) = self
             .tabs
             .get(&tab)
-            .filter(|t| t.location.is_folder_path() && t.server().is_none())
+            // No one folder has the size of a library.
+            .filter(|t| t.location.is_folder_path() && t.server().is_none() && !t.is_merged())
             .map(|t| t.location.clone())
         else {
             return;

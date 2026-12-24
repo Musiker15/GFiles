@@ -21,6 +21,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
+use glint_model::merged;
 use glint_model::mosaic::Side;
 use glint_model::paths::into_text;
 use glint_model::store::{Theme, ViewMode};
@@ -88,6 +89,10 @@ fn moving(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     .on_action(cx.listener(|this, _: &actions::Refresh, _, cx| this.refresh(cx)))
     .on_action(cx.listener(|this, _: &actions::FocusAddress, window, cx| {
         this.address(cx).update(cx, |bar, cx| bar.focus(window, cx));
+    }))
+    .on_action(cx.listener(|this, _: &keys::TypeAlias, window, cx| {
+        let sign = glint_model::aliases::SIGN.to_string();
+        this.address(cx).update(cx, |bar, cx| bar.type_from(&sign, window, cx));
     }))
     .on_action(cx.listener(|this, _: &actions::SearchHere, window, cx| {
         if let Some(settings) = settings::in_front(cx) {
@@ -218,9 +223,15 @@ fn tools(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|_, _: &actions::CommandPalette, window, cx| palette::toggle(window, cx)))
         .on_action(cx.listener(|this, _: &actions::HopMode, window, cx| hop::toggle(&this.hop, window, cx)))
         .on_action(cx.listener(|_, _: &actions::CleanUp, window, cx| clean_up(window, cx)))
-        .on_action(cx.listener(|this, _: &actions::ToggleBasket, window, cx| this.toggle_basket(window, cx)))
+        .on_action(cx.listener(|this, _: &actions::ToggleBasket, window, cx| this.toggle_shelf(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::CopyShelfHere, window, cx| {
+            FilesWindow::menu_command(&menus::MenuEvent::BasketCopy, window, cx);
+        }))
+        .on_action(cx.listener(|_, _: &keys::MoveShelfHere, window, cx| {
+            FilesWindow::menu_command(&menus::MenuEvent::BasketMove, window, cx);
+        }))
         .on_action(cx.listener(|_, _: &actions::AddToBasket, _, cx| {
-            // The basket keeps paths as text.
+            // The Shelf keeps paths as text.
             let paths: Vec<String> = selection(cx).into_iter().map(into_text).collect();
             if !paths.is_empty() {
                 FilesWindow::add_to_basket(&paths, cx);
@@ -245,8 +256,12 @@ fn clean_up(window: &mut Window, cx: &mut App) {
         let shut = tab.is_closed();
         // It moves what it finds to the Recycle Bin, so a place that can't take that can't run it either.
         let read_only = in_archive || shut || (tab.is_recycle_bin() && tab.find.is_none());
-        let why = menus::why_not_clean_up(&tab.location, in_archive, shut, read_only);
-        (tab.location.clone(), why)
+        let place = match &tab.location {
+            Location::Disk(folder) => Location::from_path(merged::target(folder)),
+            other => other.clone(),
+        };
+        let why = menus::why_not_clean_up(&place, in_archive, shut, read_only);
+        (place, why)
     });
     let why = match shown {
         Some((place, None)) => {
@@ -380,7 +395,7 @@ fn open_terminal(window: &mut Window, cx: &mut App) {
         .read(cx)
         .active_tab()
         .filter(|tab| tab.shows_a_folder())
-        .map(|tab| tab.location.to_path_buf());
+        .map(|tab| merged::target(&tab.location.to_path_buf()));
     if let Some(folder) = folder {
         let opening = glint_core::shell::open_terminal(folder);
         notices::report(t!("Couldn't open a terminal"), opening, window, cx);

@@ -84,6 +84,12 @@ const WORDS: &[(&str, &str)] = &[
         "tab-actions",
         "show the button for tab actions title bar panes window menu hide",
     ),
+    ("aliases", "folder aliases short names address bar at @"),
+    (
+        "alias-add",
+        "type @ and the name in the address bar to go to the folder add alias restore defaults",
+    ),
+    ("shelf-button", "show the button for the shelf pane basket"),
     (
         "status-center",
         "button for running operations status center copy progress always",

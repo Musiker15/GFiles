@@ -20,7 +20,9 @@ As of 23 December 2026. Stages 1, 2 and 3a are done.
 - Context menus on files, folders, the sidebar and the home page.
 - Dragging files between panes, tabs, the sidebar and other apps.
 - The info pane with a preview of pictures, PDFs, text and more.
-- The command palette, the basket, hop mode, labels and tags.
+- The command palette, the Shelf, hop mode, labels and tags.
+- Short names for folders, libraries that open as one folder, and a sidebar you can rearrange
+  ([check](stage-3g-check.md)).
 - Keys and buttons of the toolbar that you can change, and a bar that filters the list ([check](stage-3e-check.md)).
 - New folder, cut, copy, paste, rename and delete, with undo and an optional copy queue.
 - Your tabs, split ones included, the window's place and the sidebar's width come back at the next start.
@@ -45,19 +47,6 @@ This is every gap we know of, checked against the code on 23 December 2026, unde
 the smaller gaps turns out to have no good fix, it moves to the last list with the reason.
 
 
-### Stage 3g: Shelf, libraries and sidebar
-
-- Groups of panes pinned to the sidebar.
-- The Shelf. Until then the basket takes its place.
-- A library opens one of its folders, not all of them in one list, and keeps its old name in the sidebar after a rename.
-- "Open in new tab" stays in a library's menu when it is switched off.
-- Folder aliases.
-- A sidebar you can rearrange, with names of your own for network shares.
-- Dropping a folder on the "Pinned" title doesn't pin it, and the sidebar's menu has no "Copy".
-- An open folder in the sidebar isn't read again when its subfolders change.
-- The strip that resizes the sidebar has no role for screen readers and can't be moved with the keyboard.
-- A folder's own icon isn't shown in the sidebar and the columns view.
-
 ### Stage 3h: themes
 
 - Themes you can make and import, with the colors and the background picture of Files.
@@ -74,6 +63,9 @@ the smaller gaps turns out to have no good fix, it moves to the last list with t
 
 ### Stage 3j: smaller gaps
 
+- A folder's own icon isn't shown in the columns view.
+- A search for text in a library looks only in the folder that gets what is saved in it.
+- A library that is renamed keeps its old name in the sidebar until the window comes to the front again.
 - Reads of a drive that never answers pile up.
 - A search inside files doesn't know labels you made yourself, and a click on a label with a comma in its name misses
   the items that have it as a tag.
@@ -148,8 +140,8 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3d | Git, with its columns and a settings page of its own ([check](stage-3d-check.md)) | done |
 | 3e | Keys you can change, a toolbar you can arrange, a command for every switch, a bar that filters the list ([check](stage-3e-check.md)) | done |
 | 3f | Up to six panes in a tab, menus for tabs, tabs that go into a window of their own, two panes in new tabs, a small window in front, the taskbar's list, `Win+E` while GFiles doesn't run ([check](stage-3f-check.md)) | done |
-| 3g | The Shelf, a library's folders as one list, folder aliases, a sidebar you can rearrange | next |
-| 3h | Themes you can make and import, with the colors and the background picture of Files | planned |
+| 3g | The Shelf, folder aliases, a library's folders as one list, a sidebar you can rearrange, folders and groups of panes pinned to it ([check](stage-3g-check.md)) | done |
+| 3h | Themes you can make and import, with the colors and the background picture of Files | next |
 | 3i | GFiles in the Open and Save dialogs of other programs, and what else Glint has and GFiles doesn't | planned |
 | 3j | The smaller gaps from the check notes | planned |
 | 4 | The first release: installer, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |

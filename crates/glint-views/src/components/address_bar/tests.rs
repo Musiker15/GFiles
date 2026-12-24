@@ -570,6 +570,39 @@ fn the_arrows_pick_a_suggestion_and_enter_opens_it(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn an_alias_is_offered_and_opens_its_folder(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let alias = |name: &str, path: &str| glint_model::aliases::Alias {
+        name: name.into(),
+        path: path.into(),
+    };
+    glint_model::aliases::set(vec![
+        alias("me", "C:\\Users\\me"),
+        alias("loads", "C:\\Users\\me\\Downloads"),
+    ]);
+    let mut rig = rig(cx, false, 900., "C:\\");
+    rig.focus_address();
+    rig.type_text("@");
+    assert_eq!(rig.roles(Role::ListBoxOption), ["@loads", "@me"]);
+    rig.type_text("lo");
+    rig.press("down");
+    rig.press("enter");
+    assert_eq!(rig.path(), "C:\\Users\\me\\Downloads");
+    // What is in it is offered and opened as below any other folder.
+    rig.focus_address();
+    rig.type_text("@me\\Do");
+    assert_eq!(rig.roles(Role::ListBoxOption), ["Documents", "Downloads"]);
+    // Typed to the end it needs no list.
+    rig.press("escape");
+    rig.focus_address();
+    rig.disk.on_resolve("C:\\Users\\me", "C:\\Users\\me", true);
+    rig.type_text("@ME");
+    rig.press("enter");
+    assert_eq!(rig.path(), "C:\\Users\\me");
+    glint_model::aliases::set(Vec::new());
+}
+
+#[gpui_kit::test]
 fn a_click_on_a_suggestion_opens_it_without_the_box_giving_up_first(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut rig = rig(cx, false, 900., "C:\\Users\\me");

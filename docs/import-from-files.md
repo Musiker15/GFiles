@@ -25,8 +25,8 @@ the same name. A click on the label in the sidebar finds both.
 
 | Group | What it covers |
 | :--- | :--- |
-| Appearance | Theme, Mica, font, toolbar and its buttons, keyboard shortcuts, filter bar, the buttons for tab actions and running operations, status bar and how it counts items, size of the rows, info pane |
-| Files and folders | Hidden items, system files, files starting with a dot, extensions and the warning when one changes, asking before something goes to the Recycle Bin, thumbnails, the formats of dates and sizes, opening with one click, check boxes, selecting by hovering, what a double click on empty space does, new tabs, going up, the entries of the context menu |
+| Appearance | Theme, Mica, font, toolbar and its buttons, keyboard shortcuts, filter bar, the buttons for tab actions, the Shelf and running operations, the Shelf itself, status bar and how it counts items, size of the rows, info pane |
+| Files and folders | Hidden items, system files, files starting with a dot, extensions and the warning when one changes, asking before something goes to the Recycle Bin, thumbnails, the formats of dates and sizes, opening with one click, check boxes, selecting by hovering, what a double click on empty space does, new tabs, going up, the entries of the context menu, folder aliases |
 | Layout | The default layout, sorting and grouping with their directions, groups by year, month or day, whether folders or files come first, a layout for each folder or one for all, columns with their order and width, columns as wide as what is in them, the sizes of the grid, the list and the cards |
 | Sidebar and home page | Width, whether the sidebar is open, which sections and widgets show, which sections are folded |
 | Starting and closing | Bringing tabs back or opening pages you chose, two panes in new tabs, running on when the window is closed, the icon in the notification area |

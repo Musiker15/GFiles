@@ -5,28 +5,38 @@
 mod menu;
 pub mod model;
 
-use crate::choices::{Chosen, choices};
+use crate::choices::{self, Chosen, choices};
 use crate::drops::{self, Held, OPENS_ROW};
+use crate::pins::{self, Pins};
 use crate::place::{self, Glyph};
 use crate::settings;
 use crate::sources::{CloudFolder, LibraryPlace, Marked, PcSources, Sources};
+use crate::split::{seam, step};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::DriveKind;
+use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::tags::{self, Tags, TagsChanged};
-use glint_explorer::explorer::{self, Fut, NavOptions};
+use glint_explorer::explorer::{self, ExplorerEvent, Fut, NavOptions};
+use glint_explorer::persistence;
+use glint_explorer::platform::dragdrop::{Answer, DropPlace, Under};
 use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, i18n, t, theme};
-use glint_model::entries::LeftOut;
+use glint_model::entries::{FileEntry, LeftOut};
+use glint_model::file_types::{folder_icons, is_marked_folder, kind_of};
 use glint_model::location::Location;
 use glint_model::marks::Label;
+use glint_model::paths::into_text;
 use glint_model::store::{SavedSearch, Settings};
+use glint_views::components::file_grid::thumbnail::{self, Look as Seen, Thumbnails, Want};
 use glint_views::components::hop::{self, Kind, Mark};
 use glint_views::components::menus::OpenMenu;
-use glint_views::components::sidebar::{label_search, tag_search};
+use glint_views::components::sidebar::{groups, label_search, tag_search};
 use model::{Children, Input as Shown, Item, Picture, Row, Section, Target};
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::rc::Rc;
+use std::time::Duration;
 
 /// The width it starts with, and the least and the most it can be dragged to (`AppearanceSettingsService.cs:17-19`,
 /// `Constants.cs:77-79`).
@@ -58,6 +68,9 @@ const SECTION_GAP: Pixels = px(12.);
 const HANDLE: Pixels = px(6.);
 /// The most folders of one folder that are shown: the tree is a way to a place, not a listing.
 const MOST_FOLDERS: usize = 500;
+/// The most open folders that are read again after something changed, and how long after it.
+const MOST_READ_AGAIN: usize = 64;
+const SETTLES: Duration = Duration::from_millis(400);
 /// The most tags under the labels.
 const MOST_TAGS: usize = 10;
 
@@ -121,8 +134,18 @@ pub struct FilesSidebar {
     /// The row the keyboard is on, and its key: rows that come or go above it move it, not the keyboard.
     at: usize,
     at_key: String,
+    /// The open items are about to be read again.
+    reading: Option<Task<()>>,
+    /// The folders among the rows as Windows describes them, which says whether one has an icon of its own. None while
+    /// it is found out.
+    looks: HashMap<PathBuf, Option<FileEntry>>,
+    thumbs: Entity<Thumbnails>,
+    /// What icons were asked for last.
+    asked: (Vec<PathBuf>, i64),
     /// The row that dragged files are over, by its key.
     held: Held<String>,
+    /// The section that a dragged one would take the place of.
+    gap: Option<Section>,
     /// A menu of its own, while it is open.
     menu: Option<OpenMenu>,
     _subscriptions: Vec<Subscription>,
@@ -160,7 +183,9 @@ pub fn folds() -> Vec<(String, SharedString)> {
 impl FilesSidebar {
     /// The sidebar of this PC (`core_bridge::init` and `explorer::init` must have run).
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let sources = Rc::new(PcSources::new(cx));
+        let sources: Rc<dyn Sources> = Rc::new(PcSources::new(cx));
+        // Only here, where they are this PC's own: no test may pin anything to it.
+        pins::init(sources.clone(), cx);
         Self::with_sources(sources, window, cx)
     }
 
@@ -171,17 +196,33 @@ impl FilesSidebar {
         let subscriptions = vec![
             cx.observe(&explorer, |_, _, cx| cx.notify()),
             cx.subscribe(&tags, |_, _, _: &TagsChanged, cx| cx.notify()),
+            cx.subscribe(&explorer, |this, _, event, cx| {
+                if matches!(event, ExplorerEvent::Operation(_) | ExplorerEvent::Busy(_)) {
+                    this.read_again(cx);
+                }
+            }),
             // A section that comes back wasn't read while it was away.
             cx.observe_global::<Chosen>(Self::read),
+            // Something was pinned here, or taken out.
+            cx.observe_global::<Pins>(|this, cx| this.read_pinned(cx)),
             // Hidden items shown or left out: what is open is read again.
             cx.observe_global::<UiState>(Self::follow_showing),
             // What is pinned changes in File Explorer, while another window is in front.
             cx.observe_window_activation(window, |this, window, cx| {
                 if window.is_window_active() {
                     this.read(cx);
+                    this.read_again(cx);
                 }
             }),
         ];
+        let mut subscriptions = subscriptions;
+        subscriptions.extend(core_bridge::subscribe(cx, |this: &mut Self, event, cx| {
+            if let CoreEvent::DirChanged(folder) = event {
+                this.changed(folder, cx);
+            }
+        }));
+        let thumbs = thumbnail::thumbnails(cx);
+        subscriptions.push(cx.observe(&thumbs, |_, _, cx| cx.notify()));
         let mut this = Self {
             sources,
             tags,
@@ -195,7 +236,12 @@ impl FilesSidebar {
             chosen: None,
             at: 0,
             at_key: String::new(),
+            reading: None,
+            looks: HashMap::new(),
+            thumbs,
+            asked: (Vec::new(), 0),
             held: Held::default(),
+            gap: None,
             menu: None,
             _subscriptions: subscriptions,
         };
@@ -224,8 +270,10 @@ impl FilesSidebar {
     fn read_pinned(&self, cx: &mut Context<Self>) {
         let pinned = self.sources.pinned();
         cx.spawn(async move |this, cx| {
-            let pinned = pinned.await;
+            // What was there stays where Windows can't say.
+            let Some(pinned) = pinned.await else { return };
             this.update(cx, |this, cx| {
+                pins::seen(&pinned, cx);
                 this.pinned = pinned;
                 cx.notify();
             })
@@ -294,8 +342,23 @@ impl FilesSidebar {
             target: Target::Tag(tag.clone()),
             opens: false,
         });
+        let groups = persistence::pinned_sets(cx).iter().map(|kept| Item {
+            name: kept.name.clone().unwrap_or_else(|| groups::own_name(kept)),
+            picture: Picture::Group,
+            target: Target::Group(kept.id.clone()),
+            opens: false,
+        });
         Shown {
-            pinned: self.pinned.iter().map(|location| place(location, false)).collect(),
+            pinned: self
+                .pinned
+                .iter()
+                .map(|location| {
+                    let own = place(location, false);
+                    let name = pins::name(location, cx).unwrap_or(own.name);
+                    Item { name, ..own }
+                })
+                .chain(groups)
+                .collect(),
             library: self
                 .libraries
                 .iter()
@@ -335,6 +398,7 @@ impl FilesSidebar {
         model::rows(
             &self.input(cx),
             &choices(cx).hidden_sections,
+            &choices(cx).section_order,
             &Self::folded(cx),
             &self.open,
         )
@@ -347,11 +411,26 @@ impl FilesSidebar {
             // The line at the foot stands for them.
             return None;
         }
+        let front = groups::front(explorer::explorer(cx).read(cx));
+        let group = |row: &Row| matches!(row, Row::Item { item, .. } if matches!(&item.target, Target::Group(id) if Some(id.as_str()) == front));
+        if let Some(at) = rows.iter().position(group) {
+            return Some(at);
+        }
         let shown = tab.location.clone();
         if shown.is_this_pc() {
             return Some(0);
         }
-        let stands = |row: &Row| place_of(row).is_some_and(|place| place.same(&shown));
+        let stands = |row: &Row| match row {
+            Row::Item {
+                item:
+                    Item {
+                        target: Target::Library { file, .. },
+                        ..
+                    },
+                ..
+            } => Location::from_path(file).same(&shown),
+            _ => place_of(row).is_some_and(|place| place.same(&shown)),
+        };
         let chosen = rows
             .iter()
             .position(|row| matches!(row, Row::Item { key, .. } if Some(key) == self.chosen.as_ref()) && stands(row));
@@ -368,6 +447,30 @@ impl FilesSidebar {
             }
         });
         cx.notify();
+    }
+
+    /// The section shown before `section`, or after it.
+    fn neighbor(section: Section, before: bool, cx: &App) -> Option<Section> {
+        let choices = choices(cx);
+        let mut order = model::in_order(&choices.section_order);
+        order.retain(|one| !choices.hidden_sections.contains(one.key()));
+        let at = order.iter().position(|one| *one == section)?;
+        let at = if before { at.checked_sub(1)? } else { at + 1 };
+        order.get(at).copied()
+    }
+
+    /// Moves `section` one place up, or down.
+    fn move_beside(section: Section, up: bool, cx: &mut App) {
+        if let Some(target) = Self::neighbor(section, up, cx) {
+            Self::move_to(section, target, cx);
+        }
+    }
+
+    /// Puts `section` where `target` is.
+    fn move_to(section: Section, target: Section, cx: &mut App) {
+        choices::change(cx, |choices| {
+            choices.section_order = model::moved(&choices.section_order, section, target);
+        });
     }
 
     /// Shows the folders in the item `key`, or hides them. They are read in the background, but for those of a library,
@@ -388,20 +491,55 @@ impl FilesSidebar {
         self.read_folders(key, location, cx);
     }
 
+    /// The open items whose folders are read from the disk, each with where it is.
+    fn open_places(&self, cx: &App) -> Vec<(String, Location)> {
+        let place = |row: Row| match row {
+            Row::Item {
+                key, item, open: true, ..
+            } => match item.target {
+                Target::Place(location) => Some((key, location)),
+                _ => None,
+            },
+            _ => None,
+        };
+        self.rows(cx).into_iter().filter_map(place).collect()
+    }
+
+    /// Reads what is in the open items again in a moment, after something was done here or elsewhere. None of them is
+    /// watched: Windows then lets no folder above it be renamed or moved.
+    fn read_again(&mut self, cx: &mut Context<Self>) {
+        self.reading = Some(cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(SETTLES).await;
+            this.update(cx, |this, cx| {
+                for (key, place) in this.open_places(cx).into_iter().take(MOST_READ_AGAIN) {
+                    this.read_folders(&key, &place, cx);
+                }
+                // Their icons may be others now.
+                this.looks.clear();
+                cx.notify();
+            })
+            .ok();
+        }));
+    }
+
+    /// Something in `folder` changed: where it is open here, what is in it is read again.
+    fn changed(&mut self, folder: &str, cx: &mut Context<Self>) {
+        let folder = Location::parse(folder);
+        for (key, place) in self.open_places(cx) {
+            if place.same(&folder) {
+                self.read_folders(&key, &place, cx);
+            }
+        }
+    }
+
     /// Reads the folders in every open item again once lists leave out something else than they did.
     fn follow_showing(&mut self, cx: &mut Context<Self>) {
         let showing = (state::settings(cx).show_hidden, LeftOut::now());
         if std::mem::replace(&mut self.showing, showing) == showing {
             return;
         }
-        for row in self.rows(cx) {
-            if let Row::Item {
-                key, item, open: true, ..
-            } = &row
-                && let Target::Place(location) = &item.target
-            {
-                self.read_folders(key, location, cx);
-            }
+        for (key, place) in self.open_places(cx) {
+            self.read_folders(&key, &place, cx);
         }
     }
 
@@ -443,8 +581,12 @@ impl FilesSidebar {
             Row::Item { key, item, .. } => {
                 self.chosen = Some(key.clone());
                 match &item.target {
-                    Target::Place(location) | Target::Library { folder: location, .. } => {
-                        Self::open_place(location, cx);
+                    Target::Place(location) => Self::open_place(location, cx),
+                    // All its folders as one.
+                    Target::Library { file, .. } => Self::open_place(&Location::from_path(file), cx),
+                    Target::Group(id) => {
+                        explorer::explorer(cx).update(cx, |e, cx| e.open_pinned(id, cx));
+                        cx.emit(FilesSidebarEvent::Opened);
                     }
                     Target::Label(_) | Target::Tag(_) => {
                         if let Some(search) = Self::finds(item, cx) {
@@ -465,7 +607,7 @@ impl FilesSidebar {
                 Some(label.map_or_else(|| label_search(name), find_marked))
             }
             Target::Tag(name) => Some(tag_search(name)),
-            Target::Place(_) | Target::Library { .. } => None,
+            Target::Place(_) | Target::Library { .. } | Target::Group(_) => None,
         }
     }
 
@@ -500,6 +642,14 @@ impl FilesSidebar {
         let key = event.keystroke.key.as_str();
         self.find_again(&rows);
         let row = rows.get(self.at).cloned();
+        let keys = event.keystroke.modifiers;
+        if keys.alt && keys.shift && !keys.control && matches!(key, "up" | "down") {
+            if let Some(Row::Heading { section, .. }) = row {
+                Self::move_beside(section, key == "up", cx);
+            }
+            cx.stop_propagation();
+            return;
+        }
         match key {
             "up" => self.go(self.at.saturating_sub(1), &rows),
             "down" => self.go(self.at + 1, &rows),
@@ -593,6 +743,10 @@ impl FilesSidebar {
                 .justify_center()
                 .child(div().size(px(10.)).rounded_full().bg(rgb(color)))
                 .into_any_element(),
+            Picture::Group => icon(IconName::Columns2)
+                .size(PICTURE)
+                .text_color(p.text_secondary)
+                .into_any_element(),
             Picture::Dot(None) => icon(IconName::Tag)
                 .size(PICTURE)
                 .text_color(p.text_secondary)
@@ -648,12 +802,46 @@ impl FilesSidebar {
             self.held.leave(&row.key(), cx);
             return;
         }
+        // A folder is pinned by dropping it on that title.
+        let takes = section == Section::Pinned && !self.to_pin(cx).is_empty();
+        if takes {
+            let words = t!("Pin to sidebar").to_string();
+            glint_views::drops::answer(
+                cx,
+                Answer::Accept(Under {
+                    name: String::new(),
+                    copy: words.clone(),
+                    moves: words,
+                    place: DropPlace::Aside,
+                }),
+            );
+        }
         let opens = (section != Section::Home && !open).then_some(move |_: &mut Self, cx: &mut Context<Self>| {
             if Self::folded(cx).contains(&section) {
                 Self::fold(section, cx);
             }
         });
-        self.held.enter(row.key(), false, OPENS_ROW, opens, cx);
+        self.held.enter(row.key(), takes, OPENS_ROW, opens, cx);
+    }
+
+    /// The folders being dragged that aren't pinned yet.
+    fn to_pin(&self, cx: &App) -> Vec<Location> {
+        let folders = glint_views::drops::folders(cx).iter().map(Location::from_path);
+        folders
+            .filter(|folder| !self.pinned.iter().any(|pin| pin.same(folder)))
+            .collect()
+    }
+
+    /// A section's title is dragged over the one of `over`, where it may go.
+    fn over_section(&mut self, over: Section, event: &DragMoveEvent<SectionDrag>, cx: &mut Context<Self>) {
+        let dragged = event.drag(cx).section;
+        let at = event.event.position;
+        let here = event.bounds.contains(&at) && self.scroll.bounds().contains(&at);
+        let gap = (here && over != dragged && over != Section::Home).then_some(over);
+        if gap.is_some() && self.gap != gap || gap.is_none() && self.gap == Some(over) {
+            self.gap = gap;
+            cx.notify();
+        }
     }
 
     /// The shape every row has: the pill, its fills, the accent bar of the place shown, and the keyboard's ring.
@@ -729,6 +917,10 @@ impl FilesSidebar {
         let title = Self::title(section);
         let home = section == Section::Home;
         let (pressed, over) = (row.clone(), row.clone());
+        let ghost = SectionDrag {
+            section,
+            title: title.clone(),
+        };
         let line = Self::shell(
             id_of("fg-side", section.key()),
             id_of("fg-side-bar", section.key()),
@@ -738,11 +930,28 @@ impl FilesSidebar {
         .aria_label(title.clone())
         .when(!home, |line| line.aria_expanded(open))
         .test_support()
-        .when(gap, |line| line.mt(SECTION_GAP + PILL_AIR));
+        .when(gap, |line| line.mt(SECTION_GAP + PILL_AIR))
+        .when(look.lit, |line| drops::lit(line, p.accent));
         let chevron = (!home).then(|| Self::chevron(open, p).into_any_element());
         line.children(Self::start(0, chevron, Self::section_sign(section, p, cx)))
             .child(Self::name(title).when(!home, |name| name.font_weight(FontWeight::SEMIBOLD)))
             .on_drag_move(cx.listener(move |this, event, _, cx| this.over_heading(&over, event, cx)))
+            .on_drag_move(cx.listener(move |this, event, _, cx| this.over_section(section, event, cx)))
+            .on_drop(cx.listener(move |this, _: &ExternalPaths, window, cx| {
+                this.held.let_go();
+                cx.notify();
+                if section == Section::Pinned {
+                    pins::set(this.to_pin(cx), true, window, cx);
+                }
+            }))
+            .on_drop(cx.listener(move |this, dragged: &SectionDrag, _, cx| {
+                if this.gap.take().is_some() {
+                    Self::move_to(dragged.section, section, cx);
+                }
+            }))
+            .when(!home, |line| {
+                line.on_drag(ghost, |ghost, _, _, cx| cx.new(|_| ghost.clone()))
+            })
             .on_click(cx.listener(move |this, _, _, cx| this.click(at, &pressed, cx)))
             .on_mouse_down(MouseButton::Right, Self::asks(row, cx))
             .map(|line| Self::hop(line, at, row, Self::title(section), cx))
@@ -799,7 +1008,14 @@ impl FilesSidebar {
             .into_any_element()
     }
 
-    fn draw_item(at: usize, row: &Row, look: Look, p: &FilesPalette, cx: &mut Context<Self>) -> AnyElement {
+    fn draw_item(
+        at: usize,
+        row: &Row,
+        look: Look,
+        own: Option<AnyElement>,
+        p: &FilesPalette,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let Row::Item { key, depth, item, open } = row else {
             return Empty.into_any_element();
         };
@@ -809,7 +1025,11 @@ impl FilesSidebar {
             .clone()
             .filter(|_| item.opens)
             .map(|location| Self::opener(key, location, *open, p, cx));
-        let (tab, dropped) = (place.clone(), place);
+        let tab = match &item.target {
+            Target::Library { file, .. } => Some(Location::from_path(file)),
+            _ => place.clone(),
+        };
+        let dropped = place;
         let name: SharedString = item.name.clone().into();
         let line = Self::shell(id_of("fg-side", key), id_of("fg-side-bar", key), look, p)
             .aria_label(name.clone())
@@ -817,7 +1037,8 @@ impl FilesSidebar {
             .when(item.opens, |line| line.aria_expanded(*open))
             .when(look.lit, |line| drops::lit(line, p.accent))
             .test_support();
-        line.children(Self::start(*depth, chevron, Self::item_sign(item.picture, p, cx)))
+        let sign = own.unwrap_or_else(|| Self::item_sign(item.picture, p, cx));
+        line.children(Self::start(*depth, chevron, sign))
             .child(Self::name(name))
             .on_drag_move(cx.listener(move |this, event, _, cx| this.over_item(&over, event, cx)))
             .on_drop(cx.listener(move |this, files: &ExternalPaths, _, cx| {
@@ -863,10 +1084,21 @@ impl FilesSidebar {
             .into_any_element()
     }
 
-    fn draw(at: usize, row: &Row, look: Look, p: &FilesPalette, cx: &mut Context<Self>) -> AnyElement {
+    fn draw(
+        &self,
+        at: usize,
+        row: &Row,
+        look: Look,
+        p: &FilesPalette,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         match row {
             Row::Heading { .. } => Self::draw_heading(at, row, look, p, cx),
-            Row::Item { .. } => Self::draw_item(at, row, look, p, cx),
+            Row::Item { .. } => {
+                let own = self.own_icon(row, window, cx);
+                Self::draw_item(at, row, look, own, p, cx)
+            }
             Row::Note { key, depth, failed } => Self::draw_note(key, *depth, *failed, p),
         }
     }
@@ -897,27 +1129,127 @@ impl FilesSidebar {
             .child(settings)
     }
 
-    /// The strip that is dragged to make the sidebar wider or narrower. A double click gives it its own width back.
-    fn handle() -> impl IntoElement {
-        let strip = div()
-            .id("fg-side-handle")
-            .test_support()
-            .absolute()
-            .top_0()
-            .bottom_0()
-            .w(HANDLE)
-            .cursor_col_resize()
-            .on_drag(ResizeDrag, |_, _, _, cx| cx.new(|_| NoGhost))
-            .on_click(|event, _, cx| {
-                if event.click_count() == 2 {
-                    set_width(cx, WIDTH);
-                }
-            });
+    /// The folder a row stands for that may have an icon of its own: no known one, nor a drive.
+    fn plain_folder(row: &Row) -> Option<PathBuf> {
+        match row {
+            Row::Item { item, .. } if item.picture == Picture::Place(Glyph::Folder) => match item.target.place()? {
+                Location::Disk(path) => Some(path.clone()),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// Finds out which of the folders among `rows` have an icon of their own, and has those made.
+    fn look_at(&mut self, rows: &[Row], window: &Window, cx: &mut Context<Self>) {
+        let folders: Vec<PathBuf> = rows.iter().filter_map(Self::plain_folder).collect();
+        if self.looks.len() > folders.len() {
+            let there: HashSet<&PathBuf> = folders.iter().collect();
+            self.looks.retain(|folder, _| there.contains(folder));
+        }
+        let new: Vec<PathBuf> = folders
+            .iter()
+            .filter(|folder| !self.looks.contains_key(*folder))
+            .cloned()
+            .collect();
+        if !new.is_empty() {
+            self.looks.extend(new.iter().map(|folder| (folder.clone(), None)));
+            let paths = new.iter().cloned().map(into_text).collect();
+            let reading = explorer::explorer(cx).read(cx).basket_rows(paths);
+            cx.spawn(async move |this, cx| {
+                let entries = reading.await;
+                this.update(cx, |this, cx| {
+                    this.looks.extend(new.into_iter().zip(entries.into_iter().map(Some)));
+                    cx.notify();
+                })
+                .ok();
+            })
+            .detach();
+        }
+        let marked = |folder: &&PathBuf| {
+            let entry = self.looks.get(*folder).and_then(Option::as_ref);
+            entry.is_some_and(is_marked_folder)
+        };
+        let wanted: Vec<PathBuf> = folders.iter().filter(marked).cloned().collect();
+        let wanted = (wanted, folder_icons());
+        if wanted != self.asked && self.looks.values().all(Option::is_some) {
+            let scale = window.scale_factor();
+            let entries = wanted.0.iter().filter_map(|folder| self.looks.get(folder)?.as_ref());
+            let wants = entries
+                .filter_map(|entry| Want::for_entry(entry, PICTURE.into(), scale))
+                .collect();
+            let id = cx.entity_id();
+            self.thumbs
+                .update(cx, |thumbs, cx| thumbs.show(id, "sidebar", wants, cx));
+            self.asked = wanted;
+        }
+    }
+
+    /// The icon that the folder of `row` has of its own, once it is there.
+    fn own_icon(&self, row: &Row, window: &Window, cx: &App) -> Option<AnyElement> {
+        let entry = self.looks.get(&Self::plain_folder(row)?)?.as_ref()?;
+        if !is_marked_folder(entry) {
+            return None;
+        }
+        let side: f32 = PICTURE.into();
+        let look = self.thumbs.read(cx).look(entry, side, window.scale_factor());
+        let made = !matches!(look, Seen::Icon);
+        made.then(|| thumbnail::thumbnail_square(&look, kind_of(entry), side, side, false, cx).into_any_element())
+    }
+
+    /// The strip that is dragged to make the sidebar wider or narrower, or moved with the arrow keys. A double click gives
+    /// it its own width back.
+    fn handle(window: &mut Window, cx: &mut App) -> impl IntoElement + use<> {
+        let bar = seam(
+            "fg-side-handle".into(),
+            t!("Resize the sidebar"),
+            Axis::Horizontal,
+            window,
+            cx,
+        );
+        let strip = div().absolute().top_0().bottom_0().w(HANDLE).child(
+            bar.on_drag(ResizeDrag, |_, _, _, cx| cx.new(|_| NoGhost))
+                .on_click(|event, _, cx| {
+                    if event.click_count() == 2 {
+                        set_width(cx, WIDTH);
+                    }
+                })
+                .on_key_down(|event: &KeyDownEvent, _, cx| {
+                    let by = step(&event.keystroke.key, Axis::Horizontal);
+                    if let Some(by) = by.filter(|_| !event.keystroke.modifiers.modified()) {
+                        cx.stop_propagation();
+                        set_width(cx, width(cx) + by);
+                    }
+                }),
+        );
         if i18n::is_rtl() {
             strip.left_0()
         } else {
             strip.right_0()
         }
+    }
+}
+
+/// A section's title that is dragged to another place, and what follows the pointer then.
+#[derive(Clone)]
+struct SectionDrag {
+    section: Section,
+    title: SharedString,
+}
+
+impl Render for SectionDrag {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = palette(cx);
+        div()
+            .px(px(12.))
+            .py(px(6.))
+            .rounded(PILL_RADIUS)
+            .border_1()
+            .border_color(p.card_stroke)
+            .bg(p.file_area)
+            .text_size(TEXT)
+            .text_color(p.text)
+            .child(self.title.clone())
     }
 }
 
@@ -1009,9 +1341,11 @@ impl Render for FilesSidebar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if !cx.has_active_drag() {
             self.held.let_go();
+            self.gap = None;
         }
         let p = palette(cx);
         let rows = self.rows(cx);
+        self.look_at(&rows, window, cx);
         let current = self.current(&rows, cx);
         let focused = self.focus.is_focused(window);
         self.find_again(&rows);
@@ -1022,9 +1356,10 @@ impl Render for FilesSidebar {
                 let look = Look {
                     current: Some(at) == current,
                     keyboard: focused && at == self.at,
-                    lit: self.held.lights(&row.key()),
+                    lit: self.held.lights(&row.key())
+                        || matches!(row, Row::Heading { section, .. } if self.gap == Some(*section)),
                 };
-                Self::draw(at, row, look, &p, cx)
+                self.draw(at, row, look, &p, window, cx)
             })
             .collect();
         let rtl = i18n::is_rtl();
@@ -1084,7 +1419,7 @@ impl Render for FilesSidebar {
                     )
                     .child(Self::footer(&p, cx)),
             )
-            .child(Self::handle())
+            .child(Self::handle(window, cx))
             .children(self.menu.as_ref().map(OpenMenu::layer))
     }
 }

@@ -96,7 +96,9 @@ impl DropPlace {
         if is_bin(dest) {
             Self::RecycleBin
         } else {
-            Self::Folder { drive: drive_of(dest) }
+            Self::Folder {
+                drive: drive_of(&glint_model::merged::target(dest)),
+            }
         }
     }
 }
@@ -204,8 +206,11 @@ pub fn effect_for(drag: &Drag, from: Option<&str>, place: &DropPlace) -> DropEff
     } else {
         plain_effect(drag, from, place)
     };
+    // A source deletes what it is told was moved, and there it stays where it is.
+    let stays = *place == DropPlace::Aside;
     [wanted, DropEffect::Copy, DropEffect::Move, DropEffect::Link]
         .into_iter()
+        .filter(|effect| !(stays && *effect == DropEffect::Move))
         .find(|effect| drag.allowed.contains(effect.to_win()))
         .unwrap_or_default()
 }
@@ -376,7 +381,9 @@ impl Handler {
             Answer::Accept(into) => Some(into),
             Answer::Unknown => None,
         };
-        let place = into.as_ref().map_or(&DropPlace::Aside, |into| &into.place);
+        // Not known yet: as any folder.
+        let any = DropPlace::Folder { drive: String::new() };
+        let place = into.as_ref().map_or(&any, |into| &into.place);
         (effect_for(&drag, self.from.borrow().as_deref(), place), into)
     }
 
@@ -544,6 +551,25 @@ mod tests {
     /// What dropping files of C: in a folder on `drive` does.
     fn dropped_on(drive: &str, drag: Drag) -> DropEffect {
         effect_for(&drag, Some("C:"), &folder_on(drive))
+    }
+
+    /// A program that hears of a move deletes what it gave away.
+    #[test]
+    fn nothing_is_moved_to_a_place_that_keeps_no_files() {
+        let aside = |drag: Drag| effect_for(&drag, Some("C:"), &DropPlace::Aside);
+        for keys in [PLAIN, SHIFT, CONTROL, ALT] {
+            assert_ne!(aside(holding(keys)), DropEffect::Move, "{keys:?}");
+        }
+        let asks = Drag {
+            preferred: Effects::MOVE,
+            ..holding(PLAIN)
+        };
+        assert_eq!(aside(asks), DropEffect::Copy);
+        let only = Drag {
+            allowed: Effects::MOVE,
+            ..holding(PLAIN)
+        };
+        assert_eq!(aside(only), DropEffect::None);
     }
 
     #[test]

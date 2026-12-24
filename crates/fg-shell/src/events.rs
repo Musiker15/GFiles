@@ -56,6 +56,7 @@ impl FilesWindow {
                 let handoff = handoff.clone();
                 explorer(cx, |e, cx| e.handoff(handoff, cx).detach());
             }
+            ExplorerEvent::Operation(notice) if self.tells_of_shelf(notice, window, cx) => {}
             ExplorerEvent::Operation(notice) => notices::show(notice, window, cx),
             ExplorerEvent::Busy(busy) => notices::busy(busy, window, cx),
             ExplorerEvent::Ask(question) => notices::ask(question, window, cx),
@@ -191,6 +192,7 @@ impl FilesWindow {
         match event {
             NavToolbarEvent::ToggleSidebar => self.toggle_sidebar(cx),
             NavToolbarEvent::Refresh => self.refresh(cx),
+            NavToolbarEvent::ToggleShelf => self.toggle_shelf(window, cx),
             NavToolbarEvent::ShowQueue => self.queue.update(cx, |queue, cx| {
                 if queue.is_open() {
                     queue.hide(cx);

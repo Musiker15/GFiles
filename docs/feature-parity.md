@@ -108,7 +108,7 @@ info pane, the sidebar and the toolbar) were checked in GFiles, the others weren
 | EditPathAction | Global | FocusAddress | present | Edit path · Edit path in the OmniBar · Ctrl+L |
 | EnterCompactOverlayAction | Global | own | present | Enter compact overlay · Enter compact overlay mode · Ctrl+Alt+Up |
 | ExitCompactOverlayAction | Global | own | present | Exit compact overlay · Exit compact overlay mode · Ctrl+Alt+Down |
-| GoToFolderAliasAction | Global |  | missing | Go to folder alias · Go to a folder alias in the Omnibar · not found by name |
+| GoToFolderAliasAction | Global | own | present | Go to folder alias · Go to a folder alias in the Omnibar · by its command, without the `@` key |
 | OpenHelpAction | Global | own | present | Help · Open the online help page in your browser · F1 |
 | RedoAction | Global | Redo | present | Redo · Redo the last file operation |
 | SearchAction | Global | SearchHere | present | Search · Start search in the OmniBar · Ctrl+F |
@@ -186,22 +186,22 @@ info pane, the sidebar and the toolbar) were checked in GFiles, the others weren
 | SelectAllAction | Content/Selection | SelectAll | present | Select all · Select all items · Ctrl+A |
 | ToggleSelectAction | Content/Selection | Ctrl+Space, check boxes | present | Toggle selection · Toggle item selection · Ctrl+Space |
 | ShareItemAction | Content/Share | Share | present | Share |
-| CopyItemFromShelfAction | Shelf | Basket | partial | Copy · the basket is the shelf's counterpart |
-| CutItemFromShelfAction | Shelf | Basket | partial | Cut · the basket is the shelf's counterpart |
-| DeleteItemFromShelfAction | Shelf | Basket › Take out | partial | Delete |
+| CopyItemFromShelfAction | Shelf | Shelf › Copy | present | Copy |
+| CutItemFromShelfAction | Shelf | Shelf › Cut | present | Cut |
+| DeleteItemFromShelfAction | Shelf | Shelf › Delete | present | Delete |
 | ToggleDetailsPaneAction | Show | TogglePreview | partial | Toggle the details pane · Toggle the details pane to view basic file properties · one pane for preview and details |
 | ToggleDotFilesSettingAction | Show | own | present | Show dot files · Toggle visibility of dot files |
 | ToggleDualPaneAction | Show | DualPane | present | Toggle dual pane · Toggle dual pane mode · Ctrl+Shift+S |
 | ToggleFilterHeaderAction | Show | own | present | Toggle filter header · Toggle visibility of the filter header · Ctrl+Shift+F |
 | ToggleInfoPaneAction | Show | TogglePreview | present | Toggle visibility of the detail/preview panes · Ctrl+Alt+I · preview and details in one pane |
 | TogglePreviewPaneAction | Show | TogglePreview | present | Toggle the preview pane · Toggle the preview pane to view file previews |
-| ToggleShelfPaneAction | Show | ToggleBasket | present | Toggle shelf pane · Toggle the visibility of the shelf pane |
+| ToggleShelfPaneAction | Show | own | present | Toggle shelf pane · Toggle the visibility of the shelf pane |
 | ToggleShowFileExtensionsAction | Show | own | present | File extensions · Toggle visibility of file extensions |
 | ToggleShowHiddenItemsAction | Show | ToggleHidden | present | Hidden items · Toggle visibility of hidden items · Ctrl+H |
 | ToggleSidebarAction | Show | own | present | Toggle whether to show sidebar · Ctrl+B |
 | ToggleToolbarAction | Show | own | present | Toggle visibility of the toolbar · Ctrl+Shift+B |
-| CopyItemFromSidebarAction | Sidebar |  | missing | Copy · sidebar menu has no Copy found |
-| PinFolderToSidebarAction | Sidebar | Pin to sidebar | present | Pin to Sidebar · by menu; dropping a folder on the "Pinned" title does nothing yet |
+| CopyItemFromSidebarAction | Sidebar | Copy, in a folder's menu | present | Copy |
+| PinFolderToSidebarAction | Sidebar | Pin to sidebar | present | Pin to Sidebar · by menu, or by dropping a folder on the "Pinned" title |
 | UnpinFolderFromSidebarAction | Sidebar | Unpin from sidebar | present | Unpin from Sidebar |
 | PinToStartAction | Start | Pin to Start | present | Pin to the Start Menu |
 | UnpinFromStartAction | Start |  | missing | Unpin from the Start Menu · Windows offers no way for a program to do it |
@@ -210,13 +210,13 @@ info pane, the sidebar and the toolbar) were checked in GFiles, the others weren
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-200 actions: 192 present, 4 partial, 4 missing.
+200 actions: 197 present, 1 partial, 2 missing.
 
 ## What GFiles has and Files doesn't
 
 All of this comes from Glint and stays: folder sizes in the list, instant search over the drives' index,
 search inside files, the disk usage map, Time Machine (a folder's earlier versions and recent
-changes), the basket, Quick Look with text, code and archive previews, the command palette and hop mode, flat view,
+changes), Quick Look with text, code and archive previews, the command palette and hop mode, flat view,
 batch rename with patterns, compare files and panes, checksums and File X-Ray, clean up, marks and labels with
 comments, the copy queue and mounting disk images.
 
@@ -224,9 +224,7 @@ comments, the copy queue and mounting disk images.
 
 Glint's own window shows some things that ours doesn't:
 
-- More than two folders tiled in a tab, and groups of them pinned to the sidebar.
 - Saved searches, a bar over the results, and Quick search from any app.
-- A sidebar you can rearrange, with names of your own for network shares.
 - A head over each folder with filters by kind, and the folder's README over its files.
 - The gallery's years and months at the side.
 - A wallpaper behind the window. The settings for it are there, but GFiles doesn't draw it.

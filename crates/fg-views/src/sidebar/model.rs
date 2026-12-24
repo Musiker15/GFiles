@@ -71,15 +71,17 @@ pub enum Target {
     Label(String),
     /// Finds what has this tag.
     Tag(String),
+    /// Opens this pinned group of folders, in the panes of one tab.
+    Group(String),
 }
 
 impl Target {
-    /// The place it opens. A label or a tag opens none.
+    /// The place it opens. A label, a tag or a group opens none.
     #[must_use]
     pub fn place(&self) -> Option<&Location> {
         match self {
             Self::Place(location) | Self::Library { folder: location, .. } => Some(location),
-            Self::Label(_) | Self::Tag(_) => None,
+            Self::Label(_) | Self::Tag(_) | Self::Group(_) => None,
         }
     }
 
@@ -91,6 +93,7 @@ impl Target {
             Self::Library { file, .. } => format!("{under}/{}", Location::from_path(file).fold_key()),
             Self::Label(name) => format!("{under}/label:{name}"),
             Self::Tag(name) => format!("{under}/tag:{name}"),
+            Self::Group(id) => format!("{under}/group:{id}"),
         }
     }
 }
@@ -102,6 +105,8 @@ pub enum Picture {
     Place(Glyph),
     /// The provider's cloud.
     Cloud,
+    /// Several panes.
+    Group,
     /// A dot in a label's color (`0xRRGGBB`), or a tag's sign without one.
     Dot(Option<u32>),
 }
@@ -138,11 +143,47 @@ pub struct Input {
     pub tags: Vec<Item>,
 }
 
-/// The sections to show, in Files' order: without the `hidden` ones, which go by their keys. Cloud and WSL are there
-/// only with something in them (`SidebarViewModel.cs:615-634`); the others always are, the home page whatever is hidden.
+/// The sections in the order `wanted` has their keys in. One that isn't in it comes after the one it usually follows.
 #[must_use]
-pub fn sections<'a>(input: &'a Input, hidden: &BTreeSet<String>) -> Vec<(Section, &'a [Item])> {
-    let switched = Section::SWITCHED
+pub fn in_order(wanted: &[String]) -> Vec<Section> {
+    let of_key = |key: &String| Section::SWITCHED.into_iter().find(|section| section.key() == key);
+    let mut order: Vec<Section> = Vec::new();
+    for section in wanted.iter().filter_map(of_key) {
+        if !order.contains(&section) {
+            order.push(section);
+        }
+    }
+    let mut before = None;
+    for section in Section::SWITCHED {
+        if !order.contains(&section) {
+            let at = before.and_then(|before| order.iter().position(|one| *one == before));
+            order.insert(at.map_or(0, |at| at + 1), section);
+        }
+        before = Some(section);
+    }
+    order
+}
+
+/// The order `wanted` with `section` where `target` is, which makes room. Keys that nothing here has stay at the end.
+#[must_use]
+pub fn moved(wanted: &[String], section: Section, target: Section) -> Vec<String> {
+    let mut order = in_order(wanted);
+    let place = |one: Section| order.iter().position(|other| *other == one);
+    if let (Some(from), Some(to)) = (place(section), place(target)) {
+        let moving = order.remove(from);
+        order.insert(to, moving);
+    }
+    let unknown = |key: &&String| !Section::SWITCHED.iter().any(|section| section.key() == **key);
+    let ours = order.iter().map(|section| section.key().to_string());
+    ours.chain(wanted.iter().filter(unknown).cloned()).collect()
+}
+
+/// The sections to show, in the order `wanted`: without the `hidden` ones, which go by their keys. Cloud and WSL are
+/// there only with something in them (`SidebarViewModel.cs:615-634`); the others always are, the home page whatever is
+/// hidden.
+#[must_use]
+pub fn sections<'a>(input: &'a Input, hidden: &BTreeSet<String>, wanted: &[String]) -> Vec<(Section, &'a [Item])> {
+    let switched = in_order(wanted)
         .into_iter()
         .filter(|section| !hidden.contains(section.key()));
     std::iter::once(Section::Home)
@@ -222,19 +263,20 @@ impl Row {
     }
 }
 
-/// The rows, from the top, without the `hidden` sections: `folded` sections show their title alone, and the items in
+/// The rows, from the top, in the order `wanted` and without the `hidden` sections: `folded` sections show their title alone, and the items in
 /// `open`, by key, what is in them.
 #[must_use]
 pub fn rows<S: std::hash::BuildHasher, T: std::hash::BuildHasher>(
     input: &Input,
     hidden: &BTreeSet<String>,
+    wanted: &[String],
     folded: &HashSet<Section, S>,
     open: &HashMap<String, Children, T>,
 ) -> Vec<Row> {
     let mut rows = Vec::new();
     // The first section after the home page stands apart from it too.
     let mut apart = false;
-    for (section, items) in sections(input, hidden) {
+    for (section, items) in sections(input, hidden, wanted) {
         let shown = section != Section::Home && !folded.contains(&section) && !items.is_empty();
         rows.push(Row::Heading {
             section,
@@ -318,7 +360,7 @@ mod tests {
     }
 
     fn order(input: &Input) -> Vec<Section> {
-        sections(input, &BTreeSet::new())
+        sections(input, &BTreeSet::new(), &[])
             .into_iter()
             .map(|(section, _)| section)
             .collect()
@@ -336,7 +378,7 @@ mod tests {
 
     fn headings(hidden: &[&str]) -> Vec<(Section, bool)> {
         let hidden = hidden.iter().map(|key| (*key).to_string()).collect();
-        rows(&full(), &hidden, &HashSet::new(), &HashMap::new())
+        rows(&full(), &hidden, &[], &HashSet::new(), &HashMap::new())
             .into_iter()
             .filter_map(|row| match row {
                 Row::Heading { section, gap, .. } => Some((section, gap)),
@@ -353,6 +395,7 @@ mod tests {
         let rows = rows(
             &full(),
             &hidden.map(String::from).into(),
+            &[],
             &HashSet::new(),
             &HashMap::new(),
         );
@@ -377,6 +420,7 @@ mod tests {
         let rows = rows(
             &full(),
             &BTreeSet::new(),
+            &[],
             &HashSet::from([Section::Drives]),
             &HashMap::new(),
         );
@@ -416,7 +460,7 @@ mod tests {
             drives: vec![item("C:\\")],
             ..Input::default()
         };
-        let closed = rows(&input, &BTreeSet::new(), &HashSet::new(), &HashMap::new());
+        let closed = rows(&input, &BTreeSet::new(), &[], &HashSet::new(), &HashMap::new());
         let Some(Row::Item { key, .. }) = closed.iter().find(|row| matches!(row, Row::Item { .. })) else {
             panic!("the drive is there: {closed:?}");
         };
@@ -424,6 +468,7 @@ mod tests {
         let open = rows(
             &input,
             &BTreeSet::new(),
+            &[],
             &HashSet::new(),
             &HashMap::from([(key.clone(), inside)]),
         );
@@ -434,5 +479,19 @@ mod tests {
         let (users, depth) = users.unwrap();
         assert_eq!(depth, 2);
         assert!(users.starts_with(key.as_str()) && users != *key, "{users} under {key}");
+    }
+
+    #[test]
+    fn a_section_takes_the_place_of_the_one_it_is_moved_to() {
+        use Section::{Cloud, Drives, Library, Network, Pinned, Tags, Wsl};
+        assert_eq!(in_order(&[]), Section::SWITCHED);
+        let up = moved(&[], Tags, Library);
+        assert_eq!(in_order(&up), [Pinned, Tags, Library, Drives, Cloud, Network, Wsl]);
+        let down = moved(&up, Pinned, Drives);
+        assert_eq!(in_order(&down), [Tags, Library, Drives, Pinned, Cloud, Network, Wsl]);
+        // One that came with a newer version follows the one it usually does, and what this one doesn't know stays.
+        let kept: Vec<String> = ["later", "tags", "drives", "tags"].map(String::from).into();
+        assert_eq!(in_order(&kept), [Pinned, Library, Tags, Drives, Cloud, Network, Wsl]);
+        assert_eq!(moved(&kept, Tags, Drives).last().map(String::as_str), Some("later"));
     }
 }

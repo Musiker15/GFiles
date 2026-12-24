@@ -20131,6 +20131,166 @@ msgstr "Schaltfläche für Tab-Aktionen anzeigen"
 msgid "In a window with room for them"
 msgstr "Wenn das Fenster breit genug dafür ist"
 
+#: crates/fg-*
+msgid "Go to a folder alias"
+msgstr "Zu einem Kurznamen gehen"
+
+#: crates/fg-*
+msgid "Shelf: copy everything here"
+msgstr "Ablage: Alles hierher kopieren"
+
+#: crates/fg-*
+msgid "Shelf: move everything here"
+msgstr "Ablage: Alles hierher verschieben"
+
+#: crates/fg-*
+msgid "Add to the Shelf"
+msgstr "Zur Ablage hinzufügen"
+
+#: crates/fg-*
+msgid "Make the window wider first."
+msgstr "Machen Sie das Fenster zuerst breiter."
+
+#: crates/fg-*
+msgid "There is no room for the Shelf"
+msgstr "Für die Ablage ist kein Platz"
+
+#: crates/fg-*
+msgid "All of it is on the Shelf already"
+msgstr "Alles davon liegt schon in der Ablage"
+
+#: crates/fg-*
+msgid "Added {what} to the Shelf ({total} on it)"
+msgstr "{what} zur Ablage hinzugefügt ({total} darin)"
+
+#: crates/fg-*
+msgid "Button for the Shelf"
+msgstr "Schaltfläche für die Ablage"
+
+#: crates/fg-*
+msgid "Change alias"
+msgstr "Kurznamen ändern"
+
+#: crates/fg-*
+msgid "Add alias"
+msgstr "Kurznamen hinzufügen"
+
+#: crates/fg-*
+msgid "A name can't contain \\ or /"
+msgstr "Ein Name darf weder \\ noch / enthalten"
+
+#: crates/fg-*
+msgid "There is an alias with this name already"
+msgstr "Diesen Kurznamen gibt es schon"
+
+#: crates/fg-*
+msgid "Folder for the alias"
+msgstr "Ordner für den Kurznamen"
+
+#: crates/fg-*
+msgid "This folder doesn't exist"
+msgstr "Diesen Ordner gibt es nicht"
+
+#: crates/fg-*
+msgid "Folder alias"
+msgstr "Kurzname für einen Ordner"
+
+#: crates/fg-*
+msgid "Couldn't pin “{name}”"
+msgstr "„{name}“ konnte nicht angeheftet werden"
+
+#: crates/fg-*
+msgid "Couldn't unpin “{name}”"
+msgstr "„{name}“ konnte nicht gelöst werden"
+
+#: crates/fg-*
+msgid "Copy everything here"
+msgstr "Alles hierher kopieren"
+
+#: crates/fg-*
+msgid "Move everything here"
+msgstr "Alles hierher verschieben"
+
+#: crates/fg-*
+msgid "Compress everything"
+msgstr "Alles komprimieren"
+
+#: crates/fg-*
+msgid "Rename everything together…"
+msgstr "Alles zusammen umbenennen…"
+
+#: crates/fg-*
+msgid "Compare the two"
+msgstr "Beide vergleichen"
+
+#: crates/fg-*
+msgid "Clear the Shelf"
+msgstr "Ablage leeren"
+
+#: crates/fg-*
+msgid "Open parent folder"
+msgstr "Übergeordneten Ordner öffnen"
+
+#: crates/fg-*
+msgid "Remove from the Shelf"
+msgstr "Aus der Ablage entfernen"
+
+#: crates/fg-*
+msgid "Drag files or folders here to use them across tabs"
+msgstr "Ziehen Sie Dateien oder Ordner hierher, um sie in anderen Tabs zu verwenden"
+
+#: crates/fg-*
+msgid "With everything…"
+msgstr "Mit allem…"
+
+#: crates/fg-*
+msgid "Clear the Shelf: the files stay where they are"
+msgstr "Ablage leeren: Die Dateien bleiben, wo sie sind"
+
+#: crates/fg-*
+msgid "Shelf, empty"
+msgstr "Ablage, leer"
+
+#: crates/fg-*
+msgid "Shelf ({n})"
+msgstr "Ablage ({n})"
+
+#: crates/fg-*
+msgid "Pin group to the sidebar"
+msgstr "Gruppe an die Seitenleiste anheften"
+
+#: crates/fg-*
+msgid "Show the button for the Shelf"
+msgstr "Schaltfläche für die Ablage anzeigen"
+
+#: crates/fg-*
+msgid "The Shelf keeps files of any folder at hand, at the end of the window"
+msgstr "Die Ablage hält am Rand des Fensters Dateien aus beliebigen Ordnern bereit"
+
+#: crates/fg-*
+msgid "Change…"
+msgstr "Ändern…"
+
+#: crates/fg-*
+msgid "Add alias…"
+msgstr "Kurznamen hinzufügen…"
+
+#: crates/fg-*
+msgid "Type @ and the name in the address bar to go to the folder"
+msgstr "Geben Sie in der Adressleiste @ und den Namen ein, um zum Ordner zu gelangen"
+
+#: crates/fg-*
+msgid "Short names for folders, such as @documents"
+msgstr "Kurze Namen für Ordner, zum Beispiel @dokumente"
+
+#: crates/fg-*
+msgid "Usual order of the sections"
+msgstr "Übliche Reihenfolge der Abschnitte"
+
+#: crates/fg-*
+msgid "Resize the sidebar"
+msgstr "Breite der Seitenleiste ändern"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

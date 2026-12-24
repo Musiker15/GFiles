@@ -1,13 +1,13 @@
 //! The window's content, laid out as Files v4.4's (`Views/MainPage.xaml:112-204`): the tab bar in the title bar, the
 //! navigation toolbar, and under them the sidebar beside the page, which is a card with the command bar over it.
 
-use crate::basket;
 use crate::compact;
 use crate::git::{self, Hub};
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
 use crate::{actions, background, look, pairs, properties, status_line};
 use fg_theme::{FilesPalette, palette};
+use fg_views::aliases;
 use fg_views::choices::{self, choices};
 use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
@@ -15,15 +15,15 @@ use fg_views::filter_bar::{FilterBar, FilterBarEvent};
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::{self, NavToolbar};
 use fg_views::settings;
+use fg_views::shelf::Shelf;
 use fg_views::sidebar::FilesSidebar;
-use fg_views::split::panes;
+use fg_views::split::{SEAM, panes};
 use fg_views::tab_bar::{self, TabBar};
 use glint_explorer::explorer::TabId;
 use glint_explorer::platform::dragdrop::{self, DropTarget};
 use glint_explorer::{core_bridge, explorer, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, theme};
-use glint_views::components::basket_drawer::BasketDrawer;
 use glint_views::components::copy_queue::{CopyQueue, CopyQueueEvent};
 use glint_views::components::hop::HopOverlay;
 use glint_views::components::menus::MenuHost;
@@ -60,9 +60,8 @@ pub struct FilesWindow {
     pub(crate) info: Option<Entity<PreviewPane>>,
     pub(crate) menus: Entity<MenuHost>,
     pub(crate) queue: Entity<CopyQueue>,
-    pub(crate) drawer: Entity<BasketDrawer>,
-    /// What had the keyboard before the basket's drawer opened.
-    pub(crate) before_drawer: Option<FocusHandle>,
+    /// The Shelf, while it shows.
+    pub(crate) shelf: Option<Entity<Shelf>>,
     pub(crate) hop: Entity<HopOverlay>,
     /// The list was asked to fit its columns.
     fitting: bool,
@@ -107,7 +106,6 @@ impl FilesWindow {
         let explorer = explorer::explorer(cx);
         let (usage, moments) = (disk_usage::shared(cx), time_machine::shared(cx));
         let menus = cx.new(MenuHost::new);
-        let drawer = cx.new(BasketDrawer::new);
         queue.update(cx, |queue, cx| {
             queue.hang_from(tab_bar::HEIGHT + nav_toolbar::HEIGHT + OVER_QUEUE, cx);
         });
@@ -151,10 +149,11 @@ impl FilesWindow {
             cx.observe_window_bounds(window, |this, window, cx| {
                 pairs::make_room(pairs::has_room(window), cx);
                 this.follow_info(window, cx);
+                this.follow_shelf(window, cx);
                 cx.notify();
             }),
             // The status bar was, or something else that is kept beside the window's look.
-            cx.observe_global::<choices::Chosen>(Self::chosen),
+            cx.observe_global_in::<choices::Chosen>(window, Self::chosen),
             // The info pane was turned on or off.
             cx.observe_global_in::<state::UiState>(window, Self::follow_info),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
@@ -173,9 +172,6 @@ impl FilesWindow {
             cx.observe(&queue, |this, queue, cx| {
                 let progress = queue.read(cx).progress();
                 this.nav.update(cx, |nav, cx| nav.set_queue(progress, cx));
-            }),
-            cx.subscribe_in(&drawer, window, |this, _, event, window, cx| {
-                this.on_drawer(event, window, cx);
             }),
         ];
         let filter = Self::bars(&mut subscriptions, window, cx);
@@ -199,8 +195,7 @@ impl FilesWindow {
             info: None,
             menus,
             queue,
-            drawer,
-            before_drawer: None,
+            shelf: None,
             hop: cx.new(|cx| HopOverlay::new(window, cx)),
             fitting: false,
             active_tab: None,
@@ -289,8 +284,9 @@ impl FilesWindow {
             }
         }
         self.follow_info(window, cx);
-        self.follow_drawer(cx);
+        self.follow_shelf(window, cx);
         self.follow_git(cx);
+        aliases::follow(false, cx);
         cx.notify();
     }
 
@@ -333,7 +329,9 @@ impl FilesWindow {
     }
 
     /// Something that is kept beside the window's look was chosen.
-    fn chosen(&mut self, cx: &mut Context<Self>) {
+    fn chosen(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        aliases::follow(true, cx);
+        self.follow_shelf(window, cx);
         self.follow_git(cx);
         cx.notify();
     }
@@ -444,12 +442,13 @@ impl FilesWindow {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.filter.clone()))
             })
             .child(
-                div()
+                row_start()
+                    .items_stretch()
                     .flex_1()
                     .min_h_0()
-                    .relative()
-                    .child(cards)
-                    .children(basket::over_page(&self.drawer, cx)),
+                    .gap(SEAM)
+                    .child(div().flex_1().min_w_0().h_full().child(cards))
+                    .children(self.shelf.clone()),
             )
     }
 }

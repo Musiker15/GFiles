@@ -247,13 +247,15 @@ impl Explorer {
             if tab.listing.is_some()
                 && let Some(folder) = tab.watched_folder()
             {
-                // Two panes on one folder, in any case, share a watcher.
-                let key = into_text(folder).to_lowercase();
-                let folder = folder.to_path_buf();
-                // A repeated key keeps its place and takes the later value.
-                match folders.iter_mut().find(|(k, _)| *k == key) {
-                    Some(slot) => slot.1 = folder,
-                    None => folders.push((key, folder)),
+                // Those of a library may have changed since.
+                for folder in glint_model::merged::folders(folder) {
+                    // Two panes on one folder, in any case, share a watcher.
+                    let key = into_text(folder.clone()).to_lowercase();
+                    // A repeated key keeps its place and takes the later value.
+                    match folders.iter_mut().find(|(k, _)| *k == key) {
+                        Some(slot) => slot.1 = folder,
+                        None => folders.push((key, folder)),
+                    }
                 }
             }
         }

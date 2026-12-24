@@ -6,7 +6,6 @@ use crate::explorer::model::Explorer;
 use crate::explorer::tab::Rereading;
 use crate::explorer::types::{ExplorerEvent, ListKind, NavOptions, Notice, TabId};
 use glint_model::location::{Location, Place};
-use glint_model::paths::{into_text, same_path};
 use gpui_kit::AppContext as _;
 use gpui_kit::{Context, Task};
 use std::collections::HashSet;
@@ -293,5 +292,5 @@ impl Explorer {
 
 /// Whether `folder`, which the watcher names as text, is the folder `watched`.
 fn is_watched(folder: &str, watched: Option<&Path>) -> bool {
-    watched.is_some_and(|watched| same_path(folder, &into_text(watched)))
+    watched.is_some_and(|watched| glint_model::merged::shows(watched, folder))
 }

@@ -22,6 +22,10 @@ pub(crate) enum Pick {
     Before(TabId),
     /// Those after it go.
     After(TabId),
+    /// The panes of the tab are pinned to the sidebar as a group.
+    Pin(TabId),
+    /// This group isn't any more.
+    Unpin(TabId),
     /// A command, by its code.
     Command(&'static str),
 }
@@ -36,6 +40,14 @@ impl Pick {
             Self::Others(id) => explorer.update(cx, |e, cx| e.close_other_tabs(id, cx)),
             Self::Before(id) => explorer.update(cx, |e, cx| close_beside(Some(id), true, e, cx)),
             Self::After(id) => explorer.update(cx, |e, cx| close_beside(Some(id), false, e, cx)),
+            Self::Pin(id) => explorer.update(cx, |e, cx| {
+                e.pin_set(id, cx);
+            }),
+            Self::Unpin(id) => explorer.update(cx, |e, cx| {
+                if let Some(pin) = e.set_of(id).and_then(|set| set.pin.clone()) {
+                    e.unpin_set(&pin, cx);
+                }
+            }),
             Self::Command(code) => {
                 if let Some(command) = commands::of(code) {
                     window.dispatch_action((command.action)(), cx);
@@ -71,6 +83,13 @@ pub(crate) fn of_tab(id: TabId, cx: &App) -> Vec<Node> {
         Pick::Window(id),
         can_leave(id, cx),
     ));
+    if let Some(set) = e.set_of(id) {
+        rows.push(if set.pin.is_some() {
+            row(t!("Unpin group"), IconName::PinOff, Pick::Unpin(id), true)
+        } else {
+            row(t!("Pin group to the sidebar"), IconName::Pin, Pick::Pin(id), true)
+        });
+    }
     rows.push(Node::Separator);
     rows.push(row(t!("Close tab"), IconName::X, Pick::Close(id), true));
     // Before is on the right where the text runs from there.

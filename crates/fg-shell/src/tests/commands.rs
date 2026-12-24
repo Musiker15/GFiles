@@ -329,31 +329,6 @@ fn the_status_button_shows_while_something_is_copied(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
-fn what_is_in_the_basket_can_be_seen(cx: &mut TestAppContext) {
-    let _guard = testing::lock();
-    let mut visual = open(cx, &disk(), "C:\\x");
-    press(&mut visual, "alt-b");
-    assert_eq!(testing::notices(&mut visual), 1, "it is empty, and says so");
-    press(&mut visual, "end");
-    press(&mut visual, "alt-shift-b");
-    assert_eq!(read(&mut visual, |e| e.basket().to_vec()), ["C:\\x\\beta.md"]);
-    press(&mut visual, "alt-b");
-    let page = testing::by_id(&mut visual, ("fg-page", 0usize)).bounds();
-    let drawer = testing::bounds_of(&mut visual, "basket-drawer");
-    assert!(
-        page.contains(&drawer.origin) && drawer.bottom() <= page.bottom(),
-        "{drawer:?} in {page:?}"
-    );
-    // Its keys are its own, and the files have the keyboard again once it closes.
-    press(&mut visual, "delete");
-    assert_eq!(read(&mut visual, |e| e.basket().len()), 0);
-    assert!(!testing::has_id(&mut visual, "basket-drawer"));
-    press(&mut visual, "home");
-    assert_eq!(read(&mut visual, |e| e.selected_paths().len()), 1);
-    assert!(shown(&mut visual) == "C:\\x", "and nothing was deleted");
-}
-
-#[gpui_kit::test]
 fn ctrl_y_does_again_what_ctrl_z_took_back(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let disk = disk();

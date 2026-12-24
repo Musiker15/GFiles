@@ -3,7 +3,7 @@
 
 use crate::keys;
 use glint_core::fsx::{Drive, DriveKind};
-use glint_explorer::explorer::{self, Explorer};
+use glint_explorer::explorer::{self, ClipboardMode, Explorer};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
@@ -21,6 +21,8 @@ enum Wish {
     /// The drive with this root formatted.
     Format(PathBuf),
     CleanUp,
+    /// This folder on the clipboard.
+    Copy(PathBuf),
 }
 
 /// Puts both into the menus of drives.
@@ -51,12 +53,13 @@ fn can_be_formatted(drive: &Drive) -> bool {
     can_be_cleaned(drive) && !fg_properties::has_windows(Path::new(&drive.path))
 }
 
-/// The rows in the menu of `place`, when it is a drive.
+/// The rows in the menu of `place`: "Copy" for a folder (`Actions/Sidebar/CopyItemAction.cs`), and two for a drive.
 fn rows(place: &Location, cx: &App) -> Vec<Node> {
     let root = place.to_path_buf();
     let drives = explorer::explorer(cx).read(cx).drives().clone();
     let Some(drive) = drives.iter().find(|drive| Path::new(&drive.path) == root) else {
-        return Vec::new();
+        let copy = Entry::pick(t!("Copy"), IconName::Copy, Wish::Copy(root)).node();
+        return vec![copy];
     };
     let format = || Entry::pick(t!("Format the drive…"), IconName::HardDrive, Wish::Format(root.clone())).node();
     let clean = || Entry::pick(t!("Clean up the drive"), IconName::BrushCleaning, Wish::CleanUp).node();
@@ -70,6 +73,12 @@ fn chose(run: &Run, window: &mut Window, cx: &mut App) {
     match run.picked::<Wish>() {
         Some(Wish::Format(root)) => format(root.clone(), window, cx),
         Some(Wish::CleanUp) => clean_up(cx),
+        Some(Wish::Copy(folder)) => {
+            let folder = vec![folder.clone()];
+            crate::actions::explorer(cx, |e, cx| {
+                e.copy_to_clipboard(folder, ClipboardMode::Copy, cx).detach();
+            });
+        }
         None => {}
     }
 }

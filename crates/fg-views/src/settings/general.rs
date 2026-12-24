@@ -114,11 +114,12 @@ fn language(cx: &App) -> Row {
     )])
 }
 
-fn pick_folder(window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>> {
+/// Asks for a folder, in a window of Windows' called `title`.
+pub(crate) fn pick_folder(title: SharedString, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>> {
     if let Some(picker) = cx.try_global::<FolderPicker>().cloned() {
         return picker.0(window, cx);
     }
-    let options = Options::new().title(t!("Add page")).owner(core_bridge::hwnd_of(window));
+    let options = Options::new().title(title).owner(core_bridge::hwnd_of(window));
     let picked = pickers::open_folder(options);
     window.spawn(cx, async move |cx| pickers::chosen(picked, cx).await.map(PathBuf::from))
 }
@@ -134,7 +135,7 @@ fn add(page: &Location, cx: &mut App) {
 }
 
 fn add_folder(window: &mut Window, cx: &mut App) {
-    let picked = pick_folder(window, cx);
+    let picked = pick_folder(t!("Add page"), window, cx);
     cx.spawn(async move |cx| {
         if let Some(folder) = picked.await {
             cx.update(|cx| add(&Location::from_path(folder), cx));

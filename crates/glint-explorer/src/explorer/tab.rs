@@ -716,6 +716,12 @@ impl Tab {
         format!("dir:{}", self.location.map_key())
     }
 
+    /// Whether it shows several folders as one, as a library does.
+    #[must_use]
+    pub fn is_merged(&self) -> bool {
+        glint_model::merged::is_at(&self.location)
+    }
+
     /// The folder on disk to watch for this tab: its own, or the one its archive is in. `None` for a place, and for a
     /// server's list of shares, whose changes Windows doesn't tell.
     pub fn watched_folder(&self) -> Option<&Path> {

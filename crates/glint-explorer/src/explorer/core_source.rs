@@ -25,7 +25,9 @@ use glint_core::links;
 use glint_core::shell::Mover;
 use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::{self, Covers};
+use glint_model::entries::natural_compare;
 use glint_model::location::Location;
+use glint_model::merged;
 use glint_model::paths::into_text;
 use glint_win::text::exact_path;
 use std::ffi::OsString;
@@ -119,8 +121,69 @@ fn shape(listing: glint_core::fsx::Listing) -> Listed {
     }
 }
 
+/// A library as the tests of this crate write one: a folder on each line, the last of which gets what is put into it.
+#[cfg(test)]
+pub(super) fn library_of_lines(file: &Path) -> Option<merged::Merged> {
+    let folders: Vec<PathBuf> = std::fs::read_to_string(file).ok()?.lines().map(PathBuf::from).collect();
+    Some(merged::Merged {
+        name: "Papers".into(),
+        into: folders.last()?.clone(),
+        folders,
+    })
+}
+
+/// The folders that `file` stands for, listed as one. One that can't be read is left out, as on a drive that is away,
+/// unless there is no other.
+///
+/// # Errors
+///
+/// When the file says nothing, or none of its folders can be read.
+async fn list_merged(file: PathBuf) -> Result<Listed, ListError> {
+    let location = Location::from_path(&file);
+    let reading = async_runtime::spawn_blocking(move || merged::read(&file)).await;
+    let Some(merged) = reading.ok().flatten() else {
+        let path = location.text().into_owned();
+        let gone = glint_core::fsx::Error::NotFound(path.clone());
+        return Err(ListError::other(&path, gone.to_string()));
+    };
+    let (mut entries, mut elapsed, mut failed) = (Vec::new(), 0., None);
+    let mut any = false;
+    for folder in &merged.folders {
+        match glint_core::fsx::list_folder(into_text(folder.clone()), shape).await {
+            Ok(listed) => {
+                any = true;
+                elapsed += listed.elapsed;
+                entries.extend(listed.entries.iter().cloned());
+            }
+            Err(error) => failed = Some(error),
+        }
+    }
+    if let Some(error) = failed.filter(|_| !any) {
+        return Err(error);
+    }
+    // As the engine sorts one: folders first, then by name.
+    entries.sort_by(|a, b| b.dir.cmp(&a.dir).then_with(|| natural_compare(&a.lower, &b.lower)));
+    Ok(Listed {
+        path: location,
+        entries: Arc::from(entries),
+        elapsed,
+        archive: None,
+        from_index: false,
+    })
+}
+
 impl Source for CoreSource {
     fn list(&self, location: &Location) -> Fut<Result<Listed, ListError>> {
+        if let Location::Disk(file) = location
+            && merged::is(file)
+        {
+            let running = async_runtime::spawn(list_merged(file.clone()));
+            return Box::pin(async move {
+                running
+                    .await
+                    .unwrap_or_else(|e| Err(ListError::other("", e.to_string())))
+            });
+        }
         // glint-core lists a folder, a folder in an archive or a place by its path as text.
         let path = location.text().into_owned();
         let job = async move {
@@ -137,6 +200,10 @@ impl Source for CoreSource {
     }
 
     fn stamp(&self, location: &Location) -> Fut<Option<f64>> {
+        // No date says whether anything in several folders changed.
+        if matches!(location, Location::Disk(file) if merged::is(file)) {
+            return Box::pin(std::future::ready(None));
+        }
         // glint-core reads a folder's date by its path as text.
         let path = location.text().into_owned();
         // A share that is slow to answer holds the thread it is asked on: not one of the runtime's few workers.
@@ -159,7 +226,7 @@ impl Source for CoreSource {
         Box::pin(async move {
             let found = running.await??;
             // glint-core names what it found as text.
-            Ok(if found.dir {
+            Ok(if found.dir || merged::is(Path::new(&found.path)) {
                 Resolved::Folder(Location::parse(&found.path))
             } else {
                 Resolved::File(PathBuf::from(found.path))
@@ -241,7 +308,7 @@ impl Source for CoreSource {
             self.app.clone(),
             kind,
             sources,
-            dest,
+            merged::target(&dest),
             verify,
         ));
         Box::pin(async move { Ok(running.await??) })
@@ -276,12 +343,15 @@ impl Source for CoreSource {
             return Box::pin(async { Err(ClipboardError::NoWindow) });
         };
         // glint-core makes the pasted file in a folder given as text, and names it as text.
-        let running = async_runtime::spawn(glint_core::shell::clipboard_paste_file(window, into_text(folder)));
+        let running = async_runtime::spawn(glint_core::shell::clipboard_paste_file(
+            window,
+            into_text(merged::target(folder)),
+        ));
         Box::pin(async move { Ok(running.await??.map(PathBuf::from)) })
     }
 
     fn paste_as_links(&self, sources: Vec<PathBuf>, dest: PathBuf) -> Fut<Result<links::Report, JoinError>> {
-        let running = async_runtime::spawn(links::paste_as_links(sources, dest));
+        let running = async_runtime::spawn(links::paste_as_links(sources, merged::target(&dest)));
         Box::pin(async move { running.await? })
     }
 
@@ -295,7 +365,11 @@ impl Source for CoreSource {
 
     fn create_entry(&self, parent: &Path, name: &str, item: NewItem) -> Fut<Result<PathBuf, CreateError>> {
         // glint-core makes the item in a folder given as text.
-        let running = async_runtime::spawn(glint_core::fsx::create_entry(into_text(parent), name.to_string(), item));
+        let running = async_runtime::spawn(glint_core::fsx::create_entry(
+            into_text(merged::target(parent)),
+            name.to_string(),
+            item,
+        ));
         Box::pin(async move { Ok(PathBuf::from(running.await??)) })
     }
 
@@ -306,7 +380,10 @@ impl Source for CoreSource {
 
     fn new_file(&self, folder: &Path, ext: &str) -> Fut<Result<Option<PathBuf>, NewMenuError>> {
         // The New menu's files are made in a folder given as text.
-        let running = async_runtime::spawn(glint_core::newmenu::new_file(into_text(folder), ext.to_string()));
+        let running = async_runtime::spawn(glint_core::newmenu::new_file(
+            into_text(merged::target(folder)),
+            ext.to_string(),
+        ));
         Box::pin(async move { Ok(running.await??.map(PathBuf::from)) })
     }
 
@@ -520,6 +597,8 @@ impl Source for CoreSource {
                     marks: options.matching.marks,
                 },
             };
+            let roots = roots.iter().flat_map(|root| merged::folders(Path::new(root)));
+            let roots = roots.map(into_text).collect();
             glint_core::find::find_files(&state, roots, query, options, channel, lane).map_err(FindError::from)
         });
         Box::pin(async move {
@@ -547,6 +626,9 @@ impl Source for CoreSource {
 
     fn inside_start(&self, engine: InsideEngine, request: InsideRequest) -> Fut<Result<(), InsideError>> {
         let (app, window) = (self.app.clone(), self.window());
+        let mut request = request;
+        // The engines read one folder: of a library the one that gets what is put into it.
+        request.path = into_text(merged::target(Path::new(&request.path)));
         let running = async_runtime::spawn(async move {
             let window = window.ok_or(InsideError::NoWindow)?;
             let state = app.try_state::<glint_core::AppState>().ok_or(InsideError::NotReady)?;
@@ -775,8 +857,14 @@ fn core_op(op: FileOp) -> glint_core::shell::FileOp {
             .collect()
     };
     match op {
-        FileOp::Copy { sources, dest } => Core::Copy { sources, dest },
-        FileOp::Move { sources, dest } => Core::Move { sources, dest },
+        FileOp::Copy { sources, dest } => Core::Copy {
+            sources,
+            dest: merged::target(&dest),
+        },
+        FileOp::Move { sources, dest } => Core::Move {
+            sources,
+            dest: merged::target(&dest),
+        },
         FileOp::Delete { paths, how, confirm } => Core::Delete { paths, how, confirm },
         FileOp::Rename { path, name } => Core::Rename { path, name },
         FileOp::MoveBack { items } => Core::MoveBack { items: back(items) },
@@ -855,6 +943,33 @@ mod tests {
             from_index: false,
             archive,
         }
+    }
+
+    #[test]
+    fn a_library_is_listed_as_one_folder() {
+        merged::read_with(library_of_lines);
+        let root = std::env::temp_dir().join(format!("gfiles-merged-{}", std::process::id()));
+        let (one, two) = (root.join("one"), root.join("two"));
+        std::fs::create_dir_all(one.join("z")).unwrap();
+        std::fs::create_dir_all(&two).unwrap();
+        for file in [one.join("b.txt"), two.join("a10.txt"), two.join("a9.txt")] {
+            std::fs::write(file, "").unwrap();
+        }
+        let library = root.join("Papers.library-ms");
+        let gone = root.join("gone");
+        let text = [&one, &gone, &two]
+            .map(|folder| folder.display().to_string())
+            .join("\n");
+        std::fs::write(&library, text).unwrap();
+        let listed = async_runtime::block_on(list_merged(library.clone())).unwrap();
+        let names: Vec<&str> = listed.entries.iter().map(|entry| entry.name.as_str()).collect();
+        assert_eq!(names, ["z", "a9.txt", "a10.txt", "b.txt"]);
+        assert_eq!(listed.entries[3].path, one.join("b.txt"), "each is where it is");
+        assert_eq!(merged::target(&library), two);
+        // With none of them there it says so.
+        std::fs::write(&library, gone.display().to_string()).unwrap();
+        assert!(async_runtime::block_on(list_merged(library)).is_err());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

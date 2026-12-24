@@ -97,6 +97,13 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
             .into(),
         ),
         filter_bar: true,
+        section_order: vec!["tags".into(), "of a newer version".into()],
+        aliases: Some(vec![glint_model::aliases::Alias {
+            name: "work".into(),
+            path: "D:\\Work".into(),
+        }]),
+        shelf: true,
+        shelf_button: true,
         tab_actions: false,
         status_center: false,
         two_panes: true,

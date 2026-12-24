@@ -91,6 +91,15 @@ merged, everything on this list has to be carried forward.
 | 81 | glint-win | `window.rs` | `Hwnd::set_topmost` is public | The small window stays in front of the others | no |
 | 82 | glint-views | `palette/mod.rs` | The palette counts the tabs of the list a tiled pane belongs to | It didn't offer Next tab and Previous tab in the second pane of a tab | no |
 | 83 | glint-views | `components/settings/mod.rs` | The rows for File Explorer are public in the settings (`SettingsView::integration`) | GFiles hears when Win+E was given to it or back | no |
+| 84 | glint-explorer | `explorer/basket.rs` | Adding to the basket and taking out of it looks each path up once, and many can be taken out together (`take_from_basket`) | Every path was compared with every other: a few thousand files took seconds | no |
+| 85 | glint-explorer | `platform/dragdrop.rs` | A drop on a place that keeps no files is never a move | With Shift held, the program they came from was told that they were moved and may delete them | no |
+| 86 | glint-views | `drops.rs`, `components/file_list/pointer.rs` | Dragging files out is public (`drops::start_drag`) | GFiles' Shelf does it too | no |
+| 87 | glint-model, glint-explorer, glint-views | `aliases.rs`, `explorer/open.rs`, `components/address_bar` | Short names for folders: `@work` in the address stands for a path, and is offered while it is typed | Files' folder aliases. Without any, nothing changes | no |
+| 88 | glint-win | `shell/home.rs`, `shell/context_menu.rs` | Pins to Quick access and takes out of it (`home::pin`, `home::unpin`) | GFiles' pinned folders are Windows', as in Files | no |
+| 89 | glint-views | `components/sidebar/pins.rs` | An app can keep pins somewhere else (`pins::Elsewhere`) | "Pin to sidebar" changed a list that GFiles' sidebar doesn't show | no |
+| 90 | glint-explorer, glint-views | `explorer/ops.rs`, `clipboard.rs`, `sizes.rs`, `start.rs`, `tab.rs`, `platform/dragdrop.rs`, `command_bar/facts.rs` | A library is no folder to drop into or measure: what is dropped or pasted goes to its folder, by that folder's drive, and what is in it already stays | A short drag inside a library moved the file | no |
+| 91 | glint-views | `components/sidebar/groups.rs`, `pins.rs` | The name of a pinned group, which one is shown and the box that renames it are public | GFiles' sidebar lists the groups too | no |
+| 92 | glint-model, glint-explorer, glint-views | `merged.rs`, `explorer/core_source.rs`, `explorer/nav/reload.rs`, `explorer/open.rs`, `explorer/model.rs`, `components/address_bar/mod.rs` | A file that stands for several folders is listed as one folder, once the app says how it is read | Windows' libraries open as in Files | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
