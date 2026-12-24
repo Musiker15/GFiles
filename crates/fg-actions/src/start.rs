@@ -1,4 +1,4 @@
-//! Starting programs with a file, and having Windows do what it can do with one ("install", "run as another user").
+//! Starting programs with a file, and having Windows do what it can do with one ("run as another user").
 
 use std::ffi::{OsStr, OsString};
 use std::io;
@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use windows::Win32::Foundation::{ERROR_CANCELLED, HWND};
 use windows::Win32::UI::Shell::{
-    SEE_MASK_FLAG_NO_UI, SEE_MASK_INVOKEIDLIST, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW, ShellExecuteExW,
+    SEE_MASK_CLASSNAME, SEE_MASK_FLAG_NO_UI, SEE_MASK_INVOKEIDLIST, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
+    ShellExecuteExW,
 };
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{HSTRING, PCWSTR};
@@ -42,15 +43,46 @@ impl std::fmt::Display for Failure {
 
 impl std::error::Error for Failure {}
 
-/// Does with the item at `path` what its menu in Windows has as `verb`, over the window `owner`: "install" for a font,
-/// "add" for a certificate, "runasuser" for a program, "pintostartscreen".
+/// Does with the item at `path` what its menu in Windows has as `verb`, over the window `owner`: "runasuser" for a
+/// program, "pintostartscreen".
 ///
 /// # Errors
 ///
 /// When Windows has no such verb for it, or it fails.
 pub fn verb(owner: isize, verb: &str, path: &Path) -> Result<(), Failure> {
     // The verbs of menu handlers are found with the item's id list.
-    execute(owner, Some(verb), path.as_os_str(), None, SEE_MASK_INVOKEIDLIST)
+    execute(owner, Some(verb), path.as_os_str(), None, As::Item)
+}
+
+/// Opens Windows' own steps for installing the certificate at `path`, over the window `owner`. Its menu has them only
+/// where no other program opens certificates.
+///
+/// # Errors
+///
+/// When Windows can't.
+pub fn certificate(owner: isize, path: &Path) -> Result<(), Failure> {
+    execute(owner, Some("add"), path.as_os_str(), None, As::Class(class_of(path)))
+}
+
+/// What Windows itself calls files like the certificate at `path`.
+fn class_of(path: &Path) -> &'static str {
+    let with_key = |extension: &OsStr| extension.eq_ignore_ascii_case("pfx") || extension.eq_ignore_ascii_case("p12");
+    if path.extension().is_some_and(with_key) {
+        "PFXFile"
+    } else {
+        "CERFile"
+    }
+}
+
+/// Which verbs of a file Windows looks through.
+#[derive(Clone, Copy)]
+enum As {
+    /// Those of the program for it.
+    File,
+    /// Those of the whole menu, which handlers add to.
+    Item,
+    /// Those of files that Windows calls this, whichever program opens this one.
+    Class(&'static str),
 }
 
 /// Installs the driver that the `.inf` file at `path` describes, once an administrator agrees.
@@ -60,7 +92,13 @@ pub fn verb(owner: isize, verb: &str, path: &Path) -> Result<(), Failure> {
 /// When Windows can't, or nobody agrees.
 pub fn driver(owner: isize, path: &Path) -> Result<(), Failure> {
     let given = OsString::from_wide_line(&[path.as_os_str()]);
-    execute(owner, Some("runas"), &system("InfDefaultInstall.exe"), Some(&given), 0)
+    execute(
+        owner,
+        Some("runas"),
+        &system("InfDefaultInstall.exe"),
+        Some(&given),
+        As::File,
+    )
 }
 
 /// Opens a terminal in `folder` as an administrator, once someone agrees: Windows Terminal, or PowerShell where that
@@ -71,7 +109,7 @@ pub fn driver(owner: isize, path: &Path) -> Result<(), Failure> {
 /// When neither starts, or nobody agrees.
 pub fn terminal_as_admin(owner: isize, folder: &Path) -> Result<(), Failure> {
     let given = OsString::from_wide_line(&["-d".as_ref(), &for_terminal(folder)]);
-    match execute(owner, Some("runas"), "wt.exe".as_ref(), Some(&given), 0) {
+    match execute(owner, Some("runas"), "wt.exe".as_ref(), Some(&given), As::File) {
         Err(Failure::Windows(error)) if error.kind() == io::ErrorKind::NotFound => {
             // What is started so has neither our environment nor our folder, so the folder goes along in the command.
             let given = OsString::from_wide_line(&[
@@ -79,7 +117,13 @@ pub fn terminal_as_admin(owner: isize, folder: &Path) -> Result<(), Failure> {
                 "-EncodedCommand".as_ref(),
                 encoded_change_to(folder).as_ref(),
             ]);
-            execute(owner, Some("runas"), power_shell_exe().as_os_str(), Some(&given), 0)
+            execute(
+                owner,
+                Some("runas"),
+                power_shell_exe().as_os_str(),
+                Some(&given),
+                As::File,
+            )
         }
         done => done,
     }
@@ -197,18 +241,24 @@ impl FromLine for OsString {
 /// # Errors
 ///
 /// When Windows doesn't do it, `Declined` when the person said no.
-fn execute(owner: isize, verb: Option<&str>, file: &OsStr, given: Option<&OsStr>, more: u32) -> Result<(), Failure> {
+fn execute(owner: isize, verb: Option<&str>, file: &OsStr, given: Option<&OsStr>, by: As) -> Result<(), Failure> {
     let [verb, given] = [verb.map(HSTRING::from), given.map(HSTRING::from)];
     let file = HSTRING::from(file);
+    let (mask, class) = match by {
+        As::File => (0, None),
+        As::Item => (SEE_MASK_INVOKEIDLIST, None),
+        As::Class(class) => (SEE_MASK_CLASSNAME, Some(HSTRING::from(class))),
+    };
     let pointer = |text: &Option<HSTRING>| text.as_ref().map_or(PCWSTR::null(), |text| PCWSTR(text.as_ptr()));
     let mut info = SHELLEXECUTEINFOW {
         cbSize: u32::try_from(size_of::<SHELLEXECUTEINFOW>()).unwrap_or_default(),
-        fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI | more,
+        fMask: SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI | mask,
         hwnd: HWND(std::ptr::with_exposed_provenance_mut(owner.cast_unsigned())),
         lpVerb: pointer(&verb),
         lpFile: PCWSTR(file.as_ptr()),
         lpParameters: pointer(&given),
         nShow: SW_SHOWNORMAL.0,
+        lpClass: pointer(&class),
         ..Default::default()
     };
     // The verbs of menu handlers want the apartment a window's thread has.
@@ -241,6 +291,24 @@ mod tests {
             .map(OsString::from)
             .chain([OsString::from_wide(&lone)])
             .collect()
+    }
+
+    #[test]
+    fn a_certificate_is_added_by_windows_itself() {
+        for name in ["a.cer", "a.CRT", "a.der", "a.pfx", "a.P12"] {
+            let key = format!(r"{}\shell\add\command", class_of(name.as_ref()));
+            let command = windows_registry::CLASSES_ROOT
+                .open(key)
+                .unwrap()
+                .get_string("")
+                .unwrap();
+            let wanted = if name.to_lowercase().contains(".p") {
+                "AddPFX"
+            } else {
+                "AddCER"
+            };
+            assert!(command.contains(wanted), "{name}: {command}");
+        }
     }
 
     #[test]

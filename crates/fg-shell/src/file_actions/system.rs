@@ -35,6 +35,8 @@ pub(crate) enum Job {
         verb: &'static str,
         paths: Vec<PathBuf>,
     },
+    Certificates(Vec<PathBuf>),
+    Fonts(Vec<PathBuf>),
     Driver(PathBuf),
     PowerShell(PathBuf),
     TerminalAsAdmin(PathBuf),
@@ -115,6 +117,13 @@ impl System for Pc {
                 }
                 Ok(Vec::new())
             }
+            Job::Certificates(paths) => {
+                for path in &paths {
+                    fg_actions::certificate(owner, path)?;
+                }
+                Ok(Vec::new())
+            }
+            Job::Fonts(paths) => fg_actions::install_fonts(&paths).map(|()| Vec::new()),
             Job::Driver(path) => fg_actions::driver(owner, &path).map(|()| Vec::new()),
             Job::PowerShell(path) => {
                 let folder = path.parent().map(Path::to_path_buf).unwrap_or_default();

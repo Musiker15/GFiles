@@ -130,9 +130,13 @@ fn each_command_asks_windows_for_the_right_thing(cx: &mut TestAppContext) {
         (
             vec!["a.ttf", "b.ttf"],
             "Install font",
-            verb("install", &["a.ttf", "b.ttf"]),
+            Job::Fonts(vec![at("a.ttf"), at("b.ttf")]),
         ),
-        (vec!["a.cer"], "Install certificate", verb("add", &["a.cer"])),
+        (
+            vec!["a.cer"],
+            "Install certificate",
+            Job::Certificates(vec![at("a.cer")]),
+        ),
         (vec!["a.inf"], "Install driver", Job::Driver(at("a.inf"))),
         (vec!["a.ps1"], "Run with PowerShell", Job::PowerShell(at("a.ps1"))),
         (

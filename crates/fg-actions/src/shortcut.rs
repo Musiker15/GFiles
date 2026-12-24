@@ -141,7 +141,8 @@ fn link_name_by(name: &OsStr, own: Option<&str>, usual: &str) -> OsString {
 
 /// The first name in `folder` that nothing has: `name` with `extension`, else with a number before that.
 #[must_use]
-pub fn free_name(folder: &Path, name: &OsStr, extension: &str) -> PathBuf {
+pub fn free_name(folder: &Path, name: &OsStr, extension: impl AsRef<OsStr>) -> PathBuf {
+    let extension = extension.as_ref();
     let numbered = |n: u32| {
         let mut name = name.to_os_string();
         if n > 1 {
