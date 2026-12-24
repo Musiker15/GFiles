@@ -25,3 +25,6 @@ The first version of GFiles, a file manager for Windows 10 (1809 or later) and 1
 
 It comes as a setup program, which needs no administrator rights and keeps itself up to date, and as a zip that keeps its
 settings beside the program. Files and Glint can stay installed next to it.
+
+The setup program isn't signed yet, so Windows may stop it with "Windows protected your PC". **More info** and then
+**Run anyway** starts it.

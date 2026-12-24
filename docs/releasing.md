@@ -37,7 +37,7 @@ They are secrets of the repository (Settings → Secrets and variables → Actio
 | Secret | What it is | Without it |
 | :--- | :--- | :--- |
 | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | the update key and its password | no release is made |
-| `SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID` | code signing by [SignPath](https://signpath.org), free for open source, which has to accept the project first (project `gfiles`, policy `release-signing`) | SmartScreen warns about the setup |
+| `SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID` | code signing by [SignPath](https://signpath.org), free for open source. It turned GFiles down in December 2026 because too few people know it yet, and takes a new application later (project `gfiles`, policy `release-signing`) | SmartScreen warns about the setup |
 | `SCOOP_BUCKET_KEY` | the private half of a deploy key that may write to `Musiker15/scoop-bucket` | the manifest is put into the bucket by hand |
 | `WINGET_TOKEN` | a classic token with the scope `public_repo` | the manifests are submitted with `wingetcreate` by hand |
 
