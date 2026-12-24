@@ -84,6 +84,7 @@ merged, everything on this list has to be carried forward.
 | 74 | glint-core, glint-views | `props.rs` (`Own`, `also`, `own`, `own_in`); `row_facts/props.rs` (`refresh_own_props`), `row_facts/names.rs`, `file_list/{mod,header}.rs` | An app can add properties of its own beside those of Windows: they are columns, sort keys and groups like any other, drawn and offered only in folders where they say something, and read again when the app says that they changed. What was read is shown until then | The columns of Files for Git. Glint has none of its own | no |
 | 75 | glint-kit | `actions.rs` | `rebind` binds the keys again as the table has them now, in the place of the old ones | Keys can be changed while GFiles runs | no |
 | 76 | glint-views | `menus/kinds.rs`, `menus/mod.rs`, `arrange.rs` | The rules for which picture can be turned or set as a background, and which way the groups stand, are public | The toolbar and the keys ask by the same rules as the menus | no |
+| 77 | glint-views | `hop/mod.rs` | Hop mode has a kind for buttons, after all others | GFiles gives letters to the buttons of its bars and to its home page | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

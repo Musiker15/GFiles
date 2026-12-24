@@ -55,6 +55,8 @@ pub enum Kind {
     Row,
     /// A tile of the grid.
     Tile,
+    /// A button, for an app that marks its own. They come last: a key does what most of them do.
+    Button,
 }
 
 impl Kind {
@@ -65,6 +67,7 @@ impl Kind {
             Kind::Crumb => t!("breadcrumb"),
             Kind::Place => t!("place"),
             Kind::Row | Kind::Tile => t!("item"),
+            Kind::Button => t!("button"),
         }
     }
 }
