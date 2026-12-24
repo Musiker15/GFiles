@@ -60,10 +60,11 @@ new one, and everyone has to download that release by hand.
 ## The keys for Scoop and winget
 
 **Scoop.** A deploy key lets the workflow write to [Musiker15/scoop-bucket](https://github.com/Musiker15/scoop-bucket)
-and nowhere else. It needs no password and no backup, because a new one takes a minute:
+and nowhere else. It needs no password and no backup, because a new one takes a minute. (`cmd` is there because Windows PowerShell
+loses the empty password.)
 
 ```powershell
-ssh-keygen -t ed25519 -N '' -C gfiles-packages -f "$HOME\scoop-bucket-key"
+cmd /c 'ssh-keygen -t ed25519 -N "" -C gfiles-packages -f "%USERPROFILE%\scoop-bucket-key"'
 gh repo deploy-key add "$HOME\scoop-bucket-key.pub" -R Musiker15/scoop-bucket --allow-write --title "GFiles packages"
 Get-Content -Raw "$HOME\scoop-bucket-key" | gh secret set SCOOP_BUCKET_KEY -R Musiker15/GFiles
 Remove-Item "$HOME\scoop-bucket-key", "$HOME\scoop-bucket-key.pub"
