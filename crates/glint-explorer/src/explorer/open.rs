@@ -203,7 +203,8 @@ impl Explorer {
             return self.navigate_task(Location::Place(Place::Gallery), NavOptions::default(), cx);
         }
         let id = self.active_tab_id();
-        let resolving = self.source.resolve(text);
+        let aliased = glint_model::aliases::resolve(value);
+        let resolving = self.source.resolve(aliased.as_deref().unwrap_or(text));
         cx.spawn(async move |this, cx| match resolving.await {
             Ok(target) => {
                 let options = NavOptions::in_tab(id);

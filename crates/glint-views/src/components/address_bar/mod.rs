@@ -518,6 +518,16 @@ impl AddressBar {
         cx.notify();
     }
 
+    /// Types a path that starts with `text`.
+    pub fn type_from(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.focus(window, cx);
+        let text = text.to_string();
+        self.edit.update(cx, |input, cx| input.set_value(text, window, cx));
+        self.active = None;
+        self.refresh_typed(cx);
+        cx.notify();
+    }
+
     /// Ctrl+F (the `SearchHere` action): into the search box, its text selected.
     pub fn focus_search(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.reopen_hints(cx);

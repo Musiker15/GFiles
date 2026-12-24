@@ -144,7 +144,7 @@ impl AddressBar {
     }
 
     /// The typed text changed: which folder to list, and what to offer.
-    fn refresh_typed(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn refresh_typed(&mut self, cx: &mut Context<Self>) {
         let text = self.edit.read(cx).value();
         self.typed = completion::split_typed(&text);
         let dir = self.typed.parent_dir.clone();

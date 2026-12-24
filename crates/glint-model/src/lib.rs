@@ -9,6 +9,7 @@
 // their safety, also makes missing_panics_doc ask every test function for a section saying so.
 #![cfg_attr(test, allow(clippy::missing_panics_doc, reason = "a test panics when it fails"))]
 
+pub mod aliases;
 pub mod archives;
 pub mod aware;
 pub mod calendar;

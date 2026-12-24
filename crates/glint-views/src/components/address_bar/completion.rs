@@ -5,6 +5,7 @@
 //! folder in the background and draws the result.
 
 use crate::explorer::{Drive, DriveKind, KnownFolder, KnownId, drive_name};
+use glint_model::aliases::{self, Alias};
 use glint_model::entries::{FileEntry, LeftOut, is_archive_file, shows};
 use glint_model::location::Location;
 use glint_model::paths::into_text;
@@ -59,6 +60,12 @@ fn split_expanded(text: &str, env: &dyn Fn(&str) -> Option<String>) -> Typed {
 /// or the name is unknown or empty (it stays as typed: nothing is guessed). The folder alone ("~", "%APPDATA%")
 /// counts as that folder followed by a separator, so what it holds is listed.
 fn expand_start(raw: &str, env: &dyn Fn(&str) -> Option<String>) -> Option<String> {
+    // An alias that is still being typed isn't gone into: there may be longer ones.
+    if raw.contains(['\\', '/'])
+        && let Some(path) = aliases::resolve(raw)
+    {
+        return Some(path);
+    }
     let (value, rest) = if let Some(rest) = raw.strip_prefix('~') {
         // "~" or "~\…" ("~name" is a name that happens to start with a tilde).
         (env("USERPROFILE")?, rest)
@@ -197,6 +204,17 @@ pub(super) fn suggest(ctx: &Ask<'_>) -> Vec<Suggestion> {
     if parent_dir.is_empty() {
         if prefix.is_empty() {
             return Vec::new();
+        }
+        if let Some(found) = aliases::matching(prefix) {
+            let offer = |alias: Alias| Suggestion {
+                detail: Some(alias.path.clone()),
+                ..Suggestion::opening(
+                    format!("{}{}", aliases::SIGN, alias.name),
+                    Location::parse(&alias.path),
+                    Look::Folder,
+                )
+            };
+            return found.into_iter().take(SHOWN).map(offer).collect();
         }
         let mut items = Vec::new();
         for drive in ctx.drives {
