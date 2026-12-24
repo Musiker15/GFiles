@@ -504,7 +504,7 @@ fn place_notices(theme: &mut Theme, at: NoticesAt) {
 pub fn set_looks(cx: &mut App, looks: Looks) -> bool {
     let Some(theme) = cx.try_global::<GlintTheme>() else {
         cx.set_global(GlintTheme::unapplied(looks));
-        turn::show(Colors::new(Tokens::light(), false, false), false, cx);
+        turn::show(Colors::new(Tokens::light(), None, false), false, cx);
         return true;
     };
     if theme.looks == looks {
@@ -695,7 +695,8 @@ impl Tone {
 
 /// The material Windows can draw: Mica Alt (as File Explorer has) from Windows 11 22H2, Mica on the first
 /// Windows 11, nothing before.
-fn supported_material() -> Option<WindowBackgroundAppearance> {
+#[must_use]
+pub fn supported_material() -> Option<WindowBackgroundAppearance> {
     match glint_win::process::windows_build().ok()? {
         build if build >= 22523 => Some(WindowBackgroundAppearance::MicaAltBackdrop),
         build if build >= 22000 => Some(WindowBackgroundAppearance::MicaBackdrop),
@@ -913,6 +914,38 @@ pub fn set_token_hook(cx: &mut App, hook: TokenHook) {
     }
 }
 
+/// What of the desktop shows through the window, and how much of the chrome's color lies over it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Material {
+    /// What Windows draws.
+    pub kind: WindowBackgroundAppearance,
+    /// The share of the chrome's color over it, from 0 to 1. `None` for what goes with Mica.
+    pub veil: Option<f32>,
+}
+
+impl Material {
+    /// `kind` with what goes with Mica over it.
+    #[must_use]
+    pub fn of(kind: WindowBackgroundAppearance) -> Self {
+        Self { kind, veil: None }
+    }
+}
+
+/// Says which material the window has while one is wanted at all: `None` where Windows can't draw it.
+pub type MaterialHook = fn(&App) -> Option<Material>;
+
+struct Materials(MaterialHook);
+
+impl Global for Materials {}
+
+/// Has [`apply`] ask `hook` for the window's material from now on, and applies the theme again.
+pub fn set_material_hook(cx: &mut App, hook: MaterialHook) {
+    cx.set_global(Materials(hook));
+    if cx.has_global::<GlintTheme>() {
+        apply(cx);
+    }
+}
+
 /// Recomputes the tokens from the looks [`set_looks`] stored and Windows' state, and maps them onto
 /// gpui-component's theme. Call after anything the theme depends on changed.
 pub fn apply(cx: &mut App) {
@@ -949,13 +982,14 @@ fn apply_to(cx: &mut App, gently: bool) {
         Some(cover) => tokens.over_picture(cover),
         None => tokens,
     };
-    let backdrop = if looks.backdrop == Backdrop::Mica {
-        supported_material()
-    } else {
-        None
+    let material = match cx.try_global::<Materials>() {
+        _ if looks.backdrop != Backdrop::Mica => None,
+        Some(Materials(own)) => own(cx),
+        None => supported_material().map(Material::of),
     };
+    let backdrop = material.map(|material| material.kind);
     cx.text_system().set_heavier(looks.text_weight.raise());
-    let colors = Colors::new(tokens, backdrop.is_some(), looks.picture.is_some());
+    let colors = Colors::new(tokens, material, looks.picture.is_some());
     cx.set_global(GlintTheme {
         rem: pixels_of(looks.font_size),
         looks,
