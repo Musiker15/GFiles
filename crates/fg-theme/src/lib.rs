@@ -7,11 +7,14 @@
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
 mod fluent;
+mod material;
 mod palette;
 
-pub use palette::{FilesPalette, files_palette, palette};
+pub use material::{follow_windows, set_material};
+pub use palette::{FilesPalette, files_palette, hard_to_read, palette, set_colors};
 
-use fluent::{DARK, LIGHT, argb};
+pub use fluent::argb;
+use fluent::{DARK, LIGHT};
 use glint_kit::theme::{Looks, Tokens, WindowsAccent, set_app_accent, set_token_hook};
 use gpui_kit::App;
 
@@ -60,6 +63,7 @@ pub const LOGO: WindowsAccent = WindowsAccent {
 pub fn init(cx: &mut App) {
     set_app_accent(cx, LOGO);
     set_token_hook(cx, files_tokens);
+    material::init(cx);
 }
 
 #[cfg(test)]

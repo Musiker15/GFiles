@@ -17,6 +17,7 @@ use glint_views::components::arrange::Arranged;
 use glint_views::components::command_bar::{Facts, keyed, keys_of};
 use glint_views::components::disk_usage;
 use glint_views::components::menus::{self, Entry, MenuEvent, MenuViewEvent, Node, OpenMenu, Opens, Run};
+use glint_views::components::wallpaper;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -575,7 +576,9 @@ impl Render for FilesCommandBar {
             .w_full()
             .h(HEIGHT)
             .rounded(RADIUS)
-            .bg(p.card_secondary)
+            .relative()
+            .bg(p.toolbar)
+            .children(wallpaper::pane(cx))
             .border_1()
             .border_color(p.card_stroke)
             // Built once the bar has its width, so that a narrower window folds in the same frame.

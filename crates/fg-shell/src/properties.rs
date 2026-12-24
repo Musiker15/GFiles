@@ -102,7 +102,7 @@ fn show(subject: Subject, over: &Window, cx: &mut App) {
         is_minimizable: false,
         ..TitleBar::window_options()
     };
-    let opened = open_window(options, cx, move |window, cx| {
+    let opened = crate::open_clear(options, cx, move |window, cx| {
         interface_size::apply(window, cx);
         cx.new(|cx| {
             let mut view = PropertiesWindow::new(subject, Rc::new(Shell), window, cx);

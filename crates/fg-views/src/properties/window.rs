@@ -955,8 +955,11 @@ impl Render for PropertiesWindow {
                 MouseButton::Navigate(NavigationDirection::Back),
                 cx.listener(|this, _, _, cx| this.back(cx)),
             )
+            .relative()
             .size_full()
+            .bg(theme::window_fill(cx))
             .text_color(p.text)
+            .child(div().absolute().inset_0().bg(p.window))
             .child(self.title(&p, cx))
             .child(
                 row_start()

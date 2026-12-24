@@ -139,15 +139,20 @@ fn step(cx: &mut App) -> bool {
 
 impl Colors {
     /// `tokens` and what goes with them, over a `material` of Windows' or a `picture` behind the window.
-    pub(super) fn new(tokens: Tokens, material: bool, picture: bool) -> Self {
+    pub(super) fn new(tokens: Tokens, material: Option<super::Material>, picture: bool) -> Self {
         let clear = hsla(0., 0., 0., 0.);
         Self {
-            fill: match (material, tokens.dark) {
-                (false, _) => tokens.chrome,
-                (true, true) => hsla(240. / 360., 0.2, 0.03, 0.42),
-                (true, false) => clear,
+            fill: match (material.map(|material| material.veil), tokens.dark) {
+                (None, _) => tokens.chrome,
+                (Some(Some(veil)), _) => tokens.chrome.opacity(veil),
+                (Some(None), true) => hsla(240. / 360., 0.2, 0.03, 0.42),
+                (Some(None), false) => clear,
             },
-            bars: if material || picture { clear } else { tokens.chrome },
+            bars: if material.is_some() || picture {
+                clear
+            } else {
+                tokens.chrome
+            },
             dim: hsla(240. / 360., 0.2, 0.03, if tokens.dark { 0.55 } else { 0.28 }),
             tokens,
         }

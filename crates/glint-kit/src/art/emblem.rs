@@ -280,7 +280,7 @@ pub(super) fn svg(px: u16, emblem: Emblem, accent: Hsla, dark: bool, active: boo
         Emblem::Network => network(&p, dark),
         Emblem::Disc => disc(&p, accent, dark),
         Emblem::Wsl => wsl(&p),
-        Emblem::RecycleBin => recycle_bin(&p),
+        Emblem::RecycleBin => recycle_bin(&p, dark && !active),
     };
     format!(
         "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{px}\" height=\"{px}\" viewBox=\"0 0 24 24\" fill=\"none\">\
@@ -558,15 +558,16 @@ fn wsl(p: &Palette) -> String {
     )
 }
 
-fn recycle_bin(p: &Palette) -> String {
+/// `lifted` where it would be dark on a dark window: it has no color of its own to stand off by.
+fn recycle_bin(p: &Palette, lifted: bool) -> String {
+    let rim = if lifted { &p.detail } else { &p.rim };
+    let ribs = if lifted { &p.bright } else { &p.cutout };
     format!(
         "<path d=\"M9 6.6V5a1.4 1.4 0 0 1 1.4-1.4h3.2A1.4 1.4 0 0 1 15 5v1.6\" stroke=\"{rim}\" stroke-width=\"1.45\" stroke-linecap=\"round\"/>\
          <path d=\"M5.2 7.6h13.6l-1.3 11.4a2 2 0 0 1-2 1.8H8.5a2 2 0 0 1-2-1.8Z\" fill=\"url(#b)\" \
          stroke=\"{rim}\" stroke-width=\"1.25\" stroke-linejoin=\"round\"/>\
          <path d=\"M3.8 7.6h16.4\" stroke=\"{rim}\" stroke-width=\"1.6\" stroke-linecap=\"round\"/>\
-         <path d=\"M9.8 11.2v6M14.2 11.2v6\" stroke=\"{cutout}\" stroke-width=\"1.55\" stroke-linecap=\"round\"/>",
-        rim = p.rim,
-        cutout = p.cutout,
+         <path d=\"M9.8 11.2v6M14.2 11.2v6\" stroke=\"{ribs}\" stroke-width=\"1.55\" stroke-linecap=\"round\"/>",
     )
 }
 

@@ -8,7 +8,7 @@ use glint_model::habits::{habits, set_habits};
 use glint_views::components::menus::{self, Optional};
 use std::sync::LazyLock;
 
-pub use fg_import::Choices;
+pub use fg_import::{Choices, Coloring, Material, Theme};
 
 /// What is chosen, for the views to observe.
 pub struct Chosen(Choices);
@@ -40,6 +40,9 @@ pub fn change(cx: &mut App, change: impl FnOnce(&mut Choices)) {
         // A word this version doesn't know stays in the settings and leaves out nothing.
         menus::leave_out(cx, menus.iter().filter_map(|key| Optional::of(key)).collect());
     }
+    let theme = wanted.coloring.theme(&wanted.themes);
+    fg_theme::set_colors(cx, theme.light, theme.dark);
+    fg_theme::set_material(cx, wanted.material);
     if wanted.keys != choices(cx).keys {
         keys::apply(&wanted.keys, cx);
     }

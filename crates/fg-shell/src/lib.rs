@@ -300,6 +300,38 @@ impl From<launch::Request> for Opening {
     }
 }
 
+/// Opens a window whose content draws all of it. The kit's root would lie under it in one opaque color, and nothing of
+/// the desktop would show through.
+///
+/// # Errors
+///
+/// Any error from GPUI opening the window.
+pub(crate) fn open_clear<V: Render>(
+    options: WindowOptions,
+    cx: &mut App,
+    build: impl FnOnce(&mut Window, &mut App) -> Entity<V>,
+) -> Result<(AnyWindowHandle, Entity<V>)> {
+    let (window, view) = open_window(options, cx, build)?;
+    clear_root(window, cx)?;
+    Ok((window, view))
+}
+
+/// Takes the color away that the kit gives the root of `window`.
+///
+/// # Errors
+///
+/// When the window has gone.
+pub(crate) fn clear_root(window: AnyWindowHandle, cx: &mut App) -> Result<()> {
+    window.update(cx, |root, _, cx| {
+        if let Ok(root) = root.downcast::<base::Root>() {
+            root.update(cx, |root, cx| {
+                root.style().background = Some(transparent_black().into());
+                cx.notify();
+            });
+        }
+    })
+}
+
 /// Opens the window: hidden, and shown once the first folder is there or after a moment, whichever comes first, as
 /// Glint does. Later starts of the app are heard from then on.
 ///
@@ -343,7 +375,7 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
         options
     };
     // With the kit's root around the content: notices and dialogs are drawn in it.
-    let (window, _) = open_window(options, cx, |window, cx| {
+    let (window, _) = open_clear(options, cx, |window, cx| {
         interface_size::apply(window, cx);
         cx.new(|cx| FilesWindow::new(window, cx))
     })?;

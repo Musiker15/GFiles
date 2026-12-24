@@ -1,4 +1,5 @@
 use super::ALL;
+use crate::colors::{Area, Colored, Coloring, Colors, Material, Theme as OwnTheme};
 use crate::settings::{Change, Choices, Group, Mapped, Set, WindowLook, map};
 use glint_model::columns::ColumnId;
 use glint_model::entries::{Folders, Sort, SortKey};
@@ -6,7 +7,9 @@ use glint_model::grid::TileSize;
 use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::habits::{Dates, FirstLayout, SWITCHES, Sizes};
 use glint_model::store::{Backdrop, Settings, Theme};
+use glint_model::wallpaper::Placing;
 use serde_json::{Map, Value, json};
+use std::path::Path;
 
 /// Files' settings with what `changed` says, the rest as Files begins.
 fn files(changed: &Value) -> Map<String, Value> {
@@ -119,9 +122,15 @@ fn each_setting_goes_where_the_table_says() {
     let fold = |word, open| Set::Section { word, open };
     let columns = |ids: &[ColumnId]| Set::Columns(ids.to_vec());
     let created = Set::GroupBy(GroupBy::Column(ColumnId::Created));
-    let rows = [
+    let rows = vec![
         ("AppThemeMode", json!("Dark"), Look, Set::Theme(Theme::Dark)),
         ("AppThemeMode", json!("Light"), Look, Set::Theme(Theme::Light)),
+        (
+            "AppThemeBackdropMaterial",
+            json!(3),
+            Look,
+            Set::Material(Material::Acrylic),
+        ),
         (
             "AppThemeBackdropMaterial",
             json!(0),
@@ -513,14 +522,12 @@ fn only_what_differs_from_the_default_is_named_as_missing() {
         // These have a counterpart for other values.
         "DefaultSortOption": 7,
         "DefaultGroupOption": 9,
-        "AppThemeBackdropMaterial": 3,
         "DeleteConfirmationPolicy": 2,
         "DefaultSortFilesFirst": true,
     }));
     assert_eq!(
         missing(&got),
         [
-            "AppThemeBackdropMaterial",
             "DefaultGroupOption",
             "DefaultSortOption",
             "DeleteConfirmationPolicy",
@@ -845,4 +852,94 @@ fn the_code_editor_comes_over_when_gfiles_knows_it() {
 fn files_own_toolbar_changes_nothing() {
     let own = crate::write_toolbar(&crate::first_toolbar());
     assert_eq!(mapped(&json!({ "CustomToolbarItems": own })), Mapped::default());
+}
+
+/// What the import makes of these settings of Files', and what is left once it was taken back.
+fn colored(files: &Value, before: &Colored) -> (Colored, Colored) {
+    let (mut settings, mut look) = like_files();
+    look.choices.coloring = before.coloring.clone();
+    look.choices.themes = before.themes.clone();
+    let now = |look: &WindowLook| Colored {
+        coloring: look.choices.coloring.clone(),
+        themes: look.choices.themes.clone(),
+    };
+    let change = map(files.as_object().unwrap(), &settings, &look, ALL)
+        .changes
+        .into_iter()
+        .find(|change| matches!(change.set, Set::Colors(_)))
+        .expect("the colors change");
+    let was = change.set.now(&settings, &look);
+    change.apply(&mut settings, &mut look);
+    let after = now(&look);
+    change.take_back(was.as_ref(), &mut settings, &mut look);
+    (after, now(&look))
+}
+
+#[test]
+fn colors_come_along_as_a_theme_and_go_again_without_a_trace() {
+    let preset = json!({ "AppThemeBackgroundColor": "#3200B7C3" });
+    let several = json!({
+        "AppThemeBackgroundColor": "#3200B7C3", "AppThemeSidebarBackgroundColor": "#112233",
+        "AppThemeToolbarBackgroundColor": "nonsense",
+    });
+    let mut colors = Colors::default();
+    colors.set(Area::Files, Some(0xFF01_0203));
+    let own = |name: &str| OwnTheme::of_both(name, colors);
+    for before in [
+        Colored::default(),
+        Colored {
+            coloring: Coloring::Preset("blue".into()),
+            themes: Vec::new(),
+        },
+        // The person's own is called like the one that comes, and stays as it is.
+        Colored {
+            coloring: Coloring::Own("Files".into()),
+            themes: vec![own("Files"), own("Night")],
+        },
+    ] {
+        let (after, back) = colored(&preset, &before);
+        assert_eq!(after.coloring, Coloring::Preset("seafoam".into()));
+        assert_eq!((&after.themes, &back), (&before.themes, &before));
+
+        let (after, back) = colored(&several, &before);
+        assert_eq!(back, before);
+        assert!(after.themes.starts_with(&before.themes));
+        let theme = after.coloring.theme(&after.themes);
+        assert_eq!(theme.light, theme.dark, "Files has one set");
+        assert_eq!(theme.dark.get(Area::Window), Some(0x3200_B7C3));
+        assert_eq!(theme.dark.get(Area::Sidebar), Some(0xFF11_2233));
+        assert_eq!(theme.dark.get(Area::Toolbar), None);
+    }
+}
+
+#[test]
+fn the_picture_behind_the_window_comes_along_if_it_is_there() {
+    // Any file will do: whether it is a picture is found out when it is drawn.
+    let there = std::env::current_exe().unwrap();
+    let picture = |source: &Path| {
+        json!({
+            "AppThemeBackgroundImageSource": source, "AppThemeBackgroundImageFit": 2,
+            "AppThemeBackgroundImageOpacity": 0.4, "AppThemeBackgroundImageVerticalAlignment": 0,
+        })
+    };
+    let got = mapped(&picture(&there));
+    let [
+        Change {
+            set: Set::Picture(shown),
+            ..
+        },
+    ] = &got.changes[..]
+    else {
+        panic!("{:?}", got.changes);
+    };
+    assert!(shown.on && shown.placing == Placing::Fit && shown.look.opacity.get() == 40);
+    assert!(
+        !shown.look.frost && shown.look.cover.is_none(),
+        "nothing over it, as in Files"
+    );
+    assert_eq!(shown.pictures, [there]);
+    assert_eq!(missing(&got), ["AppThemeBackgroundImageVerticalAlignment"]);
+    let gone = mapped(&picture(Path::new("C:\\no such\\sea.jpg")));
+    assert_eq!(gone.changes, []);
+    assert!(missing(&gone).contains(&"AppThemeBackgroundImageSource"));
 }

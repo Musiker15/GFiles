@@ -100,6 +100,8 @@ merged, everything on this list has to be carried forward.
 | 90 | glint-explorer, glint-views | `explorer/ops.rs`, `clipboard.rs`, `sizes.rs`, `start.rs`, `tab.rs`, `platform/dragdrop.rs`, `command_bar/facts.rs` | A library is no folder to drop into or measure: what is dropped or pasted goes to its folder, by that folder's drive, and what is in it already stays | A short drag inside a library moved the file | no |
 | 91 | glint-views | `components/sidebar/groups.rs`, `pins.rs` | The name of a pinned group, which one is shown and the box that renames it are public | GFiles' sidebar lists the groups too | no |
 | 92 | glint-model, glint-explorer, glint-views | `merged.rs`, `explorer/core_source.rs`, `explorer/nav/reload.rs`, `explorer/open.rs`, `explorer/model.rs`, `components/address_bar/mod.rs` | A file that stands for several folders is listed as one folder, once the app says how it is read | Windows' libraries open as in Files | no |
+| 93 | glint-kit | `theme.rs`, `theme/turn.rs` | An app says which material the window has, and how much of its color lies over it (`set_material_hook`) | GFiles has acrylic and plain Mica too | no |
+| 94 | glint-kit | `art/emblem.rs` | The Recycle Bin's icon is lighter in the dark | It was hard to see | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
@@ -110,3 +112,4 @@ Changes to the copy of GPUI under `vendor/`. They are kept apart because GPUI is
 
 | # | Crate | File | What | Why | Offered upstream |
 |---|---|---|---|---|---|
+| G1 | gpui-pre-windows | `src/window.rs` | A window that changes its material takes the one before off | Acrylic stayed under Mica, and Mica under acrylic | no |

@@ -5,7 +5,7 @@
 use crate::window::FilesWindow;
 use crate::{NAME, keeps};
 use fg_import::{OCCASIONS, Toolbar, read_toolbar, write_toolbar};
-use fg_views::choices::{self, Choices, choices};
+use fg_views::choices::{self, Choices, Coloring, Material, Theme, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar;
 use glint_explorer::persistence;
@@ -77,6 +77,9 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             keys: keys_in(&read),
             toolbar_items: read.get("toolbar_items").and_then(read_toolbar),
             filter_bar: flag("filter_bar", own.choices.filter_bar),
+            material: read["material"].as_str().and_then(Material::of).unwrap_or_default(),
+            coloring: Coloring::read(read["coloring"].as_str().unwrap_or_default()),
+            themes: themes_in(&read),
             section_order: words(&read, "section_order").unwrap_or_default(),
             aliases: aliases_in(&read),
             shelf: flag("shelf", own.choices.shelf),
@@ -149,6 +152,17 @@ fn toolbar_out(items: Option<&Toolbar>, had: Option<&Value>) -> Option<Value> {
     Some(Value::Object(all))
 }
 
+/// The themes someone has, each name once.
+fn themes_in(read: &Value) -> Vec<Theme> {
+    let mut themes: Vec<Theme> = Vec::new();
+    for theme in read["themes"].as_array().into_iter().flatten().filter_map(Theme::read) {
+        if !theme.name.is_empty() && !themes.iter().any(|one| one.name == theme.name) {
+            themes.push(theme);
+        }
+    }
+    themes
+}
+
 /// The short names of folders, if someone changed them.
 fn aliases_in(read: &Value) -> Option<Vec<Alias>> {
     let text = |one: &Value, key: &str| one[key].as_str().map(String::from);
@@ -212,7 +226,7 @@ pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
     });
 }
 
-/// Keeps a later window's keys and toolbar as the first one has them, for as long as it is open: a key that was moved
+/// Keeps a later window's keys, toolbar and colors as the first one has them, for as long as it is open: a key that was moved
 /// must not go on doing the old thing there.
 fn follow_first(file: PathBuf, cx: &mut App) {
     let (changed_in, changed) = async_channel::unbounded::<()>();
@@ -233,7 +247,7 @@ fn follow_first(file: PathBuf, cx: &mut App) {
     .detach();
 }
 
-/// Takes the keys and the toolbar that `bytes` say. A file that is only half there says nothing.
+/// Takes the keys, the toolbar and the colors that `bytes` say. A file that is only half there says nothing.
 pub(crate) fn take_over(bytes: &[u8], cx: &mut App) {
     if serde_json::from_slice::<Map<String, Value>>(bytes).is_err() {
         return;
@@ -242,6 +256,9 @@ pub(crate) fn take_over(bytes: &[u8], cx: &mut App) {
     choices::change(cx, |choices| {
         choices.keys = first.keys;
         choices.toolbar_items = first.toolbar_items;
+        choices.material = first.material;
+        choices.coloring = first.coloring;
+        choices.themes = first.themes;
     });
 }
 
@@ -366,6 +383,9 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "keys": look.choices.keys,
         "toolbar_items": toolbar_out(look.choices.toolbar_items.as_ref(), others.get("toolbar_items")),
         "filter_bar": look.choices.filter_bar,
+        "material": look.choices.material.key(),
+        "coloring": look.choices.coloring.write(),
+        "themes": look.choices.themes.iter().map(Theme::write).collect::<Vec<_>>(),
         "section_order": look.choices.section_order,
         "aliases": look.choices.aliases.as_ref().map(|all| aliases_out(all)),
         "shelf": look.choices.shelf,

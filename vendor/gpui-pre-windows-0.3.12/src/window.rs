@@ -1064,6 +1064,14 @@ impl PlatformWindow for WindowsWindow {
 
         // using Dwm APIs for Mica and MicaAlt backdrops.
         // others follow the set_window_composition_attribute approach
+        // GFiles: the two ways are told apart by nothing but this. What the other one had set stays otherwise, so that
+        // a window goes from acrylic to Mica with both, or the other way round.
+        match background_appearance {
+            WindowBackgroundAppearance::MicaBackdrop | WindowBackgroundAppearance::MicaAltBackdrop => {
+                set_window_composition_attribute(hwnd, None, 0);
+            }
+            _ => dwm_set_window_composition_attribute(hwnd, 1),
+        }
         match background_appearance {
             WindowBackgroundAppearance::Opaque => {
                 set_window_composition_attribute(hwnd, None, 0);

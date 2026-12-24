@@ -1,5 +1,6 @@
 //! What Files' settings are in GFiles, and which have no counterpart there.
 
+use crate::colors::{Area, Colored, Coloring, Colors, Material, PRESETS, Theme as OwnTheme, color, free_name};
 use crate::defaults;
 use crate::keys::{Takes, read_keys, toolbar_here};
 use crate::layouts::{date_unit, folders, group_by, in_order, of_id, sort_key};
@@ -10,10 +11,12 @@ use glint_model::entries::{Folders, Sort};
 use glint_model::grid::{CARDS_DEFAULT, CARDS_SIZES, NAMES_DEFAULT, NAMES_SIZES, TILE_SIZES, TileSize};
 use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
-use glint_model::num::nearest_f32;
+use glint_model::num::{nearest_f32, saturating_u8};
 use glint_model::store::{Backdrop, Settings, Theme};
+use glint_model::wallpaper::{Look, Percent, Placing, WallpaperSettings};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::path::Path;
 
 /// How narrow and how wide GFiles' sidebar can be, as Files'.
 const SIDEBAR: (f64, f64) = (180., 500.);
@@ -74,6 +77,12 @@ pub struct Choices {
     pub toolbar_items: Option<Toolbar>,
     /// Whether the bar that filters the list is over it.
     pub filter_bar: bool,
+    /// What of the desktop shows through the window, where anything does.
+    pub material: Material,
+    /// The colors of the window.
+    pub coloring: Coloring,
+    /// The themes someone made or took in.
+    pub themes: Vec<OwnTheme>,
     /// The sections of the sidebar in the order someone put them in, by their keys. What isn't in it has its usual place.
     pub section_order: Vec<String>,
     /// The short names of folders, once someone changed them.
@@ -130,6 +139,9 @@ impl Default for Choices {
             keys: BTreeMap::new(),
             toolbar_items: None,
             filter_bar: false,
+            material: Material::default(),
+            coloring: Coloring::default(),
+            themes: Vec::new(),
             section_order: Vec::new(),
             aliases: None,
             shelf: false,
@@ -180,6 +192,12 @@ pub enum Set {
     Theme(Theme),
     /// What is behind the window.
     Backdrop(Backdrop),
+    /// What of the desktop shows through.
+    Material(Material),
+    /// The colors of the window, with the themes there are.
+    Colors(Box<Colored>),
+    /// A picture behind the window.
+    Picture(Box<WallpaperSettings>),
     /// The font's family, empty for GFiles' own.
     Font(String),
     /// Whether the toolbar is shown.
@@ -308,6 +326,12 @@ impl Set {
         Some(match self {
             Self::Theme(_) => Self::Theme(settings.theme),
             Self::Backdrop(_) => Self::Backdrop(settings.backdrop),
+            Self::Material(_) => Self::Material(look.choices.material),
+            Self::Colors(_) => Self::Colors(Box::new(Colored {
+                coloring: look.choices.coloring.clone(),
+                themes: look.choices.themes.clone(),
+            })),
+            Self::Picture(_) => Self::Picture(Box::new(settings.wallpaper.clone())),
             Self::Font(_) => Self::Font(settings.font.clone()),
             Self::Toolbar(_) => Self::Toolbar(look.choices.toolbar),
             Self::RowSize(_) => Self::RowSize(look.row_size),
@@ -404,6 +428,12 @@ impl Change {
         match &self.set {
             Set::Theme(theme) => settings.theme = *theme,
             Set::Backdrop(backdrop) => settings.backdrop = *backdrop,
+            Set::Material(material) => look.choices.material = *material,
+            Set::Colors(colored) => {
+                look.choices.coloring.clone_from(&colored.coloring);
+                look.choices.themes.clone_from(&colored.themes);
+            }
+            Set::Picture(picture) => settings.wallpaper = (**picture).clone(),
             Set::Font(font) => settings.font.clone_from(font),
             Set::Toolbar(shown) => look.choices.toolbar = *shown,
             Set::RowSize(step) => look.row_size = *step,
@@ -578,6 +608,97 @@ impl Reader<'_> {
         }
     }
 
+    /// The colors someone gave parts of the window. Files has one set, for the light and the dark. The color of the
+    /// window alone, one of those Files offers, is that one here too.
+    fn colors(&mut self) {
+        let mut colors = Colors::default();
+        for area in Area::ALL {
+            let set = self.value(area.in_files());
+            colors.set(area, set.as_str().and_then(color));
+        }
+        if colors.is_empty() {
+            return;
+        }
+        let window = colors.get(Area::Window);
+        let mut alone = Colors::default();
+        alone.set(Area::Window, window);
+        let preset = PRESETS
+            .iter()
+            .find(|(_, _, color)| colors == alone && Some(*color) == window);
+        let mut themes = self.look.choices.themes.clone();
+        let coloring = if let Some((word, ..)) = preset {
+            Coloring::Preset((*word).into())
+        } else {
+            let mut theme = OwnTheme::of_both("Files", colors);
+            // One with these colors is there from an import before.
+            let same = themes
+                .iter()
+                .find(|one| (one.light, one.dark) == (theme.light, theme.dark));
+            let name = if let Some(one) = same {
+                one.name.clone()
+            } else {
+                theme.name = free_name("Files", &themes);
+                let name = theme.name.clone();
+                themes.push(theme);
+                name
+            };
+            Coloring::Own(name)
+        };
+        self.set(Group::Look, Some(Set::Colors(Box::new(Colored { coloring, themes }))));
+    }
+
+    /// The picture behind the window. Files lays it in without a veil over it.
+    fn picture(&mut self) {
+        let source = self.value("AppThemeBackgroundImageSource");
+        let fit = self.number("AppThemeBackgroundImageFit");
+        let opacity = self.value("AppThemeBackgroundImageOpacity").as_f64().unwrap_or(1.);
+        // Windows may be told to put it at an edge, which nothing here does.
+        for edge in [
+            "AppThemeBackgroundImageVerticalAlignment",
+            "AppThemeBackgroundImageHorizontalAlignment",
+        ] {
+            let kept = self.value(edge);
+            if !kept.is_null() && !defaults::is_default(edge, &kept) {
+                self.without(edge);
+            }
+        }
+        let Some(path) = source.as_str().map(str::trim).filter(|path| !path.is_empty()) else {
+            return;
+        };
+        if !Path::new(path).is_file() {
+            // Without it the cards would only get a veil.
+            self.without("AppThemeBackgroundImageSource");
+            return;
+        }
+        let mut picture = WallpaperSettings {
+            on: true,
+            pictures: vec![path.into()],
+            // `Stretch`: its own size, stretched, as large as fits, and covering all.
+            placing: match fit {
+                Some(0) => Placing::Center,
+                Some(1) => Placing::Stretch,
+                Some(2) => Placing::Fit,
+                _ => Placing::Fill,
+            },
+            ..WallpaperSettings::default()
+        };
+        // As in Files: the picture as it is, with nothing of Glint's over it or under the cards.
+        picture.look = Look {
+            dim: Percent::NONE,
+            readable: false,
+            blur: Percent::NONE,
+            tint: Percent::NONE,
+            vignette: Percent::NONE,
+            grain: Percent::NONE,
+            texture_strength: Percent::NONE,
+            frost: false,
+            cover: Percent::NONE,
+            ..Look::default()
+        };
+        picture.look.opacity = Percent::new(saturating_u8((opacity * 100.).round()));
+        self.set(Group::Look, Some(Set::Picture(Box::new(picture))));
+    }
+
     fn window(&mut self) {
         let theme = match self.value("AppThemeMode").as_str() {
             Some("Default") => Some(Theme::System),
@@ -589,15 +710,20 @@ impl Reader<'_> {
 
         let backdrop = match self.number("AppThemeBackdropMaterial") {
             Some(0) => Some(Backdrop::Solid),
-            Some(1 | 2) => Some(Backdrop::Mica),
-            // Acrylic, which GFiles hasn't. Mica is the nearest.
-            Some(3 | 4) => {
-                self.without("AppThemeBackdropMaterial");
-                Some(Backdrop::Mica)
-            }
+            Some(1..=4) => Some(Backdrop::Mica),
             _ => None,
         };
         self.set(Group::Look, backdrop.map(Set::Backdrop));
+        let material = match self.number("AppThemeBackdropMaterial") {
+            Some(1) => Some(Material::Mica),
+            Some(2) => Some(Material::MicaAlt),
+            Some(3) => Some(Material::Acrylic),
+            Some(4) => Some(Material::ThinAcrylic),
+            _ => None,
+        };
+        self.set(Group::Look, material.map(Set::Material));
+        self.colors();
+        self.picture();
 
         let font = self.value("AppThemeFontFamily");
         let own = defaults::is_default("AppThemeFontFamily", &font);

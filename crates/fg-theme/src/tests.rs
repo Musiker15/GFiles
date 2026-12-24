@@ -1,5 +1,6 @@
 use super::*;
 use crate::fluent::argb;
+use fg_import::{Area, Colors};
 use glint_kit::theme::{Looks, Tokens};
 use glint_model::store::Settings;
 use gpui_kit::Hsla;
@@ -209,4 +210,59 @@ fn gfiles_own_accent_is_green_and_not_pink(cx: &mut gpui_kit::TestAppContext) {
         assert!(close(tokens(cx).primary, green), "{:?}", tokens(cx).primary);
         assert!(close(glint_accent(cx), green), "{:?}", glint_accent(cx));
     });
+}
+
+fn with(area: Area, color: u32) -> Colors {
+    let mut colors = Colors::default();
+    colors.set(area, Some(color));
+    colors
+}
+
+#[test]
+fn a_theme_changes_its_parts_and_nothing_else() {
+    let usual = files_palette(&Tokens::dark());
+    let red = argb(0xFFFF_0000);
+    for area in Area::ALL {
+        let mut colored = usual.colored(with(area, 0xFFFF_0000));
+        assert_ne!(colored, usual, "{area:?}");
+        let changed = match area {
+            Area::Window => &mut colored.window,
+            Area::AddressBar => &mut colored.address_bar,
+            Area::Toolbar => &mut colored.toolbar,
+            Area::Sidebar => &mut colored.sidebar,
+            Area::Files => &mut colored.file_area,
+            Area::OtherFiles => &mut colored.file_area_inactive,
+            Area::InfoPane => &mut colored.info_pane,
+        };
+        assert_eq!(*changed, red);
+        *changed = match area {
+            Area::Window => usual.window,
+            Area::AddressBar => usual.address_bar,
+            Area::Files => usual.file_area,
+            Area::OtherFiles => usual.file_area_inactive,
+            Area::Toolbar | Area::Sidebar | Area::InfoPane => usual.sidebar,
+        };
+        assert_eq!(colored, usual, "{area:?}");
+    }
+}
+
+#[test]
+fn text_stays_readable_on_every_color_that_is_offered() {
+    let none = Colors::default();
+    assert!(!hard_to_read(none, none));
+    for (word, _, color) in fg_import::PRESETS {
+        let colors = with(Area::Window, *color);
+        assert!(!hard_to_read(colors, colors), "{word}");
+    }
+    // Dark text on a dark sidebar, and light text on a white one.
+    assert!(hard_to_read(with(Area::Sidebar, 0xFF20_2020), none));
+    assert!(hard_to_read(none, with(Area::Files, 0xFFFF_FFFF)));
+    // A tab that isn't in front has only the window under its name, whatever the parts are.
+    let mut parts = with(Area::Window, 0xFF00_0000);
+    for area in Area::ALL.into_iter().filter(|area| *area != Area::Window) {
+        parts.set(area, Some(0xFFFF_FFFF));
+    }
+    assert!(hard_to_read(parts, none));
+    // The window's own color shows through the parts on it.
+    assert!(hard_to_read(none, with(Area::Window, 0xFFFF_FFFF)));
 }
