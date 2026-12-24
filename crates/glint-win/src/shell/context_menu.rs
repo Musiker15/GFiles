@@ -15,7 +15,7 @@ use windows::Win32::System::Com::IBindCtx;
 use windows::Win32::UI::Shell::{
     BHID_SFUIObject, CMF_CANRENAME, CMF_EXTENDEDVERBS, CMF_NORMAL, CMIC_MASK_CONTROL_DOWN, CMIC_MASK_PTINVOKE,
     CMIC_MASK_SHIFT_DOWN, CMINVOKECOMMANDINFO, CMINVOKECOMMANDINFOEX, GCS_VERBW, IContextMenu, IContextMenu2,
-    IContextMenu3, SEE_MASK_NOASYNC,
+    IContextMenu3, IShellItem, SEE_MASK_NOASYNC,
 };
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 use windows::core::{HSTRING, Interface, PCSTR, PCWSTR, PSTR};
@@ -94,6 +94,19 @@ impl ContextMenu {
             handler,
             folder: items.folder().cloned(),
         })
+    }
+
+    /// The menu of one item, wherever in the shell it is: one that Quick access lists has another menu than the folder
+    /// it stands for.
+    ///
+    /// # Errors
+    ///
+    /// When the shell can't make it.
+    pub(crate) fn of_item(item: &IShellItem) -> Result<Self, CallError> {
+        // SAFETY: a method of a live item, with no bind context and the id of a handler.
+        let handler =
+            unsafe { item.BindToHandler(None::<&IBindCtx>, &BHID_SFUIObject) }.named("IShellItem::BindToHandler")?;
+        Ok(Self { handler, folder: None })
     }
 
     /// Runs `verb` as choosing it in the menu does, for `owner`. With `wait` it returns once the verb has done its

@@ -1,6 +1,7 @@
 //! File Explorer's Home, or Quick access in Windows 10: the folders and files pinned there, and those used lately.
 
 use crate::error::{CallError, Named};
+use crate::shell::context_menu::ContextMenu;
 use crate::shell::{display_name, each_in, paths_in};
 use std::path::PathBuf;
 use windows::Win32::Foundation::PROPERTYKEY;
@@ -9,7 +10,7 @@ use windows::Win32::UI::Shell::PropertiesSystem::PSGetPropertyKeyFromName;
 use windows::Win32::UI::Shell::{
     IShellItem, IShellItem2, SHCreateItemFromParsingName, SIGDN_DESKTOPABSOLUTEPARSING, SIGDN_FILESYSPATH,
 };
-use windows::core::{Interface as _, w};
+use windows::core::{HSTRING, Interface as _, w};
 
 /// What File Explorer has pinned to Quick access.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -30,6 +31,21 @@ const RECYCLE_BIN: &str = "::{645FF040-5081-101B-9F08-00AA002F954E}";
 ///
 /// When the shell can't give the list, as on a thread without COM.
 pub fn pinned() -> Result<Vec<Pin>, CallError> {
+    let mut pins = Vec::new();
+    each_pinned(|pin, _| {
+        if !pins.contains(&pin) {
+            pins.push(pin);
+        }
+    })?;
+    Ok(pins)
+}
+
+/// Gives `visit` everything that is pinned to Quick access, with the item that stands for it there.
+///
+/// # Errors
+///
+/// When the shell can't give the list.
+fn each_pinned(mut visit: impl FnMut(Pin, &IShellItem)) -> Result<(), CallError> {
     let mut is_pinned = PROPERTYKEY::default();
     // SAFETY: the name is a literal, and the key is a local the call writes.
     unsafe { PSGetPropertyKeyFromName(w!("System.Home.IsPinned"), &raw mut is_pinned) }
@@ -39,7 +55,6 @@ pub fn pinned() -> Result<Vec<Pin>, CallError> {
     let folders: IShellItem =
         unsafe { SHCreateItemFromParsingName(w!("shell:::{3936e9e4-d92c-4eee-a85a-bc16d5ea0819}"), None::<&IBindCtx>) }
             .named("SHCreateItemFromParsingName")?;
-    let mut pins = Vec::new();
     each_in(&folders, |item| {
         let Ok(item2) = item.cast::<IShellItem2>() else { return };
         // SAFETY: a method of a live item, with the key by reference.
@@ -52,9 +67,49 @@ pub fn pinned() -> Result<Vec<Pin>, CallError> {
                 .filter(|name| name.eq_ignore_ascii_case(RECYCLE_BIN))
                 .map(|_| Pin::RecycleBin),
         };
-        pins.extend(pin.filter(|pin| !pins.contains(pin)));
+        if let Some(pin) = pin {
+            visit(pin, item);
+        }
+    })
+}
+
+/// Pins `pin` to Quick access, as "Pin to Quick access" in its menu does. One that is pinned stays so.
+///
+/// # Errors
+///
+/// When the shell doesn't know it, or can't pin it.
+pub fn pin(pin: &Pin) -> Result<(), CallError> {
+    if pinned()?.contains(pin) {
+        return Ok(());
+    }
+    let name = match pin {
+        Pin::Folder(path) => HSTRING::from(path.as_os_str()),
+        Pin::RecycleBin => HSTRING::from(RECYCLE_BIN),
+    };
+    // SAFETY: the name is a NUL-terminated `HSTRING` that lives until the call returns; no bind context is passed.
+    let item: IShellItem =
+        unsafe { SHCreateItemFromParsingName(&name, None::<&IBindCtx>) }.named("SHCreateItemFromParsingName")?;
+    ContextMenu::of_item(&item)?.invoke(None, c"pintohome", true)
+}
+
+/// Takes `pin` out of Quick access. The folder stays. One that isn't pinned is left alone.
+///
+/// # Errors
+///
+/// When the shell can't.
+pub fn unpin(pin: &Pin) -> Result<(), CallError> {
+    let mut done = Ok(());
+    each_pinned(|one, item| {
+        if one == *pin && done.is_ok() {
+            // A folder that has gone has only the second.
+            let menu = ContextMenu::of_item(item);
+            done = menu.and_then(|menu| {
+                menu.invoke(None, c"unpinfromhome", true)
+                    .or_else(|_| menu.invoke(None, c"remove", true))
+            });
+        }
     })?;
-    Ok(pins)
+    done
 }
 
 /// The path of each item that Home lists. An item without a path in the file system is left out. This takes about
