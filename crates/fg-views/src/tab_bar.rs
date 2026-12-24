@@ -2,14 +2,22 @@
 //! button that closes it, and "+" after the last. Measures are Files v4.4's (`UserControls/TabBar/TabBar.xaml`) and
 //! `WinUI`'s where Files sets none (`controls/dev/TabView/TabView_themeresources.xaml`).
 
+use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held, OPENS_TAB};
-use crate::{closing, place};
+use crate::sidebar::asks_for_menu;
+use crate::split::fits;
+use crate::{closing, place, settings, tab_menu};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, Tab, TabId};
+use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::location::{Location, Place};
+use glint_model::mosaic::{Mosaic, Side, Spot};
 use glint_views::components::hop::{self, Kind, Mark};
+use glint_views::components::menus::{MenuViewEvent, Node, OpenMenu, Opens};
+use std::cell::Cell;
+use std::rc::Rc;
 
 /// The air above the tabs (`TabBar.xaml:75-78`).
 const ABOVE: Pixels = px(10.);
@@ -52,7 +60,13 @@ pub struct TabBar {
     held: Held<TabId>,
     /// The gap a dragged tab would go into: before the tab of this number, or after the last.
     gap: Option<usize>,
-    _subscriptions: [Subscription; 1],
+    /// The tab that is dragged.
+    dragged: Option<TabId>,
+    /// The menu of a tab, or that of the button for tab actions.
+    menu: Option<OpenMenu>,
+    /// Where that button is.
+    actions: Rc<Cell<Bounds<Pixels>>>,
+    _subscriptions: [Subscription; 2],
 }
 
 /// What one tab shows.
@@ -121,9 +135,93 @@ fn is_front(explorer: &Explorer, id: TabId) -> bool {
     in_bar(explorer).is_some_and(|(_, front)| front == id)
 }
 
-/// Opens a tab on the home page, as Files' "+" does.
+/// Opens a tab on the home page, as Files' "+" does, with a second pane on it where every new tab is to have two.
 pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
-    explorer.new_tab(Some(Location::Place(Place::ThisPc)), cx);
+    let home = Location::Place(Place::ThisPc);
+    explorer.new_tab(Some(home.clone()), cx);
+    let choices = choices(cx);
+    if choices.two_panes && explorer.has_room_for_two() {
+        let side = if choices.panes_over { Side::Bottom } else { Side::End };
+        let first = explorer.active_pane();
+        let spot = Spot::Beside(first, side);
+        if fits(Mosaic::of(first), &spot, cx) {
+            explorer.tile_folder(home, &spot, cx);
+            explorer.focus_pane(first, cx);
+        }
+    }
+}
+
+/// Closes the tabs `before` the tab `id`, or the one shown, or those after it.
+pub fn close_beside(id: Option<TabId>, before: bool, explorer: &mut Explorer, cx: &mut Context<Explorer>) {
+    let Some((tabs, active)) = in_bar(explorer) else { return };
+    let id = id.unwrap_or(active);
+    let Some(at) = tabs.iter().position(|tab| *tab == id) else {
+        return;
+    };
+    let gone = if before {
+        tabs[..at].to_vec()
+    } else {
+        tabs[at + 1..].to_vec()
+    };
+    // Shown first, so that closing the others never brings up one that is about to go.
+    if gone.contains(&active) {
+        explorer.activate_tab(id, cx);
+    }
+    for tab in gone {
+        explorer.close_tab(Some(tab), cx);
+    }
+}
+
+/// How a window is asked to begin on a place that isn't a folder: the home page, whose own name is empty, by Windows' for
+/// This PC.
+const PLACES: [(Place, &str); 4] = [
+    (Place::ThisPc, "shell:MyComputerFolder"),
+    (Place::RecycleBin, "shell:RecycleBinFolder"),
+    (Place::Recent, "shell:Recent"),
+    (Place::Gallery, "shell:Gallery"),
+];
+
+/// What a window is asked for that is to show `location`.
+pub(crate) fn asked_for(location: &Location) -> Location {
+    let place = PLACES.iter().find(|(place, _)| *location == Location::Place(*place));
+    place.map_or_else(|| location.clone(), |(_, name)| Location::from_path(name))
+}
+
+/// What a window that was started on `folder` shows.
+#[must_use]
+pub fn place_of_start(folder: &Location) -> Location {
+    let place = PLACES.iter().find(|(_, name)| folder.text() == *name);
+    place.map_or_else(|| folder.clone(), |(place, _)| Location::Place(*place))
+}
+
+/// Whether the tab `id` can go into a window of its own, which is given one folder or place: the last one stays, and so
+/// does what would be lost, which is a search, the settings and all but one of several panes.
+pub(crate) fn can_leave(id: TabId, cx: &App) -> bool {
+    let e = explorer::explorer(cx).read(cx);
+    let alone = in_bar(e).is_none_or(|(tabs, _)| tabs.len() < 2);
+    let whole = |tab: &Tab| tab.find.is_none() && !settings::shows(tab, cx);
+    !alone && e.set_of(id).is_none() && e.tab(id).is_some_and(whole)
+}
+
+/// The tab `id` gets a window of its own, with its corner at `at` in this one or in the middle, and is closed here once
+/// that window has started. The last one stays, and so does one that would lose something.
+pub fn new_window(id: TabId, at: Option<Point<Pixels>>, window: &mut Window, cx: &mut App) {
+    let explorer = explorer::explorer(cx);
+    if !can_leave(id, cx) {
+        return;
+    }
+    let Some(folder) = explorer.read(cx).tab(id).map(|tab| asked_for(&tab.location)) else {
+        return;
+    };
+    let at = at.map(|at| secondary::screen_point(window, at));
+    secondary::open_window(window, cx, &folder, at, move |_, cx| {
+        explorer.update(cx, |e, cx| {
+            // Another one may have been closed since.
+            if in_bar(e).is_some_and(|(tabs, _)| tabs.len() > 1) {
+                e.close_tab(Some(id), cx);
+            }
+        });
+    });
 }
 
 /// Closes the tab `id`, or the one shown, with its second pane. The last one takes its window with it, as in Files, asked first if
@@ -148,7 +246,13 @@ impl TabBar {
             shown: None,
             held: Held::default(),
             gap: None,
-            _subscriptions: [cx.observe(&explorer, |_, _, cx| cx.notify())],
+            dragged: None,
+            menu: None,
+            actions: Rc::default(),
+            _subscriptions: [
+                cx.observe(&explorer, |_, _, cx| cx.notify()),
+                cx.observe_global::<Chosen>(|_, cx| cx.notify()),
+            ],
         }
     }
 
@@ -230,6 +334,7 @@ impl TabBar {
     fn over_bar(&mut self, event: &DragMoveEvent<DraggedTab>, cx: &mut Context<Self>) {
         let at = event.event.position;
         let dragged = event.drag(cx).id;
+        self.dragged = Some(dragged);
         let explorer = explorer::explorer(cx).read(cx);
         let tabs = in_bar(explorer).map(|(tabs, _)| tabs).unwrap_or_default();
         let here = tabs.iter().position(|&tab| tab == dragged);
@@ -259,6 +364,71 @@ impl TabBar {
             }
         });
         cx.notify();
+    }
+
+    /// The button was let go outside the bar while a tab was dragged. Outside the window the tab gets one of its own there.
+    fn let_go(&mut self, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        let inside = Bounds::new(point(px(0.), px(0.)), window.viewport_size()).contains(&at);
+        if let Some(id) = self.dragged.take().filter(|_| !inside) {
+            new_window(id, Some(at), window, cx);
+        }
+    }
+
+    fn show_menu(
+        &mut self,
+        rows: Vec<Node>,
+        name: SharedString,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.menu = Some(OpenMenu::open(
+            rows,
+            name,
+            at,
+            Opens::Down,
+            window,
+            cx,
+            |this, event, window, cx| {
+                this.menu = None;
+                cx.notify();
+                if let MenuViewEvent::Chose(run) = event
+                    && let Some(pick) = run.picked::<tab_menu::Pick>()
+                {
+                    pick.run(window, cx);
+                }
+            },
+        ));
+        cx.notify();
+    }
+
+    /// Files' button for tab actions, before the tabs.
+    fn actions_button(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let place = self.actions.clone();
+        let drawn = place.clone();
+        let probe = canvas(move |bounds, _, _| drawn.set(bounds), |_, (), _, _| {})
+            .absolute()
+            .inset_0();
+        let button = Button::new("fg-tab-actions")
+            .ghost()
+            .w(PLUS)
+            .h(PLUS)
+            .icon(icon(IconName::PanelsTopLeft).size(PICTURE))
+            .accessibility_label(t!("Tab actions"))
+            .tooltip(t!("Tab actions"));
+        let show = cx.listener(move |this, _, window, cx| {
+            let under = place.get();
+            let start = if glint_kit::i18n::is_rtl() {
+                under.right()
+            } else {
+                under.left()
+            };
+            let rows = tab_menu::of_window(cx);
+            this.show_menu(rows, t!("Tab actions"), point(start, under.bottom()), window, cx);
+        });
+        let button = crate::hop::button(button, t!("Tab actions"), true, show).child(probe);
+        // The title bar drags the window; the button is its own.
+        div().occlude().flex_none().mr(px(4.)).child(button)
     }
 
     /// The line where a dragged tab would go, at the start of a tab or at its end.
@@ -380,7 +550,35 @@ impl TabBar {
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
             .on_click(move |_, _, cx| Self::show(id, cx))
             .on_mouse_up(MouseButton::Middle, move |_, window, cx| close(Some(id), window, cx))
+            .map(|tab| Self::with_menu(tab, id, at, view.name.clone(), cx))
             .into_any_element()
+    }
+
+    /// The tab `id`, number `at` in the bar, with its menu: a right click opens it, and the menu key.
+    fn with_menu<E: InteractiveElement>(tab: E, id: TabId, at: usize, name: SharedString, cx: &Context<Self>) -> E {
+        let (menu_name, key_name) = (name.clone(), name);
+        tab.on_mouse_down(
+            MouseButton::Right,
+            cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                cx.stop_propagation();
+                window.prevent_default();
+                let rows = tab_menu::of_tab(id, cx);
+                this.show_menu(rows, menu_name.clone(), event.position, window, cx);
+            }),
+        )
+        .on_key_down(cx.listener(move |this, event: &KeyDownEvent, window, cx| {
+            if asks_for_menu(event) {
+                cx.stop_propagation();
+                let under = this.scroll.bounds_for_item(at).unwrap_or_default();
+                let start = if glint_kit::i18n::is_rtl() {
+                    under.right()
+                } else {
+                    under.left()
+                };
+                let place = point(start + this.scroll.offset().x, under.bottom());
+                this.show_menu(tab_menu::of_tab(id, cx), key_name.clone(), place, window, cx);
+            }
+        }))
     }
 
     fn plus() -> impl IntoElement {
@@ -403,6 +601,7 @@ impl Render for TabBar {
         if !cx.has_active_drag() {
             self.held.let_go();
             self.gap = None;
+            self.dragged = None;
         }
         let p = palette(cx);
         let views = Self::views(cx);
@@ -436,6 +635,14 @@ impl Render for TabBar {
                         .id("fg-tab-strip")
                         .on_drag_move(cx.listener(|this, event, _, cx| this.over_bar(event, cx)))
                         .on_drop(cx.listener(|this, tab: &DraggedTab, _, cx| this.put(tab, cx)))
+                        .on_mouse_up_out(
+                            MouseButton::Left,
+                            cx.listener(|this, event: &MouseUpEvent, window, cx| {
+                                this.let_go(event.position, window, cx);
+                            }),
+                        )
+                        .children(choices(cx).tab_actions.then(|| self.actions_button(cx)))
+                        .children(self.menu.as_ref().map(OpenMenu::layer))
                         .child(
                             row_start()
                                 .id("fg-tabs")

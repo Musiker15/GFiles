@@ -1,11 +1,11 @@
 //! Starting the app again, as a new language needs it: it ends as when someone quits, and another one starts that waits
 //! for that end and brings the tabs back.
 
+use crate::compact;
 use crate::{NAME, notices};
 use fg_views::closing;
 use fg_views::properties::when_saved;
 use glint_explorer::core_bridge;
-use glint_explorer::platform::window_state;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_win::process::{OpenError, Process};
@@ -54,7 +54,7 @@ pub(crate) fn wait_for(process: u32, patience: Duration) -> bool {
 /// Ends the app and starts it again, asked first in `window` while something runs.
 pub(crate) fn start_again(window: &mut Window, cx: &mut App) {
     if let Some(hwnd) = core_bridge::hwnd_of(window) {
-        window_state::save_hwnd(hwnd);
+        compact::save_place(hwnd);
     }
     end_and(launch, window, cx);
 }

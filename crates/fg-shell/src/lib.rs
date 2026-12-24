@@ -13,6 +13,7 @@ mod again;
 mod background;
 mod basket;
 mod commands;
+mod compact;
 mod compare;
 mod drives;
 mod events;
@@ -34,6 +35,8 @@ mod properties;
 mod restore_guard;
 mod settings_tab;
 mod status_line;
+mod taskbar;
+mod win_e;
 mod window;
 
 #[cfg(test)]
@@ -41,7 +44,9 @@ mod tests;
 
 pub use window::FilesWindow;
 
+use async_channel::Receiver;
 use fg_views::choices::choices;
+use fg_views::tab_bar;
 use glint_explorer::explorer::{self, ExplorerEvent, LaunchTarget, Memory};
 use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
@@ -82,6 +87,7 @@ pub fn name_the_app() {
 pub use again::wait_for_the_last;
 pub use integration::remove_integration;
 pub use look::language_of_start;
+pub use win_e::{is_helper, run_helper};
 
 /// Ends the app, whose last window is gone. What a properties window was writing is written to its end, and a window
 /// that was opened meanwhile keeps the app.
@@ -152,6 +158,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     properties::init(cx);
     drives::init(cx);
     commands::init(cx);
+    win_e::init(cx);
     file_actions::rows::init(cx);
     git::columns::init();
     look::init(cx);
@@ -347,31 +354,37 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     if tray && background::has_icon(cx) {
         background::start(cx, true);
     }
+    let (tell, appeared) = async_channel::bounded::<()>(1);
+    let showing = tell.clone();
     let show: Rc<dyn Fn()> = Rc::new(move || {
         glint_core::startup::mark("window shown");
         if let Some(hwnd) = hwnd {
             window_state::show_hwnd(hwnd);
         }
+        // It is heard once.
+        showing.try_send(()).ok();
     });
+    if tray {
+        tell.try_send(()).ok();
+    }
     notices::settings_trouble(cx);
     let targets = match secondary::current() {
         Some(second) => vec![LaunchTarget {
-            path: second.folder.clone(),
+            path: tab_bar::place_of_start(&second.folder),
             select: None,
         }],
         None => open,
     };
     let listed = first_folders(targets, cx);
-    // The first window's end is this one's too.
-    secondary::follow_main_process(cx, |cx| cx.quit());
+    // The first window's end is this one's too, once what is copied here is done.
+    secondary::follow_main_process(cx, |cx| fg_views::closing::once_idle(cx, |cx| cx.quit()));
     let shown = show_first(tray, listed, show, cx);
+    launches::wait(cx);
+    reachable(appeared, tray, hwnd, cx);
     let first = cx.spawn(async move |cx| {
         shown.await;
+        cx.update(launches::answer_waiting);
         if cx.update(|cx| background::has_icon(cx)) {
-            if !tray {
-                cx.update(|cx| background::start(cx, false));
-            }
-            cx.update(launches::hear);
             if let Some(dir) = state_folder() {
                 cx.update(|cx| got_there(dir, cx));
             }
@@ -383,6 +396,29 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
         }
     });
     Ok(Opened { window, first })
+}
+
+/// Has the app heard and seen beside its window once that has `appeared`, or the icon alone (`tray`): later starts, the
+/// icon, the taskbar. It doesn't wait for the first folder, which can be on a drive that takes a minute to answer.
+fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut App) {
+    cx.spawn(async move |cx| {
+        if appeared.recv().await.is_err() {
+            return;
+        }
+        cx.update(|cx| {
+            if !background::has_icon(cx) {
+                return;
+            }
+            if !tray {
+                background::start(cx, false);
+            }
+            launches::hear(cx);
+            if let Some(hwnd) = hwnd {
+                taskbar::keep(hwnd, cx);
+            }
+        });
+    })
+    .detach();
 }
 
 /// Puts the window, hidden as yet, where it was last time, or a secondary one where the first said.

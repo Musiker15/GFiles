@@ -683,7 +683,11 @@ pub fn read_inputs(cx: &mut App) -> Inputs {
     let settings = state::settings(cx);
     let kept = persistence::app(cx);
     let inputs = Inputs {
-        tabs: e.panes().get(e.active_pane()).map_or(0, |pane| pane.tabs.len()),
+        // Those of the list the active pane belongs to: a folder tiled in a tab is in a pane without tabs of its own.
+        tabs: e
+            .panes()
+            .get(e.list_of(e.active_pane()))
+            .map_or(0, |pane| pane.tabs.len()),
         panes: Panes {
             dual: e.is_dual(),
             split: e.is_split(),

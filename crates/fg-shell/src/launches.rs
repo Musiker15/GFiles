@@ -20,17 +20,49 @@ pub(crate) fn target(target: &launch::Target) -> LaunchTarget {
     }
 }
 
-/// Answers later starts from now on, and first those that came since this one began. Once the first folders are open: the
-/// tabs that come back with them would take the place of any that were there before.
+/// What later starts asked while the first folders weren't there yet: the tabs that come back with them would take the
+/// place of any that were there before. None once they are.
+struct Waiting(Option<Vec<LaunchEvent>>);
+
+impl Global for Waiting {}
+
+/// Hears later starts from now on, and those that came since this one began. The window comes forward at once; what they
+/// ask for is done when the first folders are there ([`answer_waiting`]), which can take a while on a slow drive.
 pub(crate) fn hear(cx: &mut App) {
     let hub = launch::init(cx);
     cx.subscribe(&hub, |_, event: &LaunchEvent, cx| {
-        answer(event, cx);
+        heard(event.clone(), cx);
         // It came forward by now, but not as big as it was kept if it started in the tray.
         core_bridge::post_to_ui(background::reveal);
     })
     .detach();
     launch::hear_win_e();
+}
+
+pub(crate) fn heard(event: LaunchEvent, cx: &mut App) {
+    match cx.try_global::<Waiting>() {
+        Some(Waiting(Some(_))) => {
+            if let Some(waiting) = &mut cx.global_mut::<Waiting>().0 {
+                waiting.push(event);
+            }
+        }
+        _ => answer(&event, cx),
+    }
+}
+
+/// The first folders are there: does what was asked meanwhile, and from now on everything at once.
+pub(crate) fn answer_waiting(cx: &mut App) {
+    if !cx.has_global::<Waiting>() {
+        return;
+    }
+    for event in cx.global_mut::<Waiting>().0.take().into_iter().flatten() {
+        answer(&event, cx);
+    }
+}
+
+/// From now on what later starts ask for waits for [`answer_waiting`].
+pub(crate) fn wait(cx: &mut App) {
+    cx.set_global(Waiting(Some(Vec::new())));
 }
 
 /// Does what a later start asks. The window has come forward by now.

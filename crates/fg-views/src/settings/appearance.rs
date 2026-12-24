@@ -30,5 +30,22 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         .hint(t!("What the status bar says of a folder"))
         .sign(IconName::Hash)
         .fixed(!now.status_bar),
+        rows::switch(
+            "tab-actions",
+            t!("Show the button for tab actions"),
+            now.tab_actions,
+            |on, cx| {
+                choices::change(cx, |choices| choices.tab_actions = on);
+            },
+        )
+        .sign(IconName::PanelsTopLeft),
+        rows::choice(
+            "status-center",
+            t!("Button for running operations"),
+            &now.status_center,
+            vec![(true, t!("Always")), (false, t!("While something runs"))],
+            |always, cx| choices::change(cx, |choices| choices.status_center = always),
+        )
+        .sign(IconName::Copy),
     ]
 }

@@ -2,7 +2,8 @@
 //! navigation toolbar, and under them the sidebar beside the page, which is a card with the command bar over it.
 
 use crate::basket;
-use crate::git::{self, GitLine, Hub};
+use crate::compact;
+use crate::git::{self, Hub};
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
 use crate::{actions, background, look, pairs, properties, status_line};
@@ -15,7 +16,7 @@ use fg_views::home::HomePage;
 use fg_views::nav_toolbar::{self, NavToolbar};
 use fg_views::settings;
 use fg_views::sidebar::FilesSidebar;
-use fg_views::split::split;
+use fg_views::split::panes;
 use fg_views::tab_bar::{self, TabBar};
 use glint_explorer::explorer::TabId;
 use glint_explorer::platform::dragdrop::{self, DropTarget};
@@ -29,6 +30,7 @@ use glint_views::components::menus::MenuHost;
 use glint_views::components::preview::PreviewPane;
 use glint_views::components::{disk_usage, time_machine};
 use glint_views::drops;
+use std::collections::BTreeMap;
 use std::rc::Rc;
 
 /// The page's card: its corners (`Views/Shells/ModernShellPage.xaml:34-45`).
@@ -52,7 +54,7 @@ pub struct FilesWindow {
     /// The bar that filters the list, shown once someone wants it.
     filter: Entity<FilterBar>,
     /// The views of each pane there is, by its number ([`pairs`]).
-    pub(crate) panes: [Option<PaneViews>; 2],
+    pub(crate) panes: BTreeMap<usize, PaneViews>,
     make_home: MakeHome,
     /// The info pane, while it shows.
     pub(crate) info: Option<Entity<PreviewPane>>,
@@ -62,8 +64,6 @@ pub struct FilesWindow {
     /// What had the keyboard before the basket's drawer opened.
     pub(crate) before_drawer: Option<FocusHandle>,
     pub(crate) hop: Entity<HopOverlay>,
-    /// What the status line of each pane says of its repository.
-    git_lines: [Entity<GitLine>; 2],
     /// The list was asked to fit its columns.
     fitting: bool,
     /// The active tab, as of the last change to the tabs.
@@ -194,7 +194,7 @@ impl FilesWindow {
             sidebar_shown,
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
             filter,
-            panes: [Some(first), None],
+            panes: BTreeMap::from([(0, first)]),
             make_home: home,
             info: None,
             menus,
@@ -202,7 +202,6 @@ impl FilesWindow {
             drawer,
             before_drawer: None,
             hop: cx.new(|cx| HopOverlay::new(window, cx)),
-            git_lines: [cx.new(GitLine::new), cx.new(GitLine::new)],
             fitting: false,
             active_tab: None,
             _drop_target: Self::take_drops(window, cx),
@@ -256,21 +255,24 @@ impl FilesWindow {
 
     /// A pane's views are there while it is open, and none are kept without it: each follows the explorer.
     fn follow_split(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        for pane in 0..self.panes.len() {
-            let open = explorer::explorer(cx).read(cx).is_on_screen(pane);
-            if open && self.panes[pane].is_none() {
+        let open = explorer::explorer(cx).read(cx).on_screen();
+        let closed: Vec<usize> = self.panes.keys().copied().filter(|pane| !open.contains(pane)).collect();
+        for pane in closed {
+            self.panes.remove(&pane);
+            PaneViews::let_go(pane, cx);
+        }
+        for pane in open {
+            if !self.panes.contains_key(&pane) {
                 let make = self.make_home.clone();
                 let home = make(window, cx);
-                self.panes[pane] = Some(PaneViews::new(pane, home, window, cx));
-            } else if !open && self.panes[pane].take().is_some() {
-                PaneViews::let_go(pane, cx);
+                self.panes.insert(pane, PaneViews::new(pane, home, window, cx));
             }
         }
     }
 
     /// The views of pane `pane`.
     fn views_of(&self, pane: usize) -> Option<&PaneViews> {
-        self.panes.get(pane)?.as_ref()
+        self.panes.get(&pane)
     }
 
     /// The explorer changed, or a map came or went. Where the view with the keyboard gave way to another in the
@@ -280,8 +282,7 @@ impl FilesWindow {
         self.follow_split(window, cx);
         settings::tidy(cx);
         let active = explorer::explorer(cx).read(cx).active_pane();
-        for (pane, views) in self.panes.iter_mut().enumerate() {
-            let Some(views) = views else { continue };
+        for (&pane, views) in &mut self.panes {
             let changed = views.follow(window, cx);
             if pane == active && changed.is_some_and(|had_keyboard| had_keyboard || self.focus.is_focused(window)) {
                 cx.defer_in(window, Self::focus_files);
@@ -340,10 +341,12 @@ impl FilesWindow {
     /// Has the repositories of the folders on screen looked for, and each pane's status line go with its folder.
     fn follow_git(&self, cx: &mut Context<Self>) {
         git::hub(cx).update(cx, Hub::follow);
-        for (pane, line) in self.git_lines.iter().enumerate() {
+        for (&pane, views) in &self.panes {
             let explorer = explorer::explorer(cx).read(cx);
             let folder = explorer.pane_tab(pane).map(|tab| tab.location.to_path_buf());
-            line.update(cx, |line, cx| line.follow(folder.unwrap_or_default(), cx));
+            views
+                .git
+                .update(cx, |line, cx| line.follow(folder.unwrap_or_default(), cx));
         }
     }
 
@@ -397,7 +400,7 @@ impl FilesWindow {
                     .children(self.views_of(pane).map(|views| views.view(cx))),
             )
             .when(!Self::shows_home_in(pane, cx) && choices(cx).status_bar, |card| {
-                let git = self.git_lines.get(pane).cloned();
+                let git = self.views_of(pane).map(|views| views.git.clone());
                 card.child(status_line::status_line(pane, div().children(git), cx))
             })
             .into_any_element()
@@ -405,17 +408,19 @@ impl FilesWindow {
 
     fn page(&self, p: &FilesPalette, wide: bool, cx: &App) -> impl IntoElement {
         let home = Self::shows_home(cx);
-        let beside = if self.sidebar_shown { BY_SIDEBAR } else { BY_WINDOW };
+        let beside = if self.sidebar_shown && !compact::is_on() {
+            BY_SIDEBAR
+        } else {
+            BY_WINDOW
+        };
         let rtl = i18n::is_rtl();
         let shown = pairs::shown(wide, cx);
-        let cards = match shown.panes {
-            [Some(first), Some(second)] => {
-                let (first, second) = (self.card(first, true, p, cx), self.card(second, true, p, cx));
-                let on = |event, _: &mut Window, cx: &mut App| pairs::on_seam(event, cx);
-                split(shown.axis, shown.share, first, second, on).into_any_element()
-            }
-            [first, _] => self.card(first.unwrap_or(0), false, p, cx),
-        };
+        let split = shown.count() > 1;
+        let cards = shown
+            .panes()
+            .into_iter()
+            .map(|pane| (pane, self.card(pane, split, p, cx)));
+        let cards = panes(&shown, cards.collect(), |event, _, cx| pairs::on_seam(event, cx));
         let cards = match self.info.clone() {
             Some(pane) => WithInfo { page: cards, pane }.into_any_element(),
             None => cards,
@@ -432,7 +437,7 @@ impl FilesWindow {
                     page.pl(beside).pr(BY_WINDOW)
                 }
             })
-            .when(!home && choices(cx).toolbar, |page| {
+            .when(!home && choices(cx).toolbar && !compact::is_on(), |page| {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.commands.clone()))
             })
             .when(!home && choices(cx).filter_bar, |page| {
@@ -481,7 +486,9 @@ impl Render for FilesWindow {
                     .min_h_0()
                     .items_stretch()
                     .bg(p.mica_layer)
-                    .when(self.sidebar_shown, |body| body.child(self.sidebar.clone()))
+                    .when(self.sidebar_shown && !compact::is_on(), |body| {
+                        body.child(self.sidebar.clone())
+                    })
                     .child(self.page(&p, pairs::has_room(window), cx)),
             )
             // Over the page: the copy queue, while it has jobs.

@@ -327,7 +327,7 @@ impl FilesWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(grid) = self.panes[pane].as_ref().and_then(|views| views.grid.get().cloned()) else {
+        let Some(grid) = self.panes.get(&pane).and_then(|views| views.grid.get().cloned()) else {
             return;
         };
         if from_archive {
@@ -356,7 +356,7 @@ impl FilesWindow {
     /// `anchor` where it was (`Workspace::zoom_view`).
     fn zoom_view(&mut self, pane: usize, to_grid: bool, anchor: Option<Anchor>, cx: &mut Context<Self>) {
         let tab = glint_explorer::explorer::explorer(cx).read(cx).pane_tab_id(pane);
-        if let Some(views) = &mut self.panes[pane] {
+        if let Some(views) = self.panes.get_mut(&pane) {
             views.zoom_to(anchor);
         }
         explorer(cx, |e, cx| {

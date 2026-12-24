@@ -1,13 +1,16 @@
 //! The tab bar: named tabs in a tab list, opening, closing, many tabs, long names, right to left.
 
-use crate::tab_bar::TabBar;
+use crate::tab_bar::{TabBar, asked_for, place_of_start};
 use crate::testing::{frame, on_explorer, open};
 use glint_explorer::explorer::{
     self,
     fake::{FakeDisk, file, folder},
 };
+use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::Role;
 use glint_model::location::Location;
+use glint_model::mosaic::{Side, Spot};
+use glint_model::paths;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{MouseButton, TestAppContext, VisualTestContext, px};
@@ -158,9 +161,10 @@ fn a_tab_is_reached_and_shown_with_the_keyboard(cx: &mut TestAppContext) {
     });
     let first = tab_id(tab_ids(&mut visual)[0]);
     assert_ne!(glint::by_id(&mut visual, first).selected(), Some(true));
-    // The bar's first stop is its first tab.
+    // The bar's first stop is the button for tab actions, then its first tab.
     visual.update(|window, cx| {
         window.render_frame(cx);
+        window.focus_next(cx);
         window.focus_next(cx);
         window.press("enter", cx);
     });
@@ -177,4 +181,200 @@ fn a_split_tab_is_named_after_both(cx: &mut TestAppContext) {
     });
     frame(&mut visual);
     assert!(glint::has(&mut visual, "x | docs"));
+}
+
+/// Opens the menu of the tab `at` and chooses the row named `row`.
+fn from_menu(visual: &mut VisualTestContext, at: usize, row: &str) {
+    let id = tab_ids(visual)[at];
+    let at = glint::by_id(visual, tab_id(id)).bounds().center();
+    visual.simulate_mouse_down(at, MouseButton::Right, gpui_kit::Modifiers::default());
+    visual.simulate_mouse_up(at, MouseButton::Right, gpui_kit::Modifiers::default());
+    frame(visual);
+    glint::click_label(visual, row);
+    frame(visual);
+}
+
+fn five(cx: &mut TestAppContext, rtl: bool) -> (VisualTestContext, Vec<u32>) {
+    let (mut visual, _bar) = open(cx, &disk(), "C:\\x", rtl, TabBar::new);
+    for _ in 0..4 {
+        on_explorer(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\x\\docs")), cx));
+    }
+    let ids = tab_ids(&mut visual);
+    (visual, ids)
+}
+
+#[gpui_kit::test]
+fn the_menu_of_a_tab_closes_what_is_beside_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    // The last one is shown.
+    for (row, rtl, left) in [
+        ("Close tabs to the left", false, vec![2, 3, 4]),
+        ("Close tabs to the right", false, vec![0, 1, 2]),
+        ("Close tabs to the left", true, vec![0, 1, 2]),
+        ("Close tabs to the right", true, vec![2, 3, 4]),
+        ("Close other tabs", false, vec![2]),
+    ] {
+        let (mut visual, ids) = five(cx, rtl);
+        from_menu(&mut visual, 2, row);
+        let wanted: Vec<u32> = left.into_iter().map(|at| ids[at]).collect();
+        assert_eq!(tab_ids(&mut visual), wanted, "{row}, {rtl}");
+        glint::set_rtl(false);
+    }
+}
+
+#[gpui_kit::test]
+fn the_menu_key_opens_the_menu_of_the_tab(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = five(cx, false);
+    glint::press(&mut visual, "tab");
+    glint::press(&mut visual, "shift-f10");
+    frame(&mut visual);
+    assert!(glint::has(&mut visual, "Close other tabs") || glint::has(&mut visual, "New tab"));
+}
+
+/// The windows that were asked for, by their command lines.
+type Started = std::sync::Arc<std::sync::Mutex<Vec<Vec<std::ffi::OsString>>>>;
+
+fn starts(cx: &mut TestAppContext, works: bool) -> Started {
+    let started = Started::default();
+    let seen = started.clone();
+    cx.update(|cx| {
+        secondary::use_spawner(
+            cx,
+            std::sync::Arc::new(move |spawn: &secondary::Spawn| {
+                seen.lock().unwrap().push(spawn.args.clone());
+                if works {
+                    Ok(())
+                } else {
+                    Err(std::io::ErrorKind::NotFound.into())
+                }
+            }),
+        );
+    });
+    started
+}
+
+#[gpui_kit::test]
+fn a_tab_that_is_dragged_out_gets_a_window_and_goes(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, ids) = five(cx, false);
+    let started = starts(cx, true);
+    let from = glint::by_id(&mut visual, tab_id(ids[4])).bounds().center();
+    let none = gpui_kit::Modifiers::default();
+    for (to, windows) in [
+        // Into the files: nothing takes it there.
+        (gpui_kit::point(px(300.), px(300.)), 0),
+        (gpui_kit::point(px(300.), px(5000.)), 1),
+    ] {
+        visual.simulate_mouse_down(from, MouseButton::Left, none);
+        for at in [from + gpui_kit::point(px(0.), px(20.)), to] {
+            visual.simulate_mouse_move(at, MouseButton::Left, none);
+            frame(&mut visual);
+        }
+        visual.simulate_mouse_up(to, MouseButton::Left, none);
+        frame(&mut visual);
+        assert_eq!(started.lock().unwrap().len(), windows, "{to:?}");
+    }
+    assert_eq!(tab_ids(&mut visual), ids[..4]);
+    let args = started.lock().unwrap()[0].clone();
+    let read = secondary::parse(args).unwrap().expect("a window");
+    assert_eq!(read.folder, Location::parse("C:\\x\\docs"));
+    assert!(read.at.is_some(), "where it was let go");
+}
+
+#[gpui_kit::test]
+fn a_tab_stays_when_its_window_does_not_start_or_it_is_the_last(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, ids) = five(cx, false);
+    let started = starts(cx, false);
+    from_menu(&mut visual, 1, "Move tab to a new window");
+    assert_eq!((started.lock().unwrap().len(), tab_ids(&mut visual)), (1, ids));
+    let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);
+    let started = starts(cx, true);
+    let only = tab_ids(&mut visual);
+    let id = explorer::TabId(only[0]);
+    visual.update(|window, cx| crate::tab_bar::new_window(id, None, window, cx));
+    frame(&mut visual);
+    assert_eq!((started.lock().unwrap().len(), tab_ids(&mut visual)), (0, only));
+}
+
+#[gpui_kit::test]
+fn a_tab_on_the_home_page_goes_there_in_its_window(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = five(cx, false);
+    let started = starts(cx, true);
+    for (at, place) in ["", paths::RECYCLE_BIN].iter().enumerate() {
+        let place = Location::parse(place);
+        let to = place.clone();
+        on_explorer(&mut visual, move |e, cx| e.new_tab(Some(to), cx));
+        from_menu(&mut visual, 5, "Move tab to a new window");
+        let args = started.lock().unwrap()[at].clone();
+        let asked = secondary::parse(args).unwrap().expect("a window").folder;
+        assert_eq!(place_of_start(&asked), place);
+        assert_eq!(tab_ids(&mut visual).len(), 5);
+    }
+}
+
+#[test]
+fn every_place_is_found_again_by_the_window_that_is_asked_for_it() {
+    for place in [
+        "",
+        paths::RECYCLE_BIN,
+        paths::RECENT,
+        paths::GALLERY,
+        "C:\\x",
+        "C:\\x\\a.zip\\in",
+    ] {
+        let place = Location::parse(place);
+        let asked = Location::parse(&asked_for(&place).text());
+        assert!(!asked.text().is_empty(), "nothing asks for no window");
+        assert_eq!(place_of_start(&asked), place);
+    }
+}
+
+/// A window begins on one folder, so what has more would lose it.
+#[gpui_kit::test]
+fn a_tab_that_would_lose_something_stays(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, ids) = five(cx, false);
+    let started = starts(cx, true);
+    on_explorer(&mut visual, |e, cx| {
+        e.set_most_panes(6);
+        let spot = Spot::Beside(e.active_pane(), Side::End);
+        e.tile_folder(Location::parse("C:\\x"), &spot, cx);
+    });
+    frame(&mut visual);
+    from_menu(&mut visual, 4, "Move tab to a new window");
+    on_explorer(&mut visual, |e, cx| e.new_tab(Some(Location::parse("")), cx));
+    visual.update(|_, cx| crate::settings::open(None, cx));
+    frame(&mut visual);
+    let tabs = tab_ids(&mut visual).len();
+    from_menu(&mut visual, tabs - 1, "Move tab to a new window");
+    assert!(started.lock().unwrap().is_empty());
+    assert_eq!((tab_ids(&mut visual).len(), tabs), (tabs, ids.len() + 2));
+}
+
+#[gpui_kit::test]
+fn a_new_tab_has_two_panes_where_that_is_wanted(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _bar) = open(cx, &disk(), "C:\\x", false, TabBar::new);
+    on_explorer(&mut visual, |e, _| e.set_most_panes(6));
+    visual.update(|_, cx| crate::choices::change(cx, |choices| choices.two_panes = true));
+    visual.update(|window, cx| window.click("fg-new-tab", cx));
+    frame(&mut visual);
+    let panes = |visual: &mut VisualTestContext| {
+        visual.update(|_, cx| {
+            let e = explorer::explorer(cx).read(cx);
+            (e.mosaic().panes(), e.active_pane())
+        })
+    };
+    let (both, active) = panes(&mut visual);
+    assert_eq!((both.len(), both[0]), (2, active), "the first one has the keyboard");
+    assert_eq!(tab_ids(&mut visual).len(), 2);
+    // A narrow window has no room for them.
+    on_explorer(&mut visual, |e, _| e.set_most_panes(1));
+    visual.update(|window, cx| window.click("fg-new-tab", cx));
+    frame(&mut visual);
+    assert_eq!(panes(&mut visual).0.len(), 1);
+    visual.update(|_, cx| crate::choices::change(cx, |choices| choices.two_panes = false));
 }

@@ -497,6 +497,12 @@ impl Explorer {
         self.most_panes = panes;
     }
 
+    /// Whether there may be a second pane on screen ([`Explorer::set_most_panes`]).
+    #[must_use]
+    pub fn has_room_for_two(&self) -> bool {
+        self.most_panes > 1
+    }
+
     /// Tiles a folder at `spot` among the panes on screen, as one more of the tab in front there. Its items are shown as the
     /// active tab's are.
     pub fn tile_folder(&mut self, location: Location, spot: &Spot<usize>, cx: &mut Context<Self>) {

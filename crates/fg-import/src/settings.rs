@@ -73,6 +73,14 @@ pub struct Choices {
     pub toolbar_items: Option<Toolbar>,
     /// Whether the bar that filters the list is over it.
     pub filter_bar: bool,
+    /// Whether the button for tab actions is before the tabs.
+    pub tab_actions: bool,
+    /// Whether the button for running operations is there all the time.
+    pub status_center: bool,
+    /// Whether a new tab has two panes.
+    pub two_panes: bool,
+    /// Whether the second pane comes under the first instead of beside it.
+    pub panes_over: bool,
 }
 
 /// How lists behave in Files, but with dates and sizes written as before anyone has chosen, and with the names of the
@@ -113,6 +121,10 @@ impl Default for Choices {
             keys: BTreeMap::new(),
             toolbar_items: None,
             filter_bar: false,
+            tab_actions: true,
+            status_center: true,
+            two_panes: false,
+            panes_over: false,
         }
     }
 }
@@ -230,6 +242,14 @@ pub enum Set {
     ToolbarItems(Option<Toolbar>),
     /// Whether the bar that filters the list is over it.
     FilterBar(bool),
+    /// Whether the button for tab actions is before the tabs.
+    TabActions(bool),
+    /// Whether the button for running operations is there all the time.
+    StatusCenter(bool),
+    /// Whether a new tab has two panes.
+    TwoPanes(bool),
+    /// Whether the second pane comes under the first.
+    PanesOver(bool),
     /// The code editor that folders open in, by its id.
     Editor(Option<String>),
     /// Whether its button is there in every folder.
@@ -308,6 +328,10 @@ impl Set {
             Self::Keys(_) => Self::Keys(look.choices.keys.clone()),
             Self::ToolbarItems(_) => Self::ToolbarItems(look.choices.toolbar_items.clone()),
             Self::FilterBar(_) => Self::FilterBar(look.choices.filter_bar),
+            Self::TabActions(_) => Self::TabActions(look.choices.tab_actions),
+            Self::StatusCenter(_) => Self::StatusCenter(look.choices.status_center),
+            Self::TwoPanes(_) => Self::TwoPanes(look.choices.two_panes),
+            Self::PanesOver(_) => Self::PanesOver(look.choices.panes_over),
             Self::Editor(_) => Self::Editor(look.choices.editor.clone()),
             Self::EditorEverywhere(_) => Self::EditorEverywhere(look.choices.editor_everywhere),
             Self::Habit { key, .. } => Self::Habit {
@@ -393,6 +417,10 @@ impl Change {
             Set::Keys(keys) => look.choices.keys.clone_from(keys),
             Set::ToolbarItems(items) => look.choices.toolbar_items.clone_from(items),
             Set::FilterBar(shown) => look.choices.filter_bar = *shown,
+            Set::TabActions(shown) => look.choices.tab_actions = *shown,
+            Set::StatusCenter(always) => look.choices.status_center = *always,
+            Set::TwoPanes(on) => look.choices.two_panes = *on,
+            Set::PanesOver(over) => look.choices.panes_over = *over,
             Set::Editor(editor) => look.choices.editor.clone_from(editor),
             Set::EditorEverywhere(on) => look.choices.editor_everywhere = *on,
             Set::Habit { key, on } => {
@@ -564,6 +592,14 @@ impl Reader<'_> {
             _ => None,
         };
         self.set(Group::Look, apart.map(Set::CountParts));
+        let shown = self.flag("ShowTabActions");
+        self.set(Group::Look, shown.map(Set::TabActions));
+        let always = match self.number("StatusCenterVisibility") {
+            Some(0) => Some(true),
+            Some(1) => Some(false),
+            _ => None,
+        };
+        self.set(Group::Look, always.map(Set::StatusCenter));
         self.editor();
     }
 
@@ -938,6 +974,15 @@ impl Reader<'_> {
             _ => None,
         };
         self.set(Group::Start, pages.map(Set::StartPages));
+        let two = self.flag("AlwaysOpenDualPaneInNewTab");
+        self.set(Group::Start, two.map(Set::TwoPanes));
+        // `ShellPaneArrangement.cs`: none, one over the other, side by side.
+        let over = match self.number("ShellPaneArrangementOption") {
+            Some(1) => Some(true),
+            Some(2) => Some(false),
+            _ => None,
+        };
+        self.set(Group::Start, over.map(Set::PanesOver));
         let on = self.flag("CloseToBackground");
         self.set(Group::Start, on.map(Set::KeepInTray));
         let shown = self.flag("ShowSystemTrayIcon");

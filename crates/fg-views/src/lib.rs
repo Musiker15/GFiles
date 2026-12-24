@@ -25,6 +25,7 @@ pub mod sort_menu;
 pub mod sources;
 pub mod split;
 pub mod tab_bar;
+mod tab_menu;
 pub mod toolbar;
 
 #[cfg(test)]

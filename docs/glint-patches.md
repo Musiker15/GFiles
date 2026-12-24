@@ -86,6 +86,11 @@ merged, everything on this list has to be carried forward.
 | 76 | glint-views | `menus/kinds.rs`, `menus/mod.rs`, `arrange.rs` | The rules for which picture can be turned or set as a background, and which way the groups stand, are public | The toolbar and the keys ask by the same rules as the menus | no |
 | 77 | glint-views | `hop/mod.rs` | Hop mode has a kind for buttons, after all others | GFiles gives letters to the buttons of its bars and to its home page | no |
 | 78 | glint-views | `file_list/rename.rs`, `file_grid/rename.rs` | Backspace at the start of a name goes back no folder where an app has `Back` on it, and Shift+Space, Insert and Shift+Insert do nothing in the box | Keys of the list can be changed, and a box hands on what it can't use | no |
+| 79 | glint-explorer | `explorer/sets.rs` | Says whether there may be a second pane on screen (`Explorer::has_room_for_two`) | A new tab can begin with two | no |
+| 80 | glint-explorer | `platform/window_state.rs` | An app names the Tasks of its Jump List (`set_tasks`) | Glint's name Glint and start its quick search, which GFiles hasn't | no |
+| 81 | glint-win | `window.rs` | `Hwnd::set_topmost` is public | The small window stays in front of the others | no |
+| 82 | glint-views | `palette/mod.rs` | The palette counts the tabs of the list a tiled pane belongs to | It didn't offer Next tab and Previous tab in the second pane of a tab | no |
+| 83 | glint-views | `components/settings/mod.rs` | The rows for File Explorer are public in the settings (`SettingsView::integration`) | GFiles hears when Win+E was given to it or back | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

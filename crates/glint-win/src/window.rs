@@ -479,7 +479,7 @@ impl Hwnd {
 
     /// Makes the window topmost, or no longer, without activating it. One that stops being topmost takes the windows
     /// that own it along, so it must have no topmost owner by then.
-    fn set_topmost(self, topmost: bool) {
+    pub fn set_topmost(self, topmost: bool) {
         let after = if topmost { HWND_TOPMOST } else { HWND_NOTOPMOST };
         let keep = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
         // It fails only for a window that has gone.

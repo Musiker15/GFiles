@@ -2,6 +2,7 @@
 //! Glint has most of the settings; it draws its sections itself (`SettingsView::section`), and each is on one of the
 //! pages here. Measures are Files v4.4's (`Views/Settings/SettingsPage.xaml`).
 
+mod advanced;
 mod appearance;
 mod commands;
 mod dev_tools;
@@ -13,6 +14,7 @@ mod mark;
 mod nav;
 mod rows;
 
+pub use advanced::{WinE, WinEChoice};
 pub use dev_tools::{DevTools, editor};
 #[cfg(test)]
 pub(crate) use find::words_for;
@@ -190,6 +192,7 @@ impl SettingsPage {
             Self::Layout => layout::rows(cx),
             Self::Folders => folders::rows(cx),
             Self::DevTools => dev_tools::rows(cx),
+            Self::Advanced => advanced::rows(cx),
             _ => Vec::new(),
         }
     }
@@ -247,6 +250,15 @@ pub struct SettingsTab {
 }
 
 impl SettingsTab {
+    /// Glint's rows that say what opens in GFiles.
+    #[cfg(test)]
+    pub(crate) fn integration(
+        &self,
+        cx: &App,
+    ) -> Entity<glint_views::components::settings::integration::FileExplorerRows> {
+        self.glint.read(cx).integration.clone()
+    }
+
     /// The settings, on the page asked for or the first ([`open`]).
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let scroll = ScrollHandle::new();
@@ -256,6 +268,7 @@ impl SettingsTab {
         let kept = cx.try_global::<KeptSlot>().map(|slot| slot.0).map(|make| make(cx));
         let subscriptions = vec![
             cx.observe(&glint, |_, _, cx| cx.notify()),
+            cx.observe(&glint.read(cx).integration.clone(), |_, _, cx| advanced::look(cx)),
             cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
             cx.observe_global::<Chosen>(|_, cx| cx.notify()),
             cx.observe_global_in::<mark::Asked>(window, Self::answer),

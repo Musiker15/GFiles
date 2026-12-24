@@ -20031,6 +20031,106 @@ msgstr "In den Korb legen"
 msgid "Hop to something by its letters"
 msgstr "Über Buchstaben zu etwas springen"
 
+#: crates/fg-*
+msgid "Close the tabs to the left"
+msgstr "Tabs links schließen"
+
+#: crates/fg-*
+msgid "Close the tabs to the right"
+msgstr "Tabs rechts schließen"
+
+#: crates/fg-*
+msgid "Small window in front, or back to the big one"
+msgstr "Kompaktes Fenster im Vordergrund, oder zurück zum großen"
+
+#: crates/fg-*
+msgid "Small window in front"
+msgstr "Kompaktes Fenster im Vordergrund"
+
+#: crates/fg-*
+msgid "Back to the big window"
+msgstr "Zurück zum großen Fenster"
+
+#: crates/fg-*
+msgid "Open this folder in the other pane"
+msgstr "Diesen Ordner im anderen Bereich öffnen"
+
+#: crates/fg-*
+msgid "Open {name} in {app}"
+msgstr "{name} in {app} öffnen"
+
+#: crates/fg-*
+msgid "Couldn't change what Win+E opens"
+msgstr "Konnte nicht ändern, was Win+E öffnet"
+
+#: crates/fg-*
+msgid "Tab actions button"
+msgstr "Schaltfläche für Tab-Aktionen"
+
+#: crates/fg-*
+msgid "Button for running operations"
+msgstr "Schaltfläche für laufende Vorgänge"
+
+#: crates/fg-*
+msgid "Two panes in new tabs"
+msgstr "Zwei Bereiche in neuen Tabs"
+
+#: crates/fg-*
+msgid "Second pane"
+msgstr "Zweiter Bereich"
+
+#: crates/fg-*
+msgid "Always"
+msgstr "Immer"
+
+#: crates/fg-*
+msgid "While something runs"
+msgstr "Während etwas läuft"
+
+#: crates/fg-*
+msgid "Under the first one"
+msgstr "Unter dem ersten"
+
+#: crates/fg-*
+msgid "Beside the first one"
+msgstr "Neben dem ersten"
+
+#: crates/fg-*
+msgid "Nothing is being copied, moved or deleted"
+msgstr "Gerade wird nichts kopiert, verschoben oder gelöscht"
+
+#: crates/fg-*
+msgid "Tab actions"
+msgstr "Tab-Aktionen"
+
+#: crates/fg-*
+msgid "Move tab to a new window"
+msgstr "Tab in ein neues Fenster verschieben"
+
+#: crates/fg-*
+msgid "Close tabs to the left"
+msgstr "Linke Tabs schließen"
+
+#: crates/fg-*
+msgid "Close tabs to the right"
+msgstr "Rechte Tabs schließen"
+
+#: crates/fg-*
+msgid "Win+E opens GFiles even when it isn't running"
+msgstr "Win+E öffnet GFiles, auch wenn es nicht läuft"
+
+#: crates/fg-*
+msgid "A small helper starts with Windows and waits for the key"
+msgstr "Ein kleiner Helfer startet mit Windows und wartet auf die Taste"
+
+#: crates/fg-*
+msgid "Show the button for tab actions"
+msgstr "Schaltfläche für Tab-Aktionen anzeigen"
+
+#: crates/fg-*
+msgid "In a window with room for them"
+msgstr "Wenn das Fenster breit genug dafür ist"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

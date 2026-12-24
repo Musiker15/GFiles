@@ -2,6 +2,7 @@
 //! `glint-ui/src/workspace/chrome/handlers.rs`; where Files does something else, Files' way holds (spec, 13).
 
 use crate::commands::{self, RunCommand};
+use crate::compact;
 use crate::window::FilesWindow;
 use crate::{compare, drives, file_actions, keys, pairs, settings_tab};
 use fg_views::choose_columns;
@@ -12,9 +13,10 @@ use fg_views::tab_bar;
 use fg_views::{choices, closing};
 use glint_core::shell::Deleting;
 use glint_explorer::explorer::{self, ClipboardMode, Explorer, NewItem, Tab};
-use glint_explorer::platform::secondary;
+use glint_explorer::platform::{secondary, tray};
 use glint_explorer::state;
 use glint_kit::actions;
+use glint_kit::i18n::is_rtl;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::entries::FileEntry;
@@ -145,11 +147,7 @@ fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
 
 /// The side as it is read, of one as it is seen (`glint-ui`'s `chrome/handlers.rs`).
 fn read_side(seen: Side) -> Side {
-    if glint_kit::i18n::is_rtl() {
-        seen.mirrored()
-    } else {
-        seen
-    }
+    if is_rtl() { seen.mirrored() } else { seen }
 }
 
 /// Time Machine, or back to the files (`Workspace::toggle_time_machine`).
@@ -167,8 +165,13 @@ fn escape(event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
     if event.keystroke.key != "escape" || event.keystroke.modifiers.modified() || event.is_held {
         return;
     }
-    // A dialog, a menu and a drag are over the window even when the keyboard is still in it.
-    if window.has_active_dialog(cx) || menus::showing(cx) || cx.has_active_drag() {
+    // A dialog and a menu are over the window even when the keyboard is still in it.
+    if window.has_active_dialog(cx) || menus::showing(cx) {
+        return;
+    }
+    // What is dragged stays where it was.
+    if cx.stop_active_drag(window) {
+        cx.stop_propagation();
         return;
     }
     let model = explorer::explorer(cx).read(cx);
@@ -273,7 +276,7 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &keys::DuplicateTab, _, cx| {
             explorer(cx, |e, cx| e.duplicate_tab(e.lead_of(e.active_tab_id()), cx));
         }))
-        .on_action(cx.listener(|_, _: &keys::CloseAllTabs, window, cx| closing::close(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::CloseAllTabs, window, cx| close_all(window, cx)))
         .on_action(cx.listener(|_, _: &keys::CloseOtherTabs, _, cx| {
             explorer(cx, |e, cx| e.close_other_tabs(e.lead_of(e.active_tab_id()), cx));
         }))
@@ -302,6 +305,15 @@ fn switches(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         }))
         .on_action(cx.listener(|_, _: &keys::CustomizeToolbar, window, cx| customize_toolbar(window, cx)))
         .on_action(cx.listener(|_, _: &keys::OpenHelp, _, cx| cx.open_url(HELP)))
+        .on_action(cx.listener(|_, _: &keys::CloseTabsLeft, _, cx| {
+            explorer(cx, |e, cx| tab_bar::close_beside(None, !is_rtl(), e, cx));
+        }))
+        .on_action(cx.listener(|_, _: &keys::CloseTabsRight, _, cx| {
+            explorer(cx, |e, cx| tab_bar::close_beside(None, is_rtl(), e, cx));
+        }))
+        .on_action(cx.listener(|_, _: &keys::ToggleCompact, window, cx| compact::set(!compact::is_on(), window, cx)))
+        .on_action(cx.listener(|_, _: &keys::EnterCompact, window, cx| compact::set(true, window, cx)))
+        .on_action(cx.listener(|_, _: &keys::ExitCompact, window, cx| compact::set(false, window, cx)))
 }
 
 /// The first window keeps the toolbar, so a later one sends there: to the page with the button for it.
@@ -334,6 +346,17 @@ fn of_the_list(root: Root, cx: &mut Context<FilesWindow>) -> Root {
 
 fn set_theme(theme: Theme, cx: &mut App) {
     state::update(cx, |settings| settings.theme = theme);
+}
+
+/// Closes the window. Where the app runs on without one, its tabs go too, and the next window begins on the home page.
+fn close_all(window: &mut Window, cx: &mut App) {
+    if tray::keep_running() {
+        explorer(cx, |e, cx| {
+            e.new_tab(Some(Location::default()), cx);
+            e.close_other_tabs(e.lead_of(e.active_tab_id()), cx);
+        });
+    }
+    closing::close(window, cx);
 }
 
 /// Pastes into the one folder that is selected, or into the folder shown with nothing selected, as Files does

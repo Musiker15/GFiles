@@ -23,6 +23,8 @@ Since an update of late 2026, Windows 11 24H2 and later (builds 26100 and up) ma
 
 Two cases stay with Windows, which then reads the key or opens File Explorer: GFiles isn't running, and the window in front runs as administrator (Windows keeps its keys from programs with fewer rights). *Keep running in the tray* and *Start with Windows*, in **Settings → Advanced**, keep GFiles there. On these builds the Win+E switch comes with a button that turns both on. Closing the window leaves GFiles running in the notification area unless you turn that off.
 
+For the first case there is a helper: **Win+E opens GFiles even when it isn't running** under **Settings → Advanced**. It is GFiles.exe started as `GFiles.exe --win-e-helper` with Windows (a value `GFiles Win+E` in the Run key). It has no window, waits for the key and starts GFiles. Switched off, uninstalled or with Win+E given back to File Explorer, it ends within a few seconds.
+
 ## The command line
 
 `GFiles.exe [folder or file]…` opens each folder in a new tab; a file opens its folder with the file selected, and a zip or 7z archive opens like a folder. Relative paths are relative to the current folder. `this-pc:` opens the home page, and File Explorer's own switches are understood: `/select,<path>` opens the folder the item is in with the item selected, and `/e`, `/n` and `/root` are passed over. `--tray` starts GFiles without showing its window, if none is running yet, and `--remove-integration` is for the [uninstaller](#never-a-missing-program). GFiles has no quick search window, so `--quick-search` does nothing.

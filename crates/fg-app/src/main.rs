@@ -2,6 +2,7 @@
 //! `GFiles --bench-scroll <folder>` runs the measured run on the folder (`fg_app::bench`) and quits.
 //! `GFiles --remove-integration` takes out what File Explorer and Windows run this copy for, shows nothing, and ends with 0,
 //! or with 1 if something was left.
+//! `GFiles --win-e-helper` waits for Win+E while no GFiles runs, on a Windows that asks nobody whose the key is.
 //! `GFiles --after=<process>` is how it starts itself again: it waits for that process to end and brings the tabs back.
 //! `GFiles --set-owner <sid> <item> <path>` is how it runs itself as an administrator: it gives the item to that account,
 //! shows nothing, and ends with 0 or the code of Windows' error (`fg_properties::owner_worker`).
@@ -31,6 +32,9 @@ fn main() {
     // Started once more as an administrator, for this alone.
     if let Some(code) = fg_properties::owner_worker(std::env::args_os().skip(1)) {
         std::process::exit(code);
+    }
+    if fg_shell::is_helper(std::env::args_os().skip(1)) {
+        return fg_shell::run_helper();
     }
     if app::removes_integration(std::env::args_os().skip(1)) {
         // Before any window, and without asking whether another copy runs.

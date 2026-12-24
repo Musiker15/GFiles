@@ -3,6 +3,7 @@
 //! Glint or the window answers as an action is that action. The others are done here.
 
 use crate::actions::explorer;
+use crate::compact;
 use crate::file_actions::rules::{self, Shown};
 use crate::file_actions::{self, FileAction};
 use crate::{drives, keys};
@@ -11,10 +12,12 @@ use fg_views::commands::{self, Command};
 use fg_views::keys::Chosen;
 use fg_views::layout_menu::{LayoutAdaptive, LayoutChoice};
 use fg_views::sort_menu::Pick;
+use fg_views::tab_bar;
 use glint_core::shell::QuarterTurn;
 use glint_explorer::explorer::{self, NavOptions};
 use glint_explorer::{core_bridge, state};
 use glint_kit::actions as glint;
+use glint_kit::i18n::is_rtl;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::archives::CompressFormat;
@@ -144,6 +147,15 @@ fn two_panes(_: &Now, cx: &App) -> bool {
     explorer::explorer(cx).read(cx).is_split()
 }
 
+/// Whether tabs are to the left of the one shown, or to its right.
+fn tabs_beside(left: bool, cx: &App) -> bool {
+    let explorer = explorer::explorer(cx).read(cx);
+    tab_bar::in_bar(explorer).is_some_and(|(tabs, front)| {
+        let edge = if left == is_rtl() { tabs.last() } else { tabs.first() };
+        edge.is_some_and(|edge| *edge != front)
+    })
+}
+
 fn formats_drive(_: &Now, cx: &App) -> bool {
     drives::can(keys::FormatDrive.name(), cx).unwrap_or(false)
 }
@@ -204,6 +216,13 @@ fn in_the_other_pane(_: &mut Window, cx: &mut App) {
     if let Some(folder) = Now::read(false, cx).a_folder() {
         explorer(cx, |e, cx| e.open_in_other_pane(folder, None, cx).detach());
     }
+}
+
+fn this_in_the_other_pane(_: &mut Window, cx: &mut App) {
+    explorer(cx, |e, cx| {
+        let here = e.current_location().clone();
+        e.open_in_other_pane(here, None, cx).detach();
+    });
 }
 
 fn toggle_pin(window: &mut Window, cx: &mut App) {
@@ -421,6 +440,12 @@ static TABLE: &[Row] = &[
         "Open in the other pane",
         PanelRight,
         Does::Do(|now| now.a_folder().is_some(), in_the_other_pane)
+    ),
+    own!(
+        "OpenCurrentFolderInOtherPane",
+        "Open this folder in the other pane",
+        PanelRight,
+        Does::Do(|now| now.facts.folder.in_folder, this_in_the_other_pane)
     ),
     action!("OpenProperties", "Properties", Info, glint::Properties, a_list),
     action!(
@@ -772,6 +797,20 @@ static TABLE: &[Row] = &[
         always
     ),
     action!(
+        "CloseTabsToTheLeftSelected",
+        "Close the tabs to the left",
+        ArrowLeftToLine,
+        keys::CloseTabsLeft,
+        |_, cx| tabs_beside(true, cx)
+    ),
+    action!(
+        "CloseTabsToTheRightSelected",
+        "Close the tabs to the right",
+        ArrowRightToLine,
+        keys::CloseTabsRight,
+        |_, cx| tabs_beside(false, cx)
+    ),
+    action!(
         "CloseAllTabs",
         "Close all tabs, and the window",
         X,
@@ -846,6 +885,27 @@ static TABLE: &[Row] = &[
         Maximize2,
         keys::ToggleFullScreen,
         always
+    ),
+    action!(
+        "ToggleCompactOverlay",
+        "Small window in front, or back to the big one",
+        PictureInPicture2,
+        keys::ToggleCompact,
+        always
+    ),
+    action!(
+        "EnterCompactOverlay",
+        "Small window in front",
+        PictureInPicture2,
+        keys::EnterCompact,
+        |_, _| !compact::is_on()
+    ),
+    action!(
+        "ExitCompactOverlay",
+        "Back to the big window",
+        Maximize2,
+        keys::ExitCompact,
+        |_, _| compact::is_on()
     ),
     action!(
         "ToggleSidebar",
@@ -1081,11 +1141,6 @@ mod tests {
     /// Files' commands that aren't here, and why.
     const LEFT_OUT: &[&str] = &[
         // Later stages.
-        "CloseTabsToTheLeftSelected",
-        "CloseTabsToTheRightSelected",
-        "EnterCompactOverlay",
-        "ExitCompactOverlay",
-        "ToggleCompactOverlay",
         "GoToFolderAlias",
         "OpenReleaseNotes",
         "CopyItemFromSidebar",

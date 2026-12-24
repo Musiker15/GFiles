@@ -64,18 +64,13 @@ window kept on a second screen, and closing while files are being copied. Tests 
 
 ## 4. Known gaps
 
-- On Windows builds that don't read the registry entry for `Win+E`, the key opens GFiles only while it runs. The
-  settings say so and offer to keep it running. If another app takes the key meanwhile, GFiles lets go of it only when
+- On Windows builds that don't read the registry entry for `Win+E`, the key opens GFiles only while it runs or with the
+  [helper](stage-3f-check.md) of stage 3f. If another app takes the key meanwhile, GFiles lets go of it only when
   it is started again.
 - Of the tabs that come back, only the one in front is checked at the start. If its folder is gone, a notice says so and
   the tab is kept at the nearest folder there is.
-- Until the first folder has answered, a second start waits, and there is no tray icon.
-- A window started in the notification area isn't maximized when a plain second start brings it up, even if it was
-  before.
-- "Close all tabs" hides the window and leaves the tabs open while GFiles runs on.
 - Installing to a second folder with `-Target` moves the one Start menu entry there. Uninstalling a second copy also
   clears the notification identity of the first.
 - A copy that isn't installed says the switches need GFiles' setup program or Scoop. It means the install script.
-- Glint's tiles of more than two folders in a tab are limited to two here until stage 3.
 - Still open from [stage 1b](stage-1b-check.md#4-known-gaps): a tab can't be dragged out into a window of its own, hop
   mode doesn't mark the home page or the toolbars, and F1 comes from Glint.

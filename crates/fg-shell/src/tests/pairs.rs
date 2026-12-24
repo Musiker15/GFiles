@@ -1,7 +1,7 @@
 //! Two panes that belong to a tab.
 
 use super::*;
-use crate::pairs::{self, Shown};
+use crate::pairs;
 use fg_views::tab_bar;
 use glint_explorer::explorer::TabId;
 use glint_model::mosaic;
@@ -25,15 +25,42 @@ pub(super) fn beside(visual: &mut VisualTestContext, path: &str) {
 }
 
 /// The panes that are drawn.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Shown {
+    /// In reading order.
+    pub(super) panes: Vec<usize>,
+    /// Which of them has the keyboard.
+    pub(super) active: usize,
+    pub(super) axis: Axis,
+    /// How much of the room the first one has.
+    pub(super) share: f32,
+}
+
 pub(super) fn drawn(visual: &mut VisualTestContext) -> Shown {
-    visual.update(|window, cx| pairs::shown(pairs::has_room(window), cx))
+    visual.update(|window, cx| {
+        let mosaic = pairs::shown(pairs::has_room(window), cx);
+        let (panes, here) = (mosaic.panes(), explorer::explorer(cx).read(cx).active_pane());
+        let first = panes[0];
+        Shown {
+            active: panes
+                .iter()
+                .position(|pane| *pane == here)
+                .expect("one has the keyboard"),
+            axis: match mosaic.along(first).map(mosaic::Side::axis) {
+                Some(mosaic::Axis::Column) => Axis::Vertical,
+                _ => Axis::Horizontal,
+            },
+            share: mosaic.share_of(first).unwrap_or(0.5),
+            panes,
+        }
+    })
 }
 
 /// The folders that are drawn, a pane each, in reading order.
 pub(super) fn folders(visual: &mut VisualTestContext) -> Vec<String> {
     let panes = drawn(visual).panes;
     read(visual, |e| {
-        let tabs = panes.into_iter().flatten().filter_map(|pane| e.pane_tab(pane));
+        let tabs = panes.into_iter().filter_map(|pane| e.pane_tab(pane));
         tabs.map(|tab| tab.location.text().into_owned()).collect()
     })
 }
@@ -280,7 +307,7 @@ fn a_narrow_window_draws_the_active_pane_and_keeps_both(cx: &mut TestAppContext)
             press(&mut visual, key);
         }
         assert_eq!(folders(&mut visual), [folder]);
-        assert_eq!(drawn(&mut visual).panes[1], None);
+        assert_eq!(drawn(&mut visual).panes.len(), 1);
         assert!(read(&mut visual, Explorer::is_split), "the tab has both");
         // The keys go to the one that is drawn.
         press(&mut visual, "home");
@@ -295,7 +322,7 @@ fn closing_the_first_pane_leaves_the_second_with_the_keyboard(cx: &mut TestAppCo
     beside(&mut visual, "C:\\y");
     press(&mut visual, "ctrl-alt-w");
     let left = drawn(&mut visual);
-    assert!(matches!(left.panes, [Some(_), None]), "{left:?}");
+    assert_eq!(left.panes.len(), 1, "{left:?}");
     assert_eq!((left.active, shown(&mut visual)), (0, "C:\\y".to_string()));
     press(&mut visual, "home");
     assert_eq!(read(&mut visual, |e| e.selected_paths().len()), 1);
@@ -309,25 +336,52 @@ fn closing_the_first_pane_leaves_the_second_with_the_keyboard(cx: &mut TestAppCo
 }
 
 #[gpui_kit::test]
-fn a_split_tab_never_gets_a_third_pane(cx: &mut TestAppContext) {
+fn a_tab_has_as_many_panes_as_one_wants_up_to_six(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &two_folders(), "C:\\x");
-    press(&mut visual, "alt-shift-v");
-    beside(&mut visual, "C:\\y");
+    visual.simulate_resize(size(px(1900.), px(1000.)));
+    frame(&mut visual);
     press(&mut visual, "alt-shift-v");
     press(&mut visual, "alt-shift-h");
-    assert_eq!(
-        folders(&mut visual),
-        ["C:\\y", "C:\\x"],
-        "in the pane beside the new one"
-    );
-    // What Glint would tile as a third gets a tab.
+    assert_eq!(drawn(&mut visual).panes.len(), 2, "two are turned first, as in Files");
+    assert_eq!(drawn(&mut visual).axis, Axis::Vertical);
+    press(&mut visual, "alt-shift-h");
     act(&mut visual, |e, cx| {
         let spot = e.spot_beside(e.active_pane());
-        e.tile_folder(Location::parse("C:\\z"), &spot, cx);
+        e.tile_folder(Location::parse("C:\\y"), &spot, cx);
     });
-    assert_eq!(folders(&mut visual), ["C:\\z"]);
-    assert_eq!((bar(&mut visual).len(), tabs_in_all(&mut visual)), (2, 3));
+    assert_eq!(drawn(&mut visual).panes.len(), 4);
+    for _ in 0..5 {
+        press(&mut visual, "alt-shift-v");
+        press(&mut visual, "ctrl-alt-up");
+    }
+    assert_eq!(drawn(&mut visual).panes.len(), pairs::MOST);
+    assert_eq!(
+        (bar(&mut visual).len(), tabs_in_all(&mut visual)),
+        (1, pairs::MOST),
+        "no tab of its own"
+    );
+    // Every one is drawn, and has a view that takes the keyboard.
+    let all = drawn(&mut visual).panes;
+    for pane in all.clone() {
+        let at = testing::by_id(&mut visual, ("fg-page", pane)).bounds();
+        assert!(
+            at.size.width >= px(100.) && at.size.height >= px(100.),
+            "{pane}: {at:?}"
+        );
+        testing::press_at(&mut visual, at.center(), 1);
+        frame(&mut visual);
+        assert_eq!(read(&mut visual, Explorer::active_pane), pane);
+        press(&mut visual, "ctrl-a");
+        assert!(!read(&mut visual, Explorer::selected_paths).is_empty(), "{pane}");
+    }
+    // One goes, and the others are still there; then all but the one with the keyboard.
+    press(&mut visual, "ctrl-alt-w");
+    assert_eq!(drawn(&mut visual).panes.len(), pairs::MOST - 1);
+    let here = read(&mut visual, Explorer::active_pane);
+    press(&mut visual, "ctrl-shift-s");
+    assert_eq!(drawn(&mut visual).panes, [here]);
+    assert_eq!((bar(&mut visual).len(), tabs_in_all(&mut visual)), (1, 1));
 }
 
 #[gpui_kit::test]
@@ -497,4 +551,26 @@ fn a_click_on_a_tab_gives_the_keyboard_to_its_files(cx: &mut TestAppContext) {
     }
     press(&mut visual, "enter");
     assert_eq!(shown(&mut visual), "C:\\x\\docs");
+}
+
+#[gpui_kit::test]
+fn no_pane_is_made_too_small_to_work_in(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_folders(), "C:\\x");
+    for (wide, panes) in [(800., 2), (1000., 3)] {
+        visual.simulate_resize(size(px(wide), px(600.)));
+        frame(&mut visual);
+        for _ in 0..5 {
+            press(&mut visual, "alt-shift-v");
+            frame(&mut visual);
+        }
+        let all = drawn(&mut visual).panes;
+        assert_eq!(all.len(), panes, "{wide}");
+        // The sidebar takes its part of the window.
+        for pane in all {
+            let at = testing::by_id(&mut visual, ("fg-page", pane)).bounds();
+            assert!(at.size.width >= px(160.), "{wide}: {at:?}");
+        }
+    }
+    assert_eq!(bar(&mut visual).len(), 1);
 }

@@ -144,7 +144,7 @@ pub struct SettingsView {
     pub(crate) wallpaper: Entity<wallpaper::WallpaperPanel>,
     pub(crate) instant: Entity<instant::InstantSearch>,
     pub(crate) tools: Entity<tools::Tools>,
-    pub(crate) integration: Entity<integration::FileExplorerRows>,
+    pub integration: Entity<integration::FileExplorerRows>,
     pub about: Option<AnyView>,
     pub(crate) editors: Vec<Opener>,
     _subscriptions: Vec<Subscription>,

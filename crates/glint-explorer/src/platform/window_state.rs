@@ -375,6 +375,20 @@ pub fn task_links(own_icon: &Path, system32: &Path) -> Vec<LinkSpec> {
     ]
 }
 
+/// The Tasks of an app that embeds these views ([`set_tasks`]). None: Glint's.
+static TASKS: Mutex<Option<Vec<LinkSpec>>> = Mutex::new(None);
+
+/// Has the Jump List show these Tasks from now on, for an app with others than Glint.
+pub fn set_tasks(tasks: Vec<LinkSpec>) {
+    *TASKS.lock().unwrap_or_else(PoisonError::into_inner) = Some(tasks);
+}
+
+/// The Tasks the Jump List shows.
+fn tasks_of_app(own_icon: &Path, system32: &Path) -> Vec<LinkSpec> {
+    let own = TASKS.lock().unwrap_or_else(PoisonError::into_inner).clone();
+    own.unwrap_or_else(|| task_links(own_icon, system32))
+}
+
 /// The Folders category: the pinned folders, then the most used ones (those only when Windows shows recently
 /// opened items), without repeats, without the ones the user removed from the list (`removed` holds their
 /// arguments: one added again makes Windows refuse the whole category) and without folders that are gone
@@ -539,7 +553,7 @@ pub fn set_thumb_buttons_hwnd(hwnd: Hwnd, back: bool, forward: bool, up: bool) {
 mod imp {
     use super::{
         BUTTONS, FIRST_ID, JumpListError, LinkSpec, ProgressState, clicked_button, folder_links, progress_value,
-        system32, task_links, thumb_channel,
+        system32, tasks_of_app, thumb_channel,
     };
     use crate::platform::reg_dword;
     use crate::unheard::{Unheard, unheard};
@@ -628,7 +642,7 @@ mod imp {
 
             // A link that can't be made is left out, as a list without it is still worth saving.
             if let Ok(mut tasks) = Links::new() {
-                for spec in task_links(&icon, Path::new(&system_dir)) {
+                for spec in tasks_of_app(&icon, Path::new(&system_dir)) {
                     let _ = tasks.add(&link(&exe, &spec));
                 }
                 let _ = list.set_tasks(&tasks);

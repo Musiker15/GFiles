@@ -3,7 +3,8 @@
 use crate::choices::{self, choices};
 use crate::layout_menu::row_size;
 use crate::settings::{
-    self, DevTools, FolderPicker, NOT_HERE, REPLACED, SettingsPage, SettingsTab, control_id, found, page_of,
+    self, DevTools, FolderPicker, NOT_HERE, REPLACED, SettingsPage, SettingsTab, WinE, WinEChoice, control_id, found,
+    page_of,
 };
 use crate::testing::{frame, greyed, open};
 use glint_explorer::explorer::fake::FakeDisk;
@@ -196,6 +197,20 @@ fn general_cases() -> Vec<Case> {
             "relative",
         ),
         habit!("follow-new-tab", follow_new_tab, "false", "true"),
+        (
+            "two-panes",
+            Do::Turn,
+            |cx| choices(cx).two_panes.to_string(),
+            "false",
+            "true",
+        ),
+        (
+            "panes-over",
+            Do::Choose(1, "Under the first one"),
+            |cx| choices(cx).panes_over.to_string(),
+            "false",
+            "true",
+        ),
         hides!("widget-quick-access", "quick-access", hidden_parts),
         hides!("widget-drives", "drives", hidden_parts),
         hides!("widget-network", "network", hidden_parts),
@@ -252,33 +267,51 @@ fn tool_cases() -> Vec<Case> {
     ]
 }
 
+fn appearance_cases() -> Vec<Case> {
+    vec![
+        (
+            "toolbar",
+            Do::Turn,
+            |cx| choices(cx).toolbar.to_string(),
+            "true",
+            "false",
+        ),
+        // Before the bar is off, which greys it out.
+        (
+            "count",
+            Do::Choose(1, "Separate file and folder counts"),
+            |cx| choices(cx).files_and_folders.to_string(),
+            "false",
+            "true",
+        ),
+        (
+            "status-bar",
+            Do::Turn,
+            |cx| choices(cx).status_bar.to_string(),
+            "true",
+            "false",
+        ),
+        (
+            "tab-actions",
+            Do::Turn,
+            |cx| choices(cx).tab_actions.to_string(),
+            "true",
+            "false",
+        ),
+        (
+            "status-center",
+            Do::Choose(1, "While something runs"),
+            |cx| choices(cx).status_center.to_string(),
+            "true",
+            "false",
+        ),
+    ]
+}
+
 fn cases(page: SettingsPage) -> Vec<Case> {
     match page {
         SettingsPage::General => general_cases(),
-        SettingsPage::Appearance => vec![
-            (
-                "toolbar",
-                Do::Turn,
-                |cx| choices(cx).toolbar.to_string(),
-                "true",
-                "false",
-            ),
-            // Before the bar is off, which greys it out.
-            (
-                "count",
-                Do::Choose(1, "Separate file and folder counts"),
-                |cx| choices(cx).files_and_folders.to_string(),
-                "false",
-                "true",
-            ),
-            (
-                "status-bar",
-                Do::Turn,
-                |cx| choices(cx).status_bar.to_string(),
-                "true",
-                "false",
-            ),
-        ],
+        SettingsPage::Appearance => appearance_cases(),
         SettingsPage::DevTools => tool_cases(),
         SettingsPage::Layout => vec![
             // Before all folders share one, which greys it out.
@@ -775,4 +808,29 @@ fn the_row_offers_a_restart_only_when_it_is_due(cx: &mut TestAppContext) {
     assert_eq!(chosen(&mut visual, "language"), "Same as Windows");
     assert!(!due(&mut visual));
     assert_eq!(language(&mut visual).as_deref(), Some("tlh"));
+}
+
+#[gpui_kit::test]
+fn the_helper_for_win_e_is_offered_only_where_it_is_needed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    show(&mut visual, &view, SettingsPage::Advanced);
+    assert!(!glint::has_id(&mut visual, control_id("win-e")));
+    visual.update(|_, cx| {
+        cx.set_global(WinEChoice {
+            choose: |on, _, cx| cx.set_global(WinE { offered: true, on }),
+            look: |cx| {
+                cx.set_global(WinE {
+                    offered: true,
+                    on: false,
+                });
+            },
+        });
+    });
+    // Win+E was made the app's meanwhile.
+    let rows = view.read_with(&visual, SettingsTab::integration);
+    rows.update(&mut visual, |_, cx| cx.notify());
+    show(&mut visual, &view, SettingsPage::Advanced);
+    press(&mut visual, "win-e");
+    assert!(visual.update(|_, cx| cx.global::<WinE>().on));
 }

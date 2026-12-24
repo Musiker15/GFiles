@@ -1,8 +1,10 @@
-//! Two panes with a seam between them that moves (`Views/ShellPanesPage.xaml.cs:475-560`). Files' `GridSplitter` has no
-//! picture of its own: it is the gap between the two cards, and the pointer over it says that it moves.
+//! The panes of a tab with the seams between them, which move (`Views/ShellPanesPage.xaml.cs:475-560`). Where each is
+//! comes from [`Mosaic`]. Files' `GridSplitter` has no picture of its own: it is the gap between two cards, and the
+//! pointer over it says that it moves.
 
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
+use glint_model::mosaic::{self, Mosaic, Rect, Room, Seam, SeamAt, Spot};
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -10,25 +12,34 @@ use std::rc::Rc;
 pub const SEAM: Pixels = px(4.);
 /// The least a pane has (`ShellPanesPage.xaml.cs:513`, `MinWidth`).
 pub const LEAST: Pixels = px(100.);
+/// Narrower or lower than this nobody can work in a pane, so none is made that small. A seam can still be moved further.
+const WORKABLE: (f32, f32) = (160., 140.);
 /// How far an arrow key moves the seam.
 const STEP: Pixels = px(16.);
 
-/// What a person did to the seam.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum SplitEvent {
-    /// It moved: the first pane has this share of the room now.
-    Dragged(f32),
-    /// Half and half again.
-    Evened,
+/// What a person did to a seam.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SeamEvent {
+    /// It moved: its middle is wanted at `to` in `room` ([`Mosaic::drag_seam`]).
+    Dragged {
+        /// Which one.
+        seam: Seam,
+        /// Where along the way the panes beside it go.
+        to: f32,
+        /// What all the panes are in.
+        room: Room,
+    },
+    /// The panes beside it get as much room as each other.
+    Evened(Seam),
     /// It was let go of, or a key moved it: where it is now is where it stays.
     Released,
 }
 
-/// The seam is dragged.
+/// A seam that is dragged.
 #[derive(Clone)]
-struct SeamDrag;
+struct SeamDrag(SeamAt);
 
-/// Drawn under the pointer while the seam is dragged: nothing.
+/// Drawn under the pointer while a seam is dragged: nothing.
 pub struct NoGhost;
 
 impl Render for NoGhost {
@@ -37,53 +48,150 @@ impl Render for NoGhost {
     }
 }
 
-type Tell = Rc<dyn Fn(SplitEvent, &mut Window, &mut App)>;
+/// The room the panes were last drawn in.
+#[derive(Default)]
+struct Drawn(Cell<Option<Size<Pixels>>>);
 
-/// See [`split`].
-#[derive(IntoElement)]
-pub struct Split {
-    axis: Axis,
-    share: f32,
-    first: AnyElement,
-    second: AnyElement,
-    on: Tell,
-}
+impl Global for Drawn {}
 
-/// `first` and `second` side by side along [`Axis::Horizontal`], or one over the other, the first with `share` of the
-/// room; each keeps [`LEAST`]. `on` hears where the seam is put.
-pub fn split(
-    axis: Axis,
-    share: f32,
-    first: impl IntoElement,
-    second: impl IntoElement,
-    on: impl Fn(SplitEvent, &mut Window, &mut App) + 'static,
-) -> Split {
-    Split {
-        axis,
-        share,
-        first: first.into_any_element(),
-        second: second.into_any_element(),
-        on: Rc::new(on),
-    }
-}
-
-/// The share of the first pane when it is `first` long in `room`, the seam's part included.
-fn share_of(first: Pixels, room: Pixels) -> f32 {
-    let room = room - SEAM;
-    if room <= LEAST * 2. {
-        return 0.5;
-    }
-    first.max(LEAST).min(room - LEAST) / room
-}
-
-/// How long the first pane would be with the pointer at `at`, in the middle of the seam.
-fn length_to(at: Point<Pixels>, room: Bounds<Pixels>, axis: Axis) -> Pixels {
-    let to = match axis {
-        Axis::Vertical => at.y - room.top(),
-        Axis::Horizontal if i18n::is_rtl() => room.right() - at.x,
-        Axis::Horizontal => at.x - room.left(),
+/// Whether every pane is big enough to work in with one more at `spot`, in the room the panes have now.
+#[must_use]
+pub fn fits(mut mosaic: Mosaic<usize>, spot: &Spot<usize>, cx: &App) -> bool {
+    let Some(size) = cx.try_global::<Drawn>().and_then(|drawn| drawn.0.get()) else {
+        return true;
     };
-    to - SEAM / 2.
+    // A number that no pane has.
+    mosaic.place(usize::MAX, spot);
+    let laid = mosaic.laid(&Room {
+        rect: rect_of(Bounds::new(Point::default(), size)),
+        gap: SEAM.into(),
+        least: 0.,
+        rtl: false,
+    });
+    let mut panes = laid.panes.iter();
+    panes.all(|(_, pane)| pane.w >= WORKABLE.0 && pane.h >= WORKABLE.1)
+}
+
+type Tell = Rc<dyn Fn(SeamEvent, &mut Window, &mut App)>;
+
+/// The `cards` where `mosaic` has their panes, in all the room this gets. `on` hears what is done to the seams.
+pub fn panes(
+    mosaic: &Mosaic<usize>,
+    cards: Vec<(usize, AnyElement)>,
+    on: impl Fn(SeamEvent, &mut Window, &mut App) + 'static,
+) -> AnyElement {
+    let (mosaic, on): (_, Tell) = (mosaic.clone(), Rc::new(on));
+    div()
+        .size_full()
+        .child(fitted(move |bounds, window, cx| laid(&mosaic, cards, bounds, &on, window, cx)).size_full())
+        .into_any_element()
+}
+
+fn rect_of(bounds: Bounds<Pixels>) -> Rect {
+    Rect {
+        x: bounds.left().into(),
+        y: bounds.top().into(),
+        w: bounds.size.width.into(),
+        h: bounds.size.height.into(),
+    }
+}
+
+fn laid(
+    mosaic: &Mosaic<usize>,
+    cards: Vec<(usize, AnyElement)>,
+    bounds: Bounds<Pixels>,
+    on: &Tell,
+    window: &mut Window,
+    cx: &mut App,
+) -> AnyElement {
+    // Kept in a cell: a change of the global would be told to everyone with each frame.
+    if !cx.has_global::<Drawn>() {
+        cx.set_global(Drawn::default());
+    }
+    cx.global::<Drawn>().0.set(Some(bounds.size));
+    let room = Room {
+        rect: rect_of(bounds),
+        gap: SEAM.into(),
+        least: LEAST.into(),
+        rtl: i18n::is_rtl(),
+    };
+    let laid = mosaic.laid(&room);
+    let at = |rect: Rect| {
+        div()
+            .absolute()
+            .left(px(rect.x) - bounds.left())
+            .top(px(rect.y) - bounds.top())
+            .w(px(rect.w))
+            .h(px(rect.h))
+    };
+    let cards = cards
+        .into_iter()
+        .filter_map(|(pane, card)| Some(at(laid.rect_of(pane)?).child(card)))
+        .collect::<Vec<_>>();
+    let mut seams = Vec::new();
+    for (nth, seam_at) in laid.seams.iter().enumerate() {
+        seams.push(at(seam_at.rect).child(one_seam(nth, seam_at, &room, on, window, cx)));
+    }
+    let (dragged, released) = (on.clone(), on.clone());
+    let moved = room;
+    div()
+        .id("fg-split")
+        .relative()
+        .size_full()
+        .on_drag_move(move |event: &DragMoveEvent<SeamDrag>, window, cx| {
+            let SeamAt { seam, axis, .. } = event.drag(cx).0.clone();
+            let to = match axis {
+                mosaic::Axis::Row => event.event.position.x,
+                mosaic::Axis::Column => event.event.position.y,
+            };
+            let (to, room) = (to.into(), moved);
+            dragged(SeamEvent::Dragged { seam, to, room }, window, cx);
+        })
+        .on_drop(move |_: &SeamDrag, window, cx| released(SeamEvent::Released, window, cx))
+        .children(cards)
+        .children(seams)
+        .into_any_element()
+}
+
+fn one_seam(
+    nth: usize,
+    at: &SeamAt,
+    room: &Room,
+    on: &Tell,
+    window: &mut Window,
+    cx: &mut App,
+) -> impl IntoElement + use<> {
+    let axis = match at.axis {
+        mosaic::Axis::Row => Axis::Horizontal,
+        mosaic::Axis::Column => Axis::Vertical,
+    };
+    let id: ElementId = if nth == 0 {
+        "fg-seam".into()
+    } else {
+        ("fg-seam", nth).into()
+    };
+    let (keyed, evened) = (on.clone(), on.clone());
+    let (at, room, even) = (at.clone(), *room, at.seam.clone());
+    seam(id, t!("Resize the panes"), axis, window, cx)
+        .on_drag(SeamDrag(at.clone()), |_, _, _, cx| cx.new(|_| NoGhost))
+        .on_click(move |event, window, cx| {
+            if event.click_count() == 2 {
+                evened(SeamEvent::Evened(even.clone()), window, cx);
+            }
+        })
+        .on_key_down(move |event: &KeyDownEvent, window, cx| {
+            let plain = !event.keystroke.modifiers.modified();
+            let Some(by) = step(&event.keystroke.key, axis).filter(|_| plain) else {
+                return;
+            };
+            cx.stop_propagation();
+            // Away from the first pane is to the left where the text runs from the right.
+            let by = if room.rtl && axis == Axis::Horizontal { -by } else { by };
+            let (seam, room) = (at.seam.clone(), room);
+            let to = at.middle() + f32::from(by);
+            keyed(SeamEvent::Dragged { seam, to, room }, window, cx);
+            keyed(SeamEvent::Released, window, cx);
+        })
 }
 
 /// How far `key` moves the seam away from the first pane's edge.
@@ -102,14 +210,14 @@ pub fn step(key: &str, axis: Axis) -> Option<Pixels> {
 /// The gap between two things side by side ([`Axis::Horizontal`]) or one over the other, which moves when dragged and
 /// can be reached with the keyboard.
 pub fn seam(
-    id: &'static str,
+    id: ElementId,
     label: SharedString,
     axis: Axis,
     window: &mut Window,
     cx: &mut App,
 ) -> impl ParentElement + StatefulInteractiveElement + IntoElement + use<> {
     let focus = window
-        .use_keyed_state(id, cx, |_, cx| cx.focus_handle())
+        .use_keyed_state(id.clone(), cx, |_, cx| cx.focus_handle())
         .read(cx)
         .clone();
     let ring = glint_kit::theme::tokens(cx).ring;
@@ -130,69 +238,4 @@ pub fn seam(
         })
         .rounded_full()
         .focus_visible(move |seam| seam.bg(ring))
-}
-
-impl RenderOnce for Split {
-    fn render(self, window: &mut Window, cx: &mut App) -> impl IntoElement {
-        let Self {
-            axis,
-            share,
-            first,
-            second,
-            on,
-        } = self;
-        let long = move |bounds: Bounds<Pixels>| bounds.size.along(axis);
-        // The keys need the room there is, which only the layout knows.
-        let room: Rc<Cell<Bounds<Pixels>>> = Rc::default();
-        let (probe, keys_room) = (room.clone(), room);
-        let (dragged, released, keyed, evened) = (on.clone(), on.clone(), on.clone(), on);
-        let pane = |share: f32, shows: AnyElement| {
-            let pane = div().flex_basis(px(0.)).flex_grow(share).flex_shrink_1().child(shows);
-            match axis {
-                Axis::Horizontal => pane.min_w(LEAST).h_full(),
-                Axis::Vertical => pane.min_h(LEAST).w_full(),
-            }
-        };
-        let seam = seam("fg-seam", t!("Resize the panes"), axis, window, cx)
-            .on_drag(SeamDrag, |_, _, _, cx| cx.new(|_| NoGhost))
-            .on_click(move |event, window, cx| {
-                if event.click_count() == 2 {
-                    evened(SplitEvent::Evened, window, cx);
-                }
-            })
-            .on_key_down(move |event: &KeyDownEvent, window, cx| {
-                let Some(by) = step(&event.keystroke.key, axis).filter(|_| !event.keystroke.modifiers.modified())
-                else {
-                    return;
-                };
-                cx.stop_propagation();
-                let room = long(keys_room.get());
-                // From where it is drawn, which the least a pane has may have moved.
-                let first = share_of((room - SEAM) * share, room) * (room - SEAM);
-                keyed(SplitEvent::Dragged(share_of(first + by, room)), window, cx);
-                keyed(SplitEvent::Released, window, cx);
-            });
-        let along = match axis {
-            Axis::Horizontal => row_start().items_stretch(),
-            Axis::Vertical => col(),
-        };
-        along
-            .id("fg-split")
-            .relative()
-            .size_full()
-            .on_drag_move(move |event: &DragMoveEvent<SeamDrag>, window, cx| {
-                let room = event.bounds;
-                let share = share_of(length_to(event.event.position, room, axis), long(room));
-                dragged(SplitEvent::Dragged(share), window, cx);
-            })
-            .on_drop(move |_: &SeamDrag, window, cx| released(SplitEvent::Released, window, cx))
-            .child(
-                canvas(move |bounds, _, _| probe.set(bounds), |_, (), _, _| {})
-                    .absolute()
-                    .size_full(),
-            )
-            .child(pane(share, first))
-            .child(seam)
-            .child(pane(1. - share, second))
-    }
 }

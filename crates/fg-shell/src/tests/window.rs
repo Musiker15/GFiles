@@ -3,6 +3,8 @@
 use super::*;
 use glint_model::store::ViewMode;
 use gpui_kit::test::TestEventExt as _;
+use gpui_kit::{Modifiers, MouseButton};
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[gpui_kit::test]
 fn the_count_leaves_out_what_a_switch_hides(cx: &mut TestAppContext) {
@@ -67,4 +69,43 @@ fn the_column_with_the_keyboard_has_boxes(cx: &mut TestAppContext) {
     });
     frame(&mut visual);
     assert_eq!([0, 1].map(|i| ticked(&mut visual, i)), [Some(true), Some(true)]);
+}
+
+/// Escape puts a tab that is dragged back, wherever it is let go of then.
+#[gpui_kit::test]
+fn escape_ends_dragging_a_tab(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let started = Arc::new(AtomicUsize::new(0));
+    let count = started.clone();
+    TestAppContext::update(&visual, |cx| {
+        secondary::use_spawner(
+            cx,
+            Arc::new(move |_: &secondary::Spawn| {
+                count.fetch_add(1, Ordering::SeqCst);
+                Ok(())
+            }),
+        );
+    });
+    for _ in 0..2 {
+        visual.update(|_, cx| explorer::explorer(cx).update(cx, |e, cx| e.new_tab(None, cx)));
+    }
+    frame(&mut visual);
+    let id = read(&mut visual, Explorer::active_tab_id);
+    let from = testing::by_id(&mut visual, ("fg-tab", usize::try_from(id.0).unwrap())).bounds();
+    let (from, none) = (from.center(), Modifiers::default());
+    for (escape, windows) in [(true, 0), (false, 1)] {
+        visual.simulate_mouse_down(from, MouseButton::Left, none);
+        let out = point(px(300.), px(5000.));
+        for at in [from + point(px(0.), px(20.)), out] {
+            visual.simulate_mouse_move(at, MouseButton::Left, none);
+            frame(&mut visual);
+        }
+        if escape {
+            press(&mut visual, "escape");
+        }
+        visual.simulate_mouse_up(out, MouseButton::Left, none);
+        frame(&mut visual);
+        assert_eq!(started.load(Ordering::SeqCst), windows, "{escape}");
+    }
 }

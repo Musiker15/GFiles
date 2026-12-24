@@ -119,7 +119,7 @@ fn a_double_click_on_the_seam_halves_them(cx: &mut TestAppContext) {
     frame(&mut visual);
     assert!((share(&mut visual) - 0.5).abs() < f32::EPSILON);
     let [one, other] = [0, 1].map(|pane| bounds(&mut visual, "fg-page", pane).size.width);
-    assert!((one - other).abs() < px(1.));
+    assert!((one - other).abs() <= px(1.));
 }
 
 #[gpui_kit::test]

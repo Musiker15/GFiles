@@ -2,6 +2,7 @@
 //! Files does unless told otherwise (`Services/Settings/GeneralSettingsService.cs`, `LeaveAppRunning`): closing hides the
 //! window, and the icon in the notification area, Win+E or another start brings it back.
 
+use crate::compact;
 use crate::{NAME, notices};
 use async_channel::Sender;
 use fg_views::closing;
@@ -11,7 +12,7 @@ use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
-use glint_win::window::{Hwnd, Show};
+use glint_win::window::Hwnd;
 use std::sync::{Arc, OnceLock};
 
 /// The first window, for what the icon asks: that comes from outside GPUI.
@@ -38,12 +39,11 @@ pub(crate) fn reveal() {
 pub(crate) fn may_close(window: &mut Window, cx: &mut App) -> bool {
     let hwnd = core_bridge::hwnd_of(window);
     if let Some(hwnd) = hwnd {
-        window_state::save_hwnd(hwnd);
+        compact::save_place(hwnd);
     }
-    let hide = move || {
+    let hide = |cx: &App| {
         if let Some(hwnd) = hwnd {
-            // Hiding sends the window messages: not in the middle of one.
-            core_bridge::post_to_ui(move || hwnd.show(Show::Hidden));
+            compact::hide(hwnd, cx);
         }
     };
     close_or_hide(window, cx, hide)
@@ -51,11 +51,11 @@ pub(crate) fn may_close(window: &mut Window, cx: &mut App) -> bool {
 
 /// Hides `window` with `hide` where the app runs on without it: what is being copied goes on. Else it closes, asked first
 /// while something runs.
-pub(crate) fn close_or_hide(window: &mut Window, cx: &mut App, hide: impl FnOnce()) -> bool {
+pub(crate) fn close_or_hide(window: &mut Window, cx: &mut App, hide: impl FnOnce(&App)) -> bool {
     if !tray::keep_running() {
         return closing::may_close(window, cx);
     }
-    hide();
+    hide(cx);
     tell_once(cx, glint_core::installed_by_setup());
     false
 }
@@ -79,7 +79,7 @@ pub(crate) fn tell_once(cx: &mut App, installed: bool) {
 /// Ends the app, asked first in its window while something runs.
 pub(crate) fn quit(cx: &mut App) {
     if let Some(hwnd) = MAIN.get() {
-        window_state::save_hwnd(*hwnd);
+        compact::save_place(*hwnd);
     }
     let Some(window) = cx.windows().first().copied() else {
         return cx.quit();

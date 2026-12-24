@@ -137,6 +137,9 @@ fn the_palettes_tab_commands_reach_the_windows_tabs_from_the_second_pane(cx: &mu
     assert_eq!(read(&mut visual, Explorer::active_pane), 1, "and the keyboard");
     choose_in_palette(&mut visual, "Two panes");
     assert_eq!(folders(&mut visual).len(), 1);
+    // It offers them there, too.
+    let offered = visual.update(|_, cx| palette::read_inputs(cx).tabs);
+    assert_eq!(offered, bar(&mut visual).len());
 }
 
 #[gpui_kit::test]
@@ -289,6 +292,13 @@ fn the_status_button_shows_while_something_is_copied(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");
     let button = |visual: &mut VisualTestContext| testing::has_id(visual, "fg-status-center");
+    assert_eq!(
+        testing::by_id(&mut visual, "fg-status-center").disabled(),
+        Some(true),
+        "nothing runs"
+    );
+    visual.update(|_, cx| choices::change(cx, |choices| choices.status_center = false));
+    frame(&mut visual);
     assert!(!button(&mut visual));
     queue(&mut visual, vec![job(1, JobState::Copying), job(2, JobState::Waiting)]);
     assert!(button(&mut visual));

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::{again, background, launches, show_first};
+use fg_views::closing;
 use glint_explorer::explorer::DropAction;
 use glint_explorer::platform::launch::{LaunchEvent, Target};
 use glint_explorer::platform::tray;
@@ -9,8 +10,10 @@ use glint_explorer::state;
 use glint_model::store::StartFolder;
 use std::cell::Cell;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 /// Running on, until it is dropped.
 struct RunsOn;
@@ -45,7 +48,7 @@ fn copy(visual: &mut VisualTestContext, disk: &FakeDisk) -> async_channel::Sende
 /// Closes the window: whether it goes, and how often it was hidden.
 fn close(visual: &mut VisualTestContext) -> (bool, usize) {
     let hidden = Cell::new(0);
-    let goes = visual.update(|window, cx| background::close_or_hide(window, cx, || hidden.set(hidden.get() + 1)));
+    let goes = visual.update(|window, cx| background::close_or_hide(window, cx, |_| hidden.set(hidden.get() + 1)));
     frame(visual);
     (goes, hidden.get())
 }
@@ -74,6 +77,27 @@ fn without_the_background_closing_asks_while_copying(cx: &mut TestAppContext) {
     let _copying = copy(&mut visual, &disk);
     assert_eq!(close(&mut visual), (false, 0));
     assert!(asked(&mut visual));
+}
+
+/// A window whose main one has ended goes too, but not in the middle of a copy.
+#[gpui_kit::test]
+fn a_window_left_alone_first_finishes_its_copy(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    let gone = Rc::new(Cell::new(false));
+    let copying = copy(&mut visual, &disk);
+    let end = gone.clone();
+    TestAppContext::update(&visual, |cx| closing::once_idle(cx, move |_| end.set(true)));
+    let later = |visual: &VisualTestContext| {
+        visual.executor().advance_clock(Duration::from_secs(1));
+        visual.run_until_parked();
+    };
+    later(&visual);
+    assert!(!gone.get());
+    drop(copying);
+    later(&visual);
+    assert!(gone.get());
 }
 
 /// The last tab's cross closes the window, so it hides it as well.
@@ -140,7 +164,7 @@ fn a_start_in_the_tray_shows_no_window(cx: &mut TestAppContext) {
             show_first(tray, listed, Rc::new(move || seen.set(seen.get() + 1)), cx)
         });
         cx.foreground_executor().block_test(first);
-        cx.executor().advance_clock(std::time::Duration::from_secs(1));
+        cx.executor().advance_clock(Duration::from_secs(1));
         cx.run_until_parked();
         assert_eq!(shown.get(), times, "in the tray: {tray}");
     }

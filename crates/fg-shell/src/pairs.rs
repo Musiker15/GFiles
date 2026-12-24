@@ -1,106 +1,70 @@
 //! The panes of a tab. In Files a tab has one or two of its own (`Views/ShellPanesPage.xaml.cs`); Glint tiles any number
-//! of folders in one (`glint_explorer`'s `explorer/sets.rs`), of which GFiles has two. This says which are drawn, and
-//! does what the commands for them do.
+//! of folders in one (`glint_explorer`'s `explorer/sets.rs`), of which GFiles has up to [`MOST`]. This says which are
+//! drawn, and does what the commands for them do.
 //!
 //! A pane has a number while it is on screen, which says nothing about where it is: with the first one closed, number 1
-//! is the only one. What needs the first and the second asks [`shown`].
+//! is the only one. What needs them in order asks [`shown`].
 
-use fg_views::split::SplitEvent;
+use fg_views::split::{SeamEvent, fits};
 use glint_explorer::explorer::{self, Explorer};
 use glint_kit::kit::prelude::*;
-use glint_model::mosaic::{self, Arrangement, Mosaic, Rect, Room, Side, Spot};
+use glint_model::mosaic::{self, Arrangement, Mosaic, Side, Spot};
 
 /// Up to this width a window has room for one pane (`Constants.cs:81`, `MultiplePaneWidthThreshold`).
 const ONE_PANE_UP_TO: Pixels = px(750.);
+/// More in one tab are too small to work in, even on a big screen.
+pub(crate) const MOST: usize = 6;
 
-/// Whether the window has room for two panes.
+/// Whether the window has room for more than one pane.
 pub(crate) fn has_room(window: &Window) -> bool {
     window.viewport_size().width > ONE_PANE_UP_TO
 }
 
-/// The panes that are drawn.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct Shown {
-    /// The first one's number and the second one's, in reading order.
-    pub(crate) panes: [Option<usize>; 2],
-    /// Which of them has the keyboard.
-    pub(crate) active: usize,
-    /// Side by side ([`Axis::Horizontal`]; Files calls it split vertically), or one over the other.
-    pub(crate) axis: Axis,
-    /// How much of the room the first one has, 0 to 1.
-    pub(crate) share: f32,
-}
-
-/// The active tab's panes: both, or only the one with the keyboard where there is no room (`wide`), or it was given the
-/// whole room.
-pub(crate) fn shown(wide: bool, cx: &App) -> Shown {
+/// The active tab's panes as they are drawn: all, or only the one with the keyboard where there is no room (`wide`), or
+/// it was given the whole room.
+pub(crate) fn shown(wide: bool, cx: &App) -> Mosaic<usize> {
     let e = explorer::explorer(cx).read(cx);
-    let (here, mosaic) = (e.active_pane(), e.mosaic());
-    let order = mosaic.panes();
-    let [first, second, ..] = order[..] else {
-        return only(here);
-    };
-    if !wide || mosaic.zoomed().is_some() {
-        return only(here);
-    }
-    Shown {
-        panes: [Some(first), Some(second)],
-        active: usize::from(here != first),
-        axis: axis_of(mosaic, first),
-        share: mosaic.share_of(first).unwrap_or(0.5),
+    let mosaic = e.mosaic();
+    if wide && mosaic.zoomed().is_none() && mosaic.count() > 1 {
+        mosaic.clone()
+    } else {
+        Mosaic::of(e.active_pane())
     }
 }
 
-fn only(pane: usize) -> Shown {
-    Shown {
-        panes: [Some(pane), None],
-        active: 0,
-        axis: Axis::Horizontal,
-        share: 0.5,
-    }
-}
-
-fn axis_of(mosaic: &Mosaic<usize>, first: usize) -> Axis {
-    match mosaic.along(first).map(Side::axis) {
-        Some(mosaic::Axis::Column) => Axis::Vertical,
-        _ => Axis::Horizontal,
-    }
-}
-
-/// Tells the explorer how many panes the window has room for: what is opened beside a folder where there is room for one
-/// gets a tab.
+/// Tells the explorer how many panes the window has room for: what is opened beside a folder where there is none for
+/// another one gets a tab.
 pub(crate) fn make_room(wide: bool, cx: &mut App) {
-    explorer::explorer(cx).update(cx, |e, _| e.set_most_panes(if wide { 2 } else { 1 }));
+    explorer::explorer(cx).update(cx, |e, _| e.set_most_panes(if wide { MOST } else { 1 }));
 }
 
-/// Two panes in the active tab, arranged along `axis`; with two there already, only arranged so.
+/// One pane more, beside the one with the keyboard along `axis`. As in Files, two panes that are arranged the other way
+/// are only arranged this way first.
 pub(crate) fn split(axis: Axis, window: &Window, cx: &mut App) {
     if !has_room(window) {
         return;
     }
     explorer::explorer(cx).update(cx, |e, cx| {
-        let here = e.active_pane();
-        if !e.is_split() {
-            let side = match axis {
-                Axis::Horizontal => Side::End,
-                Axis::Vertical => Side::Bottom,
-            };
-            e.tile_folder(e.current_location().clone(), &Spot::Beside(here, side), cx);
-            return;
-        }
-        let mut mosaic = e.mosaic().clone();
-        let Some(&first) = mosaic.panes().first() else { return };
-        if axis_of(&mosaic, first) == axis {
-            return;
-        }
-        let share = mosaic.share_of(first).unwrap_or(0.5);
-        let how = match axis {
-            Axis::Horizontal => Arrangement::Columns,
-            Axis::Vertical => Arrangement::Rows,
+        let (way, how, side) = match axis {
+            Axis::Horizontal => (mosaic::Axis::Row, Arrangement::Columns, Side::End),
+            Axis::Vertical => (mosaic::Axis::Column, Arrangement::Rows, Side::Bottom),
         };
-        mosaic.arrange(how, None);
-        mosaic.set_share_of(first, share);
-        e.set_mosaic(mosaic, cx);
+        let mut mosaic = e.mosaic().clone();
+        let panes = mosaic.panes();
+        if let [first, _] = panes[..]
+            && mosaic.along(first).map(Side::axis) != Some(way)
+        {
+            let share = mosaic.share_of(first).unwrap_or(0.5);
+            mosaic.arrange(how, None);
+            mosaic.set_share_of(first, share);
+            e.set_mosaic(mosaic, cx);
+            return;
+        }
+        let spot = Spot::Beside(e.active_pane(), side);
+        // One more than there is room for would be a tab of its own, which nobody asked for.
+        if panes.len() < MOST && fits(mosaic, &spot, cx) {
+            e.tile_folder(e.current_location().clone(), &spot, cx);
+        }
     });
 }
 
@@ -131,37 +95,25 @@ pub(crate) fn compare(window: &Window, cx: &mut App) {
     }
 }
 
-/// The seam between the active tab's panes was moved.
-pub(crate) fn on_seam(event: SplitEvent, cx: &mut App) {
-    /// A room to say the share in.
-    const ROOM: Room = Room {
-        rect: Rect {
-            x: 0.,
-            y: 0.,
-            w: 1.,
-            h: 1.,
-        },
-        gap: 0.,
-        least: 0.,
-        rtl: false,
-    };
-    explorer::explorer(cx).update(cx, |e, cx| {
-        let Some(seam) = e.mosaic().laid(&ROOM).seams.first().map(|at| at.seam.clone()) else {
-            return;
-        };
-        match event {
-            SplitEvent::Dragged(share) => e.drag_seam(&seam, share, &ROOM, cx),
-            SplitEvent::Evened => e.even_out_seam(&seam, cx),
-            SplitEvent::Released => e.seam_released(cx),
-        }
+/// A seam between the active tab's panes was moved.
+pub(crate) fn on_seam(event: SeamEvent, cx: &mut App) {
+    explorer::explorer(cx).update(cx, |e, cx| match event {
+        SeamEvent::Dragged { seam, to, room } => e.drag_seam(&seam, to, &room, cx),
+        SeamEvent::Evened(seam) => e.even_out_seam(&seam, cx),
+        SeamEvent::Released => e.seam_released(cx),
     });
 }
 
-/// Closes the pane with the keyboard, or the other one. The one that stays is the tab's.
+/// Closes the pane with the keyboard, or all the others. The one that stays last is the tab's.
 pub(crate) fn close(active: bool, cx: &mut App) {
     explorer::explorer(cx).update(cx, |e, cx| {
         let here = e.active_pane();
-        let Some(other) = e.other_pane(here) else { return };
-        e.close_pane(if active { here } else { other }, cx);
+        let gone = if active { vec![here] } else { e.on_screen() };
+        for pane in gone.into_iter().filter(|pane| active || *pane != here) {
+            // The last one is the tab.
+            if e.is_split() {
+                e.close_pane(pane, cx);
+            }
+        }
     });
 }
