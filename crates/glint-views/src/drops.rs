@@ -4,6 +4,9 @@
 //! says what the drop does, by File Explorer's rule). Glint's drop target (`platform::dragdrop`) shows Windows' cursor and
 //! drag picture; this module turns its events into GPUI's, and carries the view's answer back.
 
+#[cfg(any(test, feature = "test-support"))]
+pub use crate::components::file_list::pointer::STARTED;
+pub use crate::components::file_list::pointer::{Dragging, start_drag};
 use crate::explorer::DropAction;
 use crate::platform::dragdrop::{
     Answer, DropAnswers, DropEffect, DropEvent, DropPlace, Under, drive_of_all, effect_for,

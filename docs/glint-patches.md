@@ -93,6 +93,7 @@ merged, everything on this list has to be carried forward.
 | 83 | glint-views | `components/settings/mod.rs` | The rows for File Explorer are public in the settings (`SettingsView::integration`) | GFiles hears when Win+E was given to it or back | no |
 | 84 | glint-explorer | `explorer/basket.rs` | Adding to the basket and taking out of it looks each path up once, and many can be taken out together (`take_from_basket`) | Every path was compared with every other: a few thousand files took seconds | no |
 | 85 | glint-explorer | `platform/dragdrop.rs` | A drop on a place that keeps no files is never a move | With Shift held, the program they came from was told that they were moved and may delete them | no |
+| 86 | glint-views | `drops.rs`, `components/file_list/pointer.rs` | Dragging files out is public (`drops::start_drag`) | GFiles' Shelf does it too | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

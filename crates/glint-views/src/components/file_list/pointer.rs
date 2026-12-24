@@ -118,24 +118,25 @@ impl Tracker {
 }
 
 /// The future of a drag that ends when the shell's drag loop does.
-pub(crate) type Dragging = Pin<Box<dyn Future<Output = Result<DragEnd, DragError>>>>;
+pub type Dragging = Pin<Box<dyn Future<Output = Result<DragEnd, DragError>>>>;
 
 /// Starts dragging `paths` out of the window, offering what `offer` says. `platform::dragdrop` posts the modal loop
 /// to the window's message pump itself.
 #[cfg(not(any(test, feature = "test-support")))]
-pub(crate) fn start_drag(cx: &App, paths: Vec<PathBuf>, offer: Offer) -> Dragging {
+pub fn start_drag(cx: &App, paths: Vec<PathBuf>, offer: Offer) -> Dragging {
     Box::pin(dragdrop::start_drag_out(cx, crate::core_bridge::MAIN, paths, offer))
 }
 
 thread_local! {
     /// Tests only: the drags that were started, each with what it offered, in place of the shell's drag loop.
     #[cfg(any(test, feature = "test-support"))]
-    pub(crate) static STARTED: std::cell::RefCell<Vec<(Vec<PathBuf>, Offer)>> =
+    pub static STARTED: std::cell::RefCell<Vec<(Vec<PathBuf>, Offer)>> =
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
+/// As in the app, noted in [`STARTED`].
 #[cfg(any(test, feature = "test-support"))]
-pub(crate) fn start_drag(_: &App, paths: Vec<PathBuf>, offer: Offer) -> Dragging {
+pub fn start_drag(_: &App, paths: Vec<PathBuf>, offer: Offer) -> Dragging {
     STARTED.with(|started| started.borrow_mut().push((paths, offer)));
     Box::pin(async { Ok(DragEnd::Dropped(dragdrop::DropEffect::Copy)) })
 }
