@@ -134,6 +134,8 @@ pub(super) struct Line {
 /// One read to make.
 struct Batch {
     asks: Vec<Ask>,
+    /// How often the app's own properties had changed when it began.
+    own: u64,
     /// It is a folder's rest.
     whole: bool,
     stop: Arc<AtomicBool>,
@@ -386,6 +388,7 @@ impl RowFacts {
         }
         Some(Batch {
             asks,
+            own: line.own_changed,
             whole,
             stop,
             source: self.source.clone(),
@@ -397,6 +400,14 @@ impl RowFacts {
     fn props_arrived(&mut self, batch: Batch, read: Vec<Said>, cx: &mut Context<Self>) {
         let mut read = read.into_iter();
         let mut changed = false;
+        // The app's own changed while they were read: this may be what they said before.
+        let late = batch.own != self.props.own_changed;
+        let own: Vec<PropId> = batch.asks.first().map_or_else(Vec::new, |ask| ask.props.clone());
+        let own: Vec<PropId> = own
+            .into_iter()
+            .filter(|id| glint_core::props::own(*id).is_some())
+            .collect();
+        let again = late && !own.is_empty();
         for ask in batch.asks {
             let said = read.next();
             let Some(store) = self.stores.get_mut(&ask.folder) else {
@@ -409,7 +420,14 @@ impl RowFacts {
             said.resize(ask.props.len(), None);
             changed |= said.iter().any(Option::is_some);
             Store::trim(store);
-            store.props.keep(ask.path, ask.modified, &ask.props, said);
+            store.props.keep(ask.path.clone(), ask.modified, &ask.props, said);
+            if again && let Some(read) = store.props.read.get_mut(&ask.path) {
+                read.stale.clone_from(&own);
+            }
+        }
+        if again {
+            self.props.own_changed += 1;
+            changed = true;
         }
         if changed {
             cx.notify();
