@@ -2,7 +2,7 @@
 //! for that end and brings the tabs back.
 
 use crate::compact;
-use crate::{NAME, notices};
+use crate::{NAME, notices, updates};
 use fg_views::closing;
 use fg_views::properties::when_saved;
 use glint_explorer::core_bridge;
@@ -72,7 +72,10 @@ pub(crate) fn end_and(launch: fn() -> std::io::Result<()>, window: &mut Window, 
 /// Quits once the next one runs. Without it the app stays.
 fn leave(launch: fn() -> std::io::Result<()>, cx: &mut App) {
     match launch() {
-        Ok(()) => cx.quit(),
+        Ok(()) => {
+            updates::not_this_time(cx);
+            cx.quit();
+        }
         Err(error) => {
             let note = Notification::error(error.to_string()).title(t!("Couldn't start {app} again", app = NAME));
             // Not in the middle of the window's own update.

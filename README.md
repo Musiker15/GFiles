@@ -39,7 +39,7 @@ cargo run -p fg-app
 The first build takes several minutes. GFiles then opens on its home page; `cargo run -p fg-app -- C:\Windows` opens a
 folder instead. It keeps its settings in a folder of its own, so an installed Glint isn't touched.
 
-To keep it, install it with [PowerShell 7](https://learn.microsoft.com/powershell/). No administrator rights needed:
+To keep what you built, install it with [PowerShell 7](https://learn.microsoft.com/powershell/). No administrator rights needed:
 
 ```powershell
 pwsh scripts/install.ps1             # builds it, then adds it to the Start menu
@@ -57,8 +57,11 @@ pwsh scripts/install.ps1 -Uninstall  # takes it off again, and keeps your settin
 | Every action of Files, and whether GFiles has it | [docs/feature-parity.md](docs/feature-parity.md) |
 | Speed compared with Glint, and known gaps | [docs/stage-2d-check.md](docs/stage-2d-check.md), [docs/roadmap.md](docs/roadmap.md) |
 | Taking over tags and settings from Files | [docs/import-from-files.md](docs/import-from-files.md) |
+| A copy on a stick that keeps its settings beside it | [docs/portable.md](docs/portable.md) |
 | Win+E, opening folders, and what that changes in the registry | [docs/explorer-integration.md](docs/explorer-integration.md) |
+| How it updates itself, and how a release is made | [docs/architecture/updates.md](docs/architecture/updates.md), [docs/releasing.md](docs/releasing.md) |
 | What we changed in Glint's crates, and why | [docs/glint-patches.md](docs/glint-patches.md) |
+| What changed in each version | [CHANGELOG.md](CHANGELOG.md) |
 | Building, testing and finding your way around the code | [CONTRIBUTING.md](CONTRIBUTING.md), [docs/development.md](docs/development.md) |
 
 What GFiles does is described in [docs/features.md](docs/features.md). Some parts have a page of their own, for example

@@ -1,35 +1,30 @@
-// Drafts the notes for the release of the workspace's version (the root Cargo.toml's): what's new by area, what's
-// faster and what's fixed since the release before it, from the commits' subjects by git-cliff (cliff.toml), into
-// release/v<version>/notes.md. The release workflow puts them on the draft release, where they are edited.
+// Writes the notes of a release into release/v<version>/notes.md: the version's section of CHANGELOG.md, and where every
+// change is. The release workflow puts them on the draft release.
 //
-// Usage: npm run notes    (needs git-cliff: winget install orhun.git-cliff)
+// Usage: npm run notes [-- --check]
+//   --check   only says whether CHANGELOG.md has the section
 
-import { spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { REPO, root, workspaceVersion } from "./lib/project.mjs";
+import { REPO, appVersion, root } from "./lib/project.mjs";
 
-const fail = (message) => {
-    console.error(`✗ ${message}`);
+const version = appVersion();
+const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").replaceAll("\r\n", "\n");
+// "## 0.1.0", with or without a date after it, up to the version before.
+const sections = changelog.split(/^## /m).slice(1);
+const at = sections.findIndex((section) => section.split(/[\s:]/, 1)[0] === version);
+const words = at < 0 ? "" : sections[at].slice(sections[at].indexOf("\n")).trim();
+if (!words) {
+    console.error(`✗ CHANGELOG.md says nothing about ${version}.`);
     process.exit(1);
-};
-const git = (...args) => spawnSync("git", args, { cwd: root, encoding: "utf8" });
-
-const version = workspaceVersion();
-const tag = `v${version}`;
-// A version already released behind HEAD hasn't been bumped for the next one yet.
-const tagged = git("rev-parse", "--verify", "--quiet", `refs/tags/${tag}^{commit}`).stdout.trim();
-if (tagged && tagged !== git("rev-parse", "HEAD").stdout.trim()) fail(`${tag} is already released: raise the version in Cargo.toml first.`);
-// The release before this one: the newest version tag behind HEAD, other than this version's own.
-const previous = git("describe", "--tags", "--abbrev=0", "--match", "v[0-9]*", "--exclude", tag, "HEAD").stdout.trim();
-if (!previous) fail(`No release before ${tag} was found behind HEAD.`);
-
-const cliff = spawnSync("git-cliff", ["--config", join(root, "cliff.toml"), "--tag", tag, `${previous}..HEAD`], { cwd: root, encoding: "utf8" });
-if (cliff.error) fail(cliff.error.code === "ENOENT" ? "git-cliff isn't installed: winget install orhun.git-cliff" : cliff.error.message);
-if (cliff.status) fail(cliff.stderr.trim());
-const notes = `${cliff.stdout.trim()}\n\n**Every change**: ${REPO}/compare/${previous}...${tag}\n`;
-const out = join(root, "release", tag);
+}
+if (process.argv.includes("--check")) {
+    console.log(`✓ CHANGELOG.md has a section about ${version}.`);
+    process.exit(0);
+}
+const before = sections[at + 1]?.split(/[\s:]/, 1)[0];
+const notes = before ? `${words}\n\n**Every change**: ${REPO}/compare/v${before}...v${version}\n` : `${words}\n`;
+const out = join(root, "release", `v${version}`);
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, "notes.md"), notes);
-console.log(notes);
-console.log(`✓ release/${tag}/notes.md drafts what changed since ${previous}.`);
+console.log(`${notes}\n✓ release/v${version}/notes.md`);

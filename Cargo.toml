@@ -1,7 +1,7 @@
 # Glint: a file explorer for Windows, in Rust on GPUI.
 [workspace]
 resolver = "3"
-members = ["crates/glint-model", "crates/glint-query", "crates/glint-num", "crates/glint-win", "crates/glint-core", "crates/glint-kit", "crates/glint-explorer", "crates/glint-views", "crates/glint-ui", "crates/glint", "crates/glint-index", "crates/fg-theme", "crates/fg-app", "crates/fg-views", "crates/fg-shell", "crates/fg-import", "crates/fg-properties", "crates/fg-actions", "crates/fg-git"]
+members = ["crates/glint-model", "crates/glint-query", "crates/glint-num", "crates/glint-win", "crates/glint-core", "crates/glint-kit", "crates/glint-explorer", "crates/glint-views", "crates/glint-updater", "crates/glint-ui", "crates/glint", "crates/glint-index", "crates/fg-theme", "crates/fg-app", "crates/fg-views", "crates/fg-shell", "crates/fg-import", "crates/fg-properties", "crates/fg-actions", "crates/fg-git"]
 exclude = ["vendor", "crates/glint-index/fuzz"]
 
 [workspace.package]
@@ -111,6 +111,8 @@ codegen-units = 1
 codegen-units = 1
 [profile.release.package.glint-views]
 codegen-units = 1
+[profile.release.package.glint-updater]
+codegen-units = 1
 [profile.release.package.glint-ui]
 codegen-units = 1
 [profile.release.package.glint-core]
@@ -129,6 +131,8 @@ debug-assertions = true
 [profile.profiling.package.glint-explorer]
 debug-assertions = true
 [profile.profiling.package.glint-views]
+debug-assertions = true
+[profile.profiling.package.glint-updater]
 debug-assertions = true
 [profile.profiling.package.glint-ui]
 debug-assertions = true

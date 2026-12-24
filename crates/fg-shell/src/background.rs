@@ -95,6 +95,14 @@ pub(crate) fn quit(cx: &mut App) {
     }
 }
 
+/// Ends the app for an update, which was asked about before (`updates::confirm`).
+pub(crate) fn quit_for_update(cx: &mut App) {
+    if let Some(hwnd) = MAIN.get() {
+        compact::save_place(*hwnd);
+    }
+    cx.quit();
+}
+
 /// What the icon and the key of quick search ask of GPUI, from outside it.
 enum Asks {
     Search,

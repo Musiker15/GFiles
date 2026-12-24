@@ -31,7 +31,11 @@ fn the_count_leaves_out_what_a_switch_hides(cx: &mut TestAppContext) {
             let line = window.find(("fg-status", 0usize));
             line.label().map(ToOwned::to_owned)
         });
-        assert_eq!(label.as_deref(), Some(said));
+        // Another test may have asked for Windows' decimal sign.
+        assert_eq!(
+            label.map(|label| label.replace(",0 KB", ".0 KB")).as_deref(),
+            Some(said)
+        );
     }
 }
 

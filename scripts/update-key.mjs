@@ -1,4 +1,4 @@
-// The update key, for the scripts that sign with it (release.mjs, msix.mjs, sign-service.mjs): the key in
+// The update key, for the script that signs with it (release.mjs): the key in
 // TAURI_SIGNING_PRIVATE_KEY (the key itself, or the path to it; TAURI_SIGNING_PRIVATE_KEY_PATH works too) and
 // its password in TAURI_SIGNING_PRIVATE_KEY_PASSWORD, exactly as `tauri signer sign` took them, so the key and
 // the variables the maintainer already has keep working. The signing itself is scripts/lib/minisign.mjs, Node's
@@ -6,6 +6,7 @@
 // one and the variable isn't set) and checks the two go together, before anything is built with them.
 
 import { spawnSync } from "node:child_process";
+import { KEY_PLACE } from "./lib/project.mjs";
 import { isEncryptedKey, publicKeyText, secretKeyText, signFile, unlockSecretKey } from "./lib/minisign.mjs";
 
 /** The key (or its path) the environment names. */
@@ -45,7 +46,7 @@ export function unlockUpdateKey({ expectedPublicKey } = {}) {
         unlocked = unlockSecretKey(text, process.env.TAURI_SIGNING_PRIVATE_KEY_PASSWORD ?? "");
     }
     if (expectedPublicKey && publicKeyText(unlocked) !== expectedPublicKey.trim()) {
-        throw new Error("this private key isn't the one that goes with the app's public key (crates/glint-index/update-pubkey.txt)");
+        throw new Error(`this private key isn't the one that goes with the app's public key (${KEY_PLACE})`);
     }
     return unlocked;
 }

@@ -626,10 +626,21 @@ fn start_updater(cx: &mut App, in_tray: bool) {
         quit: Rc::new(quit),
         // A restart nobody asked for waits for these.
         busy: Rc::new(copying),
+        main_window,
+        reveal: reveal_main,
+        open_about: |window, cx| {
+            crate::components::settings::open_at(window, cx, Some(crate::components::settings::ABOUT));
+        },
     };
-    let source = crate::updater::http_source(glint_core::tools::install_tls_provider);
     let auto = state::settings(cx).app.auto_update;
-    let updater = crate::updater::init(cx, source, hooks, in_tray, auto);
+    let updater = crate::updater::init(
+        cx,
+        crate::updater::GLINT,
+        glint_core::tools::install_tls_provider,
+        hooks,
+        in_tray,
+        auto,
+    );
     cx.subscribe(&updater, |_, event, cx| {
         if let Some(main) = main_window(cx) {
             // The main window is gone only as Glint quits, with no one left to tell.

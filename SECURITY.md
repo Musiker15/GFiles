@@ -14,7 +14,9 @@ If the problem is in Glint's code (`crates/glint-*`) and also happens in Glint i
 File operations, archives, previews, the bundled tools and the opt-in instant search service are Glint's code.
 [docs/security.md](docs/security.md#whats-in-scope) explains how each of them is protected.
 
-GFiles has no updater, isn't signed and isn't in the Microsoft Store.
+An update is installed only with our signature on it, made with a key that is in no repository
+([docs/architecture/updates.md](docs/architecture/updates.md)). The programs themselves aren't code-signed yet, and GFiles
+isn't in the Microsoft Store.
 
 The instant search service is the same Windows service that an installed Glint uses. Turning it on or off in GFiles does
 so for both.

@@ -20527,6 +20527,22 @@ msgstr "Aus Files übernommene Einstellungen rückgängig machen"
 msgid "The layouts of folders too. Tags stay, and so does what you changed since then"
 msgstr "Auch die Layouts von Ordnern. Tags bleiben, ebenso alles, was Sie seitdem geändert haben"
 
+#: crates/fg-*
+msgid "This version doesn't look for updates yet"
+msgstr "Diese Version sucht noch nicht nach Updates"
+
+#: crates/fg-*
+msgid "Install the update now?"
+msgstr "Update jetzt installieren?"
+
+#: crates/fg-*
+msgid "The other windows of Glint are closed too, and a copy, a move or a delete that still runs stops where it is."
+msgstr "Auch die anderen Fenster von Glint werden geschlossen. Was dort noch kopiert, verschoben oder gelöscht wird, bricht ab."
+
+#: crates/fg-*
+msgid "A copy, a move or a delete is still running, and installing the update stops it where it is."
+msgstr "Es wird noch etwas kopiert, verschoben oder gelöscht. Wenn Sie das Update jetzt installieren, bricht der Vorgang ab."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

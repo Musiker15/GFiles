@@ -1,20 +1,20 @@
-// Draws the installer's artwork (crates/glint/installer/art): the picture beside the welcome and finish
+// Draws the installer's artwork (crates/fg-app/installer/art): the picture beside the welcome and finish
 // pages and the one in every other page's header, at each common scaling from 100% to 300%, so neither
-// is stretched (installer/look.nsh picks the one for the screen). Edge draws each from the HTML
-// below, with the logo from crates/glint/installer/logo.svg; Windows' System.Drawing then makes the 24-bit
+// is stretched (installer.nsi picks the one for the screen). Edge draws each from the HTML
+// below, with the logo from assets/logo/GFiles.svg; Windows' System.Drawing then makes the 24-bit
 // BMPs that NSIS takes.
 //
-// Usage: node scripts/installer-art.mjs [--out <folder>]    (the folder defaults to crates/glint/installer/art)
+// Usage: node scripts/installer-art.mjs [--out <folder>]    (the folder defaults to crates/fg-app/installer/art)
 
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { root } from "./lib/project.mjs";
+import { APP, root } from "./lib/project.mjs";
 
 const args = process.argv.slice(2);
-const out = args.includes("--out") ? resolve(args[args.indexOf("--out") + 1]) : join(root, "crates", "glint", "installer", "art");
+const out = args.includes("--out") ? resolve(args[args.indexOf("--out") + 1]) : join(root, "crates", "fg-app", "installer", "art");
 const edge = ["ProgramFiles(x86)", "ProgramFiles"].map((v) => join(process.env[v] ?? "", "Microsoft", "Edge", "Application", "msedge.exe")).find(existsSync);
 if (!edge) throw new Error("Microsoft Edge wasn't found");
 
@@ -33,26 +33,25 @@ const SIZES = {
     300: { sidebar: [545, 1158], header: [500, 210] },
 };
 
-const logo = `data:image/svg+xml;base64,${readFileSync(join(root, "crates", "glint", "installer", "logo.svg")).toString("base64")}`;
+const logo = `data:image/svg+xml;base64,${readFileSync(join(root, "assets", "logo", "GFiles.svg")).toString("base64")}`;
 const font = "font-family: 'Segoe UI Variable Display', 'Segoe UI', sans-serif;";
 
 // Each is drawn in a box of the picture's size (Edge's window can be wider than asked).
 const box = (w, h, style, content) => `<body style="margin: 0; overflow: hidden; background: #fff">
 <div style="width: ${w}px; height: ${h}px; overflow: hidden; box-sizing: border-box; ${font} ${style}">${content}</div></body>`;
 
-/** The welcome and finish pages' picture: the logo glowing on Glint's dark purple, its name and what it is. */
+/** The welcome and finish pages' picture: the logo glowing on a dark green, and its name. The words are in the language of the setup, so none is in here. */
 const sidebar = (w, h) => box(w, h, `
-    background: radial-gradient(circle at 50% ${h * 0.215 + w * 0.25}px, rgb(236 72 153 / 0.32), rgb(236 72 153 / 0) ${w * 0.6}px),
-        linear-gradient(172deg, #2f1247 0%, #1f0c31 55%, #140720 100%);
+    background: radial-gradient(circle at 50% ${h * 0.215 + w * 0.25}px, rgb(31 192 138 / 0.28), rgb(31 192 138 / 0) ${w * 0.6}px),
+        linear-gradient(172deg, #0a4f3c 0%, #063a2c 55%, #04241c 100%);
     display: flex; flex-direction: column; align-items: center; padding-top: ${h * 0.215}px; color: #fff`, `
     <img src="${logo}" style="width: ${w * 0.5}px; height: ${w * 0.5}px; filter: drop-shadow(0 ${w * 0.02}px ${w * 0.06}px rgb(0 0 0 / 0.35))">
-    <div style="margin-top: ${w * 0.09}px; font-size: ${w * 0.215}px; font-weight: 600; letter-spacing: -0.01em; line-height: 1">Glint</div>
-    <div style="margin-top: ${w * 0.065}px; font-size: ${w * 0.074}px; line-height: 1.4; color: #dccbf2; text-align: center">The fast file explorer<br>for Windows</div>`);
+    <div style="margin-top: ${w * 0.09}px; font-size: ${w * 0.215}px; font-weight: 600; letter-spacing: -0.01em; line-height: 1">${APP}</div>`);
 
 /** The header's: the logo and the name, on MUI's white header. */
 const header = (w, h) => box(w, h, `background: #fff; display: flex; align-items: center; padding-left: ${h * 0.2}px`, `
     <img src="${logo}" style="width: ${h * 0.62}px; height: ${h * 0.62}px">
-    <div style="margin-left: ${h * 0.14}px; font-size: ${h * 0.4}px; font-weight: 600; letter-spacing: -0.01em; color: #1b1b1f">Glint</div>`);
+    <div style="margin-left: ${h * 0.14}px; font-size: ${h * 0.4}px; font-weight: 600; letter-spacing: -0.01em; color: #1b1b1f">${APP}</div>`);
 
 const work = mkdtempSync(join(tmpdir(), "glint-art-"));
 mkdirSync(out, { recursive: true });
@@ -79,6 +78,11 @@ const convert = pngs.map(([png, bmp, w, h]) =>
     `$i = [Drawing.Image]::FromFile('${png}'); $b = New-Object Drawing.Bitmap ${w}, ${h}, ([Drawing.Imaging.PixelFormat]::Format24bppRgb); ` +
     `$g = [Drawing.Graphics]::FromImage($b); $g.DrawImage($i, (New-Object Drawing.Rectangle 0, 0, ${w}, ${h})); $b.Save('${bmp}', [Drawing.Imaging.ImageFormat]::Bmp); $g.Dispose(); $b.Dispose(); $i.Dispose()`).join("\n");
 const ps = spawnSync("powershell", ["-NoProfile", "-Command", `Add-Type -AssemblyName System.Drawing\n${convert}`], { stdio: "inherit" });
-rmSync(work, { recursive: true, force: true });
+try {
+    rmSync(work, { recursive: true, force: true, maxRetries: 20, retryDelay: 250 });
+} catch (e) {
+    // Edge can hold its profile for a while after it drew the last one.
+    console.warn(`! ${work} is left: ${e.message}`);
+}
 if (ps.status) throw new Error("Couldn't write the BMPs");
 console.log(`Drew ${pngs.length} pictures into ${out}`);

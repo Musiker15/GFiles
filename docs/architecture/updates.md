@@ -1,8 +1,16 @@
-# How Glint updates itself
+# How GFiles updates itself
 
-GFiles has no updater yet ([roadmap](../roadmap.md)). This page is about the one in Glint, whose code is still in this repository because new versions of Glint are merged into it.
+GFiles has Glint's updater. It works the way a browser's does, so that nobody has to think about it. The code is `crates/glint-updater`, a crate that both programs use, and this page says "Glint" where it describes that code. What is GFiles' own is in `crates/fg-shell/src/updates.rs`:
 
-Glint updates itself the way a browser does, so that nobody has to think about it. The code is `crates/glint-ui/src/updater.rs` and the modules under `crates/glint-ui/src/updater/`. How a release is made is in [CONTRIBUTING.md](../development.md#releases).
+- **Where it looks.** `GFILES` names the releases of this repository, their `latest.json` and GFiles' version, which is that of `crates/fg-app` and `crates/fg-shell`. The version of the workspace is Glint's.
+- **The key.** `PUBLIC_KEY` is GFiles' own. While it is empty GFiles looks for nothing, and **Settings → Info** says so. [releasing.md](../releasing.md#the-update-key) says how to make it.
+- **Which copies install updates themselves.** Those with the setup program's `uninstall.exe` beside them. A copy that `scripts/install.ps1` built says that there is a newer version, and no more.
+- **What it asks first.** Glint waits for a running file operation. GFiles asks at once, since the setup closes every window (`confirm`). It also asks when another window is open, or when GFiles stands in for another program's Open or Save dialog, and nothing installs by itself meanwhile. Such a process holds a name with its id, by which the first one tells it from its own helpers (`has_a_window`).
+- **The helper for Win+E** runs all the time and is no reason to wait (`in_background`). The setup ends it and starts it again.
+- **Starting again.** When GFiles restarts itself, after a new language for example, a waiting update stays for the next time it quits.
+- **The service for instant search** is Glint's, and trusts only Glint's key. GFiles' build of it isn't signed for that, so a newer one is installed with one administrator approval ([instant-search.md](../instant-search.md)).
+
+How a release is made is in [releasing.md](../releasing.md).
 
 ## Finding a new version
 
@@ -38,6 +46,8 @@ Copies that are already installed rely on the feed, `PUBLIC_KEY`, the installer'
 
 ## What every release carries
 
+These are Glint's names. A release of GFiles has the same files under `GFiles`, at `https://github.com/Musiker15/GFiles/releases`, and neither the service's signatures nor anything for versions that never were GFiles'.
+
 Every installed copy, back to the Tauri builds of 0.9, finds and installs its updates through these. `scripts/release.mjs` makes them, and `scripts/verify-update.mjs` checks them the way Glint does.
 
 - **The feed**, at `https://github.com/shadijhade/glint/releases/latest/download/latest.json`. It holds `version`, `notes`, `pub_date` and `platforms."windows-x86_64"`, with a `signature` and a `url`.
@@ -50,7 +60,7 @@ A release also has `Glint-portable.zip`, for a portable Glint. The release workf
 
 ## The update key
 
-One minisign key signs the installer and the service. Its public half is in two places that must hold the same text: `PUBLIC_KEY` in `crates/glint-ui/src/updater.rs`, for Glint, and `crates/glint-index/update-pubkey.txt`, for the service. The private half is never in the repository: the release workflow signs with it from an encrypted Actions secret. Nobody can read a secret back from GitHub, so a copy of the key and its password has to be kept elsewhere, in a password manager.
+GFiles has a key of its own, which signs its installer ([releasing.md](../releasing.md#the-update-key)). This is how Glint does it. One minisign key signs the installer and the service. In Glint its public half is in two places that must hold the same text: `PUBLIC_KEY` in `crates/glint-updater/src/lib.rs`, for Glint, and `crates/glint-index/update-pubkey.txt`, for the service. The private half is never in the repository: the release workflow signs with it from an encrypted Actions secret. Nobody can read a secret back from GitHub, so a copy of the key and its password has to be kept elsewhere, in a password manager.
 
 If the key is lost or leaks, the next release needs a new one, and everyone has to download that release by hand, because an installed copy trusts only the key it was built with.
 
@@ -72,4 +82,4 @@ The model takes the network as a `Source`, its calls into Windows as a `Launcher
 
 In a debug build, `GLINT_UPDATE_DRY_RUN=<version>` makes the updater act as the setup program's copy of that version, with the real feed, download, signature check and notices. It starts nothing, and prints what it would have run.
 
-`startup.rs` calls `init` before the first state write, hands the model's events to `show` in the main window, calls `on_quit` from `on_app_quit` and `Updater::set_auto` when the setting changes. Its `confirm_quit_for_update` is `Hooks::confirm_quit`, which runs the model's callback on yes and drops it on no. The version asked about keeps its place until one of the two happens. The workspace calls `window_active` when a window comes to the front, and the toolbar draws `update_button`.
+In Glint, `startup.rs` calls `init` before the first state write, hands the model's events to `show` in the main window, calls `on_quit` from `on_app_quit` and `Updater::set_auto` when the setting changes. Its `confirm_quit_for_update` is `Hooks::confirm_quit`, which runs the model's callback on yes and drops it on no. The version asked about keeps its place until one of the two happens. The workspace calls `window_active` when a window comes to the front, and the toolbar draws `update_button`. In GFiles `updates.rs` does all of that, and `window.rs` calls `window_active`.

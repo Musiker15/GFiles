@@ -69,10 +69,9 @@ Write commit subjects as `feat(sidebar): …`, `fix(home): …`, `docs: …` and
 
 ## Releases
 
-GFiles has no releases yet. The release, packages and store workflows in `.github/workflows/` are Glint's and build
-`Glint.exe`, so don't run them here. [docs/development.md](docs/development.md#releases) says what each of them does, and
-also how to [add or update a crate](docs/development.md#adding-or-updating-a-crate) and
-[update a bundled tool](docs/development.md#updating-a-bundled-tool).
+Only the maintainer makes them. [docs/releasing.md](docs/releasing.md) says how, and
+[docs/development.md](docs/development.md) how to [add or update a crate](docs/development.md#adding-or-updating-a-crate)
+and [update a bundled tool](docs/development.md#updating-a-bundled-tool).
 
 ## License
 

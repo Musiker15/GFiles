@@ -23,6 +23,8 @@ const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const VALUE: &str = "GFiles Win+E";
 /// There is one helper for each sign-in, by this name.
 const ONE: &str = r"Local\GFiles.WinE.Helper";
+/// The helper of a process id is known by this name with the id after it: installing an update ends it and starts it again.
+const EACH: &str = r"Local\GFiles.WinE.Helper.";
 /// How often the helper looks whether it is still wanted.
 const LOOKS: Duration = Duration::from_secs(4);
 
@@ -44,10 +46,21 @@ fn alone() -> Option<NamedMutex> {
     None
 }
 
+/// The name of the helper `process`, made here unless it is there already.
+fn named(process: u32) -> Option<NamedMutex> {
+    NamedMutex::create(&format!("{EACH}{process}")).ok()
+}
+
+/// Whether `process` is the helper: it has no window and nothing to lose.
+pub(crate) fn is_running_helper(process: u32) -> bool {
+    named(process).is_some_and(|name| name.existed())
+}
+
 /// Waits for Win+E until the helper isn't wanted any more. A press starts GFiles on the home page. One that runs has taken
 /// the key before this one, or gets the start like any other.
 pub fn run_helper() {
     let Some(_one) = alone() else { return };
+    let _mine = named(std::process::id());
     let Ok(exe) = std::env::current_exe() else { return };
     if !starts(RUN, &exe) {
         return;
@@ -218,6 +231,18 @@ mod tests {
         assert!(!is_helper(args(&[])));
         assert!(!is_helper(args(&["C:\\", "--win-e-helper"])));
         assert!(!is_helper(args(&["--win-e-helper", "C:\\"])));
+    }
+
+    #[test]
+    fn a_helper_is_known_by_its_process_while_it_runs() {
+        // Ids are multiples of four, so this is nobody's.
+        let process = u32::MAX - std::process::id();
+        assert!(!is_running_helper(process));
+        let runs = named(process);
+        assert!(is_running_helper(process));
+        assert!(!is_running_helper(process - 1));
+        drop(runs);
+        assert!(!is_running_helper(process));
     }
 
     #[test]

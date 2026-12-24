@@ -32,7 +32,7 @@ impl Drop for RunsOn {
 }
 
 /// Something is copied from now on, until the sender is dropped.
-fn copy(visual: &mut VisualTestContext, disk: &FakeDisk) -> async_channel::Sender<()> {
+pub(super) fn copy(visual: &mut VisualTestContext, disk: &FakeDisk) -> async_channel::Sender<()> {
     let held = disk.hold_ops();
     let (files, folder) = (vec!["C:\\x\\alpha.txt".into()], PathBuf::from("C:\\x\\docs"));
     visual.update(|_, cx| {

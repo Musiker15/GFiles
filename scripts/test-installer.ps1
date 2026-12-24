@@ -1,0 +1,150 @@
+#requires -Version 7
+<#
+.SYNOPSIS
+Installs a built setup for real, brings it up to date, and takes it off again, looking at what each step leaves.
+
+.DESCRIPTION
+Only for a PC that is thrown away afterwards: it installs into your account, ends every GFiles and changes what Win+E opens.
+CI runs it on its own machine for each pull request (.github/workflows/ci.yml). Elsewhere it wants -OnThisPC.
+
+.PARAMETER Setup
+The setup program (scripts/gpui-installer.mjs makes it).
+
+.PARAMETER OnThisPC
+Runs it even though this isn't CI.
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Setup,
+    [switch]$OnThisPC
+)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+if (-not ($env:GITHUB_ACTIONS -or $OnThisPC)) { throw 'This installs GFiles, changes Win+E and takes both off again. Run it in a virtual machine, with -OnThisPC.' }
+$Setup = (Resolve-Path -LiteralPath $Setup).Path
+
+$Uninstall = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\GFiles'
+$App = 'HKCU:\Software\Musiker15\GFiles'
+$Run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$HelperValue = 'GFiles Win+E'
+$WinE = 'HKCU:\Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}'
+$Default = Join-Path $env:LOCALAPPDATA 'Programs\GFiles'
+$Link = Join-Path ([Environment]::GetFolderPath('Programs')) 'GFiles.lnk'
+$Desktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'GFiles.lnk'
+$Files = 'GFiles.exe', 'rg.exe', 'fd.exe', 'glint-index.exe', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.md', 'THIRD_PARTY_CRATES.md', 'uninstall.exe', 'GFiles.install.json'
+
+$script:failed = 0
+function Assert([string]$What, [bool]$Holds) {
+    Write-Host "$($Holds ? '  ok    ' : '  FAILED') $What"
+    if (-not $Holds) { $script:failed++ }
+}
+function Get-Value([string]$Key, [string]$Name) {
+    $item = Get-Item -LiteralPath $Key -ErrorAction SilentlyContinue
+    if ($item) { $item.GetValue($Name) }
+}
+function Get-Running { @(Get-Process -Name GFiles -ErrorAction SilentlyContinue) }
+# Waits until it is so, for half a minute at most.
+function Wait-Until([scriptblock]$So) {
+    foreach ($i in 1..120) {
+        if (& $So) { return $true }
+        Start-Sleep -Milliseconds 250
+    }
+    $false
+}
+function Install([string]$Arguments) {
+    Write-Host "`nsetup $Arguments"
+    $done = Start-Process -FilePath $Setup -ArgumentList $Arguments -Wait -PassThru
+    Assert 'the setup ends with 0' ($done.ExitCode -eq 0)
+}
+function Assert-Installed([string]$Folder) {
+    $there = @(Get-ChildItem -LiteralPath $Folder -Force -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object)
+    Assert "$Folder has its files and no others: $($there -join ', ')" (-not (Compare-Object $there ($Files | Sort-Object)))
+    $mark = Get-Content -LiteralPath (Join-Path $Folder 'GFiles.install.json') -Raw | ConvertFrom-Json
+    Assert 'the list in the folder names them' (-not (Compare-Object ($mark.files | Sort-Object) ($Files | Where-Object { $_ -ne 'GFiles.install.json' } | Sort-Object)))
+    $version = (Get-Item (Join-Path $Folder 'GFiles.exe')).VersionInfo.ProductVersion
+    Assert "Windows lists version $version" ($version -and (Get-Value $Uninstall 'DisplayVersion') -eq $version)
+    Assert 'its uninstaller is this one' ((Get-Value $Uninstall 'UninstallString') -eq "`"$Folder\uninstall.exe`"")
+    Assert 'the folder is remembered' ((Get-Value $App '') -eq $Folder)
+}
+function Uninstall([string]$Folder) {
+    Write-Host "`nuninstall /S"
+    # It copies itself away and goes on from there, so this one ends at once.
+    Start-Process -FilePath (Join-Path $Folder 'uninstall.exe') -ArgumentList '/S' -Wait
+    Assert 'the folder is gone' (Wait-Until { -not (Test-Path -LiteralPath $Folder) })
+    Assert 'nothing runs any more' (Wait-Until { -not (Get-Running) })
+    Assert 'Windows lists it no more' (Wait-Until { -not (Test-Path -LiteralPath $Uninstall) })
+    Assert 'the shortcuts are gone' (-not (Test-Path -LiteralPath $Link) -and -not (Test-Path -LiteralPath $Desktop))
+    Assert 'its key is gone' (-not (Test-Path -LiteralPath $App))
+}
+
+if ((Test-Path -LiteralPath $Uninstall) -or (Test-Path -LiteralPath $Default)) { throw 'GFiles is installed here already.' }
+
+Install '/S'
+Assert-Installed $Default
+$target = (Test-Path -LiteralPath $Link) ? (New-Object -ComObject WScript.Shell).CreateShortcut($Link).TargetPath : ''
+Assert 'the Start menu opens it' ($target -eq (Join-Path $Default 'GFiles.exe'))
+Assert 'nobody asked for one on the desktop' (-not (Test-Path -LiteralPath $Desktop))
+Assert 'it starts by itself only where that was asked for' (-not (Get-Running))
+
+# As the settings leave it: Win+E is the app's, and a helper waits for the key.
+$exe = Join-Path $Default 'GFiles.exe'
+$helper = "`"$exe`" --win-e-helper"
+New-Item -Path "$WinE\shell\opennewwindow\command" -Force | Set-Item -Value "`"$exe`""
+Set-ItemProperty -LiteralPath $Run -Name $HelperValue -Value $helper
+Start-Process -FilePath $exe -ArgumentList '--win-e-helper'
+Start-Sleep -Seconds 6
+$first = Get-Running
+Assert 'the helper waits' ($first.Count -eq 1)
+
+# An update as the app starts it when it quits, and one that someone asked for.
+Remove-Item -LiteralPath $Link
+foreach ($arguments in '/S /UPDATE', '/P /UPDATE /R /ARGS') {
+    Install $arguments
+    Assert-Installed $Default
+    Assert 'a shortcut that was deleted stays away' (-not (Test-Path -LiteralPath $Link))
+    Assert 'Windows still starts the helper' ((Get-Value $Run $HelperValue) -eq $helper)
+    Assert 'the helper waits again, a new one' (Wait-Until { $now = Get-Running; $now -and -not ($now | Where-Object { $_.Id -in $first.Id }) })
+}
+Assert 'the app was started after it' (Wait-Until { (Get-Running | Where-Object { $_.MainWindowHandle -ne 0 }) })
+# It is still open: an update has to end it.
+Install '/S /UPDATE'
+Assert-Installed $Default
+Assert 'the open one was ended' (Wait-Until { -not (Get-Running | Where-Object { $_.MainWindowHandle -ne 0 }) })
+
+# Something that a setup which broke off left: the good one under another name, half of one under its own.
+Get-Running | Stop-Process -Force
+Assert 'nothing holds it' (Wait-Until { -not (Get-Running) })
+Rename-Item -LiteralPath $exe -NewName 'GFiles.exe.old'
+Set-Content -LiteralPath $exe -Value 'half'
+Install '/S /UPDATE'
+Assert-Installed $Default
+
+Uninstall $Default
+Assert 'Win+E is Windows'' again' (-not (Test-Path -LiteralPath $WinE))
+Assert 'no helper is started any more' ($null -eq (Get-Value $Run $HelperValue))
+Assert 'the settings stay' (Test-Path -LiteralPath (Join-Path $env:APPDATA 'dev.musiker15.gfiles'))
+
+# Another folder, which the next setup finds by itself.
+$other = Join-Path $env:LOCALAPPDATA 'Another place\GFiles'
+Install "/S /NS /D=$other"
+Assert-Installed $other
+Assert 'without a shortcut' (-not (Test-Path -LiteralPath $Link))
+# And back: the copy there goes, so that there is one.
+Install "/S /D=$Default"
+Assert-Installed $Default
+Assert 'the one before is gone' (-not (Test-Path -LiteralPath $other))
+Install "/S /NS /D=$other"
+Assert-Installed $other
+Assert 'there is one again' (-not (Test-Path -LiteralPath $Default))
+Set-Content -LiteralPath (Join-Path $other 'mine.txt') -Value 'mine'
+Install '/S /UPDATE'
+Assert 'it went to the same folder' ((Get-Value $App '') -eq $other -and -not (Test-Path -LiteralPath $Default))
+Start-Process -FilePath (Join-Path $other 'uninstall.exe') -ArgumentList '/S' -Wait
+Assert 'what someone put there stays, alone' (Wait-Until { (@(Get-ChildItem -LiteralPath $other -Force).Name -join ',') -eq 'mine.txt' })
+
+if ($script:failed) {
+    Write-Host "`n$($script:failed) of these don't hold." -ForegroundColor Red
+    exit 1
+}
+Write-Host "`nAll of it holds."

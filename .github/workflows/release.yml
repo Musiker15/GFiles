@@ -1,19 +1,23 @@
 name: Release
 run-name: "Release${{ inputs.dry-run && ' (dry run)' || '' }}"
 
-# Builds and signs the version in Cargo.toml and leaves it as a draft release (CONTRIBUTING.md, "Releases").
-# Publishing the draft creates its tag and starts packages.yml.
+# Builds the version in crates/fg-app/Cargo.toml and signs its update (docs/releasing.md). It runs only when someone starts
+# it, and as it stands it is a dry run. Without that it leaves a draft release, which nobody but the repository's people
+# sees. Publishing the draft is up to a person: that creates its tag, offers the version to every installed copy and starts
+# packages.yml.
 #
 #   plan    reads the version, and stops when it isn't newer than the latest release or the update key doesn't work
 #   ci      waits until ci.yml has passed on this commit
-#   build   builds Glint.exe and the instant search service, packs the installer and signs the update
-#   draft   attests where the installer was built and makes the draft, with notes from the commits
+#   build   builds GFiles.exe and the instant search service, packs the installer and signs the update
+#   draft   attests where the installer was built and makes the draft, with the version's notes from CHANGELOG.md
 #
 # Secrets:
 #
 #   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD   the update key, which every installed copy checks
 #                                                                   its updates with (docs/architecture/updates.md)
 #   SIGNPATH_API_TOKEN, SIGNPATH_ORGANIZATION_ID                    optional: Windows code signing by SignPath
+#
+# A dry run works without any of them. It then packs an installer that no installed copy would take as an update.
 
 on:
   workflow_dispatch:
@@ -21,7 +25,7 @@ on:
       dry-run:
         description: "Build and sign everything, but make no release"
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -57,43 +61,42 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry-run }}
         run: |
-          version=$(node -e "import('./scripts/lib/project.mjs').then((p) => console.log(p.workspaceVersion()))")
-          latest=$(gh release view --json tagName --jq '.tagName | ltrimstr("v")')
+          version=$(node -e "import('./scripts/lib/project.mjs').then((p) => console.log(p.appVersion()))")
+          # None before the first one.
+          latest=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName | ltrimstr("v")')
+          latest=${latest:-0.0.0}
           echo "version=$version" >> "$GITHUB_OUTPUT"
           if [ "$DRY_RUN" = true ]; then
             echo "::notice::Dry run of $version. The latest release is $latest."
-          elif [ "$GITHUB_REF" != refs/heads/master ]; then
-            echo "::error::Releases are made from master, not from $GITHUB_REF_NAME"
+          elif [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Releases are made from main, not from $GITHUB_REF_NAME"
             exit 1
           elif [ "$version" = "$latest" ] || [ "$(printf '%s\n' "$latest" "$version" | sort -V | tail -n 1)" != "$version" ]; then
-            echo "::error file=Cargo.toml::$version isn't newer than the latest release, $latest"
+            echo "::error file=crates/fg-app/Cargo.toml::$version isn't newer than the latest release, $latest"
             exit 1
           fi
 
-      # Now rather than after the build. The key has to be the one that installed copies trust.
+      # Now rather than after the build. The key has to be the one that the app was built to trust.
       - name: Check the update key
         env:
+          DRY_RUN: ${{ inputs.dry-run }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
+          if [ -z "$TAURI_SIGNING_PRIVATE_KEY" ] && [ "$DRY_RUN" = true ]; then
+            echo "::warning::TAURI_SIGNING_PRIVATE_KEY isn't set, so the update stays unsigned"
+            exit 0
+          fi
           node --input-type=module -e '
-            import { updatePubkey } from "./scripts/lib/project.mjs";
+            import { KEY_PLACE, updatePubkey } from "./scripts/lib/project.mjs";
             import { unlockUpdateKey } from "./scripts/update-key.mjs";
+            if (!updatePubkey()) throw new Error(`${KEY_PLACE} is empty: docs/releasing.md says how to make the key`);
             unlockUpdateKey({ expectedPublicKey: updatePubkey() });
           '
 
-      # People write these, so a stale one is a warning. The draft waits for a person anyway.
-      - name: Check what's new
+      - name: Check the notes
         if: ${{ !inputs.dry-run }}
-        env:
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          if ! grep -qF "**$VERSION**" README.md; then
-            echo "::warning file=README.md::What's new doesn't mention $VERSION"
-          fi
-          if [ "$(jq -r .whatsNew.version crates/glint/msix/listing.json)" != "$VERSION" ]; then
-            echo "::warning file=crates/glint/msix/listing.json::whatsNew isn't about $VERSION"
-          fi
+        run: node scripts/notes.mjs --check
 
   ci:
     needs: plan
@@ -124,8 +127,10 @@ jobs:
     timeout-minutes: 120
     env:
       VERSION: ${{ needs.plan.outputs.version }}
-      INSTALLER: Glint_${{ needs.plan.outputs.version }}_x64-setup.exe
+      INSTALLER: GFiles_${{ needs.plan.outputs.version }}_x64-setup.exe
       HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+      # A dry run of another branch stays unsigned: nobody has looked at that code yet.
+      HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' && github.ref == 'refs/heads/main' }}
     steps:
       # This job holds the signing secrets. Its actions are pinned to commits, and it uses no build cache, so nothing
       # that another run wrote can end up in a release.
@@ -156,19 +161,19 @@ jobs:
           choco install nsis --no-progress -y
           if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { throw "makensis.exe isn't where NSIS installs it" }
 
-      - name: Build Glint.exe and the instant search service
-        run: cargo build --release --locked -p glint -p glint-index
+      - name: Build GFiles.exe and the instant search service
+        run: cargo build --release --locked -p fg-app -p glint-index
 
       - name: Gather the programs
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\programs" | Out-Null
-          Copy-Item target\ui\release\Glint.exe, target\ui\release\glint-index.exe "$env:RUNNER_TEMP\programs"
+          Copy-Item target\ui\release\GFiles.exe, target\ui\release\glint-index.exe "$env:RUNNER_TEMP\programs"
 
       - name: Zip the programs for SignPath
         if: env.HAS_SIGNPATH == 'true'
         shell: pwsh
-        run: Compress-Archive -Path "$env:RUNNER_TEMP\programs\*" -DestinationPath "$env:RUNNER_TEMP\glint-binaries.zip"
+        run: Compress-Archive -Path "$env:RUNNER_TEMP\programs\*" -DestinationPath "$env:RUNNER_TEMP\gfiles-binaries.zip"
 
       - name: Upload the programs for SignPath
         id: upload-programs
@@ -176,7 +181,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: unsigned-binaries
-          path: ${{ runner.temp }}/glint-binaries.zip
+          path: ${{ runner.temp }}/gfiles-binaries.zip
           if-no-files-found: error
 
       - name: Sign the programs with SignPath
@@ -185,7 +190,7 @@ jobs:
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: "glint"
+          project-slug: "gfiles"
           signing-policy-slug: "release-signing"
           artifact-configuration-slug: "zip"
           github-artifact-id: ${{ steps.upload-programs.outputs.artifact-id }}
@@ -198,25 +203,19 @@ jobs:
         if: env.HAS_SIGNPATH == 'true'
         shell: pwsh
         run: |
-          Expand-Archive -Path "$env:RUNNER_TEMP\signed-programs\glint-binaries.zip" -DestinationPath "$env:RUNNER_TEMP\programs" -Force
+          Expand-Archive -Path "$env:RUNNER_TEMP\signed-programs\gfiles-binaries.zip" -DestinationPath "$env:RUNNER_TEMP\programs" -Force
           foreach ($program in Get-ChildItem "$env:RUNNER_TEMP\programs\*.exe") {
             $signature = Get-AuthenticodeSignature $program
             Write-Host "$($signature.Status)  $($program.Name)  $($signature.SignerCertificate.Subject)"
             if ($signature.Status -ne "Valid") { throw "Invalid Authenticode signature on $($program.Name)" }
           }
 
-      # The service's update signature covers the exact file that is packed, so it is made after any code signing.
-      # An installed service checks it before it takes this build (scripts/sign-service.mjs).
       - name: Pack the installer
         shell: pwsh
-        env:
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
-          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $programs = "$env:RUNNER_TEMP\programs"
-          node scripts/sign-service.mjs "$programs\glint-index.exe"
-          node scripts/gpui-installer.mjs --no-build --exe "$programs\Glint.exe" --service "$programs\glint-index.exe" --service-sig "$programs\glint-index.exe.sig" --service-signed --out "$env:RUNNER_TEMP\installer\$env:INSTALLER"
+          node scripts/gpui-installer.mjs --no-build --exe "$programs\GFiles.exe" --service "$programs\glint-index.exe" --out "$env:RUNNER_TEMP\installer\$env:INSTALLER"
 
       - name: Upload the installer for SignPath
         id: upload-installer
@@ -233,7 +232,7 @@ jobs:
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
-          project-slug: "glint"
+          project-slug: "gfiles"
           signing-policy-slug: "release-signing"
           artifact-configuration-slug: "exe"
           github-artifact-id: ${{ steps.upload-installer.outputs.artifact-id }}
@@ -252,11 +251,19 @@ jobs:
 
       # Writes the installer's update signature and latest.json, and checks them the way the app does.
       - name: Sign the update
+        if: env.HAS_KEY == 'true'
         shell: pwsh
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: node scripts/release.mjs --installer "$env:RUNNER_TEMP\installer\$env:INSTALLER"
+
+      - name: Take the installer as it is
+        if: env.HAS_KEY != 'true'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path "release\v$env:VERSION" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\installer\$env:INSTALLER" "release\v$env:VERSION"
 
       - name: Upload the release's files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -279,11 +286,9 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       TAG: v${{ needs.plan.outputs.version }}
     steps:
-      # All the history: the notes list what changed since the tag before.
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Setup Node.js
@@ -300,10 +305,10 @@ jobs:
       # The setup's own programs with the .portable file beside them (docs/portable.md). Made here and not in the build, as
       # it needs no key, only the setup as it is released.
       - name: Make the portable zip
-        run: node scripts/portable.mjs "dist/Glint_${VERSION}_x64-setup.exe"
+        run: node scripts/portable.mjs "dist/GFiles_${VERSION}_x64-setup.exe"
 
       # A signed record, kept by GitHub, that this workflow built these files from this commit. Anyone can check it:
-      # gh attestation verify <file> --repo shadijhade/glint
+      # gh attestation verify <file> --repo Musiker15/GFiles
       - name: Attest where the installer and the portable zip were built
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
@@ -311,26 +316,17 @@ jobs:
             dist/*.exe
             dist/*.zip
 
-      - name: Draft the notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CLIFF: git-cliff-2.14.2
-          SHA256: 24f397c733add5390fdceee3a2088588ab0d5f944ce00d34cb7029b888cf2db4
-        run: |
-          archive="$CLIFF-x86_64-unknown-linux-gnu.tar.gz"
-          gh release download "v${CLIFF#git-cliff-}" --repo orhun/git-cliff --pattern "$archive" --dir "$RUNNER_TEMP"
-          echo "$SHA256  $RUNNER_TEMP/$archive" | sha256sum --check
-          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
-          PATH="$RUNNER_TEMP/$CLIFF:$PATH" node scripts/notes.mjs
+      - name: Take the notes
+        run: node scripts/notes.mjs
 
       - name: Make the draft release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=(dist/Glint-setup.exe "dist/Glint_${VERSION}_x64-setup.exe" "dist/Glint_${VERSION}_x64-setup.exe.sig" dist/latest.json dist/Glint-portable.zip)
+          files=(dist/GFiles-setup.exe "dist/GFiles_${VERSION}_x64-setup.exe" "dist/GFiles_${VERSION}_x64-setup.exe.sig" dist/latest.json dist/GFiles-portable.zip)
           draft=$(gh release list --limit 20 --json tagName,isDraft --jq ".[] | select(.tagName == \"$TAG\") | .isDraft")
           if [ -z "$draft" ]; then
-            gh release create "$TAG" "${files[@]}" --draft --target "$GITHUB_SHA" --title "Glint $TAG" --notes-file "release/$TAG/notes.md"
+            gh release create "$TAG" "${files[@]}" --draft --target "$GITHUB_SHA" --title "GFiles $TAG" --notes-file "release/$TAG/notes.md"
           elif [ "$draft" = true ]; then
             # A run before this one made it. It gets this build, and its notes stay as they were edited.
             gh release upload "$TAG" "${files[@]}" --clobber

@@ -1,0 +1,64 @@
+# Making a release
+
+A release is made by [release.yml](../.github/workflows/release.yml), which runs only when someone starts it. It leaves a
+draft, and nothing reaches anyone before a person publishes that draft.
+
+## The steps
+
+1. Write the version into `crates/fg-app/Cargo.toml` and `crates/fg-shell/Cargo.toml`. Both need the same one. The version
+   in the root `Cargo.toml` is Glint's and stays: the shared service for instant search compares it.
+2. Give the version a section in [CHANGELOG.md](../CHANGELOG.md). It becomes the notes of the release. `npm run notes`
+   shows them.
+3. Bring both to `main` with a pull request.
+4. Start the Release workflow from `main`. As it stands it is a **dry run**: it builds, signs and packs everything and
+   keeps the files for a week as an artifact of the run. Try the setup from there, in a virtual machine.
+5. Start it again without the dry run. It waits until CI has passed on the commit, then makes the draft.
+6. Read the draft, and publish it. That creates the tag, every installed copy is offered the version within an hour, and
+   [packages.yml](../.github/workflows/packages.yml) gives it to Scoop and winget, if their secrets are set.
+
+A release that went wrong is not replaced but followed: installed copies never go back to an older version.
+
+## What a release has
+
+| File | For |
+| :--- | :--- |
+| `GFiles_<version>_x64-setup.exe` | the updater, winget and Scoop |
+| `GFiles-setup.exe` | the same file, for links that always lead to the latest one |
+| `GFiles_<version>_x64-setup.exe.sig` | the update signature |
+| `latest.json` | what installed copies read to find a newer version |
+| `GFiles-portable.zip` | [the portable GFiles](portable.md) |
+
+`gh attestation verify <file> --repo Musiker15/GFiles` proves that the workflow built a file from this repository.
+
+## Secrets
+
+They are secrets of the repository (Settings → Secrets and variables → Actions). A dry run works without any, and only one from `main` is signed.
+
+| Secret | What it is | Without it |
+| :--- | :--- | :--- |
+| `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | the update key and its password | no release is made |
+| `SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID` | code signing by [SignPath](https://signpath.org), free for open source, which has to accept the project first (project `gfiles`, policy `release-signing`) | SmartScreen warns about the setup |
+| `SCOOP_BUCKET_KEY` | the private half of a deploy key that may write to `Musiker15/scoop-bucket` | the manifest is put into the bucket by hand |
+| `WINGET_TOKEN` | a classic token with the scope `public_repo` | the manifests are submitted with `wingetcreate` by hand |
+
+## The update key
+
+Every installed copy takes an update only with a signature of this key, so it is made once, before the first release:
+
+```powershell
+npx @tauri-apps/cli signer generate --write-keys "$HOME\gfiles-update.key"
+```
+
+It asks for a password and writes two files. The text of `gfiles-update.key.pub` goes into `PUBLIC_KEY` in
+`crates/fg-shell/src/updates.rs`, with a pull request. The text of `gfiles-update.key` and the password become the two
+secrets above. Keep both in a password manager as well, because nobody can read a secret back from GitHub, and then
+delete the files.
+
+Whoever has the key can put a program on every PC with GFiles on it. If it is lost or gets out, the next release needs a
+new one, and everyone has to download that release by hand.
+
+## Trying it on your own PC
+
+`node scripts/gpui-installer.mjs` builds everything and packs the setup, unsigned
+([how, and what it installs](../crates/fg-app/installer/README.md)). `scripts/test-installer.ps1` installs a setup, updates
+it and takes it off again. CI does that for each pull request. Don't run it on a PC that you still need.

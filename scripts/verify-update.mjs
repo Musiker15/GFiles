@@ -4,14 +4,14 @@
 //
 // Usage: node scripts/verify-update.mjs <latest.json> <installer-setup.exe> [public key]
 // The public key (the minisign box, base64-encoded, or the path to a file holding it) defaults to the one the
-// releases are signed with, crates/glint-index/update-pubkey.txt (GLINT_UPDATE_PUBKEY names another, for a
-// dry run with a throwaway key). scripts/release.mjs runs this on what it signed, and the workflows that send a
-// published release on (packages.yml, store.yml) on what they downloaded.
+// releases are signed with, PUBLIC_KEY in crates/fg-shell/src/updates.rs (GLINT_UPDATE_PUBKEY names another, for a
+// dry run with a throwaway key). scripts/release.mjs runs this on what it signed, and the workflow that sends a
+// published release on (packages.yml) on what it downloaded.
 
 import { existsSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { checkSignature, parsePublicKey } from "./lib/minisign.mjs";
-import { updatePubkey } from "./lib/project.mjs";
+import { KEY_PLACE, updatePubkey } from "./lib/project.mjs";
 
 const [manifestPath, installerPath, pubkeyArg] = process.argv.slice(2);
 if (!manifestPath || !installerPath) {
@@ -30,7 +30,7 @@ const check = (ok, problem) => ok || problems.push(problem);
 const platforms = Object.entries(manifest.platforms ?? {}).filter(([target]) => target.startsWith("windows-x86_64"));
 check(/^\d+\.\d+\.\d+/.test(String(manifest.version)), `latest.json has no valid version (${manifest.version})`);
 check(platforms.length > 0, "latest.json has no windows-x86_64 entry");
-check(!!parsePublicKey(pubkey), "no usable public key (crates/glint-index/update-pubkey.txt)");
+check(!!parsePublicKey(pubkey), `no usable public key (${KEY_PLACE})`);
 
 for (const [target, { url, signature }] of parsePublicKey(pubkey) ? platforms : []) {
     check(String(url).endsWith(`/releases/download/v${manifest.version}/${name}`), `${target}: ${url} isn't ${name} from release v${manifest.version}`);

@@ -136,6 +136,7 @@ impl FilesWindow {
                     // Files below a folder shown may have changed, which nothing tells.
                     cx.defer(git::columns::refresh);
                 }
+                glint_updater::window_active(window, cx);
             }),
             // What had the keyboard is gone: the files have it, or no key would do anything.
             cx.on_focus_lost(window, |this, window, cx| {

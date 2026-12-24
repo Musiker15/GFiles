@@ -82,7 +82,7 @@ pub fn first_keys(id: &str) -> Vec<String> {
         .collect()
 }
 
-/// Whether the command `id` can have `keys`, a [`combination`].
+/// Whether the command `id` can have `keys`, a combination as `combination.rs` reads them.
 ///
 /// # Errors
 ///

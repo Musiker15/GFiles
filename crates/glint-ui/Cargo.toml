@@ -21,6 +21,7 @@ glint-win = { path = "../glint-win" }
 glint-kit = { path = "../glint-kit" }
 glint-explorer = { path = "../glint-explorer" }
 glint-views = { path = "../glint-views" }
+glint-updater = { path = "../glint-updater" }
 async-channel = "2"
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -41,3 +42,5 @@ glint-kit = { path = "../glint-kit", features = ["test-support"] }
 glint-explorer = { path = "../glint-explorer", features = ["test-support"] }
 # The views' test helpers (`glint_views::testing`) and their test-only items, likewise.
 glint-views = { path = "../glint-views", features = ["test-support"] }
+# The updater's fakes (`glint_updater::tests`), for the About tests.
+glint-updater = { path = "../glint-updater", features = ["test-support"] }

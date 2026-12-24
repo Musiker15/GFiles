@@ -1,12 +1,11 @@
 // Makes the files of a release: the installer, its update signature and latest.json for the app's updater,
 // checked the way the app checks them. They land in release/v<version>/, with the installer also as
-// Glint-setup.exe, the name the Download links ask the latest release for.
+// GFiles-setup.exe, the name the Download links ask the latest release for. It publishes nothing.
 //
-// Releases are made by .github/workflows/release.yml (CONTRIBUTING.md, "Releases"), which builds and packs in
-// steps of its own and runs this with --installer. Without it, this does the whole build on this machine, to
-// try one: the version checked everywhere, the crates checked (cargo-deny, and THIRD_PARTY_CRATES.md current),
-// Glint.exe and the instant search service built, signed where signing is set up, and packed into the NSIS
-// installer by makensis (scripts/gpui-installer.mjs).
+// Releases are made by .github/workflows/release.yml (docs/releasing.md), which builds and packs in steps of its own and
+// runs this with --installer. Without it, this does the whole build on this machine, to try one: the crates checked
+// (cargo-deny, and THIRD_PARTY_CRATES.md current), GFiles.exe and the instant search service built, signed where signing
+// is set up, and packed into the NSIS installer by makensis (scripts/gpui-installer.mjs).
 //
 // Usage: npm run release [-- --allow-dirty] [--out <folder>] [--sign-command "<command with %1>"]
 //                         [--pubkey <file>] [--installer <setup.exe>] [--no-build]
@@ -15,16 +14,16 @@
 //   --sign-command   code signing: a command line with %1 where a file's path goes (scripts/lib/codesign.mjs);
 //                    the Azure variables below are the other way, and with neither nothing is code-signed
 //   --pubkey <file>  a trial with a throwaway key: this public key (the .pub that `tauri signer generate`
-//                    writes) in place of crates/glint-index/update-pubkey.txt. The result is signed with a key
-//                    no installed Glint trusts; verify-update.mjs checks it with this key. (GLINT_UPDATE_PUBKEY)
+//                    writes) in place of the app's (PUBLIC_KEY in crates/fg-shell/src/updates.rs). The result is signed
+//                    with a key no installed copy trusts; verify-update.mjs checks it with this key. (GLINT_UPDATE_PUBKEY)
 //   --installer      sign and lay out this setup program in place of building one. The checks and the build are
 //                    then the release workflow's.
-//   --no-build       use the Glint.exe and glint-index.exe already in <target>/release (a build you made
+//   --no-build       use the GFiles.exe and glint-index.exe already in <target>/release (a build you made
 //                    yourself, such as one with other cargo options) instead of running cargo
 //
 // Update signing: TAURI_SIGNING_PRIVATE_KEY (the key, or the path to it) and, if the key has one,
-// TAURI_SIGNING_PRIVATE_KEY_PASSWORD (otherwise this asks for it once, before building). The same key signs
-// the instant search service, so an installed one updates itself to the release (scripts/sign-service.mjs).
+// TAURI_SIGNING_PRIVATE_KEY_PASSWORD (otherwise this asks for it once, before building). The instant search service is
+// Glint's, and an installed one trusts Glint's key alone, so it gets no signature here.
 // Code signing with Azure Artifact Signing: AZURE_SIGNING_ENDPOINT, AZURE_SIGNING_ACCOUNT and
 // AZURE_SIGNING_PROFILE, signed in with `az login` or AZURE_CLIENT_ID, AZURE_CLIENT_SECRET and
 // AZURE_TENANT_ID. Any other signing (a certificate in the Windows store, another tool): --sign-command.
@@ -33,10 +32,9 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { signCommandFor, signFileWith } from "./lib/codesign.mjs";
+import { signCommandFor } from "./lib/codesign.mjs";
 import { parsePublicKey } from "./lib/minisign.mjs";
-import { COMMITTED_PUBKEY_FILE, REPO, root, targetDir, updatePubkey, usesCommittedPubkey, workspaceVersion } from "./lib/project.mjs";
-import { signService } from "./sign-service.mjs";
+import { APP, KEY_PLACE, REPO, appVersion, root, setupName, targetDir, updatePubkey, usesCommittedPubkey } from "./lib/project.mjs";
 import { hasUpdateKey, signWithUpdateKey, unlockUpdateKey } from "./update-key.mjs";
 
 const args = process.argv.slice(2);
@@ -55,20 +53,18 @@ const run = (cmd, cmdArgs, options = {}) => {
 };
 if (option("--pubkey")) process.env.GLINT_UPDATE_PUBKEY = resolve(option("--pubkey"));
 
-// 1. One version everywhere, from a committed tree.
-const version = workspaceVersion();
-const cargo = JSON.parse(run("cargo", ["metadata", "--no-deps", "--format-version", "1"], { maxBuffer: 1 << 28 }).stdout || "{}");
-const versions = { "Cargo.toml ([workspace.package])": version };
-for (const p of cargo.packages ?? []) versions[`${p.name} (Cargo.toml)`] = p.version;
-const wrong = Object.entries(versions).filter(([, v]) => v !== version);
-if (wrong.length || !cargo.packages?.length) {
-    fail(`The versions differ:\n${Object.entries(versions).map(([file, v]) => `  ${file}: ${v}`).join("\n")}`);
+// 1. The version, from a committed tree.
+let version;
+try {
+    version = appVersion();
+} catch (e) {
+    fail(e.message);
 }
 const changes = run("git", ["status", "--porcelain", "--untracked-files=no"]).stdout.trimEnd();
 if (changes && !allowDirty) fail(`Commit your changes first, so the release matches a commit (or --allow-dirty for a trial):\n${changes}`);
 const commit = run("git", ["rev-parse", "HEAD"]).stdout.trim();
-const pushed = run("git", ["branch", "-r", "--contains", commit]).stdout.includes("origin/master");
-console.log(`Releasing ${version} from ${commit.slice(0, 7)}${changes ? " (with uncommitted changes)" : ""}${pushed ? "" : " (not on origin/master yet: push it before publishing)"}`);
+const pushed = run("git", ["branch", "-r", "--contains", commit]).stdout.includes("origin/main");
+console.log(`Releasing ${version} from ${commit.slice(0, 7)}${changes ? " (with uncommitted changes)" : ""}${pushed ? "" : " (not on origin/main yet: push it before publishing)"}`);
 
 // The crates: no known vulnerability and licenses that can ship (cargo-deny, deny.toml), and
 // THIRD_PARTY_CRATES.md, which the installer carries, current (cargo-about). A check whose tool isn't
@@ -87,17 +83,9 @@ if (!prebuilt) {
     else if (licenses.status) fail(licenses.stderr.trim());
 }
 
-// 2. Update signing: the public key committed with the service (crates/glint-index/update-pubkey.txt, also
-// compiled into the app's updater) and the private key work only together.
+// 2. Update signing: the public key the app was built with and the private key work only together.
 const pubkey = updatePubkey();
-if (!parsePublicKey(pubkey)) fail("The update key's public half isn't usable (crates/glint-index/update-pubkey.txt, or GLINT_UPDATE_PUBKEY).");
-// The app's updater has its own copy of the key (crates/glint-ui/src/updater.rs PUBLIC_KEY): the two must be
-// the same text, or the app would refuse what the service accepts, or the other way round.
-{
-    const copy = readFileSync(join(root, "crates", "glint-ui", "src", "updater.rs"), "utf8").match(/pub const PUBLIC_KEY: &str = "([^"]+)"/)?.[1];
-    const committed = readFileSync(COMMITTED_PUBKEY_FILE, "utf8").trim();
-    if (copy !== committed) fail("PUBLIC_KEY in crates/glint-ui/src/updater.rs isn't the key in crates/glint-index/update-pubkey.txt: the app and the service must trust the same one.");
-}
+if (!parsePublicKey(pubkey)) fail(`The update key's public half isn't usable (${KEY_PLACE}, or GLINT_UPDATE_PUBKEY). docs/releasing.md says how to make the key.`);
 if (!hasUpdateKey()) fail("Set TAURI_SIGNING_PRIVATE_KEY (the private key or its path): without it the app couldn't install this release.");
 // The password, asked once and checked now rather than after the build.
 try {
@@ -106,11 +94,11 @@ try {
     fail(`The update key can't sign: ${e.message}`);
 }
 if (!usesCommittedPubkey()) {
-    console.warn("! A trial: signed with the key of GLINT_UPDATE_PUBKEY, not the committed one. No installed Glint or instant search service would take this update.");
+    console.warn("! A trial: signed with the key of GLINT_UPDATE_PUBKEY, not the committed one. No installed copy would take this update.");
 }
 
 // 3. Code signing: Azure Artifact Signing, your own command, or none.
-const work = mkdtempSync(join(tmpdir(), "glint-release-"));
+const work = mkdtempSync(join(tmpdir(), "gfiles-release-"));
 process.on("exit", () => rmSync(work, { recursive: true, force: true }));
 let signCommand;
 try {
@@ -120,36 +108,23 @@ try {
 }
 if (!signCommand && !prebuilt) console.warn("! Not code-signed, so SmartScreen warns about this installer.");
 
-// 4. Build: Glint.exe and the instant search service, the service's signatures, then the installer.
+// 4. Build: GFiles.exe and the instant search service, then the installer, which signs what it packs.
 let installer = prebuilt;
 if (prebuilt) {
     if (!existsSync(prebuilt)) fail(`${prebuilt} doesn't exist.`);
 } else {
     const target = targetDir();
     if (args.includes("--no-build")) {
-        for (const exe of ["Glint.exe", "glint-index.exe"]) if (!existsSync(join(target, "release", exe))) fail(`${join(target, "release", exe)} isn't built (--no-build)`);
+        for (const exe of [`${APP}.exe`, "glint-index.exe"]) if (!existsSync(join(target, "release", exe))) fail(`${join(target, "release", exe)} isn't built (--no-build)`);
         console.log(`\nUsing the build in ${join(target, "release")} (--no-build).`);
     } else {
-        console.log("\nBuilding Glint and the instant search service (cargo build --release -p glint -p glint-index)…");
-        const build = run("cargo", ["build", "--release", "-p", "glint", "-p", "glint-index"], { stdio: "inherit", env: { ...process.env, CARGO_TARGET_DIR: target } });
+        console.log(`\nBuilding ${APP} and the instant search service (cargo build --release -p fg-app -p glint-index)…`);
+        const build = run("cargo", ["build", "--release", "-p", "fg-app", "-p", "glint-index"], { stdio: "inherit", env: { ...process.env, CARGO_TARGET_DIR: target } });
         if (build.status) fail("The build failed");
     }
 
-    // The service's update signature is made over the very bytes that get packed: a copy of the service, code-signed
-    // first when signing is set up, then signed with the update key and checked by the service itself.
-    const serviceDir = join(work, "service");
-    mkdirSync(serviceDir, { recursive: true });
-    const service = join(serviceDir, "glint-index.exe");
-    copyFileSync(join(target, "release", "glint-index.exe"), service);
-    try {
-        if (signCommand) signFileWith(signCommand, service);
-        console.log(`✓ ${await signService(service)}`);
-    } catch (e) {
-        fail(`Couldn't sign the instant search service: ${e.message}`);
-    }
-
-    installer = join(work, "Glint-setup.exe");
-    const pack = run(process.execPath, [join(root, "scripts", "gpui-installer.mjs"), "--no-build", "--service", service, "--service-sig", `${service}.sig`, "--service-signed", "--out", installer], {
+    installer = join(work, `${APP}-setup.exe`);
+    const pack = run(process.execPath, [join(root, "scripts", "gpui-installer.mjs"), "--no-build", "--out", installer], {
         stdio: "inherit",
         env: { ...process.env, CARGO_TARGET_DIR: target, GLINT_SIGN_COMMAND: signCommand ?? "" },
     });
@@ -159,11 +134,11 @@ if (prebuilt) {
 // 5. The update the app downloads, checked the way the app checks it.
 const out = resolve(option("--out") ?? join(root, "release", `v${version}`));
 mkdirSync(out, { recursive: true });
-const name = `Glint_${version}_x64-setup.exe`;
+const name = setupName(version);
 copyFileSync(installer, join(out, name));
 // The same installer without the version in its name. The Download links ask GitHub for the latest
-// release's Glint-setup.exe (…/releases/latest/download/Glint-setup.exe), so every release needs one.
-const latest = "Glint-setup.exe";
+// release's GFiles-setup.exe (…/releases/latest/download/GFiles-setup.exe), so every release needs one.
+const latest = `${APP}-setup.exe`;
 copyFileSync(installer, join(out, latest));
 const signature = await signWithUpdateKey(join(out, name), version);
 const manifest = {
@@ -174,6 +149,6 @@ const manifest = {
 };
 writeFileSync(join(out, "latest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 if (run(process.execPath, [join(root, "scripts", "verify-update.mjs"), join(out, "latest.json"), join(out, name)], { stdio: "inherit" }).status) {
-    fail("The update doesn't verify with the app's public key: is TAURI_SIGNING_PRIVATE_KEY the key that goes with crates/glint-index/update-pubkey.txt?");
+    fail(`The update doesn't verify with the app's public key: is TAURI_SIGNING_PRIVATE_KEY the key that goes with ${KEY_PLACE}?`);
 }
 console.log(`\n✓ ${out} holds ${latest}, ${name} and its .sig, and latest.json.`);
