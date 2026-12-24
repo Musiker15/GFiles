@@ -57,6 +57,28 @@ delete the files.
 Whoever has the key can put a program on every PC with GFiles on it. If it is lost or gets out, the next release needs a
 new one, and everyone has to download that release by hand.
 
+## The keys for Scoop and winget
+
+**Scoop.** A deploy key lets the workflow write to [Musiker15/scoop-bucket](https://github.com/Musiker15/scoop-bucket)
+and nowhere else. It needs no password and no backup, because a new one takes a minute:
+
+```powershell
+ssh-keygen -t ed25519 -N '' -C gfiles-packages -f "$HOME\scoop-bucket-key"
+gh repo deploy-key add "$HOME\scoop-bucket-key.pub" -R Musiker15/scoop-bucket --allow-write --title "GFiles packages"
+Get-Content -Raw "$HOME\scoop-bucket-key" | gh secret set SCOOP_BUCKET_KEY -R Musiker15/GFiles
+Remove-Item "$HOME\scoop-bucket-key", "$HOME\scoop-bucket-key.pub"
+```
+
+**winget.** `wingetcreate` needs a [classic token](https://github.com/settings/tokens/new?scopes=public_repo&description=GFiles%20winget)
+with the scope `public_repo` and nothing else. It can write to every public repository of its account, so give it a date
+on which it ends, and make a new one then. This asks for the token:
+
+```powershell
+gh secret set WINGET_TOKEN -R Musiker15/GFiles
+```
+
+Microsoft's people look at the first pull request for a new package, which can take a few days.
+
 ## Trying it on your own PC
 
 `node scripts/gpui-installer.mjs` builds everything and packs the setup, unsigned
