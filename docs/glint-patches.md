@@ -112,6 +112,7 @@ merged, everything on this list has to be carried forward.
 | 102 | glint-views | `components/columns_view/mod.rs`, `columns.rs` | A folder's own icon shows in the side columns | They drew every folder alike | no |
 | 103 | glint-explorer, glint-views | `persistence/settings_file.rs`, `components/settings/transfer.rs` | An app can put what it keeps beside the settings into the exported file, and take it out again | The home page, the bars, the keys and the themes stayed behind | no |
 | 104 | glint-core, glint-explorer | `text_search.rs`, `explorer/core_source.rs` | A search for text in a library reads all its folders | It read the one that gets what is saved in it | no |
+| 105 | glint-core | `compare.rs` | The deep comparison leaves out what the lists leave out | It named files that no list shows | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
