@@ -3,7 +3,8 @@ run-name: "Store: ${{ inputs.mode }} ${{ inputs.version }}"
 
 # Packs a released version of GFiles for the Microsoft Store and submits it (crates/fg-app/msix/README.md). It takes the
 # release's own setup, checks that the update key signed it, packs the MSIX from the very files it installs, and hands that
-# to scripts/store.mjs. packages.yml calls it with "look" when a release is published. Only a person sends something.
+# to scripts/store.mjs. packages.yml calls it with "submit" when a release is published, or with "look" while the secrets
+# below are missing. A person can run it too.
 #
 # "look" (the default) keeps the package as the run's artifact and says what a submission would change. It sends
 # nothing.
@@ -21,6 +22,10 @@ on:
       mode:
         required: true
         type: string
+      listing:
+        required: false
+        type: boolean
+        default: false
     secrets:
       PARTNER_CENTER_TENANT_ID:
         required: false

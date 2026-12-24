@@ -1,13 +1,14 @@
 name: Packages
 run-name: "Packages${{ github.event.release.tag_name && format(' for {0}', github.event.release.tag_name) || '' }}"
 
-# Gives the latest release to Scoop and winget. Publishing a release starts it. Started by hand, it does the same again
-# for the latest release.
+# Gives the latest release to Scoop, winget and the Microsoft Store. Publishing a release starts it. Started by hand, it
+# does the same again for the latest release, but only packs for the Store, which takes a version once.
 #
 # Secrets. Each is optional: without one, its package is left to a person, and the run says what to do.
 #
 #   SCOOP_BUCKET_KEY   the private half of a deploy key that may write to Musiker15/scoop-bucket
 #   WINGET_TOKEN       a classic token with the public_repo scope, to open the pull request to microsoft/winget-pkgs
+#   PARTNER_CENTER_*   the application that may submit to the Microsoft Store (store.yml says which three)
 
 on:
   release:
@@ -29,6 +30,7 @@ jobs:
       version: ${{ steps.latest.outputs.version }}
       scoop: ${{ steps.latest.outputs.scoop }}
       winget: ${{ steps.latest.outputs.winget }}
+      store: ${{ steps.latest.outputs.store }}
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -39,6 +41,7 @@ jobs:
           PUBLISHED: ${{ github.event.release.tag_name }}
           SCOOP: ${{ secrets.SCOOP_BUCKET_KEY != '' }}
           WINGET: ${{ secrets.WINGET_TOKEN != '' }}
+          STORE: ${{ github.event_name == 'release' && secrets.PARTNER_CENTER_TENANT_ID != '' && secrets.PARTNER_CENTER_CLIENT_ID != '' && secrets.PARTNER_CENTER_CLIENT_SECRET != '' && 'submit' || 'look' }}
         run: |
           tag=$(gh release view --json tagName --jq .tagName)
           if [ -n "$PUBLISHED" ] && [ "$PUBLISHED" != "$tag" ]; then
@@ -50,6 +53,7 @@ jobs:
             echo "version=${tag#v}"
             echo "scoop=$SCOOP"
             echo "winget=$WINGET"
+            echo "store=$STORE"
           } >> "$GITHUB_OUTPUT"
           if [ "$SCOOP" != true ]; then
             echo "::warning title=Scoop::SCOOP_BUCKET_KEY isn't set. Put scoop/gfiles.json from this run's package-manifests in the bucket by hand."
@@ -123,14 +127,15 @@ jobs:
           git commit --message "gfiles: Update to version $VERSION"
           git push
 
-  # The package for the Microsoft Store. It is built and kept, and nothing is sent: a person starts the Store workflow for
-  # that.
+  # The package for the Microsoft Store: sent for certification with the page's words and pictures, and published once
+  # Microsoft has passed it. Without the secrets it is built and kept, for a person to upload.
   store:
     needs: release
     uses: ./.github/workflows/store.yml
     with:
       version: ${{ needs.release.outputs.version }}
-      mode: look
+      mode: ${{ needs.release.outputs.store }}
+      listing: true
     secrets:
       PARTNER_CENTER_TENANT_ID: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
       PARTNER_CENTER_CLIENT_ID: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}

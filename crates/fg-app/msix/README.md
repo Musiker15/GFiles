@@ -82,8 +82,9 @@ npm run store -- --submit --listing    # sends the description, the features and
 npm run store -- --status              # says where the last submission is
 ```
 
-The Store workflow runs the same modes on GitHub. Publishing a release only builds the package and looks. A person starts
-the workflow with `submit`. For that it needs a Microsoft Entra application:
+Publishing a release does this by itself: the Store workflow sends the package, what's new and the page's words and pictures.
+It can be started by hand with the same modes. If Microsoft is still checking the version before, it stops and says so. It
+needs a Microsoft Entra application, and only packs until that is there:
 
 1. In Partner Center's **Account settings → Tenants**, create a Microsoft Entra ID directory, or associate one.
 2. In **Account settings → User management**, add a Microsoft Entra application with the **Manager** role.
