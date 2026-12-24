@@ -62,6 +62,7 @@ To build GFiles yourself, follow [CONTRIBUTING.md](CONTRIBUTING.md#set-up).
 | Win+E, opening folders, and what that changes in the registry | [docs/explorer-integration.md](docs/explorer-integration.md) |
 | How it updates itself, and how a release is made | [docs/architecture/updates.md](docs/architecture/updates.md), [docs/releasing.md](docs/releasing.md) |
 | What we changed in Glint's crates, and why | [docs/glint-patches.md](docs/glint-patches.md) |
+| What GFiles sends and keeps | [docs/privacy.md](docs/privacy.md) |
 | What changed in each version | [CHANGELOG.md](CHANGELOG.md) |
 | Building, testing and finding your way around the code | [CONTRIBUTING.md](CONTRIBUTING.md), [docs/development.md](docs/development.md) |
 

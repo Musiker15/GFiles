@@ -15,6 +15,9 @@ draft, and nothing reaches anyone before a person publishes that draft.
 5. Start it again without the dry run. It waits until CI has passed on the commit, then makes the draft.
 6. Read the draft, and publish it. That creates the tag, every installed copy is offered the version within an hour, and
    [packages.yml](../.github/workflows/packages.yml) gives it to Scoop and winget, if their secrets are set.
+7. For the Microsoft Store, start the [Store workflow](../.github/workflows/store.yml) with `submit`. Publishing only packs
+   the MSIX package, which is an artifact of the Packages run.
+   [The package's page](../crates/fg-app/msix/README.md) has the rest, the first submission too.
 
 A release that went wrong is not replaced but followed: installed copies never go back to an older version.
 
@@ -40,6 +43,7 @@ They are secrets of the repository (Settings → Secrets and variables → Actio
 | `SIGNPATH_API_TOKEN`, `SIGNPATH_ORGANIZATION_ID` | code signing by [SignPath](https://signpath.org), free for open source. It turned GFiles down in December 2026 because too few people know it yet, and takes a new application later (project `gfiles`, policy `release-signing`) | SmartScreen warns about the setup |
 | `SCOOP_BUCKET_KEY` | the private half of a deploy key that may write to `Musiker15/scoop-bucket` | the manifest is put into the bucket by hand |
 | `WINGET_TOKEN` | a classic token with the scope `public_repo` | the manifests are submitted with `wingetcreate` by hand |
+| `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`, `PARTNER_CENTER_CLIENT_SECRET` | a [Microsoft Entra application](../crates/fg-app/msix/README.md#later-versions) that may submit to the Microsoft Store | the package is uploaded in Partner Center by hand |
 
 ## The update key
 

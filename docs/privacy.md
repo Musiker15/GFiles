@@ -1,0 +1,38 @@
+# Privacy
+
+GFiles collects nothing about you. It has no telemetry, no ads and no account, and its developer receives no data from it.
+What it knows about your files stays on your PC.
+
+## When GFiles goes online
+
+| When | Where to | What is sent |
+| :--- | :--- | :--- |
+| Looking for a new version, at the start and every hour. The copy from the Microsoft Store doesn't, as the Store updates it | GitHub | a request for the file that names the latest version. GitHub sees your IP address and the version you run |
+| You install one of the [tools](tools.md) some features use | GitHub, or winget if the download fails | a request for that download |
+| You clone, fetch, pull or push a Git repository | the server of that repository | what Git sends, with the sign-in Git has for it |
+| You open a network folder or a [remote connection](remote.md) | that server | what Windows sends to open it, with the user name and password you gave |
+
+**Settings → Info** turns the search for new versions off. A link, such as the one from a photo's place to
+OpenStreetMap, opens in your browser once you click it. Pictures from the web in a Markdown file aren't fetched.
+
+These services have privacy policies of their own, for example
+[GitHub's](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement).
+
+## What GFiles keeps on your PC
+
+- Settings, tags, open tabs and lately used folders are in `%APPDATA%\dev.musiker15.gfiles` and
+  `%LOCALAPPDATA%\dev.musiker15.gfiles`. The [portable GFiles](portable.md) has them in its own folder.
+- Passwords of remote connections are in Windows' Credential Manager.
+- With [instant search](instant-search.md) turned on, a Windows service keeps an index of the names, sizes and dates of the
+  files on your drives. It doesn't read what is in them, and answers only your account and administrators.
+- When something in GFiles crashes, it writes the time, the message and the place in the code to `panics.log` in its data
+  folder. It sends that nowhere. You can put it into a report yourself.
+
+The two folders stay when you uninstall GFiles. Delete them to remove everything it kept.
+
+## Changes and questions
+
+This page changes together with GFiles, and its
+[history](https://github.com/Musiker15/GFiles/commits/main/docs/privacy.md) shows each change. Ask questions in an
+[issue](https://github.com/Musiker15/GFiles/issues), or use a [private report](security.md) if it is about a security
+problem.
