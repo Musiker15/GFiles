@@ -30,6 +30,20 @@ pub fn app_name() -> &'static str {
     NAME.get().copied().unwrap_or(GLINT)
 }
 
+static VERSION: OnceLock<&'static str> = OnceLock::new();
+
+/// Says which `version` the app is, where that isn't Glint's. Call it with [`set_app_name`]: false, and nothing changes,
+/// once it was called.
+pub fn set_app_version(version: &'static str) -> bool {
+    VERSION.set(version).is_ok()
+}
+
+/// The app's version: Glint's, or the one an app gave with [`set_app_version`].
+#[must_use]
+pub fn app_version() -> &'static str {
+    VERSION.get().copied().unwrap_or(env!("CARGO_PKG_VERSION"))
+}
+
 /// Texts an app words otherwise, each by its English words.
 static OWN_TEXTS: OnceLock<&'static [(&'static str, &'static str)]> = OnceLock::new();
 

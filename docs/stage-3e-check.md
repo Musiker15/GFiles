@@ -51,9 +51,11 @@ A review of the whole stage found 13 faults the tests had missed. All are fixed:
 - The buttons a newer version adds for new occasions would have been lost.
 - Smaller ones in the two dialogs, with a button that is there twice, and with "Restore all items" while a filter is on.
 
+On the screen we looked through the list of commands and searched it, opened the dialog for the keys and the one for the
+toolbar, filtered a folder with the bar and jumped to places by letters. F1 opened the documentation.
+
 Not checked yet:
 
-- Any of this on the screen.
 - Taking over keys from a real Files where someone changed some.
 
 ## 4. Where it differs from Files on purpose

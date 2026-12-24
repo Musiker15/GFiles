@@ -51,9 +51,12 @@ All are fixed:
   repository, and were empty in a folder that Git doesn't know.
 - The button for the code editor was missing when Git was switched off.
 
+On the screen we made a branch and switched to it, with changes and without, and looked at the status bar, its menu, the
+columns and the page in the settings. The dialog for cloning took the name of the folder from the address and refused a
+`file://` one. We cloned nothing there.
+
 Not checked yet:
 
-- Any of this on the screen.
 - A server that asks for a sign-in, with Git Credential Manager and with an SSH key that has a password.
 - A very large repository. Reading its status ends after ten seconds, and the columns stay empty then.
 

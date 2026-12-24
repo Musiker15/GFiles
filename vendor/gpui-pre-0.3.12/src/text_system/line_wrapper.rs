@@ -546,7 +546,17 @@ impl LineWrapper {
         icu_segmenter::LineSegmenter::new_for_non_complex_scripts(Default::default())
             .segment_str(text)
             // GFiles: a path that has to break doesn't leave "C:" on a line of its own.
-            .filter(|index| !splits_a_drive(text, *index))
+            .filter(|index| !Self::splits_a_drive(text, *index))
+    }
+
+    /// GFiles: whether `index` in `text` is between the colon of a drive and the path on it. Text boxes ask it too.
+    pub fn splits_a_drive(text: &str, index: usize) -> bool {
+        let bytes = text.as_bytes();
+        bytes.get(index) == Some(&b'\\')
+            && index >= 2
+            && bytes[index - 1] == b':'
+            && bytes[index - 2].is_ascii_alphabetic()
+            && (index == 2 || !bytes[index - 3].is_ascii_alphanumeric())
     }
 
     #[inline(always)]
@@ -559,16 +569,6 @@ impl LineWrapper {
             self.font_size,
         )
     }
-}
-
-/// Whether `index` in `text` is between the colon of a drive and the path on it.
-fn splits_a_drive(text: &str, index: usize) -> bool {
-    let bytes = text.as_bytes();
-    bytes.get(index) == Some(&b'\\')
-        && index >= 2
-        && bytes[index - 1] == b':'
-        && bytes[index - 2].is_ascii_alphabetic()
-        && (index == 2 || !bytes[index - 3].is_ascii_alphanumeric())
 }
 
 #[inline(always)]

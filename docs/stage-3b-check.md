@@ -47,10 +47,14 @@ A review of the whole stage found five faults the tests had missed. All are fixe
 - After a click on a head that was quicker than a frame, the head stayed held and moved with the pointer.
 - Sorting the Recycle Bin by the original location, or search results by path, changed the sorting of other folders.
 
+On the screen we dragged a head to another place, searched the dialog for columns and added some, and looked at the menus
+for sorting and groups, the columns of the Recycle Bin and the status icons in a OneDrive folder. That found one fault,
+now fixed: in the menu of the heads the kind of folder was named in English.
+
 Not checked yet:
 
-- Any of this on the screen: dragging a head, a double click on an edge, the dialog, the Recycle Bin and a OneDrive
-  folder. So far it was only checked in tests that draw the window without showing it.
+- What a double click on an edge does. We tried it on a column that had its best width already.
+- Deleted files in the columns of the Recycle Bin. It was empty.
 - Scrolling with three and with ten columns, measured.
 - The two lists of the dialog with a screen reader.
 - An import from a real Files that has layouts of single folders. The registry and the export were built from its source

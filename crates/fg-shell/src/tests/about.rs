@@ -118,6 +118,16 @@ fn the_thanks_go_to_glint() {
     assert!(thanks.contains("Glint by Shadi Saadi"), "{thanks}");
 }
 
+/// Glint's crates have a version of their own, and a file from here said that one.
+#[test]
+fn an_exported_file_says_the_version_of_gfiles() {
+    crate::name_the_app();
+    let parts = [persistence::Part::Settings];
+    let text = persistence::export_settings(&AppState::default(), &parts, 0).expect("a file");
+    let file: serde_json::Value = serde_json::from_str(&text).expect("JSON");
+    assert_eq!(file["app"], env!("CARGO_PKG_VERSION"));
+}
+
 /// Not Glint's first settings: the app would stop running on, and turn pink.
 #[gpui_kit::test]
 fn a_reset_gives_the_settings_of_the_first_start(cx: &mut TestAppContext) {

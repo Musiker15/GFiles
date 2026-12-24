@@ -20244,6 +20244,10 @@ msgid "Clear the Shelf: the files stay where they are"
 msgstr "Ablage leeren: Die Dateien bleiben, wo sie sind"
 
 #: crates/fg-*
+msgid "“{text}”"
+msgstr "„{text}“"
+
+#: crates/fg-*
 msgid "Shelf, empty"
 msgstr "Ablage, leer"
 

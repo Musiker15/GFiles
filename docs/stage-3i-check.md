@@ -50,7 +50,13 @@ A review of the whole stage by someone who hadn't written it found fifteen thing
 - A dialog that didn't close when it was cancelled stayed invisible.
 - `Ctrl+T` lost the folder you had gone to.
 
-Not checked yet: any of this on the screen, and the dialogs of real programs.
+On the screen we searched a folder with those below it and saved the search, looked at the gallery with its months, at the
+head over a folder and at a README, and used quick search from its keys. The dialogs of a small program of our own came up
+in GFiles: the one to open gave the file, the one to save asked before it replaced one, and it could be cancelled.
+`Ctrl+Alt+G` brought Windows' own dialog to the folder that was open. That found one fault, now fixed: the bar over the
+results had English quotation marks.
+
+Not checked yet: the dialogs of large programs that people use, such as Office or a browser.
 
 ## 4. Where it differs on purpose
 

@@ -192,6 +192,7 @@ pub use archive_types::*;
 pub use choose::Choosing;
 pub use compare::Comparison;
 pub use core_source::CoreSource;
+pub(crate) use core_source::known_folders;
 pub use find_types::{FindEngine, FindNotice, Wider};
 #[cfg(any(test, feature = "test-support"))]
 pub use find_types::{Found, SearchIndex};

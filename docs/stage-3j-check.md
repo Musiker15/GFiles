@@ -37,7 +37,15 @@ A review of the whole stage by someone who hadn't written it found fifteen thing
 - A search in files with a label stopped at the limit of lines before it got to the files that have it.
 - The deep comparison kept its answer when files starting with a dot were switched on or off.
 
-Not checked yet: any of this on the screen, and the owner of a file on a real network drive.
+On the screen we exported the settings and added them again, and looked at the address bar over the settings, the icons in
+the columns view, the properties of a file with a long path and a home page without widgets. That found three faults, all
+fixed:
+
+- Switches that are off could hardly be seen in the settings, in the dark above all.
+- The path on the page with the details still broke after `C:`. Text boxes cut their lines apart from other text.
+- An exported file said the version of Glint's crates.
+
+Not checked yet: the owner of a file on a real network drive.
 
 ## 3. Worth knowing
 

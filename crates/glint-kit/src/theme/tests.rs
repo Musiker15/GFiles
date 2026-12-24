@@ -97,6 +97,22 @@ fn text_reads_on_every_depth() {
     }
 }
 
+/// 3:1 is what WCAG asks of a control's shape.
+#[test]
+fn a_switch_that_is_off_shows_its_track_and_its_thumb() {
+    for t in [Tokens::light(), Tokens::dark()] {
+        let mut theme = Theme::default();
+        map_colors(&mut theme, &Colors::new(t.clone(), None, false), false);
+        for surface in [t.background, t.chrome, t.card, t.popover] {
+            let track = surface.blend(theme.switch);
+            let shows = contrast(track, surface);
+            assert!(shows >= 3., "the track: {shows} on {surface:?}, dark: {}", t.dark);
+            let shows = contrast(theme.switch_thumb, track);
+            assert!(shows >= 3., "the thumb: {shows}, dark: {}", t.dark);
+        }
+    }
+}
+
 #[test]
 fn text_reads_on_a_match_and_the_one_gone_to_stands_out() {
     for t in [Tokens::light(), Tokens::dark()] {

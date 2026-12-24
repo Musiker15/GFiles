@@ -876,7 +876,7 @@ fn core_op(op: FileOp) -> glint_core::shell::FileOp {
 
 /// Home, Desktop, Documents, Downloads, Pictures, Music and Videos as Windows has them for this account, those that
 /// exist, without a trailing separator.
-fn known_folders() -> Vec<KnownFolder> {
+pub(crate) fn known_folders() -> Vec<KnownFolder> {
     use glint_win::shell::KnownFolder as Windows;
     let wanted = [
         (KnownId::Home, Windows::Profile),

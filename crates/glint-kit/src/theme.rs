@@ -1120,6 +1120,9 @@ fn map_colors(theme: &mut Theme, colors: &Colors, accent_buttons: bool) {
     c.scrollbar = hsla(0., 0., 0., 0.);
     c.scrollbar_thumb = t.muted_foreground.opacity(0.32);
     c.scrollbar_thumb_hover = t.muted_foreground.opacity(0.6);
+    // Off, a switch has a middle gray: it shows on every surface, cards too, and stays behind the ones that are on.
+    c.switch = t.muted_foreground.opacity(0.75);
+    c.switch_thumb = t.background;
     c.drag_border = t.primary;
     c.drop_target = t.primary.opacity(0.2);
     if accent_buttons {
