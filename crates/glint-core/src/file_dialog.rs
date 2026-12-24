@@ -323,17 +323,23 @@ fn leave(dialog: Hwnd) {
     dialog.bring_to_front();
 }
 
-/// Shows the dialogs again that are hidden for a Glint that has ended, as after a crash.
+/// Shows the dialogs again that are hidden for a Glint that has ended, as after a crash. One that some process still has
+/// in hand is that one's, whatever its program is called: an app made of Glint's parts may run beside it.
 fn heal() {
     let mut forgotten = Vec::new();
     each_top_level(|window| {
         let by = window.mark(MARK).filter(|&by| by != LEFT);
-        if by.is_some_and(|by| !is_glint(by)) {
+        if by.is_some_and(|by| !is_glint(by)) && !in_hand_elsewhere(window) {
             forgotten.push(window);
         }
         ControlFlow::Continue(())
     });
     forgotten.into_iter().for_each(leave);
+}
+
+/// Whether a process that still runs hides `dialog`.
+fn in_hand_elsewhere(dialog: Hwnd) -> bool {
+    NamedMutex::create(&taken_name(dialog)).is_ok_and(|taken| taken.existed())
 }
 
 /// Whether the process with this id is a Glint. Another program may have the id of one that has ended.
