@@ -54,8 +54,11 @@ function Wait-Until([scriptblock]$So) {
 }
 function Install([string]$Arguments) {
     Write-Host "`nsetup $Arguments"
-    $done = Start-Process -FilePath $Setup -ArgumentList $Arguments -Wait -PassThru
-    Assert 'the setup ends with 0' ($done.ExitCode -eq 0)
+    # Not with -Wait, which waits for the helper too that the setup starts again. Its code is only kept for who has a handle.
+    $done = Start-Process -FilePath $Setup -ArgumentList $Arguments -PassThru
+    $null = $done.Handle
+    $ended = $done.WaitForExit(120000)
+    Assert 'the setup ends with 0' ($ended -and $done.ExitCode -eq 0)
 }
 function Assert-Installed([string]$Folder) {
     $there = @(Get-ChildItem -LiteralPath $Folder -Force -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object)
@@ -91,10 +94,13 @@ Assert 'it starts by itself only where that was asked for' (-not (Get-Running))
 $exe = Join-Path $Default 'GFiles.exe'
 $helper = "`"$exe`" --win-e-helper"
 New-Item -Path "$WinE\shell\opennewwindow\command" -Force | Set-Item -Value "`"$exe`""
+# A new account has no such key yet.
+if (-not (Test-Path -LiteralPath $Run)) { New-Item -Path $Run | Out-Null }
 Set-ItemProperty -LiteralPath $Run -Name $HelperValue -Value $helper
 Start-Process -FilePath $exe -ArgumentList '--win-e-helper'
 Start-Sleep -Seconds 6
-$first = Get-Running
+# A list, whatever runs: a function hands over a list of one as the thing itself, which has no Count.
+$first = @(Get-Running | ForEach-Object Id)
 Assert 'the helper waits' ($first.Count -eq 1)
 
 # An update as the app starts it when it quits, and one that someone asked for.
@@ -104,7 +110,7 @@ foreach ($arguments in '/S /UPDATE', '/P /UPDATE /R /ARGS') {
     Assert-Installed $Default
     Assert 'a shortcut that was deleted stays away' (-not (Test-Path -LiteralPath $Link))
     Assert 'Windows still starts the helper' ((Get-Value $Run $HelperValue) -eq $helper)
-    Assert 'the helper waits again, a new one' (Wait-Until { $now = Get-Running; $now -and -not ($now | Where-Object { $_.Id -in $first.Id }) })
+    Assert 'the helper waits again, a new one' (Wait-Until { $now = Get-Running; $now -and -not ($now | Where-Object { $_.Id -in $first }) })
 }
 Assert 'the app was started after it' (Wait-Until { (Get-Running | Where-Object { $_.MainWindowHandle -ne 0 }) })
 # It is still open: an update has to end it.

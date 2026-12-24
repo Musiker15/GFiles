@@ -132,6 +132,6 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
 - [ ] Code signing. The workflow can do it with SignPath once its two secrets are set. Without it SmartScreen warns about
       the setup.
 - [x] Private vulnerability reporting ([how to report something](../SECURITY.md)).
-- [ ] The setup program tried for real, by CI or in a virtual machine ([check](stage-4-check.md#2-not-checked-yet)).
+- [x] The setup program tried for real, by CI ([what is left](stage-4-check.md#2-not-checked-yet)).
 - [x] A ruleset for `main` that refuses direct pushes, so that every change comes in by a pull request with green
       checks.
