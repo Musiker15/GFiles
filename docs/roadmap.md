@@ -121,8 +121,8 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
 
 ## Before the first release
 
-- [ ] Replace all 31 pictures and recordings in `screenshots/`, which still show Glint, with ones of GFiles. The file
-      names stay, because `docs/features.md` and `crates/glint/msix/listing.json` use them.
+- [x] Pictures and recordings of GFiles in `screenshots/`, where Glint's were. Four are gone, because they showed Glint's
+      photo map and color wheel, which GFiles doesn't have.
 - [x] A setup program ([README](../crates/fg-app/installer/README.md)) and a [portable zip](portable.md).
 - [x] An updater ([how it works](architecture/updates.md)).
 - [x] The update key ([how it was made](releasing.md#the-update-key)).

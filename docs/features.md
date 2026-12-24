@@ -2,8 +2,6 @@
 
 What GFiles does, in detail. What is still missing is in the [roadmap](roadmap.md).
 
-The pictures on this page still show Glint, the app that GFiles is built on. They will be replaced before the first release.
-
 -   [Browsing](#browsing)
 -   [The right-click menu](#the-right-click-menu)
 -   [Tabs and two panes](#tabs-and-two-panes)
@@ -55,7 +53,7 @@ The pictures on this page still show Glint, the app that GFiles is built on. The
 
 ## The right-click menu
 
-<img src="../screenshots/smart-menu.png" alt="The right-click menu of a downloaded program: where it came from and who signed it, and the commands used most in a strip" width="100%">
+<img src="../screenshots/smart-menu.png" alt="The right-click menu of a downloaded program: that it came from github.com, and the commands used most in a strip" width="100%">
 
 The menus use what GFiles finds out about the item you point at. All of it happens on the PC: nothing is sent anywhere, and no model is involved, only rules and what Windows and the files themselves say.
 
@@ -105,7 +103,7 @@ Zoom the grid as you would Explorer's icons: `Ctrl` and the mouse wheel over the
 
 Thumbnails come from Windows' thumbnail cache, the one Explorer fills, so pictures you've seen there show at once (30 in 71 ms, or 1,100 a second when 1,200 photos are asked for together; what Windows hasn't seen yet is made at 220 a second). Only the tiles on screen ask for one, and they stop asking when you scroll past them or leave the folder. What Windows doesn't have yet is made on worker threads below normal priority: photos that Windows' own photo provider decodes with its built-in codecs (JPEG, PNG, GIF, TIFF, BMP) on several threads at once, and everything else (videos, documents, fonts, HEIC and RAW photos, or pictures another app took over) by its own handler, where Windows runs it, usually an isolated process. Windows caches the result, so next time it's instant, and online-only OneDrive files are only shown when Windows already has their thumbnail, so nothing downloads. A folder shows what is in it: its first two pictures or videos stand in its pocket, or the first pages of its PDFs, or the cover of its album where it holds songs; a picture named `cover`, `folder`, `front` or `poster` goes first. Only the folders on screen are looked into, at Windows' background priority and the first 1,000 items of each at most, and never one on a network drive or one that is only online; **Settings → Layout → Pictures on folders** turns it off.
 
-<img src="../screenshots/folder-pictures.png" alt="A project folder as a grid: the folders with pictures, videos and PDFs in them show the first two in their pocket" width="100%">
+<img src="../screenshots/folder-pictures.png" alt="A project folder as a grid: the folders with pictures and PDFs in them show the first two in their pocket" width="100%">
 
 Where Windows makes none, GFiles makes its own: a PDF's first page, drawn by Windows' own PDF renderer when no PDF app put in a thumbnail handler, and SVGs, drawn by GFiles itself, crisp at any tile size, text and all. JPEG XL pictures show through Windows' codec, once its JPEG XL extension is installed.
 
@@ -137,7 +135,7 @@ Bigger tiles ask for bigger thumbnails, one screen pixel to one (Huge at 125% sc
 
 The search box at the end of the address field looks for what you type in two places at once: in the names below the folder you're in, and inside the files there. Both come back as one list.
 
-<img src="../screenshots/text-search.png" alt="A search for one word: five files with it in their names and the lines that matched under two of them, three with it in their comments or tags, then 25 lines in 12 files with it inside them" width="100%">
+<img src="../screenshots/text-search.png" alt="A search for one word: five files with it in their names and the lines that matched under three of them, two with it in their comments or tags, then 15 lines in 9 files with it inside them" width="100%">
 
 -   **Files found by what's in them are rows like any other.** They are listed under **Inside files**, each with the lines that matched under it (the line's number, the match marked; the first three, then a count of the rest: press it to list them all under the file). Press a line to show it in the preview (Quick Look too), and double-press it to open the file in the editor **Settings → Search** names, at that line (VS Code and its kin, Notepad++, Sublime Text, Zed, Vim and the JetBrains IDEs take a line; another editor opens the file at its top). Open, copy, rename, delete, drag or preview them as you would any result.
 -   **Typing filters the folder; Enter searches below it.** Names come as you type where instant search covers the drive. What the files hold is read on Enter by ripgrep, streaming in as it's found.
@@ -154,7 +152,7 @@ There is no Replace all, no search by code patterns and no export of the results
 
 ### Instant search (NTFS index)
 
-<img src="../screenshots/instant-search.png" alt="485 sound files found in a studio's folders and their subfolders in 6 ms, from the index" width="100%">
+<img src="../screenshots/instant-search.png" alt="195 sound files found in a studio's archive and its subfolders" width="100%">
 
 It's off until you turn it on in **Settings → Search**, or with **Turn on instant search** on a disk usage map. Windows asks for administrator approval once, and a small service indexes your fixed NTFS drives. The service is *GlintIndex* (*Glint instant search* in Services), the same one an installed Glint uses. Installing a newer GFiles leaves it as it is: Settings then shows **Update**, and Windows asks for approval once more. The service takes an update without asking only when the build is signed with the update key it knows and is newer than itself, and GFiles' builds aren't signed yet. It reads each drive's Master File Table in one sequential pass (2.3–2.5 s for C: with 2.9 million records here), then follows the USN journal, so a file created, renamed or deleted anywhere is in the index within about 0.3 s. Name searches, folder sizes and disk-usage maps then answer from memory. fd and pdu take over wherever the index can't answer: network shares, FAT and exFAT drives, and searches that read `.gitignore`.
 
@@ -167,7 +165,7 @@ The service only runs once you opt in, with every privilege removed except the t
 
 ### Disk usage map
 
-<img src="../screenshots/disk-usage.png" alt="The disk usage map of a studio's archive, 437 GB: every folder and file as a block sized by how much space it takes, colored by its kind" width="100%">
+<img src="../screenshots/disk-usage.png" alt="The disk usage map of a studio's archive, 404 GB: every folder and file as a block sized by how much space it takes, colored by its kind" width="100%">
 
 **Disk usage** (under **Layout** in the command bar, or `Ctrl+K`) draws the open folder as a squarified treemap, the way WizTree and WinDirStat do: folders nest six levels deep, files are colored by type, and the 20,000 biggest items are drawn, with everything smaller grouped in its folder. Hover for the name, path and size, click a folder to go into it (or a file to go to its folder), `Backspace`, `Ctrl+Backspace` or `Alt+Up` to go back out, `Enter` to open, and right-click for the usual menu.
 
@@ -244,7 +242,7 @@ These work on files on disk, not inside archives.
 <table>
 <tr>
 <td width="50%"><img src="../screenshots/file-xray.png" alt="The File X-Ray of a downloaded program: its SHA-256 matches the checksum pasted in"></td>
-<td width="50%"><img src="../screenshots/batch-rename.png" alt="Batch rename of ten photos to a name, the date each was taken and a number, with each new name previewed"></td>
+<td width="50%"><img src="../screenshots/batch-rename.png" alt="Batch rename of 36 photos to a name, the date each was taken and a number, with each new name previewed"></td>
 </tr>
 <tr>
 <td align="center"><b>File X-Ray</b>: check a download against its published SHA-256</td>
