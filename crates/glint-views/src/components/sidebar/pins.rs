@@ -28,7 +28,7 @@ impl Global for Elsewhere {}
 
 /// Pins `place` to the sidebar, or unpins it when it is pinned. `window` says so when that wasn't done.
 pub fn toggle(place: &Location, window: &mut Window, cx: &mut App) {
-    let pinned = persistence::app(cx).is_some_and(|app| app.pinned.contains(place));
+    let pinned = persistence::app(cx).is_some_and(|app| app.pinned.iter().any(|pin| pin.same(place)));
     if let Some(elsewhere) = cx.try_global::<Elsewhere>().copied() {
         (elsewhere.0)(place, !pinned, window, cx);
         return;

@@ -246,8 +246,10 @@ impl<'a> Facts<'a> {
 
     /// The one item is pinned to the sidebar.
     fn pinned(&self) -> bool {
-        self.one
-            .is_some_and(|e| self.c.pinned.contains(&Location::from_path(&e.path)))
+        self.one.is_some_and(|e| {
+            let place = Location::from_path(&e.path);
+            self.c.pinned.iter().any(|pin| pin.same(&place))
+        })
     }
 }
 

@@ -23,6 +23,13 @@ pub fn set(aliases: Vec<Alias>) {
     *ALL.write().unwrap_or_else(PoisonError::into_inner) = aliases;
 }
 
+/// The name alone, of one written with the [`SIGN`] before it too, and without the spaces round it.
+#[must_use]
+pub fn bare(name: &str) -> &str {
+    let name = name.trim();
+    name.strip_prefix(SIGN).unwrap_or(name).trim()
+}
+
 /// Whether a folder can be called `name`: it has to end where a separator begins.
 #[must_use]
 pub fn can_be_called(name: &str) -> bool {
@@ -118,6 +125,7 @@ mod tests {
         assert_eq!(names("@").unwrap().len(), 4);
         assert_eq!(names("@x").unwrap(), [""; 0]);
         assert!(names(r"@work\n").is_none() && names("w").is_none());
+        assert_eq!([" @work ", "work", "@"].map(bare), ["work", "work", ""]);
         assert!(can_be_called("my work") && !can_be_called(" ") && !can_be_called("a/b"));
     }
 }

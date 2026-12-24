@@ -3,7 +3,7 @@
 use crate::error::{CallError, Named};
 use crate::shell::context_menu::ContextMenu;
 use crate::shell::{display_name, each_in, paths_in};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::PROPERTYKEY;
 use windows::Win32::System::Com::IBindCtx;
 use windows::Win32::UI::Shell::PropertiesSystem::PSGetPropertyKeyFromName;
@@ -19,6 +19,19 @@ pub enum Pin {
     Folder(PathBuf),
     /// The Recycle Bin, which has no path.
     RecycleBin,
+}
+
+impl Pin {
+    /// Whether it is the same place as `other`, however their names are written.
+    fn same(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Folder(one), Self::Folder(two)) => {
+                let lower = |path: &Path| path.to_str().map(str::to_lowercase);
+                one == two || lower(one).is_some_and(|one| lower(two) == Some(one))
+            }
+            (one, two) => one == two,
+        }
+    }
 }
 
 /// The Recycle Bin's name in the shell's namespace.
@@ -79,7 +92,8 @@ fn each_pinned(mut visit: impl FnMut(Pin, &IShellItem)) -> Result<(), CallError>
 ///
 /// When the shell doesn't know it, or can't pin it.
 pub fn pin(pin: &Pin) -> Result<(), CallError> {
-    if pinned()?.contains(pin) {
+    // Pinning it again could take it out.
+    if pinned()?.iter().any(|one| one.same(pin)) {
         return Ok(());
     }
     let name = match pin {
@@ -100,7 +114,7 @@ pub fn pin(pin: &Pin) -> Result<(), CallError> {
 pub fn unpin(pin: &Pin) -> Result<(), CallError> {
     let mut done = Ok(());
     each_pinned(|one, item| {
-        if one == *pin && done.is_ok() {
+        if one.same(pin) && done.is_ok() {
             // A folder that has gone has only the second.
             let menu = ContextMenu::of_item(item);
             done = menu.and_then(|menu| {
