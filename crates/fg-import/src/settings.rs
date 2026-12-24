@@ -4,6 +4,7 @@ use crate::defaults;
 use crate::keys::{Takes, read_keys, toolbar_here};
 use crate::layouts::{date_unit, folders, group_by, in_order, of_id, sort_key};
 use crate::toolbar::{Toolbar, first_toolbar, read_toolbar};
+use glint_model::aliases::{Alias, can_be_called};
 use glint_model::columns::ColumnId;
 use glint_model::entries::{Folders, Sort};
 use glint_model::grid::{CARDS_DEFAULT, CARDS_SIZES, NAMES_DEFAULT, NAMES_SIZES, TILE_SIZES, TileSize};
@@ -73,6 +74,14 @@ pub struct Choices {
     pub toolbar_items: Option<Toolbar>,
     /// Whether the bar that filters the list is over it.
     pub filter_bar: bool,
+    /// The sections of the sidebar in the order someone put them in, by their keys. What isn't in it has its usual place.
+    pub section_order: Vec<String>,
+    /// The short names of folders, once someone changed them.
+    pub aliases: Option<Vec<Alias>>,
+    /// Whether the Shelf is at the end of the window.
+    pub shelf: bool,
+    /// Whether its button is in the navigation toolbar.
+    pub shelf_button: bool,
     /// Whether the button for tab actions is before the tabs.
     pub tab_actions: bool,
     /// Whether the button for running operations is there all the time.
@@ -121,6 +130,10 @@ impl Default for Choices {
             keys: BTreeMap::new(),
             toolbar_items: None,
             filter_bar: false,
+            section_order: Vec::new(),
+            aliases: None,
+            shelf: false,
+            shelf_button: false,
             tab_actions: true,
             status_center: true,
             two_panes: false,
@@ -244,6 +257,12 @@ pub enum Set {
     FilterBar(bool),
     /// Whether the button for tab actions is before the tabs.
     TabActions(bool),
+    /// The short names of folders.
+    Aliases(Vec<Alias>),
+    /// Whether the Shelf shows.
+    Shelf(bool),
+    /// Whether the button for the Shelf shows.
+    ShelfButton(bool),
     /// Whether the button for running operations is there all the time.
     StatusCenter(bool),
     /// Whether a new tab has two panes.
@@ -329,6 +348,9 @@ impl Set {
             Self::ToolbarItems(_) => Self::ToolbarItems(look.choices.toolbar_items.clone()),
             Self::FilterBar(_) => Self::FilterBar(look.choices.filter_bar),
             Self::TabActions(_) => Self::TabActions(look.choices.tab_actions),
+            Self::Aliases(_) => Self::Aliases(look.choices.aliases.clone().unwrap_or_default()),
+            Self::Shelf(_) => Self::Shelf(look.choices.shelf),
+            Self::ShelfButton(_) => Self::ShelfButton(look.choices.shelf_button),
             Self::StatusCenter(_) => Self::StatusCenter(look.choices.status_center),
             Self::TwoPanes(_) => Self::TwoPanes(look.choices.two_panes),
             Self::PanesOver(_) => Self::PanesOver(look.choices.panes_over),
@@ -418,6 +440,9 @@ impl Change {
             Set::ToolbarItems(items) => look.choices.toolbar_items.clone_from(items),
             Set::FilterBar(shown) => look.choices.filter_bar = *shown,
             Set::TabActions(shown) => look.choices.tab_actions = *shown,
+            Set::Aliases(aliases) => look.choices.aliases = Some(aliases.clone()),
+            Set::Shelf(shown) => look.choices.shelf = *shown,
+            Set::ShelfButton(shown) => look.choices.shelf_button = *shown,
             Set::StatusCenter(always) => look.choices.status_center = *always,
             Set::TwoPanes(on) => look.choices.two_panes = *on,
             Set::PanesOver(over) => look.choices.panes_over = *over,
@@ -495,6 +520,7 @@ pub fn map(files: &Map<String, Value>, now: &Settings, look: &WindowLook, takes:
     read.layout();
     read.columns();
     read.sidebar();
+    read.aliases();
     read.start();
     read.finish()
 }
@@ -594,6 +620,10 @@ impl Reader<'_> {
         self.set(Group::Look, apart.map(Set::CountParts));
         let shown = self.flag("ShowTabActions");
         self.set(Group::Look, shown.map(Set::TabActions));
+        let shown = self.flag("ShowShelfPane");
+        self.set(Group::Look, shown.map(Set::Shelf));
+        let shown = self.flag("ShowShelfPaneToggleButton");
+        self.set(Group::Look, shown.map(Set::ShelfButton));
         let always = match self.number("StatusCenterVisibility") {
             Some(0) => Some(true),
             Some(1) => Some(false),
@@ -959,6 +989,27 @@ impl Reader<'_> {
             let shown = self.flag(name);
             self.set(Group::Sidebar, shown.map(|shown| Set::Part { key, shown }));
         }
+    }
+
+    /// The short names of folders. As long as nobody changed them, Files keeps none.
+    fn aliases(&mut self) {
+        let Value::Array(all) = self.value("FolderAliases") else {
+            return;
+        };
+        let mut aliases: Vec<Alias> = Vec::new();
+        for one in all {
+            let (Some(name), Some(path)) = (one["Name"].as_str(), one["Path"].as_str()) else {
+                continue;
+            };
+            let there = |alias: &Alias| alias.name.to_lowercase() == name.trim().to_lowercase();
+            if can_be_called(name) && !path.trim().is_empty() && !aliases.iter().any(there) {
+                aliases.push(Alias {
+                    name: name.trim().into(),
+                    path: path.trim().into(),
+                });
+            }
+        }
+        self.set(Group::Files, Some(Set::Aliases(aliases)));
     }
 
     fn start(&mut self) {

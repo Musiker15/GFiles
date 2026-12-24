@@ -10,7 +10,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
 use glint_model::store::SavedSearch;
-use glint_views::components::menus::{self, Entry, MenuViewEvent, Node, OpenMenu, Opens};
+use glint_views::components::menus::{self, Entry, MenuViewEvent, Node, OpenMenu, Opens, Optional};
 use std::path::PathBuf;
 
 /// What a row of these menus asks for.
@@ -18,6 +18,10 @@ use std::path::PathBuf;
 enum Wish {
     /// This section shown, or not any more.
     Turn(Section),
+    /// This section one place up, or down.
+    Move(Section, bool),
+    /// All sections where they usually are.
+    Reorder,
     Open(Location),
     OpenInTab(Location),
     Properties(PathBuf),
@@ -42,12 +46,16 @@ fn all_sections(cx: &App) -> Vec<Node> {
         .into()
 }
 
-fn of_library(file: PathBuf, folder: Location) -> Vec<Node> {
-    vec![
+fn of_library(file: PathBuf, folder: Location, cx: &App) -> Vec<Node> {
+    let mut rows = vec![
         Entry::pick(t!("Open"), IconName::FolderOpen, Wish::Open(folder.clone())).node(),
-        Entry::pick(t!("Open in new tab"), IconName::SquarePlus, Wish::OpenInTab(folder)).node(),
         Entry::pick(t!("Properties"), IconName::Info, Wish::Properties(file)).node(),
-    ]
+    ];
+    if !choices(cx).menu_left_out.contains(Optional::NewTab.key()) {
+        let tab = Entry::pick(t!("Open in new tab"), IconName::SquarePlus, Wish::OpenInTab(folder));
+        rows.insert(1, tab.node());
+    }
+    rows
 }
 
 /// The menu of a tag that `search` finds the files of.
@@ -74,8 +82,20 @@ impl FilesSidebar {
             }) => (all_sections(cx), t!("Sections of the sidebar")),
             Some(Row::Heading { section, .. }) => {
                 let hide = t!("Hide {section}", section = Self::title(*section));
-                let hide = Entry::pick(hide, IconName::EyeOff, Wish::Turn(*section)).node();
-                (vec![hide], Self::title(*section))
+                let step = |up: bool, name, sign| {
+                    let can = Self::neighbor(*section, up, cx).is_some();
+                    Entry::pick(name, sign, Wish::Move(*section, up)).disabled(!can).node()
+                };
+                let mut rows = vec![
+                    step(true, t!("Move up"), IconName::ArrowUp),
+                    step(false, t!("Move down"), IconName::ArrowDown),
+                    Entry::pick(hide, IconName::EyeOff, Wish::Turn(*section)).node(),
+                ];
+                if !choices(cx).section_order.is_empty() {
+                    let back = t!("Usual order of the sections");
+                    rows.push(Entry::pick(back, IconName::RotateCcw, Wish::Reorder).node());
+                }
+                (rows, Self::title(*section))
             }
             Some(Row::Item {
                 item:
@@ -85,7 +105,7 @@ impl FilesSidebar {
                         ..
                     },
                 ..
-            }) => (of_library(file.clone(), folder.clone()), name.clone().into()),
+            }) => (of_library(file.clone(), folder.clone(), cx), name.clone().into()),
             Some(Row::Item { item, .. }) if Self::finds(item, cx).is_some() => {
                 let rows = Self::finds(item, cx).map(of_tag).unwrap_or_default();
                 (rows, item.name.clone().into())
@@ -111,6 +131,8 @@ impl FilesSidebar {
                     choices.hidden_sections.insert(section.key().into());
                 }
             }),
+            Some(Wish::Move(section, up)) => Self::move_beside(section, up, cx),
+            Some(Wish::Reorder) => choices::change(cx, |choices| choices.section_order.clear()),
             Some(Wish::Open(folder)) => Self::open_place(&folder, cx),
             Some(Wish::OpenInTab(folder)) => {
                 explorer::explorer(cx).update(cx, |e, cx| e.open_in_new_tab(folder, cx));

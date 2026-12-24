@@ -1,4 +1,5 @@
 mod album_cover;
+mod aliases;
 mod check_box;
 mod choose_columns;
 mod command_bar;

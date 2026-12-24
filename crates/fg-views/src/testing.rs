@@ -70,7 +70,7 @@ pub(crate) fn drive(path: &str, label: &str, kind: glint_core::fsx::DriveKind) -
 #[derive(Default)]
 pub(crate) struct FakeSources {
     pub(crate) disk: FakeDisk,
-    pub(crate) pinned: Vec<Location>,
+    pub(crate) pinned: std::rc::Rc<std::cell::RefCell<Vec<Location>>>,
     pub(crate) cloud: Vec<crate::sources::CloudFolder>,
     pub(crate) libraries: Vec<crate::sources::LibraryPlace>,
     pub(crate) recent: Vec<glint_model::entries::FileEntry>,
@@ -87,12 +87,27 @@ pub(crate) struct FakeSources {
 pub(crate) type Asked = std::rc::Rc<std::cell::RefCell<Vec<String>>>;
 
 impl crate::sources::Sources for FakeSources {
+    fn pin(&self, place: &Location, on: bool) -> explorer::Fut<Result<(), String>> {
+        let text = place.text();
+        self.asked
+            .borrow_mut()
+            .push(format!("{} {text}", if on { "pin" } else { "unpin" }));
+        if text.contains("refused") {
+            return Box::pin(std::future::ready(Err("no".into())));
+        }
+        let mut pinned = self.pinned.borrow_mut();
+        pinned.retain(|one| one != place);
+        if on {
+            pinned.push(place.clone());
+        }
+        Box::pin(std::future::ready(Ok(())))
+    }
     fn pinned(&self) -> explorer::Fut<Vec<Location>> {
         self.asked.borrow_mut().push("pinned".into());
         if self.silent {
             return Box::pin(std::future::pending());
         }
-        Box::pin(std::future::ready(self.pinned.clone()))
+        Box::pin(std::future::ready(self.pinned.borrow().clone()))
     }
 
     fn cloud(&self) -> explorer::Fut<Vec<crate::sources::CloudFolder>> {

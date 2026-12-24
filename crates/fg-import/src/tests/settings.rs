@@ -137,6 +137,8 @@ fn each_setting_goes_where_the_table_says() {
         ("ShowToolbar", json!(false), Look, Set::Toolbar(false)),
         ("ShowFilterHeader", json!(true), Look, Set::FilterBar(true)),
         ("ShowTabActions", json!(false), Look, Set::TabActions(false)),
+        ("ShowShelfPane", json!(true), Look, Set::Shelf(true)),
+        ("ShowShelfPaneToggleButton", json!(true), Look, Set::ShelfButton(true)),
         ("StatusCenterVisibility", json!(1), Look, Set::StatusCenter(false)),
         ("AlwaysOpenDualPaneInNewTab", json!(true), Start, Set::TwoPanes(true)),
         ("ShellPaneArrangementOption", json!(1), Start, Set::PanesOver(true)),
@@ -540,10 +542,15 @@ fn only_what_differs_from_the_default_is_named_as_missing() {
         ]
     );
     let alias = |name: &str| json!({ "Name": name, "Path": "C:\\x" });
-    let six: Vec<Value> = ["a", "b", "c", "d", "e", "f"].map(alias).into();
-    assert_eq!(missing(&mapped(&json!({ "FolderAliases": six }))), [""; 0]);
-    let seven: Vec<Value> = six.into_iter().chain([alias("mine")]).collect();
-    assert_eq!(missing(&mapped(&json!({ "FolderAliases": seven }))), ["FolderAliases"]);
+    // Names that would hide each other or can't be typed, and what is no alias at all, stay behind.
+    let all = json!([alias("a"), alias("A"), alias("b/c"), 7, { "Name": "x" }, alias(" mine ")]);
+    let mapped = mapped(&json!({ "FolderAliases": all }));
+    assert_eq!(missing(&mapped), [""; 0]);
+    let Set::Aliases(aliases) = &mapped.changes[0].set else {
+        panic!("{:?}", mapped.changes);
+    };
+    let names: Vec<&str> = aliases.iter().map(|alias| alias.name.as_str()).collect();
+    assert_eq!(names, ["a", "mine"]);
 }
 
 #[test]

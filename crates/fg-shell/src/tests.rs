@@ -47,6 +47,7 @@ mod pairs;
 mod properties;
 mod session;
 mod settings;
+mod shelf;
 mod split;
 mod views;
 mod window;
@@ -76,6 +77,9 @@ struct NoSources;
 impl Sources for NoSources {
     fn pinned(&self) -> Fut<Vec<Location>> {
         Box::pin(std::future::ready(Vec::new()))
+    }
+    fn pin(&self, _: &Location, _: bool) -> Fut<Result<(), String>> {
+        Box::pin(std::future::ready(Ok(())))
     }
     fn cloud(&self) -> Fut<Vec<CloudFolder>> {
         Box::pin(std::future::ready(Vec::new()))

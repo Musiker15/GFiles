@@ -9,6 +9,7 @@ mod tags;
 use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held};
 use crate::hop;
+use crate::pins::{self, Pins};
 use crate::place;
 use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
 use crate::sources::{Marked, PcSources, Sources};
@@ -161,7 +162,7 @@ pub struct HomePage {
     scroll: ScrollHandle,
     /// The tile that dragged files are over, by its key.
     held: Held<String>,
-    _subscriptions: [Subscription; 5],
+    _subscriptions: [Subscription; 6],
 }
 
 /// How much of a drive is used, from 0 to 1. `None` where its size isn't known.
@@ -189,6 +190,7 @@ impl HomePage {
             cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
             // A part that comes back wasn't read while it was away.
             cx.observe_global::<Chosen>(Self::read),
+            cx.observe_global::<Pins>(|this, cx| this.read_pinned(cx)),
             cx.subscribe(&marks, |this, _, _: &TagsChanged, cx| {
                 this.looked_for = None;
                 cx.notify();
@@ -241,6 +243,7 @@ impl HomePage {
         cx.spawn(async move |this, cx| {
             let pinned = pinned.await;
             this.update(cx, |this, cx| {
+                pins::seen(&pinned, cx);
                 this.pinned = pinned;
                 cx.notify();
             })

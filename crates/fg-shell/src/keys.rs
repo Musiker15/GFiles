@@ -80,6 +80,9 @@ mod commands {
             ToggleCompact,
             EnterCompact,
             ExitCompact,
+            TypeAlias,
+            CopyShelfHere,
+            MoveShelfHere,
         ]
     );
 }
@@ -109,6 +112,14 @@ pub(crate) const LEFT_OUT: &[&str] = &[
     "move-tab",
     // It speaks of Glint's other view with two panes, each with tabs of its own; "Two panes" is offered instead.
     "dual",
+    // What the Shelf does here.
+    "basket-drawer",
+    "add-to-basket",
+    "basket-move",
+    "basket-copy",
+    "basket-zip",
+    "basket-rename",
+    "basket-empty",
     // Glint pins them to its own sidebar.
     "pin-group",
     // The section of Settings, by its id: other programs' Open and Save dialogs stay Windows' own.
@@ -127,6 +138,10 @@ static WITHOUT_KEYS: LazyLock<Vec<glint::Offered>> = LazyLock::new(|| {
 
 static SOME: &[glint::Offered] = &[
     (|| Box::new(CloseOtherTabs), english!("Close the other tabs")),
+    // Global/GoToFolderAliasAction.cs. Files has the key that types an @, which many keyboards need two hands for.
+    (|| Box::new(TypeAlias), english!("Go to a folder alias")),
+    (|| Box::new(CopyShelfHere), english!("Shelf: copy everything here")),
+    (|| Box::new(MoveShelfHere), english!("Shelf: move everything here")),
     (|| Box::new(glint::DualPane), english!("Two panes")),
     // FileSystem/FormatDriveAction.cs, Open/OpenStorageSenseAction.cs
     (|| Box::new(FormatDrive), english!("Format the drive…")),
@@ -263,13 +278,9 @@ pub(crate) static FILES: &[Binding] = &[
     ),
     // Open/OpenTerminalAction.cs:35
     bind!("ctrl-`", "Workspace", OpenTerminal, "Open the folder in Terminal"),
-    // Glint's own, whose Ctrl+Shift+B shows the toolbar here: beside Alt+B, which opens the basket.
-    bind!(
-        "alt-shift-b",
-        "Workspace",
-        glint::AddToBasket,
-        "Add the selection to the basket, to move, copy, zip or rename together from any folder"
-    ),
+    // Files' Shelf is Glint's basket, whose Ctrl+Shift+B shows the toolbar here.
+    bind!("alt-b", "Workspace", glint::ToggleBasket, "Shelf"),
+    bind!("alt-shift-b", "Workspace", glint::AddToBasket, "Add to the Shelf"),
     // Global/ToggleFullScreenAction.cs:23
     bind!("f11", "Workspace", ToggleFullScreen, "Full screen"),
     // Global/ToggleAppThemeAction.cs, OpenHelpAction.cs. Glint's list of keys stays under Ctrl+/.

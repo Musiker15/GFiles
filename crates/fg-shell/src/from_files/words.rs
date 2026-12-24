@@ -98,6 +98,9 @@ pub(crate) fn name(set: &Set) -> SharedString {
         Set::Keys(_) => t!("Keyboard shortcuts"),
         Set::FilterBar(_) => t!("Filter bar"),
         Set::TabActions(_) => t!("Tab actions button"),
+        Set::Aliases(_) => t!("Folder aliases"),
+        Set::Shelf(_) => t!("Shelf"),
+        Set::ShelfButton(_) => t!("Button for the Shelf"),
         Set::StatusCenter(_) => t!("Button for running operations"),
         Set::TwoPanes(_) => t!("Two panes in new tabs"),
         Set::PanesOver(_) => t!("Second pane"),
@@ -276,10 +279,17 @@ pub(crate) fn value(set: &Set) -> SharedString {
             i18n::list(&names).into()
         }
         Set::Keys(keys) => changed_keys(keys.len()),
+        Set::Aliases(aliases) if aliases.is_empty() => t!("None"),
+        Set::Aliases(aliases) => {
+            let names = aliases.iter().map(|alias| alias.name.clone().into());
+            i18n::list(&names.collect::<Vec<SharedString>>()).into()
+        }
         Set::ToolbarItems(items) => buttons(items.as_ref()),
         Set::StatusCenter(_) | Set::PanesOver(_) => place_of(set),
         Set::FilterBar(is)
         | Set::TabActions(is)
+        | Set::Shelf(is)
+        | Set::ShelfButton(is)
         | Set::TwoPanes(is)
         | Set::Toolbar(is)
         | Set::StatusBar(is)
@@ -306,7 +316,6 @@ fn theirs(key: &str) -> Option<SharedString> {
         "OpenFoldersInColumnsViewWithSingleClick" => t!("Open items with a single click"),
         "CalculateFolderSizes" => t!("Calculate folder sizes"),
         "DeleteConfirmationPolicy" => t!("Ask before deleting"),
-        "FolderAliases" => t!("Folder aliases"),
         "OpenSpecificPageOnStartup" | "OpenSpecificPageOnStartupPath" | "OpenNewTabOnStartup" | "TabsOnStartupList" => {
             t!("What opens at the start")
         }
@@ -315,7 +324,6 @@ fn theirs(key: &str) -> Option<SharedString> {
         "EnableNaturalLanguageSearch" => t!("Search in natural language"),
         "ConflictsResolveOption" => t!("What happens when a name is taken"),
         "ShowHashesDictionary" => t!("Hashes in the properties"),
-        "ShowShelfPane" | "ShowShelfPaneToggleButton" => t!("Shelf"),
         "EnableThumbnailCache" | "ThumbnailCacheSizeLimit" => t!("Thumbnail cache"),
         "EnableSmoothScrolling" => t!("Smooth scrolling"),
         "DefaultSortOption" => t!("Sort by"),

@@ -39,6 +39,16 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
             },
         )
         .sign(IconName::PanelsTopLeft),
+        rows::switch(
+            "shelf-button",
+            t!("Show the button for the Shelf"),
+            now.shelf_button,
+            |on, cx| choices::change(cx, |choices| choices.shelf_button = on),
+        )
+        .hint(t!(
+            "The Shelf keeps files of any folder at hand, at the end of the window"
+        ))
+        .sign(IconName::Inbox),
         rows::choice(
             "status-center",
             t!("Button for running operations"),

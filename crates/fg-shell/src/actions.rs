@@ -89,6 +89,10 @@ fn moving(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     .on_action(cx.listener(|this, _: &actions::FocusAddress, window, cx| {
         this.address(cx).update(cx, |bar, cx| bar.focus(window, cx));
     }))
+    .on_action(cx.listener(|this, _: &keys::TypeAlias, window, cx| {
+        let sign = glint_model::aliases::SIGN.to_string();
+        this.address(cx).update(cx, |bar, cx| bar.type_from(&sign, window, cx));
+    }))
     .on_action(cx.listener(|this, _: &actions::SearchHere, window, cx| {
         if let Some(settings) = settings::in_front(cx) {
             settings.update(cx, |settings, cx| settings.focus_search(window, cx));
@@ -218,9 +222,15 @@ fn tools(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|_, _: &actions::CommandPalette, window, cx| palette::toggle(window, cx)))
         .on_action(cx.listener(|this, _: &actions::HopMode, window, cx| hop::toggle(&this.hop, window, cx)))
         .on_action(cx.listener(|_, _: &actions::CleanUp, window, cx| clean_up(window, cx)))
-        .on_action(cx.listener(|this, _: &actions::ToggleBasket, window, cx| this.toggle_basket(window, cx)))
+        .on_action(cx.listener(|this, _: &actions::ToggleBasket, window, cx| this.toggle_shelf(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::CopyShelfHere, window, cx| {
+            FilesWindow::menu_command(&menus::MenuEvent::BasketCopy, window, cx);
+        }))
+        .on_action(cx.listener(|_, _: &keys::MoveShelfHere, window, cx| {
+            FilesWindow::menu_command(&menus::MenuEvent::BasketMove, window, cx);
+        }))
         .on_action(cx.listener(|_, _: &actions::AddToBasket, _, cx| {
-            // The basket keeps paths as text.
+            // The Shelf keeps paths as text.
             let paths: Vec<String> = selection(cx).into_iter().map(into_text).collect();
             if !paths.is_empty() {
                 FilesWindow::add_to_basket(&paths, cx);

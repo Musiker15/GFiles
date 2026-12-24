@@ -73,6 +73,8 @@ struct Now<'a> {
     only_asked: bool,
     /// The folder isn't empty.
     some_entries: bool,
+    /// Something is on the Shelf.
+    on_shelf: bool,
 }
 
 impl<'a> Now<'a> {
@@ -89,6 +91,7 @@ impl<'a> Now<'a> {
             shown: file_actions::shown(cx),
             only_asked,
             some_entries: tab.is_some_and(|tab| !tab.entries().is_empty()),
+            on_shelf: !explorer.basket().is_empty(),
             facts,
         }
     }
@@ -188,6 +191,11 @@ fn all_of_the_bin(cx: &App) -> Vec<PathBuf> {
 /// The Recycle Bin is shown, and something is in it.
 fn full_bin(now: &Now) -> bool {
     now.facts.access.bin && now.some_entries
+}
+
+/// What the Shelf holds can come to the folder shown.
+fn from_shelf(now: &Now, _: &App) -> bool {
+    now.on_shelf && now.folder.is_some()
 }
 
 fn restore_all(_: &mut Window, cx: &mut App) {
@@ -922,7 +930,7 @@ static TABLE: &[Row] = &[
         always
     ),
     action!("ToggleInfoPane", "Info pane", PanelRight, glint::TogglePreview, always),
-    action!("ToggleShelfPane", "Basket", ShoppingBasket, glint::ToggleBasket, always),
+    action!("ToggleShelfPane", "Shelf", Inbox, glint::ToggleBasket, always),
     action!(
         "ToggleShowHiddenItems",
         "Hidden items",
@@ -1005,7 +1013,22 @@ static TABLE: &[Row] = &[
         glint::EditComment,
         some_to_change
     ),
-    action!("AddToBasket", "Add to basket", ShoppingBasket, glint::AddToBasket, some),
+    action!("AddToBasket", "Add to the Shelf", Inbox, glint::AddToBasket, some),
+    action!("GoToFolderAlias", "Go to a folder alias", Link, keys::TypeAlias, always),
+    action!(
+        "CopyShelfHere",
+        "Shelf: copy everything here",
+        ClipboardPaste,
+        keys::CopyShelfHere,
+        from_shelf
+    ),
+    action!(
+        "MoveShelfHere",
+        "Shelf: move everything here",
+        FolderInput,
+        keys::MoveShelfHere,
+        from_shelf
+    ),
     action!("FlatView", "Flat view", Layers, glint::FlatView, |now, _| {
         now.facts.shows.flat || now.facts.folder.can_flat
     }),
@@ -1083,6 +1106,8 @@ pub(crate) fn init(cx: &mut App) {
     palette::only_when(cx, |name, cx| {
         if let Some(can) = drives::can(name, cx).or_else(|| file_actions::can(name, cx)) {
             can
+        } else if name == keys::CopyShelfHere.name() || name == keys::MoveShelfHere.name() {
+            from_shelf(&Now::read(true, cx), cx)
         } else if name == keys::Redo.name() {
             explorer::explorer(cx).read(cx).next_redo().is_some()
         } else {
@@ -1141,13 +1166,12 @@ mod tests {
     /// Files' commands that aren't here, and why.
     const LEFT_OUT: &[&str] = &[
         // Later stages.
-        "GoToFolderAlias",
         "OpenReleaseNotes",
-        "CopyItemFromSidebar",
         // Windows lets no program do it.
         "UnpinFromStart",
         // They are about what a menu was opened on, and need that.
         "OpenAllTagged",
+        "CopyItemFromSidebar",
         "CopyItemFromShelf",
         "CutItemFromShelf",
         "DeleteItemFromShelf",

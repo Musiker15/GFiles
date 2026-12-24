@@ -12,7 +12,7 @@ use glint_index::proto::{SearchAnswer, SearchMatching, SearchRequest};
 use glint_kit::kit::prelude::App;
 use glint_model::entries::{FileEntry, LeftOut, shows};
 use glint_model::location::{Location, Place};
-use glint_win::shell::home::{Pin, pinned};
+use glint_win::shell::home::{self, Pin, pinned};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -54,6 +54,8 @@ pub struct Marked {
 pub trait Sources {
     /// What is pinned to Quick access, in File Explorer's order.
     fn pinned(&self) -> Fut<Vec<Location>>;
+    /// Pins `place` to Quick access, or takes it out. The folder stays either way.
+    fn pin(&self, place: &Location, on: bool) -> Fut<Result<(), String>>;
     /// The cloud folders File Explorer shows beside the drives.
     fn cloud(&self) -> Fut<Vec<CloudFolder>>;
     /// The libraries File Explorer shows at its side, by name.
@@ -136,6 +138,24 @@ impl Sources for PcSources {
                 .into_iter()
                 .filter_map(library_place)
                 .collect()
+        })
+    }
+
+    fn pin(&self, place: &Location, on: bool) -> Fut<Result<(), String>> {
+        let pin = match place {
+            Location::Disk(path) => Pin::Folder(path.clone()),
+            Location::Place(Place::RecycleBin) => Pin::RecycleBin,
+            Location::Place(_) | Location::Archive { .. } => {
+                return Box::pin(std::future::ready(Err(place.text().into_owned())));
+            }
+        };
+        Box::pin(async move {
+            let act = move || in_sta(move || if on { home::pin(&pin) } else { home::unpin(&pin) });
+            match spawn_blocking(act).await {
+                Ok(Ok(done)) => done.map_err(|error| error.to_string()),
+                Ok(Err(error)) => Err(error.to_string()),
+                Err(error) => Err(error.to_string()),
+            }
         })
     }
 
