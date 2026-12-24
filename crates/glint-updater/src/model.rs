@@ -33,7 +33,7 @@ const SIBLING_AGAIN: Duration = Duration::from_hours(6);
 pub enum Policy {
     /// The setup program installed it: it downloads, checks and installs updates itself.
     SelfUpdating,
-    /// Scoop installed it for this user: Scoop updates it, started by Glint once it has quit ([`scoop`]), so
+    /// Scoop installed it for this user: Scoop updates it, started by Glint once it has quit (`scoop.rs`), so
     /// Scoop's record of the version stays right.
     Scoop,
     /// A portable copy, or one Scoop installed for all users: it says a newer version exists and links to it.

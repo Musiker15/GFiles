@@ -13,7 +13,7 @@ use std::time::SystemTime;
 impl Updater {
     /// At start: reads what was remembered, greets a first start after an update, takes back a setup program a run
     /// before downloaded, hears how an update through Scoop went, brings a Scoop copy beside this one along, looks, and
-    /// keeps looking by the clock. A check that answers before the marks are read waits for them ([`Answers::Hold`]),
+    /// keeps looking by the clock. A check that answers before the marks are read waits for them (`Answers::Hold`),
     /// and counts as start-up's look.
     pub fn start(&mut self, cx: &mut Context<Self>) {
         // A secondary window leaves the updating (and the marks file) to the main process.
@@ -78,7 +78,7 @@ impl Updater {
         .detach();
     }
 
-    /// Every [`TICK`]: looks when an hour has gone by on the clock (ten minutes after a look that failed), tries
+    /// Every `TICK`: looks when an hour has gone by on the clock (ten minutes after a look that failed), tries
     /// again a download by itself that broke off, and installs an update nobody has looked at since a start in the
     /// tray once nothing is in the way.
     pub fn tick(&mut self, cx: &mut Context<Self>) {
@@ -185,7 +185,7 @@ impl Updater {
 
     /// At start: the setup program a run before downloaded and checked (checked again just now) is ready at once,
     /// without the network. It was told about then; the header's button and Settings say it waits. A check's answer is
-    /// weighed against it afterwards, as start-up holds answers until then ([`Answers::Hold`]).
+    /// weighed against it afterwards, as start-up holds answers until then (`Answers::Hold`).
     pub(super) fn restore(&mut self, record: ReadyRecord, path: PathBuf, cx: &mut Context<Self>) {
         // Nothing is offered before this. An offer that came first some other way would keep its place, and the file
         // would wait for the next start to take it back or clear it away.

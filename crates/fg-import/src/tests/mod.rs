@@ -20,7 +20,9 @@ impl Dir {
         let dir = std::env::temp_dir().join(format!("fg-import-{name}-{}-{next}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        Self(dir)
+        // %TEMP% may be a short name (RUNNER~1), and Windows names a file it finds by its number in full.
+        let whole = std::fs::canonicalize(&dir).unwrap();
+        Self(PathBuf::from(whole.to_str().unwrap().trim_start_matches(r"\\?\")))
     }
 
     /// Writes `text` to `path` in it, with the folders above, and gives the whole path.
