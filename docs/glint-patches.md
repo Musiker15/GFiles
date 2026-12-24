@@ -89,6 +89,7 @@ merged, everything on this list has to be carried forward.
 | 79 | glint-explorer | `explorer/sets.rs` | Says whether there may be a second pane on screen (`Explorer::has_room_for_two`) | A new tab can begin with two | no |
 | 80 | glint-explorer | `platform/window_state.rs` | An app names the Tasks of its Jump List (`set_tasks`) | Glint's name Glint and start its quick search, which GFiles hasn't | no |
 | 81 | glint-win | `window.rs` | `Hwnd::set_topmost` is public | The small window stays in front of the others | no |
+| 82 | glint-views | `palette/mod.rs` | The palette counts the tabs of the list a tiled pane belongs to | It didn't offer Next tab and Previous tab in the second pane of a tab | yes, as a fix |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
