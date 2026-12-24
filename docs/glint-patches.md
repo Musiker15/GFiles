@@ -87,6 +87,7 @@ merged, everything on this list has to be carried forward.
 | 77 | glint-views | `hop/mod.rs` | Hop mode has a kind for buttons, after all others | GFiles gives letters to the buttons of its bars and to its home page | no |
 | 78 | glint-views | `file_list/rename.rs`, `file_grid/rename.rs` | Backspace at the start of a name goes back no folder where an app has `Back` on it, and Shift+Space, Insert and Shift+Insert do nothing in the box | Keys of the list can be changed, and a box hands on what it can't use | no |
 | 79 | glint-explorer | `explorer/sets.rs` | Says whether there may be a second pane on screen (`Explorer::has_room_for_two`) | A new tab can begin with two | no |
+| 80 | glint-explorer | `platform/window_state.rs` | An app names the Tasks of its Jump List (`set_tasks`) | Glint's name Glint and start its quick search, which GFiles hasn't | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
