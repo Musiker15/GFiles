@@ -2,6 +2,7 @@
 //! they are files like any other. What was read last is remembered, for what can't wait for it: the name in a tab, the
 //! folder that gets what is put into it, and which folders to watch.
 
+use crate::location::Location;
 use crate::paths::{into_text, path_key, same_path};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -43,6 +44,12 @@ pub fn is(path: &Path) -> bool {
         .extension()
         .is_some_and(|found| found.eq_ignore_ascii_case(EXTENSION));
     named && READS.get().is_some()
+}
+
+/// Whether `location` is such a file, and so shows several folders as one.
+#[must_use]
+pub fn is_at(location: &Location) -> bool {
+    matches!(location, Location::Disk(file) if is(file))
 }
 
 /// Reads `file`, off the UI thread, and remembers what it shows.

@@ -121,6 +121,17 @@ fn shape(listing: glint_core::fsx::Listing) -> Listed {
     }
 }
 
+/// A library as the tests of this crate write one: a folder on each line, the last of which gets what is put into it.
+#[cfg(test)]
+pub(super) fn library_of_lines(file: &Path) -> Option<merged::Merged> {
+    let folders: Vec<PathBuf> = std::fs::read_to_string(file).ok()?.lines().map(PathBuf::from).collect();
+    Some(merged::Merged {
+        name: "Papers".into(),
+        into: folders.last()?.clone(),
+        folders,
+    })
+}
+
 /// The folders that `file` stands for, listed as one. One that can't be read is left out, as on a drive that is away,
 /// unless there is no other.
 ///
@@ -246,8 +257,7 @@ impl Source for CoreSource {
         };
         let app = self.app.clone();
         // glint-core watches folders named as text.
-        let folders = folders.iter().flat_map(|folder| merged::folders(folder));
-        let folders = folders.map(into_text).collect();
+        let folders = folders.into_iter().map(into_text).collect();
         // The watchers are core's. A folder that can't be watched only isn't refreshed live (F5 still does), so the
         // failure is noted rather than said.
         async_runtime::spawn(async move {
@@ -937,14 +947,7 @@ mod tests {
 
     #[test]
     fn a_library_is_listed_as_one_folder() {
-        merged::read_with(|file| {
-            let folders: Vec<PathBuf> = std::fs::read_to_string(file).ok()?.lines().map(PathBuf::from).collect();
-            Some(merged::Merged {
-                name: "Papers".into(),
-                into: folders.last()?.clone(),
-                folders,
-            })
-        });
+        merged::read_with(library_of_lines);
         let root = std::env::temp_dir().join(format!("gfiles-merged-{}", std::process::id()));
         let (one, two) = (root.join("one"), root.join("two"));
         std::fs::create_dir_all(one.join("z")).unwrap();

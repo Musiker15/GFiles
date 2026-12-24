@@ -6,6 +6,7 @@
 use super::errors::FileOpError;
 use super::fake::*;
 use super::*;
+use crate::platform::dragdrop::DropPlace;
 use crate::testing;
 use glint_core::shell::Mover;
 use glint_model::columns::ColumnId;
@@ -2823,4 +2824,35 @@ fn tab_in_the_box_stays_until_the_answer_and_goes_on_after_a_yes(cx: &mut TestAp
     }));
     assert!(h.disk.exists("C:\\a\\one.md"));
     assert_eq!(h.renaming(cx).as_deref(), Some(Path::new("C:\\a\\two.txt")));
+}
+
+/// A library lists what is in its folders, and what is put into it goes to one of them.
+#[test]
+fn what_a_library_shows_is_in_it_and_the_rest_goes_to_its_folder() {
+    use super::ops::droppable;
+    use glint_model::merged::{self, Merged};
+    merged::read_with(core_source::library_of_lines);
+    let library = Path::new(r"C:\L\Drops.library-ms");
+    let known = Merged {
+        name: "Drops".into(),
+        folders: vec![r"C:\one".into(), r"D:\two".into()],
+        into: r"D:\two".into(),
+    };
+    merged::remember(library, std::sync::Arc::new(known));
+    for (path, goes) in [
+        (r"C:\one\a.txt", false),
+        (r"D:\two\b.txt", false),
+        (r"C:\one\deeper\c.txt", true),
+        (r"C:\L\d.txt", true),
+        // The folder it would go into, and the one above.
+        (r"D:\two", false),
+        (r"D:\", false),
+    ] {
+        assert_eq!(droppable(Path::new(path), library), goes, "{path}");
+    }
+    assert_eq!(
+        DropPlace::of(library),
+        DropPlace::Folder { drive: "D:".into() },
+        "not the drive its file is on"
+    );
 }

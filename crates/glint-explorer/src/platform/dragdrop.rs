@@ -96,7 +96,9 @@ impl DropPlace {
         if is_bin(dest) {
             Self::RecycleBin
         } else {
-            Self::Folder { drive: drive_of(dest) }
+            Self::Folder {
+                drive: drive_of(&glint_model::merged::target(dest)),
+            }
         }
     }
 }

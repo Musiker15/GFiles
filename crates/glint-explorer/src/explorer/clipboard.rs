@@ -178,9 +178,10 @@ impl Explorer {
         })
     }
 
-    /// Where a paste goes when no folder is given: the active tab's location as a path, every unit kept.
+    /// Where a paste goes when no folder is given: the active tab's location as a path, every unit kept, or the folder
+    /// of a library that gets what is put into it.
     pub(super) fn current_dest(&self) -> PathBuf {
-        self.current_location().to_path_buf()
+        glint_model::merged::target(&self.current_location().to_path_buf())
     }
 
     /// Checks that `dest` can be pasted into, saying why not if it can't; the active tab's id if it can.
