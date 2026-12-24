@@ -6,8 +6,10 @@ use glint_model::entries::attr;
 use glint_win::files::streams;
 use glint_win::files::{attributes, set_attributes};
 use glint_win::text::exact_path;
+use std::ffi::{OsStr, OsString};
 use std::fs::OpenOptions;
 use std::io;
+use std::os::windows::ffi::{OsStrExt as _, OsStringExt as _};
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
@@ -114,15 +116,56 @@ fn compress(path: &Path, on: bool) -> io::Result<()> {
 ///
 /// When there is nothing at `path`, or Windows won't take it away. A file without the mark is left as it is.
 pub fn unblock(path: &Path) -> io::Result<()> {
-    const MARK: &str = "Zone.Identifier";
-    let marked = streams(path)?
+    remove_stream(path, "Zone.Identifier".as_ref())
+}
+
+/// Takes the stream called `name` from the file at `path`, whose date and write protection stay. Without one of that name
+/// the file is left as it is.
+///
+/// # Errors
+///
+/// When there is nothing at `path`, or Windows won't take it away.
+pub fn remove_stream(path: &Path, name: &OsStr) -> io::Result<()> {
+    // Only what the file has is ever removed: a name such as `:$DATA` would be the file itself.
+    let there = streams(path)?;
+    if !there
         .iter()
-        .any(|stream| stream.name.eq_ignore_ascii_case(format!(":{MARK}:$DATA")));
-    if !marked {
+        .filter_map(plain_name)
+        .any(|has| has.eq_ignore_ascii_case(name))
+    {
         return Ok(());
     }
-    let mut mark = exact_path(path).into_owned().into_os_string();
-    mark.push(":");
-    mark.push(MARK);
-    writable(path, || std::fs::remove_file(PathBuf::from(mark)))
+    let mut stream = exact_path(path).into_owned().into_os_string();
+    stream.push(":");
+    stream.push(name);
+    writable(path, || std::fs::remove_file(PathBuf::from(stream)))
+}
+
+/// The name of a stream as Windows lists it (`:name:$DATA`), without what goes round it. `None` for the file's own
+/// contents, which have no name.
+fn plain_name(stream: &glint_win::files::Stream) -> Option<OsString> {
+    let units: Vec<u16> = stream.name.encode_wide().collect();
+    let mut parts = units.split(|unit| *unit == u16::from(b':'));
+    let name = parts.nth(1).filter(|name| !name.is_empty())?;
+    Some(OsString::from_wide(name))
+}
+
+/// A stream that a file has beside its own contents.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Stream {
+    /// What it is called, such as `Zone.Identifier`.
+    pub name: OsString,
+    /// How many bytes it has.
+    pub size: u64,
+}
+
+/// The streams with a name that the file at `path` has. None where the drive has none, or they can't be listed.
+#[must_use]
+pub fn named_streams(path: &Path) -> Vec<Stream> {
+    let there = streams(path).unwrap_or_default();
+    let named = |stream: &glint_win::files::Stream| {
+        let size = stream.size;
+        plain_name(stream).map(|name| Stream { name, size })
+    };
+    there.iter().filter_map(named).collect()
 }

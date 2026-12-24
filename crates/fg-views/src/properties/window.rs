@@ -12,6 +12,7 @@ use super::readers::Readers;
 use super::security::{Item, SecurityPage};
 use super::shortcut::ShortcutPage;
 use super::signatures::SignaturesPage;
+use super::streams::StreamsPage;
 use super::{AnyPage, Failure, PageView as _, SharedHost, reason, save_begins, save_ended};
 use crate::sidebar::id_of;
 use fg_properties::{About, DriveAbout, LinkKind, Page, Subject, about, drive, pages};
@@ -231,6 +232,11 @@ impl PropertiesWindow {
                         let (readers, host) = (self.readers.clone(), self.host.clone());
                         let signatures = cx.new(|cx| SignaturesPage::new(first, readers, host, cx));
                         (page, Rc::new(signatures))
+                    }
+                    Page::Streams => {
+                        let (readers, host) = (self.readers.clone(), self.host.clone());
+                        let streams = cx.new(|_| StreamsPage::new(first, readers, host));
+                        (page, Rc::new(streams))
                     }
                     Page::Security => {
                         let (path, folder) = (first.path.clone(), first.folder);
@@ -883,6 +889,7 @@ fn signs(page: Page) -> (&'static str, IconName, SharedString) {
     match page {
         Page::General => ("general", IconName::Info, t!("General")),
         Page::Signatures => ("signatures", IconName::Signature, t!("Signatures")),
+        Page::Streams => ("streams", IconName::Layers, t!("Data streams")),
         Page::Security => ("security", IconName::Shield, t!("Security")),
         Page::Hashes => ("hashes", IconName::Hash, t!("Hashes")),
         Page::Shortcut => ("shortcut", IconName::ExternalLink, t!("Shortcut")),

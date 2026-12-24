@@ -19212,8 +19212,8 @@ msgid "A name can't have : \\ or / in it."
 msgstr "Ein Name darf : \\ und / nicht enthalten."
 
 #: crates/fg-*
-msgid "A stream is more content that travels with the file on NTFS drives. File X-Ray lists the streams of a file."
-msgstr "Ein Datenstrom ist weiterer Inhalt, der auf NTFS-Laufwerken an der Datei hängt. Datei-X-Ray zeigt die Datenströme einer Datei."
+msgid "A stream is more content that travels with the file on NTFS drives. The properties of the file list them."
+msgstr "Ein Datenstrom ist weiterer Inhalt, der auf NTFS-Laufwerken an der Datei hängt. Die Eigenschaften der Datei führen sie auf."
 
 #: crates/fg-*
 msgid "Name of the stream"
@@ -19286,6 +19286,26 @@ msgstr "{n} Archiv"
 #: crates/fg-*
 msgid "{n} archives"
 msgstr "{n} Archive"
+
+#: crates/fg-*
+msgid "Data streams"
+msgstr "Datenströme"
+
+#: crates/fg-*
+msgid "Delete the data stream"
+msgstr "Datenstrom löschen"
+
+#: crates/fg-*
+msgid "“{name}” is deleted at once, and Undo doesn't bring it back. The file itself stays."
+msgstr "„{name}“ wird sofort gelöscht, und Rückgängig holt ihn nicht zurück. Die Datei selbst bleibt."
+
+#: crates/fg-*
+msgid "Windows notes here that the file came from the internet."
+msgstr "Windows merkt sich hier, dass die Datei aus dem Internet stammt."
+
+#: crates/fg-*
+msgid "This file has no data streams any more."
+msgstr "Diese Datei hat keine Datenströme mehr."
 
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"

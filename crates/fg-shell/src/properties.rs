@@ -12,7 +12,7 @@ use glint_model::location::Location;
 use glint_model::paths::into_text;
 use glint_views::components::menus;
 use std::collections::BTreeSet;
-use std::ffi::OsString;
+use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::{Component, Path, PathBuf, Prefix};
 use std::rc::Rc;
@@ -243,6 +243,20 @@ impl Host for Shell {
 
     fn format(&self, letter: char, window: &mut Window, cx: &mut App) -> Task<()> {
         format_window(letter, window, cx)
+    }
+
+    fn open_stream(&self, path: &Path, name: &OsStr, cx: &mut App) {
+        let mut stream = path.as_os_str().to_owned();
+        stream.push(":");
+        stream.push(name);
+        // Only Windows' editor is sure to take a path like that.
+        let opening = cx.background_spawn(async move { fg_actions::notepad(&[PathBuf::from(stream)]) });
+        cx.spawn(async move |_| {
+            if let Err(error) = opening.await {
+                glint_core::crash::note(format_args!("couldn't open a data stream: {error}"));
+            }
+        })
+        .detach();
     }
 
     fn show_certificate(&self, path: &Path, place: SignedIn, window: &mut Window, _: &mut App) {

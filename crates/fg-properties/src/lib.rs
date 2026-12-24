@@ -29,7 +29,7 @@ mod window;
 mod tests;
 
 pub use accounts::{Account, AccountKind, Sid, account, pick_account};
-pub use change::{Flags, set_flags, unblock};
+pub use change::{Flags, Stream, named_streams, remove_stream, set_flags, unblock};
 pub use com::{in_sta, os_error};
 pub use combined::{Combined, combine};
 pub use compatibility::{

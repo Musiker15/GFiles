@@ -79,7 +79,7 @@ impl Render for NewStream {
             t!("A name can't have : \\ or / in it.")
         } else {
             t!(
-                "A stream is more content that travels with the file on NTFS drives. File X-Ray lists the streams of a file."
+                "A stream is more content that travels with the file on NTFS drives. The properties of the file list them."
             )
         };
         col()
