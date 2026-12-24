@@ -12,7 +12,7 @@ use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::{Entity, SharedString, Task, px, size};
 use glint_model::columns::ColumnId;
-use glint_model::store::Settings;
+use glint_model::store::{Backdrop, Settings};
 use glint_views::components::settings::pages::{Page, SEARCH};
 use glint_views::components::settings::widgets;
 use glint_views::testing as glint;
@@ -270,6 +270,20 @@ fn tool_cases() -> Vec<Case> {
 fn appearance_cases() -> Vec<Case> {
     vec![
         (
+            "material",
+            Do::Choose(2, "Acrylic"),
+            |cx| choices(cx).material.key().to_string(),
+            "mica-alt",
+            "acrylic",
+        ),
+        (
+            "coloring",
+            Do::Choose(1, "Yellow gold"),
+            |cx| choices(cx).coloring.write(),
+            "",
+            "\tyellow-gold",
+        ),
+        (
             "toolbar",
             Do::Turn,
             |cx| choices(cx).toolbar.to_string(),
@@ -404,7 +418,11 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         git: Some(Some("2.56.1".into())),
         editors: vec![("zed", "Zed")],
     };
-    visual.update(|_, cx| cx.set_global(tools));
+    visual.update(|_, cx| {
+        cx.set_global(tools);
+        // A solid window has no material, which greys its row out.
+        state::update(cx, |settings| settings.backdrop = Backdrop::Mica);
+    });
     for page in SettingsPage::ALL {
         show(&mut visual, &view, page);
         // The cards that fold have no setting of their own.
@@ -422,7 +440,7 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         let cases = cases(page);
         let mut rows = visual.update(|_, cx| page.own(cx));
         // Each alias has a menu; `tests::aliases` tries them.
-        rows.retain(|(key, _)| !folds.contains(&key.as_str()) && !key.starts_with("alias-"));
+        rows.retain(|(key, _)| !folds.contains(&key.as_str()) && !key.starts_with("alias-") && key != "themes");
         let mut rows: Vec<String> = rows.into_iter().map(|(key, _)| key).collect();
         let mut tested: Vec<String> = cases.iter().map(|case| case.0.to_string()).collect();
         rows.sort();

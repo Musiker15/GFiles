@@ -32,6 +32,7 @@ use glint_views::components::file_grid::thumbnail::{self, Look as Seen, Thumbnai
 use glint_views::components::hop::{self, Kind, Mark};
 use glint_views::components::menus::OpenMenu;
 use glint_views::components::sidebar::{groups, label_search, tag_search};
+use glint_views::components::wallpaper;
 use model::{Children, Input as Shown, Item, Picture, Row, Section, Target};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -1393,7 +1394,9 @@ impl Render for FilesSidebar {
                     .rounded(RADIUS)
                     .border_1()
                     .border_color(p.card_stroke)
-                    .bg(p.card_secondary)
+                    .relative()
+                    .bg(p.sidebar)
+                    .children(wallpaper::pane(cx))
                     .overflow_hidden()
                     .child(
                         col()

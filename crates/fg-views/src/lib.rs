@@ -29,6 +29,7 @@ pub mod sources;
 pub mod split;
 pub mod tab_bar;
 mod tab_menu;
+pub mod themes;
 pub mod toolbar;
 
 #[cfg(test)]

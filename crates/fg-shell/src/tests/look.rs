@@ -97,6 +97,9 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
             .into(),
         ),
         filter_bar: true,
+        material: choices::Material::ThinAcrylic,
+        coloring: choices::Coloring::Own("Night".into()),
+        themes: vec![night()],
         section_order: vec!["tags".into(), "of a newer version".into()],
         aliases: Some(vec![glint_model::aliases::Alias {
             name: "work".into(),
@@ -160,6 +163,12 @@ fn a_damaged_file_gives_the_defaults(cx: &mut TestAppContext) {
         ..Look::default()
     };
     assert_eq!(half, expected);
+}
+
+/// A theme with one color.
+fn night() -> choices::Theme {
+    let written = serde_json::json!({ "name": "Night", "dark": { "window": "#80102030" } });
+    choices::Theme::read(&written).expect("it has a color")
 }
 
 #[test]

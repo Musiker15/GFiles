@@ -12,7 +12,9 @@ workspace = true
 
 [dependencies]
 gpui-kit = "=0.9.1"
+fg-import = { path = "../fg-import" }
 glint-kit = { path = "../glint-kit" }
+glint-win = { path = "../glint-win" }
 
 [dev-dependencies]
 glint-model = { path = "../glint-model" }

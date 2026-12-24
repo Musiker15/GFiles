@@ -5,7 +5,7 @@
 use crate::window::FilesWindow;
 use crate::{NAME, keeps};
 use fg_import::{OCCASIONS, Toolbar, read_toolbar, write_toolbar};
-use fg_views::choices::{self, Choices, choices};
+use fg_views::choices::{self, Choices, Coloring, Material, Theme, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar;
 use glint_explorer::persistence;
@@ -77,6 +77,9 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             keys: keys_in(&read),
             toolbar_items: read.get("toolbar_items").and_then(read_toolbar),
             filter_bar: flag("filter_bar", own.choices.filter_bar),
+            material: read["material"].as_str().and_then(Material::of).unwrap_or_default(),
+            coloring: Coloring::read(read["coloring"].as_str().unwrap_or_default()),
+            themes: themes_in(&read),
             section_order: words(&read, "section_order").unwrap_or_default(),
             aliases: aliases_in(&read),
             shelf: flag("shelf", own.choices.shelf),
@@ -147,6 +150,17 @@ fn toolbar_out(items: Option<&Toolbar>, had: Option<&Value>) -> Option<Value> {
         all.extend(ours);
     }
     Some(Value::Object(all))
+}
+
+/// The themes someone has, each name once.
+fn themes_in(read: &Value) -> Vec<Theme> {
+    let mut themes: Vec<Theme> = Vec::new();
+    for theme in read["themes"].as_array().into_iter().flatten().filter_map(Theme::read) {
+        if !theme.name.is_empty() && !themes.iter().any(|one| one.name == theme.name) {
+            themes.push(theme);
+        }
+    }
+    themes
 }
 
 /// The short names of folders, if someone changed them.
@@ -366,6 +380,9 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "keys": look.choices.keys,
         "toolbar_items": toolbar_out(look.choices.toolbar_items.as_ref(), others.get("toolbar_items")),
         "filter_bar": look.choices.filter_bar,
+        "material": look.choices.material.key(),
+        "coloring": look.choices.coloring.write(),
+        "themes": look.choices.themes.iter().map(Theme::write).collect::<Vec<_>>(),
         "section_order": look.choices.section_order,
         "aliases": look.choices.aliases.as_ref().map(|all| aliases_out(all)),
         "shelf": look.choices.shelf,

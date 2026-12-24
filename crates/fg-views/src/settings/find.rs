@@ -84,6 +84,12 @@ const WORDS: &[(&str, &str)] = &[
         "tab-actions",
         "show the button for tab actions title bar panes window menu hide",
     ),
+    (
+        "material",
+        "backdrop material mica alt acrylic thin transparent blur desktop",
+    ),
+    ("coloring", "colors of the window theme background color tint preset"),
+    ("themes", "make themes of your own, or take them from a file new colors"),
     ("aliases", "folder aliases short names address bar at @"),
     (
         "alias-add",

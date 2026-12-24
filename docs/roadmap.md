@@ -23,6 +23,8 @@ As of 23 December 2026. Stages 1, 2 and 3a are done.
 - The command palette, the Shelf, hop mode, labels and tags.
 - Short names for folders, libraries that open as one folder, and a sidebar you can rearrange
   ([check](stage-3g-check.md)).
+- Themes you can make and pass on, a picture behind the window, and Windows 11's materials
+  ([check](stage-3h-check.md)).
 - Keys and buttons of the toolbar that you can change, and a bar that filters the list ([check](stage-3e-check.md)).
 - New folder, cut, copy, paste, rename and delete, with undo and an optional copy queue.
 - Your tabs, split ones included, the window's place and the sidebar's width come back at the next start.
@@ -46,12 +48,6 @@ As of 23 December 2026. Stages 1, 2 and 3a are done.
 This is every gap we know of, checked against the code on 23 December 2026, under the stage that is to close it. If one of
 the smaller gaps turns out to have no good fix, it moves to the last list with the reason.
 
-
-### Stage 3h: themes
-
-- Themes you can make and import, with the colors and the background picture of Files.
-- A wallpaper behind the window. It can be set, but isn't drawn.
-- The Recycle Bin's icon is hard to see in the dark theme.
 
 ### Stage 3i: other programs' dialogs, and the rest of Glint
 
@@ -141,8 +137,8 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3e | Keys you can change, a toolbar you can arrange, a command for every switch, a bar that filters the list ([check](stage-3e-check.md)) | done |
 | 3f | Up to six panes in a tab, menus for tabs, tabs that go into a window of their own, two panes in new tabs, a small window in front, the taskbar's list, `Win+E` while GFiles doesn't run ([check](stage-3f-check.md)) | done |
 | 3g | The Shelf, folder aliases, a library's folders as one list, a sidebar you can rearrange, folders and groups of panes pinned to it ([check](stage-3g-check.md)) | done |
-| 3h | Themes you can make and import, with the colors and the background picture of Files | next |
-| 3i | GFiles in the Open and Save dialogs of other programs, and what else Glint has and GFiles doesn't | planned |
+| 3h | Themes you can make and pass on, a picture behind the window, Mica, Mica Alt and acrylic ([check](stage-3h-check.md)) | done |
+| 3i | GFiles in the Open and Save dialogs of other programs, and what else Glint has and GFiles doesn't | next |
 | 3j | The smaller gaps from the check notes | planned |
 | 4 | The first release: installer, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
 | 5 | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles, extensions, and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | planned |

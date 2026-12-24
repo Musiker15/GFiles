@@ -12,6 +12,7 @@ use glint_model::format::format_count;
 use glint_model::num::{nearest_f32, usize_from_u64};
 use glint_views::components::address_bar::{AddressBar, AddressBarEvent, FieldLook};
 use glint_views::components::copy_queue::Progress;
+use glint_views::components::wallpaper;
 use gpui_kit::component::progress::ProgressCircle;
 
 /// The toolbar's height, its padding at the ends and the room between its parts (`NavigationToolbar.xaml:67-71`).
@@ -169,7 +170,9 @@ impl Render for NavToolbar {
             .h(HEIGHT)
             .px(ENDS)
             .gap(GAP)
-            .bg(p.mica_layer)
+            .relative()
+            .bg(p.address_bar)
+            .children(wallpaper::pane(cx))
             .child(hop::button(
                 Self::button("fg-nav-sidebar", IconName::PanelLeft, t!("Show or hide the sidebar")),
                 t!("Show or hide the sidebar"),

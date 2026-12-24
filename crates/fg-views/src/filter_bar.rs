@@ -5,6 +5,7 @@ use fg_theme::palette;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use glint_views::components::wallpaper;
 
 const HEIGHT: Pixels = px(40.);
 
@@ -92,7 +93,9 @@ impl Render for FilterBar {
             .px(px(6.))
             .gap(px(4.))
             .rounded(px(8.))
-            .bg(p.card_secondary)
+            .relative()
+            .bg(p.toolbar)
+            .children(wallpaper::pane(cx))
             .border_1()
             .border_color(p.card_stroke)
             .child(

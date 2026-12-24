@@ -20291,6 +20291,182 @@ msgstr "Übliche Reihenfolge der Abschnitte"
 msgid "Resize the sidebar"
 msgstr "Breite der Seitenleiste ändern"
 
+#: crates/fg-*
+msgid "Backdrop material"
+msgstr "Hintergrundmaterial"
+
+#: crates/fg-*
+msgid "Mica Alt"
+msgstr "Mica Alt"
+
+#: crates/fg-*
+msgid "Thin acrylic"
+msgstr "Dünnes Acryl"
+
+#: crates/fg-*
+msgid "What of the desktop shows through the window. Windows 10 shows nothing"
+msgstr "Was vom Desktop durch das Fenster scheint. Unter Windows 10 scheint nichts durch"
+
+#: crates/fg-*
+msgid "Usual"
+msgstr "Standard"
+
+#: crates/fg-*
+msgid "Changed"
+msgstr "Geändert"
+
+#: crates/fg-*
+msgid "Color of the window"
+msgstr "Farbe des Fensters"
+
+#: crates/fg-*
+msgid "A color over the window, or a theme with one for each part of it"
+msgstr "Eine Farbe über dem Fenster oder ein Farbschema mit einer für jeden Teil"
+
+#: crates/fg-*
+msgid "New theme…"
+msgstr "Neues Farbschema…"
+
+#: crates/fg-*
+msgid "Take in a theme…"
+msgstr "Farbschema importieren…"
+
+#: crates/fg-*
+msgid "Change this theme…"
+msgstr "Dieses Farbschema ändern…"
+
+#: crates/fg-*
+msgid "Save this theme as a file…"
+msgstr "Dieses Farbschema als Datei speichern…"
+
+#: crates/fg-*
+msgid "Remove this theme"
+msgstr "Dieses Farbschema entfernen"
+
+#: crates/fg-*
+msgid "Make themes of your own, or take them from a file"
+msgstr "Erstellen Sie eigene Farbschemas oder importieren Sie sie aus einer Datei"
+
+#: crates/fg-*
+msgid "Themes"
+msgstr "Farbschemas"
+
+#: crates/fg-*
+msgid "Take in a theme"
+msgstr "Farbschema importieren"
+
+#: crates/fg-*
+msgid "Couldn't take in the theme"
+msgstr "Das Farbschema konnte nicht importiert werden"
+
+#: crates/fg-*
+msgid "Save the theme as a file"
+msgstr "Farbschema als Datei speichern"
+
+#: crates/fg-*
+msgid "Couldn't save the theme"
+msgstr "Das Farbschema konnte nicht gespeichert werden"
+
+#: crates/fg-*
+msgid "This file is no theme of {app}"
+msgstr "Diese Datei ist kein Farbschema von {app}"
+
+#: crates/fg-*
+msgid "There are no colors in it"
+msgstr "Sie enthält keine Farben"
+
+#: crates/fg-*
+msgid "My theme"
+msgstr "Mein Farbschema"
+
+#: crates/fg-*
+msgid "Change theme"
+msgstr "Farbschema ändern"
+
+#: crates/fg-*
+msgid "New theme"
+msgstr "Neues Farbschema"
+
+#: crates/fg-*
+msgid "Window"
+msgstr "Fenster"
+
+#: crates/fg-*
+msgid "Address bar and the tab in front"
+msgstr "Adressleiste und vorderer Tab"
+
+#: crates/fg-*
+msgid "Files in the other panes"
+msgstr "Dateien in den anderen Bereichen"
+
+#: crates/fg-*
+msgid "Info pane and Shelf"
+msgstr "Infobereich und Ablage"
+
+#: crates/fg-*
+msgid "#RRGGBB, or #AARRGGBB with how much of it covers what is behind, from 00 to FF"
+msgstr "#RRGGBB oder #AARRGGBB, wobei AA von 00 bis FF angibt, wie deckend die Farbe ist"
+
+#: crates/fg-*
+msgid "Some text will be hard to read on these colors"
+msgstr "Auf diesen Farben ist Text teilweise schwer zu lesen"
+
+#: crates/fg-*
+msgid "Yellow gold"
+msgstr "Gelbgold"
+
+#: crates/fg-*
+msgid "Orange bright"
+msgstr "Helles Orange"
+
+#: crates/fg-*
+msgid "Brick red"
+msgstr "Ziegelrot"
+
+#: crates/fg-*
+msgid "Mod red"
+msgstr "Mod-Rot"
+
+#: crates/fg-*
+msgid "Iris pastel"
+msgstr "Iris pastell"
+
+#: crates/fg-*
+msgid "Violet red light"
+msgstr "Helles Violettrot"
+
+#: crates/fg-*
+msgid "Cool blue bright"
+msgstr "Kühles Hellblau"
+
+#: crates/fg-*
+msgid "Seafoam"
+msgstr "Seeschaum"
+
+#: crates/fg-*
+msgid "Mint light"
+msgstr "Helle Minze"
+
+#: crates/fg-*
+msgid "Overcast"
+msgstr "Bedeckt"
+
+#: crates/fg-*
+msgid "Storm"
+msgstr "Sturm"
+
+#: crates/fg-*
+msgid "Blue gray"
+msgstr "Blaugrau"
+
+#: crates/fg-*
+msgid "Gray dark"
+msgstr "Dunkelgrau"
+
+#: crates/fg-*
+msgid "Camouflage"
+msgstr "Camouflage"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

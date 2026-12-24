@@ -28,6 +28,7 @@ use glint_views::components::copy_queue::{CopyQueue, CopyQueueEvent};
 use glint_views::components::hop::HopOverlay;
 use glint_views::components::menus::MenuHost;
 use glint_views::components::preview::PreviewPane;
+use glint_views::components::wallpaper;
 use glint_views::components::{disk_usage, time_machine};
 use glint_views::drops;
 use std::collections::BTreeMap;
@@ -380,7 +381,9 @@ impl FilesWindow {
             .rounded(PAGE_RADIUS)
             .border_1()
             .border_color(p.card_stroke)
+            .relative()
             .bg(if bright { p.file_area } else { p.file_area_inactive })
+            .children(wallpaper::pane(cx))
             .when(bright && split, |card| card.shadow(theme::elevation::raised(cx)))
             .overflow_hidden()
             // A press anywhere in a pane makes it the active one, before what is pressed hears of it: what that does,
@@ -459,7 +462,14 @@ impl Render for FilesWindow {
         let p = palette(cx);
         let tokens = theme::tokens(cx);
         // The chrome has no fill of its own where the window's material (Mica) or a picture shows through it.
-        let (chrome, foreground) = ((!theme::chrome_clear(cx)).then_some(tokens.chrome), tokens.foreground);
+        // Acrylic needs some of its color over it.
+        let veil = theme::backdrop_on(cx)
+            .then(|| theme::window_fill(cx))
+            .filter(|_| choices(cx).material.is_acrylic());
+        let (chrome, foreground) = (
+            (!theme::chrome_clear(cx)).then_some(tokens.chrome).or(veil),
+            tokens.foreground,
+        );
         // Pixels in a rem follow the text-size setting; rem-based sizes scale with it.
         let rem = theme::rem_size(cx);
         if window.rem_size() != rem {
@@ -473,6 +483,9 @@ impl Render for FilesWindow {
             .relative()
             .size_full()
             .when_some(chrome, Styled::bg)
+            // Under everything: the picture, and a theme's color for the window over it.
+            .children(wallpaper::backdrop(window, cx))
+            .child(div().absolute().inset_0().bg(p.window))
             .text_color(foreground)
             .text_size(theme::size::SM)
             .text_start();

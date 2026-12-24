@@ -507,7 +507,7 @@ impl TabBar {
             .text_color(p.text)
             .map(|tab| {
                 if view.active {
-                    tab.bg(p.mica_layer).font_weight(FontWeight::SEMIBOLD)
+                    tab.bg(p.address_bar).font_weight(FontWeight::SEMIBOLD)
                 } else {
                     tab.hover(move |style| style.bg(hover))
                         .active(move |style| style.bg(held))

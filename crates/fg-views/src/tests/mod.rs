@@ -11,3 +11,4 @@ mod security;
 mod settings;
 mod sidebar;
 mod tab_bar;
+mod themes;

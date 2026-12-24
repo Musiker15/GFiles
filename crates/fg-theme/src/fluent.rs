@@ -5,7 +5,8 @@
 use gpui_kit::Hsla;
 
 /// A color written as XAML writes it, `#AARRGGBB`, given as `0xAARRGGBB`.
-pub(crate) fn argb(hex: u32) -> Hsla {
+#[must_use]
+pub fn argb(hex: u32) -> Hsla {
     let [a, r, g, b] = hex.to_be_bytes();
     gpui_kit::Rgba {
         r: f32::from(r) / 255.,

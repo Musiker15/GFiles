@@ -15,6 +15,7 @@ use glint_model::file_types::kind_of;
 use glint_model::format::format_count;
 use glint_model::paths::{base_name, into_text, parent_path};
 use glint_views::components::menus::{Entry, MenuEvent, MenuViewEvent, Node, OpenMenu, Opens};
+use glint_views::components::wallpaper;
 use gpui_kit::component::tooltip::Tooltip;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
@@ -610,7 +611,9 @@ impl Render for Shelf {
             .rounded(RADIUS)
             .border_1()
             .border_color(p.card_stroke)
-            .bg(p.card_secondary)
+            .relative()
+            .bg(p.info_pane)
+            .children(wallpaper::pane(cx))
             .overflow_hidden()
             .when(focused && count == 0, |card| card.border_color(p.accent))
             .map(|card| if self.over { drops::lit(card, p.accent) } else { card })

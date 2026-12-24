@@ -4,6 +4,7 @@ use crate::NAME;
 use fg_import::{Group, Set, Stands, Toolbar, Without};
 use fg_views::layout_menu::first_layouts;
 use fg_views::settings;
+use fg_views::themes::{material_name, preset_name};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
 use glint_model::columns::{ColumnId, offered};
@@ -92,6 +93,10 @@ pub(crate) fn name(set: &Set) -> SharedString {
     match set {
         Set::Theme(_) => t!("Theme"),
         Set::Backdrop(_) => t!("Backdrop"),
+        Set::Material(_) => t!("Backdrop material"),
+        Set::Colors(_) => t!("Colors of the window"),
+        Set::PresetColor(_) => t!("Color of the window"),
+        Set::Picture(_) => t!("Background image"),
         Set::Font(_) => t!("Font"),
         Set::Toolbar(_) => t!("Toolbar"),
         Set::ToolbarItems(_) => t!("Buttons in the toolbar"),
@@ -207,6 +212,22 @@ fn buttons(items: Option<&Toolbar>) -> SharedString {
     plural_sentence(buttons.count(), "{n} button", "{n} buttons", &[]).into()
 }
 
+/// The value of a setting about the window's colors and what shows through them.
+fn behind(set: &Set) -> SharedString {
+    match set {
+        Set::Material(material) => material_name(*material),
+        Set::Colors(theme) if theme.light.is_empty() && theme.dark.is_empty() => t!("Usual"),
+        Set::Colors(theme) if theme.name.is_empty() => t!("Changed"),
+        Set::Colors(theme) => theme.name.clone().into(),
+        Set::PresetColor(word) => preset_name(word).unwrap_or_else(|| t!("Usual")),
+        Set::Picture(picture) => match picture.pictures.first().filter(|_| picture.on) {
+            Some(path) => path.display().to_string().into(),
+            None => t!("None"),
+        },
+        _ => SharedString::default(),
+    }
+}
+
 /// The setting's value.
 pub(crate) fn value(set: &Set) -> SharedString {
     match set {
@@ -215,6 +236,7 @@ pub(crate) fn value(set: &Set) -> SharedString {
         Set::Theme(Theme::Dark) => t!("Dark"),
         Set::Backdrop(Backdrop::Mica) => t!("Mica"),
         Set::Backdrop(Backdrop::Solid) => t!("Solid"),
+        Set::Material(_) | Set::Colors(_) | Set::PresetColor(_) | Set::Picture(_) => behind(set),
         Set::Font(font) if font.is_empty() => t!("{app}'s own", app = NAME),
         Set::Font(font) => font.clone().into(),
         Set::RowSize(step) | Set::NamesSize(step) => t!("{step} of 5", step = step),
@@ -311,7 +333,6 @@ pub(crate) fn value(set: &Set) -> SharedString {
 /// are. None for one this doesn't know.
 fn theirs(key: &str) -> Option<SharedString> {
     Some(match key {
-        "AppThemeBackdropMaterial" => t!("Backdrop"),
         "AreAlternateStreamsVisible" => t!("Show alternate data streams"),
         "OpenFoldersInColumnsViewWithSingleClick" => t!("Open items with a single click"),
         "CalculateFolderSizes" => t!("Calculate folder sizes"),
@@ -345,7 +366,6 @@ fn theirs(key: &str) -> Option<SharedString> {
 /// The value of such a setting, where it says something: most choices are only numbers in Files' file.
 fn their_value(without: &Without) -> Option<SharedString> {
     match (without.key.as_str(), &without.value) {
-        ("AppThemeBackdropMaterial", _) => Some(t!("Acrylic")),
         ("DeleteConfirmationPolicy", _) => Some(t!("Never")),
         (_, Value::Bool(is)) => Some(on(*is)),
         (_, Value::String(text)) if !text.trim().is_empty() => Some(text.clone().into()),

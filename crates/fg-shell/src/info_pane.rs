@@ -10,6 +10,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
 use glint_model::num::nearest_f32;
 use glint_views::components::preview::{MIN_WIDTH, PreviewPane};
+use glint_views::components::wallpaper;
 use std::cell::Cell;
 use std::rc::Rc;
 
@@ -133,7 +134,9 @@ impl RenderOnce for WithInfo {
                     .rounded(RADIUS)
                     .border_1()
                     .border_color(p.card_stroke)
-                    .bg(p.card_secondary)
+                    .relative()
+                    .bg(p.info_pane)
+                    .children(wallpaper::pane(cx))
                     .overflow_hidden()
                     .child(self.pane),
             )
