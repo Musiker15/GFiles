@@ -11,7 +11,7 @@ use std::path::PathBuf;
 
 /// Core's own types for what a staging, a compression or an extraction made, what it skipped, how far it has come,
 /// and what files are staged for.
-pub use glint_core::archive::{Skipped, StageProgress, StagePurpose, Staged};
+pub use glint_core::archive::{ExtractTo, Skipped, StageProgress, StagePurpose, Staged};
 
 /// Where a source reports progress to. Cheap to clone and safe to send from any thread: core's workers send.
 pub type ProgressSink = async_channel::Sender<StageProgress>;

@@ -3,6 +3,7 @@
 use super::copies::head_of;
 use super::open::{enter, spot};
 use super::read::ItemIndex;
+use super::staging::relative;
 use super::{Error, Failure, Spot, guarded, state};
 use crate::host::async_runtime::spawn_blocking;
 
@@ -47,6 +48,31 @@ pub(super) fn unlock(path: &str, password: &str) -> Result<(), Failure> {
         return Err(Failure::WrongPassword(String::new()));
     }
     Ok(())
+}
+
+/// What in the archive file at `path` wants a password that isn't known yet, for [`archive_unlock`] to be given: the
+/// archive itself when its list of files is encrypted, else the first file that is. `None` when nothing does, or the
+/// archive can't be read, which extracting it says.
+pub async fn archive_wants_password(path: String) -> Option<String> {
+    spawn_blocking(move || guarded(|| Ok(wants_password(&path))))
+        .await
+        .ok()?
+        .ok()?
+}
+
+/// The answer of [`archive_wants_password`].
+fn wants_password(path: &str) -> Option<String> {
+    let spot = match spot(path)? {
+        Ok(spot) => spot,
+        Err(Failure::EncryptedList(_) | Failure::WrongPassword(_)) => return Some(path.to_owned()),
+        Err(_) => return None,
+    };
+    let (tree, source) = (&spot.archive.tree, &spot.archive.source);
+    let locked = tree.files_under(spot.node).into_iter().find(|&file| {
+        let item = tree.node(file).item as ItemIndex;
+        matches!(source.problem(item), Some(Failure::Encrypted))
+    })?;
+    Some(format!("{path}\\{}", relative(tree, spot.node, locked)))
 }
 
 /// The archive (as the UI writes it) whose password opens the file at `spot`, if one is wanted: the

@@ -607,6 +607,46 @@ fn extract_here_makes_a_folder_next_to_the_archive_selects_it_and_undo_recycles_
 }
 
 #[gpui_kit::test]
+fn extracting_to_a_folder_shows_it_when_asked_and_undo_leaves_what_was_there(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    h.disk.archive_contents(ARCHIVE, &[("b1.txt", 20), ("c.txt", 5)]);
+    let into = ExtractTo::Into("C:\\b".into());
+    h.task(cx, |e, cx| e.extract_to(Path::new(ARCHIVE), into.clone(), true, cx));
+    assert_eq!(h.disk.extracted_to(), [(PathBuf::from(ARCHIVE), into.clone())]);
+    assert_eq!(h.path(cx), "C:\\b");
+    assert_eq!(h.selected(cx), ["C:\\b\\b1 (2).txt", "C:\\b\\c.txt"]);
+    let (id, _) = h.next_undo(cx).expect("undo was remembered");
+    h.task(cx, |e, cx| e.undo(Some(id), cx));
+    assert_eq!(h.names(cx), ["b1.txt"]);
+
+    // Without opening it, a notice offers to.
+    assert!(h.go(cx, "C:\\a"));
+    h.task(cx, |e, cx| e.extract_to(Path::new(ARCHIVE), into, false, cx));
+    assert_eq!(h.path(cx), "C:\\a");
+    assert!(h.said().contains(&ArchiveNotice::Extracted {
+        archive: ARCHIVE.into(),
+        folder: "C:\\b".into(),
+        file: false
+    }));
+}
+
+#[gpui_kit::test]
+fn one_item_extracted_where_the_archive_is_shown_is_selected(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    h.disk.archive_contents(ARCHIVE, &[("only.txt", 20)]);
+    let here = || ExtractTo::Smart("C:\\a".into());
+    h.task(cx, |e, cx| e.extract_to(Path::new(ARCHIVE), here(), false, cx));
+    assert_eq!(h.selected(cx), ["C:\\a\\only.txt"]);
+    h.disk.archive_contents(ARCHIVE, &[("x.txt", 20), ("y.txt", 5)]);
+    h.task(cx, |e, cx| e.extract_to(Path::new(ARCHIVE), here(), false, cx));
+    assert_eq!(h.selected(cx), ["C:\\a\\أرشيف"]);
+}
+
+#[gpui_kit::test]
 fn extracting_a_single_compressed_file_shows_the_file_itself(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);

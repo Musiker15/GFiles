@@ -51,6 +51,8 @@ impl Global for ListRows {}
 /// An app's rows for some items, by where they stand in the menu. Each is an [`Entry::pick`](super::Entry::pick).
 #[derive(Clone, Debug, Default)]
 pub struct ItemRows {
+    /// In place of "Extract here", when there are any.
+    pub extract: Vec<Node>,
     /// Behind the ways to open them.
     pub open: Vec<Node>,
     /// Behind what their kind can do.

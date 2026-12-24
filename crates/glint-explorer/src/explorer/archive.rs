@@ -11,8 +11,8 @@
 //! says what to do with its result.
 
 use super::archive_types::{
-    ArchiveFailure, ArchiveNotice, CompressFormat, Doing, OpenHow, ProgressSink, Skipped, SkippedVerb, StageProgress,
-    StagePurpose, Staged, Subject,
+    ArchiveFailure, ArchiveNotice, CompressFormat, Doing, ExtractTo, OpenHow, ProgressSink, Skipped, SkippedVerb,
+    StageProgress, StagePurpose, Staged, Subject,
 };
 use super::errors::ArchiveError;
 use super::model::Explorer;
@@ -546,6 +546,77 @@ impl Explorer {
                 navigation.await;
             }
         })
+    }
+
+    /// The archive file at `path` extracted where `to` says. Ctrl+Z takes what came out back. With `open` the folder it
+    /// went to is opened, else it is shown selected where that folder is on screen; elsewhere
+    /// [`ArchiveNotice::Extracted`] offers to.
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub fn extract_to(&mut self, path: &Path, to: ExtractTo, open: bool, cx: &mut Context<Self>) -> Task<()> {
+        let tab = self.active_tab_id();
+        let path = path.to_path_buf();
+        let name = into_text(path.file_name().unwrap_or_default());
+        let subject = Subject::One(name.clone());
+        cx.spawn(async move |this, cx| {
+            let archive = path.clone();
+            let staged = staging(
+                &this,
+                cx,
+                Doing::Extracting(subject.clone()),
+                Lane::Own,
+                SkippedVerb::Extracted,
+                ArchiveFailure::Extract(subject),
+                move |source, lane, sink| source.extract_to(&archive, to, lane, sink),
+            )
+            .await;
+            let Ok(staged) = staged else {
+                return;
+            };
+            let folder = PathBuf::from(&staged.folder);
+            let made: Vec<PathBuf> = staged.paths.iter().map(PathBuf::from).collect();
+            let navigation = this
+                .update(cx, |this, cx| {
+                    this.remember_undo(UndoWhat::Extract(name), UndoAction::Recycle(made.clone()), cx);
+                    let here = Location::from_path(&folder);
+                    let shown = this
+                        .tabs
+                        .get(&tab)
+                        .is_some_and(|t| t.find.is_none() && t.location.same(&here));
+                    if shown || open {
+                        return Some(if shown {
+                            this.show_in(tab, here, Some(made), cx)
+                        } else {
+                            let options = NavOptions {
+                                select: Some(made),
+                                ..NavOptions::in_tab(tab)
+                            };
+                            this.navigate_task(here, options, cx)
+                        });
+                    }
+                    let (folder, file) = match made.as_slice() {
+                        [one] => (one.clone(), true),
+                        _ => (folder, false),
+                    };
+                    cx.emit(ExplorerEvent::Archive(ArchiveNotice::Extracted {
+                        archive: path.clone(),
+                        folder,
+                        file,
+                    }));
+                    None
+                })
+                .ok()
+                .flatten();
+            if let Some(navigation) = navigation {
+                navigation.await;
+            }
+        })
+    }
+
+    /// What in the archive file at `path` wants a password that isn't known yet.
+    #[must_use = "dropping the task stops asking"]
+    pub fn wants_password(&self, path: &Path, cx: &Context<Self>) -> Task<Option<String>> {
+        let asking = self.source.wants_password(path);
+        cx.spawn(async move |_, _| asking.await)
     }
 
     /// The Open / Show button of [`ArchiveNotice::Extracted`]: opens the extracted `folder`, or shows a single

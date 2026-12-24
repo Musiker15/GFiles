@@ -6,7 +6,7 @@
 //! listings off the UI thread too.
 
 use super::actions_types::{Measured, PinState, QuarterTurn};
-use super::archive_types::{CompressFormat, OpenHow, ProgressSink, StagePurpose, Staged};
+use super::archive_types::{CompressFormat, ExtractTo, OpenHow, ProgressSink, StagePurpose, Staged};
 use super::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -138,6 +138,16 @@ pub trait Source {
     /// Extract here: the archive on disk into a new folder next to it, named after it; a single compressed file
     /// (.gz...) comes out as the file itself. The folder (or file) is [`Staged::folder`].
     fn extract_here(&self, path: &Path, lane: &str, progress: ProgressSink) -> Fut<Result<Staged, ArchiveError>>;
+    /// The archive on disk extracted where `to` says. What was made is [`Staged::paths`], in [`Staged::folder`].
+    fn extract_to(
+        &self,
+        path: &Path,
+        to: ExtractTo,
+        lane: &str,
+        progress: ProgressSink,
+    ) -> Fut<Result<Staged, ArchiveError>>;
+    /// What in the archive on disk wants a password that isn't known yet, for `archive_unlock`.
+    fn wants_password(&self, path: &Path) -> Fut<Option<String>>;
     /// Stops the lane's running staging, compression or extraction. Not waited for.
     fn cancel_stage(&self, lane: &str);
     /// Deletes a staging folder once its contents are copied.
