@@ -94,7 +94,8 @@ New-Item -Path "$WinE\shell\opennewwindow\command" -Force | Set-Item -Value "`"$
 Set-ItemProperty -LiteralPath $Run -Name $HelperValue -Value $helper
 Start-Process -FilePath $exe -ArgumentList '--win-e-helper'
 Start-Sleep -Seconds 6
-$first = Get-Running
+# A list, whatever runs: a function hands over a list of one as the thing itself, which has no Count.
+$first = @(Get-Running | ForEach-Object Id)
 Assert 'the helper waits' ($first.Count -eq 1)
 
 # An update as the app starts it when it quits, and one that someone asked for.
@@ -104,7 +105,7 @@ foreach ($arguments in '/S /UPDATE', '/P /UPDATE /R /ARGS') {
     Assert-Installed $Default
     Assert 'a shortcut that was deleted stays away' (-not (Test-Path -LiteralPath $Link))
     Assert 'Windows still starts the helper' ((Get-Value $Run $HelperValue) -eq $helper)
-    Assert 'the helper waits again, a new one' (Wait-Until { $now = Get-Running; $now -and -not ($now | Where-Object { $_.Id -in $first.Id }) })
+    Assert 'the helper waits again, a new one' (Wait-Until { $now = Get-Running; $now -and -not ($now | Where-Object { $_.Id -in $first }) })
 }
 Assert 'the app was started after it' (Wait-Until { (Get-Running | Where-Object { $_.MainWindowHandle -ne 0 }) })
 # It is still open: an update has to end it.
