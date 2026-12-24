@@ -19319,6 +19319,354 @@ msgstr "Nicht alles wurde wiederholt."
 msgid "Only {made} of {all} could be made."
 msgstr "Nur {made} von {all} ließen sich erstellen."
 
+#: crates/fg-*
+msgid "Git: Fetch"
+msgstr "Git: Abrufen"
+
+#: crates/fg-*
+msgid "Git: Pull"
+msgstr "Git: Pull"
+
+#: crates/fg-*
+msgid "Git: Push"
+msgstr "Git: Push"
+
+#: crates/fg-*
+msgid "Git: Sync"
+msgstr "Git: Synchronisieren"
+
+#: crates/fg-*
+msgid "Git: Create branch…"
+msgstr "Git: Branch erstellen…"
+
+#: crates/fg-*
+msgid "Git: Initialize repository"
+msgstr "Git: Repository initialisieren"
+
+#: crates/fg-*
+msgid "Git: Clone repository…"
+msgstr "Git: Repository klonen…"
+
+#: crates/fg-*
+msgid "Fetch"
+msgstr "Abrufen"
+
+#: crates/fg-*
+msgid "Pull"
+msgstr "Pull"
+
+#: crates/fg-*
+msgid "Push"
+msgstr "Push"
+
+#: crates/fg-*
+msgid "Switch branch"
+msgstr "Branch wechseln"
+
+#: crates/fg-*
+msgid "Create branch"
+msgstr "Branch erstellen"
+
+#: crates/fg-*
+msgid "Create branch…"
+msgstr "Branch erstellen…"
+
+#: crates/fg-*
+msgid "Delete branch"
+msgstr "Branch löschen"
+
+#: crates/fg-*
+msgid "Your changes don't fit on this branch. They aren't lost: they wait in Git's stash, and `git stash pop` brings them back."
+msgstr "Ihre Änderungen passen nicht auf diesen Branch. Sie sind nicht verloren: Sie liegen im Stash von Git, und „git stash pop“ holt sie zurück."
+
+#: crates/fg-*
+msgid "Git is still busy: {what}"
+msgstr "Git ist noch beschäftigt: {what}"
+
+#: crates/fg-*
+msgid "The server doesn't let you in. Git signs in with what it is set up with, such as Git Credential Manager or an SSH key. {why}"
+msgstr "Der Server lässt Sie nicht hinein. Git meldet sich mit dem an, was dafür eingerichtet ist, etwa dem Git Credential Manager oder einem SSH-Schlüssel. {why}"
+
+#: crates/fg-*
+msgid "Your changes that aren't committed would be overwritten. Commit them, put them into Git's stash, or discard them first."
+msgstr "Ihre nicht committeten Änderungen würden überschrieben. Committen Sie sie, legen Sie sie in den Stash von Git, oder verwerfen Sie sie zuerst."
+
+#: crates/fg-*
+msgid "Both sides changed the same lines. Git left both in the files: edit them, then commit, or take the merge back with `git merge --abort`."
+msgstr "Beide Seiten haben dieselben Zeilen geändert. Git hat beides in den Dateien stehen lassen: Bearbeiten Sie sie und committen Sie dann, oder nehmen Sie den Merge mit „git merge --abort“ zurück."
+
+#: crates/fg-*
+msgid "This folder belongs to another user, so Git doesn't touch it. If you trust it, `git config --global --add safe.directory` with its path allows it."
+msgstr "Dieser Ordner gehört einem anderen Benutzer, deshalb rührt Git ihn nicht an. Wenn Sie ihm vertrauen, erlaubt es „git config --global --add safe.directory“ mit seinem Pfad."
+
+#: crates/fg-*
+msgid "Git isn't installed."
+msgstr "Git ist nicht installiert."
+
+#: crates/fg-*
+msgid "Git: {what}"
+msgstr "Git: {what}"
+
+#: crates/fg-*
+msgid "Initialize repository"
+msgstr "Repository initialisieren"
+
+#: crates/fg-*
+msgid "“{branch}” is deleted for good, with the commits that no other branch has."
+msgstr "„{branch}“ wird endgültig gelöscht, samt den Commits, die kein anderer Branch hat."
+
+#: crates/fg-*
+msgid "Merging"
+msgstr "Merge läuft"
+
+#: crates/fg-*
+msgid "Rebasing"
+msgstr "Rebase läuft"
+
+#: crates/fg-*
+msgid "Picking a commit"
+msgstr "Cherry-Pick läuft"
+
+#: crates/fg-*
+msgid "Reverting"
+msgstr "Revert läuft"
+
+#: crates/fg-*
+msgid "Bisecting"
+msgstr "Bisect läuft"
+
+#: crates/fg-*
+msgid "Manage branches"
+msgstr "Branches verwalten"
+
+#: crates/fg-*
+msgid "{what}: {step}, {percent} %"
+msgstr "{what}: {step}, {percent} %"
+
+#: crates/fg-*
+msgid "{what}…"
+msgstr "{what}…"
+
+#: crates/fg-*
+msgid "Local"
+msgstr "Lokal"
+
+#: crates/fg-*
+msgid "Remote"
+msgstr "Remote"
+
+#: crates/fg-*
+msgid "To send: {out}. To get: {new}."
+msgstr "Ausgehend: {out}. Eingehend: {new}."
+
+#: crates/fg-*
+msgid "{n} commit"
+msgstr "{n} Commit"
+
+#: crates/fg-*
+msgid "{n} commits"
+msgstr "{n} Commits"
+
+#: crates/fg-*
+msgid "Git"
+msgstr "Git"
+
+#: crates/fg-*
+msgid "This branch isn't on a server."
+msgstr "Dieser Branch ist auf keinem Server."
+
+#: crates/fg-*
+msgid "{branch} ({what})"
+msgstr "{branch} ({what})"
+
+#: crates/fg-*
+msgid "Discard changes"
+msgstr "Änderungen verwerfen"
+
+#: crates/fg-*
+msgid "Your changes in {files} are lost for good. Neither Undo nor Git brings them back."
+msgstr "Ihre Änderungen in {files} gehen endgültig verloren. Weder Rückgängig noch Git holt sie zurück."
+
+#: crates/fg-*
+msgid "Discard"
+msgstr "Verwerfen"
+
+#: crates/fg-*
+msgid "Bring my changes to “{branch}”"
+msgstr "Meine Änderungen zu „{branch}“ bringen"
+
+#: crates/fg-*
+msgid "Leave my changes on “{branch}”"
+msgstr "Meine Änderungen auf „{branch}“ belassen"
+
+#: crates/fg-*
+msgid "Discard my changes…"
+msgstr "Meine Änderungen verwerfen…"
+
+#: crates/fg-*
+msgid "You have changes on this branch that aren't committed, in {files}. What do you want to do with them?"
+msgstr "Sie haben nicht committete Änderungen auf diesem Branch, in {files}. Was soll mit ihnen geschehen?"
+
+#: crates/fg-*
+msgid "New branch"
+msgstr "Neuer Branch"
+
+#: crates/fg-*
+msgid "Enter a name"
+msgstr "Name eingeben"
+
+#: crates/fg-*
+msgid "There is a branch of this name already."
+msgstr "Einen Branch mit diesem Namen gibt es schon."
+
+#: crates/fg-*
+msgid "A branch can't be called that."
+msgstr "So kann ein Branch nicht heißen."
+
+#: crates/fg-*
+msgid "Based on"
+msgstr "Basierend auf"
+
+#: crates/fg-*
+msgid "Switch to the new branch"
+msgstr "Zum neuen Branch wechseln"
+
+#: crates/fg-*
+msgid "Clone repository"
+msgstr "Repository klonen"
+
+#: crates/fg-*
+msgid "Clone “{name}”"
+msgstr "„{name}“ klonen"
+
+#: crates/fg-*
+msgid "Cloned into “{name}”"
+msgstr "In „{name}“ geklont"
+
+#: crates/fg-*
+msgid "Clone"
+msgstr "Klonen"
+
+#: crates/fg-*
+msgid "This is no address of a repository. It begins with https:// or looks like git@example.org:owner/name."
+msgstr "Das ist keine Adresse eines Repositorys. Sie beginnt mit https:// oder sieht aus wie git@example.org:owner/name."
+
+#: crates/fg-*
+msgid "Address of the repository"
+msgstr "Adresse des Repositorys"
+
+#: crates/fg-*
+msgid "Name of the folder"
+msgstr "Name des Ordners"
+
+#: crates/fg-*
+msgid "Git status"
+msgstr "Git-Status"
+
+#: crates/fg-*
+msgid "Date committed"
+msgstr "Commit-Datum"
+
+#: crates/fg-*
+msgid "Commit message"
+msgstr "Commit-Nachricht"
+
+#: crates/fg-*
+msgid "Author of the commit"
+msgstr "Autor des Commits"
+
+#: crates/fg-*
+msgid "Commit"
+msgstr "Commit"
+
+#: crates/fg-*
+msgid "Conflict"
+msgstr "Konflikt"
+
+#: crates/fg-*
+msgid "Added"
+msgstr "Hinzugefügt"
+
+#: crates/fg-*
+msgid "Untracked"
+msgstr "Nicht verfolgt"
+
+#: crates/fg-*
+msgid "Dev tools"
+msgstr "Entwicklerwerkzeuge"
+
+#: crates/fg-*
+msgid "Git {version} is installed."
+msgstr "Git {version} ist installiert."
+
+#: crates/fg-*
+msgid "Git isn't installed. GFiles uses the one from git-scm.com."
+msgstr "Git ist nicht installiert. GFiles verwendet das von git-scm.com."
+
+#: crates/fg-*
+msgid "Looking for Git…"
+msgstr "Git wird gesucht…"
+
+#: crates/fg-*
+msgid "The first one found"
+msgstr "Der erste gefundene"
+
+#: crates/fg-*
+msgid "Show Git in repositories"
+msgstr "Git in Repositorys anzeigen"
+
+#: crates/fg-*
+msgid "Code editor for folders"
+msgstr "Code-Editor für Ordner"
+
+#: crates/fg-*
+msgid "The button is at the end of the status bar"
+msgstr "Der Knopf steht am Ende der Statusleiste"
+
+#: crates/fg-*
+msgid "Show the button for the code editor"
+msgstr "Knopf für den Code-Editor anzeigen"
+
+#: crates/fg-*
+msgid "In Git repositories"
+msgstr "In Git-Repositorys"
+
+#: crates/fg-*
+msgid "In every folder"
+msgstr "In jedem Ordner"
+
+#: crates/fg-*
+msgid "Couldn't open {app}"
+msgstr "{app} ließ sich nicht öffnen"
+
+#: crates/fg-*
+msgid "Open the folder in the code editor"
+msgstr "Ordner im Code-Editor öffnen"
+
+#: crates/fg-*
+msgid "Open the repository in the code editor"
+msgstr "Repository im Code-Editor öffnen"
+
+#: crates/fg-*
+msgid "The other branch changed the same lines as you. Both are in the files now: edit them and commit. Your changes are in Git's stash as well, until `git stash drop` removes them."
+msgstr "Der andere Branch hat dieselben Zeilen geändert wie Sie. Beides steht jetzt in den Dateien: Bearbeiten Sie sie und committen Sie dann. Ihre Änderungen liegen auch im Stash von Git, bis „git stash drop“ sie entfernt."
+
+#: crates/fg-*
+msgid "Your changes couldn't be put back after that. They aren't lost: they wait in Git's stash, and `git stash pop` brings them back."
+msgstr "Ihre Änderungen ließen sich danach nicht zurückholen. Sie sind nicht verloren: Sie liegen im Stash von Git, und „git stash pop“ holt sie zurück."
+
+#: crates/fg-*
+msgid "Git took too long to answer."
+msgstr "Git hat zu lange für eine Antwort gebraucht."
+
+#: crates/fg-*
+msgid "The settings of this repository lead to another computer or can't be read, so GFiles doesn't have Git look at it."
+msgstr "Die Einstellungen dieses Repositorys führen zu einem anderen Computer oder sind nicht lesbar. GFiles lässt Git deshalb nicht hineinsehen."
+
+#: crates/fg-*
+msgid "{what}: switching the branch would lose that. Finish or abort it first."
+msgstr "{what}: Ein Branch-Wechsel würde das verwerfen. Beenden Sie es zuerst oder brechen Sie es ab."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

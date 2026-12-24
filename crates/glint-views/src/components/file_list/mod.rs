@@ -54,6 +54,7 @@ use crate::explorer::{
 use crate::kit::prelude::*;
 use crate::theme::{self, Tokens};
 use crate::{state, t};
+use glint_core::props;
 use glint_model::columns::{ColumnId, FolderKind, GridTrack, belongs};
 use glint_model::entries::{FileEntry, Sort, SortKey};
 use glint_model::groups::GroupBy;
@@ -475,6 +476,8 @@ struct Asked {
     to: usize,
     rows: usize,
     want: Want,
+    /// How often the app's own properties had changed by then.
+    own: u64,
 }
 
 /// What was worked out when the rows (or the tab) last changed.
@@ -1053,7 +1056,11 @@ impl FileList {
         }
         let facts = self.facts.read(cx);
         let shown = |id: &ColumnId| match id {
-            ColumnId::Property(prop) => !facts.is_unknown(*prop),
+            ColumnId::Property(prop) => {
+                // An app's own says something in some folders only, and nothing of a search in many.
+                let here = |own: &props::Own| view.find.is_none() && (own.here)(Path::new(&view.scope));
+                !facts.is_unknown(*prop) && props::own(*prop).is_none_or(here)
+            }
             _ => belongs(*id, view.source.recycled()),
         };
         view.columns.iter().copied().filter(shown).collect()
@@ -1126,6 +1133,7 @@ impl FileList {
             media: frame.media,
             props: frame.props.clone(),
         };
+        let own = self.facts.read(cx).own_props_changed();
         let margin = range.len() / 2;
         let (from, to) = (
             range.start.saturating_sub(margin),
@@ -1135,6 +1143,7 @@ impl FileList {
             asked.key == frame.facts_key
                 && (asked.from, asked.to, asked.rows) == (from, to, frame.rows.len())
                 && asked.want == want
+                && asked.own == own
         });
         if same || from >= to {
             return;
@@ -1145,6 +1154,7 @@ impl FileList {
             to,
             rows: frame.rows.len(),
             want: want.clone(),
+            own,
         });
         let entries = cells::entries_on(&frame.rows, from..to);
         self.facts

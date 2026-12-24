@@ -23,9 +23,56 @@ const PATIENCE: Duration = Duration::from_secs(10);
 /// What a file says, a place for each property asked for.
 pub type Said = Vec<Option<PropValue>>;
 
+/// Properties that an app adds to those of Windows ([`also`]): the columns of a list, its sorting and its groups treat
+/// them alike.
+#[derive(Clone, Copy, Debug)]
+pub struct Own {
+    /// What the names of all of them begin with, and none of Windows'.
+    pub prefix: &'static str,
+    /// Which there are, called as people read them now.
+    pub known: fn() -> Vec<Known>,
+    /// Whether they say something in this folder. Asked for each frame: it looks nothing up.
+    pub here: fn(&Path) -> bool,
+    /// What each of these paths says for these properties, as [`read_many`] answers. It is called on a thread that may
+    /// wait, with a hundred paths at a time.
+    pub read: fn(&[PathBuf], &[PropId], &AtomicBool) -> Vec<Said>,
+}
+
+static OWN: OnceLock<Own> = OnceLock::new();
+
+/// Adds an app's own properties, once for the whole run. Glint has none.
+pub fn also(own: Own) {
+    // The first stays.
+    let _ = OWN.set(own);
+}
+
+/// The app's own properties, when `id` is one of them.
+#[must_use]
+pub fn own(id: PropId) -> Option<&'static Own> {
+    OWN.get().filter(|own| id.name().starts_with(own.prefix))
+}
+
+/// The app's own properties that say something in `folder`.
+#[must_use]
+pub fn own_in(folder: &Path) -> Vec<PropId> {
+    let own = OWN.get().filter(|own| (own.here)(folder));
+    let known = own.map(|own| (own.known)()).unwrap_or_default();
+    known.iter().filter_map(|known| PropId::new(&known.name)).collect()
+}
+
+/// The properties Windows knows, and the app's own ([`also`]).
+pub async fn catalog() -> Arc<[Known]> {
+    let windows = of_windows().await;
+    match OWN.get() {
+        // Without Windows' none is known to be missing.
+        Some(own) if !windows.is_empty() => windows.iter().cloned().chain((own.known)()).collect(),
+        _ => windows,
+    }
+}
+
 /// The properties Windows knows, read once and kept: there are more than a thousand. Empty when Windows doesn't list
 /// them, and asked again then.
-pub async fn catalog() -> Arc<[Known]> {
+async fn of_windows() -> Arc<[Known]> {
     static CATALOG: OnceLock<Arc<[Known]>> = OnceLock::new();
     if let Some(known) = CATALOG.get() {
         return known.clone();
@@ -48,20 +95,44 @@ pub async fn catalog() -> Arc<[Known]> {
 /// When the task that waits for the files fails.
 pub async fn read_many(paths: Vec<PathBuf>, props: Vec<PropId>, stop: Arc<AtomicBool>) -> Result<Vec<Said>, JoinError> {
     spawn_blocking(move || {
-        let count = props.len();
-        let reader = move || -> Reader {
-            // The keys are looked up, and the files opened, in the apartment of the thread that reads.
-            let apartment = Sta::enter();
-            let keys: Vec<_> = props.iter().map(|id| PropertyKey::by_name(id.name())).collect();
-            Box::new(move |path| {
-                let properties = apartment.as_ref().ok().and_then(|_| Properties::of(path).ok());
-                let said = |key: &Option<PropertyKey>| properties.as_ref()?.shown((*key)?).map(|shown| value(&shown));
-                keys.iter().map(said).collect()
-            })
+        let order: Vec<bool> = props.iter().map(|id| own(*id).is_some()).collect();
+        let (mine, props): (Vec<PropId>, Vec<PropId>) = props.iter().partition(|id| own(**id).is_some());
+        let Some(app) = OWN.get().filter(|_| !mine.is_empty()) else {
+            return read_from_files(paths, props, &stop);
         };
-        read_while(&paths.into(), count, &stop, PATIENCE, &Arc::new(reader))
+        let of_app = (app.read)(&paths, &mine, &stop);
+        if props.is_empty() {
+            return of_app;
+        }
+        let of_files = read_from_files(paths, props, &stop);
+        let both = of_app.into_iter().zip(of_files);
+        both.map(|(app, files)| merged(&order, app, files)).collect()
     })
     .await
+}
+
+/// The values of one path in the order they were asked for: those of the `app` where `order` says so, the others from
+/// its `files`.
+fn merged(order: &[bool], app: Said, files: Said) -> Said {
+    let (mut app, mut files) = (app.into_iter(), files.into_iter());
+    let next = |own: &bool| if *own { app.next() } else { files.next() };
+    order.iter().map(next).map(Option::flatten).collect()
+}
+
+/// What the files say of themselves.
+fn read_from_files(paths: Vec<PathBuf>, props: Vec<PropId>, stop: &Arc<AtomicBool>) -> Vec<Said> {
+    let count = props.len();
+    let reader = move || -> Reader {
+        // The keys are looked up, and the files opened, in the apartment of the thread that reads.
+        let apartment = Sta::enter();
+        let keys: Vec<_> = props.iter().map(|id| PropertyKey::by_name(id.name())).collect();
+        Box::new(move |path| {
+            let properties = apartment.as_ref().ok().and_then(|_| Properties::of(path).ok());
+            let said = |key: &Option<PropertyKey>| properties.as_ref()?.shown((*key)?).map(|shown| value(&shown));
+            keys.iter().map(said).collect()
+        })
+    };
+    read_while(&paths.into(), count, stop, PATIENCE, &Arc::new(reader))
 }
 
 /// Reads one file's values.
@@ -204,6 +275,50 @@ mod tests {
             order: ShownOrder::Text,
         };
         assert_eq!(&*value(&shown).text, "first second third");
+    }
+
+    #[test]
+    fn an_apps_own_properties_stand_beside_windows_ones() {
+        const NAME: &str = "Tests.Own.Length";
+        also(Own {
+            prefix: "Tests.Own.",
+            known: || {
+                vec![Known {
+                    name: NAME.into(),
+                    label: "Length of the name".into(),
+                    width: 80.,
+                    time: false,
+                }]
+            },
+            here: |folder| folder.ends_with("own"),
+            read: |paths, props, _| {
+                let value = |path: &PathBuf| PropValue {
+                    text: name_of(path).len().to_string().into(),
+                    order: PropOrder::Text,
+                };
+                let all = paths.iter().map(|path| vec![Some(value(path)); props.len()]);
+                all.collect()
+            },
+        });
+        let id = |name| PropId::new(name).expect("a name");
+        assert_eq!(own_in(Path::new("C:\\own")), [id(NAME)]);
+        assert_eq!(own_in(Path::new("C:\\other")), []);
+        let files = Files::new("own", 2);
+        let props = [id("System.Size"), id(NAME), id("Nothing.Like.This")];
+        let read = crate::host::async_runtime::block_on(read_many(files.1.to_vec(), props.to_vec(), Arc::default()));
+        let read = read.expect("the files are read");
+        assert_eq!(read.len(), 2);
+        // In the order they were asked for.
+        let texts: Vec<_> = read[0]
+            .iter()
+            .map(|value| value.as_ref().map(|value| &*value.text))
+            .collect();
+        assert!(
+            matches!(texts[..], [Some(size), Some("1"), None] if size != "1"),
+            "{texts:?}"
+        );
+        let known = crate::host::async_runtime::block_on(catalog());
+        assert!(known.iter().any(|known| known.name == NAME) && known.len() > 100);
     }
 
     #[test]

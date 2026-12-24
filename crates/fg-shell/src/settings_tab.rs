@@ -15,6 +15,7 @@ pub(crate) fn init(cx: &mut App) {
 
 /// Opens them, at `section` if there is one.
 pub(crate) fn open(section: Option<&str>, window: &mut Window, cx: &mut App) {
+    crate::git::ask_version(cx);
     if secondary::is_secondary() {
         secondary::open_main_settings(window, cx, section);
     } else {

@@ -4,6 +4,7 @@
 
 mod appearance;
 mod commands;
+mod dev_tools;
 mod find;
 mod folders;
 mod general;
@@ -12,6 +13,7 @@ mod mark;
 mod nav;
 mod rows;
 
+pub use dev_tools::{DevTools, editor};
 #[cfg(test)]
 pub(crate) use find::words_for;
 pub use find::{Found, NOT_HERE, found, page_of};
@@ -85,6 +87,8 @@ pub enum SettingsPage {
     Actions,
     /// Labels and tags.
     Tags,
+    /// Git and the code editor.
+    DevTools,
     /// Windows, the background and the settings themselves.
     Advanced,
     /// What this app is.
@@ -93,7 +97,7 @@ pub enum SettingsPage {
 
 impl SettingsPage {
     /// Every page, in the list's order.
-    pub const ALL: [Self; 9] = [
+    pub const ALL: [Self; 10] = [
         Self::General,
         Self::Appearance,
         Self::Layout,
@@ -101,6 +105,7 @@ impl SettingsPage {
         Self::Search,
         Self::Actions,
         Self::Tags,
+        Self::DevTools,
         Self::Advanced,
         Self::About,
     ];
@@ -116,6 +121,7 @@ impl SettingsPage {
             Self::Search => "search",
             Self::Actions => "actions",
             Self::Tags => "tags",
+            Self::DevTools => "dev-tools",
             Self::Advanced => "advanced",
             Self::About => "about",
         }
@@ -132,6 +138,7 @@ impl SettingsPage {
             Self::Search => t!("Search"),
             Self::Actions => t!("Actions"),
             Self::Tags => t!("Tags"),
+            Self::DevTools => t!("Dev tools"),
             Self::Advanced => t!("Advanced"),
             Self::About => t!("About"),
         }
@@ -146,6 +153,7 @@ impl SettingsPage {
             Self::Search => IconName::Search,
             Self::Actions => IconName::Command,
             Self::Tags => IconName::Tag,
+            Self::DevTools => IconName::Code,
             Self::Advanced => IconName::Wrench,
             Self::About => IconName::Info,
         }
@@ -168,6 +176,7 @@ impl SettingsPage {
             ],
             Self::Actions => &["context-menu"],
             Self::Tags => &["labels", "marks"],
+            Self::DevTools => &[],
             Self::Advanced => &[KEPT, "main-explorer", "file-explorer", "background", "tools"],
             Self::About => &["about"],
         }
@@ -180,6 +189,7 @@ impl SettingsPage {
             Self::Appearance => appearance::rows(cx),
             Self::Layout => layout::rows(cx),
             Self::Folders => folders::rows(cx),
+            Self::DevTools => dev_tools::rows(cx),
             _ => Vec::new(),
         }
     }
@@ -203,6 +213,7 @@ impl SettingsPage {
             "overview" | "files" | "sidebar" => Some(Self::General),
             "panes" | "preview" => Some(Self::Layout),
             "listing" => Some(Self::Folders),
+            "git" => Some(Self::DevTools),
             _ => Self::ALL.into_iter().find(|page| page.sections().contains(&slot)),
         }
     }

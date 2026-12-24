@@ -70,8 +70,8 @@ fn files_and_folders(pane: usize, rows: &Rows) -> SharedString {
     })
 }
 
-/// The status line of pane `pane`.
-pub(crate) fn status_line(pane: usize, cx: &App) -> impl IntoElement {
+/// The status line of pane `pane`, with `end` at its end.
+pub(crate) fn status_line(pane: usize, end: impl IntoElement, cx: &App) -> impl IntoElement {
     let p = palette(cx);
     let parts = parts(pane, cx);
     let said: Vec<&str> = parts.iter().map(SharedString::as_ref).collect();
@@ -95,5 +95,5 @@ pub(crate) fn status_line(pane: usize, cx: &App) -> impl IntoElement {
         }
         line = line.child(div().flex_none().child(part));
     }
-    line
+    line.child(div().flex_1().min_w_0()).child(end)
 }

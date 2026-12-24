@@ -17,6 +17,7 @@ mod drives;
 mod events;
 mod file_actions;
 mod from_files;
+mod git;
 mod info_pane;
 mod integration;
 mod kept;
@@ -149,6 +150,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     properties::init(cx);
     drives::init(cx);
     file_actions::rows::init(cx);
+    git::columns::init();
     look::init(cx);
 }
 

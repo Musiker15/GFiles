@@ -10,6 +10,7 @@ pub(crate) mod rules;
 mod system;
 
 use crate::actions::explorer;
+use crate::git::{self, Command};
 use crate::keys;
 use crate::window::FilesWindow;
 use extract::Where;
@@ -96,6 +97,15 @@ file_actions! {
     LockScreen, SetLockScreen, "Set as lock screen picture", Lock;
     Slideshow, SetSlideshow, "Set as desktop slideshow", Images;
     Notepad, EditInNotepad, "Edit in Notepad", NotebookPen;
+    GitFetch, GitFetch, "Git: Fetch", RefreshCw;
+    GitPull, GitPull, "Git: Pull", ArrowDown;
+    GitPush, GitPush, "Git: Push", ArrowUp;
+    GitSync, GitSync, "Git: Sync", ArrowUpDown;
+    GitNewBranch, GitNewBranch, "Git: Create branch…", GitBranch;
+    GitInit, GitInit, "Git: Initialize repository", FolderGit2;
+    GitClone, GitClone, "Git: Clone repository…", Download;
+    OpenInEditor, OpenInEditor, "Open the folder in the code editor", Code;
+    OpenRepoInEditor, OpenRepoInEditor, "Open the repository in the code editor", Code;
     OpenLog, OpenLog, "Open the log", FileText;
     OpenLogFolder, OpenLogFolder, "Open the log's folder", FolderOpen;
     OpenSettingsFile, OpenSettingsFile, "Edit the settings file", FileCog;
@@ -104,9 +114,14 @@ file_actions! {
 /// What the active tab shows, for the rules.
 fn shown(cx: &App) -> Shown {
     let explorer = explorer::explorer(cx).read(cx);
-    explorer.active_tab().map_or_else(Shown::default, |tab| Shown {
-        folder: tab.shows_a_folder() && tab.archive().is_none() && !tab.is_closed() && !tab.is_recycle_bin(),
-        nothing: tab.is_this_pc(),
+    explorer.active_tab().map_or_else(Shown::default, |tab| {
+        let folder = tab.shows_a_folder() && tab.archive().is_none() && !tab.is_closed() && !tab.is_recycle_bin();
+        Shown {
+            folder,
+            nothing: tab.is_this_pc(),
+            git: git::place(folder, cx),
+            editor: fg_views::settings::editor(cx).is_some(),
+        }
     })
 }
 
@@ -183,6 +198,15 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         FileAction::Slideshow => Job::Slideshow(paths),
         FileAction::Notepad if paths.len() > OPENED_UNASKED => return ask_for_notepad(paths, window, cx),
         FileAction::Notepad => Job::Notepad(paths),
+        FileAction::GitFetch => return git::run(Command::Fetch, window, cx),
+        FileAction::GitPull => return git::run(Command::Pull, window, cx),
+        FileAction::GitPush => return git::run(Command::Push, window, cx),
+        FileAction::GitSync => return git::run(Command::Sync, window, cx),
+        FileAction::GitNewBranch => return git::run(Command::NewBranch, window, cx),
+        FileAction::GitInit => return git::run(Command::Init, window, cx),
+        FileAction::GitClone => return git::run(Command::Clone, window, cx),
+        FileAction::OpenInEditor => return git::run(Command::OpenInEditor, window, cx),
+        FileAction::OpenRepoInEditor => return git::run(Command::OpenRepoInEditor, window, cx),
         FileAction::OpenLog => Job::Notepad(vec![data_folder().join("panics.log")]),
         FileAction::OpenLogFolder => {
             let folder = Location::from_path(data_folder());

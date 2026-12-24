@@ -69,6 +69,9 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             files_and_folders: flag("files_and_folders", own.choices.files_and_folders),
             menu_left_out: words(&read, "menu_left_out").map_or(own.choices.menu_left_out, BTreeSet::from_iter),
             language: language(&read),
+            git: flag("git", own.choices.git),
+            editor: read.get("editor").and_then(Value::as_str).map(String::from),
+            editor_everywhere: flag("editor_everywhere", own.choices.editor_everywhere),
         },
     }
 }
@@ -274,6 +277,9 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "files_and_folders": look.choices.files_and_folders,
         "menu_left_out": look.choices.menu_left_out,
         "language": look.choices.language,
+        "git": look.choices.git,
+        "editor": look.choices.editor,
+        "editor_everywhere": look.choices.editor_everywhere,
     });
     let mut all = others.clone();
     if let Value::Object(ours) = ours {

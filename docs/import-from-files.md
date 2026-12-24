@@ -38,8 +38,8 @@ columns in the same order.
 - One you moved outside of Files is found by its number, as with tags. One that is gone is left out.
 - GFiles remembers up to 500 folders. The import only fills the free places, and the dialog says how many folders
   didn't fit.
-- The widths of the columns stay behind, because GFiles keeps one width per column for all folders. So do the columns
-  for Git. In GFiles the columns layout goes with the tab from folder to folder, so a folder that Files showed that
+- The widths of the columns stay behind, because GFiles keeps one width per column for all folders. The columns
+  for Git come along. In GFiles the columns layout goes with the tab from folder to folder, so a folder that Files showed that
   way opens like any other.
 - The path and the cloud status are columns that Files hides in most folders, whatever their layout says. You can add
   them to a folder with a right-click on the list's header.
@@ -52,6 +52,8 @@ Some of the settings work a little differently here:
 
 - Files can open things with one click for touch alone, which is what it begins with. GFiles makes no difference between
   a finger and a mouse, so one click only comes along if Files does it with a mouse.
+- The code editor for folders comes along if GFiles knows it: Visual Studio Code, Cursor, Zed and Antigravity. The
+  sign-in to GitHub doesn't, because GFiles leaves signing in to Git.
 - The formats of dates and sizes only come along if you chose one in Files.
 - Groups by date begin with the newest in GFiles and with the oldest in Files. Files' order only comes along if you
   chose it there, and for folders with a layout of their own.

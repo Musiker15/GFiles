@@ -171,3 +171,71 @@ fn a_read_nobody_wants_any_more_stops_and_can_begin_again(cx: &mut TestAppContex
     assert_eq!(media.prop_batches(), [100, 100, 100, 100, 50]);
     assert!(facts.read_with(cx, |f, _| f.has_all_props(DIR, &[author()])));
 }
+
+/// A property of an app's own, for this process's tests.
+fn own() -> PropId {
+    glint_core::props::also(glint_core::props::Own {
+        prefix: "Tests.Own.",
+        known: Vec::new,
+        here: |_| true,
+        read: |_, _, _| Vec::new(),
+    });
+    PropId::new("Tests.Own.Status").expect("a property")
+}
+
+#[gpui_kit::test]
+fn what_an_app_says_changed_is_read_again_and_shown_until_then(cx: &mut TestAppContext) {
+    let media = Arc::<fake::Media>::default();
+    media.say("C:\\x\\f0000", "Tests.Own.Status", "old");
+    let facts = app(cx, &media);
+    let all = entries(1);
+    let props = [author(), own()];
+    let ask = |cx: &mut TestAppContext| {
+        facts.update(cx, |f, cx| f.ask(DIR, &all, &want(&props), cx));
+        cx.run_until_parked();
+    };
+    ask(cx);
+    media.say("C:\\x\\f0000", "Tests.Own.Status", "new");
+    ask(cx);
+    assert_eq!(says(&facts, cx, &all[0], own()).as_deref(), Some("old"));
+    let before = facts.read_with(cx, |f, _| f.own_props_changed());
+    facts.update(cx, RowFacts::refresh_own_props);
+    assert_eq!(
+        says(&facts, cx, &all[0], own()).as_deref(),
+        Some("old"),
+        "until it is read"
+    );
+    assert!(facts.read_with(cx, |f, _| f.own_props_changed()) > before);
+    ask(cx);
+    assert_eq!(says(&facts, cx, &all[0], own()).as_deref(), Some("new"));
+    assert_eq!(
+        media.prop_reads.lock().unwrap()[1].1,
+        [own()],
+        "the file itself isn't read again"
+    );
+}
+
+#[gpui_kit::test]
+fn what_changes_while_it_is_read_is_read_once_more(cx: &mut TestAppContext) {
+    let media = Arc::<fake::Media>::default();
+    let (go, hold) = async_channel::bounded(1);
+    *media.hold.lock().unwrap() = Some(hold);
+    media.say("C:\\x\\f0000", "Tests.Own.Status", "old");
+    let facts = app(cx, &media);
+    let all = entries(1);
+    let ask = |cx: &mut TestAppContext| facts.update(cx, |f, cx| f.ask(DIR, &all, &want(&[own()]), cx));
+    ask(cx);
+    cx.run_until_parked();
+    facts.update(cx, RowFacts::refresh_own_props);
+    ask(cx);
+    let changed = facts.read_with(cx, |f, _| f.own_props_changed());
+    go.try_send(()).expect("the read waits");
+    cx.run_until_parked();
+    assert!(
+        facts.read_with(cx, |f, _| f.own_props_changed()) > changed,
+        "the rows ask again"
+    );
+    ask(cx);
+    cx.run_until_parked();
+    assert_eq!(media.prop_batches(), [1, 1]);
+}

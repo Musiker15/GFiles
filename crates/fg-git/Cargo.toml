@@ -1,0 +1,15 @@
+[package]
+name = "fg-git"
+description = "Git repositories as GFiles shows and changes them, with the Git that is installed"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+glint-win = { path = "../glint-win" }
+thiserror = "2"

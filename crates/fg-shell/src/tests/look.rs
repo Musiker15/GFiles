@@ -79,6 +79,9 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         files_and_folders: true,
         menu_left_out: ["pin".to_string(), "later".to_string()].into(),
         language: Some("tr".into()),
+        git: false,
+        editor: Some("zed".into()),
+        editor_everywhere: true,
     };
     visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);

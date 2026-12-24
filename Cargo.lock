@@ -2198,6 +2198,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-git"
+version = "0.27.0"
+dependencies = [
+ "glint-win",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "fg-import"
 version = "0.27.0"
 dependencies = [
@@ -2232,6 +2240,7 @@ version = "0.27.0"
 dependencies = [
  "async-channel",
  "fg-actions",
+ "fg-git",
  "fg-import",
  "fg-properties",
  "fg-theme",

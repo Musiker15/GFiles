@@ -138,12 +138,21 @@ pub(crate) fn folders(among: bool, files_first: bool) -> Folders {
     }
 }
 
-/// The column Files calls `id`. None for the name, which is always there, and for those of Git.
+/// The column Files calls `id`. None for the name, which is always there. Those of Git have Files' own names here.
 pub(crate) fn of_id(id: &str) -> Option<ColumnId> {
     ColumnId::own_of_windows(id).or_else(|| {
+        let git = id.starts_with("Files.Git.") && OWN.iter().any(|(own, ..)| *own == id);
+        if git {
+            return ColumnId::of_windows(id);
+        }
         let others = id.starts_with("Files.") || OWN.iter().any(|(own, ..)| *own == id);
         (!others).then(|| ColumnId::of_windows(id)).flatten()
     })
+}
+
+/// Whether it is one of Git's, which say nothing in the Recycle Bin.
+fn of_git(id: ColumnId) -> bool {
+    matches!(id, ColumnId::Property(prop) if prop.name().starts_with("Files.Git."))
 }
 
 /// The order Files shows its columns and the `properties` in (`DetailsLayoutColumnOrder.cs`): the one that is `saved`,
@@ -284,7 +293,8 @@ fn columns(says: &Value, bin: bool) -> Option<Vec<ColumnId>> {
     let on = |id: &&str| properties.contains(id) || shown.contains(&(*id, true));
     let order = words("ColumnOrder").unwrap_or_default();
     // Files draws these two only in search results and in folders of a cloud, whatever a folder says of them.
-    let here = |id: &ColumnId| !matches!(id, ColumnId::Path | ColumnId::Sync) && belongs(*id, bin);
+    let here =
+        |id: &ColumnId| !matches!(id, ColumnId::Path | ColumnId::Sync) && belongs(*id, bin) && !(bin && of_git(*id));
     let ids = in_order(&order, &properties).into_iter().filter(on);
     Some(ids.filter_map(of_id).filter(here).collect())
 }

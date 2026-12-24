@@ -130,6 +130,8 @@ pub(crate) fn name(set: &Set) -> SharedString {
         }
         Set::StatusBar(_) => t!("Status bar"),
         Set::CountParts(_) => t!("Item count format"),
+        Set::Editor(_) => t!("Code editor for folders"),
+        Set::EditorEverywhere(_) => t!("Show the button for the code editor"),
         Set::Habit { key, .. } => habit(key),
         Set::Dates(_) => t!("Date format"),
         Set::Sizes(_) => t!("Size format"),
@@ -223,6 +225,11 @@ pub(crate) fn value(set: &Set) -> SharedString {
         Set::Sizes(sizes) => settings::size_name(*sizes),
         Set::CountParts(false) => t!("Total item count"),
         Set::CountParts(true) => t!("Separate file and folder counts"),
+        Set::Editor(None) => t!("The first one found"),
+        Set::Editor(Some(id)) if id.is_empty() => t!("None"),
+        Set::Editor(Some(id)) => id.clone().into(),
+        Set::EditorEverywhere(true) => t!("In every folder"),
+        Set::EditorEverywhere(false) => t!("In Git repositories"),
         Set::Part { shown, .. } | Set::ShownSection { shown, .. } | Set::MenuEntry { shown, .. } => {
             if *shown {
                 t!("Shown")
@@ -277,7 +284,7 @@ fn theirs(key: &str) -> Option<SharedString> {
         "DefaultSortOption" => t!("Sort by"),
         "ColumnsViewSize" => t!("Size of the items in columns"),
         "ShowBackgroundRunningNotification" => t!("Notice that the app keeps running"),
-        "OpenInIDEOption" | "IDEPath" => t!("Open in an IDE"),
+        "IDEPath" => t!("Code editor for folders"),
         "ActionsV2" => t!("Keyboard shortcuts"),
         "ShowTabActions" | "StatusCenterVisibility" => t!("Buttons in the title bar"),
         "CustomToolbarItems" => t!("Buttons in the toolbar"),

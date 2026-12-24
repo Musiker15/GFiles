@@ -102,12 +102,12 @@ in one tab, which Glint can do (stage 3).
 | RenameAction | FileSystem | Rename, BatchRename | present | Rename · Rename selected item · F2 |
 | RestoreAllRecycleBinAction | FileSystem | Restore all items | present | Restore All Items · Restore all items from recycle bin |
 | RestoreRecycleBinAction | FileSystem | Restore | present | Restore |
-| GitCloneAction | Git |  | missing |  |
-| GitFetchAction | Git |  | missing | Fetch · Run git fetch |
-| GitInitAction | Git |  | missing | Initialize repo · Initialize current folder as a git repository |
-| GitPullAction | Git |  | missing | Pull · Run git pull |
-| GitPushAction | Git |  | missing |  |
-| GitSyncAction | Git |  | missing |  |
+| GitCloneAction | Git | Git: Clone repository… | present |  |
+| GitFetchAction | Git | Git: Fetch | present | Fetch · Run git fetch |
+| GitInitAction | Git | Git: Initialize repository | present | Initialize repo · Initialize current folder as a git repository |
+| GitPullAction | Git | Git: Pull | present | Pull · Run git pull |
+| GitPushAction | Git | Git: Push | present |  |
+| GitSyncAction | Git | Git: Sync | present |  |
 | EditPathAction | Global | FocusAddress | present | Edit path · Edit path in the OmniBar · Ctrl+L |
 | EnterCompactOverlayAction | Global |  | missing | Enter compact overlay · Enter compact overlay mode · Ctrl+Alt+Up |
 | ExitCompactOverlayAction | Global |  | missing | Exit compact overlay · Exit compact overlay mode · Ctrl+Alt+Down |
@@ -152,12 +152,12 @@ in one tab, which Glint can do (stage 3).
 | EditInNotepadAction | Open | Edit in Notepad | present | Edit in Notepad · Edit the selected file in Notepad |
 | OpenClassicPropertiesAction | Open | Properties (Windows' dialog) | present | Open File Explorer properties · Open File Explorer properties window · Alt+Shift+Enter |
 | OpenCommandPaletteAction | Open | CommandPalette | present | Command Palette · Open Command Palette in the OmniBar · Ctrl+Shift+P |
-| OpenInIDEAction | Open | Open in {app} | partial |  |
+| OpenInIDEAction | Open | Open the folder in the code editor, Open in {app} | present |  |
 | OpenLogFileAction | Open | Open the log | present | Open log file · Open log file in your default editor · Ctrl+OemPeriod |
 | OpenLogFileLocationAction | Open | Open the log's folder | present | Open log location · Open log file location in your default file manager · Ctrl+Shift+OemPeriod |
 | OpenPropertiesAction | Open | Properties | present | Properties · Open properties window · Alt+Enter · GFiles has a window of its own ([its pages](stage-2a-check.md), [security and the rest](stage-2b-check.md)) |
 | OpenReleaseNotesAction | Open |  | missing | Release Notes · Open Release Notes |
-| OpenRepoInIDEAction | Open | Open in {app} | partial |  |
+| OpenRepoInIDEAction | Open | Open the repository in the code editor, Open in {app} | present |  |
 | OpenSettingsAction | Open | OpenSettings | present | Settings · Open settings page · Ctrl+OemComma |
 | OpenSettingsFileAction | Open | Edit the settings file | present | Edit settings file · Open settings file in your default editor · Ctrl+Shift+OemComma |
 | OpenStorageSenseAction | Open | `CleanUpDrive` | present | Cleanup · Open the Storage Sense page in Windows Settings |
@@ -213,7 +213,7 @@ in one tab, which Glint can do (stage 3).
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-200 actions: 168 present, 15 partial, 17 missing.
+200 actions: 176 present, 13 partial, 11 missing.
 
 ## What GFiles has and Files doesn't
 

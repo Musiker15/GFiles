@@ -2,6 +2,7 @@
 //! navigation toolbar, and under them the sidebar beside the page, which is a card with the command bar over it.
 
 use crate::basket;
+use crate::git::{self, GitLine, Hub};
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
 use crate::{actions, background, look, pairs, properties, status_line};
@@ -58,6 +59,8 @@ pub struct FilesWindow {
     /// What had the keyboard before the basket's drawer opened.
     pub(crate) before_drawer: Option<FocusHandle>,
     pub(crate) hop: Entity<HopOverlay>,
+    /// What the status line of each pane says of its repository.
+    git_lines: [Entity<GitLine>; 2],
     /// The active tab, as of the last change to the tabs.
     active_tab: Option<TabId>,
     /// Gone with the window: Windows then knows it takes no files any more.
@@ -123,6 +126,8 @@ impl FilesWindow {
                 if window.is_window_active() {
                     theme::motion::sync_with_windows(cx);
                     theme::sync_scrollbars_with_windows(cx);
+                    // Files below a folder shown may have changed, which nothing tells.
+                    cx.defer(git::columns::refresh);
                 }
             }),
             // What had the keyboard is gone: the files have it, or no key would do anything.
@@ -145,7 +150,7 @@ impl FilesWindow {
                 cx.notify();
             }),
             // The status bar was, or something else that is kept beside the window's look.
-            cx.observe_global::<choices::Chosen>(|_, cx| cx.notify()),
+            cx.observe_global::<choices::Chosen>(Self::chosen),
             // The info pane was turned on or off.
             cx.observe_global_in::<state::UiState>(window, Self::follow_info),
             cx.subscribe_in(&nav, window, |this, _, event, window, cx| {
@@ -191,6 +196,7 @@ impl FilesWindow {
             drawer,
             before_drawer: None,
             hop: cx.new(|cx| HopOverlay::new(window, cx)),
+            git_lines: [cx.new(GitLine::new), cx.new(GitLine::new)],
             active_tab: None,
             _drop_target: Self::take_drops(window, cx),
             _subscriptions: subscriptions,
@@ -276,7 +282,24 @@ impl FilesWindow {
         }
         self.follow_info(window, cx);
         self.follow_drawer(cx);
+        self.follow_git(cx);
         cx.notify();
+    }
+
+    /// Something that is kept beside the window's look was chosen.
+    fn chosen(&mut self, cx: &mut Context<Self>) {
+        self.follow_git(cx);
+        cx.notify();
+    }
+
+    /// Has the repositories of the folders on screen looked for, and each pane's status line go with its folder.
+    fn follow_git(&self, cx: &mut Context<Self>) {
+        git::hub(cx).update(cx, Hub::follow);
+        for (pane, line) in self.git_lines.iter().enumerate() {
+            let explorer = explorer::explorer(cx).read(cx);
+            let folder = explorer.pane_tab(pane).map(|tab| tab.location.to_path_buf());
+            line.update(cx, |line, cx| line.follow(folder.unwrap_or_default(), cx));
+        }
     }
 
     /// The tabs changed. If another one is active, its files have the keyboard: it may still be in the other pane, or
@@ -329,7 +352,8 @@ impl FilesWindow {
                     .children(self.views_of(pane).map(|views| views.view(cx))),
             )
             .when(!Self::shows_home_in(pane, cx) && choices(cx).status_bar, |card| {
-                card.child(status_line::status_line(pane, cx))
+                let git = self.git_lines.get(pane).cloned();
+                card.child(status_line::status_line(pane, div().children(git), cx))
             })
             .into_any_element()
     }

@@ -165,6 +165,12 @@ const WORDS: &[(&str, &str)] = &[
         "select-left-folder",
         "select the previous folder when going up scroll parent back",
     ),
+    ("git", "show git in repositories version branch commit github gitlab"),
+    (
+        "editor",
+        "code editor for folders ide visual studio code vscode cursor zed",
+    ),
+    ("editor-places", "show the button for the code editor ide status bar"),
     ("count", "item count format files folders status bar number"),
     ("extensions", "show extensions for known file types name endings suffix"),
     ("thumbnails", "thumbnails in the list pictures videos previews icons"),
