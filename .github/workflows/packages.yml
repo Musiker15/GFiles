@@ -155,7 +155,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           # The machine's own winget can be older than the schema of the manifests, and then warns about it.
           Install-Module Microsoft.WinGet.Client -Repository PSGallery -Force
-          Repair-WinGetPackageManager -Latest -AllUsers
+          Repair-WinGetPackageManager -Latest -Force
           winget --version
           winget settings --enable LocalManifestFiles
           winget validate --manifest $env:MANIFESTS --disable-interactivity
