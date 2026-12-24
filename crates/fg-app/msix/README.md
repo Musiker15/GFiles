@@ -4,7 +4,7 @@ GFiles as an MSIX package. The Store signs it, so it needs no certificate of our
 made like [Glint's](../../glint/msix/README.md), which is in the Store already.
 
 > [!NOTE]
-> GFiles isn't in the Store yet. `store.json` stays empty until Partner Center has given the app its identity.
+> GFiles isn't in the Store yet. Partner Center has the name and the identity, and the first submission comes next.
 
 ## Build it
 
@@ -66,9 +66,8 @@ package a data folder of its own, as Glint has.
 
 It is made by hand on [Partner Center](https://partner.microsoft.com/dashboard), as the API can only copy an earlier one:
 
-1. Reserve the name, and put the values from **Product identity** into `store.json`.
-2. Run the **Store** workflow with the released version. Its artifact is the package to upload.
-3. Fill in the rest: the reasons above, free, the category *Utilities & tools → File managers*, the age rating, the words and
+1. Run the **Store** workflow with the released version. Its artifact is the package to upload.
+2. Fill in the rest: the reasons above, free, the category *Utilities & tools → File managers*, the age rating, the words and
    pictures of `listing.json`, and `https://github.com/Musiker15/GFiles/blob/main/docs/privacy.md` as the privacy policy.
 
 ## Later versions

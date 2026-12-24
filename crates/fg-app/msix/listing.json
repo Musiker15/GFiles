@@ -1,8 +1,8 @@
 {
   "whatsNew": {
-    "version": "0.1.0",
-    "en-us": "The first release.",
-    "de-de": "Die erste Veröffentlichung."
+    "version": "0.1.1",
+    "en-us": "The first version in the Microsoft Store.",
+    "de-de": "Die erste Version im Microsoft Store."
   },
   "en-us": {
     "description": "GFiles is a file manager for Windows. It looks at home on Windows 11, and a folder with thousands of files opens in milliseconds.\n\nIt has tabs, and up to six panes in one tab to copy between folders or compare them. The size of every folder can stand right in the list, and disk usage draws a map of what fills a drive.\n\nSearch finds names and what is inside files in one go. With instant search turned on, any file on your NTFS drives turns up as you type.\n\n• Preview pictures, videos, PDFs, code and Office files with the space bar\n• Open zip, 7z, RAR, cabinet and tar files like folders\n• Tag files and give them colored labels, and take over your tags from Files\n• Rename many files at once, with a preview and Undo\n• A copy queue with pause and resume that checks every copy\n• Git status in the list, with branches and commits\n• Themes of your own, Mica and acrylic\n• Keys, toolbar and columns the way you want them\n\nCopying, moving and deleting work as in File Explorer, with the Recycle Bin, Undo and Windows' own right-click menu.\n\nInstant search is off at first. Turning it on asks for administrator approval once, because a small Windows service then reads the file tables of your drives. It answers only your account and administrators.\n\nWindows doesn't let apps from the Microsoft Store add entries to File Explorer's menu or open folders in its place. The setup program from github.com/Musiker15/GFiles can do both. Win+E works in this version too, once you turn it on in the settings.\n\nGFiles is an early version, free and open source under the MIT License. It is built on Glint by Shadi Saadi, after the design of Files. It collects no data.",
