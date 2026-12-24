@@ -98,6 +98,7 @@ merged, everything on this list has to be carried forward.
 | 88 | glint-win | `shell/home.rs`, `shell/context_menu.rs` | Pins to Quick access and takes out of it (`home::pin`, `home::unpin`) | GFiles' pinned folders are Windows', as in Files | no |
 | 89 | glint-views | `components/sidebar/pins.rs` | An app can keep pins somewhere else (`pins::Elsewhere`) | "Pin to sidebar" changed a list that GFiles' sidebar doesn't show | no |
 | 90 | glint-explorer | `explorer/start.rs`, `explorer/model.rs` | An app has more folders watched (`Explorer::watch_also`) | Folders open in GFiles' sidebar follow what changes in them | no |
+| 91 | glint-views | `components/sidebar/groups.rs`, `pins.rs` | The name of a pinned group, which one is shown and the box that renames it are public | GFiles' sidebar lists the groups too | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

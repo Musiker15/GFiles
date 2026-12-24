@@ -84,7 +84,7 @@ pub fn ask_name(window: &mut Window, cx: &mut App, place: Location) {
 }
 
 /// The same for the pinned group `id`, which is otherwise called by its folders.
-pub(super) fn ask_group_name(window: &mut Window, cx: &mut App, id: &str) {
+pub fn ask_group_name(window: &mut Window, cx: &mut App, id: &str) {
     let Some(kept) = persistence::pinned_sets(cx).iter().find(|kept| kept.id == id) else {
         return;
     };
