@@ -82,11 +82,18 @@ impl Dir {
 
 impl Drop for Dir {
     fn drop(&mut self) {
-        Command::new("cmd")
-            .args(["/c", "rd", "/s", "/q"])
-            .arg(&self.0)
-            .output()
-            .ok();
+        // What a hook left running holds the folder for a moment.
+        for _ in 0..20 {
+            Command::new("cmd")
+                .args(["/c", "rd", "/s", "/q"])
+                .arg(&self.0)
+                .output()
+                .ok();
+            if !self.0.exists() {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(500));
+        }
     }
 }
 
@@ -107,15 +114,13 @@ fn with_server() -> (Dir, Dir) {
 
 /// Another clone of `server`.
 fn clone_of(server: &Dir) -> Dir {
-    let dir = Dir::new();
-    let into = dir.0.join("clone");
+    let clone = Dir::new();
+    // A clone goes into a folder that isn't there.
+    std::fs::remove_dir(&clone.0).unwrap();
     git()
-        .clone_from(server.0.to_str().unwrap(), &into, &GOING, &mut quiet)
+        .clone_from(server.0.to_str().unwrap(), &clone.0, &GOING, &mut quiet)
         .unwrap();
-    // What the test made round it goes with it.
-    let clone = Dir(into);
     clone.set_up();
-    std::mem::forget(dir);
     clone
 }
 
