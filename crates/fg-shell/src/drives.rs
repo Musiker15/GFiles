@@ -1,7 +1,7 @@
 //! Formatting a drive and cleaning it up, from its menu and the palette. Windows does both, in windows of its own, and
 //! asks before it does anything.
 
-use crate::keys;
+use crate::{file_actions, keys};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::{self, Explorer};
 use glint_kit::kit::prelude::*;
@@ -34,6 +34,8 @@ pub(crate) fn init(cx: &mut App) {
             can(can_be_formatted)
         } else if name == keys::CleanUpDrive.name() {
             can(can_be_cleaned)
+        } else if let Some(can) = file_actions::can(name, cx) {
+            can
         } else if name == keys::Redo.name() {
             explorer::explorer(cx).read(cx).next_redo().is_some()
         } else {

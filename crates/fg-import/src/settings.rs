@@ -86,7 +86,8 @@ impl Default for Choices {
             start_pages: Vec::new(),
             habits: habits_of_files(),
             files_and_folders: false,
-            menu_left_out: BTreeSet::new(),
+            // Files leaves these two to those who want them.
+            menu_left_out: BTreeSet::from(["create-stream".to_string(), "flatten".to_string()]),
             language: None,
         }
     }
@@ -591,7 +592,7 @@ impl Reader<'_> {
 
     fn menus(&mut self) {
         /// The entries of the context menu, and their words in GFiles.
-        const ENTRIES: [(&str, &str); 9] = [
+        const ENTRIES: [(&str, &str); 14] = [
             ("ShowCopyPath", "copy-path"),
             ("ShowPinToSideBar", "pin"),
             ("ShowEditTagsMenu", "marks"),
@@ -601,6 +602,11 @@ impl Reader<'_> {
             ("ShowSendToMenu", "copy-to"),
             ("ShowCompressionOptions", "compress"),
             ("ShowOpenInNewWindow", "new-window"),
+            ("ShowCreateShortcut", "create-shortcut"),
+            ("ShowCreateFolderWithSelection", "folder-with-selection"),
+            ("ShowPinToStart", "pin-to-start"),
+            ("ShowFlattenOptions", "flatten"),
+            ("ShowCreateAlternateDataStream", "create-stream"),
         ];
         for (name, key) in ENTRIES {
             let shown = self.flag(name);

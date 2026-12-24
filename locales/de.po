@@ -19019,6 +19019,214 @@ msgstr "Synchronisieren"
 msgid "Extract"
 msgstr "Entpacken"
 
+#: crates/fg-*
+msgid "New item…"
+msgstr "Neues Element…"
+
+#: crates/fg-*
+msgid "New item"
+msgstr "Neues Element"
+
+#: crates/fg-*
+msgid "New shortcut…"
+msgstr "Neue Verknüpfung…"
+
+#: crates/fg-*
+msgid "New shortcut"
+msgstr "Neue Verknüpfung"
+
+#: crates/fg-*
+msgid "Open in Terminal as administrator"
+msgstr "Im Terminal als Administrator öffnen"
+
+#: crates/fg-*
+msgid "Open the log"
+msgstr "Protokoll öffnen"
+
+#: crates/fg-*
+msgid "Open the log's folder"
+msgstr "Ordner des Protokolls öffnen"
+
+#: crates/fg-*
+msgid "Edit the settings file"
+msgstr "Einstellungsdatei bearbeiten"
+
+#: crates/fg-*
+msgid "{app} writes this file while it runs. Close {app} before you save a change."
+msgstr "{app} schreibt in diese Datei, solange es läuft. Beenden Sie {app}, bevor Sie eine Änderung speichern."
+
+#: crates/fg-*
+msgid "Installed for you"
+msgstr "Für Sie installiert"
+
+#: crates/fg-*
+msgid "The lock screen shows this picture now"
+msgstr "Der Sperrbildschirm zeigt jetzt dieses Bild"
+
+#: crates/fg-*
+msgid "The pictures take turns on the desktop now"
+msgstr "Die Bilder wechseln sich jetzt auf dem Desktop ab"
+
+#: crates/fg-*
+msgid "It didn't work: {action}"
+msgstr "Das hat nicht geklappt: {action}"
+
+#: crates/fg-*
+msgid "{name} - Shortcut"
+msgstr "{name} - Verknüpfung"
+
+#: crates/fg-*
+msgid "Create shortcut"
+msgstr "Verknüpfung erstellen"
+
+#: crates/fg-*
+msgid "Windows can't make a shortcut here: {reason} Put it on the desktop instead?"
+msgstr "Windows kann hier keine Verknüpfung erstellen: {reason} Soll sie stattdessen auf den Desktop?"
+
+#: crates/fg-*
+msgid "Put on the desktop"
+msgstr "Auf den Desktop"
+
+#: crates/fg-*
+msgid "Flatten folder…"
+msgstr "Ordner auflösen…"
+
+#: crates/fg-*
+msgid "Flatten folder"
+msgstr "Ordner auflösen"
+
+#: crates/fg-*
+msgid "Flatten"
+msgstr "Auflösen"
+
+#: crates/fg-*
+msgid "There are no files in the folders of “{name}”."
+msgstr "In den Ordnern von „{name}“ sind keine Dateien."
+
+#: crates/fg-*
+msgid "Nothing in the folders of “{name}” can move: “{name}” has files with the same names, or the folders can't be read."
+msgstr "Aus den Ordnern von „{name}“ lässt sich nichts verschieben: In „{name}“ gibt es Dateien mit denselben Namen, oder die Ordner lassen sich nicht lesen."
+
+#: crates/fg-*
+msgid "{files} move out of the folders in “{name}” into “{name}” itself. Folders that are empty then go to the Recycle Bin."
+msgstr "{files} aus den Ordnern in „{name}“ kommen direkt nach „{name}“. Ordner, die danach leer sind, kommen in den Papierkorb."
+
+#: crates/fg-*
+msgid "{files} stay where they are, because there is one with that name already."
+msgstr "{files} bleiben, wo sie sind, weil es den Namen schon gibt."
+
+#: crates/fg-*
+msgid "{folders} can't be read and stay as they are."
+msgstr "{folders} lassen sich nicht lesen und bleiben, wie sie sind."
+
+#: crates/fg-*
+msgid "Create folder with selection"
+msgstr "Ordner mit Auswahl erstellen"
+
+#: crates/fg-*
+msgid "Create alternate data stream…"
+msgstr "Alternativen Datenstrom erstellen…"
+
+#: crates/fg-*
+msgid "Create alternate data stream"
+msgstr "Alternativen Datenstrom erstellen"
+
+#: crates/fg-*
+msgid "Pin to Start"
+msgstr "An „Start“ anheften"
+
+#: crates/fg-*
+msgid "Install certificate"
+msgstr "Zertifikat installieren"
+
+#: crates/fg-*
+msgid "Install font"
+msgstr "Schriftart installieren"
+
+#: crates/fg-*
+msgid "Install driver"
+msgstr "Treiber installieren"
+
+#: crates/fg-*
+msgid "Run as another user"
+msgstr "Als anderer Benutzer ausführen"
+
+#: crates/fg-*
+msgid "Run with PowerShell"
+msgstr "Mit PowerShell ausführen"
+
+#: crates/fg-*
+msgid "Play all"
+msgstr "Alle wiedergeben"
+
+#: crates/fg-*
+msgid "Set as lock screen picture"
+msgstr "Als Sperrbildschirm festlegen"
+
+#: crates/fg-*
+msgid "Set as desktop slideshow"
+msgstr "Als Diashow auf dem Desktop festlegen"
+
+#: crates/fg-*
+msgid "Edit in Notepad"
+msgstr "Im Editor bearbeiten"
+
+#: crates/fg-*
+msgid "Nothing has that in its name"
+msgstr "Nichts heißt so"
+
+#: crates/fg-*
+msgid "A path, a program or a web address"
+msgstr "Ein Pfad, ein Programm oder eine Webadresse"
+
+#: crates/fg-*
+msgid "Where the shortcut leads"
+msgstr "Wohin die Verknüpfung führt"
+
+#: crates/fg-*
+msgid "There is nothing at this path, and it is no web address."
+msgstr "Unter diesem Pfad ist nichts, und eine Webadresse ist es auch nicht."
+
+#: crates/fg-*
+msgid "A shortcut can't be called that."
+msgstr "So kann eine Verknüpfung nicht heißen."
+
+#: crates/fg-*
+msgid "Leads to"
+msgstr "Führt zu"
+
+#: crates/fg-*
+msgid "Choose a file…"
+msgstr "Datei auswählen…"
+
+#: crates/fg-*
+msgid "Create"
+msgstr "Erstellen"
+
+#: crates/fg-*
+msgid "Created the data stream “{name}”"
+msgstr "Datenstrom „{name}“ erstellt"
+
+#: crates/fg-*
+msgid "A name can't have : \\ or / in it."
+msgstr "Ein Name darf : \\ und / nicht enthalten."
+
+#: crates/fg-*
+msgid "A stream is more content that travels with the file on NTFS drives. File X-Ray lists the streams of a file."
+msgstr "Ein Datenstrom ist weiterer Inhalt, der auf NTFS-Laufwerken an der Datei hängt. Datei-X-Ray zeigt die Datenströme einer Datei."
+
+#: crates/fg-*
+msgid "Name of the stream"
+msgstr "Name des Datenstroms"
+
+#: crates/fg-*
+msgid "{n} shortcut"
+msgstr "{n} Verknüpfung"
+
+#: crates/fg-*
+msgid "{n} shortcuts"
+msgstr "{n} Verknüpfungen"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

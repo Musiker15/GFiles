@@ -1,0 +1,29 @@
+[package]
+name = "fg-actions"
+description = "What Files can have Windows do with files and folders: shortcuts, installing, running, pictures on the screen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+fg-properties = { path = "../fg-properties" }
+glint-model = { path = "../glint-model" }
+glint-win = { path = "../glint-win" }
+windows-registry.workspace = true
+windows = { workspace = true, features = [
+    "Foundation",
+    "Storage",
+    "Storage_Streams",
+    "System_UserProfile",
+    "Win32_Foundation",
+    "Win32_System_Com",
+    "Win32_System_Registry",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+] }

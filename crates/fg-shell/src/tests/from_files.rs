@@ -9,7 +9,6 @@ use glint_core::marks::{ImportOptions, ImportPlan, ImportReport, Marks, Progress
 use glint_explorer::state;
 use glint_model::habits::SWITCHES;
 use glint_model::store::{FolderView, FolderViewPatch, MAX_FOLDER_VIEWS, Settings, Theme, ViewMode};
-use glint_views::components::menus;
 use glint_views::dialogs::action_run::{CoreError, Fut as Call};
 use glint_views::dialogs::marks_import::Backend;
 use glint_win::window::Hwnd;
@@ -569,10 +568,8 @@ fn the_scrollbar_has_room_beside_the_groups(cx: &mut TestAppContext) {
 #[test]
 fn every_switch_and_menu_entry_has_a_name_of_its_own() {
     let habits = SWITCHES.map(|(key, _)| Set::Habit { key, on: true });
-    let entries = menus::Optional::ALL.map(|entry| Set::MenuEntry {
-        key: entry.key(),
-        shown: false,
-    });
+    let menu = fg_views::settings::menu_entries();
+    let entries = menu.iter().map(|(key, _)| Set::MenuEntry { key, shown: false });
     let mut names = std::collections::HashSet::new();
     for set in habits.into_iter().chain(entries) {
         let name = words::name(&set);
@@ -587,7 +584,8 @@ fn every_switch_and_menu_entry_has_a_name_of_its_own() {
     let Value::Object(files) = json!({
         "ShowOpenInNewTab": false, "ShowOpenInNewWindow": false, "ShowOpenInNewPane": false, "ShowCopyPath": false,
         "ShowPinToSideBar": false, "ShowCompressionOptions": false, "ShowSendToMenu": false, "ShowOpenTerminal": false,
-        "ShowEditTagsMenu": false,
+        "ShowEditTagsMenu": false, "ShowCreateShortcut": false, "ShowCreateFolderWithSelection": false,
+        "ShowPinToStart": false, "ShowFlattenOptions": false, "ShowCreateAlternateDataStream": false,
     }) else {
         unreachable!()
     };
@@ -595,7 +593,7 @@ fn every_switch_and_menu_entry_has_a_name_of_its_own() {
     for change in fg_import::map(&files, &settings.clone(), &look).changes {
         change.apply(&mut settings, &mut look);
     }
-    let all: std::collections::BTreeSet<_> = menus::Optional::ALL.map(|entry| entry.key().to_string()).into();
+    let all: std::collections::BTreeSet<_> = menu.iter().map(|(key, _)| (*key).to_string()).collect();
     assert_eq!(look.choices.menu_left_out, all);
 }
 

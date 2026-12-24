@@ -2171,6 +2171,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-actions"
+version = "0.27.0"
+dependencies = [
+ "fg-properties",
+ "glint-model",
+ "glint-win",
+ "windows 0.101.0",
+ "windows-registry 0.101.0",
+]
+
+[[package]]
 name = "fg-app"
 version = "0.27.0"
 dependencies = [
@@ -2220,6 +2231,7 @@ name = "fg-shell"
 version = "0.27.0"
 dependencies = [
  "async-channel",
+ "fg-actions",
  "fg-import",
  "fg-properties",
  "fg-theme",

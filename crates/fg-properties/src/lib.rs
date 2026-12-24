@@ -30,6 +30,7 @@ mod tests;
 
 pub use accounts::{Account, AccountKind, Sid, account, pick_account};
 pub use change::{Flags, set_flags, unblock};
+pub use com::{in_sta, os_error};
 pub use combined::{Combined, combine};
 pub use compatibility::{
     Colors, Compatibility, DpiBy, DpiFrom, Flag, Layers, Mode, compatibility, for_everyone, layers, parse, set_layers,
@@ -39,7 +40,7 @@ pub use count::{Totals, count};
 pub use cover::{Cover, CoverKind, picture, set_cover, takes_cover};
 pub use details::{Detail, Section, Value, clearable, details, place_of, write_details};
 pub use drive::{format_dialog, set_label};
-pub use elevated::{change_owner, item_number, owner_worker};
+pub use elevated::{change_owner, command_line, item_number, owner_worker};
 pub use hashes::{Algorithm, HashError, expected, hash, matching};
 pub use icons::{Icon, Picked, PictureError, icons_in, picture_to_ico, set_folder_icon, set_link_icon};
 pub use library::{Library, LibraryFile, libraries, libraries_in, library, write_library};

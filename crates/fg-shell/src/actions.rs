@@ -2,7 +2,7 @@
 //! `glint-ui/src/workspace/chrome/handlers.rs`; where Files does something else, Files' way holds (spec, 13).
 
 use crate::window::FilesWindow;
-use crate::{compare, drives, keys, pairs, settings_tab};
+use crate::{compare, drives, file_actions, keys, pairs, settings_tab};
 use fg_views::choose_columns;
 use fg_views::layout_menu::{LayoutAdaptive, can_map, choose_view, resize, toggle_adaptive, toggle_disk_usage};
 use fg_views::settings;
@@ -42,6 +42,7 @@ pub(crate) fn on_root(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     let root = files(root, cx);
     let root = tools(root, cx);
     let root = marks(root, cx);
+    let root = file_actions::on_root(root, cx);
     of_files(root, cx)
 }
 

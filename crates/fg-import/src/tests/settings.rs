@@ -718,7 +718,8 @@ fn what_came_over_can_be_taken_back() {
         change.apply(&mut settings, &mut look);
     }
     assert_eq!(map(&files, &settings, &look), Mapped::default(), "it is all there");
-    assert_eq!(look.choices.menu_left_out.len(), MENU.len() + 1);
+    // The word above, and the two that are hidden to begin with.
+    assert_eq!(look.choices.menu_left_out.len(), MENU.len() + 3);
     // Chosen since.
     look.choices.habits.dates = Dates::System;
     for (was, change) in &taken {
@@ -732,12 +733,13 @@ fn what_came_over_can_be_taken_back() {
 #[test]
 fn nothing_of_these_is_listed_as_left_behind() {
     assert_eq!(mapped(&all_of_these()).without, []);
-    // What the menus of GFiles haven't still is.
-    let other = json!({ "ShowPinToStart": false, "ShowFlattenOptions": true, "ShowCreateShortcut": false });
-    assert_eq!(
-        missing(&mapped(&other)),
-        ["ShowCreateShortcut", "ShowFlattenOptions", "ShowPinToStart"]
-    );
+    // These begin as in Files, too, two of them hidden.
+    let other = json!({ "ShowPinToStart": false, "ShowFlattenOptions": true, "ShowCreateShortcut": true });
+    let got = mapped(&other);
+    assert_eq!(got.without, []);
+    let sets: Vec<Set> = got.changes.into_iter().map(|change| change.set).collect();
+    let entry = |key, shown| Set::MenuEntry { key, shown };
+    assert_eq!(sets, [entry("pin-to-start", false), entry("flatten", true)]);
 }
 
 #[test]

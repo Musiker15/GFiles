@@ -281,11 +281,6 @@ fn theirs(key: &str) -> Option<SharedString> {
         "ActionsV2" => t!("Keyboard shortcuts"),
         "ShowTabActions" | "StatusCenterVisibility" => t!("Buttons in the title bar"),
         "CustomToolbarItems" => t!("Buttons in the toolbar"),
-        "ShowPinToStart"
-        | "ShowFlattenOptions"
-        | "ShowCreateFolderWithSelection"
-        | "ShowCreateAlternateDataStream"
-        | "ShowCreateShortcut" => t!("Entries of the context menu"),
         _ if key.starts_with("AppThemeBackgroundImage") => t!("Background image"),
         _ if key.starts_with("AppTheme") => t!("Colors of the window"),
         _ if key.starts_with("Archive") => t!("How archives are created"),

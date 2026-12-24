@@ -34,6 +34,7 @@ mod background;
 mod commands;
 mod drives;
 mod drops;
+mod file_actions;
 mod from_files;
 mod info;
 mod integration;
@@ -136,6 +137,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::settings_tab::init(cx);
         crate::properties::init(cx);
         crate::drives::init(cx);
+        crate::file_actions::rows::init(cx);
         // Never Windows' own window.
         cx.set_global(crate::drives::Formats(|_, _, _| Task::ready(())));
         crate::look::init_at(cx, LOOK.take());
