@@ -30,7 +30,7 @@ const QUIET: Duration = Duration::from_secs(5);
 
 /// Why "did the followed `tag.dat` change?" got no answer.
 #[derive(Debug, thiserror::Error)]
-pub(crate) enum FollowError {
+pub enum FollowError {
     /// Core's follow couldn't read what XYplorer left.
     #[error(transparent)]
     Plan(#[from] PlanError),
@@ -65,7 +65,7 @@ impl Failure {
 
 /// What answers "did the followed `tag.dat` change?", given Settings' labels as they are now: in the app core's
 /// `marks::apply::follow_with`, in a test a fake.
-pub(crate) type Source = Rc<dyn Fn(Vec<Label>) -> Pin<Box<dyn Future<Output = Result<Option<Followed>, FollowError>>>>>;
+type Source = Rc<dyn Fn(Vec<Label>) -> Pin<Box<dyn Future<Output = Result<Option<Followed>, FollowError>>>>>;
 
 struct Follow {
     source: Source,
@@ -84,26 +84,19 @@ struct Follow {
 
 impl Global for Follow {}
 
-/// Starts following, for the main window's process. Does nothing while the setting is off.
-pub(crate) fn init(cx: &mut App) {
+/// Starts following, for the main window's process, whose window has a view of type `V`. Does nothing while the setting is off.
+pub fn init<V: 'static>(cx: &mut App) {
     if crate::platform::secondary::is_secondary() || !cx.has_global::<core_bridge::Core>() {
         return;
     }
-    init_with(
-        cx,
-        Rc::new(|have| {
-            Box::pin(async {
-                async_runtime::spawn(glint_core::marks::apply::follow_with(have))
-                    .await?
-                    .map_err(FollowError::from)
-            })
-        }),
-    );
-}
-
-/// [`init`] with another source (tests).
-pub(crate) fn init_with(cx: &mut App, source: Source) {
-    install::<crate::workspace::Workspace>(cx, source, Rc::new(Instant::now));
+    let source: Source = Rc::new(|have| {
+        Box::pin(async {
+            async_runtime::spawn(glint_core::marks::apply::follow_with(have))
+                .await?
+                .map_err(FollowError::from)
+        })
+    });
+    install::<V>(cx, source, Rc::new(Instant::now));
 }
 
 /// Watches views of type `V` being made in a window (the workspace, in the app): that is "Glint starts", and its
@@ -259,7 +252,8 @@ fn failed(cx: &mut App, window: Option<AnyWindowHandle>, error: &FollowError) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{self, Host};
+    use crate::testing;
+    use glint_kit::testing::Host;
     use gpui_kit::test::TestWindowExt as _;
     use gpui_kit::{TestAppContext, VisualTestContext};
     use std::cell::{Cell, RefCell};

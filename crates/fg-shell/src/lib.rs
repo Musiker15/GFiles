@@ -59,6 +59,7 @@ use glint_model::merged;
 use glint_model::store::{Accent, StartFolder};
 use glint_views::components::settings::integration::offer_to_keep_running;
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
+use glint_views::marks_follow;
 use glint_win::window::Hwnd;
 use restore_guard::Restore;
 use std::cell::Cell;
@@ -177,6 +178,8 @@ pub fn init(cx: &mut App, opening: &Opening) {
     win_e::init(cx);
     file_actions::rows::init(cx);
     git::columns::init();
+    // What XYplorer marks from now on comes here too, once it was brought in and the settings want that.
+    marks_follow::init::<FilesWindow>(cx);
     look::init(cx);
 }
 
