@@ -46,6 +46,10 @@ pub fn ensure_bound(cx: &mut App) {
         KeyBinding::new("shift-tab", RenamePrevious, Some("RenameBox > Input")),
         KeyBinding::new("space", NoAction, Some("RenameBox > Input")),
         KeyBinding::new("shift-delete", NoAction, Some("RenameBox > Input")),
+        // Glint's list has nothing on these, but an app's may.
+        KeyBinding::new("shift-space", NoAction, Some("RenameBox > Input")),
+        KeyBinding::new("insert", NoAction, Some("RenameBox > Input")),
+        KeyBinding::new("shift-insert", NoAction, Some("RenameBox > Input")),
     ]);
 }
 
@@ -193,6 +197,7 @@ impl FileList {
             .on_action(cx.listener(|_, _: &actions::Rename, _, _| {}))
             .on_action(cx.listener(|_, _: &actions::Properties, _, _| {}))
             .on_action(cx.listener(|_, _: &actions::BackOrUp, _, _| {}))
+            .on_action(cx.listener(|_, _: &actions::Back, _, _| {}))
             .on_action(cx.listener(|this, _: &RenameNext, _, cx| this.step_rename(Step::Next, cx)))
             .on_action(cx.listener(|this, _: &RenamePrevious, _, cx| this.step_rename(Step::Previous, cx)))
             .capture_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {

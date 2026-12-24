@@ -85,6 +85,7 @@ merged, everything on this list has to be carried forward.
 | 75 | glint-kit | `actions.rs` | `rebind` binds the keys again as the table has them now, in the place of the old ones | Keys can be changed while GFiles runs | no |
 | 76 | glint-views | `menus/kinds.rs`, `menus/mod.rs`, `arrange.rs` | The rules for which picture can be turned or set as a background, and which way the groups stand, are public | The toolbar and the keys ask by the same rules as the menus | no |
 | 77 | glint-views | `hop/mod.rs` | Hop mode has a kind for buttons, after all others | GFiles gives letters to the buttons of its bars and to its home page | no |
+| 78 | glint-views | `file_list/rename.rs`, `file_grid/rename.rs` | Backspace at the start of a name goes back no folder where an app has `Back` on it, and Shift+Space, Insert and Shift+Insert do nothing in the box | Keys of the list can be changed, and a box hands on what it can't use | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
