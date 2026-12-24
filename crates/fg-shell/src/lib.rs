@@ -133,6 +133,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     fg_theme::init(cx);
     keys::set();
     glint_keys::init(cx);
+    fg_views::keys::follow_keyboard(cx);
     core_bridge::init(cx);
     status_bar::init(cx);
     explorer::init(cx);

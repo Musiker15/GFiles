@@ -7,7 +7,7 @@ use crate::commands::{self, Command};
 use crate::hop;
 use crate::layout_menu::{LayoutChoice, LayoutMenu};
 use crate::sort_menu::{self, Pick};
-use crate::toolbar::{self, Group, NEW};
+use crate::toolbar::{self, Group, NEW, Place};
 use fg_import::Stands;
 use fg_theme::palette;
 use glint_explorer::explorer;
@@ -54,6 +54,9 @@ pub struct FilesCommandBar {
     folded: Rc<Cell<usize>>,
     /// The window has room for the info pane.
     info_fits: bool,
+    /// What the bar has, until something changes: finding it out looks at all that is selected, and the window is drawn
+    /// again whenever the pointer moves over a row.
+    known: Option<(Facts, Rc<[Piece]>)>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -170,35 +173,31 @@ fn group_rows(group: &Group, can: &[bool], cx: &mut App) -> Vec<Node> {
 /// What the bar has now, in order: what is always there, and what suits the selection. No line is at an end or beside
 /// another one. A command that this version doesn't know is passed over.
 fn pieces(cx: &App) -> Vec<Piece> {
-    let items = toolbar::shown(cx);
-    let commands_of = |stands: &Stands| -> Vec<&'static Command> {
-        match stands {
-            Stands::Command(code) => commands::of(code).into_iter().collect(),
-            Stands::Group(name) => toolbar::group(name)
-                .map(|group| group.commands().collect())
-                .unwrap_or_default(),
-            Stands::Line => Vec::new(),
-        }
-    };
-    let all: Vec<_> = items.iter().map(|item| commands_of(&item.stands)).collect();
-    let mut can = commands::can(&all.concat(), cx).into_iter();
     let mut pieces = Vec::new();
-    for (item, commands) in items.iter().zip(all) {
-        let can: Vec<bool> = can.by_ref().take(commands.len()).collect();
+    let mut ids: HashMap<&str, usize> = HashMap::new();
+    for Place { item, commands, can } in toolbar::shown(cx) {
         let (does, name, sign, what) = match (&item.stands, commands.as_slice()) {
             (Stands::Line, _) => {
                 pieces.push(Piece::Line);
                 continue;
             }
-            (Stands::Command(_), [command]) => (Does::Command(command), command.code, command.sign, command.what),
+            (Stands::Command(_), &[command]) => (Does::Command(command), command.code, command.sign, command.what),
             (Stands::Group(name), [_, ..]) => match toolbar::group(name) {
                 Some(group) => (Does::Group(group), group.name, group.sign, group.what),
                 None => continue,
             },
             _ => continue,
         };
+        // The same one can be there twice.
+        let before = ids.entry(name).or_default();
+        let id = if *before == 0 {
+            format!("fg-tool-{name}")
+        } else {
+            format!("fg-tool-{name}-{before}")
+        };
+        *before += 1;
         pieces.push(Piece::Tool(Tool {
-            id: format!("fg-tool-{name}").into(),
+            id: id.into(),
             sign,
             label: i18n::translate(what),
             does,
@@ -230,11 +229,12 @@ impl FilesCommandBar {
             dismissed: None,
             folded: Rc::default(),
             info_fits: true,
+            known: None,
             _subscriptions: vec![
-                cx.observe(&explorer, |_, _, cx| cx.notify()),
-                cx.observe(&usage, |_, _, cx| cx.notify()),
-                cx.observe_global::<glint_explorer::state::UiState>(|_, cx| cx.notify()),
-                cx.observe_global::<crate::choices::Chosen>(|_, cx| cx.notify()),
+                cx.observe(&explorer, |this, _, cx| this.look_again(cx)),
+                cx.observe(&usage, |this, _, cx| this.look_again(cx)),
+                cx.observe_global::<glint_explorer::state::UiState>(Self::look_again),
+                cx.observe_global::<crate::choices::Chosen>(Self::look_again),
             ],
         }
     }
@@ -246,6 +246,20 @@ impl FilesCommandBar {
             self.info_fits = fits;
             cx.notify();
         }
+    }
+
+    /// Something changed that says what a command can do: the bar finds it out again. The app calls it for what only it
+    /// knows of.
+    pub fn look_again(&mut self, cx: &mut Context<Self>) {
+        self.known = None;
+        cx.notify();
+    }
+
+    /// What is shown, and what the bar has for it.
+    fn known(&mut self, cx: &App) -> (Facts, Rc<[Piece]>) {
+        self.known
+            .get_or_insert_with(|| (Self::facts(cx), pieces(cx).into()))
+            .clone()
     }
 
     fn facts(cx: &App) -> Facts {
@@ -470,10 +484,9 @@ impl FilesCommandBar {
     /// The bar's contents in `room`: the buttons at the end always, and of the others as many as there is room for, the
     /// rest in a menu, as `WinUI`'s command bar does it. The names go before a button does.
     fn contents(&mut self, room: Pixels, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
-        let facts = Self::facts(cx);
+        let (facts, pieces) = self.known(cx);
         let ends = WIDE * 3. + NARROW + BUTTON_GAP * 3.;
         let room = room - PAD * 2. - ends - BUTTON_GAP;
-        let pieces = pieces(cx);
         let any = size(AvailableSpace::MaxContent, AvailableSpace::MaxContent);
         let mut widths = |names: bool, cx: &mut Context<Self>| -> Vec<Pixels> {
             let width = |piece: &Piece| match piece {

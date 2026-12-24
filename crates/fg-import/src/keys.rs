@@ -27,6 +27,8 @@ pub struct Takes<'a> {
     pub command: &'a dyn Fn(&str) -> bool,
     /// Whether a command can have this key.
     pub key: &'a dyn Fn(&str) -> bool,
+    /// The keys a command has as long as nobody changes them.
+    pub first: &'a dyn Fn(&str) -> Vec<String>,
 }
 
 fn here(code: &str) -> &str {
@@ -39,19 +41,37 @@ fn here(code: &str) -> &str {
 pub(crate) fn read_keys(value: &Value, takes: Takes<'_>) -> (BTreeMap<String, Vec<String>>, bool) {
     let mut keys: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut whole = true;
-    for item in value.as_array().into_iter().flatten() {
-        let word = |key: &str| item.get(key).and_then(Value::as_str);
-        let Some(code) = word("CommandCode").map(here).filter(|code| (takes.command)(code)) else {
+    let word = |item: &Value, key: &str| item.get(key).and_then(Value::as_str).map(String::from);
+    let items: Vec<(String, String)> = value
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| Some((word(item, "CommandCode")?, word(item, "KeyBinding").unwrap_or_default())))
+        .collect();
+    for (theirs, binding) in &items {
+        let code = here(theirs);
+        if !(takes.command)(code) {
             whole = false;
             continue;
-        };
-        let its = keys.entry(code.to_owned()).or_default();
-        let Some(binding) = word("KeyBinding").filter(|binding| !binding.is_empty()) else {
+        }
+        // Two commands of Files are one here. The one that nobody touched there keeps its keys, beside the new one of
+        // the other.
+        let alone = theirs == code || items.iter().any(|(other, _)| other == code);
+        let before = || if alone { Vec::new() } else { (takes.first)(code) };
+        if binding.is_empty() {
+            if alone {
+                keys.entry(code.to_owned()).or_default();
+            }
             continue;
-        };
+        }
+        // Without a key that can come along the command keeps those it has here.
         match key_of(binding, character).filter(|key| (takes.key)(key)) {
-            Some(key) if !its.contains(&key) => its.push(key),
-            Some(_) => {}
+            Some(key) => {
+                let its = keys.entry(code.to_owned()).or_insert_with(before);
+                if !its.contains(&key) {
+                    its.push(key);
+                }
+            }
             None => whole = false,
         }
     }
@@ -202,6 +222,13 @@ mod tests {
     const TAKES: Takes<'_> = Takes {
         command: &|code| matches!(code, "CutItem" | "CopyItemPath" | "EditTags"),
         key: &|key| key != "ctrl-1",
+        first: &|code| {
+            if code == "CopyItemPath" {
+                vec!["ctrl-shift-c".into()]
+            } else {
+                Vec::new()
+            }
+        },
     };
 
     #[test]
@@ -218,13 +245,17 @@ mod tests {
             ("CutItem", "F9"),
             ("CutItem", "F9"),
         ]);
-        let wanted = [("CutItem", vec!["ctrl-x", "f9"]), ("CopyItemPath", vec!["f8"])];
+        let wanted = [
+            ("CutItem", vec!["ctrl-x", "f9"]),
+            ("CopyItemPath", vec!["ctrl-shift-c", "f8"]),
+        ];
         let wanted = wanted.map(|(code, keys)| (code.to_owned(), keys.into_iter().map(String::from).collect()));
         assert_eq!((keys, whole), (BTreeMap::from(wanted), true));
         let (keys, whole) = of(&[("CutItem", "")]);
         assert_eq!((keys.get("CutItem"), whole), (Some(&Vec::new()), true), "it has none");
         for left in [("Later", "F8"), ("CutItem", "Ctrl+Number1"), ("CutItem", "Mouse5")] {
-            assert!(!of(&[left]).1, "{left:?}");
+            let (keys, whole) = of(&[left]);
+            assert!(!whole && keys.is_empty(), "{left:?}: it keeps what it has");
         }
         assert_eq!(read_keys(&json!(7), TAKES), (BTreeMap::new(), true));
     }

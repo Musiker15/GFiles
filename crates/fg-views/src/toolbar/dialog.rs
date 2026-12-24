@@ -5,7 +5,7 @@ use super::{GROUPS, group, name_of, toolbar};
 use crate::choices;
 use crate::commands;
 use crate::sidebar::id_of;
-use fg_import::{ALWAYS, OCCASIONS, Stands, ToolItem, Toolbar, first_toolbar};
+use fg_import::{ALWAYS, MOST, OCCASIONS, Stands, ToolItem, Toolbar, first_toolbar};
 use fg_theme::{FilesPalette, palette};
 use glint_kit::i18n;
 use glint_kit::kit::prelude::*;
@@ -91,6 +91,13 @@ fn of(stands: &Stands) -> (IconName, SharedString) {
     known.unwrap_or_else(|| (IconName::CircleQuestionMark, own.into()))
 }
 
+/// Two clicks can come before what the first one did is drawn.
+fn swap(items: &mut [ToolItem], one: usize, other: usize) {
+    if one.max(other) < items.len() {
+        items.swap(one, other);
+    }
+}
+
 impl Customize {
     /// The buttons of the occasion shown.
     fn has(&self) -> &[ToolItem] {
@@ -103,7 +110,12 @@ impl Customize {
     }
 
     fn add(&mut self, stands: Stands, cx: &mut Context<Self>) {
-        self.change(cx, |items| items.push(ToolItem::new(stands)));
+        // More aren't kept.
+        self.change(cx, |items| {
+            if items.len() < MOST {
+                items.push(ToolItem::new(stands));
+            }
+        });
         self.has_scroll.scroll_to_bottom();
     }
 
@@ -262,7 +274,11 @@ impl Customize {
         // One of the two has to be there.
         .disabled(item.icon && !item.label)
         .on_click(cx.listener(move |this, _, _, cx| {
-            this.change(cx, |items| items[at].icon = !items[at].icon || !items[at].label);
+            this.change(cx, |items| {
+                if let Some(item) = items.get_mut(at) {
+                    item.icon = !item.icon || !item.label;
+                }
+            });
         }));
         let text = button(
             "fg-toolbar-label",
@@ -273,7 +289,11 @@ impl Customize {
         .selected(item.label)
         .disabled(item.label && !item.icon)
         .on_click(cx.listener(move |this, _, _, cx| {
-            this.change(cx, |items| items[at].label = !items[at].label || !items[at].icon);
+            this.change(cx, |items| {
+                if let Some(item) = items.get_mut(at) {
+                    item.label = !item.label || !item.icon;
+                }
+            });
         }));
         row_start()
             .id(("fg-toolbar-has", at))
@@ -299,7 +319,7 @@ impl Customize {
             .child(
                 button("fg-toolbar-up", IconName::ChevronUp, t!("Move {name} up", name = name))
                     .disabled(at == 0)
-                    .on_click(cx.listener(move |this, _, _, cx| this.change(cx, |items| items.swap(at - 1, at)))),
+                    .on_click(cx.listener(move |this, _, _, cx| this.change(cx, |items| swap(items, at - 1, at)))),
             )
             .child(
                 button(
@@ -308,13 +328,15 @@ impl Customize {
                     t!("Move {name} down", name = name),
                 )
                 .disabled(last)
-                .on_click(cx.listener(move |this, _, _, cx| this.change(cx, |items| items.swap(at, at + 1)))),
+                .on_click(cx.listener(move |this, _, _, cx| this.change(cx, |items| swap(items, at, at + 1)))),
             )
             .child(
                 button("fg-toolbar-remove", IconName::X, t!("Remove {name}", name = name)).on_click(cx.listener(
                     move |this, _, _, cx| {
                         this.change(cx, |items| {
-                            items.remove(at);
+                            if at < items.len() {
+                                items.remove(at);
+                            }
                         });
                     },
                 )),

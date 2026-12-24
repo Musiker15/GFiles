@@ -198,3 +198,122 @@ fn the_settings_change_a_key(cx: &mut TestAppContext) {
     frame(&mut visual);
     assert!(visual.update(|_, cx| choices(cx).keys.is_empty()));
 }
+
+#[gpui_kit::test]
+fn the_page_has_each_command_once_and_all_can_be_changed(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    change(&mut visual, |chosen| {
+        keys::take("f2", "Rename", chosen);
+        keys::give("ctrl-shift-=", "SortBySize", chosen).unwrap();
+    });
+    visual.simulate_resize(size(px(1100.), px(16000.)));
+    visual.update(|window, cx| open_at(window, cx, Some("settings-context-menu")));
+    frame(&mut visual);
+    let lines = visual.update(|_, cx| keys::lines(&choices(cx).keys));
+    let mut names = std::collections::HashSet::new();
+    visual.update(|window, _| {
+        for line in &lines {
+            assert!(names.insert(line.what), "two are called {:?}", line.what);
+            let button = fg_views::sidebar::id_of("fg-command-keys", &line.id);
+            assert!(window.try_find(button).is_some(), "{} can't be changed", line.id);
+        }
+        for command in fg_views::commands::all() {
+            let line = fg_views::sidebar::id_of("fg-command", command.what);
+            let called = lines.iter().any(|line| line.what == command.what);
+            assert_eq!(
+                window.try_find(line).is_some(),
+                called,
+                "{} is there twice",
+                command.code
+            );
+        }
+    });
+    change(&mut visual, keys::Chosen::clear);
+}
+
+#[gpui_kit::test]
+fn the_buttons_work_wherever_the_keyboard_is(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let code = |code: &str| fg_import::ToolItem::new(fg_import::Stands::Command(code.into()));
+    let items = ["SelectAll", "OpenInNewTab", "AutoFitColumns", "FlatView", "OpenItem"]
+        .map(code)
+        .to_vec();
+    visual.update(|_, cx| {
+        choices::change(cx, |choices| {
+            choices.toolbar_items = Some([("AlwaysVisible".to_owned(), items)].into())
+        });
+    });
+    frame(&mut visual);
+    press(&mut visual, "ctrl-shift-f");
+    testing::click(&mut visual, "fg-tool-SelectAll");
+    frame(&mut visual);
+    let all = names(&mut visual).len();
+    assert_eq!(read(&mut visual, |e| e.selected_paths().len()), all);
+    press(&mut visual, "ctrl-l");
+    testing::click(&mut visual, "fg-tool-AutoFitColumns");
+    frame(&mut visual);
+    // Again, where no list takes it.
+    press(&mut visual, "ctrl-shift-4");
+    let greyed = testing::by_id(&mut visual, "fg-tool-AutoFitColumns").disabled();
+    assert_eq!(greyed, Some(true), "a grid has no columns");
+    press(&mut visual, "ctrl-shift-1");
+    press(&mut visual, "ctrl-l");
+    testing::click(&mut visual, "fg-tool-OpenInNewTab");
+    opened(&mut visual);
+    let tabs = read(&mut visual, |e| e.panes()[0].tabs.len());
+    assert_eq!(tabs, 2, "the one folder that is selected");
+}
+
+#[gpui_kit::test]
+fn flat_view_goes_off_by_its_button_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let item = fg_import::ToolItem::new(fg_import::Stands::Command("FlatView".into()));
+    visual.update(|_, cx| {
+        choices::change(cx, |choices| {
+            choices.toolbar_items = Some([("AlwaysVisible".to_owned(), vec![item])].into())
+        });
+    });
+    frame(&mut visual);
+    let flat = |visual: &mut VisualTestContext| read(visual, |e| e.is_flat(e.active_tab_id()));
+    for on in [true, false] {
+        assert_ne!(
+            testing::by_id(&mut visual, "fg-tool-FlatView").disabled(),
+            Some(true),
+            "{on}"
+        );
+        testing::click(&mut visual, "fg-tool-FlatView");
+        opened(&mut visual);
+        assert_eq!(flat(&mut visual), on);
+    }
+}
+
+#[gpui_kit::test]
+fn backspace_at_the_start_of_a_name_goes_nowhere(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "");
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("C:\\x"), NavOptions::default(), cx)
+    });
+    opened(&mut visual);
+    assert_eq!(shown(&mut visual), "C:\\x");
+    for layout in ["ctrl-shift-1", "ctrl-shift-4"] {
+        press(&mut visual, layout);
+        act(&mut visual, |e, cx| {
+            e.select_only(Some("C:\\x\\alpha.txt".as_ref()), cx)
+        });
+        press(&mut visual, "f2");
+        press(&mut visual, "home");
+        for _ in 0..3 {
+            press(&mut visual, "backspace");
+        }
+        opened(&mut visual);
+        assert_eq!(shown(&mut visual), "C:\\x", "{layout}");
+        press(&mut visual, "escape");
+    }
+    press(&mut visual, "backspace");
+    opened(&mut visual);
+    assert_eq!(shown(&mut visual), "", "in the list it goes back");
+}

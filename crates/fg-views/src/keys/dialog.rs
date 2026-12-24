@@ -1,6 +1,6 @@
 //! The keys of one command: those it has, each to take away, and a place to press another one.
 
-use super::{Chosen, Refused, check, give, holder, keys_of, of_event, reset, take};
+use super::{Chosen, Refused, fits, give, holder, keys_of, of_event, reset, take};
 use crate::choices::{self, choices};
 use crate::sidebar::id_of;
 use fg_theme::{FilesPalette, palette};
@@ -22,6 +22,8 @@ pub(crate) struct KeysOf {
     asked: Option<(String, &'static str)>,
     /// Why the last key can't be one.
     refused: Option<SharedString>,
+    /// Has the keyboard when the button that had it is gone.
+    focus: FocusHandle,
     /// Hears the keys before anything else does.
     _keys: Subscription,
 }
@@ -30,7 +32,12 @@ pub(crate) struct KeysOf {
 pub(crate) fn open(id: String, what: &'static str, window: &mut Window, cx: &mut App) -> Entity<KeysOf> {
     let view = cx.new(|cx| {
         let this = cx.weak_entity();
-        let keys = cx.intercept_keystrokes(move |event, _, cx| {
+        let own = window.window_handle();
+        let keys = cx.intercept_keystrokes(move |event, window, cx| {
+            // What is typed in a window of its own, such as that of properties, isn't for this one.
+            if window.window_handle() != own {
+                return;
+            }
             this.update(cx, |this: &mut KeysOf, cx| this.pressed(&event.keystroke, cx))
                 .ok();
         });
@@ -40,6 +47,7 @@ pub(crate) fn open(id: String, what: &'static str, window: &mut Window, cx: &mut
             waits: false,
             asked: None,
             refused: None,
+            focus: cx.focus_handle(),
             _keys: keys,
         }
     });
@@ -69,7 +77,7 @@ impl KeysOf {
         self.waits = false;
         self.refused = None;
         let chosen = &choices(cx).keys;
-        match (check(&keys), holder(&keys, chosen)) {
+        match (fits(&keys, &self.id), holder(&keys, chosen)) {
             (Err(why), _) => self.refused = Some(Self::why(&keys, why)),
             (Ok(()), Some(holder)) if holder.stays => {
                 self.refused = Some(Self::why(&keys, Refused::Stays(holder.what)));
@@ -127,8 +135,9 @@ impl KeysOf {
                     .icon(IconName::X)
                     .accessibility_label(t!("Remove {name}", name = shown(keys)))
                     .tooltip(t!("Remove"))
-                    .on_click(cx.listener(move |this, _, _, cx| {
+                    .on_click(cx.listener(move |this, _, window, cx| {
                         Self::change(cx, |chosen| take(&gone, &this.id, chosen));
+                        window.focus(&this.focus, cx);
                         cx.notify();
                     })),
             )
@@ -149,7 +158,10 @@ impl KeysOf {
                 Button::new("fg-keys-give")
                     .primary()
                     .label(t!("Yes, change it"))
-                    .on_click(cx.listener(move |this, _, _, cx| this.add(&keys, cx))),
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.add(&keys, cx);
+                        window.focus(&this.focus, cx);
+                    })),
             )
             .child(
                 Button::new("fg-keys-keep")
@@ -205,6 +217,7 @@ impl Render for KeysOf {
         };
         col()
             .id("fg-keys")
+            .track_focus(&self.focus)
             .role(Role::Group)
             .aria_label(t!("Keys for “{name}”", name = i18n::translate(self.what)))
             .test_support()

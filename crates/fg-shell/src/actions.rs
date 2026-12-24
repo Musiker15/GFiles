@@ -7,15 +7,18 @@ use crate::{compare, drives, file_actions, keys, pairs, settings_tab};
 use fg_views::choose_columns;
 use fg_views::layout_menu::{LayoutAdaptive, can_map, choose_view, resize, toggle_adaptive, toggle_disk_usage};
 use fg_views::settings;
+use fg_views::sort_menu::Pick;
 use fg_views::tab_bar;
 use fg_views::{choices, closing};
 use glint_core::shell::Deleting;
 use glint_explorer::explorer::{self, ClipboardMode, Explorer, NewItem, Tab};
+use glint_explorer::platform::secondary;
 use glint_explorer::state;
 use glint_kit::actions;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::entries::FileEntry;
+use glint_model::location::Location;
 use glint_model::mosaic::Side;
 use glint_model::paths::into_text;
 use glint_model::store::{Theme, ViewMode};
@@ -48,6 +51,7 @@ pub(crate) fn on_root(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     let root = marks(root, cx);
     let root = file_actions::on_root(root, cx);
     let root = switches(root, cx);
+    let root = of_the_list(root, cx);
     of_files(root, cx)
 }
 
@@ -296,8 +300,36 @@ fn switches(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             let dark = theme::tokens(cx).dark;
             set_theme(if dark { Theme::Light } else { Theme::Dark }, cx);
         }))
-        .on_action(cx.listener(|_, _: &keys::CustomizeToolbar, window, cx| fg_views::toolbar::customize(window, cx)))
+        .on_action(cx.listener(|_, _: &keys::CustomizeToolbar, window, cx| customize_toolbar(window, cx)))
         .on_action(cx.listener(|_, _: &keys::OpenHelp, _, cx| cx.open_url(HELP)))
+}
+
+/// The first window keeps the toolbar, so a later one sends there: to the page with the button for it.
+fn customize_toolbar(window: &mut Window, cx: &mut App) {
+    if secondary::is_secondary() {
+        secondary::open_main_settings(window, cx, Some("settings-context-menu"));
+    } else {
+        fg_views::toolbar::customize(window, cx);
+    }
+}
+
+/// What the list does itself while it has the keyboard, for a button of the toolbar and for a key that works anywhere.
+fn of_the_list(root: Root, cx: &mut Context<FilesWindow>) -> Root {
+    root.on_action(cx.listener(|_, _: &actions::SelectAll, _, cx| Pick::All.run(cx)))
+        .on_action(cx.listener(|_, _: &actions::OpenItem, _, cx| {
+            explorer(cx, |e, cx| e.open_selection(e.active_pane(), cx));
+        }))
+        .on_action(cx.listener(|_, _: &actions::OpenInNewTab, _, cx| {
+            explorer(cx, |e, cx| {
+                let chosen = e.active_tab().map(|tab| tab.rows.chosen(&tab.selection));
+                let folders = chosen.into_iter().flatten().filter(|entry| entry.dir);
+                let folders: Vec<_> = folders.map(|entry| Location::from_path(&entry.path)).collect();
+                for folder in folders {
+                    e.open_in_new_tab(folder, cx);
+                }
+            });
+        }))
+        .on_action(cx.listener(|this, _: &actions::FitColumns, window, cx| this.fit_columns(window, cx)))
 }
 
 fn set_theme(theme: Theme, cx: &mut App) {

@@ -24,6 +24,7 @@ use glint_views::components::menus::Node;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
+use std::cell::Cell;
 
 /// The bar in a window that hears what it sends, as the shell's root does.
 struct Heard {
@@ -67,9 +68,8 @@ fn window_on(cx: &mut TestAppContext, path: &str, rtl: bool) -> (VisualTestConte
     );
     disk.folder("C:\\y", vec![folder("C:\\y", "z")]);
     crate::commands::offer(COMMANDS);
-    let window = open(cx, &disk, path, rtl, Heard::new);
     cx.update(|cx| crate::commands::set_rule(cx, can));
-    window
+    open(cx, &disk, path, rtl, Heard::new)
 }
 
 macro_rules! command {
@@ -95,8 +95,14 @@ static COMMANDS: &[Command] = &[
     command!("FlatView", "Flat view", FlatView),
 ];
 
+thread_local! {
+    /// How often it was asked.
+    static ASKED: Cell<usize> = const { Cell::new(0) };
+}
+
 /// "b.txt" is a picture here.
 fn can(commands: &[&Command], cx: &App) -> Vec<bool> {
+    ASKED.set(ASKED.get() + 1);
     let tab = explorer::explorer(cx).read(cx).active_tab();
     let chosen = tab.map(|tab| tab.rows.chosen(&tab.selection)).unwrap_or_default();
     let can = |command: &&Command| match command.code {
@@ -238,6 +244,30 @@ fn what_suits_the_selection_comes_after_the_rest(cx: &mut TestAppContext) {
         on_explorer(&mut visual, |e, cx| e.select_only(Some(path.as_ref()), cx));
         assert_eq!(tools(&mut visual), wanted, "{name}");
     }
+}
+
+#[gpui_kit::test]
+fn what_is_selected_is_looked_at_only_when_something_changed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    choose_toolbar(&mut visual, &[("AlwaysVisible", &["CopyItem"])]);
+    let before = ASKED.get();
+    for _ in 0..5 {
+        frame(&mut visual);
+    }
+    assert_eq!(ASKED.get(), before, "drawn again, and nothing asked");
+    assert!(greyed(&mut visual, "fg-tool-CopyItem"));
+    on_explorer(&mut visual, |e, cx| e.select_only(Some("C:\\x\\a.txt".as_ref()), cx));
+    assert!(!greyed(&mut visual, "fg-tool-CopyItem"));
+}
+
+#[gpui_kit::test]
+fn one_command_can_be_there_twice(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    choose_toolbar(&mut visual, &[("AlwaysVisible", &["CopyItem", "CutItem", "CopyItem"])]);
+    let [first, second] = ["fg-tool-CopyItem", "fg-tool-CopyItem-1"].map(|id| glint::bounds_of(&mut visual, id));
+    assert!(first.right() <= second.left());
 }
 
 #[gpui_kit::test]

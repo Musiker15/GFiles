@@ -64,6 +64,8 @@ pub struct FilesWindow {
     pub(crate) hop: Entity<HopOverlay>,
     /// What the status line of each pane says of its repository.
     git_lines: [Entity<GitLine>; 2],
+    /// The list was asked to fit its columns.
+    fitting: bool,
     /// The active tab, as of the last change to the tabs.
     active_tab: Option<TabId>,
     /// Gone with the window: Windows then knows it takes no files any more.
@@ -178,6 +180,11 @@ impl FilesWindow {
             }),
         ];
         let filter = Self::filter_bar(&mut subscriptions, window, cx);
+        // Whether there is a repository, and an editor, is known only there.
+        let hub = git::hub(cx);
+        subscriptions.push(cx.observe(&hub, |this, _, cx| {
+            this.commands.update(cx, FilesCommandBar::look_again);
+        }));
         let look = look::of_start(cx);
         look::belongs_to(cx.weak_entity(), cx);
         closing::watch_queue(cx, &queue);
@@ -202,6 +209,7 @@ impl FilesWindow {
             before_drawer: None,
             hop: cx.new(|cx| HopOverlay::new(window, cx)),
             git_lines: [cx.new(GitLine::new), cx.new(GitLine::new)],
+            fitting: false,
             active_tab: None,
             _drop_target: Self::take_drops(window, cx),
             _subscriptions: subscriptions,
@@ -303,6 +311,18 @@ impl FilesWindow {
             FilterBarEvent::Close => this.toggle_filter_bar(window, cx),
         }));
         bar
+    }
+
+    /// Has the list fit its columns, which only it can: with the keyboard in it, it hears of it.
+    pub(crate) fn fit_columns(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        // It is back here because no list took it.
+        if std::mem::replace(&mut self.fitting, true) {
+            return;
+        }
+        self.focus_files(window, cx);
+        window.dispatch_action(Box::new(glint_kit::actions::FitColumns), cx);
+        // After that.
+        cx.defer_in(window, |this, _, _| this.fitting = false);
     }
 
     /// Shows the bar that filters the list, with the keyboard in it, or takes it away with what it filtered by.

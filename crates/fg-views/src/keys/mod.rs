@@ -6,10 +6,12 @@ mod dialog;
 #[cfg(test)]
 mod tests;
 
+use crate::choices::choices;
 use crate::commands;
 use glint_kit::actions::{self, Binding};
 use glint_kit::kit::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::rc::Rc;
 use std::sync::{PoisonError, RwLock};
 
 pub use combination::{Refused, check, combination, of_event};
@@ -70,6 +72,43 @@ fn same(keys: &str) -> String {
     combination(keys).unwrap_or_else(|| keys.to_owned())
 }
 
+/// The first keys of the command `id`.
+#[must_use]
+pub fn first_keys(id: &str) -> Vec<String> {
+    let first = first_ones().into_iter().filter(|binding| changes(binding));
+    first
+        .filter(|binding| id_of(&*(binding.action)()) == id)
+        .map(|binding| same(binding.keys))
+        .collect()
+}
+
+/// Whether the command `id` can have `keys`, a [`combination`].
+///
+/// # Errors
+///
+/// Why it can't.
+pub fn fits(keys: &str, id: &str) -> Result<(), Refused> {
+    check(keys)?;
+    if combination::is_handed_on(keys) && !first_keys(id).iter().any(|own| own == keys) {
+        return Err(Refused::Types);
+    }
+    Ok(())
+}
+
+/// Goes by the keyboard Windows is set to, and by the next one when that changes.
+pub fn follow_keyboard(cx: &mut App) {
+    fn read(cx: &App) {
+        let keyboard = cx.keyboard_mapper().clone();
+        combination::set_keyboard(Some(Rc::new(move |stroke| keyboard.map_key_equivalent(stroke, false))));
+    }
+    read(cx);
+    cx.on_keyboard_layout_change(|cx| {
+        read(cx);
+        apply(&choices(cx).keys.clone(), cx);
+    })
+    .detach();
+}
+
 /// One command with its keys, for the settings.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Line {
@@ -112,7 +151,7 @@ fn table(chosen: &Chosen) -> Vec<Binding> {
         };
         let only_there = !before.is_empty() && before.iter().all(|binding| binding.context == IN_THE_LIST);
         let bound = keys.iter().filter_map(|keys| {
-            let keys = combination(keys).filter(|keys| check(keys).is_ok())?;
+            let keys = combination(keys).filter(|keys| fits(keys, id).is_ok())?;
             taken.insert(keys.clone()).then(|| Binding {
                 context: if only_there || combination::only_in_the_list(&keys) {
                     IN_THE_LIST
@@ -221,10 +260,7 @@ fn keys_of(id: &str, chosen: &Chosen) -> Vec<String> {
 
 /// Keeps `keys` for `id`: nothing, where they are its first ones.
 fn keep(id: &str, keys: Vec<String>, chosen: &mut Chosen) {
-    let first = first_ones();
-    let first = first.iter().filter(|binding| changes(binding));
-    let first = first.filter(|binding| id_of(&*(binding.action)()) == id);
-    let first: BTreeSet<String> = first.map(|binding| same(binding.keys)).collect();
+    let first: BTreeSet<String> = first_keys(id).into_iter().collect();
     if keys.iter().map(|keys| same(keys)).collect::<BTreeSet<_>>() == first {
         chosen.remove(id);
     } else {
@@ -239,7 +275,7 @@ fn keep(id: &str, keys: Vec<String>, chosen: &mut Chosen) {
 /// Why these can't be its keys, and then nothing changed.
 pub fn give(keys: &str, id: &str, chosen: &mut Chosen) -> Result<(), Refused> {
     let keys = combination(keys).ok_or(Refused::NoKey)?;
-    check(&keys)?;
+    fits(&keys, id)?;
     if let Some(holder) = holder(&keys, chosen) {
         if holder.id == id {
             return Ok(());

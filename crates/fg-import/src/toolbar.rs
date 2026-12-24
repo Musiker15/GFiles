@@ -26,8 +26,8 @@ pub const OTHERWISE: &str = "OtherContexts";
 
 /// What Files calls a line between two buttons.
 const LINE: &str = "Separator";
-/// More than anybody has room for. A file with more is broken.
-const MOST: usize = 100;
+/// An occasion has no more than this. A file with more is broken.
+pub const MOST: usize = 100;
 
 /// What a place in the toolbar holds.
 #[derive(Clone, Debug, PartialEq, Eq)]

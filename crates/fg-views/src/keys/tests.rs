@@ -2,6 +2,7 @@ use super::*;
 use glint_kit::actions as glint;
 use glint_kit::testing;
 use glint_model::english;
+use gpui_kit::KeybindingKeystroke;
 use std::collections::HashSet;
 
 macro_rules! bind {
@@ -214,6 +215,18 @@ fn what_makes_no_sense_in_the_file_changes_nothing_else() {
 }
 
 #[test]
+fn a_key_that_came_from_a_file_leaves_its_first_command_too() {
+    let _set = set();
+    // As the import brings it: nothing says there what the key did here.
+    let now = chosen(&[("FitColumns", &["ctrl-d"])]);
+    assert_eq!(keys("DeleteItem", &now), ["delete"]);
+    assert_eq!(
+        holder("ctrl-d", &now).map(|holder| holder.id).as_deref(),
+        Some("FitColumns")
+    );
+}
+
+#[test]
 fn no_key_ever_does_two_things() {
     let _set = set();
     let all = Chosen::new();
@@ -247,7 +260,7 @@ fn a_key_that_edits_text_is_the_commands_only_in_the_list() {
     for (key, wanted) in [
         ("ctrl-v", IN_THE_LIST),
         ("shift-delete", IN_THE_LIST),
-        ("enter", IN_THE_LIST),
+        ("insert", IN_THE_LIST),
         ("ctrl-alt-q", ANYWHERE),
         ("f8", ANYWHERE),
     ] {
@@ -283,4 +296,59 @@ fn what_was_chosen_is_bound_at_once(cx: &mut TestAppContext) {
         apply(&Chosen::new(), cx);
         assert_eq!(bound(cx, "ctrl-shift-4"), ["glint::GridView"]);
     });
+}
+
+/// The dollar over the four, and the equals sign over the nought, as on a German keyboard.
+fn german(stroke: Keystroke) -> KeybindingKeystroke {
+    let own = match stroke.key.as_str() {
+        "$" => "4",
+        "=" => "0",
+        _ => return KeybindingKeystroke::from_keystroke(stroke),
+    };
+    let held = Modifiers {
+        shift: true,
+        ..stroke.modifiers
+    };
+    KeybindingKeystroke::new(stroke, held, own.to_owned())
+}
+
+#[test]
+fn a_key_with_shift_is_the_same_whichever_way_windows_tells_of_it() {
+    let _set = set();
+    combination::set_keyboard(Some(std::rc::Rc::new(german)));
+    let typed = Keystroke {
+        modifiers: Modifiers::control(),
+        key: "$".into(),
+        key_char: None,
+    };
+    let keys = of_event(&typed);
+    let who = holder("ctrl-$", &Chosen::new()).map(|holder| holder.id);
+    // Bound as "ctrl-=", which is over the nought.
+    let larger = holder("ctrl-shift-0", &Chosen::new()).map(|holder| holder.id);
+    let mut now = Chosen::new();
+    let refused = give("ctrl-$", "FitColumns", &mut now);
+    combination::set_keyboard(None);
+    assert_eq!(keys.as_deref(), Some("ctrl-shift-4"));
+    assert_eq!(who.as_deref(), Some("LayoutGrid"));
+    assert_eq!(larger.as_deref(), Some("glint::GridLarger"));
+    assert_eq!(refused, Ok(()));
+    assert_eq!(now["FitColumns"], ["ctrl-shift-4"]);
+}
+
+#[test]
+fn what_a_box_hands_on_stays_with_its_command() {
+    let _set = set();
+    let mut now = Chosen::new();
+    for keys in ["backspace", "enter", "shift-enter", "shift-backspace"] {
+        assert_eq!(give(keys, "DeleteItem", &mut now), Err(Refused::Types), "{keys}");
+    }
+    assert!(now.is_empty());
+    // Not from the file either.
+    let odd = chosen(&[("DeleteItem", &["backspace", "f8"])]);
+    assert_eq!(keys("DeleteItem", &odd), ["f8"]);
+    // Its own command can lose it and get it back.
+    take("enter", "glint::OpenItem", &mut now);
+    assert_eq!(holder("enter", &now), None);
+    give("enter", "glint::OpenItem", &mut now).unwrap();
+    assert!(now.is_empty());
 }

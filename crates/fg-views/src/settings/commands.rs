@@ -2,7 +2,6 @@
 
 use super::SettingsTab;
 use crate::choices::{self, choices};
-use crate::commands;
 use crate::keys;
 use crate::properties::parts::card;
 use crate::sidebar::id_of;
@@ -12,6 +11,7 @@ use glint_kit::kit::label_and_value;
 use glint_kit::kit::prelude::*;
 use glint_kit::theme::{size, tokens};
 use glint_kit::{actions, i18n, t};
+use glint_views::components::menus::key_text;
 use glint_views::components::settings::widgets;
 use glint_views::dialogs;
 use glint_views::dialogs::shortcuts::{Row, combination, sheet};
@@ -31,21 +31,22 @@ fn groups(typed: &str, cx: &App) -> Vec<(SharedString, Vec<Row>)> {
     let kept: HashSet<&str> = kept.into_iter().map(|binding| binding.what).collect();
     let gone: HashSet<&str> = gone.into_iter().map(|binding| binding.what).collect();
     let quick = state::settings(cx).quick_shortcut.clone();
-    let with_keys = sheet(quick.as_deref())
+    let mut groups: Vec<_> = sheet(quick.as_deref())
         .into_iter()
-        .map(|(group, rows)| (group.title(), rows));
-    // Those that are only in the menus, and those someone took the last key from.
-    let more = commands::all().iter().map(|command| command.what);
-    let mut others: Vec<&'static str> = actions::offered().iter().map(|(_, what)| *what).chain(more).collect();
-    let mut told = HashSet::new();
-    others.retain(|what| told.insert(*what));
-    let others = others
+        .map(|(group, rows)| (group.title(), rows))
+        .collect();
+    // Those without a key, and those whose keys the sheet leaves out.
+    let shown: HashSet<&str> = groups.iter().flat_map(|(_, rows)| rows).map(|row| row.what).collect();
+    let mut others: Vec<Row> = Vec::new();
+    for line in keys::lines(&choices(cx).keys) {
+        if !shown.contains(line.what) {
+            let keys = line.keys.iter().map(|keys| key_text(keys)).collect();
+            others.push(Row { keys, what: line.what });
+        }
+    }
+    groups.push((t!("Without a key"), others));
+    groups
         .into_iter()
-        // Some have a key under another name.
-        .filter(|what| !kept.contains(what))
-        .map(|what| Row { keys: Vec::new(), what });
-    with_keys
-        .chain([(t!("Without a key"), others.collect())])
         .map(|(title, mut rows)| {
             rows.retain(|row| (kept.contains(row.what) || !gone.contains(row.what)) && row.is_about(&words));
             (title, rows)

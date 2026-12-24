@@ -1,6 +1,9 @@
 //! A key with what is held down beside it, written as GPUI does: "ctrl-shift-a".
 
 use glint_kit::kit::prelude::*;
+use gpui_kit::KeybindingKeystroke;
+use std::cell::RefCell;
+use std::rc::Rc;
 
 /// Why a key can't be chosen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -81,7 +84,7 @@ pub fn combination(keys: &str) -> Option<String> {
     let (held, key) = parts(keys);
     let one_sign = key.chars().count() == 1 && !key.chars().any(|sign| sign.is_whitespace() || sign.is_control());
     let known = one_sign || is_function_key(key) || NAMED.contains(&key.to_lowercase().as_str());
-    known.then(|| written(held, key))
+    known.then(|| pressed(written(held, key)))
 }
 
 /// A key that was pressed.
@@ -94,6 +97,44 @@ pub fn of_event(stroke: &Keystroke) -> Option<String> {
         win: stroke.modifiers.platform,
     };
     combination(&written(held, &stroke.key))
+}
+
+/// Finds the key of the keyboard that a sign is on, as GPUI does when it binds keys.
+pub(crate) type Keyboard = Rc<dyn Fn(Keystroke) -> KeybindingKeystroke>;
+
+thread_local! {
+    static KEYBOARD: RefCell<Option<Keyboard>> = const { RefCell::new(None) };
+}
+
+/// Goes by `keyboard` from now on.
+pub(crate) fn set_keyboard(keyboard: Option<Keyboard>) {
+    KEYBOARD.set(keyboard);
+}
+
+/// `keys` by the key that is pressed for it and Shift. "ctrl-!" is "ctrl-shift-1" where the exclamation mark is over the
+/// one: Windows tells of the sign, and one key would otherwise have two names.
+fn pressed(keys: String) -> String {
+    KEYBOARD.with_borrow(|keyboard| {
+        let Some(keyboard) = keyboard else { return keys };
+        let (held, key) = parts(&keys);
+        let stroke = Keystroke {
+            modifiers: Modifiers {
+                control: held.ctrl,
+                alt: held.alt,
+                shift: held.shift,
+                platform: held.win,
+                ..Modifiers::default()
+            },
+            key: key.to_owned(),
+            key_char: None,
+        };
+        let bound = keyboard(stroke);
+        let held = Held {
+            shift: bound.modifiers().shift,
+            ..held
+        };
+        written(held, bound.key())
+    })
 }
 
 /// What is held, and the key. The minus is a key too: "ctrl--".
@@ -136,6 +177,12 @@ pub fn check(keys: &str) -> Result<(), Refused> {
         _ => held.ctrl || held.alt || is_function_key(key) || IN_THE_LIST.contains(&key),
     };
     if usable { Ok(()) } else { Err(Refused::Types) }
+}
+
+/// Whether a box hands `keys` on when it can do nothing more with them: Backspace at the start of a name, and Enter. What
+/// the list has on them then happens while someone types a name.
+pub(super) fn is_handed_on(keys: &str) -> bool {
+    matches!(keys, "enter" | "shift-enter" | "backspace" | "shift-backspace")
 }
 
 /// Whether `keys` mean something else in a box, so that they can only be a command's in the list.

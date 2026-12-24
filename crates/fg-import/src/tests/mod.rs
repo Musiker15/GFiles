@@ -56,4 +56,5 @@ pub(crate) const TAGS: &str = r##"{"FileTagList":[
 const ALL: crate::Takes<'_> = crate::Takes {
     command: &|_| true,
     key: &|_| true,
+    first: &|_| Vec::new(),
 };

@@ -24,6 +24,7 @@ use glint_model::entries::{FileEntry, Folders, SortKey, is_recycled};
 use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::location::{Location, Place};
 use glint_model::paths::into_text;
+use glint_model::store::ViewMode;
 use glint_views::components::arrange::{Arrange, Arranged};
 use glint_views::components::command_bar::Facts;
 use glint_views::components::menus::{self, MenuEvent, can_backdrop, can_rotate, can_wallpaper, on_disk};
@@ -65,10 +66,14 @@ struct Now<'a> {
     chosen: Vec<&'a FileEntry>,
     /// For the actions on files.
     shown: Shown,
+    /// It is only asked what fits, so nothing has the paths written down for it: there can be a hundred thousand.
+    only_asked: bool,
+    /// The folder isn't empty.
+    some_entries: bool,
 }
 
 impl<'a> Now<'a> {
-    fn read(cx: &'a App) -> Self {
+    fn read(only_asked: bool, cx: &'a App) -> Self {
         let mapped = LayoutChoice::of(cx) == LayoutChoice::DiskMap;
         let explorer = explorer::explorer(cx).read(cx);
         let facts = Facts::read(explorer, mapped, state::settings(cx));
@@ -79,6 +84,8 @@ impl<'a> Now<'a> {
                 .map(|tab| tab.location.to_path_buf()),
             chosen: tab.map(|tab| tab.rows.chosen(&tab.selection)).unwrap_or_default(),
             shown: file_actions::shown(cx),
+            only_asked,
+            some_entries: tab.is_some_and(|tab| !tab.entries().is_empty()),
             facts,
         }
     }
@@ -90,10 +97,12 @@ impl<'a> Now<'a> {
         }
     }
 
-    /// The paths of what is selected, where something is and `fits` says so of all of it.
+    /// The paths of what is selected, where something is and `fits` says so of all of it. None are in it where it is only
+    /// asked.
     fn all(&self, fits: impl Fn(&FileEntry) -> bool) -> Option<Vec<PathBuf>> {
         let fit = !self.chosen.is_empty() && self.chosen.iter().all(|entry| fits(entry));
-        fit.then(|| self.chosen.iter().map(|entry| entry.path.clone()).collect())
+        let taken = if self.only_asked { 0 } else { self.chosen.len() };
+        fit.then(|| self.chosen.iter().take(taken).map(|entry| entry.path.clone()).collect())
     }
 
     /// The folder selected, or the one shown where nothing is.
@@ -153,17 +162,20 @@ fn rotate(now: &Now, turn: QuarterTurn) -> Option<MenuEvent> {
     Some(MenuEvent::Rotate { paths, turn })
 }
 
-/// Everything of the Recycle Bin.
+/// Everything of the Recycle Bin, what a filter hides as well.
 fn all_of_the_bin(cx: &App) -> Vec<PathBuf> {
     let tab = explorer::explorer(cx).read(cx).active_tab();
-    tab.map(|tab| {
-        tab.rows
-            .iter()
-            .filter(|entry| is_recycled(entry))
-            .map(|entry| entry.path.clone())
-            .collect()
-    })
-    .unwrap_or_default()
+    let entries = tab.map(|tab| tab.entries()).unwrap_or_default();
+    entries
+        .iter()
+        .filter(|entry| is_recycled(entry))
+        .map(|entry| entry.path.clone())
+        .collect()
+}
+
+/// The Recycle Bin is shown, and something is in it.
+fn full_bin(now: &Now) -> bool {
+    now.facts.access.bin && now.some_entries
 }
 
 fn restore_all(_: &mut Window, cx: &mut App) {
@@ -174,7 +186,7 @@ fn restore_all(_: &mut Window, cx: &mut App) {
 }
 
 fn run_as_admin(window: &mut Window, cx: &mut App) {
-    let one = Now::read(cx).one().map(|one| one.path.clone());
+    let one = Now::read(false, cx).one().map(|one| one.path.clone());
     let (Some(one), Some(main)) = (one, core_bridge::main_window(cx)) else {
         return;
     };
@@ -189,13 +201,13 @@ fn is_program(now: &Now) -> bool {
 }
 
 fn in_the_other_pane(_: &mut Window, cx: &mut App) {
-    if let Some(folder) = Now::read(cx).a_folder() {
+    if let Some(folder) = Now::read(false, cx).a_folder() {
         explorer(cx, |e, cx| e.open_in_other_pane(folder, None, cx).detach());
     }
 }
 
 fn toggle_pin(window: &mut Window, cx: &mut App) {
-    if let Some(folder) = Now::read(cx).a_folder() {
+    if let Some(folder) = Now::read(false, cx).a_folder() {
         pins::toggle(&folder, window, cx);
     }
 }
@@ -332,13 +344,13 @@ static TABLE: &[Row] = &[
         "EmptyRecycleBin",
         "Empty the Recycle Bin",
         Trash,
-        Does::Menu(|now| { now.facts.access.bin.then_some(MenuEvent::EmptyRecycleBin) })
+        Does::Menu(|now| { full_bin(now).then_some(MenuEvent::EmptyRecycleBin) })
     ),
     own!(
         "RestoreAllRecycleBin",
         "Restore all items",
         Undo2,
-        Does::Do(|now| now.facts.access.bin, restore_all)
+        Does::Do(full_bin, restore_all)
     ),
     own!(
         "RestoreRecycleBin",
@@ -533,7 +545,13 @@ static TABLE: &[Row] = &[
         glint::ChooseColumns,
         a_list
     ),
-    action!("AutoFitColumns", "Fit all columns", Columns3, glint::FitColumns, a_list),
+    action!(
+        "AutoFitColumns",
+        "Fit all columns",
+        Columns3,
+        glint::FitColumns,
+        |now, _| { now.facts.can_view() && now.facts.view == ViewMode::List && !now.facts.shows.mapped }
+    ),
     arranged!("SortByName", "Sort by name", ArrowUpDown, Arrange::Sort(SortKey::Name)),
     arranged!(
         "SortByDateModified",
@@ -928,8 +946,12 @@ static TABLE: &[Row] = &[
         some_to_change
     ),
     action!("AddToBasket", "Add to basket", ShoppingBasket, glint::AddToBasket, some),
-    action!("FlatView", "Flat view", Layers, glint::FlatView, in_a_folder),
-    action!("DiskUsage", "Disk usage", ChartPie, glint::DiskUsage, in_a_folder),
+    action!("FlatView", "Flat view", Layers, glint::FlatView, |now, _| {
+        now.facts.shows.flat || now.facts.folder.can_flat
+    }),
+    action!("DiskUsage", "Disk usage", ChartPie, glint::DiskUsage, |now, _| now
+        .facts
+        .can_map()),
     action!(
         "TimeMachine",
         "Time Machine",
@@ -989,12 +1011,13 @@ pub(crate) const TAKES: Takes<'_> = Takes {
         let stays = fg_views::keys::holder(keys, &Chosen::new()).is_some_and(|holder| holder.stays);
         !stays && fg_views::keys::check(keys).is_ok()
     },
+    first: &fg_views::keys::first_keys,
 };
 
 /// Has the toolbar and the palette ask here when each can be used.
 pub(crate) fn init(cx: &mut App) {
     commands::set_rule(cx, |commands, cx| {
-        let now = Now::read(cx);
+        let now = Now::read(true, cx);
         commands.iter().map(|command| can(command.code, &now, cx)).collect()
     });
     palette::only_when(cx, |name, cx| {
@@ -1029,7 +1052,7 @@ fn can(code: &str, now: &Now, cx: &App) -> bool {
 /// Does the command kept under `code`, one that has no action of its own, if it can.
 pub(crate) fn run(code: &str, window: &mut Window, cx: &mut App) {
     let Some(row) = row(code) else { return };
-    let now = Now::read(cx);
+    let now = Now::read(false, cx);
     if !can(code, &now, cx) {
         return;
     }

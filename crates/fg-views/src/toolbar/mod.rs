@@ -94,46 +94,78 @@ pub(crate) fn name_of(occasion: &str) -> SharedString {
     }
 }
 
-/// The commands an occasion is told by: it is there when one of those that Files has for it can do something.
-fn telling(occasion: &str) -> Vec<&'static Command> {
-    let items = FIRST.get(occasion).map(Vec::as_slice).unwrap_or_default();
-    items
-        .iter()
-        .flat_map(|item| match &item.stands {
-            Stands::Command(code) => commands::of(code).into_iter().collect(),
-            Stands::Group(name) => group(name).map(|group| group.commands().collect()).unwrap_or_default(),
-            Stands::Line => Vec::new(),
-        })
-        .collect()
+/// The commands a place in the toolbar stands for: one, those of its group, or none for a line and for what this version
+/// doesn't know.
+fn commands_of(item: &ToolItem) -> Vec<&'static Command> {
+    match &item.stands {
+        Stands::Command(code) => commands::of(code).into_iter().collect(),
+        Stands::Group(name) => group(name).map(|group| group.commands().collect()).unwrap_or_default(),
+        Stands::Line => Vec::new(),
+    }
 }
 
-/// What is to be in the toolbar now, with a line between the occasions.
-pub(crate) fn shown(cx: &App) -> Vec<ToolItem> {
+/// A place in the toolbar, with its commands and which of them can do something.
+#[derive(Clone)]
+pub(crate) struct Place {
+    pub(crate) item: ToolItem,
+    pub(crate) commands: Vec<&'static Command>,
+    pub(crate) can: Vec<bool>,
+}
+
+/// What is to be in the toolbar now, with a line between the occasions. An occasion is there when one of the commands that
+/// Files has for it can do something, whatever someone chose for it.
+pub(crate) fn shown(cx: &App) -> Vec<Place> {
     let toolbar = toolbar(cx);
-    let of = |occasion: &str| toolbar.get(occasion).cloned().unwrap_or_default();
-    let mut all = of(ALWAYS);
-    let special = OCCASIONS
+    let places = |items: Option<&Vec<ToolItem>>| -> Vec<Place> {
+        let all = items.into_iter().flatten().cloned();
+        all.map(|item| Place {
+            commands: commands_of(&item),
+            can: Vec::new(),
+            item,
+        })
+        .collect()
+    };
+    let mut all: Vec<(Vec<Place>, Vec<&'static Command>)> = OCCASIONS
         .into_iter()
-        .filter(|occasion| ![ALWAYS, OTHERWISE].contains(occasion));
-    let telling: Vec<_> = special.map(|occasion| (occasion, telling(occasion))).collect();
-    let asked: Vec<_> = telling
-        .iter()
-        .flat_map(|(_, commands)| commands.iter().copied())
+        .map(|occasion| {
+            let telling = FIRST.get(occasion).into_iter().flatten().flat_map(commands_of);
+            (places(toolbar.get(occasion)), telling.collect())
+        })
         .collect();
-    let mut can = commands::can(&asked, cx).into_iter();
-    let mut none = true;
-    for (occasion, commands) in telling {
-        // All of its answers are taken, whether the first is one or not.
-        let can: Vec<bool> = can.by_ref().take(commands.len()).collect();
-        if can.contains(&true) {
-            none = false;
-            all.push(ToolItem::new(Stands::Line));
-            all.extend(of(occasion));
+    // All of them are asked for at once: what is selected can be a hundred thousand files.
+    let asked = all.iter().flat_map(|(places, telling)| {
+        let of_places = places.iter().flat_map(|place| place.commands.iter().copied());
+        of_places.chain(telling.iter().copied())
+    });
+    let mut can = commands::can(&asked.collect::<Vec<_>>(), cx).into_iter();
+    let mut told = Vec::new();
+    for (places, telling) in &mut all {
+        for place in places {
+            place.can = can.by_ref().take(place.commands.len()).collect();
+        }
+        let tells: Vec<bool> = can.by_ref().take(telling.len()).collect();
+        told.push(tells.contains(&true));
+    }
+    let special = |occasion: &str| ![ALWAYS, OTHERWISE].contains(&occasion);
+    let any = OCCASIONS
+        .iter()
+        .zip(&told)
+        .any(|(occasion, told)| special(occasion) && *told);
+    let mut shown = Vec::new();
+    for ((occasion, told), (places, _)) in OCCASIONS.iter().zip(told).zip(all) {
+        let fits = match *occasion {
+            ALWAYS => true,
+            OTHERWISE => !any,
+            _ => told,
+        };
+        if fits {
+            shown.push(Place {
+                item: ToolItem::new(Stands::Line),
+                commands: Vec::new(),
+                can: Vec::new(),
+            });
+            shown.extend(places);
         }
     }
-    if none {
-        all.push(ToolItem::new(Stands::Line));
-        all.extend(of(OTHERWISE));
-    }
-    all
+    shown
 }

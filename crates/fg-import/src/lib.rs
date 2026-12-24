@@ -29,7 +29,7 @@ pub use layouts::FolderLayout;
 pub use marks::{Marked, Planned, plan, to_export};
 pub use settings::{Change, Choices, Group, Mapped, Set, WindowLook, Without, habits_of_files, map};
 pub use toolbar::{
-    ALWAYS, OCCASIONS, OTHERWISE, Stands, ToolItem, Toolbar, first_toolbar, read_toolbar, write_toolbar,
+    ALWAYS, MOST, OCCASIONS, OTHERWISE, Stands, ToolItem, Toolbar, first_toolbar, read_toolbar, write_toolbar,
 };
 
 use serde_json::{Map, Value};
