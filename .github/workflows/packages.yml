@@ -110,14 +110,17 @@ jobs:
         env:
           VERSION: ${{ needs.release.outputs.version }}
         run: |
+          mkdir -p bucket
           cp "$RUNNER_TEMP/manifests/scoop/gfiles.json" bucket/gfiles.json
-          if git diff --quiet; then
+          # Added first: git diff alone says nothing about a file that is new.
+          git add bucket/gfiles.json
+          if git diff --cached --quiet; then
             echo "The bucket has $VERSION already."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit --all --message "gfiles: Update to version $VERSION"
+          git commit --message "gfiles: Update to version $VERSION"
           git push
 
   winget:

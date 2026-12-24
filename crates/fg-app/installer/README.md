@@ -21,7 +21,8 @@ Everything is the person's own:
 - the registry keys `HKCU\Software\Musiker15\GFiles` (the folder) and
   `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\GFiles`
 
-A copy that `scripts/install.ps1` put into the same folder is taken over. An installed Files or Glint stays as it is.
+A copy that `scripts/install.ps1` put into the same folder is taken over. A newer version goes where the last one is, so the
+page for the folder shows only the first time. If a file can't be written, the program from before is put back. An installed Files or Glint stays as it is.
 
 ## Switches
 
@@ -32,7 +33,7 @@ A copy that `scripts/install.ps1` put into the same folder is taken over. An ins
 | `/UPDATE` | the app asked for it: wait until it has quit, and leave the shortcuts as they are |
 | `/R` | with `/S` or `/P`: start GFiles afterwards, with what follows `/ARGS` |
 | `/NS` | no shortcuts |
-| `/D=<folder>` | another folder. It comes last, without quotes |
+| `/D=<folder>` | another folder. It comes last, without quotes. A copy in the old one is taken off first, and with it what was turned on for Win+E and folders |
 
 The updater relies on `/P /UPDATE /R /ARGS` and `/S /UPDATE` (`crates/glint-updater/src/installer.rs`), so they stay as they
 are.
@@ -42,7 +43,7 @@ are.
 The uninstaller has the app give `Win+E` and folders back first (`GFiles.exe --remove-integration`). If that fails it asks
 whether to go on, and without a window it stops with 3. It keeps the settings unless the box for them is ticked. The
 service for instant search is shared with Glint, so it stays where Glint is installed, and otherwise the uninstaller asks.
-Without a window it stays. Something that someone put into the folder isn't touched.
+Without a window it stays. Something that someone put into the folder isn't touched. If the uninstaller breaks off, everything works as before.
 
 `%LOCALAPPDATA%\Programs\GFiles\uninstall.exe /S` takes it off without a question.
 

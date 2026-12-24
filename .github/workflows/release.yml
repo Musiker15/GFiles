@@ -129,7 +129,8 @@ jobs:
       VERSION: ${{ needs.plan.outputs.version }}
       INSTALLER: GFiles_${{ needs.plan.outputs.version }}_x64-setup.exe
       HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
-      HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
+      # A dry run of another branch stays unsigned: nobody has looked at that code yet.
+      HAS_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' && github.ref == 'refs/heads/main' }}
     steps:
       # This job holds the signing secrets. Its actions are pinned to commits, and it uses no build cache, so nothing
       # that another run wrote can end up in a release.

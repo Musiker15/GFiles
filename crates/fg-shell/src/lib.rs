@@ -456,6 +456,9 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     if let Some(hwnd) = hwnd {
         background::set_main(hwnd);
     }
+    if file_dialog::is_one(cx) || secondary::is_secondary() {
+        updates::has_a_window();
+    }
     if file_dialog::is_one(cx) {
         let first = answering::begin(&view, hwnd, cx);
         return Ok(Opened { window, first });

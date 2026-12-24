@@ -112,6 +112,14 @@ Install '/S /UPDATE'
 Assert-Installed $Default
 Assert 'the open one was ended' (Wait-Until { -not (Get-Running | Where-Object { $_.MainWindowHandle -ne 0 }) })
 
+# Something that a setup which broke off left: the good one under another name, half of one under its own.
+Get-Running | Stop-Process -Force
+Assert 'nothing holds it' (Wait-Until { -not (Get-Running) })
+Rename-Item -LiteralPath $exe -NewName 'GFiles.exe.old'
+Set-Content -LiteralPath $exe -Value 'half'
+Install '/S /UPDATE'
+Assert-Installed $Default
+
 Uninstall $Default
 Assert 'Win+E is Windows'' again' (-not (Test-Path -LiteralPath $WinE))
 Assert 'no helper is started any more' ($null -eq (Get-Value $Run $HelperValue))
@@ -122,6 +130,13 @@ $other = Join-Path $env:LOCALAPPDATA 'Another place\GFiles'
 Install "/S /NS /D=$other"
 Assert-Installed $other
 Assert 'without a shortcut' (-not (Test-Path -LiteralPath $Link))
+# And back: the copy there goes, so that there is one.
+Install "/S /D=$Default"
+Assert-Installed $Default
+Assert 'the one before is gone' (-not (Test-Path -LiteralPath $other))
+Install "/S /NS /D=$other"
+Assert-Installed $other
+Assert 'there is one again' (-not (Test-Path -LiteralPath $Default))
 Set-Content -LiteralPath (Join-Path $other 'mine.txt') -Value 'mine'
 Install '/S /UPDATE'
 Assert 'it went to the same folder' ((Get-Value $App '') -eq $other -and -not (Test-Path -LiteralPath $Default))

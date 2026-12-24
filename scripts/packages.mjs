@@ -119,7 +119,7 @@ const scoop = {
     license: "MIT",
     notes: [
         "GFiles updates itself through Scoop when you quit it (Settings > Info), or run 'scoop update gfiles'.",
-        "What you turned on in its settings (Win+E, folders, starting with Windows, instant search) is taken out by 'scoop uninstall' too.",
+        "What you turned on in its settings (Win+E, folders, instant search) is taken out by 'scoop uninstall' too.",
     ],
     architecture: {
         "64bit": {

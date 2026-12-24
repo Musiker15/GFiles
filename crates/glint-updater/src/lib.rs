@@ -75,6 +75,9 @@ pub struct Publisher {
     pub greets_without_a_mark: bool,
     /// Whether a process of this same program, by its id, only waits in the background, so that installing may end it.
     pub in_background: fn(u32) -> bool,
+    /// Whether a process that this one started, by its id, has a window of its own, which installing would end. The others
+    /// it started are its helpers.
+    pub is_window: fn(u32) -> bool,
 }
 
 /// Glint's own releases.
@@ -89,6 +92,7 @@ pub const GLINT: Publisher = Publisher {
     installed_by_setup: glint_core::installed_by_setup,
     greets_without_a_mark: true,
     in_background: |_| false,
+    is_window: |_| false,
 };
 
 /// Where the tests' models look.
@@ -173,7 +177,7 @@ pub fn dry_run() -> Option<String> {
         .filter(|version| parse_version(version).is_some())
 }
 
-/// Whether installing would end another window of the app: a process of this same program that this one didn't start.
+/// Whether installing would end another window of the app: a process of this same program that isn't a helper.
 #[must_use]
 pub fn others_running() -> bool {
     Windows.others_running()

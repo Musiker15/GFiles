@@ -55,6 +55,33 @@ fn a_process_is_matched_by_the_program_it_runs() {
 }
 
 #[test]
+fn a_window_counts_and_a_helper_does_not() {
+    const ME: u32 = 4;
+    let process = |id, parent_id| RunningProcess {
+        id,
+        parent_id,
+        exe_file: "Glint.exe".into(),
+    };
+    let from = Publisher {
+        is_window: |id| id == 12,
+        in_background: |id| id == 16,
+        ..crate::GLINT
+    };
+    for (id, parent, counts) in [
+        (ME, 400, false),
+        // A helper of this one, a window it opened, and what waits in the background.
+        (8, ME, false),
+        (12, ME, true),
+        (16, 400, false),
+        (16, ME, false),
+        (20, 400, true),
+    ] {
+        assert_eq!(is_another(&process(id, parent), ME, &from), counts, "{id} of {parent}");
+    }
+    assert!(!is_another(&process(12, ME), ME, &crate::GLINT));
+}
+
+#[test]
 fn program_names_are_the_same_in_any_case() {
     assert!(same_name(OsStr::new("Glint.exe"), OsStr::new("GLINT.EXE")));
     assert!(same_name(OsStr::new("Ünïcode.exe"), OsStr::new("üNÏCODE.EXE")));

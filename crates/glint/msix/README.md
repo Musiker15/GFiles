@@ -12,7 +12,7 @@ npm run msix -- --untry     # takes it out, with everything it kept
 ```
 
 It needs the Windows SDK, which Visual Studio's C++ tools bring. The other options are at the top of
-`scripts/msix.mjs`. A release's package is packed by the [Store workflow](../../../.github/workflows/store.yml) from
+`scripts/msix.mjs`. In Glint's repository a release's package is packed by the Store workflow, which GFiles doesn't have, from
 the files in the released installer, so both carry the same programs.
 
 | File | What it is |

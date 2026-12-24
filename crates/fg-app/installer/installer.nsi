@@ -63,6 +63,8 @@ Var NoShortcutMode
 Var Helper
 Var DeleteData
 Var DeleteDataBox
+; Where the last one went.
+Var Previous
 
 !define MUI_ICON "${__FILEDIR__}\..\resources\icon.ico"
 !define MUI_UNICON "${__FILEDIR__}\..\resources\icon.ico"
@@ -78,7 +80,7 @@ SetFont "Segoe UI" 9
 !define MUI_WELCOMEPAGE_TEXT "$(welcomeText)"
 !define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
 !insertmacro MUI_PAGE_WELCOME
-!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipIfPassive
+!define MUI_PAGE_CUSTOMFUNCTION_PRE SkipFolder
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_TITLE "$(finishTitle)"
@@ -233,6 +235,14 @@ FunctionEnd
 
 ; ---- Setup ----
 
+; A newer one goes where the last one is.
+Function SkipFolder
+  ${If} $PassiveMode = 1
+  ${OrIf} ${FileExists} "$Previous\uninstall.exe"
+    Abort
+  ${EndIf}
+FunctionEnd
+
 Function .onInit
   SetShellVarContext current
   !insertmacro ReadSwitches
@@ -245,10 +255,16 @@ Function .onInit
     StrCpy $NoShortcutMode 1
   ${EndIf}
 
+  ReadRegStr $Previous HKCU "${APPKEY}" ""
+
   ; Windows 10 1809. A PC with an ARM processor runs it too, from Windows 11 on.
-  ${IfNot} ${AtLeastBuild} 17763
-  ${OrIfNot} ${RunningX64}
-  ${AndIfNot} ${IsNativeARM64}
+  StrCpy $0 17763
+  ${If} ${IsNativeARM64}
+    StrCpy $0 22000
+  ${ElseIfNot} ${RunningX64}
+    StrCpy $0 999999
+  ${EndIf}
+  ${IfNot} ${AtLeastBuild} $0
     MessageBox MB_OK|MB_ICONSTOP "$(needsWindows)" /SD IDOK
     SetErrorLevel 2
     Quit
@@ -265,7 +281,32 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; The program from before, if a setup that broke off left it: what has the program's name then may be half of one.
+Function PutBack
+  ${If} ${FileExists} "$INSTDIR\${NAME}.exe.old"
+    Delete "$INSTDIR\${NAME}.exe"
+    Rename "$INSTDIR\${NAME}.exe.old" "$INSTDIR\${NAME}.exe"
+  ${EndIf}
+FunctionEnd
+
 Section "${NAME}" SecInstall
+  ; It goes to another folder than the last one, which only /D= does: that one is taken off first, or Windows would open a
+  ; copy that nothing brings up to date any more.
+  ${If} $Previous != ""
+  ${AndIf} $Previous != $INSTDIR
+  ${AndIf} ${FileExists} "$Previous\uninstall.exe"
+    ClearErrors
+    ExecWait '"$Previous\uninstall.exe" /S _?=$Previous' $0
+    ${If} ${Errors}
+    ${OrIf} $0 <> 0
+      SetErrorLevel 2
+      MessageBox MB_OK|MB_ICONSTOP "$(notMoved)" /SD IDOK
+      Abort "$(notMoved)"
+    ${EndIf}
+    ; It runs from there, so these are left.
+    Delete "$Previous\uninstall.exe"
+    RMDir "$Previous"
+  ${EndIf}
   SetOutPath "$INSTDIR"
   Call StopHelper
   ; Asked for by the app, which is on its way out. Else it only has to be the helper that is.
@@ -275,9 +316,9 @@ Section "${NAME}" SecInstall
   !insertmacro CheckIfAppIsRunning "$INSTDIR\${NAME}.exe" "${NAME}"
   Call CloseTools
 
-  ; The old one is kept until the new one is whole: a full disk leaves a program that starts. The name in here is the one
-  ; that Scoop and the portable zip take out (scripts/portable.mjs), so it is the program's own.
-  Delete "$INSTDIR\${NAME}.exe.old"
+  ; The old one is kept until the new one is whole: a full disk leaves a program that starts (.onInstFailed). The name in
+  ; here is the one that Scoop and the portable zip take out (scripts/portable.mjs), so it is the program's own.
+  Call PutBack
   Rename "$INSTDIR\${NAME}.exe" "$INSTDIR\${NAME}.exe.old"
   ClearErrors
   File "${STAGE}\${NAME}.exe"
@@ -297,10 +338,6 @@ Section "${NAME}" SecInstall
   FileWrite $0 '{"version":"${VERSION}","by":"setup","files":["${NAME}.exe","rg.exe","fd.exe","glint-index.exe","LICENSE.txt","THIRD_PARTY_NOTICES.md","THIRD_PARTY_LICENSES.md","THIRD_PARTY_CRATES.md","uninstall.exe"]}'
   FileClose $0
   ${If} ${Errors}
-    ${If} ${FileExists} "$INSTDIR\${NAME}.exe.old"
-      Delete "$INSTDIR\${NAME}.exe"
-      Rename "$INSTDIR\${NAME}.exe.old" "$INSTDIR\${NAME}.exe"
-    ${EndIf}
     SetErrorLevel 2
     MessageBox MB_OK|MB_ICONSTOP "$(notWritten)" /SD IDOK
     Abort "$(notWritten)"
@@ -350,6 +387,7 @@ Function .onInstSuccess
 FunctionEnd
 
 Function .onInstFailed
+  Call PutBack
   Call RestoreHelper
 FunctionEnd
 
@@ -358,6 +396,11 @@ FunctionEnd
 Function un.onInit
   SetShellVarContext current
   !insertmacro ReadSwitches
+FunctionEnd
+
+; It breaks off, as someone wants it to or because something stands in the way: what is left works as before.
+Function un.onUninstFailed
+  Call un.RestoreHelper
 FunctionEnd
 
 ; A box under the question, for the settings.
@@ -387,6 +430,10 @@ Function un.OfferService
   ${EndIf}
   ReadRegStr $0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Glint" "DisplayName"
   ${IfThen} $0 != "" ${|} Return ${|}
+  ; Or from Scoop.
+  ReadEnvStr $0 SCOOP
+  ${IfThen} $0 == "" ${|} StrCpy $0 "$PROFILE\scoop" ${|}
+  ${IfThen} ${FileExists} "$0\apps\glint\current\Glint.exe" ${|} Return ${|}
   nsExec::Exec 'sc.exe query GlintIndex'
   Pop $0
   ${If} $0 == 0
@@ -419,7 +466,6 @@ Section Uninstall
     ${If} ${Errors}
     ${OrIf} $0 <> 0
       MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "$(notGivenBack)" /SD IDNO IDYES goes_on
-      Call un.RestoreHelper
       SetErrorLevel 3
       Abort
       goes_on:

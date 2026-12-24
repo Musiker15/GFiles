@@ -32,7 +32,7 @@ A release that went wrong is not replaced but followed: installed copies never g
 
 ## Secrets
 
-They are secrets of the repository (Settings → Secrets and variables → Actions). A dry run works without any.
+They are secrets of the repository (Settings → Secrets and variables → Actions). A dry run works without any, and only one from `main` is signed.
 
 | Secret | What it is | Without it |
 | :--- | :--- | :--- |

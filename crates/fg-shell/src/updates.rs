@@ -11,8 +11,10 @@ use glint_kit::t;
 use glint_updater::{Hooks, Publisher, Updater, others_running};
 use glint_views::components::settings::{ABOUT, open_at};
 use glint_views::dialogs::{self, Question};
+use glint_win::sync::NamedMutex;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::OnceLock;
 
 /// The minisign public key our releases are signed with, in base64. Empty until there is one, and nothing is looked for
 /// then. scripts/release.mjs reads this line, so it stays on one, and signs with no other key.
@@ -31,7 +33,45 @@ pub(crate) const GFILES: Publisher = Publisher {
     // The first version already wrote down which one ran.
     greets_without_a_mark: false,
     in_background: win_e::is_running_helper,
+    is_window: has_window,
 };
+
+/// A process that has a window of its own beside the first one's holds this name, with its id after it: a second window,
+/// or the one that answers another program's dialog. An update waits for it, or asks.
+const WINDOW: &str = r"Local\GFiles.Window.";
+
+/// This process' name of that kind.
+static MINE: OnceLock<Option<NamedMutex>> = OnceLock::new();
+
+/// Lets the first window know that this process has one too.
+pub(crate) fn has_a_window() {
+    MINE.get_or_init(|| window_name(std::process::id()));
+}
+
+/// The name of the window of `process`, made here unless it is there already.
+pub(crate) fn window_name(process: u32) -> Option<NamedMutex> {
+    NamedMutex::create(&format!("{WINDOW}{process}")).ok()
+}
+
+/// Whether `process` has a window beside the first one's.
+pub(crate) fn has_window(process: u32) -> bool {
+    window_name(process).is_some_and(|name| name.existed())
+}
+
+/// Set once the app starts again by itself: the one that comes next would be ended by an update that installs now.
+struct StartsAgain;
+
+impl Global for StartsAgain {}
+
+/// Leaves a waiting update for the next time the app quits: it ends only to start again.
+pub(crate) fn not_this_time(cx: &mut App) {
+    cx.set_global(StartsAgain);
+}
+
+/// Whether a waiting update may install as the app quits.
+pub(crate) fn may_install_on_quit(cx: &App) -> bool {
+    !cx.has_global::<StartsAgain>()
+}
 
 /// Whether the setup program put this copy here. scripts/install.ps1 leaves the same mark but no uninstaller, and builds
 /// the next version itself.
@@ -59,7 +99,9 @@ pub(crate) fn start(in_tray: bool, cx: &mut App) {
     let updater = glint_updater::init(cx, GFILES, tls, hooks, in_tray, auto);
     follow(&updater, cx);
     cx.on_app_quit(|cx| {
-        glint_updater::on_quit(cx);
+        if may_install_on_quit(cx) {
+            glint_updater::on_quit(cx);
+        }
         std::future::ready(())
     })
     .detach();

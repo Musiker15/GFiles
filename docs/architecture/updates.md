@@ -5,8 +5,9 @@ GFiles has Glint's updater. It works the way a browser's does, so that nobody ha
 - **Where it looks.** `GFILES` names the releases of this repository, their `latest.json` and GFiles' version, which is that of `crates/fg-app` and `crates/fg-shell`. The version of the workspace is Glint's.
 - **The key.** `PUBLIC_KEY` is GFiles' own. While it is empty GFiles looks for nothing, and **Settings → Info** says so. [releasing.md](../releasing.md#the-update-key) says how to make it.
 - **Which copies install updates themselves.** Those with the setup program's `uninstall.exe` beside them. A copy that `scripts/install.ps1` built says that there is a newer version, and no more.
-- **What it asks first.** Glint waits for a running file operation. GFiles asks at once, also when a second window is open, since the setup closes every window (`confirm`).
+- **What it asks first.** Glint waits for a running file operation. GFiles asks at once, since the setup closes every window (`confirm`). It also asks when another window is open, or when GFiles stands in for another program's Open or Save dialog, and nothing installs by itself meanwhile. Such a process holds a name with its id, by which the first one tells it from its own helpers (`has_a_window`).
 - **The helper for Win+E** runs all the time and is no reason to wait (`in_background`). The setup ends it and starts it again.
+- **Starting again.** When GFiles restarts itself, after a new language for example, a waiting update stays for the next time it quits.
 - **The service for instant search** is Glint's, and trusts only Glint's key. GFiles' build of it isn't signed for that, so a newer one is installed with one administrator approval ([instant-search.md](../instant-search.md)).
 
 How a release is made is in [releasing.md](../releasing.md).

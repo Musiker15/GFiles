@@ -30,3 +30,5 @@ LangString notGivenBack ${LANG_ENGLISH} "Win+E and folders couldn't be given bac
 LangString notGivenBack ${LANG_GERMAN} "Win+E und Ordner konnten nicht zurückgegeben werden. Ohne ${NAME} öffnen sie dann womöglich nichts mehr. Sie können beides vorher in den Einstellungen von ${NAME} ausschalten.$\r$\n$\r$\nTrotzdem deinstallieren?"
 LangString serviceLeft ${LANG_ENGLISH} "The service for instant search is still installed. Remove it too? Windows asks for administrator approval."
 LangString serviceLeft ${LANG_GERMAN} "Der Dienst für die Sofortsuche ist noch installiert. Soll er auch entfernt werden? Windows fragt dafür nach Administratorrechten."
+LangString notMoved ${LANG_ENGLISH} "The ${NAME} in $Previous couldn't be taken off, so nothing was installed. Uninstall it in Windows' settings first."
+LangString notMoved ${LANG_GERMAN} "${NAME} in $Previous konnte nicht entfernt werden, deshalb wurde nichts installiert. Deinstallieren Sie es zuerst in den Windows-Einstellungen."

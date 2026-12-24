@@ -60,6 +60,29 @@ fn only_a_copy_with_the_uninstaller_updates_itself() {
     std::fs::remove_dir_all(&folder).unwrap();
 }
 
+#[test]
+fn a_window_of_another_process_is_known_while_it_runs() {
+    // Ids are multiples of four, so this is nobody's.
+    let process = u32::MAX - std::process::id();
+    assert!(!updates::has_window(process));
+    let open = updates::window_name(process);
+    assert!((updates::GFILES.is_window)(process));
+    assert!(!(updates::GFILES.in_background)(process));
+    drop(open);
+    assert!(!updates::has_window(process));
+}
+
+#[gpui_kit::test]
+fn an_app_that_starts_again_leaves_the_update_for_later(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    assert!(visual.update(|_, cx| updates::may_install_on_quit(cx)));
+    visual.update(|window, cx| crate::again::end_and(|| Err(std::io::ErrorKind::NotFound.into()), window, cx));
+    assert!(visual.update(|_, cx| updates::may_install_on_quit(cx)), "it goes on");
+    visual.update(|window, cx| crate::again::end_and(|| Ok(()), window, cx));
+    assert!(!visual.update(|_, cx| updates::may_install_on_quit(cx)));
+}
+
 #[gpui_kit::test]
 fn a_newer_version_is_said_in_the_window(cx: &mut TestAppContext) {
     let _guard = testing::lock();

@@ -1,5 +1,5 @@
-use super::publisher;
-use glint_win::process;
+use super::{Publisher, publisher};
+use glint_win::process::{self, RunningProcess};
 use glint_win::shell::open::{self, ProgramError};
 use glint_win::system_information;
 use std::ffi::{OsStr, OsString};
@@ -172,7 +172,7 @@ impl Launcher for Windows {
 }
 
 /// Whether a process other than this one and the helpers it started (the sizing and document workers) runs this
-/// same Glint.exe, but for what the publisher says only waits in the background. Another install's Glint.exe (a Scoop copy) doesn't count: the setup program leaves it alone. False
+/// same Glint.exe, but for what the publisher says only waits in the background. A window it started counts, if the publisher can tell. Another install's Glint.exe (a Scoop copy) doesn't count: the setup program leaves it alone. False
 /// when Windows can't list the processes or give this program's path.
 fn other_glints() -> bool {
     let exe = match std::env::current_exe() {
@@ -194,12 +194,15 @@ fn other_glints() -> bool {
     };
     let me = std::process::id();
     processes.iter().any(|process| {
-        same_name(&process.exe_file, name)
-            && process.id != me
-            && process.parent_id != me
-            && !(publisher().in_background)(process.id)
-            && runs(process.id, &exe)
+        same_name(&process.exe_file, name) && is_another(process, me, publisher()) && runs(process.id, &exe)
     })
+}
+
+/// Whether `process`, one of this same program, is one that installing shouldn't end by itself: not this one, `me`, nor
+/// a helper that it started, nor what only waits in the background.
+fn is_another(process: &RunningProcess, me: u32, publisher: &Publisher) -> bool {
+    let helper = process.parent_id == me && !(publisher.is_window)(process.id);
+    process.id != me && !helper && !(publisher.in_background)(process.id)
 }
 
 /// Whether two program names are equal ignoring case, compared with `str::to_lowercase` when both are valid Unicode. A
