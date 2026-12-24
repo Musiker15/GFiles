@@ -9,6 +9,7 @@ use crate::split::fits;
 use crate::{closing, place, settings, tab_menu};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, Tab, TabId};
+use glint_explorer::persistence;
 use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
@@ -267,11 +268,15 @@ impl TabBar {
                 // Files names both panes (`NavigationHelpers.cs:170`), and has the first one's icon.
                 let folders = explorer.set_of(id).map_or_else(|| vec![id], |set| set.laid.panes());
                 let folders: Vec<&Tab> = folders.into_iter().filter_map(|id| explorer.tab(id)).collect();
+                // A pinned group may have a name of its own.
+                let pin = explorer.set_of(id).and_then(|set| set.pin.as_ref());
+                let kept = persistence::pinned_sets(cx).iter().find(|kept| Some(&kept.id) == pin);
+                let given = kept.and_then(|kept| kept.name.clone());
                 let names = folders.iter().map(|tab| place::tab_name(explorer, tab, cx));
                 Some(TabView {
                     id,
                     key: usize::try_from(id.0).unwrap_or(usize::MAX),
-                    name: names.collect::<Vec<_>>().join(" | ").into(),
+                    name: given.map_or_else(|| names.collect::<Vec<_>>().join(" | ").into(), SharedString::from),
                     glyph: place::tab_glyph(explorer, folders.first()?, cx),
                     active: id == front,
                     separated: false,

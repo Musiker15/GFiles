@@ -11,6 +11,7 @@ use glint_kit::t;
 use glint_model::location::Location;
 use glint_model::store::SavedSearch;
 use glint_views::components::menus::{self, Entry, MenuViewEvent, Node, OpenMenu, Opens, Optional};
+use glint_views::components::sidebar::pins;
 use std::path::PathBuf;
 
 /// What a row of these menus asks for.
@@ -22,6 +23,10 @@ enum Wish {
     Move(Section, bool),
     /// All sections where they usually are.
     Reorder,
+    /// This pinned group opened, given another name, or taken off.
+    Group(String),
+    Rename(String),
+    Unpin(String),
     Open(Location),
     OpenInTab(Location),
     Properties(PathBuf),
@@ -56,6 +61,15 @@ fn of_library(file: PathBuf, folder: Location, cx: &App) -> Vec<Node> {
         rows.insert(1, tab.node());
     }
     rows
+}
+
+fn of_group(id: &str) -> Vec<Node> {
+    let row = |name, sign, wish: fn(String) -> Wish| Entry::pick(name, sign, wish(id.to_string())).node();
+    vec![
+        row(t!("Open"), IconName::FolderOpen, Wish::Group),
+        row(t!("Rename in sidebar…"), IconName::PenLine, Wish::Rename),
+        row(t!("Unpin group"), IconName::PinOff, Wish::Unpin),
+    ]
 }
 
 /// The menu of a tag that `search` finds the files of.
@@ -106,6 +120,15 @@ impl FilesSidebar {
                     },
                 ..
             }) => (of_library(file.clone(), folder.clone(), cx), name.clone().into()),
+            Some(Row::Item {
+                item:
+                    Item {
+                        name,
+                        target: Target::Group(id),
+                        ..
+                    },
+                ..
+            }) => (of_group(id), name.clone().into()),
             Some(Row::Item { item, .. }) if Self::finds(item, cx).is_some() => {
                 let rows = Self::finds(item, cx).map(of_tag).unwrap_or_default();
                 (rows, item.name.clone().into())
@@ -132,6 +155,12 @@ impl FilesSidebar {
                 }
             }),
             Some(Wish::Move(section, up)) => Self::move_beside(section, up, cx),
+            Some(Wish::Group(id)) => {
+                explorer::explorer(cx).update(cx, |e, cx| e.open_pinned(&id, cx));
+                cx.emit(FilesSidebarEvent::Opened);
+            }
+            Some(Wish::Rename(id)) => pins::ask_group_name(window, cx, &id),
+            Some(Wish::Unpin(id)) => explorer::explorer(cx).update(cx, |e, cx| e.unpin_set(&id, cx)),
             Some(Wish::Reorder) => choices::change(cx, |choices| choices.section_order.clear()),
             Some(Wish::Open(folder)) => Self::open_place(&folder, cx),
             Some(Wish::OpenInTab(folder)) => {

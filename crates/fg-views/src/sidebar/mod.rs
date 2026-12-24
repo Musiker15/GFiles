@@ -17,6 +17,7 @@ use glint_core::fsx::DriveKind;
 use glint_explorer::core_bridge::{self, CoreEvent};
 use glint_explorer::explorer::tags::{self, Tags, TagsChanged};
 use glint_explorer::explorer::{self, Fut, NavOptions};
+use glint_explorer::persistence;
 use glint_explorer::platform::dragdrop::{Answer, DropPlace, Under};
 use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
@@ -30,7 +31,7 @@ use glint_model::store::{SavedSearch, Settings};
 use glint_views::components::file_grid::thumbnail::{self, Look as Seen, Thumbnails, Want};
 use glint_views::components::hop::{self, Kind, Mark};
 use glint_views::components::menus::OpenMenu;
-use glint_views::components::sidebar::{label_search, tag_search};
+use glint_views::components::sidebar::{groups, label_search, tag_search};
 use model::{Children, Input as Shown, Item, Picture, Row, Section, Target};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -332,6 +333,12 @@ impl FilesSidebar {
             target: Target::Tag(tag.clone()),
             opens: false,
         });
+        let groups = persistence::pinned_sets(cx).iter().map(|kept| Item {
+            name: kept.name.clone().unwrap_or_else(|| groups::own_name(kept)),
+            picture: Picture::Group,
+            target: Target::Group(kept.id.clone()),
+            opens: false,
+        });
         Shown {
             pinned: self
                 .pinned
@@ -341,6 +348,7 @@ impl FilesSidebar {
                     let name = pins::name(location, cx).unwrap_or(own.name);
                     Item { name, ..own }
                 })
+                .chain(groups)
                 .collect(),
             library: self
                 .libraries
@@ -393,6 +401,11 @@ impl FilesSidebar {
         if settings::shows(tab, cx) {
             // The line at the foot stands for them.
             return None;
+        }
+        let front = groups::front(explorer::explorer(cx).read(cx));
+        let group = |row: &Row| matches!(row, Row::Item { item, .. } if matches!(&item.target, Target::Group(id) if Some(id.as_str()) == front));
+        if let Some(at) = rows.iter().position(group) {
+            return Some(at);
         }
         let shown = tab.location.clone();
         if shown.is_this_pc() {
@@ -547,6 +560,10 @@ impl FilesSidebar {
                     Target::Place(location) | Target::Library { folder: location, .. } => {
                         Self::open_place(location, cx);
                     }
+                    Target::Group(id) => {
+                        explorer::explorer(cx).update(cx, |e, cx| e.open_pinned(id, cx));
+                        cx.emit(FilesSidebarEvent::Opened);
+                    }
                     Target::Label(_) | Target::Tag(_) => {
                         if let Some(search) = Self::finds(item, cx) {
                             cx.emit(FilesSidebarEvent::Search(search));
@@ -566,7 +583,7 @@ impl FilesSidebar {
                 Some(label.map_or_else(|| label_search(name), find_marked))
             }
             Target::Tag(name) => Some(tag_search(name)),
-            Target::Place(_) | Target::Library { .. } => None,
+            Target::Place(_) | Target::Library { .. } | Target::Group(_) => None,
         }
     }
 
@@ -701,6 +718,10 @@ impl FilesSidebar {
                 .items_center()
                 .justify_center()
                 .child(div().size(px(10.)).rounded_full().bg(rgb(color)))
+                .into_any_element(),
+            Picture::Group => icon(IconName::Columns2)
+                .size(PICTURE)
+                .text_color(p.text_secondary)
                 .into_any_element(),
             Picture::Dot(None) => icon(IconName::Tag)
                 .size(PICTURE)

@@ -71,15 +71,17 @@ pub enum Target {
     Label(String),
     /// Finds what has this tag.
     Tag(String),
+    /// Opens this pinned group of folders, in the panes of one tab.
+    Group(String),
 }
 
 impl Target {
-    /// The place it opens. A label or a tag opens none.
+    /// The place it opens. A label, a tag or a group opens none.
     #[must_use]
     pub fn place(&self) -> Option<&Location> {
         match self {
             Self::Place(location) | Self::Library { folder: location, .. } => Some(location),
-            Self::Label(_) | Self::Tag(_) => None,
+            Self::Label(_) | Self::Tag(_) | Self::Group(_) => None,
         }
     }
 
@@ -91,6 +93,7 @@ impl Target {
             Self::Library { file, .. } => format!("{under}/{}", Location::from_path(file).fold_key()),
             Self::Label(name) => format!("{under}/label:{name}"),
             Self::Tag(name) => format!("{under}/tag:{name}"),
+            Self::Group(id) => format!("{under}/group:{id}"),
         }
     }
 }
@@ -102,6 +105,8 @@ pub enum Picture {
     Place(Glyph),
     /// The provider's cloud.
     Cloud,
+    /// Several panes.
+    Group,
     /// A dot in a label's color (`0xRRGGBB`), or a tag's sign without one.
     Dot(Option<u32>),
 }

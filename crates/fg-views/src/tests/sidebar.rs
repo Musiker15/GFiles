@@ -14,6 +14,7 @@ use glint_explorer::{persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_model::location::Location;
 use glint_model::marks::Label;
+use glint_model::mosaic::{Side, Spot};
 use glint_model::store::AppState;
 use glint_query::MarksFilter;
 use glint_views::testing as glint;
@@ -598,4 +599,35 @@ fn the_arrow_keys_make_it_wider(cx: &mut TestAppContext) {
     glint::press(&mut visual, "right");
     assert!(visual.update(|_, cx| width(cx)) > before);
     visual.update(|_, cx| set_width(cx, before));
+}
+
+#[gpui_kit::test]
+fn a_group_of_panes_is_pinned_and_opened_again(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _) = pinning(cx);
+    on_explorer(&mut visual, |e, cx| {
+        e.set_most_panes(6);
+        let spot = Spot::Beside(e.active_pane(), Side::End);
+        e.tile_folder(Location::parse("D:\\"), &spot, cx);
+        let lead = e.lead_of(e.active_tab_id());
+        assert!(e.pin_set(lead, cx));
+    });
+    frame(&mut visual);
+    let id = visual.update(|_, cx| persistence::pinned_sets(cx)[0].id.clone());
+    let group = format!("pinned/group:{id}");
+    assert!(
+        there(&mut visual, id_of("fg-side-bar", &group)),
+        "it is what is shown, not one of its folders"
+    );
+    on_explorer(&mut visual, |e, cx| {
+        e.new_tab(None, cx);
+        let lead = e.tab_of_pinned(&id).expect("it is open");
+        e.close_tab(Some(lead), cx);
+    });
+    frame(&mut visual);
+    assert!(!there(&mut visual, id_of("fg-side-bar", &group)));
+    click(&mut visual, id_of("fg-side", &group));
+    let panes = visual.update(|_, cx| explorer(cx).read(cx).on_screen().len());
+    assert_eq!(panes, 2);
+    assert!(there(&mut visual, id_of("fg-side-bar", &group)));
 }
