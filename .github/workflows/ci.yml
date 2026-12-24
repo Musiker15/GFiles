@@ -274,6 +274,9 @@ jobs:
       - name: The benchmark report
         run: npm run test:bench
 
+      - name: The pull request to winget
+        run: npm run test:winget
+
   msrv-version:
     name: read rust-version
     runs-on: ubuntu-latest

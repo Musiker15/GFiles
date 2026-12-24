@@ -39,7 +39,7 @@ async function download(url) {
 // winget: what `wingetcreate new` writes, as a version, an installer and a default-locale manifest.
 // The installer is crates/fg-app/installer's, per user. Its own switches: /S is silent, /P passive (no pages, a progress
 // bar). AppsAndFeaturesEntries match what it registers.
-const SCHEMA = "1.10.0";
+const SCHEMA = "1.28.0";
 const header = (type) => `# yaml-language-server: $schema=https://aka.ms/winget-manifest.${type}.${SCHEMA}.schema.json\n\nPackageIdentifier: ${ID}\nPackageVersion: ${version}\n`;
 const footer = (type) => `ManifestType: ${type}\nManifestVersion: ${SCHEMA}\n`;
 const winget = {
