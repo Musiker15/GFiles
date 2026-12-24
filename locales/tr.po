@@ -11083,7 +11083,7 @@ msgid ""
 "settings. Glint's setup program, from glint.rafd.tech, can"
 msgstr ""
 "Windows, Microsoft Store'daki uygulamaların Dosya Gezgini'nin ayarlarını "
-"değiştirmesine izin vermez. Glint'in glint.rafd.tech adresindeki kurulum "
+"değiştirmesine izin vermez. GFiles'in github.com/Musiker15/GFiles adresindeki kurulum "
 "programı değiştirebilir"
 
 #: crates/glint-views/src/components/settings/integration.rs

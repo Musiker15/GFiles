@@ -7,10 +7,12 @@ use glint_kit::t;
 /// The helper that waits for Win+E. The shell says whether there can be one.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct WinE {
-    /// Windows may not read here whose the key is, and it is GFiles'.
+    /// There can be one: Windows may not read here whose the key is, and it is GFiles', or it is the only way.
     pub offered: bool,
     /// Windows starts the helper.
     pub on: bool,
+    /// Only the helper gives GFiles the key, as in the Microsoft Store's copy.
+    pub only_way: bool,
 }
 
 impl Global for WinE {}
@@ -38,16 +40,16 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
     if !now.offered {
         return Vec::new();
     }
-    let row = rows::switch_in(
-        "win-e",
-        t!("Win+E opens GFiles even when it isn't running"),
-        now.on,
-        |on, window, cx| {
-            if let Some(choose) = cx.try_global::<WinEChoice>().map(|choice| choice.choose) {
-                choose(on, window, cx);
-            }
-        },
-    );
+    let label = if now.only_way {
+        t!("Win+E opens Glint")
+    } else {
+        t!("Win+E opens GFiles even when it isn't running")
+    };
+    let row = rows::switch_in("win-e", label, now.on, |on, window, cx| {
+        if let Some(choose) = cx.try_global::<WinEChoice>().map(|choice| choice.choose) {
+            choose(on, window, cx);
+        }
+    });
     vec![
         row.hint(t!("A small helper starts with Windows and waits for the key"))
             .sign(IconName::Keyboard),

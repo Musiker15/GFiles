@@ -2,17 +2,25 @@
 //! ([`glint_core::win_e`]), and GFiles itself can only take it while it runs. So that it needn't, a small helper can wait
 //! for the key: `GFiles --win-e-helper`, started with Windows. It has no window and does nothing else. It ends by itself
 //! once nobody wants it any more.
+//!
+//! The Microsoft Store's copy has no other way to the key: Windows keeps what a packaged app writes to the registry to
+//! itself, so File Explorer never reads there that Win+E is GFiles'. Its helper takes the key on every Windows, and a
+//! startup task of the package starts it at sign-in. The value below stays the sign that it is wanted, which only the
+//! package's own processes see.
 
 use crate::NAME;
 use fg_views::settings::{WinE, WinEChoice};
-use glint_core::{verbs, win_e};
-use glint_explorer::platform::secondary;
+use glint_core::{packaged, verbs, win_e};
+use glint_explorer::platform::{secondary, tray};
 use glint_kit::kit::prelude::*;
+use glint_views::components::settings::integration::win_e_is_elsewhere;
+use glint_win::hotkey::taken::TakenKey;
 use glint_win::registry;
 use glint_win::sync::NamedMutex;
+use glint_win::thread::highest_priority;
 use glint_win::window::allow_to_front;
 use std::ffi::OsString;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
@@ -21,6 +29,10 @@ const HELPER: &str = "--win-e-helper";
 /// What Windows starts at sign-in, and the helper's name there.
 const RUN: &str = r"Software\Microsoft\Windows\CurrentVersion\Run";
 const VALUE: &str = "GFiles Win+E";
+/// The startup task of the Store's package that starts the helper (`crates/fg-app/msix/AppxManifest.xml`).
+const TASK: &str = "GFilesWinE";
+/// The key, as Windows numbers it.
+const E: u16 = b'E' as u16;
 /// There is one helper for each sign-in, by this name.
 const ONE: &str = r"Local\GFiles.WinE.Helper";
 /// The helper of a process id is known by this name with the id after it: installing an update ends it and starts it again.
@@ -67,9 +79,19 @@ pub fn run_helper() {
     if !starts(RUN, &exe) {
         return;
     }
-    let opened = exe.clone();
-    win_e::listen(move || {
-        let exe = opened.clone();
+    if packaged() {
+        return wait_in_package(exe);
+    }
+    win_e::listen(opens(exe.clone()));
+    while starts(RUN, &exe) && verbs::win_e_opens_here() {
+        std::thread::sleep(LOOKS);
+    }
+}
+
+/// What a press does: it starts `exe` on the home page.
+fn opens(exe: PathBuf) -> impl Fn() + Send + Sync + 'static {
+    move || {
+        let exe = exe.clone();
         // Every key that is typed waits for this to return.
         std::thread::spawn(move || {
             match Command::new(exe).arg("this-pc:").spawn() {
@@ -78,15 +100,39 @@ pub fn run_helper() {
                 Err(error) => glint_core::crash::note(format_args!("Win+E couldn't start {NAME}: {error}")),
             }
         });
-    });
-    while starts(RUN, &exe) && verbs::win_e_opens_here() {
-        std::thread::sleep(LOOKS);
     }
+}
+
+/// The helper of the Store's copy: takes the key itself, as no entry of File Explorer's says whose it is.
+fn wait_in_package(exe: PathBuf) {
+    // Windows drops a hook that keeps the keys waiting.
+    let _ = highest_priority();
+    let key = match TakenKey::take(E) {
+        Ok(key) => key,
+        Err(error) => return glint_core::crash::note(format_args!("Win+E couldn't be taken: {error}")),
+    };
+    let stopper = key.stopper();
+    let ours = exe.clone();
+    std::thread::spawn(move || {
+        while starts(RUN, &ours) {
+            std::thread::sleep(LOOKS);
+        }
+        // It fails only when nothing listens any more.
+        let _ = stopper.stop();
+    });
+    key.listen(opens(exe));
 }
 
 /// The Run value for the copy `exe`.
 fn command(exe: &Path) -> String {
-    format!("\"{}\" {HELPER}", exe.display())
+    command_in(exe, packaged())
+}
+
+/// [`command`] for a copy that is in a package or not. A package's folder has the version in its name, so there the
+/// program's name stands alone: the choice stays with an update.
+fn command_in(exe: &Path, package: bool) -> String {
+    let name = exe.file_name().map(Path::new).filter(|_| package).unwrap_or(exe);
+    format!("\"{}\" {HELPER}", name.display())
 }
 
 /// Whether Windows starts the helper of the copy `exe`, by the values under `run`.
@@ -151,13 +197,43 @@ fn start(exe: &Path) -> std::io::Result<()> {
     Command::new(exe).arg(HELPER).spawn().map(drop)
 }
 
+/// Switches the helper of `exe` on or off, and what starts it at sign-in with it.
+///
+/// # Errors
+///
+/// When Windows refuses, or its Startup apps have it turned off.
+fn choose(exe: &Path, on: bool) -> std::io::Result<()> {
+    if !packaged() {
+        return switch(RUN, exe, on, || start(exe));
+    }
+    let task = |on| tray::startup_task(TASK, on).map_err(std::io::Error::other);
+    if !on {
+        task(false)?;
+    }
+    switch(RUN, exe, on, || task(true).and_then(|()| start(exe)))
+}
+
+/// Whether the helper of `exe` is wanted. In a package that ends once Windows' Startup apps turned its task off.
+fn wanted(exe: &Path) -> bool {
+    if !starts(RUN, exe) {
+        return false;
+    }
+    if !packaged() || tray::startup_task_is_on(TASK).unwrap_or(false) {
+        return true;
+    }
+    if let Err(error) = keep(RUN, exe, false) {
+        glint_core::crash::note(format_args!("the helper for Win+E couldn't be let go: {error}"));
+    }
+    false
+}
+
 /// Says in the settings whether there can be a helper, and does what is chosen there.
 pub(crate) fn init(cx: &mut App) {
+    if packaged() {
+        win_e_is_elsewhere(cx);
+    }
     let choose = |on, window: &mut Window, cx: &mut App| {
-        let changed = cx.background_spawn(async move {
-            let exe = std::env::current_exe()?;
-            switch(RUN, &exe, on, || start(&exe))
-        });
+        let changed = cx.background_spawn(async move { choose(&std::env::current_exe()?, on) });
         window
             .spawn(cx, async move |cx| {
                 let done = changed.await;
@@ -179,16 +255,16 @@ pub(crate) fn init(cx: &mut App) {
 }
 
 /// Reads again whether Win+E is the app's, which decides if there can be a helper, and starts one that should be there:
-/// it ended when the key was given back. Only an installed copy has one, and a test build never: it runs from a folder
-/// that is cleared.
+/// it ended when the key was given back. Only a copy that stays where it is has one, and a test build never: it runs
+/// from a folder that is cleared.
 fn look(cx: &mut App) {
-    if !glint_core::installed_by_setup() || secondary::is_secondary() || cfg!(debug_assertions) {
+    if !crate::stays() || secondary::is_secondary() || cfg!(debug_assertions) {
         return;
     }
     cx.spawn(async move |cx| {
         let read = cx.background_spawn(async {
-            let offered = win_e::needs_glint_running() && verbs::win_e_opens_here();
-            let exe = std::env::current_exe().ok().filter(|exe| starts(RUN, exe));
+            let offered = packaged() || (win_e::needs_glint_running() && verbs::win_e_opens_here());
+            let exe = std::env::current_exe().ok().filter(|exe| wanted(exe));
             // A second one ends by itself.
             if let Some(exe) = exe.as_deref().filter(|_| offered)
                 && let Err(error) = start(exe)
@@ -199,7 +275,11 @@ fn look(cx: &mut App) {
         });
         let (offered, on) = read.await;
         cx.update(|cx| {
-            cx.set_global(WinE { offered, on });
+            cx.set_global(WinE {
+                offered,
+                on,
+                only_way: packaged(),
+            });
             cx.refresh_windows();
         });
     })
@@ -258,6 +338,19 @@ mod tests {
         assert!(starts(&run.0, exe));
         switch(&run.0, exe, false, || panic!("nothing starts when it is switched off")).unwrap();
         assert!(!starts(&run.0, exe));
+    }
+
+    #[test]
+    fn the_choice_stays_when_the_store_brings_a_new_version() {
+        let folder = |version: &str| {
+            PathBuf::from(format!(
+                r"C:\Program Files\WindowsApps\GFiles_{version}_x64__abc\GFiles.exe"
+            ))
+        };
+        let (old, new) = (folder("0.1.0.0"), folder("0.2.0.0"));
+        assert_eq!(command_in(&old, true), command_in(&new, true));
+        assert_eq!(command_in(&old, true), "\"GFiles.exe\" --win-e-helper");
+        assert_eq!(command_in(&old, false), format!("\"{}\" --win-e-helper", old.display()));
     }
 
     #[test]

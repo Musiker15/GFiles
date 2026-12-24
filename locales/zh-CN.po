@@ -10637,7 +10637,7 @@ msgid ""
 "Windows doesn't let apps from the Microsoft Store change File Explorer's "
 "settings. Glint's setup program, from glint.rafd.tech, can"
 msgstr ""
-"Windows 不允许来自 Microsoft Store 的应用更改文件资源管理器的设置。来自 glint.rafd.tech 的 Glint "
+"Windows 不允许来自 Microsoft Store 的应用更改文件资源管理器的设置。来自 github.com/Musiker15/GFiles 的 GFiles "
 "安装程序可以"
 
 #: crates/glint-views/src/components/settings/integration.rs

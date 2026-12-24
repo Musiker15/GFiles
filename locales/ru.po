@@ -11498,7 +11498,7 @@ msgid ""
 "settings. Glint's setup program, from glint.rafd.tech, can"
 msgstr ""
 "Windows не позволяет приложениям из Microsoft Store менять параметры "
-"Проводника. Это может программа установки Glint с glint.rafd.tech"
+"Проводника. Это может программа установки GFiles с github.com/Musiker15/GFiles"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Needs Glint installed with its setup program or Scoop"

@@ -11396,7 +11396,7 @@ msgid ""
 "settings. Glint's setup program, from glint.rafd.tech, can"
 msgstr ""
 "Windows nie pozwala aplikacjom ze sklepu Microsoft Store zmieniać ustawień "
-"Eksploratora plików. Instalator Glint ze strony glint.rafd.tech to potrafi"
+"Eksploratora plików. Instalator GFiles ze strony github.com/Musiker15/GFiles to potrafi"
 
 #: crates/glint-views/src/components/settings/integration.rs
 msgid "Needs Glint installed with its setup program or Scoop"

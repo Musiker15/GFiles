@@ -850,11 +850,17 @@ fn the_helper_for_win_e_is_offered_only_where_it_is_needed(cx: &mut TestAppConte
     assert!(!glint::has_id(&mut visual, control_id("win-e")));
     visual.update(|_, cx| {
         cx.set_global(WinEChoice {
-            choose: |on, _, cx| cx.set_global(WinE { offered: true, on }),
+            choose: |on, _, cx| {
+                cx.set_global(WinE {
+                    offered: true,
+                    on,
+                    ..WinE::default()
+                });
+            },
             look: |cx| {
                 cx.set_global(WinE {
                     offered: true,
-                    on: false,
+                    ..WinE::default()
                 });
             },
         });

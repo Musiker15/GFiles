@@ -59,7 +59,7 @@ pub(crate) fn close_or_hide(window: &mut Window, cx: &mut App, hide: impl FnOnce
         return closing::may_close(window, cx);
     }
     hide(cx);
-    tell_once(cx, glint_core::installed_by_setup());
+    tell_once(cx, crate::stays());
     false
 }
 
@@ -144,7 +144,7 @@ pub(crate) fn start(cx: &mut App, in_tray: bool) {
     apply(cx, in_tray, tray::set_tray);
     cx.observe_global::<state::UiState>(move |cx| apply(cx, in_tray, tray::set_tray))
         .detach();
-    follow_start_with_windows(cx, glint_core::installed_by_setup(), tray::set_start_with_windows);
+    follow_start_with_windows(cx, crate::stays(), tray::set_start_with_windows);
     quick::init(cx);
     quick::follow_key(cx, glint_core::portable::is_portable(), tray::set_hotkey);
 }
