@@ -1,0 +1,27 @@
+# Changelog
+
+What someone who uses GFiles notices, newest first. The notes of a release are its section here.
+
+## 0.1.0
+
+The first version of GFiles, a file manager for Windows 10 (1809 or later) and 11. It has the look and the habits of
+[Files](https://github.com/files-community/Files) v4.4 and runs on the engine of
+[Glint](https://github.com/shadijhade/glint), so a folder opens in milliseconds.
+
+- **The window of Files**: tabs in the title bar, sidebar, home page, info pane and status bar. Details, list, cards,
+  grid and columns are there as layouts, and one that suits what is in the folder.
+- **Panes and tabs**: up to six panes in a tab, tabs that you pull out into a window of their own, and everything open
+  again after a restart.
+- **Files' actions**, with their keys: create shortcuts, combine and flatten folders, hashes, signatures, compatibility
+  settings, owners and permissions.
+- **Git**: branches, commits, fetch, pull and push, and columns with the state of each file.
+- **From Glint**: folder sizes in the list, instant search over whole drives, search in files, a map of disk usage,
+  previews without the program for them, and archives that open like folders.
+- **Your own way**: keys, toolbar, sidebar, themes and a picture behind the window. The Shelf collects files that you
+  need again in a moment.
+- **In other programs**: GFiles can take over `Win+E`, opening folders, and the Open and Save dialogs. All three are off
+  until you turn them on.
+- **From Files**: tags, pinned folders and settings come along, with a look at what changes first and a way back.
+
+It comes as a setup program, which needs no administrator rights and keeps itself up to date, and as a zip that keeps its
+settings beside the program. Files and Glint can stay installed next to it.

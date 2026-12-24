@@ -219,11 +219,3 @@ search inside files, the disk usage map, Time Machine (a folder's earlier versio
 changes), Quick Look with text, code and archive previews, the command palette and hop mode, flat view,
 batch rename with patterns, compare files and panes, checksums and File X-Ray, clean up, marks and labels with
 comments, the copy queue and mounting disk images.
-
-## What Glint has and GFiles doesn't yet
-
-Glint's own window shows some things that ours doesn't:
-
-- An updater.
-- A portable copy that keeps its settings beside the program. The code came with Glint 0.27, but nobody has tried it with
-  GFiles, and there is no package for it.

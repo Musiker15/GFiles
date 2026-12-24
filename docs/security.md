@@ -16,4 +16,4 @@ The parts of GFiles worth a closer look:
 
 ## Privacy
 
-GFiles does not collect telemetry, analytics or personal data, and will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. It has no updater, so it doesn't look for updates either.
+GFiles does not collect telemetry, analytics or personal data, and will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it. The one thing it asks for by itself is whether there is a newer version: at the start and every hour it reads `latest.json` from this repository's releases on GitHub, which sees the address you ask from and the version you run. **Settings → Info** has the switch for installing updates by themselves. A build without an update key asks for nothing.

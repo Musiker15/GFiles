@@ -6,8 +6,9 @@ name: CI
 #   check     clippy with warnings denied, with and without the tests, and the tests of glint-model, glint-query, glint-num,
 #             glint-win, glint-core and glint-index
 #   ui-tests  the tests of glint-kit, glint-explorer, glint-views, glint-updater and glint-ui, and of the fg-* crates
-#   imports   a release build, then the check that it imports only what Windows 10 1809 has; not on a push, since it
-#             builds Glint.exe, which we don't ship, and takes a runner about 12 minutes
+#   installer a release build, the check that it imports only what Windows 10 1809 has, the setup program and the portable
+#             zip made of it, and the setup installed, brought up to date and taken off again; not on a push, as it is the
+#             same as what the pull request had
 #   docs      cargo doc with warnings denied, for every crate
 #   deny      cargo-deny (advisories, licenses, sources) and the third-party notices
 #   scripts   the tests of the scripts in scripts/ (signing, the Microsoft Store, translations, benchmarks)
@@ -127,8 +128,8 @@ jobs:
           cargo test -p glint-kit -p glint-explorer -p glint-views -p glint-updater -p glint-ui
           -p fg-theme -p fg-import -p fg-properties -p fg-views -p fg-shell -p fg-app --locked --no-fail-fast
 
-  imports:
-    name: Windows 10 imports
+  installer:
+    name: installer
     if: github.event_name != 'push'
     runs-on: windows-latest
     timeout-minutes: 120
@@ -155,11 +156,25 @@ jobs:
         with:
           workspaces: ". -> target/ui"
 
-      - name: Build Glint.exe and the instant search service
-        run: cargo build --release --locked -p glint -p glint-index
+      - name: Build GFiles.exe and the instant search service
+        run: cargo build --release --locked -p fg-app -p glint-index
 
       - name: Check imports against Windows 10 1809
         run: node scripts/check-imports.mjs
+
+      # So that a change that breaks the installer shows here and not on the day of a release. Nothing is signed or kept.
+      - name: Pack the installer and the portable zip
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          choco install nsis --no-progress -y
+          node scripts/gpui-installer.mjs --no-build
+          node scripts/portable.mjs target/ui/release/bundle/GFiles-setup.exe
+
+      # On this machine, which is thrown away: installed, brought up to date with the app open, and taken off again.
+      - name: Install it and take it off
+        shell: pwsh
+        run: ./scripts/test-installer.ps1 -Setup target/ui/release/bundle/GFiles-setup.exe
 
   docs:
     name: docs

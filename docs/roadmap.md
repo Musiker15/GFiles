@@ -51,11 +51,9 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 
 ### Stage 4: before the first release
 
-- An installer and an updater.
-- A portable copy. Its code is there, but there is no package and nobody has tried it.
-- A second copy installed with `-Target` takes over the Start menu entry, and uninstalling it clears the first one's
-  notification identity.
-- A copy that isn't installed says the switches need "GFiles' setup program or Scoop". It means the install script.
+- What is left for the first release is [below](#before-the-first-release).
+- A second copy that `scripts/install.ps1 -Target` put into another folder clears the first one's notification identity
+  when it is uninstalled. The first one writes it again at its next notification.
 
 ### Stage 5: beyond Files and Glint
 
@@ -116,7 +114,7 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3h | Themes you can make and pass on, a picture behind the window, Mica, Mica Alt and acrylic ([check](stage-3h-check.md)) | done |
 | 3i | GFiles in the Open and Save dialogs of other programs, quick search from any program, saved searches, a head and the README over a folder, the gallery's months, XYplorer's tags ([check](stage-3i-check.md)) | done |
 | 3j | Small gaps from the check notes: exported settings with the look, a way back from an import at any time, decimals in every language, searches for text in libraries, an extension that is asked about, and more ([check](stage-3j-check.md)) | done |
-| 4 | The first release: installer, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | next |
+| 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | prepared |
 | 5 | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles, extensions, and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | planned |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
@@ -125,14 +123,16 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
 
 - [ ] Replace all 31 pictures and recordings in `screenshots/`, which still show Glint, with ones of GFiles. The file
       names stay, because `docs/features.md` and `crates/glint/msix/listing.json` use them.
-- [ ] An installer.
-- [ ] An updater.
-- [ ] GFiles in winget and Scoop. `.github/workflows/packages.yml` already gives each published release to both, but
-      for Glint: the name of the installer, the package's id, the bucket `shadijhade/scoop-bucket` and
-      `scripts/package-manifests.mjs` have to become those of GFiles. It needs a Scoop bucket of our own and the
-      secrets `SCOOP_BUCKET_KEY` and `WINGET_TOKEN`. The installer comes first, because both packages install from it,
-      and so does the updater, whose `latest.json` the workflow checks. `release.yml` still releases from `master`.
-- [ ] Code signing.
-- [ ] Private vulnerability reporting.
+- [x] A setup program ([README](../crates/fg-app/installer/README.md)) and a [portable zip](portable.md).
+- [x] An updater ([how it works](architecture/updates.md)).
+- [ ] The update key. Until its public half is in `crates/fg-shell/src/updates.rs`, GFiles looks for no updates
+      ([how to make it](releasing.md#the-update-key)).
+- [ ] A public repository. Nobody can download an update, a winget package or a Scoop package from a private one.
+- [ ] GFiles in winget and Scoop. The workflow and the manifests are there (`.github/workflows/packages.yml`,
+      `scripts/packages.mjs`). It needs a Scoop bucket, `Musiker15/scoop-bucket`, and the secrets `SCOOP_BUCKET_KEY` and
+      `WINGET_TOKEN`.
+- [ ] Code signing. The workflow can do it with SignPath once its two secrets are set. Without it SmartScreen warns about
+      the setup.
+- [ ] Private vulnerability reporting, which GitHub has for public repositories only.
 - [ ] A ruleset for `main` that refuses direct pushes, so that every change comes in by a pull request with green
       checks.

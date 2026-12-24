@@ -4,7 +4,7 @@
 // build of your own, and for adding imports you've checked to scripts/windows10-imports.json.
 //
 // Usage: npm run check-imports [-- <program.exe> ...] [--update]
-//   <program.exe>  the programs to check (default: Glint.exe, glint-index.exe, rg.exe and fd.exe in
+//   <program.exe>  the programs to check (default: GFiles.exe, glint-index.exe, rg.exe and fd.exe in
 //                  <target>/release, the tools from crates/glint/binaries where the build hasn't put them there)
 //   --update       add every import that isn't listed yet to scripts/windows10-imports.json: only once you've
 //                  checked that Windows 10 1809 has each one. The DLLs known to be missing somewhere never go in.
@@ -22,13 +22,13 @@ const release = join(targetDir(), "release");
 const files = given.length
     ? given
     : [
-          join(release, "Glint.exe"),
+          join(release, "GFiles.exe"),
           join(release, "glint-index.exe"),
           ...["rg", "fd"].map((t) => [join(release, `${t}.exe`), join(root, "crates", "glint", "binaries", `${t}-x86_64-pc-windows-msvc.exe`)].find(existsSync) ?? join(release, `${t}.exe`)),
       ];
 const absent = files.filter((f) => !existsSync(f));
 if (absent.length) {
-    console.error(`✗ Not built: ${absent.join(", ")} (cargo build --release -p glint -p glint-index, or name the programs to check).`);
+    console.error(`✗ Not built: ${absent.join(", ")} (cargo build --release -p fg-app -p glint-index, or name the programs to check).`);
     process.exit(1);
 }
 

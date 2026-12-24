@@ -44,6 +44,10 @@ $Target = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPat
 
 # Every file an installed folder has, by its own list. Stops at a folder that isn't GFiles', or that has more in it.
 function Assert-OwnFolder([string]$Folder) {
+    # The setup program's copy has an entry in Windows' list of apps, which would lead nowhere.
+    if (Test-Path -LiteralPath (Join-Path $Folder 'uninstall.exe')) {
+        throw "The setup program installed the GFiles in $Folder. Take it off in Windows' settings first (Apps), or use -Target for another folder. Nothing was changed."
+    }
     $list = Join-Path $Folder $Mark
     if (-not (Test-Path -LiteralPath $list)) {
         throw "$Folder isn't a GFiles folder: it has no $Mark. Nothing was changed."
@@ -246,7 +250,7 @@ function Install-GFiles {
     }
     New-Item -ItemType Directory -Path $new -Force | Out-Null
     $about = [ordered]@{
-        version   = (Select-String -Path (Join-Path $Repo 'Cargo.toml') -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
+        version   = (Select-String -Path (Join-Path $Repo 'crates\fg-app\Cargo.toml') -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
         commit    = "$(git -C $Repo rev-parse HEAD)"
         changed   = [bool](git -C $Repo status --porcelain --untracked-files=no)
         installed = (Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')
@@ -274,8 +278,14 @@ function Install-GFiles {
         if ($helped) { Start-Process -FilePath (Join-Path $Target 'GFiles.exe') -ArgumentList '--win-e-helper' }
     }
     if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force }
-    New-AppShortcut $Shortcut (Join-Path $Target 'GFiles.exe')
-    Write-Host "GFiles $($about.version) ($($about.commit.Substring(0, 8))) is in $Target and in the Start menu."
+    # One entry in the Start menu: a second copy leaves it to the one that is there.
+    $opens = Get-ShortcutTarget $Shortcut
+    $exe = Join-Path $Target 'GFiles.exe'
+    if ($opens -and $opens -ne $exe -and (Test-Path -LiteralPath $opens)) {
+        Write-Host "The Start menu still opens $opens."
+    }
+    else { New-AppShortcut $Shortcut $exe }
+    Write-Host "GFiles $($about.version) ($($about.commit.Substring(0, 8))) is in $Target."
     Write-Host 'Win+E, opening folders and starting with Windows are off until you turn them on in its settings.'
 }
 

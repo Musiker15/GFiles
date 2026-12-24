@@ -52,17 +52,17 @@ Turning the options off puts the previous default back (unless something else ha
 
 The entries run the exe where it is, so a copy that moved or was deleted would leave File Explorer unable to open folders. To prevent that:
 
--   **Only an installed copy can turn them on**: one that `scripts/install.ps1` put there, whose folder then holds `GFiles.install.json`. In any other copy, a dev build for example, the switches are greyed out. There is no setup program and no Scoop manifest yet.
--   **The uninstaller removes them.** `scripts/install.ps1 -Uninstall` runs `GFiles.exe --remove-integration`, which takes the entries out if they run the copy being uninstalled, puts back what Win+E and folders opened with before, takes out *Start with Windows* and ends with 0. When it ends with 1, something was left, and the script doesn't delete GFiles, so it stays where the entries run it.
+-   **Only an installed copy can turn them on**: one that the setup program, Scoop or `scripts/install.ps1` put there. The setup and the script leave `GFiles.install.json` in the folder. In any other copy, a dev build or a [portable one](portable.md), the switches are greyed out.
+-   **The uninstaller removes them.** Each of the three runs `GFiles.exe --remove-integration`, which takes the entries out if they run the copy being uninstalled, puts back what Win+E and folders opened with before, takes out *Start with Windows* and ends with 0. When it ends with 1, something was left. The script and Scoop then don't delete GFiles, so it stays where the entries run it, and the setup's uninstaller asks whether to go on.
 -   **Every start checks them.** If they run an exe that's gone, the installed copy points them at itself, and any other copy removes them. Win+E counts when its command runs a `GFiles.exe`.
 
 ## Where it is in the code
 
 -   `crates/glint-explorer/src/platform/launch.rs`: sorting the command line out, handing what GFiles can't open to File Explorer, and later launches (a named mutex decides which copy is first; a later copy sends its folders to the first one's hidden message window as `WM_COPYDATA`, which lets the window come to the front without pressing keys for it).
 -   `crates/fg-shell/src/launches.rs`: what GFiles does with a later launch.
--   `crates/glint-core/src/verbs.rs`: the registry entries, their tests (on a scratch key, compared before and after), and the check at start. It can also tell a copy installed with Scoop, which GFiles has no use for yet.
+-   `crates/glint-core/src/verbs.rs`: the registry entries, their tests (on a scratch key, compared before and after), and the check at start. It can also tell a copy installed with Scoop.
 -   `crates/glint-core/src/win_e.rs`: when a running GFiles takes Win+E itself, following the registry entry.
--   `crates/fg-shell/src/integration.rs`: `--remove-integration`, which `scripts/install.ps1` calls.
+-   `crates/fg-shell/src/integration.rs`: `--remove-integration`, which every uninstaller calls.
 -   `crates/glint-explorer/src/explorer/requested.rs`: `open_requested` puts the folders in tabs. `crates/glint-views/src/components/settings/integration.rs`: the three switches.
 
 ## Trying it without touching your GFiles
