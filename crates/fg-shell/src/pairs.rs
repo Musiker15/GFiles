@@ -47,7 +47,7 @@ pub(crate) fn split(axis: Axis, window: &Window, cx: &mut App) {
     if !has_room(window) {
         return;
     }
-    let size = window.viewport_size();
+    let room = window.viewport_size();
     explorer::explorer(cx).update(cx, |e, cx| {
         let (way, how, side) = match axis {
             Axis::Horizontal => (mosaic::Axis::Row, Arrangement::Columns, Side::End),
@@ -66,7 +66,7 @@ pub(crate) fn split(axis: Axis, window: &Window, cx: &mut App) {
         }
         let spot = Spot::Beside(e.active_pane(), side);
         // One more than there is room for would be a tab of its own, which nobody asked for.
-        if panes.len() < MOST && has_room_for(mosaic, &spot, size) {
+        if panes.len() < MOST && has_room_for(mosaic, &spot, room) {
             e.tile_folder(e.current_location().clone(), &spot, cx);
         }
     });

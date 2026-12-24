@@ -97,6 +97,10 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
             .into(),
         ),
         filter_bar: true,
+        tab_actions: false,
+        status_center: false,
+        two_panes: true,
+        panes_over: true,
     };
     visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);

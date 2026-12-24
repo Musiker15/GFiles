@@ -101,7 +101,7 @@ fn laid(
         seams.push(at(seam_at.rect).child(one_seam(nth, seam_at, &room, on, window, cx)));
     }
     let (dragged, released) = (on.clone(), on.clone());
-    let moved = room.clone();
+    let moved = room;
     div()
         .id("fg-split")
         .relative()
@@ -112,7 +112,7 @@ fn laid(
                 mosaic::Axis::Row => event.event.position.x,
                 mosaic::Axis::Column => event.event.position.y,
             };
-            let (to, room) = (to.into(), moved.clone());
+            let (to, room) = (to.into(), moved);
             dragged(SeamEvent::Dragged { seam, to, room }, window, cx);
         })
         .on_drop(move |_: &SeamDrag, window, cx| released(SeamEvent::Released, window, cx))
@@ -139,7 +139,7 @@ fn one_seam(
         ("fg-seam", nth).into()
     };
     let (keyed, evened) = (on.clone(), on.clone());
-    let (at, room, even) = (at.clone(), room.clone(), at.seam.clone());
+    let (at, room, even) = (at.clone(), *room, at.seam.clone());
     seam(id, t!("Resize the panes"), axis, window, cx)
         .on_drag(SeamDrag(at.clone()), |_, _, _, cx| cx.new(|_| NoGhost))
         .on_click(move |event, window, cx| {
@@ -155,7 +155,7 @@ fn one_seam(
             cx.stop_propagation();
             // Away from the first pane is to the left where the text runs from the right.
             let by = if room.rtl && axis == Axis::Horizontal { -by } else { by };
-            let (seam, room) = (at.seam.clone(), room.clone());
+            let (seam, room) = (at.seam.clone(), room);
             let to = at.middle() + f32::from(by);
             keyed(SeamEvent::Dragged { seam, to, room }, window, cx);
             keyed(SeamEvent::Released, window, cx);

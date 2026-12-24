@@ -12,7 +12,6 @@ pub const ALSO: &[(&str, &str)] = &[
     ("CopyPathWithQuotes", "CopyItemPathWithQuotes"),
     ("OpenParentFolder", "OpenFileLocation"),
     ("OpenInNewPane", "OpenInOtherPane"),
-    ("OpenCurrentFolderInOtherPane", "OpenInOtherPane"),
     ("ToggleDetailsPane", "ToggleInfoPane"),
     ("TogglePreviewPane", "ToggleInfoPane"),
     ("UnpinFolderFromSidebar", "PinFolderToSidebar"),

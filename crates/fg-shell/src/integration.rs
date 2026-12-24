@@ -1,7 +1,7 @@
 //! What Windows runs GFiles for, taken out again: `GFiles --remove-integration`, which scripts/install.ps1 calls before it
 //! deletes the app.
 
-use crate::{IDENTIFIER, NAME};
+use crate::{IDENTIFIER, NAME, win_e};
 use glint_win::registry;
 use std::path::Path;
 
@@ -20,8 +20,9 @@ pub fn remove_integration() -> Result<(), String> {
     let entries = glint_core::verbs::take_out().map_err(|error| error.to_string());
     let exe = std::env::current_exe().map_err(|error| error.to_string())?;
     let rest = forget(RUN, SENDERS, &exe).map_err(|error| error.to_string());
+    let helper = win_e::remove(&exe).map_err(|error| error.to_string());
     glint_win::shell::associations_changed();
-    entries.and(rest)
+    entries.and(rest).and(helper)
 }
 
 /// Deletes the value under `run` that starts `exe`, and the app's name under `senders`.

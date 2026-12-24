@@ -81,6 +81,20 @@ const WORDS: &[(&str, &str)] = &[
     ("toolbar", "show toolbar command bar buttons hide"),
     ("status-bar", "show status bar bottom items count hide"),
     (
+        "tab-actions",
+        "show the button for tab actions title bar panes window menu hide",
+    ),
+    (
+        "status-center",
+        "button for running operations status center copy progress always",
+    ),
+    (
+        "win-e",
+        "win+e opens gfiles even when it isn't running windows key helper explorer",
+    ),
+    ("two-panes", "two panes in new tabs dual pane split second always"),
+    ("panes-over", "second pane beside under horizontal vertical arrangement"),
+    (
         "one-layout",
         "sync layout and sorting preferences across folders each own view same per folder",
     ),

@@ -2,6 +2,7 @@
 //! navigation toolbar, and under them the sidebar beside the page, which is a card with the command bar over it.
 
 use crate::basket;
+use crate::compact;
 use crate::git::{self, Hub};
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
@@ -407,7 +408,11 @@ impl FilesWindow {
 
     fn page(&self, p: &FilesPalette, wide: bool, cx: &App) -> impl IntoElement {
         let home = Self::shows_home(cx);
-        let beside = if self.sidebar_shown { BY_SIDEBAR } else { BY_WINDOW };
+        let beside = if self.sidebar_shown && !compact::is_on() {
+            BY_SIDEBAR
+        } else {
+            BY_WINDOW
+        };
         let rtl = i18n::is_rtl();
         let shown = pairs::shown(wide, cx);
         let split = shown.count() > 1;
@@ -432,7 +437,7 @@ impl FilesWindow {
                     page.pl(beside).pr(BY_WINDOW)
                 }
             })
-            .when(!home && choices(cx).toolbar, |page| {
+            .when(!home && choices(cx).toolbar && !compact::is_on(), |page| {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.commands.clone()))
             })
             .when(!home && choices(cx).filter_bar, |page| {
@@ -481,7 +486,9 @@ impl Render for FilesWindow {
                     .min_h_0()
                     .items_stretch()
                     .bg(p.mica_layer)
-                    .when(self.sidebar_shown, |body| body.child(self.sidebar.clone()))
+                    .when(self.sidebar_shown && !compact::is_on(), |body| {
+                        body.child(self.sidebar.clone())
+                    })
                     .child(self.page(&p, pairs::has_room(window), cx)),
             )
             // Over the page: the copy queue, while it has jobs.

@@ -2,6 +2,7 @@
 //! Glint has most of the settings; it draws its sections itself (`SettingsView::section`), and each is on one of the
 //! pages here. Measures are Files v4.4's (`Views/Settings/SettingsPage.xaml`).
 
+mod advanced;
 mod appearance;
 mod commands;
 mod dev_tools;
@@ -13,6 +14,7 @@ mod mark;
 mod nav;
 mod rows;
 
+pub use advanced::{WinE, WinEChoice};
 pub use dev_tools::{DevTools, editor};
 #[cfg(test)]
 pub(crate) use find::words_for;
@@ -190,6 +192,7 @@ impl SettingsPage {
             Self::Layout => layout::rows(cx),
             Self::Folders => folders::rows(cx),
             Self::DevTools => dev_tools::rows(cx),
+            Self::Advanced => advanced::rows(cx),
             _ => Vec::new(),
         }
     }

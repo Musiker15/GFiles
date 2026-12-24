@@ -212,6 +212,26 @@ fn start_folder(cx: &App) -> Row {
     .fixed(!choices(cx).start_pages.is_empty())
 }
 
+/// Whether a new tab has two panes, and where the second one is.
+fn new_tabs(cx: &App) -> Row {
+    let now = choices(cx);
+    rows::switch("two-panes", t!("Two panes in new tabs"), now.two_panes, |on, cx| {
+        choices::change(cx, |choices| choices.two_panes = on);
+    })
+    .hint(t!("In a window with room for them"))
+    .sign(IconName::Columns2)
+    .over(vec![
+        rows::choice(
+            "panes-over",
+            t!("Second pane"),
+            &now.panes_over,
+            vec![(false, t!("Beside the first one")), (true, t!("Under the first one"))],
+            |over, cx| choices::change(cx, |choices| choices.panes_over = over),
+        )
+        .fixed(!now.two_panes),
+    ])
+}
+
 /// A switch for each of `all` that isn't in `hidden`.
 fn parts(
     prefix: &str,
@@ -327,6 +347,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         language(cx),
         start(cx),
         start_folder(cx),
+        new_tabs(cx),
         rows::expander("widgets", t!("Widgets"), widgets)
             .hint(t!("What the home page shows"))
             .sign(IconName::LayoutDashboard),

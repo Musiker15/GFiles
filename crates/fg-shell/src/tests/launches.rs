@@ -99,3 +99,32 @@ fn a_secondary_window_asks_the_main_one_for_settings(cx: &mut TestAppContext) {
     assert_eq!(asked.try_recv(), Ok(Some("tools".to_string())));
     assert!(!testing::has_id(&mut visual, "fg-settings"));
 }
+
+#[gpui_kit::test]
+fn a_start_that_comes_too_early_is_answered_after_the_first_folders(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let tabs = |visual: &mut VisualTestContext| read(visual, |e| e.panes()[0].tabs.len());
+    let asked = LaunchEvent::Open(vec![target("C:\\x\\docs", None)]);
+    TestAppContext::update(&visual, |cx| {
+        launches::wait(cx);
+        launches::heard(asked.clone(), cx);
+        launches::heard(asked.clone(), cx);
+    });
+    frame(&mut visual);
+    assert_eq!(
+        (shown(&mut visual).as_str(), tabs(&mut visual)),
+        ("C:\\x", 1),
+        "not yet"
+    );
+    TestAppContext::update(&visual, launches::answer_waiting);
+    frame(&mut visual);
+    assert_eq!(shown(&mut visual), "C:\\x\\docs");
+    let before = tabs(&mut visual);
+    TestAppContext::update(&visual, |cx| {
+        launches::answer_waiting(cx);
+        launches::heard(asked, cx);
+    });
+    frame(&mut visual);
+    assert!(tabs(&mut visual) >= before, "at once from now on");
+}

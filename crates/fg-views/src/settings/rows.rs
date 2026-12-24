@@ -114,6 +114,16 @@ pub(super) fn switch(
     Row::with(key, label, Some(Control::Switch { on, set }))
 }
 
+/// [`switch`] for what takes a while, or can fail, and says so in the window.
+pub(super) fn switch_in(
+    key: impl Into<String>,
+    label: SharedString,
+    on: bool,
+    set: impl Fn(bool, &mut Window, &mut App) + 'static,
+) -> Row {
+    Row::with(key, label, Some(Control::Switch { on, set: Rc::new(set) }))
+}
+
 /// A switch for something in Glint's settings, read and written by `field`.
 pub(super) fn flag(key: &'static str, label: SharedString, field: fn(&mut Settings) -> &mut bool, cx: &App) -> Row {
     let on = *field(&mut state::settings(cx).clone());

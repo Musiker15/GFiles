@@ -136,6 +136,10 @@ fn each_setting_goes_where_the_table_says() {
         ),
         ("ShowToolbar", json!(false), Look, Set::Toolbar(false)),
         ("ShowFilterHeader", json!(true), Look, Set::FilterBar(true)),
+        ("ShowTabActions", json!(false), Look, Set::TabActions(false)),
+        ("StatusCenterVisibility", json!(1), Look, Set::StatusCenter(false)),
+        ("AlwaysOpenDualPaneInNewTab", json!(true), Start, Set::TwoPanes(true)),
+        ("ShellPaneArrangementOption", json!(1), Start, Set::PanesOver(true)),
         (
             "ActionsV2",
             json!([{ "CommandCode": "CutItem", "CommandParameter": null, "KeyBinding": "Ctrl+F8" }]),

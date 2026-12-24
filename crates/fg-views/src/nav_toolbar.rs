@@ -2,6 +2,7 @@
 //! address bar (crumbs, typed paths, search) drawn as Files' pill. Measures are Files v4.4's
 //! (`UserControls/NavigationToolbar.xaml`, `Files.App.Controls/Omnibar/Omnibar.xaml`).
 
+use crate::choices::{Chosen, choices};
 use crate::hop;
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer;
@@ -50,7 +51,7 @@ pub struct NavToolbar {
     address: Entity<AddressBar>,
     /// How the copy queue is getting on, while it has anything to show.
     queue: Option<Progress>,
-    _subscriptions: [Subscription; 2],
+    _subscriptions: [Subscription; 3],
 }
 
 impl EventEmitter<NavToolbarEvent> for NavToolbar {}
@@ -71,6 +72,7 @@ impl NavToolbar {
         let explorer = explorer::explorer(cx);
         let subscriptions = [
             cx.observe(&explorer, |_, _, cx| cx.notify()),
+            cx.observe_global::<Chosen>(|_, cx| cx.notify()),
             cx.subscribe(&address, |_, _, event: &AddressBarEvent, cx| {
                 cx.emit(NavToolbarEvent::Address(event.clone()));
             }),
@@ -204,6 +206,13 @@ impl Render for NavToolbar {
                     .min_w_0()
                     .child(self.address.clone()),
             )
-            .children(self.queue.map(|queue| Self::status_button(queue, &p, cx)))
+            .children(match self.queue {
+                Some(queue) => Some(Self::status_button(queue, &p, cx)),
+                None => choices(cx).status_center.then(|| {
+                    let says = t!("Nothing is being copied, moved or deleted");
+                    let button = Self::button("fg-status-center", IconName::Copy, says.clone());
+                    hop::button(button, says, false, |_, _, _| {})
+                }),
+            })
     }
 }

@@ -7,7 +7,7 @@ use fg_views::settings;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
 use glint_model::columns::{ColumnId, offered};
-use glint_model::entries::{Folders, SortKey};
+use glint_model::entries::{Folders, Sort, SortKey};
 use glint_model::format::plural_sentence;
 use glint_model::grid::TILE_SIZES;
 use glint_model::groups::{DateUnit, GROUP_BYS, GroupBy};
@@ -97,6 +97,10 @@ pub(crate) fn name(set: &Set) -> SharedString {
         Set::ToolbarItems(_) => t!("Buttons in the toolbar"),
         Set::Keys(_) => t!("Keyboard shortcuts"),
         Set::FilterBar(_) => t!("Filter bar"),
+        Set::TabActions(_) => t!("Tab actions button"),
+        Set::StatusCenter(_) => t!("Button for running operations"),
+        Set::TwoPanes(_) => t!("Two panes in new tabs"),
+        Set::PanesOver(_) => t!("Second pane"),
         Set::RowSize(_) => t!("Size of the rows"),
         Set::InfoPane(_) => t!("Info pane"),
         Set::Hidden(_) => t!("Show hidden items"),
@@ -166,6 +170,33 @@ fn changed_keys(count: usize) -> SharedString {
     plural_sentence(count, "{n} command changed", "{n} commands changed", &[]).into()
 }
 
+/// The column a list is sorted by, and which way.
+fn sorted_by(sort: Sort) -> SharedString {
+    let by = match sort.key {
+        SortKey::Name => t!("Name"),
+        SortKey::Property(prop) => column(ColumnId::Property(prop)),
+        key => {
+            let id = offered(false).into_iter().find(|id| id.def().sort == key);
+            id.map(column).unwrap_or_default()
+        }
+    };
+    if sort.desc {
+        t!("{column}, descending", column = by)
+    } else {
+        t!("{column}, ascending", column = by)
+    }
+}
+
+/// When the button for running operations is there, and where the second pane.
+fn place_of(set: &Set) -> SharedString {
+    match set {
+        Set::StatusCenter(true) => t!("Always"),
+        Set::StatusCenter(_) => t!("While something runs"),
+        Set::PanesOver(true) => t!("Under the first one"),
+        _ => t!("Beside the first one"),
+    }
+}
+
 /// How many buttons the toolbar has.
 fn buttons(items: Option<&Toolbar>) -> SharedString {
     let Some(items) = items else { return t!("Default") };
@@ -189,21 +220,7 @@ pub(crate) fn value(set: &Set) -> SharedString {
             let name = first_layouts().into_iter().find(|(own, _)| own == layout);
             name.map(|(_, name)| name).unwrap_or_default()
         }
-        Set::Sort(sort) => {
-            let by = match sort.key {
-                SortKey::Name => t!("Name"),
-                SortKey::Property(prop) => column(ColumnId::Property(prop)),
-                key => {
-                    let id = offered(false).into_iter().find(|id| id.def().sort == key);
-                    id.map(column).unwrap_or_default()
-                }
-            };
-            if sort.desc {
-                t!("{column}, descending", column = by)
-            } else {
-                t!("{column}, ascending", column = by)
-            }
-        }
+        Set::Sort(sort) => sorted_by(*sort),
         Set::GroupBy(by) => {
             let option = GROUP_BYS.iter().find(|option| option.by == *by);
             match by {
@@ -260,7 +277,10 @@ pub(crate) fn value(set: &Set) -> SharedString {
         }
         Set::Keys(keys) => changed_keys(keys.len()),
         Set::ToolbarItems(items) => buttons(items.as_ref()),
+        Set::StatusCenter(_) | Set::PanesOver(_) => place_of(set),
         Set::FilterBar(is)
+        | Set::TabActions(is)
+        | Set::TwoPanes(is)
         | Set::Toolbar(is)
         | Set::StatusBar(is)
         | Set::InfoPane(is)
@@ -291,7 +311,6 @@ fn theirs(key: &str) -> Option<SharedString> {
             t!("What opens at the start")
         }
         "OpenTabInExistingInstance" => t!("Open folders from other apps in a tab"),
-        "AlwaysOpenDualPaneInNewTab" | "ShellPaneArrangementOption" => t!("Dual pane"),
         "ReverseTabScrollDirection" => t!("Scroll direction over the tabs"),
         "EnableNaturalLanguageSearch" => t!("Search in natural language"),
         "ConflictsResolveOption" => t!("What happens when a name is taken"),
@@ -304,7 +323,6 @@ fn theirs(key: &str) -> Option<SharedString> {
         "ShowBackgroundRunningNotification" => t!("Notice that the app keeps running"),
         "IDEPath" => t!("Code editor for folders"),
         "ActionsV2" => t!("Keyboard shortcuts"),
-        "ShowTabActions" | "StatusCenterVisibility" => t!("Buttons in the title bar"),
         "CustomToolbarItems" => t!("Buttons in the toolbar"),
         _ if key.starts_with("AppThemeBackgroundImage") => t!("Background image"),
         _ if key.starts_with("AppTheme") => t!("Colors of the window"),
