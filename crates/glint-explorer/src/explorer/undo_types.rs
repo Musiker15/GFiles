@@ -4,6 +4,7 @@
 use super::errors::UndoError;
 use super::ops_types::{Confirmation, Deleting, FileOp, MoveItem, Taken};
 use glint_core::marks::apply::TakenBack;
+use glint_core::shift::Shift;
 use glint_model::marks::{Label, Marks};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -90,6 +91,8 @@ pub enum UndoAction {
     /// can swap names that a plain rename cannot. Not a file operation of Windows' file engine: see
     /// [`UndoAction::runs`].
     RenameBatch(Vec<BatchPair>),
+    /// Items moved by their names alone, with the folders made and removed for it, taken back the same way.
+    Shift(Shift),
     /// Links made by Paste as link taken away again: only the links go, never what they point to (junctions are
     /// removed as links, see `glint_core::links`). Not Windows' file engine: it would recycle, and a junction in
     /// the Recycle Bin is not a promise Glint can keep.
@@ -122,6 +125,8 @@ pub enum UndoRun {
     File(FileOp),
     /// Through glint-core's batch renamer.
     RenameBatch(Vec<BatchPair>),
+    /// By their names alone (glint-core's `shift`).
+    Shift(Shift),
     /// Through glint-core's `undo_links`.
     RemoveLinks(Vec<PathBuf>),
     /// Through glint-core's `marks_put`.
@@ -143,6 +148,7 @@ impl UndoAction {
         match self {
             UndoAction::Sequence(actions) => actions.iter().rev().flat_map(UndoAction::runs).collect(),
             UndoAction::RenameBatch(pairs) => vec![UndoRun::RenameBatch(pairs.clone())],
+            UndoAction::Shift(shift) => vec![UndoRun::Shift(shift.clone())],
             UndoAction::RemoveLinks(paths) => vec![UndoRun::RemoveLinks(paths.clone())],
             UndoAction::Marks(items) => vec![UndoRun::Marks(items.clone())],
             UndoAction::Import(journal) => vec![UndoRun::Import(journal.clone())],
@@ -175,6 +181,7 @@ impl UndoAction {
         match self {
             UndoAction::Sequence(_)
             | UndoAction::RenameBatch(_)
+            | UndoAction::Shift(_)
             | UndoAction::RemoveLinks(_)
             | UndoAction::Marks(_)
             | UndoAction::Import(_)
@@ -239,6 +246,8 @@ pub trait UndoRunner: Send + Sync {
     fn rename_batch(&self, pairs: Vec<BatchPair>) -> UndoFut<Result<(), UndoError>>;
     /// Removes links Paste as link made, and only the links (`glint_core::links::undo_links`).
     fn remove_links(&self, paths: Vec<PathBuf>) -> UndoFut<Result<(), UndoError>>;
+    /// The marks each of these items has now, in their order (glint-core's `marks_read`).
+    fn read_marks(&self, paths: Vec<String>) -> UndoFut<Result<Vec<Marks>, UndoError>>;
     /// Puts these marks back on these items (glint-core's `marks_put`).
     fn put_marks(&self, items: Vec<(String, Marks)>) -> UndoFut<Result<(), UndoError>>;
     /// Takes back the import with this journal (glint-core's `import_take_back`), saying what became of its items.
@@ -313,6 +322,20 @@ impl UndoRunner for FakeUndoRunner {
         }
         let answer = self.failure().map_or(Ok(()), Err);
         Box::pin(async move { answer })
+    }
+
+    fn read_marks(&self, paths: Vec<String>) -> UndoFut<Result<Vec<Marks>, UndoError>> {
+        // What was put last on each, as a real one would say.
+        let put = self.marks.lock().map(|put| put.clone()).unwrap_or_default();
+        let of = |path: &String| {
+            put.iter()
+                .flatten()
+                .rev()
+                .find(|(own, _)| own == path)
+                .map(|own| own.1.clone())
+        };
+        let marks = paths.iter().map(|path| of(path).unwrap_or_default()).collect();
+        Box::pin(async move { Ok(marks) })
     }
 
     fn put_marks(&self, items: Vec<(String, Marks)>) -> UndoFut<Result<(), UndoError>> {

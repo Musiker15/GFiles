@@ -312,7 +312,7 @@ fn packing_and_unpacking(cx: &mut TestAppContext) {
     });
     let path = PathBuf::from("C:\\z\\old.zip");
     run(&mut visual, MenuEvent::ExtractHere { path });
-    assert_eq!(disk.extractions().len(), 1);
+    assert_eq!(disk.extracted_to().len(), 1);
 }
 
 #[gpui_kit::test]

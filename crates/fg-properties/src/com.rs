@@ -11,7 +11,7 @@ use windows::core::PWSTR;
 /// # Errors
 ///
 /// When the thread can't be made, or `work` fails.
-pub(crate) fn in_sta<T: Send>(work: impl FnOnce() -> io::Result<T> + Send) -> io::Result<T> {
+pub fn in_sta<T: Send>(work: impl FnOnce() -> io::Result<T> + Send) -> io::Result<T> {
     std::thread::scope(|threads| {
         let working = std::thread::Builder::new()
             .name("shell".into())
@@ -26,7 +26,8 @@ pub(crate) fn in_sta<T: Send>(work: impl FnOnce() -> io::Result<T> + Send) -> io
 }
 
 /// `error` as Windows' own calls give it: an object says "sharing violation" by another number than `CreateFileW`.
-pub(crate) fn os_error(error: windows::core::Error) -> io::Error {
+#[must_use]
+pub fn os_error(error: windows::core::Error) -> io::Error {
     /// The part of an `HRESULT` that says it holds a code of Windows' own calls.
     const WIN32: u32 = 0x8007;
     let code = error.code().0.cast_unsigned();

@@ -187,6 +187,7 @@
             "CreateDXGIFactory2"
         ],
         "gdi32.dll": [
+            "AddFontResourceW",
             "CreateBitmap",
             "CreateCompatibleDC",
             "CreateDIBSection",

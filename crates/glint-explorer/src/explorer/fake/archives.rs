@@ -1,7 +1,7 @@
 //! Archives, disk images and previous versions on the fake disk.
 
 use super::{ArchiveFake, FakeDisk, StageCall, State, core_error, key};
-use crate::explorer::archive_types::{OpenHow, ProgressSink, StageProgress};
+use crate::explorer::archive_types::{ExtractTo, OpenHow, ProgressSink, StageProgress};
 use crate::explorer::errors::ArchiveError;
 use crate::explorer::source::CompressRequest;
 use glint_model::entries::{FileEntry, InArchive, attr};
@@ -124,6 +124,21 @@ impl FakeDisk {
     #[must_use]
     pub fn extractions(&self) -> Vec<(PathBuf, String)> {
         self.state.borrow().arch.extractions.clone()
+    }
+
+    /// Every extraction into a folder asked for.
+    #[must_use]
+    pub fn extracted_to(&self) -> Vec<(PathBuf, ExtractTo)> {
+        self.state.borrow().arch.extracted_to.clone()
+    }
+
+    /// Has `inside` want a password in the archive at `path`, or nothing any more.
+    pub fn lock_archive(&self, path: &str, inside: Option<&str>) {
+        let locked = &mut self.state.borrow_mut().arch.locked;
+        match inside {
+            Some(inside) => locked.insert(key(path), inside.to_owned()),
+            None => locked.remove(&key(path)),
+        };
     }
 
     /// The lanes whose staging was asked to stop and hasn't stopped yet.

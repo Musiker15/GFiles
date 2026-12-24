@@ -843,6 +843,90 @@ fn extracts_here_next_to_the_archive() {
     assert!(matches!(error, Failure::Damaged(_)), "{error}");
 }
 
+/// Extracts the archive `path` as `to` says, in a lane of its own: tests run side by side.
+///
+/// # Errors
+///
+/// Those of `archive_extract_to`.
+fn extract_to(path: &Path, to: ExtractTo) -> Result<Staged, Error> {
+    crate::host::async_runtime::block_on(archive_extract_to(text(path), to, text(path), Channel::new(|_| Ok(()))))
+}
+
+/// The names in `folder`, sorted.
+fn names_in(folder: &Path) -> Vec<String> {
+    let mut names: Vec<String> = fs::read_dir(folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().file_name().into_string().unwrap())
+        .collect();
+    names.sort();
+    names
+}
+
+#[test]
+fn extracts_right_into_a_folder_beside_what_it_has() {
+    let dir = scratch("into");
+    let tar = dir.join("two.tar");
+    fs::write(&tar, write_tar(&[("a.txt", b"new"), ("sub/b.txt", b"bee")])).unwrap();
+    // The folder is made, with those above it.
+    let into = dir.join("x").join("y");
+    let made = extract_to(&tar, ExtractTo::Into(into.clone())).unwrap();
+    assert_eq!(Path::new(&made.folder), into);
+    assert_eq!(made.paths, [text(&into.join("sub")), text(&into.join("a.txt"))]);
+    assert_eq!(names_in(&into), ["a.txt", "sub"]);
+    // What is there stays, and what comes is numbered.
+    fs::write(into.join("a.txt"), b"old").unwrap();
+    let made = extract_to(&tar, ExtractTo::Into(into.clone())).unwrap();
+    assert_eq!(made.paths, [text(&into.join("sub (2)")), text(&into.join("a (2).txt"))]);
+    assert_eq!(fs::read(into.join("a.txt")).unwrap(), b"old");
+    assert_eq!(fs::read(into.join("a (2).txt")).unwrap(), b"new");
+    assert_eq!(names_in(&into), ["a (2).txt", "a.txt", "sub", "sub (2)"]);
+}
+
+#[test]
+fn one_item_at_the_top_comes_out_by_itself_and_several_in_a_folder() {
+    let dir = scratch("smart");
+    let archive = |name: &str, files: &[(&str, &[u8])]| {
+        let path = dir.join(name);
+        fs::write(&path, write_tar(files)).unwrap();
+        path
+    };
+    let out = dir.join("out");
+    fs::create_dir(&out).unwrap();
+    let smart = |path: &Path| extract_to(path, ExtractTo::Smart(out.clone())).unwrap().paths;
+    // A folder that is called like the archive, and keeps its name.
+    let folder = archive("photos.tar", &[("photos/a.jpg", b"a"), ("photos/b.jpg", b"b")]);
+    assert_eq!(smart(&folder), [text(&out.join("photos"))]);
+    assert_eq!(names_in(&out.join("photos")), ["a.jpg", "b.jpg"]);
+    let file = archive("one.tar", &[("note.txt", b"n")]);
+    assert_eq!(smart(&file), [text(&out.join("note.txt"))]);
+    let several = archive("two.tar", &[("a.txt", b"a"), ("b.txt", b"b")]);
+    assert_eq!(smart(&several), [text(&out.join("two"))]);
+    assert_eq!(names_in(&out.join("two")), ["a.txt", "b.txt"]);
+    assert_eq!(names_in(&out), ["note.txt", "photos", "two"]);
+}
+
+#[test]
+fn an_archive_that_needs_a_password_says_where_and_leaves_nothing_until_it_has_it() {
+    let dir = scratch("locked");
+    let asks = |path: &Path| crate::host::async_runtime::block_on(archive_wants_password(text(path)));
+    let open = dir.join("open.tar");
+    fs::write(&open, write_tar(&[("a.txt", b"a")])).unwrap();
+    assert_eq!(asks(&open), None);
+    for name in ["aes.zip", "encrypted-list.7z"] {
+        let archive = PathBuf::from(fixture(name, &dir));
+        let into = dir.join(name).with_extension("out");
+        assert!(extract_to(&archive, ExtractTo::Into(into.clone())).is_err(), "{name}");
+        assert!(!into.exists(), "{name}");
+        let at = asks(&archive).unwrap();
+        crate::host::async_runtime::block_on(archive_unlock(at, "secret".into())).unwrap();
+        assert_eq!(asks(&archive), None, "{name}");
+        assert!(
+            !extract_to(&archive, ExtractTo::Into(into)).unwrap().paths.is_empty(),
+            "{name}"
+        );
+    }
+}
+
 /// A tar.zst of a 128 MB file of zeros, in about 4 KB: a frame of the tar header as a raw block, then
 /// a thousand RLE blocks of 128 KB each (one stored byte apiece), made by hand rather than by
 /// compressing 128 MB.

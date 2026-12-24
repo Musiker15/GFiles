@@ -27,6 +27,8 @@ pub enum Page {
     Shortcut,
     /// The folders of a library.
     Library,
+    /// What the file has beside its own contents.
+    Streams,
     /// What the file says of itself, such as a song's artist.
     Details,
     /// The icon.
@@ -172,6 +174,9 @@ pub fn pages(subject: &Subject, about: &[About]) -> Vec<Page> {
             }
             if one.program.is_some() {
                 pages.push(Page::Compatibility);
+            }
+            if !one.streams.is_empty() {
+                pages.push(Page::Streams);
             }
         }
         (Subject::Items(_), several) => {

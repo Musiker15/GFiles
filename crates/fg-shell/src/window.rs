@@ -44,7 +44,7 @@ pub struct FilesWindow {
     pub(crate) focus: FocusHandle,
     tabs: Entity<TabBar>,
     pub(crate) nav: Entity<NavToolbar>,
-    sidebar: Entity<FilesSidebar>,
+    pub(crate) sidebar: Entity<FilesSidebar>,
     pub(crate) sidebar_shown: bool,
     pub(crate) commands: Entity<FilesCommandBar>,
     /// The views of each pane there is, by its number ([`pairs`]).

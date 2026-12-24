@@ -3,14 +3,16 @@
 use super::STAGE_ROOT;
 use super::actions::{sizes_failure, tree_size};
 use super::archives::{archive_failure, archive_refusal, contents_of, send_progress, wait_stage};
-use super::operations::{DiskError, apply, copy_tree, entry_of, make_numbered, numbered, own_name, remove_tree, taken};
+use super::operations::{
+    DiskError, apply, copy_tree, entry_of, make_numbered, numbered, own_name, remove_tree, shifted, taken,
+};
 use super::search::walk;
 use super::{
     BIN_STORE, FakeDisk, FindCall, Folder, OPEN_ROOT, SizeCall, StageCall, VERSION_ROOT, core_error, empty_folder,
     failure, held_and_stopped, key,
 };
 use crate::explorer::actions_types::{Measured, PinState, QuarterTurn};
-use crate::explorer::archive_types::{OpenHow, ProgressSink, Skipped, StagePurpose, Staged};
+use crate::explorer::archive_types::{ExtractTo, OpenHow, ProgressSink, Skipped, StagePurpose, Staged};
 use crate::explorer::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -24,6 +26,7 @@ use crate::explorer::types::{Drive, DriveKind, KnownFolder, ListError, ListKind,
 use glint_core::access::Access;
 use glint_core::host::async_runtime::JoinError;
 use glint_core::shell::{Mover, WindowsError};
+use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::{Covers, covers};
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
@@ -514,6 +517,66 @@ impl Source for FakeDisk {
                 bytes: 1,
             })
         })
+    }
+
+    fn shift(&self, shift: Shift) -> Fut<Result<Shifted, JoinError>> {
+        let state = self.state.clone();
+        Box::pin(async move { Ok(shifted(&mut state.borrow_mut(), &shift)) })
+    }
+
+    fn extract_to(
+        &self,
+        path: &Path,
+        to: ExtractTo,
+        lane: &str,
+        progress: ProgressSink,
+    ) -> Fut<Result<Staged, ArchiveError>> {
+        let state = self.state.clone();
+        let (archive, lane) = (path.to_path_buf(), lane.to_string());
+        Box::pin(async move {
+            send_progress(&state, &progress);
+            wait_stage(&state, &lane).await?;
+            let mut state = state.borrow_mut();
+            let path = into_text(archive.as_path());
+            state.arch.extracted_to.push((archive.clone(), to.clone()));
+            if state.arch.locked.contains_key(&key(&path)) {
+                return Err(archive_failure("It's password-protected"));
+            }
+            let files = match state.arch.single.get(&key(&path)) {
+                Some(inner) => vec![(inner.clone(), 1)],
+                None => contents_of(&state.arch, &path),
+            };
+            let (ExtractTo::Into(folder) | ExtractTo::Smart(folder)) = &to;
+            if !state.folders.contains_key(&key(folder)) {
+                let above = folder.parent().unwrap_or(folder);
+                let name = into_text(folder.file_name().unwrap_or_default());
+                make_numbered(&mut state, above, &name, NewItem::Folder).map_err(archive_failure)?;
+            }
+            let own_folder = matches!(to, ExtractTo::Smart(_)) && files.len() > 1;
+            let inside = if own_folder {
+                let name = archive.file_stem().map(into_text).unwrap_or_default();
+                make_numbered(&mut state, folder, &name, NewItem::Folder).map_err(archive_failure)?
+            } else {
+                folder.clone()
+            };
+            let mut made = Vec::new();
+            for (name, _) in files {
+                made.push(into_text(
+                    make_numbered(&mut state, &inside, &name, NewItem::File).map_err(archive_failure)?,
+                ));
+            }
+            Ok(Staged {
+                folder: into_text(folder),
+                paths: if own_folder { vec![into_text(inside)] } else { made },
+                skipped: Vec::new(),
+                bytes: 1,
+            })
+        })
+    }
+
+    fn wants_password(&self, path: &Path) -> Fut<Option<String>> {
+        let locked = self.state.borrow().arch.locked.get(&key(path)).cloned();
+        Box::pin(async move { locked })
     }
 
     fn cancel_stage(&self, lane: &str) {

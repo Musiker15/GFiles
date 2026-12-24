@@ -1052,3 +1052,27 @@ fn delete_takes_the_folder_that_tab_came_to(cx: &mut TestAppContext) {
     frame(&mut visual);
     assert!(!glint::has_id(&mut visual, row(1)));
 }
+
+#[gpui_kit::test]
+fn a_stream_is_opened_and_deleted_only_when_that_is_meant(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost::default());
+    let file = folder.file("a.txt", 1);
+    let stream = format!("{}:notes", file.display());
+    fs::write(&stream, "xyz").unwrap();
+    let (mut visual, _) = about(cx, &host, vec![file.clone()]);
+    open(&mut visual, "streams");
+    assert_eq!(label(&mut visual, ("fg-properties-stream", 0_usize)), "notes, 3 bytes");
+    glint::click(&mut visual, ("fg-properties-stream-open", 0_usize));
+    assert_eq!(host.streams.take(), [(file.clone(), "notes".into())]);
+    glint::click(&mut visual, ("fg-properties-stream-delete", 0_usize));
+    frame(&mut visual);
+    assert!(fs::exists(&stream).unwrap(), "it asks first");
+    glint::click(&mut visual, "confirm-ok");
+    glint::settle(&mut visual, "it is gone", |visual| {
+        glint::has_id(visual, "fg-properties-streams-none")
+    });
+    assert!(!fs::exists(&stream).unwrap() && file.exists());
+    assert_eq!(host.changed.take(), [file]);
+}

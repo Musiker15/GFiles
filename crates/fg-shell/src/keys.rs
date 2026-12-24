@@ -1,14 +1,15 @@
 //! Files' keys over Glint's (Files v4.4, `src/Files.App/Actions/**`, one action per file). Where both bind a key,
 //! Files' meaning holds, once GFiles can do what Files does there; until then Glint's stays. Not bound yet: the filter
-//! header (Ctrl+Shift+F keeps Glint's search), Redo (Ctrl+Y), Add item (Ctrl+Shift+I), the compact overlay (F12) and
-//! what belongs to Files alone, such as its log.
+//! header (Ctrl+Shift+F keeps Glint's search) and the compact overlay (F12).
 //!
 //! The first key of an action is the one menus and tooltips show, so an action Files adds a second key to has its
 //! usual one here too, in front.
 
+use crate::file_actions::OFFERED;
 use fg_views::layout_menu::LayoutAdaptive;
 use glint_kit::actions::{self as glint, Binding};
 use glint_model::english;
+use std::sync::LazyLock;
 
 /// Commands Files has and Glint doesn't.
 mod commands {
@@ -21,7 +22,10 @@ mod commands {
             ToggleToolbar,
             CopyPathQuoted,
             PasteIntoSelection,
+            ExtractFiles,
             ExtractHere,
+            ExtractSmart,
+            ExtractToFolder,
             DuplicateTab,
             CloseAllTabs,
             CloseOtherTabs,
@@ -33,6 +37,27 @@ mod commands {
             WindowsProperties,
             FormatDrive,
             CleanUpDrive,
+            Redo,
+            NewItem,
+            NewShortcut,
+            CreateShortcut,
+            FolderWithSelection,
+            CreateStream,
+            FlattenFolder,
+            PinToStart,
+            InstallCertificate,
+            InstallFont,
+            InstallDriver,
+            RunAsAnotherUser,
+            RunWithPowerShell,
+            TerminalAsAdmin,
+            PlayAll,
+            SetLockScreen,
+            SetSlideshow,
+            EditInNotepad,
+            OpenLog,
+            OpenLogFolder,
+            OpenSettingsFile,
         ]
     );
 }
@@ -69,7 +94,16 @@ pub(crate) const LEFT_OUT: &[&str] = &[
 ];
 
 /// Commands without a key, in Files too, and one that Glint's own words don't fit.
-static WITHOUT_KEYS: &[glint::Offered] = &[
+static WITHOUT_KEYS: LazyLock<Vec<glint::Offered>> = LazyLock::new(|| {
+    let bound = |command: &glint::Offered| {
+        let name = (command.0)().name();
+        FILES.iter().any(|binding| (binding.action)().name() == name)
+    };
+    let actions = OFFERED.iter().filter(|command| !bound(command));
+    SOME.iter().chain(actions).copied().collect()
+});
+
+static SOME: &[glint::Offered] = &[
     (|| Box::new(CloseOtherTabs), english!("Close the other tabs")),
     (|| Box::new(glint::DualPane), english!("Two panes")),
     // FileSystem/FormatDriveAction.cs, Open/OpenStorageSenseAction.cs
@@ -139,6 +173,20 @@ pub(crate) static FILES: &[Binding] = &[
         glint::Delete,
         "To the Recycle Bin (Shift: for good)"
     ),
+    // Global/RedoAction.cs:26
+    bind!("ctrl-y", "FileList", Redo, "Redo"),
+    // FileSystem/AddItemAction.cs:30, Open/OpenTerminalAsAdminAction.cs, OpenLogFileAction.cs, OpenLogFileLocationAction.cs,
+    // OpenSettingsFileAction.cs
+    bind!("ctrl-shift-i", "Workspace", NewItem, "New item…"),
+    bind!(
+        "ctrl-shift-`",
+        "Workspace",
+        TerminalAsAdmin,
+        "Open in Terminal as administrator"
+    ),
+    bind!("ctrl-.", "Workspace", OpenLog, "Open the log"),
+    bind!("ctrl-shift-.", "Workspace", OpenLogFolder, "Open the log's folder"),
+    bind!("ctrl-shift-,", "Workspace", OpenSettingsFile, "Edit the settings file"),
     // Navigation/NavigateBackAction.cs:21, 24
     bind!("alt-left", "Workspace", glint::Back, "Back"),
     bind!("backspace", "FileList", glint::Back, "Back"),
@@ -150,8 +198,9 @@ pub(crate) static FILES: &[Binding] = &[
         "Paste into the folder selected"
     ),
     bind!("ctrl-alt-c", "FileList", CopyPathQuoted, "Copy the path with quotes"),
-    // Content/Archives/Decompress/DecompressArchive.cs:29
-    bind!("ctrl-e", "Workspace", ExtractHere, "Extract here"),
+    // Content/Archives/Decompress/DecompressArchive.cs:29, DecompressArchiveHereSmart.cs:19
+    bind!("ctrl-e", "Workspace", ExtractFiles, "Extract files…"),
+    bind!("ctrl-shift-e", "Workspace", ExtractSmart, "Extract here (smart)"),
     // Open/OpenClassicPropertiesAction.cs
     bind!("alt-shift-enter", "FileList", WindowsProperties, "Windows' properties"),
     // Navigation/DuplicateSelectedTabAction.cs:21, CloseSelectedTabAction.cs:16, 19, CloseAllTabsAction.cs:16
@@ -194,5 +243,5 @@ pub(crate) static FILES: &[Binding] = &[
 pub(crate) fn set() {
     glint::set_app_bindings(FILES, &[]);
     glint::leave_out(LEFT_OUT);
-    glint::offer(WITHOUT_KEYS);
+    glint::offer(&WITHOUT_KEYS);
 }

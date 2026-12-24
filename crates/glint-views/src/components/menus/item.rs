@@ -16,6 +16,7 @@ use submenus::{marks_menu, recycled_menu, swatches};
 
 use super::data::MenuData;
 
+use super::ItemRows;
 use super::event::MenuEvent;
 use super::kinds::{can_backdrop, can_rotate, on_a_drive, on_disk, shared_by};
 use super::quick;
@@ -73,6 +74,8 @@ pub struct ItemCtx {
     pub blocked: Vec<PathBuf>,
     /// The app shows the properties of several items together.
     pub properties_together: bool,
+    /// The rows of the app that embeds the menu.
+    pub own: ItemRows,
 }
 
 /// What the menu's parts share: the items and what was worked out about them.
@@ -269,17 +272,20 @@ pub fn item_menu(targets: &[FileEntry], c: &ItemCtx) -> Vec<Node> {
 
     f.lead_open_rows(&mut m);
     f.lead_app_rows(&mut m);
+    m.extend(c.own.open.iter().cloned().map(Some));
     f.custom_rows(&mut m);
 
     // A section is a heading, the kind's most used rows, and "More … tools" with the rest. A mixed selection
     // gets each kind's section; what can't apply to anything chosen isn't there.
     m.extend(f.kind_sections());
+    m.extend(c.own.kinds.iter().cloned().map(Some));
     m.push(Some(separator()));
 
     f.organize_rows(&mut m);
     f.compress_and_compare_rows(&mut m);
+    m.extend(c.own.organize.iter().cloned().map(Some));
 
-    let mut more: Vec<Option<Node>> = Vec::new();
+    let mut more: Vec<Option<Node>> = c.own.more.iter().cloned().map(Some).collect();
     f.more_file_rows(&mut more);
     f.more_tool_rows(&mut more);
     m.push(Some(Node::menu(t!("More"), IconName::Ellipsis, more)));

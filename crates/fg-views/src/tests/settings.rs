@@ -88,6 +88,19 @@ macro_rules! hides {
     };
 }
 
+/// A row for something that is hidden to begin with.
+macro_rules! shows {
+    ($row:literal, $key:literal, $list:ident) => {
+        (
+            $row,
+            Do::Turn,
+            |cx| choices(cx).$list.contains($key).to_string(),
+            "true",
+            "false",
+        )
+    };
+}
+
 /// A row that shows a column.
 macro_rules! column {
     ($row:literal, $column:ident, $before:literal, $after:literal) => {
@@ -208,6 +221,11 @@ fn general_cases() -> Vec<Case> {
         hides!("menu-copy-to", "copy-to", menu_left_out),
         hides!("menu-compress", "compress", menu_left_out),
         hides!("menu-new-window", "new-window", menu_left_out),
+        hides!("menu-create-shortcut", "create-shortcut", menu_left_out),
+        hides!("menu-folder-with-selection", "folder-with-selection", menu_left_out),
+        hides!("menu-pin-to-start", "pin-to-start", menu_left_out),
+        shows!("menu-flatten", "flatten", menu_left_out),
+        shows!("menu-create-stream", "create-stream", menu_left_out),
     ]
 }
 

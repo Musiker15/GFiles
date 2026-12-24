@@ -40,14 +40,14 @@ mod sizes;
 pub use sizes::{Sizes, Usage, folder_sizes, usage};
 mod staging;
 pub use staging::{
-    Skipped, StagePurpose, Staged, archive_add, archive_compress, archive_extract_here, archive_stage, archive_unstage,
-    cancel_archive_stage,
+    ExtractTo, Skipped, StagePurpose, Staged, archive_add, archive_compress, archive_extract_here, archive_extract_to,
+    archive_stage, archive_unstage, cancel_archive_stage,
 };
 mod stream;
 mod tar;
 pub(crate) mod tree;
 mod unlock;
-pub use unlock::archive_unlock;
+pub use unlock::{archive_unlock, archive_wants_password};
 
 use crate::host::async_runtime::JoinError;
 use crate::{fsx, said};

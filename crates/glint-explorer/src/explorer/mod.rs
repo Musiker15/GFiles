@@ -128,6 +128,7 @@ mod saved_sets;
 mod select;
 mod sets;
 mod shell_win;
+pub(crate) mod shift;
 mod sizes;
 mod source;
 mod start;

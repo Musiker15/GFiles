@@ -13,6 +13,7 @@ mod readers;
 mod security;
 mod shortcut;
 mod signatures;
+mod streams;
 mod window;
 
 pub(crate) use details::title_of;
@@ -23,6 +24,7 @@ pub use window::PropertiesWindow;
 use fg_properties::{Compatibility, Layers, Sid, SignedIn};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
+use std::ffi::OsStr;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -43,6 +45,8 @@ pub trait Host {
     fn format(&self, letter: char, window: &mut Window, cx: &mut App) -> Task<()>;
     /// Shows the certificate of the signature at `place` of the file at `path` in Windows' window, over `window`.
     fn show_certificate(&self, path: &Path, place: SignedIn, window: &mut Window, cx: &mut App);
+    /// Shows the stream `name` of the file at `path`, as text.
+    fn open_stream(&self, path: &Path, name: &OsStr, cx: &mut App);
     /// Has the user pick an account in Windows' window, over `window`. None where they pick none.
     fn pick_account(&self, window: &mut Window, cx: &mut App) -> Task<io::Result<Option<Sid>>>;
     /// Gives the item at `path` to `owner`. Where only an administrator may, Windows asks for one over `window`; a no is

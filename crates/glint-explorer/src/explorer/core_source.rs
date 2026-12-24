@@ -1,7 +1,7 @@
 //! [`CoreSource`] is the [`Source`] the app uses, which runs each call through glint-core on core's runtime.
 
 use super::actions_types::{Measured, PinState, QuarterTurn};
-use super::archive_types::{OpenHow, ProgressSink, StageProgress, StagePurpose, Staged};
+use super::archive_types::{ExtractTo, OpenHow, ProgressSink, StageProgress, StagePurpose, Staged};
 use super::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -23,6 +23,7 @@ use glint_core::host::ipc::Channel;
 use glint_core::host::{AppHandle, Manager as _, Window};
 use glint_core::links;
 use glint_core::shell::Mover;
+use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::{self, Covers};
 use glint_model::location::Location;
 use glint_model::paths::into_text;
@@ -376,6 +377,33 @@ impl Source for CoreSource {
             progress_channel(progress),
         ));
         Box::pin(async move { Ok(running.await??) })
+    }
+
+    fn shift(&self, shift: Shift) -> Fut<Result<Shifted, JoinError>> {
+        let running = async_runtime::spawn(glint_core::shift::shift(shift));
+        Box::pin(async move { running.await? })
+    }
+
+    fn extract_to(
+        &self,
+        path: &Path,
+        to: ExtractTo,
+        lane: &str,
+        progress: ProgressSink,
+    ) -> Fut<Result<Staged, ArchiveError>> {
+        // Core's archive calls take paths as text.
+        let running = async_runtime::spawn(glint_core::archive::archive_extract_to(
+            into_text(path),
+            to,
+            lane.to_string(),
+            progress_channel(progress),
+        ));
+        Box::pin(async move { Ok(running.await??) })
+    }
+
+    fn wants_password(&self, path: &Path) -> Fut<Option<String>> {
+        let asking = async_runtime::spawn(glint_core::archive::archive_wants_password(into_text(path)));
+        Box::pin(async move { asking.await.ok().flatten() })
     }
 
     fn cancel_stage(&self, lane: &str) {

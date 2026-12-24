@@ -209,7 +209,8 @@ impl Facts<'_> {
                 .node(),
             ));
         }
-        if let Some(e) = archive_file.filter(|_| !fixed) {
+        m.extend(c.own.extract.iter().cloned().map(Some));
+        if let Some(e) = archive_file.filter(|_| !fixed && c.own.extract.is_empty()) {
             m.push(Some(
                 Entry::ask(
                     t!("Extract here"),

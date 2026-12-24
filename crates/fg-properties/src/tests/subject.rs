@@ -1,5 +1,5 @@
 use super::Dir;
-use crate::{Page, Subject, about, pages, subject};
+use crate::{Page, Subject, about, named_streams, pages, remove_stream, subject};
 use std::path::PathBuf;
 
 fn pages_of(paths: &[PathBuf]) -> Vec<Page> {
@@ -92,4 +92,31 @@ fn the_root_of_a_drive_is_the_drive() {
     let two = vec![PathBuf::from(r"C:\"), PathBuf::from(r"D:\")];
     assert_eq!(subject(two.clone()), Some(Subject::Items(two)));
     assert_eq!(subject(Vec::new()), None);
+}
+
+#[test]
+fn a_file_with_a_stream_has_a_page_for_it() {
+    let dir = Dir::new("pages-streams");
+    let file = dir.file("words.txt", "words");
+    assert!(!pages_of(std::slice::from_ref(&file)).contains(&Page::Streams));
+    let stream = |name: &str| format!("{}:{name}", file.display());
+    std::fs::write(stream("Zone.Identifier"), "[ZoneTransfer]").unwrap();
+    std::fs::write(stream("Größe"), "xyz").unwrap();
+    assert_eq!(pages_of(std::slice::from_ref(&file)).last(), Some(&Page::Streams));
+    let found = |file: &std::path::Path| -> Vec<(String, u64)> {
+        let mut found: Vec<_> = named_streams(file)
+            .into_iter()
+            .map(|stream| (stream.name.into_string().unwrap(), stream.size))
+            .collect();
+        found.sort();
+        found
+    };
+    assert_eq!(found(&file), [("Größe".into(), 3), ("Zone.Identifier".into(), 14)]);
+    // The file itself is never what is removed.
+    for name in ["$DATA", "", ":$DATA", "none"] {
+        remove_stream(&file, name.as_ref()).unwrap();
+    }
+    remove_stream(&file, "größe".as_ref()).unwrap();
+    assert_eq!(found(&file), [("Zone.Identifier".into(), 14)]);
+    assert_eq!(std::fs::read(&file).unwrap(), b"words");
 }

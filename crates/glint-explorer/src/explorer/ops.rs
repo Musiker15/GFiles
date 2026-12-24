@@ -121,7 +121,7 @@ fn for_queue(op: &FileOp) -> Option<(JobKind, Vec<PathBuf>, PathBuf)> {
 
 /// What the person is told of the items whose marks didn't come along and stay where they were, with why for the
 /// first or for them all when they share it. None when every item's marks came along.
-fn marks_left(uncarried: &[Uncarried]) -> Option<String> {
+pub(super) fn marks_left(uncarried: &[Uncarried]) -> Option<String> {
     let first = uncarried.first()?;
     let (name, why) = (base_name(&first.source), first.why.to_string());
     let said = if uncarried.len() == 1 {
@@ -184,7 +184,7 @@ pub(super) async fn run_op(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, op: F
 
 /// What a file operation did before it stopped partway, as its error carries it: shown and undone as what a
 /// cancelled one did.
-fn done_before(error: &FileOpError) -> Option<Performed> {
+pub(super) fn done_before(error: &FileOpError) -> Option<Performed> {
     let FileOpError::Shell(glint_core::shell::Error::Incomplete { done, .. }) = error else {
         return None;
     };
@@ -199,6 +199,56 @@ fn done_before(error: &FileOpError) -> Option<Performed> {
             .collect(),
         uncarried: Vec::new(),
     })
+}
+
+/// What takes back what `op` did, for doing again what Ctrl+Z took back. `None` where it did nothing, or something for
+/// good.
+pub(super) fn way_back(op: &FileOp, performed: &Performed) -> Option<UndoAction> {
+    let done: Vec<(&Path, &Path)> = performed
+        .items
+        .iter()
+        .filter_map(|item| item.to.as_deref().map(|to| (item.from.as_path(), to)))
+        .collect();
+    let &(first_from, first_to) = done.first()?;
+    let arrived = || done.iter().map(|(_, to)| to.to_path_buf()).collect();
+    let back = || {
+        done.iter()
+            .filter_map(|(from, to)| MoveItem::back(from, to.to_path_buf()))
+            .collect()
+    };
+    Some(match op {
+        FileOp::Copy { .. } | FileOp::CopyInto { .. } => UndoAction::Recycle(arrived()),
+        FileOp::Move { .. } | FileOp::MoveBack { .. } => UndoAction::MoveBack(back()),
+        FileOp::Rename { .. } => UndoAction::Rename {
+            path: first_to.to_path_buf(),
+            name: first_from.file_name()?.to_os_string(),
+        },
+        FileOp::Delete { .. } => UndoAction::Restore(back()),
+        FileOp::Restore { items, .. } => restored(items, &done).1,
+        FileOp::Purge { .. } => return None,
+    })
+}
+
+/// How many of the items `asked` a restore brought back, how many others of `done` had the name of one and went to the
+/// Recycle Bin for it, and what takes back both.
+fn restored(asked: &[MoveItem], done: &[(&Path, &Path)]) -> ((usize, usize), UndoAction) {
+    let asked: HashSet<&Path> = asked.iter().map(|item| item.path.as_path()).collect();
+    let (mut restored, mut replaced) = (Vec::new(), Vec::new());
+    for &(from, to) in done {
+        if asked.contains(from) {
+            restored.push(to.to_path_buf());
+        } else {
+            replaced.extend(MoveItem::back(from, to.to_path_buf()));
+        }
+    }
+    let counts = (restored.len(), replaced.len());
+    let action = match counts {
+        // It ended before anything came back.
+        (0, _) => UndoAction::Restore(replaced),
+        (_, 0) => UndoAction::Recycle(restored),
+        _ => UndoAction::Sequence(vec![UndoAction::Restore(replaced), UndoAction::Recycle(restored)]),
+    };
+    (counts, action)
 }
 
 impl Explorer {
@@ -287,25 +337,11 @@ impl Explorer {
     /// [`Explorer::after_file_op`] for a restore of the items `asked`. The others of `done` had the name of one, and
     /// went to the Recycle Bin for it: the same Ctrl+Z brings them back.
     fn remember_restored(&mut self, asked: &[MoveItem], done: &[(&Path, &Path)], cx: &mut Context<Self>) {
-        let asked: HashSet<&Path> = asked.iter().map(|item| item.path.as_path()).collect();
-        let (mut restored, mut replaced) = (Vec::new(), Vec::new());
-        for &(from, to) in done {
-            if asked.contains(from) {
-                restored.push(to.to_path_buf());
-            } else {
-                replaced.extend(MoveItem::back(from, to.to_path_buf()));
-            }
-        }
-        let (count, gone) = (restored.len(), replaced.len());
-        // It ended before anything came back.
+        let ((count, gone), action) = restored(asked, done);
         if count == 0 {
-            let undo = self.remember_undo(UndoWhat::Delete(gone), UndoAction::Restore(replaced), cx);
+            let undo = self.remember_undo(UndoWhat::Delete(gone), action, cx);
             cx.emit(ExplorerEvent::Operation(OpNotice::Recycled { count: gone, undo }));
             return;
-        }
-        let mut action = UndoAction::Recycle(restored);
-        if gone > 0 {
-            action = UndoAction::Sequence(vec![UndoAction::Restore(replaced), action]);
         }
         let undo = self.remember_undo(UndoWhat::Restore(count), action, cx);
         cx.emit(ExplorerEvent::Operation(OpNotice::Restored { count, undo }));

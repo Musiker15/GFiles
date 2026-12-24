@@ -1,9 +1,9 @@
 //! What the general page says of one item, and of a drive.
 
+use crate::change::{Stream, named_streams};
 use crate::library::{Library, is_library, library};
 use crate::link::{read_link, target_path};
 use glint_model::entries::attr;
-use glint_win::files::streams;
 use glint_win::text::{exact_path, from_wide, wide, wide_path};
 use glint_win::volumes::{self, DriveType};
 use std::ffi::OsStr;
@@ -78,6 +78,8 @@ pub struct About {
     pub accessed: SystemTime,
     /// Whether Windows noted that it came from the internet.
     pub downloaded: bool,
+    /// What it has beside its own contents.
+    pub streams: Vec<Stream>,
     /// Whether its drive can compress it.
     pub compressible: bool,
     /// Whether its drive keeps who may do what with it.
@@ -111,6 +113,7 @@ pub fn about(path: &Path) -> io::Result<About> {
     } else {
         path.file_name()
     };
+    let streams = if folder { Vec::new() } else { named_streams(path) };
     Ok(About {
         path: path.to_path_buf(),
         name: text(name.unwrap_or(path.as_os_str())),
@@ -133,7 +136,10 @@ pub fn about(path: &Path) -> io::Result<About> {
         created: found.created()?,
         modified: found.modified()?,
         accessed: found.accessed()?,
-        downloaded: !folder && is_downloaded(path),
+        downloaded: streams
+            .iter()
+            .any(|stream| stream.name.eq_ignore_ascii_case("Zone.Identifier")),
+        streams,
         compressible: !online_only
             && link != Some(LinkKind::Symbolic)
             && attributes & attr::ENCRYPTED == 0
@@ -198,15 +204,6 @@ fn kind(path: &Path, attributes: u32) -> String {
     let units = info.szTypeName;
     let len = units.iter().position(|&unit| unit == 0).unwrap_or(units.len());
     text(&from_wide(units.get(..len).unwrap_or_default()))
-}
-
-/// Whether the file has the stream Windows notes a download in.
-fn is_downloaded(path: &Path) -> bool {
-    streams(path).is_ok_and(|streams| {
-        streams
-            .iter()
-            .any(|s| s.name.eq_ignore_ascii_case(":Zone.Identifier:$DATA"))
-    })
 }
 
 /// The bytes the file at `path` takes on its drive, in whole clusters.

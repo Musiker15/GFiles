@@ -230,7 +230,8 @@ fn enable(name: PCWSTR) -> io::Result<()> {
 }
 
 /// `args` as one line ending in a zero, which `CommandLineToArgvW` takes apart into the same again.
-pub(crate) fn command_line(args: &[&OsStr]) -> Vec<u16> {
+#[must_use]
+pub fn command_line(args: &[&OsStr]) -> Vec<u16> {
     const QUOTE: u16 = 0x22;
     const BACKSLASH: u16 = 0x5C;
     let mut line = Vec::new();

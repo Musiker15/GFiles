@@ -13,18 +13,18 @@ in one tab, which Glint can do (stage 3).
 | Action in Files | Category | In GFiles | Status | Note |
 |---|---|---|---|---|
 | SetAsAppBackgroundAction | Content/Background | Set as GFiles' wallpaper | present | Application · Set selected picture as the app background |
-| SetAsLockscreenBackgroundAction | Content/Background |  | missing | Lockscreen · Set selected picture as lockscreen background |
-| SetAsSlideshowBackgroundAction | Content/Background | Set as GFiles' wallpapers (app only) | missing | Slideshow · Set selected pictures as desktop slideshow · desktop slideshow missing |
+| SetAsLockscreenBackgroundAction | Content/Background | Set as lock screen picture | present | Lockscreen · Set selected picture as lockscreen background |
+| SetAsSlideshowBackgroundAction | Content/Background | Set as desktop slideshow | present | Slideshow · Set selected pictures as desktop slideshow |
 | SetAsWallpaperBackgroundAction | Content/Background | Set as desktop background | present | Desktop · Set selected picture as desktop background |
 | CompressIntoArchiveAction | Content/Archives/Compress | Compress to, With a password… | present | Create archive |
 | CompressIntoSevenZipAction | Content/Archives/Compress | Compress to › 7z file | present |  |
 | CompressIntoZipAction | Content/Archives/Compress | Compress to › Zip file | present |  |
-| PlayAllAction | Content |  | missing | Play the selected media files |
+| PlayAllAction | Content | Play all | present | Play the selected media files |
 | RefreshItemsAction | Content | Refresh | present | Refresh · Refresh page contents · Ctrl+R |
-| DecompressArchiveAction | Content/Archives/Decompress | Extract all | partial | Extract files · Ctrl+E · always a folder beside the archive, none to choose |
+| DecompressArchiveAction | Content/Archives/Decompress | Extract files… | present | Extract files · Ctrl+E |
 | DecompressArchiveHereAction | Content/Archives/Decompress | Extract here | present | Extract here |
-| DecompressArchiveHereSmartAction | Content/Archives/Decompress | Extract all | partial | Extract here (Smart) · Ctrl+Shift+E · a single file goes beside the archive, a single folder still into another one |
-| DecompressArchiveToChildFolderAction | Content/Archives/Decompress | Extract all | present |  |
+| DecompressArchiveHereSmartAction | Content/Archives/Decompress | Extract here (smart) | present | Extract here (Smart) · Ctrl+Shift+E |
+| DecompressArchiveToChildFolderAction | Content/Archives/Decompress | Extract to “{name}” | present |  |
 | AutoFitColumnsAction | Display | Fit all columns | present | Auto-fit columns · Resize columns to fit their content · also a double click on a column's edge |
 | CustomizeColumnsAction | Display | Choose columns… | present | Choose columns · Choose columns to add to the view |
 | GroupAscendingAction | Display | Groups in ascending order | present | Order groups ascending · Sort groups in ascending order |
@@ -73,22 +73,22 @@ in one tab, which Glint can do (stage 3).
 | ToggleGroupByDateUnitAction | Display | Switch between groups by year, month and day | present | Toggle grouping unit · Toggle unit for grouping by date |
 | ToggleGroupDirectionAction | Display | Groups the other way round | present | Group order · Toggle group sort direction |
 | ToggleSortDirectionAction | Display | Sort the other way round | present | Sort direction · Toggle item sort direction |
-| AddItemAction | FileSystem | New submenu | partial | New · Create new item · Ctrl+Shift+I · no New item dialog |
+| AddItemAction | FileSystem | New item… | present | New · Create new item · Ctrl+Shift+I |
 | CopyItemFromHomeAction | FileSystem | Copy | present | Copy · from This PC |
 | CopyItemPathAction | FileSystem | Copy path | present | Copy item path · Copy path of selected items · Ctrl+Shift+C |
 | CopyItemPathWithQuotesAction | FileSystem | own | present | Copy selected item path with quotes · Ctrl+Alt+C |
 | CopyPathAction | FileSystem | Copy path | present | Copy path · Copy path of the current directory |
 | CopyPathWithQuotesAction | FileSystem | own | present | Copy path of the current directory with quotes · the same key with nothing selected |
-| CreateAlternateDataStreamAction | FileSystem |  | missing | Create alternate data stream |
+| CreateAlternateDataStreamAction | FileSystem | Create alternate data stream… | present | Create alternate data stream |
 | CreateFileAction | FileSystem | New › Text document | present | File · New file |
 | CreateFolderAction | FileSystem | NewFolder | present | Folder · Create new folder · Ctrl+Shift+N |
-| CreateFolderWithSelectionAction | FileSystem |  | missing | Create folder with selection |
-| CreateShortcutAction | FileSystem |  | missing | Create shortcut |
-| CreateShortcutFromDialogAction | FileSystem |  | missing | Shortcut · Create new shortcut to any item |
+| CreateFolderWithSelectionAction | FileSystem | Create folder with selection | present | Create folder with selection |
+| CreateShortcutAction | FileSystem | Create shortcut | present | Create shortcut |
+| CreateShortcutFromDialogAction | FileSystem | New shortcut… | present | Shortcut · Create new shortcut to any item |
 | DeleteItemAction | FileSystem | Delete | present | Delete · Delete |
 | DeleteItemPermanentlyAction | FileSystem | DeletePermanently | present | Delete permanently · Shift+Delete |
 | EmptyRecycleBinAction | FileSystem | Empty the Recycle Bin | present | Empty Recycle Bin · Empty the contents of Recycle Bin |
-| FlattenFolderAction | FileSystem | FlatView (a view, not a move) | missing | Flatten folder · Move all contents from subfolders into the selected location |
+| FlattenFolderAction | FileSystem | Flatten folder… | present | Flatten folder · Move all contents from subfolders into the selected location |
 | FormatDriveAction | FileSystem | `FormatDrive` | present | Format · Open "Format Drive" menu for selected item |
 | FormatDriveFromHomeAction | FileSystem | `FormatDrive` | present |  |
 | FormatDriveFromSidebarAction | FileSystem | `FormatDrive` | present |  |
@@ -113,7 +113,7 @@ in one tab, which Glint can do (stage 3).
 | ExitCompactOverlayAction | Global |  | missing | Exit compact overlay · Exit compact overlay mode · Ctrl+Alt+Down |
 | GoToFolderAliasAction | Global |  | missing | Go to folder alias · Go to a folder alias in the Omnibar · not found by name |
 | OpenHelpAction | Global |  | missing | Help · Open the online help page in your browser · F1 |
-| RedoAction | Global |  | missing | Redo · Redo the last file operation · GFiles only undoes |
+| RedoAction | Global | Redo | present | Redo · Redo the last file operation |
 | SearchAction | Global | SearchHere | present | Search · Start search in the OmniBar · Ctrl+F |
 | SetDarkThemeAction | Global | Settings › theme | partial | Dark Theme · Switch to Dark Theme · setting, no command |
 | SetDefaultThemeAction | Global | Settings › theme | partial | System Theme · Switch to System Theme · setting, no command |
@@ -124,9 +124,9 @@ in one tab, which Glint can do (stage 3).
 | UndoAction | Global | Undo | present | Undo · Undo the last file operation · Ctrl+Z |
 | RotateLeftAction | Content/ImageManipulation | Rotate left | present | Rotate left |
 | RotateRightAction | Content/ImageManipulation | Rotate right | present | Rotate right |
-| InstallCertificateAction | Content/Install |  | missing | Install certificate |
-| InstallFontAction | Content/Install |  | missing | Install font |
-| InstallInfDriverAction | Content/Install |  | missing | Install driver |
+| InstallCertificateAction | Content/Install | Install certificate | present | Install certificate |
+| InstallFontAction | Content/Install | Install font | present | Install font |
+| InstallInfDriverAction | Content/Install | Install driver | present | Install driver |
 | ArrangePanesHorizontallyAction | Navigation | own | present | Arrange panes horizontally · Alt+Shift+H with two panes open |
 | ArrangePanesVerticallyAction | Navigation | own | present | Arrange panes vertically · Alt+Shift+V with two panes open |
 | CloseActivePaneAction | Navigation | own | present | Close the active pane · Ctrl+Alt+W |
@@ -149,22 +149,22 @@ in one tab, which Glint can do (stage 3).
 | SplitPaneHorizontallyAction | Navigation | own | present | Split pane horizontally · Alt+Shift+H |
 | SplitPaneVerticallyAction | Navigation | own | present | Split pane vertically · Alt+Shift+V |
 | CustomizeToolbarAction | Open |  | missing | Customize toolbar · Customize toolbar buttons |
-| EditInNotepadAction | Open | Open with {editor} | partial | Edit in Notepad · Edit the selected file in Notepad · any editor, not Notepad by name |
+| EditInNotepadAction | Open | Edit in Notepad | present | Edit in Notepad · Edit the selected file in Notepad |
 | OpenClassicPropertiesAction | Open | Properties (Windows' dialog) | present | Open File Explorer properties · Open File Explorer properties window · Alt+Shift+Enter |
 | OpenCommandPaletteAction | Open | CommandPalette | present | Command Palette · Open Command Palette in the OmniBar · Ctrl+Shift+P |
 | OpenInIDEAction | Open | Open in {app} | partial |  |
-| OpenLogFileAction | Open |  | missing | Open log file · Open log file in your default editor · Ctrl+OemPeriod |
-| OpenLogFileLocationAction | Open |  | missing | Open log location · Open log file location in your default file manager · Ctrl+Shift+OemPeriod |
+| OpenLogFileAction | Open | Open the log | present | Open log file · Open log file in your default editor · Ctrl+OemPeriod |
+| OpenLogFileLocationAction | Open | Open the log's folder | present | Open log location · Open log file location in your default file manager · Ctrl+Shift+OemPeriod |
 | OpenPropertiesAction | Open | Properties | present | Properties · Open properties window · Alt+Enter · GFiles has a window of its own ([its pages](stage-2a-check.md), [security and the rest](stage-2b-check.md)) |
 | OpenReleaseNotesAction | Open |  | missing | Release Notes · Open Release Notes |
 | OpenRepoInIDEAction | Open | Open in {app} | partial |  |
 | OpenSettingsAction | Open | OpenSettings | present | Settings · Open settings page · Ctrl+OemComma |
-| OpenSettingsFileAction | Open |  | missing | Edit settings file · Open settings file in your default editor · Ctrl+Shift+OemComma |
+| OpenSettingsFileAction | Open | Edit the settings file | present | Edit settings file · Open settings file in your default editor · Ctrl+Shift+OemComma |
 | OpenStorageSenseAction | Open | `CleanUpDrive` | present | Cleanup · Open the Storage Sense page in Windows Settings |
 | OpenStorageSenseFromHomeAction | Open | `CleanUpDrive` | present |  |
 | OpenStorageSenseFromSidebarAction | Open | `CleanUpDrive` | present |  |
 | OpenTerminalAction | Open | Open in Terminal | present | Open in Windows Terminal · Open folder in terminal · Ctrl+Oem3 |
-| OpenTerminalAsAdminAction | Open |  | missing | Open in Windows Terminal as administrator · Open folder in terminal as administrator · Ctrl+Shift+Oem3 |
+| OpenTerminalAsAdminAction | Open | Open in Terminal as administrator | present | Open in Windows Terminal as administrator · Open folder in terminal as administrator · Ctrl+Shift+Oem3 |
 | OpenTerminalFromHomeAction | Open | Open in Terminal | present | Open in Windows Terminal · Open folder in terminal |
 | OpenTerminalFromSidebarAction | Open | Open in Terminal | present | Open in Windows Terminal · Open folder in terminal |
 | OpenCurrentFolderInOtherPaneAction | Navigation/OpenCurrentFolderInOtherPane | OtherPane | partial | Open current folder in other pane · Open the current folder in the other pane |
@@ -182,8 +182,8 @@ in one tab, which Glint can do (stage 3).
 | OpenInOtherPaneFromSidebarAction | Navigation/OpenInOtherPane | Open in the other pane | present |  |
 | LaunchPreviewPopupAction | Content/PreviewPopup | QuickLook | present | Preview popup · Launch preview in popup window · Space |
 | RunAsAdminAction | Content/Run | Run as administrator | present | Run as administrator · Run selected application as administrator |
-| RunAsAnotherUserAction | Content/Run |  | missing | Run as another user · Run selected application as another user |
-| RunWithPowershellAction | Content/Run |  | missing | Run with PowerShell · Run selected PowerShell script |
+| RunAsAnotherUserAction | Content/Run | Run as another user | present | Run as another user · Run selected application as another user |
+| RunWithPowershellAction | Content/Run | Run with PowerShell | present | Run with PowerShell · Run selected PowerShell script |
 | ClearSelectionAction | Content/Selection | Esc | partial | Clear selection · Clear selected items · no command of its own |
 | InvertSelectionAction | Content/Selection | Invert selection | present | Invert selection · Invert selected items |
 | SelectAllAction | Content/Selection | SelectAll | present | Select all · Select all items · Ctrl+A |
@@ -206,14 +206,14 @@ in one tab, which Glint can do (stage 3).
 | CopyItemFromSidebarAction | Sidebar |  | missing | Copy · sidebar menu has no Copy found |
 | PinFolderToSidebarAction | Sidebar | Pin to sidebar | present | Pin to Sidebar · by menu; dropping a folder on the "Pinned" title does nothing yet |
 | UnpinFolderFromSidebarAction | Sidebar | Unpin from sidebar | present | Unpin from Sidebar |
-| PinToStartAction | Start |  | missing | Pin to the Start Menu |
-| UnpinFromStartAction | Start |  | missing | Unpin from the Start Menu |
-| OpenAllTaggedAction | Content/Tags |  | missing | Open all · Open all tagged items |
+| PinToStartAction | Start | Pin to Start | present | Pin to the Start Menu |
+| UnpinFromStartAction | Start |  | missing | Unpin from the Start Menu · Windows offers no way for a program to do it |
+| OpenAllTaggedAction | Content/Tags | Open all | present | Open all · Open all tagged items |
 | RemoveTagsAction | Content/Tags | ClearLabel, EditTags | present | Remove tags · Remove tags from the selected items |
 | CopyItemAction | FileSystem/Transfer | Copy | present | Copy · Ctrl+C |
 | CutItemAction | FileSystem/Transfer | Cut | present | Cut · Ctrl+X |
 
-200 actions: 144 present, 19 partial, 37 missing.
+200 actions: 168 present, 15 partial, 17 missing.
 
 ## What GFiles has and Files doesn't
 

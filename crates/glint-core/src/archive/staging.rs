@@ -276,6 +276,192 @@ pub(crate) fn extract_beside(
     }
 }
 
+/// Where an extraction puts what is in an archive. Nothing that is there already is replaced: what comes is numbered.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ExtractTo {
+    /// Right into this folder, which is made when it isn't there.
+    Into(PathBuf),
+    /// One item at the archive's top goes right into this folder, several into a new one in it, named after the archive.
+    Smart(PathBuf),
+}
+
+/// The whole archive on disk extracted where `to` says, with the limits, checks and progress of every extraction.
+/// `paths` of what comes back is what was made, and `folder` where that is. Cancel (the tab `lane`) or a failure leaves
+/// nothing behind.
+///
+/// # Errors
+///
+/// Those of [`archive_extract_here`], and when the folder is in a read-only archive.
+pub async fn archive_extract_to(
+    path: String,
+    to: ExtractTo,
+    lane: String,
+    on_progress: Channel<StageProgress>,
+) -> Result<Staged, Error> {
+    in_lane(lane, move |cancel| extract_to(&path, &to, cancel, &on_progress)).await
+}
+
+/// The work of [`archive_extract_to`].
+///
+/// # Errors
+///
+/// The same as its.
+fn extract_to(
+    path: &str,
+    to: &ExtractTo,
+    cancel: &AtomicBool,
+    on_progress: &Channel<StageProgress>,
+) -> Result<Staged, Error> {
+    let stem = Path::new(path)
+        .file_stem()
+        .and_then(OsStr::to_str)
+        .ok_or(Failure::NotFound)?;
+    let name = without_tar(stem);
+    let spot = spot(path).ok_or(Failure::NotFound)??;
+    let tree = &spot.archive.tree;
+    let children = &tree.node(spot.node).children;
+    let tops: Vec<String> = children
+        .iter()
+        .map(|&child| format!("{path}\\{}", tree.node(child).name))
+        .collect();
+    let (ExtractTo::Into(folder) | ExtractTo::Smart(folder)) = to;
+    let made = make_folders(folder)?;
+    let done = guarded(|| {
+        Ok(if matches!(to, ExtractTo::Smart(_)) && tops.len() > 1 {
+            in_one_folder(folder, name, &tops, cancel, on_progress)
+        } else {
+            beside_the_rest(folder, name, &tops, cancel, on_progress)
+        })
+    })
+    .map_err(Error::from)
+    .flatten();
+    if done.is_err() {
+        for empty in &made {
+            fsx::tidy(std::fs::remove_dir(empty));
+        }
+    }
+    done
+}
+
+/// Makes `folder` and those above it, and says which weren't there, the innermost first.
+///
+/// # Errors
+///
+/// When Windows can't make one.
+fn make_folders(folder: &Path) -> Result<Vec<PathBuf>, Error> {
+    let missing: Vec<PathBuf> = folder
+        .ancestors()
+        .take_while(|above| !above.exists())
+        .map(Path::to_path_buf)
+        .collect();
+    match std::fs::create_dir_all(folder) {
+        Ok(()) => Ok(missing),
+        Err(error) => {
+            for made in missing.iter().filter(|made| made.exists()) {
+                fsx::tidy(std::fs::remove_dir(made));
+            }
+            Err(fsx::Error::from(error).into())
+        }
+    }
+}
+
+/// Extracts `tops` into a new folder in `folder` called `name`.
+///
+/// # Errors
+///
+/// When it can't be made, nothing comes out, or `cancel` is set. The new folder is gone again then.
+fn in_one_folder(
+    folder: &Path,
+    name: &str,
+    tops: &[String],
+    cancel: &AtomicBool,
+    on_progress: &Channel<StageProgress>,
+) -> Result<Staged, Error> {
+    let new = fsx::create_numbered(&into_text(folder), name, fsx::NewItem::Folder)?;
+    match stage_into(Path::new(&new), tops, None, cancel, on_progress) {
+        Ok(staged) if !staged.paths.is_empty() => Ok(Staged {
+            folder: into_text(folder),
+            paths: vec![new],
+            ..staged
+        }),
+        other => {
+            fsx::tidy(std::fs::remove_dir_all(&new));
+            Err(other.map_or_else(Error::from, |_| Error::Empty))
+        }
+    }
+}
+
+/// Extracts `tops` right into `folder`, by way of a folder in it: what is called the same there is seen only once
+/// everything came out, and a failure leaves nothing.
+///
+/// # Errors
+///
+/// As [`in_one_folder`]'s, and when what came out can't be moved into `folder`.
+fn beside_the_rest(
+    folder: &Path,
+    name: &str,
+    tops: &[String],
+    cancel: &AtomicBool,
+    on_progress: &Channel<StageProgress>,
+) -> Result<Staged, Error> {
+    let on_the_way = fsx::create_numbered(&into_text(folder), &format!("~{name}"), fsx::NewItem::Folder)?;
+    let result = match stage_into(Path::new(&on_the_way), tops, None, cancel, on_progress) {
+        Ok(staged) if staged.paths.is_empty() => Err(Error::Empty),
+        Ok(staged) => move_into(folder, &staged.paths).map(|paths| Staged {
+            folder: into_text(folder),
+            paths,
+            ..staged
+        }),
+        Err(failure) => Err(failure.into()),
+    };
+    fsx::tidy(std::fs::remove_dir_all(&on_the_way));
+    result
+}
+
+/// Moves `items` into `folder` on their drive, each numbered when its name is taken: where they are then.
+///
+/// # Errors
+///
+/// When one can't be moved. Those before it are gone again.
+fn move_into(folder: &Path, items: &[String]) -> Result<Vec<String>, Error> {
+    let mut moved: Vec<String> = Vec::with_capacity(items.len());
+    for item in items {
+        match move_numbered(folder, Path::new(item)) {
+            Ok(path) => moved.push(into_text(path)),
+            Err(error) => {
+                for path in &moved {
+                    extract::remove_tree(Path::new(path));
+                }
+                return Err(error);
+            }
+        }
+    }
+    Ok(moved)
+}
+
+/// Moves `item` into `folder` under the first form of its name that is free there.
+///
+/// # Errors
+///
+/// When none is, or Windows can't move it.
+fn move_numbered(folder: &Path, item: &Path) -> Result<PathBuf, Error> {
+    let name = item.file_name().unwrap_or_default();
+    let kind = if item.is_dir() {
+        fsx::NewItem::Folder
+    } else {
+        fsx::NewItem::File
+    };
+    for n in 1..10_000 {
+        let to = folder.join(fsx::numbered(name, kind, n));
+        match glint_win::files::move_no_replace(item, &to) {
+            Ok(()) => return Ok(to),
+            Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(fsx::Error::from(error).into()),
+        }
+    }
+    Err(fsx::Error::NoFreeName.into())
+}
+
 /// A compressed tar's name without its ".tar" ("photos" for the "photos.tar" of photos.tar.gz).
 fn without_tar(stem: &str) -> &str {
     match stem.split_at_checked(stem.len().saturating_sub(4)) {
@@ -532,7 +718,7 @@ fn stage_into(
 }
 
 /// The path of `node` below `top`, "\" between folders ("" for `top` itself).
-fn relative(tree: &Tree, top: u32, mut node: u32) -> String {
+pub(super) fn relative(tree: &Tree, top: u32, mut node: u32) -> String {
     let mut parts = Vec::new();
     while node != top && node != ROOT {
         parts.push(&*tree.node(node).name);

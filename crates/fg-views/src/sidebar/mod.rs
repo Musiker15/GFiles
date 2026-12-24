@@ -9,18 +9,18 @@ use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held, OPENS_ROW};
 use crate::place::{self, Glyph};
 use crate::settings;
-use crate::sources::{CloudFolder, LibraryPlace, PcSources, Sources};
+use crate::sources::{CloudFolder, LibraryPlace, Marked, PcSources, Sources};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::DriveKind;
 use glint_explorer::explorer::tags::{self, Tags, TagsChanged};
-use glint_explorer::explorer::{self, NavOptions};
+use glint_explorer::explorer::{self, Fut, NavOptions};
 use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, i18n, t, theme};
 use glint_model::entries::LeftOut;
 use glint_model::location::Location;
 use glint_model::marks::Label;
-use glint_model::store::SavedSearch;
+use glint_model::store::{SavedSearch, Settings};
 use glint_views::components::hop::{self, Kind, Mark};
 use glint_views::components::menus::OpenMenu;
 use glint_views::components::sidebar::{label_search, tag_search};
@@ -66,6 +66,8 @@ const MOST_TAGS: usize = 10;
 pub enum FilesSidebarEvent {
     /// Finds what has a label or a tag.
     Search(SavedSearch),
+    /// Opens every file that this finds.
+    OpenAll(SavedSearch),
     /// The menu of this place, at this point of the window.
     ContextMenu(Location, Point<Pixels>),
     /// A place was opened: the files want the keyboard.
@@ -444,16 +446,35 @@ impl FilesSidebar {
                     Target::Place(location) | Target::Library { folder: location, .. } => {
                         Self::open_place(location, cx);
                     }
-                    Target::Label(name) => {
-                        let label = state::settings(cx).labels.iter().find(|label| label.name == *name);
-                        let search = label.map_or_else(|| label_search(name), find_marked);
-                        cx.emit(FilesSidebarEvent::Search(search));
+                    Target::Label(_) | Target::Tag(_) => {
+                        if let Some(search) = Self::finds(item, cx) {
+                            cx.emit(FilesSidebarEvent::Search(search));
+                        }
                     }
-                    Target::Tag(name) => cx.emit(FilesSidebarEvent::Search(tag_search(name))),
                 }
             }
             Row::Note { .. } => {}
         }
+    }
+
+    /// The search for what has the label or the tag that `item` stands for.
+    fn finds(item: &Item, cx: &App) -> Option<SavedSearch> {
+        match &item.target {
+            Target::Label(name) => {
+                let label = state::settings(cx).labels.iter().find(|label| label.name == *name);
+                Some(label.map_or_else(|| label_search(name), find_marked))
+            }
+            Target::Tag(name) => Some(tag_search(name)),
+            Target::Place(_) | Target::Library { .. } => None,
+        }
+    }
+
+    /// Every file and folder that `search` for a label or a tag finds, as the settings have searches find them.
+    pub fn all_marked(&self, search: &SavedSearch, cx: &App) -> Fut<Marked> {
+        let settings = state::settings(cx);
+        let left_out = left_out(settings);
+        self.sources
+            .marked(&search.query, usize::MAX, settings.show_hidden, left_out)
     }
 
     /// Puts the keyboard on row `at`.
@@ -946,6 +967,18 @@ pub fn key_of_library(library: &LibraryPlace) -> String {
 #[must_use]
 pub fn id_of(what: &str, key: &str) -> ElementId {
     ElementId::from(format!("{what}:{key}"))
+}
+
+/// The folders where nothing is looked for what has a tag: those of the settings, and what was deleted.
+pub(crate) fn left_out(settings: &Settings) -> Vec<String> {
+    /// The folder of what was deleted, on every drive.
+    const BIN: &str = "$Recycle.Bin";
+    settings
+        .find_exclusions
+        .iter()
+        .cloned()
+        .chain([BIN.to_string()])
+        .collect()
 }
 
 /// What a press on `label` searches for: what has it, on every drive. An item has one label and any number of tags, so

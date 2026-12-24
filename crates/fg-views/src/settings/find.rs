@@ -64,6 +64,20 @@ const WORDS: &[(&str, &str)] = &[
     ("menu-copy-to", "move or copy to context menu right-click send to"),
     ("menu-compress", "compress to context menu right-click zip archive 7z"),
     ("menu-new-window", "open in new window context menu right-click"),
+    (
+        "menu-create-shortcut",
+        "create shortcut context menu right-click link lnk",
+    ),
+    (
+        "menu-folder-with-selection",
+        "create folder with selection context menu right-click",
+    ),
+    ("menu-pin-to-start", "pin to start context menu right-click"),
+    ("menu-flatten", "flatten folder context menu right-click subfolders"),
+    (
+        "menu-create-stream",
+        "create alternate data stream context menu right-click ads ntfs",
+    ),
     ("toolbar", "show toolbar command bar buttons hide"),
     ("status-bar", "show status bar bottom items count hide"),
     (

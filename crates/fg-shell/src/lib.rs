@@ -15,6 +15,7 @@ mod basket;
 mod compare;
 mod drives;
 mod events;
+mod file_actions;
 mod from_files;
 mod info_pane;
 mod integration;
@@ -147,6 +148,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     settings_tab::init(cx);
     properties::init(cx);
     drives::init(cx);
+    file_actions::rows::init(cx);
     look::init(cx);
 }
 

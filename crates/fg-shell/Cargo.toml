@@ -23,6 +23,7 @@ fg-views = { path = "../fg-views" }
 windows-registry = { workspace = true }
 fg-properties = { path = "../fg-properties" }
 fg-import = { path = "../fg-import" }
+fg-actions = { path = "../fg-actions" }
 async-channel = "2"
 serde_json = { workspace = true }
 

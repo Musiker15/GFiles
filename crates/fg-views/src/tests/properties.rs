@@ -12,6 +12,7 @@ use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::cell::{Cell, RefCell};
+use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -68,6 +69,8 @@ pub(super) struct FakeHost {
     pub(super) formats: RefCell<Vec<(char, async_channel::Sender<()>)>>,
     /// The certificates that were to be shown.
     pub(super) certificates: RefCell<Vec<(PathBuf, SignedIn)>>,
+    /// The streams that were opened.
+    pub(super) streams: RefCell<Vec<(PathBuf, OsString)>>,
     /// The account that is picked.
     pub(super) picks: RefCell<Option<Sid>>,
     /// The owners that were set.
@@ -126,6 +129,10 @@ impl Host for FakeHost {
         cx.background_spawn(async move {
             waits.recv().await.ok();
         })
+    }
+
+    fn open_stream(&self, path: &Path, name: &OsStr, _: &mut App) {
+        self.streams.borrow_mut().push((path.to_path_buf(), name.to_owned()));
     }
 
     fn show_certificate(&self, path: &Path, place: SignedIn, _: &mut Window, _: &mut App) {

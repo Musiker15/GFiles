@@ -1,0 +1,149 @@
+//! Which of the actions fits what is shown and selected. Nothing else decides that: the palette, the menus and the keys
+//! all ask here, and an action that doesn't fit does nothing.
+
+use super::FileAction;
+use glint_model::entries::{FileEntry, is_archive_file};
+use glint_views::components::menus::on_disk;
+
+/// What the active tab shows.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Shown {
+    /// A folder on a disk that things can be made in: no archive, no Recycle Bin, no results, and Windows lets us in.
+    pub folder: bool,
+    /// Something of GFiles' own, where nothing is a file: the home page, the settings.
+    pub nothing: bool,
+}
+
+/// `Files.Shared/Helpers/FileExtensionHelpers.cs`
+const CERTIFICATES: &[&str] = &["cer", "crt", "der", "pfx"];
+const FONTS: &[&str] = &["fon", "otf", "ttc", "ttf"];
+const PROGRAMS: &[&str] = &["exe", "bat", "cmd"];
+const MEDIA: &[&str] = &[
+    "mp4", "m4v", "mp4v", "3g2", "3gp2", "3gp", "3gpp", "mpg", "mp2", "mpeg", "mpe", "mpv", "mkv", "ogg", "avi", "wmv",
+    "mov", "qt", "mp3", "m4a", "oga", "wav", "wma", "aac", "flac",
+];
+const PICTURES: &[&str] = &["png", "bmp", "jpg", "jpeg", "jfif", "gif", "tiff", "tif", "jxr"];
+/// What opening runs or puts into the registry, so that reading it takes an editor.
+const SCRIPTS: &[&str] = &["bat", "cmd", "ahk", "ps1", "vbs", "reg", "inf"];
+
+/// Whether `action` can do something with what is `chosen`, or where nothing is, with the folder `shown`.
+pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> bool {
+    use FileAction as A;
+    // In an archive, in the Recycle Bin and in a closed folder nothing of this is a file that Windows could take.
+    let real = chosen.iter().all(|entry| on_disk(entry));
+    let some = !chosen.is_empty() && real;
+    let files = |kinds: &[&str]| some && chosen.iter().all(|entry| !entry.dir && kinds.contains(&entry.ext()));
+    let one = chosen.len() == 1;
+    match action {
+        A::Shortcut => some,
+        A::FolderWithSelection => shown.folder && some,
+        A::Stream => some && chosen.iter().all(|entry| !entry.dir),
+        A::Flatten => some && one && chosen.iter().all(|entry| entry.dir),
+        A::ExtractFiles | A::ExtractHere | A::ExtractSmart | A::ExtractToFolder => {
+            some && chosen.iter().all(|entry| is_archive_file(entry))
+        }
+        A::PinToStart if chosen.is_empty() => shown.folder,
+        A::PinToStart => {
+            some && chosen
+                .iter()
+                .all(|entry| entry.dir || matches!(entry.ext(), "exe" | "lnk"))
+        }
+        A::InstallCertificate => files(CERTIFICATES),
+        A::InstallFont => files(FONTS),
+        A::InstallDriver => one && files(&["inf"]),
+        A::RunAsAnotherUser => one && files(PROGRAMS),
+        A::RunWithPowerShell => one && files(&["ps1"]),
+        A::PlayAll => files(MEDIA),
+        A::LockScreen => one && files(PICTURES),
+        A::Slideshow => !one && files(PICTURES),
+        A::Notepad => files(SCRIPTS),
+        A::NewItem | A::NewShortcut | A::TerminalAsAdmin => shown.folder,
+        A::OpenLog | A::OpenLogFolder | A::OpenSettingsFile => true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use glint_explorer::explorer::fake::{file, folder};
+    use glint_model::entries::attr;
+
+    const FOLDER: Shown = Shown {
+        folder: true,
+        nothing: false,
+    };
+
+    const EXTRACTS: [FileAction; 4] = [
+        FileAction::ExtractFiles,
+        FileAction::ExtractHere,
+        FileAction::ExtractSmart,
+        FileAction::ExtractToFolder,
+    ];
+
+    fn fitting(shown: Shown, chosen: &[FileEntry]) -> Vec<FileAction> {
+        let chosen: Vec<&FileEntry> = chosen.iter().collect();
+        let all = FileAction::ALL.into_iter();
+        all.filter(|action| fits(*action, shown, &chosen)).collect()
+    }
+
+    fn named(name: &str) -> FileEntry {
+        file("C:\\x", name, 1, 0)
+    }
+
+    #[test]
+    fn each_action_fits_what_files_has_it_for() {
+        use FileAction as A;
+        let always = [A::OpenLog, A::OpenLogFolder, A::OpenSettingsFile];
+        let folder_shown = [A::NewItem, A::NewShortcut, A::TerminalAsAdmin];
+        let any_file = [A::Shortcut, A::FolderWithSelection, A::Stream];
+        for (names, own) in [
+            (vec!["a.txt"], vec![]),
+            (vec!["a.cer", "b.PFX"], vec![A::InstallCertificate]),
+            (vec!["a.ttf"], vec![A::InstallFont]),
+            (vec!["a.zip", "b.7z"], EXTRACTS.to_vec()),
+            (vec!["a.inf"], vec![A::InstallDriver, A::Notepad]),
+            (vec!["a.inf", "b.inf"], vec![A::Notepad]),
+            (vec!["a.exe"], vec![A::RunAsAnotherUser, A::PinToStart]),
+            (vec!["a.bat"], vec![A::RunAsAnotherUser, A::Notepad]),
+            (vec!["a.ps1"], vec![A::RunWithPowerShell, A::Notepad]),
+            (vec!["a.mp3"], vec![A::PlayAll]),
+            (vec!["a.mp3", "b.mkv"], vec![A::PlayAll]),
+            (vec!["a.mp3", "b.txt"], vec![]),
+            (vec!["a.jpg"], vec![A::LockScreen]),
+            (vec!["a.jpg", "b.png"], vec![A::Slideshow]),
+        ] {
+            let chosen: Vec<FileEntry> = names.iter().map(|name| named(name)).collect();
+            let mut wanted = [&always[..], &folder_shown, &any_file, &own].concat();
+            wanted.sort();
+            assert_eq!(fitting(FOLDER, &chosen), wanted, "{names:?}");
+        }
+        let mut wanted = [
+            &always[..],
+            &folder_shown,
+            &[A::Shortcut, A::FolderWithSelection, A::Flatten, A::PinToStart],
+        ]
+        .concat();
+        wanted.sort();
+        assert_eq!(fitting(FOLDER, &[folder("C:\\x", "sub")]), wanted);
+        let mut wanted = [&always[..], &folder_shown, &[A::PinToStart]].concat();
+        wanted.sort();
+        assert_eq!(fitting(FOLDER, &[]), wanted, "with nothing selected");
+    }
+
+    #[test]
+    fn where_nothing_can_change_only_the_apps_own_are_left() {
+        use FileAction as A;
+        let own = [A::OpenLog, A::OpenLogFolder, A::OpenSettingsFile];
+        for flag in [attr::RECYCLED, attr::IN_ARCHIVE, attr::CLOSED] {
+            for name in ["a.exe", "a.ttf", "a.ps1", "a.jpg", "a.mp3"] {
+                let mut entry = named(name);
+                entry.attrs |= flag;
+                assert_eq!(fitting(Shown::default(), &[entry]), own, "{name}, {flag:x}");
+            }
+        }
+        // Of a search's results each is somewhere, but there is no folder to make something in.
+        let found = fitting(Shown::default(), &[named("a.jpg")]);
+        assert!(found.contains(&A::Shortcut) && found.contains(&A::LockScreen));
+        assert!(!found.contains(&A::FolderWithSelection) && !found.contains(&A::NewItem));
+    }
+}

@@ -34,6 +34,7 @@ mod background;
 mod commands;
 mod drives;
 mod drops;
+mod file_actions;
 mod from_files;
 mod info;
 mod integration;
@@ -59,6 +60,8 @@ thread_local! {
     static LOOK: std::cell::RefCell<Option<std::path::PathBuf>> = const { std::cell::RefCell::new(None) };
     /// The window opened last.
     static WINDOW: std::cell::RefCell<Option<WeakEntity<FilesWindow>>> = const { std::cell::RefCell::new(None) };
+    /// What has a tag, whichever it is.
+    static MARKED: std::cell::RefCell<Marked> = std::cell::RefCell::default();
     /// How often the recent files were asked for.
     static RECENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -87,7 +90,7 @@ impl Sources for NoSources {
         Box::pin(std::future::ready(Ok(())))
     }
     fn marked(&self, _: &str, _: usize, _: bool, _: Vec<String>) -> Fut<Marked> {
-        Box::pin(std::future::ready(Marked::default()))
+        Box::pin(std::future::ready(MARKED.with_borrow(Clone::clone)))
     }
 }
 
@@ -136,6 +139,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::settings_tab::init(cx);
         crate::properties::init(cx);
         crate::drives::init(cx);
+        crate::file_actions::rows::init(cx);
         // Never Windows' own window.
         cx.set_global(crate::drives::Formats(|_, _, _| Task::ready(())));
         crate::look::init_at(cx, LOOK.take());

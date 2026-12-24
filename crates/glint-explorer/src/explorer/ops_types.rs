@@ -176,6 +176,8 @@ pub enum Working {
     Restoring(usize),
     /// `Undoing the move of 3 items…`, worded from what the step was.
     Undoing(UndoWhat),
+    /// Done again after it was taken back.
+    Redoing(UndoWhat),
 }
 
 /// The slow-work toast comes and goes. The workspace shows a loading notice with the words of
@@ -331,6 +333,20 @@ pub enum OpNotice {
     },
     /// Info, id "undone": `Nothing to undo`.
     NothingToUndo,
+    /// Success, id "undone": the step was done again after it was taken back.
+    Redid {
+        /// What the step was.
+        what: UndoWhat,
+    },
+    /// Error, id "undone", with `message` as the description.
+    RedoFailed {
+        /// What the step was.
+        what: UndoWhat,
+        /// Why it failed, as the description.
+        message: String,
+    },
+    /// Info, id "undone": there is nothing to do again.
+    NothingToRedo,
     /// Success, 1.5 s: `{Cut|Copied} {what}` (to the clipboard).
     OnClipboard {
         /// How many items were put on the clipboard.

@@ -455,3 +455,24 @@ fn a_librarys_menu_opens_its_properties(cx: &mut TestAppContext) {
     choose(&mut visual, "Properties");
     assert_eq!(ASKED.take(), [papers().file]);
 }
+
+#[gpui_kit::test]
+fn the_menu_of_a_tag_opens_all_that_has_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, side) = with_labels(cx, vec![label("Red", &["Rot"])]);
+    let heard = Rc::new(RefCell::new(Vec::new()));
+    let events = heard.clone();
+    let _hears = visual.update(|_, cx| {
+        cx.subscribe(&side, move |_, event: &FilesSidebarEvent, _| {
+            events.borrow_mut().push(event.clone());
+        })
+    });
+    let line = id_of("fg-side", &format!("{}/label:Red", Section::Tags.key()));
+    let at = glint::by_id(&mut visual, line).bounds().center();
+    right_click(&mut visual, at);
+    choose(&mut visual, "Open all");
+    assert!(
+        matches!(&heard.take()[..], [FilesSidebarEvent::OpenAll(search)] if search.query == "tag:\"Red;Rot\""),
+        "as a press on it searches"
+    );
+}
