@@ -309,8 +309,6 @@ pub struct Explorer {
     pub(super) most_panes: usize,
     pub(super) memory: Memory,
     pub(super) watching: String,
-    /// What an app has watched besides ([`Explorer::watch_also`]).
-    pub(super) watching_also: Vec<PathBuf>,
     pub(super) hinted: String,
     pub(super) hint_task: Option<Task<()>>,
     pub(super) reported_folder: String,
@@ -386,7 +384,6 @@ impl Explorer {
             most_panes: usize::MAX,
             memory: Memory::new(),
             watching: String::new(),
-            watching_also: Vec::new(),
             hinted: String::new(),
             hint_task: None,
             reported_folder: String::new(),
