@@ -63,13 +63,14 @@ colors and the background image. Acrylic becomes Mica, which is the closest GFil
 of the toolbar, open tabs and the history aren't imported either. Files keeps its language where only Windows gets at it, so you choose that under
 Settings, General.
 
-These settings of Files are planned for [stage 3](roadmap.md#stages): alternate data streams, folder aliases, two
-panes in every new tab, and the buttons for tabs and running operations.
+These settings of Files are planned for [stage 3](roadmap.md#stages): folder aliases, two panes in every new tab, and
+the buttons for tabs and running operations.
 
 A few won't come, because GFiles works differently there:
 
 | Setting in Files | In GFiles |
 | :--- | :--- |
+| Alternate data streams in the lists | The properties of a file show them, on a page of their own |
 | Smooth scrolling | Lists follow the wheel or the touchpad at once |
 | Search in natural language | Search is by name, content and [filters](features.md) |
 | Size of the thumbnail cache | GFiles uses the thumbnails Windows keeps, and a small cache in memory with a fixed limit |
