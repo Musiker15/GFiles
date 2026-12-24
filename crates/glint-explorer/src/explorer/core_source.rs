@@ -23,6 +23,7 @@ use glint_core::host::ipc::Channel;
 use glint_core::host::{AppHandle, Manager as _, Window};
 use glint_core::links;
 use glint_core::shell::Mover;
+use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::{self, Covers};
 use glint_model::location::Location;
 use glint_model::paths::into_text;
@@ -376,6 +377,11 @@ impl Source for CoreSource {
             progress_channel(progress),
         ));
         Box::pin(async move { Ok(running.await??) })
+    }
+
+    fn shift(&self, shift: Shift) -> Fut<Result<Shifted, JoinError>> {
+        let running = async_runtime::spawn(glint_core::shift::shift(shift));
+        Box::pin(async move { running.await? })
     }
 
     fn extract_to(

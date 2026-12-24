@@ -6,6 +6,7 @@ use crate::explorer::ops_types::{
     ClipboardFiles, ClipboardMode, Deleting, FileOp, ItemResult, JobKind, MoveItem, NewItem, NewKind, Performed, Taken,
 };
 use glint_core::shell::Mover;
+use glint_core::shift::{Folder, Shift, Shifted};
 use glint_model::cut::Cut;
 use glint_model::entries::{FileEntry, RawEntry, attr, with_details};
 use glint_model::paths::{RECYCLE_BIN, into_text, name_there, parent_path};
@@ -279,8 +280,11 @@ pub(super) fn apply(state: &mut State, op: &FileOp) -> Result<Performed, DiskErr
         FileOp::CopyInto { items } => place_back(state, items, Placing::Copy)?,
         FileOp::Purge { paths } => purge(state, paths),
     };
+    // As when someone chooses to skip a name that is taken.
+    let transfers = matches!(op, FileOp::Copy { .. } | FileOp::Move { .. } | FileOp::MoveBack { .. });
+    let skipped = transfers && items.iter().any(|item| item.to.is_none());
     Ok(Performed {
-        completed: true,
+        completed: !skipped,
         items,
         uncarried: Vec::new(),
     })
@@ -534,4 +538,55 @@ pub(super) fn purge(state: &mut State, paths: &[PathBuf]) -> Vec<ItemResult> {
         });
     }
     items
+}
+
+/// [`glint_core::shift::shift`] on the fake disk.
+pub(super) fn shifted(state: &mut State, shift: &Shift) -> Shifted {
+    let mut done = Shifted::default();
+    let mut made = Vec::new();
+    for folder in &shift.make {
+        let (above, name) = (folder.path.parent(), folder.path.file_name());
+        let (Some(above), Some(name)) = (above, name) else {
+            continue;
+        };
+        if state.folders.contains_key(&key(&folder.path)) {
+            continue;
+        }
+        match make_numbered(state, above, &into_text(name), NewItem::Folder) {
+            Ok(path) => made.insert(0, path),
+            Err(error) => {
+                done.failed.push((folder.path.clone(), std::io::Error::other(error)));
+                return done;
+            }
+        }
+    }
+    for (from, to) in &shift.moves {
+        let dest = to.parent().unwrap_or(to);
+        match entry_of(state, from) {
+            Some(entry) if !taken(state, dest, own_name(&entry)) => {
+                copy_tree(state, &entry, dest, to.file_name().unwrap_or_default());
+                remove_tree(state, from);
+                done.back.moves.push((to.clone(), from.clone()));
+            }
+            found => {
+                let why = found.map_or(std::io::ErrorKind::NotFound, |_| std::io::ErrorKind::AlreadyExists);
+                done.failed.push((from.clone(), why.into()));
+            }
+        }
+    }
+    if done.back.moves.is_empty() && !shift.moves.is_empty() {
+        made.drain(..).for_each(|folder| remove_tree(state, &folder));
+    }
+    for folder in &shift.remove {
+        if state
+            .folders
+            .get(&key(folder))
+            .is_some_and(|there| there.entries.is_empty())
+        {
+            remove_tree(state, folder);
+            done.back.make.insert(0, Folder::new(folder.clone()));
+        }
+    }
+    done.back.remove = made;
+    done
 }

@@ -121,7 +121,7 @@ fn for_queue(op: &FileOp) -> Option<(JobKind, Vec<PathBuf>, PathBuf)> {
 
 /// What the person is told of the items whose marks didn't come along and stay where they were, with why for the
 /// first or for them all when they share it. None when every item's marks came along.
-fn marks_left(uncarried: &[Uncarried]) -> Option<String> {
+pub(super) fn marks_left(uncarried: &[Uncarried]) -> Option<String> {
     let first = uncarried.first()?;
     let (name, why) = (base_name(&first.source), first.why.to_string());
     let said = if uncarried.len() == 1 {
@@ -184,7 +184,7 @@ pub(super) async fn run_op(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, op: F
 
 /// What a file operation did before it stopped partway, as its error carries it: shown and undone as what a
 /// cancelled one did.
-fn done_before(error: &FileOpError) -> Option<Performed> {
+pub(super) fn done_before(error: &FileOpError) -> Option<Performed> {
     let FileOpError::Shell(glint_core::shell::Error::Incomplete { done, .. }) = error else {
         return None;
     };
@@ -201,15 +201,15 @@ fn done_before(error: &FileOpError) -> Option<Performed> {
     })
 }
 
-/// What takes back what `op` did, for doing again what Ctrl+Z took back. `None` where it did nothing, not all of it, or
-/// something for good.
+/// What takes back what `op` did, for doing again what Ctrl+Z took back. `None` where it did nothing, or something for
+/// good.
 pub(super) fn way_back(op: &FileOp, performed: &Performed) -> Option<UndoAction> {
     let done: Vec<(&Path, &Path)> = performed
         .items
         .iter()
         .filter_map(|item| item.to.as_deref().map(|to| (item.from.as_path(), to)))
         .collect();
-    let &(first_from, first_to) = done.first().filter(|_| performed.completed)?;
+    let &(first_from, first_to) = done.first()?;
     let arrived = || done.iter().map(|(_, to)| to.to_path_buf()).collect();
     let back = || {
         done.iter()

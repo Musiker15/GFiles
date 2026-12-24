@@ -6,7 +6,7 @@
 
 use super::errors::UndoError;
 use super::model::{Explorer, Prefs, mover};
-use super::ops::{ask_taken, ask_too_big, way_back};
+use super::ops::{ask_taken, ask_too_big, done_before, way_back};
 use super::ops_state::{UNDO_MOST, UndoStep};
 use super::ops_types::{OpNotice, Working};
 use super::tags::{self, TagsChanged};
@@ -141,23 +141,6 @@ impl Explorer {
         id
     }
 
-    /// Makes one step of all that were remembered since `before` was the last, called `what`. A notice that offers to take
-    /// back the last of them then takes back all.
-    pub fn join_undo(&mut self, before: Option<UndoId>, what: UndoWhat, cx: &mut Context<Self>) {
-        let since = |step: &UndoStep| before.is_none_or(|before| step.id > before);
-        let at = self.ops.undo.iter().position(since).unwrap_or(self.ops.undo.len());
-        let mut steps = self.ops.undo.split_off(at);
-        let Some(last) = steps.pop() else { return };
-        let mut actions: Vec<UndoAction> = steps.into_iter().map(|step| step.action).collect();
-        actions.push(last.action);
-        self.ops.undo.push(UndoStep {
-            id: last.id,
-            what,
-            action: UndoAction::Sequence(actions),
-        });
-        cx.emit(ExplorerEvent::UndoChanged);
-    }
-
     /// What was taken back last and can be done again, if anything.
     #[must_use]
     pub fn next_redo(&self) -> Option<&UndoWhat> {
@@ -253,28 +236,39 @@ impl Explorer {
             let mut asks = false;
             // The way back from each run, while all of them have one.
             let mut back = Some(Vec::with_capacity(runs.len()));
+            // Whether something was left out, by the person or because it couldn't be done.
+            let mut partly = false;
             for run in runs {
                 let mut reverse = None;
                 let done = match run {
                     UndoRun::File(op) => match source.file_op(op.clone(), mover).await {
                         Ok(performed) => {
+                            partly |= !performed.completed;
                             reverse = way_back(&op, &performed);
                             Ok(())
                         }
                         // Taking back a copy recycles it, and it may be too big for that. What comes back from the
                         // Recycle Bin may find its name taken.
-                        Err(error) => ask_too_big(&this, cx, error, None, None)
-                            .map(|_| ())
-                            .or_else(|error| ask_taken(&this, cx, error).map(|()| asks = true))
-                            .map_err(UndoError::from),
+                        Err(error) => {
+                            let part = done_before(&error).and_then(|performed| way_back(&op, &performed));
+                            ask_too_big(&this, cx, error, None, None)
+                                .map(|_| ())
+                                .or_else(|error| ask_taken(&this, cx, error).map(|()| asks = true))
+                                .map_err(|error| {
+                                    reverse = part;
+                                    UndoError::from(error)
+                                })
+                        }
                     },
                     UndoRun::RenameBatch(pairs) => {
-                        let turned = pairs.iter().map(|pair| BatchPair {
-                            from: pair.to.clone(),
-                            to: pair.from.clone(),
-                        });
-                        reverse = Some(UndoAction::RenameBatch(turned.collect()));
-                        runner.rename_batch(pairs).await
+                        let turned = turned(&pairs);
+                        // All of them, or none.
+                        runner.rename_batch(pairs).await.map(|()| reverse = Some(turned))
+                    }
+                    UndoRun::Shift(shift) => {
+                        let (taken_back, done) = super::shift::run(&*source, shift).await;
+                        reverse = taken_back;
+                        done
                     }
                     UndoRun::RemoveLinks(paths) => runner.remove_links(paths).await,
                     UndoRun::Marks(items) => {
@@ -300,37 +294,25 @@ impl Explorer {
                         })
                         .map_err(|_| UndoError::WindowClosed),
                 };
-                if let Err(error) = done {
-                    result = Err(error);
+                let failed = done.is_err();
+                // What was done before something failed has a way back, too.
+                if !failed || reverse.is_some() {
+                    back = back.zip(reverse).map(|(mut back, reverse)| {
+                        back.push(reverse);
+                        back
+                    });
+                }
+                if failed {
+                    result = done;
                     break;
                 }
-                back = back.zip(reverse).map(|(mut back, reverse)| {
-                    back.push(reverse);
-                    back
-                });
             }
             this.update(cx, |this, cx| {
                 this.end_busy(busy, cx);
-                let told = match result {
-                    Ok(()) if asks => None,
-                    Ok(()) => {
-                        if let Some(back) = back {
-                            this.keep_step(way, what.clone(), UndoAction::Sequence(back), cx);
-                        }
-                        Some(match way {
-                            Way::Undo => OpNotice::Undid { what },
-                            Way::Redo => OpNotice::Redid { what },
-                        })
-                    }
-                    // The notice carries words: the error becomes them here, where the undo is told.
-                    Err(error) => {
-                        let message = error.to_string();
-                        Some(match way {
-                            Way::Undo => OpNotice::UndoFailed { what, message },
-                            Way::Redo => OpNotice::RedoFailed { what, message },
-                        })
-                    }
-                };
+                if let Some(back) = back.filter(|back| !asks && !back.is_empty()) {
+                    this.keep_step(way, what.clone(), UndoAction::Sequence(back), cx);
+                }
+                let told = Some(told(way, what, result, partly)).filter(|told| !(asks && ends_well(told)));
                 if let Some(told) = told {
                     cx.emit(ExplorerEvent::Operation(told));
                 }
@@ -343,6 +325,41 @@ impl Explorer {
             })
             .ok();
         })
+    }
+}
+
+/// What takes back that `pairs` were renamed.
+fn turned(pairs: &[BatchPair]) -> UndoAction {
+    let turned = pairs.iter().map(|pair| BatchPair {
+        from: pair.to.clone(),
+        to: pair.from.clone(),
+    });
+    UndoAction::RenameBatch(turned.collect())
+}
+
+/// Whether `told` says that all went as asked.
+fn ends_well(told: &OpNotice) -> bool {
+    matches!(told, OpNotice::Undid { .. } | OpNotice::Redid { .. })
+}
+
+/// What is said of a step that ended with `result`, `partly` when something was skipped in one of Windows' dialogs.
+fn told(way: Way, what: UndoWhat, result: Result<(), UndoError>, partly: bool) -> OpNotice {
+    match (way, result) {
+        (Way::Undo, Ok(())) => OpNotice::Undid { what },
+        (Way::Redo, Ok(())) if partly => OpNotice::RedoFailed {
+            what,
+            message: crate::t!("Not everything was done again.").to_string(),
+        },
+        (Way::Redo, Ok(())) => OpNotice::Redid { what },
+        // The notice carries words: the error becomes them here, where the undo is told.
+        (Way::Undo, Err(error)) => OpNotice::UndoFailed {
+            what,
+            message: error.to_string(),
+        },
+        (Way::Redo, Err(error)) => OpNotice::RedoFailed {
+            what,
+            message: error.to_string(),
+        },
     }
 }
 
@@ -373,6 +390,7 @@ mod tests {
     use crate::explorer::undo_types::FakeUndoRunner;
     use crate::{state, testing};
     use glint_core::batch_rename;
+    use glint_core::shift::Shift;
     use glint_model::location::Location;
     use glint_model::marks::Label;
     use gpui_kit::{AppContext as _, TestAppContext};
@@ -1095,5 +1113,70 @@ mod tests {
             "{told:?}"
         );
         assert_eq!(next(cx, &explorer), (None, None));
+    }
+
+    #[gpui_kit::test]
+    fn what_was_done_again_before_something_failed_can_be_taken_back(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (disk, explorer, _) = explorer_in_a(cx);
+        let shift = |names: &[&str]| {
+            let moves = names
+                .iter()
+                .map(|name| (format!("C:\\a\\{name}").into(), format!("C:\\b\\{name}").into()));
+            Shift {
+                moves: moves.collect(),
+                ..Shift::default()
+            }
+        };
+        disk.folder(
+            "C:\\a",
+            vec![file("C:\\a", "1.txt", 1, 1), file("C:\\a", "2.txt", 1, 1)],
+        );
+        disk.folder("C:\\b", Vec::new());
+        explorer
+            .update(cx, |e, cx| e.shift(shift(&["1.txt", "2.txt"]), cx))
+            .detach();
+        cx.run_until_parked();
+        assert!(disk.exists("C:\\b\\1.txt") && disk.exists("C:\\b\\2.txt"));
+        undo_now(cx, &explorer, None);
+        assert!(disk.exists("C:\\a\\1.txt") && !disk.exists("C:\\b\\1.txt"));
+        // Something else has the name by now.
+        disk.folder("C:\\b", vec![file("C:\\b", "2.txt", 9, 1)]);
+        let told = told_by(cx, &explorer);
+        redo_now(cx, &explorer);
+        assert!(
+            matches!(told.borrow().as_slice(), [OpNotice::RedoFailed { message, .. }] if message.starts_with("2.txt: ")),
+            "{told:?}"
+        );
+        assert!(disk.exists("C:\\b\\1.txt") && disk.exists("C:\\a\\2.txt"));
+        undo_now(cx, &explorer, None);
+        assert!(disk.exists("C:\\a\\1.txt") && disk.exists("C:\\b\\2.txt"));
+    }
+
+    #[gpui_kit::test]
+    fn a_name_that_was_skipped_when_done_again_is_said(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (disk, explorer, _) = explorer_in_a(cx);
+        disk.folder(
+            "C:\\a",
+            vec![file("C:\\a", "1.txt", 1, 1), file("C:\\a", "2.txt", 1, 1)],
+        );
+        disk.folder("C:\\b", Vec::new());
+        let op = FileOp::Move {
+            sources: vec!["C:\\a\\1.txt".into(), "C:\\a\\2.txt".into()],
+            dest: "C:\\b".into(),
+        };
+        explorer.update(cx, |_, cx| Explorer::file_op(op, cx)).detach();
+        cx.run_until_parked();
+        undo_now(cx, &explorer, None);
+        disk.folder("C:\\b", vec![file("C:\\b", "2.txt", 9, 1)]);
+        let told = told_by(cx, &explorer);
+        redo_now(cx, &explorer);
+        assert!(
+            matches!(told.borrow().as_slice(), [OpNotice::RedoFailed { .. }]),
+            "{told:?}"
+        );
+        undo_now(cx, &explorer, None);
+        assert!(disk.exists("C:\\a\\1.txt") && disk.exists("C:\\a\\2.txt"));
     }
 }

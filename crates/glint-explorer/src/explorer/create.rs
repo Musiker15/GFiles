@@ -12,7 +12,7 @@ use super::undo_types::{UndoAction, UndoWhat};
 use glint_model::location::Location;
 use glint_model::paths::{base_name, into_text};
 use gpui_kit::{Context, Task};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -125,50 +125,28 @@ impl Explorer {
             // names it.
             NewItem::File => format!("{}.txt", crate::t!("New Text Document")),
         };
-        let making = self.make_item(&name, item, Naming::InPlace, cx);
-        cx.spawn(async move |_, _| {
-            making.await;
-        })
+        self.make_item(&name, item, Naming::InPlace, cx)
     }
 
     /// Creates a folder named `name` in the open folder (numbered when the name is taken) and selects it: one of New's
     /// quick folders, which is named already, so no rename box opens.
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
     pub fn new_folder_named(&mut self, name: &str, cx: &mut Context<Self>) -> Task<()> {
-        let making = self.new_folder_for(name, cx);
-        cx.spawn(async move |_, _| {
-            making.await;
-        })
-    }
-
-    /// [`new_folder_named`](Self::new_folder_named) for what is to be put into it: says where the folder is, or nothing
-    /// where none was made.
-    #[must_use = "dropping the task stops waiting for it"]
-    pub fn new_folder_for(&mut self, name: &str, cx: &mut Context<Self>) -> Task<Option<PathBuf>> {
         self.make_item(name, NewItem::Folder, Naming::Given, cx)
     }
 
     /// Creates `name`, a folder or an empty file, in the open folder, numbered like File Explorer when the name is
     /// taken; reads the folder again with it selected and starts renaming it where `naming` says so. Undo recycles it.
-    fn make_item(
-        &mut self,
-        name: &str,
-        item: NewItem,
-        naming: Naming,
-        cx: &mut Context<Self>,
-    ) -> Task<Option<PathBuf>> {
+    fn make_item(&mut self, name: &str, item: NewItem, naming: Naming, cx: &mut Context<Self>) -> Task<()> {
         let Some((tab, folder)) = self.new_item_folder(cx) else {
-            return Task::ready(None);
+            return Task::ready(());
         };
         let seen = self.seen(tab);
         let creating = self.source.create_entry(Path::new(&folder.os_text()), name, item);
         cx.spawn(async move |this, cx| {
             let created = match creating.await {
                 Ok(created) => created,
-                Err(error) => {
-                    notify_failed(&this, cx, Failing::Create(item), error);
-                    return None;
-                }
+                Err(error) => return notify_failed(&this, cx, Failing::Create(item), error),
             };
             let navigation = this
                 .update(cx, |this, cx| {
@@ -193,7 +171,6 @@ impl Explorer {
                     this.update(cx, |this, cx| this.rename_made(tab, &created, cx)).ok();
                 }
             }
-            Some(created)
         })
     }
 

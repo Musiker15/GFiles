@@ -57,6 +57,7 @@ pub mod scrub;
 pub mod sheet;
 pub mod shell;
 pub mod shellmenu;
+pub mod shift;
 pub mod sign;
 pub mod sizes;
 pub mod startup;

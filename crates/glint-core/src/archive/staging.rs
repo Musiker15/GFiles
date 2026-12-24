@@ -349,13 +349,20 @@ fn extract_to(
 ///
 /// When Windows can't make one.
 fn make_folders(folder: &Path) -> Result<Vec<PathBuf>, Error> {
-    let missing = folder
+    let missing: Vec<PathBuf> = folder
         .ancestors()
         .take_while(|above| !above.exists())
         .map(Path::to_path_buf)
         .collect();
-    std::fs::create_dir_all(folder).map_err(fsx::Error::from)?;
-    Ok(missing)
+    match std::fs::create_dir_all(folder) {
+        Ok(()) => Ok(missing),
+        Err(error) => {
+            for made in missing.iter().filter(|made| made.exists()) {
+                fsx::tidy(std::fs::remove_dir(made));
+            }
+            Err(fsx::Error::from(error).into())
+        }
+    }
 }
 
 /// Extracts `tops` into a new folder in `folder` called `name`.

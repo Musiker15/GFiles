@@ -3,7 +3,9 @@
 use super::STAGE_ROOT;
 use super::actions::{sizes_failure, tree_size};
 use super::archives::{archive_failure, archive_refusal, contents_of, send_progress, wait_stage};
-use super::operations::{DiskError, apply, copy_tree, entry_of, make_numbered, numbered, own_name, remove_tree, taken};
+use super::operations::{
+    DiskError, apply, copy_tree, entry_of, make_numbered, numbered, own_name, remove_tree, shifted, taken,
+};
 use super::search::walk;
 use super::{
     BIN_STORE, FakeDisk, FindCall, Folder, OPEN_ROOT, SizeCall, StageCall, VERSION_ROOT, core_error, empty_folder,
@@ -24,6 +26,7 @@ use crate::explorer::types::{Drive, DriveKind, KnownFolder, ListError, ListKind,
 use glint_core::access::Access;
 use glint_core::host::async_runtime::JoinError;
 use glint_core::shell::{Mover, WindowsError};
+use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::{Covers, covers};
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
@@ -514,6 +517,11 @@ impl Source for FakeDisk {
                 bytes: 1,
             })
         })
+    }
+
+    fn shift(&self, shift: Shift) -> Fut<Result<Shifted, JoinError>> {
+        let state = self.state.clone();
+        Box::pin(async move { Ok(shifted(&mut state.borrow_mut(), &shift)) })
     }
 
     fn extract_to(
