@@ -4,7 +4,7 @@
 //! `settings.follow_xyplorer` is on; turned on later, it starts then. Nothing here reads a file on the UI thread: the
 //! source is core's `marks::apply::follow_with`, run on core's threads.
 //!
-//! The window's coming to the front is heard without the workspace's code: [`install`] watches for the workspace
+//! The window's coming to the front is heard without the workspace's code: `install` watches for the workspace
 //! being made (`observe_new`) and listens to its window's activation from there.
 
 use crate::explorer::tags::{self, TagsChanged};
