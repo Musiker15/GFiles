@@ -626,9 +626,6 @@ impl Source for CoreSource {
 
     fn inside_start(&self, engine: InsideEngine, request: InsideRequest) -> Fut<Result<(), InsideError>> {
         let (app, window) = (self.app.clone(), self.window());
-        let mut request = request;
-        // The engines read one folder: of a library the one that gets what is put into it.
-        request.path = into_text(merged::target(Path::new(&request.path)));
         let running = async_runtime::spawn(async move {
             let window = window.ok_or(InsideError::NoWindow)?;
             let state = app.try_state::<glint_core::AppState>().ok_or(InsideError::NotReady)?;

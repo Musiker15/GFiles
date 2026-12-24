@@ -64,7 +64,8 @@ where Windows refuses to read Files' list. Tests cover the last two.
 
 ## 4. Known gaps
 
-- Settings can be taken back for 20 seconds. After that they have to be changed by hand.
+- Settings can be taken back for as long as GFiles runs, since [stage 3j](stage-3j-check.md). After that they have to be changed
+  by hand.
 - With several editions of Files on a PC, GFiles reads the one used last. The others' settings come through an export.
 - Reading Files' list was tried on one PC only. Where it doesn't work, the dialog names the way over an export.
 - A GFiles that only ever starts in the notification area makes its offer once it is started with a window.

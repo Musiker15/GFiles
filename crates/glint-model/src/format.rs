@@ -14,6 +14,7 @@ use crate::num::{nearest_f64, saturating_u64};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::fmt::Write as _;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -80,7 +81,7 @@ fn format_size_by_1000(bytes: u64, locale: Option<&str>) -> String {
 fn write_size(tenths: Option<u128>, whole: impl FnOnce() -> u128, unit: &str, locale: Option<&str>) -> String {
     let mut text = String::with_capacity(16);
     if let Some(tenths) = tenths {
-        let _ = write!(text, "{}.{}", tenths / 10, tenths % 10);
+        let _ = write!(text, "{}{}{}", tenths / 10, decimal_sign(), tenths % 10);
     } else {
         let mut digits = [0u8; 20];
         let whole = u64::try_from(whole()).unwrap_or(u64::MAX);
@@ -89,6 +90,52 @@ fn write_size(tenths: Option<u128>, whole: impl FnOnce() -> u128, unit: &str, lo
     text.push(' ');
     text.push_str(unit);
     text
+}
+
+/// Whether numbers have the decimal sign of the region settings.
+static OWN_SIGN: AtomicBool = AtomicBool::new(false);
+
+/// Writes the decimals of sizes and durations after the sign of the user's region settings, "6,3 KB" in German, where
+/// they are after a point otherwise. For an app to call as it starts.
+pub fn use_decimal_sign() {
+    OWN_SIGN.store(true, Ordering::Relaxed);
+}
+
+#[cfg(test)]
+thread_local! {
+    /// Stands for [`OWN_SIGN`] in a test: that one is for the whole process.
+    static OWN_HERE: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+fn has_own_sign() -> bool {
+    #[cfg(test)]
+    if OWN_HERE.get() {
+        return true;
+    }
+    OWN_SIGN.load(Ordering::Relaxed)
+}
+
+/// What goes before the decimals.
+fn decimal_sign() -> &'static str {
+    // Read once per run, as the grouping is.
+    static USER: OnceLock<String> = OnceLock::new();
+    if !has_own_sign() {
+        return ".";
+    }
+    USER.get_or_init(|| {
+        let sign = Locale::new(None).setting(Setting::DecimalSign).unwrap_or_default();
+        if sign.is_empty() { ".".to_owned() } else { sign }
+    })
+}
+
+/// [`fixed`] with the decimal sign that numbers have here.
+#[must_use]
+pub fn decimal(x: f64, digits: usize) -> String {
+    let text = fixed(x, digits);
+    match decimal_sign() {
+        "." => text,
+        sign => text.replace('.', sign),
+    }
 }
 
 fn format_size_in(bytes: u64, locale: Option<&str>) -> String {
@@ -189,11 +236,11 @@ fn plural_sentence_in(
 #[must_use]
 pub fn format_duration(ms: f64) -> String {
     let text = if ms < 10.0 {
-        format!("{} ms", fixed(ms, 1))
+        format!("{} ms", decimal(ms, 1))
     } else if ms < 1000.0 {
         format!("{} ms", ms.round())
     } else {
-        format!("{} s", fixed(ms / 1000.0, 2))
+        format!("{} s", decimal(ms / 1000.0, 2))
     };
     in_order(text, crate::i18n::current())
 }

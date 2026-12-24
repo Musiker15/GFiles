@@ -12,7 +12,7 @@ use crate::hop;
 use crate::pins::{self, Pins};
 use crate::place;
 use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
-use crate::sources::{Marked, PcSources, Sources, can_open};
+use crate::sources::{Marked, PcSources, Sources, Turns, can_open};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::tags::{self as marks, TagsChanged};
@@ -26,10 +26,13 @@ use glint_model::location::Location;
 use glint_model::store::SavedSearch;
 use glint_views::components::menus::OpenMenu;
 use std::cell::Cell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 use std::time::Duration;
 
+/// What the reads of these are called.
+const PINNED: &str = "pinned";
+const RECENT: &str = "recent";
 /// The air beside a part's contents, and between two parts (`HomePage.xaml:459-530`).
 const BESIDE: Pixels = px(16.);
 const BETWEEN: Pixels = px(8.);
@@ -59,7 +62,7 @@ const LINE: Pixels = px(32.);
 const SIGN: Pixels = px(16.);
 
 /// A part of the page, in Files' order (`HomeViewModel.cs:104-176`).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Part {
     QuickAccess,
     Drives,
@@ -152,6 +155,9 @@ pub struct HomePage {
     sources: Rc<dyn Sources>,
     pinned: Vec<Location>,
     recent: Vec<FileEntry>,
+    /// The parts whose contents came, empty or not.
+    has_read: HashSet<Part>,
+    turns: Turns,
     /// The files with a tag, by the search that finds them.
     marked: HashMap<String, Marked>,
     /// What `marked` answers or is about to, and the search for it.
@@ -190,7 +196,7 @@ impl HomePage {
             cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
             // A part that comes back wasn't read while it was away.
             cx.observe_global::<Chosen>(Self::read),
-            cx.observe_global::<Pins>(|this, cx| this.read_pinned(cx)),
+            cx.observe_global::<Pins>(Self::read_pinned),
             cx.subscribe(&marks, |this, _, _: &TagsChanged, cx| {
                 this.looked_for = None;
                 cx.notify();
@@ -205,6 +211,8 @@ impl HomePage {
             sources,
             pinned: Vec::new(),
             recent: Vec::new(),
+            has_read: HashSet::new(),
+            turns: Turns::default(),
             marked: HashMap::new(),
             looked_for: None,
             looking: None,
@@ -238,14 +246,23 @@ impl HomePage {
         cx.notify();
     }
 
-    fn read_pinned(&self, cx: &mut Context<Self>) {
+    fn read_pinned(&mut self, cx: &mut Context<Self>) {
+        if !self.turns.begin(PINNED) {
+            return;
+        }
         let pinned = self.sources.pinned();
         cx.spawn(async move |this, cx| {
-            // What was there stays where Windows can't say.
-            let Some(pinned) = pinned.await else { return };
+            let pinned = pinned.await;
             this.update(cx, |this, cx| {
-                pins::seen(&pinned, cx);
-                this.pinned = pinned;
+                // What was there stays where Windows can't say.
+                if let Some(pinned) = pinned {
+                    pins::seen(&pinned, cx);
+                    this.pinned = pinned;
+                }
+                this.has_read.insert(Part::QuickAccess);
+                if this.turns.end(PINNED) {
+                    this.read_pinned(cx);
+                }
                 cx.notify();
             })
             .ok();
@@ -253,13 +270,20 @@ impl HomePage {
         .detach();
     }
 
-    fn read_recent(&self, cx: &mut Context<Self>) {
+    fn read_recent(&mut self, cx: &mut Context<Self>) {
+        if !self.turns.begin(RECENT) {
+            return;
+        }
         let recent = self.sources.recent();
         cx.spawn(async move |this, cx| {
             let mut recent = recent.await;
             recent.truncate(MOST_RECENT);
             this.update(cx, |this, cx| {
                 this.recent = recent;
+                this.has_read.insert(Part::Recent);
+                if this.turns.end(RECENT) {
+                    this.read_recent(cx);
+                }
                 cx.notify();
             })
             .ok();
@@ -556,8 +580,17 @@ impl HomePage {
         }
     }
 
-    /// What the page says when every part of it is turned off, with the way to get them back.
-    fn nothing_chosen(p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+    /// Whether it is known what `part` has to show.
+    fn is_read(&self, part: Part, cx: &App) -> bool {
+        match part {
+            Part::QuickAccess | Part::Recent => self.has_read.contains(&part),
+            Part::Drives | Part::Network => !explorer::explorer(cx).read(cx).drives().is_empty(),
+            Part::Tags => true,
+        }
+    }
+
+    /// What the page says when it is empty, and `says` why, with the way to more of it.
+    fn nothing(says: SharedString, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let (hover, held, ring) = (p.control_secondary, p.control_tertiary, p.accent);
         let place = Rc::new(Cell::new(Bounds::default()));
         let drawn = place.clone();
@@ -566,12 +599,7 @@ impl HomePage {
             .items_center()
             .justify_center()
             .gap(px(12.))
-            .child(
-                div()
-                    .text_size(TEXT)
-                    .text_color(p.text_secondary)
-                    .child(t!("Every widget is turned off.")),
-            )
+            .child(div().text_size(TEXT).text_color(p.text_secondary).child(says))
             .child(
                 row()
                     .id("fg-home-choose")
@@ -614,11 +642,20 @@ impl Render for HomePage {
         self.follow_tags(cx);
         let p = palette(cx);
         let shown: Vec<Part> = PARTS.into_iter().filter(|part| part.is_shown(cx)).collect();
-        let empty = shown.is_empty().then(|| Self::nothing_chosen(&p, cx));
+        let all_read = shown.iter().all(|part| self.is_read(*part, cx));
+        let chosen = !shown.is_empty();
         let parts: Vec<AnyElement> = shown
             .into_iter()
             .filter_map(|part| Some(Self::part(part, self.contents(part, window, &p, cx)?, &p, cx)))
             .collect();
+        let empty = (parts.is_empty() && all_read).then(|| {
+            let says = if chosen {
+                t!("The widgets that are turned on have nothing to show.")
+            } else {
+                t!("Every widget is turned off.")
+            };
+            Self::nothing(says, &p, cx)
+        });
         col()
             .id("fg-home")
             .role(Role::Group)

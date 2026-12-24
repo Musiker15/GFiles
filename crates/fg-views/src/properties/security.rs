@@ -11,7 +11,7 @@ pub(crate) use advanced::access_name;
 pub(crate) use edited::{Basic, Edited};
 
 use super::parts::{self, RowKey, Rows, card};
-use super::{Failure, PageView, Saved, SharedHost, reason};
+use super::{Asks, Failure, PageView, Saved, SharedHost, reason};
 use crate::check_box::check_box;
 use crate::sidebar::id_of;
 use fg_properties::{AccountKind, Entry, RightsError, Verdict, account, rights, write_entries};
@@ -322,6 +322,11 @@ impl SecurityPage {
             .into_any_element()
     }
 
+    /// Whether it says that something went wrong.
+    pub(super) fn has_trouble(&self) -> bool {
+        self.trouble.is_some()
+    }
+
     /// The card with the accounts.
     fn accounts(&self, edited: &Edited, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let name = t!("Group or user names");
@@ -605,8 +610,14 @@ impl PageView for SecurityPage {
         let (path, before, entries) = (self.item.path.clone(), edited.before.clone(), edited.entries.clone());
         let only_ours = std::mem::take(&mut self.only_ours);
         let written = cx.background_spawn(async move {
-            // Windows may have written the list anew while the other pages were saved.
-            let before = if only_ours { rights(&path)? } else { before };
+            // Windows may have written the list anew while the other pages were saved. What another program changed
+            // meanwhile is told all the same.
+            let now = rights(&path)?;
+            let before = if only_ours && now.say_the_same_as(&before) {
+                now
+            } else {
+                before
+            };
             write_entries(&path, &before, &entries)
         });
         cx.spawn(async move |this, cx| {
@@ -634,10 +645,14 @@ impl PageView for SecurityPage {
         })
     }
 
-    fn question(&self, _: &App) -> Option<SharedString> {
+    fn question(&self, _: &App) -> Option<Asks> {
         let edited = self.edited().filter(|edited| edited.is_changed())?;
         let windows = std::env::var_os("SystemRoot").is_some_and(|root| is_in(&self.item.path, Path::new(&root)));
-        doubts([edited.denies_more(), self.item.drive, windows, edited.sorts()])
+        let says = doubts([edited.denies_more(), self.item.drive, windows, edited.sorts()])?;
+        Some(Asks {
+            about: t!("Security"),
+            says,
+        })
     }
 
     fn is_writing(&self) -> bool {

@@ -322,3 +322,25 @@ fn a_denial_turned_around_lets_the_file_be_opened() {
     write_entries(&path, &before, &after[..1]).unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), b"x");
 }
+
+#[test]
+fn a_list_in_another_order_says_the_same() {
+    let list = |entries: &[Entry]| {
+        let mut rights = Rights::default();
+        rights.entries = Some(entries.to_vec());
+        rights
+    };
+    let (users, guests) = (
+        entry(USERS, Verdict::Allow, mask::READ),
+        entry(GUESTS, Verdict::Deny, mask::READ),
+    );
+    let both = list(&[users.clone(), guests.clone()]);
+    assert!(both.say_the_same_as(&list(&[guests.clone(), users.clone()])));
+    assert!(!both.say_the_same_as(&list(&[users.clone(), users.clone()])));
+    assert!(!both.say_the_same_as(&list(std::slice::from_ref(&users))));
+    assert!(
+        !both.say_the_same_as(&Rights::default()),
+        "without a list everyone may do everything"
+    );
+    assert!(!list(&[users]).say_the_same_as(&list(&[guests])));
+}

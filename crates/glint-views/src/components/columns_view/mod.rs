@@ -28,7 +28,7 @@ use crate::kit::prelude::*;
 use crate::platform::dragdrop::{Answer, Under};
 use crate::{aware, drops, i18n, state, t, theme};
 use glint_model::entries::{FileEntry, LeftOut, is_archive_file, is_archived, is_recycled, shows};
-use glint_model::file_types::kind_of;
+use glint_model::file_types::{folder_icons, is_marked_folder, kind_of};
 use glint_model::format::format_count;
 use glint_model::location::Location;
 use glint_model::num::saturating_usize;
@@ -39,6 +39,21 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// The most icons of folders that are asked for at once.
+const MOST_ICONS: usize = 500;
+
+/// What the side columns list, for asking for the folders' icons once.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct IconsOf {
+    /// The numbers of the listings, and whether they came.
+    listed: [(u64, bool); 2],
+    showing: (bool, LeftOut),
+    icons: i64,
+}
+
+/// Stands for the side columns' rows where pictures are asked for.
+struct Icons;
 
 /// How a folder is listed: glint-core's in the app, a fake disk's in tests.
 pub type Lister = Rc<dyn Fn(&Location) -> Fut<Result<Listed, ListError>>>;
@@ -169,6 +184,10 @@ pub struct ColumnsView {
     thumb_of: Option<(PathBuf, i64)>,
     /// Redraws when a picture or an answer about the inspector's file arrives (kept only while a file shows).
     inspector_watch: Vec<Subscription>,
+    /// Who asks for the icons that folders in the side columns have of their own, and for which listings it did.
+    icons: Entity<Icons>,
+    icons_of: Option<IconsOf>,
+    icons_watch: Option<Subscription>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -198,7 +217,12 @@ impl ColumnsView {
     /// The columns listing folders with `lister`.
     pub fn with_lister(pane: usize, lister: Lister, _window: &mut Window, cx: &mut Context<Self>) -> Self {
         let explorer = explorer(cx);
+        let thumbs = thumbnail::thumbnails(cx);
         let subscriptions = vec![
+            cx.on_release(|this: &mut Self, cx| {
+                let viewer = this.icons.entity_id();
+                this.thumbs.update(cx, |thumbs, cx| thumbs.release(viewer, cx));
+            }),
             cx.observe(&explorer, |this, _, cx| this.sync(cx)),
             cx.observe_global::<state::UiState>(ColumnsView::sync),
         ];
@@ -216,9 +240,12 @@ impl ColumnsView {
             autoscroll: None,
             drop_over: None,
             resting: None,
-            thumbs: thumbnail::thumbnails(cx),
+            thumbs,
             thumb_of: None,
             inspector_watch: Vec::new(),
+            icons: cx.new(|_| Icons),
+            icons_of: None,
+            icons_watch: None,
             _subscriptions: subscriptions,
         };
         this.sync(cx);
@@ -412,6 +439,42 @@ impl ColumnsView {
         self.thumbs
             .update(cx, |thumbs, cx| thumbs.show(viewer, "columns-inspector", wants, cx));
         self.thumb_of = Some(key);
+    }
+
+    /// Asks for the icons that folders in the side columns have of their own, once for what they list.
+    fn ask_for_icons(&mut self, window: &Window, cx: &mut Context<Self>) {
+        // Each column's listing comes on its own, and one of them may have none.
+        let listed = |side: &Side| (side.seq, side.raw.is_some());
+        let of = IconsOf {
+            listed: [listed(&self.parent), listed(&self.next)],
+            showing: self.showing,
+            icons: folder_icons(),
+        };
+        if self.icons_of.replace(of) == Some(of) {
+            return;
+        }
+        let (side, scale) = (Self::picture(cx), window.scale_factor());
+        let folders = [&self.parent, &self.next].into_iter().flat_map(|column| {
+            let raw = column.raw.as_deref().unwrap_or_default();
+            column.shown.iter().filter_map(|at| raw.get(*at))
+        });
+        let wants: Vec<_> = folders
+            .filter(|entry| is_marked_folder(entry))
+            .take(MOST_ICONS)
+            .filter_map(|entry| thumbnail::Want::for_entry(entry, side, scale))
+            .collect();
+        if wants.is_empty() && self.icons_watch.is_none() {
+            return;
+        }
+        self.icons_watch = (!wants.is_empty()).then(|| cx.observe(&self.thumbs, |_, _, cx| cx.notify()));
+        let viewer = self.icons.entity_id();
+        self.thumbs
+            .update(cx, |thumbs, cx| thumbs.show(viewer, "columns-icons", wants, cx));
+    }
+
+    /// How large the picture of a row in a side column is, in pixels.
+    fn picture(cx: &App) -> f32 {
+        f32::from((theme::rem_size(cx) * 1.125).round())
     }
 
     /// Lists `folder` into a side column in the background: the column is empty until it arrives, a failure says
@@ -612,6 +675,7 @@ impl Render for ColumnsView {
             window.drop_image(image).ok();
         }
         self.ask_for_thumbnail(window, cx);
+        self.ask_for_icons(window, cx);
         let parent = self.parent_column(cx);
         let next = self.next_column(window, cx);
         let center = div()

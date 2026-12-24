@@ -279,7 +279,7 @@ pub enum Set {
     /// Whether the button for tab actions is before the tabs.
     TabActions(bool),
     /// The short names of folders.
-    Aliases(Vec<Alias>),
+    Aliases(Option<Vec<Alias>>),
     /// Whether the Shelf shows.
     Shelf(bool),
     /// Whether the button for the Shelf shows.
@@ -375,7 +375,7 @@ impl Set {
             Self::ToolbarItems(_) => Self::ToolbarItems(look.choices.toolbar_items.clone()),
             Self::FilterBar(_) => Self::FilterBar(look.choices.filter_bar),
             Self::TabActions(_) => Self::TabActions(look.choices.tab_actions),
-            Self::Aliases(_) => Self::Aliases(look.choices.aliases.clone().unwrap_or_default()),
+            Self::Aliases(_) => Self::Aliases(look.choices.aliases.clone()),
             Self::Shelf(_) => Self::Shelf(look.choices.shelf),
             Self::ShelfButton(_) => Self::ShelfButton(look.choices.shelf_button),
             Self::StatusCenter(_) => Self::StatusCenter(look.choices.status_center),
@@ -473,7 +473,7 @@ impl Change {
             Set::ToolbarItems(items) => look.choices.toolbar_items.clone_from(items),
             Set::FilterBar(shown) => look.choices.filter_bar = *shown,
             Set::TabActions(shown) => look.choices.tab_actions = *shown,
-            Set::Aliases(aliases) => look.choices.aliases = Some(aliases.clone()),
+            Set::Aliases(aliases) => look.choices.aliases.clone_from(aliases),
             Set::Shelf(shown) => look.choices.shelf = *shown,
             Set::ShelfButton(shown) => look.choices.shelf_button = *shown,
             Set::StatusCenter(always) => look.choices.status_center = *always,
@@ -1139,7 +1139,7 @@ impl Reader<'_> {
                 });
             }
         }
-        self.set(Group::Files, Some(Set::Aliases(aliases)));
+        self.set(Group::Files, Some(Set::Aliases(Some(aliases))));
     }
 
     fn start(&mut self) {

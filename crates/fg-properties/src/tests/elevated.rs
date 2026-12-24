@@ -1,7 +1,7 @@
 //! The start that only sets an owner. None of these is an administrator's: they give files of this user to this user.
 
 use super::Dir;
-use crate::elevated::{SET_OWNER, command_line};
+use crate::elevated::{SET_OWNER, command_line, on_its_share};
 use crate::{Sid, item_number, owner_worker, rights};
 use std::ffi::{OsStr, OsString};
 use std::os::windows::ffi::OsStringExt as _;
@@ -90,4 +90,16 @@ fn a_path_survives_the_command_line() {
         taken
     };
     assert_eq!(taken[1..], args.map(OsString::from));
+}
+
+#[test]
+fn a_mapped_drive_goes_by_its_share() {
+    let share = |letter: char| (letter == 'Z').then(|| OsString::from(r"\\server\projects"));
+    for (path, wanted) in [
+        (r"Z:\plans\a.txt", r"\\server\projects\plans\a.txt"),
+        (r"C:\plans\a.txt", r"C:\plans\a.txt"),
+        (r"\\other\share\a.txt", r"\\other\share\a.txt"),
+    ] {
+        assert_eq!(on_its_share(Path::new(path), share), Path::new(wanted));
+    }
 }

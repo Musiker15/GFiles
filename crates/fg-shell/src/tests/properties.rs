@@ -202,6 +202,7 @@ fn quitting_waits_for_a_save_that_runs(cx: &mut TestAppContext) {
     // Shift+Tab from the window goes to its last control, so the name is pressed.
     let name = testing::by_id(&mut properties, "fg-properties-name").bounds().center();
     properties.simulate_click(name, Modifiers::default());
+    press(&mut properties, "home");
     properties.simulate_input("new ");
     press(&mut properties, "ctrl-s");
     properties.update(|_, cx| when_ended(cx));

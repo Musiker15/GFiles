@@ -471,3 +471,26 @@ fn what_searches_leave_out_isnt_under_a_tag(cx: &mut TestAppContext) {
     frame(&mut visual);
     assert!(asked_without("without old, $Recycle.Bin"), "asked again");
 }
+
+#[gpui_kit::test]
+fn a_page_whose_widgets_have_nothing_to_show_says_so(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let but_recent = ["quick-access", "drives", "network", "tags"];
+    hide(cx, &but_recent);
+    // Whether there is something isn't known yet.
+    let silent = FakeSources {
+        silent: true,
+        ..FakeSources::default()
+    };
+    let (mut visual, _, _) = page_on(cx, silent);
+    assert!(!glint::has_id(&mut visual, "fg-home-choose"));
+    hide(cx, &but_recent);
+    let (mut visual, _, _) = page_on(cx, FakeSources::default());
+    assert!(
+        glint::has_id(&mut visual, "fg-home-choose"),
+        "with the way to the other widgets"
+    );
+    hide(cx, &but_recent);
+    let (mut visual, _, _) = page_on(cx, used());
+    assert!(!glint::has_id(&mut visual, "fg-home-choose"));
+}

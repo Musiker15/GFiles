@@ -6,12 +6,13 @@
 use crate::accounts::Sid;
 use crate::com::{in_sta, os_error};
 use crate::rights::{open, own, set_owner};
+use glint_win::network::mapped_share;
 use std::ffi::{OsStr, OsString};
 use std::fs::File;
 use std::io;
-use std::os::windows::ffi::OsStrExt as _;
+use std::os::windows::ffi::{OsStrExt as _, OsStringExt as _};
 use std::os::windows::io::{AsRawHandle as _, FromRawHandle as _, OwnedHandle};
-use std::path::Path;
+use std::path::{Component, Path, PathBuf, Prefix};
 use windows::Win32::Foundation::{
     ERROR_ACCESS_DENIED, ERROR_GEN_FAILURE, ERROR_INVALID_OWNER, ERROR_INVALID_PARAMETER, ERROR_NOT_ALL_ASSIGNED,
     ERROR_PRIVILEGE_NOT_HELD, GetLastError, HANDLE, HWND, WIN32_ERROR,
@@ -21,7 +22,8 @@ use windows::Win32::Security::{
     TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, TOKEN_QUERY,
 };
 use windows::Win32::Storage::FileSystem::{
-    FILE_ID_INFO, FILE_READ_ATTRIBUTES, FileIdInfo, GetFileInformationByHandleEx, WRITE_OWNER,
+    FILE_ID_INFO, FILE_NAME_NORMALIZED, FILE_READ_ATTRIBUTES, FileIdInfo, GetFileInformationByHandleEx,
+    GetFinalPathNameByHandleW, WRITE_OWNER,
 };
 use windows::Win32::System::Threading::{
     GetCurrentProcess, GetExitCodeProcess, INFINITE, OpenProcessToken, WaitForSingleObject,
@@ -62,6 +64,8 @@ fn needs_administrator(error: &io::Error) -> bool {
 /// As [`change_owner`].
 fn own_elevated(owner_window: isize, path: &Path, owner: &Sid) -> io::Result<()> {
     let exe = std::env::current_exe()?;
+    // The administrator hasn't got the drives this user mapped, or made of a folder.
+    let path = &real_path(path).unwrap_or_else(|| on_its_share(path, mapped_share));
     let item = item_number(path)?;
     let args = [
         SET_OWNER.as_ref(),
@@ -75,6 +79,32 @@ fn own_elevated(owner_window: isize, path: &Path, owner: &Sid) -> io::Result<()>
     } else {
         Err(io::Error::from_raw_os_error(code.cast_signed()))
     }
+}
+
+/// The path that Windows has for the item at `path`, whatever drives and links lead there.
+fn real_path(path: &Path) -> Option<PathBuf> {
+    let file = open(path, FILE_READ_ATTRIBUTES).ok()?;
+    let mut units = vec![0u16; 32_768];
+    // SAFETY: the file is open through the call, which writes no more than the buffer holds.
+    let length = unsafe { GetFinalPathNameByHandleW(HANDLE(file.as_raw_handle()), &mut units, FILE_NAME_NORMALIZED) };
+    let length = usize::try_from(length).ok().filter(|length| *length > 0)?;
+    Some(OsString::from_wide(units.get(..length)?).into())
+}
+
+/// `path` by the name of the share that its drive is mapped to, by `share_of`, or as it is.
+pub(crate) fn on_its_share(path: &Path, share_of: impl Fn(char) -> Option<OsString>) -> PathBuf {
+    let mut parts = path.components();
+    let share = match parts.next() {
+        Some(Component::Prefix(prefix)) => match prefix.kind() {
+            Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => share_of(char::from(letter)),
+            _ => None,
+        },
+        _ => None,
+    };
+    let Some(share) = share else { return path.to_path_buf() };
+    let mut whole = PathBuf::from(share);
+    whole.extend(parts.filter(|part| !matches!(part, Component::RootDir)));
+    whole
 }
 
 /// Runs `exe` with `args` as an administrator, and gives its exit code.

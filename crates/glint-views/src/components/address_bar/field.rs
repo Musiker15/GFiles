@@ -2,7 +2,7 @@
 
 use super::{
     AddressBar, AddressBarEvent, Beside, CrumbView, DRAG_THRESHOLD, Look, Needs, Start, Suggestion, crumb_folder,
-    crumb_takes_files, flyout, keys, look_icon, suggestion_name, tip,
+    crumb_takes_files, flyout, keys, look_icon, own_place, suggestion_name, tip,
 };
 use super::{ListCancel, ListComplete, ListDown, ListUp};
 use crate::actions::GoToCopied;
@@ -326,6 +326,7 @@ impl AddressBar {
         if beside.root == Start::Named {
             // In the interface's language.
             t!("This PC").hash(&mut hasher);
+            own_place(cx).map(|(name, _)| name).hash(&mut hasher);
         }
         let of = hasher.finish();
         if let Some(needs) = self.measure.borrow().needs.clone().filter(|needs| needs.of == of) {
@@ -414,7 +415,9 @@ impl AddressBar {
 
     /// "This PC" at the start of the crumbs; on This PC itself it carries its name.
     fn this_pc_button(on_this_pc: bool, t: &theme::Tokens, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let label = t!("This PC");
+        let own = own_place(cx).filter(|_| on_this_pc);
+        let sign = own.as_ref().map_or(IconName::Monitor, |(_, sign)| *sign);
+        let label = own.map_or_else(|| t!("This PC"), |(name, _)| name);
         div()
             .id("address-this-pc")
             .role(Role::Button)
@@ -444,7 +447,7 @@ impl AddressBar {
                     this.open_in_new_tab(Location::default(), cx);
                 }),
             )
-            .child(icon(IconName::Monitor).size_4().text_color(t.muted_foreground))
+            .child(icon(sign).size_4().text_color(t.muted_foreground))
             .children(on_this_pc.then_some(label))
     }
 

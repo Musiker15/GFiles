@@ -9,9 +9,10 @@ use windows::Win32::Foundation::SYSTEMTIME;
 use windows::Win32::Globalization::{
     COMPARE_STRING_FLAGS, CP_OEMCP, CSTR_EQUAL, CSTR_GREATER_THAN, CSTR_LESS_THAN, CompareStringEx, DATE_LONGDATE,
     ENUM_DATE_FORMATS_FLAGS, GetACP, GetDateFormatEx, GetLocaleInfoEx, GetNumberFormatEx, GetOEMCP, GetTimeFormatEx,
-    GetUserPreferredUILanguages, LINGUISTIC_IGNORECASE, LINGUISTIC_IGNOREDIACRITIC, LOCALE_SGROUPING, LOCALE_SLONGDATE,
-    LOCALE_STHOUSAND, LOCALE_SYEARMONTH, MUI_LANGUAGE_NAME, MULTI_BYTE_TO_WIDE_CHAR_FLAGS, MultiByteToWideChar,
-    NUMBERFMTW, NormalizationKC, NormalizeString, SORT_DIGITSASNUMBERS, TIME_FORMAT_FLAGS, TIME_NOSECONDS,
+    GetUserPreferredUILanguages, LINGUISTIC_IGNORECASE, LINGUISTIC_IGNOREDIACRITIC, LOCALE_SDECIMAL, LOCALE_SGROUPING,
+    LOCALE_SLONGDATE, LOCALE_STHOUSAND, LOCALE_SYEARMONTH, MUI_LANGUAGE_NAME, MULTI_BYTE_TO_WIDE_CHAR_FLAGS,
+    MultiByteToWideChar, NUMBERFMTW, NormalizationKC, NormalizeString, SORT_DIGITSASNUMBERS, TIME_FORMAT_FLAGS,
+    TIME_NOSECONDS,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
@@ -59,6 +60,8 @@ pub enum Setting {
     DigitGrouping,
     /// What goes between digit groups, as "," (`LOCALE_STHOUSAND`).
     DigitSeparator,
+    /// What goes before a number's decimals, as "." (`LOCALE_SDECIMAL`).
+    DecimalSign,
     /// The picture of the long date, as "dddd, MMMM d, yyyy" (`LOCALE_SLONGDATE`).
     LongDatePicture,
     /// The picture of a year and its month, as "MMMM yyyy" (`LOCALE_SYEARMONTH`).
@@ -145,6 +148,7 @@ impl Locale {
         let kind = match setting {
             Setting::DigitGrouping => LOCALE_SGROUPING,
             Setting::DigitSeparator => LOCALE_STHOUSAND,
+            Setting::DecimalSign => LOCALE_SDECIMAL,
             Setting::LongDatePicture => LOCALE_SLONGDATE,
             Setting::YearMonthPicture => LOCALE_SYEARMONTH,
         };

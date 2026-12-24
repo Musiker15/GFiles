@@ -463,6 +463,7 @@ fn the_deeper_comparison_is_asked_only_while_subfolders_or_contents_is_on(cx: &m
             contents: false,
             hidden: false,
             exclude: exclusions,
+            left_out: glint_model::entries::LeftOut::default(),
         },
         "the left pane's folder first, with the options that change the answer"
     );

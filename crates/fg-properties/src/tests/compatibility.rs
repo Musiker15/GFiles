@@ -1,5 +1,5 @@
 use super::Dir;
-use crate::{Colors, DpiBy, DpiFrom, Flag, Layers, Mode, about, layers, parse, set_layers};
+use crate::{Colors, DpiBy, DpiFrom, Flag, Layers, Mode, about, copy_layers, layers, parse, set_layers};
 use std::path::{Path, PathBuf};
 use windows_registry::{CURRENT_USER, Key};
 
@@ -124,4 +124,25 @@ fn a_batch_file_has_no_compatibility_page() {
     let dir = Dir::new("batch");
     assert_eq!(program_of(&dir.file("run.bat", "")), None);
     assert_eq!(program_of(&dir.folder("folder.exe")), None);
+}
+
+#[test]
+fn a_renamed_program_runs_as_it_did_and_so_it_does_under_its_old_name() {
+    let own = Own::new("moved");
+    let (from, to) = (Path::new(r"C:\Apps\old.exe"), Path::new(r"C:\Apps\new.exe"));
+    copy_layers(&own.1, from, to).unwrap();
+    assert_eq!(
+        layers(&own.1, to).unwrap(),
+        Layers::default(),
+        "there is nothing to take along"
+    );
+    let kept = parse("~ WIN7RTM RUNASADMIN IGNOREFREELIBRARY");
+    set_layers(&own.1, from, &kept).unwrap();
+    copy_layers(&own.1, from, to).unwrap();
+    assert_eq!(layers(&own.1, to).unwrap(), kept, "the words nobody here knows too");
+    // Undo gives the old name back.
+    assert_eq!(layers(&own.1, from).unwrap(), kept);
+    // Windows doesn't tell these two names apart.
+    copy_layers(&own.1, from, Path::new(r"C:\Apps\OLD.exe")).unwrap();
+    assert_eq!(layers(&own.1, from).unwrap(), kept);
 }

@@ -4,7 +4,8 @@
 
 use crate::window::FilesWindow;
 use crate::{NAME, keeps};
-use fg_import::{OCCASIONS, Toolbar, read_toolbar, write_toolbar};
+use fg_import::{OCCASIONS, Toolbar, free_name, read_toolbar, write_toolbar};
+use fg_views::aliases;
 use fg_views::choices::{self, Choices, Coloring, Material, Theme, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar;
@@ -23,6 +24,11 @@ use std::time::Duration;
 const FILE: &str = "gfiles.json";
 /// How long nothing has to change before it is written, so dragging the sidebar's edge writes once.
 const QUIET: Duration = Duration::from_millis(500);
+
+/// The most of these that are read. Nobody makes so many, and a file that says so would keep the start waiting.
+const MOST_THEMES: usize = 200;
+const MOST_ALIASES: usize = 500;
+const MOST_PAGES: usize = 50;
 
 /// What is kept.
 pub(crate) use fg_import::WindowLook as Look;
@@ -66,7 +72,10 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             hidden_sections: words(&read, "hidden_sections").map_or(own.choices.hidden_sections, BTreeSet::from_iter),
             toolbar: flag("toolbar_shown", own.choices.toolbar),
             status_bar: flag("status_bar", own.choices.status_bar),
-            start_pages: words(&read, "start_pages").unwrap_or(own.choices.start_pages),
+            start_pages: words(&read, "start_pages").map_or(own.choices.start_pages, |mut pages| {
+                pages.truncate(MOST_PAGES);
+                pages
+            }),
             habits: habits_in(&read, own.choices.habits),
             files_and_folders: flag("files_and_folders", own.choices.files_and_folders),
             menu_left_out: words(&read, "menu_left_out").map_or(own.choices.menu_left_out, BTreeSet::from_iter),
@@ -156,7 +165,8 @@ fn toolbar_out(items: Option<&Toolbar>, had: Option<&Value>) -> Option<Value> {
 /// The themes someone has, each name once.
 fn themes_in(read: &Value) -> Vec<Theme> {
     let mut themes: Vec<Theme> = Vec::new();
-    for theme in read["themes"].as_array().into_iter().flatten().filter_map(Theme::read) {
+    let written = read["themes"].as_array().into_iter().flatten();
+    for theme in written.filter_map(Theme::read).take(MOST_THEMES) {
         if !theme.name.is_empty() && !themes.iter().any(|one| one.name == theme.name) {
             themes.push(theme);
         }
@@ -173,7 +183,14 @@ fn aliases_in(read: &Value) -> Option<Vec<Alias>> {
             path: text(one, "path")?,
         })
     };
-    Some(read["aliases"].as_array()?.iter().filter_map(one).collect())
+    Some(
+        read["aliases"]
+            .as_array()?
+            .iter()
+            .filter_map(one)
+            .take(MOST_ALIASES)
+            .collect(),
+    )
 }
 
 fn aliases_out(all: &[Alias]) -> Vec<Value> {
@@ -402,6 +419,95 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         all.extend(ours);
     }
     format!("{:#}\n", Value::Object(all))
+}
+
+/// The name of the look in a file of exported settings.
+pub(crate) const IN_EXPORT: &str = "gfiles";
+
+/// The look now, for such a file.
+pub(crate) fn export(cx: &App) -> Value {
+    serde_json::from_str(&text(&now(cx), &Map::new())).unwrap_or_default()
+}
+
+/// What someone arranges here, and a file that says nothing of it, or something else, leaves as it is when it is added.
+const ARRANGED: [&str; 5] = ["toolbar_items", "section_order", "start_pages", "language", "editor"];
+
+/// Whether `value` says nothing: the part was never changed where the file is from.
+fn is_nothing(value: &Value) -> bool {
+    match value {
+        Value::Null => true,
+        Value::Array(all) => all.is_empty(),
+        Value::Object(all) => all.is_empty(),
+        _ => false,
+    }
+}
+
+/// Takes the look of such a file, in place of the one now or laid over it. What the person made here stays then.
+pub(crate) fn import(given: &Value, replace: bool, cx: &mut App) {
+    let Value::Object(given) = given else { return };
+    let look = if replace {
+        parse(Value::Object(given.clone()).to_string().as_bytes())
+    } else {
+        let now = now(cx);
+        let mut all: Map<String, Value> = serde_json::from_str(&text(&now, &Map::new())).unwrap_or_default();
+        for (key, value) in given {
+            let has_own = ARRANGED.contains(&key.as_str()) && all.get(key).is_some_and(|own| !is_nothing(own));
+            if !has_own && !is_nothing(value) {
+                all.insert(key.clone(), value.clone());
+            }
+        }
+        let mut look = parse(Value::Object(all).to_string().as_bytes());
+        let came = parse(Value::Object(given.clone()).to_string().as_bytes()).choices;
+        let own_aliases = aliases::now(cx);
+        keep_own(&mut look.choices, came, &now.choices, own_aliases);
+        look
+    };
+    change(&look, cx);
+}
+
+/// Puts together what the person has made, as `now` says, and what `came` from a file: themes, short names for folders and
+/// keys. The person's own come first, and none of them changes.
+fn keep_own(look: &mut Choices, came: Choices, now: &Choices, own_aliases: Vec<Alias>) {
+    look.themes.clone_from(&now.themes);
+    for mut theme in came.themes {
+        let is_chosen = came.coloring == Coloring::Own(theme.name.clone());
+        // One with these colors is there from an import before, maybe under another name.
+        let same = look
+            .themes
+            .iter()
+            .find(|one| (one.light, one.dark) == (theme.light, theme.dark));
+        let there = same.map(|one| one.name.clone());
+        let name = there.clone().unwrap_or_else(|| free_name(&theme.name, &look.themes));
+        if is_chosen {
+            look.coloring = Coloring::Own(name.clone());
+        }
+        if there.is_none() {
+            theme.name = name;
+            look.themes.push(theme);
+        }
+    }
+    if let Some(came) = came.aliases {
+        let mut aliases = own_aliases;
+        for alias in came {
+            if !aliases
+                .iter()
+                .any(|one| one.name.to_lowercase() == alias.name.to_lowercase())
+            {
+                aliases.push(alias);
+            }
+        }
+        look.aliases = Some(aliases);
+    }
+    look.keys.clone_from(&now.keys);
+    let held: BTreeSet<&String> = now.keys.values().flatten().collect();
+    for (command, mut keys) in came.keys {
+        let had = keys.len();
+        keys.retain(|one| !held.contains(one));
+        // One that lost all its keys to the person's own keeps its first ones instead.
+        if had == 0 || !keys.is_empty() {
+            look.keys.entry(command).or_insert(keys);
+        }
+    }
 }
 
 fn write(file: &Path, text: &str) {

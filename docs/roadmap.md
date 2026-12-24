@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 23 December 2026. Stages 1, 2 and 3a are done.
+As of 24 December 2026. Stages 1, 2 and 3 are done.
 
 ## What works
 
@@ -47,33 +47,7 @@ As of 23 December 2026. Stages 1, 2 and 3a are done.
 
 ## What's missing
 
-This is every gap we know of, checked against the code on 23 December 2026, under the stage that is to close it. If one of
-the smaller gaps turns out to have no good fix, it moves to the last list with the reason.
-
-
-### Stage 3j: smaller gaps
-
-- A folder's own icon isn't shown in the columns view.
-- A search for text in a library looks only in the folder that gets what is saved in it.
-- A library that is renamed keeps its old name in the sidebar until the window comes to the front again.
-- Reads of a drive that never answers pile up.
-- A search inside files doesn't know labels you made yourself, and a click on a label with a comma in its name misses
-  the items that have it as a tag.
-- An import can be taken back for 20 seconds only.
-- The exported settings leave out the home page, the sidebar, the bars, the row height, the start pages, the language
-  and how lists behave.
-- The home page is empty if the only widgets switched on have nothing to show.
-- The address bar says "This PC" while the settings are in front, and five hints name a settings page of Glint's.
-- Rounded sizes have a point in German as well ("6.3 KB").
-- The properties window doesn't ask before it changes an extension, and a long path in it breaks after `C:`.
-- Permissions: switching off inheritance, resetting subfolders, changes as administrator, a new owner for everything in
-  a folder.
-- Changing the owner fails on a mapped network drive, and nobody hears of a failure once the window is closed.
-- A renamed program loses its compatibility settings.
-- Album covers: none for WMA, MKV, WebM and MOV, a song with hard links gets its cover under one name only, and "Remove
-  album cover" writes every song anew.
-- A deep comparison of two folders can name a file that the lists leave out.
-- Permissions that another program changes while GFiles saves the same file's properties are lost.
+This is every gap we know of, checked against the code on 24 December 2026, under the stage that is to close it.
 
 ### Stage 4: before the first release
 
@@ -106,6 +80,14 @@ Neither of the two has these. They come after the first release, each as a part 
 - The Recycle Bin and phones open Windows' properties, because their items have no path.
 - An item without any list of permissions gets no entries, because the first one would shut everyone else out.
 - Compatibility settings "for all users" are Windows' own to change.
+- Permissions: the inheritance can't be switched off, those of subfolders can't be reset, and only the owner can be changed as
+  an administrator, for one item and not for all in a folder. One wrong click would lock whole trees of folders. Windows' own
+  dialog does all of it, and the properties window opens it.
+- WMA, MKV, WebM and MOV files get no album cover. Each would need a writer of its own, and a mistake in one costs the file.
+- A song with several names on the drive (hard links) gets a new cover under one of them, because GFiles writes a copy and
+  puts it in the song's place. Nothing is half written that way.
+- A click on a label with a comma in its name finds the items that have it as their label, not those that have it as a tag. The
+  service for instant search takes the comma for the end of the name, and Glint uses the same service.
 - The files under a tag need instant search. Without its index, GFiles would have to read every drive.
 - GFiles and Glint share the service for instant search, so that no drive is indexed twice.
 - The import reads the edition of Files used last, and the others through an export. It leaves out a moved item if Files
@@ -133,8 +115,8 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3g | The Shelf, folder aliases, a library's folders as one list, a sidebar you can rearrange, folders and groups of panes pinned to it ([check](stage-3g-check.md)) | done |
 | 3h | Themes you can make and pass on, a picture behind the window, Mica, Mica Alt and acrylic ([check](stage-3h-check.md)) | done |
 | 3i | GFiles in the Open and Save dialogs of other programs, quick search from any program, saved searches, a head and the README over a folder, the gallery's months, XYplorer's tags ([check](stage-3i-check.md)) | done |
-| 3j | The smaller gaps from the check notes | next |
-| 4 | The first release: installer, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | planned |
+| 3j | Small gaps from the check notes: exported settings with the look, a way back from an import at any time, decimals in every language, searches for text in libraries, an extension that is asked about, and more ([check](stage-3j-check.md)) | done |
+| 4 | The first release: installer, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([what has to be done](#before-the-first-release)) | next |
 | 5 | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles, extensions, and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | planned |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.

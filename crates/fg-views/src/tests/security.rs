@@ -265,9 +265,8 @@ fn rights_are_saved_though_the_other_pages_touched_them(cx: &mut TestAppContext)
     let host = Rc::new(FakeHost {
         renamed: Some(|path| {
             let before = rights(path).expect("read");
-            let mut other = before.entries.clone().expect("there is a list");
-            other.insert(0, entry(sid(USERS), Verdict::Allow, mask::READ));
-            write_entries(path, &before, &other).expect("written");
+            let same = before.entries.clone().expect("there is a list");
+            write_entries(path, &before, &same).expect("written");
         }),
         ..FakeHost::default()
     });
@@ -286,7 +285,38 @@ fn rights_are_saved_though_the_other_pages_touched_them(cx: &mut TestAppContext)
             .iter()
             .any(|entry| entry.verdict == Verdict::Deny)
     );
-    assert_eq!(entries_of(&path, &sid(USERS)), [], "the list is the one that was shown");
+}
+
+/// Another program gave someone rights while the name was being saved. They are neither lost nor passed over.
+#[gpui_kit::test]
+fn rights_that_others_change_during_the_save_are_kept_and_told(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let host = Rc::new(FakeHost {
+        renamed: Some(|path| {
+            let before = rights(path).expect("read");
+            let mut other = before.entries.clone().expect("there is a list");
+            other.insert(0, entry(sid(USERS), Verdict::Allow, mask::READ));
+            write_entries(path, &before, &other).expect("written");
+        }),
+        ..FakeHost::default()
+    });
+    let (mut visual, view) = security(cx, &host, folder.file("a.txt", 1));
+    deny_writing(&mut visual, &view);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.txt");
+    save(&mut visual);
+    glint::click(&mut visual, "fg-properties-sure");
+    let from = std::time::Instant::now();
+    while !glint::has_id(&mut visual, ("fg-properties-failure", 0_usize)) {
+        assert!(from.elapsed().as_secs() < 20, "it says so");
+        std::thread::sleep(std::time::Duration::from_millis(5));
+        frame(&mut visual);
+    }
+    let said = label(&mut visual, ("fg-properties-failure", 0_usize));
+    assert!(said.starts_with("Permissions: The permissions have changed"), "{said}");
+    assert_eq!(entries_of(&folder.path().join("b.txt"), &sid(USERS)).len(), 1);
+    drop(view);
 }
 
 #[gpui_kit::test]
@@ -662,6 +692,44 @@ fn the_window_waits_for_the_new_owner(cx: &mut TestAppContext) {
     settle_windows(cx, 0);
 }
 
+/// With the main window gone nobody is there to be told, and the app is to end.
+#[gpui_kit::test]
+fn a_window_left_alone_goes_after_the_answer(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    for code in [0, 5] {
+        let folder = Folder::new();
+        let (told, waits) = async_channel::bounded(1);
+        let host = Rc::new(FakeHost::default());
+        *host.owning.borrow_mut() = Some(waits);
+        let (mut visual, view) = advanced(cx, &host, folder.file("a.txt", 1));
+        glint::click(&mut visual, "fg-properties-owner-change");
+        visual.update(|window, cx| view.update(cx, |view, cx| view.go(window, cx)));
+        drop(view);
+        assert_eq!(cx.windows().len(), 1);
+        told.try_send(code).expect("sent");
+        settle_windows(cx, 0);
+    }
+}
+
+/// Closed before Windows answered, the window stays if the answer is no good: nobody would hear of it.
+#[gpui_kit::test]
+fn a_window_closed_too_soon_still_says_what_failed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (told, waits) = async_channel::bounded(1);
+    let host = Rc::new(FakeHost::default());
+    *host.owning.borrow_mut() = Some(waits);
+    let (mut visual, view) = advanced(cx, &host, folder.file("a.txt", 1));
+    drop(view);
+    glint::click(&mut visual, "fg-properties-owner-change");
+    glint::click(&mut visual, "fg-properties-cancel");
+    told.try_send(5).expect("sent");
+    visual.run_until_parked();
+    assert_eq!(cx.windows().len(), 1, "access was denied");
+    glint::click(&mut visual, "fg-properties-cancel");
+    settle_windows(cx, 0);
+}
+
 /// Whether the element `id` has the keyboard, or something in it.
 fn is_focused(visual: &mut VisualTestContext, id: impl Into<ElementId>) -> bool {
     frame(visual);
@@ -768,4 +836,21 @@ fn entries_in_an_unusual_order_are_a_reason_to_ask() {
     assert!(!sorts(vec![&denied, &allowed, &inherited]));
     assert!(sorts(vec![&allowed, &denied]));
     assert!(sorts(vec![&inherited, &allowed]));
+}
+
+#[gpui_kit::test]
+fn what_two_pages_ask_is_asked_at_once(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (mut visual, view) = security(cx, &Rc::default(), folder.file("a.txt", 1));
+    visual.update(|_, cx| crate::choices::change(cx, |choices| choices.habits.warn_extension = true));
+    deny_writing(&mut visual, &view);
+    open(&mut visual, "general");
+    type_name(&mut visual, &view, "b.md");
+    save(&mut visual);
+    let asked = visual.update(|_, cx| view.read(cx).questions(cx).len());
+    assert_eq!(asked, 2);
+    assert!(glint::has_id(&mut visual, "fg-properties-sure"));
+    glint::click(&mut visual, "fg-properties-not-yet");
+    drop(view);
 }

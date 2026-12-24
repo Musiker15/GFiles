@@ -905,3 +905,26 @@ fn an_archive_with_hidden_names_has_no_such_line(cx: &mut TestAppContext) {
     let broken = folder.file("broken.zip", 100);
     assert_eq!(unpacked(cx, broken), None);
 }
+
+#[gpui_kit::test]
+fn another_extension_is_asked_about_first(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let path = folder.file("a.txt", 1);
+    let (mut visual, view) = about(cx, &Rc::default(), vec![path.clone()]);
+    visual.update(|_, cx| crate::choices::change(cx, |choices| choices.habits.warn_extension = true));
+    type_name(&mut visual, &view, "a.md");
+    save(&mut visual);
+    assert!(
+        glint::has_id(&mut visual, "fg-properties-sure"),
+        "a program may not open it then"
+    );
+    glint::click(&mut visual, "fg-properties-not-yet");
+    frame(&mut visual);
+    assert!(path.exists());
+    save(&mut visual);
+    drop(view);
+    glint::click(&mut visual, "fg-properties-sure");
+    settle_windows(cx, 0);
+    assert!(folder.path().join("a.md").exists() && !path.exists());
+}

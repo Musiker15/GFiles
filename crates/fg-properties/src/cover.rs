@@ -210,6 +210,9 @@ pub fn set_cover(path: &Path, cover: Option<&Cover>) -> io::Result<()> {
     } else {
         path.to_path_buf()
     };
+    if cover.is_none() && has_no_picture(&path) {
+        return Ok(());
+    }
     if fs::metadata(&path)?.permissions().readonly() {
         return Err(io::Error::from_raw_os_error(ERROR_ACCESS_DENIED.0.cast_signed()));
     }
@@ -220,6 +223,23 @@ pub fn set_cover(path: &Path, cover: Option<&Cover>) -> io::Result<()> {
         check(&path, copy, cover)
     })
     .map_err(without_place)
+}
+
+/// Whether the song at `path` can be read and has no picture. There is nothing to take out then, and it stays as it is.
+fn has_no_picture(path: &Path) -> bool {
+    let options = ParseOptions::new().read_properties(false);
+    let read = || {
+        let probe = probe(path).ok()?;
+        if probe.file_type() == Some(FileType::Mpeg) {
+            // An APE tag doesn't count its pictures as such.
+            let song = MpegFile::read_from(&mut File::open(path).ok()?, options).ok()?;
+            if song.ape().and_then(|tag| without_cover(tag, true)).is_some() {
+                return None;
+            }
+        }
+        probe.options(options).read().ok()
+    };
+    read().is_some_and(|song| song.tags().iter().all(|tag| tag.pictures().is_empty()))
 }
 
 /// A copy of a song. It goes away again, unless it `stays` or got another name.

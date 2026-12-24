@@ -13,7 +13,7 @@ use super::security::{Item, SecurityPage};
 use super::shortcut::ShortcutPage;
 use super::signatures::SignaturesPage;
 use super::streams::StreamsPage;
-use super::{AnyPage, Failure, PageView as _, SharedHost, reason, save_begins, save_ended};
+use super::{AnyPage, Asks, Failure, PageView as _, SharedHost, reason, save_begins, save_ended};
 use crate::sidebar::id_of;
 use fg_properties::{About, DriveAbout, LinkKind, Page, Subject, about, drive, pages};
 use fg_theme::{FilesPalette, palette};
@@ -313,7 +313,13 @@ impl PropertiesWindow {
         cx.observe_in(&security, window, |this, security, window, cx| {
             cx.notify();
             // It was to go while the item was given to another owner.
-            if this.leaving == Leaving::Closed && !this.saving && !security.read(cx).is_writing() {
+            if this.leaving == Leaving::No || this.saving || security.read(cx).is_writing() {
+                return;
+            }
+            if this.leaving == Leaving::Closed && security.read(cx).has_trouble() {
+                // It couldn't be, which nobody would hear of.
+                this.leaving = Leaving::No;
+            } else {
                 this.leave(window, cx);
             }
         })
@@ -510,21 +516,33 @@ impl PropertiesWindow {
         }
     }
 
-    /// Saves all pages, once what one of them has to ask is answered.
+    /// What the pages have to ask before they are saved.
+    pub(crate) fn questions(&self, cx: &App) -> Vec<Asks> {
+        self.pages.iter().filter_map(|(_, page)| page.question(cx)).collect()
+    }
+
+    /// Saves all pages, once what they have to ask is answered.
     pub fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.saving || window.has_active_dialog(cx) || !self.is_changed(cx) {
             return;
         }
-        let Some(question) = self.pages.iter().find_map(|(_, page)| page.question(cx)) else {
+        let asks = self.questions(cx);
+        let Some(first) = asks.first() else {
             self.save_now(window, cx);
             return;
         };
+        let title = first.about.clone();
+        let question = asks
+            .iter()
+            .map(|asks| asks.says.as_ref())
+            .collect::<Vec<_>>()
+            .join("\n\n");
         let this = cx.weak_entity();
         dialogs::choose(
             window,
             cx,
-            t!("Security"),
-            question,
+            title,
+            question.into(),
             vec![Choice::leave("fg-properties-not-yet", t!("Cancel"))],
             Choice::new("fg-properties-sure", t!("Save"), move |window, cx| {
                 this.update(cx, |this, cx| this.save_now(window, cx)).ok();

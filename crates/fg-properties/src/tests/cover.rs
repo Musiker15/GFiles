@@ -444,3 +444,18 @@ fn a_file_that_is_no_song_is_told_as_one() {
         assert_eq!(names(&dir), [""; 0]);
     }
 }
+
+#[test]
+fn a_song_without_a_cover_isnt_written_when_covers_go() {
+    let dir = Dir::new("cover-stays");
+    for song in songs(&dir) {
+        set_cover(&song, None).unwrap();
+        let long_ago = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000_000);
+        let file = fs::File::options().write(true).open(&song).unwrap();
+        file.set_modified(long_ago).unwrap();
+        drop(file);
+        set_cover(&song, None).unwrap();
+        let when = fs::metadata(&song).unwrap().modified().unwrap();
+        assert_eq!(when, long_ago, "{}", song.display());
+    }
+}

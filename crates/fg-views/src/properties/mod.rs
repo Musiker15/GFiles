@@ -85,6 +85,14 @@ pub(crate) fn reason(error: &io::Error) -> SharedString {
     said.unwrap_or_else(|| error.to_string()).into()
 }
 
+/// What is asked before something is saved.
+pub(crate) struct Asks {
+    /// What it is about, for the title of the question.
+    pub(super) about: SharedString,
+    /// What may come of it.
+    pub(super) says: SharedString,
+}
+
 /// A page of the window.
 pub(crate) trait PageView: Render + Sized {
     /// Whether there is something to save.
@@ -111,7 +119,7 @@ pub(crate) trait PageView: Render + Sized {
     }
 
     /// What is to be asked before what was changed here is saved.
-    fn question(&self, _cx: &App) -> Option<SharedString> {
+    fn question(&self, _cx: &App) -> Option<Asks> {
         None
     }
 
@@ -149,7 +157,7 @@ pub(crate) trait AnyPage {
     fn is_unwritten(&self, cx: &App) -> bool;
     fn before_saving(&self, cx: &mut App) -> Task<()>;
     fn protect(&self, cx: &mut App) -> Task<Saved>;
-    fn question(&self, cx: &App) -> Option<SharedString>;
+    fn question(&self, cx: &App) -> Option<Asks>;
     fn is_writing(&self, cx: &App) -> bool;
     fn is_below(&self, cx: &App) -> bool;
     fn back(&self, cx: &mut App);
@@ -183,7 +191,7 @@ impl<P: PageView> AnyPage for Entity<P> {
         self.update(cx, P::protect)
     }
 
-    fn question(&self, cx: &App) -> Option<SharedString> {
+    fn question(&self, cx: &App) -> Option<Asks> {
         self.read(cx).question(cx)
     }
 

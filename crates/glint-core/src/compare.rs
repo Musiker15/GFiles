@@ -4,6 +4,7 @@
 
 use crate::fsx;
 use crate::host::async_runtime::{JoinError, spawn_blocking};
+use glint_model::entries::{LeftOut, attr};
 use glint_model::paths::into_text;
 use std::collections::HashMap;
 use std::ffi::{OsStr, OsString};
@@ -89,6 +90,7 @@ pub async fn compare_folders(
     contents: bool,
     hidden: bool,
     exclude: Vec<String>,
+    left_out: LeftOut,
 ) -> Result<FolderDiff, Error> {
     let mine = LATEST.fetch_add(1, Ordering::Relaxed) + 1;
     spawn_blocking(move || {
@@ -98,6 +100,7 @@ pub async fn compare_folders(
             contents,
             hidden,
             exclude: exclude.iter().map(|e| e.to_lowercase()).collect(),
+            left_out,
             stop: &stop,
         };
         compare(&left, &right, &options)
@@ -115,6 +118,8 @@ pub struct Options<'a> {
     pub hidden: bool,
     /// Folder and file names to leave out (lowercase), as Find files skips them.
     pub exclude: Vec<String>,
+    /// What the lists leave out beside hidden items.
+    pub left_out: LeftOut,
     /// True once it should stop.
     pub stop: &'a (dyn Fn() -> bool + Sync),
 }
@@ -126,6 +131,7 @@ impl std::fmt::Debug for Options<'_> {
             .field("contents", &self.contents)
             .field("hidden", &self.hidden)
             .field("exclude", &self.exclude)
+            .field("left_out", &self.left_out)
             .finish_non_exhaustive()
     }
 }
@@ -153,6 +159,12 @@ struct Top {
     right: HashMap<OsString, &'static str>,
 }
 
+/// Whether the lists have `entry` nowhere, as [`glint_model::entries::shows`] says of a row.
+fn is_left_out(entry: &fsx::Entry, left_out: LeftOut) -> bool {
+    let of_windows = entry.attrs & HIDDEN != 0 && entry.attrs & attr::SYSTEM != 0;
+    left_out.system_files && of_windows || left_out.dot_files && entry.name.as_encoded_bytes().starts_with(b".")
+}
+
 /// Compares two folders' items, down through their subfolders. At the top (`top`), it says how each item
 /// compares, for the panes' rows.
 ///
@@ -175,6 +187,7 @@ fn compare_dirs(
         Ok(entries
             .into_iter()
             .filter(|e| options.hidden || e.attrs & HIDDEN == 0)
+            .filter(|e| !is_left_out(e, options.left_out))
             .map(|e| (fsx::lowercase(&e.name), e))
             .filter(|(key, _)| !options.exclude.iter().any(|name| key == name.as_str()))
             .collect())
@@ -374,6 +387,7 @@ mod tests {
             contents: true,
             hidden: true,
             exclude: Vec::new(),
+            left_out: LeftOut::default(),
             stop: &|| false,
         };
         let diff = compare(&l, &r, &options).unwrap();
@@ -403,6 +417,7 @@ mod tests {
             contents: true,
             hidden: true,
             exclude: Vec::new(),
+            left_out: LeftOut::default(),
             stop: &|| false,
         };
         let diff = compare(&l, &r, &options).unwrap();
@@ -437,6 +452,7 @@ mod tests {
             contents: true,
             hidden: true,
             exclude: Vec::new(),
+            left_out: LeftOut::default(),
             stop: &stop,
         };
         let result = compare(&l, &r, &options);
@@ -465,6 +481,7 @@ mod tests {
             contents: true,
             hidden: true,
             exclude: Vec::new(),
+            left_out: LeftOut::default(),
             stop: &|| false,
         };
         let diff = compare(&root.join("left"), &root.join("right"), &options).unwrap();
@@ -472,6 +489,36 @@ mod tests {
         assert!(diff.to_right[0].path.ends_with("deep.txt"));
         assert_eq!(diff.left["d"], "differ");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn what_the_lists_leave_out_isnt_compared() {
+        let root = std::env::temp_dir().join(format!("glint-compare-dots-{}", std::process::id()));
+        let (l, r) = (root.join("left"), root.join("right"));
+        for dir in [l.join(".git"), r.clone()] {
+            std::fs::create_dir_all(dir).unwrap();
+        }
+        std::fs::write(l.join(".env"), "x").unwrap();
+        std::fs::write(l.join("seen.txt"), "x").unwrap();
+        let of = |dot_files| {
+            let options = Options {
+                subfolders: true,
+                contents: false,
+                hidden: true,
+                exclude: Vec::new(),
+                left_out: LeftOut {
+                    dot_files,
+                    system_files: true,
+                },
+                stop: &|| false,
+            };
+            let mut names: Vec<String> = compare(&l, &r, &options).unwrap().left.into_keys().collect();
+            names.sort();
+            names
+        };
+        assert_eq!(of(false), [".env", ".git", "seen.txt"]);
+        assert_eq!(of(true), ["seen.txt"]);
+        std::fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]
@@ -506,6 +553,7 @@ mod tests {
             contents,
             hidden: true,
             exclude: Vec::new(),
+            left_out: LeftOut::default(),
             stop: &|| false,
         };
         let diff = compare(&l, &r, &options(false)).unwrap();

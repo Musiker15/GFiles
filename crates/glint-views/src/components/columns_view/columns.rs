@@ -7,9 +7,12 @@ use super::{
     SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Which, Window, calm,
     col, div, format_count, i18n, icon, into_text, isolate, rems, row_start, same_item, space, t, theme, uniform_list,
 };
+use crate::components::file_grid::thumbnail;
 use crate::components::file_list::cells::drawn_names;
 use crate::components::menus::tooltip_under;
+use glint_model::file_types::{is_marked_folder, kind_of};
 use glint_model::habits::habits;
+use gpui_kit::px;
 
 impl ColumnsView {
     /// The rows `range` of a side column.
@@ -27,7 +30,7 @@ impl ColumnsView {
             .filter_map(|index| {
                 let entry = side.entry(index)?;
                 let under_cursor = has_keyboard && side.cursor == index;
-                Some(self.row(which, index, entry, under_cursor, &t, cx))
+                Some(self.row(which, index, entry, (under_cursor, window.scale_factor()), &t, cx))
             })
             .collect()
     }
@@ -38,11 +41,11 @@ impl ColumnsView {
         which: Which,
         index: usize,
         entry: &FileEntry,
-        under_cursor: bool,
+        (under_cursor, scale): (bool, f32),
         t: &theme::Tokens,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let art_px = (theme::rem_size(cx) * 1.125).round();
+        let side = Self::picture(cx);
         let rtl = i18n::is_rtl();
         let current = which == Which::Parent
             && self
@@ -60,7 +63,13 @@ impl ColumnsView {
             Which::Parent => ("columns-parent-row", index),
             Which::Next => ("columns-next-row", index),
         };
-        let glyph = crate::art::kind(glint_model::file_types::kind_of(entry), art_px, cx);
+        let look = is_marked_folder(entry)
+            .then(|| self.thumbs.read(cx).look(entry, side, scale))
+            .filter(|look| !matches!(look, thumbnail::Look::Icon));
+        let glyph = match look {
+            Some(look) => thumbnail::thumbnail_square(&look, kind_of(entry), side, side, false, cx).into_any_element(),
+            None => crate::art::kind(kind_of(entry), px(side), cx).into_any_element(),
+        };
         let (accent, ring, primary, muted) = (t.accent, t.ring, t.primary, t.muted_foreground);
         row_start()
             .id(id)

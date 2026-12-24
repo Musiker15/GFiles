@@ -301,7 +301,12 @@ fn undo_leaves_what_was_changed_since(cx: &mut TestAppContext) {
     rig.take_over();
     rig.visual
         .update(|_, cx| state::update(cx, |settings| settings.theme = Theme::Light));
-    rig.click("from-files-undo");
+    // The notice has gone by now. The settings still know.
+    rig.visual.update(|_, cx| {
+        assert!(from_files::can_take_back(cx));
+        from_files::take_back(cx);
+        assert!(!from_files::can_take_back(cx), "that is done once");
+    });
     let now = rig.settings();
     assert_eq!(now.theme, Theme::Light);
     assert!(!now.show_hidden);

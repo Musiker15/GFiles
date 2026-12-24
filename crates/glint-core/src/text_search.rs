@@ -7,10 +7,13 @@ use crate::proc::Slot;
 use crate::{AppState, doctext, fsx, proc, said, spawn_named};
 use glint_model::cut::Cut;
 use glint_model::english;
+use glint_model::entries::attr;
+use glint_model::merged;
 use glint_model::num::nearest_f64;
 use glint_model::paths::{into_text, server_alone};
 use glint_model::store::MatchOptions;
 use std::io::{self, BufRead, BufReader, Read};
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
@@ -126,6 +129,69 @@ pub fn text_folder(path: &str) -> Result<String, SearchError> {
     Ok(folder)
 }
 
+/// `roots` without those that lie in another one, which would be read twice. One that the other would pass over stays, by
+/// `skipped`.
+fn without_inner(roots: Vec<String>, skipped: impl Fn(&str, &str) -> bool) -> Vec<String> {
+    let lower: Vec<PathBuf> = roots.iter().map(|root| PathBuf::from(root.to_lowercase())).collect();
+    let is_inner = |at: usize| {
+        lower.iter().enumerate().any(|(other, outer)| {
+            let same = lower[at] == *outer;
+            other != at && lower[at].starts_with(outer) && (!same || other < at) && !skipped(&roots[other], &roots[at])
+        })
+    };
+    let kept: Vec<bool> = (0..roots.len()).map(|at| !is_inner(at)).collect();
+    roots
+        .into_iter()
+        .zip(kept)
+        .filter_map(|(root, kept)| kept.then_some(root))
+        .collect()
+}
+
+/// Whether a search of `outer` passes over `inner` in it: a name between them is excluded, or hidden.
+fn skips_below(outer: &Path, inner: &Path, exclusions: &[String]) -> bool {
+    let below = |folder: &&Path| folder.components().count() > outer.components().count();
+    inner.ancestors().take_while(below).any(|folder| {
+        // The roots are text, and so is every part of them.
+        let name = folder
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or_default()
+            .to_lowercase();
+        name.starts_with('.')
+            || exclusions.iter().any(|one| one.to_lowercase() == name)
+            || glint_win::files::attributes(folder).is_ok_and(|attributes| attributes & attr::HIDDEN != 0)
+    })
+}
+
+/// The folder that a text search of `path` is in, and the folders it reads: for a library's file all of the library's that
+/// are there, and the one that gets what is saved in it as the folder.
+///
+/// # Errors
+///
+/// When none of the folders is there, or as [`text_roots`].
+fn text_scope(path: &str, exclusions: &[String], everything: bool) -> Result<(String, Vec<String>), SearchError> {
+    let Some(library) = merged::known(Path::new(path)) else {
+        let folder = text_folder(path)?;
+        let roots = text_roots(&folder, exclusions, everything)?;
+        return Ok((folder, roots));
+    };
+    let (mut roots, mut away) = (Vec::new(), None);
+    for folder in &library.folders {
+        match text_folder(&into_text(folder)) {
+            Ok(folder) => roots.extend(text_roots(&folder, exclusions, everything)?),
+            Err(why) => away = Some(why),
+        }
+    }
+    let roots = without_inner(roots, |outer, inner| {
+        !everything && skips_below(Path::new(outer), Path::new(inner), exclusions)
+    });
+    match away {
+        // One on a drive that is away doesn't keep the others from being searched.
+        Some(why) if roots.is_empty() => Err(why),
+        _ => Ok((into_text(&library.into), roots)),
+    }
+}
+
 /// The folders that a text search of `folder` (from [`text_folder`]) reads: itself, or what a server on its own shares, less
 /// the hidden shares and the `exclusions` unless `everything` is searched.
 ///
@@ -233,8 +299,7 @@ pub async fn run_ripgrep_batched(
     let ticket = text_ticket();
     let search = state.search.clone();
     spawn_blocking(move || {
-        let folder = text_folder(&request.path)?;
-        let roots = text_roots(&folder, &request.exclusions, request.everything)?;
+        let (folder, roots) = text_scope(&request.path, &request.exclusions, request.everything)?;
         let mut command = proc::tool("rg")?;
         command
             .args(rg_args(&request, &roots))
@@ -392,8 +457,7 @@ pub fn doc_search(
     search: &Slot,
     ticket: u64,
 ) -> Result<String, SearchError> {
-    let folder = text_folder(&request.path)?;
-    let roots = text_roots(&folder, &request.exclusions, request.everything)?;
+    let (folder, roots) = text_scope(&request.path, &request.exclusions, request.everything)?;
     let pattern = doctext::pattern(&request)?;
     if !text_current(ticket) {
         return Err(SearchError::Cancelled);
@@ -725,6 +789,58 @@ mod tests {
         let (start, end) = found.hits[0];
         assert_eq!(shown.cut(start..end), "needle");
         assert_eq!(found.line_number, Some(1));
+    }
+
+    #[test]
+    fn a_library_is_searched_in_all_its_folders_that_are_there() {
+        let dir = std::env::temp_dir().join(format!("glint-text-library-{}", std::process::id()));
+        let (one, two) = (dir.join("one"), dir.join("two"));
+        std::fs::create_dir_all(&one).unwrap();
+        std::fs::create_dir_all(&two).unwrap();
+        let file = dir.join("Both.library-ms");
+        // What it shows is remembered below.
+        merged::read_with(|_| None);
+        let library = |folders: Vec<PathBuf>| {
+            merged::remember(
+                &file,
+                std::sync::Arc::new(merged::Merged {
+                    name: "Both".into(),
+                    into: two.clone(),
+                    folders,
+                }),
+            );
+        };
+        library(vec![one.clone(), dir.join("away"), two.clone()]);
+        let (folder, roots) = text_scope(&into_text(&file), &[], false).unwrap();
+        assert_eq!(folder, into_text(&two));
+        assert_eq!(roots, [into_text(&one), into_text(&two)]);
+        library(vec![dir.join("away")]);
+        assert!(matches!(
+            text_scope(&into_text(&file), &[], false),
+            Err(SearchError::NotFound(_))
+        ));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_folder_in_another_is_read_once() {
+        let of = |roots: &[&str], skipped: bool| {
+            without_inner(roots.iter().map(|root| (*root).to_owned()).collect(), |_, _| skipped)
+        };
+        assert_eq!(
+            of(&["D:\\Work", "d:\\work\\2026", "D:\\Workshop"], false),
+            ["D:\\Work", "D:\\Workshop"]
+        );
+        assert_eq!(of(&["D:\\Work\\2026", "D:\\Work"], false), ["D:\\Work"]);
+        assert_eq!(of(&["D:\\Work", "D:\\WORK"], false), ["D:\\Work"], "the same one twice");
+        assert_eq!(
+            of(&["D:\\Work", "D:\\Work\\.notes"], true).len(),
+            2,
+            "the outer one passes it over"
+        );
+        let skips = |inner: &str| skips_below(Path::new("D:\\Work"), Path::new(inner), &["Node_Modules".into()]);
+        assert!(skips("D:\\Work\\.git\\x") && skips("D:\\Work\\a\\node_modules"));
+        assert!(!skips("D:\\Work\\a"));
     }
 
     /// Why a search inside files failed is said in the interface's language; the path and Windows' words go in as

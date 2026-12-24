@@ -30,8 +30,13 @@ use super::errors::InsideError;
 use super::find_types::Wider;
 use super::model::{Explorer, Prefs};
 use super::types::{ExplorerEvent, FindRun, Hit, Hits, Inside, InsideFailure, TabId};
-use glint_model::entries::{FileEntry, is_filter_term, is_marks_term, is_path_term, is_prop_term, matcher, terms};
+use crate::core_bridge;
+use glint_model::entries::{
+    EntryTest, FileEntry, is_filter_term, is_marks_term, is_path_term, is_prop_term, matcher, matcher_marks, terms,
+};
+use glint_model::format::now_ms;
 use glint_model::location::Location;
+use glint_model::marks::Marks;
 use glint_model::store::SearchOptions;
 use glint_model::text::{self, RgMatch, Submatch};
 use gpui_kit::{AppContext as _, Context, Task};
@@ -108,6 +113,19 @@ pub(super) fn inside_filters(query: &str) -> String {
         .join(" ")
 }
 
+/// The terms of a search about marks (`label:red`, `!tag:old`), which narrow the files found by their contents too.
+fn inside_marks(query: &str) -> String {
+    let marks: Vec<String> = terms(query).into_iter().filter(|term| is_marks_term(term)).collect();
+    // A name with a space in it is one word again.
+    let quoted = |term: &String| match term.split_once(':') {
+        Some((key, value)) if value.contains(char::is_whitespace) && !value.contains('"') => {
+            format!("{key}:\"{value}\"")
+        }
+        _ => term.clone(),
+    };
+    marks.iter().map(quoted).collect::<Vec<_>>().join(" ")
+}
+
 /// Whether what is inside the files of `scope` can be searched: a folder on disk (not This PC, an archive or the
 /// Recycle Bin).
 pub(super) fn can_search_inside(scope: &Location) -> bool {
@@ -175,6 +193,13 @@ pub(super) struct InsideJob {
     seen: HashSet<String>,
     /// The files of `seen` that the search's filters refused: their lines in any later batch are left out too.
     refused: HashSet<String>,
+    /// The most lines to show, where there is a limit.
+    limit: Option<usize>,
+    /// Whether the search asks something of marks. Most lines are refused then, so the limit counts those that are left,
+    /// and core, which knows nothing of marks, is stopped once it is reached.
+    by_marks: bool,
+    /// The lines core has named, the refused ones too: those are what its own limit counts.
+    named: usize,
     /// The start, which asks core to begin. Dropped with the job.
     _starting: Task<()>,
 }
@@ -183,6 +208,13 @@ pub(super) struct InsideJob {
 struct Heard {
     id: String,
     said: Vec<Said>,
+}
+
+/// What a search asks of marks, and the marks of the files of a batch. Nothing where it asks nothing.
+#[derive(Default)]
+struct Marked {
+    wanted: String,
+    marks: HashMap<PathBuf, Marks>,
 }
 
 /// The files a batch is the first to name, and the search's results with them.
@@ -201,12 +233,15 @@ struct BatchFiles {
 impl BatchFiles {
     /// Sorts out the `files` of a search that has `listed` these results, which may be `kept` from an older one, and
     /// narrows by `filters`. It goes through all of the results and copies them, so it is for a background thread.
-    fn new(files: Vec<FileEntry>, listed: Arc<[FileEntry]>, kept: bool, filters: &str) -> Self {
+    fn new(files: Vec<FileEntry>, listed: Arc<[FileEntry]>, kept: bool, filters: &str, marked: &Marked) -> Self {
         // The filters narrow these files as they narrow the names (`ext:pdf budget`).
         let test = matcher(filters, None);
+        let marks = |file: &FileEntry| marked.marks.get(&file.path);
+        let has_marks = matcher_marks(&marked.wanted, None, Some(&marks), now_ms());
+        let passes = |test: &Option<EntryTest<'_>>, file: &FileEntry| test.as_ref().is_none_or(|test| test(file));
         let (files, refused): (Vec<_>, Vec<_>) = files
             .into_iter()
-            .partition(|file| test.as_ref().is_none_or(|test| test(file)));
+            .partition(|file| passes(&test, file) && passes(&has_marks, file));
         Self {
             // The search names files by their paths as text.
             refused: refused
@@ -252,6 +287,7 @@ impl Explorer {
         };
         let (find_id, scope) = (find.id, find.scope.clone());
         let words = inside_words(&find.query);
+        let by_marks = !inside_marks(&find.query).is_empty();
         if words.is_empty() || !can_search_inside(&scope) {
             return;
         }
@@ -261,6 +297,10 @@ impl Explorer {
         let options = crate::persistence::app(cx).map(|app| app.options).unwrap_or_default();
         self.searching.inside_serial += 1;
         let id = format!("in-{:x}-{}", std::process::id(), self.searching.inside_serial);
+        let limit = prefs
+            .inside_max_results
+            .filter(|max| !wider.unlimited && *max > 0)
+            .and_then(|max| usize::try_from(max).ok());
         let request = InsideRequest {
             id: id.clone(),
             query: words.clone(),
@@ -273,11 +313,7 @@ impl Explorer {
                 prefs.inside_exclusions.clone()
             },
             everything: wider.skip_nothing,
-            max_results: if wider.unlimited {
-                None
-            } else {
-                prefs.inside_max_results.and_then(|max| usize::try_from(max).ok())
-            },
+            max_results: limit.filter(|_| !by_marks),
         };
         self.update_tab(tab, |t| {
             if let Some(find) = &mut t.find {
@@ -315,6 +351,9 @@ impl Explorer {
             started: cx.background_executor().now(),
             seen: HashSet::new(),
             refused: HashSet::new(),
+            limit,
+            by_marks,
+            named: 0,
             _starting: starting,
         });
         self.rebuild_rows(tab, cx);
@@ -487,14 +526,34 @@ impl Explorer {
 
     /// Sorts out the files a batch was the first to name, on a background thread ([`BatchFiles`]). None of them when
     /// the batch is another search's.
-    fn inside_files(&self, id: &str, files: Vec<FileEntry>, cx: &Context<Self>) -> Task<BatchFiles> {
+    fn inside_files(&self, id: &str, files: Vec<FileEntry>, cx: &mut Context<Self>) -> Task<BatchFiles> {
         let job = self.searching.inside.as_ref().filter(|job| job.id == id);
         let run = job.and_then(|job| self.tabs.get(&job.tab)?.find.as_ref().filter(|run| run.id == job.find));
         let Some(run) = run else {
             return Task::ready(BatchFiles::default());
         };
         let (listed, kept, filters) = (run.entries.clone(), run.kept, inside_filters(&run.query));
-        cx.background_spawn(async move { BatchFiles::new(files, listed, kept, &filters) })
+        let wanted = inside_marks(&run.query);
+        if wanted.is_empty() {
+            return cx
+                .background_spawn(async move { BatchFiles::new(files, listed, kept, &filters, &Marked::default()) });
+        }
+        // What the index knows of marks went into the names alone. These files say it themselves.
+        let backend = super::tags::hub(cx).read(cx).backend();
+        cx.background_spawn(async move {
+            // The search names files by their paths as text.
+            let paths = files
+                .iter()
+                .map(|file| glint_model::paths::into_text(file.path.clone()));
+            let read = core_bridge::call(backend.read_marks(paths.collect())).await;
+            // Files whose marks can't be read have none that are known.
+            let marks = files.iter().map(|file| file.path.clone()).zip(read.unwrap_or_default());
+            let marked = Marked {
+                wanted,
+                marks: marks.collect(),
+            };
+            BatchFiles::new(files, listed, kept, &filters, &marked)
+        })
     }
 
     /// Takes the tab's hit map and inside-only set into `run`: the rows keep their own lines and the row spec is
@@ -516,6 +575,13 @@ impl Explorer {
             return;
         };
         let (tab, find_id, started) = (job.tab, job.find, job.started);
+        let (limit, by_marks) = (job.limit, job.by_marks);
+        for said in &heard.said {
+            if let Said::Matches(found) = said {
+                job.named += found.len();
+            }
+        }
+        let named = job.named;
         // A file is read once, in the batch that first names it, so the job keeps those refused for the batches after.
         job.refused.extend(batch.refused);
         let refused = std::mem::take(&mut job.refused);
@@ -570,14 +636,18 @@ impl Explorer {
         if core_took.is_some() {
             run.inside.took = core_took;
         }
-        let limit = Prefs::one(cx, |s| s.max_results).and_then(|max| usize::try_from(max).ok());
+        let reached = limit.is_some_and(|limit| if by_marks { matches >= limit } else { named >= limit });
+        if by_marks && reached && ended.is_none() {
+            self.source.inside_cancel();
+            ended = Some(None);
+        }
         let ends = ended.is_some();
         if let Some(error) = ended {
             run.inside.running = false;
             if run.inside.took.is_none() {
                 run.inside.took = Some(since(started, cx));
             }
-            run.inside.limited = limit.is_some_and(|limit| matches >= limit);
+            run.inside.limited = reached;
             if error.is_some() {
                 run.inside.error = error;
             }

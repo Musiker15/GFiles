@@ -302,8 +302,9 @@ pub(crate) fn value(set: &Set) -> SharedString {
             i18n::list(&names).into()
         }
         Set::Keys(keys) => changed_keys(keys.len()),
-        Set::Aliases(aliases) if aliases.is_empty() => t!("None"),
-        Set::Aliases(aliases) => {
+        Set::Aliases(None) => t!("Usual"),
+        Set::Aliases(Some(aliases)) if aliases.is_empty() => t!("None"),
+        Set::Aliases(Some(aliases)) => {
             let names = aliases.iter().map(|alias| alias.name.clone().into());
             i18n::list(&names.collect::<Vec<SharedString>>()).into()
         }

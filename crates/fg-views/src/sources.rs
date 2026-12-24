@@ -15,10 +15,35 @@ use glint_model::entries::{FileEntry, LeftOut, shows};
 use glint_model::file_dialog::Wants;
 use glint_model::location::{Location, Place};
 use glint_win::shell::home::{self, Pin, pinned};
+use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use windows_registry::CURRENT_USER;
+
+/// Reads that run, each by a name: a drive that never answers has one waiting on it, not one more with each try.
+#[derive(Default)]
+pub struct Turns {
+    /// Those that run, and whether they are to run once more.
+    running: HashMap<String, bool>,
+}
+
+impl Turns {
+    /// Whether `name` may be read now. If it is being read, it is read once more after that.
+    pub fn begin(&mut self, name: &str) -> bool {
+        if let Some(again) = self.running.get_mut(name) {
+            *again = true;
+            return false;
+        }
+        self.running.insert(name.to_owned(), false);
+        true
+    }
+
+    /// `name` was read. Whether that is to be done again.
+    pub fn end(&mut self, name: &str) -> bool {
+        self.running.remove(name).unwrap_or_default()
+    }
+}
 
 /// Whether several files can be opened at once: not in a window that answers a program's dialog, unless it takes several.
 #[must_use]
@@ -353,6 +378,17 @@ fn cloud_folder(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_read_waits_on_a_drive_and_one_more_comes_after_it() {
+        let mut turns = Turns::default();
+        assert!(turns.begin("X:"));
+        assert!(!turns.begin("X:") && !turns.begin("X:"), "it is still asked");
+        assert!(turns.begin("Y:"), "another one answers");
+        assert!(turns.end("X:"), "something changed meanwhile");
+        assert!(turns.begin("X:") && !turns.end("X:"));
+        assert!(!turns.end("Y:"));
+    }
 
     #[test]
     fn onedrives_personal_folder_is_found_without_a_path_and_named_as_files_names_it() {
