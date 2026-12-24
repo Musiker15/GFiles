@@ -313,7 +313,13 @@ impl PropertiesWindow {
         cx.observe_in(&security, window, |this, security, window, cx| {
             cx.notify();
             // It was to go while the item was given to another owner.
-            if this.leaving == Leaving::Closed && !this.saving && !security.read(cx).is_writing() {
+            if this.leaving != Leaving::Closed || this.saving || security.read(cx).is_writing() {
+                return;
+            }
+            if security.read(cx).has_trouble() {
+                // It couldn't be, which nobody would hear of.
+                this.leaving = Leaving::No;
+            } else {
                 this.leave(window, cx);
             }
         })

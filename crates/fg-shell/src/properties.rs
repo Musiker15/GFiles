@@ -201,7 +201,17 @@ struct Shell;
 
 impl Host for Shell {
     fn rename(&self, path: &Path, name: &str, cx: &mut App) -> Task<Result<PathBuf, String>> {
-        explorer::explorer(cx).update(cx, |explorer, cx| explorer.rename_path(path, name, cx))
+        let from = path.to_path_buf();
+        let renaming = explorer::explorer(cx).update(cx, |explorer, cx| explorer.rename_path(path, name, cx));
+        let is_program = fg_properties::is_program(path);
+        cx.background_spawn(async move {
+            let to = renaming.await?;
+            if is_program && let Err(why) = fg_properties::move_layers(CURRENT_USER, &from, &to) {
+                // The name is what was asked for, and that is done.
+                glint_core::crash::note(format_args!("a program's compatibility settings weren't moved: {why}"));
+            }
+            Ok(to)
+        })
     }
 
     /// Reads the folders again that show them, and the icons of those among them: Windows says nothing of a changed

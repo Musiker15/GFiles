@@ -150,6 +150,17 @@ impl Rights {
     pub fn has_the_list_of(&self, others: &Self) -> bool {
         self.list == others.list
     }
+
+    /// Whether these say the same as `others`, in whatever order Windows has them: it writes a list anew when a file is
+    /// replaced.
+    #[must_use]
+    pub fn say_the_same_as(&self, others: &Self) -> bool {
+        let (Some(ours), Some(theirs)) = (&self.entries, &others.entries) else {
+            return self.entries.is_none() && others.entries.is_none();
+        };
+        let count = |all: &[Entry], one: &Entry| all.iter().filter(|other| *other == one).count();
+        ours.len() == theirs.len() && ours.iter().all(|one| count(ours, one) == count(theirs, one))
+    }
 }
 
 /// Why rights weren't written.
