@@ -63,8 +63,9 @@ fn append_to(path: &Path, mark: &str, what: &dyn std::fmt::Display) -> std::io::
     // One write for the whole entry: the log is opened to append, so Windows puts each write at its end in one piece.
     // `writeln!` writes each piece of its format by itself, and entries of other threads got in between them.
     let entry = format!(
-        "{mark} {when} · Glint {} · thread {}\n{what}\n",
-        env!("CARGO_PKG_VERSION"),
+        "{mark} {when} · {} {} · thread {}\n{what}\n",
+        glint_model::i18n::app_name(),
+        glint_model::i18n::app_version(),
         thread.name().unwrap_or("unnamed")
     );
     let mut file = std::fs::OpenOptions::new().create(true).append(true).open(path)?;

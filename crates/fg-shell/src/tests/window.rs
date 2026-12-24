@@ -152,3 +152,25 @@ fn nothing_opaque_lies_under_a_window_with_a_material(cx: &mut TestAppContext) {
     assert!(visual.update(|_, cx| theme::backdrop_on(cx)));
     assert!(!covered(&mut visual));
 }
+
+/// Moving a window sends it messages before the call returns, more of them when it comes to another screen, and GPUI
+/// can't take them while it is at work: a tab dragged to a second screen was gone, as its window ended at its start.
+#[gpui_kit::test]
+fn a_secondary_window_gets_its_place_once_gpui_is_done(cx: &mut TestAppContext) {
+    struct Deaf;
+    impl glint_win::message::Procedure for Deaf {
+        fn handle(_: glint_win::window::Hwnd, _: glint_win::message::AppMessage, _: usize, _: isize) -> Option<isize> {
+            None
+        }
+    }
+    let _guard = testing::lock();
+    let _secondary = secondary::as_secondary(secondary::SecondaryWindow {
+        size: Some((700, 500)),
+        at: Some((20, 30)),
+        ..secondary::window_on("C:\\x")
+    });
+    let window = glint_win::message::Window::hidden::<Deaf>("GFilesPlaceTest", "").expect("a window");
+    let before = window.handle().rect().expect("its place");
+    cx.update(|cx| crate::place(window.handle(), cx));
+    assert_eq!(window.handle().rect().ok(), Some(before));
+}

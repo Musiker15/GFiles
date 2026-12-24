@@ -55,9 +55,12 @@ A review of the whole stage by someone who hadn't written it found fifteen thing
 - Several commands tried to make things in the library's file: a folder with the selection, a shortcut, a terminal.
 - `Enter` on a button of the Shelf also opened the folder of the item selected.
 
+On the screen we put files on the Shelf, copied them from there and cleared it, opened a library in the sidebar, moved a
+section, widened the sidebar and went to a folder by its short name.
+
 Not checked yet:
 
-- Pinning and unpinning on a PC, and any of this on the screen.
+- Pinning and unpinning on a PC. It changes Quick access.
 - A library with a folder on another PC.
 
 ## 6. Where it differs from Files on purpose

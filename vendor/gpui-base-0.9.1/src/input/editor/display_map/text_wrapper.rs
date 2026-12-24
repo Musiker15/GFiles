@@ -135,6 +135,8 @@ fn measured_wrap(
     let opportunities: Vec<usize> = unicode_linebreak::linebreaks(text)
         .map(|(ix, _)| ix)
         .filter(|ix| ends.binary_search(ix).is_ok())
+        // GFiles: a path that has to break doesn't leave "C:" on a line of its own.
+        .filter(|ix| !gpui::LineWrapper::splits_a_drive(text, *ix))
         .collect();
     let mut result = Vec::new();
     let mut first = 0;

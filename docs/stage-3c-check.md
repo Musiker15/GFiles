@@ -53,10 +53,14 @@ Two mistakes came up when the menus of this PC were read for the names of what t
 - Installing a certificate is missing from the menu as soon as another program opens certificates. GFiles asks Windows
   for it directly.
 
+On the screen we made shortcuts, folders with the selection and items from the dialog, flattened folders and extracted
+archives, one of them with a password, and took each of these back but for the last. A wrong password is refused. We also
+looked at the menus and at the page with the data streams.
+
 Not checked yet:
 
-- Any of this on the screen, and the steps that Windows takes over: pinning to Start, the lock screen, the slideshow,
-  installing a driver or a certificate, and running as another user.
+- The steps that Windows takes over: pinning to Start, the lock screen, the slideshow, installing a driver or a
+  certificate, and running as another user. They change the PC they run on.
 - The dialogs with a screen reader.
 
 ## 3. Where it differs from Files on purpose

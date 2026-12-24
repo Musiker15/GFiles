@@ -7,7 +7,10 @@
 //! says. Snap layouts need nothing here, as GPUI answers `WM_NCHITTEST` with `HTMAXBUTTON` over the kit's maximize
 //! button.
 
+use crate::explorer::KnownFolder;
 use glint_core::fsx::{Unreported, unreported};
+use glint_model::i18n;
+use glint_model::paths::{KnownId, same_path};
 use glint_win::window::{Hwnd, Show};
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -425,6 +428,25 @@ pub fn folder_links(
     added
 }
 
+/// Windows' own folders among `links` get the names the sidebar has for them, in the language of the window: on the
+/// disk they have English ones. The user's folder keeps its own.
+fn name_known_folders(links: &mut [LinkSpec], known: &[KnownFolder]) {
+    for link in links {
+        let own = known.iter().find(|folder| {
+            let same = |path: &str| same_path(path, &link.description);
+            folder.id != KnownId::Home && folder.path.to_str().is_some_and(same)
+        });
+        if let Some(folder) = own {
+            said(folder.name).clone_into(&mut link.title);
+        }
+    }
+}
+
+/// `text` in the language of the window.
+fn said(text: &'static str) -> &'static str {
+    i18n::translate(i18n::current(), text)
+}
+
 pub use glint_win::taskbar::ProgressState;
 
 /// The progress value to set: `(completed, total)` with completed capped at total, or None when the state
@@ -552,9 +574,10 @@ pub fn set_thumb_buttons_hwnd(hwnd: Hwnd, back: bool, forward: bool, up: bool) {
 
 mod imp {
     use super::{
-        BUTTONS, FIRST_ID, JumpListError, LinkSpec, ProgressState, clicked_button, folder_links, progress_value,
-        system32, tasks_of_app, thumb_channel,
+        BUTTONS, FIRST_ID, JumpListError, LinkSpec, ProgressState, clicked_button, folder_links, name_known_folders,
+        progress_value, said, system32, tasks_of_app, thumb_channel,
     };
+    use crate::explorer::known_folders;
     use crate::platform::reg_dword;
     use crate::unheard::{Unheard, unheard};
     use glint_win::CallError;
@@ -650,7 +673,7 @@ mod imp {
 
             if let Ok(mut places) = Links::new() {
                 let shell32 = Path::new(&system_dir).join("shell32.dll");
-                let folders = folder_links(
+                let mut folders = folder_links(
                     &pinned,
                     &frequent,
                     recent,
@@ -659,11 +682,12 @@ mod imp {
                     |f| Path::new(f).is_dir(),
                     &shell32,
                 );
+                name_known_folders(&mut folders, &known_folders());
                 for spec in &folders {
                     let _ = places.add(&link(&exe, spec));
                 }
                 if !places.is_empty() {
-                    let _ = list.add_category("Folders", &places);
+                    let _ = list.add_category(said("Folders"), &places);
                 }
             }
             list.commit()
@@ -771,7 +795,7 @@ mod imp {
             .map(|(i, ((&(_, _, tip), id), enabled))| ThumbBarButton {
                 id,
                 icon: icons.get(i).and_then(Option::as_deref),
-                tip,
+                tip: said(tip),
                 enabled,
             })
             .collect();
@@ -1080,6 +1104,34 @@ mod tests {
         assert_eq!(links[0].title, "F2");
         assert!(links.iter().all(|l| l.title != "F0" && l.title != "F1"));
         assert_eq!(links.len(), 10);
+    }
+
+    #[test]
+    fn windows_own_folders_are_called_as_in_the_sidebar() {
+        use glint_model::i18n::{Language, speaking};
+        let known = |id: KnownId, path: &str| KnownFolder {
+            id,
+            name: id.name(),
+            path: path.into(),
+        };
+        let known = [
+            known(KnownId::Home, r"C:\Users\me"),
+            known(KnownId::Pictures, r"C:\Users\me\Pictures"),
+        ];
+        // Another folder of that name is only called so.
+        let pinned = list(&[r"C:\Users\me", r"c:\users\me\pictures", r"D:\Pictures"]);
+        let mut links = folder_links(&pinned, &[], true, 10, &[], |_| true, Path::new("s"));
+        let args: Vec<String> = links.iter().map(|link| link.args.clone()).collect();
+        speaking(Language::De, || {
+            name_known_folders(&mut links, &known);
+            assert_eq!([said("Folders"), said("Up")], ["Ordner", "Nach oben"]);
+        });
+        let titles: Vec<&str> = links.iter().map(|link| link.title.as_str()).collect();
+        assert_eq!(titles, ["me", "Bilder", "Pictures"]);
+        assert!(
+            links.iter().map(|link| &link.args).eq(&args),
+            "each still opens its own folder"
+        );
     }
 
     #[test]

@@ -758,6 +758,9 @@ fn the_sentence_marks_the_query_in_bold_and_knows_every_wording() {
     let (text, bold) = search_words(&info(), false);
     assert_eq!(text, "Results for “report” in a and its subfolders");
     assert_eq!(text.cut(bold), "“report”");
+    let german = glint_model::i18n::speaking(glint_model::i18n::Language::De, || search_words(&info(), false));
+    assert_eq!(german.0, "Ergebnisse für „report“ in a und seinen Unterordnern");
+    assert_eq!(german.0.cut(german.1), "„report“");
 
     let this_pc = SearchInfo {
         scope: Location::default(),

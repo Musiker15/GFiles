@@ -9,7 +9,7 @@ use crate::components::row_facts::column_name;
 use crate::kit::prelude::*;
 use crate::theme::{self, Tokens};
 use crate::{i18n, state, t};
-use glint_model::columns::{ColumnId, DESCENDING, offered};
+use glint_model::columns::{ColumnId, DESCENDING, FolderKind, offered};
 use glint_model::entries::{Sort, SortKey};
 use glint_model::groups::{GROUP_BYS, GroupBy};
 use glint_model::habits::habits;
@@ -338,15 +338,7 @@ impl FileList {
             group: view.group,
             // A search's or the Recycle Bin's columns are fixed; so is Group by in the grid.
             fixed: !habits().all_columns && (view.find.is_some() || view.source.recycled()),
-            like_others: view.own_view.then(|| {
-                // "Like other folders again" names the kind of folder the others are.
-                let kind = view.kind;
-                if kind == glint_model::columns::FolderKind::General {
-                    t!("Like other folders again")
-                } else {
-                    t!("Like other {kind} folders again", kind = kind.def().label)
-                }
-            }),
+            like_others: view.own_view.then(|| like_others(view.kind)),
         }
     }
 
@@ -606,10 +598,28 @@ impl HeaderMenu {
     }
 }
 
+/// "Like other folders again", with the kind of folder the others are.
+fn like_others(kind: FolderKind) -> SharedString {
+    if kind == FolderKind::General {
+        t!("Like other folders again")
+    } else {
+        t!(
+            "Like other {kind} folders again",
+            kind = i18n::translate(kind.def().label)
+        )
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use glint_model::columns::COLUMN_ORDER;
+
+    #[test]
+    fn the_kind_of_the_other_folders_is_said_in_the_language_of_the_rest() {
+        let said = glint_model::i18n::speaking(glint_model::i18n::Language::De, || like_others(FolderKind::Pictures));
+        assert_eq!(said, "Wieder wie andere Ordner vom Typ „Bilder“");
+    }
 
     #[test]
     fn the_columns_menu_lists_label_tags_and_comment_and_group_by_lists_label() {

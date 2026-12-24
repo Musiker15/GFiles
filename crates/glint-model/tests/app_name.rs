@@ -3,13 +3,21 @@
 
 #![cfg_attr(test, allow(clippy::missing_panics_doc, reason = "a test panics when it fails"))]
 
-use glint_model::i18n::{Language, app_name, set_app_name, t, translate};
+use glint_model::i18n::{Language, app_name, app_version, set_app_name, set_app_version, t, translate};
 
 #[test]
 fn every_text_has_the_name_the_app_gave() {
     assert!(set_app_name("GFiles"));
     assert!(!set_app_name("Other"), "the first one stays");
     assert_eq!(app_name(), "GFiles");
+    assert_eq!(
+        app_version(),
+        env!("CARGO_PKG_VERSION"),
+        "Glint's own until the app says one"
+    );
+    assert!(set_app_version("9.8.7"));
+    assert!(!set_app_version("1.2.3"), "the first one stays");
+    assert_eq!(app_version(), "9.8.7");
     // Twice, as the second time it is what was kept.
     for _ in 0..2 {
         assert_eq!(translate(Language::En, "Quit Glint"), "Quit GFiles");

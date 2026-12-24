@@ -11,4 +11,5 @@ mod security;
 mod settings;
 mod sidebar;
 mod tab_bar;
+mod text_box;
 mod themes;

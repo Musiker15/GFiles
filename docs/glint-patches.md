@@ -114,6 +114,11 @@ merged, everything on this list has to be carried forward.
 | 104 | glint-core, glint-explorer | `text_search.rs`, `explorer/core_source.rs` | A search for text in a library reads all its folders | It read the one that gets what is saved in it | no |
 | 105 | glint-core | `compare.rs` | The deep comparison leaves out what the lists leave out | It named files that no list shows | no |
 | 106 | glint-updater, glint-ui | `crates/glint-updater` (was `glint-ui/src/updater.rs` and `updater/`), `about.rs`, `startup.rs`, `scripts/release.mjs` | The updater is a crate of its own, which takes from the app whose releases it looks for (address, key, version, how a copy is known to be installed, which processes only wait), and it draws the rows of the settings about updates | GFiles updates itself the same way, from its own releases | no | |
+| 107 | glint-core, glint-index | `archive/tar.rs`, `filediff.rs`, `media_tools.rs`, `engine/mod.rs` | Four lines as Clippy of Rust 1.101 wants them; nothing else changes | The check runs with the newest Rust and failed | no |
+| 108 | glint-kit | `theme.rs` (`map_colors`) | A switch that is off has a track and a thumb of its own colors | The kit's own were almost those of the page: only a black dot was left | no |
+| 109 | glint-views | `components/file_list/header.rs` (`like_others`), `components/pane_bars/mod.rs` (`search_words`) | The kind of folder in the menu of the heads, and the quotation marks over the results, are those of the language | Both were English in every language | no |
+| 110 | glint-model, glint-core, glint-explorer | `i18n/app_name.rs` (`set_app_version`, `app_version`), `crash.rs`, `persistence/settings_file.rs` | An app says its version once; the exported settings and the list of crashes have it, and the name too | They said the version of Glint's crates | no |
+| 111 | glint-explorer | `platform/window_state.rs` (`name_known_folders`, `said`), `explorer/core_source.rs` | The taskbar's list names its heading, Windows' own folders and the buttons under the preview in the language of the window | They were English in every language | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
@@ -126,3 +131,4 @@ Changes to the copy of GPUI under `vendor/`. They are kept apart because GPUI is
 |---|---|---|---|---|---|
 | G1 | gpui-pre-windows | `src/window.rs` | A window that changes its material takes the one before off | Acrylic stayed under Mica, and Mica under acrylic | no |
 | G2 | gpui-pre | `src/text_system/line_wrapper.rs` | A line doesn't break between a drive and the path on it | A long path left "C:" on a line of its own | no |
+| G3 | gpui-base | `src/input/editor/display_map/text_wrapper.rs` | The same in text boxes, which cut their lines themselves | The path on the page with the details of a file still left "C:" on a line of its own | no |

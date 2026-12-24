@@ -52,7 +52,10 @@ A review of the whole stage by someone who hadn't written it found thirteen thin
 - "Undo" after an import left a theme without a name behind, and an import wrote over a theme called "Files".
 - The dialog didn't say so when the names of the tabs in the back can't be read.
 
-Not checked yet: any of this on the screen, and acrylic while the window is moved.
+On the screen we chose another color, opened the dialog for themes and put a picture behind the window.
+
+Not checked yet: Mica and acrylic, also while the window is moved. They need Windows' transparency effects, which were
+off on that PC.
 
 ## 5. Where it differs from Files on purpose
 

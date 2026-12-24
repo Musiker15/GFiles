@@ -114,6 +114,7 @@ const OWN_PAGES: [(&str, &str); 5] = [
 /// second call changes nothing.
 pub fn name_the_app() {
     glint_model::i18n::set_app_name(NAME);
+    glint_model::i18n::set_app_version(env!("CARGO_PKG_VERSION"));
     glint_model::i18n::set_own_texts(&OWN_PAGES);
     glint_model::format::use_decimal_sign();
     glint_core::set_install_mark(INSTALL_MARK);
@@ -548,10 +549,12 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
 
 /// Puts the window, hidden as yet, where it was last time, or a secondary one where the first said.
 fn place(hwnd: Hwnd, cx: &App) {
+    // From the message pump, as moving the window sends it messages, and more when it comes to another screen. GPUI ends
+    // the process if they reach it while it is at work.
     if let Some(second) = secondary::current() {
-        window_state::place_secondary(hwnd, second.size, second.at);
+        let (size, at) = (second.size, second.at);
+        core_bridge::post_to_ui(move || window_state::place_secondary(hwnd, size, at));
     } else if let Some(data) = window_state::data_dir(&cx.global::<core_bridge::Core>().app) {
-        // From the message pump, as moving the window sends it messages.
         core_bridge::post_to_ui(move || window_state::restore_hwnd(hwnd, &data));
     }
 }

@@ -144,7 +144,7 @@ pub fn export_settings(state: &AppState, parts: &[Part], now_ms: i64) -> Result<
         glint: "settings",
         version: 1,
         exported: iso_date(now_ms),
-        app: env!("CARGO_PKG_VERSION"),
+        app: glint_model::i18n::app_version(),
         settings,
         pinned: has(Part::Pinned).then_some(&state.pinned),
         pin_names: (has(Part::Pinned) && !state.pin_names.is_empty()).then_some(&state.pin_names),

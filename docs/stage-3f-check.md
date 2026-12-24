@@ -52,10 +52,18 @@ A review of the whole stage by someone who hadn't written it found twelve things
 - With an interface over 100 %, the small window stuck out of the screen.
 - The least size of a pane was measured against the whole window.
 
+On the screen we opened six panes, turned them, moved their edges and closed them, dragged a tab out to a window of its
+own, and brought the small window up on two monitors and back. We also looked at the taskbar's list. That found two
+faults, both fixed:
+
+- A tab dragged to another monitor was lost. The new window was moved there while it was being made, and ended at once.
+- In the taskbar's list, the heading and Windows' own folders were in English, and so were the names of the buttons under
+  the preview.
+
 Not checked yet:
 
-- Any of this on the screen: the small window on two monitors and with scaling, dragging a tab to another monitor, and the
-  taskbar's list.
+- The buttons under the preview. It didn't come up for the tool we checked with.
+- The small window with scaling.
 - The helper on a PC with an installed copy.
 
 ## 5. Where it differs from Files on purpose

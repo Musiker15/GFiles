@@ -26,7 +26,7 @@ mod catalogs {
 }
 
 mod app_name;
-pub use app_name::{app_name, set_app_name, set_own_texts};
+pub use app_name::{app_name, app_version, set_app_name, set_app_version, set_own_texts};
 
 /// The languages of Glint's interface.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
