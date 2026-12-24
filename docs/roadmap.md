@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 24 December 2026. Stages 1, 2 and 3 are done.
+As of 24 December 2026. Stages 1 to 4 are done, and 0.1.0 is the first release.
 
 ## What works
 
@@ -49,9 +49,9 @@ As of 24 December 2026. Stages 1, 2 and 3 are done.
 
 This is every gap we know of, checked against the code on 24 December 2026, under the stage that is to close it.
 
-### Stage 4: before the first release
+### Stage 4: the first release
 
-- What is left for the first release is [below](#before-the-first-release).
+- What is left of it is [below](#before-the-first-release).
 - A second copy that `scripts/install.ps1 -Target` put into another folder clears the first one's notification identity
   when it is uninstalled. The first one writes it again at its next notification.
 
@@ -114,7 +114,7 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3h | Themes you can make and pass on, a picture behind the window, Mica, Mica Alt and acrylic ([check](stage-3h-check.md)) | done |
 | 3i | GFiles in the Open and Save dialogs of other programs, quick search from any program, saved searches, a head and the README over a folder, the gallery's months, XYplorer's tags ([check](stage-3i-check.md)) | done |
 | 3j | Small gaps from the check notes: exported settings with the look, a way back from an import at any time, decimals in every language, searches for text in libraries, an extension that is asked about, and more ([check](stage-3j-check.md)) | done |
-| 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | prepared |
+| 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
 | 5 | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles, extensions, and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | planned |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
@@ -127,8 +127,9 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
 - [x] An updater ([how it works](architecture/updates.md)).
 - [x] The update key ([how it was made](releasing.md#the-update-key)).
 - [x] A public repository. Nobody can download an update, a winget package or a Scoop package from a private one.
-- [ ] GFiles in winget and Scoop. The workflow, the manifests, the [Scoop bucket](https://github.com/Musiker15/scoop-bucket)
-      and [both keys](releasing.md#the-keys-for-scoop-and-winget) are there. The first release starts it.
+- [x] GFiles in the [Scoop bucket](https://github.com/Musiker15/scoop-bucket), which every release updates
+      ([how](releasing.md#the-keys-for-scoop-and-winget)).
+- [ ] GFiles in winget. Every release opens a pull request there, and Microsoft has to accept the first one.
 - [ ] Code signing. The first release goes out unsigned, so SmartScreen warns about the setup. SignPath's program for open
       source wants a project that is better known first; we can apply again later. The workflow signs with SignPath once
       its two secrets are set.

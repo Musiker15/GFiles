@@ -78,6 +78,14 @@ on which it ends, and make a new one then. This asks for the token:
 gh secret set WINGET_TOKEN -R Musiker15/GFiles
 ```
 
+`wingetcreate` brings the fork [Musiker15/winget-pkgs](https://github.com/Musiker15/winget-pkgs) up to date first. With
+this token it can't once Microsoft has changed a workflow there, and the job ends with "The forked repository could not be
+synced". Sync the fork by hand before a release, or after that error, and then run the failed job again:
+
+```powershell
+gh repo sync Musiker15/winget-pkgs --source microsoft/winget-pkgs --branch master
+```
+
 Microsoft's people look at the first pull request for a new package, which can take a few days.
 
 ## Trying it on your own PC
