@@ -101,6 +101,18 @@ pub(crate) fn crumbs_of(explorer: &Explorer, tab: Option<&explorer::Tab>) -> Vec
     let Some(tab) = tab else {
         return Vec::new();
     };
+    // A library is no folder of the one its file is in.
+    if let Location::Disk(file) = &tab.location
+        && glint_model::merged::known(file).is_some()
+    {
+        return vec![CrumbView {
+            name: explorer.tab_name(&tab.location),
+            location: tab.location.clone(),
+            archive: false,
+            place: true,
+            drive: None,
+        }];
+    }
     let archive = tab.archive();
     let is_archive =
         |crumb: &Location| archive.is_some_and(|a| crumb.same(&a.path) || crumb.same(&Location::from_path(&a.outer)));

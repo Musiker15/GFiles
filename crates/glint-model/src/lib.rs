@@ -42,6 +42,7 @@ pub mod lines;
 pub mod location;
 pub mod markdown;
 pub mod marks;
+pub mod merged;
 pub mod mosaic;
 pub mod natural;
 pub mod num;

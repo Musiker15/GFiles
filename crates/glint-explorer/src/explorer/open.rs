@@ -16,6 +16,7 @@ use glint_model::aware::Clip;
 use glint_model::entries::{FileEntry, is_archive_file, is_archived, is_closed, is_recycled};
 use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
+use glint_model::merged;
 use glint_model::paths::{into_text, is_gallery, is_recent, is_recycle_bin, is_shadow_path};
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
 use std::fmt::Display;
@@ -131,8 +132,8 @@ impl Explorer {
             self.open_beside(Location::from_path(entry.path.clone()), true, cx);
             return Task::ready(true);
         }
-        // An archive opens like a folder.
-        if entry.dir || is_archive_file(entry) {
+        // An archive opens like a folder, and so does a library.
+        if entry.dir || is_archive_file(entry) || merged::is(&entry.path) {
             return self.navigate_task(Location::from_path(entry.path.clone()), NavOptions::default(), cx);
         }
         // A previous version opens as a read-only copy: apps can't open it where it is. A shadow copy is told

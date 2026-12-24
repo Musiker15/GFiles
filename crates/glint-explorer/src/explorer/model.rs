@@ -595,6 +595,11 @@ impl Explorer {
         {
             return crate::t!(id.name()).to_string();
         }
+        if let Location::Disk(file) = location
+            && let Some(merged) = glint_model::merged::known(file)
+        {
+            return merged.name.clone();
+        }
         tab_name(location, &self.drives)
     }
 
