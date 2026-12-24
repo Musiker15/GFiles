@@ -141,6 +141,23 @@ impl Explorer {
         id
     }
 
+    /// Makes one step of all that were remembered since `before` was the last, called `what`. A notice that offers to take
+    /// back the last of them then takes back all.
+    pub fn join_undo(&mut self, before: Option<UndoId>, what: UndoWhat, cx: &mut Context<Self>) {
+        let since = |step: &UndoStep| before.is_none_or(|before| step.id > before);
+        let at = self.ops.undo.iter().position(since).unwrap_or(self.ops.undo.len());
+        let mut steps = self.ops.undo.split_off(at);
+        let Some(last) = steps.pop() else { return };
+        let mut actions: Vec<UndoAction> = steps.into_iter().map(|step| step.action).collect();
+        actions.push(last.action);
+        self.ops.undo.push(UndoStep {
+            id: last.id,
+            what,
+            action: UndoAction::Sequence(actions),
+        });
+        cx.emit(ExplorerEvent::UndoChanged);
+    }
+
     /// What was taken back last and can be done again, if anything.
     #[must_use]
     pub fn next_redo(&self) -> Option<&UndoWhat> {

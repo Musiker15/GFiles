@@ -101,6 +101,8 @@ pub struct FolderCtx {
     pub seat: SidebarSeat,
     /// The pane that the folder can be opened beside, in the same tab: the active one.
     pub beside: Option<usize>,
+    /// The rows of the app that embeds the menu, for the end of "New".
+    pub own_new: Vec<Node>,
 }
 
 /// Where in the sidebar a place is, for what its menu can do with it there.
@@ -446,7 +448,7 @@ impl Facts<'_> {
             label: t!("New"),
             icon: Some(IconName::FilePlus),
             disabled: why_not.is_some(),
-            items: new_items(folder, &c.data),
+            items: new_items(folder, c),
         });
         vec![
             Some(Node::Strip(strip)),
@@ -850,7 +852,8 @@ fn open_in_new_tab_entry(place: &Location) -> Entry {
 /// What New makes in `folder`, the open one: the quick folders, a text document, and the kinds of file Windows' New
 /// menu has (Word, Excel, a zip…). Each kind shows its own icon (File Explorer's picture of it, from the kind's PNG),
 /// or a plain new-file icon when it has none.
-fn new_items(folder: &str, data: &MenuData) -> Vec<Node> {
+fn new_items(folder: &str, c: &FolderCtx) -> Vec<Node> {
+    let data = &c.data;
     let mut items = quick::folder_rows(&data.quick_folders, folder, data.now);
     if !items.is_empty() {
         items.push(Node::Separator);
@@ -873,6 +876,10 @@ fn new_items(folder: &str, data: &MenuData) -> Vec<Node> {
             .with_picture(kind.icon.as_deref()),
         )
     }));
+    if !c.own_new.is_empty() {
+        items.push(Node::Separator);
+    }
+    items.extend(c.own_new.iter().cloned());
     items
 }
 
@@ -904,7 +911,11 @@ mod tests {
             ],
             ..MenuData::default()
         };
-        let nodes = new_items("C:\\x", &data);
+        let c = FolderCtx {
+            data,
+            ..FolderCtx::default()
+        };
+        let nodes = new_items("C:\\x", &c);
         let entries: Vec<&Entry> = nodes
             .iter()
             .filter_map(|node| match node {
