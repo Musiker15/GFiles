@@ -50,6 +50,7 @@ public static class Native {
     }
 }
 '@
+# Windows PowerShell gives a single process no Count: put @() around these to count them.
 function Get-Running([string]$With = '*') {
     @(Get-CimInstance Win32_Process -Filter "Name = 'GFiles.exe'" | Where-Object CommandLine -Like $With)
 }
@@ -121,20 +122,22 @@ Invoke-Inside 'reg.exe' "add HKCU\Software\Microsoft\Windows\CurrentVersion\Run 
 Start-Sleep 2
 $exe = Join-Path $package.InstallLocation 'GFiles.exe'
 Invoke-Inside $exe '--win-e-helper'
-Assert 'the helper waits' (Wait-Until { (Get-Running '*--win-e-helper*').Count -eq 1 })
+Assert 'the helper waits' (Wait-Until { @(Get-Running '*--win-e-helper*').Count -eq 1 })
 Start-Sleep 3
-Assert 'and goes on waiting' ((Get-Running '*--win-e-helper*').Count -eq 1)
+Assert 'and goes on waiting' (@(Get-Running '*--win-e-helper*').Count -eq 1)
+Assert 'without a window' (@(Get-Shown).Count -eq 0)
 $explorers = [Native]::Windows('CabinetWClass')
 [Native]::WinE()
-Assert 'a window of GFiles opens' (Wait-Until { (Get-Shown).Count -eq 1 })
+Assert 'a window of GFiles opens' (Wait-Until { @(Get-Shown).Count -eq 1 })
 Assert 'and none of File Explorer' ([Native]::Windows('CabinetWClass') -eq $explorers)
 $shown = Get-Shown | Select-Object -First 1
 if ($shown) {
     Assert 'it runs in the package' ([Native]::Family((Get-Process -Id $shown.ProcessId).Handle) -eq $family)
 }
 Assert 'its settings are where the setup has them' (Wait-Until { Test-Path (Join-Path $env:APPDATA 'dev.musiker15.gfiles') })
+if ($script:failed) { Get-Running | ForEach-Object { Write-Host "  runs: $($_.CommandLine)" } }
 Invoke-Inside 'reg.exe' 'delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v "GFiles Win+E" /f'
-Assert 'the helper ends once it is turned off' (Wait-Until { (Get-Running '*--win-e-helper*').Count -eq 0 })
+Assert 'the helper ends once it is turned off' (Wait-Until { @(Get-Running '*--win-e-helper*').Count -eq 0 })
 
 Write-Host "`nTaking it off"
 Get-Running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
