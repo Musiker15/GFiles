@@ -153,10 +153,9 @@ jobs:
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-            Install-Module Microsoft.WinGet.Client -Repository PSGallery -Force
-            Repair-WinGetPackageManager -AllUsers
-          }
+          # The machine's own winget can be older than the schema of the manifests, and then warns about it.
+          Install-Module Microsoft.WinGet.Client -Repository PSGallery -Force
+          Repair-WinGetPackageManager -Latest -AllUsers
           winget --version
           winget settings --enable LocalManifestFiles
           winget validate --manifest $env:MANIFESTS --disable-interactivity
