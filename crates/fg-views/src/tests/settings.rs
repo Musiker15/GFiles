@@ -872,7 +872,7 @@ fn the_keys_of_quick_search_are_pressed(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, view) = settings(cx);
     let key = |cx: &App| state::settings(cx).quick_shortcut.clone();
-    show(&mut visual, &view, SettingsPage::General);
+    show(&mut visual, &view, SettingsPage::Search);
     choose(&mut visual, "quick-search", 0);
     visual.update(|_, cx| assert_eq!(key(cx), None, "off"));
     choose(&mut visual, "quick-search", 1);
@@ -885,6 +885,8 @@ fn the_keys_of_quick_search_are_pressed(cx: &mut TestAppContext) {
     press(&mut visual, "shift-j");
     assert!(glint::has_id(&mut visual, "fg-quick-refused"));
     visual.update(|_, cx| assert_eq!(key(cx).as_deref(), Some("Ctrl+Alt+F")));
+    press(&mut visual, "ctrl-c");
+    visual.update(|_, cx| assert_eq!(key(cx).as_deref(), Some("Ctrl+Alt+F"), "or nobody could copy"));
     press(&mut visual, "ctrl-shift-j");
     visual.update(|_, cx| assert_eq!(key(cx).as_deref(), Some("Ctrl+Shift+J")));
     assert!(!glint::has_id(&mut visual, "fg-quick-keys"), "that was all");

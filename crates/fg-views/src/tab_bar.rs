@@ -140,6 +140,10 @@ fn is_front(explorer: &Explorer, id: TabId) -> bool {
 
 /// Opens a tab on the home page, as Files' "+" does, with a second pane on it where every new tab is to have two.
 pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
+    if explorer.choosing().is_some() {
+        // The window of a program's dialog has one tab, which stays where it is.
+        return;
+    }
     let home = Location::Place(Place::ThisPc);
     explorer.new_tab(Some(home.clone()), cx);
     let choices = choices(cx);

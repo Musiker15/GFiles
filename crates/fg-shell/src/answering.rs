@@ -47,6 +47,8 @@ pub(crate) struct Standing {
     pub(crate) stage: Stage,
     strip: WeakEntity<AnswerBar>,
     hwnd: Option<Hwnd>,
+    /// The window was shown.
+    pub(crate) shown: bool,
     /// The dialog was told how it ends.
     pub(crate) told: bool,
 }
@@ -59,6 +61,7 @@ impl Standing {
             stage: Stage::Up,
             strip,
             hwnd,
+            shown: false,
             told: false,
         }
     }
@@ -190,12 +193,15 @@ pub(crate) fn begin(view: &Entity<FilesWindow>, hwnd: Option<Hwnd>, cx: &mut App
     let (Some(asked), Some(answers)) = (file_dialog::asked(cx).cloned(), &view.read(cx).answers) else {
         return Task::ready(());
     };
+    let Some(window) = hwnd else {
+        // Nobody would see it. The dialog is Windows' again once this process has ended.
+        cx.quit();
+        return Task::ready(());
+    };
     let strip = answers.strip.downgrade();
     cx.set_global(Standing::new(strip, hwnd));
     let size = persistence::app(cx).and_then(|app| app.file_dialogs.size);
-    if let Some(hwnd) = hwnd {
-        core_bridge::post_to_ui(move || file_dialog::place(hwnd, asked.window, size));
-    }
+    core_bridge::post_to_ui(move || file_dialog::place(window, asked.window, size));
     hear(asked.window, cx);
     let first = file_dialog::first_folder(cx).map(|path| LaunchTarget { path, select: None });
     let mut listed = Task::ready(());
@@ -219,6 +225,12 @@ fn is_up(cx: &App) -> bool {
         .is_some_and(|standing| standing.stage == Stage::Up)
 }
 
+/// Whether the window comes forward with the dialog. Before it was shown it stays hidden: the dialog is in front from the
+/// start, which is how it was found.
+pub(crate) fn comes_forward(cx: &App) -> bool {
+    is_up(cx) && cx.global::<Standing>().shown
+}
+
 fn bring_forward(cx: &App) {
     let Some(hwnd) = cx.try_global::<Standing>().and_then(|standing| standing.hwnd) else {
         return;
@@ -230,10 +242,11 @@ fn bring_forward(cx: &App) {
 
 /// Shows the window over the program, with the keyboard. The dialog is told, and what was typed into it before the window
 /// was up goes in the name box.
-fn appear(cx: &mut App) {
-    if !is_up(cx) {
+pub(crate) fn appear(cx: &mut App) {
+    if !is_up(cx) || cx.global::<Standing>().shown {
         return;
     }
+    cx.global_mut::<Standing>().shown = true;
     glint_core::startup::mark("window shown");
     bring_forward(cx);
     let Some(dialog) = file_dialog::asked(cx).map(|asked| asked.dialog.clone()) else {
@@ -272,7 +285,7 @@ fn hear(dialog: Hwnd, cx: &mut App) {
     cx.spawn(async move |cx| {
         while let Ok(what) = heard.recv().await {
             cx.update(|cx| match what {
-                Heard::InFront if is_up(cx) => bring_forward(cx),
+                Heard::InFront if comes_forward(cx) => bring_forward(cx),
                 Heard::InFront => {}
                 Heard::Gone => {
                     let strip = cx.global::<Standing>().strip.upgrade();
@@ -323,7 +336,13 @@ pub(crate) fn tell(dialog: &dyn Dialog, done: &Done, size: Option<(u32, u32)>, p
                 });
             }
         }
-        Done::Cancelled => dialog.cancel(),
+        Done::Cancelled => {
+            dialog.cancel();
+            // It asks something first, or its program is busy. Nobody would see it behind a window that has gone.
+            if dialog.stands().is_some() {
+                dialog.leave();
+            }
+        }
         Done::Left { always } => {
             dialog.leave();
             if *always {

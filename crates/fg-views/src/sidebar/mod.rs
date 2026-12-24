@@ -617,7 +617,7 @@ impl FilesSidebar {
             Row::Heading {
                 section: Section::Home, ..
             } => Self::open_place(&Location::default(), cx),
-            Row::Heading { section, .. } => Self::fold(*section, cx),
+            Row::Heading { section, .. } if section.folds() => Self::fold(*section, cx),
             Row::Item { key, item, .. } => {
                 self.chosen = Some(key.clone());
                 match &item.target {
@@ -635,7 +635,7 @@ impl FilesSidebar {
                     }
                 }
             }
-            Row::Note { .. } => {}
+            Row::Heading { .. } | Row::Note { .. } => {}
         }
     }
 
@@ -749,7 +749,7 @@ impl FilesSidebar {
                 }
             }
             _ if key == inward || key == outward => match row {
-                Some(Row::Heading { section, open, .. }) if section != Section::Home && open == (key == outward) => {
+                Some(Row::Heading { section, open, .. }) if section.folds() && open == (key == outward) => {
                     Self::fold(section, cx);
                 }
                 Some(Row::Item {
@@ -910,7 +910,7 @@ impl FilesSidebar {
                 }),
             );
         }
-        let opens = (section != Section::Home && !open).then_some(move |_: &mut Self, cx: &mut Context<Self>| {
+        let opens = (section.folds() && !open).then_some(move |_: &mut Self, cx: &mut Context<Self>| {
             if Self::folded(cx).contains(&section) {
                 Self::fold(section, cx);
             }
@@ -931,7 +931,7 @@ impl FilesSidebar {
         let dragged = event.drag(cx).section;
         let at = event.event.position;
         let here = event.bounds.contains(&at) && self.scroll.bounds().contains(&at);
-        let gap = (here && over != dragged && over != Section::Home).then_some(over);
+        let gap = (here && over != dragged && over.folds()).then_some(over);
         if gap.is_some() && self.gap != gap || gap.is_none() && self.gap == Some(over) {
             self.gap = gap;
             cx.notify();
@@ -1009,7 +1009,7 @@ impl FilesSidebar {
             return Empty.into_any_element();
         };
         let title = Self::title(section);
-        let home = section == Section::Home;
+        let (home, folds) = (section == Section::Home, section.folds());
         let (pressed, over) = (row.clone(), row.clone());
         let ghost = SectionDrag {
             section,
@@ -1022,11 +1022,11 @@ impl FilesSidebar {
             p,
         )
         .aria_label(title.clone())
-        .when(!home, |line| line.aria_expanded(open))
+        .when(folds, |line| line.aria_expanded(open))
         .test_support()
         .when(gap, |line| line.mt(SECTION_GAP + PILL_AIR))
         .when(look.lit, |line| drops::lit(line, p.accent));
-        let chevron = (!home).then(|| Self::chevron(open, p).into_any_element());
+        let chevron = folds.then(|| Self::chevron(open, p).into_any_element());
         line.children(Self::start(0, chevron, Self::section_sign(section, p, cx)))
             .child(Self::name(title).when(!home, |name| name.font_weight(FontWeight::SEMIBOLD)))
             .on_drag_move(cx.listener(move |this, event, _, cx| this.over_heading(&over, event, cx)))
@@ -1043,7 +1043,7 @@ impl FilesSidebar {
                     Self::move_to(dragged.section, section, cx);
                 }
             }))
-            .when(!home, |line| {
+            .when(folds, |line| {
                 line.on_drag(ghost, |ghost, _, _, cx| cx.new(|_| ghost.clone()))
             })
             .on_click(cx.listener(move |this, _, _, cx| this.click(at, &pressed, cx)))

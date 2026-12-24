@@ -46,6 +46,12 @@ impl Section {
         Self::Searches,
     ];
 
+    /// Whether it folds, moves and can be switched off.
+    #[must_use]
+    pub fn folds(self) -> bool {
+        Self::SWITCHED.contains(&self)
+    }
+
     /// Its name in element ids and in the settings, never shown.
     #[must_use]
     pub fn key(self) -> &'static str {

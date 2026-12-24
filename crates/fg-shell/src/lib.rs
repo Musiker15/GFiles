@@ -57,7 +57,7 @@ use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
 use glint_model::file_types;
 use glint_model::location::Location;
 use glint_model::merged;
-use glint_model::store::{Accent, StartFolder};
+use glint_model::store::{Accent, Settings, StartFolder};
 use glint_views::components::answer_bar::title_of;
 use glint_views::components::settings::integration::offer_to_keep_running;
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
@@ -257,7 +257,10 @@ fn choose_for_files(first: bool, cx: &mut App) {
     if persistence::first_notice(cx, "files-choices-2", "1") {
         state::update(cx, |settings| {
             settings.folder.show_readme = false;
-            settings.quick_shortcut = None;
+            // Any other key was chosen by someone.
+            if settings.quick_shortcut == Settings::default().quick_shortcut {
+                settings.quick_shortcut = None;
+            }
         });
     }
 }

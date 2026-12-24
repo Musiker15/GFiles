@@ -3,7 +3,7 @@
 use super::rows::{self, Row};
 use crate::choices::{self, Choices, choices};
 use crate::place;
-use crate::{home, quick_keys, sidebar};
+use crate::{home, sidebar};
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::explorer;
 use glint_explorer::platform::pickers::{self, Options};
@@ -365,6 +365,5 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         .hint(t!("Otherwise it opens in the background"))
         .sign(IconName::SquarePlus),
         dates(cx),
-        quick_keys::row(cx),
     ]
 }

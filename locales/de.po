@@ -20511,6 +20511,14 @@ msgstr "Drücken Sie jetzt alle Tasten gleichzeitig."
 msgid "Used before in this program"
 msgstr "In diesem Programm schon verwendet"
 
+#: crates/fg-*
+msgid "These won't do. Hold Ctrl and Alt, or the Windows key, with a letter, a digit, Space or a function key."
+msgstr "Das geht nicht. Halten Sie Strg und Alt oder die Windows-Taste und drücken Sie dazu einen Buchstaben, eine Ziffer, die Leertaste oder eine Funktionstaste."
+
+#: crates/fg-*
+msgid "Other programs need these keys, and would lose them."
+msgstr "Andere Programme brauchen diese Tasten und könnten sie nicht mehr verwenden."
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

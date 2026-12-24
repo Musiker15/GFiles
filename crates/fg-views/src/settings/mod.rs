@@ -28,6 +28,7 @@ pub use rows::control_id;
 
 use crate::choices::Chosen;
 use crate::properties::parts::{Scrolled, follow_focus};
+use crate::quick_keys;
 use fg_theme::palette;
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -58,6 +59,7 @@ pub const REPLACED: &[(&str, &str)] = &[
     ),
     ("panes", "the address bar shows the path of the pane with the keyboard"),
     ("preview", "rows of Layout, and the info pane has one place"),
+    ("quick-search", "a row of Search, whose keys are pressed and not typed"),
 ];
 
 /// The section of the settings themselves: their file and folder, taking over those of Files, and the way back to the
@@ -168,7 +170,6 @@ impl SettingsPage {
             Self::Folders => &["gallery", "copying", "deleting", "quick-names", "cleanup"],
             Self::Search => &[
                 "instant-search",
-                "quick-search",
                 "find-files-by-name",
                 "search-text-ripgrep",
                 "text-search-skips",
@@ -197,6 +198,7 @@ impl SettingsPage {
             Self::Folders => folders::rows(cx),
             Self::DevTools => dev_tools::rows(cx),
             Self::Advanced => advanced::rows(cx),
+            Self::Search => vec![quick_keys::row(cx)],
             _ => Vec::new(),
         }
     }
@@ -221,6 +223,7 @@ impl SettingsPage {
             "panes" | "preview" => Some(Self::Layout),
             "listing" => Some(Self::Folders),
             "git" => Some(Self::DevTools),
+            "quick-search" => Some(Self::Search),
             _ => Self::ALL.into_iter().find(|page| page.sections().contains(&slot)),
         }
     }

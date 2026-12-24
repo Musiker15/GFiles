@@ -6,17 +6,34 @@ use fg_properties::LibraryFile;
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_core::shell::in_sta;
 use glint_explorer::core_bridge::{self, Core};
-use glint_explorer::explorer::{CoreSource, Fut, Source};
+use glint_explorer::explorer::{self, CoreSource, Fut, Source};
+use glint_explorer::platform::file_dialog;
 use glint_index::client::{Cancel, PathEvent, search_paths_until};
 use glint_index::proto::{SearchAnswer, SearchMatching, SearchRequest};
 use glint_kit::kit::prelude::App;
 use glint_model::entries::{FileEntry, LeftOut, shows};
+use glint_model::file_dialog::Wants;
 use glint_model::location::{Location, Place};
 use glint_win::shell::home::{self, Pin, pinned};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use windows_registry::CURRENT_USER;
+
+/// Whether several files can be opened at once: not in a window that answers a program's dialog, unless it takes several.
+#[must_use]
+pub fn opens_all(cx: &App) -> bool {
+    file_dialog::asked(cx).is_none_or(|asked| matches!(asked.wants, Wants::Open { several: true }))
+}
+
+/// Whether `entry` is one to open. In a window that answers a program's dialog that is what the dialog asks for.
+#[must_use]
+pub fn can_open(entry: &FileEntry, cx: &App) -> bool {
+    explorer::explorer(cx)
+        .read(cx)
+        .choosing()
+        .is_none_or(|choosing| choosing.lists(entry))
+}
 
 /// A cloud provider's folder.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -352,7 +369,7 @@ mod tests {
 
     #[test]
     fn the_latest_files_of_a_tag_come_first_and_only_so_many() {
-        let file = |name: &str, modified| glint_explorer::explorer::fake::file("C:\\x", name, 1, modified);
+        let file = |name: &str, modified| explorer::fake::file("C:\\x", name, 1, modified);
         let found = latest(vec![file("old", 1), file("new", 9), file("middle", 5)], 2);
         let names: Vec<&str> = found.iter().map(|entry| entry.name.as_str()).collect();
         assert_eq!(names, ["new", "middle"]);

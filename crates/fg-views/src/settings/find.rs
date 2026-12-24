@@ -251,6 +251,8 @@ const OTHERS: &[(SettingsPage, &str, &str)] = &[
 
 /// Glint's settings that no page here has: a row of GFiles' own stands for them, or there is nothing they would change.
 pub const NOT_HERE: &[&str] = &[
+    // The row "Quick search" is, with its keys.
+    "Keyboard shortcut",
     // GFiles' own rows.
     "Reopen my tabs",
     "Show hidden items",
@@ -292,7 +294,7 @@ pub fn page_of(entry: &Entry) -> Option<SettingsPage> {
         (Page::Copying | Page::Cleanup | Page::Menu, _) => SettingsPage::Folders,
         (Page::Labels, _) => SettingsPage::Tags,
         (Page::Overview | Page::History, _) => SettingsPage::General,
-        (Page::Instant | Page::Find, _) | (Page::Quick, "Keyboard shortcut") => SettingsPage::Search,
+        (Page::Instant | Page::Find, _) => SettingsPage::Search,
         (Page::Tools | Page::Windows | Page::Quick, _) => SettingsPage::Advanced,
         (Page::About, _) => SettingsPage::About,
     })

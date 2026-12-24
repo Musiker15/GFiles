@@ -5,6 +5,7 @@ use super::model::{Item, Row, Section, Target};
 use super::{FilesSidebar, place_of};
 use crate::choices::{self, choices};
 use crate::sidebar::FilesSidebarEvent;
+use crate::sources::opens_all;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -84,11 +85,12 @@ fn of_search(target: Target, search: SavedSearch) -> Vec<Node> {
 }
 
 /// The menu of a tag that `search` finds the files of.
-fn of_tag(search: SavedSearch) -> Vec<Node> {
-    vec![
-        Entry::pick(t!("Show all"), IconName::Search, Wish::Show(search.clone())).node(),
-        Entry::pick(t!("Open all"), IconName::FolderOpen, Wish::OpenAll(search)).node(),
-    ]
+fn of_tag(search: SavedSearch, cx: &App) -> Vec<Node> {
+    let all =
+        opens_all(cx).then(|| Entry::pick(t!("Open all"), IconName::FolderOpen, Wish::OpenAll(search.clone())).node());
+    std::iter::once(Entry::pick(t!("Show all"), IconName::Search, Wish::Show(search)).node())
+        .chain(all)
+        .collect()
 }
 
 impl FilesSidebar {
@@ -148,7 +150,7 @@ impl FilesSidebar {
             Some(Row::Item { item, .. }) if Self::finds(item, cx).is_some() => {
                 let rows = Self::finds(item, cx).map(|search| match &item.target {
                     target @ Target::Search { .. } => of_search(target.clone(), search),
-                    _ => of_tag(search),
+                    _ => of_tag(search, cx),
                 });
                 let rows = rows.unwrap_or_default();
                 (rows, item.name.clone().into())

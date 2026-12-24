@@ -3,6 +3,7 @@
 use super::{GAP, HomeEvent, HomePage, Part, RADIUS, SMALL, TEXT};
 use crate::hop;
 use crate::sidebar::{find_marked, id_of, left_out};
+use crate::sources::{can_open, opens_all};
 use fg_theme::FilesPalette;
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -104,7 +105,8 @@ impl HomePage {
     fn card(&self, label: &Label, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let found = self.marked.get(&find_marked(label).query);
         let entries = found.map_or(&[][..], |found| &found.entries);
-        let lines = entries.iter().enumerate().map(|(at, entry)| {
+        let lines = entries.iter().enumerate().filter(|(_, entry)| can_open(entry, cx));
+        let lines = lines.map(|(at, entry)| {
             Self::line(
                 id_of("fg-home-tagged", &format!("{}/{at}", label.name)),
                 entry,
@@ -120,7 +122,7 @@ impl HomePage {
             .justify_between()
             .child(Self::chip(label, p, cx).font_weight(FontWeight::SEMIBOLD))
             .children((!entries.is_empty()).then(|| Self::all_of(label, p, cx)))
-            .children((!entries.is_empty()).then(|| Self::open_all(label, p, cx)));
+            .children((!entries.is_empty() && opens_all(cx)).then(|| Self::open_all(label, p, cx)));
         col()
             .id(id_of("fg-home-tag", &label.name))
             .role(Role::Group)

@@ -12,7 +12,7 @@ use crate::hop;
 use crate::pins::{self, Pins};
 use crate::place;
 use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
-use crate::sources::{Marked, PcSources, Sources};
+use crate::sources::{Marked, PcSources, Sources, can_open};
 use fg_theme::{FilesPalette, palette};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::tags::{self as marks, TagsChanged};
@@ -549,7 +549,10 @@ impl HomePage {
             Part::Drives => self.drives(|kind| !matches!(kind, DriveKind::Network | DriveKind::Wsl), p, cx),
             Part::Network => self.drives(|kind| kind == DriveKind::Network, p, cx),
             Part::Tags => Some(self.tags(window, p, cx)),
-            Part::Recent => (!self.recent.is_empty()).then(|| self.recent(p, cx)),
+            Part::Recent => {
+                let some = self.recent.iter().any(|entry| can_open(entry, cx));
+                some.then(|| self.recent(p, cx))
+            }
         }
     }
 

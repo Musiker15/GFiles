@@ -4,6 +4,7 @@ use super::menu::{Wish, file_rows};
 use super::{GAP, HomeEvent, HomePage, LINE, RADIUS, SIGN, SMALL, TEXT};
 use crate::hop;
 use crate::sidebar::asks_for_menu;
+use crate::sources::can_open;
 use fg_theme::FilesPalette;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
@@ -20,7 +21,8 @@ use std::rc::Rc;
 
 impl HomePage {
     pub(super) fn recent(&self, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
-        let lines = self.recent.iter().enumerate().map(|(at, entry)| {
+        let lines = self.recent.iter().enumerate().filter(|(_, entry)| can_open(entry, cx));
+        let lines = lines.map(|(at, entry)| {
             let folder: SharedString = entry
                 .path
                 .parent()

@@ -2,6 +2,7 @@
 
 use crate::keys::of_event;
 use crate::settings::rows::{self, Row};
+use fg_import::types_with_alt_gr;
 use fg_theme::palette;
 use glint_explorer::platform::tray;
 use glint_explorer::state;
@@ -20,32 +21,48 @@ pub struct Taken(pub Option<String>);
 
 impl Global for Taken {}
 
-/// `keys` ("ctrl-alt-f") as the settings keep the key ("Ctrl+Alt+F"), if Windows can hand it over. Shift alone won't do
-/// with a letter: nobody could type that letter any more.
-#[must_use]
-pub fn kept(keys: &str) -> Option<String> {
-    let (held, key) = keys.rsplit_once('-')?;
+/// Why keys can't be the ones.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Unfit {
+    /// Windows can't hand them over, or they are no combination.
+    NoKeys,
+    /// Programs use them, or they type something: they would do nothing anywhere else any more.
+    Needed,
+}
+
+/// `keys` ("ctrl-alt-f") as the settings keep the key ("Ctrl+Alt+F"). Every program would lose them, so they can't be some
+/// that programs have: Ctrl or Shift alone with a letter, or what types a sign with Alt Gr, by `alt_gr`.
+///
+/// # Errors
+///
+/// Why they can't be chosen.
+pub fn kept(keys: &str, alt_gr: impl Fn(u32) -> bool) -> Result<String, Unfit> {
+    let (held, key) = keys.rsplit_once('-').ok_or(Unfit::NoKeys)?;
     let mut words: Vec<String> = Vec::new();
     for one in held.split('-') {
-        words.push(
-            match one {
-                "ctrl" => "Ctrl",
-                "alt" => "Alt",
-                "shift" => "Shift",
-                "cmd" => "Win",
-                _ => return None,
-            }
-            .into(),
-        );
+        let word = match one {
+            "ctrl" => "Ctrl",
+            "alt" => "Alt",
+            "shift" => "Shift",
+            "cmd" => "Win",
+            _ => return Err(Unfit::NoKeys),
+        };
+        words.push(word.into());
     }
     let mut signs = key.chars();
-    let function = key.len() > 1 && key.starts_with('f');
-    if words == ["Shift"] && !function {
-        return None;
-    }
-    words.push(signs.next()?.to_uppercase().chain(signs).collect());
+    let first = signs.next().ok_or(Unfit::NoKeys)?;
+    let parts = words.join("+");
+    words.push(first.to_uppercase().chain(signs).collect());
     let kept = words.join("+");
-    tray::parse(&kept).map(|_| kept)
+    let (_, code) = tray::parse(&kept).ok_or(Unfit::NoKeys)?;
+    let needed = match parts.as_str() {
+        // F4 closes windows and tabs. The other function keys are free with a second key more often than not.
+        "Ctrl" | "Alt" | "Shift" => key == "f4" || key.len() == 1 || key == "space",
+        "Ctrl+Shift" => ["c", "n", "p", "s", "t", "v", "z"].contains(&key),
+        "Ctrl+Alt" => alt_gr(code),
+        _ => false,
+    };
+    if needed { Err(Unfit::Needed) } else { Ok(kept) }
 }
 
 /// The setting.
@@ -113,14 +130,20 @@ impl QuickKeys {
             return;
         };
         cx.stop_propagation();
-        if let Some(kept) = kept(&keys) {
-            choose(Some(kept), cx);
-            window.close_dialog(cx);
-        } else {
-            self.refused = Some(t!(
-                "These won't do. Hold Ctrl, Alt or the Windows key with a letter, a digit, Space or a function key."
-            ));
-            cx.notify();
+        match kept(&keys, types_with_alt_gr) {
+            Ok(kept) => {
+                choose(Some(kept), cx);
+                window.close_dialog(cx);
+            }
+            Err(why) => {
+                self.refused = Some(match why {
+                    Unfit::NoKeys => t!(
+                        "These won't do. Hold Ctrl and Alt, or the Windows key, with a letter, a digit, Space or a function key."
+                    ),
+                    Unfit::Needed => t!("Other programs need these keys, and would lose them."),
+                });
+                cx.notify();
+            }
         }
     }
 }
@@ -163,26 +186,37 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_what_windows_can_hand_over_is_kept() {
+    fn no_program_loses_keys_it_needs() {
+        // On a German keyboard Q types an @ with Alt Gr, and 7 a brace.
+        let german = |code: u32| [u32::from(b'Q'), u32::from(b'7')].contains(&code);
         for (pressed, wanted) in [
-            ("ctrl-alt-f", Some("Ctrl+Alt+F")),
-            ("ctrl-shift-space", Some("Ctrl+Shift+Space")),
-            ("cmd-j", Some("Win+J")),
-            ("shift-f9", Some("Shift+F9")),
-            ("alt-f12", Some("Alt+F12")),
-            ("ctrl-7", Some("Ctrl+7")),
-            // Nobody could type it any more.
-            ("shift-f", None),
-            ("shift-space", None),
-            ("f9", None),
-            ("ctrl-ä", None),
-            ("ctrl-delete", None),
-            ("ctrl--", None),
+            ("ctrl-alt-f", Ok("Ctrl+Alt+F")),
+            ("ctrl-shift-space", Ok("Ctrl+Shift+Space")),
+            ("cmd-j", Ok("Win+J")),
+            ("shift-f9", Ok("Shift+F9")),
+            ("alt-f12", Ok("Alt+F12")),
+            ("ctrl-c", Err(Unfit::Needed)),
+            ("ctrl-7", Err(Unfit::Needed)),
+            ("ctrl-shift-v", Err(Unfit::Needed)),
+            ("alt-f4", Err(Unfit::Needed)),
+            ("alt-space", Err(Unfit::Needed)),
+            ("shift-f", Err(Unfit::Needed)),
+            ("ctrl-alt-q", Err(Unfit::Needed)),
+            ("ctrl-alt-7", Err(Unfit::Needed)),
+            ("f9", Err(Unfit::NoKeys)),
+            ("ctrl-ä", Err(Unfit::NoKeys)),
+            ("ctrl-delete", Err(Unfit::NoKeys)),
+            ("ctrl--", Err(Unfit::NoKeys)),
         ] {
-            assert_eq!(kept(pressed).as_deref(), wanted, "{pressed}");
+            assert_eq!(
+                kept(pressed, german).as_deref().map_err(|why| *why),
+                wanted,
+                "{pressed}"
+            );
         }
         for offered in OFFERED {
-            assert!(tray::parse(offered).is_some(), "{offered}");
+            let pressed = offered.to_lowercase().replace('+', "-");
+            assert_eq!(kept(&pressed, |_| false).as_deref(), Ok(offered));
         }
     }
 }

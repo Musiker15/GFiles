@@ -310,7 +310,12 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &keys::OpenTerminal, window, cx| open_terminal(window, cx)))
         .on_action(cx.listener(|_, _: &keys::FormatDrive, window, cx| drives::format_shown(window, cx)))
         .on_action(cx.listener(|_, _: &keys::CleanUpDrive, _, cx| drives::clean_up_shown(cx)))
-        .on_action(cx.listener(|_, _: &keys::ToggleFullScreen, window, _| window.toggle_fullscreen()))
+        .on_action(cx.listener(|this, _: &keys::ToggleFullScreen, window, _| {
+            // A dialog's window keeps its size for the next one, which would then fill the screen.
+            if this.answers.is_none() {
+                window.toggle_fullscreen();
+            }
+        }))
 }
 
 /// Files' commands for the settings, and those that open something of the app's own.

@@ -76,7 +76,11 @@ function Stop-Helper([string]$Folder) {
 }
 
 function Assert-NotRunning([string]$Folder) {
-    if (Get-Running $Folder) {
+    $running = @(Get-Running $Folder)
+    if ($running -and -not ($running | Where-Object { $_.CommandLine -notlike '* --file-dialog *' })) {
+        throw 'GFiles still stands in for the Open or Save dialog of another program. Close that dialog, then run this again. Nothing was changed.'
+    }
+    if ($running) {
         throw 'GFiles is running. Quit it from its icon in the notification area, then run this again. Nothing was changed.'
     }
 }
