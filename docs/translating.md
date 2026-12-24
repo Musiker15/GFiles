@@ -28,8 +28,10 @@ the German catalog so far.
 2. **Translate `locales/zh-CN.po`** in [Poedit](https://poedit.net/), any other PO editor, or a text editor.
    Each entry is the English (`msgid`) and your translation (`msgstr`). The `#:` lines say which source files use
    it, and `#.` lines are notes for you.
-3. **See it in GFiles.** There is no release to download yet, so install GFiles once with
-   `pwsh scripts/install.ps1`, which builds it. Your changes to the catalog don't need another build. Quit GFiles
+3. **See it in GFiles.** Install the
+   [latest release](https://github.com/Musiker15/GFiles/releases/latest). If the texts you translated are newer than
+   it, build and install GFiles once with `pwsh scripts/install.ps1` instead. Your changes to the catalog don't need
+   another build. Quit GFiles
    (from its icon in the notification area too), then start it with your file:
 
    ```powershell

@@ -3,7 +3,8 @@
 ## Reporting a vulnerability
 
 If you find a security problem in GFiles, please [report it privately](https://github.com/Musiker15/GFiles/security/advisories/new)
-and don't write the details into a public issue. GFiles has no release yet, so a fix goes into `main`.
+and don't write the details into a public issue. A fix comes with the next release, so please check first
+that you have the latest version.
 
 If the problem is in Glint's code (`crates/glint-*`) and also happens in Glint itself, please report it
 [to Glint](https://github.com/shadijhade/glint/security/advisories/new) too.

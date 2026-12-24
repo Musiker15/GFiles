@@ -7,6 +7,7 @@
 **A file manager for Windows with the look of Files and the speed of Glint.**
 
 [![CI](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/Musiker15/GFiles?color=2ea44f)](https://github.com/Musiker15/GFiles/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
 <img src="screenshots/hero.png" width="100%" alt="GFiles with a project folder open: the sidebar on the left, files with colored labels and tags in the list, and the preview of a picture on the right">
@@ -21,35 +22,33 @@ Glint's crates do the work behind the window, from listing folders to copying an
 tabs in the title bar, the toolbars, the sidebar and the home page.
 
 > [!NOTE]
-> GFiles isn't finished and there is no release yet. It can already stand in for File Explorer: three views, two panes,
-> your tabs come back, and it can take over `Win+E` and folders. [docs/roadmap.md](docs/roadmap.md) says what works and
-> what comes next.
+> This is an early version. It can stand in for File Explorer already, but expect rough edges.
+> [docs/roadmap.md](docs/roadmap.md) says what works and what comes next.
 
-## Try it
+## Install
 
-You need Windows 10 or 11 (64-bit), [Rust](https://www.rust-lang.org/tools/install) with the Visual Studio C++ build
-tools, and [Node.js](https://nodejs.org/) 22 or newer.
+You need Windows 10 (1809 or later) or Windows 11, 64-bit.
 
-```powershell
-git clone https://github.com/Musiker15/GFiles.git
-cd GFiles
-node scripts/fetch-tools.mjs   # downloads ripgrep and fd, once
-cargo build -p glint           # puts them next to GFiles.exe, once
-cargo run -p fg-app
-```
+[**Download the setup**](https://github.com/Musiker15/GFiles/releases/latest/download/GFiles-setup.exe) and run it. It
+needs no administrator rights, and GFiles keeps itself up to date from then on. The setup isn't signed yet, so Windows may
+stop it with "Windows protected your PC". **More info** and then **Run anyway** starts it.
 
-The first build takes several minutes. GFiles then opens on its home page; `cargo run -p fg-app -- C:\Windows` opens a
-folder instead. It keeps its settings in a folder of its own, so an installed Glint isn't touched.
-
-To keep what you built, install it with [PowerShell 7](https://learn.microsoft.com/powershell/). No administrator rights needed:
+With [Scoop](https://scoop.sh) it is:
 
 ```powershell
-pwsh scripts/install.ps1             # builds it, then adds it to the Start menu
-pwsh scripts/install.ps1 -Uninstall  # takes it off again, and keeps your settings
+scoop bucket add musiker15 https://github.com/Musiker15/scoop-bucket
+scoop install musiker15/gfiles
 ```
+
+winget will have it as `Musiker15.GFiles` once Microsoft has accepted the package. If you don't want to install anything,
+take the [portable zip](https://github.com/Musiker15/GFiles/releases/latest/download/GFiles-portable.zip), which
+[keeps its settings in its own folder](docs/portable.md).
 
 `Win+E` and folders stay with File Explorer until you turn them on in GFiles' settings.
-[docs/explorer-integration.md](docs/explorer-integration.md) says what that changes.
+[docs/explorer-integration.md](docs/explorer-integration.md) says what that changes. An installed Files or Glint isn't
+touched.
+
+To build GFiles yourself, follow [CONTRIBUTING.md](CONTRIBUTING.md#set-up).
 
 ## Documentation
 

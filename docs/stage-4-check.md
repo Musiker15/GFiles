@@ -1,6 +1,6 @@
-# Stage 4: the first release, prepared
+# Stage 4: the first release
 
-Nothing has been released. This is what there is now, how far it was checked, and what is still missing.
+0.1.0 is the first release. This is what belongs to it, how far it was checked, and what is still missing.
 
 | Part | What there is |
 |---|---|
@@ -30,6 +30,8 @@ A review of the whole stage by someone who hadn't written it found thirteen thin
   asking.
 - With an update waiting, GFiles didn't come back after a new language was chosen.
 - The first release would never have reached the Scoop bucket, and the workflow would have said that all was well.
+- The draft of 0.1.0: where the setup and the portable zip were built, the update signature against the key in the app,
+  `latest.json`, a start of the portable copy, and the winget manifests with `winget validate`.
 
 ## 2. Not checked yet
 
@@ -37,14 +39,12 @@ A review of the whole stage by someone who hadn't written it found thirteen thin
   times, moved it to another folder and taken it off again, and everything it looks at was right. Nobody has clicked
   through its pages yet, and it hasn't run on Windows 10.
 - An update from one released version to the next. That needs two releases.
-- The release workflow beyond a dry run. That one built everything and signed the update with the real key.
 - The portable zip on a second PC.
 
 ## 3. Worth knowing
 
-- Until the first release a release build of GFiles finds nothing at the address it asks for updates. Debug builds never
-  ask.
+- Debug builds never ask for updates.
 - The service for instant search trusts only Glint's key. GFiles can't update it silently and asks for approval.
 - A copy that `scripts/install.ps1` built doesn't update itself. The setup program takes it over if it is in the usual
   folder.
-- What is missing before the release is in the [roadmap](roadmap.md#before-the-first-release).
+- What is left of the first release is in the [roadmap](roadmap.md#before-the-first-release).

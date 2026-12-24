@@ -16,6 +16,17 @@ cargo build -p glint           # its build script puts them next to GFiles.exe, 
 cargo run -p fg-app
 ```
 
+The first build takes several minutes. GFiles then opens on its home page; `cargo run -p fg-app -- C:\Windows` opens a
+folder instead.
+
+To keep what you built, install it with [PowerShell 7](https://learn.microsoft.com/powershell/). It needs no administrator
+rights:
+
+```powershell
+pwsh scripts/install.ps1             # builds it, then adds it to the Start menu
+pwsh scripts/install.ps1 -Uninstall  # takes it off again, and keeps your settings
+```
+
 Builds go to `target\ui`. For timings, build with `cargo build -p fg-app --profile profiling`; debug builds are slow.
 
 ## Where things are
