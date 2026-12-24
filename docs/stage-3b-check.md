@@ -18,7 +18,20 @@ Glint behaves as before.
 
 ## 1. Speed
 
-MEASURED
+Measured on December 24, 2026 with `scripts/compare.ps1`:
+
+| Warm start, median of 8 | Glint | GFiles |
+|---|---|---|
+| Into a folder | 288 ms | 282 ms |
+| With the info pane | 288 ms | 282 ms |
+| With five tabs | 285 ms | 276 ms |
+
+A start into a folder of 100,000 files took 342 ms against Glint's 313 ms, over six runs that varied a lot. Against
+GFiles before this stage, eleven starts each in turn, it is 400 ms now and was 406 ms. Those runs came right after each
+other, and all of them were slower.
+
+A search in the catalog of properties, the dialog with all of them and fitting a column look at a fixed number of rows
+at most, which tests check with 100,000 files. Scrolling is still to be measured, see below.
 
 ## 2. Checked
 
