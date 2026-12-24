@@ -8,7 +8,7 @@ Windows has to do is in the new crate `fg-actions`. Glint's crates changed in [p
 |---|---|
 | Undo | Redo with Ctrl+Y |
 | Making things | Shortcuts to the selection or to anything typed, a folder with the selection in it, any new item from a dialog, data streams |
-| Folders | Flattening: the files in the subfolders move up, and empty folders go to the Recycle Bin |
+| Folders | Flattening: the files in the subfolders move up, and empty folders are removed |
 | Installing and running | Fonts, certificates and drivers. As another user, with PowerShell, and a terminal as administrator |
 | Pictures and media | Lock screen, slideshow on the desktop, play all |
 | Archives | Into a folder of your choice, right here, or smartly. Passwords are asked for first |
@@ -24,6 +24,17 @@ SPEED
 
 Each rule has a test, and for those that move, delete or write something the rule was broken on purpose to see its test
 fail. What Windows does was checked without doing it: the tests give a stand-in the job and look at what it was asked.
+
+A review of the whole stage found eight faults the tests had missed. All are fixed:
+
+- Undo of a flattened folder failed on drives without a Recycle Bin, and with saved web pages, whose folder Windows
+  moves along with the page. Files now move by their names alone, and Undo makes the folders again.
+- With copies sent to the queue, or another copy going on, Undo of a flattened folder or of a folder with the selection
+  took back too much or too little.
+- When not everything could move, nobody was told.
+- A redo that skipped something said it was done, and what it did couldn't be taken back.
+- "Run with PowerShell" ran `a1.ps1` instead of `a[1].ps1`, because brackets stand for letters there.
+- The terminal for administrators was started by its name alone, which Windows looks for in the current folder first.
 
 Two mistakes came up when the menus of this PC were read for the names of what they can do:
 
@@ -48,5 +59,8 @@ Not checked yet:
 
 ## 4. Known gaps
 
+- A folder that flattening removed comes back with its attributes, but not with rights of its own.
+- Files that only an administrator may move stay where they are, and GFiles says so. It doesn't ask for one.
+- If you cancel the question for a password, the other archives that need one aren't extracted either.
 - A font that is installed has the name of its file in the list of Windows, as in Files, until it is installed again by
   Windows.

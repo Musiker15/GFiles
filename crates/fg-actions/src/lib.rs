@@ -13,7 +13,7 @@ mod shortcut;
 mod start;
 mod stream;
 
-pub use flatten::{Plan, empty_folders, plan};
+pub use flatten::{Plan, plan};
 pub use fonts::install_fonts;
 pub use pictures::{lock_screen, slideshow};
 pub use shortcut::{Target, find_program, free_name, link_name, make, target_of};

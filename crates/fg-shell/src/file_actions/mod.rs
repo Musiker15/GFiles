@@ -13,9 +13,9 @@ use crate::actions::explorer;
 use crate::keys;
 use crate::window::FilesWindow;
 use extract::Where;
-use fg_actions::Failure;
-use glint_core::shell::{Confirmation, Deleting};
-use glint_explorer::explorer::{self, Explorer, FileOp, NavOptions, UndoAction, UndoId, UndoWhat};
+use fg_actions::{Failure, Plan};
+use glint_core::shift::{Folder, Shift};
+use glint_explorer::explorer::{self, NavOptions, OPENED_UNASKED, UndoAction, UndoWhat};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::english;
@@ -155,7 +155,7 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
     let first = paths.first().cloned().unwrap_or_default();
     let job = match action {
         FileAction::Shortcut => return shortcuts(paths, window, cx),
-        FileAction::FolderWithSelection => return with_selection(paths, cx),
+        FileAction::FolderWithSelection => return with_selection(paths, window, cx),
         FileAction::Flatten => return ask_to_flatten(first, window, cx),
         // As Enter does, which asks before many.
         FileAction::PlayAll => return explorer(cx, |e, cx| e.open_selection(e.active_pane(), cx)),
@@ -181,6 +181,7 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         FileAction::TerminalAsAdmin => Job::TerminalAsAdmin(folder(cx).unwrap_or_default()),
         FileAction::LockScreen => Job::LockScreen(first),
         FileAction::Slideshow => Job::Slideshow(paths),
+        FileAction::Notepad if paths.len() > OPENED_UNASKED => return ask_for_notepad(paths, window, cx),
         FileAction::Notepad => Job::Notepad(paths),
         FileAction::OpenLog => Job::Notepad(vec![data_folder().join("panics.log")]),
         FileAction::OpenLogFolder => {
@@ -213,6 +214,23 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         .detach();
 }
 
+/// Asks before a window of the editor opens for each of `files`.
+fn ask_for_notepad(files: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
+    let what = plural(files.len(), "file");
+    let (question, open) = (t!("Open {what}?", what = what), t!("Open {what}", what = what));
+    dialogs::confirm(
+        window,
+        cx,
+        t!("Open files"),
+        question,
+        open,
+        Question::Plain,
+        move |window, cx| {
+            system::start(Job::Notepad(files.clone()), window, cx).detach();
+        },
+    );
+}
+
 fn said(words: SharedString, window: &mut Window, cx: &mut App) {
     window.push_notification(Notification::success(words), cx);
 }
@@ -220,14 +238,13 @@ fn said(words: SharedString, window: &mut Window, cx: &mut App) {
 /// Says that what is called `words` didn't work, unless someone said no to Windows' question themself.
 fn tell(words: &SharedString, failure: &Failure, window: &mut Window, cx: &mut App) {
     if !matches!(failure, Failure::Declined) {
-        let title = t!("It didn't work: {action}", action = words);
-        window.push_notification(Notification::error(failure.to_string()).title(title), cx);
+        failed(words, failure.to_string(), window, cx);
     }
 }
 
-/// The step that Ctrl+Z would take back now: what is done after it can be made one step.
-fn mark(cx: &App) -> Option<UndoId> {
-    explorer::explorer(cx).read(cx).next_undo().map(|(id, _)| id)
+fn failed(words: &SharedString, reason: String, window: &mut Window, cx: &mut App) {
+    let title = t!("It didn't work: {action}", action = words);
+    window.push_notification(Notification::error(reason).title(title), cx);
 }
 
 /// Selects `paths` in the folder shown, if that is still `folder`, and starts renaming the first with `rename`.
@@ -275,11 +292,22 @@ fn make_shortcuts(items: Vec<PathBuf>, folder: Option<PathBuf>, window: &mut Win
         window,
         cx,
     );
+    let wanted = items.len();
     window
         .spawn(cx, async move |cx| {
             let done = doing.await;
             cx.update(|window, cx| match done {
-                Ok(made) => made_shortcuts(made, cx),
+                Ok(made) => {
+                    if made.len() < wanted {
+                        let some = t!(
+                            "Only {made} of {all} could be made.",
+                            made = made.len(),
+                            all = plural(wanted, "shortcut")
+                        );
+                        failed(&t!("Create shortcut"), some.to_string(), window, cx);
+                    }
+                    made_shortcuts(made, cx);
+                }
                 Err(failure) if folder.is_none() => offer_desktop(items, &failure, window, cx),
                 Err(failure) => tell(&t!("Create shortcut"), &failure, window, cx),
             })
@@ -333,28 +361,38 @@ fn name_of(path: &Path) -> String {
 }
 
 /// A new folder in the one shown, with `items` in it, whose name can be typed at once. One Ctrl+Z takes back both.
-fn with_selection(items: Vec<PathBuf>, cx: &mut App) {
+fn with_selection(items: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
     let Some(shown) = folder(cx) else { return };
-    let explorer = explorer::explorer(cx);
-    let before = mark(cx);
-    let count = items.len();
-    let making = explorer.update(cx, |e, cx| e.new_folder_for(&t!("New folder"), cx));
-    cx.spawn(async move |cx| {
-        let Some(made) = making.await else { return };
-        let op = FileOp::Move {
-            sources: items,
-            dest: made.clone(),
-        };
-        let moving = explorer.update(cx, |_, cx| Explorer::file_op(op, cx));
-        let moved = moving.await.is_ok_and(|all| all);
-        cx.update(|cx| {
-            if moved {
-                explorer.update(cx, |e, cx| e.join_undo(before, UndoWhat::Move(count), cx));
-            }
-            select(&shown, vec![made], true, cx);
-        });
-    })
-    .detach();
+    let naming = system::free_folder(shown.clone(), t!("New folder").to_string(), cx);
+    window
+        .spawn(cx, async move |cx| {
+            let made = naming.await;
+            let moves = items.into_iter().filter_map(|from| {
+                let to = made.join(from.file_name()?);
+                Some((from, to))
+            });
+            let shift = Shift {
+                make: vec![Folder::new(made.clone())],
+                moves: moves.collect(),
+                remove: Vec::new(),
+            };
+            let Ok(shifting) = cx.update(|_, cx| shift_now(shift, cx)) else {
+                return;
+            };
+            let shifted = shifting.await;
+            cx.update(|window, cx| {
+                if let Err(reason) = shifted {
+                    failed(&t!("Create folder with selection"), reason, window, cx);
+                }
+                select(&shown, vec![made], true, cx);
+            })
+            .ok();
+        })
+        .detach();
+}
+
+fn shift_now(shift: Shift, cx: &mut App) -> Task<Result<(), String>> {
+    explorer::explorer(cx).update(cx, |e, cx| e.shift(shift, cx))
 }
 
 /// Says what flattening `root` comes to and asks for it.
@@ -380,7 +418,7 @@ fn ask_to_flatten(root: PathBuf, window: &mut Window, cx: &mut App) {
                 }
                 let files = plural(plan.moves.len(), "file");
                 let mut says = t!(
-                    "{files} move out of the folders in “{name}” into “{name}” itself. Folders that are empty then go to the Recycle Bin.",
+                    "{files} move out of the folders in “{name}” into “{name}” itself. Folders that are empty then are removed.",
                     files = files,
                     name = name
                 )
@@ -395,8 +433,8 @@ fn ask_to_flatten(root: PathBuf, window: &mut Window, cx: &mut App) {
                     says.push(' ');
                     says.push_str(&t!("{folders} can't be read and stay as they are.", folders = closed));
                 }
-                dialogs::confirm(window, cx, title, says.into(), t!("Flatten"), Question::Plain, move |_, cx| {
-                    flatten(root.clone(), plan.moves.clone(), cx);
+                dialogs::confirm(window, cx, title, says.into(), t!("Flatten"), Question::Plain, move |window, cx| {
+                    flatten(&root, plan.clone(), window, cx);
                 });
             })
             .ok();
@@ -404,34 +442,24 @@ fn ask_to_flatten(root: PathBuf, window: &mut Window, cx: &mut App) {
         .detach();
 }
 
-/// Moves `files` into `root`, then puts the folders in it that are empty into the Recycle Bin. One Ctrl+Z takes back
-/// both.
-fn flatten(root: PathBuf, files: Vec<PathBuf>, cx: &mut App) {
-    let explorer = explorer::explorer(cx);
-    let before = mark(cx);
-    let count = files.len();
-    let op = FileOp::Move {
-        sources: files,
-        dest: root.clone(),
+/// Does what `plan` says with the folder `root`. One Ctrl+Z takes it back, the folders that were removed too.
+fn flatten(root: &Path, plan: Plan, window: &mut Window, cx: &mut App) {
+    let moves = plan.moves.into_iter().filter_map(|from| {
+        let to = root.join(from.file_name()?);
+        Some((from, to))
+    });
+    let shift = Shift {
+        make: Vec::new(),
+        moves: moves.collect(),
+        remove: plan.folders,
     };
-    let moving = explorer.update(cx, |_, cx| Explorer::file_op(op, cx));
-    cx.spawn(async move |cx| {
-        // Cancelled halfway, what has moved has moved, and the folders with something left in them stay.
-        if moving.await.is_err() {
-            return;
-        }
-        let looking = cx.update(|cx| system::empty_folders(root, cx));
-        let empty = looking.await;
-        if !empty.is_empty() {
-            let op = FileOp::Delete {
-                paths: empty,
-                how: Deleting::ToRecycleBin,
-                confirm: Confirmation::Skip,
-            };
-            let deleting = explorer.update(cx, |_, cx| Explorer::file_op(op, cx));
-            let _ = deleting.await;
-        }
-        explorer.update(cx, |e, cx| e.join_undo(before, UndoWhat::Move(count), cx));
-    })
-    .detach();
+    let shifting = shift_now(shift, cx);
+    window
+        .spawn(cx, async move |cx| {
+            if let Err(reason) = shifting.await {
+                cx.update(|window, cx| failed(&t!("Flatten folder"), reason, window, cx))
+                    .ok();
+            }
+        })
+        .detach();
 }

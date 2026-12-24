@@ -20,7 +20,6 @@ struct Fake {
     /// How the next job fails.
     fails: Mutex<Option<Failure>>,
     plan: Mutex<Plan>,
-    empty: Vec<PathBuf>,
 }
 
 impl System for Fake {
@@ -46,8 +45,8 @@ impl System for Fake {
         Ok(self.plan.lock().unwrap().clone())
     }
 
-    fn empty_folders(&self, _: &Path) -> Vec<PathBuf> {
-        self.empty.clone()
+    fn free_folder(&self, folder: &Path, name: &str) -> PathBuf {
+        folder.join(name)
     }
 }
 
@@ -73,7 +72,6 @@ impl Rig {
             jobs: Mutex::default(),
             fails: Mutex::default(),
             plan: Mutex::default(),
-            empty: vec!["C:\\x\\sub".into()],
         });
         let mut visual = open(cx, &disk, "C:\\x");
         visual.update(|_, cx| cx.set_global(Uses(fake.clone())));
@@ -255,6 +253,7 @@ fn flattening_asks_first_and_is_one_step(cx: &mut TestAppContext) {
         moves: vec!["C:\\x\\sub\\deep.txt".into()],
         left: vec!["C:\\x\\sub\\a.txt".into()],
         closed: Vec::new(),
+        folders: vec!["C:\\x\\sub".into()],
     };
     // What was done before stays a step of its own.
     let earlier = UndoWhat::Link("earlier".into());
@@ -274,6 +273,22 @@ fn flattening_asks_first_and_is_one_step(cx: &mut TestAppContext) {
     assert!(rig.there("C:\\x\\sub\\deep.txt") && !rig.there("C:\\x\\deep.txt"));
     let left = read(&mut rig.visual, |e| e.next_undo().map(|(_, what)| what.clone()));
     assert_eq!(left, Some(earlier));
+}
+
+#[gpui_kit::test]
+fn what_couldnt_move_is_said_and_no_empty_folder_stays(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.txt"]);
+    rig.select(&["a.txt"]);
+    // Another program was quicker, and the list doesn't know yet.
+    rig.disk.folder("C:\\x", Vec::new());
+    let before = testing::notices(&mut rig.visual);
+    rig.visual.update(|window, cx| {
+        crate::file_actions::run(crate::file_actions::FileAction::FolderWithSelection, window, cx);
+    });
+    rig.settle();
+    assert_eq!(testing::notices(&mut rig.visual), before + 1);
+    assert!(!rig.there("C:\\x\\New folder"));
 }
 
 #[gpui_kit::test]

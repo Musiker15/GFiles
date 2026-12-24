@@ -109,7 +109,13 @@ pub fn driver(owner: isize, path: &Path) -> Result<(), Failure> {
 /// When neither starts, or nobody agrees.
 pub fn terminal_as_admin(owner: isize, folder: &Path) -> Result<(), Failure> {
     let given = OsString::from_wide_line(&["-d".as_ref(), &for_terminal(folder)]);
-    match execute(owner, Some("runas"), "wt.exe".as_ref(), Some(&given), As::File) {
+    // By its whole path: a name alone would be looked for in whatever folder is current first.
+    let terminal = std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join(r"Microsoft\WindowsApps\wt.exe"));
+    let started = match terminal {
+        Some(terminal) => execute(owner, Some("runas"), terminal.as_os_str(), Some(&given), As::File),
+        None => Err(io::Error::from(io::ErrorKind::NotFound).into()),
+    };
+    match started {
         Err(Failure::Windows(error)) if error.kind() == io::ErrorKind::NotFound => {
             // What is started so has neither our environment nor our folder, so the folder goes along in the command.
             let given = OsString::from_wide_line(&[
@@ -154,9 +160,9 @@ pub fn notepad(files: &[PathBuf]) -> Result<(), Failure> {
 
 fn power_shell_command(script: &Path, folder: &Path) -> Command {
     const CREATE_NEW_CONSOLE: u32 = 0x10;
-    /// The path comes from the environment: it is a value there, never code.
+    /// The path comes from the environment: it is a value there, never code. Brackets in it would stand for letters.
     const RUN: &str = "if ((Get-ExecutionPolicy) -ne 'AllSigned') { Set-ExecutionPolicy -Scope Process Bypass -Force }; \
-                       & $env:GFILES_SCRIPT";
+                       & ([Management.Automation.WildcardPattern]::Escape($env:GFILES_SCRIPT))";
     let mut command = Command::new(power_shell_exe());
     command
         .args(["-Command", RUN])
@@ -285,6 +291,7 @@ mod tests {
             "$(calc)",
             "`tick",
             "end ",
+            "a[1]",
         ];
         names
             .iter()
@@ -314,6 +321,8 @@ mod tests {
     #[test]
     fn a_script_runs_whatever_it_is_called() {
         let dir = Dir::new("scripts");
+        // What brackets would stand for.
+        std::fs::write(dir.join("a1.ps1"), "'wrong' | Out-File -LiteralPath $env:FG_TEST_OUT").unwrap();
         for name in awkward() {
             let mut file = name.clone();
             file.push(".ps1");

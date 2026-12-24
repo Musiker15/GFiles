@@ -63,14 +63,14 @@ pub(crate) trait System: Send + Sync {
         fg_actions::plan(root)
     }
 
+    /// Where a new folder called `name` can be in `folder`: with a number where that is taken.
+    fn free_folder(&self, folder: &Path, name: &str) -> PathBuf {
+        fg_actions::free_name(folder, name.as_ref(), "")
+    }
+
     /// Where what someone typed leads ([`fg_actions::target_of`]).
     fn target_of(&self, typed: &str) -> Option<Target> {
         fg_actions::target_of(typed, &|path| path.exists(), &fg_actions::find_program)
-    }
-
-    /// The folders in `root` with nothing in them ([`fg_actions::empty_folders`]).
-    fn empty_folders(&self, root: &Path) -> Vec<PathBuf> {
-        fg_actions::empty_folders(root)
     }
 }
 
@@ -164,14 +164,15 @@ pub(super) fn plan_flatten(root: PathBuf, cx: &App) -> Task<io::Result<Plan>> {
     cx.background_spawn(async move { working.await.unwrap_or_else(|| Err(io::ErrorKind::Interrupted.into())) })
 }
 
+pub(super) fn free_folder(folder: PathBuf, name: String, cx: &App) -> Task<PathBuf> {
+    let system = system(cx);
+    let usual = folder.join(&name);
+    let working = off_the_window(move || system.free_folder(&folder, &name), cx);
+    cx.background_spawn(async move { working.await.unwrap_or(usual) })
+}
+
 pub(super) fn target_of(typed: String, cx: &App) -> Task<Option<Target>> {
     let system = system(cx);
     let working = off_the_window(move || system.target_of(&typed), cx);
     cx.background_spawn(async move { working.await.flatten() })
-}
-
-pub(super) fn empty_folders(root: PathBuf, cx: &App) -> Task<Vec<PathBuf>> {
-    let system = system(cx);
-    let working = off_the_window(move || system.empty_folders(&root), cx);
-    cx.background_spawn(async move { working.await.unwrap_or_default() })
 }

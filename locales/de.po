@@ -19108,8 +19108,8 @@ msgid "Nothing in the folders of “{name}” can move: “{name}” has files w
 msgstr "Aus den Ordnern von „{name}“ lässt sich nichts verschieben: In „{name}“ gibt es Dateien mit denselben Namen, oder die Ordner lassen sich nicht lesen."
 
 #: crates/fg-*
-msgid "{files} move out of the folders in “{name}” into “{name}” itself. Folders that are empty then go to the Recycle Bin."
-msgstr "{files} aus den Ordnern in „{name}“ kommen direkt nach „{name}“. Ordner, die danach leer sind, kommen in den Papierkorb."
+msgid "{files} move out of the folders in “{name}” into “{name}” itself. Folders that are empty then are removed."
+msgstr "{files} aus den Ordnern in „{name}“ kommen direkt nach „{name}“. Ordner, die danach leer sind, werden entfernt."
 
 #: crates/fg-*
 msgid "{files} stay where they are, because there is one with that name already."
@@ -19306,6 +19306,18 @@ msgstr "Windows merkt sich hier, dass die Datei aus dem Internet stammt."
 #: crates/fg-*
 msgid "This file has no data streams any more."
 msgstr "Diese Datei hat keine Datenströme mehr."
+
+#: crates/fg-*
+msgid "{name} and {others}: {reason}"
+msgstr "{name} und {others}: {reason}"
+
+#: crates/fg-*
+msgid "Not everything was done again."
+msgstr "Nicht alles wurde wiederholt."
+
+#: crates/fg-*
+msgid "Only {made} of {all} could be made."
+msgstr "Nur {made} von {all} ließen sich erstellen."
 
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"

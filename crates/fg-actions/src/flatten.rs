@@ -15,14 +15,21 @@ pub struct Plan {
     pub left: Vec<PathBuf>,
     /// The folders that couldn't be read. They stay as they are.
     pub closed: Vec<PathBuf>,
+    /// The folders in the folder, each before the one it is in: those that are empty then can go.
+    pub folders: Vec<PathBuf>,
 }
 
 /// What flattening `root` comes to. A folder that is a link to somewhere else is neither entered nor moved.
 ///
 /// # Errors
 ///
-/// When `root` itself can't be read.
+/// When `root` itself can't be read, or is a link: its files are somewhere else.
 pub fn plan(root: &Path) -> io::Result<Plan> {
+    /// Where the marks of a folder's files are on a drive without streams. They go along with each file.
+    const MARKS: &str = ".glint-marks";
+    if !std::fs::symlink_metadata(root)?.is_dir() {
+        return Err(io::ErrorKind::NotADirectory.into());
+    }
     let mut plan = Plan::default();
     let mut names = HashSet::new();
     let mut folders = Vec::new();
@@ -47,6 +54,8 @@ pub fn plan(root: &Path) -> io::Result<Plan> {
                 folders.push(path);
             } else if entry.file_type().is_ok_and(|kind| kind.is_symlink_dir()) {
                 // A link to a folder.
+            } else if entry.file_name() == MARKS {
+                // Its lines follow the files.
             } else if names.insert(key(&path)) {
                 plan.moves.push(path);
             } else {
@@ -54,34 +63,10 @@ pub fn plan(root: &Path) -> io::Result<Plan> {
             }
         }
     }
+    folders.retain(|folder| !plan.closed.contains(folder));
+    folders.reverse();
+    plan.folders = folders;
     Ok(plan)
-}
-
-/// The folders in `root` with nothing in them but such folders, each only once: not the ones within another.
-#[must_use]
-pub fn empty_folders(root: &Path) -> Vec<PathBuf> {
-    let mut found = Vec::new();
-    let Ok(entries) = std::fs::read_dir(root) else {
-        return found;
-    };
-    for entry in entries.flatten() {
-        if !is_folder(&entry) {
-            continue;
-        }
-        if is_empty(&entry.path()) {
-            found.push(entry.path());
-        } else {
-            found.extend(empty_folders(&entry.path()));
-        }
-    }
-    found
-}
-
-/// Whether `folder` has nothing in it but folders that have nothing in them. One that can't be read isn't empty.
-fn is_empty(folder: &Path) -> bool {
-    std::fs::read_dir(folder).is_ok_and(|mut entries| {
-        entries.all(|entry| entry.is_ok_and(|entry| is_folder(&entry) && is_empty(&entry.path())))
-    })
 }
 
 /// Whether `entry` is a folder itself and not a link to one.
@@ -129,7 +114,27 @@ mod tests {
             ["a/deep/er/three.txt", "a/deep/two.txt", "a/one.txt"]
         );
         assert_eq!(names(&dir, &plan.left), ["a/HERE.txt", "b/one.txt"]);
-        assert_eq!(names(&dir, &empty_folders(&dir)), ["b/empty"], "nothing has moved yet");
+        // Each folder goes before the one it is in.
+        let at = |name: &str| {
+            plan.folders
+                .iter()
+                .position(|folder| *folder == dir.join(name))
+                .unwrap()
+        };
+        assert!(at("a\\deep\\er") < at("a\\deep") && at("a\\deep") < at("a"));
+        assert!(at("b\\empty\\too") < at("b\\empty") && at("b\\empty") < at("b"));
+    }
+
+    #[test]
+    fn where_marks_are_kept_beside_the_files_they_are_no_file_to_move() {
+        let dir = Dir::new("flatten-marks");
+        dir.file("a/.glint-marks");
+        dir.file("a/one.txt");
+        let plan = plan(&dir).unwrap();
+        assert_eq!(
+            (names(&dir, &plan.moves), plan.left),
+            (vec!["a/one.txt".into()], Vec::new())
+        );
     }
 
     #[test]
@@ -149,10 +154,10 @@ mod tests {
         let root = dir.join("root");
         let plan = plan(&root).unwrap();
         assert_eq!(names(&root, &plan.moves), ["a/one.txt"]);
-        std::fs::remove_file(dir.join("root/a/one.txt")).unwrap();
-        assert!(empty_folders(&root).is_empty(), "the link is something");
+        assert_eq!(names(&root, &plan.folders), ["a"]);
+        // Nor is it flattened itself.
+        assert!(super::plan(&dir.join("root/a/link")).is_err());
         std::fs::remove_dir(dir.join("root/a/link")).unwrap();
-        assert_eq!(names(&root, &empty_folders(&root)), ["a"]);
     }
 
     #[test]
