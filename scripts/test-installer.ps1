@@ -91,6 +91,8 @@ Assert 'it starts by itself only where that was asked for' (-not (Get-Running))
 $exe = Join-Path $Default 'GFiles.exe'
 $helper = "`"$exe`" --win-e-helper"
 New-Item -Path "$WinE\shell\opennewwindow\command" -Force | Set-Item -Value "`"$exe`""
+# A new account has no such key yet.
+if (-not (Test-Path -LiteralPath $Run)) { New-Item -Path $Run | Out-Null }
 Set-ItemProperty -LiteralPath $Run -Name $HelperValue -Value $helper
 Start-Process -FilePath $exe -ArgumentList '--win-e-helper'
 Start-Sleep -Seconds 6

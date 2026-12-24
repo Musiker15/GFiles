@@ -151,15 +151,24 @@ impl Rights {
         self.list == others.list
     }
 
-    /// Whether these say the same as `others`, in whatever order Windows has them: it writes a list anew when a file is
-    /// replaced.
+    /// Whether these say the same as `before`, what the item had until Windows replaced its file. It writes the list anew
+    /// then, in an order of its own, and some versions of it add each inherited entry once more as one of the item's own.
     #[must_use]
-    pub fn say_the_same_as(&self, others: &Self) -> bool {
-        let (Some(ours), Some(theirs)) = (&self.entries, &others.entries) else {
-            return self.entries.is_none() && others.entries.is_none();
+    pub fn say_the_same_as(&self, before: &Self) -> bool {
+        let (Some(now), Some(before)) = (&self.entries, &before.entries) else {
+            return self.entries.is_none() && before.entries.is_none();
         };
         let count = |all: &[Entry], one: &Entry| all.iter().filter(|other| *other == one).count();
-        ours.len() == theirs.len() && ours.iter().all(|one| count(ours, one) == count(theirs, one))
+        let as_inherited = |entry: &Entry| Entry {
+            inherited: true,
+            ..entry.clone()
+        };
+        // How often one may be there now: as often as before, or once more for each that it repeats.
+        let holds = |one: &Entry| {
+            let (had, has) = (count(before, one), count(now, one));
+            has == had || (!one.inherited && has == had + count(before, &as_inherited(one)))
+        };
+        before.iter().chain(now).all(holds)
     }
 }
 

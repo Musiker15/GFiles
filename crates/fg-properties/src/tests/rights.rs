@@ -1,7 +1,7 @@
 use super::Dir;
 use crate::{
     Entry, Reach, Rights, RightsError, Sid, Verdict, about, drive, holds, is_special, mask, press, rights, set_owner,
-    write_entries,
+    write_details, write_entries,
 };
 use std::path::Path;
 use std::process::Command;
@@ -343,4 +343,71 @@ fn a_list_in_another_order_says_the_same() {
         "without a list everyone may do everything"
     );
     assert!(!list(&[users]).say_the_same_as(&list(&[guests])));
+}
+
+/// Windows Server 2025 leaves such a list when it replaces a file: each inherited entry is there a second time, as the
+/// file's own.
+#[test]
+fn a_list_that_windows_doubled_says_the_same() {
+    let dir = Dir::new("rights-doubled");
+    let path = dir.file("a.txt", "x");
+    let before = rights(&path).unwrap();
+    let above = entries(&before);
+    let is_all = |entry: &Entry| entry.inherited && (entry.verdict, entry.mask) == (Verdict::Allow, mask::FULL);
+    assert!(!above.is_empty() && above.iter().all(is_all), "{above:?}");
+    for entry in above {
+        icacls(&path, &["/grant", &format!("*{}:F", entry.who.as_str())]);
+    }
+    let now = rights(&path).unwrap();
+    assert_eq!(entries(&now).len(), 2 * above.len(), "{now:?}");
+    assert!(now.say_the_same_as(&before));
+
+    let denied = entry(GUESTS, Verdict::Deny, mask::WRITE);
+    let mut wanted = above.to_vec();
+    wanted.insert(0, denied.clone());
+    write_entries(&path, &now, &wanted).unwrap();
+    let after = rights(&path).unwrap();
+    let own: Vec<_> = entries(&after).iter().filter(|entry| !entry.inherited).collect();
+    assert!(
+        matches!(own[..], [one] if one.who == denied.who && one.verdict == Verdict::Deny),
+        "{own:?}"
+    );
+    assert_eq!(entries(&after).len(), above.len() + 1);
+}
+
+/// Whatever Windows does to the list as it replaces the picture.
+#[test]
+fn a_new_title_leaves_what_the_rights_say() {
+    let dir = Dir::new("rights-title");
+    let path = dir.join("a.jpg");
+    image::RgbImage::new(8, 8).save(&path).unwrap();
+    let before = rights(&path).unwrap();
+    let failed = write_details(&path, &[("System.Title", Some("New".into()))]);
+    assert!(failed.is_empty(), "{failed:?}");
+    let now = rights(&path).unwrap();
+    assert!(now.say_the_same_as(&before), "{before:?}\n{now:?}");
+}
+
+#[test]
+fn only_a_second_one_of_an_inherited_entry_says_nothing_new() {
+    let list = |entries: &[&Entry]| {
+        let mut rights = Rights::default();
+        rights.entries = Some(entries.iter().copied().cloned().collect());
+        rights
+    };
+    let own = entry(USERS, Verdict::Allow, mask::READ);
+    let above = Entry {
+        inherited: true,
+        ..own.clone()
+    };
+    let more = entry(USERS, Verdict::Allow, mask::WRITE);
+    let before = list(&[&above]);
+    assert!(list(&[&own, &above]).say_the_same_as(&before));
+    assert!(!list(&[&own]).say_the_same_as(&before), "it isn't inherited any more");
+    assert!(!list(&[&own, &own, &above]).say_the_same_as(&before));
+    assert!(!list(&[&above, &above]).say_the_same_as(&before));
+    assert!(!list(&[&more, &above]).say_the_same_as(&before));
+    assert!(!before.say_the_same_as(&list(&[&own, &above])), "the own one is gone");
+    let both = list(&[&own, &above]);
+    assert!(both.say_the_same_as(&both));
 }
