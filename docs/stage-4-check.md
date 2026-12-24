@@ -33,10 +33,11 @@ A review of the whole stage by someone who hadn't written it found thirteen thin
 
 ## 2. Not checked yet
 
-- **The setup was never run.** It packs without a warning, but nobody has installed it. `scripts/test-installer.ps1` does
-  that, and CI runs it, but the account's budget for GitHub Actions is used up, so no job starts.
+- The setup in use by a person. `scripts/test-installer.ps1` has installed it on CI's machine, brought it up to date four
+  times, moved it to another folder and taken it off again, and everything it looks at was right. Nobody has clicked
+  through its pages yet, and it hasn't run on Windows 10.
 - An update from one released version to the next. That needs two releases.
-- The release workflow, for the same reason as the setup.
+- The release workflow beyond a dry run. That one built everything and signed the update with the real key.
 - The portable zip on a second PC.
 
 ## 3. Worth knowing

@@ -54,8 +54,11 @@ function Wait-Until([scriptblock]$So) {
 }
 function Install([string]$Arguments) {
     Write-Host "`nsetup $Arguments"
-    $done = Start-Process -FilePath $Setup -ArgumentList $Arguments -Wait -PassThru
-    Assert 'the setup ends with 0' ($done.ExitCode -eq 0)
+    # Not with -Wait, which waits for the helper too that the setup starts again. Its code is only kept for who has a handle.
+    $done = Start-Process -FilePath $Setup -ArgumentList $Arguments -PassThru
+    $null = $done.Handle
+    $ended = $done.WaitForExit(120000)
+    Assert 'the setup ends with 0' ($ended -and $done.ExitCode -eq 0)
 }
 function Assert-Installed([string]$Folder) {
     $there = @(Get-ChildItem -LiteralPath $Folder -Force -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object)
