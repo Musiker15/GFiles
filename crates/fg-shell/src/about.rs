@@ -1,14 +1,13 @@
 //! Settings → Info: what this app is and whose work is in it, and the sheet of keys. Glint leaves the page to the app,
-//! through its [`AboutSlot`]. Updates come with the installer.
+//! through its [`AboutSlot`]. The rows about updates are the updater's.
 
-use crate::NAME;
+use crate::{NAME, REPOSITORY};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, t, theme};
+use glint_updater::Updater;
 use glint_views::components::settings::{AboutSlot, widgets};
 use gpui_kit::{Image, ImageFormat};
 use std::sync::{Arc, LazyLock};
-
-const REPOSITORY: &str = "https://github.com/Musiker15/GFiles";
 
 /// The logo as a picture GPUI draws.
 static LOGO: LazyLock<Arc<Image>> = LazyLock::new(|| {
@@ -18,11 +17,27 @@ static LOGO: LazyLock<Arc<Image>> = LazyLock::new(|| {
 
 /// Puts the page in Settings.
 pub(crate) fn init(cx: &mut App) {
-    cx.set_global(AboutSlot(|_, _, cx| cx.new(|_| About).into()));
+    cx.set_global(AboutSlot(|_, _, cx| cx.new(|_| About::default()).into()));
 }
 
 /// The page.
-struct About;
+#[derive(Default)]
+struct About {
+    /// What looks for updates, once there is one, and what redraws the page as that changes.
+    updater: Option<(Entity<Updater>, Subscription)>,
+}
+
+impl About {
+    /// Watches the updater, as soon as there is one.
+    fn attach(&mut self, cx: &mut Context<Self>) {
+        if self.updater.is_none() {
+            self.updater = glint_updater::try_shared(cx).map(|updater| {
+                let watching = cx.observe(&updater, |_, _, cx| cx.notify());
+                (updater, watching)
+            });
+        }
+    }
+}
 
 /// Whose work is in it.
 pub(crate) fn thanks() -> SharedString {
@@ -59,11 +74,18 @@ fn identity(t: &theme::Tokens) -> AnyElement {
 
 impl Render for About {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.attach(cx);
         let t = theme::tokens(cx).clone();
+        let updater = self.updater.as_ref().map(|(updater, _)| updater);
         let shortcuts = widgets::button("about-shortcuts", t!("Show"), Some(IconName::Keyboard))
             .on_click(|_, window, cx| window.dispatch_action(Box::new(actions::ShowShortcuts), cx));
-        let rows = vec![
-            identity(&t),
+        let mut rows = vec![identity(&t)];
+        // A second window has no updater: the first one looks.
+        if updater.is_some() {
+            rows.push(glint_updater::update_row(updater, false, &t, cx));
+            rows.extend(glint_updater::auto_row(updater, false, &t, cx));
+        }
+        rows.push(
             widgets::setting_row(
                 t!("Keyboard shortcuts"),
                 Some(t!("Every one on a sheet: F1 or Ctrl+/ anywhere")),
@@ -71,7 +93,7 @@ impl Render for About {
                 &t,
             )
             .into_any_element(),
-        ];
+        );
         widgets::section("about", t!("About"), None, rows, &t)
     }
 }

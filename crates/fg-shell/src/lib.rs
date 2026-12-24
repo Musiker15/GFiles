@@ -38,6 +38,7 @@ mod settings_tab;
 mod shelf;
 mod status_line;
 mod taskbar;
+mod updates;
 mod win_e;
 mod window;
 
@@ -72,6 +73,9 @@ use std::time::Duration;
 
 /// What the app is called: Glint and Files.
 pub const NAME: &str = "GFiles";
+
+/// Where it is developed.
+pub(crate) const REPOSITORY: &str = "https://github.com/Musiker15/GFiles";
 
 /// The name this app's folders, caches and single instance go by, and Windows' name for it: the taskbar puts its windows
 /// with the shortcut that has it, and its notifications are shown under it. It isn't Glint's
@@ -533,6 +537,7 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
             if let Some(hwnd) = hwnd {
                 taskbar::keep(hwnd, cx);
             }
+            updates::start(tray, cx);
         });
     })
     .detach();

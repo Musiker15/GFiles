@@ -232,6 +232,12 @@ struct Saves {
 
 impl Global for Saves {}
 
+/// Whether a properties window is writing what was changed in it.
+#[must_use]
+pub fn saving(cx: &App) -> bool {
+    cx.try_global::<Saves>().is_some_and(|saves| saves.running > 0)
+}
+
 /// Runs `then` once nothing is being saved: at once, where nothing is.
 pub fn when_saved(cx: &mut App, then: impl FnOnce(&mut App) + 'static) {
     if cx.default_global::<Saves>().running == 0 {

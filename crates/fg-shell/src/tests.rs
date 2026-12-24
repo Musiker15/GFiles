@@ -51,6 +51,7 @@ mod session;
 mod settings;
 mod shelf;
 mod split;
+mod updates;
 mod views;
 mod window;
 
