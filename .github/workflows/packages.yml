@@ -150,7 +150,11 @@ jobs:
 
       # What the pull request says was done: this machine is thrown away afterwards. Nothing is submitted if it fails.
       - name: Try the manifests with winget
+        timeout-minutes: 10
         shell: pwsh
+        env:
+          # SmartScreen would ask about the setup, which isn't signed, and wait for a click that nobody makes here.
+          SEE_MASK_NOZONECHECKS: 1
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           # The machine's own winget can be older than the schema of the manifests, and then warns about it.
