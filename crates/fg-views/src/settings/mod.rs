@@ -250,6 +250,15 @@ pub struct SettingsTab {
 }
 
 impl SettingsTab {
+    /// Glint's rows that say what opens in GFiles.
+    #[cfg(test)]
+    pub(crate) fn integration(
+        &self,
+        cx: &App,
+    ) -> Entity<glint_views::components::settings::integration::FileExplorerRows> {
+        self.glint.read(cx).integration.clone()
+    }
+
     /// The settings, on the page asked for or the first ([`open`]).
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let scroll = ScrollHandle::new();
@@ -259,6 +268,7 @@ impl SettingsTab {
         let kept = cx.try_global::<KeptSlot>().map(|slot| slot.0).map(|make| make(cx));
         let subscriptions = vec![
             cx.observe(&glint, |_, _, cx| cx.notify()),
+            cx.observe(&glint.read(cx).integration.clone(), |_, _, cx| advanced::look(cx)),
             cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
             cx.observe_global::<Chosen>(|_, cx| cx.notify()),
             cx.observe_global_in::<mark::Asked>(window, Self::answer),

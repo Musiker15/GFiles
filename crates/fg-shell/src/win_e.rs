@@ -10,6 +10,7 @@ use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
 use glint_win::registry;
 use glint_win::sync::NamedMutex;
+use glint_win::window::allow_to_front;
 use std::ffi::OsString;
 use std::path::Path;
 use std::process::Command;
@@ -30,13 +31,25 @@ pub fn is_helper(args: impl IntoIterator<Item = OsString>) -> bool {
     args.into_iter().eq([HELPER])
 }
 
+/// Holds the name while it is the only helper. One that is just ending, switched off and on again at once, is waited for.
+fn alone() -> Option<NamedMutex> {
+    for _ in 0..12 {
+        let one = NamedMutex::create(ONE).ok()?;
+        if !one.existed() {
+            return Some(one);
+        }
+        drop(one);
+        std::thread::sleep(LOOKS / 8);
+    }
+    None
+}
+
 /// Waits for Win+E until the helper isn't wanted any more. A press starts GFiles on the home page. One that runs has taken
 /// the key before this one, or gets the start like any other.
 pub fn run_helper() {
-    // Another one waits already.
-    let Ok(one) = NamedMutex::create(ONE) else { return };
+    let Some(_one) = alone() else { return };
     let Ok(exe) = std::env::current_exe() else { return };
-    if one.existed() || !starts(RUN, &exe) {
+    if !starts(RUN, &exe) {
         return;
     }
     let opened = exe.clone();
@@ -44,8 +57,10 @@ pub fn run_helper() {
         let exe = opened.clone();
         // Every key that is typed waits for this to return.
         std::thread::spawn(move || {
-            if let Err(error) = Command::new(exe).arg("this-pc:").spawn() {
-                glint_core::crash::note(format_args!("Win+E couldn't start {NAME}: {error}"));
+            match Command::new(exe).arg("this-pc:").spawn() {
+                // The key was pressed here, so only this process may bring a window to the front.
+                Ok(started) => allow_to_front(started.id()),
+                Err(error) => glint_core::crash::note(format_args!("Win+E couldn't start {NAME}: {error}")),
             }
         });
     });
@@ -97,18 +112,36 @@ pub(crate) fn remove(exe: &Path) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Says in the settings whether there can be a helper, and does what is chosen there. Only an installed copy has one, and
-/// a test build never: it runs from a folder that is cleared.
+/// Switches the helper of `exe` on or off: its value under `run`, and with `start` the helper itself. One that can't be
+/// started isn't on.
+///
+/// # Errors
+///
+/// When the registry refuses, or the helper can't be started.
+fn switch(run: &str, exe: &Path, on: bool, start: impl FnOnce() -> std::io::Result<()>) -> std::io::Result<()> {
+    keep(run, exe, on)?;
+    if on && let Err(error) = start() {
+        keep(run, exe, false)?;
+        return Err(error);
+    }
+    Ok(())
+}
+
+/// Starts the helper of `exe`.
+///
+/// # Errors
+///
+/// When Windows refuses.
+fn start(exe: &Path) -> std::io::Result<()> {
+    Command::new(exe).arg(HELPER).spawn().map(drop)
+}
+
+/// Says in the settings whether there can be a helper, and does what is chosen there.
 pub(crate) fn init(cx: &mut App) {
-    let can = glint_core::installed_by_setup() && !secondary::is_secondary() && !cfg!(debug_assertions);
-    cx.set_global(WinEChoice(|on, window, cx| {
+    let choose = |on, window: &mut Window, cx: &mut App| {
         let changed = cx.background_spawn(async move {
             let exe = std::env::current_exe()?;
-            keep(RUN, &exe, on)?;
-            if on {
-                Command::new(&exe).arg(HELPER).spawn()?;
-            }
-            Ok::<_, std::io::Error>(())
+            switch(RUN, &exe, on, || start(&exe))
         });
         window
             .spawn(cx, async move |cx| {
@@ -125,14 +158,29 @@ pub(crate) fn init(cx: &mut App) {
                 .ok();
             })
             .detach();
-    }));
-    if !can {
+    };
+    cx.set_global(WinEChoice { choose, look });
+    look(cx);
+}
+
+/// Reads again whether Win+E is the app's, which decides if there can be a helper, and starts one that should be there:
+/// it ended when the key was given back. Only an installed copy has one, and a test build never: it runs from a folder
+/// that is cleared.
+fn look(cx: &mut App) {
+    if !glint_core::installed_by_setup() || secondary::is_secondary() || cfg!(debug_assertions) {
         return;
     }
     cx.spawn(async move |cx| {
         let read = cx.background_spawn(async {
-            let on = std::env::current_exe().is_ok_and(|exe| starts(RUN, &exe));
-            (win_e::needs_glint_running() && verbs::win_e_opens_here(), on)
+            let offered = win_e::needs_glint_running() && verbs::win_e_opens_here();
+            let exe = std::env::current_exe().ok().filter(|exe| starts(RUN, exe));
+            // A second one ends by itself.
+            if let Some(exe) = exe.as_deref().filter(|_| offered)
+                && let Err(error) = start(exe)
+            {
+                glint_core::crash::note(format_args!("the helper for Win+E couldn't be started: {error}"));
+            }
+            (offered, exe.is_some())
         });
         let (offered, on) = read.await;
         cx.update(|cx| {
@@ -170,6 +218,19 @@ mod tests {
         assert!(!is_helper(args(&[])));
         assert!(!is_helper(args(&["C:\\", "--win-e-helper"])));
         assert!(!is_helper(args(&["--win-e-helper", "C:\\"])));
+    }
+
+    #[test]
+    fn a_helper_that_does_not_start_is_not_on() {
+        let run = Own::new("refused");
+        let exe = Path::new(r"C:\Apps\GFiles\GFiles.exe");
+        let refused = || Err(std::io::ErrorKind::PermissionDenied.into());
+        assert!(switch(&run.0, exe, true, refused).is_err());
+        assert!(!starts(&run.0, exe));
+        switch(&run.0, exe, true, || Ok(())).unwrap();
+        assert!(starts(&run.0, exe));
+        switch(&run.0, exe, false, || panic!("nothing starts when it is switched off")).unwrap();
+        assert!(!starts(&run.0, exe));
     }
 
     #[test]

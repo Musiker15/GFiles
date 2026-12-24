@@ -15,10 +15,22 @@ pub struct WinE {
 
 impl Global for WinE {}
 
-/// Has Windows start the helper, or no longer.
-pub struct WinEChoice(pub fn(bool, &mut Window, &mut App));
+/// What the shell does for the switch.
+pub struct WinEChoice {
+    /// Has Windows start the helper, or no longer.
+    pub choose: fn(bool, &mut Window, &mut App),
+    /// Reads [`WinE`] again: whose the key is may have changed.
+    pub look: fn(&mut App),
+}
 
 impl Global for WinEChoice {}
+
+/// Whose Win+E is may have changed.
+pub(super) fn look(cx: &mut App) {
+    if let Some(look) = cx.try_global::<WinEChoice>().map(|choice| choice.look) {
+        look(cx);
+    }
+}
 
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
@@ -31,7 +43,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         t!("Win+E opens GFiles even when it isn't running"),
         now.on,
         |on, window, cx| {
-            if let Some(choose) = cx.try_global::<WinEChoice>().map(|choice| choice.0) {
+            if let Some(choose) = cx.try_global::<WinEChoice>().map(|choice| choice.choose) {
                 choose(on, window, cx);
             }
         },

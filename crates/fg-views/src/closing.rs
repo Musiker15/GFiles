@@ -6,6 +6,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_views::components::copy_queue::CopyQueue;
 use glint_views::dialogs::{self, Question};
+use std::time::Duration;
 
 /// The window's copy queue, whose jobs are work too.
 struct Queue(WeakEntity<CopyQueue>);
@@ -23,6 +24,21 @@ fn working(cx: &App) -> bool {
             .try_global::<Queue>()
             .and_then(|queue| queue.0.upgrade())
             .is_some_and(|queue| queue.read(cx).running())
+}
+
+/// Does `then` as soon as nothing runs that it would stop. Nobody is asked: there may be nobody.
+pub fn once_idle(cx: &mut App, then: impl FnOnce(&mut App) + 'static) {
+    if !working(cx) {
+        then(cx);
+        return;
+    }
+    cx.spawn(async move |cx| {
+        while cx.update(|cx| working(cx)) {
+            cx.background_executor().timer(Duration::from_millis(500)).await;
+        }
+        cx.update(then);
+    })
+    .detach();
 }
 
 /// Whether `window` may close now. While something runs it may not, and the question whether to close it anyway is

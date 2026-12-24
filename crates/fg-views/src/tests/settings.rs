@@ -817,12 +817,19 @@ fn the_helper_for_win_e_is_offered_only_where_it_is_needed(cx: &mut TestAppConte
     show(&mut visual, &view, SettingsPage::Advanced);
     assert!(!glint::has_id(&mut visual, control_id("win-e")));
     visual.update(|_, cx| {
-        cx.set_global(WinEChoice(|on, _, cx| cx.set_global(WinE { offered: true, on })));
-        cx.set_global(WinE {
-            offered: true,
-            on: false,
+        cx.set_global(WinEChoice {
+            choose: |on, _, cx| cx.set_global(WinE { offered: true, on }),
+            look: |cx| {
+                cx.set_global(WinE {
+                    offered: true,
+                    on: false,
+                });
+            },
         });
     });
+    // Win+E was made the app's meanwhile.
+    let rows = view.read_with(&visual, SettingsTab::integration);
+    rows.update(&mut visual, |_, cx| cx.notify());
     show(&mut visual, &view, SettingsPage::Advanced);
     press(&mut visual, "win-e");
     assert!(visual.update(|_, cx| cx.global::<WinE>().on));

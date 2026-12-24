@@ -165,8 +165,13 @@ fn escape(event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
     if event.keystroke.key != "escape" || event.keystroke.modifiers.modified() || event.is_held {
         return;
     }
-    // A dialog, a menu and a drag are over the window even when the keyboard is still in it.
-    if window.has_active_dialog(cx) || menus::showing(cx) || cx.has_active_drag() {
+    // A dialog and a menu are over the window even when the keyboard is still in it.
+    if window.has_active_dialog(cx) || menus::showing(cx) {
+        return;
+    }
+    // What is dragged stays where it was.
+    if cx.stop_active_drag(window) {
+        cx.stop_propagation();
         return;
     }
     let model = explorer::explorer(cx).read(cx);

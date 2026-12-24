@@ -557,12 +557,20 @@ fn a_click_on_a_tab_gives_the_keyboard_to_its_files(cx: &mut TestAppContext) {
 fn no_pane_is_made_too_small_to_work_in(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &two_folders(), "C:\\x");
-    visual.simulate_resize(size(px(800.), px(600.)));
-    frame(&mut visual);
-    for _ in 0..5 {
-        press(&mut visual, "alt-shift-v");
+    for (wide, panes) in [(800., 2), (1000., 3)] {
+        visual.simulate_resize(size(px(wide), px(600.)));
+        frame(&mut visual);
+        for _ in 0..5 {
+            press(&mut visual, "alt-shift-v");
+            frame(&mut visual);
+        }
+        let all = drawn(&mut visual).panes;
+        assert_eq!(all.len(), panes, "{wide}");
+        // The sidebar takes its part of the window.
+        for pane in all {
+            let at = testing::by_id(&mut visual, ("fg-page", pane)).bounds();
+            assert!(at.size.width >= px(160.), "{wide}: {at:?}");
+        }
     }
-    // Halves, then a quarter each; an eighth would be a hundred pixels.
-    assert_eq!(drawn(&mut visual).panes.len(), 3);
     assert_eq!(bar(&mut visual).len(), 1);
 }

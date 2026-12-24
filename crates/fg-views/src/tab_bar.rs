@@ -5,15 +5,15 @@
 use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held, OPENS_TAB};
 use crate::sidebar::asks_for_menu;
-use crate::tab_menu;
-use crate::{closing, place};
+use crate::split::fits;
+use crate::{closing, place, settings, tab_menu};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, Tab, TabId};
 use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
 use glint_model::location::{Location, Place};
-use glint_model::mosaic::{Side, Spot};
+use glint_model::mosaic::{Mosaic, Side, Spot};
 use glint_views::components::hop::{self, Kind, Mark};
 use glint_views::components::menus::{MenuViewEvent, Node, OpenMenu, Opens};
 use std::cell::Cell;
@@ -143,8 +143,11 @@ pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
     if choices.two_panes && explorer.has_room_for_two() {
         let side = if choices.panes_over { Side::Bottom } else { Side::End };
         let first = explorer.active_pane();
-        explorer.tile_folder(home, &Spot::Beside(first, side), cx);
-        explorer.focus_pane(first, cx);
+        let spot = Spot::Beside(first, side);
+        if fits(Mosaic::of(first), &spot, cx) {
+            explorer.tile_folder(home, &spot, cx);
+            explorer.focus_pane(first, cx);
+        }
     }
 }
 
@@ -169,33 +172,46 @@ pub fn close_beside(id: Option<TabId>, before: bool, explorer: &mut Explorer, cx
     }
 }
 
-/// How a window is asked to begin on the home page, whose own name is empty: Windows' for This PC.
-const HOME_PAGE: &str = "shell:MyComputerFolder";
+/// How a window is asked to begin on a place that isn't a folder: the home page, whose own name is empty, by Windows' for
+/// This PC.
+const PLACES: [(Place, &str); 4] = [
+    (Place::ThisPc, "shell:MyComputerFolder"),
+    (Place::RecycleBin, "shell:RecycleBinFolder"),
+    (Place::Recent, "shell:Recent"),
+    (Place::Gallery, "shell:Gallery"),
+];
+
+/// What a window is asked for that is to show `location`.
+pub(crate) fn asked_for(location: &Location) -> Location {
+    let place = PLACES.iter().find(|(place, _)| *location == Location::Place(*place));
+    place.map_or_else(|| location.clone(), |(_, name)| Location::from_path(name))
+}
 
 /// What a window that was started on `folder` shows.
 #[must_use]
 pub fn place_of_start(folder: &Location) -> Location {
-    if folder.text() == HOME_PAGE {
-        Location::Place(Place::ThisPc)
-    } else {
-        folder.clone()
-    }
+    let place = PLACES.iter().find(|(_, name)| folder.text() == *name);
+    place.map_or_else(|| folder.clone(), |(place, _)| Location::Place(*place))
+}
+
+/// Whether the tab `id` can go into a window of its own, which is given one folder or place: the last one stays, and so
+/// does what would be lost, which is a search, the settings and all but one of several panes.
+pub(crate) fn can_leave(id: TabId, cx: &App) -> bool {
+    let e = explorer::explorer(cx).read(cx);
+    let alone = in_bar(e).is_none_or(|(tabs, _)| tabs.len() < 2);
+    let whole = |tab: &Tab| tab.find.is_none() && !settings::shows(tab, cx);
+    !alone && e.set_of(id).is_none() && e.tab(id).is_some_and(whole)
 }
 
 /// The tab `id` gets a window of its own, with its corner at `at` in this one or in the middle, and is closed here once
-/// that window has started. The last one stays: its window has nothing else.
+/// that window has started. Some stay ([`can_leave`]).
 pub fn new_window(id: TabId, at: Option<Point<Pixels>>, window: &mut Window, cx: &mut App) {
     let explorer = explorer::explorer(cx);
-    let e = explorer.read(cx);
-    let alone = in_bar(e).is_none_or(|(tabs, _)| tabs.len() < 2);
-    let shown = e.set_of(id).map_or(id, |set| set.active);
-    let Some(tab) = e.tab(shown).filter(|_| !alone) else {
+    if !can_leave(id, cx) {
         return;
-    };
-    let folder = if tab.is_this_pc() {
-        Location::from_path(HOME_PAGE)
-    } else {
-        e.new_window_folder(Some(&tab.location))
+    }
+    let Some(folder) = explorer.read(cx).tab(id).map(|tab| asked_for(&tab.location)) else {
+        return;
     };
     let at = at.map(|at| secondary::screen_point(window, at));
     secondary::open_window(window, cx, &folder, at, move |_, cx| {
@@ -554,7 +570,12 @@ impl TabBar {
             if asks_for_menu(event) {
                 cx.stop_propagation();
                 let under = this.scroll.bounds_for_item(at).unwrap_or_default();
-                let place = point(under.left() + this.scroll.offset().x, under.bottom());
+                let start = if glint_kit::i18n::is_rtl() {
+                    under.right()
+                } else {
+                    under.left()
+                };
+                let place = point(start + this.scroll.offset().x, under.bottom());
                 this.show_menu(tab_menu::of_tab(id, cx), key_name.clone(), place, window, cx);
             }
         }))

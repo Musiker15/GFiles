@@ -5,18 +5,15 @@
 //! A pane has a number while it is on screen, which says nothing about where it is: with the first one closed, number 1
 //! is the only one. What needs them in order asks [`shown`].
 
-use fg_views::split::{SEAM, SeamEvent};
+use fg_views::split::{SeamEvent, fits};
 use glint_explorer::explorer::{self, Explorer};
 use glint_kit::kit::prelude::*;
-use glint_model::mosaic::{self, Arrangement, Mosaic, Rect, Room, Side, Spot};
+use glint_model::mosaic::{self, Arrangement, Mosaic, Side, Spot};
 
 /// Up to this width a window has room for one pane (`Constants.cs:81`, `MultiplePaneWidthThreshold`).
 const ONE_PANE_UP_TO: Pixels = px(750.);
 /// More in one tab are too small to work in, even on a big screen.
 pub(crate) const MOST: usize = 6;
-
-/// Narrower or lower than this nobody can work in a pane, so none is made that small.
-const LEAST: (f32, f32) = (160., 140.);
 
 /// Whether the window has room for more than one pane.
 pub(crate) fn has_room(window: &Window) -> bool {
@@ -47,7 +44,6 @@ pub(crate) fn split(axis: Axis, window: &Window, cx: &mut App) {
     if !has_room(window) {
         return;
     }
-    let room = window.viewport_size();
     explorer::explorer(cx).update(cx, |e, cx| {
         let (way, how, side) = match axis {
             Axis::Horizontal => (mosaic::Axis::Row, Arrangement::Columns, Side::End),
@@ -66,31 +62,10 @@ pub(crate) fn split(axis: Axis, window: &Window, cx: &mut App) {
         }
         let spot = Spot::Beside(e.active_pane(), side);
         // One more than there is room for would be a tab of its own, which nobody asked for.
-        if panes.len() < MOST && has_room_for(mosaic, &spot, room) {
+        if panes.len() < MOST && fits(mosaic, &spot, cx) {
             e.tile_folder(e.current_location().clone(), &spot, cx);
         }
     });
-}
-
-/// Whether every pane is big enough with one more at `spot`, in a window as big as `size`.
-fn has_room_for(mut mosaic: Mosaic<usize>, spot: &Spot<usize>, size: Size<Pixels>) -> bool {
-    // A number that no pane has.
-    mosaic.place(usize::MAX, spot);
-    let room = Room {
-        rect: Rect {
-            x: 0.,
-            y: 0.,
-            w: size.width.into(),
-            h: size.height.into(),
-        },
-        gap: SEAM.into(),
-        least: 0.,
-        rtl: false,
-    };
-    let laid = mosaic.laid(&room);
-    laid.panes
-        .iter()
-        .all(|(_, pane)| pane.w >= LEAST.0 && pane.h >= LEAST.1)
 }
 
 /// Two panes in the active tab, or only the one with the keyboard.

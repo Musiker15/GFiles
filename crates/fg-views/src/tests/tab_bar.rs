@@ -1,6 +1,6 @@
 //! The tab bar: named tabs in a tab list, opening, closing, many tabs, long names, right to left.
 
-use crate::tab_bar::TabBar;
+use crate::tab_bar::{TabBar, asked_for, place_of_start};
 use crate::testing::{frame, on_explorer, open};
 use glint_explorer::explorer::{
     self,
@@ -9,6 +9,8 @@ use glint_explorer::explorer::{
 use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::Role;
 use glint_model::location::Location;
+use glint_model::mosaic::{Side, Spot};
+use glint_model::paths;
 use glint_views::testing as glint;
 use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{MouseButton, TestAppContext, VisualTestContext, px};
@@ -301,11 +303,55 @@ fn a_tab_on_the_home_page_goes_there_in_its_window(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _) = five(cx, false);
     let started = starts(cx, true);
+    for (at, place) in ["", paths::RECYCLE_BIN].iter().enumerate() {
+        let place = Location::parse(place);
+        let to = place.clone();
+        on_explorer(&mut visual, move |e, cx| e.new_tab(Some(to), cx));
+        from_menu(&mut visual, 5, "Move tab to a new window");
+        let args = started.lock().unwrap()[at].clone();
+        let asked = secondary::parse(args).unwrap().expect("a window").folder;
+        assert_eq!(place_of_start(&asked), place);
+        assert_eq!(tab_ids(&mut visual).len(), 5);
+    }
+}
+
+#[test]
+fn every_place_is_found_again_by_the_window_that_is_asked_for_it() {
+    for place in [
+        "",
+        paths::RECYCLE_BIN,
+        paths::RECENT,
+        paths::GALLERY,
+        "C:\\x",
+        "C:\\x\\a.zip\\in",
+    ] {
+        let place = Location::parse(place);
+        let asked = Location::parse(&asked_for(&place).text());
+        assert!(!asked.text().is_empty(), "nothing asks for no window");
+        assert_eq!(place_of_start(&asked), place);
+    }
+}
+
+/// A window begins on one folder, so what has more would lose it.
+#[gpui_kit::test]
+fn a_tab_that_would_lose_something_stays(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, ids) = five(cx, false);
+    let started = starts(cx, true);
+    on_explorer(&mut visual, |e, cx| {
+        e.set_most_panes(6);
+        let spot = Spot::Beside(e.active_pane(), Side::End);
+        e.tile_folder(Location::parse("C:\\x"), &spot, cx);
+    });
+    frame(&mut visual);
+    from_menu(&mut visual, 4, "Move tab to a new window");
     on_explorer(&mut visual, |e, cx| e.new_tab(Some(Location::parse("")), cx));
-    from_menu(&mut visual, 5, "Move tab to a new window");
-    let args = started.lock().unwrap()[0].clone();
-    let asked = secondary::parse(args).unwrap().expect("a window").folder;
-    assert!(crate::tab_bar::place_of_start(&asked).is_this_pc());
+    visual.update(|_, cx| crate::settings::open(None, cx));
+    frame(&mut visual);
+    let tabs = tab_ids(&mut visual).len();
+    from_menu(&mut visual, tabs - 1, "Move tab to a new window");
+    assert!(started.lock().unwrap().is_empty());
+    assert_eq!((tab_ids(&mut visual).len(), tabs), (tabs, ids.len() + 2));
 }
 
 #[gpui_kit::test]

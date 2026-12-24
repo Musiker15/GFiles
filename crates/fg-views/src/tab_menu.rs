@@ -2,7 +2,7 @@
 //! actions, `UserControls/TabBar/TabBar.xaml:97-230`).
 
 use crate::commands;
-use crate::tab_bar::{close, close_beside, in_bar, new_window};
+use crate::tab_bar::{can_leave, close, close_beside, in_bar, new_window};
 use glint_explorer::explorer::{self, Explorer, TabId};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
@@ -69,7 +69,7 @@ pub(crate) fn of_tab(id: TabId, cx: &App) -> Vec<Node> {
         t!("Move tab to a new window"),
         IconName::AppWindow,
         Pick::Window(id),
-        more,
+        can_leave(id, cx),
     ));
     rows.push(Node::Separator);
     rows.push(row(t!("Close tab"), IconName::X, Pick::Close(id), true));

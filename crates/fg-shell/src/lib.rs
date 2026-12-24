@@ -376,9 +376,10 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
         None => open,
     };
     let listed = first_folders(targets, cx);
-    // The first window's end is this one's too.
-    secondary::follow_main_process(cx, |cx| cx.quit());
+    // The first window's end is this one's too, once what is copied here is done.
+    secondary::follow_main_process(cx, |cx| fg_views::closing::once_idle(cx, |cx| cx.quit()));
     let shown = show_first(tray, listed, show, cx);
+    launches::wait(cx);
     reachable(appeared, tray, hwnd, cx);
     let first = cx.spawn(async move |cx| {
         shown.await;

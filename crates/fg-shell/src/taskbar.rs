@@ -50,7 +50,8 @@ pub(crate) fn keep(hwnd: Hwnd, cx: &mut App) {
 
 fn keep_buttons(hwnd: Hwnd, cx: &mut App) {
     let mut shown = None;
-    cx.observe(&explorer::explorer(cx), move |explorer, cx| {
+    let explorer = explorer::explorer(cx);
+    let mut follow = move |explorer: &Entity<explorer::Explorer>, cx: &App| {
         let Some(tab) = explorer.read(cx).active_tab() else {
             return;
         };
@@ -58,8 +59,11 @@ fn keep_buttons(hwnd: Hwnd, cx: &mut App) {
         if shown.replace(now) != Some(now) {
             core_bridge::post_to_ui(move || window_state::set_thumb_buttons_hwnd(hwnd, now.0, now.1, now.2));
         }
-    })
-    .detach();
+    };
+    // The first folder may be there already.
+    follow(&explorer, cx);
+    cx.observe(&explorer, move |explorer, cx| follow(&explorer, cx))
+        .detach();
     let clicks = window_state::thumb_button_events();
     cx.spawn(async move |cx| {
         while let Ok(button) = clicks.recv().await {

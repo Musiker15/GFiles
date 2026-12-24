@@ -12,7 +12,7 @@ use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
-use glint_win::window::{Hwnd, Show};
+use glint_win::window::Hwnd;
 use std::sync::{Arc, OnceLock};
 
 /// The first window, for what the icon asks: that comes from outside GPUI.
@@ -41,10 +41,9 @@ pub(crate) fn may_close(window: &mut Window, cx: &mut App) -> bool {
     if let Some(hwnd) = hwnd {
         compact::save_place(hwnd);
     }
-    let hide = move || {
+    let hide = |cx: &App| {
         if let Some(hwnd) = hwnd {
-            // Hiding sends the window messages: not in the middle of one.
-            core_bridge::post_to_ui(move || hwnd.show(Show::Hidden));
+            compact::hide(hwnd, cx);
         }
     };
     close_or_hide(window, cx, hide)
@@ -52,11 +51,11 @@ pub(crate) fn may_close(window: &mut Window, cx: &mut App) -> bool {
 
 /// Hides `window` with `hide` where the app runs on without it: what is being copied goes on. Else it closes, asked first
 /// while something runs.
-pub(crate) fn close_or_hide(window: &mut Window, cx: &mut App, hide: impl FnOnce()) -> bool {
+pub(crate) fn close_or_hide(window: &mut Window, cx: &mut App, hide: impl FnOnce(&App)) -> bool {
     if !tray::keep_running() {
         return closing::may_close(window, cx);
     }
-    hide();
+    hide(cx);
     tell_once(cx, glint_core::installed_by_setup());
     false
 }

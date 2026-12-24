@@ -4,13 +4,16 @@
 
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
-use glint_model::mosaic::{self, Mosaic, Rect, Room, Seam, SeamAt};
+use glint_model::mosaic::{self, Mosaic, Rect, Room, Seam, SeamAt, Spot};
+use std::cell::Cell;
 use std::rc::Rc;
 
 /// The gap (`ShellPanesPage.xaml.cs:492`).
 pub const SEAM: Pixels = px(4.);
 /// The least a pane has (`ShellPanesPage.xaml.cs:513`, `MinWidth`).
 pub const LEAST: Pixels = px(100.);
+/// Narrower or lower than this nobody can work in a pane, so none is made that small. A seam can still be moved further.
+const WORKABLE: (f32, f32) = (160., 140.);
 /// How far an arrow key moves the seam.
 const STEP: Pixels = px(16.);
 
@@ -45,6 +48,30 @@ impl Render for NoGhost {
     }
 }
 
+/// The room the panes were last drawn in.
+#[derive(Default)]
+struct Drawn(Cell<Option<Size<Pixels>>>);
+
+impl Global for Drawn {}
+
+/// Whether every pane is big enough to work in with one more at `spot`, in the room the panes have now.
+#[must_use]
+pub fn fits(mut mosaic: Mosaic<usize>, spot: &Spot<usize>, cx: &App) -> bool {
+    let Some(size) = cx.try_global::<Drawn>().and_then(|drawn| drawn.0.get()) else {
+        return true;
+    };
+    // A number that no pane has.
+    mosaic.place(usize::MAX, spot);
+    let laid = mosaic.laid(&Room {
+        rect: rect_of(Bounds::new(Point::default(), size)),
+        gap: SEAM.into(),
+        least: 0.,
+        rtl: false,
+    });
+    let mut panes = laid.panes.iter();
+    panes.all(|(_, pane)| pane.w >= WORKABLE.0 && pane.h >= WORKABLE.1)
+}
+
 type Tell = Rc<dyn Fn(SeamEvent, &mut Window, &mut App)>;
 
 /// The `cards` where `mosaic` has their panes, in all the room this gets. `on` hears what is done to the seams.
@@ -77,6 +104,11 @@ fn laid(
     window: &mut Window,
     cx: &mut App,
 ) -> AnyElement {
+    // Kept in a cell: a change of the global would be told to everyone with each frame.
+    if !cx.has_global::<Drawn>() {
+        cx.set_global(Drawn::default());
+    }
+    cx.global::<Drawn>().0.set(Some(bounds.size));
     let room = Room {
         rect: rect_of(bounds),
         gap: SEAM.into(),

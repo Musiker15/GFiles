@@ -29,7 +29,6 @@ impl Global for Waiting {}
 /// Hears later starts from now on, and those that came since this one began. The window comes forward at once; what they
 /// ask for is done when the first folders are there ([`answer_waiting`]), which can take a while on a slow drive.
 pub(crate) fn hear(cx: &mut App) {
-    cx.set_global(Waiting(Some(Vec::new())));
     let hub = launch::init(cx);
     cx.subscribe(&hub, |_, event: &LaunchEvent, cx| {
         heard(event.clone(), cx);
@@ -61,7 +60,7 @@ pub(crate) fn answer_waiting(cx: &mut App) {
     }
 }
 
-#[cfg(test)]
+/// From now on what later starts ask for waits for [`answer_waiting`].
 pub(crate) fn wait(cx: &mut App) {
     cx.set_global(Waiting(Some(Vec::new())));
 }

@@ -55,9 +55,28 @@ function Assert-OwnFolder([string]$Folder) {
     }
 }
 
-function Assert-NotRunning([string]$Folder) {
+# What runs from the folder: with -Helper what waits for Win+E while GFiles is closed (fg_shell::win_e), else GFiles.
+function Get-Running([string]$Folder, [switch]$Helper) {
     $exe = Join-Path $Folder 'GFiles.exe'
-    if (Get-Process -Name GFiles -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) {
+    Get-CimInstance Win32_Process -Filter "Name = 'GFiles.exe'" |
+        Where-Object { $_.ExecutablePath -eq $exe -and ($_.CommandLine -like '* --win-e-helper') -eq $Helper }
+}
+
+# Ends the helper, which has nothing to save, and says whether there was one.
+function Stop-Helper([string]$Folder) {
+    $helpers = @(Get-Running $Folder -Helper)
+    foreach ($one in $helpers) {
+        $process = Get-Process -Id $one.ProcessId -ErrorAction SilentlyContinue
+        if ($process) {
+            Stop-Process -InputObject $process -Force
+            $process.WaitForExit(5000) | Out-Null
+        }
+    }
+    $helpers.Count -gt 0
+}
+
+function Assert-NotRunning([string]$Folder) {
+    if (Get-Running $Folder) {
         throw 'GFiles is running. Quit it from its icon in the notification area, then run this again. Nothing was changed.'
     }
 }
@@ -159,6 +178,8 @@ function Uninstall-GFiles {
     if ($gone.ExitCode -ne 0) {
         throw "GFiles couldn't give Win+E and folders back (exit code $($gone.ExitCode)). It is still installed, so that they don't open a missing program. Turn the switches off in its settings, then run this again."
     }
+    # It ends by itself, after a few seconds.
+    Stop-Helper $Target | Out-Null
     if ((Get-ShortcutTarget $Shortcut) -eq $exe) {
         Remove-Item -LiteralPath $Shortcut
     }
@@ -235,11 +256,18 @@ function Install-GFiles {
 
     # It may have been started during the build.
     Assert-NotRunning $Target
-    if (Test-Path -LiteralPath $Target) { Rename-Item -LiteralPath $Target -NewName (Split-Path $old -Leaf) }
-    try { Rename-Item -LiteralPath $new -NewName (Split-Path $Target -Leaf) }
-    catch {
-        if (Test-Path -LiteralPath $old) { Rename-Item -LiteralPath $old -NewName (Split-Path $Target -Leaf) }
-        throw
+    $helped = Stop-Helper $Target
+    try {
+        if (Test-Path -LiteralPath $Target) { Rename-Item -LiteralPath $Target -NewName (Split-Path $old -Leaf) }
+        try { Rename-Item -LiteralPath $new -NewName (Split-Path $Target -Leaf) }
+        catch {
+            if (Test-Path -LiteralPath $old) { Rename-Item -LiteralPath $old -NewName (Split-Path $Target -Leaf) }
+            throw
+        }
+    }
+    finally {
+        # The new one, or the old one again.
+        if ($helped) { Start-Process -FilePath (Join-Path $Target 'GFiles.exe') -ArgumentList '--win-e-helper' }
     }
     if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Recurse -Force }
     New-AppShortcut $Shortcut (Join-Path $Target 'GFiles.exe')
