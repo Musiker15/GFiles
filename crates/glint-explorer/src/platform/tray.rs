@@ -450,7 +450,7 @@ pub fn set_start_with_windows(enabled: bool) -> Result<(), StartupError> {
         return Ok(());
     }
     if glint_core::packaged() {
-        return startup_task(enabled);
+        return startup_task(STARTUP_TASK, enabled);
     }
     let changed = if enabled {
         let exe = if let Some(exe) = installed_exe() {
@@ -537,18 +537,41 @@ fn read_run(key: &str, name: &str) -> Option<String> {
     Some(key.get_hstring(name).ok()?.to_string_lossy())
 }
 
-/// The Microsoft Store copy starts at sign-in by its package's startup task (`GlintTray`, which starts it with
+/// The package's startup task `id`.
+///
+/// # Errors
+///
+/// When the package has no such task, or this copy isn't in one.
+fn task_of_package(id: &str) -> Result<windows::ApplicationModel::StartupTask, StartupError> {
+    windows::ApplicationModel::StartupTask::GetAsync(&id.into())
+        .and_then(|task| task.join())
+        .map_err(StartupError::Task)
+}
+
+/// Whether Windows starts the package's startup task `id` at sign-in. Blocks on Windows.
+///
+/// # Errors
+///
+/// When the startup task can't be found.
+pub fn startup_task_is_on(id: &str) -> Result<bool, StartupError> {
+    use windows::ApplicationModel::StartupTaskState;
+    let state = task_of_package(id)?.State().map_err(StartupError::Task)?;
+    Ok(matches!(
+        state,
+        StartupTaskState::Enabled | StartupTaskState::EnabledByPolicy
+    ))
+}
+
+/// The Microsoft Store copy starts at sign-in by a startup task of its package (`GlintTray` starts it with
 /// --tray), as a Run key it wrote would be its own alone. Windows' Startup apps can turn it off, and then only
-/// they can turn it on again.
+/// they can turn it on again. Blocks on Windows.
 ///
 /// # Errors
 ///
 /// When the startup task can't be found, enabled or disabled, or Windows won't let it start Glint.
-fn startup_task(enabled: bool) -> Result<(), StartupError> {
-    use windows::ApplicationModel::{StartupTask, StartupTaskState};
-    let task = StartupTask::GetAsync(&STARTUP_TASK.into())
-        .and_then(|task| task.join())
-        .map_err(StartupError::Task)?;
+pub fn startup_task(id: &str, enabled: bool) -> Result<(), StartupError> {
+    use windows::ApplicationModel::StartupTaskState;
+    let task = task_of_package(id)?;
     if !enabled {
         return task.Disable().map_err(StartupError::Task);
     }
