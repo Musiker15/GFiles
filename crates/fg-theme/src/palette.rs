@@ -162,10 +162,15 @@ impl FilesPalette {
     /// under it: 4.5 is what the Web's guidelines ask for (WCAG 2.2, 1.4.3).
     #[must_use]
     pub fn least_contrast(mut self, base: Hsla) -> f32 {
+        // The tabs that aren't in front lie on the window itself.
         let window = over(self.window, base);
-        let mut least = f32::MAX;
+        let mut least = contrast(over(self.text, window), window);
         for area in Area::ALL.into_iter().filter(|area| *area != Area::Window) {
-            let under = over(*self.area(area), window);
+            let under = match area {
+                Area::AddressBar => window,
+                _ => over(self.mica_layer, window),
+            };
+            let under = over(*self.area(area), under);
             least = least.min(contrast(over(self.text, under), under));
         }
         least

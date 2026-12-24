@@ -160,9 +160,29 @@ const KIND: &str = "gfiles-theme";
 /// A name as it is kept: in one line, and not too long.
 #[must_use]
 pub fn theme_name(name: &str) -> String {
+    // What can't be seen, or turns the direction of what follows, would make one name look like another.
+    let hidden =
+        |c: char| matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2060}'..='\u{2069}' | '\u{FEFF}');
+    let name: String = name.chars().filter(|c| !hidden(*c)).collect();
     let words = name.split(|c: char| c.is_whitespace() || c.is_control());
     let name = words.filter(|word| !word.is_empty()).collect::<Vec<_>>().join(" ");
     name.chars().take(LONGEST).collect::<String>().trim_end().to_string()
+}
+
+/// `name`, or with a number after it where a theme in `themes` has it already. It is as long as a kept name may be.
+#[must_use]
+pub fn free_name(name: &str, themes: &[Theme]) -> String {
+    let name = theme_name(name);
+    let taken = |name: &str| themes.iter().any(|theme| theme.name == name);
+    let mut free = name.clone();
+    let mut number = 1usize;
+    while taken(&free) {
+        number += 1;
+        let end = format!(" {number}");
+        let start: String = name.chars().take(LONGEST - end.len()).collect();
+        free = format!("{}{end}", start.trim_end());
+    }
+    free
 }
 
 impl Theme {
@@ -253,6 +273,15 @@ pub enum Coloring {
     Preset(String),
     /// A theme of the person's, by its name.
     Own(String),
+}
+
+/// The colors that are chosen, with the themes there are: what one choice in Files' settings can change here.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Colored {
+    /// Which the window has.
+    pub coloring: Coloring,
+    /// The person's themes.
+    pub themes: Vec<Theme>,
 }
 
 /// What marks a preset among the names of themes, none of which begins with a tab.
@@ -398,7 +427,18 @@ mod tests {
         // What a newer version adds is no reason to refuse it.
         let newer = r##"{"gfiles-theme": 2, "light": {"window": "#123456", "clock": "#111111"}}"##;
         assert!(Theme::read_file(newer.as_bytes()).is_ok());
-        assert_eq!(theme_name(&format!(" a\n{}", "b".repeat(99))).chars().count(), LONGEST);
+        let long = theme_name(&format!(" a\n{}", "b".repeat(99)));
+        assert_eq!(long.chars().count(), LONGEST);
+        assert_eq!(theme_name("a\u{202E}gpj\u{200B}"), "agpj");
+        assert_eq!(theme_name("\u{200B}"), "");
+        // A second one of that name is still itself once it was kept.
+        let first = Theme {
+            name: long.clone(),
+            ..Theme::default()
+        };
+        let second = free_name(&long, std::slice::from_ref(&first));
+        assert!(second.ends_with(" 2") && second != long);
+        assert_eq!(theme_name(&second), second);
     }
 
     #[test]

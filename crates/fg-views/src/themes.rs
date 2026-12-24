@@ -1,14 +1,13 @@
 //! Themes: what the colors are called, the dialog that makes one, and the files that carry them from one PC to another.
 
 use crate::choices::{self, Coloring, Material, Theme, choices};
-use fg_import::{Area, BIGGEST_FILE, Colors, NoTheme, PRESETS, color, theme_name, written};
+use fg_import::{Area, BIGGEST_FILE, Colors, NoTheme, PRESETS, color, free_name, theme_name, written};
 use fg_theme::{hard_to_read, set_colors};
 use glint_explorer::core_bridge;
 use glint_explorer::platform::pickers::{self, Filter, Options};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t, theme};
 use glint_views::dialogs::{self, cancel_button, main_action};
-use std::fmt::Write as _;
 use std::io::Read as _;
 use std::path::{Path, PathBuf};
 
@@ -49,24 +48,13 @@ fn area_name(area: Area) -> SharedString {
     }
 }
 
-/// `name`, or with a number after it where a theme in `themes` has it already.
-fn free_name(name: &str, themes: &[Theme]) -> String {
-    let taken = |name: &str| themes.iter().any(|theme| theme.name == name);
-    let name = if name.is_empty() {
-        t!("My theme").to_string()
+/// `name`, or a name for one that has none, with a number after it where a theme in `themes` has it already.
+fn named(name: &str, themes: &[Theme]) -> String {
+    if theme_name(name).is_empty() {
+        free_name(&t!("My theme"), themes)
     } else {
-        name.to_string()
-    };
-    if !taken(&name) {
-        return name;
+        free_name(name, themes)
     }
-    let numbered = (2..).map(|number| {
-        let mut numbered = name.clone();
-        // Writing to a text never fails.
-        write!(numbered, " {number}").ok();
-        numbered
-    });
-    numbered.into_iter().find(|name| !taken(name)).unwrap_or(name)
 }
 
 /// The person's theme that the window has, by its number.
@@ -86,7 +74,7 @@ fn keep(at: Option<usize>, mut theme: Theme, cx: &mut App) {
         if let Some(at) = place {
             others.remove(at);
         }
-        theme.name = free_name(&theme.name, &others);
+        theme.name = named(&theme.name, &others);
         choices.coloring = Coloring::Own(theme.name.clone());
         match place {
             Some(at) => choices.themes[at] = theme,
@@ -220,17 +208,20 @@ pub(crate) struct ThemeDialog {
     _typed: Vec<Subscription>,
 }
 
+fn title(at: Option<usize>) -> SharedString {
+    if at.is_some() {
+        t!("Change theme")
+    } else {
+        t!("New theme")
+    }
+}
+
 /// Opens the dialog for theme number `at`, or for a new one that begins with what the window has.
 pub(crate) fn open(at: Option<usize>, window: &mut Window, cx: &mut App) -> Entity<ThemeDialog> {
     let view = cx.new(|cx| ThemeDialog::new(at, window, cx));
     // However it is left, the window has what is chosen again.
     cx.observe_release(&view, |_, cx| choices::change(cx, |_| {})).detach();
-    let title = if at.is_some() {
-        t!("Change theme")
-    } else {
-        t!("New theme")
-    };
-    dialogs::show(window, cx, title, WIDTH, view.clone());
+    dialogs::show(window, cx, title(at), WIDTH, view.clone());
     let name = view.read(cx).name.clone();
     name.update(cx, |name, cx| name.focus(window, cx));
     view
@@ -242,7 +233,7 @@ impl ThemeDialog {
         let was = match at.and_then(|at| now.themes.get(at)) {
             Some(theme) => theme.clone(),
             None => Theme {
-                name: free_name("", &now.themes),
+                name: named("", &now.themes),
                 ..now.coloring.theme(&now.themes)
             },
         };
@@ -384,7 +375,7 @@ impl Render for ThemeDialog {
         col()
             .id("fg-theme")
             .role(Role::Group)
-            .aria_label(t!("Theme"))
+            .aria_label(title(self.at))
             .test_support()
             .gap(px(14.))
             .text_size(theme::size::SM)
@@ -450,16 +441,5 @@ mod tests {
         assert!(matches!(read(&file("b.json", &long)), Err(Refused::TooBig)));
         assert!(matches!(read(&folder.join("gone")), Err(Refused::Unreadable(_))));
         std::fs::remove_dir_all(folder).unwrap();
-    }
-
-    #[test]
-    fn a_name_that_is_taken_gets_a_number() {
-        let theme = |name: &str| Theme {
-            name: name.into(),
-            ..Theme::default()
-        };
-        let all = [theme("Night"), theme("Night 2")];
-        assert_eq!(free_name("Night", &all), "Night 3");
-        assert_eq!(free_name("Day", &all), "Day");
     }
 }

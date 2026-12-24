@@ -129,6 +129,7 @@ impl FilesWindow {
                 if window.is_window_active() {
                     theme::motion::sync_with_windows(cx);
                     theme::sync_scrollbars_with_windows(cx);
+                    fg_theme::follow_windows(cx);
                     // Files below a folder shown may have changed, which nothing tells.
                     cx.defer(git::columns::refresh);
                 }
@@ -461,15 +462,7 @@ impl Render for FilesWindow {
         look::follow(self, cx);
         let p = palette(cx);
         let tokens = theme::tokens(cx);
-        // The chrome has no fill of its own where the window's material (Mica) or a picture shows through it.
-        // Acrylic needs some of its color over it.
-        let veil = theme::backdrop_on(cx)
-            .then(|| theme::window_fill(cx))
-            .filter(|_| choices(cx).material.is_acrylic());
-        let (chrome, foreground) = (
-            (!theme::chrome_clear(cx)).then_some(tokens.chrome).or(veil),
-            tokens.foreground,
-        );
+        let foreground = tokens.foreground;
         // Pixels in a rem follow the text-size setting; rem-based sizes scale with it.
         let rem = theme::rem_size(cx);
         if window.rem_size() != rem {
@@ -482,7 +475,8 @@ impl Render for FilesWindow {
             .track_focus(&self.focus)
             .relative()
             .size_full()
-            .when_some(chrome, Styled::bg)
+            // The window's color, or as much of it as goes over what shows through.
+            .bg(theme::window_fill(cx))
             // Under everything: the picture, and a theme's color for the window over it.
             .children(wallpaper::backdrop(window, cx))
             .child(div().absolute().inset_0().bg(p.window))

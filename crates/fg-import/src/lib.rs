@@ -23,7 +23,10 @@ mod toolbar;
 mod tests;
 
 pub use archive::read_archive;
-pub use colors::{Area, BIGGEST_FILE, Coloring, Colors, Material, NoTheme, PRESETS, Theme, color, theme_name, written};
+pub use colors::{
+    Area, BIGGEST_FILE, Colored, Coloring, Colors, Material, NoTheme, PRESETS, Theme, color, free_name, theme_name,
+    written,
+};
 pub use follow::{Followed, FollowedLayouts, follow, follow_layouts};
 pub use found::{find, packages, read};
 pub use keys::{ALSO, Takes};

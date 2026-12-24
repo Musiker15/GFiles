@@ -226,7 +226,7 @@ pub(crate) fn init_at(cx: &mut App, file: Option<PathBuf>) {
     });
 }
 
-/// Keeps a later window's keys and toolbar as the first one has them, for as long as it is open: a key that was moved
+/// Keeps a later window's keys, toolbar and colors as the first one has them, for as long as it is open: a key that was moved
 /// must not go on doing the old thing there.
 fn follow_first(file: PathBuf, cx: &mut App) {
     let (changed_in, changed) = async_channel::unbounded::<()>();
@@ -247,7 +247,7 @@ fn follow_first(file: PathBuf, cx: &mut App) {
     .detach();
 }
 
-/// Takes the keys and the toolbar that `bytes` say. A file that is only half there says nothing.
+/// Takes the keys, the toolbar and the colors that `bytes` say. A file that is only half there says nothing.
 pub(crate) fn take_over(bytes: &[u8], cx: &mut App) {
     if serde_json::from_slice::<Map<String, Value>>(bytes).is_err() {
         return;
@@ -256,6 +256,9 @@ pub(crate) fn take_over(bytes: &[u8], cx: &mut App) {
     choices::change(cx, |choices| {
         choices.keys = first.keys;
         choices.toolbar_items = first.toolbar_items;
+        choices.material = first.material;
+        choices.coloring = first.coloring;
+        choices.themes = first.themes;
     });
 }
 

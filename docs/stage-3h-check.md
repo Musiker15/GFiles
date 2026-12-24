@@ -9,7 +9,7 @@
 | Recycle Bin | Its icon stands off a dark window |
 | Import from Files | All of it: the material, the colors, and the picture with how it is laid in and how much of it shows |
 
-Glint's crates changed in [patches 93 and 94](glint-patches.md).
+Glint's crates changed in [patches 93 and 94, and GPUI in G1](glint-patches.md).
 
 ## 1. A theme's file
 
@@ -36,14 +36,21 @@ anywhere, in the light or in the dark. None of the colors on offer gets there.
 ## 3. Materials
 
 - Windows 10 draws none, and the first Windows 11 has Mica in place of Mica Alt.
-- With "Transparency effects" switched off in Windows, acrylic would be black behind. The window is solid then.
+- With "Transparency effects" switched off in Windows, acrylic would be black behind. The window is solid then, as soon as
+  it comes to the front.
 - A picture lies over the material.
 
 ## 4. Checked
 
 Each rule has a test. A start without a picture does nothing for one.
 
-REVIEW
+A review of the whole stage by someone who hadn't written it found thirteen things, all fixed. The ones that mattered:
+
+- Mica had never been visible: the kit GFiles draws with filled the whole window under it with an opaque color.
+- With a picture and no material, nothing filled the window beside the picture.
+- A window that went from acrylic to Mica kept both.
+- "Undo" after an import left a theme without a name behind, and an import wrote over a theme called "Files".
+- The dialog didn't say so when the names of the tabs in the back can't be read.
 
 Not checked yet: any of this on the screen, and acrylic while the window is moved.
 
@@ -51,3 +58,4 @@ Not checked yet: any of this on the screen, and acrylic while the window is move
 
 - Files has one set of colors for the light and the dark. Here each has its own; an import fills both.
 - The picture can't be put at an edge of the window. It is in the middle, as large as it takes.
+- A second window has the colors of the first and can't make themes: it keeps no settings.

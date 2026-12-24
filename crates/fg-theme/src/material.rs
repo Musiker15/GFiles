@@ -1,7 +1,9 @@
 //! What of the desktop shows through the window, as `Helpers/UI/AppSystemBackdrop.cs` of Files has it.
 
 use fg_import::Material;
-use glint_kit::theme::{GlintTheme, Material as Drawn, apply, set_material_hook, supported_material};
+use glint_kit::theme::{
+    GlintTheme, Material as Drawn, apply, set_material_hook, supported_material, window_background,
+};
 use glint_win::registry;
 use gpui_kit::{App, Global, WindowBackgroundAppearance};
 
@@ -23,6 +25,15 @@ pub(crate) fn init(cx: &mut App) {
         let wanted = cx.try_global::<Wanted>().copied().unwrap_or_default().0;
         drawn(wanted, supported_material(), sees_through())
     });
+}
+
+/// Looks again whether windows may be see-through, when one comes back to the front: someone may have changed it.
+pub fn follow_windows(cx: &mut App) {
+    let blurred = window_background(cx) == WindowBackgroundAppearance::Blurred;
+    let wanted = cx.try_global::<Wanted>().copied().unwrap_or_default().0;
+    if wanted.is_acrylic() && blurred != sees_through() {
+        apply(cx);
+    }
 }
 
 /// Windows' switch "Transparency effects", which is on unless someone turned it off.

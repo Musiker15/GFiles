@@ -10,7 +10,7 @@ mod fluent;
 mod material;
 mod palette;
 
-pub use material::set_material;
+pub use material::{follow_windows, set_material};
 pub use palette::{FilesPalette, files_palette, hard_to_read, palette, set_colors};
 
 pub use fluent::argb;

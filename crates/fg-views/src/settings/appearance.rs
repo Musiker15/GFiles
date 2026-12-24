@@ -4,6 +4,7 @@ use super::rows::{self, Row};
 use crate::choices::{self, Coloring, Material, choices};
 use crate::themes;
 use fg_import::PRESETS;
+use glint_explorer::platform::secondary;
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -61,12 +62,16 @@ fn colors(cx: &App) -> Row {
     )
     .hint(t!("A color over the window, or a theme with one for each part of it"))
     .sign(IconName::Palette)
-    .over(vec![rows::menu(
-        "themes",
-        t!("Make themes of your own, or take them from a file"),
-        (t!("Themes"), IconName::Palette),
-        picks,
-    )])
+    .over(vec![
+        rows::menu(
+            "themes",
+            t!("Make themes of your own, or take them from a file"),
+            (t!("Themes"), IconName::Palette),
+            picks,
+        )
+        // Another window keeps no settings: what is made there would be gone with it.
+        .fixed(secondary::is_secondary()),
+    ])
 }
 
 /// The page's own rows.

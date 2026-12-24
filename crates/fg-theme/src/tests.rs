@@ -257,6 +257,12 @@ fn text_stays_readable_on_every_color_that_is_offered() {
     // Dark text on a dark sidebar, and light text on a white one.
     assert!(hard_to_read(with(Area::Sidebar, 0xFF20_2020), none));
     assert!(hard_to_read(none, with(Area::Files, 0xFFFF_FFFF)));
+    // A tab that isn't in front has only the window under its name, whatever the parts are.
+    let mut parts = with(Area::Window, 0xFF00_0000);
+    for area in Area::ALL.into_iter().filter(|area| *area != Area::Window) {
+        parts.set(area, Some(0xFFFF_FFFF));
+    }
+    assert!(hard_to_read(parts, none));
     // The window's own color shows through the parts on it.
     assert!(hard_to_read(none, with(Area::Window, 0xFFFF_FFFF)));
 }

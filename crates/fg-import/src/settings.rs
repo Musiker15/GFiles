@@ -1,6 +1,6 @@
 //! What Files' settings are in GFiles, and which have no counterpart there.
 
-use crate::colors::{Area, Coloring, Colors, Material, PRESETS, Theme as Colored, color};
+use crate::colors::{Area, Colored, Coloring, Colors, Material, PRESETS, Theme as OwnTheme, color, free_name};
 use crate::defaults;
 use crate::keys::{Takes, read_keys, toolbar_here};
 use crate::layouts::{date_unit, folders, group_by, in_order, of_id, sort_key};
@@ -13,9 +13,10 @@ use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use glint_model::num::{nearest_f32, saturating_u8};
 use glint_model::store::{Backdrop, Settings, Theme};
-use glint_model::wallpaper::{Percent, Placing, WallpaperSettings};
+use glint_model::wallpaper::{Look, Percent, Placing, WallpaperSettings};
 use serde_json::{Map, Value};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
+use std::path::Path;
 
 /// How narrow and how wide GFiles' sidebar can be, as Files'.
 const SIDEBAR: (f64, f64) = (180., 500.);
@@ -81,7 +82,7 @@ pub struct Choices {
     /// The colors of the window.
     pub coloring: Coloring,
     /// The themes someone made or took in.
-    pub themes: Vec<Colored>,
+    pub themes: Vec<OwnTheme>,
     /// The sections of the sidebar in the order someone put them in, by their keys. What isn't in it has its usual place.
     pub section_order: Vec<String>,
     /// The short names of folders, once someone changed them.
@@ -193,10 +194,8 @@ pub enum Set {
     Backdrop(Backdrop),
     /// What of the desktop shows through.
     Material(Material),
-    /// Colors for the window, as a theme.
+    /// The colors of the window, with the themes there are.
     Colors(Box<Colored>),
-    /// A preset color for the window, by its word.
-    PresetColor(String),
     /// A picture behind the window.
     Picture(Box<WallpaperSettings>),
     /// The font's family, empty for GFiles' own.
@@ -328,11 +327,10 @@ impl Set {
             Self::Theme(_) => Self::Theme(settings.theme),
             Self::Backdrop(_) => Self::Backdrop(settings.backdrop),
             Self::Material(_) => Self::Material(look.choices.material),
-            Self::Colors(_) => Self::Colors(Box::new(look.choices.coloring.theme(&look.choices.themes))),
-            Self::PresetColor(_) => Self::PresetColor(match &look.choices.coloring {
-                Coloring::Preset(word) => word.clone(),
-                Coloring::Usual | Coloring::Own(_) => String::new(),
-            }),
+            Self::Colors(_) => Self::Colors(Box::new(Colored {
+                coloring: look.choices.coloring.clone(),
+                themes: look.choices.themes.clone(),
+            })),
             Self::Picture(_) => Self::Picture(Box::new(settings.wallpaper.clone())),
             Self::Font(_) => Self::Font(settings.font.clone()),
             Self::Toolbar(_) => Self::Toolbar(look.choices.toolbar),
@@ -431,12 +429,10 @@ impl Change {
             Set::Theme(theme) => settings.theme = *theme,
             Set::Backdrop(backdrop) => settings.backdrop = *backdrop,
             Set::Material(material) => look.choices.material = *material,
-            Set::Colors(theme) => {
-                look.choices.themes.retain(|one| one.name != theme.name);
-                look.choices.themes.push((**theme).clone());
-                look.choices.coloring = Coloring::Own(theme.name.clone());
+            Set::Colors(colored) => {
+                look.choices.coloring.clone_from(&colored.coloring);
+                look.choices.themes.clone_from(&colored.themes);
             }
-            Set::PresetColor(word) => look.choices.coloring = Coloring::Preset(word.clone()),
             Set::Picture(picture) => settings.wallpaper = (**picture).clone(),
             Set::Font(font) => settings.font.clone_from(font),
             Set::Toolbar(shown) => look.choices.toolbar = *shown,
@@ -629,11 +625,26 @@ impl Reader<'_> {
         let preset = PRESETS
             .iter()
             .find(|(_, _, color)| colors == alone && Some(*color) == window);
-        let set = preset.map_or_else(
-            || Set::Colors(Box::new(Colored::of_both("Files", colors))),
-            |(word, ..)| Set::PresetColor((*word).into()),
-        );
-        self.set(Group::Look, Some(set));
+        let mut themes = self.look.choices.themes.clone();
+        let coloring = if let Some((word, ..)) = preset {
+            Coloring::Preset((*word).into())
+        } else {
+            let mut theme = OwnTheme::of_both("Files", colors);
+            // One with these colors is there from an import before.
+            let same = themes
+                .iter()
+                .find(|one| (one.light, one.dark) == (theme.light, theme.dark));
+            let name = if let Some(one) = same {
+                one.name.clone()
+            } else {
+                theme.name = free_name("Files", &themes);
+                let name = theme.name.clone();
+                themes.push(theme);
+                name
+            };
+            Coloring::Own(name)
+        };
+        self.set(Group::Look, Some(Set::Colors(Box::new(Colored { coloring, themes }))));
     }
 
     /// The picture behind the window. Files lays it in without a veil over it.
@@ -654,6 +665,11 @@ impl Reader<'_> {
         let Some(path) = source.as_str().map(str::trim).filter(|path| !path.is_empty()) else {
             return;
         };
+        if !Path::new(path).is_file() {
+            // Without it the cards would only get a veil.
+            self.without("AppThemeBackgroundImageSource");
+            return;
+        }
         let mut picture = WallpaperSettings {
             on: true,
             pictures: vec![path.into()],
@@ -665,6 +681,19 @@ impl Reader<'_> {
                 _ => Placing::Fill,
             },
             ..WallpaperSettings::default()
+        };
+        // As in Files: the picture as it is, with nothing of Glint's over it or under the cards.
+        picture.look = Look {
+            dim: Percent::NONE,
+            readable: false,
+            blur: Percent::NONE,
+            tint: Percent::NONE,
+            vignette: Percent::NONE,
+            grain: Percent::NONE,
+            texture_strength: Percent::NONE,
+            frost: false,
+            cover: Percent::NONE,
+            ..Look::default()
         };
         picture.look.opacity = Percent::new(saturating_u8((opacity * 100.).round()));
         self.set(Group::Look, Some(Set::Picture(Box::new(picture))));

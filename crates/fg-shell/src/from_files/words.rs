@@ -2,6 +2,7 @@
 
 use crate::NAME;
 use fg_import::{Group, Set, Stands, Toolbar, Without};
+use fg_views::choices::Coloring;
 use fg_views::layout_menu::first_layouts;
 use fg_views::settings;
 use fg_views::themes::{material_name, preset_name};
@@ -95,7 +96,6 @@ pub(crate) fn name(set: &Set) -> SharedString {
         Set::Backdrop(_) => t!("Backdrop"),
         Set::Material(_) => t!("Backdrop material"),
         Set::Colors(_) => t!("Colors of the window"),
-        Set::PresetColor(_) => t!("Color of the window"),
         Set::Picture(_) => t!("Background image"),
         Set::Font(_) => t!("Font"),
         Set::Toolbar(_) => t!("Toolbar"),
@@ -216,13 +216,14 @@ fn buttons(items: Option<&Toolbar>) -> SharedString {
 fn behind(set: &Set) -> SharedString {
     match set {
         Set::Material(material) => material_name(*material),
-        Set::Colors(theme) if theme.light.is_empty() && theme.dark.is_empty() => t!("Usual"),
-        Set::Colors(theme) if theme.name.is_empty() => t!("Changed"),
-        Set::Colors(theme) => theme.name.clone().into(),
-        Set::PresetColor(word) => preset_name(word).unwrap_or_else(|| t!("Usual")),
+        Set::Colors(colored) => match &colored.coloring {
+            Coloring::Usual => t!("Usual"),
+            Coloring::Preset(word) => preset_name(word).unwrap_or_else(|| t!("Usual")),
+            Coloring::Own(name) => name.clone().into(),
+        },
         Set::Picture(picture) => match picture.pictures.first().filter(|_| picture.on) {
             Some(path) => path.display().to_string().into(),
-            None => t!("None"),
+            None => t!("No picture"),
         },
         _ => SharedString::default(),
     }
@@ -236,7 +237,7 @@ pub(crate) fn value(set: &Set) -> SharedString {
         Set::Theme(Theme::Dark) => t!("Dark"),
         Set::Backdrop(Backdrop::Mica) => t!("Mica"),
         Set::Backdrop(Backdrop::Solid) => t!("Solid"),
-        Set::Material(_) | Set::Colors(_) | Set::PresetColor(_) | Set::Picture(_) => behind(set),
+        Set::Material(_) | Set::Colors(_) | Set::Picture(_) => behind(set),
         Set::Font(font) if font.is_empty() => t!("{app}'s own", app = NAME),
         Set::Font(font) => font.clone().into(),
         Set::RowSize(step) | Set::NamesSize(step) => t!("{step} of 5", step = step),

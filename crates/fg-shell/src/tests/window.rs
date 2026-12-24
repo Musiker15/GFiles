@@ -1,9 +1,11 @@
 //! What the window says and counts.
 
 use super::*;
+use glint_kit::theme;
+use glint_model::store::Backdrop;
 use glint_model::store::ViewMode;
 use gpui_kit::test::TestEventExt as _;
-use gpui_kit::{Modifiers, MouseButton};
+use gpui_kit::{Modifiers, MouseButton, WindowBackgroundAppearance};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[gpui_kit::test]
@@ -108,4 +110,41 @@ fn escape_ends_dragging_a_tab(cx: &mut TestAppContext) {
         frame(&mut visual);
         assert_eq!(started.load(Ordering::SeqCst), windows, "{escape}");
     }
+}
+
+/// What the window is filled with has to let the desktop through where a material is on, and to cover it where none is.
+#[gpui_kit::test]
+fn nothing_opaque_lies_under_a_window_with_a_material(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let covered = |visual: &mut VisualTestContext| {
+        frame(visual);
+        visual.update(|window, _| {
+            let all = window.viewport_size().scale(window.scale_factor());
+            let quads = window.painted_quads();
+            quads
+                .iter()
+                .filter(|quad| quad.bounds.size.width >= all.width && quad.bounds.size.height >= all.height)
+                .any(|quad| quad.background.as_solid().is_some_and(|color| color.a > 0.99))
+        })
+    };
+    let window = visual.update(|window, _| window.window_handle());
+    TestAppContext::update(&visual, |cx| crate::clear_root(window, cx)).expect("the window is there");
+    let backdrop = |visual: &mut VisualTestContext, wanted: Backdrop| {
+        visual.update(|_, cx| glint_explorer::state::update(cx, |settings| settings.backdrop = wanted));
+        visual.run_until_parked();
+    };
+    backdrop(&mut visual, Backdrop::Solid);
+    assert!(covered(&mut visual), "without a material the window is solid");
+    visual.update(|_, cx| {
+        theme::set_material_hook(cx, |_| {
+            Some(theme::Material {
+                kind: WindowBackgroundAppearance::MicaAltBackdrop,
+                veil: None,
+            })
+        });
+    });
+    backdrop(&mut visual, Backdrop::Mica);
+    assert!(visual.update(|_, cx| theme::backdrop_on(cx)));
+    assert!(!covered(&mut visual));
 }

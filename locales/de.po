@@ -20467,6 +20467,10 @@ msgstr "Dunkelgrau"
 msgid "Camouflage"
 msgstr "Camouflage"
 
+#: crates/fg-*
+msgid "No picture"
+msgstr "Kein Bild"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 
