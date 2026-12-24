@@ -2,7 +2,9 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
-## Next
+## 0.1.1
+
+This version is for the Microsoft Store. In a copy from the setup program or the zip, nothing changes.
 
 - **A package for the Microsoft Store**, which updates itself through the Store. `Win+E` can open GFiles there too. *Open in
   GFiles* in File Explorer needs the copy from the setup program.

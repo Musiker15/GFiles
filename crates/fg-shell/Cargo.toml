@@ -2,7 +2,7 @@
 name = "fg-shell"
 description = "GFiles: Files' window around Glint's views and engine, in place of glint-ui"
 # GFiles' own, as fg-app's: the page about the app shows it, and the updater compares it.
-version = "0.1.0"
+version = "0.1.1"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
