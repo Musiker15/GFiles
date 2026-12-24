@@ -204,7 +204,7 @@ pub(crate) fn can_leave(id: TabId, cx: &App) -> bool {
 }
 
 /// The tab `id` gets a window of its own, with its corner at `at` in this one or in the middle, and is closed here once
-/// that window has started. Some stay ([`can_leave`]).
+/// that window has started. The last one stays, and so does one that would lose something.
 pub fn new_window(id: TabId, at: Option<Point<Pixels>>, window: &mut Window, cx: &mut App) {
     let explorer = explorer::explorer(cx);
     if !can_leave(id, cx) {
