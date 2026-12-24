@@ -2,6 +2,7 @@
 
 use super::menu::{Wish, file_rows};
 use super::{GAP, HomeEvent, HomePage, LINE, RADIUS, SIGN, SMALL, TEXT};
+use crate::hop;
 use crate::sidebar::asks_for_menu;
 use fg_theme::FilesPalette;
 use glint_explorer::explorer;
@@ -59,7 +60,8 @@ impl HomePage {
         let whole = SharedString::from(&entry.name);
         let shown = SharedString::from(shown_name(&entry.name, entry.dir, habits().extensions).to_string());
         let cut = shown != whole;
-        row_start()
+        let letters = shown.clone();
+        let line = row_start()
             .id(id)
             .when(cut, |line| {
                 line.tooltip(move |window, cx| tooltip(whole.clone(), window, cx))
@@ -90,9 +92,6 @@ impl HomePage {
                     .truncate()
                     .child(shown.clone()),
             )
-            .on_click(move |_, _, cx| {
-                explorer::explorer(cx).update(cx, |e, cx| e.open_entry(&opened, cx).detach());
-            })
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| {
@@ -105,7 +104,10 @@ impl HomePage {
                     cx.stop_propagation();
                     this.open_file_menu(&chosen, recent, place.get().center(), window, cx);
                 }
-            }))
+            }));
+        hop::pressed(line, letters, move |_, _, cx| {
+            explorer::explorer(cx).update(cx, |e, cx| e.open_entry(&opened, cx).detach());
+        })
     }
 
     /// The menu of a file, or of a folder that has a tag: that one is a place's.

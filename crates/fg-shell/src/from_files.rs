@@ -7,6 +7,7 @@
 mod reader;
 pub(crate) mod words;
 
+use crate::commands::TAKES;
 use crate::{keeps, look};
 use fg_import::{Change, FollowedLayouts, Group, Mapped, Planned, Set, Source, Tag, WindowLook};
 use fg_views::check_box::check_box;
@@ -363,7 +364,7 @@ impl Offer {
         }
         let settings = source
             .settings
-            .map(|files| fg_import::map(&files, state::settings(cx), &look::now(cx)));
+            .map(|files| fg_import::map(&files, state::settings(cx), &look::now(cx), TAKES));
         Self {
             tags: source.tags,
             marks: brings(&planned.plan),

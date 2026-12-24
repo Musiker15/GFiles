@@ -4,6 +4,7 @@
 
 use crate::window::FilesWindow;
 use crate::{NAME, keeps};
+use fg_import::{read_toolbar, write_toolbar};
 use fg_views::choices::{self, Choices, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar;
@@ -13,7 +14,7 @@ use glint_kit::kit::prelude::*;
 use glint_model::grid::{cards_size, names_size, set_cards_size, set_names_size};
 use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
 use serde_json::{Map, Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -72,6 +73,9 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             git: flag("git", own.choices.git),
             editor: read.get("editor").and_then(Value::as_str).map(String::from),
             editor_everywhere: flag("editor_everywhere", own.choices.editor_everywhere),
+            keys: keys_in(&read),
+            toolbar_items: read.get("toolbar_items").and_then(read_toolbar),
+            filter_bar: flag("filter_bar", own.choices.filter_bar),
         },
     }
 }
@@ -117,6 +121,13 @@ fn habits_out(mut habits: Habits, had: Option<&Value>) -> Value {
     all.insert("sizes".into(), habits.sizes.key().into());
     all.insert("first_layout".into(), habits.first_layout.key().into());
     Value::Object(all)
+}
+
+/// The keys that were changed, by the names of their commands.
+fn keys_in(read: &Value) -> BTreeMap<String, Vec<String>> {
+    let all = read["keys"].as_object().into_iter().flatten();
+    all.filter_map(|(id, _)| Some((id.clone(), words(&read["keys"], id)?)))
+        .collect()
 }
 
 /// The words of the list `key`, if it is one.
@@ -280,6 +291,9 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "git": look.choices.git,
         "editor": look.choices.editor,
         "editor_everywhere": look.choices.editor_everywhere,
+        "keys": look.choices.keys,
+        "toolbar_items": look.choices.toolbar_items.as_ref().map(write_toolbar),
+        "filter_bar": look.choices.filter_bar,
     });
     let mut all = others.clone();
     if let Value::Object(ours) = ours {

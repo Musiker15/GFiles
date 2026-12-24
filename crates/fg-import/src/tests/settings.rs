@@ -1,3 +1,4 @@
+use super::ALL;
 use crate::settings::{Change, Choices, Group, Mapped, Set, WindowLook, map};
 use glint_model::columns::ColumnId;
 use glint_model::entries::{Folders, Sort, SortKey};
@@ -15,7 +16,7 @@ fn files(changed: &Value) -> Map<String, Value> {
 /// GFiles set as Files begins, so that only what a test changes makes a difference.
 fn like_files() -> (Settings, WindowLook) {
     let (mut settings, mut look) = (Settings::default(), WindowLook::default());
-    for change in map(&Map::new(), &settings, &look).changes {
+    for change in map(&Map::new(), &settings, &look, ALL).changes {
         change.apply(&mut settings, &mut look);
     }
     (settings, look)
@@ -76,7 +77,7 @@ fn the_import_can_be_taken_back() {
     look.choices.hidden_parts.insert("recent".into());
     look.choices.start_pages = vec!["D:\\".into()];
     let before = (settings.clone(), look.clone());
-    let taken: Vec<_> = map(&files, &settings, &look)
+    let taken: Vec<_> = map(&files, &settings, &look, ALL)
         .changes
         .into_iter()
         .map(|change| (change.set.now(&settings, &look), change))
@@ -104,7 +105,7 @@ fn the_import_can_be_taken_back() {
 /// What `changed` in Files changes in a GFiles that is set as Files begins.
 fn mapped(changed: &Value) -> Mapped {
     let (settings, look) = like_files();
-    map(&files(changed), &settings, &look)
+    map(&files(changed), &settings, &look, ALL)
 }
 
 fn sort(key: SortKey, desc: bool) -> Set {
@@ -134,6 +135,25 @@ fn each_setting_goes_where_the_table_says() {
             Set::Font("Verdana".into()),
         ),
         ("ShowToolbar", json!(false), Look, Set::Toolbar(false)),
+        ("ShowFilterHeader", json!(true), Look, Set::FilterBar(true)),
+        (
+            "ActionsV2",
+            json!([{ "CommandCode": "CutItem", "CommandParameter": null, "KeyBinding": "Ctrl+F8" }]),
+            Look,
+            Set::Keys([("CutItem".to_string(), vec!["ctrl-f8".to_string()])].into()),
+        ),
+        (
+            "CustomToolbarItems",
+            json!({ "AlwaysVisible": [{ "CommandCode": "CutItem", "CommandGroup": null, "ShowIcon": true, "ShowLabel": false }] }),
+            Look,
+            Set::ToolbarItems(Some(
+                [(
+                    "AlwaysVisible".to_string(),
+                    vec![crate::ToolItem::new(crate::Stands::Command("CutItem".into()))],
+                )]
+                .into(),
+            )),
+        ),
         ("DetailsViewSize", json!(4), Look, Set::RowSize(4)),
         ("IsInfoPaneEnabled", json!(true), Look, Set::InfoPane(true)),
         ("ShowHiddenItems", json!(true), Files, Set::Hidden(true)),
@@ -352,7 +372,7 @@ fn what_files_did_not_save_is_its_default() {
         show_hidden: true,
         ..like_files().0
     };
-    let got = map(&Map::new(), &settings, &like_files().1);
+    let got = map(&Map::new(), &settings, &like_files().1, ALL);
     assert_eq!(
         got.changes,
         [Change {
@@ -393,7 +413,7 @@ fn the_size_in_columns_stays_behind() {
 fn an_import_can_be_taken_back_with_its_sizes() {
     let files = files(&json!({ "DefaultLayoutMode": 4, "ListViewSize": 5, "CardsViewSize": 3 }));
     let (mut settings, mut look) = (Settings::default(), WindowLook::default());
-    let taken: Vec<_> = map(&files, &settings, &look)
+    let taken: Vec<_> = map(&files, &settings, &look, ALL)
         .changes
         .into_iter()
         .map(|change| (change.set.now(&settings, &look), change))
@@ -453,7 +473,7 @@ fn columns_come_in_the_order_files_has_them() {
     // What only GFiles has stays, after them.
     let (mut settings, look) = like_files();
     settings.list_columns = vec![ColumnId::Comment, ColumnId::Size];
-    let got = map(&Map::new(), &settings, &look);
+    let got = map(&Map::new(), &settings, &look, ALL);
     let expected = vec![
         ColumnId::Label,
         ColumnId::Modified,
@@ -557,18 +577,18 @@ fn every_change_does_what_it_says() {
     let mut files = files(&changed);
     files.extend(self::files(&layout));
     let (mut settings, mut look) = (Settings::default(), WindowLook::default());
-    for change in map(&files, &settings, &look).changes {
+    for change in map(&files, &settings, &look, ALL).changes {
         change.apply(&mut settings, &mut look);
     }
     assert_ne!((&settings, &look), (&Settings::default(), &WindowLook::default()));
-    assert_eq!(map(&files, &settings, &look), Mapped::default());
+    assert_eq!(map(&files, &settings, &look, ALL), Mapped::default());
 }
 
 #[test]
 fn taking_back_puts_back_only_what_nobody_changed_since() {
     let files = files(&json!({"ShowHiddenItems": true, "AppThemeMode": "Dark", "SizeColumnWidth": 222}));
     let (mut settings, mut look) = (Settings::default(), WindowLook::default());
-    let taken: Vec<_> = map(&files, &settings, &look)
+    let taken: Vec<_> = map(&files, &settings, &look, ALL)
         .changes
         .into_iter()
         .map(|change| (change.set.now(&settings, &look), change))
@@ -646,14 +666,14 @@ fn single_click_for_touch_alone_stays_off() {
     let (settings, mut look) = like_files();
     for mode in [0, 1] {
         let files = files(&json!({ "OpenFilesWithSingleClick": mode, "OpenFoldersWithSingleClick": mode }));
-        assert_eq!(map(&files, &settings, &look), Mapped::default());
+        assert_eq!(map(&files, &settings, &look, ALL), Mapped::default());
         // One click opened things here, and in Files it doesn't with a mouse.
         look.choices.habits.click_opens_files = true;
         let off = Set::Habit {
             key: "click_opens_files",
             on: false,
         };
-        let got = map(&files, &settings, &look);
+        let got = map(&files, &settings, &look, ALL);
         assert_eq!(got.changes.iter().map(|change| &change.set).collect::<Vec<_>>(), [&off]);
         look.choices.habits.click_opens_files = false;
     }
@@ -708,7 +728,7 @@ fn what_came_over_can_be_taken_back() {
     look.choices.menu_left_out.insert("later".into());
     let before = (settings.clone(), look.clone());
     let files = files(&all_of_these());
-    let taken: Vec<_> = map(&files, &settings, &look)
+    let taken: Vec<_> = map(&files, &settings, &look, ALL)
         .changes
         .into_iter()
         .map(|change| (change.set.now(&settings, &look), change))
@@ -717,7 +737,7 @@ fn what_came_over_can_be_taken_back() {
     for (_, change) in &taken {
         change.apply(&mut settings, &mut look);
     }
-    assert_eq!(map(&files, &settings, &look), Mapped::default(), "it is all there");
+    assert_eq!(map(&files, &settings, &look, ALL), Mapped::default(), "it is all there");
     // The word above, and the two that are hidden to begin with.
     assert_eq!(look.choices.menu_left_out.len(), MENU.len() + 3);
     // Chosen since.
@@ -808,4 +828,10 @@ fn the_code_editor_comes_over_when_gfiles_knows_it() {
         assert_eq!(mapped(&json!({ "IDEPath": path })), Mapped::default());
     }
     assert_eq!(missing(&mapped(&json!({ "IDEPath": "C:\\x\\other.exe" }))), ["IDEPath"]);
+}
+
+#[test]
+fn files_own_toolbar_changes_nothing() {
+    let own = crate::write_toolbar(&crate::first_toolbar());
+    assert_eq!(mapped(&json!({ "CustomToolbarItems": own })), Mapped::default());
 }

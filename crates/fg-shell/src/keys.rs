@@ -1,6 +1,6 @@
 //! Files' keys over Glint's (Files v4.4, `src/Files.App/Actions/**`, one action per file). Where both bind a key,
-//! Files' meaning holds, once GFiles can do what Files does there; until then Glint's stays. Not bound yet: the filter
-//! header (Ctrl+Shift+F keeps Glint's search) and the compact overlay (F12).
+//! Files' meaning holds, once GFiles can do what Files does there; until then Glint's stays. Not bound yet: the compact
+//! overlay (F12).
 //!
 //! The first key of an action is the one menus and tooltips show, so an action Files adds a second key to has its
 //! usual one here too, in front.
@@ -67,6 +67,15 @@ mod commands {
             OpenLog,
             OpenLogFolder,
             OpenSettingsFile,
+            ToggleFilterBar,
+            ToggleDotFiles,
+            ToggleExtensions,
+            SetLightTheme,
+            SetDarkTheme,
+            SetWindowsTheme,
+            SwitchTheme,
+            CustomizeToolbar,
+            OpenHelp,
         ]
     );
 }
@@ -118,6 +127,16 @@ static SOME: &[glint::Offered] = &[
     // FileSystem/FormatDriveAction.cs, Open/OpenStorageSenseAction.cs
     (|| Box::new(FormatDrive), english!("Format the drive…")),
     (|| Box::new(CleanUpDrive), english!("Clean up the drive")),
+    // Show/ToggleDotFilesSettingAction.cs, ToggleShowFileExtensionsAction.cs, Global/SetThemeActions
+    (
+        || Box::new(ToggleDotFiles),
+        english!("Show or hide files that start with a dot"),
+    ),
+    (|| Box::new(ToggleExtensions), english!("Show or hide file extensions")),
+    (|| Box::new(SetLightTheme), english!("Light theme")),
+    (|| Box::new(SetDarkTheme), english!("Dark theme")),
+    (|| Box::new(SetWindowsTheme), english!("Windows' theme")),
+    (|| Box::new(CustomizeToolbar), english!("Customize toolbar…")),
 ];
 
 /// Files' keys, each with the file of its action.
@@ -246,11 +265,23 @@ pub(crate) static FILES: &[Binding] = &[
     ),
     // Global/ToggleFullScreenAction.cs:23
     bind!("f11", "Workspace", ToggleFullScreen, "Full screen"),
+    // Global/ToggleAppThemeAction.cs, OpenHelpAction.cs. Glint's list of keys stays under Ctrl+/.
+    bind!("ctrl-alt-t", "Workspace", SwitchTheme, "Switch between light and dark"),
+    bind!("f1", "Workspace", OpenHelp, "Help"),
+    // Show/ToggleFilterHeaderAction.cs. The search has Ctrl+F.
+    bind!(
+        "ctrl-shift-f",
+        "Workspace",
+        ToggleFilterBar,
+        "Show or hide the filter bar"
+    ),
 ];
 
-/// Puts them over Glint's; before `glint_kit::actions::init`, which binds what the table holds.
+/// Puts them over Glint's, and names the commands they are for; before `glint_kit::actions::init`, which binds what the
+/// table holds.
 pub(crate) fn set() {
-    glint::set_app_bindings(FILES, &[]);
+    crate::commands::offer();
+    fg_views::keys::init(FILES);
     glint::leave_out(LEFT_OUT);
     glint::offer(&WITHOUT_KEYS);
 }

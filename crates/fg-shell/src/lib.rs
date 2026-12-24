@@ -12,6 +12,7 @@ mod actions;
 mod again;
 mod background;
 mod basket;
+mod commands;
 mod compare;
 mod drives;
 mod events;
@@ -149,6 +150,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     settings_tab::init(cx);
     properties::init(cx);
     drives::init(cx);
+    commands::init(cx);
     file_actions::rows::init(cx);
     git::columns::init();
     look::init(cx);

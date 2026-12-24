@@ -19667,6 +19667,370 @@ msgstr "Die Einstellungen dieses Repositorys führen zu einem anderen Computer o
 msgid "{what}: switching the branch would lose that. Finish or abort it first."
 msgstr "{what}: Ein Branch-Wechsel würde das verwerfen. Beenden Sie es zuerst oder brechen Sie es ab."
 
+#: crates/fg-*
+msgid "Show or hide files that start with a dot"
+msgstr "Dateien mit einem Punkt am Anfang ein- oder ausblenden"
+
+#: crates/fg-*
+msgid "Show or hide file extensions"
+msgstr "Dateiendungen ein- oder ausblenden"
+
+#: crates/fg-*
+msgid "Light theme"
+msgstr "Helles Design"
+
+#: crates/fg-*
+msgid "Dark theme"
+msgstr "Dunkles Design"
+
+#: crates/fg-*
+msgid "Windows' theme"
+msgstr "Design von Windows"
+
+#: crates/fg-*
+msgid "Customize toolbar…"
+msgstr "Werkzeugleiste anpassen…"
+
+#: crates/fg-*
+msgid "Customize toolbar"
+msgstr "Werkzeugleiste anpassen"
+
+#: crates/fg-*
+msgid "Switch between light and dark"
+msgstr "Zwischen hell und dunkel wechseln"
+
+#: crates/fg-*
+msgid "Help"
+msgstr "Hilfe"
+
+#: crates/fg-*
+msgid "Show or hide the filter bar"
+msgstr "Filterleiste ein- oder ausblenden"
+
+#: crates/fg-*
+msgid "Filter bar"
+msgstr "Filterleiste"
+
+#: crates/fg-*
+msgid "{name} ({keys})"
+msgstr "{name} ({keys})"
+
+#: crates/fg-*
+msgid "Filter this folder by name"
+msgstr "Diesen Ordner nach Namen filtern"
+
+#: crates/fg-*
+msgid "Close the filter bar"
+msgstr "Filterleiste schließen"
+
+#: crates/fg-*
+msgid "Keys for “{name}”"
+msgstr "Tasten für „{name}“"
+
+#: crates/fg-*
+msgid "{keys} belongs to Windows."
+msgstr "{keys} gehört Windows."
+
+#: crates/fg-*
+msgid "{keys} does “{what}”, and that can't be changed."
+msgstr "{keys} steht für „{what}“. Das lässt sich nicht ändern."
+
+#: crates/fg-*
+msgid "{keys} types or moves something. Hold Ctrl or Alt as well, or take a function key."
+msgstr "{keys} schreibt oder bewegt etwas. Halten Sie zusätzlich Strg oder Alt gedrückt, oder nehmen Sie eine Funktionstaste."
+
+#: crates/fg-*
+msgid "{keys} does “{what}” until now. Should it do this instead?"
+msgstr "{keys} steht bisher für „{what}“. Soll die Taste stattdessen das hier tun?"
+
+#: crates/fg-*
+msgid "Yes, change it"
+msgstr "Ja, ändern"
+
+#: crates/fg-*
+msgid "Leave it"
+msgstr "So lassen"
+
+#: crates/fg-*
+msgid "It has no key."
+msgstr "Der Befehl hat keine Taste."
+
+#: crates/fg-*
+msgid "Press the keys… (Esc: not now)"
+msgstr "Tasten drücken… (Esc: doch nicht)"
+
+#: crates/fg-*
+msgid "Add a key"
+msgstr "Taste hinzufügen"
+
+#: crates/fg-*
+msgid "Its keys"
+msgstr "Tasten des Befehls"
+
+#: crates/fg-*
+msgid "Change the keys for “{name}”"
+msgstr "Tasten für „{name}“ ändern"
+
+#: crates/fg-*
+msgid "Restore all keys"
+msgstr "Alle Tasten zurücksetzen"
+
+#: crates/fg-*
+msgid "Give every command its first keys back? The ones you chose are gone then."
+msgstr "Sollen alle Befehle wieder ihre ursprünglichen Tasten bekommen? Ihre eigenen gehen dabei verloren."
+
+#: crates/fg-*
+msgid "Line between buttons"
+msgstr "Trennlinie"
+
+#: crates/fg-*
+msgid "{name} (menu)"
+msgstr "{name} (Menü)"
+
+#: crates/fg-*
+msgid "Buttons for: {name}"
+msgstr "Schaltflächen für: {name}"
+
+#: crates/fg-*
+msgid "These are in the toolbar all the time."
+msgstr "Diese Schaltflächen sind immer in der Werkzeugleiste."
+
+#: crates/fg-*
+msgid "These come after the others in the Recycle Bin."
+msgstr "Diese kommen im Papierkorb hinter den anderen dazu."
+
+#: crates/fg-*
+msgid "These come after the others when nothing special is selected."
+msgstr "Diese kommen hinter den anderen dazu, wenn nichts Besonderes ausgewählt ist."
+
+#: crates/fg-*
+msgid "These come after the others when such files are selected."
+msgstr "Diese kommen hinter den anderen dazu, wenn solche Dateien ausgewählt sind."
+
+#: crates/fg-*
+msgid "Add {name}"
+msgstr "{name} hinzufügen"
+
+#: crates/fg-*
+msgid "All commands"
+msgstr "Alle Befehle"
+
+#: crates/fg-*
+msgid "Show the picture of {name}"
+msgstr "Symbol von {name} anzeigen"
+
+#: crates/fg-*
+msgid "Show the name of {name}"
+msgstr "Bezeichnung von {name} anzeigen"
+
+#: crates/fg-*
+msgid "Move {name} up"
+msgstr "{name} nach oben"
+
+#: crates/fg-*
+msgid "Move {name} down"
+msgstr "{name} nach unten"
+
+#: crates/fg-*
+msgid "Nothing yet. Add something from the list beside this."
+msgstr "Noch nichts. Fügen Sie etwas aus der Liste daneben hinzu."
+
+#: crates/fg-*
+msgid "Set as"
+msgstr "Festlegen als"
+
+#: crates/fg-*
+msgid "Scripts"
+msgstr "Skripte"
+
+#: crates/fg-*
+msgid "PowerShell scripts"
+msgstr "PowerShell-Skripte"
+
+#: crates/fg-*
+msgid "Music and videos"
+msgstr "Musik und Videos"
+
+#: crates/fg-*
+msgid "Drivers"
+msgstr "Treiber"
+
+#: crates/fg-*
+msgid "Certificates"
+msgstr "Zertifikate"
+
+#: crates/fg-*
+msgid "Everything else"
+msgstr "Alles andere"
+
+#: crates/fg-*
+msgid "Always there"
+msgstr "Immer sichtbar"
+
+#: crates/fg-*
+msgid "button"
+msgstr "Schaltfläche"
+
+#: crates/fg-*
+msgid "{n} command changed"
+msgstr "{n} Befehl geändert"
+
+#: crates/fg-*
+msgid "{n} commands changed"
+msgstr "{n} Befehle geändert"
+
+#: crates/fg-*
+msgid "{n} button"
+msgstr "{n} Schaltfläche"
+
+#: crates/fg-*
+msgid "{n} buttons"
+msgstr "{n} Schaltflächen"
+
+#: crates/fg-*
+msgid "Delete permanently"
+msgstr "Endgültig löschen"
+
+#: crates/fg-*
+msgid "Compress with a password…"
+msgstr "Mit Passwort komprimieren…"
+
+#: crates/fg-*
+msgid "Compress to a zip file"
+msgstr "Als ZIP-Datei komprimieren"
+
+#: crates/fg-*
+msgid "Compress to a 7z file"
+msgstr "Als 7z-Datei komprimieren"
+
+#: crates/fg-*
+msgid "Set as GFiles' wallpaper"
+msgstr "Als Hintergrundbild von GFiles festlegen"
+
+#: crates/fg-*
+msgid "Sort by name"
+msgstr "Nach Name sortieren"
+
+#: crates/fg-*
+msgid "Sort by date modified"
+msgstr "Nach Änderungsdatum sortieren"
+
+#: crates/fg-*
+msgid "Sort by date created"
+msgstr "Nach Erstelldatum sortieren"
+
+#: crates/fg-*
+msgid "Sort by size"
+msgstr "Nach Größe sortieren"
+
+#: crates/fg-*
+msgid "Sort by type"
+msgstr "Nach Typ sortieren"
+
+#: crates/fg-*
+msgid "Sort by sync status"
+msgstr "Nach Synchronisierungsstatus sortieren"
+
+#: crates/fg-*
+msgid "Sort by label"
+msgstr "Nach Label sortieren"
+
+#: crates/fg-*
+msgid "Sort by path"
+msgstr "Nach Pfad sortieren"
+
+#: crates/fg-*
+msgid "Sort by original folder"
+msgstr "Nach ursprünglichem Ordner sortieren"
+
+#: crates/fg-*
+msgid "Sort by date deleted"
+msgstr "Nach Löschdatum sortieren"
+
+#: crates/fg-*
+msgid "Without groups"
+msgstr "Ohne Gruppen"
+
+#: crates/fg-*
+msgid "Group by name"
+msgstr "Nach Name gruppieren"
+
+#: crates/fg-*
+msgid "Group by date modified"
+msgstr "Nach Änderungsdatum gruppieren"
+
+#: crates/fg-*
+msgid "Group by date created"
+msgstr "Nach Erstelldatum gruppieren"
+
+#: crates/fg-*
+msgid "Group by size"
+msgstr "Nach Größe gruppieren"
+
+#: crates/fg-*
+msgid "Group by type"
+msgstr "Nach Typ gruppieren"
+
+#: crates/fg-*
+msgid "Group by sync status"
+msgstr "Nach Synchronisierungsstatus gruppieren"
+
+#: crates/fg-*
+msgid "Group by label"
+msgstr "Nach Label gruppieren"
+
+#: crates/fg-*
+msgid "Group by folder path"
+msgstr "Nach Ordnerpfad gruppieren"
+
+#: crates/fg-*
+msgid "Group by original folder"
+msgstr "Nach ursprünglichem Ordner gruppieren"
+
+#: crates/fg-*
+msgid "Group by date deleted"
+msgstr "Nach Löschdatum gruppieren"
+
+#: crates/fg-*
+msgid "Group by date deleted, by year"
+msgstr "Nach Löschdatum gruppieren, nach Jahr"
+
+#: crates/fg-*
+msgid "Group by date deleted, by month"
+msgstr "Nach Löschdatum gruppieren, nach Monat"
+
+#: crates/fg-*
+msgid "Group by date deleted, by day"
+msgstr "Nach Löschdatum gruppieren, nach Tag"
+
+#: crates/fg-*
+msgid "Group by date modified, by year"
+msgstr "Nach Änderungsdatum gruppieren, nach Jahr"
+
+#: crates/fg-*
+msgid "Group by date modified, by month"
+msgstr "Nach Änderungsdatum gruppieren, nach Monat"
+
+#: crates/fg-*
+msgid "Group by date modified, by day"
+msgstr "Nach Änderungsdatum gruppieren, nach Tag"
+
+#: crates/fg-*
+msgid "Pin the folder to the sidebar, or unpin it"
+msgstr "Ordner an die Seitenleiste anheften oder davon lösen"
+
+#: crates/fg-*
+msgid "Take the label off"
+msgstr "Label entfernen"
+
+#: crates/fg-*
+msgid "Add to basket"
+msgstr "In den Korb legen"
+
+#: crates/fg-*
+msgid "Hop to something by its letters"
+msgstr "Über Buchstaben zu etwas springen"
+
 #~ msgid "1. Find and replace"
 #~ msgstr "1. Suchen und ersetzen"
 

@@ -6,6 +6,7 @@ use super::{Act, ask_to_delete, check_out, do_it, editors, new_branch, underway}
 use fg_git::{Branch, Repo};
 use fg_theme::{FilesPalette, palette};
 use fg_views::choices::choices;
+use fg_views::hop;
 use fg_views::settings::editor;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -128,6 +129,7 @@ impl GitLine {
     fn button(id: &'static str, sign: IconName, label: SharedString, p: &FilesPalette) -> Stateful<Div> {
         let (hover, held, ring) = (p.subtle_secondary, p.subtle_tertiary, p.accent);
         row_start()
+            .relative()
             .id(id)
             .role(Role::Button)
             .aria_label(label.clone())
@@ -174,9 +176,8 @@ impl GitLine {
                     .child(says),
             )
             .children(running.stops.then(|| {
-                Self::button("fg-git-stop", IconName::X, t!("Cancel"), p)
-                    .on_click(move |_, _, _| stop.stop())
-                    .test_support()
+                let button = Self::button("fg-git-stop", IconName::X, t!("Cancel"), p);
+                hop::pressed(button, t!("Cancel"), move |_, _, _| stop.stop()).test_support()
             }))
             .into_any_element()
     }
@@ -252,9 +253,12 @@ impl Render for GitLine {
                 .as_ref()
                 .map_or(&self.folder, |shown| &shown.look.repo.root)
                 .clone();
-            Self::button("fg-git-editor", IconName::Code, t!("Open in {app}", app = name), &p)
-                .on_click(move |_, window, cx| editors::open(folder.clone(), window, cx))
-                .test_support()
+            let name = t!("Open in {app}", app = name);
+            let button = Self::button("fg-git-editor", IconName::Code, name.clone(), &p);
+            let open = move |_: &ClickEvent, window: &mut Window, cx: &mut App| {
+                editors::open(folder.clone(), window, cx);
+            };
+            hop::pressed(button, name, open).test_support()
         });
         let Some(shown) = shown else {
             let line = line.when(open.is_some(), |line| line.child(Self::divider(&p)));
@@ -283,22 +287,26 @@ impl Render for GitLine {
             || name.clone(),
             |what| t!("{branch} ({what})", branch = name.clone(), what = underway(what)),
         );
-        line.child(
-            Self::button("fg-git-actions", IconName::GitCompareArrows, short, &p)
-                .aria_description(whole.clone())
-                .tooltip(move |window, cx| Tooltip::new(whole.clone()).build(window, cx))
-                .on_click(cx.listener(move |this, event, window, cx| this.open_actions(at_top(event), window, cx)))
-                .test_support(),
-        )
-        .child(Self::divider(&p))
-        .child(
-            Self::button("fg-git-branch", IconName::GitBranch, branch, &p)
-                .aria_description(t!("Manage branches"))
-                .tooltip(|window, cx| Tooltip::new(t!("Manage branches")).build(window, cx))
-                .on_click(cx.listener(move |this, event, window, cx| this.open_branches(at_top(event), window, cx)))
-                .test_support(),
-        )
-        .when(open.is_some(), |line| line.child(Self::divider(&p)))
-        .children(open)
+        let actions = Self::button("fg-git-actions", IconName::GitCompareArrows, short.clone(), &p)
+            .aria_description(whole.clone())
+            .tooltip(move |window, cx| Tooltip::new(whole.clone()).build(window, cx));
+        let actions = hop::pressed(
+            actions,
+            short,
+            cx.listener(move |this, event, window, cx| this.open_actions(at_top(event), window, cx)),
+        );
+        let branches = Self::button("fg-git-branch", IconName::GitBranch, branch.clone(), &p)
+            .aria_description(t!("Manage branches"))
+            .tooltip(|window, cx| Tooltip::new(t!("Manage branches")).build(window, cx));
+        let branches = hop::pressed(
+            branches,
+            branch,
+            cx.listener(move |this, event, window, cx| this.open_branches(at_top(event), window, cx)),
+        );
+        line.child(actions.test_support())
+            .child(Self::divider(&p))
+            .child(branches.test_support())
+            .when(open.is_some(), |line| line.child(Self::divider(&p)))
+            .children(open)
     }
 }

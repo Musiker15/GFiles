@@ -8,6 +8,7 @@ mod tags;
 
 use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held};
+use crate::hop;
 use crate::place;
 use crate::sidebar::{asks_for_menu, id_of, width as sidebar_width};
 use crate::sources::{Marked, PcSources, Sources};
@@ -304,7 +305,8 @@ impl HomePage {
         // Where the tile was drawn, for the menu that the keyboard opens.
         let place = Rc::new(Cell::new(Bounds::default()));
         let drawn = place.clone();
-        div()
+        let letters = name.clone();
+        let tile = div()
             .id(id_of("fg-home-tile", &key))
             .role(Role::Button)
             .aria_label(name)
@@ -333,7 +335,6 @@ impl HomePage {
                     .absolute()
                     .size_full(),
             )
-            .on_click(move |_, _, cx| Self::go(&location, cx))
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |_, event: &MouseDownEvent, _, cx| {
@@ -350,7 +351,8 @@ impl HomePage {
             }))
             .on_mouse_up(MouseButton::Middle, move |_, _, cx| {
                 explorer::explorer(cx).update(cx, |e, cx| e.open_in_new_tab(aside.clone(), cx));
-            })
+            });
+        hop::pressed(tile, letters, move |_, _, cx| Self::go(&location, cx))
     }
 
     /// As many columns as cards of the width `least` fit, six at most, stretched over the page.
@@ -501,32 +503,36 @@ impl HomePage {
             .test_support()
             .gap(px(4.))
             .child(
-                row_start()
-                    .id(id_of("fg-home-title", part.key()))
-                    .role(Role::Button)
-                    .aria_label(part.title())
-                    .aria_expanded(open)
-                    .tab_index(0)
-                    .test_support()
-                    .h(TITLE)
-                    .gap(px(4.))
-                    .rounded(RADIUS)
-                    .hover(move |style| style.bg(hover))
-                    .focus_visible(move |style| style.bg(hover))
-                    .child(
-                        row()
-                            .size(TITLE)
-                            .justify_center()
-                            .child(icon(sign).size(CHEVRON).text_color(p.text_secondary)),
-                    )
-                    .child(
-                        div()
-                            .text_size(SMALL)
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .text_color(p.text_secondary)
-                            .child(part.title()),
-                    )
-                    .on_click(move |_, _, cx| part.turn(cx)),
+                hop::pressed(
+                    row_start()
+                        .relative()
+                        .id(id_of("fg-home-title", part.key()))
+                        .role(Role::Button)
+                        .aria_label(part.title())
+                        .aria_expanded(open)
+                        .tab_index(0)
+                        .h(TITLE)
+                        .gap(px(4.))
+                        .rounded(RADIUS)
+                        .hover(move |style| style.bg(hover))
+                        .focus_visible(move |style| style.bg(hover))
+                        .child(
+                            row()
+                                .size(TITLE)
+                                .justify_center()
+                                .child(icon(sign).size(CHEVRON).text_color(p.text_secondary)),
+                        )
+                        .child(
+                            div()
+                                .text_size(SMALL)
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(p.text_secondary)
+                                .child(part.title()),
+                        ),
+                    part.title(),
+                    move |_, _, cx| part.turn(cx),
+                )
+                .test_support(),
             )
             .when(open, |part| part.child(contents))
             .into_any_element()

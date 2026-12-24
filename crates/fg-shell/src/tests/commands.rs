@@ -179,15 +179,7 @@ fn hop_mode_reaches_the_tabs_the_sidebar_and_the_files(cx: &mut TestAppContext) 
     let mut visual = open(cx, &disk(), "C:\\x");
     act(&mut visual, |e, cx| e.new_tab(None, cx));
     press(&mut visual, "ctrl-tab");
-    press(&mut visual, "alt-j");
-    // The frame after the first has the targets, which the app freezes before the next one.
-    let hop = WINDOW.with_borrow(|files| files.as_ref().and_then(WeakEntity::upgrade));
-    visual.update(|window, cx| {
-        let hop = hop.expect("the window is open").read(cx).hop.clone();
-        hop.update(cx, |hop, cx| hop.freeze(window, cx));
-        window.render_frame(cx);
-    });
-    let offered = hop::offered(&mut visual);
+    let offered = letters(&mut visual);
     let hint = |kind: hop::Kind, name: &str| {
         let found = offered.iter().find(|(_, is, called)| *is == kind && called == name);
         found.unwrap_or_else(|| panic!("{name} in {offered:?}")).0.clone()
@@ -195,10 +187,68 @@ fn hop_mode_reaches_the_tabs_the_sidebar_and_the_files(cx: &mut TestAppContext) 
     hint(hop::Kind::Row, "alpha.txt");
     hint(hop::Kind::Tab, "x");
     let home = hint(hop::Kind::Place, "Home page");
-    for letter in home.chars() {
-        press(&mut visual, &letter.to_string());
-    }
+    type_letters(&mut visual, &home);
     assert!(testing::has_id(&mut visual, "fg-home"), "its letters press it");
+}
+
+/// Turns hop mode on, and says what it offers.
+fn letters(visual: &mut VisualTestContext) -> Vec<(String, hop::Kind, String)> {
+    press(visual, "alt-j");
+    // The frame after the first has the targets, which the app freezes before the next one.
+    let hop = WINDOW.with_borrow(|files| files.as_ref().and_then(WeakEntity::upgrade));
+    visual.update(|window, cx| {
+        let hop = hop.expect("the window is open").read(cx).hop.clone();
+        hop.update(cx, |hop, cx| hop.freeze(window, cx));
+        window.render_frame(cx);
+    });
+    hop::offered(visual)
+}
+
+fn type_letters(visual: &mut VisualTestContext, letters: &str) {
+    for letter in letters.chars() {
+        press(visual, &letter.to_string());
+    }
+    frame(visual);
+}
+
+#[gpui_kit::test]
+fn hop_mode_presses_the_buttons_of_the_bars_and_the_tiles_of_the_home_page(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let hint = |offered: &[(String, hop::Kind, String)], name: &str| {
+        let mut buttons = offered.iter().filter(|(_, kind, _)| *kind == hop::Kind::Button);
+        buttons
+            .find(|(_, _, called)| called == name)
+            .map(|(hint, ..)| hint.clone())
+    };
+    let offered = letters(&mut visual);
+    assert_eq!(hint(&offered, "Cut"), None, "it can't be used");
+    let layout = hint(&offered, "Layout: Adaptive").unwrap_or_else(|| panic!("the layout in {offered:?}"));
+    type_letters(&mut visual, &layout);
+    assert!(testing::has_id(&mut visual, "fg-layout-menu"));
+    press(&mut visual, "escape");
+    let offered = letters(&mut visual);
+    let new = hint(&offered, "New").expect("the button for something new");
+    type_letters(&mut visual, &new);
+    assert!(testing::has(&mut visual, "New folder"), "its menu");
+    press(&mut visual, "escape");
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse(""), NavOptions::default(), cx);
+    });
+    opened(&mut visual);
+    let open = |visual: &mut VisualTestContext| {
+        let title = testing::by_id(visual, fg_views::sidebar::id_of("fg-home-title", "tags"));
+        title.expanded()
+    };
+    let was = open(&mut visual);
+    let offered = letters(&mut visual);
+    let part = hint(&offered, "Tags").expect("the title of a part");
+    type_letters(&mut visual, &part);
+    assert_eq!(
+        open(&mut visual),
+        was.map(|open| !open),
+        "pressed, it folds its part or opens it"
+    );
 }
 
 #[gpui_kit::test]

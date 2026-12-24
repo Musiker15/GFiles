@@ -60,7 +60,7 @@ fn place_menu(visual: &mut VisualTestContext, path: &str) {
 /// Whether the menu of the place at `path` has a row to format it, and one to clean it up.
 fn offered(visual: &mut VisualTestContext, path: &str) -> [bool; 2] {
     place_menu(visual, path);
-    assert!(testing::has(visual, "Properties"), "{path} has a menu");
+    assert!(testing::has(visual, "Open in new tab"), "{path} has a menu");
     let rows = [FORMAT, CLEAN].map(|row| testing::has(visual, row));
     press(visual, "escape");
     rows

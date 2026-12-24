@@ -1,6 +1,9 @@
-//! Every command with its keys, to look one up. The keys can't be changed here yet.
+//! Every command with its keys, to look one up and to change them.
 
 use super::SettingsTab;
+use crate::choices::{self, choices};
+use crate::commands;
+use crate::keys;
 use crate::properties::parts::card;
 use crate::sidebar::id_of;
 use fg_theme::{FilesPalette, palette};
@@ -10,8 +13,14 @@ use glint_kit::kit::prelude::*;
 use glint_kit::theme::{size, tokens};
 use glint_kit::{actions, i18n, t};
 use glint_views::components::settings::widgets;
+use glint_views::dialogs;
 use glint_views::dialogs::shortcuts::{Row, combination, sheet};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
+
+/// The names of all commands whose keys can be changed, by what the sheet calls them.
+fn changeable(chosen: &keys::Chosen) -> HashMap<&'static str, keys::Line> {
+    keys::lines(chosen).into_iter().map(|line| (line.what, line)).collect()
+}
 
 /// The commands that all of `typed` is about, in groups: those with keys as the sheet of keys has them, then the others.
 fn groups(typed: &str, cx: &App) -> Vec<(SharedString, Vec<Row>)> {
@@ -25,11 +34,16 @@ fn groups(typed: &str, cx: &App) -> Vec<(SharedString, Vec<Row>)> {
     let with_keys = sheet(quick.as_deref())
         .into_iter()
         .map(|(group, rows)| (group.title(), rows));
-    let others = actions::offered()
-        .iter()
+    // Those that are only in the menus, and those someone took the last key from.
+    let more = commands::all().iter().map(|command| command.what);
+    let mut others: Vec<&'static str> = actions::offered().iter().map(|(_, what)| *what).chain(more).collect();
+    let mut told = HashSet::new();
+    others.retain(|what| told.insert(*what));
+    let others = others
+        .into_iter()
         // Some have a key under another name.
-        .filter(|(_, what)| !kept.contains(what))
-        .map(|&(_, what)| Row { keys: Vec::new(), what });
+        .filter(|what| !kept.contains(what))
+        .map(|what| Row { keys: Vec::new(), what });
     with_keys
         .chain([(t!("Without a key"), others.collect())])
         .map(|(title, mut rows)| {
@@ -40,7 +54,7 @@ fn groups(typed: &str, cx: &App) -> Vec<(SharedString, Vec<Row>)> {
         .collect()
 }
 
-fn line(row: &Row, p: &FilesPalette, cx: &App) -> AnyElement {
+fn line(row: &Row, own: Option<&keys::Line>, p: &FilesPalette, cx: &App) -> AnyElement {
     let what = i18n::translate(row.what);
     let keys = i18n::join(&row.keys, i18n::Separator::Slash);
     let said = if keys.is_empty() {
@@ -70,7 +84,35 @@ fn line(row: &Row, p: &FilesPalette, cx: &App) -> AnyElement {
                 .gap(px(8.))
                 .children(caps),
         )
+        .children(own.map(|own| {
+            let (id, what) = (own.id.clone(), own.what);
+            let says = t!("Change the keys for “{name}”", name = i18n::translate(row.what));
+            Button::new(id_of("fg-command-keys", &own.id))
+                .ghost()
+                .small()
+                .icon(IconName::PenLine)
+                .selected(own.changed)
+                .accessibility_label(says.clone())
+                .tooltip(says)
+                .on_click(move |_, window, cx| {
+                    keys::open(id.clone(), what, window, cx);
+                })
+        }))
+        // Where there is no button the keys end at the same place.
+        .when(own.is_none(), |line| line.pr(px(16. + 24. + 16.)))
         .into_any_element()
+}
+
+fn ask_to_reset(window: &mut Window, cx: &mut App) {
+    dialogs::confirm(
+        window,
+        cx,
+        t!("Restore all keys"),
+        t!("Give every command its first keys back? The ones you chose are gone then."),
+        t!("Restore"),
+        dialogs::Question::Plain,
+        |_, cx| choices::change(cx, |choices| choices.keys.clear()),
+    );
 }
 
 impl SettingsTab {
@@ -79,6 +121,8 @@ impl SettingsTab {
         let p = palette(cx);
         let typed = self.commands.read(cx).value();
         let groups = groups(&typed, cx);
+        let chosen = &choices(cx).keys;
+        let own = changeable(chosen);
         let nothing = groups.is_empty().then(|| {
             let words = t!("No command has “{words}” in it", words = typed.trim());
             div()
@@ -105,7 +149,7 @@ impl SettingsTab {
                 .child(
                     card(&p)
                         .overflow_hidden()
-                        .children(rows.iter().map(|row| line(row, &p, cx))),
+                        .children(rows.iter().map(|row| line(row, own.get(row.what), &p, cx))),
                 )
         });
         col()
@@ -117,6 +161,24 @@ impl SettingsTab {
             .flex_none()
             .pt(px(12.))
             .child(widgets::title_row(t!("Commands"), None, None, tokens(cx)))
+            .child(
+                row_start()
+                    .gap(px(8.))
+                    .pb(px(8.))
+                    .child(
+                        widgets::button(
+                            "fg-commands-toolbar",
+                            t!("Customize toolbar…"),
+                            Some(IconName::SlidersHorizontal),
+                        )
+                        .on_click(|_, window, cx| crate::toolbar::customize(window, cx)),
+                    )
+                    .child(
+                        widgets::button("fg-commands-reset", t!("Restore all keys"), Some(IconName::RotateCcw))
+                            .disabled(chosen.is_empty())
+                            .on_click(|_, window, cx| ask_to_reset(window, cx)),
+                    ),
+            )
             .child(
                 Input::new(&self.commands)
                     .cleanable(true)

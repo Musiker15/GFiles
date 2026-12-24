@@ -1,17 +1,22 @@
-//! Files' command bar: the card over the page with what can be done to the folder and to what is selected in it. A
-//! button sends Glint's own action to what has the keyboard, as its key would, and is greyed out by Glint's rules.
+//! Files' command bar: the card over the page with what can be done to the folder and to what is selected in it. Which
+//! buttons it has is up to the person ([`crate::toolbar`]). A button sends its command's action to what has the keyboard,
+//! as its key would, and is greyed out while that can do nothing.
 //! Measures are Files v4.4's (`UserControls/Toolbar.xaml:57-91`) and `WinUI`'s command bar.
 
+use crate::commands::{self, Command};
+use crate::hop;
 use crate::layout_menu::{LayoutChoice, LayoutMenu};
 use crate::sort_menu::{self, Pick};
+use crate::toolbar::{self, Group, NEW};
+use fg_import::Stands;
 use fg_theme::palette;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, i18n, t};
 use glint_views::components::arrange::Arranged;
-use glint_views::components::command_bar::{Facts, keyed};
+use glint_views::components::command_bar::{Facts, keyed, keys_of};
 use glint_views::components::disk_usage;
-use glint_views::components::menus::{Entry, MenuViewEvent, Node, OpenMenu, Opens};
+use glint_views::components::menus::{self, Entry, MenuEvent, MenuViewEvent, Node, OpenMenu, Opens, Run};
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::rc::Rc;
@@ -28,7 +33,7 @@ const NARROW: Pixels = px(40.);
 const WIDE: Pixels = px(46.);
 /// The card's own padding, on each side.
 const PAD: Pixels = px(6.);
-/// The line after New folder, with the room beside it.
+/// A line between two buttons, with the room beside it.
 const LINE: Pixels = px(1.);
 const LINE_ROOM: Pixels = px(4.);
 /// The card's corners (`Toolbar.xaml:57-63`).
@@ -42,10 +47,10 @@ const SAME_PRESS: Duration = Duration::from_millis(300);
 pub struct FilesCommandBar {
     open: Option<Flyout>,
     /// Where the buttons that open something were drawn.
-    anchors: Rc<RefCell<HashMap<&'static str, Bounds<Pixels>>>>,
+    anchors: Rc<RefCell<HashMap<SharedString, Bounds<Pixels>>>>,
     /// The button whose menu a press outside it closed, and when.
-    dismissed: Option<(&'static str, Instant)>,
-    /// How many of the commands had no room, when last drawn.
+    dismissed: Option<(SharedString, Instant)>,
+    /// The first of the pieces that had no room when last drawn, by its place among them.
     folded: Rc<Cell<usize>>,
     /// The window has room for the info pane.
     info_fits: bool,
@@ -54,7 +59,7 @@ pub struct FilesCommandBar {
 
 /// What a button of the bar has open under it.
 enum Flyout {
-    Menu(&'static str, OpenMenu),
+    Menu(SharedString, OpenMenu),
     Layout {
         menu: Entity<LayoutMenu>,
         at: Point<Pixels>,
@@ -64,33 +69,155 @@ enum Flyout {
     },
 }
 
-/// A command that had no room, chosen from the menu they are in: its place among [`FilesCommandBar::commands`].
+/// A command chosen from a menu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Folded(usize);
+struct Chosen(&'static str);
 
-/// One button: its sign, its name, the key it stands for, and whether it can be used now.
-struct Command {
-    id: &'static str,
-    sign: IconName,
-    /// The name with the key in it, for the tooltip.
-    tip: SharedString,
-    label: SharedString,
-    action: Box<dyn Action>,
-    enabled: bool,
+/// Something in the bar's first part.
+enum Piece {
+    Line,
+    Tool(Tool),
 }
 
-impl Command {
-    fn button(self) -> Button {
-        let action = self.action;
-        Button::new(self.id)
-            .ghost()
-            .h(BUTTON)
-            .icon(icon(self.sign).size(SIGN))
-            .accessibility_label(self.label)
-            .tooltip(self.tip)
-            .disabled(!self.enabled)
-            .on_click(move |_, window, cx| window.dispatch_action(action.boxed_clone(), cx))
+/// What a button of it does.
+#[derive(Clone, Copy)]
+enum Does {
+    Command(&'static Command),
+    /// Opens a menu with these.
+    Group(&'static Group),
+}
+
+/// One button: its sign, its name, and whether it can be used now.
+struct Tool {
+    id: SharedString,
+    sign: IconName,
+    label: SharedString,
+    does: Does,
+    /// Of a group, for each of its commands.
+    can: Vec<bool>,
+    /// Whether its picture is there, and its name.
+    icon: bool,
+    text: bool,
+}
+
+impl Tool {
+    fn enabled(&self) -> bool {
+        self.can.contains(&true)
     }
+
+    /// The name with the key in it.
+    fn tip(&self) -> SharedString {
+        let keys = match self.does {
+            Does::Command(command) => keys_of(&*(command.action)()),
+            Does::Group(_) => None,
+        };
+        keys.map_or_else(
+            || self.label.clone(),
+            |keys| t!("{name} ({keys})", name = self.label, keys = keys),
+        )
+    }
+
+    /// As a row of a menu: itself, or the menu it opens.
+    fn row(self, cx: &mut App) -> Node {
+        match self.does {
+            Does::Command(command) => {
+                let mut row = Entry::pick(self.label.clone(), self.sign, Chosen(command.code));
+                row.hint = keys_of(&*(command.action)()).map(SharedString::from);
+                row.disabled(!self.enabled()).node()
+            }
+            Does::Group(group) => {
+                let rows = group_rows(group, &self.can, cx).into_iter().map(Some).collect();
+                Node::menu(self.label, self.sign, rows)
+            }
+        }
+    }
+}
+
+/// The rows of the menu of `group`, with the kinds of files Windows can make after the new things.
+fn group_rows(group: &Group, can: &[bool], cx: &mut App) -> Vec<Node> {
+    let commands = group.commands();
+    let mut rows: Vec<Node> = commands
+        .zip(can)
+        .map(|(command, can)| {
+            let mut row = Entry::pick(i18n::translate(command.what), command.sign, Chosen(command.code));
+            row.hint = keys_of(&*(command.action)()).map(SharedString::from);
+            row.disabled(!can).node()
+        })
+        .collect();
+    if group.name == NEW && can.contains(&true) {
+        let kinds = explorer::explorer(cx).update(cx, explorer::Explorer::new_kinds);
+        // A text file is among the commands already.
+        let mut kinds = kinds
+            .iter()
+            .filter(|kind| !kind.ext.eq_ignore_ascii_case(".txt"))
+            .peekable();
+        if kinds.peek().is_some() {
+            rows.push(Node::Separator);
+        }
+        rows.extend(kinds.map(|kind| {
+            let ext = kind.ext.clone();
+            Entry::ask(
+                kind.name.clone().into(),
+                IconName::FilePlus,
+                MenuEvent::NewOfKind { ext },
+            )
+            .node()
+        }));
+    }
+    rows
+}
+
+/// What the bar has now, in order: what is always there, and what suits the selection. No line is at an end or beside
+/// another one. A command that this version doesn't know is passed over.
+fn pieces(cx: &App) -> Vec<Piece> {
+    let items = toolbar::shown(cx);
+    let commands_of = |stands: &Stands| -> Vec<&'static Command> {
+        match stands {
+            Stands::Command(code) => commands::of(code).into_iter().collect(),
+            Stands::Group(name) => toolbar::group(name)
+                .map(|group| group.commands().collect())
+                .unwrap_or_default(),
+            Stands::Line => Vec::new(),
+        }
+    };
+    let all: Vec<_> = items.iter().map(|item| commands_of(&item.stands)).collect();
+    let mut can = commands::can(&all.concat(), cx).into_iter();
+    let mut pieces = Vec::new();
+    for (item, commands) in items.iter().zip(all) {
+        let can: Vec<bool> = can.by_ref().take(commands.len()).collect();
+        let (does, name, sign, what) = match (&item.stands, commands.as_slice()) {
+            (Stands::Line, _) => {
+                pieces.push(Piece::Line);
+                continue;
+            }
+            (Stands::Command(_), [command]) => (Does::Command(command), command.code, command.sign, command.what),
+            (Stands::Group(name), [_, ..]) => match toolbar::group(name) {
+                Some(group) => (Does::Group(group), group.name, group.sign, group.what),
+                None => continue,
+            },
+            _ => continue,
+        };
+        pieces.push(Piece::Tool(Tool {
+            id: format!("fg-tool-{name}").into(),
+            sign,
+            label: i18n::translate(what),
+            does,
+            can,
+            icon: item.icon,
+            text: item.label,
+        }));
+    }
+    let mut line_before = true;
+    pieces.retain(|piece| {
+        let line = matches!(piece, Piece::Line);
+        let stays = !(line && line_before);
+        line_before = line;
+        stays
+    });
+    if matches!(pieces.last(), Some(Piece::Line)) {
+        pieces.pop();
+    }
+    pieces
 }
 
 impl FilesCommandBar {
@@ -107,6 +234,7 @@ impl FilesCommandBar {
                 cx.observe(&explorer, |_, _, cx| cx.notify()),
                 cx.observe(&usage, |_, _, cx| cx.notify()),
                 cx.observe_global::<glint_explorer::state::UiState>(|_, cx| cx.notify()),
+                cx.observe_global::<crate::choices::Chosen>(|_, cx| cx.notify()),
             ],
         }
     }
@@ -125,63 +253,6 @@ impl FilesCommandBar {
         let settings = glint_explorer::state::settings(cx);
         Facts::read(explorer::explorer(cx).read(cx), mapped, settings)
     }
-
-    /// The commands at the start, in Files' order.
-    fn commands(facts: &Facts) -> [Command; 6] {
-        let some = facts.selected > 0;
-        let writable = !facts.access.read_only;
-        [
-            Command {
-                id: "fg-new-folder",
-                sign: IconName::FolderPlus,
-                tip: keyed("New folder ({0})", &[&actions::NewFolder]),
-                label: t!("New folder"),
-                action: Box::new(actions::NewFolder),
-                enabled: facts.can_make() && writable,
-            },
-            Command {
-                id: "fg-cut",
-                sign: IconName::Scissors,
-                tip: keyed("Cut ({0})", &[&actions::Cut]),
-                label: t!("Cut"),
-                action: Box::new(actions::Cut),
-                enabled: some && writable,
-            },
-            Command {
-                id: "fg-copy",
-                sign: IconName::Copy,
-                tip: keyed("Copy ({0})", &[&actions::Copy]),
-                label: t!("Copy"),
-                action: Box::new(actions::Copy),
-                enabled: some,
-            },
-            Command {
-                id: "fg-paste",
-                sign: IconName::ClipboardPaste,
-                tip: keyed("Paste ({0})", &[&actions::Paste]),
-                label: t!("Paste"),
-                action: Box::new(actions::Paste),
-                enabled: facts.can_make() && writable,
-            },
-            Command {
-                id: "fg-rename",
-                sign: IconName::PenLine,
-                tip: keyed("Rename ({0})", &[&actions::Rename]),
-                label: t!("Rename"),
-                action: Box::new(actions::Rename),
-                enabled: some && writable,
-            },
-            Command {
-                id: "fg-delete",
-                sign: IconName::Trash,
-                tip: keyed("Delete ({0})", &[&actions::Delete]),
-                label: t!("Delete"),
-                action: Box::new(actions::Delete),
-                // In the Recycle Bin, read-only otherwise, Delete is for good, and allowed.
-                enabled: some && (writable || facts.access.bin),
-            },
-        ]
-    }
 }
 
 /// The buttons at the end.
@@ -189,13 +260,14 @@ impl FilesCommandBar {
     /// Shows `rows` under the button `by`, or nothing when the press closed that button's menu.
     fn show_menu(
         &mut self,
-        by: &'static str,
+        by: impl Into<SharedString>,
         rows: Vec<Node>,
         name: SharedString,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
-        let Some(at) = self.anchor(by, cx) else { return };
+        let by = by.into();
+        let Some(at) = self.anchor(&by, cx) else { return };
         let menu = OpenMenu::open(rows, name, at, Opens::Down, window, cx, Self::heard);
         self.open = Some(Flyout::Menu(by, menu));
         cx.notify();
@@ -219,7 +291,7 @@ impl FilesCommandBar {
     }
 
     /// Under the button `by`, at its start. None when the press that is this click closed what was open there.
-    fn anchor(&mut self, by: &'static str, cx: &App) -> Option<Point<Pixels>> {
+    fn anchor(&mut self, by: &str, cx: &App) -> Option<Point<Pixels>> {
         let now = cx.background_executor().now();
         if self
             .dismissed
@@ -234,11 +306,11 @@ impl FilesCommandBar {
     }
 
     /// Takes away what the button `by` opened. A press on that button is the one that closed it.
-    fn close(&mut self, by: &'static str, window: &mut Window, cx: &mut Context<Self>) {
+    fn close(&mut self, by: &str, window: &mut Window, cx: &mut Context<Self>) {
         let under = self.anchors.borrow().get(by).copied();
         let pressed =
             !window.last_input_was_keyboard() && under.is_some_and(|button| button.contains(&window.mouse_position()));
-        self.dismissed = pressed.then(|| (by, cx.background_executor().now()));
+        self.dismissed = pressed.then(|| (by.to_owned().into(), cx.background_executor().now()));
         if let Some(Flyout::Layout { menu, back, .. }) = self.open.take()
             && menu.focus_handle(cx).contains_focused(window, cx)
             && let Some(back) = back
@@ -250,43 +322,89 @@ impl FilesCommandBar {
 
     fn heard(&mut self, event: MenuViewEvent, window: &mut Window, cx: &mut Context<Self>) {
         let Some(Flyout::Menu(by, _)) = &self.open else { return };
-        let by = *by;
+        let by = by.clone();
         let MenuViewEvent::Chose(run) = event else {
-            return self.close(by, window, cx);
+            return self.close(&by, window, cx);
         };
         self.open = None;
         cx.notify();
         if let Some(pick) = run.picked::<Pick>() {
             pick.run(cx);
-        } else if let Some(Folded(index)) = run.picked::<Folded>()
-            && let Some(command) = Self::commands(&Self::facts(cx)).into_iter().nth(*index)
-        {
-            window.dispatch_action(command.action, cx);
+        } else if let Some(command) = run.picked::<Chosen>().and_then(|chosen| commands::of(chosen.0)) {
+            window.dispatch_action((command.action)(), cx);
+        } else if let Run::Ask(event) = run {
+            menus::run(event, cx);
         }
     }
 
     fn show_folded(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let commands = Self::commands(&Self::facts(cx));
-        let shown = commands.len() - self.folded.get();
-        let rows = commands.into_iter().enumerate().skip(shown).map(|(index, command)| {
-            Entry::pick(command.label, command.sign, Folded(index))
-                .disabled(!command.enabled)
-                .node()
+        let folded = pieces(cx)
+            .into_iter()
+            .skip(self.folded.get())
+            .skip_while(|piece| matches!(piece, Piece::Line));
+        let rows = folded.map(|piece| match piece {
+            Piece::Line => Node::Separator,
+            Piece::Tool(tool) => tool.row(cx),
         });
-        self.show_menu("fg-more", rows.collect(), t!("More"), window, cx);
+        let rows = rows.collect();
+        self.show_menu("fg-more", rows, t!("More"), window, cx);
     }
 
-    /// A button that opens something, and tells where it is.
-    fn opener(&self, id: &'static str, sign: IconName, name: SharedString) -> (Button, impl IntoElement + use<>) {
+    /// Tells where the button `id` is drawn.
+    fn probe(&self, id: SharedString) -> impl IntoElement + use<> {
         let anchors = self.anchors.clone();
-        let probe = canvas(
+        canvas(
             move |bounds, _, _| {
                 anchors.borrow_mut().insert(id, bounds);
             },
             |_, (), _, _| {},
         )
         .absolute()
-        .inset_0();
+        .inset_0()
+    }
+
+    /// The button of `tool`, with its name beside the picture if there is room for names.
+    fn tool(&self, tool: &Tool, names: bool, cx: &mut Context<Self>) -> AnyElement {
+        let text = tool.text && (names || !tool.icon);
+        let opens = matches!(tool.does, Does::Group(_));
+        let button = Button::new(tool.id.clone())
+            .ghost()
+            .h(BUTTON)
+            .accessibility_label(tool.label.clone())
+            .tooltip(tool.tip())
+            .when(!text, |button| button.w(if opens { WIDE } else { NARROW }))
+            .child(
+                row_start()
+                    .items_center()
+                    .gap(px(6.))
+                    .children(tool.icon.then(|| icon(tool.sign).size(SIGN)))
+                    .children(text.then(|| div().flex_none().child(tool.label.clone())))
+                    .children(opens.then(|| icon(IconName::ChevronDown).size(px(10.)).opacity(0.6))),
+            );
+        let id = tool.id.clone();
+        match tool.does {
+            Does::Command(command) => hop::button(button, tool.label.clone(), tool.enabled(), move |_, window, cx| {
+                window.dispatch_action((command.action)(), cx);
+            })
+            .into_any_element(),
+            Does::Group(group) => {
+                let probe = self.probe(id.clone());
+                let show = cx.listener(move |this, _, window, cx| {
+                    let commands: Vec<_> = group.commands().collect();
+                    let can = commands::can(&commands, cx);
+                    let rows = group_rows(group, &can, cx);
+                    this.show_menu(id.clone(), rows, i18n::translate(group.what), window, cx);
+                });
+                hop::button(button, tool.label.clone(), tool.enabled(), show)
+                    .child(probe)
+                    .into_any_element()
+            }
+        }
+    }
+
+    /// A button that opens something, and tells where it is.
+    fn opener(&self, id: &'static str, sign: IconName, name: SharedString) -> (Button, impl IntoElement + use<>) {
+        let probe = self.probe(id.into());
         let button = Button::new(id)
             .ghost()
             .h(BUTTON)
@@ -305,41 +423,31 @@ impl FilesCommandBar {
 
     /// Selection, sorting and grouping, layout, info pane (`Toolbar.xaml:109-790`).
     fn end_buttons(&self, facts: &Facts, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let held = |(button, probe): (Button, _)| div().relative().flex_none().child(button).child(probe);
-        let (selection, at) = self.opener(
-            "fg-selection",
-            IconName::SquareDashedMousePointer,
-            t!("Selection options"),
-        );
-        let selection = selection
-            .disabled(!facts.can_view())
-            .on_click(cx.listener(|this, _, window, cx| {
-                let rows = sort_menu::selection_rows(Self::facts(cx).selected > 0);
-                this.show_menu("fg-selection", rows, t!("Selection options"), window, cx);
-            }));
-        let selection = held((selection, at));
-        let held = |(button, probe): (Button, _)| div().relative().flex_none().child(button).child(probe);
-        let (sort, at) = self.opener("fg-sort", IconName::ArrowUpDown, t!("Sort and group"));
-        let sort = sort
-            .disabled(!facts.can_view())
-            .on_click(cx.listener(|this, _, window, cx| {
-                let shown = explorer::explorer(cx)
-                    .read(cx)
-                    .active_tab()
-                    .and_then(|tab| Arranged::of(tab, cx));
-                if let Some(arranged) = shown {
-                    let rows = sort_menu::sort_rows(&arranged);
-                    this.show_menu("fg-sort", rows, t!("Sort and group"), window, cx);
-                }
-            }));
-        let sort = held((sort, at));
-        let held = |(button, probe): (Button, _)| div().relative().flex_none().child(button).child(probe);
+        let view = facts.can_view();
+        let (name, sorts) = (t!("Selection options"), t!("Sort and group"));
+        let (selection, at) = self.opener("fg-selection", IconName::SquareDashedMousePointer, name.clone());
+        let show = cx.listener(|this, _, window, cx| {
+            let rows = sort_menu::selection_rows(Self::facts(cx).selected > 0);
+            this.show_menu("fg-selection", rows, t!("Selection options"), window, cx);
+        });
+        let selection = hop::button(selection, name, view, show).child(at);
+        let (sort, at) = self.opener("fg-sort", IconName::ArrowUpDown, sorts.clone());
+        let show = cx.listener(|this, _, window, cx| {
+            let shown = explorer::explorer(cx)
+                .read(cx)
+                .active_tab()
+                .and_then(|tab| Arranged::of(tab, cx));
+            if let Some(arranged) = shown {
+                let rows = sort_menu::sort_rows(&arranged);
+                this.show_menu("fg-sort", rows, t!("Sort and group"), window, cx);
+            }
+        });
+        let sort = hop::button(sort, sorts, view, show).child(at);
         let now = LayoutChoice::of(cx);
-        let (layout, at) = self.opener("fg-layout", now.sign(), t!("Layout: {name}", name = now.name()));
-        let layout = layout
-            .disabled(!facts.can_view())
-            .on_click(cx.listener(|this, _, window, cx| this.show_layout(window, cx)));
-        let layout = held((layout, at));
+        let name = t!("Layout: {name}", name = now.name());
+        let (layout, at) = self.opener("fg-layout", now.sign(), name.clone());
+        let show = cx.listener(|this, _, window, cx| this.show_layout(window, cx));
+        let layout = hop::button(layout, name, view, show).child(at);
         let info = Button::new("fg-info-pane")
             .ghost()
             .h(BUTTON)
@@ -348,8 +456,10 @@ impl FilesCommandBar {
             .toggled(facts.show_preview)
             .selected(facts.show_preview)
             .accessibility_label(t!("Info pane"))
-            .tooltip(keyed("Info pane ({0})", &[&actions::TogglePreview]))
-            .on_click(|_, window, cx| window.dispatch_action(Box::new(actions::TogglePreview), cx));
+            .tooltip(keyed("Info pane ({0})", &[&actions::TogglePreview]));
+        let info = hop::button(info, t!("Info pane"), true, |_, window, cx| {
+            window.dispatch_action(Box::new(actions::TogglePreview), cx);
+        });
         row_start()
             .flex_none()
             .gap(BUTTON_GAP)
@@ -357,60 +467,55 @@ impl FilesCommandBar {
             .when(self.info_fits, |row| row.child(info))
     }
 
-    /// The bar's contents in `room`: the buttons at the end always, and of the commands as many as there is room for,
-    /// the others in a menu, as `WinUI`'s command bar does it.
+    /// The bar's contents in `room`: the buttons at the end always, and of the others as many as there is room for, the
+    /// rest in a menu, as `WinUI`'s command bar does it. The names go before a button does.
     fn contents(&mut self, room: Pixels, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         let facts = Self::facts(cx);
         let ends = WIDE * 3. + NARROW + BUTTON_GAP * 3.;
         let room = room - PAD * 2. - ends - BUTTON_GAP;
-        let commands = Self::commands(&facts);
-        let all = commands.len();
-        let named = || {
-            Self::commands(&facts).into_iter().next().map(|new| {
-                let name = new.label.clone();
-                new.button().label(name)
-            })
-        };
+        let pieces = pieces(cx);
         let any = size(AvailableSpace::MaxContent, AvailableSpace::MaxContent);
-        let name_room = named().map_or(px(0.), |new| {
-            new.into_any_element().layout_as_root(any, window, cx).width
-        });
-        let line_room = LINE + LINE_ROOM * 2. + BUTTON_GAP;
-        let each = NARROW + BUTTON_GAP;
-        let others = |n: usize| each * f32::from(u8::try_from(n).unwrap_or(u8::MAX));
-        let whole = name_room + line_room + others(all - 1) <= room;
-        let shown = if whole {
-            all
-        } else {
-            // With pictures alone, and the menu for the rest.
-            (0..=all)
-                .rev()
-                .find(|&n| {
-                    let more = if n < all { each } else { px(0.) };
-                    others(n) + line_room + more <= room
-                })
-                .unwrap_or(0)
+        let mut widths = |names: bool, cx: &mut Context<Self>| -> Vec<Pixels> {
+            let width = |piece: &Piece| match piece {
+                Piece::Line => LINE + LINE_ROOM * 2. + BUTTON_GAP,
+                Piece::Tool(tool) if tool.text && (names || !tool.icon) => {
+                    self.tool(tool, names, cx).layout_as_root(any, window, cx).width + BUTTON_GAP
+                }
+                Piece::Tool(Tool { does, .. }) => {
+                    BUTTON_GAP + if matches!(does, Does::Group(_)) { WIDE } else { NARROW }
+                }
+            };
+            pieces.iter().map(width).collect()
         };
-        self.folded.set(all - shown);
-        let p = palette(cx);
-        let line = || div().flex_none().w(LINE).h(px(20.)).mx(LINE_ROOM).bg(p.divider);
-        let mut start = Vec::new();
-        for (index, command) in commands.into_iter().take(shown).enumerate() {
-            let named = if index == 0 && whole { named() } else { None };
-            start.push(match named {
-                Some(new) => new.into_any_element(),
-                None => command.button().w(NARROW).into_any_element(),
-            });
-            if index == 0 {
-                start.push(line().into_any_element());
+        let sum = |widths: &[Pixels]| widths.iter().fold(px(0.), |sum, width| sum + *width);
+        let names = sum(&widths(true, cx)) <= room;
+        let mut shown = pieces.len();
+        if !names {
+            let widths = widths(false, cx);
+            if sum(&widths) > room {
+                let room = room - NARROW - BUTTON_GAP;
+                shown = (0..shown).rev().find(|&n| sum(&widths[..n]) <= room).unwrap_or(0);
             }
         }
-        let more = (shown < all).then(|| {
+        self.folded.set(shown);
+        let p = palette(cx);
+        let mut start: Vec<AnyElement> = Vec::new();
+        for piece in &pieces[..shown] {
+            start.push(match piece {
+                Piece::Line => div()
+                    .flex_none()
+                    .w(LINE)
+                    .h(px(20.))
+                    .mx(LINE_ROOM)
+                    .bg(p.divider)
+                    .into_any_element(),
+                Piece::Tool(tool) => self.tool(tool, names, cx),
+            });
+        }
+        let more = (shown < pieces.len()).then(|| {
             let (button, at) = self.opener("fg-more", IconName::Ellipsis, t!("More"));
-            let button = button
-                .w(NARROW)
-                .on_click(cx.listener(|this, _, window, cx| this.show_folded(window, cx)));
-            div().relative().flex_none().child(button).child(at)
+            let show = cx.listener(|this, _, window, cx| this.show_folded(window, cx));
+            hop::button(button.w(NARROW), t!("More"), true, show).child(at)
         });
         row_start()
             .size_full()

@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::look::{self, Look};
+use fg_import::{Stands, ToolItem};
 use fg_views::choices::{self, Choices, choices};
 use fg_views::layout_menu::{row_size, set_row_size};
 use fg_views::sidebar::{set_width, width};
@@ -11,16 +12,16 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// A folder of the test's own, gone when it ends.
-struct Dir(PathBuf);
+pub(super) struct Dir(PathBuf);
 
 impl Dir {
-    fn new(name: &str) -> Self {
+    pub(super) fn new(name: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("fg-look-{}-{name}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         Self(dir)
     }
 
-    fn file(&self) -> PathBuf {
+    pub(super) fn file(&self) -> PathBuf {
         self.0.join("gfiles.json")
     }
 }
@@ -82,6 +83,19 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         git: false,
         editor: Some("zed".into()),
         editor_everywhere: true,
+        keys: [
+            ("SortByName".to_string(), vec!["ctrl-alt-n".to_string()]),
+            ("DeleteItem".to_string(), Vec::new()),
+        ]
+        .into(),
+        toolbar_items: Some(
+            [(
+                "AlwaysVisible".to_string(),
+                vec![ToolItem::new(Stands::Command("CutItem".into()))],
+            )]
+            .into(),
+        ),
+        filter_bar: true,
     };
     visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);

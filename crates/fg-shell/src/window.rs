@@ -10,6 +10,7 @@ use fg_theme::{FilesPalette, palette};
 use fg_views::choices::{self, choices};
 use fg_views::closing;
 use fg_views::command_bar::FilesCommandBar;
+use fg_views::filter_bar::{FilterBar, FilterBarEvent};
 use fg_views::home::HomePage;
 use fg_views::nav_toolbar::{self, NavToolbar};
 use fg_views::settings;
@@ -48,6 +49,8 @@ pub struct FilesWindow {
     pub(crate) sidebar: Entity<FilesSidebar>,
     pub(crate) sidebar_shown: bool,
     pub(crate) commands: Entity<FilesCommandBar>,
+    /// The bar that filters the list, shown once someone wants it.
+    filter: Entity<FilterBar>,
     /// The views of each pane there is, by its number ([`pairs`]).
     pub(crate) panes: [Option<PaneViews>; 2],
     make_home: MakeHome,
@@ -108,7 +111,7 @@ impl FilesWindow {
             queue.hang_from(tab_bar::HEIGHT + nav_toolbar::HEIGHT + OVER_QUEUE, cx);
         });
         core_bridge::register_window(cx, core_bridge::MAIN, window);
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             cx.on_release(|_, cx| {
                 core_bridge::unregister_window(cx, core_bridge::MAIN);
                 cx.defer(properties::close_all);
@@ -174,6 +177,7 @@ impl FilesWindow {
                 this.on_drawer(event, window, cx);
             }),
         ];
+        let filter = Self::filter_bar(&mut subscriptions, window, cx);
         let look = look::of_start(cx);
         look::belongs_to(cx.weak_entity(), cx);
         closing::watch_queue(cx, &queue);
@@ -188,6 +192,7 @@ impl FilesWindow {
             sidebar,
             sidebar_shown: look.sidebar_open,
             commands: cx.new(|cx| FilesCommandBar::new(window, cx)),
+            filter,
             panes: [Some(first), None],
             make_home: home,
             info: None,
@@ -284,6 +289,31 @@ impl FilesWindow {
         self.follow_drawer(cx);
         self.follow_git(cx);
         cx.notify();
+    }
+
+    /// The bar that filters the list, and what is done about what it says.
+    fn filter_bar(
+        subscriptions: &mut Vec<Subscription>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Entity<FilterBar> {
+        let bar = cx.new(|cx| FilterBar::new(window, cx));
+        subscriptions.push(cx.subscribe_in(&bar, window, |this, _, event, window, cx| match event {
+            FilterBarEvent::ToList => this.focus_files(window, cx),
+            FilterBarEvent::Close => this.toggle_filter_bar(window, cx),
+        }));
+        bar
+    }
+
+    /// Shows the bar that filters the list, with the keyboard in it, or takes it away with what it filtered by.
+    pub(crate) fn toggle_filter_bar(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        choices::change(cx, |choices| choices.filter_bar = !choices.filter_bar);
+        if choices(cx).filter_bar && !Self::shows_home(cx) {
+            self.filter.update(cx, |bar, cx| bar.focus(window, cx));
+        } else {
+            actions::explorer(cx, |e, cx| e.set_filter("", None, cx));
+            self.focus_files(window, cx);
+        }
     }
 
     /// Something that is kept beside the window's look was chosen.
@@ -389,6 +419,9 @@ impl FilesWindow {
             })
             .when(!home && choices(cx).toolbar, |page| {
                 page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.commands.clone()))
+            })
+            .when(!home && choices(cx).filter_bar, |page| {
+                page.child(div().flex_none().pb(UNDER_COMMANDS).child(self.filter.clone()))
             })
             .child(
                 div()

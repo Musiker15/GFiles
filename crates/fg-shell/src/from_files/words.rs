@@ -1,13 +1,14 @@
 //! The words for the settings: GFiles' own, and Files' that have no counterpart here.
 
 use crate::NAME;
-use fg_import::{Group, Set, Without};
+use fg_import::{Group, Set, Stands, Toolbar, Without};
 use fg_views::layout_menu::first_layouts;
 use fg_views::settings;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
 use glint_model::columns::{ColumnId, offered};
 use glint_model::entries::{Folders, SortKey};
+use glint_model::format::plural_sentence;
 use glint_model::grid::TILE_SIZES;
 use glint_model::groups::{DateUnit, GROUP_BYS, GroupBy};
 use glint_model::store::{Backdrop, Theme};
@@ -93,6 +94,9 @@ pub(crate) fn name(set: &Set) -> SharedString {
         Set::Backdrop(_) => t!("Backdrop"),
         Set::Font(_) => t!("Font"),
         Set::Toolbar(_) => t!("Toolbar"),
+        Set::ToolbarItems(_) => t!("Buttons in the toolbar"),
+        Set::Keys(_) => t!("Keyboard shortcuts"),
+        Set::FilterBar(_) => t!("Filter bar"),
         Set::RowSize(_) => t!("Size of the rows"),
         Set::InfoPane(_) => t!("Info pane"),
         Set::Hidden(_) => t!("Show hidden items"),
@@ -155,6 +159,18 @@ fn page_name(page: &str) -> SharedString {
     } else {
         page.to_string().into()
     }
+}
+
+/// How many commands have other keys than at first.
+fn changed_keys(count: usize) -> SharedString {
+    plural_sentence(count, "{n} command changed", "{n} commands changed", &[]).into()
+}
+
+/// How many buttons the toolbar has.
+fn buttons(items: Option<&Toolbar>) -> SharedString {
+    let Some(items) = items else { return t!("Default") };
+    let buttons = items.values().flatten().filter(|item| item.stands != Stands::Line);
+    plural_sentence(buttons.count(), "{n} button", "{n} buttons", &[]).into()
 }
 
 /// The setting's value.
@@ -242,7 +258,10 @@ pub(crate) fn value(set: &Set) -> SharedString {
             let names: Vec<SharedString> = pages.iter().map(|page| page_name(page)).collect();
             i18n::list(&names).into()
         }
-        Set::Toolbar(is)
+        Set::Keys(keys) => changed_keys(keys.len()),
+        Set::ToolbarItems(items) => buttons(items.as_ref()),
+        Set::FilterBar(is)
+        | Set::Toolbar(is)
         | Set::StatusBar(is)
         | Set::InfoPane(is)
         | Set::Hidden(is)
@@ -278,7 +297,6 @@ fn theirs(key: &str) -> Option<SharedString> {
         "ConflictsResolveOption" => t!("What happens when a name is taken"),
         "ShowHashesDictionary" => t!("Hashes in the properties"),
         "ShowShelfPane" | "ShowShelfPaneToggleButton" => t!("Shelf"),
-        "ShowFilterHeader" => t!("Filter above the list"),
         "EnableThumbnailCache" | "ThumbnailCacheSizeLimit" => t!("Thumbnail cache"),
         "EnableSmoothScrolling" => t!("Smooth scrolling"),
         "DefaultSortOption" => t!("Sort by"),

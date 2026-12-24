@@ -1,14 +1,13 @@
 //! Formatting a drive and cleaning it up, from its menu and the palette. Windows does both, in windows of its own, and
 //! asks before it does anything.
 
-use crate::{file_actions, keys};
+use crate::keys;
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::{self, Explorer};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
 use glint_views::components::menus::{self, Entry, Node, PlaceRows, Run};
-use glint_views::components::palette;
 use std::path::{Path, PathBuf};
 
 /// Shows Windows' window that formats the drive with this letter, until it is closed.
@@ -24,24 +23,22 @@ enum Wish {
     CleanUp,
 }
 
-/// Puts both into the menus of drives and has the palette offer them on one that can take them.
+/// Puts both into the menus of drives.
 pub(crate) fn init(cx: &mut App) {
     cx.set_global(Formats(crate::properties::format_window));
     menus::also_for_places(cx, PlaceRows { rows, chose });
-    palette::only_when(cx, |name, cx| {
-        let can = |what: fn(&Drive) -> bool| shown(cx).is_some_and(|drive| what(&drive));
-        if name == keys::FormatDrive.name() {
-            can(can_be_formatted)
-        } else if name == keys::CleanUpDrive.name() {
-            can(can_be_cleaned)
-        } else if let Some(can) = file_actions::can(name, cx) {
-            can
-        } else if name == keys::Redo.name() {
-            explorer::explorer(cx).read(cx).next_redo().is_some()
-        } else {
-            true
-        }
-    });
+}
+
+/// Whether the command called `name` can do something with the drive shown. None for a command that isn't one of these.
+pub(crate) fn can(name: &str, cx: &App) -> Option<bool> {
+    let can = |what: fn(&Drive) -> bool| Some(shown(cx).is_some_and(|drive| what(&drive)));
+    if name == keys::FormatDrive.name() {
+        can(can_be_formatted)
+    } else if name == keys::CleanUpDrive.name() {
+        can(can_be_cleaned)
+    } else {
+        None
+    }
 }
 
 /// Whether it is a disk in this PC that files are written to and deleted from.

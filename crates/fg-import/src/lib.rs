@@ -11,10 +11,12 @@ mod by_number;
 mod defaults;
 mod follow;
 mod found;
+mod keys;
 mod layouts;
 mod marks;
 mod registry;
 mod settings;
+mod toolbar;
 
 #[cfg(test)]
 mod tests;
@@ -22,9 +24,13 @@ mod tests;
 pub use archive::read_archive;
 pub use follow::{Followed, FollowedLayouts, follow, follow_layouts};
 pub use found::{find, packages, read};
+pub use keys::{ALSO, Takes};
 pub use layouts::FolderLayout;
 pub use marks::{Marked, Planned, plan, to_export};
 pub use settings::{Change, Choices, Group, Mapped, Set, WindowLook, Without, habits_of_files, map};
+pub use toolbar::{
+    ALWAYS, OCCASIONS, OTHERWISE, Stands, ToolItem, Toolbar, first_toolbar, read_toolbar, write_toolbar,
+};
 
 use serde_json::{Map, Value};
 use std::io;
