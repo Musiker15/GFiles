@@ -127,13 +127,13 @@ Speed comes first throughout. A stage may make GFiles at most 10 % slower than G
 - [x] An updater ([how it works](architecture/updates.md)).
 - [ ] The update key. Until its public half is in `crates/fg-shell/src/updates.rs`, GFiles looks for no updates
       ([how to make it](releasing.md#the-update-key)).
-- [ ] A public repository. Nobody can download an update, a winget package or a Scoop package from a private one.
+- [x] A public repository. Nobody can download an update, a winget package or a Scoop package from a private one.
 - [ ] GFiles in winget and Scoop. The workflow and the manifests are there (`.github/workflows/packages.yml`,
       `scripts/packages.mjs`). It needs a Scoop bucket, `Musiker15/scoop-bucket`, and the secrets `SCOOP_BUCKET_KEY` and
       `WINGET_TOKEN`.
 - [ ] Code signing. The workflow can do it with SignPath once its two secrets are set. Without it SmartScreen warns about
       the setup.
-- [ ] Private vulnerability reporting, which GitHub has for public repositories only.
+- [x] Private vulnerability reporting ([how to report something](../SECURITY.md)).
 - [ ] The setup program tried for real, by CI or in a virtual machine ([check](stage-4-check.md#2-not-checked-yet)).
-- [ ] A ruleset for `main` that refuses direct pushes, so that every change comes in by a pull request with green
+- [x] A ruleset for `main` that refuses direct pushes, so that every change comes in by a pull request with green
       checks.
