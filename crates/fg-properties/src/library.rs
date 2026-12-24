@@ -8,12 +8,16 @@ use glint_win::text::wide_path;
 use std::io;
 use std::os::windows::fs::MetadataExt;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, STGM, STGM_READ, STGM_READWRITE};
 use windows::Win32::UI::Shell::{
     DSFT_DETECT, FOLDERID_Libraries, IShellItem, IShellItemArray, IShellLibrary, LFF_ALLITEMS, LOF_PINNEDTONAVPANE,
     SHCreateItemFromParsingName, SIGDN_FILESYSPATH, SIGDN_NORMALDISPLAY, ShellLibrary,
 };
 use windows::core::PCWSTR;
+
+/// How long Windows has to say what a library shows.
+const ANSWERS: Duration = Duration::from_secs(8);
 
 /// What a library shows. A place that is no folder on a drive, such as one of another app, isn't among it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -111,6 +115,37 @@ pub fn library(path: &Path) -> io::Result<Library> {
     in_sta(|| read(&open(path, STGM_READ)?))
 }
 
+/// The library at `path` with its name, whether File Explorer shows it at its side or not. Windows sometimes never
+/// answers when it is asked for one, so it has a few seconds.
+#[must_use]
+pub fn library_file(path: &Path) -> Option<LibraryFile> {
+    let (tell, told) = std::sync::mpsc::channel();
+    let path = path.to_path_buf();
+    std::thread::spawn(move || {
+        let read = in_sta(|| {
+            let shows = read(&open(&path, STGM_READ)?)?;
+            Ok(LibraryFile {
+                name: name_of(&path)?,
+                path: path.clone(),
+                shows,
+            })
+        });
+        // Nobody waits any more once the time is over.
+        tell.send(read).ok();
+    });
+    told.recv_timeout(ANSWERS).ok()?.ok()
+}
+
+/// What Windows calls the item at `path`.
+///
+/// # Errors
+///
+/// When there is none.
+fn name_of(path: &Path) -> io::Result<String> {
+    // SAFETY: the text is the caller's to free, which `taken` does.
+    Ok(unsafe { taken(item(path)?.GetDisplayName(SIGDN_NORMALDISPLAY).map_err(os_error)?) })
+}
+
 /// What `library` shows.
 ///
 /// # Errors
@@ -163,8 +198,7 @@ fn at_the_side(path: PathBuf) -> Option<LibraryFile> {
     if options.0 & LOF_PINNEDTONAVPANE.0 == 0 || shows.folders.is_empty() {
         return None;
     }
-    // SAFETY: the text is the caller's to free, which `taken` does.
-    let name = unsafe { taken(item(&path).ok()?.GetDisplayName(SIGDN_NORMALDISPLAY).ok()?) };
+    let name = name_of(&path).ok()?;
     Some(LibraryFile { path, name, shows })
 }
 

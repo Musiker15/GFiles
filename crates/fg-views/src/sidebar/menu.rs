@@ -51,13 +51,14 @@ fn all_sections(cx: &App) -> Vec<Node> {
         .into()
 }
 
-fn of_library(file: PathBuf, folder: Location, cx: &App) -> Vec<Node> {
+fn of_library(file: PathBuf, cx: &App) -> Vec<Node> {
+    let place = Location::from_path(&file);
     let mut rows = vec![
-        Entry::pick(t!("Open"), IconName::FolderOpen, Wish::Open(folder.clone())).node(),
+        Entry::pick(t!("Open"), IconName::FolderOpen, Wish::Open(place.clone())).node(),
         Entry::pick(t!("Properties"), IconName::Info, Wish::Properties(file)).node(),
     ];
     if !choices(cx).menu_left_out.contains(Optional::NewTab.key()) {
-        let tab = Entry::pick(t!("Open in new tab"), IconName::SquarePlus, Wish::OpenInTab(folder));
+        let tab = Entry::pick(t!("Open in new tab"), IconName::SquarePlus, Wish::OpenInTab(place));
         rows.insert(1, tab.node());
     }
     rows
@@ -115,11 +116,11 @@ impl FilesSidebar {
                 item:
                     Item {
                         name,
-                        target: Target::Library { file, folder },
+                        target: Target::Library { file, .. },
                         ..
                     },
                 ..
-            }) => (of_library(file.clone(), folder.clone(), cx), name.clone().into()),
+            }) => (of_library(file.clone(), cx), name.clone().into()),
             Some(Row::Item {
                 item:
                     Item {

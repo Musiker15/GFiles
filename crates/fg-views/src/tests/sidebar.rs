@@ -360,6 +360,7 @@ fn papers() -> LibraryPlace {
 fn with_library(cx: &mut TestAppContext, hidden: &[&str]) -> (VisualTestContext, Asked) {
     hide(cx, hidden);
     let disk = disk();
+    disk.folder("C:\\Libraries\\Papers.library-ms", vec![folder("C:\\Users", "me")]);
     let sources = FakeSources {
         disk: disk.clone(),
         libraries: vec![papers()],
@@ -385,12 +386,16 @@ fn heading(section: Section) -> ElementId {
 }
 
 #[gpui_kit::test]
-fn a_library_opens_its_folder_and_shows_all_of_them(cx: &mut TestAppContext) {
+fn a_library_opens_as_one_folder_and_shows_all_of_them(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _) = with_library(cx, &[]);
     let key = key_of_library(&papers());
     click(&mut visual, id_of("fg-side", &key));
-    assert_eq!(shown(&mut visual), "D:\\", "the folder that gets what is saved");
+    assert_eq!(
+        shown(&mut visual),
+        "C:\\Libraries\\Papers.library-ms",
+        "all of them as one"
+    );
     assert!(there(&mut visual, id_of("fg-side-bar", &key)), "it is marked");
     click(&mut visual, id_of("fg-side-chevron", &key));
     for folder in ["C:\\Users", "D:\\"] {

@@ -411,7 +411,17 @@ impl FilesSidebar {
         if shown.is_this_pc() {
             return Some(0);
         }
-        let stands = |row: &Row| place_of(row).is_some_and(|place| place.same(&shown));
+        let stands = |row: &Row| match row {
+            Row::Item {
+                item:
+                    Item {
+                        target: Target::Library { file, .. },
+                        ..
+                    },
+                ..
+            } => Location::from_path(file).same(&shown),
+            _ => place_of(row).is_some_and(|place| place.same(&shown)),
+        };
         let chosen = rows
             .iter()
             .position(|row| matches!(row, Row::Item { key, .. } if Some(key) == self.chosen.as_ref()) && stands(row));
@@ -557,9 +567,9 @@ impl FilesSidebar {
             Row::Item { key, item, .. } => {
                 self.chosen = Some(key.clone());
                 match &item.target {
-                    Target::Place(location) | Target::Library { folder: location, .. } => {
-                        Self::open_place(location, cx);
-                    }
+                    Target::Place(location) => Self::open_place(location, cx),
+                    // All its folders as one.
+                    Target::Library { file, .. } => Self::open_place(&Location::from_path(file), cx),
                     Target::Group(id) => {
                         explorer::explorer(cx).update(cx, |e, cx| e.open_pinned(id, cx));
                         cx.emit(FilesSidebarEvent::Opened);

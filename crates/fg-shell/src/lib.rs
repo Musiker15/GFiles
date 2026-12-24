@@ -54,6 +54,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
 use glint_model::file_types;
 use glint_model::location::Location;
+use glint_model::merged;
 use glint_model::store::{Accent, StartFolder};
 use glint_views::components::settings::integration::offer_to_keep_running;
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
@@ -157,6 +158,15 @@ pub fn init(cx: &mut App, opening: &Opening) {
     settings_tab::init(cx);
     properties::init(cx);
     drives::init(cx);
+    merged::read_with(|file| {
+        let library = fg_properties::library_file(file)?;
+        let first = library.shows.folders.first()?;
+        Some(merged::Merged {
+            name: library.name,
+            into: library.shows.default.clone().unwrap_or_else(|| first.clone()),
+            folders: library.shows.folders,
+        })
+    });
     commands::init(cx);
     win_e::init(cx);
     file_actions::rows::init(cx);
