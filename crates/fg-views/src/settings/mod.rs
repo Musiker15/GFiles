@@ -12,7 +12,7 @@ mod general;
 mod layout;
 mod mark;
 mod nav;
-mod rows;
+pub(crate) mod rows;
 
 pub use advanced::{WinE, WinEChoice};
 pub use dev_tools::{DevTools, editor};

@@ -21,6 +21,7 @@ pub mod nav_toolbar;
 pub mod pins;
 pub mod place;
 pub mod properties;
+pub mod quick_keys;
 pub mod settings;
 pub mod shelf;
 pub mod sidebar;

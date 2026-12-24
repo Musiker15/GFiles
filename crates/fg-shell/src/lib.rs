@@ -31,6 +31,7 @@ mod notices;
 mod pairs;
 mod pane;
 mod properties;
+mod quick;
 mod restore_guard;
 mod settings_tab;
 mod shelf;
@@ -90,9 +91,14 @@ pub use integration::remove_integration;
 pub use look::language_of_start;
 pub use win_e::{is_helper, run_helper};
 
+/// A window was closed: ends the app if it was the last one a person can see.
+pub fn window_closed(cx: &mut App) {
+    quick::window_closed(cx);
+}
+
 /// Ends the app, whose last window is gone. What a properties window was writing is written to its end, and a window
 /// that was opened meanwhile keeps the app.
-pub fn end(cx: &mut App) {
+pub(crate) fn end(cx: &mut App) {
     fg_views::properties::when_saved(cx, |cx| {
         if cx.windows().is_empty() {
             cx.quit();

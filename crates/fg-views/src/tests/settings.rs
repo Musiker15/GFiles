@@ -447,8 +447,9 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
         }
         let cases = cases(page);
         let mut rows = visual.update(|_, cx| page.own(cx));
-        // Each alias has a menu; `tests::aliases` tries them.
-        rows.retain(|(key, _)| !folds.contains(&key.as_str()) && !key.starts_with("alias-") && key != "themes");
+        // Those with a menu are tried on their own, the aliases in `tests::aliases`.
+        let menu = |key: &str| key.starts_with("alias-") || ["themes", "quick-search"].contains(&key);
+        rows.retain(|(key, _)| !folds.contains(&key.as_str()) && !menu(key));
         let mut rows: Vec<String> = rows.into_iter().map(|(key, _)| key).collect();
         let mut tested: Vec<String> = cases.iter().map(|case| case.0.to_string()).collect();
         rows.sort();
@@ -867,4 +868,27 @@ fn the_helper_for_win_e_is_offered_only_where_it_is_needed(cx: &mut TestAppConte
     show(&mut visual, &view, SettingsPage::Advanced);
     press(&mut visual, "win-e");
     assert!(visual.update(|_, cx| cx.global::<WinE>().on));
+}
+
+#[gpui_kit::test]
+fn the_keys_of_quick_search_are_pressed(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    let key = |cx: &App| state::settings(cx).quick_shortcut.clone();
+    show(&mut visual, &view, SettingsPage::General);
+    choose(&mut visual, "quick-search", 0);
+    visual.update(|_, cx| assert_eq!(key(cx), None, "off"));
+    choose(&mut visual, "quick-search", 1);
+    visual.update(crate::quick_keys::open);
+    frame(&mut visual);
+    let press = |visual: &mut VisualTestContext, keys: &str| {
+        visual.update(|window, cx| window.press(keys, cx));
+        frame(visual);
+    };
+    press(&mut visual, "shift-j");
+    assert!(glint::has_id(&mut visual, "fg-quick-refused"));
+    visual.update(|_, cx| assert_eq!(key(cx).as_deref(), Some("Ctrl+Alt+F")));
+    press(&mut visual, "ctrl-shift-j");
+    visual.update(|_, cx| assert_eq!(key(cx).as_deref(), Some("Ctrl+Shift+J")));
+    assert!(!glint::has_id(&mut visual, "fg-quick-keys"), "that was all");
 }

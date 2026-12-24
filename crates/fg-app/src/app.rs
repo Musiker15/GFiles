@@ -122,9 +122,7 @@ pub fn run(launched: Launched, again: bool) -> i32 {
         fg_shell::init(cx, &opening);
         glint_core::startup::mark("services");
         cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() {
-                fg_shell::end(cx);
-            }
+            fg_shell::window_closed(cx);
         })
         .detach();
         match fg_shell::open(cx, opening) {

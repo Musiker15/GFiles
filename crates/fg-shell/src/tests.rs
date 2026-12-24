@@ -45,6 +45,7 @@ mod look;
 mod menu;
 mod pairs;
 mod properties;
+mod quick;
 mod session;
 mod settings;
 mod shelf;

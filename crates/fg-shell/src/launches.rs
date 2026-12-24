@@ -10,6 +10,7 @@ use glint_explorer::explorer::LaunchTarget;
 use glint_explorer::platform::launch::{self, LaunchEvent};
 use glint_kit::kit::prelude::*;
 use glint_model::location::Location;
+use glint_views::components::quick_search;
 use std::path::PathBuf;
 
 /// A launch names its folders and files as text.
@@ -31,6 +32,10 @@ impl Global for Waiting {}
 pub(crate) fn hear(cx: &mut App) {
     let hub = launch::init(cx);
     cx.subscribe(&hub, |_, event: &LaunchEvent, cx| {
+        if *event == LaunchEvent::QuickSearch {
+            // It needs no folder, and the window stays where it is.
+            return answer(event, cx);
+        }
         heard(event.clone(), cx);
         // It came forward by now, but not as big as it was kept if it started in the tray.
         core_bridge::post_to_ui(background::reveal);
@@ -92,7 +97,6 @@ pub(crate) fn answer(event: &LaunchEvent, cx: &mut App) {
                     .ok();
             }
         }
-        // GFiles has no window for it.
-        LaunchEvent::QuickSearch => {}
+        LaunchEvent::QuickSearch => quick_search::toggle(cx),
     }
 }
