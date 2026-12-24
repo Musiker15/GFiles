@@ -90,6 +90,7 @@ fn unquoted(arg: OsString) -> OsString {
 /// (0 normally).
 #[must_use]
 pub fn run(launched: Launched, again: bool) -> i32 {
+    let search = matches!(&launched, Launched::Run(request) if request.quick_search);
     let (mut opening, scrolled) = match launched {
         Launched::Exit => return 0,
         Launched::Run(request) => (Opening::from(request), None),
@@ -120,11 +121,18 @@ pub fn run(launched: Launched, again: bool) -> i32 {
     app.run(move |cx| {
         glint_core::startup::mark("gpui running");
         fg_shell::init(cx, &opening);
+        if search {
+            fg_shell::starts_with_search(cx);
+        }
         glint_core::startup::mark("services");
         cx.on_window_closed(|cx, _| {
             fg_shell::window_closed(cx);
         })
         .detach();
+        if !fg_shell::read_dialog(cx) {
+            // It is Windows' again once this one ends.
+            return cx.quit();
+        }
         match fg_shell::open(cx, opening) {
             Ok(opened) => {
                 cx.spawn(async move |cx| {
@@ -140,7 +148,7 @@ pub fn run(launched: Launched, again: bool) -> i32 {
                 cx.quit();
             }
         }
-        if shows {
+        if shows && !fg_shell::answers_a_dialog(cx) {
             cx.activate(true);
         }
     });

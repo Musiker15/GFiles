@@ -2,7 +2,7 @@
 //! Files does unless told otherwise (`Services/Settings/GeneralSettingsService.cs`, `LeaveAppRunning`): closing hides the
 //! window, and the icon in the notification area, Win+E or another start brings it back.
 
-use crate::{NAME, compact, notices, quick};
+use crate::{NAME, answering, compact, notices, quick};
 use async_channel::Sender;
 use fg_views::closing;
 use fg_views::properties::when_saved;
@@ -37,6 +37,9 @@ pub(crate) fn reveal() {
 
 /// Whether `window` closes for good. Its place is kept either way.
 pub(crate) fn may_close(window: &mut Window, cx: &mut App) -> bool {
+    if let Some(may) = answering::may_close(window, cx) {
+        return may;
+    }
     let hwnd = core_bridge::hwnd_of(window);
     if let Some(hwnd) = hwnd {
         compact::save_place(hwnd);

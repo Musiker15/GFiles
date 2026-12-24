@@ -58,10 +58,6 @@ pub const REPLACED: &[(&str, &str)] = &[
     ),
     ("panes", "the address bar shows the path of the pane with the keyboard"),
     ("preview", "rows of Layout, and the info pane has one place"),
-    (
-        "file-dialogs",
-        "other programs' Open and Save dialogs stay Windows' own",
-    ),
 ];
 
 /// The section of the settings themselves: their file and folder, taking over those of Files, and the way back to the
@@ -180,7 +176,14 @@ impl SettingsPage {
             Self::Actions => &["context-menu"],
             Self::Tags => &["labels", "marks"],
             Self::DevTools => &[],
-            Self::Advanced => &[KEPT, "main-explorer", "file-explorer", "background", "tools"],
+            Self::Advanced => &[
+                KEPT,
+                "main-explorer",
+                "file-explorer",
+                "file-dialogs",
+                "background",
+                "tools",
+            ],
             Self::About => &["about"],
         }
     }

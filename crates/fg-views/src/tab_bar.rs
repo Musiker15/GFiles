@@ -65,6 +65,8 @@ pub struct TabBar {
     dragged: Option<TabId>,
     /// The menu of a tab, or that of the button for tab actions.
     menu: Option<OpenMenu>,
+    /// In place of the tabs, in a window that answers a program's dialog: it has one.
+    lead: Option<AnyView>,
     /// Where that button is.
     actions: Rc<Cell<Bounds<Pixels>>>,
     _subscriptions: [Subscription; 2],
@@ -249,6 +251,7 @@ impl TabBar {
             gap: None,
             dragged: None,
             menu: None,
+            lead: None,
             actions: Rc::default(),
             _subscriptions: [
                 cx.observe(&explorer, |_, _, cx| cx.notify()),
@@ -601,8 +604,34 @@ impl TabBar {
     }
 }
 
+impl TabBar {
+    /// A bar with `lead` in place of the tabs, if there is one.
+    pub fn with_lead(lead: Option<AnyView>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        Self {
+            lead,
+            ..Self::new(window, cx)
+        }
+    }
+
+    /// The bar with `strip` in it, as wide as the window's buttons leave it.
+    fn bar(strip: impl IntoElement) -> impl IntoElement {
+        TitleBar::new()
+            .h(HEIGHT)
+            .pl(px(8.))
+            .bg(transparent_black())
+            .border_b_0()
+            // The kit's title bar grows with what its contents ask for, and would push the window's buttons out. This
+            // holder asks for nothing: the strip lies in it.
+            .child(div().flex_1().h_full().relative().child(strip))
+    }
+}
+
 impl Render for TabBar {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(lead) = self.lead.clone() {
+            let strip = row_start().absolute().inset_0().px(px(4.)).child(lead);
+            return Self::bar(strip).into_any_element();
+        }
         if !cx.has_active_drag() {
             self.held.let_go();
             self.gap = None;
@@ -623,49 +652,41 @@ impl Render for TabBar {
             .enumerate()
             .map(|(at, view)| self.tab(view, (at, views.len()), &p, cx))
             .collect();
-        TitleBar::new()
-            .h(HEIGHT)
-            .pl(px(8.))
-            .bg(transparent_black())
-            .border_b_0()
-            .child(
-                // The kit's title bar grows with what its contents ask for, and would push the window's buttons out.
-                // This holder asks for nothing: the strip lies in it, as wide as the bar leaves it.
-                div().flex_1().h_full().relative().child(
+        Self::bar(
+            row_start()
+                .absolute()
+                .inset_0()
+                .pt(ABOVE)
+                .pr(DRAG_ROOM)
+                .id("fg-tab-strip")
+                .on_drag_move(cx.listener(|this, event, _, cx| this.over_bar(event, cx)))
+                .on_drop(cx.listener(|this, tab: &DraggedTab, _, cx| this.put(tab, cx)))
+                .on_mouse_up_out(
+                    MouseButton::Left,
+                    cx.listener(|this, event: &MouseUpEvent, window, cx| {
+                        this.let_go(event.position, window, cx);
+                    }),
+                )
+                .children(choices(cx).tab_actions.then(|| self.actions_button(cx)))
+                .children(self.menu.as_ref().map(OpenMenu::layer))
+                .child(
                     row_start()
-                        .absolute()
-                        .inset_0()
-                        .pt(ABOVE)
-                        .pr(DRAG_ROOM)
-                        .id("fg-tab-strip")
-                        .on_drag_move(cx.listener(|this, event, _, cx| this.over_bar(event, cx)))
+                        .id("fg-tabs")
+                        .role(Role::TabList)
+                        .aria_label(t!("Tabs"))
+                        .test_support()
+                        // The title bar drags the window; what is on the tabs is theirs.
+                        .occlude()
+                        .flex_initial()
+                        .min_w_0()
+                        .overflow_x_scroll()
+                        .track_scroll(&self.scroll)
+                        // The tabs take the mouse from the strip under them.
                         .on_drop(cx.listener(|this, tab: &DraggedTab, _, cx| this.put(tab, cx)))
-                        .on_mouse_up_out(
-                            MouseButton::Left,
-                            cx.listener(|this, event: &MouseUpEvent, window, cx| {
-                                this.let_go(event.position, window, cx);
-                            }),
-                        )
-                        .children(choices(cx).tab_actions.then(|| self.actions_button(cx)))
-                        .children(self.menu.as_ref().map(OpenMenu::layer))
-                        .child(
-                            row_start()
-                                .id("fg-tabs")
-                                .role(Role::TabList)
-                                .aria_label(t!("Tabs"))
-                                .test_support()
-                                // The title bar drags the window; what is on the tabs is theirs.
-                                .occlude()
-                                .flex_initial()
-                                .min_w_0()
-                                .overflow_x_scroll()
-                                .track_scroll(&self.scroll)
-                                // The tabs take the mouse from the strip under them.
-                                .on_drop(cx.listener(|this, tab: &DraggedTab, _, cx| this.put(tab, cx)))
-                                .children(tabs),
-                        )
-                        .child(Self::plus()),
-                ),
-            )
+                        .children(tabs),
+                )
+                .child(Self::plus()),
+        )
+        .into_any_element()
     }
 }

@@ -120,8 +120,6 @@ pub(crate) const LEFT_OUT: &[&str] = &[
     "basket-zip",
     "basket-rename",
     "basket-empty",
-    // The section of Settings, by its id: other programs' Open and Save dialogs stay Windows' own.
-    "file-dialogs",
 ];
 
 /// Commands without a key, in Files too, and one that Glint's own words don't fit.

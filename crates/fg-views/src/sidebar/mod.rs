@@ -19,10 +19,12 @@ use glint_explorer::explorer::tags::{self, Tags, TagsChanged};
 use glint_explorer::explorer::{self, ExplorerEvent, Fut, NavOptions};
 use glint_explorer::persistence::{self, Persistence};
 use glint_explorer::platform::dragdrop::{Answer, DropPlace, Under};
+use glint_explorer::platform::file_dialog;
 use glint_explorer::state::{self, UiState};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions, i18n, t, theme};
 use glint_model::entries::{FileEntry, LeftOut};
+use glint_model::file_dialog::Offered;
 use glint_model::file_types::{folder_icons, is_marked_folder, kind_of};
 use glint_model::location::Location;
 use glint_model::marks::Label;
@@ -124,6 +126,8 @@ pub struct FilesSidebar {
     tags: Entity<Tags>,
     focus: FocusHandle,
     scroll: ScrollHandle,
+    /// What goes with the program's dialog, in a window that answers one.
+    offered: Offered,
     pinned: Vec<Location>,
     cloud: Vec<CloudFolder>,
     libraries: Vec<LibraryPlace>,
@@ -254,6 +258,11 @@ impl FilesSidebar {
             tags,
             focus: cx.focus_handle().tab_index(0).tab_stop(true),
             scroll: ScrollHandle::new(),
+            offered: if file_dialog::is_one(cx) {
+                file_dialog::offered(cx)
+            } else {
+                Offered::default()
+            },
             pinned: Vec::new(),
             cloud: Vec::new(),
             libraries: Vec::new(),
@@ -375,7 +384,10 @@ impl FilesSidebar {
             target: Target::Group(kept.id.clone()),
             opens: false,
         });
+        let offered = |folders: &[Location]| folders.iter().map(|folder| place(folder, false)).collect();
         Shown {
+            open: offered(&self.offered.open),
+            used: offered(&self.offered.used),
             pinned: self
                 .pinned
                 .iter()
@@ -759,6 +771,8 @@ impl FilesSidebar {
     fn title(section: Section) -> SharedString {
         match section {
             Section::Home => t!("Home page"),
+            Section::Open => t!("Open in Glint"),
+            Section::Used => t!("Used before in this program"),
             Section::Pinned => t!("Pinned"),
             Section::Library => t!("Libraries"),
             Section::Drives => t!("Drives"),
@@ -774,6 +788,8 @@ impl FilesSidebar {
     fn sign(section: Section) -> IconName {
         match section {
             Section::Home => IconName::House,
+            Section::Open => IconName::FolderOpen,
+            Section::Used => IconName::Clock,
             Section::Pinned => IconName::Pin,
             Section::Library => IconName::Library,
             Section::Drives => IconName::HardDrive,
@@ -791,7 +807,7 @@ impl FilesSidebar {
             Section::Home => return place::picture(Glyph::Home, PICTURE, cx),
             Section::Pinned => theme::hsl(200., 85., 50.),
             Section::Library => theme::hsl(42., 90., 50.),
-            Section::Drives | Section::Wsl => p.text_secondary,
+            Section::Drives | Section::Wsl | Section::Open | Section::Used => p.text_secondary,
             Section::Cloud => theme::hsl(262., 75., 65.),
             Section::Network => theme::hsl(150., 60., 42.),
             Section::Tags => theme::hsl(32., 90., 55.),

@@ -105,6 +105,11 @@ impl FilesSidebar {
             | Some(Row::Heading {
                 section: Section::Home, ..
             }) => (all_sections(cx), t!("Sections of the sidebar")),
+            // They go with the dialog, and nothing of them is kept.
+            Some(Row::Heading {
+                section: Section::Open | Section::Used,
+                ..
+            }) => return,
             Some(Row::Heading { section, .. }) => {
                 let hide = t!("Hide {section}", section = Self::title(*section));
                 let step = |up: bool, name, sign| {

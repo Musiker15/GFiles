@@ -10,6 +10,7 @@
 mod about;
 mod actions;
 mod again;
+mod answering;
 mod background;
 mod commands;
 mod compact;
@@ -49,7 +50,7 @@ use async_channel::Receiver;
 use fg_views::choices::choices;
 use fg_views::tab_bar;
 use glint_explorer::explorer::{self, ExplorerEvent, LaunchTarget, Memory};
-use glint_explorer::platform::{launch, secondary, window_state};
+use glint_explorer::platform::{file_dialog, launch, secondary, window_state};
 use glint_explorer::{aware, core_bridge, persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{actions as glint_keys, interface_size, kit, perf, theme};
@@ -57,6 +58,7 @@ use glint_model::file_types;
 use glint_model::location::Location;
 use glint_model::merged;
 use glint_model::store::{Accent, StartFolder};
+use glint_views::components::answer_bar::title_of;
 use glint_views::components::settings::integration::offer_to_keep_running;
 use glint_views::components::{disk_usage, file_list, marked, status_bar};
 use glint_views::marks_follow;
@@ -88,8 +90,10 @@ pub fn name_the_app() {
 }
 
 pub use again::wait_for_the_last;
+pub use answering::{answers_a_dialog, read_dialog};
 pub use integration::remove_integration;
 pub use look::language_of_start;
+pub use quick::starts_with_search;
 pub use win_e::{is_helper, run_helper};
 
 /// A window was closed: ends the app if it was the last one a person can see.
@@ -349,6 +353,35 @@ pub(crate) fn clear_root(window: AnyWindowHandle, cx: &mut App) -> Result<()> {
     })
 }
 
+/// How the window opens: as a run that is `measured` has it, over a program whose dialog it answers, or as usual.
+fn options(measured: bool, cx: &App) -> WindowOptions {
+    let dialog = file_dialog::asked(cx).map(title_of);
+    let minimizes = dialog.is_none();
+    let (title, (width, height), least) = match dialog {
+        Some(title) => (title, (980., 640.), (620., 420.)),
+        None => (NAME.into(), (1240., 780.), (520., 360.)),
+    };
+    let grown = interface_size::times();
+    let bounds = if measured {
+        Bounds::new(point(px(80.), px(60.)), size(px(1600.), px(1000.)))
+    } else {
+        Bounds::centered(None, size(px(width) * grown, px(height) * grown), cx)
+    };
+    WindowOptions {
+        window_bounds: Some(WindowBounds::Windowed(bounds)),
+        titlebar: Some(TitlebarOptions {
+            title: Some(title),
+            ..TitleBar::title_bar_options()
+        }),
+        window_background: theme::window_background(cx),
+        window_min_size: Some(size(px(least.0), px(least.1))),
+        // It goes out of sight with the program's window, never alone.
+        is_minimizable: minimizes,
+        show: false,
+        ..TitleBar::window_options()
+    }
+}
+
 /// Opens the window: hidden, and shown once the first folder is there or after a moment, whichever comes first, as
 /// Glint does. Later starts of the app are heard from then on.
 ///
@@ -365,23 +398,7 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     if again {
         cx.set_global(again::Again);
     }
-    let grown = interface_size::times();
-    let bounds = if measured {
-        Bounds::new(point(px(80.), px(60.)), size(px(1600.), px(1000.)))
-    } else {
-        Bounds::centered(None, size(px(1240.) * grown, px(780.) * grown), cx)
-    };
-    let options = WindowOptions {
-        window_bounds: Some(WindowBounds::Windowed(bounds)),
-        titlebar: Some(TitlebarOptions {
-            title: Some(NAME.into()),
-            ..TitleBar::title_bar_options()
-        }),
-        window_background: theme::window_background(cx),
-        window_min_size: Some(size(px(520.), px(360.))),
-        show: false,
-        ..TitleBar::window_options()
-    };
+    let options = options(measured, cx);
     let options = if perf::kept() {
         // Measured, it draws as often behind another window as in front, as Glint's does.
         WindowOptions {
@@ -392,7 +409,7 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
         options
     };
     // With the kit's root around the content: notices and dialogs are drawn in it.
-    let (window, _) = open_clear(options, cx, |window, cx| {
+    let (window, view) = open_clear(options, cx, |window, cx| {
         interface_size::apply(window, cx);
         cx.new(|cx| FilesWindow::new(window, cx))
     })?;
@@ -403,11 +420,15 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
         })
         .ok()
         .flatten();
-    if !measured && let Some(hwnd) = hwnd {
-        place(hwnd, cx);
-    }
     if let Some(hwnd) = hwnd {
         background::set_main(hwnd);
+    }
+    if file_dialog::is_one(cx) {
+        let first = answering::begin(&view, hwnd, cx);
+        return Ok(Opened { window, first });
+    }
+    if !measured && let Some(hwnd) = hwnd {
+        place(hwnd, cx);
     }
     // Without a window, the icon is all there is to see.
     if tray && background::has_icon(cx) {
@@ -465,6 +486,11 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
             return;
         }
         cx.update(|cx| {
+            if keeps(cx) {
+                // Ctrl+Alt+G takes the Open or Save dialog in front to the folder shown here. It also hears those dialogs
+                // come, for the setting below.
+                glint_core::dialogs::listen();
+            }
             if !background::has_icon(cx) {
                 return;
             }
@@ -472,6 +498,9 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
                 background::start(cx, false);
             }
             launches::hear(cx);
+            // Other programs' Open and Save dialogs, where the settings want them here.
+            file_dialog::serve(cx);
+            quick::open_first(cx);
             if let Some(hwnd) = hwnd {
                 taskbar::keep(hwnd, cx);
             }

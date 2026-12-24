@@ -10,6 +10,7 @@ use fg_views::choices::choices;
 use fg_views::home::HomePage;
 use fg_views::settings;
 use glint_explorer::explorer::{self, TabId};
+use glint_explorer::platform::file_dialog;
 use glint_explorer::state;
 use glint_kit::kit::fitted;
 use glint_kit::kit::prelude::*;
@@ -243,7 +244,9 @@ impl PaneViews {
     /// The card with the folder's README is there where the settings want one and the folder has one that is listed from
     /// the disk (`Workspace::sync_readmes`).
     pub(crate) fn follow_readme(&mut self, cx: &mut Context<FilesWindow>) {
+        // A window that answers a dialog keeps its room for the files.
         let wanted = state::settings(cx).folder.show_readme
+            && !file_dialog::is_one(cx)
             && matches!(View::of(self.pane, cx), Some(View::Place(Shown::List | Shown::Grid)));
         let explorer = explorer::explorer(cx).read(cx);
         let listed = explorer
@@ -359,7 +362,7 @@ impl PaneViews {
         } else {
             view
         };
-        let headed = choices(cx).folder_head && (rows || shown == Some(Shown::Columns));
+        let headed = choices(cx).folder_head && !file_dialog::is_one(cx) && (rows || shown == Some(Shown::Columns));
         let head = headed.then(|| div().flex_none().child(self.head.clone()));
         let over = [
             div().flex_none().child(self.bars.clone()),

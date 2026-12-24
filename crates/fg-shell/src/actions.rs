@@ -26,6 +26,7 @@ use glint_model::mosaic::Side;
 use glint_model::paths::into_text;
 use glint_model::store::{Theme, ViewMode};
 use glint_views::components::address_bar::AddressBar;
+use glint_views::components::answer_bar::FocusName;
 use glint_views::components::{disk_usage, hop, menus, palette, preview, time_machine};
 use glint_views::{clipboard, dialogs, marking, notices};
 use std::path::PathBuf;
@@ -60,7 +61,15 @@ pub(crate) fn on_root(root: Root, cx: &mut Context<FilesWindow>) -> Root {
 
 fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
     root.on_action(cx.listener(|_, _: &actions::NewTab, _, cx| explorer(cx, tab_bar::open_new)))
-        .on_action(cx.listener(|_, _: &actions::CloseTab, window, cx| tab_bar::close(None, window, cx)))
+        // A window that answers a program's dialog has one tab, and closing it closes the dialog.
+        .on_action(cx.listener(|this, _: &actions::CloseTab, window, cx| {
+            if !this.cancel_dialog(cx) {
+                tab_bar::close(None, window, cx);
+            }
+        }))
+        .on_action(cx.listener(|this, _: &FocusName, window, cx| {
+            this.focus_name(window, cx);
+        }))
         .on_action(cx.listener(|_, _: &actions::ReopenClosedTab, _, cx| explorer(cx, Explorer::reopen_closed_tab)))
         .on_action(cx.listener(|_, _: &actions::NextTab, _, cx| explorer(cx, |e, cx| e.cycle_tab(1, cx))))
         .on_action(cx.listener(|_, _: &actions::PreviousTab, _, cx| explorer(cx, |e, cx| e.cycle_tab(-1, cx))))
@@ -147,7 +156,7 @@ fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             let side = read_side(action.side);
             explorer(cx, |e, cx| e.move_pane(side, cx));
         }))
-        .on_key_down(cx.listener(|_, event: &KeyDownEvent, window, cx| escape(event, window, cx)))
+        .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| this.escape(event, window, cx)))
 }
 
 /// The side as it is read, of one as it is seen (`glint-ui`'s `chrome/handlers.rs`).
@@ -164,35 +173,38 @@ fn toggle_time_machine(cx: &mut App) {
     }
 }
 
-/// Escape that nothing in the window used (`glint-ui/src/workspace/chrome/escape.rs`): out of a search, else out of
-/// the map or Time Machine. Files leaves it at that; Glint would minimize the window.
-fn escape(event: &KeyDownEvent, window: &mut Window, cx: &mut App) {
-    if event.keystroke.key != "escape" || event.keystroke.modifiers.modified() || event.is_held {
-        return;
-    }
-    // A dialog and a menu are over the window even when the keyboard is still in it.
-    if window.has_active_dialog(cx) || menus::showing(cx) {
-        return;
-    }
-    // What is dragged stays where it was.
-    if cx.stop_active_drag(window) {
+impl FilesWindow {
+    /// Escape that nothing in the window used (`glint-ui/src/workspace/chrome/escape.rs`): out of a search, else out of
+    /// the map or Time Machine, else out of the program's dialog that the window answers. Files leaves it at that; Glint
+    /// would minimize the window.
+    fn escape(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if event.keystroke.key != "escape" || event.keystroke.modifiers.modified() || event.is_held {
+            return;
+        }
+        // A dialog and a menu are over the window even when the keyboard is still in it.
+        if window.has_active_dialog(cx) || menus::showing(cx) {
+            return;
+        }
+        // What is dragged stays where it was.
+        if cx.stop_active_drag(window) {
+            cx.stop_propagation();
+            return;
+        }
+        let model = explorer::explorer(cx).read(cx);
+        let tab = model.active_tab_id();
+        let searching = model
+            .active_tab()
+            .is_some_and(|tab| tab.find.is_some() || !tab.filter.is_empty());
+        if searching {
+            explorer(cx, Explorer::clear_find);
+        } else if disk_usage::shows(cx, tab) || time_machine::shows(cx, tab) {
+            disk_usage::set(cx, tab, false);
+            time_machine::set(cx, tab, false);
+        } else if !self.give_up_dialog(window, cx) {
+            return;
+        }
         cx.stop_propagation();
-        return;
     }
-    let model = explorer::explorer(cx).read(cx);
-    let tab = model.active_tab_id();
-    let searching = model
-        .active_tab()
-        .is_some_and(|tab| tab.find.is_some() || !tab.filter.is_empty());
-    if searching {
-        explorer(cx, Explorer::clear_find);
-    } else if disk_usage::shows(cx, tab) || time_machine::shows(cx, tab) {
-        disk_usage::set(cx, tab, false);
-        time_machine::set(cx, tab, false);
-    } else {
-        return;
-    }
-    cx.stop_propagation();
 }
 
 fn files(root: Root, cx: &mut Context<FilesWindow>) -> Root {

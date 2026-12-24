@@ -18,7 +18,9 @@ pub fn watch_queue(cx: &mut App, queue: &Entity<CopyQueue>) {
     cx.set_global(Queue(queue.downgrade()));
 }
 
-fn working(cx: &App) -> bool {
+/// Whether something runs that closing would stop.
+#[must_use]
+pub fn working(cx: &App) -> bool {
     explorer::explorer(cx).read(cx).busy_count() > 0
         || cx
             .try_global::<Queue>()

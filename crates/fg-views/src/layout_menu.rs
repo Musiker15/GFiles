@@ -10,6 +10,7 @@ use crate::settings;
 use fg_import::WindowLook;
 use fg_theme::palette;
 use glint_explorer::explorer::{self, Tab};
+use glint_explorer::platform::file_dialog;
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::theme::{elevation, size, tokens};
@@ -223,6 +224,10 @@ pub fn toggle_adaptive(cx: &mut App) {
 /// Whether the active tab can show a map or Time Machine: a folder on a drive or a share, and no search in it.
 #[must_use]
 pub fn can_map(cx: &App) -> bool {
+    // A window that answers a program's dialog shows the files to choose from.
+    if file_dialog::is_one(cx) {
+        return false;
+    }
     explorer::explorer(cx)
         .read(cx)
         .active_tab()

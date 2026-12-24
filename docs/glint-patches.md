@@ -103,6 +103,7 @@ merged, everything on this list has to be carried forward.
 | 93 | glint-kit | `theme.rs`, `theme/turn.rs` | An app says which material the window has, and how much of its color lies over it (`set_material_hook`) | GFiles has acrylic and plain Mica too | no |
 | 94 | glint-kit | `art/emblem.rs` | The Recycle Bin's icon is lighter in the dark | It was hard to see | no |
 | 95 | glint-ui, glint-views | `marks_follow.rs` moved from `glint-ui` to `glint-views`, `lib.rs`, `startup.rs` | Following XYplorer's marks takes the type of the window's view | GFiles has a window of its own and follows them too | no |
+| 96 | glint-core | `file_dialog.rs` | A dialog that another running process has in hand isn't taken for a forgotten one | GFiles starting beside Glint would have shown Windows' dialog under the one Glint answers | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

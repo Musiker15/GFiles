@@ -613,10 +613,7 @@ fn every_section_of_glint_is_on_one_page_or_replaced_for_a_reason() {
         assert!(reason.is_none_or(|why| why.len() > 10), "{section}");
         // Whoever asks for it gets to a page all the same: Glint's overview links to each.
         let page = SettingsPage::of_section(section);
-        assert!(
-            page.is_some() || *section == "file-dialogs",
-            "{section} leads somewhere"
-        );
+        assert!(page.is_some(), "{section} leads somewhere");
     }
     for (section, _) in REPLACED {
         assert!(Page::of_section(section).is_some(), "Glint has no {section}");

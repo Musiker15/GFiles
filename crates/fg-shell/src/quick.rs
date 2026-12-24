@@ -44,6 +44,24 @@ pub(crate) fn init(cx: &mut App) {
     .detach();
 }
 
+/// The app was started for quick search.
+struct First;
+
+impl Global for First {}
+
+/// Has quick search open as soon as the app can be reached: it was started for that.
+pub fn starts_with_search(cx: &mut App) {
+    cx.set_global(First);
+}
+
+/// The app can be reached now.
+pub(crate) fn open_first(cx: &mut App) {
+    if cx.has_global::<First>() {
+        cx.remove_global::<First>();
+        quick_search::toggle(cx);
+    }
+}
+
 /// The key as it was last asked for, and where a change is asked for.
 struct Asked {
     last: Option<String>,

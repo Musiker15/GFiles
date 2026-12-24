@@ -11,6 +11,10 @@ use std::path::PathBuf;
 pub enum Section {
     /// The home page: a row of its own, with nothing under it.
     Home,
+    /// The folders that are open in the first window, beside a program's dialog.
+    Open,
+    /// Those that the program's dialogs were used in.
+    Used,
     /// What is pinned to Windows' Quick access.
     Pinned,
     /// The libraries of Windows, off by default.
@@ -47,6 +51,8 @@ impl Section {
     pub fn key(self) -> &'static str {
         match self {
             Self::Home => "home",
+            Self::Open => "open",
+            Self::Used => "used",
             Self::Pinned => "pinned",
             Self::Library => "library",
             Self::Drives => "drives",
@@ -141,6 +147,10 @@ pub struct Item {
 /// Everything the sidebar is made of.
 #[derive(Clone, Debug, Default)]
 pub struct Input {
+    /// The folders to offer beside a program's dialog: the open ones, and those it used.
+    pub open: Vec<Item>,
+    /// See there.
+    pub used: Vec<Item>,
     /// The pinned folders.
     pub pinned: Vec<Item>,
     /// The libraries.
@@ -202,11 +212,16 @@ pub fn sections<'a>(input: &'a Input, hidden: &BTreeSet<String>, wanted: &[Strin
     let switched = in_order(wanted)
         .into_iter()
         .filter(|section| !hidden.contains(section.key()));
-    std::iter::once(Section::Home)
+    [Section::Home, Section::Open, Section::Used]
+        .into_iter()
         .chain(switched)
         .map(|section| (section, items_of(input, section)))
         .filter(|(section, items)| {
-            !items.is_empty() || !matches!(section, Section::Cloud | Section::Wsl | Section::Searches)
+            !items.is_empty()
+                || !matches!(
+                    section,
+                    Section::Cloud | Section::Wsl | Section::Searches | Section::Open | Section::Used
+                )
         })
         .collect()
 }
@@ -214,6 +229,8 @@ pub fn sections<'a>(input: &'a Input, hidden: &BTreeSet<String>, wanted: &[Strin
 fn items_of(input: &Input, section: Section) -> &[Item] {
     match section {
         Section::Home => &[],
+        Section::Open => &input.open,
+        Section::Used => &input.used,
         Section::Pinned => &input.pinned,
         Section::Library => &input.library,
         Section::Drives => &input.drives,
@@ -368,6 +385,8 @@ mod tests {
 
     fn full() -> Input {
         Input {
+            open: Vec::new(),
+            used: Vec::new(),
             pinned: vec![item("C:\\pin")],
             library: vec![item("C:\\library")],
             drives: vec![item("C:\\")],
@@ -420,6 +439,20 @@ mod tests {
             &HashMap::new(),
         );
         assert_eq!(rows.len(), 4, "its items are gone too: {rows:?}");
+    }
+
+    #[test]
+    fn what_goes_with_a_dialog_comes_first_and_cant_be_hidden() {
+        let input = Input {
+            used: vec![item("C:\\letters")],
+            ..full()
+        };
+        let all = Section::SWITCHED.map(|section| section.key().to_string()).into();
+        let left: Vec<Section> = sections(&input, &all, &[])
+            .into_iter()
+            .map(|(section, _)| section)
+            .collect();
+        assert_eq!(left, [Section::Home, Section::Used]);
     }
 
     #[test]
