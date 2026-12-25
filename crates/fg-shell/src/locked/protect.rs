@@ -1,10 +1,10 @@
 //! Gives an ordinary folder a password, and takes one away: everything is copied and compared, and only then someone is
 //! asked whether what it was copied from may go.
 
-use super::{Held, close, failed, held, name_of};
+use super::{close, failed, held, name_of};
 use crate::actions::explorer;
 use fg_actions::free_name;
-use fg_locked::{Error, Moved, Tree};
+use fg_locked::{Error, Moved, Only, Tree};
 use glint_core::archive::StageProgress;
 use glint_explorer::explorer::Doing;
 use glint_kit::kit::prelude::*;
@@ -15,7 +15,6 @@ use glint_views::dialogs::{self, Choice, Question};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
 /// How many bytes are in `folder`. What can't be read counts nothing: the copy says so.
@@ -54,8 +53,12 @@ fn reload_around(folder: &Path, cx: &mut App) {
     }
 }
 
+/// A locked folder that was made for a copy, and what keeps others out of it until someone has said what becomes of the
+/// original.
+type New = (Tree, Option<Only>);
+
 /// Copies `original` into `folder`, the locked one that was made for it, and asks whether the original may go.
-pub(super) fn start(original: PathBuf, folder: PathBuf, tree: Tree, window: &mut Window, cx: &mut App) {
+pub(super) fn start(original: PathBuf, folder: PathBuf, new: New, window: &mut Window, cx: &mut App) {
     let doing = t!("Protecting “{name}”", name = name_of(&original));
     let copying = run(
         &doing,
@@ -63,12 +66,12 @@ pub(super) fn start(original: PathBuf, folder: PathBuf, tree: Tree, window: &mut
         {
             let (original, folder) = (original.clone(), folder.clone());
             move |says, stop| {
-                let moved = tree.take_in(&original, says, stop);
+                let moved = new.0.take_in(&original, says, stop);
                 if moved.is_err() {
                     // It was made for this, and has nothing that isn't in the original.
                     let _ = fs::remove_dir_all(&folder);
                 }
-                moved.map(|moved| (moved, tree))
+                moved.map(|moved| (moved, new))
             }
         },
         cx,
@@ -79,7 +82,7 @@ pub(super) fn start(original: PathBuf, folder: PathBuf, tree: Tree, window: &mut
             cx.update(|window, cx| {
                 reload_around(&folder, cx);
                 match done {
-                    Ok((moved, tree)) => ask_about_original(original, folder, &moved, tree, window, cx),
+                    Ok((moved, new)) => ask_about_original(original, folder, &moved, new, window, cx),
                     Err(Error::Stopped) => {}
                     Err(error) => {
                         let title = t!("Couldn't protect “{name}”", name = name_of(&original));
@@ -93,53 +96,58 @@ pub(super) fn start(original: PathBuf, folder: PathBuf, tree: Tree, window: &mut
 }
 
 /// Asks whether `original` may go, now that all of it is in `folder`.
-fn ask_about_original(
-    original: PathBuf,
-    folder: PathBuf,
-    moved: &Moved,
-    tree: Tree,
-    window: &mut Window,
-    cx: &mut App,
-) {
-    let files = plural(usize::try_from(moved.files).unwrap_or(usize::MAX), "file");
-    let message = if moved.left_out.is_empty() {
-        t!(
-            "{files} are encrypted in “{new}”, and each was read again and compared. The original “{name}” is still there without protection. Delete it for good? It doesn't go to the Recycle Bin.",
-            files = files,
-            new = name_of(&folder),
-            name = name_of(&original)
-        )
-    } else {
-        t!(
-            "{files} are encrypted in “{new}”, and each was read again and compared. {links} didn't come along, as a protected folder can't have any. The original “{name}” is still there without protection. Delete it for good? It doesn't go to the Recycle Bin.",
-            files = files,
-            links = plural(moved.left_out.len(), "link"),
-            new = name_of(&folder),
-            name = name_of(&original)
-        )
-    };
-    // The one whose button is pressed takes it.
-    let tree = Rc::new(std::cell::RefCell::new(Some(tree)));
+fn ask_about_original(original: PathBuf, folder: PathBuf, moved: &Moved, new: New, window: &mut Window, cx: &mut App) {
+    let mut message = vec![t!(
+        "{files} are encrypted in “{new}”, and each was read again and compared.",
+        files = files_of(moved),
+        new = name_of(&folder)
+    )];
+    if !moved.left_out.is_empty() {
+        message.push(t!(
+            "{links} didn't come along, as a protected folder can't have any.",
+            links = plural(moved.left_out.len(), "link")
+        ));
+    }
+    if let Some(first) = moved.streams.first() {
+        message.push(t!(
+            "{files} had more data streams beside the content, which didn't come along: {first}",
+            files = plural(moved.streams.len(), "file"),
+            first = first
+        ));
+    }
+    message.push(t!(
+        "The original “{name}” is still there without protection. Delete it for good? It doesn't go to the Recycle Bin.",
+        name = name_of(&original)
+    ));
+    // The one whose button is pressed takes it. Nobody opens the new one until then.
+    let new = Rc::new(std::cell::RefCell::new(Some(new)));
     dialogs::choose(
         window,
         cx,
         t!("Delete the original?"),
-        message,
+        SharedString::from(message.join("\n\n")),
         vec![Choice::leave("fg-protect-keep", t!("Keep both"))],
         Choice::new("fg-protect-delete", t!("Delete the original"), move |window, cx| {
-            if let Some(tree) = tree.take() {
-                let is_whole = move |plain: &Path| tree.lacks(plain);
-                replace(original.clone(), folder.clone(), is_whole, window, cx);
+            if let Some((tree, only)) = new.take() {
+                let changed = move |plain: &Path| tree.lacks(plain);
+                replace(original.clone(), folder.clone(), only, changed, window, cx);
             }
         }),
         Question::Danger,
     );
 }
 
+/// How many files were copied.
+fn files_of(moved: &Moved) -> String {
+    plural(usize::try_from(moved.files).unwrap_or(usize::MAX), "file")
+}
+
 /// Deletes `old` for good and gives `new` its name, unless `changed` says that something in `old` isn't in `new`.
+/// `only` keeps others from the locked one of the two until that is done.
 fn replace(
     old: PathBuf,
     new: PathBuf,
+    only: Option<Only>,
     changed: impl FnOnce(&Path) -> Result<Option<String>, Error> + Send + 'static,
     window: &mut Window,
     cx: &mut App,
@@ -158,6 +166,7 @@ fn replace(
                 fs::remove_dir_all(&old)?;
                 // Its own name is free now. With another it is as good.
                 let _ = fs::rename(&new, &old);
+                drop(only);
                 Ok(None)
             }
         },
@@ -173,7 +182,7 @@ fn replace(
                     Ok(None) => {}
                     Ok(Some(changed)) => {
                         let says = t!(
-                            "It was changed since it was copied, so nothing was deleted: {file}",
+                            "This isn't in the copy as it is now, so nothing was deleted: {file}",
                             file = changed
                         );
                         window.push_notification(Notification::warning(says).title(title), cx);
@@ -246,9 +255,20 @@ fn undo(folder: PathBuf, window: &mut Window, cx: &mut App) {
 
 /// Asks whether the locked `folder` may go, now that all of it is in `plain`.
 fn ask_about_locked(folder: PathBuf, plain: PathBuf, moved: &Moved, window: &mut Window, cx: &mut App) {
+    if let Some(first) = moved.left_out.first() {
+        let says = t!(
+            "{files} are in “{new}” now, without protection. GFiles can't read {others} in the protected folder, such as a second copy that a cloud made, so that folder stays: {first}",
+            files = files_of(moved),
+            new = name_of(&plain),
+            others = plural(moved.left_out.len(), "item"),
+            first = first
+        );
+        let title = t!("The protected folder stays");
+        return window.push_notification(Notification::warning(says).title(title).autohide(false), cx);
+    }
     let message = t!(
         "{files} of “{name}” are in “{new}” now, without protection. Delete the protected folder for good? It doesn't go to the Recycle Bin.",
-        files = plural(usize::try_from(moved.files).unwrap_or(usize::MAX), "file"),
+        files = files_of(moved),
         name = name_of(&folder),
         new = name_of(&plain)
     );
@@ -269,30 +289,36 @@ fn ask_about_locked(folder: PathBuf, plain: PathBuf, moved: &Moved, window: &mut
     );
 }
 
-/// Deletes the locked `folder` for good, unless something in it isn't in `plain` as it is.
+/// Deletes the locked `folder` for good, unless something in it isn't in `plain` as it is. It is locked before that is
+/// looked at: until then programs can still change something there.
 fn delete_locked(folder: PathBuf, plain: PathBuf, window: &mut Window, cx: &mut App) {
-    let Some(open) = held(&folder, cx) else { return };
-    let comparing = compare(open, plain.clone(), cx);
+    let Some(tree) = held(&folder, cx).map(|open| open.tree()) else {
+        return;
+    };
+    let closing = close(folder.clone(), false, cx);
     window
         .spawn(cx, async move |cx| {
-            let missing = comparing.await;
-            if matches!(missing, Ok(None)) {
-                let closing = cx.update(|_, cx| close(folder.clone(), false, cx)).ok();
-                let Some(closing) = closing else { return };
-                if closing.await.is_err() {
+            let is_closed = closing.await.is_ok();
+            cx.update(|window, cx| {
+                if !is_closed {
                     let says = t!("A program has a file of it open, so nothing was deleted.");
-                    cx.update(|window, cx| window.push_notification(Notification::warning(says), cx))
-                        .ok();
-                    return;
+                    return window.push_notification(Notification::warning(says), cx);
                 }
-            }
-            cx.update(|window, cx| replace(folder, plain, move |_| missing, window, cx))
-                .ok();
+                match tree.only_here() {
+                    Ok(only) => {
+                        let changed = {
+                            let plain = plain.clone();
+                            move |_: &Path| tree.is_missing_in(&plain)
+                        };
+                        replace(folder, plain, Some(only), changed, window, cx);
+                    }
+                    Err(error) => {
+                        let title = t!("Couldn't delete “{name}”", name = name_of(&folder));
+                        failed(title, &error, window, cx);
+                    }
+                }
+            })
+            .ok();
         })
         .detach();
-}
-
-/// Finds something in what `open` holds that isn't in `plain` as it is.
-fn compare(open: Arc<dyn Held>, plain: PathBuf, cx: &App) -> Task<Result<Option<String>, Error>> {
-    cx.background_spawn(async move { open.tree().is_missing_in(&plain) })
 }

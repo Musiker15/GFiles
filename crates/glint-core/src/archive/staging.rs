@@ -482,6 +482,9 @@ pub(super) fn stage(
     cancel: &AtomicBool,
     progress: &Channel<StageProgress>,
 ) -> Result<Staged, Failure> {
+    if paths.iter().any(|path| fsx::in_locked_folder(Path::new(path))) {
+        return Err(Failure::Protected);
+    }
     let folder = match purpose {
         StagePurpose::Copy => extract::new_folder(Extraction::Copy)?,
         StagePurpose::Out | StagePurpose::Program => {

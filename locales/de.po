@@ -17946,8 +17946,8 @@ msgid "This name is too long for a protected folder: {name}"
 msgstr "Dieser Name ist zu lang für einen geschützten Ordner: {name}"
 
 #: crates/fg-*
-msgid "Another window of GFiles has this folder open."
-msgstr "Ein anderes Fenster von GFiles hat diesen Ordner offen."
+msgid "GFiles is working with this folder already, perhaps in another window."
+msgstr "GFiles arbeitet schon mit diesem Ordner, vielleicht in einem anderen Fenster."
 
 #: crates/fg-*
 msgid "WinFsp lets Windows show the open folder. It is a driver, so Windows asks for an administrator."
@@ -17986,8 +17986,8 @@ msgid "Files and their names are encrypted on the disk. The folder opens in GFil
 msgstr "Dateien und ihre Namen liegen verschlüsselt auf der Platte. Der Ordner öffnet sich in GFiles mit seinem Kennwort."
 
 #: crates/fg-*
-msgid "GFiles copies everything into a new folder beside this one, encrypted, and compares each file. Then it asks whether to delete the original. Tags and links don't come along."
-msgstr "GFiles kopiert alles verschlüsselt in einen neuen Ordner daneben und vergleicht jede Datei. Danach wirst du gefragt, ob das Original gelöscht werden soll. Tags und Verknüpfungen des Dateisystems kommen nicht mit."
+msgid "GFiles copies everything into a new folder beside this one, encrypted, and compares each file. Then it asks whether to delete the original. Tags, links and extra data streams don't come along."
+msgstr "GFiles kopiert alles verschlüsselt in einen neuen Ordner daneben und vergleicht jede Datei. Danach wirst du gefragt, ob das Original gelöscht werden soll. Tags, Verknüpfungen des Dateisystems und zusätzliche Datenströme kommen nicht mit."
 
 #: crates/fg-*
 msgid "Password again"
@@ -18062,12 +18062,12 @@ msgid "Couldn't protect “{name}”"
 msgstr "„{name}“ ließ sich nicht schützen"
 
 #: crates/fg-*
-msgid "{files} are encrypted in “{new}”, and each was read again and compared. The original “{name}” is still there without protection. Delete it for good? It doesn't go to the Recycle Bin."
-msgstr "In „{new}“ liegen jetzt verschlüsselt: {files}. Alles wurde noch einmal gelesen und verglichen. Das Original „{name}“ ist weiterhin ungeschützt da. Soll es endgültig gelöscht werden? Es kommt nicht in den Papierkorb."
+msgid "{files} are encrypted in “{new}”, and each was read again and compared."
+msgstr "In „{new}“ liegen jetzt verschlüsselt: {files}. Alles wurde noch einmal gelesen und verglichen."
 
 #: crates/fg-*
-msgid "{files} are encrypted in “{new}”, and each was read again and compared. {links} didn't come along, as a protected folder can't have any. The original “{name}” is still there without protection. Delete it for good? It doesn't go to the Recycle Bin."
-msgstr "In „{new}“ liegen jetzt verschlüsselt: {files}. Alles wurde noch einmal gelesen und verglichen. Nicht dabei: {links}, denn die kann ein geschützter Ordner nicht enthalten. Das Original „{name}“ ist weiterhin ungeschützt da. Soll es endgültig gelöscht werden? Es kommt nicht in den Papierkorb."
+msgid "{links} didn't come along, as a protected folder can't have any."
+msgstr "Nicht dabei: {links}, denn die kann ein geschützter Ordner nicht enthalten."
 
 #: crates/fg-*
 msgid "Delete the original?"
@@ -18086,8 +18086,8 @@ msgid "Couldn't delete “{name}”"
 msgstr "„{name}“ ließ sich nicht löschen"
 
 #: crates/fg-*
-msgid "It was changed since it was copied, so nothing was deleted: {file}"
-msgstr "Seit dem Kopieren hat sich etwas geändert, deshalb wurde nichts gelöscht: {file}"
+msgid "This isn't in the copy as it is now, so nothing was deleted: {file}"
+msgstr "Das steht so nicht in der Kopie, deshalb wurde nichts gelöscht: {file}"
 
 #: crates/fg-*
 msgid "GFiles copies everything in “{name}” into an ordinary folder beside it, which anyone at this PC can read."
@@ -18236,6 +18236,29 @@ msgstr "Neben diesem Fenster öffnen"
 #: crates/fg-*
 msgid "Profile: {name}"
 msgstr "Profil: {name}"
+
+msgid "There isn't enough free memory to try the password. Close other programs and try again."
+msgstr "Zum Prüfen des Kennworts ist zu wenig Arbeitsspeicher frei. Schließe andere Programme und versuche es noch einmal."
+
+#: crates/fg-*
+msgid "{files} had more data streams beside the content, which didn't come along: {first}"
+msgstr "Zusätzliche Datenströme neben dem Inhalt kamen nicht mit, betroffen: {files}. Die erste: {first}"
+
+#: crates/fg-*
+msgid "The original “{name}” is still there without protection. Delete it for good? It doesn't go to the Recycle Bin."
+msgstr "Das Original „{name}“ ist weiterhin ungeschützt da. Soll es endgültig gelöscht werden? Es kommt nicht in den Papierkorb."
+
+#: crates/fg-*
+msgid "{files} are in “{new}” now, without protection. GFiles can't read {others} in the protected folder, such as a second copy that a cloud made, so that folder stays: {first}"
+msgstr "In „{new}“ liegen jetzt ungeschützt: {files}. Im geschützten Ordner kann GFiles etwas nicht lesen ({others}), zum Beispiel eine zweite Fassung aus der Cloud. Deshalb bleibt er stehen: {first}"
+
+#: crates/fg-*
+msgid "The protected folder stays"
+msgstr "Der geschützte Ordner bleibt"
+
+#: crates/fg-*
+msgid "This would put a readable copy on the disk, and the archive is in a folder with a password. Extract it there instead."
+msgstr "Dabei käme eine lesbare Kopie auf die Festplatte, und das Archiv liegt in einem Ordner mit Kennwort. Entpacke es stattdessen dort."
 
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "

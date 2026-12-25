@@ -25,9 +25,12 @@ It doesn't protect an open folder from programs that run in your account, and ot
 - Programs keep lists of recent files, and some write temporary copies somewhere else.
 - Windows can keep small pictures of what you look at in File Explorer, and can write memory to its page file.
 - Deleting the original doesn't wipe it. Someone with special tools may still find it on the disk until Windows writes over it. A new folder that you fill only while it is protected has no original.
-- Someone who sees the locked folder sees how many files there are, about how large each one is and when it was changed.
+- Someone who sees the locked folder sees which folders are in which, how many files there are, about how large and how old each one is, how long the names are, attributes such as *hidden*, and where two files in different folders have the same name.
+- Someone who can write to the locked folder can put an older version of a file, or of a part of it, back in its place. GFiles doesn't notice that.
 
-GFiles itself keeps nothing of an open folder: no names in its history, tabs or recent files, and no previews or tags. Deleting there is final, as the folder has no Recycle Bin.
+GFiles itself keeps nothing of an open folder: no names in its history, searches, tabs or recent files, and no previews or tags. Only what you save yourself stays with its name, such as a folder you pin. For the same reason it doesn't open files that are in an archive there, as that takes a copy outside. Extract the archive in the folder instead.
+
+Deleting in an open folder is final, as it has no Recycle Bin.
 
 ## The encryption
 
@@ -53,6 +56,7 @@ This is for whoever wants to read such a folder without GFiles. The code is in `
 ## Limits
 
 - A name can have up to 133 bytes, which is 133 letters of English.
-- There are no links and no extra data streams in it.
-- Open a folder that is in a cloud on one PC at a time. If both change it, the cloud makes a second copy of a file with a name that GFiles can't read and doesn't show.
+- There are no links and no extra data streams in it. GFiles tells you what it left out when it protects a folder.
+- Open a folder that is in a cloud on one PC at a time. If both change it, the cloud makes a second copy of a file with a name that GFiles can't read and doesn't show. If you remove the protection of such a folder, GFiles tells you about these files and doesn't delete it.
+- If the PC loses power while a program writes to a file, the part it was writing can be damaged. GFiles then says that the file can't be read there, and the rest of the folder is fine.
 - Only the first window of GFiles opens protected folders.

@@ -6,7 +6,7 @@ use crate::actions::explorer;
 use crate::parts::{group, note, warning_line};
 use crate::winfsp::{Card, Installed};
 use fg_actions::free_name;
-use fg_locked::{Error, Made, Tree};
+use fg_locked::{Error, Made, Only, Tree};
 use fg_views::check_box::check_box;
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_kit::kit::prelude::*;
@@ -38,6 +38,8 @@ enum Step {
     Made {
         folder: PathBuf,
         tree: Option<Box<Tree>>,
+        /// Keeps others out of the one that something is copied into, until that is done.
+        only: Option<Only>,
         recovery: Zeroizing<String>,
         /// Someone says that they have kept the key.
         kept: bool,
@@ -173,6 +175,7 @@ impl Dialog {
         }
         let Some(folder) = self.folder(cx) else { return };
         let password = Zeroizing::new(self.password.read(cx).value().to_string());
+        let is_copy = matches!(self.what, What::Copy(_));
         let making = spawn_blocking({
             let folder = folder.clone();
             move || {
@@ -180,7 +183,9 @@ impl Dialog {
                 if folder.symlink_metadata().is_ok() {
                     return Err(Error::PlaceTaken(into_text(&folder)));
                 }
-                Tree::make(&folder, &password, cost())
+                let made = Tree::make(&folder, &password, cost())?;
+                let only = is_copy.then(|| made.tree.only_here()).transpose()?;
+                Ok((made, only))
             }
         });
         self.step = Step::Making;
@@ -192,13 +197,14 @@ impl Dialog {
                 .unwrap_or_else(|error| Err(Error::Io(io::Error::other(error))));
             this.update_in(cx, |this, window, cx| {
                 match made {
-                    Ok(Made { tree, recovery }) => {
+                    Ok((Made { tree, recovery }, only)) => {
                         for input in [&this.password, &this.again] {
                             input.update(cx, |input, cx| input.set_value("", window, cx));
                         }
                         this.step = Step::Made {
                             folder,
                             tree: Some(Box::new(tree)),
+                            only,
                             recovery,
                             kept: false,
                         };
@@ -217,15 +223,15 @@ impl Dialog {
 
     /// Someone has kept the key: a new folder opens, an ordinary one is copied into it.
     fn finish(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Step::Made { folder, tree, .. } = &mut self.step else {
+        let Step::Made { folder, tree, only, .. } = &mut self.step else {
             return;
         };
-        let (folder, Some(tree)) = (folder.clone(), tree.take()) else {
+        let (folder, Some(tree), only) = (folder.clone(), tree.take(), only.take()) else {
             return;
         };
         window.close_dialog(cx);
         match self.what.clone() {
-            What::Copy(original) => protect::start(original, folder, *tree, window, cx),
+            What::Copy(original) => protect::start(original, folder, (*tree, only), window, cx),
             What::New(parent) => {
                 explorer(cx, |e, cx| e.reload_folder(&into_text(parent), cx));
                 let opening = open(folder.clone(), move || Ok(*tree), cx);
@@ -261,7 +267,7 @@ impl Dialog {
                 t!("Files and their names are encrypted on the disk. The folder opens in GFiles with its password.")
             }
             What::Copy(_) => t!(
-                "GFiles copies everything into a new folder beside this one, encrypted, and compares each file. Then it asks whether to delete the original. Tags and links don't come along."
+                "GFiles copies everything into a new folder beside this one, encrypted, and compares each file. Then it asks whether to delete the original. Tags, links and extra data streams don't come along."
             ),
         };
         // Only what is typed can be wrong.

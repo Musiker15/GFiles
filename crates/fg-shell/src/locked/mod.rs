@@ -8,7 +8,7 @@ pub(crate) mod unlock;
 
 use crate::actions::explorer;
 use fg_actions::free_name;
-use fg_locked::{Cost, Error, HEADER, Tree};
+use fg_locked::{Cost, Error, Tree};
 use fg_views::locked::{self as sidebar, Ask};
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_explorer::explorer::{NavOptions, TabId};
@@ -39,7 +39,7 @@ pub(crate) trait Held: Send + Sync {
     /// How many files programs have open in it.
     fn open_files(&self) -> usize;
     /// What is in it.
-    fn tree(&self) -> &Tree;
+    fn tree(&self) -> Arc<Tree>;
 }
 
 impl Held for fg_locked::Shown {
@@ -51,8 +51,8 @@ impl Held for fg_locked::Shown {
         self.open_files()
     }
 
-    fn tree(&self) -> &Tree {
-        self.tree()
+    fn tree(&self) -> Arc<Tree> {
+        self.tree().clone()
     }
 }
 
@@ -163,7 +163,10 @@ fn shown_locked(cx: &App) -> Option<(TabId, PathBuf)> {
     if !is_folder || tab.rows.len() > MOST_IN_ONE {
         return None;
     }
-    let is_header = tab.rows.iter().any(|entry| !entry.dir && entry.name == HEADER);
+    let is_header = tab
+        .rows
+        .iter()
+        .any(|entry| !entry.dir && fg_locked::is_header(&entry.name));
     is_header.then(|| (tab.id, tab.location.to_path_buf()))
 }
 
@@ -389,7 +392,10 @@ fn words(error: &Error) -> SharedString {
         Error::Differs(file) => t!("“{name}” isn't the same after writing it.", name = file),
         Error::Name(name) => t!("This name is too long for a protected folder: {name}", name = name),
         Error::PlaceTaken(place) => t!("There is something in {folder} already.", folder = place),
-        Error::InUse => t!("Another window of GFiles has this folder open."),
+        Error::InUse => t!("GFiles is working with this folder already, perhaps in another window."),
+        Error::NoMemory => {
+            t!("There isn't enough free memory to try the password. Close other programs and try again.")
+        }
         Error::Stopped => t!("Stopped"),
         Error::Io(error) => error.to_string().into(),
     }
@@ -430,38 +436,47 @@ mod on_a_test_pc {
         }
     }
 
-    struct Plain(Tree, PathBuf);
+    struct Plain {
+        tree: Arc<Tree>,
+        place: PathBuf,
+        _only: fg_locked::Only,
+    }
 
     impl Held for Plain {
         fn place(&self) -> &Path {
-            &self.1
+            &self.place
         }
 
         /// Each file whose name says so is open.
         fn open_files(&self) -> usize {
-            std::fs::read_dir(&self.1).map_or(0, |all| {
+            std::fs::read_dir(&self.place).map_or(0, |all| {
                 all.flatten()
                     .filter(|entry| entry.file_name().as_encoded_bytes().starts_with(b"open"))
                     .count()
             })
         }
 
-        fn tree(&self) -> &Tree {
-            &self.0
+        fn tree(&self) -> Arc<Tree> {
+            self.tree.clone()
         }
     }
 
     impl Drop for Plain {
         fn drop(&mut self) {
-            let _ = std::fs::remove_dir_all(&self.1);
+            let _ = std::fs::remove_dir_all(&self.place);
         }
     }
 
     /// # Errors
     ///
-    /// When the folder can't be made.
+    /// When the folder can't be made, or something else has the locked one.
     pub(crate) fn start(tree: Tree, _: &str, place: &Path) -> Result<Arc<dyn Held>, Error> {
+        let only = tree.only_here()?;
         std::fs::create_dir(place)?;
-        Ok(Arc::new(Plain(tree, place.into())))
+        Ok(Arc::new(Plain {
+            tree: Arc::new(tree),
+            place: place.into(),
+            _only: only,
+        }))
     }
 }

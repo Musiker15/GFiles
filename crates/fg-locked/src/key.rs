@@ -18,11 +18,14 @@ use zeroize::{Zeroize, Zeroizing};
 /// The file that makes a folder a locked one.
 pub const HEADER: &str = "Locked by GFiles.json";
 /// The same again, for when that one is lost.
-const COPY: &str = "Locked by GFiles (copy).json";
+pub(crate) const COPY: &str = "Locked by GFiles (copy).json";
 /// What says that the encrypted key belongs to such a file.
 const SEAL: &[u8] = b"GFiles locked folder 1";
 /// How long the key is.
 const LENGTH: usize = 32;
+/// The most memory a try of a password may take, in KiB: 1 GiB. Whoever writes the file with the key must not make
+/// GFiles take all there is.
+const MOST_MEMORY: u32 = 1 << 20;
 /// How much of the key's own check the recovery key ends with, so a typing error is found at once.
 const CHECK: usize = 3;
 
@@ -150,11 +153,18 @@ impl Key {
     ///
     /// When it is neither, or the file with the key can't be read.
     pub(crate) fn open(folder: &Path, secret: &str) -> Result<Self, Error> {
-        let Some(key) = Self::from_recovery(secret) else {
-            return Self::either(folder, |header| Self::unlock(header, secret));
+        let key = match Self::from_recovery(secret) {
+            None => Self::either(folder, |header| Self::unlock(header, secret))?,
+            Some(key) => {
+                let is_it = Self::either(folder, |header| Ok(header.proof == key.proof()))?;
+                if !is_it {
+                    return Err(Error::WrongKey);
+                }
+                key
+            }
         };
-        let is_it = Self::either(folder, |header| Ok(header.proof == key.proof()))?;
-        if is_it { Ok(key) } else { Err(Error::WrongKey) }
+        mend(folder);
+        Ok(key)
     }
 
     /// What `read` makes of the file with the key, or of its copy when that one can't be read.
@@ -204,8 +214,16 @@ impl Key {
             proof: self.proof(),
         };
         let text = serde_json::to_vec_pretty(&header).map_err(io::Error::from)?;
-        write_whole(&folder.join(HEADER), &text)?;
-        write_whole(&folder.join(COPY), &text)?;
+        let (file, copy) = (folder.join(HEADER), folder.join(COPY));
+        let before = fs::read(&file).ok();
+        write_whole(&file, &text)?;
+        if let Err(error) = write_whole(&copy, &text) {
+            // With one password in the one and another in the other, nobody would know which one it has.
+            if let Some(before) = before {
+                write_whole(&file, &before)?;
+            }
+            return Err(error.into());
+        }
         Ok(())
     }
 
@@ -218,9 +236,8 @@ impl Key {
         let decode = |text: &str| BASE64.decode(text.as_bytes()).map_err(|_| Error::Damaged);
         let (salt, sealed) = (decode(&header.salt)?, decode(&header.key)?);
         let nonce: [u8; 24] = decode(&header.nonce)?.try_into().map_err(|_| Error::Damaged)?;
-        // Whoever writes such a file must not make GFiles take all the memory there is.
         let cost = header.argon2id;
-        if cost.memory > 4 << 20 || cost.passes > 64 || cost.lanes > 64 {
+        if cost.memory > MOST_MEMORY || cost.passes > 64 || cost.lanes > 64 {
             return Err(Error::Damaged);
         }
         let key = cipher(password, &salt, cost)?
@@ -261,14 +278,42 @@ fn cipher(password: &str, salt: &[u8], cost: Cost) -> Result<XChaCha20Poly1305, 
     let mut key = Zeroizing::new([0; LENGTH]);
     Argon2::new(Algorithm::Argon2id, Version::V0x13, params)
         .hash_password_into(password.as_bytes(), salt, key.as_mut_slice())
-        .map_err(|_| Error::Damaged)?;
+        .map_err(|error| match error {
+            argon2::Error::OutOfMemory => Error::NoMemory,
+            _ => Error::Damaged,
+        })?;
     Ok(XChaCha20Poly1305::new(&CipherKey::from(*key)))
+}
+
+/// Makes the file with the key and its copy the same again, where one is damaged or gone or the copy is an older one.
+/// The folder opens without that too, so nobody is told when it can't be done.
+fn mend(folder: &Path) {
+    let (file, copy) = (folder.join(HEADER), folder.join(COPY));
+    let from_to = match (header(&file), header(&copy)) {
+        (Ok(_), Err(Error::Newer)) => return,
+        (Ok(_), _) => (&file, &copy),
+        // One that only couldn't be read just now may have the newer password.
+        (Err(Error::Damaged), Ok(_)) => (&copy, &file),
+        (Err(Error::Io(error)), Ok(_)) if error.kind() == io::ErrorKind::NotFound => (&copy, &file),
+        _ => return,
+    };
+    let Ok(right) = fs::read(from_to.0) else { return };
+    if fs::read(from_to.1).is_ok_and(|other| other == right) {
+        return;
+    }
+    let _ = write_whole(from_to.1, &right);
 }
 
 /// Whether `folder` is a locked one.
 #[must_use]
 pub fn is_locked(folder: &Path) -> bool {
     [HEADER, COPY].iter().any(|name| folder.join(name).is_file())
+}
+
+/// Whether a file called `name` is the one with the key of a locked folder, or its copy.
+#[must_use]
+pub fn is_header(name: &str) -> bool {
+    [HEADER, COPY].contains(&name)
 }
 
 /// Whether `text` could be a recovery key: it has no typing error.
