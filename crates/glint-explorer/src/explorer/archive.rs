@@ -302,7 +302,7 @@ impl Explorer {
             m.entry(p.to_lowercase()).or_default().push(i);
             m
         });
-        let listed = t.listing.iter().flat_map(|l| l.entries.iter());
+        let listed = t.every_entry();
         let searched = t.find.iter().flat_map(|f| f.entries.iter());
         for entry in listed.chain(searched) {
             if let Some(at) = entry.path.to_str().and_then(|path| wanted.get(&path.to_lowercase())) {

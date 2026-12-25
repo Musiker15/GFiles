@@ -368,11 +368,11 @@ impl Explorer {
     /// The item at `path` in the tab's listing, or in its search's results when it shows them.
     fn renamed_entry(&self, tab: TabId, path: &Path) -> Option<FileEntry> {
         let tab = self.tabs.get(&tab)?;
-        let entries: &[FileEntry] = match &tab.find {
-            Some(find) => &find.entries,
-            None => tab.entries(),
-        };
-        entries.iter().find(|e| e.path.as_os_str() == path.as_os_str()).cloned()
+        let is_it = |e: &&FileEntry| e.path.as_os_str() == path.as_os_str();
+        match &tab.find {
+            Some(find) => find.entries.iter().find(is_it).cloned(),
+            None => tab.every_entry().find(is_it).cloned(),
+        }
     }
 
     /// Renames `entry` to `trimmed` on disk, then shows the new name and, for a Tab rename, moves on. Answers

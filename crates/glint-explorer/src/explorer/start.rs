@@ -258,6 +258,12 @@ impl Explorer {
                     }
                 }
             }
+            for folder in tab.watched_branches() {
+                let key = into_text(folder.to_path_buf()).to_lowercase();
+                if folders.iter().all(|(k, _)| *k != key) {
+                    folders.push((key, folder.to_path_buf()));
+                }
+            }
         }
         let key = folders.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>().join("|");
         if key == self.watching {

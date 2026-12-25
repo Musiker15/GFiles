@@ -24,6 +24,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering as AtomicOrdering};
 
+mod tree;
+
+pub use tree::RowTree;
+
 /// How many of a file's matching lines are shown under its row; the rest are counted on one more line.
 pub(super) const HITS_SHOWN: usize = 3;
 /// Where the codes of the lines under rows start in [`GroupLayout::lines`]: line `j` of
@@ -44,6 +48,21 @@ pub struct RowSizes {
 impl PartialEq for RowSizes {
     fn eq(&self, other: &Self) -> bool {
         self.version == other.version
+    }
+}
+
+impl RowSizes {
+    /// The size a folder sorts by: one it has none for goes before every other. Every size is one more than it is, so
+    /// "none" is 0 and still sorts below an empty folder.
+    fn reader(&self) -> impl Fn(&FileEntry) -> u64 + use<> {
+        let sizes = self.sizes.clone();
+        move |e: &FileEntry| -> u64 {
+            if e.dir {
+                sizes.get(&e.name).map_or(0, |size| size.saturating_add(1))
+            } else {
+                e.size.saturating_add(1)
+            }
+        }
     }
 }
 
@@ -206,6 +225,8 @@ pub struct RowSpec {
     pub media: Option<RowFileMedia>,
     /// What each file says for the properties that the sort and the grouping go by, once every row's is read.
     pub props: Option<RowFileProps>,
+    /// What is in the open folders of a tree, which has no groups.
+    pub tree: Option<Arc<RowTree>>,
 }
 
 impl Default for RowSpec {
@@ -228,6 +249,7 @@ impl Default for RowSpec {
             marked: None,
             media: None,
             props: None,
+            tree: None,
         }
     }
 }
@@ -290,6 +312,8 @@ pub struct Rows {
     groups: Option<Arc<GroupLayout>>,
     /// Each row's lines that matched the search, by row, when the rows show them.
     inside: Option<Arc<[Arc<[Hit]>]>>,
+    /// The rows of a tree that aren't the listing's, and how deep each row is.
+    levels: Option<Arc<tree::Levels>>,
     /// How many items the Show hidden items setting left out.
     pub hidden: usize,
     /// How many files were left out only because a program's dialog doesn't ask for them ([`RowSpec::choosing`]).
@@ -333,6 +357,7 @@ impl Rows {
             order: None,
             groups: None,
             inside: None,
+            levels: None,
             hidden: 0,
             other_kinds: 0,
             found: Hint::default(),
@@ -348,6 +373,7 @@ impl Rows {
             order: None,
             groups: None,
             inside: None,
+            levels: None,
             hidden: 0,
             other_kinds: 0,
             found: Hint::default(),
@@ -419,10 +445,27 @@ impl Rows {
 
     /// Row `i`, in display order.
     pub fn get(&self, i: usize) -> Option<&FileEntry> {
-        match &self.order {
-            Some(order) => self.entries.get(*order.get(i)? as usize),
-            None => self.entries.get(i),
-        }
+        let Some(order) = &self.order else {
+            return self.entries.get(i);
+        };
+        let at = *order.get(i)? as usize;
+        // Past the listing's end is what an open folder of a tree holds.
+        self.entries
+            .get(at)
+            .or_else(|| self.levels.as_ref()?.extra.get(at.checked_sub(self.entries.len())?))
+    }
+
+    /// How many open folders of a tree row `i` is in: 0 for what is in the folder itself.
+    #[must_use]
+    pub fn depth(&self, i: usize) -> usize {
+        self.levels.as_ref().map_or(0, |levels| levels.depth(i))
+    }
+
+    /// The row of the folder that row `i` of a tree is in, if it is in one.
+    #[must_use]
+    pub fn parent_row(&self, i: usize) -> Option<usize> {
+        let depth = self.depth(i).checked_sub(1)?;
+        (0..i).rev().find(|&above| self.depth(above) == depth)
     }
 
     /// Every row in display order.
@@ -498,8 +541,14 @@ impl Rows {
     /// are found in one pass over the rows that ends at the last of them. None of them hashes every row's path to ask
     /// the selection about it, which cost 2.5 ms for each press of an arrow key in a folder of 100,000, and 4 ms for
     /// Select all.
+    ///
+    /// In a tree, what is in a chosen folder isn't among them: it goes where its folder goes, and a copy of both would
+    /// have it twice.
     pub fn chosen<'a>(&'a self, selection: &super::tab::Selection) -> Vec<&'a FileEntry> {
         const FEW: usize = 4;
+        if self.levels.is_some() {
+            return self.outermost(selection);
+        }
         if let Some((first, last)) = selection.paths.run_in(self) {
             return (first..=last).filter_map(|i| self.get(i)).collect();
         }
@@ -525,6 +574,24 @@ impl Rows {
                 if found.len() == wanted {
                     break;
                 }
+            }
+        }
+        found
+    }
+
+    /// The rows of a selection that aren't in another row of it. What is in a folder comes right after it.
+    fn outermost<'a>(&'a self, selection: &super::tab::Selection) -> Vec<&'a FileEntry> {
+        let mut found = Vec::new();
+        let mut inside: Option<usize> = None;
+        for (i, entry) in self.iter().enumerate() {
+            let depth = self.depth(i);
+            if inside.is_some_and(|folder| depth > folder) {
+                continue;
+            }
+            inside = None;
+            if selection.contains(&entry.path) {
+                inside = Some(depth);
+                found.push(entry);
             }
         }
         found
@@ -581,8 +648,10 @@ pub(super) fn build_rows_while(
     now: i64,
     wanted: &dyn Fn() -> bool,
 ) -> Rows {
-    let by_default =
-        spec.presorted && spec.folders == Folders::First && spec.sort.key == SortKey::Name && !spec.sort.desc;
+    if let Some(tree) = &spec.tree {
+        return tree::build(entries, spec, tree, now, wanted);
+    }
+    let by_default = order_is_the_listings(spec);
     // `matcher` is `None` for text that filters nothing (empty, or asking the models).
     let of = spec.marked.as_ref().map(|m| marks_reader(&m.marks));
     let mark_reads = spec
@@ -604,7 +673,7 @@ pub(super) fn build_rows_while(
 
     let mut order: Option<Vec<u32>> = None;
     if narrowing {
-        let Some(kept) = kept_positions(entries, spec, test.as_ref(), diffs, wanted) else {
+        let Some(kept) = kept_positions(entries, spec, test.as_ref(), diffs, &|_| false, wanted) else {
             return Rows::identity(entries.clone());
         };
         (hidden, other_kinds) = (kept.hidden, kept.other_kinds);
@@ -620,18 +689,7 @@ pub(super) fn build_rows_while(
         );
     }
 
-    // A folder sorts by its measured size, one it has none for before every other: every size is one more than it is,
-    // so "none" is 0 and still sorts below an empty folder.
-    let measured = spec.sizes.as_ref().map(|s| {
-        let sizes = s.sizes.clone();
-        move |e: &FileEntry| -> u64 {
-            if e.dir {
-                sizes.get(&e.name).map_or(0, |size| size.saturating_add(1))
-            } else {
-                e.size.saturating_add(1)
-            }
-        }
-    });
+    let measured = spec.sizes.as_ref().map(RowSizes::reader);
     if !by_default {
         if !wanted() {
             return Rows::identity(entries.clone());
@@ -647,6 +705,7 @@ pub(super) fn build_rows_while(
         order: order.map(Arc::from),
         groups: None,
         inside: None,
+        levels: None,
         hidden,
         other_kinds,
         found: Hint::default(),
@@ -656,6 +715,11 @@ pub(super) fn build_rows_while(
         return with_lines(sorted, spec);
     }
     with_lines(grouped(&sorted, spec, now, mark_reads), spec)
+}
+
+/// Whether the rows are in the order the engine sent the listing in.
+fn order_is_the_listings(spec: &RowSpec) -> bool {
+    spec.presorted && spec.folders == Folders::First && spec.sort.key == SortKey::Name && !spec.sort.desc
 }
 
 /// `rows` with the lines found inside files under their rows, when the search found any.
@@ -712,6 +776,7 @@ fn grouped<'s>(sorted: &Rows, spec: &'s RowSpec, now: i64, mark_reads: Option<Ma
             sections: None,
         })),
         inside: None,
+        levels: None,
         hidden: sorted.hidden,
         other_kinds: sorted.other_kinds,
         found: Hint::default(),
@@ -729,12 +794,14 @@ struct Kept {
     other_kinds: usize,
 }
 
-/// Which entries pass the hidden, comparison, filter and dialog tests of `spec`. `None` once `wanted` says no.
+/// Which entries pass the hidden, comparison, filter and dialog tests of `spec`; one that `holds` says holds a row
+/// passes the filter. `None` once `wanted` says no.
 fn kept_positions(
-    entries: &Arc<[FileEntry]>,
+    entries: &[FileEntry],
     spec: &RowSpec,
     test: Option<&EntryTest<'_>>,
     diffs: Option<&HashMap<String, DiffStatus>>,
+    holds: &dyn Fn(usize) -> bool,
     wanted: &dyn Fn() -> bool,
 ) -> Option<Kept> {
     let (mut hidden, mut other_kinds) = (0usize, 0usize);
@@ -753,7 +820,7 @@ fn kept_positions(
         // The box's words are looked for in names here; a file found by what is in it needn't be named so
         // (the search's filters were applied to it when it was found).
         let by_contents = spec.inside.as_ref().is_some_and(|inside| inside.found_inside(entry));
-        if !by_contents && test.is_some_and(|test| !test(entry)) {
+        if !by_contents && test.is_some_and(|test| !test(entry)) && !holds(i) {
             continue;
         }
         if spec.choosing.as_ref().is_some_and(|choosing| !choosing.lists(entry)) {
@@ -849,6 +916,7 @@ fn with_hits(rows: Rows, inside: &RowInside) -> Rows {
         order,
         groups: None,
         inside: None,
+        levels: None,
         hidden: rows.hidden,
         other_kinds: rows.other_kinds,
         found: Hint::default(),

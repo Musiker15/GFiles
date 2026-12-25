@@ -325,6 +325,8 @@ pub struct Explorer {
     pub(super) searching: Searching,
     /// Archive work in progress (compressing, extracting, staging copy-outs) and the drag that is ready.
     pub(super) archives: ArchiveState,
+    /// Which folders were open in the trees (`tree.rs`).
+    pub(super) trees: super::tree::Remembered,
     /// The menu actions' state: the folder sizes measured.
     pub(super) actions: ActionState,
     /// Compare panes: each pane's answer ([`Explorer::comparison_of`]).
@@ -394,6 +396,7 @@ impl Explorer {
             ops: OpsState::new(),
             searching: Searching::default(),
             archives: ArchiveState::default(),
+            trees: super::tree::Remembered::default(),
             actions: ActionState::default(),
             compare: CompareState::default(),
             freezes: Freezes::default(),
@@ -970,7 +973,7 @@ impl Explorer {
                     only: find.inside.only.clone(),
                     hits: find.inside.hits.clone(),
                     expanded: find.inside.expanded.clone(),
-                    lines: tab.view == ViewMode::List,
+                    lines: matches!(tab.view, ViewMode::List | ViewMode::Tree),
                 }),
             // Only while something reads them.
             marked: tab
@@ -983,6 +986,7 @@ impl Explorer {
                 let ids = super::rows::reads_props(sort, group);
                 !ids.is_empty() && props.cover(&ids)
             }),
+            tree: tab.row_tree(),
         })
     }
 
@@ -1065,6 +1069,7 @@ impl Explorer {
     pub(super) fn rebuild_rows(&mut self, id: TabId, cx: &mut Context<Self>) {
         use std::sync::atomic::Ordering::Relaxed;
         let _span = crate::perf::span("rebuild rows");
+        self.follow_tree(id, cx);
         let prefs = Prefs::read(cx);
         let Some(spec) = self.row_spec(id, &prefs) else {
             return;
@@ -1191,6 +1196,7 @@ fn is_plain(spec: &RowSpec) -> bool {
         && spec.group.by == GroupBy::None
         && spec.choosing.is_none()
         && spec.diffs.is_none()
+        && spec.tree.is_none()
 }
 
 /// A listing of more entries than this is let go of on a background thread ([`let_go`]).

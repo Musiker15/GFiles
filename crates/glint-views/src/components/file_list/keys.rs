@@ -110,6 +110,11 @@ impl FileList {
                 return;
             }
         }
+        // In a tree they open and close folders. Those keys go the way the tree is drawn.
+        if matches!(key, "left" | "right") && !ctrl && !modifiers.shift && self.branch_key(key, &rows, at, cx) {
+            cx.stop_propagation();
+            return;
+        }
         if ctrl {
             // Ctrl+Space adds the focused item to the selection, or takes it out.
             if key == "space"
@@ -145,7 +150,7 @@ impl FileList {
     }
 
     /// The cursor goes to row `to` (`go`).
-    fn go(&mut self, rows: &Rows, to: usize, shift: bool, ctrl: bool, cx: &mut Context<Self>) {
+    pub(super) fn go(&mut self, rows: &Rows, to: usize, shift: bool, ctrl: bool, cx: &mut Context<Self>) {
         let Some(path) = rows.get(to).map(|entry| entry.path.clone()) else {
             return;
         };

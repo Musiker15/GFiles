@@ -2,6 +2,11 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
+## Next version
+
+- **A tree as a layout** (`Ctrl+Shift+7`): the arrow before a folder shows what is in it under its row, as deep as you
+  like. `→` and `←` open and close folders. It can be the default layout too.
+
 ## 0.1.1
 
 This version is for the Microsoft Store. In a copy from the setup program or the zip, nothing changes.

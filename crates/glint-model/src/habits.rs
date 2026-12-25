@@ -92,11 +92,13 @@ pub enum FirstLayout {
     Grid,
     /// The folder between the ones above and below it.
     Columns,
+    /// Rows with columns, where folders open in place.
+    Tree,
 }
 
 impl FirstLayout {
     /// Every one.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::AsLeft,
         Self::Adaptive,
         Self::Details,
@@ -104,6 +106,7 @@ impl FirstLayout {
         Self::Cards,
         Self::Grid,
         Self::Columns,
+        Self::Tree,
     ];
 
     /// The word it is kept as.
@@ -117,6 +120,7 @@ impl FirstLayout {
             Self::Cards => "cards",
             Self::Grid => "grid",
             Self::Columns => "columns",
+            Self::Tree => "tree",
         }
     }
 
@@ -279,6 +283,7 @@ impl Habits {
                 4 => FirstLayout::Cards,
                 5 => FirstLayout::Grid,
                 6 => FirstLayout::Columns,
+                7 => FirstLayout::Tree,
                 _ => FirstLayout::AsLeft,
             },
             dates: Dates::ALL[((bits >> DATES) & 3) as usize],

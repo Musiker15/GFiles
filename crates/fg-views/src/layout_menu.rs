@@ -59,6 +59,8 @@ pub enum LayoutChoice {
     Grid,
     /// The list between the folder above and the one selected.
     Columns,
+    /// Rows with columns, where folders open in place.
+    Tree,
     /// The one that suits what is in the folder.
     Adaptive,
     /// What fills the folder.
@@ -67,12 +69,13 @@ pub enum LayoutChoice {
 
 impl LayoutChoice {
     /// In the order the flyout has them.
-    pub const ALL: [Self; 7] = [
+    pub const ALL: [Self; 8] = [
         Self::Details,
         Self::List,
         Self::Cards,
         Self::Grid,
         Self::Columns,
+        Self::Tree,
         Self::Adaptive,
         Self::DiskMap,
     ];
@@ -100,6 +103,7 @@ impl LayoutChoice {
             Some(ViewMode::Cards) => Self::Cards,
             Some(ViewMode::Grid) => Self::Grid,
             Some(ViewMode::Columns) => Self::Columns,
+            Some(ViewMode::Tree) => Self::Tree,
             _ => Self::Details,
         }
     }
@@ -112,6 +116,7 @@ impl LayoutChoice {
             Self::Cards => choose_view(ViewMode::Cards, cx),
             Self::Grid => choose_view(ViewMode::Grid, cx),
             Self::Columns => choose_view(ViewMode::Columns, cx),
+            Self::Tree => choose_view(ViewMode::Tree, cx),
             Self::Adaptive => suit_the_folder(cx),
             Self::DiskMap if Self::of(cx) != Self::DiskMap => toggle_disk_usage(cx),
             Self::DiskMap => {}
@@ -134,6 +139,7 @@ impl LayoutChoice {
             Self::Cards => IconName::LayoutList,
             Self::Grid => IconName::LayoutGrid,
             Self::Columns => IconName::Columns3,
+            Self::Tree => IconName::ListTree,
             Self::Adaptive => IconName::WandSparkles,
             Self::DiskMap => IconName::LayoutDashboard,
         }
@@ -146,6 +152,7 @@ impl LayoutChoice {
             Self::Cards => t!("Cards"),
             Self::Grid => t!("Grid"),
             Self::Columns => t!("Columns"),
+            Self::Tree => t!("Tree"),
             Self::Adaptive => t!("Adaptive"),
             Self::DiskMap => t!("Disk usage"),
         }
@@ -162,6 +169,7 @@ impl LayoutChoice {
             Self::Cards => keyed("Cards ({0})", &[&actions::CardsView]),
             Self::Grid => keyed("Grid ({0})", &[&actions::GridView]),
             Self::Columns => keyed("Columns ({0})", &[&actions::ColumnsView]),
+            Self::Tree => keyed("Tree ({0})", &[&actions::TreeView]),
             Self::DiskMap => keyed("Disk usage ({0})", &[&actions::DiskUsage]),
         }
     }
@@ -173,6 +181,7 @@ impl LayoutChoice {
             Self::Cards => "fg-layout-cards",
             Self::Grid => "fg-layout-grid",
             Self::Columns => "fg-layout-columns",
+            Self::Tree => "fg-layout-tree",
             Self::Adaptive => "fg-layout-adaptive",
             Self::DiskMap => "fg-layout-map",
         }
@@ -181,13 +190,14 @@ impl LayoutChoice {
 
 /// What a folder without a layout of its own can open as, in the order of the flyout, each with its name.
 #[must_use]
-pub fn first_layouts() -> [(FirstLayout, SharedString); 6] {
+pub fn first_layouts() -> [(FirstLayout, SharedString); 7] {
     [
         (FirstLayout::Details, LayoutChoice::Details),
         (FirstLayout::Names, LayoutChoice::List),
         (FirstLayout::Cards, LayoutChoice::Cards),
         (FirstLayout::Grid, LayoutChoice::Grid),
         (FirstLayout::Columns, LayoutChoice::Columns),
+        (FirstLayout::Tree, LayoutChoice::Tree),
         (FirstLayout::Adaptive, LayoutChoice::Adaptive),
     ]
     .map(|(layout, choice)| (layout, choice.name()))
@@ -264,7 +274,9 @@ pub fn set_row_size(cx: &mut App, step: usize) {
 /// The size of the layout the active tab is drawn in, from 0, and how many it has. None where there is none to choose.
 fn size_of(cx: &App) -> Option<(usize, usize)> {
     match LayoutChoice::shown(cx) {
-        LayoutChoice::Details | LayoutChoice::Columns => Some((row_size(cx) - 1, ROW_HEIGHTS.len())),
+        LayoutChoice::Details | LayoutChoice::Columns | LayoutChoice::Tree => {
+            Some((row_size(cx) - 1, ROW_HEIGHTS.len()))
+        }
         LayoutChoice::List => Some((grid::names_size() - 1, NAMES_SIZES)),
         LayoutChoice::Cards => Some((grid::cards_size() - 1, CARDS_SIZES)),
         LayoutChoice::Grid => {

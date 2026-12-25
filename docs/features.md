@@ -84,7 +84,7 @@ The menus use what GFiles finds out about the item you point at. All of it happe
 
 <img src="../screenshots/grid-view.png" alt="A folder of 36 photos as a grid of thumbnails" width="100%">
 
-**Layout** in the command bar (or `Ctrl+Shift+1` to `Ctrl+Shift+6`, or `Ctrl+K`) switches the folder you're in, and it opens that way from then on:
+**Layout** in the command bar (or `Ctrl+Shift+1` to `Ctrl+Shift+7`, or `Ctrl+K`) switches the folder you're in, and it opens that way from then on:
 
 | Layout | Keys | What it shows |
 | :--- | :--- | :--- |
@@ -94,10 +94,13 @@ The menus use what GFiles finds out about the item you point at. All of it happe
 | Grid | `Ctrl+Shift+4` | Thumbnails |
 | Columns | `Ctrl+Shift+5` | The folder above, this one, and the one you're on |
 | Adaptive | `Ctrl+Shift+6` | The grid for pictures, videos and music, the details for the rest |
+| Tree | `Ctrl+Shift+7` | The rows and columns of the details, with folders that open in place |
+
+In the **tree**, the arrow before a folder shows what is in it under its row, and folders in there open the same way. `→` opens a folder and then goes to the first item in it, `←` closes it or goes back to the folder an item is in. Each level is sorted by itself, and a filter keeps the folders that lead to a match. Which folders were open is remembered until GFiles is closed.
 
 A folder you haven't chosen one for opens in the **Default layout** from **Settings → Layout**, which is Adaptive until you change it. With **Sync layout and sorting preferences across folders** turned on (**Settings → Layout**) they switch the whole tab, and new tabs start in the view of the tab they came from. The grid works like the list: click, `Ctrl` and `Shift` to select, arrow keys in all four directions, `Enter` to open, `Space` for Quick Look, `F2` to rename, drag and drop (into the other pane too), the right-click menu and folder sizes under each folder. Sort it from the bar above it.
 
-`Ctrl+=` and `Ctrl+-` resize what shows, and `Ctrl+0` brings back the usual size: the rows of the details and the columns and the names of the list in five steps, the cards in four, the grid in seven. Except for the grid's, a size counts for all folders and is there at the next start.
+`Ctrl+=` and `Ctrl+-` resize what shows, and `Ctrl+0` brings back the usual size: the rows of the details, the tree and the columns and the names of the list in five steps, the cards in four, the grid in seven. Except for the grid's, a size counts for all folders and is there at the next start.
 
 Zoom the grid as you would Explorer's icons: `Ctrl` and the mouse wheel over the grid (or a pinch), `Ctrl+=` and `Ctrl+-` (`Ctrl+0` for Medium again), the size slider under **Layout**, or `Ctrl+K` (*large tiles*). The tiles grow into the new size about the pointer, and past the smallest the wheel goes on out to the details (and from the details, in to the smallest tiles). There are seven tile sizes, from Small (64 px pictures) to Gigantic (512 px), and they grow with the text size too. The pictures fill the row: each is drawn a little larger or smaller than its size says, so the space between them is the same in a window of any width. A zoom is the tab's own, so the other pane and the other tabs stay as they are, and **Settings → Layout** has the size every tab starts with. A grid keeps its place as it zooms: the focused tile stays where it was on screen (otherwise the tiles at the top stay at the top), and the pictures already there grow or shrink at once while sharp ones for the new size come in.
 

@@ -485,7 +485,15 @@ fn glints_own_menus_offer_three_views() {
         };
         let menu = folder_menu(&Location::from_path("C:\\x"), true, &c);
         let views = submenu(&menu, "View");
-        let known = ["Details", "List", "Cards", "Grid", "Grid, with thumbnails", "Columns"];
+        let known = [
+            "Details",
+            "List",
+            "Cards",
+            "Grid",
+            "Grid, with thumbnails",
+            "Columns",
+            "Tree",
+        ];
         known
             .into_iter()
             .filter_map(|label| find(views, label).map(|entry| (label, entry.check == Some(true))))
@@ -509,7 +517,8 @@ fn glints_own_menus_offer_three_views() {
             ("List", true),
             ("Cards", false),
             ("Grid", false),
-            ("Columns", false)
+            ("Columns", false),
+            ("Tree", false)
         ]
     );
 }

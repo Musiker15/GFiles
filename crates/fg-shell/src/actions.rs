@@ -125,6 +125,7 @@ fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &actions::NamesView, _, cx| choose_view(ViewMode::Names, cx)))
         .on_action(cx.listener(|_, _: &actions::CardsView, _, cx| choose_view(ViewMode::Cards, cx)))
         .on_action(cx.listener(|_, _: &actions::ColumnsView, _, cx| choose_view(ViewMode::Columns, cx)))
+        .on_action(cx.listener(|_, _: &actions::TreeView, _, cx| choose_view(ViewMode::Tree, cx)))
         .on_action(cx.listener(|_, _: &LayoutAdaptive, _, cx| toggle_adaptive(cx)))
         .on_action(cx.listener(|_, _: &actions::FlatView, _, cx| {
             explorer(cx, |e, cx| e.toggle_flat_view(cx).detach());

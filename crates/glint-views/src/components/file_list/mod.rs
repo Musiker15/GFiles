@@ -7,6 +7,7 @@
 //! columns that follow the width do not fit a table's row. What belongs to other parts is a [`FileListEvent`].
 
 pub(crate) mod asks;
+mod branch;
 pub(crate) mod calm;
 pub(crate) mod cells;
 pub mod diff;
@@ -231,6 +232,8 @@ pub(crate) struct TabView {
     pub own_view: bool,
     /// The folder's subfolders measured by "Folder sizes" (none for search results).
     pub sizes: Option<Sizes>,
+    /// The rows are a tree, with these folders open in it.
+    pub tree: Option<branch::Open>,
     /// How the items differ from the other pane's, while the panes are compared (none otherwise).
     pub diffs: Option<Diffs>,
 }
@@ -329,6 +332,8 @@ pub(crate) struct Frame {
     pub max_size: u64,
     /// The open folder's subfolders measured by "Folder sizes", by name; none for search results.
     pub sizes: Option<Sizes>,
+    /// The rows are a tree, with these folders open in it.
+    pub tree: Option<branch::Open>,
     /// How the items differ from the other pane's (compare panes): a pill after the name, the same ones dimmed.
     pub diffs: Option<Arc<Comparison>>,
     pub flashed: Arc<HashSet<PathBuf>>,
@@ -740,10 +745,11 @@ impl FileList {
         let row = row_height().to_pixels(rem);
         let side = px(self.frame.box_px);
         let top = area.origin.y + row * nearest_f32(layout_rows::line_of_row(rows, at)) - px(self.scroll_top());
+        let before = cells::PICTURE_AT + self.frame.indent(at);
         let left = if crate::i18n::is_rtl() {
-            area.right() - cells::PICTURE_AT - side
+            area.right() - before - side
         } else {
-            area.origin.x + cells::PICTURE_AT
+            area.origin.x + before
         };
         Some(Bounds::new(point(left, top + (row - side) / 2.), size(side, side)))
     }
@@ -881,6 +887,7 @@ impl FileList {
                 by_name: run.sizes.clone(),
                 measuring: run.running,
             }),
+            tree: tab.shows_tree().then(|| branch::Open::of(tab, explorer)),
             diffs: explorer
                 .comparison_of(tab.id)
                 .filter(|_| plain)
@@ -1236,6 +1243,7 @@ impl Frame {
             where_of: None,
             max_size: 0,
             sizes: None,
+            tree: None,
             diffs: None,
             flashed: Arc::new(HashSet::new()),
             fresh: Arc::new(HashSet::new()),
@@ -1390,6 +1398,7 @@ impl FileList {
             where_of: view.source.has_place().then(|| RelativeTo::new(&view.scope)),
             max_size: self.shown.max_size,
             sizes: view.sizes.clone(),
+            tree: view.tree.clone(),
             diffs: view.diffs.as_ref().map(|diffs| diffs.comparison.clone()),
             flashed,
             fresh,
@@ -1464,7 +1473,7 @@ impl FileList {
             .child(
                 div()
                     .id("file-list-box")
-                    .role(Role::ListBox)
+                    .role(if view.tree.is_some() { Role::Tree } else { Role::ListBox })
                     .aria_label(Self::list_label(view))
                     .size_full()
                     .child(list)

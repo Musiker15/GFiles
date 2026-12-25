@@ -562,6 +562,7 @@ static TABLE: &[Row] = &[
     action!("LayoutCards", "Cards", LayoutList, glint::CardsView, a_list),
     action!("LayoutGrid", "Grid", LayoutGrid, glint::GridView, a_list),
     action!("LayoutColumns", "Columns", Columns3, glint::ColumnsView, a_list),
+    action!("LayoutTree", "Tree", ListTree, glint::TreeView, a_list),
     action!("LayoutAdaptive", "Adaptive", Sparkles, LayoutAdaptive, a_list),
     action!("LayoutIncreaseSize", "Larger items", ZoomIn, glint::GridLarger, a_list),
     action!(
@@ -583,7 +584,9 @@ static TABLE: &[Row] = &[
         "Fit all columns",
         Columns3,
         glint::FitColumns,
-        |now, _| { now.facts.can_view() && now.facts.view == ViewMode::List && !now.facts.shows.mapped }
+        |now, _| {
+            now.facts.can_view() && matches!(now.facts.view, ViewMode::List | ViewMode::Tree) && !now.facts.shows.mapped
+        }
     ),
     arranged!("SortByName", "Sort by name", ArrowUpDown, Arrange::Sort(SortKey::Name)),
     arranged!(

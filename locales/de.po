@@ -17409,6 +17409,22 @@ msgstr "Elemente in der üblichen Größe"
 msgid "For every folder where you haven't chosen others with a right-click on the list's header. Folders of pictures, videos or music begin with columns that suit them."
 msgstr "Für jeden Ordner, in dem Sie nicht mit Rechtsklick auf den Kopf der Liste andere gewählt haben. Ordner mit Bildern, Videos oder Musik beginnen mit passenden eigenen Spalten."
 
+#: crates/fg-*
+msgid "Tree ({0})"
+msgstr "Baum ({0})"
+
+#: crates/fg-*
+msgid "Show as a tree"
+msgstr "Als Baum anzeigen"
+
+#: crates/fg-*
+msgid "Expand"
+msgstr "Aufklappen"
+
+#: crates/fg-*
+msgid "Collapse"
+msgstr "Zuklappen"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

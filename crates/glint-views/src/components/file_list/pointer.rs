@@ -273,7 +273,7 @@ impl FileList {
         else {
             return;
         };
-        let chosen: Vec<&FileEntry> = rows.iter().filter(|entry| selection.contains(&entry.path)).collect();
+        let chosen = rows.chosen(&selection);
         if chosen.is_empty() || chosen.iter().any(|entry| is_recycled(entry)) {
             return;
         }

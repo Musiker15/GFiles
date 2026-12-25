@@ -17,6 +17,7 @@ use std::cell::{Cell, RefCell};
 use std::ffi::OsString;
 use std::time::Duration;
 
+mod branches;
 mod columns;
 mod diff_marks;
 

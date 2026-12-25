@@ -405,6 +405,7 @@ fn the_layout_button_shows_the_view_it_is_on(cx: &mut TestAppContext) {
         (LayoutChoice::Grid, "Layout: Grid"),
         (LayoutChoice::DiskMap, "Layout: Disk usage"),
         (LayoutChoice::Columns, "Layout: Columns"),
+        (LayoutChoice::Tree, "Layout: Tree"),
         (LayoutChoice::List, "Layout: List"),
         (LayoutChoice::Details, "Layout: Details"),
     ] {
