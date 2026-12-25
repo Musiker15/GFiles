@@ -171,8 +171,8 @@ pub(crate) static FILES: &[Binding] = &[
         LayoutAdaptive,
         "The layout that suits what is in the folder"
     ),
-    // Files has no tree.
-    bind!("ctrl-shift-7", "Workspace", glint::TreeView, "Tree"),
+    // Files has no tree. Shift+7 types a slash on a German keyboard, and Ctrl+/ shows the sheet of all keys.
+    bind!("ctrl-shift-8", "Workspace", glint::TreeView, "Tree"),
     // Display/LayoutAction.cs, LayoutIncreaseSizeAction and LayoutDecreaseSizeAction. In every layout, not only the grid.
     bind!("ctrl-+", "Workspace", glint::GridLarger, "Larger items"),
     bind!("ctrl-=", "Workspace", glint::GridLarger, "Larger items"),
