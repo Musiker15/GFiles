@@ -84,7 +84,7 @@ The menus use what GFiles finds out about the item you point at. All of it happe
 
 <img src="../screenshots/grid-view.png" alt="A folder of 36 photos as a grid of thumbnails" width="100%">
 
-**Layout** in the command bar (or `Ctrl+Shift+1` to `Ctrl+Shift+7`, or `Ctrl+K`) switches the folder you're in, and it opens that way from then on:
+**Layout** in the command bar (or `Ctrl+Shift+1` to `Ctrl+Shift+6` and `Ctrl+Shift+8`, or `Ctrl+K`) switches the folder you're in, and it opens that way from then on:
 
 | Layout | Keys | What it shows |
 | :--- | :--- | :--- |
@@ -94,7 +94,7 @@ The menus use what GFiles finds out about the item you point at. All of it happe
 | Grid | `Ctrl+Shift+4` | Thumbnails |
 | Columns | `Ctrl+Shift+5` | The folder above, this one, and the one you're on |
 | Adaptive | `Ctrl+Shift+6` | The grid for pictures, videos and music, the details for the rest |
-| Tree | `Ctrl+Shift+7` | The rows and columns of the details, with folders that open in place |
+| Tree | `Ctrl+Shift+8` | The rows and columns of the details, with folders that open in place |
 
 In the **tree**, the arrow before a folder shows what is in it under its row, and folders in there open the same way. `→` opens a folder and then goes to the first item in it, `←` closes it or goes back to the folder an item is in. Each level is sorted by itself, and a filter keeps the folders that lead to a match. Which folders were open is remembered until GFiles is closed.
 
