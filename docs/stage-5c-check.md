@@ -16,6 +16,9 @@ in `fg-shell` (`connections/`), and the rows of the sidebar in `fg-views`. Glint
 - rclone and WinFsp come from their releases on GitHub. Both have a pinned SHA-256, and WinFsp's setup is checked again
   right before Windows runs it.
 - rclone ends with GFiles, even when GFiles crashes.
+- To sign in to a cloud, GFiles opens the browser itself. One started by rclone would end with it.
+- A change of the server, the folder or the password is tried beside the saved connection. The saved one stays as it was
+  until the change has worked, and no waiting file goes to another server than it was meant for.
 
 ## 2. Checked
 
@@ -41,4 +44,7 @@ Not checked yet:
 
 ## 4. Known gaps
 
-- What changes on the server by another way shows up after a minute, or with `F5`.
+- What changes on the server by another way shows up after a minute, and in the clouds after up to five. `F5` doesn't
+  make it faster.
+- A file that another program is still writing when the connection ends goes to the server as far as it was written. GFiles
+  asks before, but can't wait for the program.

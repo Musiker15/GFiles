@@ -22,7 +22,7 @@ The first connection installs two programs from the dialog: [rclone](https://rcl
 
 **The server's key.** GFiles keeps the key an SFTP server shows at the first connection. If it is another one later, GFiles doesn't connect and shows the new key's fingerprint. Accept it only if you know why it changed.
 
-**Files on the way.** A file you open is copied to this PC, up to 10 GB in all and for a day, and what you save goes to the server a second later. If the server is gone at that moment, the file waits here and goes there at the next connection, which GFiles then makes by itself at its start. It asks before you disconnect or remove a connection with files that are still waiting.
+**Files on the way.** A file you open is copied to this PC, up to 10 GB in all, and what you save goes to the server a second later. If the server is gone at that moment, the file waits here and goes there at the next connection, which GFiles then makes by itself at its start. It asks before you disconnect, remove a connection or close GFiles while files are on their way. The copies are deleted when you disconnect, and otherwise at the next start.
 
 **Who sees it.** Only your account can open the drive or the folder, not the other accounts on this PC.
 

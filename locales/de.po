@@ -17825,6 +17825,34 @@ msgstr "Verbindung entfernen…"
 msgid "Servers and clouds opened like a drive: SFTP, FTP, WebDAV, Google Drive, OneDrive and Dropbox"
 msgstr "Server und Clouds, die sich wie ein Laufwerk öffnen: SFTP, FTP, WebDAV, Google Drive, OneDrive und Dropbox"
 
+#: crates/fg-*
+msgid "Password of the key file"
+msgstr "Passwort der Schlüsseldatei"
+
+#: crates/fg-*
+msgid "The list of connections can't be read"
+msgstr "Die Liste der Verbindungen ist nicht lesbar"
+
+#: crates/fg-*
+msgid "{files} changed here and not yet on the server. Connect without changing anything first, so that nothing is lost."
+msgstr "Hier geändert und noch nicht auf dem Server: {files}. Verbinde dich erst einmal ohne Änderung, damit nichts verloren geht."
+
+#: crates/fg-*
+msgid "Files are still on their way to a server. The rest goes there when GFiles starts again."
+msgstr "Es sind noch Dateien zu einem Server unterwegs. Der Rest wird übertragen, sobald GFiles wieder startet."
+
+#: crates/fg-*
+msgid "It didn't work"
+msgstr "Hat nicht geklappt"
+
+#: crates/fg-*
+msgid "Connected"
+msgstr "Verbunden"
+
+#: crates/fg-*
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

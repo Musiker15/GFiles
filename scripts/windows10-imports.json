@@ -803,6 +803,7 @@
             "WinVerifyTrust"
         ],
         "ws2_32.dll": [
+            "#18",
             "WSAGetLastError",
             "WSAIoctl",
             "WSASend",

@@ -26,7 +26,7 @@ These services have privacy policies of their own, for example
   `%LOCALAPPDATA%\dev.musiker15.gfiles`. The [portable GFiles](portable.md) has them in its own folder.
 - Passwords of Windows shares are in Windows' Credential Manager. Those of connections to servers and clouds are in an
   encrypted file in GFiles' data folder, and Credential Manager has its key. Copies of files you opened through such a
-  connection are there for up to a day.
+  connection are there, not encrypted, until you disconnect or GFiles starts the next time.
 - With [instant search](instant-search.md) turned on, a Windows service keeps an index of the names, sizes and dates of the
   files on your drives. It doesn't read what is in them, and answers only your account and administrators.
 - When something in GFiles crashes, it writes the time, the message and the place in the code to `panics.log` in its data

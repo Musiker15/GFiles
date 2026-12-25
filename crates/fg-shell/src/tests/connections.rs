@@ -154,3 +154,16 @@ fn removing_one_asks_first_and_takes_away_what_was_kept_of_it(cx: &mut TestAppCo
     testing::settle(&mut visual, "the list without it", |_| left() == [ids[1]]);
     assert!(!folders[0].exists() && folders[1].exists());
 }
+
+#[gpui_kit::test]
+fn closing_asks_while_files_are_on_their_way_to_a_server(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let closes = |visual: &mut VisualTestContext| visual.update(fg_views::closing::may_close);
+    visual.update(|_, cx| fg_views::closing::count_sending(cx, |_| true));
+    assert!(!closes(&mut visual));
+    frame(&mut visual);
+    assert!(testing::has_id(&mut visual, "confirm-ok"));
+    visual.update(|_, cx| fg_views::closing::count_sending(cx, |_| false));
+    assert!(closes(&mut visual));
+}
