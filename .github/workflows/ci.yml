@@ -6,6 +6,7 @@ name: CI
 #   check     clippy with warnings denied, with and without the tests, and the tests of glint-model, glint-query, glint-num,
 #             glint-win, glint-core and glint-index
 #   ui-tests  the tests of glint-kit, glint-explorer, glint-views, glint-updater and glint-ui, and of the fg-* crates
+#   servers   the tests of fg-remote with real connections: rclone plays the servers, and WinFsp shows them as drives
 #   installer a release build, the check that it imports only what Windows 10 1809 has, the setup program and the portable
 #             zip made of it, and the setup installed, brought up to date and taken off again; not on a push, as it is the
 #             same as what the pull request had
@@ -127,6 +128,51 @@ jobs:
         run: >-
           cargo test -p glint-kit -p glint-explorer -p glint-views -p glint-updater -p glint-ui
           -p fg-theme -p fg-import -p fg-properties -p fg-views -p fg-shell -p fg-app --locked --no-fail-fast
+
+  servers:
+    name: servers
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      - name: Rust cache
+        uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
+        with:
+          workspaces: ". -> target/ui"
+
+      # The releases that GFiles installs itself, with their addresses and SHA-256 digests as they are in its code.
+      - name: Install rclone and WinFsp
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $folder = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\servers" -Force
+          function Get-Pinned($Url, $Sha256, $File) {
+            Invoke-WebRequest $Url -OutFile $File -MaximumRetryCount 3 -RetryIntervalSec 5
+            $got = (Get-FileHash $File -Algorithm SHA256).Hash
+            if ($got -ne $Sha256) { throw "$Url has SHA-256 $got, expected $Sha256" }
+          }
+          $tools = Get-Content crates/glint-core/src/tools.rs -Raw
+          if ($tools -notmatch '"(https://github.com/rclone/rclone/[^"]+)",\s+"([0-9a-f]{64})"') { throw "rclone isn't in tools.rs" }
+          Get-Pinned $Matches[1] $Matches[2] "$folder\rclone.zip"
+          Expand-Archive "$folder\rclone.zip" "$folder\rclone"
+          Add-Content $env:GITHUB_PATH (Get-ChildItem "$folder\rclone" -Recurse -Filter rclone.exe).DirectoryName
+          $winfsp = Get-Content crates/fg-remote/src/winfsp.rs -Raw
+          if ($winfsp -notmatch 'URL: &str = "([^"]+)"') { throw "WinFsp's address isn't in winfsp.rs" }
+          $url = $Matches[1]
+          if ($winfsp -notmatch 'SHA256: &str = "([0-9a-f]{64})"') { throw "WinFsp's digest isn't in winfsp.rs" }
+          Get-Pinned $url $Matches[1] "$folder\winfsp.msi"
+          $setup = Start-Process msiexec.exe "/i `"$folder\winfsp.msi`" /qn /norestart" -Wait -PassThru
+          if ($setup.ExitCode -notin 0, 3010) { throw "WinFsp's setup ended with $($setup.ExitCode)" }
+
+      - name: Tests (fg-remote, with servers and drives)
+        run: cargo test -p fg-remote --locked --no-fail-fast -- --include-ignored
 
   installer:
     name: installer

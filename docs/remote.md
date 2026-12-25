@@ -1,6 +1,43 @@
 # Remote connections
 
-A remote connection is a Windows share, or a whole server with all its shares (a NAS or another PC, over SMB), that GFiles signs in to by itself.
+GFiles has two kinds of connections. [Servers and clouds](#servers-and-clouds) open like a drive or a folder: SFTP, FTP, WebDAV, Google Drive, OneDrive and Dropbox. A [Windows share](#a-windows-share-smb) opens at its own path.
+
+## Servers and clouds
+
+**Connect to a server or cloud…** is in `Ctrl+K` and in the menus of the sidebar's empty part and of its sections **Network** and **Cloud drives**. You say what to connect to and how to sign in, and GFiles tries it before it saves anything. Then the connection is in the sidebar. A click connects it and opens it, and its menu disconnects, changes or removes it.
+
+It shows up as a drive, with the letter you choose or the last free one, or as a folder in `GFiles` in your user folder. Every program can open and save files there while it is connected. A connection ends with GFiles.
+
+The first connection installs two programs from the dialog: [rclone](https://rclone.org/) (MIT), which speaks to the servers, and [WinFsp](https://github.com/winfsp/winfsp) (*WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos*), the driver that shows them as a drive. Windows asks for an administrator for the second. More about both is in [Tools](tools.md).
+
+| | Sign in with |
+| :--- | :--- |
+| SFTP | a password, a key file, or a key of the SSH agent |
+| FTP | a password, with TLS unless you switch it off |
+| WebDAV | a password. For Nextcloud and ownCloud the address of the page is enough. An app password works too, and with two-factor sign-in it has to be one |
+| OneDrive, Dropbox | your browser |
+| Google Drive | your browser, and a [client ID of your own](#google-drive) |
+
+**What is saved.** The name, the address and the user name are in `connections\connections.json` in GFiles' data folder. The password, or the token of a cloud, is in a file of the connection's own there, encrypted with a random key that Windows' Credential Manager keeps. Removing the connection deletes all of it.
+
+**The server's key.** GFiles keeps the key an SFTP server shows at the first connection. If it is another one later, GFiles doesn't connect and shows the new key's fingerprint. Accept it only if you know why it changed.
+
+**Files on the way.** A file you open is copied to this PC, up to 10 GB in all, and what you save goes to the server a second later. If the server is gone at that moment, the file waits here and goes there at the next connection, which GFiles then makes by itself at its start. It asks before you disconnect, remove a connection or close GFiles while files are on their way. The copies are deleted when you disconnect, and otherwise at the next start.
+
+**Who sees it.** Only your account can open the drive or the folder, not the other accounts on this PC.
+
+### Google Drive
+
+Google wants every person to connect with a client ID of their own. You need one only once:
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/), sign in, and make a new project. Its name doesn't matter.
+2. Look for **Google Drive API** at the top, open it and choose **Enable**.
+3. Open **Google Auth Platform**, choose **Get started**, and fill in a name for the app and your e-mail address. For the audience, choose **External**.
+4. Under **Audience**, choose **Publish app**. Without this step, Google ends the sign-in after seven days.
+5. Under **Clients**, choose **Create client**, then the type **Desktop app**.
+6. Copy the client ID and the client secret into GFiles.
+
+While you sign in, Google says that it hasn't verified the app. That is the one you have just made: choose **Advanced** and go on.
 
 ## A Windows share (SMB)
 

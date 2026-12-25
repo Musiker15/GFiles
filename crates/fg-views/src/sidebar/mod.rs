@@ -6,6 +6,7 @@ mod menu;
 pub mod model;
 
 use crate::choices::{self, Chosen, choices};
+use crate::connections::{self, Connections, State};
 use crate::drops::{self, Held, OPENS_ROW};
 use crate::pins::{self, Pins};
 use crate::place::{self, Glyph};
@@ -83,6 +84,21 @@ const PINNED: &str = "pinned";
 const CLOUD: &str = "cloud";
 const LIBRARIES: &str = "libraries";
 
+/// What is asked of the connections to servers and clouds. Each goes by its id.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Ask {
+    /// One more.
+    Add,
+    /// Connects this one, and opens it.
+    Connect(String),
+    /// Takes it off this PC.
+    Disconnect(String),
+    /// Changes it.
+    Edit(String),
+    /// Removes it for good.
+    Remove(String),
+}
+
 /// What the sidebar asks of the window.
 #[derive(Clone, Debug, PartialEq)]
 pub enum FilesSidebarEvent {
@@ -90,6 +106,8 @@ pub enum FilesSidebarEvent {
     Search(SavedSearch),
     /// Opens every file that this finds.
     OpenAll(SavedSearch),
+    /// Something of a connection to a server or a cloud.
+    Connection(Ask),
     /// The menu of this place, at this point of the window.
     ContextMenu(Location, Point<Pixels>),
     /// A place was opened: the files want the keyboard.
@@ -215,6 +233,17 @@ pub fn folds() -> Vec<(String, SharedString)> {
         .into()
 }
 
+/// How a connection stands, for whoever can't see its picture.
+fn said_of(picture: Picture) -> Option<SharedString> {
+    match picture {
+        Picture::Connection { busy: true, .. } => Some(t!("Connecting…")),
+        Picture::Connection { failed: true, .. } => Some(t!("It didn't work")),
+        Picture::Connection { on: true, .. } => Some(t!("Connected")),
+        Picture::Connection { .. } => Some(t!("Not connected")),
+        _ => None,
+    }
+}
+
 impl FilesSidebar {
     /// The sidebar of this PC (`core_bridge::init` and `explorer::init` must have run).
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -240,6 +269,8 @@ impl FilesSidebar {
             cx.observe_global::<Chosen>(Self::read),
             // A search was saved, or one taken out.
             cx.observe_global::<Persistence>(Self::follow_searches),
+            // One was connected, or none any more.
+            cx.observe_global::<Connections>(|_, cx| cx.notify()),
             // Something was pinned here, or taken out.
             cx.observe_global::<Pins>(Self::read_pinned),
             // Hidden items shown or left out: what is open is read again.
@@ -386,12 +417,34 @@ impl FilesSidebar {
             target: Target::Place(location.clone()),
             opens,
         };
+        let connections = |cloud: bool| {
+            let all = connections::shown(cx).iter().filter(move |one| one.cloud == cloud);
+            all.map(move |one| Item {
+                name: one.name.clone(),
+                picture: Picture::Connection {
+                    cloud,
+                    on: matches!(one.state, State::On(_)),
+                    failed: one.state == State::Failed,
+                    busy: one.state == State::Busy,
+                },
+                target: Target::Connection {
+                    id: one.id.clone(),
+                    place: one.place().cloned(),
+                },
+                opens: one.place().is_some(),
+            })
+        };
+        // The drive of a connection is there once, as the connection.
+        let connected = |path: &Location| {
+            let places = connections::shown(cx).iter().filter_map(connections::Shown::place);
+            places.into_iter().any(|place| place.same(path))
+        };
         let drives = |wanted: fn(DriveKind) -> bool| -> Vec<Item> {
-            explorer
-                .drives()
-                .iter()
-                .filter(|drive| wanted(drive.kind))
-                .map(|drive| place(&Location::parse(&drive.path), true))
+            let drives = explorer.drives().iter().filter(|drive| wanted(drive.kind));
+            let places = drives.map(|drive| Location::parse(&drive.path));
+            places
+                .filter(|path| !connected(path))
+                .map(|path| place(&path, true))
                 .collect()
         };
         let labels = state::settings(cx).labels.iter().map(|label| Item {
@@ -446,8 +499,12 @@ impl FilesSidebar {
                     target: Target::Place(Location::from_path(&folder.path)),
                     opens: true,
                 })
+                .chain(connections(true))
                 .collect(),
-            network: drives(|kind| kind == DriveKind::Network),
+            network: drives(|kind| kind == DriveKind::Network)
+                .into_iter()
+                .chain(connections(false))
+                .collect(),
             wsl: drives(|kind| kind == DriveKind::Wsl),
             tags: labels.chain(tags).collect(),
             searches: saved_searches(cx).iter().map(item_of_search).collect(),
@@ -661,7 +718,13 @@ impl FilesSidebar {
             Row::Item { key, item, .. } => {
                 self.chosen = Some(key.clone());
                 match &item.target {
-                    Target::Place(location) => Self::open_place(location, cx),
+                    Target::Place(location)
+                    | Target::Connection {
+                        place: Some(location), ..
+                    } => Self::open_place(location, cx),
+                    Target::Connection { id, place: None } => {
+                        cx.emit(FilesSidebarEvent::Connection(Ask::Connect(id.clone())));
+                    }
                     // All its folders as one.
                     Target::Library { file, .. } => Self::open_place(&Location::from_path(file), cx),
                     Target::Group(id) => {
@@ -691,7 +754,7 @@ impl FilesSidebar {
                 query: query.clone(),
                 folder: folder.clone(),
             }),
-            Target::Place(_) | Target::Library { .. } | Target::Group(_) => None,
+            Target::Place(_) | Target::Library { .. } | Target::Group(_) | Target::Connection { .. } => None,
         }
     }
 
@@ -866,6 +929,19 @@ impl FilesSidebar {
                 .size(PICTURE)
                 .text_color(theme::hsl(206., 90., 52.))
                 .into_any_element(),
+            Picture::Connection { busy: true, .. } => Spinner::new().with_size(PICTURE).into_any_element(),
+            Picture::Connection { cloud, on, failed, .. } => icon(match (failed, cloud) {
+                (true, _) => IconName::TriangleAlert,
+                (false, true) => IconName::Cloud,
+                (false, false) => IconName::Server,
+            })
+            .size(PICTURE)
+            .text_color(match (failed, on) {
+                (true, _) => theme::hsl(38., 92., 50.),
+                (false, true) => theme::hsl(150., 60., 42.),
+                (false, false) => p.text_secondary,
+            })
+            .into_any_element(),
             Picture::Dot(Some(color)) => div()
                 .size(PICTURE)
                 .flex()
@@ -1166,7 +1242,10 @@ impl FilesSidebar {
         let dropped = place;
         let name: SharedString = item.name.clone().into();
         let line = Self::shell(id_of("fg-side", key), id_of("fg-side-bar", key), look, p)
-            .aria_label(name.clone())
+            .aria_label(match said_of(item.picture) {
+                Some(state) => format!("{name}, {state}").into(),
+                None => name.clone(),
+            })
             .aria_level(depth + 1)
             .when(item.opens, |line| line.aria_expanded(*open))
             .when(look.lit, |line| drops::lit(line, p.accent))

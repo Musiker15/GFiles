@@ -9,10 +9,40 @@ use glint_model::paths::{into_text, server_alone};
 use glint_win::volumes::{DriveType, drive_type};
 use std::io;
 use std::path::Path;
+use std::sync::{PoisonError, RwLock};
+
+/// The folders on this PC in which an app shows what is on another computer, in lower case and without a `\` at the end.
+static SHOWN_IN: RwLock<Vec<String>> = RwLock::new(Vec::new());
+
+/// Says that what is in `folders` on this PC is really on another computer: an app put it there.
+pub fn set_remote_folders(folders: &[String]) {
+    let folders = folders
+        .iter()
+        .map(|folder| folder.trim_end_matches('\\').to_lowercase());
+    *SHOWN_IN.write().unwrap_or_else(PoisonError::into_inner) = folders.collect();
+}
+
+/// Whether `path` is one of the folders of [`set_remote_folders`], or in one.
+#[must_use]
+pub fn in_remote_folder(path: &str) -> bool {
+    let folders = SHOWN_IN.read().unwrap_or_else(PoisonError::into_inner);
+    if folders.is_empty() {
+        return false;
+    }
+    let path = path.to_lowercase();
+    let is_in = |folder: &String| {
+        let rest = path.strip_prefix(folder.as_str());
+        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
+    };
+    folders.iter().any(is_in)
+}
 
 /// On a network share or a mapped network drive: that computer decides who may open what.
 #[must_use]
 pub fn on_other_computer(path: &str) -> bool {
+    if in_remote_folder(path) {
+        return true;
+    }
     if path.starts_with(r"\\") {
         return !path.starts_with(r"\\?\") || path.starts_with(r"\\?\UNC\");
     }
@@ -62,4 +92,20 @@ pub(crate) fn shares_at(path: &str, hidden: bool, exclude: &[String]) -> Option<
         Ok(shared)
     };
     Some(read())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_that_shows_another_computer_counts_as_one_with_all_in_it() {
+        set_remote_folders(&[r"C:\GFiles tests\NAS\".into()]);
+        for there in [r"c:\gfiles tests\nas", r"C:\GFiles tests\NAS\a\b.txt"] {
+            assert!(on_other_computer(there), "{there}");
+        }
+        assert!(!in_remote_folder(r"C:\GFiles tests\NAS 2"));
+        set_remote_folders(&[]);
+        assert!(!in_remote_folder(r"C:\GFiles tests\NAS"));
+    }
 }

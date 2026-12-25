@@ -28,6 +28,7 @@ fg-git = { path = "../fg-git" }
 fg-import = { path = "../fg-import" }
 fg-actions = { path = "../fg-actions" }
 fg-convert = { path = "../fg-convert" }
+fg-remote = { path = "../fg-remote" }
 async-channel = "2"
 serde_json = { workspace = true }
 

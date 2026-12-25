@@ -6,7 +6,7 @@ use crate::actions::explorer;
 use crate::compact;
 use crate::file_actions::rules::{self, Shown};
 use crate::file_actions::{self, FileAction};
-use crate::{drives, keys};
+use crate::{connections, drives, keys};
 use fg_import::Takes;
 use fg_views::commands::{self, Command};
 use fg_views::keys::Chosen;
@@ -161,6 +161,11 @@ fn tabs_beside(left: bool, cx: &App) -> bool {
 
 fn formats_drive(_: &Now, cx: &App) -> bool {
     drives::can(keys::FormatDrive.name(), cx).unwrap_or(false)
+}
+
+/// Whether this window makes connections to servers.
+fn connects(_: &Now, cx: &App) -> bool {
+    connections::has_any_way(cx)
 }
 
 fn cleans_drive(_: &Now, cx: &App) -> bool {
@@ -387,6 +392,13 @@ static TABLE: &[Row] = &[
             let paths = now.all(is_recycled)?;
             Some(MenuEvent::Restore { paths })
         })
+    ),
+    action!(
+        "ConnectToServer",
+        "Connect to a server or cloud…",
+        PlugZap,
+        keys::ConnectToServer,
+        connects
     ),
     action!(
         "FormatDrive",

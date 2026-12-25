@@ -35,8 +35,6 @@ use std::sync::Arc;
 
 /// The palette's width.
 const WIDTH: f32 = 640.;
-/// How far from the top it sits, of the window's height.
-const TOP: f32 = 0.12;
 /// Rows seen at once before the list scrolls.
 const MOST_ROWS: usize = 11;
 
@@ -432,15 +430,18 @@ fn rows_for(results: &[Command], empty: bool) -> Vec<Row> {
 }
 
 impl Palette {
+    /// How tall the list is with its rows.
+    fn list_height(&self, window: &Window) -> Pixels {
+        let row = ROW.to_pixels(window.rem_size());
+        let cap = (menu_max_height(window) - INPUT_BAND).max(row);
+        (row * glint_model::num::nearest_f32(self.rows.len().min(MOST_ROWS))).min(cap)
+    }
+
     /// The results, as tall as their rows (at most the most rows, and never taller than a menu may be: what doesn't
     /// fit scrolls inside), or the note that nothing matches.
     fn results_list(&self, t: &theme::Tokens, window: &Window, cx: &mut Context<Self>) -> AnyElement {
         let rows = self.rows.len();
-        let list_height = {
-            let row = ROW.to_pixels(window.rem_size());
-            let cap = (menu_max_height(window) - INPUT_BAND).max(row);
-            (row * glint_model::num::nearest_f32(rows.min(MOST_ROWS))).min(cap)
-        };
+        let list_height = self.list_height(window);
         if self.results.is_empty() {
             let typed = self.query.trim().to_string();
             return div()
@@ -875,7 +876,11 @@ pub fn open_with(window: &mut Window, cx: &mut App, sources: Sources) {
     let inputs = read_inputs(cx);
     let view = cx.new(|cx| Palette::new(inputs, sources, window, cx));
     DialogView::set(&view, cx);
-    let top = window.viewport_size().height * TOP;
+    // It opens in the middle. Its top edge stays there while the list gets shorter or longer, and leaves room for the
+    // longest one.
+    let height = window.viewport_size().height;
+    let opened = INPUT_BAND + view.read(cx).list_height(window);
+    let top = ((height - opened) / 2.).min(height - menu_max_height(window));
     window.open_dialog(cx, move |dialog, _window, _cx| {
         dialog
             .w(px(WIDTH))

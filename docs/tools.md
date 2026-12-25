@@ -22,6 +22,9 @@ ripgrep and fd are the official Windows x64 releases, unmodified, installed next
 | [7-Zip](https://7-zip.org) | Disk images, installers and packages opened like folders: ISO, IMG, VHD(X), VMDK, DMG, WIM, ext4/APFS images, NSIS installers, DEB, RPM | its release's installer, 26.06, whose 7z payload GFiles unpacks itself (nothing in it runs); a 7-Zip installed in Program Files is used too |
 | [stet](https://github.com/AndyCappDev/stet) | EPS drawings, Illustrator's among them, in previews and thumbnails: a PostScript interpreter written in Rust, in a process of its own that has limits on its time and memory and reads no file but the drawing and the PC's fonts | its GitHub release, 0.13.0 |
 | [pandoc](https://pandoc.org/) | **Convert…** for documents: Word, OpenDocument, HTML, Markdown, RTF, EPUB and text. It takes in only the pictures in a document or in its folder, and nothing from the web | its GitHub release, 3.15 |
+| [rclone](https://rclone.org/) | [Connections](remote.md#servers-and-clouds) to SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox. It runs only while something is connected, and its own settings on this PC are left alone | its GitHub release, 1.76.1 |
+
+A connection also takes [WinFsp](https://github.com/winfsp/winfsp) (*WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos*, GPLv3 with an exception for free software), the driver by which Windows shows a program's files as a drive. GFiles downloads its release 2.2 from GitHub, checks it against a pinned SHA-256 and has Windows install it, which asks for an administrator. It is in Windows' list of installed apps, and you remove it there.
 
 **From a script.** `GFiles.exe tools install <id>…` installs tools the same way as Settings → Advanced (the ids are in [`tools.rs`](../crates/glint-core/src/tools.rs)). One that's on the PC already is left as it is.
 

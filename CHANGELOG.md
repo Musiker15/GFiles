@@ -9,6 +9,10 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Convert…** in the menu of pictures, songs, videos and documents: photos to JPEG or one PDF, a video to MP4 or its
   sound to MP3, a Word document to PDF, and many more. Everything happens on your PC. For sound, videos and documents
   GFiles installs FFmpeg or pandoc when you first need them.
+- Every dialog, the palette and the properties window open in the middle of the window.
+- The small notices about updates and about taking over tags from Files close by themselves after a few seconds.
+- **Connect to a server or cloud…**: SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox open like a drive
+  or a folder, for every program on the PC. The first connection installs rclone and WinFsp.
 
 ## 0.1.1
 

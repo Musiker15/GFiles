@@ -695,3 +695,51 @@ fn a_saved_search_stands_in_the_sidebar_until_it_is_taken_out(cx: &mut TestAppCo
     assert_eq!(left, [search("C:\\Users")]);
     assert!(!there(&mut visual, row("C:\\Windows")) && there(&mut visual, row("C:\\Users")));
 }
+
+#[gpui_kit::test]
+fn a_connection_is_asked_for_until_it_is_there_and_its_drive_is_shown_once(cx: &mut TestAppContext) {
+    use crate::connections::{Shown, State, show};
+    use crate::sidebar::Ask;
+    let _guard = glint::lock();
+    let disk = disk();
+    disk.folder("Z:\\", vec![folder("Z:\\", "Photos")]);
+    let build = |window: &mut Window, cx: &mut Context<Beside>| Beside {
+        side: cx.new(|cx| FilesSidebar::with_sources(Rc::new(FakeSources::default()), window, cx)),
+    };
+    let (mut visual, beside) = open(cx, &disk, "C:\\Users", false, build);
+    on_explorer(&mut visual, |e, cx| e.refresh_drives(cx).detach());
+    let nas = |state| Shown {
+        id: "nas".into(),
+        name: "NAS".into(),
+        cloud: false,
+        state,
+    };
+    visual.update(|_, cx| show(vec![nas(State::Off)], cx));
+    let connection = || id_of("fg-side", "network/connection:nas");
+    frame(&mut visual);
+    assert!(there(&mut visual, connection()) && there(&mut visual, row(Section::Network, "Z:\\")));
+    let heard: Rc<RefCell<Vec<FilesSidebarEvent>>> = Rc::default();
+    let side = visual.update(|_, cx| beside.read(cx).side.clone());
+    visual.update(|_, cx| {
+        let heard = heard.clone();
+        cx.subscribe(&side, move |_, event: &FilesSidebarEvent, _| {
+            heard.borrow_mut().push(event.clone());
+        })
+        .detach();
+    });
+    click(&mut visual, connection());
+    assert_eq!(
+        *heard.borrow(),
+        [FilesSidebarEvent::Connection(Ask::Connect("nas".into()))]
+    );
+    visual.update(|_, cx| show(vec![nas(State::On(Location::parse("Z:\\")))], cx));
+    frame(&mut visual);
+    assert!(there(&mut visual, connection()));
+    assert!(
+        !there(&mut visual, row(Section::Network, "Z:\\")),
+        "the drive is the connection"
+    );
+    click(&mut visual, connection());
+    let shown = visual.update(|_, cx| explorer(cx).read(cx).current_location().clone());
+    assert!(shown.same(&Location::parse("Z:\\")), "{shown:?}");
+}

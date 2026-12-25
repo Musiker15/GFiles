@@ -114,6 +114,9 @@ pub(crate) fn on_network(path: &str) -> bool {
     else {
         return false;
     };
+    if glint_core::fsx::in_remote_folder(path) {
+        return true;
+    }
     // Per UI thread on purpose: drive letters are probed from the UI thread only, and the answer is cached briefly.
     thread_local! {
         static DRIVES: std::cell::RefCell<[Option<(bool, std::time::Instant)>; 26]> =

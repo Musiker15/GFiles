@@ -111,6 +111,15 @@ pub fn remote_secret_saved(id: &str) -> Result<bool, SecretError> {
     secrets::read(id).map(|kept| kept.is_some())
 }
 
+/// The secret kept for a connection. None when Credential Manager keeps none.
+///
+/// # Errors
+///
+/// When Credential Manager can't say (see [`SecretError`]).
+pub fn remote_secret(id: &str) -> Result<Option<String>, SecretError> {
+    secrets::read(id)
+}
+
 /// Tries a connection as it's typed (with `secret`, or the one kept when there's none): counts what's at its top, or
 /// what the server shares, or says why it didn't connect. Windows' sign-in waits on the network: off the async threads.
 ///

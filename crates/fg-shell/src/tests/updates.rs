@@ -93,6 +93,13 @@ fn a_newer_version_is_said_in_the_window(cx: &mut TestAppContext) {
     found(&mut visual, &rig);
     frame(&mut visual);
     assert!(testing::has_id(&mut visual, "update-found-install"));
+    // It goes by itself.
+    for _ in 0..24 {
+        visual.executor().advance_clock(Duration::from_millis(500));
+        visual.run_until_parked();
+    }
+    frame(&mut visual);
+    assert!(!testing::has_id(&mut visual, "update-found-install"));
 }
 
 #[gpui_kit::test]

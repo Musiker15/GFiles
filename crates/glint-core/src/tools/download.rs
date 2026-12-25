@@ -92,7 +92,7 @@ pub(super) fn download_file(dir: &Path, id: &str) -> PathBuf {
 /// # Errors
 ///
 /// When the download can't connect, breaks off, is cancelled or is too big, or its checksum doesn't match `sha256`.
-pub(crate) async fn fetch(
+pub async fn fetch(
     url: &str,
     sha256: &str,
     id: &str,

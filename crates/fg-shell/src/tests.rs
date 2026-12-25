@@ -33,6 +33,7 @@ mod about;
 mod answering;
 mod background;
 mod commands;
+mod connections;
 mod drives;
 mod drops;
 mod file_actions;

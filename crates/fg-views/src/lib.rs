@@ -11,6 +11,7 @@ pub mod choose_columns;
 pub mod closing;
 pub mod command_bar;
 pub mod commands;
+pub mod connections;
 mod drops;
 pub mod filter_bar;
 pub mod home;

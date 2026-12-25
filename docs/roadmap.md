@@ -14,6 +14,8 @@ As of 24 December 2026. Stages 1 to 4 are done, and 0.1.0 is the first release.
 - A tree as a seventh layout, with folders that open in place ([check](stage-5a-check.md)).
 - Pictures, sound, videos and documents become other kinds of files on your own PC, and nothing is uploaded
   ([check](stage-5b-check.md)).
+- SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox open like a drive or a folder
+  ([how](remote.md#servers-and-clouds), [check](stage-5c-check.md)).
 - Every column of Files and every property Windows knows, in any order. A list can be sorted and grouped by each of
   them, by day, month or year for dates, with folders first, files first or both mixed
   ([check](stage-3b-check.md)).
@@ -62,8 +64,6 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 
 Neither of the two has these. They come after the first release, each as a part of its own.
 
-- 5c: connections to SFTP, FTP, WebDAV, Google Drive, OneDrive and Dropbox next to the Windows shares that work today,
-  each opened like a folder or as a drive.
 - 5d: folders with a password, whose files and names are encrypted (post-quantum-encryption) on the disk.
 - 5e: profiles, each with its own settings, tabs, pinned folders and tags, and a way to switch between them.
 - 5f: extensions that add commands and previews. One is installed from a folder or a zip on the PC, or by the address of
@@ -116,7 +116,7 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3i | GFiles in the Open and Save dialogs of other programs, quick search from any program, saved searches, a head and the README over a folder, the gallery's months, XYplorer's tags ([check](stage-3i-check.md)) | done |
 | 3j | Small gaps from the check notes: exported settings with the look, a way back from an import at any time, decimals in every language, searches for text in libraries, an extension that is asked about, and more ([check](stage-3j-check.md)) | done |
 | 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
-| 5 | What neither Files nor Glint has: a tree layout (done), converting files, cloud and SFTP connections, folders with a password, profiles, extensions, and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | in progress |
+| 5 | What neither Files nor Glint has: a tree layout, converting files and cloud and SFTP connections (all three done), folders with a password, profiles, extensions, and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | in progress |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 

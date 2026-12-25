@@ -188,7 +188,7 @@ pub(crate) fn tabs_left_out(kept: &std::path::Path, cx: &mut App) {
     say(
         Notification::warning(words)
             .title(t!("Your last tabs weren't opened"))
-            .autohide(false),
+            .hide_after(std::time::Duration::from_secs(20)),
         cx,
     );
 }
