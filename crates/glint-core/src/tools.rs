@@ -352,6 +352,22 @@ pub static TOOLS: &[Tool] = &[
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Converting documents: Word, OpenDocument, HTML, Markdown, EPUB and others"),
     },
+    Tool {
+        id: "rclone",
+        name: "rclone",
+        exe: "rclone",
+        package: "rclone.rclone",
+        bundled: false,
+        winget: "Rclone.Rclone",
+        release: release(
+            "1.76.1",
+            "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-amd64.zip",
+            "dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8",
+            "rclone-v1.76.1-windows-amd64/rclone.exe",
+        ),
+        // For translators: what Glint uses a program for, under its name in Settings → Tools.
+        used_for: english!("Servers and clouds opened like a drive: SFTP, FTP, WebDAV, Google Drive, OneDrive and Dropbox"),
+    },
 ];
 
 /// The tool in [`TOOLS`] with this `id`. None when there is none.
