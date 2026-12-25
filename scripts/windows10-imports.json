@@ -541,6 +541,7 @@
             "RtlVirtualUnwind"
         ],
         "ole32.dll": [
+            "CLSIDFromProgID",
             "CoCancelCall",
             "CoCreateInstance",
             "CoEnableCallCancellation",
@@ -568,7 +569,8 @@
             "SysAllocStringLen",
             "SysFreeString",
             "SysStringLen",
-            "VariantClear"
+            "VariantClear",
+            "VariantCopy"
         ],
         "propsys.dll": [
             "InitPropVariantFromStringAsVector",
@@ -584,7 +586,8 @@
             "PropVariantToStringAlloc",
             "PropVariantToUInt16",
             "PropVariantToUInt32",
-            "PropVariantToUInt64"
+            "PropVariantToUInt64",
+            "VariantToInt32"
         ],
         "rstrtmgr.dll": [
             "RmEndSession",
