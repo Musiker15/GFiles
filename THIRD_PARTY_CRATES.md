@@ -6,7 +6,7 @@ This file is made by [cargo-about](https://github.com/EmbarkStudios/cargo-about)
 
 | License | Crates |
 | :--- | ---: |
-| MIT License | 515 |
+| MIT License | 518 |
 | BSD 3-Clause "New" or "Revised" License | 36 |
 | Apache License 2.0 | 31 |
 | Unicode License v3 | 24 |
@@ -533,7 +533,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Apache License 2.0
 
-[parallel-disk-usage 0.24.0](https://github.com/KSXGitHub/parallel-disk-usage.git)
+[parallel-disk-usage 0.24.1](https://github.com/KSXGitHub/parallel-disk-usage.git)
 
 ````text
                                  Apache License
@@ -742,7 +742,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Apache License 2.0
 
-[lzma-rust2 0.23.0](https://github.com/hasenbanck/lzma-rust2/), [lzma-rust2 0.25.0](https://github.com/hasenbanck/lzma-rust2/), [sevenz-rust2 0.24.2](https://github.com/hasenbanck/sevenz-rust)
+[lzma-rust2 0.23.0](https://github.com/hasenbanck/lzma-rust2/), [lzma-rust2 0.26.1](https://github.com/hasenbanck/lzma-rust2/), [sevenz-rust2 0.24.2](https://github.com/hasenbanck/sevenz-rust)
 
 ````text
                                  Apache License
@@ -1159,7 +1159,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Apache License 2.0
 
-[gix-imara-diff 0.3.3](https://github.com/GitoxideLabs/gitoxide), [ring 0.17.14](https://github.com/briansmith/ring), [similar 2.7.0](https://github.com/mitsuhiko/similar)
+[gix-imara-diff 0.3.4](https://github.com/GitoxideLabs/gitoxide), [ring 0.17.14](https://github.com/briansmith/ring), [similar 2.7.0](https://github.com/mitsuhiko/similar)
 
 ````text
                               Apache License
@@ -5349,7 +5349,7 @@ SOFTWARE.
 
 ## MIT License
 
-[assert-cmp 0.3.0](https://github.com/KSXGitHub/assert-cmp), [fmt-iter 0.2.1](https://github.com/KSXGitHub/fmt-iter), [rounded-div 0.1.4](https://github.com/KSXGitHub/rounded-div), [text-block-macros 0.2.0](https://github.com/KSXGitHub/text-block-macros.git), [zero-copy-pads 0.2.0](https://github.com/KSXGitHub/zero-copy-pads)
+[assert-cmp 0.3.0](https://github.com/KSXGitHub/assert-cmp), [fmt-iter 0.2.1](https://github.com/KSXGitHub/fmt-iter), [rounded-div 0.1.4](https://github.com/KSXGitHub/rounded-div), [zero-copy-pads 0.2.0](https://github.com/KSXGitHub/zero-copy-pads)
 
 ````text
 # The MIT License
@@ -5975,7 +5975,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-[bitflags 1.3.2](https://github.com/bitflags/bitflags), [bitflags 2.13.2](https://github.com/bitflags/bitflags), [glob 0.3.4](https://github.com/rust-lang/glob), [log 0.4.35](https://github.com/rust-lang/log), [num-bigint 0.4.8](https://github.com/rust-num/num-bigint), [num-integer 0.1.47](https://github.com/rust-num/num-integer), [num-traits 0.2.19](https://github.com/rust-num/num-traits), [regex-automata 0.4.18](https://github.com/rust-lang/regex), [regex-syntax 0.8.11](https://github.com/rust-lang/regex), [regex 1.13.1](https://github.com/rust-lang/regex), [relative-path 2.1.0](https://github.com/udoprog/relative-path)
+[bitflags 1.3.2](https://github.com/bitflags/bitflags), [bitflags 2.13.2](https://github.com/bitflags/bitflags), [glob 0.3.4](https://github.com/rust-lang/glob), [log 0.4.35](https://github.com/rust-lang/log), [num-bigint 0.4.8](https://github.com/rust-num/num-bigint), [num-integer 0.1.47](https://github.com/rust-num/num-integer), [num-traits 0.2.19](https://github.com/rust-num/num-traits), [regex-automata 0.4.19](https://github.com/rust-lang/regex), [regex-syntax 0.8.12](https://github.com/rust-lang/regex), [regex 1.13.2](https://github.com/rust-lang/regex), [relative-path 2.1.0](https://github.com/udoprog/relative-path)
 
 ````text
 Copyright (c) 2014 The Rust Project Developers
@@ -6470,33 +6470,6 @@ SOFTWARE.
 
 ## MIT License
 
-[terminal_size 0.4.4](https://github.com/eminence/terminal-size)
-
-````text
-Copyright (c) 2015 The terminal-size Developers
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-````
-
-## MIT License
-
 [which 8.0.6](https://github.com/harryfei/which-rs.git)
 
 ````text
@@ -6845,7 +6818,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-[hyper-rustls 0.27.10](https://github.com/rustls/hyper-rustls), [rustls 0.23.46](https://github.com/rustls/rustls)
+[hyper-rustls 0.27.10](https://github.com/rustls/hyper-rustls), [rustls 0.23.49](https://github.com/rustls/rustls)
 
 ````text
 Copyright (c) 2016 Joseph Birr-Pixton <jpixton@gmail.com>
@@ -8137,7 +8110,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-[zeroize 1.9.1](https://github.com/RustCrypto/utils)
+[zeroize 1.9.2](https://github.com/RustCrypto/utils)
 
 ````text
 Copyright (c) 2018-2026 The RustCrypto Project Developers
@@ -9116,7 +9089,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-[notify-types 2.3.0](https://github.com/notify-rs/notify.git)
+[notify-types 2.3.1](https://github.com/notify-rs/notify.git)
 
 ````text
 Copyright (c) 2023 Notify Contributors
@@ -9401,7 +9374,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-[tar 0.4.46](https://github.com/composefs/tar-rs)
+[tar 0.4.47](https://github.com/composefs/tar-rs)
 
 ````text
 Copyright (c) The tar-rs Project Contributors
@@ -9861,7 +9834,7 @@ SOFTWARE.
 
 ## MIT License
 
-[cfb 0.14.0](https://github.com/mdsteele/rust-cfb), [cfb 0.16.0](https://github.com/mdsteele/rust-cfb), [msi 0.10.0](https://github.com/mdsteele/rust-msi)
+[cfb 0.14.0](https://github.com/mdsteele/rust-cfb), [cfb 0.17.0](https://github.com/mdsteele/rust-cfb), [msi 0.10.0](https://github.com/mdsteele/rust-msi)
 
 ````text
 MIT License
@@ -10006,7 +9979,7 @@ SOFTWARE.
 
 ## MIT License
 
-[crc32fast 1.5.4](https://github.com/srijs/rust-crc32fast)
+[crc32fast 1.5.6](https://github.com/srijs/rust-crc32fast)
 
 ````text
 MIT License
@@ -10725,7 +10698,7 @@ SOFTWARE.
 
 ## MIT License
 
-[accesskit 0.24.1](https://github.com/AccessKit/accesskit), [accesskit_consumer 0.38.0](https://github.com/AccessKit/accesskit), [accesskit_windows 0.34.0](https://github.com/AccessKit/accesskit), [adobe-cmap-parser 0.4.1](https://github.com/jrmuizel/adobe-cmap-parser), [chrono 0.4.45](https://github.com/chronotope/chrono), [convert_case 0.4.0](https://github.com/rutrum/convert-case), [granit-parser 1.3.0](https://github.com/bourumir-wyngs/granit-parser), [hifijson 0.5.0](https://github.com/01mf02/hifijson), [jaq-core 3.1.2](https://github.com/01mf02/jaq), [jaq-fmts 0.1.1](https://github.com/01mf02/jaq), [jaq-json 2.0.3](https://github.com/01mf02/jaq), [jaq-std 3.0.4](https://github.com/01mf02/jaq), [libm 0.2.16](https://github.com/rust-lang/compiler-builtins), [lofty 0.26.0](https://github.com/Serial-ATA/lofty-rs), [lofty_attr 0.14.0](https://github.com/Serial-ATA/lofty-rs), [lyon 1.0.19](https://github.com/nical/lyon), [lyon_algorithms 1.0.22](https://github.com/nical/lyon), [lyon_geom 1.0.20](https://github.com/nical/lyon), [lyon_path 1.0.19](https://github.com/nical/lyon), [lyon_tessellation 1.0.23](https://github.com/nical/lyon), [mac 0.1.1](https://github.com/reem/rust-mac.git), [minisign-verify 0.3.0](https://github.com/jedisct1/rust-minisign-verify), [ogg_pager 0.8.0](https://github.com/Serial-ATA/lofty-rs), [pdf-extract 0.12.1](https://github.com/jrmuizel/pdf-extract), [postscript 0.14.1](https://github.com/bodoni/postscript), [profiling-procmacros 1.0.18](https://github.com/aclysma/profiling), [profiling 1.0.18](https://github.com/aclysma/profiling), [rquickjs-core 0.15.0](https://github.com/DelSkayn/rquickjs.git), [rust-i18n-macro 4.2.4](https://github.com/longbridge/rust-i18n), [rust-i18n-support 4.2.4](https://github.com/longbridge/rust-i18n), [saphyr-parser 0.0.8](https://github.com/saphyr-rs/saphyr), [seahash 4.1.0](https://gitlab.redox-os.org/redox-os/seahash), [svg_fmt 0.4.5](https://github.com/nical/rust_debug), [taffy 0.15.0](https://github.com/DioxusLabs/taffy), [type1-encoding-parser 0.1.1](https://github.com/jrmuizel/type1-encoding-parser), [unrar_sys 0.5.8](https://github.com/muja/unrar.rs), [windows-collections 0.101.0](https://github.com/microsoft/windows-rs), [windows-collections 0.3.2](https://github.com/microsoft/windows-rs), [windows-core 0.101.0](https://github.com/microsoft/windows-rs), [windows-core 0.62.2](https://github.com/microsoft/windows-rs), [windows-future 0.101.0](https://github.com/microsoft/windows-rs), [windows-future 0.3.2](https://github.com/microsoft/windows-rs), [windows-implement 0.101.0](https://github.com/microsoft/windows-rs), [windows-implement 0.60.2](https://github.com/microsoft/windows-rs), [windows-interface 0.101.0](https://github.com/microsoft/windows-rs), [windows-interface 0.59.3](https://github.com/microsoft/windows-rs), [windows-link 0.101.0](https://github.com/microsoft/windows-rs), [windows-link 0.2.1](https://github.com/microsoft/windows-rs), [windows-numerics 0.101.0](https://github.com/microsoft/windows-rs), [windows-numerics 0.3.1](https://github.com/microsoft/windows-rs), [windows-reference 0.101.0](https://github.com/microsoft/windows-rs), [windows-registry 0.101.0](https://github.com/microsoft/windows-rs), [windows-registry 0.6.1](https://github.com/microsoft/windows-rs), [windows-result 0.101.0](https://github.com/microsoft/windows-rs), [windows-result 0.4.1](https://github.com/microsoft/windows-rs), [windows-strings 0.101.0](https://github.com/microsoft/windows-rs), [windows-strings 0.5.1](https://github.com/microsoft/windows-rs), [windows-sys 0.61.2](https://github.com/microsoft/windows-rs), [windows-threading 0.101.0](https://github.com/microsoft/windows-rs), [windows-threading 0.2.1](https://github.com/microsoft/windows-rs), [windows-time 0.101.0](https://github.com/microsoft/windows-rs), [windows-version 0.101.0](https://github.com/microsoft/windows-rs), [windows 0.101.0](https://github.com/microsoft/windows-rs), [windows 0.62.2](https://github.com/microsoft/windows-rs)
+[accesskit 0.24.1](https://github.com/AccessKit/accesskit), [accesskit_consumer 0.38.0](https://github.com/AccessKit/accesskit), [accesskit_windows 0.34.0](https://github.com/AccessKit/accesskit), [adobe-cmap-parser 0.4.1](https://github.com/jrmuizel/adobe-cmap-parser), [chrono 0.4.46](https://github.com/chronotope/chrono), [convert_case 0.4.0](https://github.com/rutrum/convert-case), [granit-parser 1.3.0](https://github.com/bourumir-wyngs/granit-parser), [hifijson 0.5.0](https://github.com/01mf02/hifijson), [jaq-core 3.1.2](https://github.com/01mf02/jaq), [jaq-fmts 0.1.1](https://github.com/01mf02/jaq), [jaq-json 2.0.3](https://github.com/01mf02/jaq), [jaq-std 3.0.4](https://github.com/01mf02/jaq), [libm 0.2.16](https://github.com/rust-lang/compiler-builtins), [lofty 0.26.0](https://github.com/Serial-ATA/lofty-rs), [lofty_attr 0.14.0](https://github.com/Serial-ATA/lofty-rs), [lyon 1.0.19](https://github.com/nical/lyon), [lyon_algorithms 1.0.22](https://github.com/nical/lyon), [lyon_geom 1.0.20](https://github.com/nical/lyon), [lyon_path 1.0.19](https://github.com/nical/lyon), [lyon_tessellation 1.0.23](https://github.com/nical/lyon), [mac 0.1.1](https://github.com/reem/rust-mac.git), [minisign-verify 0.3.2](https://github.com/jedisct1/rust-minisign-verify), [ogg_pager 0.8.0](https://github.com/Serial-ATA/lofty-rs), [pdf-extract 0.12.1](https://github.com/jrmuizel/pdf-extract), [postscript 0.14.1](https://github.com/bodoni/postscript), [profiling-procmacros 1.0.18](https://github.com/aclysma/profiling), [profiling 1.0.18](https://github.com/aclysma/profiling), [rquickjs-core 0.15.0](https://github.com/DelSkayn/rquickjs.git), [rust-i18n-macro 4.2.4](https://github.com/longbridge/rust-i18n), [rust-i18n-support 4.2.4](https://github.com/longbridge/rust-i18n), [saphyr-parser 0.0.8](https://github.com/saphyr-rs/saphyr), [seahash 4.1.0](https://gitlab.redox-os.org/redox-os/seahash), [svg_fmt 0.4.5](https://github.com/nical/rust_debug), [taffy 0.15.0](https://github.com/DioxusLabs/taffy), [type1-encoding-parser 0.1.1](https://github.com/jrmuizel/type1-encoding-parser), [unrar_sys 0.5.8](https://github.com/muja/unrar.rs), [windows-collections 0.101.0](https://github.com/microsoft/windows-rs), [windows-collections 0.3.2](https://github.com/microsoft/windows-rs), [windows-core 0.101.0](https://github.com/microsoft/windows-rs), [windows-core 0.62.2](https://github.com/microsoft/windows-rs), [windows-future 0.101.0](https://github.com/microsoft/windows-rs), [windows-future 0.3.2](https://github.com/microsoft/windows-rs), [windows-implement 0.101.0](https://github.com/microsoft/windows-rs), [windows-implement 0.60.2](https://github.com/microsoft/windows-rs), [windows-interface 0.101.0](https://github.com/microsoft/windows-rs), [windows-interface 0.59.3](https://github.com/microsoft/windows-rs), [windows-link 0.101.0](https://github.com/microsoft/windows-rs), [windows-link 0.2.1](https://github.com/microsoft/windows-rs), [windows-numerics 0.101.0](https://github.com/microsoft/windows-rs), [windows-numerics 0.3.1](https://github.com/microsoft/windows-rs), [windows-reference 0.101.0](https://github.com/microsoft/windows-rs), [windows-registry 0.101.0](https://github.com/microsoft/windows-rs), [windows-registry 0.6.1](https://github.com/microsoft/windows-rs), [windows-result 0.101.0](https://github.com/microsoft/windows-rs), [windows-result 0.4.1](https://github.com/microsoft/windows-rs), [windows-strings 0.101.0](https://github.com/microsoft/windows-rs), [windows-strings 0.5.1](https://github.com/microsoft/windows-rs), [windows-sys 0.101.0](https://github.com/microsoft/windows-rs), [windows-sys 0.48.0](https://github.com/microsoft/windows-rs), [windows-sys 0.52.0](https://github.com/microsoft/windows-rs), [windows-sys 0.61.2](https://github.com/microsoft/windows-rs), [windows-targets 0.48.5](https://github.com/microsoft/windows-rs), [windows-targets 0.52.6](https://github.com/microsoft/windows-rs), [windows-threading 0.101.0](https://github.com/microsoft/windows-rs), [windows-threading 0.2.1](https://github.com/microsoft/windows-rs), [windows-time 0.101.0](https://github.com/microsoft/windows-rs), [windows-version 0.101.0](https://github.com/microsoft/windows-rs), [windows 0.101.0](https://github.com/microsoft/windows-rs), [windows 0.62.2](https://github.com/microsoft/windows-rs), [windows_x86_64_msvc 0.48.5](https://github.com/microsoft/windows-rs), [windows_x86_64_msvc 0.52.6](https://github.com/microsoft/windows-rs)
 
 ````text
 MIT License
@@ -10751,7 +10724,7 @@ USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-[tokio-util 0.7.20](https://github.com/tokio-rs/tokio), [tokio 1.54.1](https://github.com/tokio-rs/tokio)
+[tokio-util 0.7.20](https://github.com/tokio-rs/tokio), [tokio 1.54.2](https://github.com/tokio-rs/tokio)
 
 ````text
 MIT License
@@ -11168,7 +11141,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-[adler2 2.0.1](https://github.com/oyvindln/adler2), [anyhow 1.0.104](https://github.com/dtolnay/anyhow), [async-channel 2.5.0](https://github.com/smol-rs/async-channel), [async-executor 1.14.1](https://github.com/smol-rs/async-executor), [async-fs 2.2.0](https://github.com/smol-rs/async-fs), [async-io 2.6.0](https://github.com/smol-rs/async-io), [async-lock 3.5.0](https://github.com/smol-rs/async-lock), [async-net 2.0.0](https://github.com/smol-rs/async-net), [async-process 2.5.0](https://github.com/smol-rs/async-process), [async-task 4.7.1](https://github.com/smol-rs/async-task), [atomic-waker 1.1.2](https://github.com/smol-rs/atomic-waker), [blocking 1.7.0](https://github.com/smol-rs/blocking), [concurrent-queue 2.5.0](https://github.com/smol-rs/concurrent-queue), [displaydoc 0.2.7](https://github.com/yaahc/displaydoc), [dyn-clone 1.0.20](https://github.com/dtolnay/dyn-clone), [enumn 0.1.14](https://github.com/dtolnay/enumn), [event-listener-strategy 0.5.4](https://github.com/smol-rs/event-listener-strategy), [event-listener 5.4.2](https://github.com/smol-rs/event-listener), [fast-float2 0.2.4](https://github.com/Alexhuszagh/fast-float-rust), [fastrand 2.5.0](https://github.com/smol-rs/fastrand), [futures-lite 2.6.1](https://github.com/smol-rs/futures-lite), [inventory 0.3.25](https://github.com/dtolnay/inventory), [itoa 1.0.19](https://github.com/dtolnay/itoa), [minimal-lexical 0.2.1](https://github.com/Alexhuszagh/minimal-lexical), [once_cell 1.21.4](https://github.com/matklad/once_cell), [parking 2.2.1](https://github.com/smol-rs/parking), [paste 1.0.15](https://github.com/dtolnay/paste), [pin-project-internal 1.1.13](https://github.com/taiki-e/pin-project), [pin-project-lite 0.2.19](https://github.com/taiki-e/pin-project-lite), [pin-project 1.1.13](https://github.com/taiki-e/pin-project), [piper 0.2.5](https://github.com/smol-rs/piper), [polling 3.11.0](https://github.com/smol-rs/polling), [proc-macro-crate 3.5.0](https://github.com/bkchr/proc-macro-crate), [proc-macro2 1.0.107](https://github.com/dtolnay/proc-macro2), [quote 1.0.47](https://github.com/dtolnay/quote), [ref-cast-impl 1.0.27](https://github.com/dtolnay/ref-cast), [ref-cast 1.0.27](https://github.com/dtolnay/ref-cast), [reflink-copy 0.1.32](https://github.com/cargo-bins/reflink-copy), [rustix 1.1.6](https://github.com/bytecodealliance/rustix), [rustversion 1.0.23](https://github.com/dtolnay/rustversion), [semver 1.0.28](https://github.com/dtolnay/semver), [serde-saphyr 1.3.0](https://github.com/bourumir-wyngs/serde-saphyr), [serde 1.0.229](https://github.com/serde-rs/serde), [serde_core 1.0.229](https://github.com/serde-rs/serde), [serde_derive 1.0.229](https://github.com/serde-rs/serde), [serde_derive_internals 0.30.0](https://github.com/serde-rs/serde), [serde_json 1.0.157](https://github.com/serde-rs/json), [serde_repr 0.1.21](https://github.com/dtolnay/serde-repr), [smol 2.0.2](https://github.com/smol-rs/smol), [smol_str 0.3.7](https://github.com/rust-lang/rust-analyzer/tree/master/lib/smol_str), [syn 1.0.109](https://github.com/dtolnay/syn), [syn 2.0.119](https://github.com/dtolnay/syn), [syn 3.0.10](https://github.com/dtolnay/syn), [thiserror-impl 1.0.69](https://github.com/dtolnay/thiserror), [thiserror-impl 2.0.21](https://github.com/dtolnay/thiserror), [thiserror 1.0.69](https://github.com/dtolnay/thiserror), [thiserror 2.0.21](https://github.com/dtolnay/thiserror), [typed-path 0.13.0](https://github.com/chipsenkbeil/typed-path), [unicode-ident 1.0.27](https://github.com/dtolnay/unicode-ident), [utf-8 0.7.6](https://github.com/SimonSapin/rust-utf8), [waker-fn 1.2.0](https://github.com/smol-rs/waker-fn), [zmij 1.0.23](https://github.com/dtolnay/zmij)
+[adler2 2.0.1](https://github.com/oyvindln/adler2), [anyhow 1.0.104](https://github.com/dtolnay/anyhow), [async-channel 2.5.0](https://github.com/smol-rs/async-channel), [async-executor 1.14.1](https://github.com/smol-rs/async-executor), [async-fs 2.2.0](https://github.com/smol-rs/async-fs), [async-io 2.6.0](https://github.com/smol-rs/async-io), [async-lock 3.5.0](https://github.com/smol-rs/async-lock), [async-net 2.0.0](https://github.com/smol-rs/async-net), [async-process 2.5.0](https://github.com/smol-rs/async-process), [async-task 4.7.1](https://github.com/smol-rs/async-task), [atomic-waker 1.1.2](https://github.com/smol-rs/atomic-waker), [blocking 1.7.0](https://github.com/smol-rs/blocking), [concurrent-queue 2.5.0](https://github.com/smol-rs/concurrent-queue), [displaydoc 0.2.7](https://github.com/yaahc/displaydoc), [dyn-clone 1.0.20](https://github.com/dtolnay/dyn-clone), [enumn 0.1.14](https://github.com/dtolnay/enumn), [event-listener-strategy 0.5.4](https://github.com/smol-rs/event-listener-strategy), [event-listener 5.4.2](https://github.com/smol-rs/event-listener), [fast-float2 0.2.4](https://github.com/Alexhuszagh/fast-float-rust), [fastrand 2.5.0](https://github.com/smol-rs/fastrand), [futures-lite 2.6.1](https://github.com/smol-rs/futures-lite), [inventory 0.3.25](https://github.com/dtolnay/inventory), [itoa 1.0.19](https://github.com/dtolnay/itoa), [minimal-lexical 0.2.1](https://github.com/Alexhuszagh/minimal-lexical), [once_cell 1.21.4](https://github.com/matklad/once_cell), [parking 2.2.1](https://github.com/smol-rs/parking), [paste 1.0.15](https://github.com/dtolnay/paste), [pin-project-internal 1.1.13](https://github.com/taiki-e/pin-project), [pin-project-lite 0.2.19](https://github.com/taiki-e/pin-project-lite), [pin-project 1.1.13](https://github.com/taiki-e/pin-project), [piper 0.2.5](https://github.com/smol-rs/piper), [polling 3.11.0](https://github.com/smol-rs/polling), [proc-macro-crate 3.5.0](https://github.com/bkchr/proc-macro-crate), [proc-macro2 1.0.107](https://github.com/dtolnay/proc-macro2), [quote 1.0.47](https://github.com/dtolnay/quote), [ref-cast-impl 1.0.27](https://github.com/dtolnay/ref-cast), [ref-cast 1.0.27](https://github.com/dtolnay/ref-cast), [reflink-copy 0.1.34](https://github.com/cargo-bins/reflink-copy), [rustix 1.1.6](https://github.com/bytecodealliance/rustix), [rustversion 1.0.23](https://github.com/dtolnay/rustversion), [semver 1.0.28](https://github.com/dtolnay/semver), [serde-saphyr 1.3.0](https://github.com/bourumir-wyngs/serde-saphyr), [serde 1.0.230](https://github.com/serde-rs/serde), [serde_core 1.0.230](https://github.com/serde-rs/serde), [serde_derive 1.0.230](https://github.com/serde-rs/serde), [serde_derive_internals 0.30.0](https://github.com/serde-rs/serde), [serde_json 1.0.157](https://github.com/serde-rs/json), [serde_repr 0.1.21](https://github.com/dtolnay/serde-repr), [smol 2.0.2](https://github.com/smol-rs/smol), [smol_str 0.3.7](https://github.com/rust-lang/rust-analyzer/tree/master/lib/smol_str), [syn 1.0.109](https://github.com/dtolnay/syn), [syn 2.0.119](https://github.com/dtolnay/syn), [syn 3.0.10](https://github.com/dtolnay/syn), [thiserror-impl 1.0.69](https://github.com/dtolnay/thiserror), [thiserror-impl 2.0.21](https://github.com/dtolnay/thiserror), [thiserror 1.0.69](https://github.com/dtolnay/thiserror), [thiserror 2.0.21](https://github.com/dtolnay/thiserror), [typed-path 0.13.0](https://github.com/chipsenkbeil/typed-path), [unicode-ident 1.0.27](https://github.com/dtolnay/unicode-ident), [utf-8 0.7.6](https://github.com/SimonSapin/rust-utf8), [waker-fn 1.2.0](https://github.com/smol-rs/waker-fn), [zmij 1.0.23](https://github.com/dtolnay/zmij)
 
 ````text
 Permission is hereby granted, free of charge, to any
@@ -11281,31 +11254,6 @@ SOFTWARE.
 
 ## MIT License
 
-[ntapi 0.4.3](https://github.com/MSxDOS/ntapi)
-
-````text
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"),to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
-THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE 
-SOFTWARE.
-
-````
-
-## MIT License
-
 [tinyvec 1.13.3](https://github.com/Lokathor/tinyvec)
 
 ````text
@@ -11408,7 +11356,7 @@ SOFTWARE.
 
 ## MIT License
 
-[tracing-core 0.1.36](https://github.com/tokio-rs/tracing), [zip 9.5.0](https://github.com/zip-rs/zip2)
+[tracing-core 0.1.36](https://github.com/tokio-rs/tracing), [zip 9.10.0](https://github.com/zip-rs/zip2)
 
 ````text
 The MIT License (MIT)
@@ -11523,7 +11471,7 @@ THE SOFTWARE.
 
 ## MIT License
 
-[aho-corasick 1.1.5](https://github.com/BurntSushi/aho-corasick), [byteorder-lite 0.1.0](https://github.com/image-rs/byteorder-lite), [byteorder 1.5.1](https://github.com/BurntSushi/byteorder), [encoding_rs_io 0.1.8](https://github.com/BurntSushi/encoding_rs_io), [globset 0.4.21](https://github.com/BurntSushi/ripgrep/tree/master/crates/globset), [ignore 0.4.34](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore), [memchr 2.8.3](https://github.com/BurntSushi/memchr), [walkdir 2.5.0](https://github.com/BurntSushi/walkdir)
+[aho-corasick 1.1.5](https://github.com/BurntSushi/aho-corasick), [byteorder-lite 0.1.0](https://github.com/image-rs/byteorder-lite), [byteorder 1.5.1](https://github.com/BurntSushi/byteorder), [encoding_rs_io 0.1.8](https://github.com/BurntSushi/encoding_rs_io), [globset 0.4.21](https://github.com/BurntSushi/ripgrep/tree/master/crates/globset), [ignore 0.4.34](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore), [memchr 2.8.4](https://github.com/BurntSushi/memchr), [walkdir 2.5.0](https://github.com/BurntSushi/walkdir)
 
 ````text
 The MIT License (MIT)
@@ -11578,36 +11526,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
-````
-
-## MIT License
-
-[sysinfo 0.39.6](https://github.com/GuillaumeGomez/sysinfo)
-
-````text
-The MIT License (MIT)
-
-Copyright (c) 2015 Guillaume Gomez
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
 
 ````
 
@@ -11730,7 +11648,7 @@ SOFTWARE.
 
 ## MIT License
 
-[calamine 0.39.0](https://github.com/tafia/calamine), [quick-xml 0.42.0](https://github.com/tafia/quick-xml)
+[calamine 0.40.0](https://github.com/tafia/calamine), [quick-xml 0.42.0](https://github.com/tafia/quick-xml)
 
 ````text
 The MIT License (MIT)
@@ -12145,7 +12063,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-[lz4_flex 0.14.0](https://github.com/pseitz/lz4_flex)
+[lz4_flex 0.14.2](https://github.com/pseitz/lz4_flex)
 
 ````text
 The MIT License (MIT)
