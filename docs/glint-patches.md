@@ -126,6 +126,9 @@ merged, everything on this list has to be carried forward.
 | 116 | glint-model | `store/session.rs` (`ViewMode::Tree`), `habits.rs` (`FirstLayout::Tree`) | A view more, and the layout folders open in can be it | GFiles has a tree as a layout | no |
 | 117 | glint-explorer | `explorer/tree.rs`, `explorer/rows/tree.rs`, `explorer/rows.rs` (`RowSpec::tree`, `Rows::depth`, `Rows::parent_row`), `tab.rs` (`listed_among`), hooks in `model.rs`, `nav.rs`, `nav/reload.rs`, `start.rs`, `sizes.rs`, `rename.rs`, `archive.rs` and `view_mode.rs` | A tab in the tree keeps its open folders, reads and watches them, and puts what is in them between its rows | The tree. A tab in another view does nothing of it | no |
 | 118 | glint-views, glint-kit, glint-ui | `file_list/branch.rs`, hooks in `file_list/{mod,cells,keys,fit}.rs`, `marked.rs`, `menus/`, `palette/`, `actions.rs` (`TreeView`), `workspace/chrome/handlers.rs` | The list indents its rows, draws the arrows and has `→` and `←` open and close folders. The view is in the menus and the palette where an app offers every layout | The tree is drawn by the list | no |
+| 119 | glint-core, glint | `tools.rs` (pandoc), `media_tools.rs` (`base`, `run`, `h264_encoder` are public), `installer/tools.nsh` | A tool more, and FFmpeg can be started for other work | Converting documents, sound and videos | no |
+| 120 | glint-explorer | `explorer/archive.rs` (`Explorer::run_work`), `archive_types.rs` (`Doing::Converting`), `undo_types.rs` (`UndoWhat::Convert`) | An app's own long work gets the notice of archive work, with its progress and Stop | Converting takes a while and can be stopped | no |
+| 121 | glint-views | `notices.rs`, `notices/undo.rs` | The words for both | The same | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

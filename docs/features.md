@@ -240,6 +240,11 @@ These are in a folder's or a file's right-click menu and in `Ctrl+K`. A tool tha
 -   **Quick renames.** Save the patterns you use often in **Settings → Files and folders → Quick renames and folders**, and **Rename as** in the item menu renames the selection by one of them in a single press, with **Undo**. Each row shows the name the first item would get; a name that's taken opens Batch rename with the pattern, to sort it out there.
 -   **File Lego.** Drop a file onto another in the list or the tiles, and GFiles offers what the two make together: files dropped on a zip or 7z are added to it, two files are compared, and a file and its checksum file, dropped on each other either way, are checked against each other.
 
+-   **Convert.** **Convert…** in the menu of pictures, songs, videos and documents makes another kind of file out of them, one or many at a time, beside the originals or in a folder of their own. Pictures become JPEG, PNG, WebP, AVIF, TIFF, BMP, GIF, icons or one PDF together, cameras' RAW files, HEIC and SVG among them. Sound becomes MP3, M4A, Opus, Ogg, FLAC or WAV, and a video MP4 (H.264 or H.265), WebM, MKV, an animated GIF or its sound alone. Documents become PDF, Word, OpenDocument, HTML, Markdown, RTF, EPUB or text. You choose the quality and the size where the kind has them. The originals stay, **Stop** leaves nothing half made, and `Ctrl+Z` takes back what was made. It all happens on this PC: a picture that a document names on the web isn't fetched. What it takes:
+    - Pictures need nothing but Windows, except for WebP and AVIF, which FFmpeg writes. Sound and videos are FFmpeg's too.
+    - Documents are read and written by pandoc. A PDF of one comes from Word, Excel or PowerPoint, else from LibreOffice, else from Edge, which can't print spreadsheets and slides.
+    - FFmpeg and pandoc install with one click when they are first needed.
+
 These work on files on disk, not inside archives.
 
 <table>

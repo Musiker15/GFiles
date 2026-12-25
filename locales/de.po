@@ -17425,6 +17425,162 @@ msgstr "Aufklappen"
 msgid "Collapse"
 msgstr "Zuklappen"
 
+#: crates/fg-*
+msgid "The picture can't be read: {error}"
+msgstr "Das Bild lässt sich nicht lesen: {error}"
+
+#: crates/fg-*
+msgid "The picture is too big to convert"
+msgstr "Das Bild ist zu groß zum Umwandeln"
+
+#: crates/fg-*
+msgid "The picture can't be written: {error}"
+msgstr "Das Bild lässt sich nicht schreiben: {error}"
+
+#: crates/fg-*
+msgid "No program for this is installed: Office or LibreOffice makes a PDF of it"
+msgstr "Dafür ist kein Programm installiert: Office oder LibreOffice macht eine PDF daraus"
+
+#: crates/fg-*
+msgid "{program} couldn't do it: {error}"
+msgstr "{program} konnte es nicht: {error}"
+
+#: crates/fg-*
+msgid "{program} didn't answer"
+msgstr "{program} hat nicht geantwortet"
+
+#: crates/fg-*
+msgid "Convert “{name}”"
+msgstr "„{name}“ umwandeln"
+
+#: crates/fg-*
+msgid "Convert {files}"
+msgstr "{files} umwandeln"
+
+#: crates/fg-*
+msgid "Converted"
+msgstr "Umgewandelt"
+
+#: crates/fg-*
+msgid "As it is"
+msgstr "Wie bisher"
+
+#: crates/fg-*
+msgid "Up to {pixels} px"
+msgstr "Bis {pixels} px"
+
+#: crates/fg-*
+msgid "Height"
+msgstr "Höhe"
+
+#: crates/fg-*
+msgid "Longer side"
+msgstr "Längere Seite"
+
+#: crates/fg-*
+msgid "GFiles converts documents with pandoc"
+msgstr "GFiles wandelt Dokumente mit pandoc um"
+
+#: crates/fg-*
+msgid "GFiles converts this with FFmpeg"
+msgstr "GFiles wandelt das mit FFmpeg um"
+
+#: crates/fg-*
+msgid "Office or LibreOffice makes a PDF of these, and neither is installed."
+msgstr "Office oder LibreOffice macht daraus eine PDF, und keines von beiden ist installiert."
+
+#: crates/fg-*
+msgid "Convert to"
+msgstr "Umwandeln in"
+
+#: crates/fg-*
+msgid "Small file"
+msgstr "Kleine Datei"
+
+#: crates/fg-*
+msgid "Balanced"
+msgstr "Ausgewogen"
+
+#: crates/fg-*
+msgid "Best quality"
+msgstr "Beste Qualität"
+
+#: crates/fg-*
+msgid "Beside the originals"
+msgstr "Neben den Originalen"
+
+#: crates/fg-*
+msgid "In the folder “{name}”"
+msgstr "Im Ordner „{name}“"
+
+#: crates/fg-*
+msgid "Convert"
+msgstr "Umwandeln"
+
+#: crates/fg-*
+msgid "Keep date, place and camera"
+msgstr "Datum, Ort und Kamera behalten"
+
+#: crates/fg-*
+msgid "Made {files}"
+msgstr "{files} erstellt"
+
+#: crates/fg-*
+msgid "Couldn't convert “{name}”"
+msgstr "„{name}“ ließ sich nicht umwandeln"
+
+#: crates/fg-*
+msgid "Couldn't convert {files}"
+msgstr "{files} ließen sich nicht umwandeln"
+
+#: crates/fg-*
+msgid "Convert…"
+msgstr "Umwandeln…"
+
+#: crates/fg-*
+msgid "Converting documents: Word, OpenDocument, HTML, Markdown, EPUB and others"
+msgstr "Umwandeln von Dokumenten: Word, OpenDocument, HTML, Markdown, EPUB und andere"
+
+#: crates/fg-*
+msgid "Converting “{name}”"
+msgstr "„{name}“ wird umgewandelt"
+
+#: crates/fg-*
+msgid "Converting {what}"
+msgstr "{what} werden umgewandelt"
+
+#: crates/fg-*
+msgid "Undid the conversion of {n} file"
+msgstr "Umwandlung von {n} Datei rückgängig gemacht"
+
+#: crates/fg-*
+msgid "Undid the conversion of {n} files"
+msgstr "Umwandlung von {n} Dateien rückgängig gemacht"
+
+#: crates/fg-*
+msgid "Couldn't undo the conversion of {n} file"
+msgstr "Umwandlung von {n} Datei konnte nicht rückgängig gemacht werden"
+
+#: crates/fg-*
+msgid "Couldn't undo the conversion of {n} files"
+msgstr "Umwandlung von {n} Dateien konnte nicht rückgängig gemacht werden"
+
+#: crates/fg-*
+msgid "Undoing the conversion of {n} file…"
+msgstr "Umwandlung von {n} Datei wird rückgängig gemacht…"
+
+#: crates/fg-*
+msgid "Undoing the conversion of {n} files…"
+msgstr "Umwandlung von {n} Dateien wird rückgängig gemacht…"
+
+#: crates/fg-*
+msgid "Undo the conversion of {n} file"
+msgstr "Umwandlung von {n} Datei rückgängig machen"
+
+#: crates/fg-*
+msgid "Undo the conversion of {n} files"
+msgstr "Umwandlung von {n} Dateien rückgängig machen"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
