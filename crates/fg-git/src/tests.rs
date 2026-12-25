@@ -21,8 +21,9 @@ impl Dir {
         let next = NEXT.fetch_add(1, Ordering::Relaxed);
         let dir = std::env::temp_dir().join(format!("fg-git-{}-{next}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        // Git says the long name of a folder, and the folder for passing files can be a short one.
-        Self(glint_win::text::exact_path(&dir).into_owned())
+        // As Windows has it, not with a short name.
+        let real = std::fs::canonicalize(&dir).unwrap();
+        Self(PathBuf::from(real.to_str().unwrap().trim_start_matches(r"\\?\")))
     }
 
     fn file(&self, path: &str, text: &str) -> PathBuf {
