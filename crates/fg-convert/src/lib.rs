@@ -1,8 +1,8 @@
 //! Files made into another kind on this PC: pictures, sound, videos and documents. Nothing is sent anywhere, and what
 //! runs for it gets no way to the network.
 //!
-//! Pictures are read and written here ([`pictures`]), sound and videos by FFmpeg ([`media`]), documents by pandoc, and
-//! PDFs of them by Office, LibreOffice or Edge ([`documents`]). Each file is made in a hidden folder and moved to its
+//! Pictures are read and written here (`pictures`), sound and videos by FFmpeg (`media`), documents by pandoc, and
+//! PDFs of them by Office, LibreOffice or Edge (`documents`). Each file is made in a hidden folder and moved to its
 //! place once it is whole (`glint_core::actions`), and nothing that is there already is written over.
 
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
@@ -289,7 +289,7 @@ impl Target {
     }
 }
 
-const PICTURES: &str = "jpg jpeg jpe jfif png gif bmp dib tif tiff webp ico tga ppm pgm pbm pnm qoi hdr ff svg svgz \
+const PICTURES: &str = "jpg jpeg jpe jfif png gif bmp dib tif tiff webp ico tga ppm pgm pbm pnm hdr ff svg svgz \
      avif heic heif hif jxl jxr wdp dng cr2 cr3 nef nrw arw srf sr2 raf orf rw2 pef";
 const SOUNDS: &str = "mp3 m4a m4b aac flac wav ogg oga opus wma aif aiff ape wv amr ac3 dts mka mp2 caf au";
 const VIDEOS: &str = "mp4 m4v mov mkv webm avi wmv mpg mpeg m2ts mts ts 3gp 3g2 flv ogv vob mxf asf divx";

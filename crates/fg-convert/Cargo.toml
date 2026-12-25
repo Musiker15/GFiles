@@ -24,7 +24,6 @@ image = { version = "0.25", default-features = false, features = [
     "jpeg",
     "png",
     "pnm",
-    "qoi",
     "tga",
     "tiff",
     "webp",
