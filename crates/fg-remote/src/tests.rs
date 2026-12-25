@@ -150,7 +150,12 @@ fn what_has_not_gone_to_the_server_is_counted() {
 #[test]
 #[ignore = "needs rclone"]
 fn each_kind_of_server_lets_in_with_the_password_alone() {
-    for kind in ["sftp", "ftp", "webdav"] {
+    // rclone's FTP server answers a transfer on every address of the PC, so Windows' firewall would ask about it.
+    let ftp = std::env::var_os("CI").is_some();
+    for kind in ["sftp", "ftp", "webdav"]
+        .into_iter()
+        .filter(|kind| ftp || *kind != "ftp")
+    {
         let scratch = Scratch::new();
         let server = Server::new(kind, &scratch, &[]);
         let (host, user, port) = ("127.0.0.1".to_string(), "me".to_string(), server.1);
