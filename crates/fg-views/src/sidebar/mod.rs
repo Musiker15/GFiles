@@ -382,7 +382,7 @@ impl FilesSidebar {
         if !self.turns.begin(PINNED) {
             return;
         }
-        let pinned = self.sources.pinned();
+        let pinned = pins::read(&self.sources, cx);
         cx.spawn(async move |this, cx| {
             let pinned = pinned.await;
             this.update(cx, |this, cx| {

@@ -36,8 +36,8 @@ pub(crate) const GFILES: Publisher = Publisher {
     is_window: has_window,
 };
 
-/// A process that has a window of its own beside the first one's holds this name, with its id after it: a second window,
-/// or the one that answers another program's dialog. An update waits for it, or asks.
+/// A process that has a window of its own holds this name, with its id after it: also a second window, one of another
+/// profile, or the one that answers another program's dialog. An update waits for it, or asks.
 const WINDOW: &str = r"Local\GFiles.Window.";
 
 /// This process' name of that kind.

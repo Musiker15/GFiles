@@ -133,6 +133,7 @@ impl FilesWindow {
                     theme::motion::sync_with_windows(cx);
                     theme::sync_scrollbars_with_windows(cx);
                     fg_theme::follow_windows(cx);
+                    crate::profiles::in_front(cx);
                     // Files below a folder shown may have changed, which nothing tells.
                     cx.defer(git::columns::refresh);
                 }

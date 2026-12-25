@@ -1,10 +1,10 @@
 //! Generic credentials, which Credential Manager keeps for this user.
 
 use crate::error::{CallError, Named};
-use windows::Win32::Foundation::E_INVALIDARG;
+use windows::Win32::Foundation::{E_INVALIDARG, ERROR_NOT_FOUND};
 use windows::Win32::Security::Credentials::{
     CRED_PERSIST, CRED_PERSIST_LOCAL_MACHINE, CRED_PERSIST_SESSION, CRED_TYPE_GENERIC, CREDENTIALW, CredDeleteW,
-    CredFree, CredReadW, CredWriteW,
+    CredEnumerateW, CredFree, CredReadW, CredWriteW,
 };
 use windows::core::{HSTRING, PWSTR};
 
@@ -110,10 +110,36 @@ pub fn delete(target: &str) -> Result<(), CallError> {
     unsafe { CredDeleteW(&HSTRING::from(target), CRED_TYPE_GENERIC, None) }.named("CredDeleteW")
 }
 
+/// The names of this user's credentials that begin with `start`, which has no `*` in it.
+///
+/// # Errors
+///
+/// When Credential Manager can't list them. That there are none is no error.
+pub fn beginning_with(start: &str) -> Result<Vec<String>, CallError> {
+    let (mut count, mut all) = (0, std::ptr::null_mut::<*mut CREDENTIALW>());
+    let filter = HSTRING::from(format!("{start}*"));
+    // SAFETY: the filter is a NUL-terminated `HSTRING` that lives until the call returns, and the two others are locals
+    // that the call writes.
+    let listed = unsafe { CredEnumerateW(&filter, None, &raw mut count, &raw mut all) };
+    match listed {
+        Err(error) if error.code() == ERROR_NOT_FOUND.to_hresult() => return Ok(Vec::new()),
+        listed => listed.named("CredEnumerateW")?,
+    }
+    // SAFETY: the call succeeded, so `all` is an array of `count` pointers that Windows allocated.
+    let found = unsafe { std::slice::from_raw_parts(all, count as usize) };
+    let names = found.iter().filter_map(|one| {
+        // SAFETY: each points to a credential of that same allocation, whose name is a NUL-terminated string in it.
+        unsafe { (**one).TargetName.to_string() }.ok()
+    });
+    let names = names.filter(|name| name.starts_with(start)).collect();
+    // SAFETY: the array and all it points to is one allocation of `CredEnumerateW`, and nothing reads it after this.
+    unsafe { CredFree(all.cast_const().cast()) };
+    Ok(names)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::Foundation::ERROR_NOT_FOUND;
 
     /// A credential a test keeps, deleted when dropped, so that a test that fails leaves none behind.
     struct Kept(String);

@@ -132,6 +132,11 @@ pub(crate) fn data() -> Option<&'static Path> {
     portable().map(|portable| portable.data.as_path())
 }
 
+/// [`data`] of this process's profile, which runs beside the others.
+fn own_data() -> Option<PathBuf> {
+    data().map(|data| crate::profile::folder_in(data, crate::profile::id()))
+}
+
 /// A portable copy's own name among this user's Glints (`portable-` and a digest of its folder), for what they would
 /// otherwise share: the name later launches find it by, its passwords, its temp folder. None for any other copy.
 #[must_use]
@@ -199,10 +204,10 @@ pub enum Hold {
 pub fn hold() -> Hold {
     // Kept open until the program ends, which is what holds the folder.
     static HELD: OnceLock<File> = OnceLock::new();
-    let Some(data) = data() else {
+    let Some(data) = own_data() else {
         return Hold::Held;
     };
-    match take(data, PATIENCE) {
+    match take(&data, PATIENCE) {
         Ok(Some(lock)) => {
             let _ = HELD.set(lock);
             Hold::Held
@@ -259,11 +264,11 @@ fn take(data: &Path, patience: Duration) -> io::Result<Option<File>> {
 /// runs, which takes out the rest. So does a Glint that found the data folder taken: the other may be the same person's
 /// in another session of Windows, with this same temp folder.
 pub fn clear_temp(further: bool) {
-    let Some(data) = data() else {
+    let Some(data) = own_data() else {
         return;
     };
     let temp = PathResolver.temp_dir();
-    if is_last(data, further) {
+    if is_last(&data, further) {
         crate::archive::extract::clear(&temp, further);
     } else {
         crate::archive::extract::leave(&temp);

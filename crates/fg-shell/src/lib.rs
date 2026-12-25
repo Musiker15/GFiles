@@ -228,6 +228,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     drives::init(cx);
     connections::init(cx);
     locked::init(cx);
+    profiles::init(cx);
     merged::read_with(|file| {
         let library = fg_properties::library_file(file)?;
         let first = library.shows.folders.first()?;
@@ -485,7 +486,7 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     if let Some(hwnd) = hwnd {
         background::set_main(hwnd);
     }
-    if file_dialog::is_one(cx) || secondary::is_secondary() {
+    if !measured {
         updates::has_a_window();
     }
     if file_dialog::is_one(cx) {

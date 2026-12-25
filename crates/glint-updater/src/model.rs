@@ -303,13 +303,13 @@ impl Config {
         Config {
             current: publisher().version.to_string(),
             policy,
-            work_dir: glint_core::host::PathResolver.app_local_data_dir().map_or_else(
+            work_dir: glint_core::host::PathResolver.shared_local_data_dir().map_or_else(
                 |_| std::env::temp_dir().join("glint-updates"),
                 |dir| dir.join("updates"),
             ),
             legacy_dir: Some(std::env::temp_dir()),
             marks: glint_core::host::PathResolver
-                .app_data_dir()
+                .shared_data_dir()
                 .ok()
                 .map(|dir| dir.join("updater.json")),
             returning: publisher().greets_without_a_mark && persistence::state_path().is_some_and(|path| path.exists()),

@@ -4,6 +4,7 @@
 //! or with 1 if something was left.
 //! `GFiles --win-e-helper` waits for Win+E while no GFiles runs, on a Windows that asks nobody whose the key is.
 //! `GFiles --after=<process>` is how it starts itself again: it waits for that process to end and brings the tabs back.
+//! `GFiles --profile=<id>`, before anything else, opens the window of that profile, and `--profile=` that of the first one.
 //! `GFiles --set-owner <sid> <item> <path>` is how it runs itself as an administrator: it gives the item to that account,
 //! shows nothing, and ends with 0 or the code of Windows' error (`fg_properties::owner_worker`).
 #![forbid(unsafe_code)]
@@ -23,6 +24,9 @@ fn main() {
         eprintln!("GFiles: the app's identifier was read before it was set");
         std::process::exit(1);
     }
+    // The same goes for the profile's name: its folder is another one.
+    let profile = fg_shell::profile_of_start(std::env::args_os().nth(1).as_deref());
+    glint_core::profile::choose(profile);
     fg_shell::name_the_app();
     glint_core::startup::mark("main");
     // Glint's helpers run as the app's own exe started again with a worker's arguments.
@@ -46,7 +50,7 @@ fn main() {
         }
         return;
     }
-    let mut args = std::env::args_os().skip(1).peekable();
+    let mut args = glint_core::profile::arguments().peekable();
     // Started by the last one, which has to end first: this one would hand itself over to it.
     let again = fg_shell::wait_for_the_last(args.peek().map(std::ffi::OsString::as_os_str));
     // One GFiles runs: a later start hands it its folders and ends here, before any window.

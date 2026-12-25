@@ -144,7 +144,9 @@ pub(crate) fn start(cx: &mut App, in_tray: bool) {
     apply(cx, in_tray, tray::set_tray);
     cx.observe_global::<state::UiState>(move |cx| apply(cx, in_tray, tray::set_tray))
         .detach();
-    follow_start_with_windows(cx, crate::stays(), tray::set_start_with_windows);
+    // The first profile alone says what Windows starts.
+    let decides = crate::stays() && glint_core::profile::id().is_none();
+    follow_start_with_windows(cx, decides, tray::set_start_with_windows);
     quick::init(cx);
     quick::follow_key(cx, glint_core::portable::is_portable(), tray::set_hotkey);
 }

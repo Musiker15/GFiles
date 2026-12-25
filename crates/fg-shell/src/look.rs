@@ -424,6 +424,16 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
 /// The name of the look in a file of exported settings.
 pub(crate) const IN_EXPORT: &str = "gfiles";
 
+/// Writes the look now into the data folder `folder` of another profile.
+///
+/// # Errors
+///
+/// When the file can't be written.
+pub(crate) fn copy_to(folder: &Path, cx: &App) -> std::io::Result<()> {
+    let text = text(&now(cx), &Map::new());
+    persistence::write_atomic(&folder.join(FILE), text.as_bytes()).map_err(std::io::Error::other)
+}
+
 /// The look now, for such a file.
 pub(crate) fn export(cx: &App) -> Value {
     serde_json::from_str(&text(&now(cx), &Map::new())).unwrap_or_default()

@@ -395,7 +395,7 @@ const FORWARD_PATIENCE: Duration = Duration::from_secs(3);
 /// build run from a target folder neither takes over from nor hands its folders to an installed Glint.
 #[must_use]
 pub fn begin() -> Startup {
-    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let args: Vec<OsString> = glint_core::profile::arguments().collect();
     // A window that answers another program's file dialog. It is read before a second window's command line, which
     // names the main Glint with the same option.
     if let Some(startup) = super::file_dialog::begin(&args) {
@@ -442,8 +442,30 @@ fn secondary_startup(
 
 /// The name this build's instances are known by. A portable copy goes by its folder, so that it runs beside every other
 /// Glint, and a launch reaches the one of its own folder. Debug builds have a name of their own; `GLINT_INSTANCE` gives
-/// one another, so that it runs beside a debug build that is open already, with its own Settings and tray icon.
+/// one another, so that it runs beside a debug build that is open already, with its own Settings and tray icon. A profile
+/// has a name of its own for each of these.
 fn instance_name() -> &'static str {
+    static OF_PROFILE: OnceLock<String> = OnceLock::new();
+    match glint_core::profile::id() {
+        Some(id) => OF_PROFILE.get_or_init(|| in_profile(id)),
+        None => copy_name(),
+    }
+}
+
+/// Whether a copy of this program runs in the profile `id`.
+#[must_use]
+pub fn is_running_as(id: Option<&str>) -> bool {
+    let name = id.map_or_else(|| copy_name().to_owned(), |id| in_profile(id));
+    NamedMutex::create(&mutex_name(prefix(), &name)).is_ok_and(|mutex| mutex.existed())
+}
+
+/// The name of this copy's instance in the profile `id`.
+fn in_profile(id: &str) -> String {
+    format!("{}.{id}", copy_name())
+}
+
+/// [`instance_name`] without the profile.
+fn copy_name() -> &'static str {
     static NAME: OnceLock<String> = OnceLock::new();
     if let Some(folder) = glint_core::portable::name() {
         folder

@@ -22,6 +22,7 @@ pub mod locked;
 pub mod nav_toolbar;
 pub mod pins;
 pub mod place;
+pub mod profiles;
 pub mod properties;
 pub mod quick_keys;
 pub mod settings;

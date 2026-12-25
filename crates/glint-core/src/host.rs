@@ -203,20 +203,38 @@ impl PathResolver {
     fn known(var: &'static str) -> Result<PathBuf> {
         std::env::var_os(var).map(PathBuf::from).ok_or(Error::Unset(var))
     }
-    /// `%APPDATA%\<identifier>`, `%APPDATA%\com.shado.shadui-ripgrep` for Glint, or a portable copy's own.
+    /// `%APPDATA%\<identifier>`, `%APPDATA%\com.shado.shadui-ripgrep` for Glint, or a portable copy's own. A profile
+    /// ([`crate::profile`]) has a folder of its own in it.
     ///
     /// # Errors
     ///
     /// When `APPDATA` isn't set.
     pub fn app_data_dir(&self) -> Result<PathBuf> {
+        Ok(crate::profile::folder_in(&self.shared_data_dir()?, crate::profile::id()))
+    }
+    /// [`Self::app_data_dir`] for what all profiles share.
+    ///
+    /// # Errors
+    ///
+    /// When `APPDATA` isn't set.
+    pub fn shared_data_dir(&self) -> Result<PathBuf> {
         Self::beside_program_or("APPDATA")
     }
-    /// `%LOCALAPPDATA%\<identifier>`, `%LOCALAPPDATA%\com.shado.shadui-ripgrep` for Glint, or a portable copy's own.
+    /// `%LOCALAPPDATA%\<identifier>`, `%LOCALAPPDATA%\com.shado.shadui-ripgrep` for Glint, or a portable copy's own. A
+    /// profile ([`crate::profile`]) has a folder of its own in it.
     ///
     /// # Errors
     ///
     /// When `LOCALAPPDATA` isn't set.
     pub fn app_local_data_dir(&self) -> Result<PathBuf> {
+        Ok(crate::profile::folder_in(&self.shared_local_data_dir()?, crate::profile::id()))
+    }
+    /// [`Self::app_local_data_dir`] for what all profiles share: the tools, the updates.
+    ///
+    /// # Errors
+    ///
+    /// When `LOCALAPPDATA` isn't set.
+    pub fn shared_local_data_dir(&self) -> Result<PathBuf> {
         Self::beside_program_or("LOCALAPPDATA")
     }
     /// The data folder of a portable copy, or the one named for the app in the folder that `var` names.
@@ -232,13 +250,13 @@ impl PathResolver {
     }
     /// `%TEMP%\<prefix>` ([`instance_prefix`]), `%TEMP%\Glint` for Glint, for what is unpacked, converted or drawn to be looked at. A portable copy's is one of its own, so
     /// that it can go with the copy ([`crate::portable::clear_temp`]), and so that neither Glint clears away what the
-    /// other has handed to a program.
+    /// other has handed to a program. So is a profile's.
     #[must_use]
     pub fn temp_dir(&self) -> PathBuf {
-        std::env::temp_dir().join(match crate::portable::name() {
+        std::env::temp_dir().join(crate::profile::own(&match crate::portable::name() {
             Some(name) => format!("{} {name}", instance_prefix()),
             None => instance_prefix().to_owned(),
-        })
+        }))
     }
 }
 
