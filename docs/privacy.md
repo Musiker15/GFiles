@@ -11,7 +11,7 @@ What it knows about your files stays on your PC.
 | You install one of the [tools](tools.md) some features use | GitHub, or winget if the download fails | a request for that download |
 | You clone, fetch, pull or push a Git repository | the server of that repository | what Git sends, with the sign-in Git has for it |
 | You use a [connection](remote.md#servers-and-clouds) to a server or a cloud, or one connects at the start as you chose | that server, or Google, Microsoft or Dropbox | the sign-in, and the files and folders you open and change |
-| You install WinFsp for the first of these connections | GitHub | a request for that download |
+| You install WinFsp for the first of these connections or for a [folder with a password](locked-folders.md) | GitHub | a request for that download |
 | You open a network folder or a [remote connection](remote.md) | that server | what Windows sends to open it, with the user name and password you gave |
 
 **Settings → Info** turns the search for new versions off. A link, such as the one from a photo's place to
@@ -27,6 +27,8 @@ These services have privacy policies of their own, for example
 - Passwords of Windows shares are in Windows' Credential Manager. Those of connections to servers and clouds are in an
   encrypted file in GFiles' data folder, and Credential Manager has its key. Copies of files you opened through such a
   connection are there, not encrypted, until you disconnect or GFiles starts the next time.
+- Of a [folder with a password](locked-folders.md) GFiles keeps neither the password nor the names in it. What Windows and
+  other programs can keep of an open one is on its page.
 - With [instant search](instant-search.md) turned on, a Windows service keeps an index of the names, sizes and dates of the
   files on your drives. It doesn't read what is in them, and answers only your account and administrators.
 - When something in GFiles crashes, it writes the time, the message and the place in the code to `panics.log` in its data

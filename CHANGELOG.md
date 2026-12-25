@@ -13,6 +13,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - The small notices about updates and about taking over tags from Files close by themselves after a few seconds.
 - **Connect to a server or cloud…**: SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox open like a drive
   or a folder, for every program on the PC. The first connection installs rclone and WinFsp.
+- **Folders with a password**: files and their names are encrypted on the disk. Make a new one or protect a folder you
+  have, open it with its password or its recovery key, and lock it in the sidebar. The first one installs WinFsp.
 
 ## 0.1.1
 

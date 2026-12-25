@@ -257,6 +257,7 @@ These work on files on disk, not inside archives.
 <td align="center"><b>F2</b> on several items: rename them all, with a preview</td>
 </tr>
 </table>
+-   **Folders with a password.** **New folder with a password…** makes a folder whose files and names are encrypted on the disk, and **Protect with a password…** in a folder's menu makes a protected copy of one. It opens with its password or its recovery key, every program can work in it while it is open, and **Lock** in the sidebar closes it again. [How it works, and what it protects from](locked-folders.md).
 
 ## Files in other places
 
