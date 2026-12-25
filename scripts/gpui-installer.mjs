@@ -150,7 +150,8 @@ const nsisArgs = (setup) => [
     `/DUNINSTALLERSIGNCOMMAND=${signCommand}`,
     script,
 ];
-const quote = (a) => (/[\s"]/.test(a) ? `"${a.replace(/"/g, '\\"')}"` : a);
+// As Windows programs read their command line: backslashes count only before a quote, and there each one twice.
+const quote = (a) => (/[\s"]/.test(a) ? `"${a.replace(/(\\*)("|$)/g, (_, slashes, end) => slashes + slashes + (end && '\\"'))}"` : a);
 
 console.log(`${APP} ${version} installer (${dryRun ? "dry run" : "build"})`);
 console.log(`  makensis : ${makensis ?? "NOT FOUND"}`);
