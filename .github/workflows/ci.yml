@@ -6,7 +6,8 @@ name: CI
 #   check     clippy with warnings denied, with and without the tests, and the tests of glint-model, glint-query, glint-num,
 #             glint-win, glint-core and glint-index
 #   ui-tests  the tests of glint-kit, glint-explorer, glint-views, glint-updater and glint-ui, and of the fg-* crates
-#   servers   the tests of fg-remote with real connections: rclone plays the servers, and WinFsp shows them as drives
+#   servers   the tests of fg-remote and fg-locked with real connections and folders: rclone plays the servers, and
+#             WinFsp shows them and the open folders
 #   installer a release build, the check that it imports only what Windows 10 1809 has, the setup program and the portable
 #             zip made of it, and the setup installed, brought up to date and taken off again; not on a push, as it is the
 #             same as what the pull request had
@@ -171,8 +172,8 @@ jobs:
           $setup = Start-Process msiexec.exe "/i `"$folder\winfsp.msi`" /qn /norestart" -Wait -PassThru
           if ($setup.ExitCode -notin 0, 3010) { throw "WinFsp's setup ended with $($setup.ExitCode)" }
 
-      - name: Tests (fg-remote, with servers and drives)
-        run: cargo test -p fg-remote --locked --no-fail-fast -- --include-ignored
+      - name: Tests (fg-remote and fg-locked, with servers and drives)
+        run: cargo test -p fg-remote -p fg-locked --locked --no-fail-fast -- --include-ignored
 
   installer:
     name: installer
