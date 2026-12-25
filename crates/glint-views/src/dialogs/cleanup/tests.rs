@@ -922,6 +922,9 @@ fn a_recycle_that_shortens_the_list_offers_to_check_for_empty_folders(cx: &mut T
         view.read_with(&visual, |view, cx| view.model().read(cx).kind()),
         Kind::Junk
     );
+    // The notice of what was recycled lies over the button in a window this small, until it goes by itself.
+    visual.update(WindowExt::clear_notifications);
+    testing::settle_notifications(&mut visual);
     click(&mut visual, "cleanup-check-empties");
     settle(&mut visual, |cx| has_check(cx, "app\\cache"));
     assert_eq!(
