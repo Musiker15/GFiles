@@ -1,6 +1,7 @@
 //! A PDF of pictures, one a page: just enough of the format for that.
 
 use glint_model::num::nearest_f32;
+use std::fmt::Write as _;
 use std::io::{self, Write};
 
 /// The longer side of a page, in points: A4's.
@@ -25,6 +26,11 @@ pub(crate) struct Pdf<W> {
 }
 
 impl<W: Write> Pdf<W> {
+    /// Begins one in `out`.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be written.
     pub(crate) fn new(out: W) -> io::Result<Self> {
         let mut pdf = Self {
             out,
@@ -36,12 +42,21 @@ impl<W: Write> Pdf<W> {
         Ok(pdf)
     }
 
+    /// Writes `bytes`, and counts them.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be written.
     fn put(&mut self, bytes: &[u8]) -> io::Result<()> {
         self.at += bytes.len();
         self.out.write_all(bytes)
     }
 
     /// Writes an object, with `stream` in it. Its number.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be written.
     fn object(&mut self, words: &str, stream: Option<&[u8]>) -> io::Result<usize> {
         self.objects.push(self.at);
         let number = self.objects.len();
@@ -49,6 +64,11 @@ impl<W: Write> Pdf<W> {
         Ok(number)
     }
 
+    /// Writes the object `number`: what it says, and what it holds.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be written.
     fn write_object(&mut self, number: usize, words: &str, stream: Option<&[u8]>) -> io::Result<()> {
         self.put(format!("{number} 0 obj\n<<{words}").as_bytes())?;
         if let Some(stream) = stream {
@@ -60,6 +80,10 @@ impl<W: Write> Pdf<W> {
     }
 
     /// Adds a page the shape of the picture, which fills it.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be written.
     pub(crate) fn page(&mut self, page: &Page) -> io::Result<()> {
         let (width, height) = (nearest_f32(page.width), nearest_f32(page.height));
         let scale = LONGER / width.max(height).max(1.);
@@ -84,22 +108,27 @@ impl<W: Write> Pdf<W> {
     }
 
     /// Writes what names the pages. Without it the file is none.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be written.
     pub(crate) fn end(mut self) -> io::Result<()> {
         self.objects[0] = self.at;
         self.write_object(1, "/Type/Catalog/Pages 2 0 R", None)?;
         self.objects[1] = self.at;
-        let kids: String = self.pages.iter().map(|page| format!("{page} 0 R ")).collect();
+        let mut kids = String::new();
+        for page in &self.pages {
+            let _ = write!(kids, "{page} 0 R ");
+        }
         let count = self.pages.len();
         self.write_object(2, &format!("/Type/Pages/Count {count}/Kids[{kids}]"), None)?;
         let table = self.at;
         let size = self.objects.len() + 1;
         let mut end = format!("xref\n0 {size}\n0000000000 65535 f \n");
         for object in &self.objects {
-            end.push_str(&format!("{object:010} 00000 n \n"));
+            let _ = write!(end, "{object:010} 00000 n \n");
         }
-        end.push_str(&format!(
-            "trailer\n<</Size {size}/Root 1 0 R>>\nstartxref\n{table}\n%%EOF\n"
-        ));
+        let _ = write!(end, "trailer\n<</Size {size}/Root 1 0 R>>\nstartxref\n{table}\n%%EOF\n");
         self.put(end.as_bytes())?;
         self.out.flush()
     }

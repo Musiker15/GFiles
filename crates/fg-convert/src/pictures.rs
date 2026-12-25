@@ -96,6 +96,11 @@ fn unwritable(error: ImageError) -> Error {
     }
 }
 
+/// The picture at `path`, as large as `options` say.
+///
+/// # Errors
+///
+/// When it can't be read, is no picture or is too large.
 fn read(path: &Path, options: Options) -> Result<Picture, Error> {
     let mut picture = match &*ending(path) {
         "svg" | "svgz" => drawing(path, options.most)?,
@@ -119,6 +124,10 @@ fn read(path: &Path, options: Options) -> Result<Picture, Error> {
 }
 
 /// The picture at `path`, read here. None when `image` has no codec for it.
+///
+/// # Errors
+///
+/// When it is damaged or too large.
 fn decoded(path: &Path) -> Result<Option<Picture>, Error> {
     let reader = ImageReader::open(path)?.with_guessed_format()?;
     let mut limits = Limits::default();
@@ -153,6 +162,10 @@ fn is_rgb(icc: &[u8]) -> bool {
 }
 
 /// The picture at `path` by the codecs Windows has: photos of phones and cameras. Upright, in sRGB.
+///
+/// # Errors
+///
+/// When Windows has no codec for it, or it is damaged or too large.
 fn by_windows(path: &Path) -> Result<Picture, Error> {
     use windows::Graphics::Imaging::{
         BitmapAlphaMode, BitmapDecoder, BitmapPixelFormat, BitmapTransform, ColorManagementMode, ExifOrientationMode,
@@ -196,6 +209,10 @@ fn by_windows(path: &Path) -> Result<Picture, Error> {
 }
 
 /// A drawing made of lines, in pixels: `most` of them on the longer side. What it links to is left out.
+///
+/// # Errors
+///
+/// When it can't be read or is no drawing.
 fn drawing(path: &Path, most: Option<u32>) -> Result<Picture, Error> {
     use resvg::{tiny_skia, usvg};
     let options = usvg::Options {
@@ -209,7 +226,7 @@ fn drawing(path: &Path, most: Option<u32>) -> Result<Picture, Error> {
     let tree = usvg::Tree::from_data(&fs::read(path)?, &options).map_err(|error| unreadable(&error))?;
     let size = tree.size();
     let longer = size.width().max(size.height());
-    let wanted = most.map_or(longer.max(DRAWN), glint_model::num::nearest_f32);
+    let wanted = most.map_or_else(|| longer.max(DRAWN), glint_model::num::nearest_f32);
     let scale = wanted / longer;
     let drawn = size
         .to_int_size()
@@ -289,6 +306,10 @@ const fn jpeg_quality(quality: Quality) -> u8 {
 }
 
 /// Writes `picture` as `target`, one of those made here.
+///
+/// # Errors
+///
+/// When it can't be written.
 fn write<W: std::io::Write + std::io::Seek>(
     picture: Picture,
     mut out: W,
@@ -339,6 +360,11 @@ fn keep(encoder: &mut impl ImageEncoder, icc: Option<Vec<u8>>, facts: Option<Vec
     }
 }
 
+/// Writes `pixels` by `encoder`.
+///
+/// # Errors
+///
+/// When they can't be written.
 fn encode(encoder: impl ImageEncoder, pixels: &DynamicImage) -> Result<(), Error> {
     pixels.write_with_encoder(encoder).map_err(unwritable)
 }
@@ -362,6 +388,10 @@ fn plain(pixels: DynamicImage) -> DynamicImage {
 }
 
 /// An icon with `pixels` in each size Windows asks for that isn't larger than they are, in the middle of a square.
+///
+/// # Errors
+///
+/// When it can't be written.
 fn icon(pixels: &DynamicImage, out: impl std::io::Write) -> Result<(), Error> {
     const SIZES: [u32; 7] = [16, 24, 32, 48, 64, 128, 256];
     let longer = pixels.width().max(pixels.height());
@@ -381,6 +411,10 @@ fn icon(pixels: &DynamicImage, out: impl std::io::Write) -> Result<(), Error> {
 }
 
 /// Writes `picture` as WebP or AVIF: FFmpeg makes it of a PNG beside `made`, which goes again.
+///
+/// # Errors
+///
+/// When FFmpeg isn't there, fails or is stopped, or a file can't be written.
 fn by_ffmpeg(
     mut picture: Picture,
     made: &Path,

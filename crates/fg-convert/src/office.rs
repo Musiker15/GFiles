@@ -50,6 +50,11 @@ impl Program {
         }
     }
 
+    /// The program's class.
+    ///
+    /// # Errors
+    ///
+    /// When the program isn't there.
     fn id(self) -> windows::core::Result<GUID> {
         let name = HSTRING::from(format!("{}.Application", self.name()));
         // SAFETY: the name is a string that lives through the call.
@@ -96,10 +101,15 @@ impl Program {
         }
     }
 
+    /// Has the program write the document at `path` as the PDF `made`.
+    ///
+    /// # Errors
+    ///
+    /// What the program or Windows says.
     fn write(self, path: &Path, made: &Path) -> windows::core::Result<()> {
         let id = self.id()?;
         // SAFETY: it is a class of its own, asked for the interface every one of Office's programs has.
-        let app = Object(unsafe { CoCreateInstance(&id, None, CLSCTX_LOCAL_SERVER) }?);
+        let app = Object(unsafe { CoCreateInstance(&raw const id, None, CLSCTX_LOCAL_SERVER) }?);
         app.set("AutomationSecurity", NO_MACROS.into())?;
         let named = into_text(path);
         let (path, made) = (text(path), text(made));
@@ -192,6 +202,11 @@ impl Drop for Quits<'_> {
 struct Object(IDispatch);
 
 impl Object {
+    /// Asks for `name`, in the way `kind` says.
+    ///
+    /// # Errors
+    ///
+    /// What the program says.
     fn invoke(&self, name: &str, kind: DISPATCH_FLAGS, with: &[VARIANT]) -> windows::core::Result<VARIANT> {
         let wide = HSTRING::from(name);
         let names = [PCWSTR(wide.as_ptr())];
@@ -249,15 +264,29 @@ impl Object {
         }
     }
 
+    /// Calls the method `name`.
+    ///
+    /// # Errors
+    ///
+    /// What the program says.
     fn call(&self, name: &str, with: &[VARIANT]) -> windows::core::Result<VARIANT> {
         self.invoke(name, DISPATCH_METHOD, with)
     }
 
     /// Calls what gives an object back.
+    ///
+    /// # Errors
+    ///
+    /// What the program says, or when it gives no object.
     fn open(&self, name: &str, with: &[VARIANT]) -> windows::core::Result<Self> {
         Ok(Self(IDispatch::try_from(&self.call(name, with)?)?))
     }
 
+    /// The object that `name` is.
+    ///
+    /// # Errors
+    ///
+    /// What the program says, or when it gives no object.
     fn object(&self, name: &str) -> windows::core::Result<Self> {
         Ok(Self(IDispatch::try_from(&self.invoke(
             name,
@@ -266,10 +295,20 @@ impl Object {
         )?)?))
     }
 
+    /// The number that `name` is.
+    ///
+    /// # Errors
+    ///
+    /// What the program says, or when it gives no number.
     fn number(&self, name: &str) -> windows::core::Result<i32> {
         i32::try_from(&self.invoke(name, DISPATCH_PROPERTYGET, &[])?)
     }
 
+    /// Sets `name` to `value`.
+    ///
+    /// # Errors
+    ///
+    /// What the program says.
     fn set(&self, name: &str, value: VARIANT) -> windows::core::Result<()> {
         self.invoke(name, DISPATCH_PROPERTYPUT, &[value]).map(drop)
     }

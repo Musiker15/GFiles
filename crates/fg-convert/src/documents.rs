@@ -130,6 +130,11 @@ pub(crate) fn convert(
     pandoc(path, made, target, work, stop)
 }
 
+/// Prints the document at `path` to the PDF `made`.
+///
+/// # Errors
+///
+/// When no program for it is there, or it fails or is stopped.
 fn pdf(path: &Path, made: &Path, work: &Path, stop: &AtomicBool) -> Result<(), Error> {
     match printer(path).ok_or(Error::NoProgram)? {
         Printer::Office(program) => program.pdf(path, made, stop),
@@ -177,6 +182,10 @@ const fn written_as(target: Target) -> &'static str {
 }
 
 /// pandoc, whose way to the network ends at this PC.
+///
+/// # Errors
+///
+/// When it isn't there.
 fn pandoc_command() -> Result<Command, tools::Error> {
     let mut command = tools::command("pandoc")?;
     for name in ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"] {
@@ -205,6 +214,11 @@ fn pictures_of(path: &Path) -> std::ffi::OsString {
     own(count)
 }
 
+/// Has pandoc make `target` of the document at `path`. The folder its pictures are in, when it needs one.
+///
+/// # Errors
+///
+/// When it isn't there, fails or is stopped, or a file can't be written.
 fn pandoc(path: &Path, made: &Path, target: Target, work: &Path, stop: &AtomicBool) -> Result<Option<PathBuf>, Error> {
     let ext = ending(path);
     let beside = path.parent().unwrap_or_else(|| Path::new("."));
@@ -290,6 +304,10 @@ fn page_of(text: &str) -> String {
 }
 
 /// Prints the page at `path` to the PDF `made`, by an Edge that knows nobody and reaches nothing.
+///
+/// # Errors
+///
+/// When it fails or is stopped, or a file can't be written.
 fn print(edge: &Path, path: &Path, made: &Path, work: &Path, stop: &AtomicBool) -> Result<(), Error> {
     let profile = work.join("fg-edge");
     let mut command = Command::new(edge);
@@ -320,6 +338,11 @@ fn print(edge: &Path, path: &Path, made: &Path, work: &Path, stop: &AtomicBool) 
     }
 }
 
+/// Has LibreOffice make a PDF of the document at `path`.
+///
+/// # Errors
+///
+/// When it fails or is stopped.
 fn by_libre_office(program: &Path, path: &Path, made: &Path, work: &Path, stop: &AtomicBool) -> Result<(), Error> {
     // A profile of its own: with that of a LibreOffice that is open, nothing happens at all.
     let profile = work.join("fg-libre");
