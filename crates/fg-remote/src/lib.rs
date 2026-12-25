@@ -6,6 +6,8 @@
 //! cloud, is in rclone's settings in a folder of the connection's own, encrypted with a random key that Windows'
 //! Credential Manager keeps.
 
+#![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
+
 mod connection;
 mod mount;
 mod rclone;

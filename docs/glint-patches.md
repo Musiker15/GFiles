@@ -129,6 +129,7 @@ merged, everything on this list has to be carried forward.
 | 119 | glint-core, glint | `tools.rs` (pandoc), `media_tools.rs` (`base`, `run`, `h264_encoder` are public), `installer/tools.nsh` | A tool more, and FFmpeg can be started for other work | Converting documents, sound and videos | no |
 | 120 | glint-explorer | `explorer/archive.rs` (`Explorer::run_work`), `archive_types.rs` (`Doing::Converting`), `undo_types.rs` (`UndoWhat::Convert`) | An app's own long work gets the notice of archive work, with its progress and Stop | Converting takes a while and can be stopped | no |
 | 121 | glint-views | `notices.rs`, `notices/undo.rs` | The words for both | The same | no |
+| 122 | glint-core, glint-views, glint | `remote/mod.rs` (`remote_secret`), `tools/download.rs` (`fetch` is public), `tools.rs` (rclone), `installer/tools.nsh`, `fsx/network.rs` (`set_remote_folders`), `thumbs/icon.rs`, `row_facts.rs` | A kept secret can be read by the app that kept it, a file can be downloaded and checked like a tool, and folders on this PC can count as another computer's | Connections to servers and clouds, which may be a folder | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

@@ -1,7 +1,7 @@
 //! The connections to servers and clouds: which there are, how each stands, and what is done with one. Reaching them is
 //! `fg-remote`'s. Only the first window's process has them, as they end with it.
 
-mod dialog;
+pub(crate) mod dialog;
 
 use crate::actions::explorer;
 use fg_remote::{Connected, Connection, Error, Place, With};
@@ -18,7 +18,7 @@ use glint_model::paths::into_text;
 use glint_views::dialogs;
 use std::collections::HashMap;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -69,19 +69,24 @@ pub(crate) fn init(cx: &mut App) {
                     return;
                 }
             };
-            cx.set_global(Connections {
-                folder,
-                list,
-                live: HashMap::new(),
-                watching: None,
-            });
-            show(cx);
+            begin(folder, list, cx);
             for one in all(cx).into_iter().filter(|one| first.contains(&one.id)) {
                 connect(one, With::default(), cx).detach();
             }
         });
     })
     .detach();
+}
+
+/// Has those of `list`, which are kept in `folder`. None is connected yet.
+pub(crate) fn begin(folder: PathBuf, list: Vec<Connection>, cx: &mut App) {
+    cx.set_global(Connections {
+        folder,
+        list,
+        live: HashMap::new(),
+        watching: None,
+    });
+    show(cx);
 }
 
 /// The connections there are.
@@ -239,9 +244,9 @@ fn watch(cx: &mut App) {
     cx.global_mut::<Connections>().watching = Some(watching);
 }
 
-fn open(place: PathBuf, cx: &mut App) {
+fn open(place: &Path, cx: &mut App) {
     explorer(cx, |e, cx| {
-        e.navigate(Location::from_path(&place), NavOptions::default(), cx)
+        e.navigate(Location::from_path(place), NavOptions::default(), cx);
     });
 }
 
@@ -314,7 +319,7 @@ fn connect_and_open(id: &str, window: &mut Window, cx: &mut App) {
         .spawn(cx, async move |cx| {
             let done = connecting.await;
             cx.update(|window, cx| match done {
-                Ok(place) => open(place, cx),
+                Ok(place) => open(&place, cx),
                 Err(Error::Stopped) => {}
                 // What helps is in the dialog.
                 Err(error) if dialog::helps(&error) => dialog::open(Some(one), Some(error), window, cx),
@@ -386,7 +391,10 @@ fn leave(id: String, sure: bool, cx: &mut App) -> Task<Result<(), Stays>> {
             return Err((there, Stays::OnTheWay(files)));
         }
         let gone = there.disconnect();
-        gone.map_err(|(there, error)| (Box::new(there), Stays::Failed(error)))
+        gone.map_err(|both| {
+            let (there, error) = *both;
+            (Box::new(there), Stays::Failed(error))
+        })
     });
     cx.spawn(async move |cx| {
         let done = working.await;

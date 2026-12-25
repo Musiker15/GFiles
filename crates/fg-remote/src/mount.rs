@@ -227,7 +227,7 @@ fn folder_place(name: &str) -> Result<PathBuf, Error> {
     Ok(around.join(folder_name(name)))
 }
 
-/// How Windows sees it. Only this account may open it: WinFsp's own rule lets in everyone on the PC.
+/// How Windows sees it. Only this account may open it: `WinFsp`'s own rule lets in everyone on the PC.
 ///
 /// # Errors
 ///
@@ -293,7 +293,7 @@ impl Connected {
     /// # Errors
     ///
     /// When a program still has a file open in it: then it stays.
-    pub fn disconnect(self) -> Result<(), (Self, Error)> {
+    pub fn disconnect(self) -> Result<(), Box<(Self, Error)>> {
         let input = json!({"mountPoint": self.mounted_at});
         match self.daemon.call(
             "mount/unmount",
@@ -305,7 +305,7 @@ impl Connected {
                 self.daemon.quit();
                 Ok(())
             }
-            Err(error) => Err((self, error)),
+            Err(error) => Err(Box::new((self, error))),
         }
     }
 }

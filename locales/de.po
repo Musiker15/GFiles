@@ -17581,6 +17581,250 @@ msgstr "Umwandlung von {n} Datei rückgängig machen"
 msgid "Undo the conversion of {n} files"
 msgstr "Umwandlung von {n} Dateien rückgängig machen"
 
+#: crates/fg-*
+msgid "Connect to a server or cloud…"
+msgstr "Mit Server oder Cloud verbinden…"
+
+#: crates/fg-*
+msgid "Connect to a server or cloud"
+msgstr "Mit Server oder Cloud verbinden"
+
+#: crates/fg-*
+msgid "The file with the private key"
+msgstr "Die Datei mit dem privaten Schlüssel"
+
+#: crates/fg-*
+msgid "Key file"
+msgstr "Schlüsseldatei"
+
+#: crates/fg-*
+msgid "SSH agent"
+msgstr "SSH-Agent"
+
+#: crates/fg-*
+msgid "Sign in with"
+msgstr "Anmelden mit"
+
+#: crates/fg-*
+msgid "Encrypted (TLS)"
+msgstr "Verschlüsselt (TLS)"
+
+#: crates/fg-*
+msgid "Encrypted from the start"
+msgstr "Von Anfang an verschlüsselt"
+
+#: crates/fg-*
+msgid "Not encrypted"
+msgstr "Nicht verschlüsselt"
+
+#: crates/fg-*
+msgid "Encryption"
+msgstr "Verschlüsselung"
+
+#: crates/fg-*
+msgid "Another server"
+msgstr "Ein anderer Server"
+
+#: crates/fg-*
+msgid "Server"
+msgstr "Server"
+
+#: crates/fg-*
+msgid "Google wants everyone to connect with a client ID of their own. Making one is free and takes about ten minutes."
+msgstr "Google möchte, dass jeder eine eigene Client-ID verwendet. Das Anlegen ist kostenlos und dauert etwa zehn Minuten."
+
+#: crates/fg-*
+msgid "How to make one"
+msgstr "So legst du sie an"
+
+#: crates/fg-*
+msgid "Your browser opens to sign in. GFiles never sees your password there."
+msgstr "Zum Anmelden öffnet sich dein Browser. Dein Passwort bekommt GFiles dabei nie zu sehen."
+
+#: crates/fg-*
+msgid "Without encryption, anyone on the way can read your password and your files. Use this only in your own network."
+msgstr "Ohne Verschlüsselung kann unterwegs jeder dein Passwort und deine Dateien mitlesen. Nimm das nur im eigenen Netzwerk."
+
+#: crates/fg-*
+msgid "GFiles reaches servers and clouds with rclone"
+msgstr "Server und Clouds erreicht GFiles mit rclone"
+
+#: crates/fg-*
+msgid "WinFsp lets Windows show a server as a drive. It is a driver, so Windows asks for an administrator."
+msgstr "Mit WinFsp kann Windows einen Server als Laufwerk anzeigen. Es ist ein Treiber, deshalb fragt Windows nach einem Administrator."
+
+#: crates/fg-*
+msgid "Waiting for you to sign in in the browser…"
+msgstr "Warte auf deine Anmeldung im Browser…"
+
+#: crates/fg-*
+msgid "Accept the new key"
+msgstr "Neuen Schlüssel annehmen"
+
+#: crates/fg-*
+msgid "Port"
+msgstr "Port"
+
+#: crates/fg-*
+msgid "Client ID"
+msgstr "Client-ID"
+
+#: crates/fg-*
+msgid "Client secret"
+msgstr "Clientschlüssel"
+
+#: crates/fg-*
+msgid "Folder on the server"
+msgstr "Ordner auf dem Server"
+
+#: crates/fg-*
+msgid "Drive letter"
+msgstr "Laufwerksbuchstabe"
+
+#: crates/fg-*
+msgid "Saved. Type to change it"
+msgstr "Gespeichert. Zum Ändern neu eingeben"
+
+#: crates/fg-*
+msgid "Empty for the first one"
+msgstr "Leer für den obersten"
+
+#: crates/fg-*
+msgid "Any that is free"
+msgstr "Irgendein freier"
+
+#: crates/fg-*
+msgid "Connect to"
+msgstr "Verbinden mit"
+
+#: crates/fg-*
+msgid "As a drive"
+msgstr "Als Laufwerk"
+
+#: crates/fg-*
+msgid "As a folder"
+msgstr "Als Ordner"
+
+#: crates/fg-*
+msgid "Show it"
+msgstr "Anzeigen"
+
+#: crates/fg-*
+msgid "In the folder “GFiles” in your user folder."
+msgstr "Im Ordner „GFiles“ in deinem Benutzerordner."
+
+#: crates/fg-*
+msgid "Save and connect"
+msgstr "Speichern und verbinden"
+
+#: crates/fg-*
+msgid "Connect"
+msgstr "Verbinden"
+
+#: crates/fg-*
+msgid "Connect when GFiles starts"
+msgstr "Beim Start von GFiles verbinden"
+
+#: crates/fg-*
+msgid "Connections are made in the first window of GFiles."
+msgstr "Verbindungen gibt es nur im ersten Fenster von GFiles."
+
+#: crates/fg-*
+msgid "Couldn't connect “{name}”"
+msgstr "„{name}“ ließ sich nicht verbinden"
+
+#: crates/fg-*
+msgid "{files} still on the way to the server. If you disconnect now, they go there at the next connection."
+msgstr "Noch unterwegs zum Server: {files}. Trennst du jetzt, geht der Rest beim nächsten Verbinden hinüber."
+
+#: crates/fg-*
+msgid "Disconnect"
+msgstr "Trennen"
+
+#: crates/fg-*
+msgid "Couldn't disconnect"
+msgstr "Trennen hat nicht geklappt"
+
+#: crates/fg-*
+msgid "Remove the connection “{name}”? Its password goes from this PC. Nothing on the server changes."
+msgstr "Verbindung „{name}“ entfernen? Ihr Passwort wird von diesem PC gelöscht. Auf dem Server ändert sich nichts."
+
+#: crates/fg-*
+msgid "{files} changed here and not yet on the server would be lost. Connect first to send them. Remove “{name}” all the same?"
+msgstr "Hier geändert und noch nicht auf dem Server: {files}. Das ginge verloren. Verbinde dich vorher, damit es übertragen wird. „{name}“ trotzdem entfernen?"
+
+#: crates/fg-*
+msgid "Remove connection"
+msgstr "Verbindung entfernen"
+
+#: crates/fg-*
+msgid "rclone isn't installed."
+msgstr "rclone ist nicht installiert."
+
+#: crates/fg-*
+msgid "WinFsp isn't installed."
+msgstr "WinFsp ist nicht installiert."
+
+#: crates/fg-*
+msgid "The server doesn't accept the user name, the password or the key."
+msgstr "Der Server nimmt den Benutzernamen, das Passwort oder den Schlüssel nicht an."
+
+#: crates/fg-*
+msgid "The sign-in in the browser has run out. Sign in again."
+msgstr "Die Anmeldung im Browser ist abgelaufen. Melde dich neu an."
+
+#: crates/fg-*
+msgid "Windows no longer has the key that opens the saved password. Type the password again, or sign in again."
+msgstr "Windows hat den Schlüssel zum gespeicherten Passwort nicht mehr. Gib das Passwort neu ein oder melde dich neu an."
+
+#: crates/fg-*
+msgid "The server shows another key than last time: {key}. That happens when it was set up anew, or when someone else answers in its place. Accept the new key only if you know why it changed."
+msgstr "Der Server zeigt einen anderen Schlüssel als beim letzten Mal: {key}. Das passiert, wenn er neu eingerichtet wurde oder wenn jemand anderes an seiner Stelle antwortet. Nimm den neuen Schlüssel nur an, wenn du weißt, warum er sich geändert hat."
+
+#: crates/fg-*
+msgid "This rclone is too old to check the server's key. Update it in Settings → Tools."
+msgstr "Dieses rclone ist zu alt, um den Schlüssel des Servers zu prüfen. Aktualisiere es unter Einstellungen → Werkzeuge."
+
+#: crates/fg-*
+msgid "There is no server at this address."
+msgstr "Unter dieser Adresse gibt es keinen Server."
+
+#: crates/fg-*
+msgid "The server doesn't answer."
+msgstr "Der Server antwortet nicht."
+
+#: crates/fg-*
+msgid "This PC doesn't trust the server's certificate: {why}"
+msgstr "Dieser PC vertraut dem Zertifikat des Servers nicht: {why}"
+
+#: crates/fg-*
+msgid "The folder isn't on the server."
+msgstr "Diesen Ordner gibt es auf dem Server nicht."
+
+#: crates/fg-*
+msgid "The drive letter is taken."
+msgstr "Der Laufwerksbuchstabe ist vergeben."
+
+#: crates/fg-*
+msgid "There is something in {folder} already."
+msgstr "In {folder} liegt schon etwas."
+
+#: crates/fg-*
+msgid "Another GFiles is using this connection."
+msgstr "Ein anderes GFiles nutzt diese Verbindung gerade."
+
+#: crates/fg-*
+msgid "Edit connection…"
+msgstr "Verbindung bearbeiten…"
+
+#: crates/fg-*
+msgid "Remove connection…"
+msgstr "Verbindung entfernen…"
+
+#: crates/fg-*
+msgid "Servers and clouds opened like a drive: SFTP, FTP, WebDAV, Google Drive, OneDrive and Dropbox"
+msgstr "Server und Clouds, die sich wie ein Laufwerk öffnen: SFTP, FTP, WebDAV, Google Drive, OneDrive und Dropbox"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

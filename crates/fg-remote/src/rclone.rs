@@ -349,7 +349,7 @@ pub(crate) fn base64(bytes: &[u8]) -> String {
     const LETTERS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::new();
     for three in bytes.chunks(3) {
-        let all = three.iter().fold(0u32, |all, byte| all << 8 | u32::from(*byte)) << (8 * (3 - three.len()));
+        let all = three.iter().fold(0u32, |all, byte| (all << 8) | u32::from(*byte)) << (8 * (3 - three.len()));
         for at in 0..4 {
             let letter = LETTERS[(all >> (18 - 6 * at)) as usize & 63];
             out.push(if at <= three.len() { char::from(letter) } else { '=' });
@@ -370,11 +370,11 @@ pub(crate) fn from_base64(text: &str) -> Option<Vec<u8>> {
             b'/' => 63,
             _ => return None,
         };
-        all = (all << 6 | u32::from(six)) & 0xff_ffff;
+        all = ((all << 6) | u32::from(six)) & 0xff_ffff;
         bits += 6;
         if bits >= 8 {
             bits -= 8;
-            out.push((all >> bits & 0xff) as u8);
+            out.push(((all >> bits) & 0xff) as u8);
         }
     }
     Some(out)

@@ -32,6 +32,9 @@
   !insertmacro ${ROW} 6 pandoc "pandoc" 3 tool pandoc johnmacfarlane.pandoc \
     "Converting documents" \
     "pandoc makes Word, OpenDocument, HTML, Markdown, EPUB and text files out of one another."
+  !insertmacro ${ROW} 7 rclone "rclone" 3 tool rclone rclone.rclone \
+    "Servers and clouds opened like a drive" \
+    "rclone reaches SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox. The first connection installs WinFsp too, a driver that shows them as drives."
 !macroend
 
 !macro GLINT_TOOL_GROUPS GROUP

@@ -20,7 +20,7 @@ const GOOGLE_GUIDE: &str = "https://github.com/Musiker15/GFiles/blob/main/docs/r
 
 /// The kinds of servers and clouds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
+pub(crate) enum Kind {
     Sftp,
     Ftp,
     WebDav,
@@ -39,7 +39,7 @@ enum By {
 
 /// The text boxes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Field {
+pub(crate) enum Field {
     Name,
     Host,
     Port,
@@ -87,15 +87,15 @@ enum Setup {
 /// What it takes that isn't on this PC. None until it has been looked for.
 type Needs = Option<Vec<Need>>;
 
-pub(super) struct Dialog {
+pub(crate) struct Dialog {
     editing: Option<Connection>,
-    kind: Kind,
+    pub(crate) kind: Kind,
     by: By,
     tls: FtpTls,
     vendor: Vendor,
     as_folder: bool,
     at_start: bool,
-    boxes: Vec<Entity<InputState>>,
+    pub(crate) boxes: Vec<Entity<InputState>>,
     attempt: Attempt,
     /// Everything is typed anew: what is kept of it no longer opens.
     fresh: bool,
@@ -123,14 +123,45 @@ pub(super) const fn helps(error: &Error) -> bool {
     )
 }
 
+#[cfg(not(test))]
+use fg_remote::missing;
+
+/// What the tests say is missing, as each PC has something else.
+#[cfg(test)]
+pub(crate) static MISSING: std::sync::Mutex<Vec<Need>> = std::sync::Mutex::new(Vec::new());
+
+#[cfg(test)]
+fn missing() -> Vec<Need> {
+    MISSING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
+}
+
 /// Opens it for a new connection or for `editing`, which failed with `error`.
 pub(super) fn open(editing: Option<Connection>, error: Option<Error>, window: &mut Window, cx: &mut App) {
+    show(editing, error, window, cx);
+}
+
+/// [`open`], with the dialog for the tests.
+pub(crate) fn show(
+    editing: Option<Connection>,
+    error: Option<Error>,
+    window: &mut Window,
+    cx: &mut App,
+) -> Entity<Dialog> {
     let title = match &editing {
         Some(one) => t!("Edit “{name}”", name = one.name),
         None => t!("Connect to a server or cloud"),
     };
+    let is_new = editing.is_none();
     let view = cx.new(|cx| Dialog::new(editing, error, window, cx));
-    dialogs::show(window, cx, title, px(560.), view);
+    let first = is_new.then(|| view.read(cx).boxes[Field::Host as usize].clone());
+    dialogs::show(window, cx, title, px(560.), view.clone());
+    if let Some(first) = first {
+        window.focus(&first.focus_handle(cx), cx);
+    }
+    view
 }
 
 impl Dialog {
@@ -138,8 +169,8 @@ impl Dialog {
         let core = cx.try_global::<core_bridge::Core>().map(|core| core.app.clone());
         let tools = Tooling::from_backend(core.map(|app| Arc::new(CoreBackend::new(app)) as Arc<_>), cx);
         let mut subscriptions = Vec::new();
-        subscriptions.extend(tools.observe(cx, |this: &mut Self, cx| {
-            this.look(cx);
+        subscriptions.extend(tools.observe(cx, |_: &mut Self, cx| {
+            Self::look(cx);
             cx.notify();
         }));
         let secret = |field| matches!(field, Field::Password | Field::ClientSecret);
@@ -165,7 +196,7 @@ impl Dialog {
             input
         });
         let service = editing.as_ref().map(|one| &one.service);
-        let mut new = Self {
+        let new = Self {
             kind: service.map_or(Kind::Sftp, kind_of),
             by: match service {
                 Some(Service::Sftp {
@@ -198,14 +229,14 @@ impl Dialog {
             _subscriptions: subscriptions,
         };
         // Closed without being saved: nothing of the attempts stays.
-        cx.on_release(|this, cx| this.clear(cx)).detach();
-        new.look(cx);
+        cx.on_release(Self::clear).detach();
+        Self::look(cx);
         new
     }
 
     /// Looks for what connecting takes.
-    fn look(&mut self, cx: &mut Context<Self>) {
-        let looking = cx.background_spawn(async { fg_remote::missing() });
+    fn look(cx: &mut Context<Self>) {
+        let looking = cx.background_spawn(async { missing() });
         cx.spawn(async move |this, cx| {
             let missing = looking.await;
             this.update(cx, |this, cx| {
@@ -288,7 +319,7 @@ impl Dialog {
         matches!(self.attempt, Attempt::Running(_))
     }
 
-    fn can(&self, cx: &App) -> bool {
+    pub(crate) fn can(&self, cx: &App) -> bool {
         // A secret that nothing is kept of must be typed.
         let is_new = self.editing.is_none() || self.fresh;
         let secret = !is_new || self.kind != Kind::GoogleDrive || !self.text(Field::ClientSecret, cx).trim().is_empty();
@@ -354,7 +385,7 @@ impl Dialog {
                     this.tried = None;
                     window.close_dialog(cx);
                     super::keep(one, window, cx);
-                    super::open(place, cx);
+                    super::open(&place, cx);
                 }
                 Err(Error::Stopped) => {
                     this.attempt = Attempt::None;
@@ -363,7 +394,7 @@ impl Dialog {
                 Err(error) => {
                     this.fresh |= matches!(error, Error::SignInAgain | Error::KeyIsGone);
                     if matches!(error, Error::NoRclone | Error::NoWinFsp) {
-                        this.look(cx);
+                        Self::look(cx);
                     }
                     this.attempt = Attempt::Failed(error);
                     cx.notify();
@@ -390,7 +421,7 @@ impl Dialog {
                     Ok(Err(error)) => Setup::Failed(words(&error)),
                     Err(error) => Setup::Failed(error.to_string().into()),
                 };
-                this.look(cx);
+                Self::look(cx);
                 cx.notify();
             })
             .ok();
@@ -625,11 +656,13 @@ impl Dialog {
     /// How the attempt stands.
     fn standing(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         match &self.attempt {
-            Attempt::None => None,
+            // The cards say what is missing.
+            Attempt::None | Attempt::Failed(Error::NoRclone | Error::NoWinFsp) => None,
             Attempt::Running(_) => {
-                let says = match self.service(cx).in_browser() {
-                    true => t!("Waiting for you to sign in in the browser…"),
-                    false => t!("Connecting…"),
+                let says = if self.service(cx).in_browser() {
+                    t!("Waiting for you to sign in in the browser…")
+                } else {
+                    t!("Connecting…")
                 };
                 let stop = Button::new("fg-connect-stop")
                     .small()
@@ -650,8 +683,6 @@ impl Dialog {
                     .child(stop);
                 Some(line.into_any_element())
             }
-            // The cards say it.
-            Attempt::Failed(Error::NoRclone | Error::NoWinFsp) => None,
             Attempt::Failed(error) => {
                 let says = words(error);
                 let accept = matches!(error, Error::AnotherServerKey(_)).then(|| {

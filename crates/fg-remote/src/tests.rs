@@ -271,7 +271,7 @@ fn a_server_is_a_drive_or_a_folder_that_programs_write_to() {
         assert!(scratch.0.join(r"server\hi.txt").exists());
         assert!(there.is_there());
         assert_eq!(there.on_the_way(), Some(0));
-        there.disconnect().map_err(|(_, error)| error).expect("it goes");
+        there.disconnect().map_err(|both| both.1).expect("it goes");
         assert!(!own.join("hi.txt").exists());
         assert_eq!(unsent(&scratch.0, &scratch.1), 0);
     }
@@ -290,7 +290,7 @@ fn what_was_written_while_the_server_was_gone_goes_there_at_the_next_connection(
     drop(server);
     fs::write(there.place().join("late.txt"), "late").expect("it is written");
     std::thread::sleep(Duration::from_secs(3));
-    there.disconnect().map_err(|(_, error)| error).expect("it goes");
+    there.disconnect().map_err(|both| both.1).expect("it goes");
     assert_eq!(unsent(&scratch.0, &scratch.1), 1);
     let _server = Server::on(port, "sftp", &scratch, &[]);
     let accepted = With {
