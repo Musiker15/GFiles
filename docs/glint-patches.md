@@ -142,6 +142,7 @@ merged, everything on this list has to be carried forward.
 | 132 | glint-views | `preview/of_the_app.rs`, `preview/choose.rs` (`Body::App`, `built_in`), `probe.rs`, `previewer.rs`, `sources.rs`, `trouble.rs`, `markdown/{trail,pictures}.rs` | An app can show kinds of files itself, as Markdown it makes of them. Glint's own view stays beside it | GFiles' extensions. Without one nothing changes | no |
 | 133 | glint-views | `components/menus/of_the_app.rs` (`ListRows::folder`), `opening.rs`, `mod.rs` | An app's rows also come into the menu of the folder shown | The same | no |
 | 134 | glint-views | `components/palette/mod.rs` (`also`), `commands.rs` (`Also`, `Run::App`), `commands/groups.rs` | The palette asks the app for commands that come and go | The same | no |
+| 135 | glint-core | `tools/download.rs` (`install_tls_provider`) | Keeps the TLS of ring, which rustls 0.23.48 calls deprecated | Clippy stops at it. The other choice, aws-lc-rs, is a large C library, and what is downloaded is public, so nobody gains by reading a recording of it later | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
