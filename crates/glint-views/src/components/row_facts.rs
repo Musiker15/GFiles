@@ -829,7 +829,7 @@ impl RowFacts {
             return;
         }
         // Not whole until what is asked now has landed (the entries that came since the last whole read, if any).
-        store.whole = false;
+        let was_whole = std::mem::replace(&mut store.whole, false);
         store.whole_count = entries.len();
         let mut asks = Vec::new();
         for entry in entries {
@@ -861,7 +861,11 @@ impl RowFacts {
             // Nothing left to read: if no batch is still on its way, every row is read.
             if store.tags_inflight.is_empty() {
                 store.whole = true;
-                cx.notify();
+                // Two that ask for different entries of one folder (a tree has more of them) would wake each other for
+                // ever, if either heard of it each time.
+                if !was_whole {
+                    cx.notify();
+                }
             }
             return;
         }

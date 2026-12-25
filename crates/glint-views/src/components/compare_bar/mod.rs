@@ -117,12 +117,10 @@ pub fn cross_pair(explorer: &Explorer, pane: usize) -> Option<Pair> {
         return None;
     }
     // The other pane's own items, or its search results.
-    let others: &[glint_model::entries::FileEntry] = match &other.find {
-        Some(find) => &find.entries,
-        None => other.entries(),
-    };
-    let mut theirs = others
-        .iter()
+    let found = other.find.iter().flat_map(|find| find.entries.iter());
+    let listed = other.every_entry().filter(|_| other.find.is_none());
+    let mut theirs = found
+        .chain(listed)
         .filter(|e| !e.dir && on_disk(e) && other.selection.contains(&e.path));
     let b = theirs.next()?;
     if theirs.next().is_some() || same_item(&a.path, &b.path) {

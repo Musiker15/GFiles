@@ -495,6 +495,8 @@ struct Shown {
     focus: Option<(PathBuf, Option<usize>)>,
     /// The row last scrolled into view, so the list scrolls when the focus moves and not otherwise.
     scrolled_to: Option<usize>,
+    /// The item in it.
+    scrolled_path: Option<PathBuf>,
 }
 
 /// The details view of one pane. Create it with [`FileList::new`].
@@ -910,6 +912,7 @@ impl FileList {
         self.shown.tab = Some(tab);
         self.shown.focus = None;
         self.shown.scrolled_to = None;
+        self.shown.scrolled_path = None;
         self.read_ahead.forget();
         self.dirty = true;
         self.marquee = None;
@@ -1038,11 +1041,17 @@ impl FileList {
         // left.
         let restoring = std::mem::take(&mut self.restoring);
         if self.shown.scrolled_to != focus_index {
-            if !restoring && let Some(index) = focus_index {
+            // A folder that opens in a tree pushes the rows below it down: nobody went anywhere.
+            let pushed = view.tree.is_some() && self.shown.scrolled_path.as_deref() == focus_path;
+            if !restoring
+                && !pushed
+                && let Some(index) = focus_index
+            {
                 let line = layout_rows::line_of_row(&view.rows, index);
                 self.scroll.scroll_to_item(line, ScrollStrategy::Nearest);
             }
             self.shown.scrolled_to = focus_index;
+            self.shown.scrolled_path = focus_index.and(focus_path).map(Path::to_path_buf);
         }
 
         // Where the list is scrolled is kept per tab and place.

@@ -423,16 +423,7 @@ fn open_terminal(window: &mut Window, cx: &mut App) {
 /// What to select once the selection is deleted, as File Explorer does: the row after it, or else before it
 /// (`Workspace::after_deleting`).
 fn after_deleting(tab: &Tab) -> Option<PathBuf> {
-    let rows: Vec<&FileEntry> = tab.rows.iter().collect();
-    let last = rows.iter().rposition(|entry| tab.selection.contains(&entry.path))?;
-    rows.get(last + 1)
-        .or_else(|| {
-            rows.iter()
-                .take(last)
-                .rev()
-                .find(|entry| !tab.selection.contains(&entry.path))
-        })
-        .map(|entry| entry.path.clone())
+    tab.rows.beside(&tab.selection).map(|entry| entry.path.clone())
 }
 
 /// Deletes the selection; in the Recycle Bin, for good and asked first (`Workspace::delete_selection`).

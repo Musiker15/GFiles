@@ -1089,7 +1089,8 @@ impl Explorer {
         let newest = tab.rows_seq.clone();
         tab.rows_spec = Some(spec.clone());
         let now = now_ms();
-        let heavy = source.len() > ROWS_IN_BACKGROUND && !is_plain(&spec);
+        let further_down = spec.tree.as_ref().map_or(0, |tree| tree.len());
+        let heavy = source.len() + further_down > ROWS_IN_BACKGROUND && !is_plain(&spec);
         if !heavy {
             let building = std::time::Instant::now();
             let old = std::mem::replace(&mut tab.rows, build_rows(&source, &spec, now));

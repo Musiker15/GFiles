@@ -113,3 +113,53 @@ fn a_folder_further_down_does_not_take_the_size_of_its_namesake(cx: &mut TestApp
     };
     assert_eq!((size(1), size(3)), (None, Some(7)));
 }
+
+#[gpui_kit::test]
+fn a_file_let_go_on_a_row_beside_it_stays_in_its_folder(cx: &mut TestAppContext) {
+    let mut ui = tree(cx);
+    ui.arrow(0);
+    // docs, .music, .inner.txt, music, alpha.txt
+    let list = ui.list.clone();
+    let mut dest = |row: usize, dragged: &str| {
+        ui.visual.update(|window, cx| {
+            window.render_frame(cx);
+            let at = window.find(("file-row", row)).bounds().center();
+            let dragged = [PathBuf::from(dragged)];
+            list.read(cx).drop_dest(at, &dragged, window, cx).map(|(_, dest)| dest)
+        })
+    };
+    let (inner, alpha) = ("C:\\x\\docs\\inner.txt", "C:\\x\\alpha.txt");
+    assert_eq!(dest(2, inner), None, "it is there already");
+    assert_eq!(dest(2, alpha), Some("C:\\x\\docs".into()));
+    assert_eq!(dest(1, alpha), Some("C:\\x\\docs\\music".into()));
+    assert_eq!(dest(4, inner), Some("C:\\x".into()), "out of the folder");
+}
+
+#[gpui_kit::test]
+fn opening_a_folder_leaves_the_list_where_it_is_scrolled(cx: &mut TestAppContext) {
+    let disk = FakeDisk::new();
+    let many = |folder: &str| {
+        (0..300)
+            .map(|i| file(folder, &format!("{i:03}.txt"), 1, 0))
+            .collect::<Vec<_>>()
+    };
+    disk.folder("C:\\x", [vec![folder("C:\\x", "docs")], many("C:\\x")].concat());
+    disk.folder("C:\\x\\docs", many("C:\\x\\docs"));
+    let mut ui = open(cx, &disk, "C:\\x");
+    let explorer = ui.explorer.clone();
+    ui.visual.update(|_, cx| {
+        explorer.update(cx, |e, cx| {
+            e.set_view(ViewMode::Tree, None, cx);
+            e.select_only(Some(Path::new("C:\\x\\250.txt")), cx);
+        });
+    });
+    ui.frame();
+    let top = |ui: &Ui| ui.list.read_with(&ui.visual, |list, _| list.scroll_top());
+    assert!(top(&ui) > 0., "it goes to what is selected");
+    ui.list
+        .read_with(&ui.visual, |list, _| list.scroll.scroll_to_item(0, ScrollStrategy::Top));
+    ui.frame();
+    assert_eq!(top(&ui), 0.);
+    ui.arrow(0);
+    assert_eq!(top(&ui), 0.);
+}

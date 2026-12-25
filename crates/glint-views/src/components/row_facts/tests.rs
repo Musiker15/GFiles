@@ -926,3 +926,28 @@ fn measured_ten_thousand_marked_entries_from_the_index_and_from_the_files(cx: &m
         );
     }
 }
+
+/// Bug: a tree asks for what is in its open folders too, the head above it only for the folder's own items. Each heard of
+/// the other's answer and asked again, for ever.
+#[gpui_kit::test]
+fn two_that_ask_for_more_and_for_less_of_a_folder_come_to_rest(cx: &mut TestAppContext) {
+    let tags = fake::Tags::with(&[]);
+    let media = fake::Media::with(vec![]);
+    let facts = app(cx, &tags, &media);
+    let (all, some) = (entries(6), entries(4));
+    let heard = std::rc::Rc::new(std::cell::Cell::new(0));
+    facts.update(cx, |f, cx| f.ask_all(DIR, &all, cx));
+    fake::settle(cx, |_| tags.paths_read() == 6);
+    cx.run_until_parked();
+    let count = heard.clone();
+    let watching = cx.update(|cx| cx.observe(&facts, move |_, _| count.set(count.get() + 1)));
+    for _ in 0..5 {
+        facts.update(cx, |f, cx| {
+            f.ask_all(DIR, &some, cx);
+            f.ask_all(DIR, &all, cx);
+        });
+        cx.run_until_parked();
+    }
+    assert_eq!((heard.get(), tags.paths_read()), (0, 6));
+    drop(watching);
+}

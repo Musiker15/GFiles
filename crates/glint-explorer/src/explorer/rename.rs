@@ -91,12 +91,14 @@ impl Explorer {
         }
         if path.is_none() {
             // The items chosen are those of the selection that the list shows. The batch rename takes them as text.
-            let chosen = tab
-                .selection
-                .iter()
-                .filter(|p| tab.rows.position_of(p).is_some())
-                .map(into_text)
-                .collect::<Vec<_>>();
+            let chosen: Vec<String> = if tab.shows_tree() {
+                // A folder can't get a new name together with what is in it, whose place that changes.
+                tab.selected_paths().into_iter().map(into_text).collect()
+            } else {
+                let chosen = tab.selection.iter();
+                let shown = chosen.filter(|p| tab.rows.position_of(p).is_some());
+                shown.map(into_text).collect()
+            };
             if chosen.len() > 1 {
                 if !Self::shared_notice(sharing(&chosen), cx) {
                     cx.emit(ExplorerEvent::BatchRename(chosen));

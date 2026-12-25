@@ -154,7 +154,12 @@ impl Explorer {
         // The batch rename takes its paths as text.
         let paths: Vec<String> = self
             .tab(id)
-            .map(|tab| tab.rows.iter().map(|row| into_text(row.path.clone())).collect())
+            .map(|tab| {
+                let rows = tab.rows.iter().enumerate();
+                // What is in the folders open in a tree is not in this folder.
+                let own = rows.filter(|(i, _)| tab.rows.depth(*i) == 0);
+                own.map(|(_, row)| into_text(row.path.clone())).collect()
+            })
             .unwrap_or_default();
         if !paths.is_empty() {
             cx.emit(ExplorerEvent::BatchRename(paths));

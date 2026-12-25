@@ -614,10 +614,12 @@ pub(super) fn mark_map(paths: Vec<String>, found: Vec<Marks>, cx: &App) -> MarkT
 /// 100,000 entries costs no more than reading it (the entries are shared, not copied).
 pub fn gather(paths: &[String], cx: &App) -> (Vec<Item>, HashSet<String>) {
     let shown = try_explorer(cx).and_then(|explorer| {
-        explorer
-            .read(cx)
-            .active_tab()
-            .map(|tab| (tab.find.as_ref().map(|find| find.entries.clone()), tab.shared_entries()))
+        explorer.read(cx).active_tab().map(|tab| {
+            (
+                tab.find.as_ref().map(|find| find.entries.clone()),
+                tab.shared_with_branches(),
+            )
+        })
     });
     let Some((found, folder)) = shown else {
         return (paths.iter().map(|p| Item::from_path(p)).collect(), HashSet::new());
@@ -652,9 +654,13 @@ pub fn gather(paths: &[String], cx: &App) -> (Vec<Item>, HashSet<String>) {
     for entry in found.iter().flat_map(|found| found.iter()) {
         pick(entry);
     }
+    // In a tree, the items may be further down, and in several folders: those have no names in common.
+    let around = |path: &str| std::path::Path::new(path).parent().map(std::path::Path::to_path_buf);
+    let one = paths.first().and_then(|first| around(first));
+    let one = one.filter(|one| paths.iter().all(|path| around(path).as_ref() == Some(one)));
     let mut existing = HashSet::new();
-    for entry in folder.iter().flat_map(|folder| folder.iter()) {
-        if !pick(entry) && !searching {
+    for entry in folder.iter() {
+        if !pick(entry) && !searching && entry.path.parent() == one.as_deref() {
             existing.insert(entry.lower.clone());
         }
     }
