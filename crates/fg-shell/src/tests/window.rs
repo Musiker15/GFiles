@@ -194,14 +194,20 @@ fn a_dialog_opens_in_the_middle_of_the_window(cx: &mut TestAppContext) {
     let tall = |window: &mut Window, cx: &mut App| {
         connections::dialog::show(None, None, window, cx);
     };
-    for show in [words as fn(&mut Window, &mut App), tall] {
+    let palette = |window: &mut Window, cx: &mut App| glint_views::components::palette::open(window, cx);
+    // The palette's list is as tall as its rows, and what is around it is known to a few pixels only.
+    let all = [(words as fn(&mut Window, &mut App), 1.), (tall, 1.), (palette, 16.)];
+    for (show, most) in all {
         visual.update(show);
         visual.run_until_parked();
         frame(&mut visual);
         let place = visual.debug_bounds("dialog-0").expect("it is shown");
         let whole = visual.update(|window, _| window.viewport_size());
         let off = place.center() - point(whole.width / 2., whole.height / 2.);
-        assert!(off.x.abs() <= px(1.) && off.y.abs() <= px(1.), "{place:?} in {whole:?}");
+        assert!(
+            off.x.abs() <= px(1.) && off.y.abs() <= px(most),
+            "{place:?} in {whole:?}"
+        );
         visual.update(WindowExt::close_dialog);
         visual.run_until_parked();
     }
