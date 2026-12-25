@@ -28,7 +28,7 @@ image = { version = "0.25", default-features = false, features = [
     "tiff",
     "webp",
 ] }
-moxcms = "0.8"
+moxcms = "0.9"
 # What a phone's photo says of itself, as glint-core reads it for the preview.
 nom-exif = "3.8"
 resvg = { version = "0.46", default-features = false }
