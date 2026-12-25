@@ -83,6 +83,10 @@ const WORDS: &[(&str, &str)] = &[
         "menu-create-stream",
         "create alternate data stream context menu right-click ads ntfs",
     ),
+    (
+        "menu-convert",
+        "convert context menu right-click picture sound video document pdf jpg mp3 mp4",
+    ),
     ("toolbar", "show toolbar command bar buttons hide"),
     ("status-bar", "show status bar bottom items count hide"),
     (

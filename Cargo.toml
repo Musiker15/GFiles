@@ -1,7 +1,8 @@
 # Glint: a file explorer for Windows, in Rust on GPUI.
 [workspace]
 resolver = "3"
-members = ["crates/glint-model", "crates/glint-query", "crates/glint-num", "crates/glint-win", "crates/glint-core", "crates/glint-kit", "crates/glint-explorer", "crates/glint-views", "crates/glint-updater", "crates/glint-ui", "crates/glint", "crates/glint-index", "crates/fg-theme", "crates/fg-app", "crates/fg-views", "crates/fg-shell", "crates/fg-import", "crates/fg-properties", "crates/fg-actions", "crates/fg-git"]
+members = ["crates/glint-model", "crates/glint-query", "crates/glint-num", "crates/glint-win", "crates/glint-core", "crates/glint-kit", "crates/glint-explorer", "crates/glint-views", "crates/glint-updater", "crates/glint-ui", "crates/glint", "crates/glint-index", "crates/fg-theme", "crates/fg-app",
+    "crates/fg-convert", "crates/fg-views", "crates/fg-shell", "crates/fg-import", "crates/fg-properties", "crates/fg-actions", "crates/fg-git"]
 exclude = ["vendor", "crates/glint-index/fuzz"]
 
 [workspace.package]

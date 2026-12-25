@@ -575,6 +575,8 @@ fn doing(what: &Doing) -> SharedString {
         Doing::ExtractingFromArchive(Subject::Many(count)) => {
             t!("Extracting {what} from the archive", what = items(*count))
         }
+        Doing::Converting(Subject::One(name)) => t!("Converting “{name}”", name = name),
+        Doing::Converting(Subject::Many(count)) => t!("Converting {what}", what = items(*count)),
         Doing::Mounting(name) => t!("Mounting “{name}”", name = name),
         Doing::CopyingOut(name) => t!("Copying out “{name}”", name = name),
     }

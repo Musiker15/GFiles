@@ -47,6 +47,10 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
         A::ExtractFiles | A::ExtractHere | A::ExtractSmart | A::ExtractToFolder => {
             some && chosen.iter().all(|entry| is_archive_file(entry))
         }
+        A::Convert => {
+            let paths = chosen.iter().map(|entry| entry.path.as_path());
+            some && chosen.iter().all(|entry| !entry.dir) && fg_convert::shared_family(paths).is_some()
+        }
         A::PinToStart if chosen.is_empty() => shown.folder,
         A::PinToStart => {
             some && chosen
@@ -108,7 +112,9 @@ mod tests {
         let folder_shown = [A::NewItem, A::NewShortcut, A::TerminalAsAdmin];
         let any_file = [A::Shortcut, A::FolderWithSelection, A::Stream];
         for (names, own) in [
-            (vec!["a.txt"], vec![]),
+            (vec!["a.txt"], vec![A::Convert]),
+            (vec!["a.docx", "b.xlsx"], vec![A::Convert]),
+            (vec!["a.unknown"], vec![]),
             (vec!["a.cer", "b.PFX"], vec![A::InstallCertificate]),
             (vec!["a.ttf"], vec![A::InstallFont]),
             (vec!["a.zip", "b.7z"], EXTRACTS.to_vec()),
@@ -117,11 +123,11 @@ mod tests {
             (vec!["a.exe"], vec![A::RunAsAnotherUser, A::PinToStart]),
             (vec!["a.bat"], vec![A::RunAsAnotherUser, A::Notepad]),
             (vec!["a.ps1"], vec![A::RunWithPowerShell, A::Notepad]),
-            (vec!["a.mp3"], vec![A::PlayAll]),
+            (vec!["a.mp3"], vec![A::PlayAll, A::Convert]),
             (vec!["a.mp3", "b.mkv"], vec![A::PlayAll]),
             (vec!["a.mp3", "b.txt"], vec![]),
-            (vec!["a.jpg"], vec![A::LockScreen]),
-            (vec!["a.jpg", "b.png"], vec![A::Slideshow]),
+            (vec!["a.jpg"], vec![A::LockScreen, A::Convert]),
+            (vec!["a.jpg", "b.png"], vec![A::Slideshow, A::Convert]),
         ] {
             let chosen: Vec<FileEntry> = names.iter().map(|name| named(name)).collect();
             let mut wanted = [&always[..], &folder_shown, &any_file, &own].concat();

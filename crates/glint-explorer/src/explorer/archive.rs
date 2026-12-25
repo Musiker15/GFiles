@@ -28,11 +28,15 @@ use glint_model::paths::{base_name, into_text, parent_path, same_path, server_al
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// One archive job in progress.
 struct Run {
     /// Its lane in core: the tab's for what goes out of an archive, its own otherwise (core cancels a lane whole).
     lane: String,
+    /// What Stop sets for work that isn't core's ([`Explorer::run_work`]).
+    stop: Option<Arc<AtomicBool>>,
     doing: Doing,
     /// Its notice is on screen.
     shown: bool,
@@ -113,6 +117,7 @@ impl Explorer {
             id,
             Run {
                 lane: lane.clone(),
+                stop: None,
                 doing,
                 shown: false,
                 percent: None,
@@ -184,8 +189,38 @@ impl Explorer {
     /// and leaves nothing behind. A job that has ended is left alone.
     pub fn stop_archive_work(&mut self, id: u64) {
         if let Some(run) = self.archives.runs.get(&id).filter(|run| run.doing.stoppable()) {
-            self.source.cancel_stage(&run.lane);
+            match &run.stop {
+                Some(stop) => stop.store(true, Ordering::SeqCst),
+                None => self.source.cancel_stage(&run.lane),
+            }
         }
+    }
+
+    /// Runs an app's own `work` off this thread with the notice of archive work: how far it is, and a Stop that sets the
+    /// flag `work` looks at. The work goes on when the task is dropped.
+    pub fn run_work<T: Send + 'static>(
+        &mut self,
+        doing: Doing,
+        work: impl FnOnce(&AtomicBool, &ProgressSink) -> T + Send + 'static,
+        cx: &mut Context<Self>,
+    ) -> Task<Option<T>> {
+        let (id, _, sink) = self.begin_archive_work(doing, Lane::Own, cx);
+        let stop = Arc::new(AtomicBool::new(false));
+        if let Some(run) = self.archives.runs.get_mut(&id) {
+            run.stop = Some(stop.clone());
+        }
+        let (done, answer) = async_channel::bounded(1);
+        cx.background_executor()
+            .spawn(async move { done.try_send(work(&stop, &sink)).ok() })
+            .detach();
+        let ending = cx.spawn(async move |this, cx| {
+            let made = answer.recv().await.ok();
+            this.update(cx, |this, cx| this.end_archive_work(id, cx)).ok();
+            made
+        });
+        let (told, hearing) = async_channel::bounded(1);
+        cx.spawn(async move |_, _| told.try_send(ending.await).ok()).detach();
+        cx.spawn(async move |_, _| hearing.recv().await.ok().flatten())
     }
 }
 

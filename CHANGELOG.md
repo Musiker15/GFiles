@@ -6,6 +6,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 
 - **A tree as a layout** (`Ctrl+Shift+8`): the arrow before a folder shows what is in it under its row, as deep as you
   like. `→` and `←` open and close folders. It can be the default layout too.
+- **Convert…** in the menu of pictures, songs, videos and documents: photos to JPEG or one PDF, a video to MP4 or its
+  sound to MP3, a Word document to PDF, and many more. Everything happens on your PC. For sound, videos and documents
+  GFiles installs FFmpeg or pandoc when you first need them.
 
 ## 0.1.1
 

@@ -406,9 +406,12 @@ fn the_menu_has_a_row_for_each_until_it_is_switched_off(cx: &mut TestAppContext)
     rig.select(&["a.ttf"]);
     assert_eq!(labels(&mut rig), ["Install font", usual[0], usual[1]]);
     rig.select(&["a.jpg", "b.jpg"]);
-    assert_eq!(labels(&mut rig), ["Set as desktop slideshow", usual[0], usual[1]]);
+    assert_eq!(
+        labels(&mut rig),
+        ["Convert…", "Set as desktop slideshow", usual[0], usual[1]]
+    );
     rig.select(&["a.mp3"]);
-    assert_eq!(labels(&mut rig), usual, "one song has Open");
+    assert_eq!(labels(&mut rig), ["Convert…", usual[0], usual[1]], "one song has Open");
     rig.select(&["sub"]);
     assert_eq!(labels(&mut rig), [usual[0], usual[1], "Pin to Start"]);
     for (key, row) in [

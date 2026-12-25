@@ -29,6 +29,9 @@
   !insertmacro ${ROW} 5 stet "stet" 3 tool stet andycappdev.stet \
     "EPS drawings in previews and thumbnails" \
     "stet runs PostScript, the language EPS drawings are written in. Glint then shows the drawing itself, sharp at any size, and not only the small picture that some of them have in them."
+  !insertmacro ${ROW} 6 pandoc "pandoc" 3 tool pandoc johnmacfarlane.pandoc \
+    "Converting documents" \
+    "pandoc makes Word, OpenDocument, HTML, Markdown, EPUB and text files out of one another."
 !macroend
 
 !macro GLINT_TOOL_GROUPS GROUP

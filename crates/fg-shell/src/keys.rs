@@ -51,6 +51,7 @@ mod commands {
             CreateShortcut,
             FolderWithSelection,
             CreateStream,
+            ConvertFiles,
             FlattenFolder,
             PinToStart,
             InstallCertificate,

@@ -336,6 +336,22 @@ pub static TOOLS: &[Tool] = &[
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("EPS drawings, such as Illustrator's, in previews and thumbnails"),
     },
+    Tool {
+        id: "pandoc",
+        name: "pandoc",
+        exe: "pandoc",
+        package: "johnmacfarlane.pandoc",
+        bundled: false,
+        winget: "JohnMacFarlane.Pandoc",
+        release: release(
+            "3.15",
+            "https://github.com/jgm/pandoc/releases/download/3.15/pandoc-3.15-windows-x86_64.zip",
+            "e2a4ef90759932b574f4e4afcf624b7f8b9b14cbba8744e86266a9096d351247",
+            "pandoc-3.15/pandoc.exe",
+        ),
+        // For translators: what Glint uses a program for, under its name in Settings → Tools.
+        used_for: english!("Converting documents: Word, OpenDocument, HTML, Markdown, EPUB and others"),
+    },
 ];
 
 /// The tool in [`TOOLS`] with this `id`. None when there is none.

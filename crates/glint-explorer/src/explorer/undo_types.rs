@@ -43,6 +43,8 @@ pub enum UndoWhat {
     Compress(String),
     /// This many files converted to UTF-8.
     ConvertToUtf8(usize),
+    /// The files made of this many others in another kind.
+    Convert(usize),
     /// A batch rename of this many items.
     BatchRename(usize),
     /// A change to the label of this many items.

@@ -12,6 +12,8 @@ As of 24 December 2026. Stages 1 to 4 are done, and 0.1.0 is the first release.
   sizes of its own, every one but the columns shows groups, and you choose in which one folders open
   ([check](stage-3a-check.md)).
 - A tree as a seventh layout, with folders that open in place ([check](stage-5a-check.md)).
+- Pictures, sound, videos and documents become other kinds of files on your own PC, and nothing is uploaded
+  ([check](stage-5b-check.md)).
 - Every column of Files and every property Windows knows, in any order. A list can be sorted and grouped by each of
   them, by day, month or year for dates, with folders first, files first or both mixed
   ([check](stage-3b-check.md)).
@@ -60,7 +62,6 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 
 Neither of the two has these. They come after the first release, each as a part of its own.
 
-- 5b: converting pictures, sound, videos and documents on your own PC, without uploading anything.
 - 5c: connections to SFTP, FTP, WebDAV, Google Drive, OneDrive and Dropbox next to the Windows shares that work today,
   each opened like a folder or as a drive.
 - 5d: folders with a password, whose files and names are encrypted (post-quantum-encryption) on the disk.

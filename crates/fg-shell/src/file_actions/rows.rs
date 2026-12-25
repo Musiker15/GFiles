@@ -28,6 +28,7 @@ pub(crate) fn switch(action: FileAction) -> Option<&'static str> {
         FileAction::Flatten => "flatten",
         FileAction::PinToStart => "pin-to-start",
         FileAction::Stream => "create-stream",
+        FileAction::Convert => "convert",
         _ => return None,
     };
     debug_assert!(OWN.contains(&key), "{key} has a switch");
@@ -69,7 +70,7 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
             A::InstallDriver,
             A::Notepad,
         ]),
-        kinds: rows(&[A::LockScreen, A::Slideshow]),
+        kinds: rows(&[A::Convert, A::LockScreen, A::Slideshow]),
         organize: rows(&[A::FolderWithSelection, A::Shortcut, A::Flatten]),
         more: rows(&[A::PinToStart, A::Stream]),
     }
