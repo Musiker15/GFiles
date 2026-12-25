@@ -3,6 +3,7 @@
 //! The decision is a function of the entry and the chosen view, so it is tested without a window. [`choose`] says what
 //! is drawn ([`Body`]).
 
+use super::of_the_app;
 use super::player::Kind as PlayerKind;
 use crate::t;
 use glint_core::doctext;
@@ -75,6 +76,8 @@ pub enum Body {
     Pdf,
     /// Windows' own previewer for the type, over the kind's icon.
     Shell,
+    /// What the app that embeds the preview makes of it, as Markdown ([`of_the_app::show_for`]).
+    App,
     /// In an archive, and of a type only Windows' own previewers show, which can't look in there.
     InArchive,
 }
@@ -87,6 +90,11 @@ pub fn readable(entry: &FileEntry) -> bool {
 
 fn one_of(entry: &FileEntry, list: &[&str]) -> bool {
     !entry.dir && list.contains(&entry.ext())
+}
+
+/// A file that the app shows itself. It can't look into an archive.
+fn is_the_apps(entry: &FileEntry) -> bool {
+    of_the_app::shows(entry.ext()) && readable(entry) && !is_archived(entry)
 }
 
 /// Markdown that has a rendered view (a readable file).
@@ -121,7 +129,18 @@ fn is_document(entry: &FileEntry) -> bool {
 pub fn views(entry: &FileEntry) -> Vec<ViewChoice> {
     let mut views = Vec::new();
     let choice = |view, label: SharedString, title: SharedString| ViewChoice { view, label, title };
-    if rendered_markdown(entry) {
+    if is_the_apps(entry) {
+        views.push(choice(
+            View::File,
+            t!("Extension"),
+            t!("As the extension for it shows it"),
+        ));
+        views.push(choice(
+            View::Source,
+            t!("Built in"),
+            t!("As it is shown without the extension"),
+        ));
+    } else if rendered_markdown(entry) {
         views.push(choice(View::File, t!("Rendered"), t!("The Markdown as it reads")));
         views.push(choice(View::Source, t!("Source"), t!("The Markdown as written")));
     } else if is_table(entry) || tree_of(entry).is_some() {
@@ -173,6 +192,15 @@ pub fn effective_view(entry: &FileEntry, chosen: View) -> View {
 /// What to draw for `entry` in `view` (use [`effective_view`] for the view).
 #[must_use]
 pub fn choose(entry: &FileEntry, view: View) -> Body {
+    match view {
+        View::File if is_the_apps(entry) => Body::App,
+        View::Source if is_the_apps(entry) => built_in(entry, View::File),
+        view => built_in(entry, view),
+    }
+}
+
+/// [`choose`] among Glint's own.
+pub(super) fn built_in(entry: &FileEntry, view: View) -> Body {
     let archived = is_archived(entry);
     let readable = readable(entry);
     let source = view == View::Source;

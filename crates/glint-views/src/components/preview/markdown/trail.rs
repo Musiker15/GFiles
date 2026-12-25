@@ -5,11 +5,13 @@
 use super::document::{Document, Opened};
 use super::links::LinkAction;
 use super::{MarkdownPreview, TextRead};
-use crate::components::preview::choose::{Body, View, choose};
+use crate::components::preview::choose::{Body, View, built_in};
+use crate::components::preview::of_the_app;
 use crate::components::preview::probe::{NoText, has_text};
-use crate::components::preview::sources::{TEXT_BYTES, read_document, read_text};
+use crate::components::preview::sources::{Fut, TEXT_BYTES, read_document, read_text};
 use crate::components::preview::toolbar::tool_button;
 use crate::core_bridge::entry_at;
+use crate::dialogs::{self, Question};
 use crate::explorer::try_explorer;
 use crate::keep::Keep;
 use crate::kit::prelude::*;
@@ -46,6 +48,28 @@ impl Trail {
     }
 }
 
+/// Opens `address` in the browser, once someone saw it whole and said yes.
+fn ask_to_open(address: &str, window: &mut Window, cx: &mut App) {
+    const SHOWN: usize = 600;
+    let address = address.to_owned();
+    let more = address.chars().count().saturating_sub(SHOWN);
+    let begins: String = address.chars().take(SHOWN).collect();
+    let says = if more == 0 {
+        begins.into()
+    } else {
+        t!("{address}… and {count} more characters", address = begins, count = more)
+    };
+    dialogs::confirm(
+        window,
+        cx,
+        t!("Open this address?"),
+        says,
+        t!("Open"),
+        Question::Plain,
+        move |_, cx| cx.open_url(&address),
+    );
+}
+
 impl MarkdownPreview {
     /// Does what a click on a link does.
     pub(super) fn follow(&mut self, action: &LinkAction, window: &mut Window, cx: &mut Context<Self>) {
@@ -53,6 +77,8 @@ impl MarkdownPreview {
             LinkAction::None => {}
             LinkAction::Start => self.shown.go_to_start(cx),
             LinkAction::Heading(place) => self.shown.go_to(place.clone(), cx),
+            // An extension wrote it, and may have put into it what it read.
+            LinkAction::Web(address) if self.by_app => ask_to_open(address, window, cx),
             LinkAction::Web(address) => cx.open_url(address),
             LinkAction::Path { path, fragment } => self.go_on(path.clone(), fragment.clone(), window, cx),
         }
@@ -101,9 +127,9 @@ impl MarkdownPreview {
     /// Shows the document of `entry`'s file, the one previewed, as it is now that it was written since. The old one
     /// stays until then.
     pub(super) fn read_anew(&mut self, entry: &FileEntry, window: &mut Window, cx: &mut Context<Self>) {
-        let entry = entry.clone();
+        let (entry, by_app) = (entry.clone(), self.by_app);
         self.trail.renewing.hold(cx.spawn_in(window, async move |this, cx| {
-            let Some(document) = document_of(&entry, cx).await else {
+            let Some(document) = document_of(&entry, by_app, cx).await else {
                 this.update(cx, |_, cx| cx.emit(NoText)).ok();
                 return;
             };
@@ -206,17 +232,21 @@ impl MarkdownPreview {
 /// that can't be read: the explorer goes to what is there, and its preview says the rest.
 async fn document_at(path: PathBuf, cx: &mut AsyncWindowContext) -> Option<(FileEntry, Document)> {
     let entry = cx.background_spawn(async move { entry_at(&path) }).await?;
-    if choose(&entry, View::File) != Body::Markdown {
+    if built_in(&entry, View::File) != Body::Markdown {
         return None;
     }
-    let document = document_of(&entry, cx).await?;
+    let document = document_of(&entry, false, cx).await?;
     Some((entry, document))
 }
 
-/// The document in `entry`'s file, Markdown or made into it. None when there is no text in it, or it can't be read.
-async fn document_of(entry: &FileEntry, cx: &mut AsyncWindowContext) -> Option<Document> {
+/// The document in `entry`'s file, Markdown or made into it, `by_app` or by Glint. None when there is no text in it, or it can't be read.
+async fn document_of(entry: &FileEntry, by_app: bool, cx: &mut AsyncWindowContext) -> Option<Document> {
     let reading = cx.update(|_, cx| {
-        if choose(entry, View::File) == Body::Document {
+        if by_app {
+            let (reading, file) = (of_the_app::read(entry, cx), entry.path.clone());
+            return Box::pin(async move { Ok(Document::converted(file, reading.await?)) }) as Fut<_>;
+        }
+        if built_in(entry, View::File) == Body::Document {
             return read_document(entry, Document::converted, cx);
         }
         let ready = |read: TextRead| has_text(&read).then(|| Document::of(read));

@@ -47,6 +47,7 @@ mod commands {
             LockFolders,
             NewProfile,
             ManageProfiles,
+            ManageExtensions,
             FormatDrive,
             CleanUpDrive,
             Redo,
@@ -153,6 +154,7 @@ static SOME: &[glint::Offered] = &[
     (|| Box::new(LockFolders), english!("Lock all folders with a password")),
     (|| Box::new(NewProfile), english!("New profile…")),
     (|| Box::new(ManageProfiles), english!("Manage profiles…")),
+    (|| Box::new(ManageExtensions), english!("Extensions…")),
     (|| Box::new(FormatDrive), english!("Format the drive…")),
     (|| Box::new(CleanUpDrive), english!("Clean up the drive")),
     // Show/ToggleDotFilesSettingAction.cs, ToggleShowFileExtensionsAction.cs, Global/SetThemeActions

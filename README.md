@@ -76,7 +76,7 @@ Microsoft store will have it once Microsoft has accepted the package.
 | Building, testing and finding your way around the code | [CONTRIBUTING.md](CONTRIBUTING.md), [docs/development.md](docs/development.md) |
 
 What GFiles does is described in [docs/features.md](docs/features.md). Some parts have a page of their own, for example
-[archives](docs/archives.md), [folders with a password](docs/locked-folders.md), [profiles](docs/profiles.md), [instant search](docs/instant-search.md) and [labels and tags](docs/marks.md).
+[archives](docs/archives.md), [folders with a password](docs/locked-folders.md), [profiles](docs/profiles.md), [extensions](docs/extensions.md), [instant search](docs/instant-search.md) and [labels and tags](docs/marks.md).
 
 ## Help and contributing
 

@@ -17,6 +17,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   have, open it with its password or its recovery key, and lock it in the sidebar. The first one installs WinFsp.
 - **Profiles**, each with its own settings, tabs, pinned folders, tags and connections, for work and home for example. A
   button beside the tabs switches between them.
+- **Extensions** add commands to the menus and show more kinds of files in the preview. Install one from a folder, a zip or
+  the address of its GitHub repository. GFiles shows what it may do first and holds it to that. How to write one is in
+  the [guide](docs/extensions.md).
 
 ## 0.1.1
 

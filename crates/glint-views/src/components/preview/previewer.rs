@@ -255,6 +255,9 @@ impl AnyPreviewer {
             Body::Document => cx
                 .new(|cx| TextProbe::new(entry, As::Document, None, window, cx).at(place))
                 .into(),
+            Body::App => cx
+                .new(|cx| TextProbe::new(entry, As::App, None, window, cx).at(place))
+                .into(),
             Body::Tree(format) => cx.new(|cx| DataTree::new(entry, format, window, cx)).into(),
             Body::Table => cx.new(|cx| DelimitedPreview::new(entry, window, cx)).into(),
             Body::Hex => cx.new(|cx| HexPreview::new(entry, window, cx)).into(),

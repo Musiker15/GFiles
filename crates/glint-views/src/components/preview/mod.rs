@@ -19,6 +19,7 @@ mod handover;
 pub mod look;
 pub mod marks;
 pub mod more;
+mod of_the_app;
 pub mod on_core;
 pub mod pane;
 pub mod pdf;
@@ -42,6 +43,7 @@ pub use cover::Cover;
 #[cfg(test)]
 pub(crate) use cover::is_covered;
 pub use frame::{EntryEvent, EntryView, Place};
+pub use of_the_app::show_for;
 pub use pane::{PreviewPane, is_in_sidebar, move_pane, should_show, toggle as toggle_pane};
 pub use shell::unblocked;
 

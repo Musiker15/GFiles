@@ -176,6 +176,7 @@ impl From<&Unread> for Trouble {
             Unread::Read(error) => error.into(),
             Unread::Copy(error) => error.into(),
             Unread::Document(error) => error.into(),
+            Unread::App(why) => Self::new(why.clone()).passing(),
         }
     }
 }

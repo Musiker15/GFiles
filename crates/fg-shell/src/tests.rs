@@ -36,6 +36,7 @@ mod commands;
 mod connections;
 mod drives;
 mod drops;
+mod extensions;
 mod file_actions;
 mod from_files;
 mod git;

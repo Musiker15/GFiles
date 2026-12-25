@@ -8,7 +8,7 @@ mod groups;
 
 use crate::actions::{self, Binding};
 use crate::components::arrange::{Arrange, Arranged};
-use crate::components::menus::{MenuEvent, key_text};
+use crate::components::menus::{self, MenuEvent, key_text};
 use crate::explorer::{Drive, KnownId, TabId, UndoWhat};
 use crate::kit::prelude::*;
 use crate::{i18n, t};
@@ -105,6 +105,27 @@ pub enum WorkspaceDo {
     Delete(String),
 }
 
+/// A command of the app's that has no action, as it can come and go ([`super::also`]).
+#[derive(Clone, Debug)]
+pub struct Also {
+    /// Names it among all commands.
+    pub id: String,
+    /// What it is called.
+    pub label: SharedString,
+    /// Its icon.
+    pub icon: IconName,
+    /// What it does: a pick, which the app is handed as one of its menus' rows.
+    pub run: menus::Run,
+}
+
+impl Also {
+    /// It among the others.
+    fn command(&self) -> Command {
+        let run = Run::App(self.run.clone());
+        Command::new(&self.id, self.label.clone(), self.icon, Kind::Action, run)
+    }
+}
+
 /// What choosing a result does. The view carries it out after closing the palette.
 #[derive(Clone, Debug)]
 pub enum Run {
@@ -112,6 +133,8 @@ pub enum Run {
     Navigate(Location),
     /// Open what was typed (a path, "~", "%APPDATA%"…) in the active tab.
     GoTo(String),
+    /// One of the app's own.
+    App(menus::Run),
     /// Run an action, as its key would.
     Action(ActionMaker),
     /// Something with no action.
@@ -371,6 +394,8 @@ pub struct Inputs {
     pub undo: Option<UndoWhat>,
     /// The app's own commands that can do nothing now, by the names of their actions.
     pub not_now: Vec<&'static str>,
+    /// Commands of the app's that change while it runs, each with its id.
+    pub also: Vec<Also>,
     /// Files or folders are on the clipboard: Paste as link is offered.
     pub files_on_clipboard: bool,
     /// How many items the basket holds.
