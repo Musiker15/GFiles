@@ -4,8 +4,9 @@
 /** Where our manifests are in winget-pkgs. */
 export const PLACE = "manifests/m/Musiker15/GFiles";
 
-/** The boxes that can be ticked here, each by a piece of its line. Microsoft's bot ticks the one about the license agreement. */
+/** The boxes that can be ticked here, each by a piece of its line. */
 export const ITEMS = {
+    cla: "Contributor License Agreement",
     alone: "there aren't other open",
     one: "only modifies one (1) manifest",
     validated: "winget validate --manifest",
@@ -16,14 +17,17 @@ export const ITEMS = {
 /**
  * The boxes that are true.
  *
- * `others`: the numbers of the open pull requests for the package, `files` and `schemas`: the paths this one changes and the
+ * `others`: the open pull requests for the package, `files` and `schemas`: the paths this one changes and the
  * ManifestVersion of each manifest in it, `same`: whether these are the manifests that were tried, `validated` and
  * `installed`: what winget made of those.
  */
 export function checked({ number, version, others, files, schemas, same, validated, installed, body }) {
     const wanted = body.split("\n").find((line) => line.includes(ITEMS.schema))?.match(/\[(\d+\.\d+) schema\]/)?.[1];
     const facts = {
-        alone: others.every((other) => other === number),
+        // Signed once with the account that opens them all. Microsoft's own check looks at it too.
+        cla: true,
+        // One for another version changes other manifests.
+        alone: others.every((other) => other.number === number || !other.title.split(/\s+/).includes(version)),
         one: files.length > 0 && files.every((file) => file.startsWith(`${PLACE}/${version}/`)),
         validated: same && validated,
         installed: same && installed,

@@ -13,7 +13,7 @@ const check = (name, fn) => {
     console.log(`  ok  ${name}`);
 };
 
-// The template as wingetcreate 1.28 sends it, after Microsoft's bot ticked the first box and added the last line.
+// The template as wingetcreate 1.28 sends it, after Microsoft's bot added the last line.
 const BODY = `<!-- PR Title Format: "New package: Publisher.Name version X.Y.Z" or "Update: Publisher.Name to X.Y.Z" -->
 
 ## 📖 Description
@@ -22,7 +22,7 @@ const BODY = `<!-- PR Title Format: "New package: Publisher.Name version X.Y.Z" 
 ## ✅ Checklist
 <!-- Place an "x" between the brackets to check an item. e.g: [x] -->
 
-- [x] Signed the [Contributor License Agreement](https://cla.opensource.microsoft.com)
+- [ ] Signed the [Contributor License Agreement](https://cla.opensource.microsoft.com)
 - [ ] Linked to an issue (if applicable)
   <!-- Example: Resolves #328283 -->
   - Resolves #[Issue Number]
@@ -55,6 +55,7 @@ const all = {
 check("ticks what was checked, and leaves the issue nobody has", () => {
     const { body, missing } = fill(BODY, checked(all), "GFiles 0.1.0.");
     assert.equal(ticked(body), 6);
+    assert.match(body, /- \[x\] Signed the \[Contributor License Agreement\]/);
     assert.match(body, /- \[ \] Linked to an issue/);
     assert.deepEqual(missing, []);
 });
@@ -75,8 +76,11 @@ check("changes nothing else, with either line ending", () => {
 check("leaves a box empty that isn't true", () => {
     const without = (change) => Object.keys(ITEMS).filter((item) => !checked({ ...all, ...change }).includes(item));
     assert.deepEqual(without({}), []);
-    assert.deepEqual(without({ others: [7, 9] }), ["alone"]);
-    assert.deepEqual(without({ others: [7] }), []);
+    const open = (number, version) => ({ number, title: `New package: Musiker15.GFiles version ${version}` });
+    assert.deepEqual(without({ others: [open(7, "0.1.0"), open(9, "0.1.0")] }), ["alone"]);
+    assert.deepEqual(without({ others: [open(7, "0.1.0")] }), []);
+    // Another version is another manifest.
+    assert.deepEqual(without({ others: [open(7, "0.1.0"), open(9, "0.1.1"), open(10, "0.1.0.1")] }), []);
     assert.deepEqual(without({ files: [...all.files, "manifests/m/Musiker15/Other/1.0.0/Musiker15.Other.yaml"] }), ["one"]);
     assert.deepEqual(without({ files: [] }), ["one"]);
     assert.deepEqual(without({ validated: false }), ["validated", "schema"]);
