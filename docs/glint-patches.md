@@ -132,9 +132,10 @@ merged, everything on this list has to be carried forward.
 | 122 | glint-core, glint-views, glint | `remote/mod.rs` (`remote_secret`), `tools/download.rs` (`fetch` is public), `tools.rs` (rclone), `installer/tools.nsh`, `fsx/network.rs` (`set_remote_folders`), `thumbs/icon.rs`, `row_facts.rs` | A kept secret can be read by the app that kept it, a file can be downloaded and checked like a tool, and folders on this PC can count as another computer's | Connections to servers and clouds, which may be a folder | no |
 | 123 | glint-views | `components/palette/mod.rs` | The palette is where a full list is in the middle | Everything that opens over the window is in its middle (with G4) | no |
 | 124 | glint-updater | `view.rs` | A notice about an update goes after ten seconds | Those with a button stayed until someone closed them | no |
-| 125 | glint-core, glint-win | `fsx/network.rs` (`set_locked_folders`, `in_locked_folder`), `thumbs/win.rs`, `shell/imp/open.rs`, `gallery/meta.rs`, `marks/ledger.rs`, `media_tools.rs`, `shell/thumbnail_cache.rs` (a thumbnail that isn't kept) | An app says in which folders everything is encrypted on the disk, and nothing about what is there is kept | GFiles' folders with a password | no |
+| 125 | glint-core, glint-win | `fsx/network.rs` (`set_locked_folders`, `in_locked_folder`), `thumbs/win.rs`, `shell/imp/open.rs`, `gallery/meta.rs`, `marks/ledger.rs`, `media_tools.rs`, `shell/thumbnail_cache.rs` (a thumbnail that isn't kept), `archive/copies.rs`, `archive/staging.rs` and `archive/image.rs` (`Failure::Protected`), `postscript.rs` | An app says in which folders everything is encrypted on the disk, and nothing about what is there is kept | GFiles' folders with a password | no |
 | 126 | glint-explorer | `explorer/archive_types.rs` (`Doing::Own`) | An app's own work can have the app's words | The same | no |
 | 127 | glint-views | `notices.rs` | Shows them | The same | no |
+| 128 | glint-explorer, glint-views | `platform/file_dialog.rs`, `address_bar/find.rs` | A folder of patch 125 isn't remembered for a program's file dialogs, and a search in it isn't either | The same | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

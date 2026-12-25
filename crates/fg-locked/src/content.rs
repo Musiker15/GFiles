@@ -113,6 +113,11 @@ impl Content {
         &self.file
     }
 
+    /// Goes on with `file`, the same one opened in another way.
+    pub(crate) fn go_on_with(&mut self, file: File) {
+        self.file = file;
+    }
+
     /// Reads what is there from `at` on into `out`. How many bytes that were.
     ///
     /// # Errors
@@ -264,15 +269,17 @@ impl Content {
     pub(crate) fn set_size(&mut self, size: u64) -> io::Result<()> {
         if size < self.stored {
             let rest = short(size % long(BLOCK));
+            let number = size / long(BLOCK);
+            let mut last = Vec::new();
             if rest > 0 {
-                let number = size / long(BLOCK);
                 let there = short((self.stored - number * long(BLOCK)).min(long(BLOCK)));
-                let mut block = self.load(number, there)?;
-                block.truncate(rest + MORE);
-                self.seal(number, &mut block)?;
-                write_all(&self.file, &block, length_of(number * long(BLOCK)))?;
+                last = self.load(number, there)?;
+                last.truncate(rest + MORE);
+                self.seal(number, &mut last)?;
             }
+            // First what Windows can refuse, such as while a program has the file in its memory: nothing is changed then.
             self.file.set_len(length_of(size))?;
+            write_all(&self.file, &last, length_of(number * long(BLOCK)))?;
             self.stored = size;
         }
         self.size = size;

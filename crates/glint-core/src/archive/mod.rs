@@ -91,6 +91,8 @@ pub enum Failure {
     /// The password given for the archive doesn't open it: the archive as the UI writes it, when it's
     /// its list of entries that didn't open.
     WrongPassword(String),
+    /// It would need a copy on the disk, and the archive is in a folder with a password.
+    Protected,
     /// Compressed with a method Glint doesn't have ("MP3", "Quantum").
     Unsupported(String),
     /// Something else Glint doesn't read, and what.
@@ -153,6 +155,12 @@ impl fmt::Display for Failure {
                 &[],
             ),
             Failure::WrongPassword(_) => said(english!("The password doesn't open it."), &[]),
+            Failure::Protected => said(
+                english!(
+                    "This would put a readable copy on the disk, and the archive is in a folder with a password. Extract it there instead."
+                ),
+                &[],
+            ),
             Failure::Unsupported(method) => said(
                 english!("It's compressed with {method}, which Glint can't read."),
                 &[("method", method)],

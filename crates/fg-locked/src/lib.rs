@@ -18,9 +18,9 @@ mod tree;
 mod winfsp;
 
 pub use drive::Shown;
-pub use key::{Cost, HEADER, change_password, is_locked, recovery_opens};
+pub use key::{Cost, HEADER, change_password, is_header, is_locked, recovery_opens};
 pub use moving::Moved;
-pub use tree::{Made, Tree};
+pub use tree::{Made, Only, Tree};
 
 use std::io;
 use std::path::PathBuf;
@@ -43,6 +43,9 @@ pub enum Error {
     /// The file with the folder's key can't be read.
     #[error("the file with the folder's key is damaged")]
     Damaged,
+    /// There isn't the memory that trying a password takes.
+    #[error("there isn't enough free memory to try the password")]
+    NoMemory,
     /// A newer GFiles made it.
     #[error("a newer version of GFiles made this folder")]
     Newer,

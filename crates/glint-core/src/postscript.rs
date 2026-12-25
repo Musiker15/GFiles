@@ -138,6 +138,10 @@ impl Drawing {
     ///
     /// When stet isn't installed, can't draw it within `limits`, or was stopped.
     pub fn drawn(&self, scale: f64, limits: Limits, wanted: impl Fn() -> bool) -> Result<Pixels, Error> {
+        // stet writes the picture to the disk, where nothing of a folder with a password may be.
+        if crate::fsx::in_locked_folder(&self.path) {
+            return Err(Error::Failed);
+        }
         self.drawn_by(tools::command(TOOL)?, &folder()?, scale, limits, wanted)
     }
 

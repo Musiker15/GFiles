@@ -253,7 +253,12 @@ fn the_original_goes_only_when_someone_says_so_and_nothing_in_it_is_new(cx: &mut
     let letters = rig.root.join("Letters");
     let is_locked = fg_locked::is_locked;
     protect(&mut rig);
+    let new = rig.root.join("Letters (protected)");
+    let open = Tree::open(&new, PASSWORD).expect("it opens");
+    let in_use = || matches!(open.only_here(), Err(fg_locked::Error::InUse));
+    assert!(in_use(), "nobody uses the new one while the question is asked");
     testing::click(&mut rig.visual, "fg-protect-keep");
+    rig.until("others may use it", |_| !in_use());
     assert!(letters.join("one.txt").exists() && !is_locked(&letters));
 
     protect(&mut rig);
@@ -264,6 +269,9 @@ fn the_original_goes_only_when_someone_says_so_and_nothing_in_it_is_new(cx: &mut
     assert!(letters.join("one.txt").exists() && letters.join("two.txt").exists());
 
     protect(&mut rig);
+    // The notice from before lies over the button in this small window.
+    rig.visual.update(WindowExt::clear_notifications);
+    testing::settle_notifications(&mut rig.visual);
     testing::click(&mut rig.visual, "fg-protect-delete");
     rig.until("the locked one has its name", |_| is_locked(&letters));
     assert!(!letters.join("one.txt").exists());
@@ -274,10 +282,8 @@ fn the_original_goes_only_when_someone_says_so_and_nothing_in_it_is_new(cx: &mut
     assert_eq!(fs::read_to_string(out.join("two.txt")).expect("a file"), "two");
 }
 
-#[gpui_kit::test]
-fn without_its_protection_a_folder_is_an_ordinary_one_again(cx: &mut TestAppContext) {
-    let _guard = testing::lock();
-    let mut rig = Rig::new(cx, "undo");
+/// Makes `Safe` with what is in `Letters`, opens it and asks to take its protection away.
+fn undo(rig: &mut Rig) -> PathBuf {
     let safe = rig.root.join("Safe");
     let made = Tree::make(&safe, PASSWORD, locked::cost()).expect("it is made");
     made.tree
@@ -290,6 +296,48 @@ fn without_its_protection_a_folder_is_an_ordinary_one_again(cx: &mut TestAppCont
     rig.visual
         .update(|window, cx| locked::asked(&Ask::Unprotect(safe.clone()), window, cx));
     frame(&mut rig.visual);
+    safe
+}
+
+#[gpui_kit::test]
+fn a_protected_folder_with_something_unreadable_in_it_stays(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "strange");
+    let safe = undo(&mut rig);
+    fs::write(safe.join("files").join("a second copy"), "?").expect("a file");
+    let before = testing::notices(&mut rig.visual);
+    testing::click(&mut rig.visual, "confirm-ok");
+    let plain = rig.root.join("Safe (not protected)");
+    rig.until("it is said", |visual| {
+        plain.join("one.txt").exists() && testing::notices(visual) > before
+    });
+    assert!(
+        !testing::has_id(&mut rig.visual, "fg-protect-delete"),
+        "nobody is asked"
+    );
+    assert!(safe.join(HEADER).exists());
+}
+
+#[gpui_kit::test]
+fn what_changes_before_the_folder_is_locked_keeps_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "changed");
+    let safe = undo(&mut rig);
+    testing::click(&mut rig.visual, "confirm-ok");
+    rig.until_there("fg-protect-delete");
+    // A program saves once more while the question is asked.
+    fs::remove_file(rig.root.join("Safe (not protected)").join("one.txt")).expect("it goes");
+    let before = testing::notices(&mut rig.visual);
+    testing::click(&mut rig.visual, "fg-protect-delete");
+    rig.until("it is said", |visual| testing::notices(visual) > before);
+    assert!(safe.join(HEADER).exists() && !rig.is_open());
+}
+
+#[gpui_kit::test]
+fn without_its_protection_a_folder_is_an_ordinary_one_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "undo");
+    let safe = undo(&mut rig);
     testing::click(&mut rig.visual, "confirm-ok");
     rig.until_there("fg-protect-delete");
     assert!(safe.join(HEADER).exists());

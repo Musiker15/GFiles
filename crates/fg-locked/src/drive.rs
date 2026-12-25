@@ -4,7 +4,7 @@
 
 use crate::Error;
 use crate::content::Content;
-use crate::tree::{Item, Tree, encrypted, facts_of, failed, is, text};
+use crate::tree::{Item, Only, Tree, encrypted, facts_of, failed, is, kept_in_place, text};
 use crate::winfsp::library;
 use crate::winfsp::{DELETES, DIR_INFO, DirInfo, FLAGS, FileInfo, Interface, Library, System, Volume, VolumeInfo};
 use glint_model::paths::into_text;
@@ -16,7 +16,7 @@ use std::os::windows::io::AsRawHandle;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
 use std::ptr::null_mut;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};
 use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, ERROR_DISK_FULL, ERROR_FILE_EXISTS, HANDLE, HLOCAL, LocalFree};
 use windows::Win32::Foundation::{
@@ -42,6 +42,8 @@ const UNIT: u64 = 4096;
 /// A file that is open, once for all who have it open.
 struct Node {
     content: Mutex<Content>,
+    /// Whether the encrypted file is open for writing: not while it is a read-only one.
+    writes: AtomicBool,
     /// How many still have it open.
     users: AtomicUsize,
 }
@@ -70,10 +72,11 @@ unsafe impl Send for List {}
 
 /// A folder that is shown.
 struct Served {
-    tree: Tree,
+    tree: Arc<Tree>,
     library: &'static Library,
-    /// The files that are open, by their number on the disk.
-    nodes: Mutex<HashMap<(u32, u64), Weak<Node>>>,
+    /// The files that are open, by where they are, encrypted. Their numbers on the disk don't do: on some disks and
+    /// servers two files can have the same.
+    nodes: Mutex<HashMap<PathBuf, Weak<Node>>>,
     /// What programs have open, for when the folder is locked meanwhile.
     handles: Mutex<HashMap<usize, Arc<Handle>>>,
     /// Who may open anything in it: this account.
@@ -113,21 +116,51 @@ impl Served {
     ///
     /// When it can't be read.
     fn node(&self, item: &Item) -> io::Result<Arc<Node>> {
-        let content = encrypted(item)?;
-        let facts = facts(&content)?;
-        let number = number(&facts);
-        let mut nodes = self.nodes.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(node) = nodes.get(&number).and_then(Weak::upgrade) {
+        let mut nodes = self.nodes();
+        if let Some(node) = nodes.get(&item.real).and_then(Weak::upgrade) {
+            if !node.writes.load(Ordering::SeqCst)
+                && let (file, true) = encrypted(&item.real)?
+            {
+                // It was read-only when it was opened first.
+                node.content().go_on_with(file);
+                node.writes.store(true, Ordering::SeqCst);
+            }
             node.users.fetch_add(1, Ordering::SeqCst);
             return Ok(node);
         }
+        let (file, writes) = encrypted(&item.real)?;
         let node = Arc::new(Node {
-            content: Mutex::new(self.tree.content_of(content)?),
+            content: Mutex::new(self.tree.content_of(file)?),
+            writes: AtomicBool::new(writes),
             users: AtomicUsize::new(1),
         });
         nodes.retain(|_, node| node.strong_count() > 0);
-        nodes.insert(number, Arc::downgrade(&node));
+        nodes.insert(item.real.clone(), Arc::downgrade(&node));
         Ok(node)
+    }
+
+    fn nodes(&self) -> MutexGuard<'_, HashMap<PathBuf, Weak<Node>>> {
+        self.nodes.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// What was at `old` is at `new` now, and what was there is gone.
+    fn moved(&self, old: &Path, new: &Path) {
+        if old == new {
+            return;
+        }
+        let mut nodes = self.nodes();
+        nodes.remove(new);
+        *nodes = nodes
+            .drain()
+            .map(|(real, node)| (after_move(&real, old, new).unwrap_or(real), node))
+            .collect();
+        drop(nodes);
+        for handle in self.handles().values() {
+            let mut real = handle.real();
+            if let Some(there) = after_move(&real, old, new) {
+                *real = there;
+            }
+        }
     }
 
     /// Opens `item`.
@@ -218,6 +251,16 @@ impl Handle {
     }
 }
 
+/// Where `real` is after what was at `old` moved to `new`. None when that doesn't concern it.
+fn after_move(real: &Path, old: &Path, new: &Path) -> Option<PathBuf> {
+    let rest = real.strip_prefix(old).ok()?;
+    Some(if rest.as_os_str().is_empty() {
+        new.to_path_buf()
+    } else {
+        new.join(rest)
+    })
+}
+
 /// The two halves of a number Windows gives.
 fn long(high: u32, low: u32) -> u64 {
     (u64::from(high) << 32) | u64::from(low)
@@ -235,14 +278,6 @@ fn facts(file: &File) -> io::Result<BY_HANDLE_FILE_INFORMATION> {
     Ok(facts)
 }
 
-/// What tells a file from all others on this PC.
-fn number(facts: &BY_HANDLE_FILE_INFORMATION) -> (u32, u64) {
-    (
-        facts.dwVolumeSerialNumber,
-        long(facts.nFileIndexHigh, facts.nFileIndexLow),
-    )
-}
-
 fn info(facts: &BY_HANDLE_FILE_INFORMATION, size: u64) -> FileInfo {
     let time = |time: windows::Win32::Foundation::FILETIME| long(time.dwHighDateTime, time.dwLowDateTime);
     let written = time(facts.ftLastWriteTime);
@@ -254,7 +289,7 @@ fn info(facts: &BY_HANDLE_FILE_INFORMATION, size: u64) -> FileInfo {
         accessed: time(facts.ftLastAccessTime),
         written,
         changed: written,
-        index: number(facts).1,
+        index: long(facts.nFileIndexHigh, facts.nFileIndexLow),
         ..FileInfo::default()
     }
 }
@@ -475,7 +510,11 @@ extern "C" fn cleanup(system: *mut System, token: *mut c_void, name: *const u16,
             .is_some_and(|node| node.users.fetch_sub(1, Ordering::SeqCst) == 1);
         let done = if flags & DELETES != 0 && !name.is_null() {
             // SAFETY: `WinFsp` gives a text with a zero at its end.
-            served.tree.remove(&served.tree.find(&unsafe { read_name(name) }?)?)
+            let item = served.tree.find(&unsafe { read_name(name) }?)?;
+            served.tree.remove(&item).inspect(|()| {
+                // A new file of this name is another one, even while a program still has this open.
+                served.nodes().remove(&item.real);
+            })
         } else if let Some(node) = handle.node.as_ref().filter(|_| is_last) {
             node.content().finish()
         } else {
@@ -632,7 +671,7 @@ extern "C" fn can_delete(system: *mut System, token: *mut c_void, _name: *const 
 
 extern "C" fn rename(
     system: *mut System,
-    token: *mut c_void,
+    _token: *mut c_void,
     name: *const u16,
     new: *const u16,
     replaces: u8,
@@ -640,8 +679,13 @@ extern "C" fn rename(
     answer(system, |served| {
         // SAFETY: `WinFsp` gives texts with a zero at their ends.
         let (name, new) = unsafe { (read_name(name)?, read_name(new)?) };
-        served.tree.rename(&served.tree.find(&name)?, &new, replaces != 0)?;
-        *served.handle(token)?.real() = served.tree.find(&new)?.real;
+        let old = served.tree.find(&name)?;
+        let there = served.tree.find(&new).ok().map(|there| there.real);
+        served.tree.rename(&old, &new, replaces != 0)?;
+        if let Some(there) = there.filter(|there| *there != old.real) {
+            served.nodes().remove(&there);
+        }
+        served.moved(&old.real, &served.tree.find(&new)?.real);
         Ok(())
     })
 }
@@ -762,7 +806,9 @@ pub struct Shown {
     served: Box<Served>,
     place: PathBuf,
     /// Says to other windows that it is open here.
-    _only: File,
+    _only: Only,
+    /// Keeps the locked folder where it is.
+    _kept: File,
 }
 
 // SAFETY: `WinFsp`'s functions may be called on any thread, and what is behind them has locks.
@@ -782,8 +828,9 @@ impl Shown {
             return Err(Error::PlaceTaken(into_text(place)));
         }
         let only = tree.only_here()?;
+        let kept = kept_in_place(tree.root())?;
         let served = Box::new(Served {
-            tree,
+            tree: Arc::new(tree),
             library,
             nodes: Mutex::default(),
             handles: Mutex::default(),
@@ -833,6 +880,7 @@ impl Shown {
             served,
             place: place.into(),
             _only: only,
+            _kept: kept,
         };
         let place = HSTRING::from(place.as_os_str());
         // SAFETY: the text ends with a zero, and the folder is ready for calls.
@@ -851,7 +899,7 @@ impl Shown {
 
     /// What is in it.
     #[must_use]
-    pub fn tree(&self) -> &Tree {
+    pub fn tree(&self) -> &Arc<Tree> {
         &self.served.tree
     }
 
@@ -906,5 +954,19 @@ fn own_security() -> io::Result<Vec<u8>> {
         let bytes = std::slice::from_raw_parts(made.0.cast::<u8>(), size as usize).to_vec();
         LocalFree(Some(HLOCAL(made.0)));
         Ok(bytes)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_move_takes_along_what_is_in_the_folder_and_nothing_else() {
+        let (old, new) = (Path::new(r"C:\s\files\AB"), Path::new(r"C:\s\files\CD"));
+        let after = |real: &str| after_move(Path::new(real), old, new);
+        assert_eq!(after(r"C:\s\files\AB").as_deref(), Some(new));
+        assert_eq!(after(r"C:\s\files\AB\EF"), Some(PathBuf::from(r"C:\s\files\CD\EF")));
+        assert_eq!(after(r"C:\s\files\ABC"), None);
     }
 }

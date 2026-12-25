@@ -1,7 +1,7 @@
 //! What a locked folder keeps, and what it keeps to itself. The tests with `WinFsp` run in CI, where it is installed.
 
 use crate::content::{BLOCK, Content};
-use crate::key::Key;
+use crate::key::{COPY, HEADER, Key};
 use crate::names::{LONGEST, Names};
 use crate::*;
 use std::fs;
@@ -527,6 +527,141 @@ fn a_change_after_the_copy_is_noticed_on_both_sides() {
     assert_eq!(made.tree.lacks(&plain).expect("read"), None);
     let gone = made.tree.is_missing_in(&plain).expect("read");
     assert!(gone.is_some_and(|path| path.ends_with("Letters")));
+}
+
+#[test]
+fn what_cannot_be_read_is_told_and_counts_as_missing() {
+    let scratch = Scratch::new();
+    let (folder, made) = made(&scratch);
+    let plain = scratch.0.join("Plain");
+    fs::create_dir_all(plain.join("Letters")).expect("a folder");
+    fs::write(plain.join("Letters").join("one.txt"), "one").expect("a file");
+    let go = AtomicBool::new(false);
+    made.tree.take_in(&plain, &|_| {}, &go).expect("it goes in");
+    let letters = made.tree.find("Letters").expect("it is there").real;
+    let one = made.tree.find(r"Letters\one.txt").expect("it is there").real;
+    // A cloud's second copy of a file that two PCs changed.
+    let mut name = one.file_name().expect("a name").to_os_string();
+    name.push(" (conflicted copy)");
+    let strange = letters.join(name);
+    fs::copy(&one, &strange).expect("a second copy");
+
+    let out = scratch.0.join("Out");
+    fs::create_dir(&out).expect("a folder");
+    let moved = made.tree.take_out(&out, &|_| {}, &go).expect("it comes out");
+    assert_eq!((moved.files, moved.left_out.len()), (1, 1));
+    assert!(moved.left_out[0].ends_with("(conflicted copy)"));
+    let missing = |out: &Path| made.tree.is_missing_in(out).expect("read");
+    assert!(missing(&out).is_some_and(|path| path.ends_with("(conflicted copy)")));
+
+    fs::remove_file(&strange).expect("it goes");
+    assert_eq!(missing(&out), None);
+    // Someone put a file beside what is encrypted.
+    fs::write(folder.join("mine.txt"), "mine").expect("a file");
+    assert!(missing(&out).is_some_and(|path| path.ends_with("mine.txt")));
+}
+
+#[test]
+fn what_a_program_still_writes_counts_as_changed() {
+    use std::io::Write;
+    let scratch = Scratch::new();
+    let (_, made) = made(&scratch);
+    let plain = scratch.0.join("Plain");
+    fs::create_dir(&plain).expect("a folder");
+    let mut open = fs::File::create(plain.join("log.txt")).expect("a file");
+    open.write_all(b"one").expect("written");
+    let go = AtomicBool::new(false);
+    made.tree.take_in(&plain, &|_| {}, &go).expect("it goes in");
+    assert_eq!(made.tree.lacks(&plain).expect("read"), None);
+    // The folder's own list has the old size until the file is closed.
+    open.write_all(b" and two").expect("written");
+    assert!(made.tree.lacks(&plain).expect("read").is_some());
+}
+
+#[test]
+fn a_file_with_more_beside_its_content_is_told() {
+    let scratch = Scratch::new();
+    let (_, made) = made(&scratch);
+    let plain = scratch.0.join("Plain");
+    fs::create_dir(&plain).expect("a folder");
+    for (name, stream) in [("a.txt", "more"), ("b.txt", "Zone.Identifier")] {
+        fs::write(plain.join(name), "text").expect("a file");
+        fs::write(plain.join(format!("{name}:{stream}")), "more").expect("a stream");
+    }
+    let moved = made.tree.take_in(&plain, &|_| {}, &AtomicBool::new(false));
+    let moved = moved.expect("it goes in");
+    assert_eq!(moved.streams.len(), 1, "{:?}", moved.streams);
+    assert!(moved.streams[0].ends_with("a.txt"));
+}
+
+#[test]
+fn a_password_that_could_not_be_changed_stays_the_old_one() {
+    let scratch = Scratch::new();
+    let (folder, _) = made(&scratch);
+    // Nothing can be written over a folder.
+    fs::remove_file(folder.join(COPY)).expect("it goes");
+    fs::create_dir(folder.join(COPY)).expect("a folder");
+    assert!(change_password(&folder, "correct horse", "battery staple", FAST).is_err());
+    assert!(Tree::open(&folder, "correct horse").is_ok());
+    assert!(matches!(
+        Tree::open(&folder, "battery staple"),
+        Err(Error::WrongPassword)
+    ));
+}
+
+#[test]
+fn the_copy_of_the_key_is_made_right_when_the_folder_opens() {
+    let scratch = Scratch::new();
+    let (folder, _) = made(&scratch);
+    let (file, copy) = (folder.join(HEADER), folder.join(COPY));
+    let old = fs::read(&file).expect("the key");
+    change_password(&folder, "correct horse", "battery staple", FAST).expect("it changes");
+    let new = fs::read(&file).expect("the key");
+    // As if the PC had stopped between the two.
+    fs::write(&copy, &old).expect("the old one");
+    assert!(Tree::open(&folder, "battery staple").is_ok());
+    assert!(
+        fs::read(&copy).expect("the copy") == new,
+        "the old password opens nothing"
+    );
+
+    fs::write(&file, "{").expect("a broken one");
+    assert!(Tree::open(&folder, "battery staple").is_ok());
+    assert!(fs::read(&file).expect("the key") == new, "it is whole again");
+}
+
+#[test]
+#[ignore = "needs WinFsp, which CI has"]
+fn a_file_that_is_moved_while_it_is_open_stays_its_own() {
+    use std::io::{Read, Seek, Write};
+    use std::os::windows::fs::OpenOptionsExt;
+    let scratch = Scratch::new();
+    let (folder, made) = made(&scratch);
+    let place = scratch.0.join("Shown");
+    let shown = Shown::start(made.tree, "Safe", &place).expect("it is shown");
+    // Others may move it meanwhile.
+    let mut how = fs::File::options();
+    how.read(true).write(true).create(true).truncate(false).share_mode(7);
+    let mut first = how.open(place.join("one.txt")).expect("a file");
+    first.write_all(b"first").expect("written");
+    fs::rename(place.join("one.txt"), place.join("two.txt")).expect("it moves");
+    let mut second = how.open(place.join("one.txt")).expect("another file");
+    second.write_all(b"second one").expect("written");
+    first.write_all(b", moved").expect("written");
+    first.rewind().expect("to the beginning");
+    let mut text = String::new();
+    first.read_to_string(&mut text).expect("read");
+    assert_eq!(text, "first, moved");
+    drop((first, second));
+    assert_eq!(fs::read_to_string(place.join("two.txt")).expect("read"), "first, moved");
+    assert_eq!(fs::read_to_string(place.join("one.txt")).expect("read"), "second one");
+
+    assert!(
+        fs::rename(&folder, scratch.0.join("Elsewhere")).is_err(),
+        "nobody moves the locked folder while it is open"
+    );
+    drop(shown);
+    assert!(fs::rename(&folder, scratch.0.join("Elsewhere")).is_ok());
 }
 
 #[test]

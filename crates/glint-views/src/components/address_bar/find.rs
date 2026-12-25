@@ -214,9 +214,11 @@ impl AddressBar {
         let filter = self.search.read(cx).value().to_string();
         let query = as_meant(&filter, cx);
         // Kept among the recent searches the empty box offers (when Settings keep them).
-        if !filter.trim().is_empty() {
+        let folder = self.explorer.read(cx).current_location().clone();
+        // Nothing about a folder with a password is kept.
+        if !filter.trim().is_empty() && !glint_core::fsx::in_locked_folder(&folder.to_path_buf()) {
             // As it was typed: that is how its writer knows it.
-            let (query, folder) = (filter, self.explorer.read(cx).current_location().clone());
+            let query = filter;
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));

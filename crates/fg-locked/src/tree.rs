@@ -59,6 +59,24 @@ impl Item {
     pub(crate) const fn is_folder(&self) -> bool {
         self.attributes & FILE_ATTRIBUTE_DIRECTORY.0 != 0
     }
+
+    /// It as it is now. Windows updates the size and time in a folder's list only once a file is closed.
+    ///
+    /// # Errors
+    ///
+    /// When it isn't there any more.
+    pub(crate) fn now(mut self) -> io::Result<Self> {
+        use std::os::windows::fs::MetadataExt;
+        let facts = fs::symlink_metadata(&self.real)?;
+        if !self.is_folder() {
+            self.size = size_of(facts.file_size());
+        }
+        self.attributes = shown(facts.file_attributes());
+        self.created = facts.creation_time();
+        self.accessed = facts.last_access_time();
+        self.written = facts.last_write_time();
+        Ok(self)
+    }
 }
 
 /// The attributes in `all` that an open folder shows.
@@ -67,6 +85,11 @@ pub(crate) const fn shown(all: u32) -> u32 {
         0 => FILE_ATTRIBUTE_NORMAL.0,
         some => some,
     }
+}
+
+/// Keeps others from showing or deleting a locked folder, for as long as it is there.
+pub struct Only {
+    _file: File,
 }
 
 /// A new locked folder.
@@ -151,7 +174,7 @@ impl Tree {
     /// # Errors
     ///
     /// [`Error::InUse`] when another does.
-    pub(crate) fn only_here(&self) -> Result<File, Error> {
+    pub fn only_here(&self) -> Result<Only, Error> {
         // It says nothing about the folder to whoever sees it.
         let name = HEXLOWER.encode(self.key.derive::<16>("only one", &[]).as_slice());
         OpenOptions::new()
@@ -160,6 +183,7 @@ impl Tree {
             .share_mode(0)
             .custom_flags(FILE_FLAG_DELETE_ON_CLOSE.0)
             .open(std::env::temp_dir().join(format!("gfiles-open-{name}")))
+            .map(|file| Only { _file: file })
             .map_err(|error| {
                 if is(&error, ERROR_SHARING_VIOLATION) {
                     Error::InUse
@@ -252,7 +276,7 @@ impl Tree {
     /// When the folder can't be read.
     fn find_in(&self, folder: &Path, name: &str) -> io::Result<Option<Item>> {
         let small = name.to_lowercase();
-        let all = self.look(folder, &format!("{}*", self.names.finds(name)))?;
+        let all = self.look(folder, &format!("{}*", self.names.finds(name)), &mut Vec::new())?;
         let mut same = all.into_iter().filter(|item| item.name.to_lowercase() == small);
         Ok(same.next())
     }
@@ -263,15 +287,43 @@ impl Tree {
     ///
     /// When the folder can't be read.
     pub(crate) fn list(&self, folder: &Path) -> io::Result<Vec<Item>> {
-        self.look(folder, "*")
+        self.look(folder, "*", &mut Vec::new())
     }
 
-    /// What Windows finds for `pattern` in `folder`, as far as it is ours.
+    /// As [`Self::list`], with the places of what was left out put into `strange`.
+    ///
+    /// # Errors
+    ///
+    /// As there.
+    pub(crate) fn list_all(&self, folder: &Path, strange: &mut Vec<PathBuf>) -> io::Result<Vec<Item>> {
+        self.look(folder, "*", strange)
+    }
+
+    /// What lies in the locked folder beside what GFiles put there, which is lost when the folder is deleted.
     ///
     /// # Errors
     ///
     /// When the folder can't be read.
-    fn look(&self, folder: &Path, pattern: &str) -> io::Result<Vec<Item>> {
+    pub(crate) fn beside(&self) -> io::Result<Vec<PathBuf>> {
+        let Some(around) = self.root.parent() else {
+            return Ok(Vec::new());
+        };
+        let mut all = Vec::new();
+        for entry in fs::read_dir(around)? {
+            let name = entry?.file_name();
+            if ![FILES, key::HEADER, key::COPY].iter().any(|ours| name == *ours) {
+                all.push(around.join(name));
+            }
+        }
+        Ok(all)
+    }
+
+    /// What Windows finds for `pattern` in `folder`, as far as it is ours. The rest goes into `strange`.
+    ///
+    /// # Errors
+    ///
+    /// When the folder can't be read.
+    fn look(&self, folder: &Path, pattern: &str, strange: &mut Vec<PathBuf>) -> io::Result<Vec<Item>> {
         let mut data = WIN32_FIND_DATAW::default();
         let what = HSTRING::from(folder.join(pattern).as_os_str());
         // SAFETY: the text ends with a zero and `data` is what the call fills for this kind of search.
@@ -298,7 +350,10 @@ impl Tree {
         };
         let mut all = Vec::new();
         loop {
-            all.extend(self.item(folder, &data));
+            match self.item(folder, &data) {
+                Some(item) => all.push(item),
+                None => strange.extend(real_name(&data).map(|name| folder.join(name))),
+            }
             // SAFETY: the search is open, and `data` is as above.
             if let Err(error) = unsafe { FindNextFileW(search.0, &raw mut data) } {
                 let error = io::Error::from(error);
@@ -384,7 +439,7 @@ impl Tree {
     ///
     /// When it can't be read.
     pub(crate) fn content(&self, item: &Item) -> io::Result<Content> {
-        self.content_of(encrypted(item)?)
+        self.content_of(encrypted(&item.real)?.0)
     }
 
     /// What is in the encrypted `file`.
@@ -439,16 +494,21 @@ impl Tree {
             .seal(name)
             .ok_or_else(|| failed(ERROR_FILENAME_EXCED_RANGE))?;
         let new = self.folder(around)?.join(sealed);
-        fs::rename(&item.real, &new)?;
+        // What is replaced goes in one step with the move. If its name had another case, it gets the new one after that.
+        let first = there.map_or_else(|| new.clone(), |there| there.real);
+        fs::rename(&item.real, &first)?;
         if item.is_folder() {
             self.forget_folders();
         }
-        match there {
-            // Its name had another case, so it is still there beside the new one.
-            Some(there) if there.real != new => fs::remove_file(&there.real),
-            _ => Ok(()),
-        }
+        if first == new { Ok(()) } else { fs::rename(&first, &new) }
     }
+}
+
+/// What `data` calls something. None for the folder itself and the one around it.
+fn real_name(data: &WIN32_FIND_DATAW) -> Option<std::ffi::OsString> {
+    let length = data.cFileName.iter().position(|unit| *unit == 0)?;
+    let name = std::ffi::OsString::from_wide(data.cFileName.get(..length)?);
+    (name != "." && name != "..").then_some(name)
 }
 
 /// A search of Windows' that ends with it.
@@ -473,19 +533,35 @@ fn shared() -> OpenOptions {
     how
 }
 
-/// The encrypted file of `item`, open as for [`Tree::content`].
+/// The encrypted file `real`, open as for [`Tree::content`], and whether it can be written.
 ///
 /// # Errors
 ///
 /// When it can't be read.
-pub(crate) fn encrypted(item: &Item) -> io::Result<File> {
-    match shared().read(true).write(true).open(&item.real) {
+pub(crate) fn encrypted(real: &Path) -> io::Result<(File, bool)> {
+    match shared().read(true).write(true).open(real) {
         // Its attributes can be changed all the same.
-        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => shared()
-            .access_mode(FILE_GENERIC_READ.0 | FILE_WRITE_ATTRIBUTES.0)
-            .open(&item.real),
-        other => other,
+        Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
+            let mut how = shared();
+            how.access_mode(FILE_GENERIC_READ.0 | FILE_WRITE_ATTRIBUTES.0);
+            how.open(real).map(|file| (file, false))
+        }
+        other => other.map(|file| (file, true)),
     }
+}
+
+/// Opens the folder `real` so that nobody can move or delete it meanwhile.
+///
+/// # Errors
+///
+/// When Windows can't.
+pub(crate) fn kept_in_place(real: &Path) -> io::Result<File> {
+    use windows::Win32::Storage::FileSystem::FILE_FLAG_BACKUP_SEMANTICS;
+    let mut how = shared();
+    how.access_mode(FILE_READ_ATTRIBUTES.0 | windows::Win32::Storage::FileSystem::FILE_LIST_DIRECTORY.0)
+        .share_mode(FILE_SHARE_READ.0 | FILE_SHARE_WRITE.0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
+        .open(real)
 }
 
 /// Opens a file or a folder for what is said about it only.
