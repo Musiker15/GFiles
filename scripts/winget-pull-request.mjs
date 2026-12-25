@@ -42,7 +42,7 @@ const theirs = await Promise.all(
     ),
 );
 const search = new URLSearchParams({ q: `repo:microsoft/winget-pkgs is:pr is:open in:title ${ID}` });
-const others = (await github(`search/issues?${search}`)).items.map((item) => item.number);
+const others = (await github(`search/issues?${search}`)).items;
 const items = checked({
     number,
     version,
