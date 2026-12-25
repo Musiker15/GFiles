@@ -8,6 +8,7 @@ pub mod model;
 use crate::choices::{self, Chosen, choices};
 use crate::connections::{self, Connections, State};
 use crate::drops::{self, Held, OPENS_ROW};
+use crate::locked::{self, Locked};
 use crate::pins::{self, Pins};
 use crate::place::{self, Glyph};
 use crate::settings;
@@ -108,6 +109,8 @@ pub enum FilesSidebarEvent {
     OpenAll(SavedSearch),
     /// Something of a connection to a server or a cloud.
     Connection(Ask),
+    /// Something of an open folder with a password.
+    Locked(locked::Ask),
     /// The menu of this place, at this point of the window.
     ContextMenu(Location, Point<Pixels>),
     /// A place was opened: the files want the keyboard.
@@ -240,7 +243,39 @@ fn said_of(picture: Picture) -> Option<SharedString> {
         Picture::Connection { failed: true, .. } => Some(t!("It didn't work")),
         Picture::Connection { on: true, .. } => Some(t!("Connected")),
         Picture::Connection { .. } => Some(t!("Not connected")),
+        Picture::Unlocked => Some(t!("Unlocked")),
         _ => None,
+    }
+}
+
+/// The item of an open folder with a password.
+fn item_of_unlocked(one: &locked::Open) -> Item {
+    Item {
+        name: one.name.clone(),
+        picture: Picture::Unlocked,
+        target: Target::Unlocked {
+            folder: one.folder.clone(),
+            place: one.place.clone(),
+        },
+        opens: true,
+    }
+}
+
+/// The item of a connection to a server or a cloud.
+fn item_of_connection(one: &connections::Shown) -> Item {
+    Item {
+        name: one.name.clone(),
+        picture: Picture::Connection {
+            cloud: one.cloud,
+            on: matches!(one.state, State::On(_)),
+            failed: one.state == State::Failed,
+            busy: one.state == State::Busy,
+        },
+        target: Target::Connection {
+            id: one.id.clone(),
+            place: one.place().cloned(),
+        },
+        opens: one.place().is_some(),
     }
 }
 
@@ -271,6 +306,7 @@ impl FilesSidebar {
             cx.observe_global::<Persistence>(Self::follow_searches),
             // One was connected, or none any more.
             cx.observe_global::<Connections>(|_, cx| cx.notify()),
+            cx.observe_global::<Locked>(|_, cx| cx.notify()),
             // Something was pinned here, or taken out.
             cx.observe_global::<Pins>(Self::read_pinned),
             // Hidden items shown or left out: what is open is read again.
@@ -419,20 +455,7 @@ impl FilesSidebar {
         };
         let connections = |cloud: bool| {
             let all = connections::shown(cx).iter().filter(move |one| one.cloud == cloud);
-            all.map(move |one| Item {
-                name: one.name.clone(),
-                picture: Picture::Connection {
-                    cloud,
-                    on: matches!(one.state, State::On(_)),
-                    failed: one.state == State::Failed,
-                    busy: one.state == State::Busy,
-                },
-                target: Target::Connection {
-                    id: one.id.clone(),
-                    place: one.place().cloned(),
-                },
-                opens: one.place().is_some(),
-            })
+            all.map(item_of_connection)
         };
         // The drive of a connection is there once, as the connection.
         let connected = |path: &Location| {
@@ -489,7 +512,10 @@ impl FilesSidebar {
                     opens: true,
                 })
                 .collect(),
-            drives: drives(|kind| !matches!(kind, DriveKind::Network | DriveKind::Wsl)),
+            drives: drives(|kind| !matches!(kind, DriveKind::Network | DriveKind::Wsl))
+                .into_iter()
+                .chain(locked::open(cx).iter().map(item_of_unlocked))
+                .collect(),
             cloud: self
                 .cloud
                 .iter()
@@ -719,6 +745,7 @@ impl FilesSidebar {
                 self.chosen = Some(key.clone());
                 match &item.target {
                     Target::Place(location)
+                    | Target::Unlocked { place: location, .. }
                     | Target::Connection {
                         place: Some(location), ..
                     } => Self::open_place(location, cx),
@@ -754,7 +781,11 @@ impl FilesSidebar {
                 query: query.clone(),
                 folder: folder.clone(),
             }),
-            Target::Place(_) | Target::Library { .. } | Target::Group(_) | Target::Connection { .. } => None,
+            Target::Place(_)
+            | Target::Library { .. }
+            | Target::Group(_)
+            | Target::Connection { .. }
+            | Target::Unlocked { .. } => None,
         }
     }
 
@@ -928,6 +959,10 @@ impl FilesSidebar {
             Picture::Cloud => icon(IconName::Cloud)
                 .size(PICTURE)
                 .text_color(theme::hsl(206., 90., 52.))
+                .into_any_element(),
+            Picture::Unlocked => icon(IconName::LockOpen)
+                .size(PICTURE)
+                .text_color(theme::hsl(150., 60., 42.))
                 .into_any_element(),
             Picture::Connection { busy: true, .. } => Spinner::new().with_size(PICTURE).into_any_element(),
             Picture::Connection { cloud, on, failed, .. } => icon(match (failed, cloud) {

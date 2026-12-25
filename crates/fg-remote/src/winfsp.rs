@@ -33,11 +33,23 @@ const SHA256: &str = "36ce01f9eedbbe6842b7fb4bedc79d7d4f71983e8aceb6877b46a07b33
 /// Whether it is on this PC.
 #[must_use]
 pub fn is_installed() -> bool {
+    library().is_some()
+}
+
+/// Its library for programs, where its setup put it. None when it isn't on this PC.
+#[must_use]
+pub fn library() -> Option<PathBuf> {
     // Its setup is one for 32 bits.
-    [r"SOFTWARE\WOW6432Node\WinFsp", r"SOFTWARE\WinFsp"].iter().any(|key| {
-        let folder = LOCAL_MACHINE.open(key).and_then(|key| key.get_string("InstallDir"));
-        folder.is_ok_and(|folder| Path::new(&folder).join(r"bin\winfsp-x64.dll").exists())
-    })
+    [r"SOFTWARE\WOW6432Node\WinFsp", r"SOFTWARE\WinFsp"]
+        .iter()
+        .find_map(|key| {
+            let folder = LOCAL_MACHINE
+                .open(key)
+                .and_then(|key| key.get_string("InstallDir"))
+                .ok()?;
+            let library = Path::new(&folder).join(r"bin\winfsp-x64.dll");
+            library.exists().then_some(library)
+        })
 }
 
 /// The folder with Windows' own programs, by Windows itself: a variable of this process could say another.

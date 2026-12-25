@@ -577,6 +577,7 @@ fn doing(what: &Doing) -> SharedString {
         }
         Doing::Converting(Subject::One(name)) => t!("Converting “{name}”", name = name),
         Doing::Converting(Subject::Many(count)) => t!("Converting {what}", what = items(*count)),
+        Doing::Own(words) => words.clone().into(),
         Doing::Mounting(name) => t!("Mounting “{name}”", name = name),
         Doing::CopyingOut(name) => t!("Copying out “{name}”", name = name),
     }

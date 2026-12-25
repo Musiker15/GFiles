@@ -298,13 +298,14 @@ fn entry_name(entry: Optional) -> SharedString {
 }
 
 /// The words by which the menu's rows of the app itself are switched off, as those of [`Optional`] are by its keys.
-pub const OWN_MENU_ENTRIES: [&str; 6] = [
+pub const OWN_MENU_ENTRIES: [&str; 7] = [
     "create-shortcut",
     "folder-with-selection",
     "pin-to-start",
     "flatten",
     "create-stream",
     "convert",
+    "protect",
 ];
 
 /// The entries that the context menus can do without: their words in the settings, and what they are called.
@@ -317,6 +318,7 @@ pub fn menu_entries() -> Vec<(&'static str, SharedString)> {
         t!("Flatten folder"),
         t!("Create alternate data stream"),
         t!("Convert"),
+        t!("Protect with a password"),
     ];
     let glints = Optional::ALL.map(|entry| (entry.key(), entry_name(entry)));
     glints

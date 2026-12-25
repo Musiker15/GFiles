@@ -1,0 +1,36 @@
+[package]
+name = "fg-locked"
+description = "Folders with a password: what is in them is encrypted on the disk, and WinFsp shows it while they are open"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+aes-siv = "0.8"
+argon2 = { version = "0.6", features = ["zeroize"] }
+chacha20poly1305 = { version = "0.11", features = ["zeroize"] }
+data-encoding = "2.11"
+fg-remote = { path = "../fg-remote" }
+glint-core = { path = "../glint-core" }
+glint-model = { path = "../glint-model" }
+glint-win = { path = "../glint-win" }
+hkdf = "0.13"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+thiserror.workspace = true
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_Storage_FileSystem",
+    "Win32_System_LibraryLoader",
+    "Win32_System_SystemServices",
+] }
+zeroize = "1.9"

@@ -33,15 +33,7 @@ You need Windows 10 (1809 or later) or Windows 11, 64-bit.
 needs no administrator rights, and GFiles keeps itself up to date from then on. The setup isn't signed yet, so Windows may
 stop it with "Windows protected your PC". **More info** and then **Run anyway** starts it.
 
-With [Scoop](https://scoop.sh) it is:
-
-```powershell
-scoop bucket add musiker15 https://github.com/Musiker15/scoop-bucket
-scoop install musiker15/gfiles
-```
-
-winget will have it as `Musiker15.GFiles` once Microsoft has accepted the package. If you don't want to install anything,
-take the [portable zip](https://github.com/Musiker15/GFiles/releases/latest/download/GFiles-portable.zip), which
+If you don't want to install anything, take the [portable zip](https://github.com/Musiker15/GFiles/releases/latest/download/GFiles-portable.zip), which
 [keeps its settings in its own folder](docs/portable.md).
 
 `Win+E` and folders stay with File Explorer until you turn them on in GFiles' settings.
@@ -49,6 +41,23 @@ take the [portable zip](https://github.com/Musiker15/GFiles/releases/latest/down
 touched.
 
 To build GFiles yourself, follow [CONTRIBUTING.md](CONTRIBUTING.md#set-up).
+
+### Scoop
+
+With [Scoop](https://scoop.sh) it is:
+
+```powershell
+scoop bucket add musiker15 https://github.com/Musiker15/scoop-bucket
+scoop install musiker15/gfiles
+```
+
+### Winget
+
+winget will have it as `Musiker15.GFiles` once Microsoft has accepted the package.
+
+### Microsoft Store
+
+Microsoft store will have it once Microsoft has accepted the package.
 
 ## Documentation
 
@@ -67,7 +76,7 @@ To build GFiles yourself, follow [CONTRIBUTING.md](CONTRIBUTING.md#set-up).
 | Building, testing and finding your way around the code | [CONTRIBUTING.md](CONTRIBUTING.md), [docs/development.md](docs/development.md) |
 
 What GFiles does is described in [docs/features.md](docs/features.md). Some parts have a page of their own, for example
-[archives](docs/archives.md), [instant search](docs/instant-search.md) and [labels and tags](docs/marks.md).
+[archives](docs/archives.md), [folders with a password](docs/locked-folders.md), [instant search](docs/instant-search.md) and [labels and tags](docs/marks.md).
 
 ## Help and contributing
 

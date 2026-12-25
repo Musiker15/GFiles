@@ -136,6 +136,9 @@ pub(super) fn copy_of(archive: &Arc<Opened>, node: u32, purpose: Purpose) -> Res
         Purpose::Nested => Extraction::Nested,
         Purpose::Thumbnail | Purpose::Preview | Purpose::Open => Extraction::Open,
     };
+    if crate::fsx::in_locked_folder(std::path::Path::new(&*archive.path)) {
+        return Err(Failure::Protected);
+    }
     let folder = extract::new_folder(extraction)?;
     extract::check_space(&folder, total)?;
     let mut dests = HashMap::new();

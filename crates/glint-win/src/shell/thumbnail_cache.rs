@@ -4,7 +4,8 @@ use super::ShellItem;
 use crate::error::{CallError, Named};
 use crate::gdi::{Pixels, read};
 use windows::Win32::UI::Shell::{
-    ISharedBitmap, IThumbnailCache, LocalThumbnailCache, WTS_EXTRACTINPROC, WTS_SCALETOREQUESTEDSIZE, WTSAT_RGB,
+    ISharedBitmap, IThumbnailCache, LocalThumbnailCache, WTS_EXTRACTDONOTCACHE, WTS_EXTRACTINPROC, WTS_FORCEEXTRACTION,
+    WTS_SCALETOREQUESTEDSIZE, WTSAT_RGB,
 };
 use windows::core::create_instance;
 
@@ -25,24 +26,23 @@ impl ThumbnailCache {
     }
 
     /// The thumbnail of `item`, scaled to `size` pixels on its long side: the cache's, or else one the item's
-    /// thumbnail handler makes in this process, which the cache then keeps. `None` when the cache gives no bitmap.
+    /// thumbnail handler makes in this process, which the cache then keeps. Without `keeps` it is made and kept
+    /// nowhere. `None` when the cache gives no bitmap.
     ///
     /// # Errors
     ///
     /// When the item has no thumbnail handler, or the handler fails.
-    pub fn thumbnail(&self, item: &ShellItem, size: u32) -> Result<Option<Thumbnail>, CallError> {
+    pub fn thumbnail(&self, item: &ShellItem, size: u32, keeps: bool) -> Result<Option<Thumbnail>, CallError> {
         let mut shared: Option<ISharedBitmap> = None;
+        let mut flags = WTS_EXTRACTINPROC | WTS_SCALETOREQUESTEDSIZE;
+        if !keeps {
+            flags |= WTS_FORCEEXTRACTION | WTS_EXTRACTDONOTCACHE;
+        }
         // SAFETY: a method of a live object, given a live item and a local to write the bitmap to. The cache's flags
         // and the thumbnail's ID aren't asked for.
         unsafe {
-            self.0.GetThumbnail(
-                item.get(),
-                size,
-                WTS_EXTRACTINPROC | WTS_SCALETOREQUESTEDSIZE,
-                Some(&raw mut shared),
-                None,
-                None,
-            )
+            self.0
+                .GetThumbnail(item.get(), size, flags, Some(&raw mut shared), None, None)
         }
         .named("IThumbnailCache::GetThumbnail")?;
         Ok(shared.map(Thumbnail))
@@ -85,7 +85,7 @@ mod tests {
         let item = ShellItem::from_path(&photo).expect("an item for the wallpaper");
         let cache = ThumbnailCache::new().expect("COM makes the cache");
         let thumbnail = cache
-            .thumbnail(&item, 96)
+            .thumbnail(&item, 96, true)
             .expect("the photo's handler makes a thumbnail")
             .expect("the cache gives its bitmap");
         let pixels = thumbnail.pixels(4096).expect("GDI reads the bitmap");

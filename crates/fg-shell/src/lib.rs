@@ -27,13 +27,16 @@ mod kept;
 mod keys;
 mod launches;
 mod lego;
+mod locked;
 mod look;
 mod menu;
 mod notices;
 mod pairs;
 mod pane;
+mod parts;
 mod properties;
 mod quick;
+mod remembered;
 mod restore_guard;
 mod settings_tab;
 mod shelf;
@@ -42,6 +45,7 @@ mod taskbar;
 mod updates;
 mod win_e;
 mod window;
+mod winfsp;
 
 #[cfg(test)]
 mod tests;
@@ -223,6 +227,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     properties::init(cx);
     drives::init(cx);
     connections::init(cx);
+    locked::init(cx);
     merged::read_with(|file| {
         let library = fg_properties::library_file(file)?;
         let first = library.shows.folders.first()?;

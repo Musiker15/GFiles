@@ -190,6 +190,8 @@ fn follow(cx: &mut App) {
 fn keep(program: &str, said: &Said, cx: &mut App) {
     match said {
         Said::Shown => {}
+        // Nothing about a folder with a password is kept.
+        Said::Answered { folder } if glint_core::fsx::in_locked_folder(&folder.to_path_buf()) => {}
         Said::Answered { folder } => persistence::update_app(cx, |app| app.file_dialogs.used(program, folder)),
         Said::Closes { width, height, preview } => persistence::update_app(cx, |app| {
             app.file_dialogs.size = Some((*width, *height));

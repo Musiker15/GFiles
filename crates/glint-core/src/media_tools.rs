@@ -31,6 +31,9 @@ pub enum Error {
     /// ffprobe found no video or audio stream.
     #[error("{}", said(english!("FFmpeg finds no video or sound in it"), &[]))]
     NothingToPlay,
+    /// The file is in a folder with a password, and the copy would lie on the disk as it is.
+    #[error("{}", said(english!("A copy that plays would leave its protected folder. Open the video in a player."), &[]))]
+    Locked,
     /// `ffprobe.exe` was found but Windows couldn't start it.
     #[error("{}", said(english!("Couldn't start {name}: {error}"), &[("name", "ffprobe"), ("error", &.0.to_string())]))]
     StartFfprobe(io::Error),
@@ -332,6 +335,9 @@ pub async fn media_playable(path: PathBuf, on_progress: Channel<f32>, stop: Arc<
 ///
 /// When `path` can't be read or probed, has nothing to play, or FFmpeg fails or is stopped by `stop`.
 fn playable(path: &Path, stop: &AtomicBool, part: &(dyn Fn(f32) + Sync)) -> Result<String, Error> {
+    if crate::fsx::in_locked_folder(path) {
+        return Err(Error::Locked);
+    }
     let meta = fs::metadata(path)?;
     let info = probe(path)?;
     if info.video.is_empty() && info.audio.is_empty() {

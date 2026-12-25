@@ -11,30 +11,63 @@ use std::io;
 use std::path::Path;
 use std::sync::{PoisonError, RwLock};
 
-/// The folders on this PC in which an app shows what is on another computer, in lower case and without a `\` at the end.
-static SHOWN_IN: RwLock<Vec<String>> = RwLock::new(Vec::new());
+/// The folders on this PC in which an app shows what is on another computer.
+static SHOWN_IN: Folders = Folders::new();
+/// The folders on this PC in which an app shows what is encrypted on the disk.
+static LOCKED: Folders = Folders::new();
+
+/// Some folders, in lower case and without a `\` at the end.
+struct Folders(RwLock<Vec<String>>);
+
+impl Folders {
+    const fn new() -> Self {
+        Self(RwLock::new(Vec::new()))
+    }
+
+    fn set(&self, folders: &[String]) {
+        let folders = folders
+            .iter()
+            .map(|folder| folder.trim_end_matches('\\').to_lowercase());
+        *self.0.write().unwrap_or_else(PoisonError::into_inner) = folders.collect();
+    }
+
+    /// Whether `path` is one of them, or in one.
+    fn have(&self, path: &str) -> bool {
+        let folders = self.0.read().unwrap_or_else(PoisonError::into_inner);
+        if folders.is_empty() {
+            return false;
+        }
+        let path = path.to_lowercase();
+        let is_in = |folder: &String| {
+            let rest = path.strip_prefix(folder.as_str());
+            rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
+        };
+        folders.iter().any(is_in)
+    }
+}
 
 /// Says that what is in `folders` on this PC is really on another computer: an app put it there.
 pub fn set_remote_folders(folders: &[String]) {
-    let folders = folders
-        .iter()
-        .map(|folder| folder.trim_end_matches('\\').to_lowercase());
-    *SHOWN_IN.write().unwrap_or_else(PoisonError::into_inner) = folders.collect();
+    SHOWN_IN.set(folders);
+}
+
+/// Says that what is in `folders` is encrypted on the disk: an app shows it there.
+pub fn set_locked_folders(folders: &[String]) {
+    LOCKED.set(folders);
+}
+
+/// Whether `path` is one of the folders of [`set_locked_folders`], or in one. Nothing about what is there may be kept
+/// on the disk, no name and no picture.
+#[must_use]
+pub fn in_locked_folder(path: &Path) -> bool {
+    path.to_str().is_some_and(|path| LOCKED.have(path))
 }
 
 /// Whether `path` is one of the folders of [`set_remote_folders`], or in one.
 #[must_use]
 pub fn in_remote_folder(path: &str) -> bool {
-    let folders = SHOWN_IN.read().unwrap_or_else(PoisonError::into_inner);
-    if folders.is_empty() {
-        return false;
-    }
-    let path = path.to_lowercase();
-    let is_in = |folder: &String| {
-        let rest = path.strip_prefix(folder.as_str());
-        rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('\\'))
-    };
-    folders.iter().any(is_in)
+    // What is encrypted on the disk is used like that too: it has no Recycle Bin.
+    SHOWN_IN.have(path) || LOCKED.have(path)
 }
 
 /// On a network share or a mapped network drive: that computer decides who may open what.

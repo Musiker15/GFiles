@@ -28,6 +28,21 @@ pub fn count_sending(cx: &mut App, sending: fn(&App) -> bool) {
     cx.set_global(Sending(sending));
 }
 
+/// Says whether programs have files of an open folder with a password open.
+struct InUse(fn(&App) -> bool);
+
+impl Global for InUse {}
+
+/// Counts what `in_use` says as something that closing would harm: it locks the folder.
+pub fn count_open(cx: &mut App, in_use: fn(&App) -> bool) {
+    cx.set_global(InUse(in_use));
+}
+
+/// Whether programs have files of an open folder with a password open.
+fn has_open(cx: &App) -> bool {
+    cx.try_global::<InUse>().is_some_and(|in_use| in_use.0(cx))
+}
+
 /// Whether files are on their way to a server.
 fn sends(cx: &App) -> bool {
     cx.try_global::<Sending>().is_some_and(|sending| sending.0(cx))
@@ -36,7 +51,7 @@ fn sends(cx: &App) -> bool {
 /// Whether something runs that closing would stop.
 #[must_use]
 pub fn working(cx: &App) -> bool {
-    sends(cx) || copies(cx)
+    sends(cx) || copies(cx) || has_open(cx)
 }
 
 /// Whether a copy, a move or a delete runs.
@@ -80,6 +95,10 @@ pub fn may_close_or(window: &mut Window, cx: &mut App, yes: impl Fn(&mut Window,
         t!("Close the window?"),
         if copies(cx) {
             t!("A copy, a move or a delete is still running, and closing the window stops it where it is.")
+        } else if has_open(cx) {
+            t!(
+                "Programs still have files of a folder with a password open. Closing the window locks it, and what isn't saved there is lost."
+            )
         } else {
             t!("Files are still on their way to a server. The rest goes there when GFiles starts again.")
         },

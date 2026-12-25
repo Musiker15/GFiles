@@ -587,7 +587,7 @@ fn remove(id: &str, window: &mut Window, cx: &mut App) {
 }
 
 /// `error` as someone is told it.
-fn words(error: &Error) -> SharedString {
+pub(crate) fn words(error: &Error) -> SharedString {
     match error {
         Error::NoRclone => t!("rclone isn't installed."),
         Error::NoWinFsp => t!("WinFsp isn't installed."),

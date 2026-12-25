@@ -226,7 +226,8 @@ impl ImageSource {
                 None => failed.push((item, Failure::NotFound)),
             }
         }
-        if wanted.len() <= 4 {
+        // Nothing of a folder with a password is put elsewhere, so there each comes on its own, which takes longer.
+        if wanted.len() <= 4 || crate::fsx::in_locked_folder(Path::new(&self.path)) {
             for (item, name) in wanted {
                 match self.stream(item, name, each) {
                     Ok(true) => {}

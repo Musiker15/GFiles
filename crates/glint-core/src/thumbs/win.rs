@@ -82,7 +82,16 @@ pub(crate) fn outcome(path: &Path, size: u32, lookup: bool) -> Outcome {
         };
     }
     let started = Instant::now();
-    let made = if lookup {
+    let made = if crate::fsx::in_locked_folder(path) {
+        // Windows would keep its pictures.
+        if lookup {
+            return Outcome::NotCached;
+        }
+        if !photo_provider(path) {
+            return without_handler(path, size, STG_E_FILENOTFOUND);
+        }
+        made_here(path, size)
+    } else if lookup {
         from_shell(path, size, true)
     } else if photo_provider(path) {
         made_here(path, size)
@@ -199,10 +208,14 @@ pub(crate) fn made_here(path: &Path, size: u32) -> Result<Pixels, Failed> {
         static CACHE: OnceCell<Option<ThumbnailCache>> = const { OnceCell::new() };
     }
     let Some(cache) = CACHE.with(|c| c.get_or_init(|| ThumbnailCache::new().ok()).clone()) else {
+        if crate::fsx::in_locked_folder(path) {
+            return Err(Failed::NoPixels);
+        }
         return from_shell(path, size, false);
     };
     let item = ShellItem::from_path(path)?;
-    let thumbnail = cache.thumbnail(&item, size)?.ok_or(Failed::NoPixels)?;
+    let keeps = !crate::fsx::in_locked_folder(path);
+    let thumbnail = cache.thumbnail(&item, size, keeps)?.ok_or(Failed::NoPixels)?;
     let opaque = thumbnail.opaque();
     finish(thumbnail.pixels(MAX_SIDE), opaque)
 }

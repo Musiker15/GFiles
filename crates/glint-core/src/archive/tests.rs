@@ -414,6 +414,30 @@ fn a_file_for_a_program_to_open_is_a_read_only_copy_that_stays() {
 }
 
 #[test]
+fn nothing_of_an_archive_in_a_folder_with_a_password_is_put_elsewhere() {
+    let dir = scratch("protected");
+    let (zip, other) = (dir.join("safe").join("a.zip"), dir.join("a.zip"));
+    fs::create_dir(dir.join("safe")).unwrap();
+    for zip in [&zip, &other] {
+        write_zip(zip, &[("a.txt", b"A")], zip::CompressionMethod::Stored);
+    }
+    let (inside, outside) = (format!("{}\\a.txt", text(&zip)), format!("{}\\a.txt", text(&other)));
+    fsx::set_locked_folders(&[text(&dir.join("safe"))]);
+    let staged = stage_all(std::slice::from_ref(&inside));
+    let opened = copy(&inside, Purpose::Open);
+    let beside = copy(&outside, Purpose::Open);
+    let eps = dir.join("safe").join("a.eps");
+    fs::write(&eps, "%!PS-Adobe-3.0 EPSF-3.0\n%%BoundingBox: 0 0 40 20\n").unwrap();
+    let drawing = crate::postscript::Drawing::open(&eps).unwrap();
+    let drawn = drawing.fitted(64, crate::postscript::Limits::THUMBNAIL, || true);
+    fsx::set_locked_folders(&[]);
+    assert!(matches!(staged, Err(Failure::Protected)));
+    assert!(matches!(opened, Err(Failure::Protected)));
+    assert!(beside.is_ok(), "{beside:?}");
+    assert!(matches!(drawn, Err(crate::postscript::Error::Failed)));
+}
+
+#[test]
 fn a_copy_for_other_apps_clears_those_of_an_hour_ago_that_are_off_the_clipboard() {
     use glint_win::clipboard::{Clipboard, testing::with_own_clipboard};
     use std::os::windows::fs::OpenOptionsExt;

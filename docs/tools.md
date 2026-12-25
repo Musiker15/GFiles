@@ -24,7 +24,7 @@ ripgrep and fd are the official Windows x64 releases, unmodified, installed next
 | [pandoc](https://pandoc.org/) | **Convert…** for documents: Word, OpenDocument, HTML, Markdown, RTF, EPUB and text. It takes in only the pictures in a document or in its folder, and nothing from the web | its GitHub release, 3.15 |
 | [rclone](https://rclone.org/) | [Connections](remote.md#servers-and-clouds) to SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox. It runs only while something is connected, and its own settings on this PC are left alone | its GitHub release, 1.76.1 |
 
-A connection also takes [WinFsp](https://github.com/winfsp/winfsp) (*WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos*, GPLv3 with an exception for free software), the driver by which Windows shows a program's files as a drive. GFiles downloads its release 2.2 from GitHub, checks it against a pinned SHA-256 and has Windows install it, which asks for an administrator. It is in Windows' list of installed apps, and you remove it there.
+A connection, and a [folder with a password](locked-folders.md), also takes [WinFsp](https://github.com/winfsp/winfsp) (*WinFsp - Windows File System Proxy, Copyright (C) Bill Zissimopoulos*, GPLv3 with an exception for free software), the driver by which Windows shows a program's files as a drive. GFiles downloads its release 2.2 from GitHub, checks it against a pinned SHA-256 and has Windows install it, which asks for an administrator. It is in Windows' list of installed apps, and you remove it there.
 
 **From a script.** `GFiles.exe tools install <id>…` installs tools the same way as Settings → Advanced (the ids are in [`tools.rs`](../crates/glint-core/src/tools.rs)). One that's on the PC already is left as it is.
 
