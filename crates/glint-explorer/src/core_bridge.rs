@@ -147,6 +147,9 @@ fn start_housekeeping(app: &AppHandle) {
     // `glint_core::startup::begin` ran already, before GPUI (glint-ui's `run`).
     if let Ok(data) = app.path().app_local_data_dir() {
         glint_core::crash::install(&data);
+    }
+    // One download is enough for all profiles.
+    if let Ok(data) = app.path().shared_local_data_dir() {
         glint_core::tools::set_dir(data.join("tools"));
     }
     glint_core::remote::init(host::instance_prefix());

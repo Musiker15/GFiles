@@ -144,9 +144,13 @@ pub(crate) fn start(cx: &mut App, in_tray: bool) {
     apply(cx, in_tray, tray::set_tray);
     cx.observe_global::<state::UiState>(move |cx| apply(cx, in_tray, tray::set_tray))
         .detach();
-    follow_start_with_windows(cx, crate::stays(), tray::set_start_with_windows);
+    // The first profile alone says what Windows starts.
+    let decides = crate::stays() && glint_core::profile::id().is_none();
+    follow_start_with_windows(cx, decides, tray::set_start_with_windows);
     quick::init(cx);
-    quick::follow_key(cx, glint_core::portable::is_portable(), tray::set_hotkey);
+    // Of several copies that run at once, one has the key.
+    let shares = glint_core::portable::is_portable() || fg_views::profiles::mine(cx).is_some();
+    quick::follow_key(cx, shares, tray::set_hotkey);
 }
 
 /// What the icon's settings came to when they were last applied.
@@ -235,7 +239,11 @@ fn starts_with_windows(cx: &App) -> bool {
 
 /// Why a copy run from anywhere can't start with Windows: it may be gone by then, or in the place of the installed one.
 fn not_installed() -> StartupError {
-    let why = t!("Only an installed {app} can start with Windows.", app = NAME);
+    let why = if glint_core::profile::id().is_some() {
+        t!("Only the first profile can start with Windows.")
+    } else {
+        t!("Only an installed {app} can start with Windows.", app = NAME)
+    };
     StartupError::Registry(std::io::Error::other(why.to_string()))
 }
 

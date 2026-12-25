@@ -3,7 +3,7 @@
 
 use crate::actions::explorer;
 use crate::window::FilesWindow;
-use crate::{background, settings_tab};
+use crate::{background, profiles, settings_tab};
 use fg_views::settings;
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::LaunchTarget;
@@ -41,7 +41,7 @@ pub(crate) fn hear(cx: &mut App) {
         core_bridge::post_to_ui(background::reveal);
     })
     .detach();
-    launch::hear_win_e();
+    launch::hear_win_e_unless(profiles::opens_elsewhere);
 }
 
 pub(crate) fn heard(event: LaunchEvent, cx: &mut App) {

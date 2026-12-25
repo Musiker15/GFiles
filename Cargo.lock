@@ -2408,6 +2408,7 @@ dependencies = [
  "glint-views",
  "glint-win",
  "gpui-kit",
+ "serde",
  "serde_json",
  "windows-registry 0.101.0",
  "zeroize",

@@ -16,6 +16,7 @@
             "CreatePrivateObjectSecurityEx",
             "CreateServiceW",
             "CredDeleteW",
+            "CredEnumerateW",
             "CredFree",
             "CredReadW",
             "CredWriteW",

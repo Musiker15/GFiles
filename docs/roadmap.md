@@ -18,6 +18,8 @@ As of 24 December 2026. Stages 1 to 4 are done, and 0.1.0 is the first release.
   ([how](remote.md#servers-and-clouds), [check](stage-5c-check.md)).
 - Folders with a password, whose files and names are encrypted (post-quantum-encryption) on the disk
   ([how](locked-folders.md), [check](stage-5d-check.md)).
+- Profiles, each with its own settings, tabs, pinned folders, tags and connections, and a button to switch between them
+  ([how](profiles.md), [check](stage-5e-check.md)).
 - Every column of Files and every property Windows knows, in any order. A list can be sorted and grouped by each of
   them, by day, month or year for dates, with folders first, files first or both mixed
   ([check](stage-3b-check.md)).
@@ -66,7 +68,6 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 
 Neither of the two has these. They come after the first release, each as a part of its own.
 
-- 5e: profiles, each with its own settings, tabs, pinned folders and tags, and a way to switch between them.
 - 5f: extensions that add commands and previews. One is installed from a folder or a zip on the PC, or by the address of
   its GitHub repository, where GFiles finds the extension by itself. Before it is added, GFiles shows what it may do.
 - 5g, optional: tools for PDFs, such as combining, splitting, making smaller and protecting. They would build on the

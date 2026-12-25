@@ -34,6 +34,7 @@ mod notices;
 mod pairs;
 mod pane;
 mod parts;
+mod profiles;
 mod properties;
 mod quick;
 mod remembered;
@@ -150,6 +151,7 @@ pub use again::wait_for_the_last;
 pub use answering::{answers_a_dialog, read_dialog};
 pub use integration::remove_integration;
 pub use look::language_of_start;
+pub use profiles::of_start as profile_of_start;
 pub use quick::starts_with_search;
 pub use win_e::{is_helper, run_helper};
 
@@ -228,6 +230,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     drives::init(cx);
     connections::init(cx);
     locked::init(cx);
+    profiles::init(cx);
     merged::read_with(|file| {
         let library = fg_properties::library_file(file)?;
         let first = library.shows.folders.first()?;
@@ -297,11 +300,14 @@ pub(crate) fn remember(restore: Restore, cx: &mut App) {
     cx.set_global(Restored(restore));
 }
 
+/// What [`choose_for_files`] did once is kept under these.
+const ONCE: [&str; 2] = ["files-choices", "files-choices-2"];
+
 /// Sets what Files sets otherwise than Glint: all of it at the `first` start ever, and once in a profile from before the
 /// app could run on, whose settings for that had no effect. A README over the files and a search from every program are
 /// for those who want them.
 fn choose_for_files(first: bool, cx: &mut App) {
-    let once = persistence::first_notice(cx, "files-choices", "1");
+    let once = persistence::first_notice(cx, ONCE[0], "1");
     if first {
         first_start(cx);
     } else if once {
@@ -313,7 +319,7 @@ fn choose_for_files(first: bool, cx: &mut App) {
         });
     }
     // These did nothing in the versions before.
-    if persistence::first_notice(cx, "files-choices-2", "1") {
+    if persistence::first_notice(cx, ONCE[1], "1") {
         state::update(cx, |settings| {
             settings.folder.show_readme = false;
             // Any other key was chosen by someone.
@@ -485,7 +491,7 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     if let Some(hwnd) = hwnd {
         background::set_main(hwnd);
     }
-    if file_dialog::is_one(cx) || secondary::is_secondary() {
+    if !measured {
         updates::has_a_window();
     }
     if file_dialog::is_one(cx) {

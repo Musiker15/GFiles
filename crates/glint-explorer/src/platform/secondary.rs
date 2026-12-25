@@ -407,6 +407,8 @@ pub fn open_window(
     let spawner = spawner(cx);
     let started = cx.background_spawn(async move {
         let exe = std::env::current_exe()?;
+        let profile = glint_core::profile::own_argument().map(OsString::from);
+        let args = profile.into_iter().chain(args).collect();
         spawner(&Spawn { exe, args })
     });
     window

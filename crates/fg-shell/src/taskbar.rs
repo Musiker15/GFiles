@@ -1,7 +1,7 @@
 //! The button in the taskbar: Back, Forward and Up under its preview, and its list of places (after
 //! `glint-ui/src/startup/jump_list.rs`). How far a copy is, the copy queue draws there itself.
 
-use crate::NAME;
+use crate::{NAME, profiles};
 use glint_explorer::persistence::{self, Persistence};
 use glint_explorer::platform::window_state::{self, LinkSpec, ThumbButton};
 use glint_explorer::{core_bridge, explorer};
@@ -111,9 +111,19 @@ fn places(app: &AppState, now: i64) -> (Vec<String>, Vec<String>) {
     (app.pinned.iter().map(text).collect(), used.collect())
 }
 
-/// Hands the list over, if it is another one than last time.
-fn list(cx: &mut App) {
-    let Some(now) = persistence::app(cx).map(|app| places(app, now_ms())) else {
+/// Hands the list over, if it is another one than last time. All profiles have one button in the taskbar, so with several
+/// there are no folders in it: those of one would show up in the others'.
+pub(crate) fn list(cx: &mut App) {
+    if !cx.has_global::<Listed>() {
+        return;
+    }
+    let Some(now) = persistence::app(cx).map(|app| {
+        if profiles::are_several() {
+            Default::default()
+        } else {
+            places(app, now_ms())
+        }
+    }) else {
         return;
     };
     let listed = cx.global_mut::<Listed>();

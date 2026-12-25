@@ -345,10 +345,10 @@ fn in_winget_packages(packages: &std::path::Path, package: &str, file: &str) -> 
         .find(|p| p.is_file())
 }
 
-/// The command-line arguments without the program path. Invalid Unicode, which Windows allows in paths, becomes
+/// The command-line arguments without the program path and the profile ([`crate::profile`]). Invalid Unicode, which Windows allows in paths, becomes
 /// U+FFFD. `std::env::args` panics on it.
 pub fn args() -> impl Iterator<Item = String> {
-    std::env::args_os().skip(1).map(into_text)
+    crate::profile::arguments().map(into_text)
 }
 
 pub(crate) fn no_window(command: &mut Command) {

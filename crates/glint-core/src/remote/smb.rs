@@ -937,7 +937,7 @@ const FRESH: Duration = Duration::from_secs(60);
 const KNOCK_WAIT: Duration = Duration::from_millis(1200);
 
 fn noted_file() -> Option<std::path::PathBuf> {
-    crate::tools::data_dir().map(|d| d.join("shares.json"))
+    crate::tools::own_data_dir().map(|d| d.join("shares.json"))
 }
 
 /// The servers noted, read from `file` the first time they are needed, to look one up or to note one: a note never

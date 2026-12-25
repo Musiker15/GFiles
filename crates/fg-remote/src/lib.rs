@@ -31,7 +31,13 @@ const LIST: &str = "connections.json";
 /// The folder with everything about connections. None when Windows doesn't say where a program keeps its data.
 #[must_use]
 pub fn folder() -> Option<PathBuf> {
-    Some(PathResolver.app_local_data_dir().ok()?.join("connections"))
+    Some(folder_in(&PathResolver.app_local_data_dir().ok()?))
+}
+
+/// [`folder`] in the local data folder `local`.
+#[must_use]
+pub fn folder_in(local: &Path) -> PathBuf {
+    local.join("connections")
 }
 
 /// The connections there are.

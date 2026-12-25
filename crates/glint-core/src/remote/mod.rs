@@ -146,7 +146,7 @@ pub fn init(app: &str) {
 
 /// Connections' secrets, in Windows Credential Manager as generic credentials `"<app>/remote/<id>"`, or
 /// `"<app> portable-<digest>/remote/<id>"` for a portable copy: its connections are its own, also where another Glint has
-/// one of the same id.
+/// one of the same id. A profile's are its own too.
 pub(crate) mod secrets {
     use super::{SecretError, WindowsError, is_not_found};
     use crate::portable;
@@ -155,10 +155,29 @@ pub(crate) mod secrets {
     /// A connection's credential's name.
     pub(crate) fn target(id: &str) -> String {
         let app = super::APP.get().map_or("Glint", String::as_str);
-        match portable::name() {
-            Some(copy) => format!("{app} {copy}/remote/{id}"),
-            None => format!("{app}/remote/{id}"),
+        let app = crate::profile::own(&match portable::name() {
+            Some(copy) => format!("{app} {copy}"),
+            None => app.to_owned(),
+        });
+        format!("{app}/remote/{id}")
+    }
+
+    /// Deletes the secrets of all connections of the profile `profile`.
+    ///
+    /// # Errors
+    ///
+    /// When Credential Manager can't list or delete them.
+    pub(crate) fn forget(profile: &str) -> Result<(), WindowsError> {
+        let app = super::APP.get().map_or("Glint", String::as_str);
+        let app = match portable::name() {
+            Some(copy) => format!("{app} {copy}"),
+            None => app.to_owned(),
+        };
+        let start = format!("{}/remote/", crate::profile::name_in(&app, Some(profile)));
+        for target in credentials::beginning_with(&start).map_err(WindowsError::from)? {
+            credentials::delete(&target).map_err(WindowsError::from)?;
         }
+        Ok(())
     }
 
     /// Keeps the secret of connection `id` in Credential Manager.

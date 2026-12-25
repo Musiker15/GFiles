@@ -78,7 +78,7 @@ fn state() -> MutexGuard<'static, State> {
 fn with_records<R>(f: impl FnOnce(&mut Records) -> R) -> R {
     let mut st = state();
     if st.records.is_none() {
-        let (records, imported) = match crate::tools::data_dir() {
+        let (records, imported) = match crate::tools::own_data_dir() {
             Some(dir) => meta::load(&dir),
             None => (Records::new(), false),
         };
@@ -92,7 +92,7 @@ fn with_records<R>(f: impl FnOnce(&mut Records) -> R) -> R {
 
 /// The records are written soon (once for a burst of changes), and the old JSON files go after.
 fn save_soon() {
-    meta::schedule_save(crate::tools::data_dir(), || state().records.clone());
+    meta::schedule_save(crate::tools::own_data_dir(), || state().records.clone());
 }
 
 /// The gallery's folders, as the app has them (Pictures, Videos and the ones added in Settings).

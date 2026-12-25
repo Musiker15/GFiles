@@ -10,6 +10,7 @@ use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_win::process::{OpenError, Process};
 use std::ffi::OsStr;
+use std::rc::Rc;
 use std::time::Duration;
 
 /// The option that names the process to wait for. One word: what stands alone after an option is a folder to open.
@@ -53,24 +54,29 @@ pub(crate) fn wait_for(process: u32, patience: Duration) -> bool {
 
 /// Ends the app and starts it again, asked first in `window` while something runs.
 pub(crate) fn start_again(window: &mut Window, cx: &mut App) {
-    if let Some(hwnd) = core_bridge::hwnd_of(window) {
-        compact::save_place(hwnd);
-    }
     end_and(launch, window, cx);
 }
 
 /// [`start_again`], which starts the next one with `launch`. Nothing starts and nothing ends if the question is
 /// cancelled.
-pub(crate) fn end_and(launch: fn() -> std::io::Result<()>, window: &mut Window, cx: &mut App) {
+pub(crate) fn end_and(launch: impl Fn() -> std::io::Result<()> + 'static, window: &mut Window, cx: &mut App) {
+    if let Some(hwnd) = core_bridge::hwnd_of(window) {
+        compact::save_place(hwnd);
+    }
     // What a properties window is writing is written to its end.
-    let leave = move |cx: &mut App| when_saved(cx, move |cx| leave(launch, cx));
-    if closing::may_close_or(window, cx, move |_, cx| leave(cx)) {
+    let launch = Rc::new(launch);
+    let leave = move |cx: &mut App| {
+        let launch = launch.clone();
+        when_saved(cx, move |cx| leave(&*launch, cx));
+    };
+    let later = leave.clone();
+    if closing::may_close_or(window, cx, move |_, cx| later(cx)) {
         leave(cx);
     }
 }
 
 /// Quits once the next one runs. Without it the app stays.
-fn leave(launch: fn() -> std::io::Result<()>, cx: &mut App) {
+fn leave(launch: &dyn Fn() -> std::io::Result<()>, cx: &mut App) {
     match launch() {
         Ok(()) => {
             updates::not_this_time(cx);
@@ -84,6 +90,11 @@ fn leave(launch: fn() -> std::io::Result<()>, cx: &mut App) {
     }
 }
 
+/// The argument with which the next one waits for this process.
+pub(crate) fn after_this() -> String {
+    format!("{AFTER}{}", std::process::id())
+}
+
 /// Starts this program, to wait for this process.
 ///
 /// # Errors
@@ -91,7 +102,8 @@ fn leave(launch: fn() -> std::io::Result<()>, cx: &mut App) {
 /// When Windows doesn't say which program this is, or doesn't start it.
 fn launch() -> std::io::Result<()> {
     std::process::Command::new(std::env::current_exe()?)
-        .arg(format!("{AFTER}{}", std::process::id()))
+        .args(glint_core::profile::own_argument())
+        .arg(after_this())
         .spawn()
         .map(drop)
 }

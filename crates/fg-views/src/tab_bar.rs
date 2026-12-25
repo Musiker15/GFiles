@@ -6,7 +6,7 @@ use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held, OPENS_TAB};
 use crate::sidebar::asks_for_menu;
 use crate::split::fits;
-use crate::{closing, place, settings, tab_menu};
+use crate::{closing, place, profiles, settings, tab_menu};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, Tab, TabId};
 use glint_explorer::persistence;
@@ -45,6 +45,8 @@ const CLOSE_GLYPH: Pixels = px(12.);
 const SEPARATOR_HEIGHT: Pixels = px(16.);
 /// The "+" (`TabBar.xaml:237-256`).
 const PLUS: Pixels = px(30.);
+/// How wide the button with the profile's name gets.
+const NAME_MOST: Pixels = px(140.);
 /// What stays free after the "+" to drag the window by (`TabBar.xaml.cs:433-439`).
 const DRAG_ROOM: Pixels = px(40.);
 /// The line that shows where a dragged tab would go.
@@ -69,6 +71,8 @@ pub struct TabBar {
     lead: Option<AnyView>,
     /// Where that button is.
     actions: Rc<Cell<Bounds<Pixels>>>,
+    /// Where the button with the profile is.
+    profile: Rc<Cell<Bounds<Pixels>>>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -257,6 +261,7 @@ impl TabBar {
             menu: None,
             lead: None,
             actions: Rc::default(),
+            profile: Rc::default(),
             _subscriptions: [
                 cx.observe(&explorer, |_, _, cx| cx.notify()),
                 cx.observe_global::<Chosen>(|_, cx| cx.notify()),
@@ -404,10 +409,11 @@ impl TabBar {
             |this, event, window, cx| {
                 this.menu = None;
                 cx.notify();
-                if let MenuViewEvent::Chose(run) = event
-                    && let Some(pick) = run.picked::<tab_menu::Pick>()
-                {
+                let MenuViewEvent::Chose(run) = event else { return };
+                if let Some(pick) = run.picked::<tab_menu::Pick>() {
                     pick.run(window, cx);
+                } else if let Some(ask) = run.picked::<profiles::Ask>() {
+                    profiles::ask(ask, window, cx);
                 }
             },
         ));
@@ -416,11 +422,6 @@ impl TabBar {
 
     /// Files' button for tab actions, before the tabs.
     fn actions_button(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let place = self.actions.clone();
-        let drawn = place.clone();
-        let probe = canvas(move |bounds, _, _| drawn.set(bounds), |_, (), _, _| {})
-            .absolute()
-            .inset_0();
         let button = Button::new("fg-tab-actions")
             .ghost()
             .w(PLUS)
@@ -428,6 +429,38 @@ impl TabBar {
             .icon(icon(IconName::PanelsTopLeft).size(PICTURE))
             .accessibility_label(t!("Tab actions"))
             .tooltip(t!("Tab actions"));
+        Self::with_rows(button, t!("Tab actions"), &self.actions, tab_menu::of_window, cx)
+    }
+
+    /// The name of this window's profile, `name`, with the menu of all of them.
+    fn profile_button(&self, name: SharedString, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let says = t!("Profile: {name}", name = name);
+        let button = Button::new("fg-profile")
+            .ghost()
+            .h(PLUS)
+            .max_w(NAME_MOST)
+            .px(px(8.))
+            .icon(icon(IconName::User).size(PICTURE))
+            .label(name)
+            .accessibility_label(says.clone())
+            .tooltip(says);
+        Self::with_rows(button, t!("Profiles"), &self.profile, profiles::rows, cx)
+    }
+
+    /// `button`, called `name`, with a menu of `rows` under it, where it is drawn at `place`.
+    fn with_rows(
+        button: Button,
+        name: SharedString,
+        place: &Rc<Cell<Bounds<Pixels>>>,
+        rows: fn(&App) -> Vec<Node>,
+        cx: &mut Context<Self>,
+    ) -> impl IntoElement + use<> {
+        let place = place.clone();
+        let drawn = place.clone();
+        let probe = canvas(move |bounds, _, _| drawn.set(bounds), |_, (), _, _| {})
+            .absolute()
+            .inset_0();
+        let called = name.clone();
         let show = cx.listener(move |this, _, window, cx| {
             let under = place.get();
             let start = if glint_kit::i18n::is_rtl() {
@@ -435,10 +468,10 @@ impl TabBar {
             } else {
                 under.left()
             };
-            let rows = tab_menu::of_window(cx);
-            this.show_menu(rows, t!("Tab actions"), point(start, under.bottom()), window, cx);
+            let rows = rows(cx);
+            this.show_menu(rows, called.clone(), point(start, under.bottom()), window, cx);
         });
-        let button = crate::hop::button(button, t!("Tab actions"), true, show).child(probe);
+        let button = crate::hop::button(button, name, true, show).child(probe);
         // The title bar drags the window; the button is its own.
         div().occlude().flex_none().mr(px(4.)).child(button)
     }
@@ -671,6 +704,7 @@ impl Render for TabBar {
                         this.let_go(event.position, window, cx);
                     }),
                 )
+                .children(profiles::mine(cx).map(|name| self.profile_button(name, cx)))
                 .children(choices(cx).tab_actions.then(|| self.actions_button(cx)))
                 .children(self.menu.as_ref().map(OpenMenu::layer))
                 .child(

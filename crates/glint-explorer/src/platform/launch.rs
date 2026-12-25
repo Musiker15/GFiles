@@ -395,7 +395,7 @@ const FORWARD_PATIENCE: Duration = Duration::from_secs(3);
 /// build run from a target folder neither takes over from nor hands its folders to an installed Glint.
 #[must_use]
 pub fn begin() -> Startup {
-    let args: Vec<OsString> = std::env::args_os().skip(1).collect();
+    let args: Vec<OsString> = glint_core::profile::arguments().collect();
     // A window that answers another program's file dialog. It is read before a second window's command line, which
     // names the main Glint with the same option.
     if let Some(startup) = super::file_dialog::begin(&args) {
@@ -442,8 +442,41 @@ fn secondary_startup(
 
 /// The name this build's instances are known by. A portable copy goes by its folder, so that it runs beside every other
 /// Glint, and a launch reaches the one of its own folder. Debug builds have a name of their own; `GLINT_INSTANCE` gives
-/// one another, so that it runs beside a debug build that is open already, with its own Settings and tray icon.
+/// one another, so that it runs beside a debug build that is open already, with its own Settings and tray icon. A profile
+/// has a name of its own for each of these.
 fn instance_name() -> &'static str {
+    static OF_PROFILE: OnceLock<String> = OnceLock::new();
+    match glint_core::profile::id() {
+        Some(id) => OF_PROFILE.get_or_init(|| in_profile(id)),
+        None => copy_name(),
+    }
+}
+
+/// Whether a copy of this program runs in the profile `id`.
+#[must_use]
+pub fn is_running_as(id: Option<&str>) -> bool {
+    let name = id.map_or_else(|| copy_name().to_owned(), in_profile);
+    NamedMutex::create(&mutex_name(prefix(), &name)).is_ok_and(|mutex| mutex.existed())
+}
+
+/// Has a copy of this program run in the profile `id`, as far as others can tell, until this goes.
+///
+/// # Panics
+///
+/// When Windows gives no such name.
+#[cfg(any(test, feature = "test-support"))]
+#[must_use]
+pub fn pretend_running(id: &str) -> NamedMutex {
+    NamedMutex::create(&mutex_name(prefix(), &in_profile(id))).expect("a name")
+}
+
+/// The name of this copy's instance in the profile `id`.
+fn in_profile(id: &str) -> String {
+    format!("{}.{id}", copy_name())
+}
+
+/// [`instance_name`] without the profile.
+fn copy_name() -> &'static str {
     static NAME: OnceLock<String> = OnceLock::new();
     if let Some(folder) = glint_core::portable::name() {
         folder
@@ -899,6 +932,22 @@ pub fn hear_win_e() {
     };
     // The channel is unbounded, so a send fails only as Glint quits.
     glint_core::win_e::listen(move || unheard(sender.try_send(this_pc()), Unheard::Left));
+}
+
+/// [`hear_win_e`] where another copy may be the one to open it: `elsewhere` does so and says whether it did. It is asked
+/// on a thread of its own, as every key typed waits for the one that has the keys.
+pub fn hear_win_e_unless(elsewhere: fn() -> bool) {
+    let Some(sender) = lock(&INSTANCE).as_ref().map(|endpoint| endpoint.sender.clone()) else {
+        return;
+    };
+    glint_core::win_e::listen(move || {
+        let sender = sender.clone();
+        glint_core::named_thread("glint-win-e-open", move || {
+            if !elsewhere() {
+                unheard(sender.try_send(this_pc()), Unheard::Left);
+            }
+        });
+    });
 }
 
 /// What a launch with `this-pc:` asks for.

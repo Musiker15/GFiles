@@ -15,6 +15,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   or a folder, for every program on the PC. The first connection installs rclone and WinFsp.
 - **Folders with a password**: files and their names are encrypted on the disk. Make a new one or protect a folder you
   have, open it with its password or its recovery key, and lock it in the sidebar. The first one installs WinFsp.
+- **Profiles**, each with its own settings, tabs, pinned folders, tags and connections, for work and home for example. A
+  button beside the tabs switches between them.
 
 ## 0.1.1
 

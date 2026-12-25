@@ -180,6 +180,8 @@ pub fn asking_program(dialog: Hwnd) -> Option<PathBuf> {
 /// When it can't be started.
 fn start(arguments: Vec<OsString>) -> io::Result<Child> {
     Command::new(std::env::current_exe()?)
+        // Its window is one of this profile's.
+        .args(crate::profile::own_argument())
         .args(arguments)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
