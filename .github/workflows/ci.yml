@@ -1,11 +1,12 @@
 name: CI
 
-# Runs on every push to main and on every pull request. A push that changes only docs/, assets/ or the project's pages (README and the like) runs nothing.
+# Runs on every push to main, on every pull request and once a week, so that a new Rust version or a newly known
+# vulnerability shows even when nothing changed. A push that changes only docs/, assets/ or the project's pages (README and the like) runs nothing.
 #
 #   fmt      cargo fmt --check
 #   check     clippy with warnings denied, with and without the tests, and the tests of glint-model, glint-query, glint-num,
 #             glint-win, glint-core and glint-index
-#   ui-tests  the tests of glint-kit, glint-explorer, glint-views, glint-updater and glint-ui, and of the fg-* crates
+#   ui-tests  the tests of every crate that isn't tested in `check` or `servers`, so also of a new one
 #   servers   the tests of fg-remote and fg-locked with real connections and folders: rclone plays the servers, and
 #             WinFsp shows them and the open folders
 #   installer a release build, the check that it imports only what Windows 10 1809 has, the setup program and the portable
@@ -13,7 +14,8 @@ name: CI
 #             same as what the pull request had
 #   docs      cargo doc with warnings denied, for every crate
 #   deny      cargo-deny (advisories, licenses, sources) and the third-party notices
-#   scripts   the tests of the scripts in scripts/ (signing, the Microsoft Store, translations, benchmarks)
+#   scripts   the tests of the scripts in scripts/ (signing, the Microsoft Store, translations, benchmarks), and
+#             actionlint over the workflows, as most of release.yml runs only on the day of a release
 #   msrv      cargo check with the Rust version in Cargo.toml's rust-version
 #
 # release.yml makes no release of a commit until this has passed on it.
@@ -25,6 +27,8 @@ on:
     branches: [main]
     paths-ignore: ["docs/**", "assets/**", "README.md", "CONTRIBUTING.md", "SECURITY.md", "CODE_OF_CONDUCT.md", ".github/ISSUE_TEMPLATE/**", ".github/pull_request_template.md"]
   pull_request:
+  schedule:
+    - cron: "17 4 * * 1"
   workflow_dispatch:
     inputs:
       msrv:
@@ -125,10 +129,11 @@ jobs:
         with:
           workspaces: ". -> target/ui"
 
-      - name: Tests (glint-kit, glint-explorer, glint-views, glint-updater, glint-ui, fg-theme, fg-import, fg-properties, fg-views, fg-shell, fg-app)
+      - name: Tests (all but those of the jobs check and servers)
         run: >-
-          cargo test -p glint-kit -p glint-explorer -p glint-views -p glint-updater -p glint-ui
-          -p fg-theme -p fg-import -p fg-properties -p fg-views -p fg-shell -p fg-app --locked --no-fail-fast
+          cargo test --workspace --locked --no-fail-fast
+          --exclude glint-model --exclude glint-query --exclude glint-num --exclude glint-win --exclude glint-core
+          --exclude glint-index --exclude fg-remote --exclude fg-locked
 
   servers:
     name: servers
@@ -326,6 +331,22 @@ jobs:
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "22"
+
+      # Pinned by the digest of the release.
+      - name: The workflows
+        shell: pwsh
+        env:
+          VERSION: "1.7.12"
+          SHA256: 6e7241b51e6817ea6a047693d8e6fed13b31819c9a0dd6c5a726e1592d22f6e9
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $folder = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\actionlint" -Force
+          $url = "https://github.com/rhysd/actionlint/releases/download/v$env:VERSION/actionlint_$($env:VERSION)_windows_amd64.zip"
+          Invoke-WebRequest $url -OutFile "$folder\actionlint.zip" -MaximumRetryCount 3 -RetryIntervalSec 5
+          $got = (Get-FileHash "$folder\actionlint.zip" -Algorithm SHA256).Hash
+          if ($got -ne $env:SHA256) { throw "actionlint has SHA-256 $got, expected $env:SHA256" }
+          Expand-Archive "$folder\actionlint.zip" $folder
+          & "$folder\actionlint.exe" -color
 
       - name: The update signature
         run: npm run test:signing

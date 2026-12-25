@@ -1,0 +1,45 @@
+# Once a week Dependabot looks for newer versions and opens pull requests with them. Fixes for known vulnerabilities
+# don't wait for that: they come as soon as there is one, also for site/, which isn't listed here because it is Glint's
+# home page and GFiles doesn't publish it.
+version: 2
+
+updates:
+  # Cargo.toml and Cargo.lock. licenses.yml brings THIRD_PARTY_CRATES.md up to date in these pull requests.
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    # A version that was taken over by someone else is mostly found within days.
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    ignore:
+      # In vendor/ with our own patches, so a new version is brought in by hand (docs/gpui/VENDOR.md).
+      - dependency-name: "gpui*"
+    groups:
+      # They only work together, and a new 0.x of them changes functions.
+      windows:
+        patterns: ["windows", "windows-*"]
+      # Everything else that says it breaks nothing, in one pull request. A new major version gets its own.
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  # The actions in the workflows. They are pinned by commit, and Dependabot changes the version in the comment too.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Berlin
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]

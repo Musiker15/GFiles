@@ -1,0 +1,61 @@
+name: CodeQL
+
+# GitHub's code scanning: looks for security problems in the Rust code, the scripts and the workflows. What it finds is
+# under Security -> Code scanning, and in a pull request beside the line it is about.
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "assets/**", "**.md", "locales/**"]
+  pull_request:
+    paths-ignore: ["docs/**", "assets/**", "**.md", "locales/**"]
+  # New rules find old problems.
+  schedule:
+    - cron: "17 4 * * 3"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: actions
+            os: ubuntu-latest
+          - language: javascript-typescript
+            os: ubuntu-latest
+          # On Windows, as most of the code is only there for it.
+          - language: rust
+            os: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Start CodeQL
+        uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          # vendor/ is GPUI, and site/ is Glint's home page.
+          config: |
+            paths-ignore:
+              - vendor
+              - site
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          category: "/language:${{ matrix.language }}"
