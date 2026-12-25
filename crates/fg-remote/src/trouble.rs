@@ -44,6 +44,9 @@ pub enum Error {
     /// There is already something in the folder's place.
     #[error("there is already something at {0}")]
     PlaceTaken(String),
+    /// Another GFiles has it.
+    #[error("another GFiles is using this connection")]
+    InUse,
     /// Somebody stopped it.
     #[error("stopped")]
     Stopped,

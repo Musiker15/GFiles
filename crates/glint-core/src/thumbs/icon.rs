@@ -228,7 +228,8 @@ fn on_this_pc(path: &OsStr) -> io::Result<Option<PathBuf>> {
         return Ok(None);
     };
     let drive = format!(r"{}:\", char::from(*letter));
-    if drive_type(Path::new(&drive)) == DriveType::Remote {
+    let far = path.to_str().is_some_and(crate::fsx::in_remote_folder);
+    if far || drive_type(Path::new(&drive)) == DriveType::Remote {
         return Ok(None);
     }
     let is_here = attributes(&path)? & ELSEWHERE == 0;

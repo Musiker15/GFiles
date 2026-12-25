@@ -2275,6 +2275,7 @@ dependencies = [
  "fg-git",
  "fg-import",
  "fg-properties",
+ "fg-remote",
  "fg-theme",
  "fg-views",
  "glint-core",

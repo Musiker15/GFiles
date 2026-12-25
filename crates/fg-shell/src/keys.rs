@@ -41,6 +41,7 @@ mod commands {
             SplitHorizontally,
             ClosePane,
             WindowsProperties,
+            ConnectToServer,
             FormatDrive,
             CleanUpDrive,
             Redo,
@@ -141,6 +142,7 @@ static SOME: &[glint::Offered] = &[
     (|| Box::new(MoveShelfHere), english!("Shelf: move everything here")),
     (|| Box::new(glint::DualPane), english!("Two panes")),
     // FileSystem/FormatDriveAction.cs, Open/OpenStorageSenseAction.cs
+    (|| Box::new(ConnectToServer), english!("Connect to a server or cloud…")),
     (|| Box::new(FormatDrive), english!("Format the drive…")),
     (|| Box::new(CleanUpDrive), english!("Clean up the drive")),
     // Show/ToggleDotFilesSettingAction.cs, ToggleShowFileExtensionsAction.cs, Global/SetThemeActions

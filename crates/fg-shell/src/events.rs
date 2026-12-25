@@ -2,6 +2,7 @@
 //! it (after `glint-ui/src/workspace/commands/events.rs` and `startup.rs`'s `follow_explorer`).
 
 use crate::actions::explorer;
+use crate::connections;
 use crate::lego;
 use crate::notices as said;
 use crate::settings_tab;
@@ -229,6 +230,7 @@ impl FilesWindow {
         match event {
             FilesSidebarEvent::Search(search) => run_search(search, cx),
             FilesSidebarEvent::OpenAll(search) => self.open_all(search, window, cx),
+            FilesSidebarEvent::Connection(ask) => connections::asked(ask, window, cx),
             FilesSidebarEvent::Opened => self.focus_files(window, cx),
             FilesSidebarEvent::ContextMenu(place, at) => self.place_menu(place, *at, window, cx),
         }

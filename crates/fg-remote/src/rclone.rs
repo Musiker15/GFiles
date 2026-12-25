@@ -8,6 +8,7 @@ use std::collections::VecDeque;
 use std::fs;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpStream};
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -34,6 +35,8 @@ pub(crate) struct Daemon {
     port: u16,
     password: String,
     said: Arc<Mutex<VecDeque<String>>>,
+    /// Open for as long as this runs: two at once would spoil what is kept here of the server's files.
+    _held: fs::File,
 }
 
 impl Drop for Daemon {
@@ -118,6 +121,14 @@ impl Daemon {
     ///
     /// When rclone isn't there, doesn't start, or `key` isn't theirs.
     pub(crate) fn start(folder: &Path, key: &str) -> Result<Self, Error> {
+        fs::create_dir_all(folder)?;
+        let held = fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .share_mode(0)
+            .open(folder.join("in-use"))
+            .map_err(|_| Error::InUse)?;
         let settings = folder.join(SETTINGS);
         if !settings.exists() {
             make_settings(folder, key)?;
@@ -146,6 +157,7 @@ impl Daemon {
             port: 0,
             password,
             said,
+            _held: held,
         };
         match port.recv_timeout(STARTS_IN) {
             Ok(port) => daemon.port = port,

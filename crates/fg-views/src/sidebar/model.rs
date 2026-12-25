@@ -89,6 +89,13 @@ pub enum Target {
     Tag(String),
     /// Opens this pinned group of folders, in the panes of one tab.
     Group(String),
+    /// Opens this connection to a server or a cloud, once it is connected.
+    Connection {
+        /// Which.
+        id: String,
+        /// Where it is while it is connected.
+        place: Option<Location>,
+    },
     /// Runs this search again.
     Search {
         /// What was typed.
@@ -104,6 +111,7 @@ impl Target {
     pub fn place(&self) -> Option<&Location> {
         match self {
             Self::Place(location) | Self::Library { folder: location, .. } => Some(location),
+            Self::Connection { place, .. } => place.as_ref(),
             Self::Label(_) | Self::Tag(_) | Self::Group(_) | Self::Search { .. } => None,
         }
     }
@@ -117,6 +125,7 @@ impl Target {
             Self::Label(name) => format!("{under}/label:{name}"),
             Self::Tag(name) => format!("{under}/tag:{name}"),
             Self::Group(id) => format!("{under}/group:{id}"),
+            Self::Connection { id, .. } => format!("{under}/connection:{id}"),
             Self::Search { query, folder } => format!("{under}/search:{}:{query}", folder.fold_key()),
         }
     }
@@ -129,6 +138,15 @@ pub enum Picture {
     Place(Glyph),
     /// The provider's cloud.
     Cloud,
+    /// A connection to a server or a cloud, by how it stands.
+    Connection {
+        /// To a cloud.
+        cloud: bool,
+        /// Connected.
+        on: bool,
+        /// It didn't work.
+        failed: bool,
+    },
     /// Several panes.
     Group,
     /// A dot in a label's color (`0xRRGGBB`), or a tag's sign without one.

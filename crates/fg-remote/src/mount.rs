@@ -24,6 +24,8 @@ pub struct With {
     pub secrets: Option<Secrets>,
     /// The server may have another key than before.
     pub new_server_key: bool,
+    /// Begins anew, as if it had never been connected. What hasn't gone to the server yet stays.
+    pub fresh: bool,
 }
 
 /// A connection that is there. It goes when this is dropped, and with GFiles.
@@ -87,6 +89,12 @@ pub(crate) fn sign_in(
     stop: &AtomicBool,
 ) -> Result<(Daemon, Option<String>), Error> {
     let own = folder.join(&connection.id);
+    if with.fresh {
+        match fs::remove_file(own.join(crate::rclone::SETTINGS)) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
+            _ => {}
+        }
+    }
     let daemon = Daemon::start(&own, &key(&own, &connection.id)?)?;
     let service = &connection.service;
     let is_new = daemon.settings(stop)?.get("type").is_none();

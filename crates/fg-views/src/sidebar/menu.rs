@@ -2,7 +2,7 @@
 //! is the window's.
 
 use super::model::{Item, Row, Section, Target};
-use super::{FilesSidebar, place_of};
+use super::{Ask, FilesSidebar, place_of};
 use crate::choices::{self, choices};
 use crate::sidebar::FilesSidebarEvent;
 use crate::sources::opens_all;
@@ -37,21 +37,47 @@ enum Wish {
     OpenAll(SavedSearch),
     /// This saved search taken out.
     Forget(Target),
+    /// Something of a connection.
+    Connection(Ask),
+}
+
+/// The row that makes a connection to a server or a cloud.
+fn one_more() -> Node {
+    let name = t!("Connect to a server or cloud…");
+    Entry::pick(name, IconName::PlugZap, Wish::Connection(Ask::Add)).node()
+}
+
+/// The menu of the connection `id`, which is at `place` once it is connected.
+fn of_connection(id: &str, place: Option<&Location>, cx: &App) -> Vec<Node> {
+    let row = |name, sign, ask: fn(String) -> Ask| Entry::pick(name, sign, Wish::Connection(ask(id.into()))).node();
+    let mut rows = Vec::new();
+    if let Some(place) = place {
+        rows.push(Entry::pick(t!("Open"), IconName::FolderOpen, Wish::Open(place.clone())).node());
+        if !choices(cx).menu_left_out.contains(Optional::NewTab.key()) {
+            let tab = Wish::OpenInTab(place.clone());
+            rows.push(Entry::pick(t!("Open in new tab"), IconName::SquarePlus, tab).node());
+        }
+        rows.push(row(t!("Disconnect"), IconName::Unplug, Ask::Disconnect));
+    } else {
+        rows.push(row(t!("Connect"), IconName::PlugZap, Ask::Connect));
+    }
+    rows.push(row(t!("Edit connection…"), IconName::PenLine, Ask::Edit));
+    rows.push(row(t!("Remove connection…"), IconName::Trash, Ask::Remove));
+    rows
 }
 
 /// The menu of the empty part: a check for each section.
 fn all_sections(cx: &App) -> Vec<Node> {
-    Section::SWITCHED
-        .map(|section| {
-            Entry::pick(
-                FilesSidebar::title(section),
-                FilesSidebar::sign(section),
-                Wish::Turn(section),
-            )
-            .checked(!choices(cx).hidden_sections.contains(section.key()))
-            .node()
-        })
-        .into()
+    let sections = Section::SWITCHED.map(|section| {
+        Entry::pick(
+            FilesSidebar::title(section),
+            FilesSidebar::sign(section),
+            Wish::Turn(section),
+        )
+        .checked(!choices(cx).hidden_sections.contains(section.key()))
+        .node()
+    });
+    sections.into_iter().chain([one_more()]).collect()
 }
 
 fn of_library(file: PathBuf, cx: &App) -> Vec<Node> {
@@ -127,6 +153,9 @@ impl FilesSidebar {
                     let back = t!("Usual order of the sections");
                     rows.push(Entry::pick(back, IconName::RotateCcw, Wish::Reorder).node());
                 }
+                if matches!(section, Section::Cloud | Section::Network) {
+                    rows.insert(0, one_more());
+                }
                 (rows, Self::title(*section))
             }
             Some(Row::Item {
@@ -147,6 +176,15 @@ impl FilesSidebar {
                     },
                 ..
             }) => (of_group(id), name.clone().into()),
+            Some(Row::Item {
+                item:
+                    Item {
+                        name,
+                        target: Target::Connection { id, place },
+                        ..
+                    },
+                ..
+            }) => (of_connection(id, place.as_ref(), cx), name.clone().into()),
             Some(Row::Item { item, .. }) if Self::finds(item, cx).is_some() => {
                 let rows = Self::finds(item, cx).map(|search| match &item.target {
                     target @ Target::Search { .. } => of_search(target.clone(), search),
@@ -191,6 +229,7 @@ impl FilesSidebar {
             Some(Wish::Properties(file)) => menus::ask_for_properties(vec![file], window, cx),
             Some(Wish::Show(search)) => cx.emit(FilesSidebarEvent::Search(search)),
             Some(Wish::Forget(target)) => Self::forget(&target, window, cx),
+            Some(Wish::Connection(ask)) => cx.emit(FilesSidebarEvent::Connection(ask)),
             Some(Wish::OpenAll(search)) => cx.emit(FilesSidebarEvent::OpenAll(search)),
             None => {}
         }

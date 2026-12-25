@@ -97,7 +97,7 @@ fn with(password: &str) -> With {
             password: password.into(),
             ..Secrets::default()
         }),
-        new_server_key: false,
+        ..With::default()
     }
 }
 
@@ -164,7 +164,7 @@ fn each_kind_of_server_lets_in_with_the_password_alone() {
             },
             _ => Service::WebDav {
                 url: format!("http://127.0.0.1:{port}"),
-                vendor: Vendor::default(),
+                vendor: Vendor::Other,
                 user,
             },
         };
@@ -180,6 +180,12 @@ fn each_kind_of_server_lets_in_with_the_password_alone() {
         connection.folder = "not there".into();
         let nowhere = sign_in(&scratch, &connection, &With::default());
         assert!(matches!(nowhere, Err(Error::NoFolder)), "{kind}: {nowhere:?}");
+        // Two at once would spoil what is kept of its files.
+        connection.folder = String::new();
+        let first = mount::sign_in(&scratch.0, &connection, &With::default(), &AtomicBool::new(false)).expect(kind);
+        let second = sign_in(&scratch, &connection, &With::default());
+        assert!(matches!(second, Err(Error::InUse)), "{kind}: {second:?}");
+        drop(first);
         // The password is in no file as it is.
         let settings = fs::read_to_string(scratch.0.join(&scratch.1).join("rclone.conf")).expect("the settings");
         assert!(
