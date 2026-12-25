@@ -16,6 +16,7 @@
     "test:store": "node scripts/lib/store-submission.test.mjs",
     "test:i18n": "node scripts/lib/i18n.test.mjs",
     "test:bench": "node scripts/lib/bench-report.test.mjs",
+    "test:coverage": "node scripts/lib/coverage-summary.test.mjs",
     "test:winget": "node scripts/lib/winget-pull-request.test.mjs",
     "site": "npm --prefix site run dev",
     "bench": "node scripts/bench.mjs"

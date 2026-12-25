@@ -360,6 +360,9 @@ jobs:
       - name: The benchmark report
         run: npm run test:bench
 
+      - name: The table of the code coverage
+        run: npm run test:coverage
+
       - name: The pull request to winget
         run: npm run test:winget
 
