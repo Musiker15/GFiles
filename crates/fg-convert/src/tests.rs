@@ -26,7 +26,9 @@ impl Scratch {
 
     fn names(&self) -> Vec<String> {
         let entries = fs::read_dir(&self.0).expect("the folder");
-        let mut names: Vec<String> = entries.map(|entry| into_text(entry.expect("an entry").file_name())).collect();
+        let mut names: Vec<String> = entries
+            .map(|entry| into_text(entry.expect("an entry").file_name()))
+            .collect();
         names.sort();
         names
     }
@@ -53,12 +55,19 @@ fn made(path: &Path, target: Target, options: Options) -> PathBuf {
 }
 
 fn opened(path: &Path) -> DynamicImage {
-    let reader = ImageReader::open(path).expect("it is there").with_guessed_format().expect("it is read");
+    let reader = ImageReader::open(path)
+        .expect("it is there")
+        .with_guessed_format()
+        .expect("it is read");
     reader.decode().expect("it is a picture")
 }
 
 fn near(pixel: Rgba<u8>, wanted: [u8; 3]) -> bool {
-    pixel.0.iter().zip(wanted).all(|(own, wanted)| own.abs_diff(wanted) < 12)
+    pixel
+        .0
+        .iter()
+        .zip(wanted)
+        .all(|(own, wanted)| own.abs_diff(wanted) < 12)
 }
 
 #[test]
@@ -98,17 +107,29 @@ fn a_photo_held_upright_stays_upright_and_is_turned_once() {
 fn what_a_picture_says_of_itself_goes_along_unless_it_is_to_stay_behind() {
     let dir = Scratch::new();
     let photo = dir.put("photo.jpg", jpeg(&two_colors(8, 8), Some(turned())));
-    let says = |facts: bool| {
-        let options = Options {
-            facts,
-            ..Options::default()
-        };
-        let made = made(&photo, Target::Png, options);
-        let mut decoder = ImageReader::open(made).expect("it").into_decoder().expect("a picture");
-        decoder.exif_metadata().expect("it is read").is_some()
+    assert!(says(&photo, Target::Png, true));
+    assert!(!says(&photo, Target::Png, false));
+}
+
+/// Whether the picture made of `photo` says something of itself.
+fn says(photo: &Path, target: Target, facts: bool) -> bool {
+    let options = Options {
+        facts,
+        ..Options::default()
     };
-    assert!(says(true));
-    assert!(!says(false));
+    let made = made(photo, target, options);
+    let mut decoder = ImageReader::open(made).expect("it").into_decoder().expect("a picture");
+    decoder.exif_metadata().expect("it is read").is_some()
+}
+
+#[test]
+#[ignore = "needs FFmpeg"]
+fn a_picture_for_the_web_keeps_what_it_says_of_itself() {
+    use_tools();
+    let dir = Scratch::new();
+    let photo = dir.put("photo.jpg", jpeg(&two_colors(80, 40), Some(turned())));
+    assert!(says(&photo, Target::WebP, true));
+    assert!(!says(&photo, Target::WebP, false));
 }
 
 #[test]
@@ -144,7 +165,11 @@ fn an_icon_has_every_size_up_to_that_of_the_picture() {
     let dir = Scratch::new();
     let photo = dir.put("photo.jpg", jpeg(&two_colors(100, 50), None));
     let icon = fs::read(made(&photo, Target::Ico, Options::default())).expect("it");
-    let sizes: Vec<u8> = icon[6..].chunks(16).take(usize::from(icon[4])).map(|entry| entry[0]).collect();
+    let sizes: Vec<u8> = icon[6..]
+        .chunks(16)
+        .take(usize::from(icon[4]))
+        .map(|entry| entry[0])
+        .collect();
     assert_eq!(sizes, [16, 24, 32, 48, 64]);
 }
 
@@ -199,8 +224,17 @@ fn a_kind_is_known_by_its_ending_and_only_what_goes_together_is_converted_togeth
     assert_eq!(family_of(&["a.exe"]), None);
     assert_eq!(family_of(&[]), None);
     for target in Target::ALL {
-        let fits = [Family::Picture, Family::Sound, Family::Video, Family::Text, Family::Office];
-        assert!(fits.into_iter().any(|family| target.fits(family)), "{target:?} is made of nothing");
+        let fits = [
+            Family::Picture,
+            Family::Sound,
+            Family::Video,
+            Family::Text,
+            Family::Office,
+        ];
+        assert!(
+            fits.into_iter().any(|family| target.fits(family)),
+            "{target:?} is made of nothing"
+        );
     }
 }
 
@@ -234,9 +268,16 @@ fn a_video_becomes_each_other_kind() {
         let made = made(&video, target, options);
         let probe = media_tools::probe(&made).expect("it is read");
         if target.is_sound() {
-            assert!(!probe.audio.is_empty() && probe.video.is_empty(), "{target:?}: {probe:?}");
+            assert!(
+                !probe.audio.is_empty() && probe.video.is_empty(),
+                "{target:?}: {probe:?}"
+            );
         } else {
-            assert_eq!(probe.height, if target == Target::Mkv { 360 } else { 180 }, "{target:?}: {probe:?}");
+            assert_eq!(
+                probe.height,
+                if target == Target::Mkv { 360 } else { 180 },
+                "{target:?}: {probe:?}"
+            );
         }
     }
 }
@@ -276,27 +317,39 @@ fn a_document_becomes_each_other_kind_and_fetches_nothing() {
         made(&letter, target, Options::default());
     }
     let page = fs::read_to_string(dir.0.join("letter.html")).expect("it");
-    assert!(page.contains("Größe") && page.contains("data:image/png;base64,"), "{page}");
+    assert!(
+        page.contains("Größe") && page.contains("data:image/png;base64,"),
+        "{page}"
+    );
     for gone in ["127.0.0.1", "iframe", "win.ini"] {
         assert!(!page.contains(gone), "{gone}: {page}");
     }
     // And back, with the picture that is in it.
     let again = made(&dir.0.join("letter.docx"), Target::Html, Options::default());
     let page = fs::read_to_string(again).expect("it");
-    assert!(page.contains("Größe") && page.contains("data:image/png;base64,"), "{page}");
+    assert!(
+        page.contains("Größe") && page.contains("data:image/png;base64,"),
+        "{page}"
+    );
     // As Markdown its picture is a file of its own, which the text names by where it is.
     let marked = made(&dir.0.join("letter.docx"), Target::Markdown, Options::default());
     let folder = dir.0.join("letter.docx media");
     assert!(folder.is_dir(), "{:?}", dir.names());
     let text = fs::read_to_string(marked).expect("it");
-    assert!(text.contains("letter.docx media/") || text.contains("letter.docx%20media/"), "{text}");
+    assert!(
+        text.contains("letter.docx media/") || text.contains("letter.docx%20media/"),
+        "{text}"
+    );
     // None of these takes another file in, however it asks for it.
     dir.put("secret.txt", "SECRET");
     for (name, text) in [
         ("a.rst", ".. include:: secret.txt\n\nThe end.\n"),
         ("a.org", "#+INCLUDE: \"secret.txt\"\n\nThe end.\n"),
         ("a.tex", "\\input{secret.txt}\n\nThe end.\n"),
-        ("a.html", "<iframe src=\"secret.txt\"></iframe><object data=\"secret.txt\"></object><p>The end."),
+        (
+            "a.html",
+            "<iframe src=\"secret.txt\"></iframe><object data=\"secret.txt\"></object><p>The end.",
+        ),
     ] {
         let page = made(&dir.put(name, text), Target::Html, Options::default());
         let page = fs::read_to_string(page).expect("it");

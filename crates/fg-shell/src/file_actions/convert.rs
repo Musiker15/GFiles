@@ -196,7 +196,9 @@ impl Convert {
                 div()
                     .text_size(theme::size::XS)
                     .text_color(t.muted_foreground)
-                    .child(t!("Office or LibreOffice makes a PDF of these, and neither is installed."))
+                    .child(t!(
+                        "Office or LibreOffice makes a PDF of these, and neither is installed."
+                    ))
                     .into_any_element(),
             ),
         }
@@ -273,7 +275,7 @@ impl Render for Convert {
             .children(quality)
             .children(size)
             .child(place)
-            .children((family == Family::Picture).then(|| {
+            .children((family == Family::Picture && target.keeps_facts()).then(|| {
                 check_box("fg-convert-facts")
                     .label(t!("Keep date, place and camera"))
                     .checked(self.options.facts)
@@ -309,14 +311,7 @@ fn far(progress: &Progress) -> StageProgress {
     }
 }
 
-fn start(
-    files: Vec<PathBuf>,
-    target: Target,
-    options: Options,
-    output: Output,
-    window: &mut Window,
-    cx: &mut App,
-) {
+fn start(files: Vec<PathBuf>, target: Target, options: Options, output: Output, window: &mut Window, cx: &mut App) {
     let subject = match files.as_slice() {
         [one] => Subject::One(into_text(one.file_name().unwrap_or_default())),
         many => Subject::Many(many.len()),
@@ -327,8 +322,8 @@ fn start(
         })
         .map_err(|error| error.to_string())
     };
-    let doing = glint_explorer::explorer::explorer(cx)
-        .update(cx, |e, cx| e.run_work(Doing::Converting(subject), work, cx));
+    let doing =
+        glint_explorer::explorer::explorer(cx).update(cx, |e, cx| e.run_work(Doing::Converting(subject), work, cx));
     window
         .spawn(cx, async move |cx| {
             let Some(done) = doing.await else { return };
@@ -360,10 +355,7 @@ fn tell(report: &Report, target: Target, window: &mut Window, cx: &mut App) {
     }
     if let Some((path, reason)) = report.failed.first() {
         let title = match report.failed.len() {
-            1 => t!(
-                "Couldn't convert “{name}”",
-                name = glint_model::paths::base_name(path)
-            ),
+            1 => t!("Couldn't convert “{name}”", name = glint_model::paths::base_name(path)),
             several => t!("Couldn't convert {files}", files = plural(several, "file")),
         };
         window.push_notification(Notification::error(reason.clone()).title(title), cx);

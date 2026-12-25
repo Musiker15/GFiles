@@ -70,13 +70,11 @@ impl Program {
         let (path, made) = (path.to_path_buf(), made.to_path_buf());
         let (done, answer) = mpsc::channel();
         // On a thread of its own, which a program that hangs can keep.
-        std::thread::Builder::new()
-            .name("office".into())
-            .spawn(move || {
-                glint_win::com::sta();
-                let result = self.write(&path, &made).map_err(|error| error.message());
-                let _ = done.send(result);
-            })?;
+        std::thread::Builder::new().name("office".into()).spawn(move || {
+            glint_win::com::sta();
+            let result = self.write(&path, &made).map_err(|error| error.message());
+            let _ = done.send(result);
+        })?;
         let started = Instant::now();
         loop {
             match answer.recv_timeout(Duration::from_millis(100)) {
@@ -133,7 +131,15 @@ impl Program {
                 let quits = Quits(&app, true);
                 app.set("DisplayAlerts", no())?;
                 // Filename, UpdateLinks, ReadOnly, Format, Password, WriteResPassword, IgnoreReadOnlyRecommended
-                let open = [path, 0.into(), yes(), 5.into(), NO_PASSWORD.into(), NO_PASSWORD.into(), yes()];
+                let open = [
+                    path,
+                    0.into(),
+                    yes(),
+                    5.into(),
+                    NO_PASSWORD.into(),
+                    NO_PASSWORD.into(),
+                    yes(),
+                ];
                 let book = app.object("Workbooks")?.open("Open", &open)?;
                 let written = book.call("ExportAsFixedFormat", &[0.into(), made]);
                 let closed = book.call("Close", &[no()]);
@@ -229,7 +235,9 @@ impl Object {
                     let words = std::mem::ManuallyDrop::into_inner(what.bstrDescription);
                     drop(std::mem::ManuallyDrop::into_inner(what.bstrSource));
                     drop(std::mem::ManuallyDrop::into_inner(what.bstrHelpFile));
-                    let words: String = char::decode_utf16(words.iter().copied()).filter_map(Result::ok).collect();
+                    let words: String = char::decode_utf16(words.iter().copied())
+                        .filter_map(Result::ok)
+                        .collect();
                     let words = words.trim();
                     return Err(if words.is_empty() {
                         error
@@ -251,7 +259,11 @@ impl Object {
     }
 
     fn object(&self, name: &str) -> windows::core::Result<Self> {
-        Ok(Self(IDispatch::try_from(&self.invoke(name, DISPATCH_PROPERTYGET, &[])?)?))
+        Ok(Self(IDispatch::try_from(&self.invoke(
+            name,
+            DISPATCH_PROPERTYGET,
+            &[],
+        )?)?))
     }
 
     fn number(&self, name: &str) -> windows::core::Result<i32> {

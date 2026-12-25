@@ -2206,6 +2206,7 @@ dependencies = [
  "glint-win",
  "image",
  "moxcms",
+ "nom-exif",
  "resvg",
  "serde_json",
  "thiserror 2.0.21",

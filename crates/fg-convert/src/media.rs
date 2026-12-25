@@ -106,7 +106,11 @@ fn arguments(probe: &Probe, target: Target, options: Options, h264: &str) -> Vec
                 // What Apple's players look for.
                 add(&["-tag:v", "hvc1"]);
             }
-            let (kind, encoder) = if target == Target::WebM { ("opus", "libopus") } else { ("aac", "aac") };
+            let (kind, encoder) = if target == Target::WebM {
+                ("opus", "libopus")
+            } else {
+                ("aac", "aac")
+            };
             if probe.audio == kind && quality != Quality::Small {
                 add(&["-c:a", "copy"]);
             } else {
@@ -125,18 +129,36 @@ fn arguments(probe: &Probe, target: Target, options: Options, h264: &str) -> Vec
 fn encoded(add: &mut impl FnMut(&[&str]), target: Target, quality: Quality, h264: &str) {
     match target {
         Target::Hevc => {
-            add(&["-c:v", "libx265", "-crf", by(quality, "30", "26", "21"), "-preset", "fast"]);
+            add(&[
+                "-c:v",
+                "libx265",
+                "-crf",
+                by(quality, "30", "26", "21"),
+                "-preset",
+                "fast",
+            ]);
             add(&["-x265-params", "log-level=error", "-pix_fmt", "yuv420p"]);
         }
         Target::WebM => {
             add(&["-c:v", "libvpx-vp9", "-crf", by(quality, "38", "32", "24"), "-b:v", "0"]);
-            add(&["-row-mt", "1", "-cpu-used", "4", "-deadline", "good", "-pix_fmt", "yuv420p"]);
+            add(&[
+                "-row-mt",
+                "1",
+                "-cpu-used",
+                "4",
+                "-deadline",
+                "good",
+                "-pix_fmt",
+                "yuv420p",
+            ]);
         }
         _ => {
             add(&["-c:v", h264]);
             let level = by(quality, "28", "23", "18");
             match h264.rsplit('_').next().unwrap_or(h264) {
-                "nvenc" => add(&["-rc", "vbr", "-cq", level, "-b:v", "0", "-preset", "p5", "-pix_fmt", "yuv420p"]),
+                "nvenc" => add(&[
+                    "-rc", "vbr", "-cq", level, "-b:v", "0", "-preset", "p5", "-pix_fmt", "yuv420p",
+                ]),
                 "qsv" => add(&["-global_quality", level, "-pix_fmt", "nv12"]),
                 "amf" => add(&["-rc", "cqp", "-qp_i", level, "-qp_p", level, "-pix_fmt", "yuv420p"]),
                 _ => add(&["-crf", level, "-preset", "medium", "-pix_fmt", "yuv420p"]),
@@ -161,7 +183,10 @@ mod tests {
 
     fn said(probe: &Probe, target: Target, options: Options) -> String {
         let args = arguments(probe, target, options, "libx264");
-        args.into_iter().filter_map(|arg| arg.into_string().ok()).collect::<Vec<_>>().join(" ")
+        args.into_iter()
+            .filter_map(|arg| arg.into_string().ok())
+            .collect::<Vec<_>>()
+            .join(" ")
     }
 
     #[test]

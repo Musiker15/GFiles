@@ -8,6 +8,7 @@
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
 mod documents;
+mod facts;
 mod media;
 mod office;
 mod pdf;
@@ -242,10 +243,7 @@ impl Target {
     }
 
     const fn is_picture(self) -> bool {
-        matches!(
-            self,
-            T::Jpeg | T::Png | T::WebP | T::Avif | T::Tiff | T::Bmp | T::Ico
-        )
+        matches!(self, T::Jpeg | T::Png | T::WebP | T::Avif | T::Tiff | T::Bmp | T::Ico)
     }
 
     /// Whether files of `family` can become it.
@@ -281,6 +279,12 @@ impl Target {
             Family::Video => matches!(self, T::Mp4 | T::Hevc | T::WebM | T::Gif),
             _ => false,
         }
+    }
+
+    /// Whether a picture of this kind can say when, where and with what it was taken.
+    #[must_use]
+    pub const fn keeps_facts(self) -> bool {
+        matches!(self, T::Jpeg | T::Png | T::WebP)
     }
 }
 
@@ -324,9 +328,7 @@ pub fn shared_family<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Option<Fa
         shared = match shared {
             None => Some(own),
             Some(before) if before == own => Some(own),
-            Some(Family::Text | Family::Office) if matches!(own, Family::Text | Family::Office) => {
-                Some(Family::Office)
-            }
+            Some(Family::Text | Family::Office) if matches!(own, Family::Text | Family::Office) => Some(Family::Office),
             Some(_) => return None,
         };
     }

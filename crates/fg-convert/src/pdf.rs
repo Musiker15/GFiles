@@ -97,7 +97,9 @@ impl<W: Write> Pdf<W> {
         for object in &self.objects {
             end.push_str(&format!("{object:010} 00000 n \n"));
         }
-        end.push_str(&format!("trailer\n<</Size {size}/Root 1 0 R>>\nstartxref\n{table}\n%%EOF\n"));
+        end.push_str(&format!(
+            "trailer\n<</Size {size}/Root 1 0 R>>\nstartxref\n{table}\n%%EOF\n"
+        ));
         self.put(end.as_bytes())?;
         self.out.flush()
     }

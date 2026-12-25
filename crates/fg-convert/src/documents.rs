@@ -218,13 +218,19 @@ fn pandoc(path: &Path, made: &Path, target: Target, work: &Path, stop: &AtomicBo
         let mut from = read_as(&ext);
         if matches!(&*ext, "txt" | "text") {
             source = between.join("text.html");
-            fs::write(&source, page_of(&glint_core::textenc::decode(&fs::read(path)?, false).text))?;
+            fs::write(
+                &source,
+                page_of(&glint_core::textenc::decode(&fs::read(path)?, false).text),
+            )?;
         }
         if !WITH_PICTURES.contains(&&*ext) {
             // It may name any file, and some of these kinds take others in: that is not for it to say.
             let tree = between.join("tree.json");
             let mut command = pandoc_command()?;
-            command.args(["--sandbox", "-f", from, "-t", "json", "-o"]).arg(&tree).arg(&source);
+            command
+                .args(["--sandbox", "-f", from, "-t", "json", "-o"])
+                .arg(&tree)
+                .arg(&source);
             actions::run_tool(command, "pandoc", stop, |_| {})?;
             (source, from) = (tree, "json");
         }
@@ -235,7 +241,9 @@ fn pandoc(path: &Path, made: &Path, target: Target, work: &Path, stop: &AtomicBo
         if target == Target::Html {
             let looks = between.join("looks.html");
             fs::write(&looks, LOOKS)?;
-            command.args(["--embed-resources", "-V", "document-css=false", "-H"]).arg(looks);
+            command
+                .args(["--embed-resources", "-V", "document-css=false", "-H"])
+                .arg(looks);
         }
         if matches!(target, Target::Html | Target::Epub) {
             // Neither goes without a title.
@@ -305,16 +313,14 @@ fn print(edge: &Path, path: &Path, made: &Path, work: &Path, stop: &AtomicBool) 
     // Edge lets go of its files a moment after it ends. What stays goes with the folder around it.
     let _ = fs::remove_dir_all(&profile);
     done?;
-    if made.is_file() { Ok(()) } else { Err(Error::NoAnswer("Edge")) }
+    if made.is_file() {
+        Ok(())
+    } else {
+        Err(Error::NoAnswer("Edge"))
+    }
 }
 
-fn by_libre_office(
-    program: &Path,
-    path: &Path,
-    made: &Path,
-    work: &Path,
-    stop: &AtomicBool,
-) -> Result<(), Error> {
+fn by_libre_office(program: &Path, path: &Path, made: &Path, work: &Path, stop: &AtomicBool) -> Result<(), Error> {
     // A profile of its own: with that of a LibreOffice that is open, nothing happens at all.
     let profile = work.join("fg-libre");
     let address = into_text(&profile).replace('\\', "/").replace(' ', "%20");

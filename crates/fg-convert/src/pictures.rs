@@ -2,7 +2,7 @@
 //! and written.
 
 use crate::pdf::{Page, Pdf};
-use crate::{Error, Options, Quality, Target, ending};
+use crate::{Error, Options, Quality, Target, ending, facts};
 use glint_core::{actions, tools};
 use image::codecs::ico::{IcoEncoder, IcoFrame};
 use image::codecs::jpeg::JpegEncoder;
@@ -101,7 +101,10 @@ fn read(path: &Path, options: Options) -> Result<Picture, Error> {
         "svg" | "svgz" => drawing(path, options.most)?,
         _ => match decoded(path)? {
             Some(picture) => picture,
-            None => by_windows(path)?,
+            None => Picture {
+                facts: options.facts.then(|| facts::of(path)).flatten(),
+                ..by_windows(path)?
+            },
         },
     };
     if let Some(most) = options.most
@@ -213,7 +216,11 @@ fn drawing(path: &Path, most: Option<u32>) -> Result<Picture, Error> {
         .scale_by(scale)
         .ok_or_else(|| unreadable(&"it has no size"))?;
     let mut pixels = tiny_skia::Pixmap::new(drawn.width(), drawn.height()).ok_or(Error::TooBig)?;
-    resvg::render(&tree, tiny_skia::Transform::from_scale(scale, scale), &mut pixels.as_mut());
+    resvg::render(
+        &tree,
+        tiny_skia::Transform::from_scale(scale, scale),
+        &mut pixels.as_mut(),
+    );
     let rgba = pixels
         .pixels()
         .iter()
@@ -375,7 +382,7 @@ fn icon(pixels: &DynamicImage, out: impl std::io::Write) -> Result<(), Error> {
 
 /// Writes `picture` as WebP or AVIF: FFmpeg makes it of a PNG beside `made`, which goes again.
 fn by_ffmpeg(
-    picture: Picture,
+    mut picture: Picture,
     made: &Path,
     target: Target,
     options: Options,
@@ -383,6 +390,7 @@ fn by_ffmpeg(
 ) -> Result<(), Error> {
     let between = made.with_extension("between.png");
     let mut png = Cursor::new(Vec::new());
+    let said = picture.facts.take();
     let pixels = srgb(picture).pixels;
     let pixels = if pixels.color().has_alpha() {
         DynamicImage::ImageRgba8(pixels.into_rgba8())
@@ -406,11 +414,23 @@ fn by_ffmpeg(
     if target == Target::WebP {
         command.args(["-c:v", "libwebp", "-quality", quality, "-compression_level", "4"]);
     } else {
-        command.args(["-c:v", "libaom-av1", "-still-picture", "1", "-cpu-used", "6", "-crf", quality]);
+        command.args([
+            "-c:v",
+            "libaom-av1",
+            "-still-picture",
+            "1",
+            "-cpu-used",
+            "6",
+            "-crf",
+            quality,
+        ]);
         // An alpha plane is a picture of its own in an AVIF, which FFmpeg makes of a second stream. The colors' own way of
         // being written, RGB, is none that a gray picture can have.
         if pixels.color().has_alpha() {
-            command.args(["-filter_complex", "[0:v]split[c][a];[c]format=yuv444p[c1];[a]alphaextract,setparams=colorspace=bt709:range=pc[a1]"]);
+            command.args([
+                "-filter_complex",
+                "[0:v]split[c][a];[c]format=yuv444p[c1];[a]alphaextract,setparams=colorspace=bt709:range=pc[a1]",
+            ]);
             command.args(["-map", "[c1]", "-map", "[a1]"]);
         } else {
             command.args(["-pix_fmt", "yuv420p"]);
@@ -419,7 +439,14 @@ fn by_ffmpeg(
     command.arg(made);
     let done = actions::run_tool(command, "FFmpeg", stop, |_| {});
     fs::remove_file(&between)?;
-    Ok(done?)
+    done?;
+    if target == Target::WebP
+        && let Some(said) = said
+        && let Some(whole) = facts::in_webp(&fs::read(made)?, &said, pixels.width(), pixels.height())
+    {
+        fs::write(made, whole)?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
