@@ -2,15 +2,13 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
-## Next version
+## 0.2.0
 
 - **A tree as a layout** (`Ctrl+Shift+8`): the arrow before a folder shows what is in it under its row, as deep as you
   like. `→` and `←` open and close folders. It can be the default layout too.
 - **Convert…** in the menu of pictures, songs, videos and documents: photos to JPEG or one PDF, a video to MP4 or its
   sound to MP3, a Word document to PDF, and many more. Everything happens on your PC. For sound, videos and documents
   GFiles installs FFmpeg or pandoc when you first need them.
-- Every dialog, the palette and the properties window open in the middle of the window.
-- The small notices about updates and about taking over tags from Files close by themselves after a few seconds.
 - **Connect to a server or cloud…**: SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox open like a drive
   or a folder, for every program on the PC. The first connection installs rclone and WinFsp.
 - **Folders with a password**: files and their names are encrypted on the disk. Make a new one or protect a folder you
@@ -20,6 +18,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Extensions** add commands to the menus and show more kinds of files in the preview. Install one from a folder, a zip or
   the address of its GitHub repository. GFiles shows what it may do first and holds it to that. How to write one is in
   the [guide](docs/extensions.md).
+- Every dialog, the palette and the properties window open in the middle of the window.
+- The small notices about updates and about taking over tags from Files close by themselves after a few seconds.
 
 ## 0.1.1
 
