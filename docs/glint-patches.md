@@ -139,6 +139,9 @@ merged, everything on this list has to be carried forward.
 | 129 | glint-core | `profile.rs`, `host.rs` (`shared_data_dir`, `shared_local_data_dir`), `portable.rs`, `proc.rs`, `file_dialog.rs`, `tools.rs` (`own_data_dir`), `remote/mod.rs` (`secrets`) | A process can be of a profile, which has its own folder in the app's data folders, its own names among this user's copies and its own passwords | GFiles' profiles. Without one nothing changes | no |
 | 130 | glint-win | `security/credentials.rs` (`beginning_with`) | Lists the credentials whose names begin with a text | Deleting a profile deletes its passwords | no |
 | 131 | glint-explorer, glint-updater | `platform/launch.rs` (`is_running_as`, `hear_win_e_unless`), `platform/secondary.rs`, `core_bridge.rs`, `model.rs`, `files.rs` | Each profile has a main window of its own and starts its second windows in it. The tools and the updates are the same for all | The same | no |
+| 132 | glint-views | `preview/of_the_app.rs`, `preview/choose.rs` (`Body::App`, `built_in`), `probe.rs`, `previewer.rs`, `sources.rs`, `trouble.rs`, `markdown/{trail,pictures}.rs` | An app can show kinds of files itself, as Markdown it makes of them. Glint's own view stays beside it | GFiles' extensions. Without one nothing changes | no |
+| 133 | glint-views | `components/menus/of_the_app.rs` (`ListRows::folder`), `opening.rs`, `mod.rs` | An app's rows also come into the menu of the folder shown | The same | no |
+| 134 | glint-views | `components/palette/mod.rs` (`also`), `commands.rs` (`Also`, `Run::App`), `commands/groups.rs` | The palette asks the app for commands that come and go | The same | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

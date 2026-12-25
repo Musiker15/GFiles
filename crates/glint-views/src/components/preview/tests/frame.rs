@@ -2,8 +2,9 @@
 //! "…" menu, and the details under it.
 
 use super::*;
-use crate::components::preview::quick_look;
+use crate::components::preview::{quick_look, show_for};
 use crate::explorer::{FileOp, MoveItem, Taken};
+use glint_core::doctext::Reading;
 use glint_model::file_types::DataFormat;
 
 #[gpui_kit::test]
@@ -554,4 +555,38 @@ fn an_item_in_the_recycle_bin_is_restored_not_opened(cx: &mut TestAppContext) {
     // A folder there comes with its size, as Windows noted it.
     env.select("old");
     assert!(env.has("121 KB in total"));
+}
+
+#[gpui_kit::test]
+fn an_app_shows_kinds_of_its_own_and_glints_view_stays_beside_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = setup(cx);
+    let show = |env: &mut Env, endings: &[&str]| {
+        let endings = endings.iter().map(|&ending| ending.to_owned()).collect();
+        env.visual.update(|_, cx| {
+            show_for(cx, endings, |entry, _| {
+                let text = format!("# Made of {}", entry.name);
+                Box::pin(async { Ok(Reading { text, more: false }) })
+            });
+        });
+    };
+    show(&mut env, &["json"]);
+    env.select("data.json");
+    assert_eq!(env.body(), Some(Body::App));
+    assert!(env.has("Made of data.json"));
+    env.click("preview-views-1");
+    assert_eq!(env.body(), Some(Body::Tree(DataFormat::Json)));
+    let view = env.visual.update(|_, cx| chosen(cx));
+    view.update(&mut env.visual, |c, cx| {
+        c.view = View::File;
+        cx.notify();
+    });
+    env.settle();
+    assert_eq!(env.body(), Some(Body::App));
+    // What is on screen follows when it is turned off.
+    show(&mut env, &[]);
+    env.settle();
+    assert_eq!(env.body(), Some(Body::Tree(DataFormat::Json)));
+    env.select("notes.txt");
+    assert_eq!(env.body(), Some(Body::Text));
 }

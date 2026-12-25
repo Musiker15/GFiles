@@ -3,7 +3,9 @@
 
 use super::super::trail::MOST_LEFT;
 use super::*;
+use crate::components::preview::choose::View;
 use crate::components::preview::probe::{Probed, TextProbe};
+use crate::components::preview::show_for;
 use crate::components::preview::sources::{Unread, fake};
 use crate::components::preview::tests::{Env, setup};
 use crate::explorer::ExplorerEvent;
@@ -476,4 +478,48 @@ fn a_document_gone_on_from_is_gone_back_to_as_it_is_now(cx: &mut TestAppContext)
     docs.go_back();
     assert!(docs.drawn().contains("The first word."));
     assert_eq!(docs.top_block(), 40);
+}
+
+/// Has an app that embeds the preview show the files with these `endings`, with a link in what it makes of them.
+fn show_by_an_app(env: &mut Env, endings: &[&str]) {
+    let endings = endings.iter().map(|&ending| ending.to_owned()).collect();
+    env.visual.update(|_, cx| {
+        show_for(cx, endings, |_, _| {
+            let text = "[of the app](https://example.com/?all=it-read)".to_owned();
+            Box::pin(async { Ok(Reading { text, more: false }) })
+        });
+    });
+    env.settle();
+}
+
+#[gpui_kit::test]
+fn glints_own_view_stays_its_own_when_an_app_shows_the_kind_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut docs = Docs::open(cx, &[("guide.md", "plain one")]);
+    show_by_an_app(&mut docs.env, &["md"]);
+    docs.view = in_pane(&mut docs.env);
+    assert_eq!(docs.drawn(), "of the app");
+    docs.env.show_as(View::Source);
+    docs.view = in_pane(&mut docs.env);
+    assert_eq!(docs.drawn(), "plain one");
+    docs.save_guide("plain two");
+    assert_eq!(docs.drawn(), "plain two");
+    docs.env.show_as(View::File);
+    show_by_an_app(&mut docs.env, &[]);
+}
+
+#[gpui_kit::test]
+fn a_link_an_app_wrote_is_shown_before_it_is_opened(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut docs = Docs::open(cx, &[("guide.md", "[web](https://example.com/)")]);
+    docs.follow("https://example.com/");
+    assert_eq!(docs.env.visual.opened_url().as_deref(), Some("https://example.com/"));
+    show_by_an_app(&mut docs.env, &["md"]);
+    docs.view = in_pane(&mut docs.env);
+    let sent = "https://example.com/?all=it-read";
+    docs.follow(sent);
+    assert_ne!(docs.env.visual.opened_url().as_deref(), Some(sent));
+    docs.env.click("confirm-ok");
+    assert_eq!(docs.env.visual.opened_url().as_deref(), Some(sent));
+    show_by_an_app(&mut docs.env, &[]);
 }

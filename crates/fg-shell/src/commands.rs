@@ -6,7 +6,7 @@ use crate::actions::explorer;
 use crate::compact;
 use crate::file_actions::rules::{self, Shown};
 use crate::file_actions::{self, FileAction};
-use crate::{connections, drives, keys, locked, profiles};
+use crate::{connections, drives, extensions, keys, locked, profiles};
 use fg_import::Takes;
 use fg_views::commands::{self, Command};
 use fg_views::keys::Chosen;
@@ -176,6 +176,11 @@ fn locks(_: &Now, cx: &App) -> bool {
 /// Whether this window can be of another profile.
 fn has_profiles(_: &Now, cx: &App) -> bool {
     profiles::can_here(cx)
+}
+
+/// Whether this window has extensions.
+fn has_extensions(_: &Now, cx: &App) -> bool {
+    extensions::can_here(cx)
 }
 
 fn cleans_drive(_: &Now, cx: &App) -> bool {
@@ -426,6 +431,13 @@ static TABLE: &[Row] = &[
         User,
         keys::ManageProfiles,
         has_profiles
+    ),
+    action!(
+        "ManageExtensions",
+        "Extensions…",
+        Blocks,
+        keys::ManageExtensions,
+        has_extensions
     ),
     action!(
         "FormatDrive",

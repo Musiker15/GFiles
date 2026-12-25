@@ -18280,6 +18280,206 @@ msgstr "Ordner konnte nicht gelöst werden"
 msgid "Only the profile's first window can change what is pinned."
 msgstr "Nur das erste Fenster des Profils kann ändern, was angeheftet ist."
 
+#: crates/fg-*
+msgid "Extensions…"
+msgstr "Erweiterungen…"
+
+#: crates/fg-*
+msgid "Extensions"
+msgstr "Erweiterungen"
+
+#: crates/fg-*
+msgid "Read the files and folders you select when you run it"
+msgstr "Dateien und Ordner lesen, die beim Start ausgewählt sind"
+
+#: crates/fg-*
+msgid "Read everything in the folder you run it in, with all folders below"
+msgstr "Alles im Ordner lesen, in dem du sie startest, samt allen Unterordnern"
+
+#: crates/fg-*
+msgid "Read files of these kinds to show them in the preview: {kinds}"
+msgstr "Dateien dieser Arten lesen, um sie in der Vorschau zu zeigen: {kinds}"
+
+#: crates/fg-*
+msgid "Make new files and folders in the folder you run it in, and rename what you select"
+msgstr "Neue Dateien und Ordner in dem Ordner anlegen, in dem du sie startest, und Ausgewähltes umbenennen"
+
+#: crates/fg-*
+msgid "Put text on the clipboard"
+msgstr "Text in die Zwischenablage legen"
+
+#: crates/fg-*
+msgid "There is another extension at its address now."
+msgstr "Unter ihrer Adresse liegt jetzt eine andere Erweiterung."
+
+#: crates/fg-*
+msgid "“{name}” is up to date."
+msgstr "„{name}“ ist aktuell."
+
+#: crates/fg-*
+msgid "Choose the extension"
+msgstr "Erweiterung auswählen"
+
+#: crates/fg-*
+msgid "Zip files"
+msgstr "ZIP-Dateien"
+
+#: crates/fg-*
+msgid "Remove the extension?"
+msgstr "Erweiterung entfernen?"
+
+#: crates/fg-*
+msgid "“{name}” is removed. Files it made stay."
+msgstr "„{name}“ wird entfernt. Dateien, die sie angelegt hat, bleiben."
+
+#: crates/fg-*
+msgid "Look for an update of “{name}”"
+msgstr "Nach einem Update für „{name}“ suchen"
+
+#: crates/fg-*
+msgid "Use “{name}”"
+msgstr "„{name}“ verwenden"
+
+#: crates/fg-*
+msgid "Install “{name}” {version}?"
+msgstr "„{name}“ {version} installieren?"
+
+#: crates/fg-*
+msgid "From {address}"
+msgstr "Von {address}"
+
+#: crates/fg-*
+msgid "From your PC"
+msgstr "Von deinem PC"
+
+#: crates/fg-*
+msgid "New: {right}"
+msgstr "Neu: {right}"
+
+#: crates/fg-*
+msgid "It may"
+msgstr "Sie darf"
+
+#: crates/fg-*
+msgid "It can do nothing else. Nobody checked this extension for you: install it only if you trust where it is from."
+msgstr "Mehr kann sie nicht. Niemand hat diese Erweiterung für dich geprüft: Installiere sie nur, wenn du der Quelle vertraust."
+
+#: crates/fg-*
+msgid "Address of a repository on GitHub"
+msgstr "Adresse eines Repositorys auf GitHub"
+
+#: crates/fg-*
+msgid "From a folder…"
+msgstr "Aus einem Ordner…"
+
+#: crates/fg-*
+msgid "From a zip file…"
+msgstr "Aus einer ZIP-Datei…"
+
+#: crates/fg-*
+msgid "None installed"
+msgstr "Keine installiert"
+
+#: crates/fg-*
+msgid "Copy what the last one wrote down"
+msgstr "Protokoll der letzten kopieren"
+
+#: crates/fg-*
+msgid "Extensions add commands to the menus and show more kinds of files in the preview. Each runs shut off from the rest of your PC and may only do what it said before you installed it."
+msgstr "Erweiterungen bringen Befehle in die Menüs und zeigen weitere Dateiarten in der Vorschau. Jede läuft abgeschottet vom Rest deines PCs und darf nur, was sie vor dem Installieren angegeben hat."
+
+#: crates/fg-*
+msgid "There is no extension in it: the file extension.json is missing."
+msgstr "Darin ist keine Erweiterung: Die Datei extension.json fehlt."
+
+#: crates/fg-*
+msgid "Its extension.json can't be used: {reason}"
+msgstr "Ihre extension.json ist nicht verwendbar: {reason}"
+
+#: crates/fg-*
+msgid "It is too large for an extension."
+msgstr "Das ist zu groß für eine Erweiterung."
+
+#: crates/fg-*
+msgid "The zip file is damaged, or isn't one."
+msgstr "Die ZIP-Datei ist beschädigt oder keine."
+
+#: crates/fg-*
+msgid "This isn't the address of a repository on GitHub."
+msgstr "Das ist nicht die Adresse eines Repositorys auf GitHub."
+
+#: crates/fg-*
+msgid "There is no public repository at this address."
+msgstr "Unter dieser Adresse gibt es kein öffentliches Repository."
+
+#: crates/fg-*
+msgid "Couldn't fetch it: {reason}"
+msgstr "Laden fehlgeschlagen: {reason}"
+
+#: crates/fg-*
+msgid "The extension took too long or broke off."
+msgstr "Die Erweiterung hat zu lange gebraucht oder ist abgebrochen."
+
+#: crates/fg-*
+msgid "{extension}: {command}"
+msgstr "{extension}: {command}"
+
+#: crates/fg-*
+msgid "{command} is running"
+msgstr "{command} läuft"
+
+#: crates/fg-*
+msgid "More commands in the menus and more kinds of files in the preview"
+msgstr "Weitere Befehle in den Menüs und weitere Dateiarten in der Vorschau"
+
+#: crates/fg-*
+msgid "As the extension for it shows it"
+msgstr "So, wie die Erweiterung dafür sie zeigt"
+
+#: crates/fg-*
+msgid "Built in"
+msgstr "Eingebaut"
+
+#: crates/fg-*
+msgid "As it is shown without the extension"
+msgstr "So, wie sie ohne die Erweiterung gezeigt wird"
+
+#: crates/fg-*
+msgid "Talk to these servers on the internet, and send them what it sees or reads: {hosts}"
+msgstr "Sich mit diesen Servern im Internet verbinden und ihnen senden, was sie sieht oder liest: {hosts}"
+
+#: crates/fg-*
+msgid "See the names, places and sizes of what you select, and the folder you run it in"
+msgstr "Namen, Orte und Größen dessen sehen, was du auswählst, und den Ordner, in dem du sie startest"
+
+#: crates/fg-*
+msgid "{kinds} and {count} more"
+msgstr "{kinds} und {count} weitere"
+
+#: crates/fg-*
+msgid "Its files want more than you agreed to. Install it again to allow that."
+msgstr "Ihre Dateien wollen mehr, als du erlaubt hast. Installiere sie neu, um das zu erlauben."
+
+#: crates/fg-*
+msgid "It takes the place of “{name}”."
+msgstr "Sie ersetzt „{name}“."
+
+#: crates/fg-*
+msgid "That one is from somewhere else: {source}"
+msgstr "Diese hat eine andere Quelle: {source}"
+
+#: crates/fg-*
+msgid "Too much is selected for an extension. Select less at once."
+msgstr "Für eine Erweiterung ist zu viel ausgewählt. Wähle weniger auf einmal aus."
+
+#: crates/fg-*
+msgid "Open this address?"
+msgstr "Diese Adresse öffnen?"
+
+#: crates/fg-*
+msgid "{address}… and {count} more characters"
+msgstr "{address}… und {count} weitere Zeichen"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

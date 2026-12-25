@@ -560,6 +560,7 @@ fn carry_out(run: Run, window: &mut Window, cx: &mut App) {
             window.defer(cx, move |window, cx| window.dispatch_action(action, cx));
         }
         Run::Change(change) => apply(change, window, cx),
+        Run::App(run) => window.defer(cx, move |window, cx| crate::components::menus::chose(&run, window, cx)),
         // What a menu item does, told to the window once the palette's layer is gone (a dialog opens over the window).
         Run::Menu(event) => crate::components::menus::run(event, cx),
         Run::Saved(saved) => {
@@ -737,6 +738,10 @@ pub fn read_inputs(cx: &mut App) -> Inputs {
         openers: Vec::new(),
         in_dialog: e.choosing().is_some(),
         not_now: not_now(cx),
+        also: cx
+            .try_global::<AlsoThese>()
+            .map(|AlsoThese(these)| these(cx))
+            .unwrap_or_default(),
         ..Inputs::default()
     };
     match e.active_tab() {
@@ -753,6 +758,16 @@ impl Global for OnlyWhen {}
 /// Has the palette offer the app's own commands only when `can` says so. Without it they are always there.
 pub fn only_when(cx: &mut App, can: fn(&str, &App) -> bool) {
     cx.set_global(OnlyWhen(can));
+}
+
+/// Commands of the app's that come and go.
+struct AlsoThese(fn(&App) -> Vec<commands::Also>);
+
+impl Global for AlsoThese {}
+
+/// Has the palette offer what `these` says when it opens, beside the commands that have an action.
+pub fn also(cx: &mut App, these: fn(&App) -> Vec<commands::Also>) {
+    cx.set_global(AlsoThese(these));
 }
 
 /// The app's own commands that can do nothing now.

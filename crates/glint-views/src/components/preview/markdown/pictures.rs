@@ -5,7 +5,7 @@
 //! isn't shown has its words in its place ([`StandIn`]).
 
 use super::links::{LinkAction, Links};
-use crate::components::preview::choose::{Body, View, choose};
+use crate::components::preview::choose::{Body, View, built_in};
 use crate::components::preview::picture::{Permits, Whole, open, while_waited_for};
 use crate::components::preview::sources::{Fut, Sources, sources};
 use crate::core_bridge::entry_at;
@@ -137,7 +137,7 @@ impl Reader {
             widest,
         } = self;
         let entry = background.spawn(async move { entry_at(&path) }).await?;
-        if choose(&entry, View::File) != Body::Picture {
+        if built_in(&entry, View::File) != Body::Picture {
             return None;
         }
         let whole = open(&entry.path, &entry, &permits, &sources, renderer, &background)

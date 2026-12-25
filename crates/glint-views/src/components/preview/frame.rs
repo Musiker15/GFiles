@@ -17,6 +17,7 @@ use super::details::{DetailsCard, DetailsLine, Reading, brief, has_details, rows
 use super::look;
 use super::marks::MarksBlock;
 use super::more;
+use super::of_the_app;
 use super::pane::is_in_sidebar;
 use super::picture::release_retired;
 use super::previewer::AnyPreviewer;
@@ -220,6 +221,7 @@ impl EntryView {
         let mut subscriptions = vec![
             cx.observe_in(&chosen, window, |this, _, window, cx| this.rebuild(window, cx)),
             cx.observe_in(&unlocks, window, |this, _, window, cx| this.rebuild(window, cx)),
+            cx.observe_global_in::<of_the_app::Reader>(window, Self::rebuild),
             // The pair Compare opens follows the selection (and the other pane's).
             cx.subscribe(&explorer, |this, _, event: &ExplorerEvent, cx| {
                 if matches!(

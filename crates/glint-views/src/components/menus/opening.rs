@@ -339,7 +339,8 @@ impl MenuHost {
         let mut ctx = self.folder_ctx(&folder, cx);
         ctx.view = Some(view);
         ctx.own_new = super::of_the_app::for_new(cx);
-        let nodes = Self::fitted(folder_menu(&folder, true, &ctx), false, cx);
+        let nodes = super::of_the_app::with_folders(folder_menu(&folder, true, &ctx), cx);
+        let nodes = Self::fitted(nodes, false, cx);
         // The tab may have gone to another folder while the menu waited.
         let follow = Self::folder_shown(pane, cx).map(|path| FolderHead {
             entry: dated.filter(|entry| same_item(&entry.path, Path::new(&path))),

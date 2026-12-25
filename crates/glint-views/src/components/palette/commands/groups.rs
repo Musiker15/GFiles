@@ -1014,6 +1014,9 @@ pub(super) fn app_commands(inputs: &Inputs, push: &mut impl FnMut(bool, Command)
             Box::new(actions::ShowShortcuts)
         }),
     );
+    for own in &inputs.also {
+        push(true, own.command());
+    }
     // What an app that embeds these views can do beside it all, one line each, however many keys it has.
     let mut told: Vec<&str> = Vec::new();
     for (action, what) in of_the_app() {

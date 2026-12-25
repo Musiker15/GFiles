@@ -1,0 +1,28 @@
+{
+  "id": "gfiles-helpers",
+  "name": { "en": "Small helpers", "de": "Kleine Helfer" },
+  "version": "1.0.0",
+  "description": {
+    "en": "Counts words, copies names as a list and starts a note for today",
+    "de": "Zählt Wörter, kopiert Namen als Liste und beginnt eine Notiz für heute"
+  },
+  "author": "GFiles",
+  "rights": { "read": "selection", "write": true, "clipboard": true },
+  "commands": [
+    {
+      "id": "count",
+      "title": { "en": "Count words", "de": "Wörter zählen" },
+      "endings": ["txt", "md"]
+    },
+    {
+      "id": "names",
+      "title": { "en": "Copy names as a list", "de": "Namen als Liste kopieren" },
+      "on": "any"
+    },
+    {
+      "id": "note",
+      "title": { "en": "New note for today", "de": "Neue Notiz für heute" },
+      "on": "background"
+    }
+  ]
+}
