@@ -60,8 +60,9 @@ jobs:
           Expand-Archive "$folder\llvm-cov.zip" $folder
           Add-Content $env:GITHUB_PATH $folder
 
+      # --ignore-run-fail runs all tests, also after one that fails.
       - name: Run the tests with counters
-        run: cargo llvm-cov --workspace --locked --no-fail-fast --ignore-run-fail --no-report
+        run: cargo llvm-cov --workspace --locked --ignore-run-fail --no-report
 
       # Files with nothing but tests would count as fully covered.
       - name: Write the report
