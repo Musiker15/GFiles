@@ -41,5 +41,11 @@ updates:
     commit-message:
       prefix: "ci(deps)"
     groups:
+      # github/codeql-action/init and /analyze have to be of the same version, so they always come together. A group is
+      # for one kind of update only.
       actions:
+        applies-to: version-updates
+        patterns: ["*"]
+      actions-security:
+        applies-to: security-updates
         patterns: ["*"]
