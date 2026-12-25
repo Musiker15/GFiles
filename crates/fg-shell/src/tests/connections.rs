@@ -4,7 +4,7 @@
 use super::*;
 use crate::connections;
 use crate::connections::dialog::{Dialog, Field, Kind, MISSING, show};
-use fg_remote::{Connection, Error, Need, Place, Service, SshSignIn};
+use fg_remote::{Connection, Error, List, Need, Place, Service, SshSignIn};
 use fg_views::sidebar::Ask;
 use std::path::PathBuf;
 
@@ -41,6 +41,13 @@ fn nas(id: &str) -> Connection {
     }
 }
 
+/// A list with a connection for each of `ids`.
+fn these(ids: &[&str]) -> List {
+    let mut list = List::default();
+    list.all.extend(ids.iter().map(|id| nas(id)));
+    list
+}
+
 /// The dialog, on a PC that lacks `missing`.
 fn dialog(
     visual: &mut VisualTestContext,
@@ -69,7 +76,7 @@ fn it_connects_once_everything_is_there_and_nothing_is_left_out(cx: &mut TestApp
     let _guard = testing::lock();
     let own = Own::new("dialog");
     let mut visual = open(cx, &disk(), "C:\\x");
-    visual.update(|_, cx| connections::begin(own.0.clone(), Vec::new(), cx));
+    visual.update(|_, cx| connections::begin(own.0.clone(), List::default(), cx));
     let new = dialog(&mut visual, &[Need::WinFsp], None, None);
     assert!(testing::has_id(&mut visual, "fg-connect-needs-winfsp"));
     fill(&mut visual, &new, Field::Host, "nas.example.com");
@@ -99,7 +106,7 @@ fn a_changed_server_key_is_accepted_by_a_button_of_its_own(cx: &mut TestAppConte
     let _guard = testing::lock();
     let own = Own::new("key");
     let mut visual = open(cx, &disk(), "C:\\x");
-    visual.update(|_, cx| connections::begin(own.0.clone(), vec![nas("nas")], cx));
+    visual.update(|_, cx| connections::begin(own.0.clone(), these(&["nas"]), cx));
     let refused = Some(Error::SignIn);
     dialog(&mut visual, &[], Some(nas("nas")), refused);
     assert!(testing::has_id(&mut visual, "fg-connect-failed"));
@@ -127,15 +134,15 @@ fn removing_one_asks_first_and_takes_away_what_was_kept_of_it(cx: &mut TestAppCo
         std::fs::create_dir_all(folder).expect("a folder");
         std::fs::write(folder.join("rclone.conf"), "x").expect("a file");
     }
-    fg_remote::save(&own.0, &ids.map(nas)).expect("saved");
-    visual.update(|_, cx| connections::begin(own.0.clone(), ids.map(nas).into(), cx));
+    these(&ids).save(&own.0).expect("saved");
+    visual.update(|_, cx| connections::begin(own.0.clone(), these(&ids), cx));
     let ask = |visual: &mut VisualTestContext| {
         visual.update(|window, cx| connections::asked(&Ask::Remove(ids[0].into()), window, cx));
         testing::settle(visual, "the question", |visual| testing::has_id(visual, "confirm-ok"));
     };
     let left = || -> Vec<String> {
-        let list = fg_remote::load(&own.0).expect("the list");
-        list.into_iter().map(|one| one.id).collect()
+        let list = List::load(&own.0).expect("the list");
+        list.all.into_iter().map(|one| one.id).collect()
     };
     ask(&mut visual);
     testing::click(&mut visual, "confirm-cancel");

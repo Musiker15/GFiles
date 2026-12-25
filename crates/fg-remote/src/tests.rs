@@ -117,22 +117,31 @@ fn sign_in(scratch: &Scratch, connection: &Connection, with: &With) -> Result<Op
 #[test]
 fn connections_come_back_as_they_were_saved_and_a_strange_one_is_left_out() {
     let scratch = Scratch::new();
-    assert_eq!(load(&scratch.0).expect("none yet"), []);
+    assert_eq!(List::load(&scratch.0).expect("none yet"), List::default());
     let all = [
         scratch.connection(Service::Dropbox, Place::Folder),
         scratch.connection(Service::GoogleDrive { client: "x".into() }, Place::Drive('N')),
     ];
-    save(&scratch.0, &all).expect("it is saved");
-    assert_eq!(load(&scratch.0).expect("they are there"), all);
+    let own = List {
+        all: all.to_vec(),
+        ..List::default()
+    };
+    own.save(&scratch.0).expect("it is saved");
+    assert_eq!(List::load(&scratch.0).expect("they are there"), own);
     let list = scratch.0.join(LIST);
     let text = fs::read_to_string(&list).expect("the list");
     let more = text
         .replacen('[', "[{\"kind\": \"from the future\"},", 1)
         .replacen(&scratch.1, "..", 1);
     fs::write(&list, more).expect("it is written");
-    assert_eq!(load(&scratch.0).expect("the rest"), all[1..]);
+    let read = List::load(&scratch.0).expect("the rest");
+    assert_eq!(read.all, all[1..]);
+    // What isn't understood isn't lost.
+    read.save(&scratch.0).expect("it is saved");
+    assert_eq!(List::load(&scratch.0).expect("all of it"), read);
+    assert!(fs::read_to_string(&list).expect("the list").contains("from the future"));
     fs::write(&list, "{").expect("it is written");
-    assert!(load(&scratch.0).is_err());
+    assert!(List::load(&scratch.0).is_err());
 }
 
 #[test]
@@ -227,15 +236,29 @@ fn a_server_with_another_key_is_not_let_in_until_someone_says_so() {
     // Nor when the password is typed again.
     let again = sign_in(&scratch, &connection, &with(PASSWORD));
     assert!(matches!(again, Err(Error::AnotherServerKey(_))), "{again:?}");
-    let accepted = With {
-        new_server_key: true,
+    // Only the key that was shown is taken, and what was saved stays as it is meanwhile.
+    let accepts = |key: &str| With {
+        new_server_key: Some(key.into()),
+        copy_of: Some(scratch.1.clone()),
         ..With::default()
     };
-    let new = sign_in(&scratch, &connection, &accepted)
+    let copy = Connection {
+        id: format!("{}-copy", scratch.1),
+        ..connection.clone()
+    };
+    let other = sign_in(&scratch, &copy, &accepts("SHA256:another"));
+    assert!(
+        matches!(&other, Err(Error::AnotherServerKey(key)) if *key == offered),
+        "{other:?}"
+    );
+    let new = sign_in(&scratch, &copy, &accepts(&offered))
         .expect("it lets in")
         .expect("a key");
     assert!(new.contains(&offered), "{new} {offered}");
-    assert!(sign_in(&scratch, &connection, &With::default()).is_ok());
+    assert!(sign_in(&scratch, &copy, &With::default()).is_ok());
+    let old = sign_in(&scratch, &connection, &With::default());
+    assert!(matches!(old, Err(Error::AnotherServerKey(_))), "{old:?}");
+    forget(&scratch.0, &copy.id).expect("it goes");
 }
 
 #[test]
@@ -275,11 +298,45 @@ fn a_server_is_a_drive_or_a_folder_that_programs_write_to() {
         assert_eq!(fs::read_to_string(&arrived).expect("it arrived"), "from here");
         assert!(scratch.0.join(r"server\hi.txt").exists());
         assert!(there.is_there());
-        assert_eq!(there.on_the_way(), Some(0));
+        assert_eq!(there.on_the_way(), 0);
         there.disconnect().map_err(|both| both.1).expect("it goes");
         assert!(!own.join("hi.txt").exists());
         assert_eq!(unsent(&scratch.0, &scratch.1), 0);
+        let copies = scratch.0.join(&scratch.1).join("cache");
+        assert!(!copies.exists(), "the copies of its files go with it");
     }
+}
+
+#[test]
+fn copies_of_files_go_unless_one_is_newer_here() {
+    let scratch = Scratch::new();
+    let own = scratch.0.join(&scratch.1);
+    let notes = own.join(r"cache\vfsMeta\gfiles");
+    fs::create_dir_all(&notes).expect("a folder");
+    fs::write(notes.join("a"), "{\"Dirty\":true}").expect("a note");
+    tidy(&scratch.0, &scratch.1);
+    assert!(notes.exists());
+    fs::write(notes.join("a"), "{\"Dirty\":false}").expect("a note");
+    let held = rclone::hold(&own).expect("nobody has it");
+    tidy(&scratch.0, &scratch.1);
+    assert!(notes.exists(), "it is connected");
+    drop(held);
+    tidy(&scratch.0, &scratch.1);
+    assert!(!notes.exists());
+}
+
+#[test]
+fn two_connections_have_two_names() {
+    let scratch = Scratch::new();
+    let mut nas = scratch.connection(Service::Dropbox, Place::Folder);
+    nas.name = "NAS".into();
+    let list = List {
+        all: vec![nas],
+        ..List::default()
+    };
+    assert_eq!(list.free_name("nas", None), "nas 2");
+    assert_eq!(list.free_name("NAS", Some(&scratch.1)), "NAS", "it may keep its own");
+    assert_eq!(list.free_name("Work", None), "Work");
 }
 
 #[test]
@@ -298,14 +355,17 @@ fn what_was_written_while_the_server_was_gone_goes_there_at_the_next_connection(
     there.disconnect().map_err(|both| both.1).expect("it goes");
     assert_eq!(unsent(&scratch.0, &scratch.1), 1);
     let _server = Server::on(port, "sftp", &scratch, &[]);
+    let Err(Error::AnotherServerKey(key)) = connect(&scratch.0, &connection, &With::default(), &stop) else {
+        panic!("it has another key")
+    };
     let accepted = With {
-        new_server_key: true,
+        new_server_key: Some(key),
         ..With::default()
     };
     let there = connect(&scratch.0, &connection, &accepted, &stop).expect("it connects");
     let arrived = scratch.0.join(r"server\late.txt");
     for _ in 0..300 {
-        if arrived.exists() && there.on_the_way() == Some(0) {
+        if arrived.exists() && there.on_the_way() == 0 {
             break;
         }
         std::thread::sleep(Duration::from_millis(100));

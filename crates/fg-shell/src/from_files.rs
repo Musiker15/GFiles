@@ -165,7 +165,7 @@ pub(crate) fn offer(tray: bool, window: &mut Window, cx: &mut App, reader: Arc<d
         .detach();
 }
 
-/// The notice of [`offer`], there until it is answered.
+/// The notice of [`offer`].
 fn offered(reader: Arc<dyn Reader>) -> Notification {
     Notification::info(t!("Its tags and settings can be taken over."))
         .title(t!("Coming from Files?"))
@@ -194,7 +194,7 @@ fn offered(reader: Arc<dyn Reader>) -> Notification {
                 )
                 .into_any_element()
         })
-        .autohide(false)
+        .hide_after(NOTICE_FOR)
 }
 
 /// Opens the dialog, which reads this PC's Files.

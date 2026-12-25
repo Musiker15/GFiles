@@ -130,6 +130,8 @@ merged, everything on this list has to be carried forward.
 | 120 | glint-explorer | `explorer/archive.rs` (`Explorer::run_work`), `archive_types.rs` (`Doing::Converting`), `undo_types.rs` (`UndoWhat::Convert`) | An app's own long work gets the notice of archive work, with its progress and Stop | Converting takes a while and can be stopped | no |
 | 121 | glint-views | `notices.rs`, `notices/undo.rs` | The words for both | The same | no |
 | 122 | glint-core, glint-views, glint | `remote/mod.rs` (`remote_secret`), `tools/download.rs` (`fetch` is public), `tools.rs` (rclone), `installer/tools.nsh`, `fsx/network.rs` (`set_remote_folders`), `thumbs/icon.rs`, `row_facts.rs` | A kept secret can be read by the app that kept it, a file can be downloaded and checked like a tool, and folders on this PC can count as another computer's | Connections to servers and clouds, which may be a folder | no |
+| 123 | glint-views | `components/palette/mod.rs` | The palette is where a full list is in the middle | Everything that opens over the window is in its middle (with G4) | no |
+| 124 | glint-updater | `view.rs` | A notice about an update goes after ten seconds | Those with a button stayed until someone closed them | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
@@ -143,3 +145,4 @@ Changes to the copy of GPUI under `vendor/`. They are kept apart because GPUI is
 | G1 | gpui-pre-windows | `src/window.rs` | A window that changes its material takes the one before off | Acrylic stayed under Mica, and Mica under acrylic | no |
 | G2 | gpui-pre | `src/text_system/line_wrapper.rs` | A line doesn't break between a drive and the path on it | A long path left "C:" on a line of its own | no |
 | G3 | gpui-base | `src/input/editor/display_map/text_wrapper.rs` | The same in text boxes, which cut their lines themselves | The path on the page with the details of a file still left "C:" on a line of its own | no |
+| G4 | gpui-component | `src/dialog/dialog.rs` | A dialog without a place of its own is in the middle of the window | It hung a tenth of the way down | no |

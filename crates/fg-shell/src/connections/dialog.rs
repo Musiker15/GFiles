@@ -12,8 +12,9 @@ use glint_kit::{t, theme};
 use glint_views::components::settings::CoreBackend;
 use glint_views::dialogs::action_run::{Choice, Choices, Tooling};
 use glint_views::dialogs::{self, cancel_button, last_line, main_action};
+use std::path::PathBuf;
 use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// How to make the client ID that Google asks for, step by step.
 const GOOGLE_GUIDE: &str = "https://github.com/Musiker15/GFiles/blob/main/docs/remote.md#google-drive";
@@ -69,11 +70,21 @@ impl Field {
     ];
 }
 
+/// What is still good of what is kept of the connection.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Kept {
+    All,
+    /// All but the sign-in in the browser.
+    Settings,
+    /// Nothing opens it any more, so everything is typed anew.
+    Nothing,
+}
+
 /// Where an attempt stands.
 enum Attempt {
     None,
-    /// The connection with this id is on its way.
-    Running(String),
+    /// On its way, until this is set.
+    Running(Arc<AtomicBool>),
     Failed(Error),
 }
 
@@ -96,9 +107,10 @@ pub(crate) struct Dialog {
     as_folder: bool,
     at_start: bool,
     pub(crate) boxes: Vec<Entity<InputState>>,
+    /// The port shown in the empty box for it.
+    port_hint: u16,
     attempt: Attempt,
-    /// Everything is typed anew: what is kept of it no longer opens.
-    fresh: bool,
+    kept: Kept,
     /// The ids that were tried here for a new connection, whose traces go unless it is saved.
     tried: Option<String>,
     needs: Needs,
@@ -189,7 +201,7 @@ impl Dialog {
                 window,
                 |this, _, event: &InputEvent, window, cx| match event {
                     InputEvent::Change => cx.notify(),
-                    InputEvent::PressEnter { .. } => this.go(false, window, cx),
+                    InputEvent::PressEnter { .. } => this.go(None, window, cx),
                     _ => {}
                 },
             ));
@@ -219,7 +231,12 @@ impl Dialog {
             as_folder: editing.as_ref().is_some_and(|one| one.place == Place::Folder),
             at_start: editing.as_ref().is_some_and(|one| one.at_start),
             boxes: boxes.into(),
-            fresh: matches!(error, Some(Error::SignInAgain | Error::KeyIsGone)),
+            port_hint: 0,
+            kept: match &error {
+                Some(Error::KeyIsGone) => Kept::Nothing,
+                Some(Error::SignInAgain) => Kept::Settings,
+                _ => Kept::All,
+            },
             attempt: error.map_or(Attempt::None, Attempt::Failed),
             tried: None,
             needs: None,
@@ -248,13 +265,18 @@ impl Dialog {
         .detach();
     }
 
+    /// Stops the attempt.
+    fn stop(&self) {
+        if let Attempt::Running(stop) = &self.attempt {
+            stop.store(true, Ordering::SeqCst);
+        }
+    }
+
     /// Stops what is on its way, and takes away what an attempt left of a connection that isn't saved.
     fn clear(&mut self, cx: &mut App) {
-        if let Attempt::Running(id) = &self.attempt {
-            super::stop(id, cx);
-        }
+        self.stop();
         if let Setup::Running(stop) = &self.setup {
-            stop.store(true, std::sync::atomic::Ordering::SeqCst);
+            stop.store(true, Ordering::SeqCst);
         }
         if let Some(id) = self.tried.take() {
             super::forget_attempt(id, cx);
@@ -267,11 +289,11 @@ impl Dialog {
 
     fn service(&self, cx: &App) -> Service {
         let text = |field| self.text(field, cx).trim().to_string();
-        let port = |usual| text(Field::Port).parse().unwrap_or(usual);
+        let port = text(Field::Port).parse().unwrap_or_else(|_| self.usual_port());
         match self.kind {
             Kind::Sftp => Service::Sftp {
                 host: text(Field::Host),
-                port: port(22),
+                port,
                 user: text(Field::User),
                 by: match self.by {
                     By::Password => SshSignIn::Password,
@@ -281,7 +303,7 @@ impl Dialog {
             },
             Kind::Ftp => Service::Ftp {
                 host: text(Field::Host),
-                port: port(if self.tls == FtpTls::Implicit { 990 } else { 21 }),
+                port,
                 user: text(Field::User),
                 tls: self.tls,
             },
@@ -295,6 +317,26 @@ impl Dialog {
             },
             Kind::OneDrive => Service::OneDrive,
             Kind::Dropbox => Service::Dropbox,
+        }
+    }
+
+    /// The port a server like this one answers on.
+    const fn usual_port(&self) -> u16 {
+        match (self.kind, self.tls) {
+            (Kind::Ftp, FtpTls::Implicit) => 990,
+            (Kind::Ftp, _) => 21,
+            _ => 22,
+        }
+    }
+
+    /// Shows the usual port in the empty box.
+    fn hint_port(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let usual = self.usual_port();
+        if self.port_hint != usual {
+            self.port_hint = usual;
+            self.boxes[Field::Port as usize].update(cx, |port, cx| {
+                port.set_placeholder(usual.to_string(), window, cx);
+            });
         }
     }
 
@@ -321,7 +363,7 @@ impl Dialog {
 
     pub(crate) fn can(&self, cx: &App) -> bool {
         // A secret that nothing is kept of must be typed.
-        let is_new = self.editing.is_none() || self.fresh;
+        let is_new = self.editing.is_none() || self.kept == Kept::Nothing;
         let secret = !is_new || self.kind != Kind::GoogleDrive || !self.text(Field::ClientSecret, cx).trim().is_empty();
         let port = self.text(Field::Port, cx);
         let port = port.trim().is_empty() || port.trim().parse::<u16>().is_ok_and(|port| port > 0);
@@ -329,80 +371,126 @@ impl Dialog {
         !self.is_running() && there && secret && port && self.service(cx).complete()
     }
 
-    /// Connects, and saves it once that worked. `new_key` takes the key the server shows now.
-    fn go(&mut self, new_key: bool, window: &mut Window, cx: &mut Context<Self>) {
+    /// Connects, and saves it once that worked. `new_key` is the server's new key, where someone accepted one.
+    ///
+    /// A change of what it connects to is tried beside the saved one, under an id of its own, and takes its place once it
+    /// worked. So the saved one stays as it was until then, and no file goes to another server than it was meant for.
+    fn go(&mut self, new_key: Option<String>, window: &mut Window, cx: &mut Context<Self>) {
         if !self.can(cx) {
             return;
         }
         let service = self.service(cx);
+        let folder = self.text(Field::Folder, cx).trim().to_string();
         let secrets = Secrets {
             password: self.text(Field::Password, cx),
             client: self.text(Field::ClientSecret, cx),
         };
+        let list = super::list(cx);
+        let old = self.editing.as_ref().map(|one| one.id.clone());
         let name = Some(self.text(Field::Name, cx).trim().to_string()).filter(|name| !name.is_empty());
-        let name = name.unwrap_or_else(|| self.own_name(cx));
-        let id = match (&self.editing, &self.tried) {
-            (Some(one), _) => one.id.clone(),
-            (None, Some(id)) => id.clone(),
-            (None, None) => {
-                let all = super::all(cx);
-                fg_remote::new_id(&name, all.iter().map(|one| one.id.as_str()))
+        let name = list.free_name(&name.unwrap_or_else(|| self.own_name(cx)), old.as_deref());
+        let changed = self.editing.as_ref().is_none_or(|one| one.service != service);
+        let typed = secrets != Secrets::default();
+        let moved = self.editing.as_ref().is_some_and(|one| one.folder != folder);
+        let stays = !(changed || typed || moved || self.kept != Kept::All || new_key.is_some());
+        let (id, with) = match &old {
+            Some(old) if stays => (old.clone(), With::default()),
+            _ => {
+                let id = self.tried.get_or_insert_with(|| list.new_id(&name)).clone();
+                let with = With {
+                    secrets: (changed || typed || self.kept == Kept::Nothing).then_some(secrets),
+                    new_server_key: new_key,
+                    fresh: true,
+                    copy_of: old.clone().filter(|_| self.kept != Kept::Nothing),
+                    sign_in_again: self.kept == Kept::Settings,
+                };
+                (id, with)
             }
         };
-        let changed = self.editing.as_ref().is_none_or(|one| one.service != service);
-        let with = With {
-            secrets: (changed || self.fresh || secrets != Secrets::default()).then_some(secrets),
-            new_server_key: new_key,
-            // One that failed before it was saved is made anew: it may have been of another kind.
-            fresh: self.fresh || self.editing.is_none(),
-        };
         let one = Connection {
-            id: id.clone(),
+            id,
             name,
             service,
-            folder: self.text(Field::Folder, cx).trim().to_string(),
+            folder,
             place: self.place(cx),
             at_start: self.at_start,
         };
-        if self.editing.is_none() {
-            self.tried = Some(id.clone());
-        }
-        self.attempt = Attempt::Running(id.clone());
+        let stop = Arc::new(AtomicBool::new(false));
+        self.attempt = Attempt::Running(stop.clone());
         cx.notify();
-        // It may be connected as it was before.
-        let leaving = super::leave(id, true, cx);
+        let ready = Self::make_way(old.clone(), stays, cx);
         cx.spawn_in(window, async move |this, cx| {
-            let done = match leaving.await {
-                Err(super::Stays::Failed(error)) => Err(error),
-                _ => match cx.update(|_, cx| super::connect(one.clone(), with, cx)) {
+            let done = match ready.await {
+                Err(error) => Err(error),
+                Ok(()) if stop.load(Ordering::SeqCst) => Err(Error::Stopped),
+                Ok(()) => match cx.update(|_, cx| super::connect(one.clone(), with, &stop, cx)) {
                     Ok(connecting) => connecting.await,
                     Err(_) => return,
                 },
             };
-            this.update_in(cx, |this, window, cx| match done {
-                Ok(place) => {
-                    this.attempt = Attempt::None;
-                    this.tried = None;
-                    window.close_dialog(cx);
-                    super::keep(one, window, cx);
-                    super::open(&place, cx);
-                }
-                Err(Error::Stopped) => {
-                    this.attempt = Attempt::None;
-                    cx.notify();
-                }
-                Err(error) => {
-                    this.fresh |= matches!(error, Error::SignInAgain | Error::KeyIsGone);
-                    if matches!(error, Error::NoRclone | Error::NoWinFsp) {
-                        Self::look(cx);
-                    }
-                    this.attempt = Attempt::Failed(error);
-                    cx.notify();
-                }
-            })
-            .ok();
+            let id = one.id.clone();
+            let told = this.update_in(cx, |this, window, cx| this.answered(done, one, old, window, cx));
+            if told.is_err() {
+                cx.update(|_, cx| super::forget_attempt(id, cx)).ok();
+            }
         })
         .detach();
+    }
+
+    /// Takes the saved connection `old` off this PC, whose place may be wanted. When it `stays` what it is, its files go
+    /// on their way at the next connection; when it doesn't, there must be none.
+    fn make_way(old: Option<String>, stays: bool, cx: &mut App) -> Task<Result<(), Error>> {
+        let Some(old) = old else { return Task::ready(Ok(())) };
+        let leaving = super::leave(old.clone(), stays, cx);
+        let folder = super::folder(cx);
+        cx.spawn(async move |cx| {
+            match leaving.await {
+                Ok(()) => {}
+                Err(super::Stays::OnTheWay(files)) => return Err(Error::Unsent(files)),
+                Err(super::Stays::Failed(error)) => return Err(error),
+            }
+            if stays {
+                return Ok(());
+            }
+            let counting = cx.background_spawn(async move { fg_remote::unsent(&folder, &old) });
+            match counting.await {
+                0 => Ok(()),
+                files => Err(Error::Unsent(files)),
+            }
+        })
+    }
+
+    /// What became of the attempt to connect `one`, which takes the place of `old`.
+    fn answered(
+        &mut self,
+        done: Result<PathBuf, Error>,
+        one: Connection,
+        old: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.attempt = match done {
+            Ok(place) => {
+                self.tried = None;
+                window.close_dialog(cx);
+                super::keep(one, old, window, cx);
+                super::open(&place, cx);
+                Attempt::None
+            }
+            Err(Error::Stopped) => Attempt::None,
+            Err(error) => {
+                match error {
+                    Error::KeyIsGone => self.kept = Kept::Nothing,
+                    Error::SignInAgain if self.kept == Kept::All => self.kept = Kept::Settings,
+                    _ => {}
+                }
+                if matches!(error, Error::NoRclone | Error::NoWinFsp) {
+                    Self::look(cx);
+                }
+                Attempt::Failed(error)
+            }
+        };
+        cx.notify();
     }
 
     fn install_winfsp(&mut self, cx: &mut Context<Self>) {
@@ -450,12 +538,12 @@ impl Dialog {
 impl Dialog {
     /// `field` under its name.
     fn boxed(&self, field: Field, cx: &App) -> Div {
-        let name = field_name(field);
-        group(
-            name.clone(),
-            Input::new(&self.boxes[field as usize]).aria_label(name),
-            cx,
-        )
+        let name = match (field, self.by) {
+            (Field::Password, By::KeyFile) if self.kind == Kind::Sftp => t!("Password of the key file"),
+            _ => field_name(field),
+        };
+        let input = Input::new(&self.boxes[field as usize]).disabled(self.is_running());
+        group(name.clone(), input.aria_label(name), cx)
     }
 
     /// A choice under its name.
@@ -472,8 +560,11 @@ impl Dialog {
             .options(all)
             .columns(columns)
             .on_pick(cx.listener(move |this, value, _, cx| {
-                pick(this, *value);
-                cx.notify();
+                // What is on its way is what was there when it began.
+                if !this.is_running() {
+                    pick(this, *value);
+                    cx.notify();
+                }
             }));
         group(name, choices, cx)
     }
@@ -566,10 +657,28 @@ impl Dialog {
             }
             Kind::OneDrive | Kind::Dropbox => {}
         }
+        all.extend(self.sign_in_again(cx));
         if let Some(says) = self.warning(cx) {
             all.push(says);
         }
         all
+    }
+
+    /// The way back to a cloud that no longer lets in, or into another account there.
+    fn sign_in_again(&self, cx: &mut Context<Self>) -> Option<Div> {
+        let is_saved = self.editing.is_some() && self.service(cx).in_browser();
+        is_saved.then(|| {
+            let again = Button::new("fg-connect-again")
+                .label(t!("Sign in again…"))
+                .disabled(!self.can(cx))
+                .on_click(cx.listener(|this, _, window, cx| {
+                    if this.kept == Kept::All {
+                        this.kept = Kept::Settings;
+                    }
+                    this.go(None, window, cx);
+                }));
+            row_start().child(again)
+        })
     }
 
     /// What to know about where the password goes.
@@ -599,12 +708,10 @@ impl Dialog {
         let needs = self.needs.clone().unwrap_or_default();
         let mut all = Vec::new();
         if needs.contains(&Need::Rclone) {
-            all.extend(self.tools.card(
-                "rclone",
-                t!("GFiles reaches servers and clouds with rclone"),
-                IconName::PlugZap,
-                cx,
-            ));
+            let why = t!("GFiles reaches servers and clouds with rclone");
+            let card = self.tools.card("rclone", why, IconName::PlugZap, cx);
+            // It has a margin of its own, for the dialogs without any.
+            all.extend(card.map(|card| div().m(space(-3.)).child(card).into_any_element()));
         }
         if needs.contains(&Need::WinFsp) {
             all.push(self.winfsp_card(cx));
@@ -634,7 +741,6 @@ impl Dialog {
             .role(Role::Group)
             .aria_label(why.clone())
             .test_support()
-            .m(space(3.))
             .gap(px(8.))
             .px(space(4.))
             .py(space(3.))
@@ -667,11 +773,7 @@ impl Dialog {
                 let stop = Button::new("fg-connect-stop")
                     .small()
                     .label(t!("Stop"))
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        if let Attempt::Running(id) = &this.attempt {
-                            super::stop(id, cx);
-                        }
-                    }));
+                    .on_click(cx.listener(|this, _, _, _| this.stop()));
                 let line = row_start()
                     .id("fg-connect-running")
                     .role(Role::Status)
@@ -685,11 +787,15 @@ impl Dialog {
             }
             Attempt::Failed(error) => {
                 let says = words(error);
-                let accept = matches!(error, Error::AnotherServerKey(_)).then(|| {
+                let new_key = match error {
+                    Error::AnotherServerKey(key) => Some(key.clone()),
+                    _ => None,
+                };
+                let accept = new_key.map(|key| {
                     let accept = Button::new("fg-connect-accept")
                         .danger()
                         .label(t!("Accept the new key"))
-                        .on_click(cx.listener(|this, _, window, cx| this.go(true, window, cx)));
+                        .on_click(cx.listener(move |this, _, window, cx| this.go(Some(key.clone()), window, cx)));
                     row_start().child(accept)
                 });
                 let line = col()
@@ -834,9 +940,12 @@ fn group(name: SharedString, inner: impl IntoElement, cx: &App) -> Div {
 }
 
 impl Render for Dialog {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let can = self.can(cx);
-        main_action(cx, can, |this, window, cx| this.go(false, window, cx));
+        self.hint_port(window, cx);
+        // All of the window but the title, the buttons and some air.
+        let room = (window.viewport_size().height - rems(15.).to_pixels(window.rem_size())).max(px(160.));
+        main_action(cx, can, |this, window, cx| this.go(None, window, cx));
         let kinds = [
             Kind::Sftp,
             Kind::Ftp,
@@ -914,7 +1023,7 @@ impl Render for Dialog {
             .child(
                 div()
                     .id("fg-connect-body")
-                    .max_h(rems(32.))
+                    .max_h(room)
                     // Room for the ring around the box that has the keyboard, outside the dialog's own margins.
                     .mx(px(-3.))
                     .overflow_y_scrollbar()
@@ -927,7 +1036,7 @@ impl Render for Dialog {
                     .primary()
                     .label(go)
                     .disabled(!can)
-                    .on_click(cx.listener(|this, _, window, cx| this.go(false, window, cx))),
+                    .on_click(cx.listener(|this, _, window, cx| this.go(None, window, cx))),
             ]))
     }
 }

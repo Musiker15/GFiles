@@ -18,9 +18,29 @@ pub fn watch_queue(cx: &mut App, queue: &Entity<CopyQueue>) {
     cx.set_global(Queue(queue.downgrade()));
 }
 
+/// Says whether files are on their way to a server.
+struct Sending(fn(&App) -> bool);
+
+impl Global for Sending {}
+
+/// Counts what `sending` says as work that closing would stop.
+pub fn count_sending(cx: &mut App, sending: fn(&App) -> bool) {
+    cx.set_global(Sending(sending));
+}
+
+/// Whether files are on their way to a server.
+fn sends(cx: &App) -> bool {
+    cx.try_global::<Sending>().is_some_and(|sending| sending.0(cx))
+}
+
 /// Whether something runs that closing would stop.
 #[must_use]
 pub fn working(cx: &App) -> bool {
+    sends(cx) || copies(cx)
+}
+
+/// Whether a copy, a move or a delete runs.
+fn copies(cx: &App) -> bool {
     explorer::explorer(cx).read(cx).busy_count() > 0
         || cx
             .try_global::<Queue>()
@@ -58,7 +78,11 @@ pub fn may_close_or(window: &mut Window, cx: &mut App, yes: impl Fn(&mut Window,
         window,
         cx,
         t!("Close the window?"),
-        t!("A copy, a move or a delete is still running, and closing the window stops it where it is."),
+        if copies(cx) {
+            t!("A copy, a move or a delete is still running, and closing the window stops it where it is.")
+        } else {
+            t!("Files are still on their way to a server. The rest goes there when GFiles starts again.")
+        },
         t!("Close anyway"),
         Question::Danger,
         yes,

@@ -1,6 +1,7 @@
 //! What the window says and counts.
 
 use super::*;
+use crate::connections;
 use glint_kit::theme;
 use glint_model::store::Backdrop;
 use glint_model::store::ViewMode;
@@ -173,4 +174,35 @@ fn a_secondary_window_gets_its_place_once_gpui_is_done(cx: &mut TestAppContext) 
     let before = window.handle().rect().expect("its place");
     cx.update(|cx| crate::place(window.handle(), cx));
     assert_eq!(window.handle().rect().ok(), Some(before));
+}
+
+#[gpui_kit::test]
+fn a_dialog_opens_in_the_middle_of_the_window(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let words = |window: &mut Window, cx: &mut App| {
+        glint_views::dialogs::confirm(
+            window,
+            cx,
+            "Title".into(),
+            "One line".into(),
+            "Yes".into(),
+            glint_views::dialogs::Question::Plain,
+            |_, _| {},
+        );
+    };
+    let tall = |window: &mut Window, cx: &mut App| {
+        connections::dialog::show(None, None, window, cx);
+    };
+    for show in [words as fn(&mut Window, &mut App), tall] {
+        visual.update(show);
+        visual.run_until_parked();
+        frame(&mut visual);
+        let place = visual.debug_bounds("dialog-0").expect("it is shown");
+        let whole = visual.update(|window, _| window.viewport_size());
+        let off = place.center() - point(whole.width / 2., whole.height / 2.);
+        assert!(off.x.abs() <= px(1.) && off.y.abs() <= px(1.), "{place:?} in {whole:?}");
+        visual.update(WindowExt::close_dialog);
+        visual.run_until_parked();
+    }
 }

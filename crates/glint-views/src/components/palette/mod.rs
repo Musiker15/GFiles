@@ -35,8 +35,6 @@ use std::sync::Arc;
 
 /// The palette's width.
 const WIDTH: f32 = 640.;
-/// How far from the top it sits, of the window's height.
-const TOP: f32 = 0.12;
 /// Rows seen at once before the list scrolls.
 const MOST_ROWS: usize = 11;
 
@@ -875,7 +873,8 @@ pub fn open_with(window: &mut Window, cx: &mut App, sources: Sources) {
     let inputs = read_inputs(cx);
     let view = cx.new(|cx| Palette::new(inputs, sources, window, cx));
     DialogView::set(&view, cx);
-    let top = window.viewport_size().height * TOP;
+    // Where a full list is in the middle: its top edge stays where it is while the list gets shorter.
+    let top = (window.viewport_size().height - menu_max_height(window)) / 2.;
     window.open_dialog(cx, move |dialog, _window, _cx| {
         dialog
             .w(px(WIDTH))

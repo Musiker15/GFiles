@@ -4,6 +4,7 @@
 use super::model::{Item, Row, Section, Target};
 use super::{Ask, FilesSidebar, place_of};
 use crate::choices::{self, choices};
+use crate::connections::{self, State};
 use crate::sidebar::FilesSidebarEvent;
 use crate::sources::opens_all;
 use glint_explorer::explorer;
@@ -58,6 +59,11 @@ fn of_connection(id: &str, place: Option<&Location>, cx: &App) -> Vec<Node> {
             rows.push(Entry::pick(t!("Open in new tab"), IconName::SquarePlus, tab).node());
         }
         rows.push(row(t!("Disconnect"), IconName::Unplug, Ask::Disconnect));
+    } else if connections::shown(cx)
+        .iter()
+        .any(|one| one.id == id && one.state == State::Busy)
+    {
+        rows.push(row(t!("Stop"), IconName::X, Ask::Disconnect));
     } else {
         rows.push(row(t!("Connect"), IconName::PlugZap, Ask::Connect));
     }

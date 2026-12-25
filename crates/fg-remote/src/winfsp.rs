@@ -6,12 +6,15 @@ use crate::Error;
 use glint_core::host::ipc::Channel;
 use glint_core::tools::{Progress, fetch};
 use sha2::{Digest, Sha256};
+use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
 use std::io;
+use std::os::windows::ffi::OsStringExt;
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{FromRawHandle, OwnedHandle};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
+use windows::Win32::System::SystemInformation::GetSystemDirectoryW;
 use windows::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
 use windows::Win32::UI::Shell::{SEE_MASK_NOASYNC, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
@@ -35,6 +38,21 @@ pub fn is_installed() -> bool {
         let folder = LOCAL_MACHINE.open(key).and_then(|key| key.get_string("InstallDir"));
         folder.is_ok_and(|folder| Path::new(&folder).join(r"bin\winfsp-x64.dll").exists())
     })
+}
+
+/// The folder with Windows' own programs, by Windows itself: a variable of this process could say another.
+///
+/// # Errors
+///
+/// When Windows doesn't say.
+fn system_folder() -> io::Result<PathBuf> {
+    let mut folder = [0; 260];
+    // SAFETY: the call writes no more than the buffer it is given holds, and says how much that was.
+    let length = unsafe { GetSystemDirectoryW(Some(&mut folder)) } as usize;
+    match folder.get(..length) {
+        Some(folder) if length > 0 => Ok(OsString::from_wide(folder).into()),
+        _ => Err(io::Error::last_os_error()),
+    }
 }
 
 /// Downloads it, checks it and has Windows install it, which asks for an administrator. Waits until that is done.
@@ -76,9 +94,8 @@ fn run(path: &Path) -> Result<(), Error> {
     if digest != SHA256 {
         return Err(Error::Tool(glint_core::tools::Error::WrongChecksum("WinFsp")));
     }
-    let system = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
-    let program = HSTRING::from(Path::new(&system).join(r"System32\msiexec.exe").as_os_str());
-    let mut given = std::ffi::OsString::from("/i \"");
+    let program = HSTRING::from(system_folder()?.join("msiexec.exe").as_os_str());
+    let mut given = OsString::from("/i \"");
     given.push(path);
     given.push("\" /passive /norestart");
     let given = HSTRING::from(given.as_os_str());

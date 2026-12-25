@@ -3,6 +3,10 @@ use super::model::{InstallError, Offer, UpdaterEvent};
 use super::{Install, Updater, Waits, try_shared};
 use crate::kit::prelude::*;
 use crate::{core_bridge, t, theme};
+use std::time::Duration;
+
+/// How long a notice about an update is there. Settings → Info says the same for longer.
+const SHOWN_FOR: Duration = Duration::from_secs(10);
 
 /// The "Update available" or "Update ready" notice (one at a time: a later one takes its place).
 struct OfferToast;
@@ -169,7 +173,8 @@ fn push(event: &UpdaterEvent, window: &mut Window, cx: &mut App) {
                         Button::new("update-whats-new")
                             .label(t!("What's new"))
                             .on_click(move |_, _, cx| cx.open_url(&url))
-                    }),
+                    })
+                    .hide_after(SHOWN_FOR),
                 cx,
             );
         }
@@ -229,7 +234,8 @@ fn push_found(version: &str, offer: Offer, window: &mut Window, cx: &mut App) {
                             updater.update(cx, Updater::install);
                         }
                     })
-            }),
+            })
+            .hide_after(SHOWN_FOR),
         cx,
     );
 }
@@ -254,7 +260,8 @@ fn push_waiting(version: &str, waits: Waits, window: &mut Window, cx: &mut App) 
                             updater.update(cx, Updater::install);
                         }
                     })
-            }),
+            })
+            .hide_after(SHOWN_FOR),
         cx,
     );
 }
@@ -271,7 +278,8 @@ fn push_failed(error: &InstallError, url: &str, window: &mut Window, cx: &mut Ap
                 Button::new("update-failed-download")
                     .label(t!("Download"))
                     .on_click(move |_, _, cx| cx.open_url(&url))
-            }),
+            })
+            .hide_after(SHOWN_FOR),
         cx,
     );
 }

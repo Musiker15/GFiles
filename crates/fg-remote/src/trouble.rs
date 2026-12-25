@@ -47,6 +47,9 @@ pub enum Error {
     /// Another GFiles has it.
     #[error("another GFiles is using this connection")]
     InUse,
+    /// This many files were changed here and haven't gone to the server yet.
+    #[error("{0} files haven't gone to the server yet")]
+    Unsent(usize),
     /// Somebody stopped it.
     #[error("stopped")]
     Stopped,

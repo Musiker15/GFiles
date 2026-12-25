@@ -78,14 +78,13 @@ fn window_of(subject: &Subject, cx: &mut App) -> Option<AnyWindowHandle> {
     open.find(|(about, _)| about == subject).map(|(_, window)| window)
 }
 
-/// Opens the window of `subject`, its corner at the pointer.
+/// Opens the window of `subject`, in the middle of the window it is asked for in.
 fn show(subject: Subject, over: &Window, cx: &mut App) {
     let asked = Instant::now();
     let grown = interface_size::times();
     let size = size(SIZE.width * grown, SIZE.height * grown);
     let screen = over.display(cx);
-    let pointer = over.mouse_position();
-    let at = over.bounds().origin + point(pointer.x * grown, pointer.y * grown);
+    let at = Bounds::centered_at(over.bounds().center(), size).origin;
     let bounds = match &screen {
         Some(screen) => placed(at, size, screen.visible_bounds()),
         None => Bounds::new(at, size),

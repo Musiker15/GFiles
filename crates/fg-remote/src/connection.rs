@@ -290,7 +290,7 @@ fn encoded(text: &str) -> String {
 
 /// A new connection's id, made of its name: small letters, digits and dashes, and unlike those `taken`.
 #[must_use]
-pub fn new_id<'a>(name: &str, taken: impl IntoIterator<Item = &'a str>) -> String {
+pub(crate) fn new_id<'a>(name: &str, taken: impl IntoIterator<Item = &'a str>) -> String {
     let taken: Vec<&str> = taken.into_iter().collect();
     let mut base = String::new();
     for letter in name.to_lowercase().chars() {

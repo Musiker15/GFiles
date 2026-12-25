@@ -233,6 +233,17 @@ pub fn folds() -> Vec<(String, SharedString)> {
         .into()
 }
 
+/// How a connection stands, for whoever can't see its picture.
+fn said_of(picture: Picture) -> Option<SharedString> {
+    match picture {
+        Picture::Connection { busy: true, .. } => Some(t!("Connecting…")),
+        Picture::Connection { failed: true, .. } => Some(t!("It didn't work")),
+        Picture::Connection { on: true, .. } => Some(t!("Connected")),
+        Picture::Connection { .. } => Some(t!("Not connected")),
+        _ => None,
+    }
+}
+
 impl FilesSidebar {
     /// The sidebar of this PC (`core_bridge::init` and `explorer::init` must have run).
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
@@ -414,6 +425,7 @@ impl FilesSidebar {
                     cloud,
                     on: matches!(one.state, State::On(_)),
                     failed: one.state == State::Failed,
+                    busy: one.state == State::Busy,
                 },
                 target: Target::Connection {
                     id: one.id.clone(),
@@ -917,7 +929,8 @@ impl FilesSidebar {
                 .size(PICTURE)
                 .text_color(theme::hsl(206., 90., 52.))
                 .into_any_element(),
-            Picture::Connection { cloud, on, failed } => icon(match (failed, cloud) {
+            Picture::Connection { busy: true, .. } => Spinner::new().with_size(PICTURE).into_any_element(),
+            Picture::Connection { cloud, on, failed, .. } => icon(match (failed, cloud) {
                 (true, _) => IconName::TriangleAlert,
                 (false, true) => IconName::Cloud,
                 (false, false) => IconName::Server,
@@ -1229,7 +1242,10 @@ impl FilesSidebar {
         let dropped = place;
         let name: SharedString = item.name.clone().into();
         let line = Self::shell(id_of("fg-side", key), id_of("fg-side-bar", key), look, p)
-            .aria_label(name.clone())
+            .aria_label(match said_of(item.picture) {
+                Some(state) => format!("{name}, {state}").into(),
+                None => name.clone(),
+            })
             .aria_level(depth + 1)
             .when(item.opens, |line| line.aria_expanded(*open))
             .when(look.lit, |line| drops::lit(line, p.accent))

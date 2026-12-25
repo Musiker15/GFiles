@@ -16,6 +16,8 @@ use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::{Duration, Instant};
 
+/// Has rclone name the page to sign in at instead of opening it. It isn't kept, so it goes with each step.
+const NO_BROWSER: &str = "config_auth_no_browser";
 /// What the connection is called in its own settings.
 pub(crate) const REMOTE: &str = "gfiles";
 /// The settings file in a connection's folder.
@@ -44,6 +46,13 @@ impl Drop for Daemon {
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
+}
+
+/// The way to a running rclone.
+#[derive(Clone)]
+pub(crate) struct Line {
+    port: u16,
+    password: String,
 }
 
 /// `length` random bytes, as text.
@@ -93,7 +102,8 @@ fn command(settings: &Path) -> Result<Command, Error> {
 /// When rclone isn't there or can't write it.
 fn make_settings(folder: &Path, key: &str) -> Result<(), Error> {
     fs::create_dir_all(folder)?;
-    let settings = folder.join(SETTINGS);
+    // Under another name until it is encrypted: a file that isn't must never be taken for the settings.
+    let settings = folder.join("rclone.new");
     // It takes a file with something in it. This says nothing.
     fs::write(&settings, "[none]\ntype = memory\n")?;
     let system = std::env::var_os("SystemRoot").unwrap_or_else(|| r"C:\Windows".into());
@@ -103,34 +113,45 @@ fn make_settings(folder: &Path, key: &str) -> Result<(), Error> {
     let mut command = command(&settings)?;
     command.args(["config", "encryption", "set"]).arg(says).env(KEY, key);
     let out = command.output()?;
-    if out.status.success()
-        && fs::read(&settings)?
-            .windows(18)
-            .any(|part| part == b"RCLONE_ENCRYPT_V0:")
-    {
-        return Ok(());
+    if out.status.success() && is_encrypted(&settings) {
+        return Ok(fs::rename(&settings, folder.join(SETTINGS))?);
     }
     fs::remove_file(&settings)?;
     Err(Error::Rclone(String::from_utf8_lossy(&out.stderr).trim().to_string()))
 }
 
+/// Whether the settings file at `path` is there and encrypted.
+pub(crate) fn is_encrypted(path: &Path) -> bool {
+    let mark = b"RCLONE_ENCRYPT_V0:";
+    fs::read(path).is_ok_and(|text| text.windows(mark.len()).any(|part| part == mark))
+}
+
+/// Keeps `folder` for one rclone. It is given back when the file is closed.
+///
+/// # Errors
+///
+/// When another has it.
+pub(crate) fn hold(folder: &Path) -> Result<fs::File, Error> {
+    fs::create_dir_all(folder)?;
+    fs::OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(false)
+        .share_mode(0)
+        .open(folder.join("in-use"))
+        .map_err(|_| Error::InUse)
+}
+
 impl Daemon {
-    /// Starts rclone with the settings in `folder`, which `key` opens. Makes them when there are none.
+    /// Starts rclone with the settings in `folder`, which `key` opens. Makes them when there are none. `held` is
+    /// what [`hold`] gave for the folder.
     ///
     /// # Errors
     ///
     /// When rclone isn't there, doesn't start, or `key` isn't theirs.
-    pub(crate) fn start(folder: &Path, key: &str) -> Result<Self, Error> {
-        fs::create_dir_all(folder)?;
-        let held = fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .share_mode(0)
-            .open(folder.join("in-use"))
-            .map_err(|_| Error::InUse)?;
+    pub(crate) fn start(folder: &Path, key: &str, held: fs::File) -> Result<Self, Error> {
         let settings = folder.join(SETTINGS);
-        if !settings.exists() {
+        if !is_encrypted(&settings) {
             make_settings(folder, key)?;
         }
         let password = random(24)?;
@@ -188,6 +209,91 @@ impl Daemon {
     ///
     /// What rclone says, or when it doesn't answer in time or is stopped.
     pub(crate) fn call(&self, what: &str, input: &Value, most: Duration, stop: &AtomicBool) -> Result<Value, Error> {
+        self.line().call(what, input, most, stop)
+    }
+
+    /// The way to it, for whoever asks from another thread.
+    pub(crate) fn line(&self) -> Line {
+        Line {
+            port: self.port,
+            password: self.password.clone(),
+        }
+    }
+
+    /// Settings of the connection, with `parameters` over what it has. When rclone asks something, its own answer to that
+    /// is taken: among them is the sign-in in the browser, which takes as long as the person does.
+    ///
+    /// # Errors
+    ///
+    /// As [`Daemon::call`].
+    pub(crate) fn set(
+        &self,
+        backend: &str,
+        parameters: &Map<String, Value>,
+        most: Duration,
+        stop: &AtomicBool,
+    ) -> Result<(), Error> {
+        let known = self.settings(stop)?.get("type").and_then(Value::as_str) == Some(backend);
+        let mut opt = json!({"obscure": true, "nonInteractive": true});
+        let first = if known { "config/update" } else { "config/create" };
+        // GFiles opens the browser: one that rclone starts would end with it, and would know its passwords.
+        let ours = json!({NO_BROWSER: "true"});
+        let mut parameters = parameters.clone();
+        if let Value::Object(ours) = &ours {
+            parameters.extend(ours.clone());
+        }
+        let mut input = json!({"name": REMOTE, "type": backend, "parameters": parameters, "opt": opt});
+        let mut said = self.call(first, &input, most, stop)?;
+        // One question after the other; none of the services has as many.
+        for _ in 0..24 {
+            let state = said
+                .get("State")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string();
+            if let Some(error) = said
+                .get("Error")
+                .and_then(Value::as_str)
+                .filter(|error| !error.is_empty())
+            {
+                return Err(crate::trouble::from_rclone(error));
+            }
+            if state.is_empty() {
+                return Ok(());
+            }
+            opt = json!({"nonInteractive": true, "continue": true, "state": state, "result": own_answer(&said)});
+            input = json!({"name": REMOTE, "parameters": ours, "opt": opt});
+            said = self.call("config/update", &input, most, stop)?;
+        }
+        Err(Error::Rclone("it asks without end".into()))
+    }
+
+    /// The connection's settings as rclone has them, with its passwords made unreadable.
+    ///
+    /// # Errors
+    ///
+    /// As [`Daemon::call`].
+    pub(crate) fn settings(&self, stop: &AtomicBool) -> Result<Value, Error> {
+        self.call("config/get", &json!({"name": REMOTE}), Duration::from_secs(10), stop)
+    }
+
+    /// Ends it in its own way, and in ours when that takes too long.
+    pub(crate) fn quit(mut self) {
+        let _ = self.call("core/quit", &json!({}), Duration::from_secs(3), &AtomicBool::new(false));
+        let until = Instant::now() + Duration::from_secs(3);
+        while self.runs() && Instant::now() < until {
+            std::thread::sleep(Duration::from_millis(30));
+        }
+    }
+}
+
+impl Line {
+    /// As [`Daemon::call`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Daemon::call`].
+    pub(crate) fn call(&self, what: &str, input: &Value, most: Duration, stop: &AtomicBool) -> Result<Value, Error> {
         let body = input.to_string();
         let address = SocketAddr::from((Ipv4Addr::LOCALHOST, self.port));
         let mut stream = TcpStream::connect_timeout(&address, Duration::from_secs(5))?;
@@ -221,66 +327,6 @@ impl Daemon {
         }
         answer(&all)
     }
-
-    /// Settings of the connection, with `parameters` over what it has. When rclone asks something, its own answer to that
-    /// is taken: among them is the sign-in in the browser, which takes as long as the person does.
-    ///
-    /// # Errors
-    ///
-    /// As [`Daemon::call`].
-    pub(crate) fn set(
-        &self,
-        backend: &str,
-        parameters: &Map<String, Value>,
-        most: Duration,
-        stop: &AtomicBool,
-    ) -> Result<(), Error> {
-        let known = self.settings(stop)?.get("type").and_then(Value::as_str) == Some(backend);
-        let mut opt = json!({"obscure": true, "nonInteractive": true});
-        let first = if known { "config/update" } else { "config/create" };
-        let mut input = json!({"name": REMOTE, "type": backend, "parameters": parameters, "opt": opt});
-        let mut said = self.call(first, &input, most, stop)?;
-        // One question after the other; none of the services has as many.
-        for _ in 0..24 {
-            let state = said
-                .get("State")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string();
-            if let Some(error) = said
-                .get("Error")
-                .and_then(Value::as_str)
-                .filter(|error| !error.is_empty())
-            {
-                return Err(crate::trouble::from_rclone(error));
-            }
-            if state.is_empty() {
-                return Ok(());
-            }
-            opt = json!({"nonInteractive": true, "continue": true, "state": state, "result": own_answer(&said)});
-            input = json!({"name": REMOTE, "parameters": {}, "opt": opt});
-            said = self.call("config/update", &input, most, stop)?;
-        }
-        Err(Error::Rclone("it asks without end".into()))
-    }
-
-    /// The connection's settings as rclone has them, with its passwords made unreadable.
-    ///
-    /// # Errors
-    ///
-    /// As [`Daemon::call`].
-    pub(crate) fn settings(&self, stop: &AtomicBool) -> Result<Value, Error> {
-        self.call("config/get", &json!({"name": REMOTE}), Duration::from_secs(10), stop)
-    }
-
-    /// Ends it in its own way, and in ours when that takes too long.
-    pub(crate) fn quit(mut self) {
-        let _ = self.call("core/quit", &json!({}), Duration::from_secs(3), &AtomicBool::new(false));
-        let until = Instant::now() + Duration::from_secs(3);
-        while self.runs() && Instant::now() < until {
-            std::thread::sleep(Duration::from_millis(30));
-        }
-    }
 }
 
 /// What rclone would answer to its own question.
@@ -310,6 +356,9 @@ fn listen(lines: impl Read, found: &mpsc::Sender<u16>, said: &Mutex<VecDeque<Str
         if let Some(port) = port_in(&text) {
             let _ = found.send(port);
         }
+        if let Some(page) = sign_in_page(&text) {
+            let _ = glint_win::shell::open::with_open_verb(page.as_ref());
+        }
         let mut said = said.lock().unwrap_or_else(PoisonError::into_inner);
         said.push_back(text);
         if said.len() > LINES {
@@ -321,6 +370,12 @@ fn listen(lines: impl Read, found: &mpsc::Sender<u16>, said: &Mutex<VecDeque<Str
 fn port_in(line: &str) -> Option<u16> {
     let rest = line.strip_prefix("Serving remote control on http://127.0.0.1:")?;
     rest.trim_end_matches('/').parse().ok()
+}
+
+/// The page to sign in at, which rclone has on this PC and which leads on to the cloud's.
+fn sign_in_page(line: &str) -> Option<&str> {
+    let page = line.strip_prefix("Please go to the following link: ")?.trim();
+    page.starts_with("http://127.0.0.1:").then_some(page)
 }
 
 /// What an answer holds.
@@ -418,6 +473,15 @@ mod tests {
         let drives = json!({"DefaultStr": "", "Exclusive": true, "Examples": [{"Value": "b!1"}, {"Value": "b!2"}]});
         assert_eq!(own_answer(&asked(drives)), "b!1");
         assert_eq!(own_answer(&asked(json!({"DefaultStr": "", "Exclusive": false}))), "");
+    }
+
+    #[test]
+    fn only_a_page_on_this_pc_is_opened_to_sign_in() {
+        let page = "http://127.0.0.1:53682/auth?state=x";
+        let line = |page: &str| format!("Please go to the following link: {page}\n");
+        assert_eq!(sign_in_page(&line(page)), Some(page));
+        assert_eq!(sign_in_page(&line("http://example.com/")), None);
+        assert_eq!(sign_in_page(page), None);
     }
 
     #[test]

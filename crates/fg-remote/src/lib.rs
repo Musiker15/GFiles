@@ -14,8 +14,9 @@ mod rclone;
 mod trouble;
 pub mod winfsp;
 
-pub use connection::{Connection, FtpTls, Place, Secrets, Service, SshSignIn, Vendor, folder_name, new_id};
-pub use mount::{Connected, With, connect};
+use connection::new_id;
+pub use connection::{Connection, FtpTls, Place, Secrets, Service, SshSignIn, Vendor, folder_name};
+pub use mount::{Connected, Counter, With, connect};
 pub use trouble::Error;
 
 use glint_core::fsx::write_whole;
@@ -33,32 +34,74 @@ pub fn folder() -> Option<PathBuf> {
     Some(PathResolver.app_local_data_dir().ok()?.join("connections"))
 }
 
-/// The connections saved in `folder`. One that can't be read is left out, and the others are there.
-///
-/// # Errors
-///
-/// When there is a list that can't be read: it isn't to be written over then.
-pub fn load(folder: &Path) -> io::Result<Vec<Connection>> {
-    let text = match fs::read(folder.join(LIST)) {
-        Ok(text) => text,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Vec::new()),
-        Err(error) => return Err(error),
-    };
-    let all: Vec<serde_json::Value> = serde_json::from_slice(&text)?;
-    let read = all
-        .into_iter()
-        .filter_map(|one| serde_json::from_value::<Connection>(one).ok());
-    Ok(read.filter(|one| is_id(&one.id)).collect())
+/// The connections there are.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct List {
+    /// Those that can be used.
+    pub all: Vec<Connection>,
+    /// What this GFiles can't read, from a newer one perhaps. It is written back as it was.
+    strange: Vec<serde_json::Value>,
 }
 
-/// Saves the connections in `folder`.
-///
-/// # Errors
-///
-/// When it can't be written.
-pub fn save(folder: &Path, all: &[Connection]) -> io::Result<()> {
-    fs::create_dir_all(folder)?;
-    write_whole(&folder.join(LIST), &serde_json::to_vec_pretty(all)?)
+impl List {
+    /// Those saved in `folder`.
+    ///
+    /// # Errors
+    ///
+    /// When there is a list that can't be read: it isn't to be written over then.
+    pub fn load(folder: &Path) -> io::Result<Self> {
+        let text = match fs::read(folder.join(LIST)) {
+            Ok(text) => text,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(Self::default()),
+            Err(error) => return Err(error),
+        };
+        let mut list = Self::default();
+        for one in serde_json::from_slice::<Vec<serde_json::Value>>(&text)? {
+            match serde_json::from_value::<Connection>(one.clone()) {
+                Ok(read) if is_id(&read.id) => list.all.push(read),
+                _ => list.strange.push(one),
+            }
+        }
+        Ok(list)
+    }
+
+    /// Saves them in `folder`.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be written.
+    pub fn save(&self, folder: &Path) -> io::Result<()> {
+        fs::create_dir_all(folder)?;
+        let known = self.all.iter().map(serde_json::to_value);
+        let all: Vec<_> = known
+            .chain(self.strange.iter().cloned().map(Ok))
+            .collect::<Result<_, _>>()?;
+        write_whole(&folder.join(LIST), &serde_json::to_vec_pretty(&all)?)
+    }
+
+    /// An id for a connection called `name` that none here has.
+    #[must_use]
+    pub fn new_id(&self, name: &str) -> String {
+        let strange = self.strange.iter().filter_map(|one| one.get("id")?.as_str());
+        new_id(name, self.all.iter().map(|one| one.id.as_str()).chain(strange))
+    }
+
+    /// `name`, or one like it when a connection other than `but` is called so: the name is the drive's too.
+    #[must_use]
+    pub fn free_name(&self, name: &str, but: Option<&str>) -> String {
+        let taken = |name: &str| {
+            let name = folder_name(name).to_lowercase();
+            let mut others = self.all.iter().filter(|one| Some(one.id.as_str()) != but);
+            others.any(|one| folder_name(&one.name).to_lowercase() == name)
+        };
+        if !taken(name) {
+            return name.into();
+        }
+        let more = (2..).map(|number| format!("{name} {number}"));
+        more.into_iter()
+            .find(|name| !taken(name))
+            .unwrap_or_else(|| name.into())
+    }
 }
 
 /// Whether `id` can name a folder in ours: what [`new_id`] makes.
@@ -78,6 +121,11 @@ fn key_name(id: &str) -> String {
 /// How many files of the connection `id` were changed here and haven't gone to the server yet.
 #[must_use]
 pub fn unsent(folder: &Path, id: &str) -> usize {
+    if is_id(id) { dirty(&folder.join(id)) } else { 0 }
+}
+
+/// [`unsent`] of the connection with the folder `own`.
+fn dirty(own: &Path) -> usize {
     fn count(folder: &Path, deep: usize) -> usize {
         let Ok(entries) = fs::read_dir(folder) else { return 0 };
         entries
@@ -89,10 +137,26 @@ pub fn unsent(folder: &Path, id: &str) -> usize {
             })
             .sum()
     }
-    if is_id(id) {
-        count(&folder.join(id).join(r"cache\vfsMeta"), 64)
-    } else {
-        0
+    count(&own.join(r"cache\vfsMeta"), 64)
+}
+
+/// Deletes the copies that a connection has of the server's files, unless it is connected or one of them hasn't gone to
+/// the server yet.
+pub fn tidy(folder: &Path, id: &str) {
+    let own = folder.join(id);
+    if is_id(id)
+        && own.join("cache").exists()
+        && let Ok(_held) = rclone::hold(&own)
+    {
+        tidy_own(&own);
+    }
+}
+
+/// [`tidy`] of the connection with the folder `own`, whose rclone has ended.
+fn tidy_own(own: &Path) {
+    if dirty(own) == 0 {
+        // What can't be deleted now is deleted the next time.
+        let _ = fs::remove_dir_all(own.join("cache"));
     }
 }
 

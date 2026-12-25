@@ -146,6 +146,8 @@ pub enum Picture {
         on: bool,
         /// It didn't work.
         failed: bool,
+        /// On its way there, or away from it.
+        busy: bool,
     },
     /// Several panes.
     Group,

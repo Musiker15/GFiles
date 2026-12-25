@@ -490,7 +490,7 @@ impl Dialog {
         self
     }
 
-    /// Set the top offset of the dialog, defaults to None, will use the 1/10 of the viewport height.
+    /// Set the top offset of the dialog, defaults to None, which centers it (GFiles).
     pub fn margin_top(mut self, margin_top: impl Into<Pixels>) -> Self {
         self.props.margin_top = Some(margin_top.into());
         self
@@ -683,16 +683,14 @@ impl RenderOnce for Dialog {
             );
         // The dialog keeps this much of the viewport clear around its edges,
         // so a small window shrinks the surface instead of letting it run off
-        // the window. A dialog that fits keeps `margin_top` (a tenth of the
-        // viewport by default); an overflowing one is snapped up to this edge
+        // the window. A dialog that fits keeps `margin_top`; an overflowing one is snapped up to this edge
         // margin so that the preferred offset does not waste usable height.
         let margin = cx.theme().spacing_tokens().lg;
         let layer_offset = px(layer_ix as f32 * 16.);
-        let (anchor, y) = if self.props.centered {
-            (Anchor::LeftCenter, view_size.height / 2.)
-        } else {
-            let y = self.props.margin_top.unwrap_or(view_size.height / 10.);
-            (Anchor::TopLeft, y)
+        // GFiles: a dialog is in the middle of the window unless it says otherwise.
+        let (anchor, y) = match self.props.margin_top {
+            Some(y) if !self.props.centered => (Anchor::TopLeft, y),
+            _ => (Anchor::LeftCenter, view_size.height / 2.),
         };
         let y = y + layer_offset;
         let entrance = self.props.entrance;

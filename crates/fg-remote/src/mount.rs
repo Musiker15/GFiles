@@ -1,7 +1,7 @@
 //! Connecting: rclone signs in, looks whether the folder is there, and puts it on this PC.
 
-use crate::rclone::{Daemon, REMOTE, from_base64, random};
-use crate::{Connection, Error, Place, Secrets, Service, folder_name, is_id, key_name};
+use crate::rclone::{Daemon, Line, REMOTE, SETTINGS, from_base64, hold, is_encrypted, random};
+use crate::{Connection, Error, Place, Secrets, Service, dirty, folder_name, is_id, key_name, tidy_own};
 use glint_core::remote::{remote_secret, remote_secret_set};
 use glint_win::volumes::DriveLetters;
 use serde_json::{Map, Value, json};
@@ -10,6 +10,7 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 /// How long a server may take to answer.
@@ -17,15 +18,22 @@ const ANSWERS_IN: Duration = Duration::from_secs(45);
 /// How long someone may take to sign in in the browser.
 const SIGNS_IN: Duration = Duration::from_mins(10);
 
+/// Held while a connection gets its place on this PC.
+static PLACING: Mutex<()> = Mutex::new(());
+
 /// What goes with an attempt to connect.
 #[derive(Clone, Debug, Default)]
 pub struct With {
     /// The connection is new or was changed: its settings are written, with these secrets. None leaves them as they are.
     pub secrets: Option<Secrets>,
-    /// The server may have another key than before.
-    pub new_server_key: bool,
-    /// Begins anew, as if it had never been connected. What hasn't gone to the server yet stays.
+    /// The server's key may be this one now, by its fingerprint as [`Error::AnotherServerKey`] has it.
+    pub new_server_key: Option<String>,
+    /// Begins with nothing kept of an attempt before.
     pub fresh: bool,
+    /// Begins with what is kept of the connection with this id, which stays as it is.
+    pub copy_of: Option<String>,
+    /// Signs in to a cloud in the browser again.
+    pub sign_in_again: bool,
 }
 
 /// A connection that is there. It goes when this is dropped, and with GFiles.
@@ -34,6 +42,26 @@ pub struct Connected {
     mounted_at: String,
     place: PathBuf,
     server_key: Option<String>,
+    /// The connection's own folder.
+    own: PathBuf,
+}
+
+/// Counts what is on its way to the server of a connection, on any thread.
+#[derive(Clone)]
+pub struct Counter(Line);
+
+impl Counter {
+    /// How many files are on their way. None when rclone doesn't say.
+    #[must_use]
+    pub fn count(&self) -> Option<u64> {
+        let stats = self
+            .0
+            .call("vfs/stats", &json!({}), Duration::from_secs(3), &AtomicBool::new(false))
+            .ok()?;
+        let cache = stats.get("diskCache")?;
+        let of = |name| cache.get(name).and_then(Value::as_u64).unwrap_or(0);
+        Some(of("uploadsInProgress") + of("uploadsQueued"))
+    }
 }
 
 /// Connects `connection`, whose things are in its own folder in `folder`.
@@ -49,6 +77,11 @@ pub fn connect(folder: &Path, connection: &Connection, with: &With, stop: &Atomi
         return Err(Error::NoWinFsp);
     }
     let (daemon, server_key) = sign_in(folder, connection, with, stop)?;
+    // One at a time from here to the end: two would find the same letter free.
+    let _placing = PLACING.lock().unwrap_or_else(PoisonError::into_inner);
+    if stop.load(Ordering::SeqCst) {
+        return Err(Error::Stopped);
+    }
     let (mounted_at, place) = where_to(connection)?;
     let mount = json!({
         "fs": remote(connection, false),
@@ -63,6 +96,7 @@ pub fn connect(folder: &Path, connection: &Connection, with: &With, stop: &Atomi
         mounted_at,
         place,
         server_key,
+        own: folder.join(&connection.id),
     };
     // Windows shows it a moment later.
     for _ in 0..50 {
@@ -88,14 +122,35 @@ pub(crate) fn sign_in(
     with: &With,
     stop: &AtomicBool,
 ) -> Result<(Daemon, Option<String>), Error> {
+    let signed_in = let_in(folder, connection, with, stop);
+    // Nobody typed a password for a cloud: its token is no longer good.
+    let in_browser = connection.service.in_browser();
+    signed_in.map_err(|error| match error {
+        Error::SignIn if in_browser => Error::SignInAgain,
+        other => other,
+    })
+}
+
+/// [`sign_in`], with what the server says as it is.
+///
+/// # Errors
+///
+/// As [`connect`].
+fn let_in(
+    folder: &Path,
+    connection: &Connection,
+    with: &With,
+    stop: &AtomicBool,
+) -> Result<(Daemon, Option<String>), Error> {
     let own = folder.join(&connection.id);
-    if with.fresh {
-        match fs::remove_file(own.join(crate::rclone::SETTINGS)) {
-            Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(error.into()),
-            _ => {}
-        }
+    let held = hold(&own)?;
+    if with.fresh || with.copy_of.is_some() {
+        remove(&own.join(SETTINGS))?;
     }
-    let daemon = Daemon::start(&own, &key(&own, &connection.id)?)?;
+    if let Some(from) = &with.copy_of {
+        copy(folder, from, &connection.id)?;
+    }
+    let daemon = Daemon::start(&own, &key(&own, &connection.id)?, held)?;
     let service = &connection.service;
     let is_new = daemon.settings(stop)?.get("type").is_none();
     if with.secrets.is_none() && is_new {
@@ -112,8 +167,11 @@ pub(crate) fn sign_in(
             settings.insert("host_keys".into(), "".into());
         }
     }
-    if with.new_server_key {
+    if with.new_server_key.is_some() {
         settings.insert("host_keys".into(), "".into());
+    }
+    if with.sign_in_again {
+        settings.insert("token".into(), "".into());
     }
     if !settings.is_empty() || with.secrets.is_some() {
         let most = if service.in_browser() { SIGNS_IN } else { ANSWERS_IN };
@@ -132,10 +190,47 @@ pub(crate) fn sign_in(
         if server_key.is_none() {
             return Err(Error::TooOld);
         }
+        // It is the one that was shown, not whatever comes now.
+        if let (Some(wanted), Some(there)) = (&with.new_server_key, &server_key)
+            && !there.ends_with(wanted.as_str())
+        {
+            let there = there.rsplit(' ').next().unwrap_or(there);
+            return Err(Error::AnotherServerKey(there.to_string()));
+        }
     } else {
         look(&daemon, &remote(connection, false), stop)?;
     }
     Ok((daemon, server_key))
+}
+
+/// Deletes the file at `path`, if it is there.
+///
+/// # Errors
+///
+/// When Windows can't.
+fn remove(path: &Path) -> io::Result<()> {
+    match fs::remove_file(path) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
+        _ => Ok(()),
+    }
+}
+
+/// Gives the connection `to` the settings of the connection `from`, and the key to them.
+///
+/// # Errors
+///
+/// When there are none, or nothing opens them.
+fn copy(folder: &Path, from: &str, to: &str) -> Result<(), Error> {
+    let settings = folder.join(from).join(SETTINGS);
+    if !is_id(from) || !is_encrypted(&settings) {
+        return Err(Error::KeyIsGone);
+    }
+    let key = remote_secret(&key_name(from))
+        .map_err(|error| Error::Io(io::Error::other(error)))?
+        .ok_or(Error::KeyIsGone)?;
+    remote_secret_set(&key_name(to), &key).map_err(|error| Error::Io(io::Error::other(error)))?;
+    fs::copy(&settings, folder.join(to).join(SETTINGS))?;
+    Ok(())
 }
 
 /// The key to the settings in `own`: the one kept, or a new one when there are no settings yet.
@@ -144,7 +239,7 @@ pub(crate) fn sign_in(
 ///
 /// When there are settings and no key, or Windows doesn't keep it.
 fn key(own: &Path, id: &str) -> Result<String, Error> {
-    let settings = own.join(crate::rclone::SETTINGS);
+    let settings = own.join(SETTINGS);
     let failed = |error: Box<dyn std::error::Error + Send + Sync>| Error::Io(io::Error::other(error));
     let name = key_name(id);
     match remote_secret(&name).map_err(|error| failed(error.into()))? {
@@ -204,6 +299,10 @@ fn where_to(connection: &Connection) -> Result<(String, PathBuf), Error> {
         Place::Folder => {
             let place = folder_place(&connection.name)?;
             let text = glint_model::paths::into_text(place.clone());
+            // Something else shows its files there already.
+            if fs::symlink_metadata(&place).is_ok_and(|there| there.file_type().is_symlink()) {
+                return Err(Error::PlaceTaken(text));
+            }
             // rclone makes the folder, and wants none there. One with something in it isn't ours.
             match fs::remove_dir(&place) {
                 Err(error) if error.kind() != io::ErrorKind::NotFound => return Err(Error::PlaceTaken(text)),
@@ -276,23 +375,24 @@ impl Connected {
         self.daemon.runs()
     }
 
-    /// How many files are still on their way to the server. None when rclone doesn't say.
+    /// Counts what is on its way to the server.
     #[must_use]
-    pub fn on_the_way(&self) -> Option<u64> {
-        let stats = self
-            .daemon
-            .call("vfs/stats", &json!({}), Duration::from_secs(3), &AtomicBool::new(false))
-            .ok()?;
-        let cache = stats.get("diskCache")?;
-        let of = |name| cache.get(name).and_then(Value::as_u64).unwrap_or(0);
-        Some(of("uploadsInProgress") + of("uploadsQueued"))
+    pub fn counter(&self) -> Counter {
+        Counter(self.daemon.line())
+    }
+
+    /// How many files here are newer than on the server: those on their way, and those that a program still writes.
+    #[must_use]
+    pub fn on_the_way(&self) -> usize {
+        let going = self.counter().count().unwrap_or(0);
+        usize::try_from(going).unwrap_or(usize::MAX).max(dirty(&self.own))
     }
 
     /// Takes it off this PC. What hasn't gone to the server goes there at the next connection.
     ///
     /// # Errors
     ///
-    /// When a program still has a file open in it: then it stays.
+    /// When rclone doesn't let go of it: then it stays.
     pub fn disconnect(self) -> Result<(), Box<(Self, Error)>> {
         let input = json!({"mountPoint": self.mounted_at});
         match self.daemon.call(
@@ -303,6 +403,7 @@ impl Connected {
         ) {
             Ok(_) => {
                 self.daemon.quit();
+                tidy_own(&self.own);
                 Ok(())
             }
             Err(error) => Err(Box::new((self, error))),
