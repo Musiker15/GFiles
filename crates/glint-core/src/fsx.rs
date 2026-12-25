@@ -28,7 +28,7 @@ pub use listing::{InArchive, ListError, ListKind, Listing, list_folder};
 pub(crate) use lossy::all_real_paths;
 pub use lossy::real_paths;
 pub(crate) use network::shares_at;
-pub use network::{in_remote_folder, on_other_computer, set_remote_folders};
+pub use network::{in_locked_folder, in_remote_folder, on_other_computer, set_locked_folders, set_remote_folders};
 pub use paths::{Resolved, as_there, normalize, normalize_exact, peek_path, resolve_path};
 pub(crate) use paths::{expand_vars, expand_vars_os, lowercase, trim_end_separators};
 pub use sort::sort_entries;

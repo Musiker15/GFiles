@@ -43,6 +43,7 @@ mod info;
 mod integration;
 mod keys;
 mod launches;
+mod locked;
 mod look;
 mod menu;
 mod pairs;

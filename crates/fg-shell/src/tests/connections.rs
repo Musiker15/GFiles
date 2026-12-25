@@ -78,14 +78,14 @@ fn it_connects_once_everything_is_there_and_nothing_is_left_out(cx: &mut TestApp
     let mut visual = open(cx, &disk(), "C:\\x");
     visual.update(|_, cx| connections::begin(own.0.clone(), List::default(), cx));
     let new = dialog(&mut visual, &[Need::WinFsp], None, None);
-    assert!(testing::has_id(&mut visual, "fg-connect-needs-winfsp"));
+    assert!(testing::has_id(&mut visual, "fg-needs-winfsp"));
     fill(&mut visual, &new, Field::Host, "nas.example.com");
     fill(&mut visual, &new, Field::User, "ann");
     assert!(!can(&mut visual, &new), "WinFsp is missing");
     visual.update(WindowExt::close_dialog);
 
     let new = dialog(&mut visual, &[], None, None);
-    assert!(!testing::has_id(&mut visual, "fg-connect-needs-winfsp"));
+    assert!(!testing::has_id(&mut visual, "fg-needs-winfsp"));
     fill(&mut visual, &new, Field::Host, "nas.example.com");
     assert!(!can(&mut visual, &new), "nobody is said to sign in");
     fill(&mut visual, &new, Field::User, "ann");

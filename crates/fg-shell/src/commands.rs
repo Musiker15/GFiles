@@ -6,7 +6,7 @@ use crate::actions::explorer;
 use crate::compact;
 use crate::file_actions::rules::{self, Shown};
 use crate::file_actions::{self, FileAction};
-use crate::{connections, drives, keys};
+use crate::{connections, drives, keys, locked};
 use fg_import::Takes;
 use fg_views::commands::{self, Command};
 use fg_views::keys::Chosen;
@@ -166,6 +166,11 @@ fn formats_drive(_: &Now, cx: &App) -> bool {
 /// Whether this window makes connections to servers.
 fn connects(_: &Now, cx: &App) -> bool {
     connections::has_any_way(cx)
+}
+
+/// Whether a folder with a password is open.
+fn locks(_: &Now, cx: &App) -> bool {
+    locked::is_any_open(cx)
 }
 
 fn cleans_drive(_: &Now, cx: &App) -> bool {
@@ -400,6 +405,15 @@ static TABLE: &[Row] = &[
         keys::ConnectToServer,
         connects
     ),
+    action!(
+        "LockFolders",
+        "Lock all folders with a password",
+        Lock,
+        keys::LockFolders,
+        locks
+    ),
+    file!("NewLockedFolder", NewLocked),
+    file!("ProtectFolder", Protect),
     action!(
         "FormatDrive",
         "Format the drive…",

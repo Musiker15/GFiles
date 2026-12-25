@@ -68,6 +68,81 @@ impl Tree {
         copy.folder_out(self.root(), &fs::canonicalize(to)?)?;
         Ok(copy.moved)
     }
+
+    /// Something in the folder `plain` that this one doesn't have, or has with another size or time: it was changed
+    /// since [`Self::take_in`] or [`Self::take_out`]. Links don't count.
+    ///
+    /// # Errors
+    ///
+    /// When one of the two can't be read.
+    pub fn lacks(&self, plain: &Path) -> Result<Option<String>, Error> {
+        self.lacks_in(&fs::canonicalize(plain)?, "")
+    }
+
+    /// [`Self::lacks`] for the folder `from`, which is `to` in this one.
+    ///
+    /// # Errors
+    ///
+    /// As there.
+    fn lacks_in(&self, from: &Path, to: &str) -> Result<Option<String>, Error> {
+        for entry in fs::read_dir(from)? {
+            let entry = entry?;
+            let (path, facts) = (entry.path(), entry.metadata()?);
+            if facts.is_symlink() {
+                continue;
+            }
+            let name = entry.file_name().into_string();
+            let there = name.map(|name| format!(r"{to}\{name}")).unwrap_or_default();
+            let Ok(item) = self.find(&there) else {
+                return Ok(Some(into_text(&path)));
+            };
+            if facts.is_dir() != item.is_folder() || !facts.is_dir() && !is_same(&item, &facts) {
+                return Ok(Some(into_text(&path)));
+            }
+            if facts.is_dir()
+                && let Some(other) = self.lacks_in(&path, &there)?
+            {
+                return Ok(Some(other));
+            }
+        }
+        Ok(None)
+    }
+
+    /// Something in this one that the folder `plain` doesn't have, or has with another size or time.
+    ///
+    /// # Errors
+    ///
+    /// When one of the two can't be read.
+    pub fn is_missing_in(&self, plain: &Path) -> Result<Option<String>, Error> {
+        self.missing_in(self.root(), plain)
+    }
+
+    /// [`Self::is_missing_in`] for the encrypted folder `from`, which is `to` outside.
+    ///
+    /// # Errors
+    ///
+    /// As there.
+    fn missing_in(&self, from: &Path, to: &Path) -> Result<Option<String>, Error> {
+        for item in self.list(from)? {
+            let there = to.join(&item.name);
+            let is_there = fs::metadata(&there)
+                .is_ok_and(|facts| facts.is_dir() == item.is_folder() && (facts.is_dir() || is_same(&item, &facts)));
+            if !is_there {
+                return Ok(Some(into_text(&there)));
+            }
+            if item.is_folder()
+                && let Some(other) = self.missing_in(&item.real, &there)?
+            {
+                return Ok(Some(other));
+            }
+        }
+        Ok(None)
+    }
+}
+
+/// Whether the file with `facts` has the size of `item` and was written when it was.
+fn is_same(item: &Item, facts: &fs::Metadata) -> bool {
+    item.size == facts.file_size() && item.written == facts.last_write_time()
 }
 
 impl Copy<'_> {

@@ -761,22 +761,27 @@ pub struct Shown {
     system: *mut System,
     served: Box<Served>,
     place: PathBuf,
+    /// Says to other windows that it is open here.
+    _only: File,
 }
 
 // SAFETY: `WinFsp`'s functions may be called on any thread, and what is behind them has locks.
 unsafe impl Send for Shown {}
+// SAFETY: as above. What only one may do, ending it, is done by the last who has it.
+unsafe impl Sync for Shown {}
 
 impl Shown {
     /// Shows `tree` at `place`, where there is nothing yet, as a volume called `label`.
     ///
     /// # Errors
     ///
-    /// When `WinFsp` isn't installed or can't.
+    /// When `WinFsp` isn't installed or can't, or the folder is open already.
     pub fn start(tree: Tree, label: &str, place: &Path) -> Result<Self, Error> {
         let library = library()?;
         if std::fs::symlink_metadata(place).is_ok() {
             return Err(Error::PlaceTaken(into_text(place)));
         }
+        let only = tree.only_here()?;
         let served = Box::new(Served {
             tree,
             library,
@@ -827,6 +832,7 @@ impl Shown {
             system,
             served,
             place: place.into(),
+            _only: only,
         };
         let place = HSTRING::from(place.as_os_str());
         // SAFETY: the text ends with a zero, and the folder is ready for calls.
@@ -841,6 +847,12 @@ impl Shown {
     #[must_use]
     pub fn place(&self) -> &Path {
         &self.place
+    }
+
+    /// What is in it.
+    #[must_use]
+    pub fn tree(&self) -> &Tree {
+        &self.served.tree
     }
 
     /// How many files programs have open in it.

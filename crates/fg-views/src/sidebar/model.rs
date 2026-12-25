@@ -96,6 +96,13 @@ pub enum Target {
         /// Where it is while it is connected.
         place: Option<Location>,
     },
+    /// Opens this folder with a password, which is unlocked.
+    Unlocked {
+        /// Where it is, encrypted.
+        folder: PathBuf,
+        /// Where it is while it is open.
+        place: Location,
+    },
     /// Runs this search again.
     Search {
         /// What was typed.
@@ -112,6 +119,7 @@ impl Target {
         match self {
             Self::Place(location) | Self::Library { folder: location, .. } => Some(location),
             Self::Connection { place, .. } => place.as_ref(),
+            Self::Unlocked { place, .. } => Some(place),
             Self::Label(_) | Self::Tag(_) | Self::Group(_) | Self::Search { .. } => None,
         }
     }
@@ -126,6 +134,7 @@ impl Target {
             Self::Tag(name) => format!("{under}/tag:{name}"),
             Self::Group(id) => format!("{under}/group:{id}"),
             Self::Connection { id, .. } => format!("{under}/connection:{id}"),
+            Self::Unlocked { folder, .. } => format!("{under}/unlocked:{}", Location::from_path(folder).fold_key()),
             Self::Search { query, folder } => format!("{under}/search:{}:{query}", folder.fold_key()),
         }
     }
@@ -138,6 +147,8 @@ pub enum Picture {
     Place(Glyph),
     /// The provider's cloud.
     Cloud,
+    /// A folder with a password that is open.
+    Unlocked,
     /// A connection to a server or a cloud, by how it stands.
     Connection {
         /// To a cloud.

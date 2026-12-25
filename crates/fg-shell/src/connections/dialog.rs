@@ -2,9 +2,10 @@
 //! saved has worked once.
 
 use super::{Error, Place, With, words};
-use fg_remote::{Connection, FtpTls, Need, Secrets, Service, SshSignIn, Vendor, winfsp};
+use crate::parts::{group, note, warning_line};
+use crate::winfsp::{self, Installed};
+use fg_remote::{Connection, FtpTls, Need, Secrets, Service, SshSignIn, Vendor};
 use fg_views::check_box::check_box;
-use glint_core::host::ipc::Channel;
 use glint_explorer::core_bridge;
 use glint_explorer::platform::pickers;
 use glint_kit::kit::prelude::*;
@@ -88,13 +89,6 @@ enum Attempt {
     Failed(Error),
 }
 
-/// Where installing `WinFsp` stands.
-enum Setup {
-    None,
-    Running(Arc<AtomicBool>),
-    Failed(SharedString),
-}
-
 /// What it takes that isn't on this PC. None until it has been looked for.
 type Needs = Option<Vec<Need>>;
 
@@ -114,7 +108,7 @@ pub(crate) struct Dialog {
     /// The ids that were tried here for a new connection, whose traces go unless it is saved.
     tried: Option<String>,
     needs: Needs,
-    setup: Setup,
+    winfsp: Entity<winfsp::Card>,
     tools: Tooling,
     _subscriptions: Vec<Subscription>,
 }
@@ -185,6 +179,10 @@ impl Dialog {
             Self::look(cx);
             cx.notify();
         }));
+        let why =
+            t!("WinFsp lets Windows show a server as a drive. It is a driver, so Windows asks for an administrator.");
+        let winfsp = cx.new(|cx| winfsp::Card::new(why, cx));
+        subscriptions.push(cx.subscribe(&winfsp, |_, _, _: &Installed, cx| Self::look(cx)));
         let secret = |field| matches!(field, Field::Password | Field::ClientSecret);
         let texts = Texts::of(editing.as_ref());
         let boxes = Field::ALL.map(|field| {
@@ -240,7 +238,7 @@ impl Dialog {
             attempt: error.map_or(Attempt::None, Attempt::Failed),
             tried: None,
             needs: None,
-            setup: Setup::None,
+            winfsp,
             tools,
             editing,
             _subscriptions: subscriptions,
@@ -275,9 +273,6 @@ impl Dialog {
     /// Stops what is on its way, and takes away what an attempt left of a connection that isn't saved.
     fn clear(&mut self, cx: &mut App) {
         self.stop();
-        if let Setup::Running(stop) = &self.setup {
-            stop.store(true, Ordering::SeqCst);
-        }
         if let Some(id) = self.tried.take() {
             super::forget_attempt(id, cx);
         }
@@ -493,30 +488,6 @@ impl Dialog {
         cx.notify();
     }
 
-    fn install_winfsp(&mut self, cx: &mut Context<Self>) {
-        let stop = Arc::new(AtomicBool::new(false));
-        self.setup = Setup::Running(stop.clone());
-        cx.notify();
-        let installing =
-            glint_core::host::async_runtime::spawn(
-                async move { winfsp::install(&stop, &Channel::new(|_| Ok(()))).await },
-            );
-        cx.spawn(async move |this, cx| {
-            let done = installing.await;
-            this.update(cx, |this, cx| {
-                this.setup = match done {
-                    Ok(Ok(())) => Setup::None,
-                    Ok(Err(error)) => Setup::Failed(words(&error)),
-                    Err(error) => Setup::Failed(error.to_string().into()),
-                };
-                Self::look(cx);
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-    }
-
     fn browse(window: &mut Window, cx: &mut Context<Self>) {
         let options = pickers::Options::new()
             .title(t!("The file with the private key").to_string())
@@ -714,49 +685,9 @@ impl Dialog {
             all.extend(card.map(|card| div().m(space(-3.)).child(card).into_any_element()));
         }
         if needs.contains(&Need::WinFsp) {
-            all.push(self.winfsp_card(cx));
+            all.push(self.winfsp.clone().into_any_element());
         }
         all
-    }
-
-    fn winfsp_card(&self, cx: &mut Context<Self>) -> AnyElement {
-        let t = theme::tokens(cx).clone();
-        let why =
-            t!("WinFsp lets Windows show a server as a drive. It is a driver, so Windows asks for an administrator.");
-        let running = matches!(self.setup, Setup::Running(_));
-        let install = Button::new("fg-connect-winfsp")
-            .primary()
-            .icon(IconName::Download)
-            .label(t!("Install {name}", name = "WinFsp"))
-            .loading(running)
-            .disabled(running)
-            .on_click(cx.listener(|this, _, _, cx| this.install_winfsp(cx)));
-        let page = Button::new("fg-connect-winfsp-page")
-            .link()
-            .icon(IconName::ExternalLink)
-            .label("github.com/winfsp/winfsp")
-            .on_click(|_, _, cx| cx.open_url(winfsp::PAGE));
-        col()
-            .id("fg-connect-needs-winfsp")
-            .role(Role::Group)
-            .aria_label(why.clone())
-            .test_support()
-            .gap(px(8.))
-            .px(space(4.))
-            .py(space(3.))
-            .rounded(theme::size::RADIUS_LG)
-            .border_1()
-            .border_color(t.border)
-            .bg(t.primary.opacity(0.05))
-            .child(div().child(why))
-            // Its licence asks for these words, and for the way to its page.
-            .child(note(winfsp::NOTICE, cx))
-            .children(match &self.setup {
-                Setup::Failed(why) => Some(warning_line(why.clone(), cx)),
-                _ => None,
-            })
-            .child(row_start().gap(px(8.)).child(install).child(page))
-            .into_any_element()
     }
 
     /// How the attempt stands.
@@ -900,43 +831,6 @@ fn placeholder(field: Field, kept: bool) -> SharedString {
         Field::Letter => t!("Any that is free"),
         _ => SharedString::default(),
     }
-}
-
-fn note(says: impl Into<SharedString>, cx: &App) -> Div {
-    let t = theme::tokens(cx);
-    div()
-        .text_size(theme::size::XS)
-        .text_color(t.muted_foreground)
-        .child(says.into())
-}
-
-fn warning_line(says: SharedString, cx: &App) -> Div {
-    let t = theme::tokens(cx);
-    row_start()
-        .items_start()
-        .gap(px(6.))
-        .text_size(theme::size::XS)
-        .child(
-            div()
-                .flex_none()
-                .mt(px(1.))
-                .child(icon(IconName::TriangleAlert).size_3p5().text_color(t.destructive)),
-        )
-        .child(div().flex_1().min_w_0().child(says))
-}
-
-/// `inner` under its name.
-fn group(name: SharedString, inner: impl IntoElement, cx: &App) -> Div {
-    let t = theme::tokens(cx);
-    col()
-        .gap(px(4.))
-        .child(
-            div()
-                .text_size(theme::size::XS)
-                .text_color(t.muted_foreground)
-                .child(name),
-        )
-        .child(inner)
 }
 
 impl Render for Dialog {

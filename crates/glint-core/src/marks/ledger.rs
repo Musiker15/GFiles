@@ -692,6 +692,7 @@ impl Ledger {
             .lines
             .values()
             .chain(aside.map(|(_, aside)| &aside.line))
+            .filter(|line| !crate::fsx::in_locked_folder(Path::new(&line.name)))
             .cloned()
             .collect();
         let text = write_ledger(&lines);

@@ -236,6 +236,12 @@ fn old_geo_in(dir: &Path) -> PathBuf {
 ///
 /// When the temp file can't be written or swapped in for `file`.
 pub fn save_to(file: &Path, records: &Records) -> std::io::Result<()> {
+    let is_locked = |path: &PathBuf| crate::fsx::in_locked_folder(path);
+    if records.keys().any(is_locked) {
+        let mut records = records.clone();
+        records.retain(|path, _| !is_locked(path));
+        return crate::write_whole(file, &encode(&records));
+    }
     crate::write_whole(file, &encode(records))
 }
 

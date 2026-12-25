@@ -4,7 +4,9 @@
 use crate::actions::explorer;
 use crate::connections;
 use crate::lego;
+use crate::locked;
 use crate::notices as said;
+use crate::remembered::Remembered;
 use crate::settings_tab;
 use crate::window::FilesWindow;
 use fg_views::home::HomeEvent;
@@ -46,10 +48,14 @@ impl FilesWindow {
     ) {
         match event {
             ExplorerEvent::PaneFocused => self.focus_files(window, cx),
-            ExplorerEvent::TabsChanged => self.follow_tab(window, cx),
+            ExplorerEvent::TabsChanged => {
+                self.follow_tab(window, cx);
+                window.defer(cx, locked::look);
+            }
             ExplorerEvent::PrefetchReady => cx.notify(),
             // The same folder read again: files in it have changed.
             ExplorerEvent::ListingChanged { same: true, .. } => cx.defer(crate::git::columns::refresh),
+            ExplorerEvent::ListingChanged { same: false, .. } => window.defer(cx, locked::look),
             ExplorerEvent::MemoryChanged => Self::keep(model, cx),
             ExplorerEvent::Notice(notice) => said::show(notice, window, cx),
             // A previous version, a disk image, a file inside an archive: copied out, mounted or extracted, then opened.
@@ -89,8 +95,12 @@ impl FilesWindow {
             return;
         }
         let kept = model.read(cx).memory().app();
-        let (last_folder, session) = (kept.last_folder.clone(), kept.session.clone());
-        let (visits, folder_views) = (kept.visits.clone(), kept.folder_views.clone());
+        let Remembered {
+            last_folder,
+            session,
+            visits,
+            folder_views,
+        } = Remembered::of(kept);
         persistence::update_app(cx, move |app| {
             app.last_folder = last_folder;
             app.session = session;
@@ -231,6 +241,7 @@ impl FilesWindow {
             FilesSidebarEvent::Search(search) => run_search(search, cx),
             FilesSidebarEvent::OpenAll(search) => self.open_all(search, window, cx),
             FilesSidebarEvent::Connection(ask) => connections::asked(ask, window, cx),
+            FilesSidebarEvent::Locked(ask) => locked::asked(ask, window, cx),
             FilesSidebarEvent::Opened => self.focus_files(window, cx),
             FilesSidebarEvent::ContextMenu(place, at) => self.place_menu(place, *at, window, cx),
         }

@@ -23,6 +23,7 @@ pub use moving::Moved;
 pub use tree::{Made, Tree};
 
 use std::io;
+use std::path::PathBuf;
 
 /// Why a locked folder can't be made, opened or used.
 #[derive(Debug, thiserror::Error)]
@@ -54,12 +55,25 @@ pub enum Error {
     /// Something is there already.
     #[error("there is already something at {0}")]
     PlaceTaken(String),
+    /// It is open already, in another window of GFiles perhaps.
+    #[error("the folder is open already")]
+    InUse,
     /// Somebody stopped it.
     #[error("stopped")]
     Stopped,
     /// Windows' own reason.
     #[error(transparent)]
     Io(#[from] io::Error),
+}
+
+/// The folder in which open ones are shown, in this account's own folder.
+///
+/// # Errors
+///
+/// When Windows doesn't say where that is.
+pub fn home() -> io::Result<PathBuf> {
+    let own = std::env::var_os("USERPROFILE").ok_or(io::ErrorKind::NotFound)?;
+    Ok(PathBuf::from(own).join("GFiles").join("Protected"))
 }
 
 /// Fills `bytes` with random ones from Windows.

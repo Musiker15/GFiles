@@ -301,6 +301,19 @@ jobs:
           cargo deny check
           node scripts/licenses.mjs --check
 
+      # Whoever added a crate can commit this one, without cargo-about on their own PC.
+      - name: Write the license notices as they should be
+        if: failure()
+        run: node scripts/licenses.mjs
+
+      - name: Keep them with the run
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: third-party-crates
+          path: THIRD_PARTY_CRATES.md
+          retention-days: 3
+
   scripts:
     name: scripts
     runs-on: windows-latest

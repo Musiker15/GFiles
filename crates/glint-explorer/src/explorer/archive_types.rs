@@ -77,6 +77,8 @@ pub enum Doing {
     ExtractingFile(String),
     /// `Converting “{name}”`, or `Converting {what}` for several (an app's own work, `Explorer::run_work`).
     Converting(Subject),
+    /// An app's own work, in the app's words.
+    Own(String),
     /// `Mounting “{name}”`. No Stop, no progress.
     Mounting(String),
     /// `Copying out “{name}”` (a previous version of a file, to open it). No Stop, no progress.
@@ -94,6 +96,7 @@ impl Doing {
                 | Doing::Extracting(_)
                 | Doing::ExtractingFromArchive(_)
                 | Doing::Converting(_)
+                | Doing::Own(_)
         )
     }
 

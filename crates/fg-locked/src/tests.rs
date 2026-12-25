@@ -500,3 +500,42 @@ fn many_use_it_at_once() {
     assert_eq!(fs::read_dir(&place).expect("the folder").count(), 8 * 25 + 1);
     drop(shown);
 }
+
+#[test]
+fn a_change_after_the_copy_is_noticed_on_both_sides() {
+    let scratch = Scratch::new();
+    let (_, made) = made(&scratch);
+    let plain = scratch.0.join("Plain");
+    fs::create_dir_all(plain.join("Letters")).expect("a folder");
+    fs::write(plain.join("Letters").join("one.txt"), "one").expect("a file");
+    let go = AtomicBool::new(false);
+    made.tree.take_in(&plain, &|_| {}, &go).expect("it goes in");
+    assert_eq!(made.tree.lacks(&plain).expect("read"), None);
+    assert_eq!(made.tree.is_missing_in(&plain).expect("read"), None);
+
+    fs::write(plain.join("Letters").join("two.txt"), "two").expect("a file");
+    let new = made.tree.lacks(&plain).expect("read");
+    assert!(new.is_some_and(|path| path.ends_with("two.txt")), "it is new");
+    assert_eq!(made.tree.is_missing_in(&plain).expect("read"), None);
+
+    fs::remove_file(plain.join("Letters").join("two.txt")).expect("it goes");
+    fs::write(plain.join("Letters").join("one.txt"), "One").expect("a file");
+    assert!(made.tree.lacks(&plain).expect("read").is_some(), "as long, but newer");
+    assert!(made.tree.is_missing_in(&plain).expect("read").is_some());
+
+    fs::remove_dir_all(plain.join("Letters")).expect("it goes");
+    assert_eq!(made.tree.lacks(&plain).expect("read"), None);
+    let gone = made.tree.is_missing_in(&plain).expect("read");
+    assert!(gone.is_some_and(|path| path.ends_with("Letters")));
+}
+
+#[test]
+fn a_folder_is_open_once_at_a_time() {
+    let scratch = Scratch::new();
+    let (folder, made) = made(&scratch);
+    let only = made.tree.only_here().expect("nobody has it");
+    let again = Tree::open(&folder, "correct horse").expect("it opens");
+    assert!(matches!(again.only_here(), Err(Error::InUse)));
+    drop(only);
+    assert!(again.only_here().is_ok(), "it is free again");
+}

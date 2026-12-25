@@ -5,6 +5,7 @@ use super::model::{Item, Row, Section, Target};
 use super::{Ask, FilesSidebar, place_of};
 use crate::choices::{self, choices};
 use crate::connections::{self, State};
+use crate::locked;
 use crate::sidebar::FilesSidebarEvent;
 use crate::sources::opens_all;
 use glint_explorer::explorer;
@@ -14,7 +15,7 @@ use glint_model::location::Location;
 use glint_model::store::SavedSearch;
 use glint_views::components::menus::{self, Entry, MenuViewEvent, Node, OpenMenu, Opens, Optional};
 use glint_views::components::sidebar::pins;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// What a row of these menus asks for.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -40,12 +41,33 @@ enum Wish {
     Forget(Target),
     /// Something of a connection.
     Connection(Ask),
+    /// Something of an open folder with a password.
+    Locked(locked::Ask),
 }
 
 /// The row that makes a connection to a server or a cloud.
 fn one_more() -> Node {
     let name = t!("Connect to a server or cloud…");
     Entry::pick(name, IconName::PlugZap, Wish::Connection(Ask::Add)).node()
+}
+
+/// The menu of the open folder with a password that is in `folder` on the disk and shown at `place`.
+fn of_unlocked(folder: &Path, place: &Location, cx: &App) -> Vec<Node> {
+    let row = |name, sign, ask: fn(PathBuf) -> locked::Ask| {
+        Entry::pick(name, sign, Wish::Locked(ask(folder.to_path_buf()))).node()
+    };
+    let mut rows = vec![Entry::pick(t!("Open"), IconName::FolderOpen, Wish::Open(place.clone())).node()];
+    if !choices(cx).menu_left_out.contains(Optional::NewTab.key()) {
+        let tab = Wish::OpenInTab(place.clone());
+        rows.push(Entry::pick(t!("Open in new tab"), IconName::SquarePlus, tab).node());
+    }
+    rows.extend([
+        // For translators: the button that closes a folder with a password, so that it takes the password again.
+        row(t!("Lock"), IconName::Lock, locked::Ask::Lock),
+        row(t!("Change password…"), IconName::PenLine, locked::Ask::Password),
+        row(t!("Remove protection…"), IconName::LockOpen, locked::Ask::Unprotect),
+    ]);
+    rows
 }
 
 /// The menu of the connection `id`, which is at `place` once it is connected.
@@ -191,6 +213,15 @@ impl FilesSidebar {
                     },
                 ..
             }) => (of_connection(id, place.as_ref(), cx), name.clone().into()),
+            Some(Row::Item {
+                item:
+                    Item {
+                        name,
+                        target: Target::Unlocked { folder, place },
+                        ..
+                    },
+                ..
+            }) => (of_unlocked(folder, place, cx), name.clone().into()),
             Some(Row::Item { item, .. }) if Self::finds(item, cx).is_some() => {
                 let rows = Self::finds(item, cx).map(|search| match &item.target {
                     target @ Target::Search { .. } => of_search(target.clone(), search),
@@ -236,6 +267,7 @@ impl FilesSidebar {
             Some(Wish::Show(search)) => cx.emit(FilesSidebarEvent::Search(search)),
             Some(Wish::Forget(target)) => Self::forget(&target, window, cx),
             Some(Wish::Connection(ask)) => cx.emit(FilesSidebarEvent::Connection(ask)),
+            Some(Wish::Locked(ask)) => cx.emit(FilesSidebarEvent::Locked(ask)),
             Some(Wish::OpenAll(search)) => cx.emit(FilesSidebarEvent::OpenAll(search)),
             None => {}
         }

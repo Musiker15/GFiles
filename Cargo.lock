@@ -2395,6 +2395,7 @@ dependencies = [
  "fg-convert",
  "fg-git",
  "fg-import",
+ "fg-locked",
  "fg-properties",
  "fg-remote",
  "fg-theme",
@@ -2409,6 +2410,7 @@ dependencies = [
  "gpui-kit",
  "serde_json",
  "windows-registry 0.101.0",
+ "zeroize",
 ]
 
 [[package]]

@@ -42,6 +42,9 @@ mod commands {
             ClosePane,
             WindowsProperties,
             ConnectToServer,
+            NewLockedFolder,
+            ProtectFolder,
+            LockFolders,
             FormatDrive,
             CleanUpDrive,
             Redo,
@@ -143,6 +146,9 @@ static SOME: &[glint::Offered] = &[
     (|| Box::new(glint::DualPane), english!("Two panes")),
     // FileSystem/FormatDriveAction.cs, Open/OpenStorageSenseAction.cs
     (|| Box::new(ConnectToServer), english!("Connect to a server or cloud…")),
+    (|| Box::new(NewLockedFolder), english!("New folder with a password…")),
+    (|| Box::new(ProtectFolder), english!("Protect with a password…")),
+    (|| Box::new(LockFolders), english!("Lock all folders with a password")),
     (|| Box::new(FormatDrive), english!("Format the drive…")),
     (|| Box::new(CleanUpDrive), english!("Clean up the drive")),
     // Show/ToggleDotFilesSettingAction.cs, ToggleShowFileExtensionsAction.cs, Global/SetThemeActions

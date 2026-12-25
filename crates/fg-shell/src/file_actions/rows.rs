@@ -29,6 +29,7 @@ pub(crate) fn switch(action: FileAction) -> Option<&'static str> {
         FileAction::PinToStart => "pin-to-start",
         FileAction::Stream => "create-stream",
         FileAction::Convert => "convert",
+        FileAction::Protect => "protect",
         _ => return None,
     };
     debug_assert!(OWN.contains(&key), "{key} has a switch");
@@ -71,7 +72,7 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
             A::Notepad,
         ]),
         kinds: rows(&[A::Convert, A::LockScreen, A::Slideshow]),
-        organize: rows(&[A::FolderWithSelection, A::Shortcut, A::Flatten]),
+        organize: rows(&[A::FolderWithSelection, A::Shortcut, A::Flatten, A::Protect]),
         more: rows(&[A::PinToStart, A::Stream]),
     }
 }
@@ -104,7 +105,11 @@ fn new(cx: &App) -> Vec<Node> {
     if !has_rows(cx) || !shown(cx).folder {
         return Vec::new();
     }
-    vec![row(FileAction::NewShortcut), row(FileAction::NewItem)]
+    vec![
+        row(FileAction::NewShortcut),
+        row(FileAction::NewItem),
+        row(FileAction::NewLocked),
+    ]
 }
 
 fn chose(picked: &Run, window: &mut Window, cx: &mut App) {

@@ -17853,6 +17853,294 @@ msgstr "Verbunden"
 msgid "Not connected"
 msgstr "Nicht verbunden"
 
+#: crates/fg-*
+msgid "Lock all folders with a password"
+msgstr "Alle Ordner mit Kennwort sperren"
+
+#: crates/fg-*
+msgid "New folder with a password…"
+msgstr "Neuer Ordner mit Kennwort…"
+
+#: crates/fg-*
+msgid "Protect with a password…"
+msgstr "Mit Kennwort schützen…"
+
+#: crates/fg-*
+msgid "Protect with a password"
+msgstr "Mit Kennwort schützen"
+
+#: crates/fg-*
+msgid "Programs still have files of a folder with a password open. Closing the window locks it, and what isn't saved there is lost."
+msgstr "Programme haben noch Dateien aus einem Ordner mit Kennwort offen. Beim Schließen des Fensters wird er gesperrt, und was dort nicht gespeichert ist, geht verloren."
+
+#: crates/fg-*
+msgid "Lock"
+msgstr "Sperren"
+
+#: crates/fg-*
+msgid "Change password…"
+msgstr "Kennwort ändern…"
+
+#: crates/fg-*
+msgid "Remove protection…"
+msgstr "Schutz entfernen…"
+
+#: crates/fg-*
+msgid "Unlocked"
+msgstr "Entsperrt"
+
+#: crates/fg-*
+msgid "A copy that plays would leave its protected folder. Open the video in a player."
+msgstr "Eine abspielbare Kopie läge außerhalb des geschützten Ordners. Öffne das Video in einem Player."
+
+#: crates/fg-*
+msgid "Folders with a password are opened in the first window of GFiles."
+msgstr "Ordner mit Kennwort werden im ersten Fenster von GFiles geöffnet."
+
+#: crates/fg-*
+msgid "“{name}” has a password already."
+msgstr "„{name}“ hat schon ein Kennwort."
+
+#: crates/fg-*
+msgid "Programs still have {files} of “{name}” open. What isn't saved there is lost when you lock it now."
+msgstr "Programme haben noch {files} aus „{name}“ offen. Was dort nicht gespeichert ist, geht verloren, wenn du ihn jetzt sperrst."
+
+#: crates/fg-*
+msgid "Lock the folder?"
+msgstr "Ordner sperren?"
+
+#: crates/fg-*
+msgid "Lock anyway"
+msgstr "Trotzdem sperren"
+
+#: crates/fg-*
+msgid "“{name}” is still being copied."
+msgstr "„{name}“ wird noch kopiert."
+
+#: crates/fg-*
+msgid "WinFsp can't show the folder ({code}). Restarting Windows helps after WinFsp was installed."
+msgstr "WinFsp kann den Ordner nicht anzeigen ({code}). Wurde WinFsp gerade installiert, hilft ein Neustart von Windows."
+
+#: crates/fg-*
+msgid "That is neither the password nor the recovery key."
+msgstr "Das ist weder das Kennwort noch der Wiederherstellungsschlüssel."
+
+#: crates/fg-*
+msgid "That is the recovery key of another folder."
+msgstr "Das ist der Wiederherstellungsschlüssel eines anderen Ordners."
+
+#: crates/fg-*
+msgid "The file with the folder's key is damaged, and its copy too."
+msgstr "Die Datei mit dem Schlüssel des Ordners ist beschädigt, ihre Kopie auch."
+
+#: crates/fg-*
+msgid "A newer GFiles made this folder. Update this one to open it."
+msgstr "Dieser Ordner stammt von einem neueren GFiles. Aktualisiere dieses hier, um ihn zu öffnen."
+
+#: crates/fg-*
+msgid "“{name}” isn't the same after writing it."
+msgstr "„{name}“ ist nach dem Schreiben nicht mehr gleich."
+
+#: crates/fg-*
+msgid "This name is too long for a protected folder: {name}"
+msgstr "Dieser Name ist zu lang für einen geschützten Ordner: {name}"
+
+#: crates/fg-*
+msgid "Another window of GFiles has this folder open."
+msgstr "Ein anderes Fenster von GFiles hat diesen Ordner offen."
+
+#: crates/fg-*
+msgid "WinFsp lets Windows show the open folder. It is a driver, so Windows asks for an administrator."
+msgstr "Mit WinFsp kann Windows den offenen Ordner anzeigen. Es ist ein Treiber, deshalb fragt Windows nach einem Administrator."
+
+#: crates/fg-*
+msgid "New folder with a password"
+msgstr "Neuer Ordner mit Kennwort"
+
+#: crates/fg-*
+msgid "Protect “{name}” with a password"
+msgstr "„{name}“ mit Kennwort schützen"
+
+#: crates/fg-*
+msgid "Protected"
+msgstr "Geschützt"
+
+#: crates/fg-*
+msgid "{name} (protected)"
+msgstr "{name} (geschützt)"
+
+#: crates/fg-*
+msgid "{name} (not protected)"
+msgstr "{name} (ungeschützt)"
+
+#: crates/fg-*
+msgid "The password needs at least {count} characters."
+msgstr "Das Kennwort braucht mindestens {count} Zeichen."
+
+#: crates/fg-*
+msgid "The two passwords are not the same."
+msgstr "Die beiden Kennwörter stimmen nicht überein."
+
+#: crates/fg-*
+msgid "Files and their names are encrypted on the disk. The folder opens in GFiles with its password."
+msgstr "Dateien und ihre Namen liegen verschlüsselt auf der Platte. Der Ordner öffnet sich in GFiles mit seinem Kennwort."
+
+#: crates/fg-*
+msgid "GFiles copies everything into a new folder beside this one, encrypted, and compares each file. Then it asks whether to delete the original. Tags and links don't come along."
+msgstr "GFiles kopiert alles verschlüsselt in einen neuen Ordner daneben und vergleicht jede Datei. Danach wirst du gefragt, ob das Original gelöscht werden soll. Tags und Verknüpfungen des Dateisystems kommen nicht mit."
+
+#: crates/fg-*
+msgid "Password again"
+msgstr "Kennwort wiederholen"
+
+#: crates/fg-*
+msgid "Copy the recovery key"
+msgstr "Wiederherstellungsschlüssel kopieren"
+
+#: crates/fg-*
+msgid "Couldn't copy the recovery key"
+msgstr "Der Wiederherstellungsschlüssel ließ sich nicht kopieren"
+
+#: crates/fg-*
+msgid "This is the recovery key of the folder. It opens the folder when you have forgotten the password. GFiles shows it only now and keeps it nowhere."
+msgstr "Das ist der Wiederherstellungsschlüssel des Ordners. Mit ihm öffnest du den Ordner, wenn du das Kennwort vergessen hast. GFiles zeigt ihn nur jetzt und speichert ihn nirgends."
+
+#: crates/fg-*
+msgid "Without the password and without this key, nobody can open the folder again."
+msgstr "Ohne das Kennwort und ohne diesen Schlüssel kann niemand den Ordner wieder öffnen."
+
+#: crates/fg-*
+msgid "I have put the recovery key in a safe place"
+msgstr "Ich habe den Wiederherstellungsschlüssel sicher aufbewahrt"
+
+#: crates/fg-*
+msgid "Open the folder"
+msgstr "Ordner öffnen"
+
+#: crates/fg-*
+msgid "Copy and encrypt"
+msgstr "Kopieren und verschlüsseln"
+
+#: crates/fg-*
+msgid "Continue"
+msgstr "Weiter"
+
+#: crates/fg-*
+msgid "Change the password of “{name}”"
+msgstr "Kennwort von „{name}“ ändern"
+
+#: crates/fg-*
+msgid "The new password works from now on. The recovery key stays the same."
+msgstr "Ab jetzt gilt das neue Kennwort. Der Wiederherstellungsschlüssel bleibt derselbe."
+
+#: crates/fg-*
+msgid "Password until now, or recovery key"
+msgstr "Bisheriges Kennwort oder Wiederherstellungsschlüssel"
+
+#: crates/fg-*
+msgid "New password"
+msgstr "Neues Kennwort"
+
+#: crates/fg-*
+msgid "New password again"
+msgstr "Neues Kennwort wiederholen"
+
+#: crates/fg-*
+msgid "Change the password"
+msgstr "Kennwort ändern"
+
+#: crates/fg-*
+msgid "A copy of the folder made before, in a backup for example, still opens with the old password."
+msgstr "Eine ältere Kopie des Ordners, etwa in einer Sicherung, öffnet sich weiter mit dem alten Kennwort."
+
+#: crates/fg-*
+msgid "Protecting “{name}”"
+msgstr "„{name}“ wird geschützt"
+
+#: crates/fg-*
+msgid "Couldn't protect “{name}”"
+msgstr "„{name}“ ließ sich nicht schützen"
+
+#: crates/fg-*
+msgid "{files} are encrypted in “{new}”, and each was read again and compared. The original “{name}” is still there without protection. Delete it for good? It doesn't go to the Recycle Bin."
+msgstr "In „{new}“ liegen jetzt verschlüsselt: {files}. Alles wurde noch einmal gelesen und verglichen. Das Original „{name}“ ist weiterhin ungeschützt da. Soll es endgültig gelöscht werden? Es kommt nicht in den Papierkorb."
+
+#: crates/fg-*
+msgid "{files} are encrypted in “{new}”, and each was read again and compared. {links} didn't come along, as a protected folder can't have any. The original “{name}” is still there without protection. Delete it for good? It doesn't go to the Recycle Bin."
+msgstr "In „{new}“ liegen jetzt verschlüsselt: {files}. Alles wurde noch einmal gelesen und verglichen. Nicht dabei: {links}, denn die kann ein geschützter Ordner nicht enthalten. Das Original „{name}“ ist weiterhin ungeschützt da. Soll es endgültig gelöscht werden? Es kommt nicht in den Papierkorb."
+
+#: crates/fg-*
+msgid "Delete the original?"
+msgstr "Original löschen?"
+
+#: crates/fg-*
+msgid "Delete the original"
+msgstr "Original löschen"
+
+#: crates/fg-*
+msgid "Deleting “{name}”"
+msgstr "„{name}“ wird gelöscht"
+
+#: crates/fg-*
+msgid "Couldn't delete “{name}”"
+msgstr "„{name}“ ließ sich nicht löschen"
+
+#: crates/fg-*
+msgid "It was changed since it was copied, so nothing was deleted: {file}"
+msgstr "Seit dem Kopieren hat sich etwas geändert, deshalb wurde nichts gelöscht: {file}"
+
+#: crates/fg-*
+msgid "GFiles copies everything in “{name}” into an ordinary folder beside it, which anyone at this PC can read."
+msgstr "GFiles kopiert alles aus „{name}“ in einen normalen Ordner daneben, den jeder an diesem PC lesen kann."
+
+#: crates/fg-*
+msgid "Remove the protection?"
+msgstr "Schutz entfernen?"
+
+#: crates/fg-*
+msgid "Remove the protection"
+msgstr "Schutz entfernen"
+
+#: crates/fg-*
+msgid "Removing the protection of “{name}”"
+msgstr "Der Schutz von „{name}“ wird entfernt"
+
+#: crates/fg-*
+msgid "Couldn't remove the protection of “{name}”"
+msgstr "Der Schutz von „{name}“ ließ sich nicht entfernen"
+
+#: crates/fg-*
+msgid "{files} of “{name}” are in “{new}” now, without protection. Delete the protected folder for good? It doesn't go to the Recycle Bin."
+msgstr "Aus „{name}“ liegen jetzt ungeschützt in „{new}“: {files}. Soll der geschützte Ordner endgültig gelöscht werden? Er kommt nicht in den Papierkorb."
+
+#: crates/fg-*
+msgid "Delete the protected folder?"
+msgstr "Geschützten Ordner löschen?"
+
+#: crates/fg-*
+msgid "Delete the protected one"
+msgstr "Geschützten löschen"
+
+#: crates/fg-*
+msgid "A program has a file of it open, so nothing was deleted."
+msgstr "Ein Programm hat eine Datei daraus offen, deshalb wurde nichts gelöscht."
+
+#: crates/fg-*
+msgid "Open “{name}”"
+msgstr "„{name}“ öffnen"
+
+#: crates/fg-*
+msgid "Password or recovery key"
+msgstr "Kennwort oder Wiederherstellungsschlüssel"
+
+#: crates/fg-*
+msgid "Open a folder with a password"
+msgstr "Ordner mit Kennwort öffnen"
+
+#: crates/fg-*
+msgid "It stays open until you lock it in the sidebar or close GFiles."
+msgstr "Er bleibt offen, bis du ihn in der Seitenleiste sperrst oder GFiles schließt."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

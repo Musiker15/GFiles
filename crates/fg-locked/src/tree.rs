@@ -4,6 +4,7 @@ use crate::content::{Content, size_of};
 use crate::key::{Cost, Key};
 use crate::names::Names;
 use crate::{Error, key};
+use data_encoding::HEXLOWER;
 use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io;
@@ -12,13 +13,13 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
 use windows::Win32::Foundation::{ERROR_ALREADY_EXISTS, ERROR_FILE_NOT_FOUND, ERROR_FILENAME_EXCED_RANGE, HANDLE};
-use windows::Win32::Foundation::{ERROR_NO_MORE_FILES, ERROR_PATH_NOT_FOUND, FILETIME};
+use windows::Win32::Foundation::{ERROR_NO_MORE_FILES, ERROR_PATH_NOT_FOUND, ERROR_SHARING_VIOLATION, FILETIME};
 use windows::Win32::Storage::FileSystem::{
-    FILE_ATTRIBUTE_ARCHIVE, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_NORMAL,
+    DELETE, FILE_ATTRIBUTE_ARCHIVE, FILE_ATTRIBUTE_DIRECTORY, FILE_ATTRIBUTE_HIDDEN, FILE_ATTRIBUTE_NORMAL,
     FILE_ATTRIBUTE_NOT_CONTENT_INDEXED, FILE_ATTRIBUTE_READONLY, FILE_ATTRIBUTE_REPARSE_POINT, FILE_ATTRIBUTE_SYSTEM,
-    FILE_GENERIC_READ, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-    FILE_WRITE_ATTRIBUTES, FIND_FIRST_EX_LARGE_FETCH, FindClose, FindExInfoBasic, FindExSearchNameMatch,
-    FindFirstFileExW, FindNextFileW, WIN32_FIND_DATAW,
+    FILE_FLAG_DELETE_ON_CLOSE, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FILE_READ_ATTRIBUTES, FILE_SHARE_DELETE,
+    FILE_SHARE_READ, FILE_SHARE_WRITE, FILE_WRITE_ATTRIBUTES, FIND_FIRST_EX_LARGE_FETCH, FindClose, FindExInfoBasic,
+    FindExSearchNameMatch, FindFirstFileExW, FindNextFileW, WIN32_FIND_DATAW,
 };
 use windows::Win32::System::SystemServices::{IO_REPARSE_TAG_MOUNT_POINT, IO_REPARSE_TAG_SYMLINK};
 use windows::core::HSTRING;
@@ -142,6 +143,30 @@ impl Tree {
             names,
             folders: Mutex::default(),
         })
+    }
+
+    /// Keeps others on this PC from showing this folder too, for as long as the file is there. Two at once would write
+    /// over each other.
+    ///
+    /// # Errors
+    ///
+    /// [`Error::InUse`] when another does.
+    pub(crate) fn only_here(&self) -> Result<File, Error> {
+        // It says nothing about the folder to whoever sees it.
+        let name = HEXLOWER.encode(self.key.derive::<16>("only one", &[]).as_slice());
+        OpenOptions::new()
+            .create(true)
+            .access_mode(FILE_GENERIC_WRITE.0 | DELETE.0)
+            .share_mode(0)
+            .custom_flags(FILE_FLAG_DELETE_ON_CLOSE.0)
+            .open(std::env::temp_dir().join(format!("gfiles-open-{name}")))
+            .map_err(|error| {
+                if is(&error, ERROR_SHARING_VIOLATION) {
+                    Error::InUse
+                } else {
+                    error.into()
+                }
+            })
     }
 
     /// Where the encrypted files are.

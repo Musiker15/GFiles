@@ -73,7 +73,7 @@ pub(crate) fn open_item(owner: isize, path: PathBuf) -> Result<Option<PathBuf>, 
             Ok(()) => {
                 // In Windows' recent items, as File Explorer puts what it opens (Windows leaves it out
                 // when it's set not to keep them); not a copy Glint extracted or downloaded to open.
-                if !crate::archive::extract::is_ours(&path) {
+                if !crate::archive::extract::is_ours(&path) && !crate::fsx::in_locked_folder(&path) {
                     open::add_to_recent(&path);
                 }
                 Ok(None)

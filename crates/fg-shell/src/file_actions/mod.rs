@@ -13,6 +13,7 @@ mod system;
 use crate::actions::explorer;
 use crate::git::{self, Command};
 use crate::keys;
+use crate::locked;
 use crate::window::FilesWindow;
 use extract::Where;
 use fg_actions::{Failure, Plan};
@@ -80,6 +81,8 @@ macro_rules! file_actions {
 file_actions! {
     NewItem, NewItem, "New item…", FilePlus;
     NewShortcut, NewShortcut, "New shortcut…", Link;
+    NewLocked, NewLockedFolder, "New folder with a password…", FolderLock;
+    Protect, ProtectFolder, "Protect with a password…", FolderLock;
     Shortcut, CreateShortcut, "Create shortcut", Link;
     FolderWithSelection, FolderWithSelection, "Create folder with selection", FolderPlus;
     Stream, CreateStream, "Create alternate data stream…", Layers;
@@ -181,6 +184,10 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         FileAction::PlayAll => return explorer(cx, |e, cx| e.open_selection(e.active_pane(), cx)),
         FileAction::NewItem => return new_item::open(window, cx),
         FileAction::NewShortcut => return new_shortcut::open(folder(cx).unwrap_or_default(), window, cx),
+        FileAction::NewLocked => {
+            return locked::ask_for_new(folder(cx).unwrap_or_default(), window, cx);
+        }
+        FileAction::Protect => return locked::ask_to_protect(first, window, cx),
         FileAction::Stream => return new_stream::open(paths, window, cx),
         FileAction::Convert => return convert::open(paths, window, cx),
         FileAction::ExtractFiles => return extract::open(paths, window, cx),
