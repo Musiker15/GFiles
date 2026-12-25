@@ -23,6 +23,9 @@ updates:
       # gpui-component needs version 8, and GFiles would have both in it. Take this out when it moves to 9.
       - dependency-name: notify
         versions: [">=9"]
+      # The same with image, which needs 0.8.
+      - dependency-name: moxcms
+        versions: [">=0.9"]
     groups:
       # They only work together, and a new 0.x of them changes functions.
       windows:
