@@ -10,6 +10,7 @@ use super::find::{FindCommand, FindStatus, Searched};
 use super::frame::Place;
 use super::hex::HexPreview;
 use super::markdown::{Document, MarkdownPreview};
+use super::of_the_app;
 use super::previewer::{AnyPreviewer, Copyable, Previewer};
 use super::shell::ShellHost;
 use super::sources::{Fut, TEXT_BYTES, Unread, read_document, read_text};
@@ -31,6 +32,8 @@ pub enum As {
     Markdown,
     /// A document that is made into Markdown.
     Document,
+    /// What the app that embeds the preview makes of it.
+    App,
 }
 
 /// What the previewer of a text says when the file was written since and holds no text any more, or can't be read.
@@ -58,6 +61,15 @@ enum Found {
 impl Found {
     /// Reads `entry`'s file to be shown as `kind`, off the UI thread.
     fn read(entry: &FileEntry, kind: As, cx: &mut App) -> Fut<Result<Self, Unread>> {
+        if kind == As::App {
+            let (reading, file) = (of_the_app::read(entry, cx), entry.path.clone());
+            let background = cx.background_executor().clone();
+            return Box::pin(async move {
+                let reading = reading.await?;
+                let ready = move || Document::converted(file, reading).map_or(Self::Nothing, Self::Markdown);
+                Ok(background.spawn(async move { ready() }).await)
+            });
+        }
         if kind != As::Document {
             return read_text(&entry.path, TEXT_BYTES, None, move |read| Self::of(read, kind), cx);
         }
@@ -216,7 +228,12 @@ impl TextProbe {
                 self.shows(view, window, cx)
             }
             Ok(Found::Markdown(document)) => {
-                let view = cx.new(|cx| MarkdownPreview::new(entry, &document, cx).at(self.at));
+                let by_app = self.kind == As::App;
+                let view = cx.new(|cx| {
+                    MarkdownPreview::new(entry, &document, cx)
+                        .at(self.at)
+                        .of_the_app(by_app)
+                });
                 self.shows(view, window, cx)
             }
         };

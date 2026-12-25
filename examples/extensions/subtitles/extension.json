@@ -1,0 +1,11 @@
+{
+  "id": "gfiles-subtitles",
+  "name": { "en": "Subtitles", "de": "Untertitel" },
+  "version": "1.0.0",
+  "description": {
+    "en": "Shows what is said in a file with subtitles, with the times beside it",
+    "de": "Zeigt, was in einer Datei mit Untertiteln gesagt wird, mit den Zeiten daneben"
+  },
+  "author": "GFiles",
+  "previews": [{ "id": "subtitles", "endings": ["srt", "vtt"] }]
+}

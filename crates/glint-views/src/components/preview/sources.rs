@@ -107,6 +107,9 @@ pub enum Unread {
     /// It couldn't be read as a document.
     #[error(transparent)]
     Document(#[from] doctext::Error),
+    /// The app that shows it couldn't make anything of it, and why.
+    #[error("{0}")]
+    App(String),
 }
 
 impl Unread {
@@ -116,7 +119,7 @@ impl Unread {
         match self {
             Unread::Read(error) => error.wants_password(),
             Unread::Copy(ArchiveError::Archive(archive::Error::Failure(failure))) => failure.wants_password(),
-            Unread::Copy(_) | Unread::Document(_) | Unread::Task(_) => false,
+            Unread::Copy(_) | Unread::Document(_) | Unread::Task(_) | Unread::App(_) => false,
         }
     }
 }

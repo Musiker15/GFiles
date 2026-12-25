@@ -132,7 +132,7 @@ pub(crate) fn shown(cx: &App) -> Shown {
 }
 
 /// What is selected in the active tab.
-fn chosen(cx: &App) -> Vec<FileEntry> {
+pub(crate) fn chosen(cx: &App) -> Vec<FileEntry> {
     let explorer = explorer::explorer(cx).read(cx);
     let tab = explorer.active_tab();
     tab.map(|tab| tab.rows.chosen(&tab.selection).into_iter().cloned().collect())
@@ -156,7 +156,7 @@ fn data_folder() -> PathBuf {
 }
 
 /// The folder the active tab shows. Of a library it is the one that gets what is made in it.
-fn folder(cx: &App) -> Option<PathBuf> {
+pub(crate) fn folder(cx: &App) -> Option<PathBuf> {
     let explorer = explorer::explorer(cx).read(cx);
     explorer
         .active_tab()

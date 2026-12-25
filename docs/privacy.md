@@ -10,6 +10,8 @@ What it knows about your files stays on your PC.
 | Looking for a new version, at the start and every hour. The copy from the Microsoft Store doesn't, as the Store updates it | GitHub | a request for the file that names the latest version. GitHub sees your IP address and the version you run |
 | You install one of the [tools](tools.md) some features use | GitHub, or winget if the download fails | a request for that download |
 | You clone, fetch, pull or push a Git repository | the server of that repository | what Git sends, with the sign-in Git has for it |
+| You install an [extension](extensions.md) from its address on GitHub, or look for its update | GitHub | the name of the repository |
+| You run a command of an extension that may talk to servers | the servers that were listed when you installed it | what the extension sends |
 | You use a [connection](remote.md#servers-and-clouds) to a server or a cloud, or one connects at the start as you chose | that server, or Google, Microsoft or Dropbox | the sign-in, and the files and folders you open and change |
 | You install WinFsp for the first of these connections or for a [folder with a password](locked-folders.md) | GitHub | a request for that download |
 | You open a network folder or a [remote connection](remote.md) | that server | what Windows sends to open it, with the user name and password you gave |

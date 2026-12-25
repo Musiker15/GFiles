@@ -5,6 +5,7 @@ use super::chosen;
 use super::extract::folder_name;
 use super::rules::Shown;
 use super::{FileAction, rules, run, shown};
+use crate::extensions;
 use fg_views::choices::choices;
 use glint_explorer::explorer;
 use glint_kit::i18n;
@@ -16,7 +17,15 @@ use glint_views::components::menus::{self, Entry, ItemRows, ListRows, Node, Run}
 
 /// Puts them in the menus of a list.
 pub(crate) fn init(cx: &mut App) {
-    menus::also_for_lists(cx, ListRows { items, new, chose });
+    menus::also_for_lists(
+        cx,
+        ListRows {
+            items,
+            new,
+            folder,
+            chose,
+        },
+    );
 }
 
 /// The word an action's row is switched off by in the settings, for those that can be.
@@ -60,6 +69,8 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
         });
         there.map(|action| row(*action)).collect()
     };
+    let mut more = rows(&[A::PinToStart, A::Stream]);
+    more.extend(extensions::rows(&items, cx));
     ItemRows {
         extract: extracts(shown, &items),
         open: rows(&[
@@ -73,7 +84,7 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
         ]),
         kinds: rows(&[A::Convert, A::LockScreen, A::Slideshow]),
         organize: rows(&[A::FolderWithSelection, A::Shortcut, A::Flatten, A::Protect]),
-        more: rows(&[A::PinToStart, A::Stream]),
+        more,
     }
 }
 
@@ -101,6 +112,15 @@ fn extracts(shown: Shown, items: &[&FileEntry]) -> Vec<Node> {
     }]
 }
 
+/// The rows for the folder shown.
+fn folder(cx: &App) -> Vec<Node> {
+    if has_rows(cx) {
+        extensions::rows(&[], cx)
+    } else {
+        Vec::new()
+    }
+}
+
 fn new(cx: &App) -> Vec<Node> {
     if !has_rows(cx) || !shown(cx).folder {
         return Vec::new();
@@ -116,6 +136,7 @@ fn chose(picked: &Run, window: &mut Window, cx: &mut App) {
     if let Some(action) = picked.picked::<FileAction>() {
         run(*action, window, cx);
     }
+    extensions::chose(picked, window, cx);
 }
 
 /// What the active tab has selected is what its menu is for: a right click selects what it is on.

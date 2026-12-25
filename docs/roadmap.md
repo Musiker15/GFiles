@@ -20,6 +20,8 @@ As of 24 December 2026. Stages 1 to 4 are done, and 0.1.0 is the first release.
   ([how](locked-folders.md), [check](stage-5d-check.md)).
 - Profiles, each with its own settings, tabs, pinned folders, tags and connections, and a button to switch between them
   ([how](profiles.md), [check](stage-5e-check.md)).
+- Extensions, which add commands and previews and may only do what they said before they were installed
+  ([how](extensions.md), [check](stage-5f-check.md)).
 - Every column of Files and every property Windows knows, in any order. A list can be sorted and grouped by each of
   them, by day, month or year for dates, with folders first, files first or both mixed
   ([check](stage-3b-check.md)).
@@ -66,10 +68,9 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 
 ### Stage 5: beyond Files and Glint
 
-Neither of the two has these. They come after the first release, each as a part of its own.
+Neither of the two has these. They come after the first release, each as a part of its own. 5a to 5f are done and
+[above](#what-works).
 
-- 5f: extensions that add commands and previews. One is installed from a folder or a zip on the PC, or by the address of
-  its GitHub repository, where GFiles finds the extension by itself. Before it is added, GFiles shows what it may do.
 - 5g, optional: tools for PDFs, such as combining, splitting, making smaller and protecting. They would build on the
   engine of [PdfCraft](https://github.com/storytold/pdfcraft) (Rust, Apache-2.0 or MIT) and stay off until a setting
   turns them on.
@@ -118,7 +119,7 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3i | GFiles in the Open and Save dialogs of other programs, quick search from any program, saved searches, a head and the README over a folder, the gallery's months, XYplorer's tags ([check](stage-3i-check.md)) | done |
 | 3j | Small gaps from the check notes: exported settings with the look, a way back from an import at any time, decimals in every language, searches for text in libraries, an extension that is asked about, and more ([check](stage-3j-check.md)) | done |
 | 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
-| 5 | What neither Files nor Glint has: a tree layout, converting files and cloud and SFTP connections (all three done), folders with a password, profiles, extensions, and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | in progress |
+| 5 | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles and extensions (all done), and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | in progress |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 

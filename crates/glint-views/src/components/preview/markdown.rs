@@ -40,6 +40,8 @@ pub struct MarkdownPreview {
     /// The document on screen.
     shown: Opened,
     trail: Trail,
+    /// The app made it of the file.
+    by_app: bool,
     search: Option<TextSearch>,
     /// The words to look for once there is a text to look in.
     words: SharedString,
@@ -54,6 +56,14 @@ pub struct MarkdownPreview {
 impl EventEmitter<NoText> for MarkdownPreview {}
 
 impl MarkdownPreview {
+    /// What the app that embeds the preview made of the file, if `by_app`: it is asked again when the file changes, and
+    /// where its links lead is shown before one is opened.
+    #[must_use]
+    pub(super) fn of_the_app(mut self, by_app: bool) -> Self {
+        self.by_app = by_app;
+        self
+    }
+
     /// The document drawn at `place`, which says how much room there is for its tools.
     #[must_use]
     pub(super) fn at(mut self, place: Place) -> Self {
@@ -79,6 +89,7 @@ impl MarkdownPreview {
         Self {
             shown,
             trail: Trail::new(cx),
+            by_app: false,
             search: None,
             words: SharedString::default(),
             menu: None,

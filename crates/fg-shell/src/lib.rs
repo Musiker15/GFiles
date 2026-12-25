@@ -18,6 +18,7 @@ mod compare;
 mod connections;
 mod drives;
 mod events;
+mod extensions;
 mod file_actions;
 mod from_files;
 mod git;
@@ -231,6 +232,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     connections::init(cx);
     locked::init(cx);
     profiles::init(cx);
+    extensions::init(cx);
     merged::read_with(|file| {
         let library = fg_properties::library_file(file)?;
         let first = library.shows.folders.first()?;

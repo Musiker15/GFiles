@@ -5,6 +5,7 @@
 //! `GFiles --win-e-helper` waits for Win+E while no GFiles runs, on a Windows that asks nobody whose the key is.
 //! `GFiles --after=<process>` is how it starts itself again: it waits for that process to end and brings the tabs back.
 //! `GFiles --profile=<id>`, before anything else, opens the window of that profile, and `--profile=` that of the first one.
+//! `GFiles --extension-worker` runs a function of an extension, with nothing but what the GFiles that started it hands it.
 //! `GFiles --set-owner <sid> <item> <path>` is how it runs itself as an administrator: it gives the item to that account,
 //! shows nothing, and ends with 0 or the code of Windows' error (`fg_properties::owner_worker`).
 #![forbid(unsafe_code)]
@@ -18,6 +19,10 @@ use glint_explorer::platform::launch;
 static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 fn main() {
+    // The process an extension runs in. It gives up its rights before anything else, and needs no folder of the app's.
+    if let Some(code) = fg_extensions::worker() {
+        std::process::exit(code);
+    }
     // First of all: nothing may read a folder's name before it is this app's own.
     if !glint_core::host::set_identifier(fg_shell::IDENTIFIER) {
         // Going on would read and write Glint's folders.
