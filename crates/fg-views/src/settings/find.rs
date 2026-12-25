@@ -87,6 +87,10 @@ const WORDS: &[(&str, &str)] = &[
         "menu-convert",
         "convert context menu right-click picture sound video document pdf jpg mp3 mp4",
     ),
+    (
+        "menu-protect",
+        "protect with a password context menu right-click encrypt lock folder",
+    ),
     ("toolbar", "show toolbar command bar buttons hide"),
     ("status-bar", "show status bar bottom items count hide"),
     (
