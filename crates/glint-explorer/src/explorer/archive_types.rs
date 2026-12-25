@@ -75,6 +75,8 @@ pub enum Doing {
     ExtractingFromArchive(Subject),
     /// `Extracting “{name}”` (a file in an archive, to open it). No Stop, no progress.
     ExtractingFile(String),
+    /// `Converting “{name}”`, or `Converting {what}` for several (an app's own work, `Explorer::run_work`).
+    Converting(Subject),
     /// `Mounting “{name}”`. No Stop, no progress.
     Mounting(String),
     /// `Copying out “{name}”` (a previous version of a file, to open it). No Stop, no progress.
@@ -87,7 +89,11 @@ impl Doing {
     pub fn stoppable(&self) -> bool {
         matches!(
             self,
-            Doing::Compressing(_) | Doing::AddingTo { .. } | Doing::Extracting(_) | Doing::ExtractingFromArchive(_)
+            Doing::Compressing(_)
+                | Doing::AddingTo { .. }
+                | Doing::Extracting(_)
+                | Doing::ExtractingFromArchive(_)
+                | Doing::Converting(_)
         )
     }
 

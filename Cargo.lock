@@ -2198,6 +2198,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-convert"
+version = "0.27.0"
+dependencies = [
+ "glint-core",
+ "glint-model",
+ "glint-win",
+ "image",
+ "moxcms",
+ "resvg",
+ "serde_json",
+ "thiserror 2.0.21",
+ "windows 0.101.0",
+]
+
+[[package]]
 name = "fg-git"
 version = "0.27.0"
 dependencies = [
@@ -2240,6 +2255,7 @@ version = "0.1.1"
 dependencies = [
  "async-channel",
  "fg-actions",
+ "fg-convert",
  "fg-git",
  "fg-import",
  "fg-properties",

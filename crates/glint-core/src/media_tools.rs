@@ -202,7 +202,7 @@ static H264: Mutex<Option<String>> = Mutex::new(None);
 /// # Errors
 ///
 /// When FFmpeg isn't installed or can't be started to list its encoders.
-fn h264_encoder() -> Result<String, Error> {
+pub fn h264_encoder() -> Result<String, Error> {
     let known = H264.lock().unwrap_or_else(PoisonError::into_inner).clone();
     if let Some(known) = known {
         return Ok(known);
@@ -254,7 +254,7 @@ fn test_encoder(name: &str) -> bool {
 /// # Errors
 ///
 /// When FFmpeg isn't installed.
-fn base() -> Result<Command, tools::Error> {
+pub fn base() -> Result<Command, tools::Error> {
     let mut command = ffmpeg()?;
     command.args([
         "-nostdin",
@@ -274,7 +274,12 @@ fn base() -> Result<Command, tools::Error> {
 /// # Errors
 ///
 /// When the tool can't be started, is stopped, or ends with an error (see [`ToolError`]).
-fn run(command: Command, seconds: f64, stop: &AtomicBool, part: &(dyn Fn(f32) + Sync)) -> Result<(), ToolError> {
+pub fn run(
+    command: Command,
+    seconds: f64,
+    stop: &AtomicBool,
+    part: &(dyn Fn(f32) + Sync),
+) -> Result<(), ToolError> {
     actions::run_tool(command, "FFmpeg", stop, |line| {
         if let Some(us) = line
             .strip_prefix("out_time_us=")

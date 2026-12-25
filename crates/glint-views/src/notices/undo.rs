@@ -43,6 +43,13 @@ pub fn undid(what: &UndoWhat) -> SharedString {
         UndoWhat::Link(name) => t!("Undid the link “{name}”", name = name),
         UndoWhat::Extract(name) => t!("Undid the extraction of “{name}”", name = name),
         UndoWhat::Compress(name) => t!("Undid the compression into “{name}”", name = name),
+        UndoWhat::Convert(n) => plural_sentence(
+            *n,
+            "Undid the conversion of {n} file",
+            "Undid the conversion of {n} files",
+            &[],
+        )
+        .into(),
         UndoWhat::ConvertToUtf8(n) => plural_sentence(
             *n,
             "Undid the conversion of {n} file to UTF-8",
@@ -124,6 +131,13 @@ pub fn failed(what: &UndoWhat) -> SharedString {
         UndoWhat::Link(name) => t!("Couldn't undo the link “{name}”", name = name),
         UndoWhat::Extract(name) => t!("Couldn't undo the extraction of “{name}”", name = name),
         UndoWhat::Compress(name) => t!("Couldn't undo the compression into “{name}”", name = name),
+        UndoWhat::Convert(n) => plural_sentence(
+            *n,
+            "Couldn't undo the conversion of {n} file",
+            "Couldn't undo the conversion of {n} files",
+            &[],
+        )
+        .into(),
         UndoWhat::ConvertToUtf8(n) => plural_sentence(
             *n,
             "Couldn't undo the conversion of {n} file to UTF-8",
@@ -188,6 +202,7 @@ pub fn step(what: &UndoWhat) -> SharedString {
         UndoWhat::Restore(n) => (t!("Restore"), items(n)),
         UndoWhat::Delete(n) => (t!("Delete"), items(n)),
         UndoWhat::BatchRename(n) => (t!("Rename"), items(n)),
+        UndoWhat::Convert(n) => (t!("Convert"), items(n)),
         UndoWhat::ConvertToUtf8(n) => (t!("Convert to UTF-8"), items(n)),
         UndoWhat::Label(n) => (t!("Label"), items(n)),
         UndoWhat::Tags(n) => (t!("Tags"), items(n)),
@@ -254,6 +269,13 @@ pub fn undoing(what: &UndoWhat) -> SharedString {
         UndoWhat::Link(name) => t!("Undoing the link “{name}”…", name = name),
         UndoWhat::Extract(name) => t!("Undoing the extraction of “{name}”…", name = name),
         UndoWhat::Compress(name) => t!("Undoing the compression into “{name}”…", name = name),
+        UndoWhat::Convert(n) => plural_sentence(
+            *n,
+            "Undoing the conversion of {n} file…",
+            "Undoing the conversion of {n} files…",
+            &[],
+        )
+        .into(),
         UndoWhat::ConvertToUtf8(n) => plural_sentence(
             *n,
             "Undoing the conversion of {n} file to UTF-8…",
@@ -334,6 +356,13 @@ pub fn command(what: &UndoWhat) -> SharedString {
         UndoWhat::Link(name) => t!("Undo the link “{name}”", name = name),
         UndoWhat::Extract(name) => t!("Undo the extraction of “{name}”", name = name),
         UndoWhat::Compress(name) => t!("Undo the compression into “{name}”", name = name),
+        UndoWhat::Convert(n) => plural_sentence(
+            *n,
+            "Undo the conversion of {n} file",
+            "Undo the conversion of {n} files",
+            &[],
+        )
+        .into(),
         UndoWhat::ConvertToUtf8(n) => plural_sentence(
             *n,
             "Undo the conversion of {n} file to UTF-8",
@@ -385,6 +414,7 @@ mod tests {
             (UndoWhat::Link("رابط".into()), "link “رابط”"),
             (UndoWhat::Extract("أرشيف".into()), "extraction of “أرشيف”"),
             (UndoWhat::Compress("حزمة".into()), "compression into “حزمة”"),
+            (UndoWhat::Convert(2), "conversion of 2 files"),
             (UndoWhat::ConvertToUtf8(2), "conversion of 2 files to UTF-8"),
             (UndoWhat::BatchRename(5), "rename of 5 items"),
             (UndoWhat::Label(2), "label of 2 items"),

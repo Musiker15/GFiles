@@ -502,6 +502,7 @@ static TABLE: &[Row] = &[
     file!("DecompressArchiveHere", ExtractHere),
     file!("DecompressArchiveHereSmart", ExtractSmart),
     file!("DecompressArchiveToChildFolder", ExtractToFolder),
+    file!("ConvertFiles", Convert),
     file!("PlayAll", PlayAll),
     own!(
         "RotateLeft",
