@@ -7,7 +7,7 @@ This file is made by [cargo-about](https://github.com/EmbarkStudios/cargo-about)
 | License | Crates |
 | :--- | ---: |
 | MIT License | 515 |
-| BSD 3-Clause "New" or "Revised" License | 36 |
+| BSD 3-Clause "New" or "Revised" License | 62 |
 | Apache License 2.0 | 31 |
 | Unicode License v3 | 24 |
 | ISC License | 23 |
@@ -2341,7 +2341,57 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
+
+````text
+#!/usr/bin/env python3
+#
+# Copyright (c) Radzivon Bartoshyk 4/2026. All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without modification,
+# are permitted provided that the following conditions are met:
+#
+# 1.  Redistributions of source code must retain the above copyright notice, this
+# list of conditions and the following disclaimer.
+#
+# 2.  Redistributions in binary form must reproduce the above copyright notice,
+# this list of conditions and the following disclaimer in the documentation
+# and/or other materials provided with the distribution.
+#
+# 3.  Neither the name of the copyright holder nor the names of its
+# contributors may be used to endorse or promote products derived from
+# this software without specific prior written permission.
+#
+# THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+# AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+# IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+# DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+# FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+# SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+# CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+# OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+# OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+#
+
+import ctypes, os, sys
+
+PR_SVE_GET_VL = 51
+
+libc = ctypes.CDLL("libc.so.6", use_errno=True)
+ret = libc.prctl(PR_SVE_GET_VL, 0, 0, 0, 0)
+
+if ret < 0:
+    print("prctl PR_SVE_GET_VL failed — SVE not supported or not Linux", file=sys.stderr)
+    sys.exit(1)
+
+vl_bytes = ret & 0xFFFF
+print(f"SVE vector length: {vl_bytes} bytes / {vl_bytes * 8} bits")
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git), [moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2380,7 +2430,239 @@ pub(crate) use cmyka::{FromCmykaInterceptor, ToCmykaInterceptor};
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 3/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+mod interpolator;
+mod interpolator_q0_15;
+mod lut4_to_3;
+mod lut4_to_3_q0_15;
+mod rgb_xyz;
+mod rgb_xyz_opt;
+mod rgb_xyz_opt_u8;
+mod rgb_xyz_q2_13_opt;
+mod rgb_xyz_q2_13_u8;
+mod t_lut3_to_3;
+mod t_lut3_to_3_q0_15;
+
+#[cfg(feature = "avx_luts")]
+pub(crate) use lut4_to_3::AvxLut4x3Factory;
+#[cfg(feature = "avx_shaper_paths")]
+pub(crate) use rgb_xyz::TransformShaperRgbAvx;
+#[cfg(feature = "avx_shaper_optimized_paths")]
+pub(crate) use rgb_xyz_opt::TransformShaperRgbOptAvx;
+#[cfg(feature = "avx_shaper_paths")]
+pub(crate) use rgb_xyz_opt_u8::TransformShaperRgbOptAvxU8;
+#[cfg(feature = "avx_shaper_fixed_point_paths")]
+pub(crate) use rgb_xyz_q2_13_opt::TransformShaperRgbQ2_13OptAvx;
+#[cfg(feature = "avx_shaper_fixed_point_paths")]
+pub(crate) use rgb_xyz_q2_13_u8::TransformShaperQ2_13AvxU8;
+#[cfg(feature = "avx_luts")]
+pub(crate) use t_lut3_to_3::AvxLut3x3Factory;
+
+#[repr(align(32), C)]
+#[derive(Debug)]
+#[allow(unused)]
+pub(crate) struct AvxAlignedU16(pub(crate) [u16; 16]);
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 3/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+mod interpolator;
+mod interpolator_q0_15;
+mod lut4_to_3;
+mod lut4_to_3_q0_15;
+mod rgb_xyz;
+mod rgb_xyz_opt;
+mod rgb_xyz_opt_u8;
+mod rgb_xyz_q2_13_opt;
+mod rgb_xyz_q2_13_u8;
+mod t_lut3_to_3;
+mod t_lut3_to_3_q0_15;
+
+#[cfg(feature = "sse_luts")]
+pub(crate) use lut4_to_3::SseLut4x3Factory;
+#[cfg(feature = "sse_shaper_paths")]
+pub(crate) use rgb_xyz::TransformShaperRgbSse;
+#[cfg(feature = "sse_shaper_optimized_paths")]
+pub(crate) use rgb_xyz_opt::TransformShaperRgbOptSse;
+#[cfg(feature = "sse_shaper_paths")]
+pub(crate) use rgb_xyz_opt_u8::TransformShaperRgbOptSseU8;
+#[cfg(feature = "sse_shaper_fixed_point_paths")]
+pub(crate) use rgb_xyz_q2_13_opt::TransformShaperQ2_13OptSse;
+#[cfg(feature = "sse_shaper_fixed_point_paths")]
+pub(crate) use rgb_xyz_q2_13_u8::TransformShaperQ2_13SseU8;
+#[cfg(feature = "sse_luts")]
+pub(crate) use t_lut3_to_3::SseLut3x3Factory;
+
+#[allow(unused)]
+#[repr(align(16), C)]
+pub(crate) struct SseAlignedU16(pub(crate) [u16; 8]);
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 3/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+mod rgb_xyz_q2_13_opt;
+
+pub(crate) use rgb_xyz_q2_13_opt::TransformShaperQ2_13SveOpt;
+
+#[allow(dead_code)]
+#[inline]
+pub(crate) fn split_by_twos<T: Copy>(data: &[T], channels: usize) -> (&[T], &[T]) {
+    let len = data.len() / (channels * 4);
+    let split_point = len * 4;
+    data.split_at(split_point * channels)
+}
+
+#[allow(dead_code)]
+#[inline]
+pub(crate) fn split_by_twos_mut<T: Copy>(data: &mut [T], channels: usize) -> (&mut [T], &mut [T]) {
+    let len = data.len() / (channels * 4);
+    let split_point = len * 4;
+    data.split_at_mut(split_point * channels)
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 4/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes atan(x)/π, rounded to nearest.
+///
+/// Maximum error 0.5 ULP.
+#[inline]
+pub fn f_atanpif(x: f32) -> f32 {
+    super::atanf::atanf_impl::<true>(x)
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git), [moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2423,7 +2705,7 @@ pub(crate) use rgb_xyz_q2_13_opt::TransformShaperRgbQ2_13OptAvx512;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git), [moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2491,7 +2773,523 @@ pub(crate) fn is_curve_degenerated<T: PartialOrd>(v: &[T]) -> bool {
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 6/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+#[inline]
+pub(crate) const fn get_exponent_f32(x: f32) -> i32 {
+    let bits = x.to_bits();
+    (((bits >> 23) & 0xFF) as i32).wrapping_sub(127)
+}
+
+// #[inline]
+// pub(crate) const fn mantissa_f32(x: f32) -> u32 {
+//     x.to_bits() & ((1u32 << 23) - 1)
+// }
+
+#[inline]
+pub(crate) const fn get_exponent_f64(x: f64) -> i64 {
+    ((x.to_bits() as i64 & EXP_MASK as i64) >> 52).wrapping_sub(1023)
+}
+
+#[inline]
+pub(crate) const fn mask_trailing_ones(len: u64) -> u64 {
+    if len >= 64 {
+        u64::MAX
+    } else {
+        (1u64 << len).wrapping_sub(1)
+    }
+}
+
+pub(crate) const EXP_MASK: u64 = mask_trailing_ones(11) << 52;
+
+#[inline]
+pub(crate) fn set_exponent_f64(x: u64, new_exp: u64) -> u64 {
+    let encoded_mask = new_exp.wrapping_shl(52) & EXP_MASK;
+    x ^ ((x ^ encoded_mask) & EXP_MASK)
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 6/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes acos(x)/π, rounded to nearest.
+///
+/// Maximum error 0.5 ULP. Returns NaN outside the interval [-1, 1].
+#[inline]
+pub fn f_acospi(x: f64) -> f64 {
+    crate::asin_core::acos_impl::<true>(x)
+}
+
+#[cfg(test)]
+mod tests {
+
+    use super::*;
+
+    #[test]
+    fn acospi_test() {
+        assert_eq!(f_acospi(0.5), 0.3333333333333333);
+        assert!(f_acospi(1.5).is_nan());
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 6/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes asin(x)/π, rounded to nearest.
+///
+/// Maximum error 0.5 ULP. Returns NaN outside the interval [-1, 1].
+#[inline]
+pub fn f_asinpi(x: f64) -> f64 {
+    crate::asin_core::asin_impl::<true>(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn f_asinpi_test() {
+        assert_eq!(
+            f_asinpi(-0.00000000032681723993732703),
+            -0.00000000010402915844735117
+        );
+        assert_eq!(
+            f_asinpi(f64::from_bits(0x0040002e003d0001)).to_bits(),
+            0x00245f6affc2af11
+        );
+        assert_eq!(
+            f_asinpi(f64::from_bits(0x2a6eadadccff23cc)).to_bits(),
+            0x2a5387cea9ddca79
+        );
+        assert_eq!(f_asinpi(-0.4), -0.13098988043445461);
+        assert_eq!(f_asinpi(-0.8), -0.2951672353008666);
+        assert_eq!(f_asinpi(0.4332432142124432), 0.14263088583055605);
+        assert_eq!(f_asinpi(0.8543543534343434), 0.326047108714517);
+        assert_eq!(f_asinpi(0.00323146509843243), 0.0010286090778797426);
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 6/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes tan(x) for x in radians.
+///
+/// Maximum observed error 0.5 ULP.
+#[inline]
+pub fn f_tanf(x: f32) -> f32 {
+    super::evalf::tan(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn f_tanf_test() {
+        assert_eq!(f_tanf(0.0), 0.0);
+        assert_eq!(f_tanf(1.0), 1.5574077);
+        assert_eq!(f_tanf(-1.0), -1.5574077);
+        assert_eq!(f_tanf(10.0), 0.64836085);
+        assert_eq!(f_tanf(-10.0), -0.64836085);
+        // hard to round arguments
+        for (x, r) in [
+            (0x408174ddu32, 0x3fa29b31u32),
+            (0x690c97ba, 0x3d305c98),
+            (0x694ec991, 0x400347bf),
+            (0x3e19205e, 0x3e1a4733),
+            (0x536b7a05, 0xbcfde1da),
+            (0x54b1e095, 0xc1d73a73),
+            (0x673657c5, 0xbd33ef08),
+            (0x56807d7f, 0x4273cdb3),
+            (0x5d5873ae, 0x3ea6bfed),
+            (0x5ffd33a4, 0x3fd06c8c),
+            (0x61f0c8e2, 0xbcc32ad4),
+            (0x61fe289f, 0xbcb3073d),
+        ] {
+            assert_eq!(f_tanf(f32::from_bits(x)).to_bits(), r);
+            assert_eq!(f_tanf(-f32::from_bits(x)).to_bits(), r ^ 0x8000_0000);
+        }
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 6/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes tan(πx).
+/// Integers give signed zero, half-integers give infinity with the sign of x.
+///
+/// Maximum observed error 0.5 ULP.
+#[inline]
+pub fn f_tanpif(x: f32) -> f32 {
+    super::evalf::tanpi(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_tanpif() {
+        assert_eq!(f_tanpif(3.666738e-5), 0.00011519398);
+        assert_eq!(f_tanpif(1.0355987e-25), 3.2534293e-25);
+        assert_eq!(f_tanpif(5.5625), -5.0273395);
+        assert_eq!(f_tanpif(-29.75), 1.0);
+        assert_eq!(f_tanpif(-21.5625), 5.0273395);
+        assert_eq!(f_tanpif(-15.611655), 2.7329326);
+        assert_eq!(f_tanpif(115.30706), 1.4426143);
+        assert!(f_tanpif(f32::INFINITY).is_nan());
+        assert!(f_tanpif(f32::NAN).is_nan());
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 6/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes the inverse cosine in radians, rounded to nearest.
+///
+/// Maximum error 0.5 ULP. Returns NaN outside the interval [-1, 1].
+#[inline]
+pub fn f_acos(x: f64) -> f64 {
+    crate::asin_core::acos_impl::<false>(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn f_acos_test() {
+        assert_eq!(f_acos(0.7), 0.7953988301841436);
+        assert_eq!(f_acos(-0.1), 1.6709637479564565);
+        assert_eq!(f_acos(-0.4), 1.9823131728623846);
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 6/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes the inverse sine in radians, rounded to nearest.
+///
+/// Maximum error 0.5 ULP. Returns NaN outside the interval [-1, 1].
+#[inline]
+pub fn f_asin(x: f64) -> f64 {
+    crate::asin_core::asin_impl::<false>(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn f_asin_test() {
+        assert_eq!(f_asin(-0.4), -0.41151684606748806);
+        assert_eq!(f_asin(-0.8), -0.9272952180016123);
+        assert_eq!(f_asin(0.3), 0.3046926540153975);
+        assert_eq!(f_asin(0.6), 0.6435011087932844);
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 6/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Tangent of x in radians, rounded to nearest.
+#[inline]
+pub fn f_tan(x: f64) -> f64 {
+    super::eval::evaluate::<false, false>(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn tan_test() {
+        assert_eq!(f_tan(0.0003242153424), 0.0003242153537600293);
+        assert_eq!(f_tan(-0.3242153424), -0.3360742441422686);
+        assert_eq!(f_tan(0.3242153424), 0.3360742441422686);
+        assert_eq!(f_tan(-97301943219974110.), 0.000000000000000481917514979303);
+        assert_eq!(f_tan(0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007291122019556397),
+                   0.0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000007291122019556397);
+        assert_eq!(f_tan(0.0), 0.0);
+        assert_eq!(f_tan(0.4324324324), 0.4615683710506729);
+        assert_eq!(f_tan(1.0), 1.5574077246549023);
+        assert_eq!(f_tan(-0.5), -0.5463024898437905);
+        // near pi/2: the double-double and 128-bit paths
+        assert_eq!(f_tan(9888.162877173874), -280538919987573.28);
+        assert_eq!(f_tan(1.5707963267948963), 3530114321217157.5);
+        assert_eq!(f_tan(4.712388980384689), 932944223816796.5);
+        assert_eq!(f_tan(1.5707963267948966), 1.633123935319537e16);
+        assert_eq!(f_tan(-58051.91989310196), 22860.820405343635);
+        assert!(f_tan(f64::INFINITY).is_nan());
+        assert!(f_tan(f64::NEG_INFINITY).is_nan());
+        assert!(f_tan(f64::NAN).is_nan());
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git), [moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2567,7 +3365,7 @@ pub(crate) trait FusedMultiplyNegAdd<T> {
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2637,7 +3435,7 @@ impl InPlaceStage for StageXyzToLab {
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git), [moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2693,7 +3491,71 @@ pub(crate) use monotonic::is_curve_monotonic;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 6/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+mod finalizers;
+mod md3x3;
+mod md4x3;
+mod md_3xn;
+mod md_nx3;
+mod md_pipeline;
+mod pcs_stages;
+mod rgb_xyz;
+mod stages;
+mod xyz_lab;
+mod xyz_rgb;
+
+pub(crate) use finalizers::{CopyAlphaStage, InjectAlphaStage, alpha_channel_index};
+pub(crate) use md_3xn::katana_multi_dimensional_3xn_to_device;
+pub(crate) use md_nx3::katana_multi_dimensional_nx3_to_pcs;
+pub(crate) use md_pipeline::{katana_input_make_lut_nx3, katana_output_make_lut_3xn};
+pub(crate) use md3x3::{multi_dimensional_3x3_to_device, multi_dimensional_3x3_to_pcs};
+pub(crate) use md4x3::multi_dimensional_4x3_to_pcs;
+pub(crate) use pcs_stages::{
+    KatanaDefaultIntermediate, katana_pcs_lab_v2_to_v4, katana_pcs_lab_v4_to_v2,
+};
+pub(crate) use rgb_xyz::katana_create_rgb_lin_lut;
+pub(crate) use stages::{
+    Katana, KatanaFinalStage, KatanaInitialStage, KatanaIntermediateStage,
+    KatanaPostFinalizationStage,
+};
+pub(crate) use xyz_lab::{KatanaStageLabToXyz, KatanaStageXyzToLab};
+pub(crate) use xyz_rgb::katana_prepare_inverse_lut_rgb_xyz;
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2757,7 +3619,7 @@ pub(crate) use xyz_rgb::katana_prepare_inverse_lut_rgb_xyz;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2827,7 +3689,7 @@ impl KatanaIntermediateStage<f32> for KatanaStageXyzToLab {
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git), [moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2887,7 +3749,7 @@ pub(crate) fn is_curve_monotonic<T: PartialOrd>(lut: &[T]) -> bool {
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git)
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git), [moxcms 0.9.3](https://github.com/awxkee/moxcms.git)
 
 ````text
 /*
@@ -2969,7 +3831,7 @@ pub(crate) fn does_curve_have_discontinuity<
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3000,38 +3862,52 @@ pub(crate) fn does_curve_have_discontinuity<
  * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-#![deny(unreachable_pub)]
-mod acosh;
-mod acoshf;
-mod asinh;
-mod asinhf;
-mod atanh;
-mod atanhf;
-mod cosh;
-mod coshf;
-mod sinh;
-mod sinhf;
-mod tanh;
-mod tanhf;
 
-pub use acosh::f_acosh;
-pub use acoshf::f_acoshf;
-pub use asinh::f_asinh;
-pub use asinhf::f_asinhf;
-pub use atanh::f_atanh;
-pub use atanhf::f_atanhf;
-pub use cosh::f_cosh;
-pub use coshf::f_coshf;
-pub use sinh::f_sinh;
-pub use sinhf::f_sinhf;
-pub use tanh::f_tanh;
-pub use tanhf::f_tanhf;
+/// Computes cot(x) for x in radians.
+/// At either signed zero the result is infinity with the sign of x.
+///
+/// Maximum observed error 0.5 ULP.
+#[inline]
+pub fn f_cotf(x: f32) -> f32 {
+    super::evalf::cot(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cotf_test() {
+        assert_eq!(f_cotf(0.0010348097), 966.36084);
+        assert_eq!(f_cotf(0.0020286469), 492.93872);
+        assert_eq!(f_cotf(-0.0020286469), -492.93872);
+        assert_eq!(f_cotf(1.0020286469), 0.63923126);
+        assert_eq!(f_cotf(-1.0020286469), -0.63923126);
+        // hard to round arguments
+        for (x, r) in [
+            (0x59f9e80du32, 0x419cc5d6u32),
+            (0x3e1a2931, 0x40d2f2e8),
+            (0x4894cf2b, 0xbe1db61a),
+            (0x55d93adc, 0xbd3e9859),
+            (0x5e9066a5, 0x3d5fd50c),
+            (0x6317a5ac, 0x425e0659),
+        ] {
+            assert_eq!(f_cotf(f32::from_bits(x)).to_bits(), r);
+            assert_eq!(f_cotf(-f32::from_bits(x)).to_bits(), r ^ 0x8000_0000);
+        }
+        assert_eq!(f_cotf(0.0), f32::INFINITY);
+        assert_eq!(f_cotf(-0.0), f32::NEG_INFINITY);
+        assert!(f_cotf(f32::INFINITY).is_nan());
+        assert!(f_cotf(f32::NEG_INFINITY).is_nan());
+        assert!(f_cotf(f32::NAN).is_nan());
+    }
+}
 
 ````
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3062,52 +3938,45 @@ pub use tanhf::f_tanhf;
  * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
-#![deny(unreachable_pub)]
-mod auxiliary;
-mod exp;
-mod exp10;
-mod exp10f;
-mod exp10m1;
-mod exp10m1f;
-mod exp2;
-mod exp2f;
-mod exp2m1;
-mod exp2m1f;
-mod exp_f128;
-mod expf;
-mod expm1;
-mod expm1f;
-mod logistic;
-mod logisticf;
 
-pub(crate) use auxiliary::{fast_ldexp, ldexp};
-pub(crate) use exp::{EXP_REDUCE_T0, EXP_REDUCE_T1};
-pub use exp::{exp, f_exp};
-pub(crate) use exp_f128::rational128_exp;
-pub use exp2::f_exp2;
-pub(crate) use exp2f::dirty_exp2f;
-pub use exp2f::f_exp2f;
-pub(crate) use exp2m1::exp2m1_accurate_tiny;
-pub use exp2m1::f_exp2m1;
-pub use exp2m1f::f_exp2m1f;
-pub use exp10::f_exp10;
-pub use exp10f::f_exp10f;
-pub use exp10m1::f_exp10m1;
-pub use exp10m1f::f_exp10m1f;
-pub(crate) use expf::GenericExpfBackend;
-pub(crate) use expf::{core_expdf, core_expf};
-pub use expf::{expf, f_expf};
-pub use expm1::f_expm1;
-pub(crate) use expm1::{EXPM1_T0, EXPM1_T1};
-pub use expm1f::f_expm1f;
-pub use logistic::f_logistic;
-pub use logisticf::f_logisticf;
+/// Cotangent of x in radians, rounded to nearest.
+#[inline]
+pub fn f_cot(x: f64) -> f64 {
+    super::eval::evaluate::<false, true>(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cot_test() {
+        assert_eq!(f_cot(2.3006805685393681E-308), 4.346539948546049e307);
+        assert_eq!(f_cot(5070552515158872000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000.), 25.068466719883585);
+        assert_eq!(f_cot(4.9406564584124654E-324), f64::INFINITY);
+        assert_eq!(f_cot(0.0), f64::INFINITY);
+        assert_eq!(f_cot(1.0), 0.6420926159343308);
+        assert_eq!(f_cot(-0.5), -1.830487721712452);
+        assert_eq!(f_cot(12.0), -1.5726734063976893);
+        assert_eq!(f_cot(-12.0), 1.5726734063976893);
+        assert_eq!(f_cot(-0.0), f64::NEG_INFINITY);
+        assert_eq!(f_cot(1e-17), 1e17);
+        assert_eq!(f_cot(-3e-20), -3.333333333333333e19);
+        assert_eq!(f_cot(1e-5), 99999.99999666667);
+        assert_eq!(f_cot(-0.0157858446548002), -63.34263108428723);
+        assert_eq!(f_cot(0.013418335692059743), 74.52041780613945);
+        assert_eq!(f_cot(0.01227184630308513), 81.48324020654617);
+        assert!(f_cot(f64::INFINITY).is_nan());
+        assert!(f_cot(f64::NEG_INFINITY).is_nan());
+        assert!(f_cot(f64::NAN).is_nan());
+    }
+}
 
 ````
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3171,7 +4040,7 @@ pub use rerff::f_rerff;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3204,9 +4073,13 @@ pub use rerff::f_rerff;
  */
 mod atan;
 mod atan2;
+mod atan2_core;
 mod atan2f;
+mod atan2f_core;
 mod atan2pi;
 mod atan2pif;
+mod atan_core;
+mod atan_mp;
 mod atanf;
 mod atanpi;
 mod atanpif;
@@ -3214,6 +4087,7 @@ mod cot;
 mod cotf;
 mod cotpi;
 mod cotpif;
+mod eval;
 mod evalf;
 mod tan;
 mod tanf;
@@ -3222,6 +4096,8 @@ mod tanpi_table;
 mod tanpif;
 
 pub use atan::f_atan;
+pub(crate) use atan_core::inv_pi_tiny;
+pub(crate) use atan_mp::{acos_round, asin_round};
 pub use atan2::f_atan2;
 pub use atan2f::f_atan2f;
 pub use atan2pi::f_atan2pi;
@@ -3231,10 +4107,10 @@ pub use atanpi::f_atanpi;
 pub use atanpif::f_atanpif;
 pub use cot::f_cot;
 pub use cotf::f_cotf;
-pub(crate) use cotpi::cotpi_core;
 pub use cotpi::f_cotpi;
-pub(crate) use cotpif::cotpif_core;
 pub use cotpif::f_cotpif;
+#[cfg(feature = "gamma")]
+pub(crate) use evalf::cotpif_core;
 pub use tan::f_tan;
 pub use tanf::f_tanf;
 pub use tanpi::f_tanpi;
@@ -3244,77 +4120,7 @@ pub use tanpif::f_tanpif;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
-
-````text
-/*
- * // Copyright (c) Radzivon Bartoshyk 7/2025. All rights reserved.
- * //
- * // Redistribution and use in source and binary forms, with or without modification,
- * // are permitted provided that the following conditions are met:
- * //
- * // 1.  Redistributions of source code must retain the above copyright notice, this
- * // list of conditions and the following disclaimer.
- * //
- * // 2.  Redistributions in binary form must reproduce the above copyright notice,
- * // this list of conditions and the following disclaimer in the documentation
- * // and/or other materials provided with the distribution.
- * //
- * // 3.  Neither the name of the copyright holder nor the names of its
- * // contributors may be used to endorse or promote products derived from
- * // this software without specific prior written permission.
- * //
- * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
- * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
- * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
- * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
- * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
- * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
- * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
- * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
- * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
- * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
- */
-use crate::common::f_fmla;
-use crate::hyperbolic::asinhf::log_eval;
-
-/// Hyperbolic arc cosine function
-///
-/// Max ULP 0.5
-#[inline]
-pub fn f_acoshf(x: f32) -> f32 {
-    if x <= 1.0 {
-        if x == 1.0 {
-            return 0.0;
-        }
-        // x < 1.
-        return f32::NAN;
-    }
-
-    if !x.is_finite() {
-        return x;
-    }
-    let x_d = x as f64;
-    // acosh(x) = log(x + sqrt(x^2 - 1))
-    log_eval(x_d + (f_fmla(x_d, x_d, -1.0).sqrt())) as f32
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_f_acoshf() {
-        assert_eq!(f_acoshf(2.0), 1.316958);
-        assert!(f_acoshf(0.5).is_nan());
-    }
-}
-
-````
-
-## BSD 3-Clause "New" or "Revised" License
-
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3349,7 +4155,6 @@ mod tests {
 /// Computes 1/sqrt(x)
 ///
 /// Max ULP 0.5
-#[inline]
 pub fn f_rsqrtf(x: f32) -> f32 {
     let ix = x.to_bits();
 
@@ -3391,7 +4196,276 @@ mod tests {
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 8/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes cot(πx).
+/// Integers give infinity with the sign of x, half-integers give signed zero.
+///
+/// Maximum observed error 0.5 ULP.
+#[inline]
+pub fn f_cotpif(x: f32) -> f32 {
+    super::evalf::cotpi(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_cotpif() {
+        assert_eq!(f_cotpif(0.00046277765), 687.82416);
+        assert_eq!(f_cotpif(2.3588752e-6), 134941.39);
+        assert_eq!(f_cotpif(10775313000000000000000000000000.), f32::INFINITY);
+        assert_eq!(f_cotpif(5.5625), -0.19891237);
+        assert_eq!(f_cotpif(-29.75), 1.0);
+        assert_eq!(f_cotpif(-21.5625), 0.19891237);
+        assert_eq!(f_cotpif(-15.611655), 0.3659073);
+        assert_eq!(f_cotpif(115.30706), 0.693186);
+        assert_eq!(f_cotpif(0.), f32::INFINITY);
+        assert!(f_cotpif(f32::INFINITY).is_nan());
+        assert!(f_cotpif(f32::NAN).is_nan());
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 8/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes the cosine of an angle in radians.
+///
+/// Maximum error 0.5 ULP. Returns NaN for non-finite inputs.
+#[inline]
+pub fn f_cosf(x: f32) -> f32 {
+    super::sincosf_core::cos(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn f_cosf_test() {
+        assert_eq!(f_cosf(0.0), 1.0);
+        assert_eq!(f_cosf(std::f32::consts::PI), -1f32);
+        assert_eq!(f_cosf(0.5), 0.87758255);
+        assert_eq!(f_cosf(0.7), 0.7648422);
+        assert_eq!(f_cosf(1.7), -0.12884454);
+        assert!(f_cosf(f32::INFINITY).is_nan());
+        assert!(f_cosf(f32::NEG_INFINITY).is_nan());
+        assert!(f_cosf(f32::NAN).is_nan());
+        assert_eq!(f_cosf(0.0002480338), 0.9999999692396206);
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 8/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes the sine and cosine of an angle in radians.
+///
+/// Maximum error 0.5 ULP per component. Non-finite inputs give two NaNs.
+#[inline]
+pub fn f_sincosf(x: f32) -> (f32, f32) {
+    super::sincosf_core::sincos(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn f_sincosf_test() {
+        let sincos0 = f_sincosf(0.0);
+        assert!(sincos0.0 < 1e-8);
+        assert_eq!(sincos0.1, 1.0);
+        let sincos_pi = f_sincosf(std::f32::consts::PI);
+        assert!(sincos_pi.0 < 1e-8);
+        let sincos_pi_0_5 = f_sincosf(0.5);
+        assert_eq!(sincos_pi_0_5.0, 0.47942555);
+        assert_eq!(sincos_pi_0_5.1, 0.87758255);
+        let sincos_pi_n0_5 = f_sincosf(-0.5);
+        assert_eq!(sincos_pi_n0_5.0, -0.47942555);
+        assert_eq!(sincos_pi_n0_5.1, 0.87758255);
+        let v_z = f_sincosf(0.0002480338);
+        assert_eq!(v_z.1, 0.9999999692396206);
+    }
+
+    #[test]
+    fn f_sincosf_edge_test() {
+        let s0 = f_sincosf(f32::INFINITY);
+        assert!(s0.0.is_nan());
+        assert!(s0.1.is_nan());
+        let s1 = f_sincosf(f32::NEG_INFINITY);
+        assert!(s1.0.is_nan());
+        assert!(s1.1.is_nan());
+        let s2 = f_sincosf(f32::NAN);
+        assert!(s2.0.is_nan());
+        assert!(s2.1.is_nan());
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 8/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+
+/// Computes the sine of an angle in radians.
+///
+/// Maximum error 0.5 ULP. Returns NaN for non-finite inputs.
+#[inline]
+pub fn f_sinf(x: f32) -> f32 {
+    super::sincosf_core::sin(x)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn f_sinf_test() {
+        assert_eq!(f_sinf(0.0), 0.0);
+        assert_eq!(f_sinf(1.0), 0.84147096);
+        assert_eq!(f_sinf(0.3), 0.29552022);
+        assert_eq!(f_sinf(-1.0), -0.84147096);
+        assert_eq!(f_sinf(-0.3), -0.29552022);
+        assert_eq!(f_sinf(std::f32::consts::PI / 2.), 1.);
+        assert!(f_sinf(f32::INFINITY).is_nan());
+        assert!(f_sinf(f32::NEG_INFINITY).is_nan());
+        assert!((f_sinf(std::f32::consts::PI) - 0f32).abs() < 1e-6);
+        assert!((f_sinf(std::f32::consts::FRAC_PI_2) - 1f32).abs() < 1e-6);
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3431,6 +4505,7 @@ mod cscf;
 mod secf;
 mod sincf;
 mod sincosf;
+mod sincosf_core;
 mod sincosf_eval;
 mod sincospif;
 mod sincpif;
@@ -3438,8 +4513,6 @@ mod sinf;
 mod sinmxf;
 mod sinpif;
 
-pub(crate) use argument_reduction::ArgumentReducer;
-pub(crate) use argument_reduction_pi::ArgumentReducerPi;
 pub use cosf::f_cosf;
 pub use cosm1f::f_cosm1f;
 pub use cospif::f_cospif;
@@ -3447,18 +4520,20 @@ pub use cscf::f_cscf;
 pub use secf::f_secf;
 pub use sincf::f_sincf;
 pub use sincosf::f_sincosf;
+pub(crate) use sincosf_core::{reduce, round_step, trig_entry};
 pub use sincospif::f_sincospif;
 pub use sincpif::f_sincpif;
 pub use sinf::f_sinf;
 pub use sinmxf::f_sinmxf;
 pub use sinpif::f_sinpif;
+#[cfg(feature = "gamma")]
 pub(crate) use sinpif::fast_sinpif;
 
 ````
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3494,7 +4569,7 @@ mod betaf;
 mod betainc;
 mod betaincf;
 mod digamma;
-mod digamma_coeffs;
+mod digamma_tables;
 mod digammaf;
 mod gamma_p;
 mod gamma_pf;
@@ -3503,10 +4578,12 @@ mod gamma_qf;
 mod lgamma;
 mod lgamma_r;
 mod lgamma_rf;
+mod lgamma_tables;
 mod lgammaf;
 mod lnbeta;
 mod lnbetaf;
 mod tgamma;
+mod tgamma_tables;
 mod tgammaf;
 mod trigamma;
 mod trigammaf;
@@ -3536,7 +4613,7 @@ pub use trigammaf::f_trigammaf;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3581,7 +4658,7 @@ pub use rcbrtf::f_rcbrtf;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3612,9 +4689,12 @@ pub use rcbrtf::f_rcbrtf;
  * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
  * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
+mod compound_core;
 mod compound_d;
 mod compound_m1;
 mod compound_m1f;
+mod compound_rootn_m1;
+mod compound_rootn_m1f;
 mod compoundf;
 mod powm1;
 mod powm1f;
@@ -3622,6 +4702,8 @@ mod powm1f;
 pub use compound_d::f_compound;
 pub use compound_m1::f_compound_m1;
 pub use compound_m1f::f_compound_m1f;
+pub use compound_rootn_m1::f_compound_rootn_m1;
+pub use compound_rootn_m1f::f_compound_rootn_m1f;
 pub use compoundf::f_compoundf;
 pub use powm1::f_powm1;
 pub use powm1f::f_powm1f;
@@ -3630,7 +4712,7 @@ pub use powm1f::f_powm1f;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3677,7 +4759,97 @@ pub use sqrtf::sqrtf;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
+
+````text
+/*
+ * // Copyright (c) Radzivon Bartoshyk 8/2025. All rights reserved.
+ * //
+ * // Redistribution and use in source and binary forms, with or without modification,
+ * // are permitted provided that the following conditions are met:
+ * //
+ * // 1.  Redistributions of source code must retain the above copyright notice, this
+ * // list of conditions and the following disclaimer.
+ * //
+ * // 2.  Redistributions in binary form must reproduce the above copyright notice,
+ * // this list of conditions and the following disclaimer in the documentation
+ * // and/or other materials provided with the distribution.
+ * //
+ * // 3.  Neither the name of the copyright holder nor the names of its
+ * // contributors may be used to endorse or promote products derived from
+ * // this software without specific prior written permission.
+ * //
+ * // THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+ * // AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+ * // IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+ * // DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+ * // FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+ * // DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+ * // SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+ * // CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+ * // OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+ * // OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+ */
+use crate::gamma::lgamma_rf::lgammaf_impl;
+
+/// Computes log(gamma(x))
+///
+/// ulp 0.5
+pub fn f_lgammaf(x: f32) -> f32 {
+    let xb = x.to_bits().wrapping_shl(1);
+    if xb >= 0xffu32 << 24 || xb == 0 {
+        if x.is_nan() {
+            return f32::NAN;
+        }
+        return f32::INFINITY;
+    }
+    lgammaf_impl(x).0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_lgammaf() {
+        assert_eq!(f_lgammaf(0.006919047), 4.969523);
+        assert_eq!(
+            f_lgammaf(0.000000000000000000000000000000000000000015425),
+            93.97255
+        );
+        assert_eq!(f_lgammaf(0.0), f32::INFINITY);
+        assert_eq!(f_lgammaf(1.7506484), -0.0842405);
+        assert_eq!(f_lgammaf(7.095007e-8), 16.461288);
+        assert!(f_lgammaf(-12.).is_infinite());
+        assert_eq!(f_lgammaf(2.), 0.);
+        assert_eq!(f_lgammaf(1.), 0.);
+        assert_eq!(f_lgammaf(0.53), 0.5156078);
+        assert_eq!(f_lgammaf(1.53), -0.11927056);
+        assert_eq!(f_lgammaf(4.53), 2.4955146);
+        assert_eq!(f_lgammaf(11.77), 16.94281);
+        assert_eq!(f_lgammaf(22.77), 47.756233);
+        assert_eq!(f_lgammaf(-0.53), 1.2684484);
+        assert_eq!(f_lgammaf(-1.53), 0.84318066);
+        assert_eq!(f_lgammaf(-4.53), -2.8570588);
+        assert_eq!(f_lgammaf(-11.77), -17.850103);
+        assert_eq!(f_lgammaf(-22.77), -49.323418);
+        assert_eq!(f_lgammaf(f32::NEG_INFINITY), f32::INFINITY);
+        assert_eq!(f_lgammaf(f32::INFINITY), f32::INFINITY);
+        assert!(f_lgammaf(f32::NAN).is_nan());
+        assert_eq!(f_lgammaf(-0.0), f32::INFINITY);
+        assert_eq!(f_lgammaf(6.990848e33), 5.3780532e35);
+        assert_eq!(f_lgammaf(-2.7939603e-2), 3.5944881);
+        assert_eq!(f_lgammaf(-150.5), -606.3832);
+        assert_eq!(f_lgammaf(f32::MAX), f32::INFINITY);
+        assert_eq!(f_lgammaf(-16777216.), f32::INFINITY);
+    }
+}
+
+````
+
+## BSD 3-Clause "New" or "Revised" License
+
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3749,7 +4921,7 @@ mod tests {
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3821,7 +4993,7 @@ mod tests {
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3868,7 +5040,7 @@ pub use hypotf::f_hypotf;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3925,7 +5097,7 @@ pub use truncf::truncf;
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -3965,7 +5137,8 @@ pub fn f_logit(x: f64) -> f64 {
     if ux >= 0x3ff0000000000000u64 || ux == 0 {
         // |x| == 0, |x| == inf, |x| == NaN, x < 0, x >= 1
         if ux.wrapping_shl(1) == 0 {
-            return 0.;
+            // logit(+-0) = log(0) = -inf
+            return f64::NEG_INFINITY;
         }
         if ux == 0x3ff0000000000000u64 {
             // x == 1
@@ -3993,6 +5166,8 @@ mod tests {
         assert_eq!(f_logit(0.21312), -1.3062203716758034);
         assert_eq!(f_logit(0.128765), -1.91192270767172);
         assert_eq!(f_logit(1.), f64::INFINITY);
+        assert_eq!(f_logit(0.), f64::NEG_INFINITY);
+        assert_eq!(f_logit(-0.), f64::NEG_INFINITY);
         assert!(f_logit(-0.00123).is_nan());
         assert!(f_logit(f64::NAN).is_nan());
     }
@@ -4002,7 +5177,7 @@ mod tests {
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 /*
@@ -4267,7 +5442,7 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[moxcms 0.8.1](https://github.com/awxkee/moxcms.git), [pxfm 0.1.30](https://github.com/awxkee/pxfm)
+[moxcms 0.8.2](https://github.com/awxkee/moxcms.git), [moxcms 0.9.3](https://github.com/awxkee/moxcms.git), [pxfm 0.2.4](https://github.com/awxkee/pxfm)
 
 ````text
 Copyright (c) Radzivon Bartoshyk. All rights reserved.
