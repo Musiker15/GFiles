@@ -20,11 +20,20 @@ pub enum ViewMode {
     Names,
     /// Cards that say more of an item than its name.
     Cards,
+    /// Rows as in the list, where a folder opens in place: what is in it comes under its row.
+    Tree,
 }
 
 impl ViewMode {
     /// All of them.
-    pub const ALL: [Self; 5] = [Self::List, Self::Grid, Self::Columns, Self::Names, Self::Cards];
+    pub const ALL: [Self; 6] = [
+        Self::List,
+        Self::Grid,
+        Self::Columns,
+        Self::Names,
+        Self::Cards,
+        Self::Tree,
+    ];
 
     /// The word it is kept as.
     #[must_use]
@@ -35,6 +44,7 @@ impl ViewMode {
             Self::Columns => "columns",
             Self::Names => "names",
             Self::Cards => "cards",
+            Self::Tree => "tree",
         }
     }
 

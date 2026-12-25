@@ -33,6 +33,8 @@ pub(super) enum Shape {
     Names,
     /// As cards.
     Cards,
+    /// As a tree.
+    Tree,
 }
 
 /// Get access, Find, the Recycle Bin's selection, folder sizes, the list or grid, disk usage and Time Machine.
@@ -141,6 +143,12 @@ fn layouts(shape: Shape, push: &mut impl FnMut(bool, Command)) {
         all && other(Shape::Cards),
         Command::action("view-cards", t!("Show as cards"), I::LayoutList, || {
             Box::new(actions::CardsView)
+        }),
+    );
+    push(
+        all && other(Shape::Tree),
+        Command::action("view-tree", t!("Show as a tree"), I::ListTree, || {
+            Box::new(actions::TreeView)
         }),
     );
     push(

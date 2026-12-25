@@ -326,12 +326,10 @@ impl PaneHead {
         let Some(tab) = self.explorer.read(cx).tab(head.tab).filter(|tab| !tab.loading) else {
             return;
         };
-        let (key, Some(entries)) = (
-            tab.view_key(),
-            tab.shared_entries().filter(|e| e.len() <= MARKS_BY_ROWS),
-        ) else {
+        if tab.shared_entries().is_none_or(|entries| entries.len() > MARKS_BY_ROWS) {
             return;
-        };
+        }
+        let (key, entries) = (tab.view_key(), tab.shared_with_branches());
         self.facts.update(cx, |facts, cx| facts.ask_all(&key, &entries, cx));
     }
 

@@ -187,7 +187,7 @@ struct Job {
 fn entries_of(tab: &Tab) -> Arc<[FileEntry]> {
     match &tab.find {
         Some(find) => find.entries.clone(),
-        None => tab.shared_entries().unwrap_or_else(|| Arc::from(Vec::new())),
+        None => tab.shared_with_branches(),
     }
 }
 

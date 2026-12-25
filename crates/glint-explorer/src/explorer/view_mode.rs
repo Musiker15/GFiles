@@ -27,7 +27,7 @@ use gpui_kit::{App, Context};
 /// How a tab shows the folders that have no view of their own.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) struct Usual {
-    /// As lists or as some kind of tiles, never [`ViewMode::Columns`].
+    /// As lists, as trees or as some kind of tiles, never [`ViewMode::Columns`].
     rest: ViewMode,
     /// In columns, as it does the folders that have their own.
     columns: bool,
@@ -37,7 +37,11 @@ impl Usual {
     /// As the session, a workspace or another tab has it ([`Usual::view`]).
     pub(super) fn of(view: ViewMode) -> Usual {
         Usual {
-            rest: if view.tiled() { view } else { ViewMode::List },
+            rest: if view == ViewMode::Columns {
+                ViewMode::List
+            } else {
+                view
+            },
             columns: view == ViewMode::Columns,
         }
     }
@@ -52,7 +56,7 @@ impl Usual {
         self.columns = view == ViewMode::Columns;
         match view {
             ViewMode::List => self.rest = ViewMode::List,
-            ViewMode::Grid | ViewMode::Names | ViewMode::Cards if !kept => self.rest = view,
+            ViewMode::Grid | ViewMode::Names | ViewMode::Cards | ViewMode::Tree if !kept => self.rest = view,
             _ => {}
         }
     }
@@ -199,6 +203,7 @@ impl Explorer {
             FirstLayout::Names => ViewMode::Names,
             FirstLayout::Cards => ViewMode::Cards,
             FirstLayout::Grid => ViewMode::Grid,
+            FirstLayout::Tree => ViewMode::Tree,
         })
     }
 

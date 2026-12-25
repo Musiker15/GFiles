@@ -744,6 +744,7 @@ fn view_menu(look: &Look) -> Node {
             (t!("Cards"), Command::CardsView, ViewMode::Cards),
             (t!("Grid"), Command::GridView, ViewMode::Grid),
             (t!("Columns"), Command::ColumnsView, ViewMode::Columns),
+            (t!("Tree"), Command::TreeView, ViewMode::Tree),
         ]
     } else {
         vec![

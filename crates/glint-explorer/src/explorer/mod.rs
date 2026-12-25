@@ -85,6 +85,7 @@
 //! | `create.rs` | New folder, New file and the New menu's kinds |
 //! | `view.rs` | focus, marquee selection, columns, the address bar's editing flag, eject |
 //! | `view_mode.rs` | list, grid or columns: the folder's own, or the tab's |
+//! | `tree.rs` | the tree: folders that open in place |
 //! | `find_types.rs` | searching's types: `FindOptions`, `Found`, [`Wider`], `SearchIndex`, [`FindNotice`] |
 //! | `find.rs` | searching by name: run, as typed, stop, leave, clear, saved searches |
 //! | `inside.rs` | searching inside files in a search: the engines, core's events, the files and their matching lines |
@@ -136,6 +137,7 @@ mod tab;
 mod tabs;
 pub mod tags;
 mod tiles;
+mod tree;
 mod types;
 mod undo;
 mod undo_types;
@@ -183,6 +185,8 @@ mod tests;
 #[cfg(test)]
 mod tiles_tests;
 #[cfg(test)]
+mod tree_tests;
+#[cfg(test)]
 mod up_tests;
 #[cfg(test)]
 mod view_mode_tests;
@@ -208,10 +212,11 @@ pub use ops::{droppable, is_bin};
 pub use ops_types::*;
 pub use rename::AfterRename;
 pub use rows::{GroupLayout, HitLine, Line, RowFileMarks, RowFileMedia, RowFileProps, Rows, SaidProps};
-pub use rows::{RowSpec, build_rows};
+pub use rows::{RowSpec, RowTree, build_rows};
 pub use sets::TabSet;
 pub use source::{Fut, Source};
 pub use tab::{RowsOrder, Selection, Tab};
+pub use tree::can_branch;
 pub use types::*;
 pub use undo::put_labels_back;
 pub use undo_types::*;

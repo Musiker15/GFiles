@@ -152,7 +152,11 @@ pub(super) fn size_percent(size: Option<u64>, max: u64) -> u32 {
 /// The biggest size among the first rows, which the bars are shares of.
 pub(super) fn biggest(rows: &crate::explorer::Rows, located: bool, sizes: Option<&HashMap<String, u64>>) -> u64 {
     (0..rows.len().min(BIGGEST_OF))
-        .filter_map(|i| rows.get(i).and_then(|e| size_of(e, located, sizes)))
+        // `sizes` are of the folders in the folder itself, not of those further down in a tree.
+        .filter_map(|i| {
+            let entry = rows.get(i).filter(|entry| !entry.dir || rows.depth(i) == 0)?;
+            size_of(entry, located, sizes)
+        })
         .max()
         .unwrap_or(0)
 }
@@ -381,11 +385,7 @@ impl FileList {
         let selected = frame.selected.contains(&entry.path);
         let focused = frame.focus_path.as_deref() == Some(entry.path.as_path());
         let flashed = frame.flashed.contains(&entry.path);
-        let size = size_of(
-            entry,
-            frame.source.located(),
-            frame.sizes.as_ref().map(|sizes| &*sizes.by_name),
-        );
+        let size = size_of(entry, frame.source.located(), frame.sizes_for(entry));
         let dropping = frame.drop_row.as_deref() == Some(entry.path.as_path());
         // A row selected just now eases its fill in (`calm::Eased`); one that was already selected, or dropped on,
         // doesn't.
@@ -505,6 +505,9 @@ impl FileList {
             .aria_selected(selected)
             .aria_position_in_set(i + 1)
             .aria_size_of_set(frame.rows.len())
+            .when_some(frame.tree.as_ref(), |line, open| {
+                open.said(line, entry, frame.rows.depth(i))
+            })
             .w_full()
             .h(row_height())
             .flex_none()
@@ -540,7 +543,7 @@ impl FileList {
             line = line.opacity(opacity);
         }
         // Identical in both panes: dimmed (`opacity-60`, which wins over the other dimming) unless selected.
-        if !selected && frame.same_as_other(entry) {
+        if !selected && frame.rows.depth(i) == 0 && frame.same_as_other(entry) {
             line = line.opacity(super::diff::SAME_OPACITY);
         }
         if focused {
@@ -667,6 +670,7 @@ impl FileList {
             .gap(space(2.))
             .flex_1()
             .min_w_0()
+            .children(frame.tree.as_ref().map(|open| Self::branch_cell(open, row, cx)))
             .child(mark)
             .tooltip(move |window, cx| tooltip_under(name_tip.clone(), window, cx));
         name_cell = match self.rename.as_ref().filter(|_| renaming) {
@@ -678,7 +682,9 @@ impl FileList {
             name_cell = name_cell.child(note_mark(i, comment, t));
         }
         // How the item differs from its namesake in the other pane (compare panes).
-        let diff = frame.diffs.as_ref().and_then(|diffs| diffs.status(entry));
+        // Only what is in the folders themselves is compared, not what is further down.
+        let compared = frame.diffs.as_ref().filter(|_| frame.rows.depth(i) == 0);
+        let diff = compared.and_then(|diffs| diffs.status(entry));
         if let Some(badge) = diff.and_then(super::diff::diff_badge) {
             name_cell = name_cell.child(super::diff::badge_element(
                 ("file-list-diff", i),
@@ -782,11 +788,11 @@ impl FileList {
 
 /// What a row is drawn from.
 #[derive(Clone, Copy)]
-struct RowCtx<'a> {
-    frame: &'a Frame,
-    entry: &'a FileEntry,
-    i: usize,
-    t: &'a Tokens,
+pub(super) struct RowCtx<'a> {
+    pub(super) frame: &'a Frame,
+    pub(super) entry: &'a FileEntry,
+    pub(super) i: usize,
+    pub(super) t: &'a Tokens,
     selected: bool,
     /// The item the keyboard is on.
     focused: bool,

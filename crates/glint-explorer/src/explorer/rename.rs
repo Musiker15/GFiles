@@ -91,12 +91,14 @@ impl Explorer {
         }
         if path.is_none() {
             // The items chosen are those of the selection that the list shows. The batch rename takes them as text.
-            let chosen = tab
-                .selection
-                .iter()
-                .filter(|p| tab.rows.position_of(p).is_some())
-                .map(into_text)
-                .collect::<Vec<_>>();
+            let chosen: Vec<String> = if tab.shows_tree() {
+                // A folder can't get a new name together with what is in it, whose place that changes.
+                tab.selected_paths().into_iter().map(into_text).collect()
+            } else {
+                let chosen = tab.selection.iter();
+                let shown = chosen.filter(|p| tab.rows.position_of(p).is_some());
+                shown.map(into_text).collect()
+            };
             if chosen.len() > 1 {
                 if !Self::shared_notice(sharing(&chosen), cx) {
                     cx.emit(ExplorerEvent::BatchRename(chosen));
@@ -368,11 +370,11 @@ impl Explorer {
     /// The item at `path` in the tab's listing, or in its search's results when it shows them.
     fn renamed_entry(&self, tab: TabId, path: &Path) -> Option<FileEntry> {
         let tab = self.tabs.get(&tab)?;
-        let entries: &[FileEntry] = match &tab.find {
-            Some(find) => &find.entries,
-            None => tab.entries(),
-        };
-        entries.iter().find(|e| e.path.as_os_str() == path.as_os_str()).cloned()
+        let is_it = |e: &&FileEntry| e.path.as_os_str() == path.as_os_str();
+        match &tab.find {
+            Some(find) => find.entries.iter().find(is_it).cloned(),
+            None => tab.every_entry().find(is_it).cloned(),
+        }
     }
 
     /// Renames `entry` to `trimmed` on disk, then shows the new name and, for a Tab rename, moves on. Answers

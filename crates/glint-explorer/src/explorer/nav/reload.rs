@@ -128,6 +128,7 @@ impl Explorer {
         for id in shown {
             self.reread(id, folder, cx);
         }
+        self.reread_branches_at(folder, cx);
     }
 
     /// One read at a time per tab, then one more for what changed meanwhile: a big folder that takes longer

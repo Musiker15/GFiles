@@ -196,11 +196,19 @@ impl PathSet {
     /// again, against 15. A few paths are compared with each entry instead, which most entries fail on their length
     /// alone.
     pub(super) fn listed_in(this: &Arc<PathSet>, entries: &[FileEntry]) -> Arc<PathSet> {
+        Self::listed_among(this, entries.iter())
+    }
+
+    /// [`Self::listed_in`], for entries that aren't in one list.
+    pub(super) fn listed_among<'a>(
+        this: &'a Arc<PathSet>,
+        entries: impl Iterator<Item = &'a FileEntry> + Clone,
+    ) -> Arc<PathSet> {
         /// Up to this many paths, `match_text` compares each entry with every path too.
         const FEW: usize = 32;
         let mut found: Vec<Option<&Path>> = vec![None; this.len()];
         if this.len() <= FEW {
-            for entry in entries {
+            for entry in entries.clone() {
                 for (path, found) in this.order.iter().zip(found.iter_mut()) {
                     if entry.path.as_os_str() == &**path {
                         *found = Some(entry.path.as_path());
@@ -485,6 +493,8 @@ pub struct Tab {
     /// is no longer the newest.
     pub(super) rows_seq: Arc<std::sync::atomic::AtomicU64>,
     pub(super) scroll: Option<ScrollMemo>,
+    /// The folders open in the tree.
+    pub(super) tree: super::tree::Tree,
     /// Where the newest navigation stands.
     pub(super) nav: NavState,
     /// Re-reading for a change on disk.
@@ -564,6 +574,7 @@ impl Tab {
             rows_coming: None,
             rows_seq: Arc::default(),
             scroll: None,
+            tree: super::tree::Tree::default(),
             nav: NavState::default(),
             rereading: Rereading::Idle,
         }

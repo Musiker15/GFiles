@@ -244,9 +244,8 @@ impl FileList {
             ColumnId::Type => entries.map(type_label).collect(),
             ColumnId::Size => {
                 let sizes = frame.sizes.as_ref();
-                let by_name = sizes.map(|sizes| &*sizes.by_name);
                 let measuring = sizes.is_some_and(|sizes| sizes.measuring);
-                let size_of = |entry| cells::size_of(entry, frame.source.located(), by_name);
+                let size_of = |entry| cells::size_of(entry, frame.source.located(), frame.sizes_for(entry));
                 entries
                     .map(|entry| cells::size_words(entry, size_of(entry), measuring))
                     .collect()

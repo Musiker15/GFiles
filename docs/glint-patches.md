@@ -123,6 +123,9 @@ merged, everything on this list has to be carried forward.
 | 113 | glint-explorer | `platform/tray.rs` (`startup_task`, `startup_task_is_on`) | An app can turn any startup task of its package on and off, and ask whether it is on | GFiles' package has a second one, for the helper that waits for Win+E | no |
 | 114 | glint-views | `components/settings/integration.rs` (`win_e_is_elsewhere`) | An app can leave out the switch for Win+E | GFiles from the Store has one of its own, and the greyed-out one said it can't be done | no |
 | 115 | glint-model | `i18n/app_name.rs` (`own_in`) | An app can also word the texts otherwise that name Glint itself | The hint in the Store's copy sent people to Glint's setup | no |
+| 116 | glint-model | `store/session.rs` (`ViewMode::Tree`), `habits.rs` (`FirstLayout::Tree`) | A view more, and the layout folders open in can be it | GFiles has a tree as a layout | no |
+| 117 | glint-explorer | `explorer/tree.rs`, `explorer/rows/tree.rs`, `explorer/rows.rs` (`RowSpec::tree`, `Rows::depth`, `Rows::parent_row`), `tab.rs` (`listed_among`), hooks in `model.rs`, `nav.rs`, `nav/reload.rs`, `start.rs`, `sizes.rs`, `rename.rs`, `archive.rs` and `view_mode.rs` | A tab in the tree keeps its open folders, reads and watches them, and puts what is in them between its rows | The tree. A tab in another view does nothing of it | no |
+| 118 | glint-views, glint-kit, glint-ui | `file_list/branch.rs`, hooks in `file_list/{mod,cells,keys,fit}.rs`, `marked.rs`, `menus/`, `palette/`, `actions.rs` (`TreeView`), `workspace/chrome/handlers.rs` | The list indents its rows, draws the arrows and has `→` and `←` open and close folders. The view is in the menus and the palette where an app offers every layout | The tree is drawn by the list | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

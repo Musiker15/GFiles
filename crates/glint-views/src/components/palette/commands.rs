@@ -555,6 +555,7 @@ pub fn actions_with(inputs: &Inputs, labels: &[String]) -> Vec<Command> {
         (true, ViewMode::Columns) => Shape::Columns,
         (true, ViewMode::Names) => Shape::Names,
         (true, ViewMode::Cards) => Shape::Cards,
+        (true, ViewMode::Tree) => Shape::Tree,
     };
     find_and_view(inputs, &place, shape, &mut push);
     tile_commands(inputs, can_grid, grid, &mut push);

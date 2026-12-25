@@ -271,7 +271,7 @@ impl Explorer {
     }
 
     /// Files (or takes away) the folder's run, tells everyone, and orders the rows again where they depend on it.
-    fn save_sizes(&mut self, location: &Location, run: Option<SizeRun>, cx: &mut Context<Self>) {
+    pub(super) fn save_sizes(&mut self, location: &Location, run: Option<SizeRun>, cx: &mut Context<Self>) {
         let key = location.fold_key();
         match run {
             Some(run) => {
@@ -297,12 +297,13 @@ impl Explorer {
         cx.emit(ExplorerEvent::SizesChanged {
             path: location.to_path_buf(),
         });
-        let showing: Vec<TabId> = self
+        let mut showing: Vec<TabId> = self
             .tabs
             .values()
             .filter(|t| t.find.is_none() && t.location.same(location))
             .map(|t| t.id)
             .collect();
+        showing.extend(self.branches_measured(location));
         for id in showing {
             self.rebuild_rows(id, cx);
         }

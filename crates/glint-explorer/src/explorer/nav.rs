@@ -157,7 +157,12 @@ fn arrival_selection(
         return (Vec::new(), super::history::restored_selection(&visit.selection, shown));
     }
     let (selected, paths) = match wanted_selection(state, options.select.as_ref(), same, location) {
-        Wanted::Kept => (Vec::new(), PathSet::listed_in(&state.selection.paths, entries)),
+        Wanted::Kept => {
+            // What is selected further down in a tree is still there: those folders are read by themselves.
+            let open = state.every_entry().skip(state.entries().len()).filter(|_| same);
+            let paths = PathSet::listed_among(&state.selection.paths, entries.iter().chain(open));
+            (Vec::new(), paths)
+        }
         Wanted::Paths(wanted) => {
             let selected = match_selection(entries, &wanted);
             let paths = Arc::new(selected.iter().map(PathBuf::as_path).collect());
@@ -611,6 +616,9 @@ impl Explorer {
         if asleep {
             Self::watch_server(id, location.clone(), cx);
         }
+        if let Some(wanted) = options.select.as_ref().filter(|_| selected.is_empty() && same) {
+            self.update_tab(id, |tab| tab.await_in_tree(wanted.clone()));
+        }
         if options.select.is_some() && !selected.is_empty() {
             self.flash_paths(selected, cx);
         }
@@ -625,6 +633,9 @@ impl Explorer {
         if !same || restore.is_some() {
             self.update_tab(id, |t| t.opened_as = kind);
             self.show_as_kept(id, restore, cx);
+        }
+        if same {
+            self.read_branches(id, cx);
         }
         self.rebuild_rows(id, cx);
         cx.emit(ExplorerEvent::ListingChanged { tab: id, same });

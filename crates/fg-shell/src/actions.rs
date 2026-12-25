@@ -125,6 +125,7 @@ fn views(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &actions::NamesView, _, cx| choose_view(ViewMode::Names, cx)))
         .on_action(cx.listener(|_, _: &actions::CardsView, _, cx| choose_view(ViewMode::Cards, cx)))
         .on_action(cx.listener(|_, _: &actions::ColumnsView, _, cx| choose_view(ViewMode::Columns, cx)))
+        .on_action(cx.listener(|_, _: &actions::TreeView, _, cx| choose_view(ViewMode::Tree, cx)))
         .on_action(cx.listener(|_, _: &LayoutAdaptive, _, cx| toggle_adaptive(cx)))
         .on_action(cx.listener(|_, _: &actions::FlatView, _, cx| {
             explorer(cx, |e, cx| e.toggle_flat_view(cx).detach());
@@ -422,16 +423,7 @@ fn open_terminal(window: &mut Window, cx: &mut App) {
 /// What to select once the selection is deleted, as File Explorer does: the row after it, or else before it
 /// (`Workspace::after_deleting`).
 fn after_deleting(tab: &Tab) -> Option<PathBuf> {
-    let rows: Vec<&FileEntry> = tab.rows.iter().collect();
-    let last = rows.iter().rposition(|entry| tab.selection.contains(&entry.path))?;
-    rows.get(last + 1)
-        .or_else(|| {
-            rows.iter()
-                .take(last)
-                .rev()
-                .find(|entry| !tab.selection.contains(&entry.path))
-        })
-        .map(|entry| entry.path.clone())
+    tab.rows.beside(&tab.selection).map(|entry| entry.path.clone())
 }
 
 /// Deletes the selection; in the Recycle Bin, for good and asked first (`Workspace::delete_selection`).
