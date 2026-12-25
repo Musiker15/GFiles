@@ -18260,6 +18260,26 @@ msgstr "Der geschützte Ordner bleibt"
 msgid "This would put a readable copy on the disk, and the archive is in a folder with a password. Extract it there instead."
 msgstr "Dabei käme eine lesbare Kopie auf die Festplatte, und das Archiv liegt in einem Ordner mit Kennwort. Entpacke es stattdessen dort."
 
+#: crates/fg-*
+msgid "Whether files changed in its connections are on their servers can't be said: {reason}"
+msgstr "Ob geänderte Dateien in seinen Verbindungen schon auf ihren Servern sind, lässt sich nicht sagen: {reason}"
+
+#: crates/fg-*
+msgid "{files} changed in its connections and not yet on their servers would be lost. Open the profile and connect first to send them."
+msgstr "{files} in seinen Verbindungen geändert und noch nicht auf den Servern: Das ginge verloren. Öffne vorher das Profil und verbinde dich, damit alles übertragen wird."
+
+#: crates/fg-*
+msgid "Couldn't pin the folder"
+msgstr "Ordner konnte nicht angeheftet werden"
+
+#: crates/fg-*
+msgid "Couldn't unpin the folder"
+msgstr "Ordner konnte nicht gelöst werden"
+
+#: crates/fg-*
+msgid "Only the profile's first window can change what is pinned."
+msgstr "Nur das erste Fenster des Profils kann ändern, was angeheftet ist."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

@@ -1,12 +1,13 @@
 //! The dialog with all profiles: opens one, gives it another name, deletes it, and makes a new one.
 
 use super::list::Whose;
-use super::{List, Refused, beside, change, delete, first, make, read, switch};
+use super::{List, Profiles, Refused, beside, change, delete, first, make, read, switch, unsent};
 use crate::parts::{group, note, warning_line};
 use fg_views::check_box::check_box;
 use glint_core::profile;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
+use glint_model::format::plural;
 use glint_views::dialogs::{self, Question};
 
 /// It.
@@ -144,10 +145,27 @@ impl Dialog {
     /// Deletes the profile `id`, asked first.
     fn ask_to_delete(id: String, name: &str, window: &mut Window, cx: &mut Context<Self>) {
         let this = cx.entity().downgrade();
-        let says = t!(
+        let mut says = t!(
             "The settings, tabs, pinned folders and connections of “{name}” are deleted for good. Your files and their tags stay.",
             name = name
         );
+        match unsent(&cx.global::<Profiles>().local, &id) {
+            Ok(0) => {}
+            Ok(files) => {
+                let lost = t!(
+                    "{files} changed in its connections and not yet on their servers would be lost. Open the profile and connect first to send them.",
+                    files = plural(files, "file")
+                );
+                says = [lost.as_ref(), says.as_ref()].join("\n\n").into();
+            }
+            Err(error) => {
+                let unknown = t!(
+                    "Whether files changed in its connections are on their servers can't be said: {reason}",
+                    reason = error
+                );
+                says = [unknown.as_ref(), says.as_ref()].join("\n\n").into();
+            }
+        }
         dialogs::confirm(
             window,
             cx,

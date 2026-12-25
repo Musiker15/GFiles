@@ -95,6 +95,12 @@ fn a_new_one_has_the_settings_but_nothing_of_where_someone_was(cx: &mut TestAppC
     assert_eq!(started(), [[format!("--profile={id}")]]);
     let kept = fs::read_to_string(rig.folder(&id).join("state.json")).expect("its state");
     assert!(!kept.contains("secret"), "{kept}");
+    for once in ["files-choices", "files-choices-2"] {
+        assert!(
+            kept.contains(&format!(r#""{once}":"1""#)),
+            "{once} isn't done to it again"
+        );
+    }
     let kept = glint_model::store::load_persisted(&kept);
     assert!(kept.settings.startup.keep_in_tray, "a setting is taken along");
     assert!(
@@ -169,6 +175,30 @@ fn deleting_one_takes_its_folders_and_no_other_ones(cx: &mut TestAppContext) {
     let list = rig.visual.update(|_, cx| profiles::read(cx)).expect("the list");
     assert_eq!(list.profiles.len(), 1);
     assert_eq!(list.profiles[0].id, home);
+}
+
+#[gpui_kit::test]
+fn what_a_profile_has_not_sent_yet_is_counted_before_it_is_deleted(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "unsent");
+    let id = rig.make("Work");
+    let local = rig.data.join("local");
+    assert_eq!(profiles::unsent(&local, &id).expect("no connections"), 0);
+    let folder = fg_remote::folder_in(&local.join("profiles").join(&id));
+    let meta = folder.join("c1").join("cache").join("vfsMeta").join("server");
+    fs::create_dir_all(&meta).expect("a folder");
+    fs::write(meta.join("a.txt"), r#"{"Dirty":true}"#).expect("a file");
+    fs::write(folder.join("connections.json"), "no list").expect("a file");
+    assert!(
+        profiles::unsent(&local, &id).is_err(),
+        "a list that can't be read is said"
+    );
+    fs::write(
+        folder.join("connections.json"),
+        r#"[{"id":"c1","name":"Server","service":{"kind":"sftp","host":"example.com","port":22,"user":"me"}}]"#,
+    )
+    .expect("a file");
+    assert_eq!(profiles::unsent(&local, &id).expect("its connections"), 1);
 }
 
 #[gpui_kit::test]

@@ -426,6 +426,12 @@ pub(crate) fn data_dir() -> Option<PathBuf> {
     DIR.get().and_then(|d| d.parent()).map(Path::to_path_buf)
 }
 
+/// [`data_dir`] of this process's profile ([`crate::profile`]), for what a process keeps in its memory and writes whole.
+pub(crate) fn own_data_dir() -> Option<PathBuf> {
+    let shared = data_dir()?;
+    Some(crate::profile::folder_in(&shared, crate::profile::id()))
+}
+
 /// Glint's local data folder, known before the app is (startup.rs).
 pub(crate) fn local_data_dir() -> Option<PathBuf> {
     PathResolver.app_local_data_dir().ok()

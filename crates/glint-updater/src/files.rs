@@ -7,10 +7,13 @@ use glint_core::fsx::{Unreported, unreported};
 use semver::Version;
 use serde::{Deserialize, Serialize};
 use std::io::{self, Write};
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+/// Windows' `FILE_SHARE_READ` and `FILE_SHARE_DELETE`: others may read a file meanwhile or delete it, and not write in it.
+const NO_OTHER_WRITER: u32 = 1 | 4;
 /// No Glint setup program is anywhere near this big; a longer download is cut off.
 const MAX_INSTALLER: u64 = 1 << 30;
 
@@ -127,11 +130,15 @@ impl Target {
                     return Err(PartError::TooBig);
                 }
                 std::fs::create_dir_all(&self.dir).map_err(PartError::Folder)?;
+                // Another copy of the app that downloads the same mustn't write between: it gets an error, and tries later.
+                let mut options = std::fs::OpenOptions::new();
+                options.share_mode(NO_OTHER_WRITER);
                 let file = if from == 0 {
-                    std::fs::File::create(&self.part)
+                    options.write(true).create(true).truncate(true)
                 } else {
-                    std::fs::OpenOptions::new().append(true).open(&self.part)
+                    options.append(true)
                 }
+                .open(&self.part)
                 .map_err(PartError::Write)?;
                 // Taking up from `from` needs exactly that much kept.
                 if from > 0 && file.metadata().map(|meta| meta.len()).ok() != Some(from) {

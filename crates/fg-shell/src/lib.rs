@@ -300,11 +300,14 @@ pub(crate) fn remember(restore: Restore, cx: &mut App) {
     cx.set_global(Restored(restore));
 }
 
+/// What [`choose_for_files`] did once is kept under these.
+const ONCE: [&str; 2] = ["files-choices", "files-choices-2"];
+
 /// Sets what Files sets otherwise than Glint: all of it at the `first` start ever, and once in a profile from before the
 /// app could run on, whose settings for that had no effect. A README over the files and a search from every program are
 /// for those who want them.
 fn choose_for_files(first: bool, cx: &mut App) {
-    let once = persistence::first_notice(cx, "files-choices", "1");
+    let once = persistence::first_notice(cx, ONCE[0], "1");
     if first {
         first_start(cx);
     } else if once {
@@ -316,7 +319,7 @@ fn choose_for_files(first: bool, cx: &mut App) {
         });
     }
     // These did nothing in the versions before.
-    if persistence::first_notice(cx, "files-choices-2", "1") {
+    if persistence::first_notice(cx, ONCE[1], "1") {
         state::update(cx, |settings| {
             settings.folder.show_readme = false;
             // Any other key was chosen by someone.

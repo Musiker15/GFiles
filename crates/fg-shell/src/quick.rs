@@ -112,6 +112,14 @@ pub(crate) fn follow_key(
     cx.observe_global::<state::UiState>(ask).detach();
 }
 
+/// Asks for the key once more, if another program had it: it may be free by now.
+pub(crate) fn ask_again(cx: &mut App) {
+    let taken = cx.try_global::<Taken>().is_some_and(|taken| taken.0.is_some());
+    if taken && let Some(asked) = cx.try_global::<Asked>() {
+        asked.asks.try_send(asked.last.clone()).ok();
+    }
+}
+
 fn ask(cx: &mut App) {
     let wanted = state::settings(cx).quick_shortcut.clone();
     let asked = cx.global_mut::<Asked>();

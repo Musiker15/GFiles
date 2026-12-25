@@ -54,15 +54,15 @@ pub(crate) fn wait_for(process: u32, patience: Duration) -> bool {
 
 /// Ends the app and starts it again, asked first in `window` while something runs.
 pub(crate) fn start_again(window: &mut Window, cx: &mut App) {
-    if let Some(hwnd) = core_bridge::hwnd_of(window) {
-        compact::save_place(hwnd);
-    }
     end_and(launch, window, cx);
 }
 
 /// [`start_again`], which starts the next one with `launch`. Nothing starts and nothing ends if the question is
 /// cancelled.
 pub(crate) fn end_and(launch: impl Fn() -> std::io::Result<()> + 'static, window: &mut Window, cx: &mut App) {
+    if let Some(hwnd) = core_bridge::hwnd_of(window) {
+        compact::save_place(hwnd);
+    }
     // What a properties window is writing is written to its end.
     let launch = Rc::new(launch);
     let leave = move |cx: &mut App| {

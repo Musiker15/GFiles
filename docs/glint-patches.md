@@ -136,9 +136,9 @@ merged, everything on this list has to be carried forward.
 | 126 | glint-explorer | `explorer/archive_types.rs` (`Doing::Own`) | An app's own work can have the app's words | The same | no |
 | 127 | glint-views | `notices.rs` | Shows them | The same | no |
 | 128 | glint-explorer, glint-views | `platform/file_dialog.rs`, `address_bar/find.rs` | A folder of patch 125 isn't remembered for a program's file dialogs, and a search in it isn't either | The same | no |
-| 129 | glint-core | `profile.rs`, `host.rs` (`shared_data_dir`, `shared_local_data_dir`), `portable.rs`, `proc.rs`, `remote/mod.rs` (`secrets`) | A process can be of a profile, which has its own folder in the app's data folders, its own names among this user's copies and its own passwords | GFiles' profiles. Without one nothing changes | no |
+| 129 | glint-core | `profile.rs`, `host.rs` (`shared_data_dir`, `shared_local_data_dir`), `portable.rs`, `proc.rs`, `file_dialog.rs`, `tools.rs` (`own_data_dir`), `remote/mod.rs` (`secrets`) | A process can be of a profile, which has its own folder in the app's data folders, its own names among this user's copies and its own passwords | GFiles' profiles. Without one nothing changes | no |
 | 130 | glint-win | `security/credentials.rs` (`beginning_with`) | Lists the credentials whose names begin with a text | Deleting a profile deletes its passwords | no |
-| 131 | glint-explorer, glint-updater | `platform/launch.rs` (`is_running_as`), `platform/secondary.rs`, `core_bridge.rs`, `model.rs` | Each profile has a main window of its own and starts its second windows in it. The tools and the updates are the same for all | The same | no |
+| 131 | glint-explorer, glint-updater | `platform/launch.rs` (`is_running_as`, `hear_win_e_unless`), `platform/secondary.rs`, `core_bridge.rs`, `model.rs`, `files.rs` | Each profile has a main window of its own and starts its second windows in it. The tools and the updates are the same for all | The same | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

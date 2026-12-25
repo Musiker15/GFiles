@@ -174,3 +174,28 @@ fn the_updates_folder_keeps_a_newer_checked_update_a_fresh_part_and_scoops_files
     assert_eq!(keep_or_clear(&dir, &version("0.9.5"), PUBKEY), None);
     assert!(!dir.join(name).exists());
 }
+
+#[test]
+fn two_copies_of_the_app_never_write_in_one_part() {
+    let dir = std::env::temp_dir().join(format!("glint-updater-two-{}", std::process::id()));
+    let (progress, _heard) = async_channel::unbounded();
+    let mut one = Target::new(&dir, "Glint-setup.exe");
+    one.take(
+        Piece::Start {
+            from: 0,
+            total: Some(6),
+        },
+        &progress,
+    )
+    .unwrap();
+    one.take(Piece::Bytes(b"abc"), &progress).unwrap();
+    let mut other = Target::new(&dir, "Glint-setup.exe");
+    for from in [0, 3] {
+        let refused = other.take(Piece::Start { from, total: Some(6) }, &progress);
+        assert!(matches!(refused, Err(PartError::Write(_))), "from {from}");
+    }
+    one.take(Piece::Bytes(b"def"), &progress).unwrap();
+    assert_eq!(one.close().unwrap(), Some(6));
+    assert_eq!(std::fs::read(one.part()).unwrap(), b"abcdef");
+    std::fs::remove_dir_all(&dir).unwrap();
+}

@@ -934,6 +934,22 @@ pub fn hear_win_e() {
     glint_core::win_e::listen(move || unheard(sender.try_send(this_pc()), Unheard::Left));
 }
 
+/// [`hear_win_e`] where another copy may be the one to open it: `elsewhere` does so and says whether it did. It is asked
+/// on a thread of its own, as every key typed waits for the one that has the keys.
+pub fn hear_win_e_unless(elsewhere: fn() -> bool) {
+    let Some(sender) = lock(&INSTANCE).as_ref().map(|endpoint| endpoint.sender.clone()) else {
+        return;
+    };
+    glint_core::win_e::listen(move || {
+        let sender = sender.clone();
+        glint_core::named_thread("glint-win-e-open", move || {
+            if !elsewhere() {
+                unheard(sender.try_send(this_pc()), Unheard::Left);
+            }
+        });
+    });
+}
+
 /// What a launch with `this-pc:` asks for.
 fn this_pc() -> Request {
     Request {

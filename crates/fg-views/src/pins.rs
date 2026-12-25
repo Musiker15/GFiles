@@ -42,8 +42,8 @@ pub(crate) fn read(sources: &Rc<dyn Sources>, cx: &App) -> Fut<Option<Vec<Locati
 }
 
 /// Pins `places` in the app's own list, or takes them out.
-fn set_own(places: Vec<Location>, on: bool, cx: &mut App) {
-    persistence::update_app(cx, |app| {
+fn set_own(places: Vec<Location>, on: bool, window: &mut Window, cx: &mut App) {
+    let set = persistence::try_update_app(cx, |app| {
         for place in places {
             app.pinned.retain(|pin| !pin.same(&place));
             if on {
@@ -51,6 +51,15 @@ fn set_own(places: Vec<Location>, on: bool, cx: &mut App) {
             }
         }
     });
+    if set.is_err() {
+        let title = if on {
+            t!("Couldn't pin the folder")
+        } else {
+            t!("Couldn't unpin the folder")
+        };
+        let note = Notification::error(t!("Only the profile's first window can change what is pinned.")).title(title);
+        return window.push_notification(note, cx);
+    }
     if cx.has_global::<Pins>() {
         cx.update_global::<Pins, _>(|pins, _| pins.changed += 1);
     }
@@ -59,7 +68,7 @@ fn set_own(places: Vec<Location>, on: bool, cx: &mut App) {
 /// Pins `places`, or unpins them, one after the other. `window` says when one couldn't be.
 pub fn set(places: Vec<Location>, on: bool, window: &mut Window, cx: &mut App) {
     if are_own() {
-        return set_own(places, on, cx);
+        return set_own(places, on, window, cx);
     }
     let Some(sources) = cx.try_global::<Pins>().map(|pins| pins.sources.clone()) else {
         return;

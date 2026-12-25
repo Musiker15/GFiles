@@ -6,6 +6,7 @@ use glint_core::profile::{self, Named};
 use glint_explorer::persistence::write_atomic;
 use glint_win::sync::NamedMutex;
 use serde::{Deserialize, Serialize};
+use std::ffi::OsStr;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -114,6 +115,9 @@ impl List {
     }
 }
 
+/// The argument for a start without a window.
+const IN_TRAY: &str = "--tray";
+
 /// The file in the folder `data`.
 fn file_in(data: &Path) -> PathBuf {
     data.join(FILE)
@@ -185,8 +189,16 @@ pub(crate) fn new_id(list: &List) -> String {
 
 /// The profile for a start whose command line begins with `first`. A profile that is gone gives way to the first one.
 #[must_use]
-pub fn of_start(first: Option<&std::ffi::OsStr>) -> Option<String> {
-    let list = shared().and_then(|data| read_in(&data));
+pub fn of_start(first: Option<&OsStr>) -> Option<String> {
+    chosen(first, shared().and_then(|data| read_in(&data)))
+}
+
+/// [`of_start`] with this `list`.
+fn chosen(first: Option<&OsStr>, list: io::Result<List>) -> Option<String> {
+    // Windows starts it so at sign-in, which the first one alone decides.
+    if first.is_some_and(|first| first == IN_TRAY) {
+        return None;
+    }
     match (profile::named_by(first), list) {
         (Some(Named::Other(id)), Ok(list)) => list.has(Some(&id)).then_some(id),
         // A list that can't be read now still has the profile that another one of its windows names.
@@ -232,6 +244,11 @@ mod tests {
         };
         assert_eq!(work().of_start(), None);
         assert_eq!(last("a1").of_start(), Some("a1".into()));
+        // Windows' start at sign-in is the first one's.
+        let start = |arg: &str| chosen(Some(OsStr::new(arg)), Ok(last("a1")));
+        assert_eq!(start("this-pc:"), Some("a1".into()));
+        assert_eq!(start("--tray"), None);
+        assert_eq!(start("--profile="), None);
         assert_eq!(last("b2").of_start(), None, "it was deleted");
     }
 
