@@ -1,7 +1,7 @@
 //! Settings → Advanced: the settings themselves. Export and import, the folder they are in, what can be taken over from
 //! Files, and the way back to the first ones.
 
-use crate::{first_start, from_files, look};
+use crate::{first_start, from_files, look, profiles};
 use fg_views::settings::KeptSlot;
 use glint_explorer::core_bridge::Core;
 use glint_explorer::persistence::{self, Unsaved};
@@ -118,6 +118,13 @@ impl Render for Kept {
         }
         if from_files::can_take_back(cx) {
             rows.push(take_back(&t));
+        }
+        if profiles::can_here(cx) {
+            let manage = widgets::button("kept-profiles", t!("Manage…"), Some(IconName::User))
+                .on_click(|_, window, cx| profiles::manage(false, window, cx));
+            let about = t!("Each has its own settings, tabs, pinned folders, tags and connections");
+            let row = widgets::setting_row(t!("Profiles"), Some(about), vec![manage.into_any_element()], &t);
+            rows.push(row.into_any_element());
         }
         rows.push(
             widgets::setting_row(

@@ -40,12 +40,24 @@ pub fn id() -> Option<&'static str> {
     CHOSEN.get()?.as_deref()
 }
 
-/// The profile that the argument `first` names. `Some(None)` is the first one, by `--profile=` alone, and `None` says
-/// that it names none.
+/// The profile that a command line names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Named {
+    /// The first one, by `--profile=` alone or with what is no id.
+    First,
+    /// The one with this id.
+    Other(String),
+}
+
+/// The profile that the argument `first` names, if it names one.
 #[must_use]
-pub fn named_by(first: Option<&OsStr>) -> Option<Option<String>> {
+pub fn named_by(first: Option<&OsStr>) -> Option<Named> {
     let id = first?.to_str()?.strip_prefix(OPTION)?;
-    Some(is_id(id).then(|| id.to_owned()))
+    Some(if is_id(id) {
+        Named::Other(id.to_owned())
+    } else {
+        Named::First
+    })
 }
 
 /// The program's arguments, without the one for the profile.
@@ -96,8 +108,8 @@ pub(crate) fn name_in(name: &str, id: Option<&str>) -> String {
 /// # Errors
 ///
 /// When Credential Manager can't list or delete them.
-pub fn forget_secrets(id: &str) -> Result<(), crate::remote::WindowsError> {
-    crate::remote::secrets::forget(id)
+pub fn forget_secrets(id: &str) -> std::io::Result<()> {
+    crate::remote::secrets::forget(id).map_err(std::io::Error::other)
 }
 
 /// The data folder of the profile `id` in the app's data folder `data`.
@@ -156,20 +168,20 @@ mod tests {
         }
         for bad in ["", "..", "a\\b", "a/b", "a b", "C:", "Work", "0123456789abcdef0123456789abcdef0", "ä"] {
             assert!(!is_id(bad), "{bad}");
-            assert_eq!(named_by(Some(OsStr::new(&format!("{OPTION}{bad}")))), Some(None), "{bad}");
+            assert_eq!(named_by(Some(OsStr::new(&format!("{OPTION}{bad}")))), Some(Named::First), "{bad}");
         }
     }
 
     #[test]
     fn the_profile_is_the_first_argument_and_no_folder_to_open() {
         let line = args(&["--profile=ab1", "C:\\x"]);
-        assert_eq!(named_by(line.first().map(OsString::as_os_str)), Some(Some("ab1".into())));
+        assert_eq!(named_by(line.first().map(OsString::as_os_str)), Some(Named::Other("ab1".into())));
         assert_eq!(without(line.into_iter()).collect::<Vec<_>>(), args(&["C:\\x"]));
         let line = args(&["C:\\x", "--profile=ab1"]);
         assert_eq!(named_by(line.first().map(OsString::as_os_str)), None);
         assert_eq!(without(line.clone().into_iter()).collect::<Vec<_>>(), line);
         assert_eq!(argument(Some("ab1")), "--profile=ab1");
-        assert_eq!(named_by(Some(OsStr::new(&argument(None)))), Some(None));
+        assert_eq!(named_by(Some(OsStr::new(&argument(None)))), Some(Named::First));
     }
 
     #[test]

@@ -6,7 +6,7 @@ use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held, OPENS_TAB};
 use crate::sidebar::asks_for_menu;
 use crate::split::fits;
-use crate::{closing, place, settings, tab_menu};
+use crate::{closing, place, profiles, settings, tab_menu};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, Tab, TabId};
 use glint_explorer::persistence;
@@ -45,6 +45,8 @@ const CLOSE_GLYPH: Pixels = px(12.);
 const SEPARATOR_HEIGHT: Pixels = px(16.);
 /// The "+" (`TabBar.xaml:237-256`).
 const PLUS: Pixels = px(30.);
+/// How wide the button with the profile's name gets.
+const NAME_MOST: Pixels = px(140.);
 /// What stays free after the "+" to drag the window by (`TabBar.xaml.cs:433-439`).
 const DRAG_ROOM: Pixels = px(40.);
 /// The line that shows where a dragged tab would go.

@@ -2,7 +2,7 @@
 //! shows or changes it, as another one may have changed it.
 
 use glint_core::host::PathResolver;
-use glint_core::profile;
+use glint_core::profile::{self, Named};
 use glint_explorer::persistence::write_atomic;
 use glint_win::sync::NamedMutex;
 use serde::{Deserialize, Serialize};
@@ -40,6 +40,24 @@ pub(crate) struct List {
     pub(crate) profiles: Vec<Profile>,
 }
 
+/// Whose name is asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Whose<'a> {
+    /// One that is about to be made.
+    New,
+    /// The first one.
+    First,
+    /// The one with this id.
+    Of(&'a str),
+}
+
+impl<'a> Whose<'a> {
+    /// The profile `id`, where none is the first one.
+    pub(crate) fn of(id: Option<&'a str>) -> Self {
+        id.map_or(Self::First, Self::Of)
+    }
+}
+
 /// Why a name can't be a profile's.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Refused {
@@ -71,12 +89,12 @@ impl List {
         std::iter::once((None, self.name(None, first))).chain(others).collect()
     }
 
-    /// `name` as a profile can have it, which is not the one of another than `of`.
+    /// `name` as the profile `whose` can have it: not one that another has.
     ///
     /// # Errors
     ///
     /// Why it can't.
-    pub(crate) fn checked(&self, name: &str, of: Option<Option<&str>>, first: &str) -> Result<String, Refused> {
+    pub(crate) fn checked(&self, name: &str, whose: Whose<'_>, first: &str) -> Result<String, Refused> {
         let name: String = name.trim().chars().take(LONGEST).collect();
         let name = name.trim_end().to_owned();
         if name.is_empty() {
@@ -85,7 +103,7 @@ impl List {
         let taken = self
             .all(first)
             .iter()
-            .any(|(id, other)| of != Some(id.as_deref()) && other.to_lowercase() == name.to_lowercase());
+            .any(|(id, other)| Whose::of(id.as_deref()) != whose && other.to_lowercase() == name.to_lowercase());
         if taken { Err(Refused::Taken) } else { Ok(name) }
     }
 
@@ -170,10 +188,68 @@ pub(crate) fn new_id(list: &List) -> String {
 pub fn of_start(first: Option<&std::ffi::OsStr>) -> Option<String> {
     let list = shared().and_then(|data| read_in(&data));
     match (profile::named_by(first), list) {
-        (Some(named), Ok(list)) => named.filter(|id| list.has(Some(id))),
-        (None, Ok(list)) => list.of_start(),
+        (Some(Named::Other(id)), Ok(list)) => list.has(Some(&id)).then_some(id),
         // A list that can't be read now still has the profile that another one of its windows names.
-        (Some(named), Err(_)) => named,
-        (None, Err(_)) => None,
+        (Some(Named::Other(id)), Err(_)) => Some(id),
+        (None, Ok(list)) => list.of_start(),
+        (Some(Named::First), _) | (None, Err(_)) => None,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn work() -> List {
+        List {
+            profiles: vec![Profile {
+                id: "a1".into(),
+                name: "Work".into(),
+            }],
+            ..List::default()
+        }
+    }
+
+    #[test]
+    fn no_two_have_the_same_name() {
+        let list = work();
+        assert_eq!(list.checked("work ", Whose::New, "Standard"), Err(Refused::Taken));
+        assert_eq!(list.checked("STANDARD", Whose::New, "Standard"), Err(Refused::Taken));
+        assert_eq!(list.checked("  ", Whose::New, "Standard"), Err(Refused::Empty));
+        assert_eq!(list.checked(" Home ", Whose::New, "Standard"), Ok("Home".into()));
+        // Its own name can be written in another way.
+        assert_eq!(list.checked("WORK", Whose::Of("a1"), "Standard"), Ok("WORK".into()));
+        assert_eq!(list.checked("Work", Whose::First, "Standard"), Err(Refused::Taken));
+        let long = "a".repeat(LONGEST + 5);
+        assert_eq!(list.checked(&long, Whose::New, "Standard"), Ok("a".repeat(LONGEST)));
+    }
+
+    #[test]
+    fn a_start_without_a_name_takes_the_one_used_last_while_it_is_there() {
+        let last = |id: &str| List {
+            last: Some(id.into()),
+            ..work()
+        };
+        assert_eq!(work().of_start(), None);
+        assert_eq!(last("a1").of_start(), Some("a1".into()));
+        assert_eq!(last("b2").of_start(), None, "it was deleted");
+    }
+
+    #[test]
+    fn a_change_is_read_by_the_next_one_and_a_broken_file_is_left_alone() {
+        let data = std::env::temp_dir().join(format!("fg-profiles-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&data);
+        fs::create_dir_all(&data).expect("a folder");
+        assert_eq!(read_in(&data).expect("none yet"), List::default());
+        change_in(&data, |list| list.profiles = work().profiles).expect("it is written");
+        let both = change_in(&data, |list| list.last = Some("a1".into())).expect("it is written");
+        assert_eq!(both.profiles, work().profiles);
+        assert_eq!(read_in(&data).expect("read"), both);
+        assert!(new_id(&both) != "a1" && profile::is_id(&new_id(&both)));
+
+        fs::write(file_in(&data), "[").expect("a broken one");
+        assert!(change_in(&data, |list| list.last = None).is_err());
+        assert_eq!(fs::read_to_string(file_in(&data)).expect("read"), "[");
+        let _ = fs::remove_dir_all(&data);
     }
 }

@@ -34,6 +34,7 @@ mod notices;
 mod pairs;
 mod pane;
 mod parts;
+mod profiles;
 mod properties;
 mod quick;
 mod remembered;
@@ -150,6 +151,7 @@ pub use again::wait_for_the_last;
 pub use answering::{answers_a_dialog, read_dialog};
 pub use integration::remove_integration;
 pub use look::language_of_start;
+pub use profiles::of_start as profile_of_start;
 pub use quick::starts_with_search;
 pub use win_e::{is_helper, run_helper};
 

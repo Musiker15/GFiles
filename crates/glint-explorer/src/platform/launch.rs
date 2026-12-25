@@ -455,8 +455,19 @@ fn instance_name() -> &'static str {
 /// Whether a copy of this program runs in the profile `id`.
 #[must_use]
 pub fn is_running_as(id: Option<&str>) -> bool {
-    let name = id.map_or_else(|| copy_name().to_owned(), |id| in_profile(id));
+    let name = id.map_or_else(|| copy_name().to_owned(), in_profile);
     NamedMutex::create(&mutex_name(prefix(), &name)).is_ok_and(|mutex| mutex.existed())
+}
+
+/// Has a copy of this program run in the profile `id`, as far as others can tell, until this goes.
+///
+/// # Panics
+///
+/// When Windows gives no such name.
+#[cfg(any(test, feature = "test-support"))]
+#[must_use]
+pub fn pretend_running(id: &str) -> NamedMutex {
+    NamedMutex::create(&mutex_name(prefix(), &in_profile(id))).expect("a name")
 }
 
 /// The name of this copy's instance in the profile `id`.

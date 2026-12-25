@@ -18141,6 +18141,102 @@ msgstr "Ordner mit Kennwort öffnen"
 msgid "It stays open until you lock it in the sidebar or close GFiles."
 msgstr "Er bleibt offen, bis du ihn in der Seitenleiste sperrst oder GFiles schließt."
 
+#: crates/fg-*
+msgid "Only the first profile can start with Windows."
+msgstr "Nur das erste Profil kann mit Windows starten."
+
+#: crates/fg-*
+msgid "Manage profiles…"
+msgstr "Profile verwalten…"
+
+#: crates/fg-*
+msgid "New profile…"
+msgstr "Neues Profil…"
+
+#: crates/fg-*
+msgid "A profile needs a name."
+msgstr "Ein Profil braucht einen Namen."
+
+#: crates/fg-*
+msgid "Begin with the settings of this profile"
+msgstr "Mit den Einstellungen dieses Profils beginnen"
+
+#: crates/fg-*
+msgid "Delete the profile"
+msgstr "Profil löschen"
+
+#: crates/fg-*
+msgid "Delete the profile?"
+msgstr "Profil löschen?"
+
+#: crates/fg-*
+msgid "Delete “{name}”"
+msgstr "„{name}“ löschen"
+
+#: crates/fg-*
+msgid "Each profile has its own settings, tabs, pinned folders, tags and connections, and a window of its own. Win+E and folders from other programs open in the one you used last."
+msgstr "Jedes Profil hat eigene Einstellungen, Tabs, angeheftete Ordner, Tags und Verbindungen und ein eigenes Fenster. Win+E und Ordner aus anderen Programmen öffnen sich in dem, das du zuletzt benutzt hast."
+
+#: crates/fg-*
+msgid "For example Work"
+msgstr "Zum Beispiel Arbeit"
+
+#: crates/fg-*
+msgid "Name of the new profile"
+msgstr "Name des neuen Profils"
+
+#: crates/fg-*
+msgid "Name of the profile"
+msgstr "Name des Profils"
+
+#: crates/fg-*
+msgid "New profile"
+msgstr "Neues Profil"
+
+#: crates/fg-*
+msgid "Profiles"
+msgstr "Profile"
+
+#: crates/fg-*
+msgid "Rename “{name}”"
+msgstr "„{name}“ umbenennen"
+
+#: crates/fg-*
+msgid "The settings, tabs, pinned folders and connections of “{name}” are deleted for good. Your files and their tags stay."
+msgstr "Die Einstellungen, Tabs, angehefteten Ordner und Verbindungen von „{name}“ werden endgültig gelöscht. Deine Dateien und ihre Tags bleiben."
+
+#: crates/fg-*
+msgid "There is a profile with this name already."
+msgstr "Es gibt schon ein Profil mit diesem Namen."
+
+#: crates/fg-*
+msgid "Each has its own settings, tabs, pinned folders, tags and connections"
+msgstr "Jedes hat eigene Einstellungen, Tabs, angeheftete Ordner, Tags und Verbindungen"
+
+#: crates/fg-*
+msgid "Manage…"
+msgstr "Verwalten…"
+
+#: crates/fg-*
+msgid "Couldn't open the profile"
+msgstr "Das Profil ließ sich nicht öffnen"
+
+#: crates/fg-*
+msgid "Standard"
+msgstr "Standard"
+
+#: crates/fg-*
+msgid "The profile is open. Close its window first."
+msgstr "Das Profil ist offen. Schließe zuerst sein Fenster."
+
+#: crates/fg-*
+msgid "Open beside this window"
+msgstr "Neben diesem Fenster öffnen"
+
+#: crates/fg-*
+msgid "Profile: {name}"
+msgstr "Profil: {name}"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

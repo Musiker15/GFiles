@@ -1,9 +1,9 @@
 //! The dialog with all profiles: opens one, gives it another name, deletes it, and makes a new one.
 
-use super::list::LONGEST;
+use super::list::Whose;
 use super::{List, Refused, beside, change, delete, first, make, read, switch};
 use crate::parts::{group, note, warning_line};
-use fg_views::check_box;
+use fg_views::check_box::check_box;
 use glint_core::profile;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
@@ -17,21 +17,26 @@ pub(crate) struct Dialog {
     /// A new one begins with the settings of this window's.
     pub(crate) takes_settings: bool,
     /// The one that gets another name now, and the box for it.
-    renaming: Option<(Option<String>, Entity<InputState>)>,
+    pub(crate) renaming: Option<Renaming>,
     error: Option<SharedString>,
-    _subscriptions: Vec<Subscription>,
+    _typed: Subscription,
+}
+
+/// The one that gets another name.
+pub(crate) struct Renaming {
+    id: Option<String>,
+    pub(crate) input: Entity<InputState>,
+    _typed: Subscription,
 }
 
 /// Shows it, with the keyboard in the box for a `new` one or on the list.
-pub(super) fn show(new: bool, window: &mut Window, cx: &mut App) {
+pub(crate) fn show(new: bool, window: &mut Window, cx: &mut App) -> Entity<Dialog> {
     let view = cx.new(|cx| Dialog::new(window, cx));
+    dialogs::show(window, cx, t!("Profiles"), px(480.), view.clone());
     if new {
-        let name = view.read(cx).name.focus_handle(cx);
-        dialogs::show(window, cx, t!("Profiles"), px(480.), view);
-        window.focus(&name, cx);
-    } else {
-        dialogs::show(window, cx, t!("Profiles"), px(480.), view);
+        window.focus(&view.read(cx).name.focus_handle(cx), cx);
     }
+    view
 }
 
 /// Why `refused` in words.
@@ -63,14 +68,14 @@ impl Dialog {
             takes_settings: true,
             renaming: None,
             error,
-            _subscriptions: vec![typed],
+            _typed: typed,
         }
     }
 
     /// Makes the new one and opens it beside this window.
     pub(crate) fn create(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let typed = self.name.read(cx).value().to_string();
-        let name = match self.list.checked(&typed, None, &first()) {
+        let name = match self.list.checked(&typed, Whose::New, &first()) {
             Ok(name) => name,
             Err(refused) => return self.says(words(refused), cx),
         };
@@ -100,18 +105,21 @@ impl Dialog {
             InputEvent::PressEnter { .. } => this.renamed(cx),
             _ => {}
         });
-        self._subscriptions.push(typed);
-        input.update(cx, |input, cx| input.focus(window, cx));
-        self.renaming = Some((id, input));
+        window.focus(&input.focus_handle(cx), cx);
+        self.renaming = Some(Renaming {
+            id,
+            input,
+            _typed: typed,
+        });
         self.error = None;
         cx.notify();
     }
 
     /// Takes the name in that box.
     pub(crate) fn renamed(&mut self, cx: &mut Context<Self>) {
-        let Some((id, input)) = &self.renaming else { return };
-        let (id, typed) = (id.clone(), input.read(cx).value().to_string());
-        let name = match self.list.checked(&typed, Some(id.as_deref()), &first()) {
+        let Some(renaming) = &self.renaming else { return };
+        let (id, typed) = (renaming.id.clone(), renaming.input.read(cx).value().to_string());
+        let name = match self.list.checked(&typed, Whose::of(id.as_deref()), &first()) {
             Ok(name) => name,
             Err(refused) => return self.says(words(refused), cx),
         };
@@ -162,10 +170,10 @@ impl Dialog {
     }
 
     /// The row of the profile `id`, number `at`.
-    fn row(&self, at: usize, id: Option<String>, name: String, cx: &Context<Self>) -> AnyElement {
+    fn row(&self, at: usize, id: Option<String>, name: &str, cx: &Context<Self>) -> AnyElement {
         let here = id.as_deref() == profile::id();
-        if let Some((_, input)) = self.renaming.as_ref().filter(|(one, _)| *one == id) {
-            let input = Input::new(input).small().aria_label(t!("Name of the profile"));
+        if let Some(renaming) = self.renaming.as_ref().filter(|one| one.id == id) {
+            let input = Input::new(&renaming.input).small().aria_label(t!("Name of the profile"));
             return row_start()
                 .gap(px(6.))
                 .child(div().flex_1().min_w_0().child(input))
@@ -178,7 +186,7 @@ impl Dialog {
                 .into_any_element();
         }
         let (opens, renames, deletes) = (id.clone(), id.clone(), id);
-        let gone = name.clone();
+        let gone = name.to_owned();
         let sign = if here { IconName::Check } else { IconName::User };
         let button = |key: &'static str, sign: IconName, says: SharedString| {
             Button::new((key, at))
@@ -192,7 +200,7 @@ impl Dialog {
             .h(px(32.))
             .gap(px(6.))
             .child(icon(sign).size_4().flex_none())
-            .child(div().flex_1().min_w_0().truncate().child(name.clone()))
+            .child(div().flex_1().min_w_0().truncate().child(name.to_owned()))
             .children((!here).then(|| {
                 Button::new(("fg-profile-open", at))
                     .small()
@@ -200,7 +208,7 @@ impl Dialog {
                     .accessibility_label(t!("Open “{name}”", name = name))
                     .on_click(move |_, window, cx| {
                         window.close_dialog(cx);
-                        switch(opens.clone(), window, cx);
+                        switch(opens.as_deref(), window, cx);
                     })
             }))
             .child(
@@ -219,18 +227,15 @@ impl Dialog {
 impl Render for Dialog {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let all = self.list.all(&first()).into_iter().enumerate();
-        let rows: Vec<AnyElement> = all.map(|(at, (id, name))| self.row(at, id, name, cx)).collect();
+        let rows: Vec<AnyElement> = all.map(|(at, (id, name))| self.row(at, id, &name, cx)).collect();
         let typed = !self.name.read(cx).value().trim().is_empty();
-        let takes = check_box::with_label(
-            "fg-profile-takes",
-            t!("Begin with the settings of this profile"),
-            self.takes_settings,
-            cx.listener(|this, on: &bool, _, cx| {
+        let takes = check_box("fg-profile-takes")
+            .label(t!("Begin with the settings of this profile"))
+            .checked(self.takes_settings)
+            .on_click(cx.listener(|this, on: &bool, _, cx| {
                 this.takes_settings = *on;
                 cx.notify();
-            }),
-            cx,
-        );
+            }));
         let t = theme::tokens(cx);
         let border = t.border;
         col()
@@ -282,16 +287,5 @@ impl Render for Dialog {
                 cx,
             ))
             .child(takes)
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_long_name_is_cut_and_not_refused() {
-        let name = "a".repeat(LONGEST + 5);
-        assert_eq!(List::default().checked(&name, None, "Standard"), Ok("a".repeat(LONGEST)));
     }
 }

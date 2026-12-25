@@ -2,7 +2,8 @@
 //! Glint's own list, which the menus go by, follows it. A profile beside the first one has pins of its own, and there
 //! that list is all there is.
 
-use crate::sources::{Fut, Sources};
+use crate::sources::Sources;
+use glint_explorer::explorer::Fut;
 use glint_explorer::persistence;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;

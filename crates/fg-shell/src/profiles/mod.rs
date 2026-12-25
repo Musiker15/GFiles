@@ -3,11 +3,13 @@
 //! another. The first one is what was there before, in the folder it always had. The tools, the updates and what File
 //! Explorer has of GFiles are the same for all.
 
-mod dialog;
+pub(crate) mod dialog;
 mod list;
 
 pub use list::of_start;
 pub(crate) use list::{List, Profile, Refused};
+#[cfg(test)]
+pub(crate) use list::Whose;
 
 use crate::{NAME, again, keeps, look, notices};
 use fg_views::profiles::{self as shown, Ask};
@@ -21,14 +23,12 @@ use glint_model::store::{AppState, persisted_json};
 use std::io;
 use std::path::{Path, PathBuf};
 
-pub(crate) use dialog::Dialog;
-
 /// The folder with the list, and how another profile is started. Tests have their own.
 pub(crate) struct Profiles {
-    data: PathBuf,
+    pub(crate) data: PathBuf,
     /// The folder for what stays on this PC.
-    local: PathBuf,
-    start: fn(&[String]) -> io::Result<()>,
+    pub(crate) local: PathBuf,
+    pub(crate) start: fn(&[String]) -> io::Result<()>,
 }
 
 impl Global for Profiles {}
@@ -64,10 +64,10 @@ pub(crate) fn init(cx: &mut App) {
 pub(crate) fn init_in(these: Profiles, cx: &mut App) {
     cx.set_global(these);
     cx.set_global(shown::Asked(|ask, window, cx| match ask {
-        Ask::Switch(id) => switch(id, window, cx),
+        Ask::Switch(id) => switch(id.as_deref(), window, cx),
         Ask::Beside(id) => beside(id.as_deref(), cx),
-        Ask::New => dialog::show(true, window, cx),
-        Ask::Manage => dialog::show(false, window, cx),
+        Ask::New => drop(dialog::show(true, window, cx)),
+        Ask::Manage => drop(dialog::show(false, window, cx)),
     }));
     if let Ok(list) = read(cx) {
         show(&list, cx);
@@ -139,16 +139,16 @@ pub(crate) fn beside(id: Option<&str>, cx: &mut App) {
 
 /// Opens the window of the profile `id` in the place of this one, which ends as when someone quits it. A second window
 /// goes with its first one, so there the profile opens beside it.
-pub(crate) fn switch(id: Option<String>, window: &mut Window, cx: &mut App) {
-    if id.as_deref() == profile::id() {
+pub(crate) fn switch(id: Option<&str>, window: &mut Window, cx: &mut App) {
+    if id == profile::id() {
         return;
     }
-    if secondary::is_secondary() || launch::is_running_as(id.as_deref()) {
+    if secondary::is_secondary() || launch::is_running_as(id) {
         // It has its tabs already.
-        return beside(id.as_deref(), cx);
+        return beside(id, cx);
     }
     let start = cx.global::<Profiles>().start;
-    let line = [line(id.as_deref()), vec![again::after_this()]].concat();
+    let line = [line(id), vec![again::after_this()]].concat();
     again::end_and(move || start(&line), window, cx);
 }
 
@@ -163,8 +163,11 @@ pub(crate) fn make(name: String, takes_settings: bool, cx: &mut App) -> io::Resu
     let folder = profile::folder_in(&cx.global::<Profiles>().data, Some(&id));
     std::fs::create_dir_all(&folder)?;
     if takes_settings && let Some(app) = persistence::app(cx) {
+        let mut settings = app.settings.clone();
+        // The first profile alone says what Windows starts.
+        settings.startup.start_with_windows = false;
         let state = AppState {
-            settings: app.settings.clone(),
+            settings,
             ..AppState::default()
         };
         let text = persisted_json(&state).map_err(io::Error::other)?;
@@ -211,9 +214,9 @@ fn remove(folder: &Path) -> io::Result<()> {
     }
 }
 
-/// Opens the dialog with all profiles.
-pub(crate) fn manage(window: &mut Window, cx: &mut App) {
+/// Opens the dialog with all profiles, with the keyboard in the box for a `new` one or on the list.
+pub(crate) fn manage(new: bool, window: &mut Window, cx: &mut App) {
     if can_here(cx) {
-        dialog::show(false, window, cx);
+        dialog::show(new, window, cx);
     }
 }

@@ -135,6 +135,9 @@ merged, everything on this list has to be carried forward.
 | 125 | glint-core, glint-win | `fsx/network.rs` (`set_locked_folders`, `in_locked_folder`), `thumbs/win.rs`, `shell/imp/open.rs`, `gallery/meta.rs`, `marks/ledger.rs`, `media_tools.rs`, `shell/thumbnail_cache.rs` (a thumbnail that isn't kept) | An app says in which folders everything is encrypted on the disk, and nothing about what is there is kept | GFiles' folders with a password | no |
 | 126 | glint-explorer | `explorer/archive_types.rs` (`Doing::Own`) | An app's own work can have the app's words | The same | no |
 | 127 | glint-views | `notices.rs` | Shows them | The same | no |
+| 129 | glint-core | `profile.rs`, `host.rs` (`shared_data_dir`, `shared_local_data_dir`), `portable.rs`, `proc.rs`, `remote/mod.rs` (`secrets`) | A process can be of a profile, which has its own folder in the app's data folders, its own names among this user's copies and its own passwords | GFiles' profiles. Without one nothing changes | no |
+| 130 | glint-win | `security/credentials.rs` (`beginning_with`) | Lists the credentials whose names begin with a text | Deleting a profile deletes its passwords | no |
+| 131 | glint-explorer, glint-updater | `platform/launch.rs` (`is_running_as`), `platform/secondary.rs`, `core_bridge.rs`, `model.rs` | Each profile has a main window of its own and starts its second windows in it. The tools and the updates are the same for all | The same | no |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

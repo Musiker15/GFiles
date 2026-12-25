@@ -47,6 +47,7 @@ mod locked;
 mod look;
 mod menu;
 mod pairs;
+mod profiles;
 mod properties;
 mod quick;
 mod session;
