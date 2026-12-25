@@ -100,6 +100,16 @@ pub struct Probe {
     pub playable: bool,
 }
 
+/// The kinds of files that are read, by the names FFmpeg has for what reads them. Not among them are lists of other files
+/// (HLS, DASH, concat and the like): under the name of a video, one could have FFmpeg open anything on this PC and on
+/// others.
+pub const READ: &str = "mov,matroska,webm,avi,asf,asf_o,mpeg,mpegts,mpegtsraw,mpegvideo,m4v,h261,h263,h264,hevc,vvc,av1,obu,\
+    ivf,vc1,flv,live_flv,ogg,rm,mxf,gxf,dv,nut,nuv,nsv,wtv,ivr,swf,smk,bink,roq,film_cpk,fits,y4m,yuv4mpegpipe,gif,apng,webp_anim,\
+    mjpeg,mjpeg_2000,mp3,aac,loas,latm,flac,wav,w64,aiff,caf,au,ape,wv,tak,tta,shn,mpc,mpc8,ac3,eac3,ac4,dts,dtshd,truehd,mlp,\
+    amr,amrnb,amrwb,gsm,voc,iff,dsf,wsd,rso,ircam,sds,sox,qcp,xwma,oma,aa,aax,act,adx,brstm,bfstm,bcstm,binka,g722,g726,g729,\
+    ilbc,lc3,codec2,spdif,xa,vag,hca,tiertexseq,mtv,pmp,psxstr,viv,vividas,vivo,dhav,ifv,kux,pva,pvf,ty,libgme,libopenmpt,mods,\
+    s337m,dfpwm,osq,qoa,apac,rka,xvag,wve,wavarc,3dostr,4xm,avr,avs,avs2,avs3,cavsvideo,dirac,dnxhd,evc,r3d,redspark,mca,mcc";
+
 /// What ffprobe says of the file at `path`.
 ///
 /// # Errors
@@ -115,7 +125,11 @@ pub fn probe(path: &Path) -> Result<Probe, Error> {
             "json",
             "-show_format",
             "-show_streams",
-            "--",
+            "-protocol_whitelist",
+            "file",
+            "-format_whitelist",
+            READ,
+            "-i",
         ])
         .arg(path);
     let done = command.output().map_err(Error::StartFfprobe)?;
@@ -274,12 +288,7 @@ pub fn base() -> Result<Command, tools::Error> {
 /// # Errors
 ///
 /// When the tool can't be started, is stopped, or ends with an error (see [`ToolError`]).
-pub fn run(
-    command: Command,
-    seconds: f64,
-    stop: &AtomicBool,
-    part: &(dyn Fn(f32) + Sync),
-) -> Result<(), ToolError> {
+pub fn run(command: Command, seconds: f64, stop: &AtomicBool, part: &(dyn Fn(f32) + Sync)) -> Result<(), ToolError> {
     actions::run_tool(command, "FFmpeg", stop, |line| {
         if let Some(us) = line
             .strip_prefix("out_time_us=")

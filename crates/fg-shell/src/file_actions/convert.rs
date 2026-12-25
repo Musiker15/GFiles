@@ -34,8 +34,8 @@ struct Convert {
     target: Target,
     options: Options,
     place: Place,
-    /// What this PC lacks for it. None until it has been looked for.
-    missing: Option<Option<Need>>,
+    /// What this PC lacks for it.
+    missing: Missing,
     /// Counts the times it was looked for: only the last one's answer is taken.
     asked: usize,
     tools: Tooling,
@@ -56,6 +56,15 @@ pub(super) fn open(files: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
     };
     let view = cx.new(|cx| Convert::new(files, family, cx));
     dialogs::show(window, cx, title, px(560.), view);
+}
+
+/// What it takes that isn't on this PC.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Missing {
+    /// It is still looked for.
+    Unknown,
+    Nothing,
+    One(Need),
 }
 
 /// What `files` can become. What they all are already is only offered where it can come out smaller.
@@ -101,7 +110,7 @@ impl Convert {
             target,
             options: Options::default(),
             place: Place::Beside,
-            missing: None,
+            missing: Missing::Unknown,
             asked: 0,
             tools,
             _installed: installed,
@@ -119,7 +128,7 @@ impl Convert {
             let missing = looking.await;
             this.update(cx, |this, cx| {
                 if this.asked == asked {
-                    this.missing = Some(missing);
+                    this.missing = missing.map_or(Missing::Nothing, Missing::One);
                     cx.notify();
                 }
             })
@@ -130,13 +139,17 @@ impl Convert {
 
     fn pick(&mut self, target: Target, cx: &mut Context<Self>) {
         self.target = target;
-        self.missing = None;
+        // As large as the video it would hardly fit in memory.
+        if target == Target::Gif && self.family == Family::Video && self.options.most.is_none() {
+            self.options.most = Some(480);
+        }
+        self.missing = Missing::Unknown;
         self.look(cx);
         cx.notify();
     }
 
     fn can(&self) -> bool {
-        self.missing == Some(None)
+        self.missing == Missing::Nothing
     }
 
     fn go(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -184,7 +197,8 @@ impl Convert {
     /// What is missing, with the button that installs it.
     fn need(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let t = theme::tokens(cx).clone();
-        match self.missing?? {
+        let Missing::One(need) = self.missing else { return None };
+        match need {
             Need::Tool(id) => {
                 let why = match id {
                     "pandoc" => t!("GFiles converts documents with pandoc"),
@@ -353,7 +367,8 @@ fn tell(report: &Report, target: Target, window: &mut Window, cx: &mut App) {
             explorer(cx, |e, cx| e.reload_folder(&into_text(folder), cx));
         }
     }
-    if let Some((path, reason)) = report.failed.first() {
+    // What was stopped isn't a failure.
+    if let Some((path, reason)) = report.failed.first().filter(|_| !report.stopped) {
         let title = match report.failed.len() {
             1 => t!("Couldn't convert “{name}”", name = glint_model::paths::base_name(path)),
             several => t!("Couldn't convert {files}", files = plural(several, "file")),

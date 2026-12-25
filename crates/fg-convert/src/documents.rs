@@ -1,26 +1,45 @@
 //! Documents: pandoc reads and writes those made of text, and a PDF comes from Office, from LibreOffice, or from a page
 //! that Edge prints.
 //!
-//! What a document names goes nowhere: pictures from the web and from other PCs are left out, and none of the programs
-//! gets a way to the network.
+//! pandoc and Edge take in nothing but the pictures beside a document or in it: none from the web, from other PCs or from
+//! elsewhere on this one. Office and LibreOffice open a document as they always do.
 
 use crate::office::Program;
+use crate::serve::Served;
 use crate::{Error, Need, Target, ending};
 use glint_core::{actions, tools};
 use glint_model::paths::into_text;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 /// Kinds that bring their pictures along. The others name them, so they are read without a way to other files first.
 const WITH_PICTURES: [&str; 4] = ["docx", "odt", "epub", "rtf"];
 
-/// What pandoc does with what a document names: only pictures beside it stay. A page's own scripts, frames and links to
-/// other files go too, as a page made of them in one piece would fetch them.
-const FILTER: &str = r#"local function elsewhere(url)
+/// What pandoc does with what a document names: only pictures beside it, or in it, stay. A page's own scripts, frames and
+/// links to other files go too, as a page made of them in one piece would fetch them, and so does every word by which a
+/// document has pandoc take in a file.
+const FILTER: &str = r#"local kinds = {}
+for name in ("png jpg jpeg jfif gif svg webp avif bmp ico tif tiff emf wmf"):gmatch("%a+") do
+  kinds[name] = true
+end
+local function stays(url)
+  if url:match("^%s*data:image/") then return true end
+  if pandoc.mediabag.lookup(url) then return true end
   url = url:gsub("%%(%x%x)", function(hex) return string.char(tonumber(hex, 16)) end)
-  return url:match("^%s*[/\\][/\\]") or (url:match("^%s*%a[%w+.-]+:") and not url:match("^%s*data:"))
+  if url:find("[:%c]") or url:match("^%s*[/\\]") or url:find("%.%.[/\\]") then return false end
+  return kinds[(url:match("%.(%w+)$") or ""):lower()] == true
+end
+local kept = { width = true, height = true, start = true, startFrom = true, lang = true, dir = true }
+local function plain(element)
+  local attributes = {}
+  for name, value in pairs(element.attributes) do
+    if kept[name] then attributes[name] = value end
+  end
+  element.attributes = attributes
+  return element
 end
 local fetching = {}
 for name in ("img iframe frame link script style object embed video audio source track base svg input form meta"):gmatch("%a+") do
@@ -34,12 +53,28 @@ local function raw(element)
   end
   if text:find("style%s*=") or text:find("url%s*%(") then return {} end
 end
+local facts = {}
+for name in ("title subtitle author date lang dir abstract keywords subject description"):gmatch("%a+") do
+  facts[name] = true
+end
 return {{
   Image = function(image)
-    if elsewhere(image.src) then return image.caption end
+    if not stays(image.src) then return image.caption end
+    image.classes = {}
+    return plain(image)
   end,
+  Link = plain, Span = plain, Code = plain,
+  Div = plain, CodeBlock = plain, Header = plain, Table = plain, Figure = plain,
   RawInline = raw,
   RawBlock = raw,
+  Meta = function(meta)
+    local name = meta["fg-name"]
+    for key in pairs(meta) do
+      if not facts[key] then meta[key] = nil end
+    end
+    if not meta.title then meta[FORMAT:match("^epub") and "title" or "pagetitle"] = name end
+    return meta
+  end,
 }}
 "#;
 
@@ -111,8 +146,8 @@ pub(crate) fn needs(path: &Path, target: Target) -> Option<Need> {
     }
 }
 
-/// Writes the document at `path` as `target` to `made`. `work` is a folder for what comes between. Gives the folder with
-/// its pictures where they are files of their own.
+/// Writes the document at `path` as `target` to `made`. `work` is a folder for what comes between, and
+/// `into` the one it goes to in the end. Gives the folder with its pictures where they are files of their own.
 ///
 /// # Errors
 ///
@@ -122,12 +157,13 @@ pub(crate) fn convert(
     made: &Path,
     target: Target,
     work: &Path,
+    into: &Path,
     stop: &AtomicBool,
 ) -> Result<Option<PathBuf>, Error> {
     if target == Target::Pdf {
         return pdf(path, made, work, stop).map(|()| None);
     }
-    pandoc(path, made, target, work, stop)
+    pandoc(path, made, target, work, into, stop)
 }
 
 /// Prints the document at `path` to the PDF `made`.
@@ -144,7 +180,7 @@ fn pdf(path: &Path, made: &Path, work: &Path, stop: &AtomicBool) -> Result<(), E
                 return print(&program, path, made, work, stop);
             }
             let page = work.join("fg-page.html");
-            pandoc(path, &page, Target::Html, work, stop)?;
+            pandoc(path, &page, Target::Html, work, work, stop)?;
             let printed = print(&program, &page, made, work, stop);
             fs::remove_file(&page)?;
             printed
@@ -165,7 +201,8 @@ fn read_as(ext: &str) -> &'static str {
         "org" => "org",
         "tex" => "latex",
         "ipynb" => "ipynb",
-        _ => "markdown",
+        // As most is written: a list needs no empty line before it, and an address is a link.
+        _ => "markdown+lists_without_preceding_blankline+autolink_bare_uris",
     }
 }
 
@@ -173,7 +210,7 @@ const fn written_as(target: Target) -> &'static str {
     match target {
         Target::Docx => "docx",
         Target::Odt => "odt",
-        Target::Markdown => "markdown",
+        Target::Markdown => "gfm",
         Target::Rtf => "rtf",
         Target::Epub => "epub3",
         Target::Txt => "plain",
@@ -196,9 +233,9 @@ fn pandoc_command() -> Result<Command, tools::Error> {
     Ok(command)
 }
 
-/// What the folder for the pictures of the document at `path` is called. A name that is free beside it: what is made
+/// What the folder for the pictures of the document at `path` is called. A name that is free in `into`: what is made
 /// says where its pictures are, so the folder must not get another name on its way there.
-fn pictures_of(path: &Path) -> std::ffi::OsString {
+fn pictures_of(path: &Path, into: &Path) -> std::ffi::OsString {
     let own = |count: usize| {
         let mut name = path.file_name().unwrap_or_default().to_os_string();
         name.push(" media");
@@ -208,7 +245,7 @@ fn pictures_of(path: &Path) -> std::ffi::OsString {
         name
     };
     let mut count = 1;
-    while path.with_file_name(own(count)).exists() {
+    while into.join(own(count)).exists() {
         count += 1;
     }
     own(count)
@@ -219,12 +256,19 @@ fn pictures_of(path: &Path) -> std::ffi::OsString {
 /// # Errors
 ///
 /// When it isn't there, fails or is stopped, or a file can't be written.
-fn pandoc(path: &Path, made: &Path, target: Target, work: &Path, stop: &AtomicBool) -> Result<Option<PathBuf>, Error> {
+fn pandoc(
+    path: &Path,
+    made: &Path,
+    target: Target,
+    work: &Path,
+    into: &Path,
+    stop: &AtomicBool,
+) -> Result<Option<PathBuf>, Error> {
     let ext = ending(path);
     let beside = path.parent().unwrap_or_else(|| Path::new("."));
     let between = work.join("fg-between");
     fs::create_dir_all(&between)?;
-    let pictures = pictures_of(path);
+    let pictures = pictures_of(path, into);
     let done: Result<(), Error> = (|| {
         let filter = between.join("elsewhere.lua");
         fs::write(&filter, FILTER)?;
@@ -260,10 +304,9 @@ fn pandoc(path: &Path, made: &Path, target: Target, work: &Path, stop: &AtomicBo
                 .arg(looks);
         }
         if matches!(target, Target::Html | Target::Epub) {
-            // Neither goes without a title.
+            // Neither goes without a title. The filter takes the name for one that has none.
             let name = into_text(path.file_stem().unwrap_or_default());
-            let key = if target == Target::Html { "pagetitle" } else { "title" };
-            command.arg("--metadata").arg(format!("{key}={name}"));
+            command.arg("--metadata").arg(format!("fg-name={name}"));
         }
         if matches!(target, Target::Markdown | Target::Txt) {
             command.args(["--wrap", "none"]);
@@ -303,13 +346,14 @@ fn page_of(text: &str) -> String {
     page
 }
 
-/// Prints the page at `path` to the PDF `made`, by an Edge that knows nobody and reaches nothing.
+/// Prints the page at `path` to the PDF `made`, by an Edge that knows nobody and reaches nothing but the page's server.
 ///
 /// # Errors
 ///
 /// When it fails or is stopped, or a file can't be written.
 fn print(edge: &Path, path: &Path, made: &Path, work: &Path, stop: &AtomicBool) -> Result<(), Error> {
     let profile = work.join("fg-edge");
+    let served = Served::new(path)?;
     let mut command = Command::new(edge);
     command.args([
         "--headless",
@@ -318,24 +362,55 @@ fn print(edge: &Path, path: &Path, made: &Path, work: &Path, stop: &AtomicBool) 
         "--disable-extensions",
         "--disable-sync",
         "--disable-background-networking",
-        "--host-resolver-rules=MAP * ~NOTFOUND",
+        "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1",
         "--proxy-server=127.0.0.1:9",
+        "--proxy-bypass-list=127.0.0.1",
         "--no-pdf-header-footer",
     ]);
     let mut own = std::ffi::OsString::from("--user-data-dir=");
     own.push(&profile);
     let mut out = std::ffi::OsString::from("--print-to-pdf=");
     out.push(made);
-    command.arg(own).arg(out).arg(path);
-    let done = actions::run_tool(command, "Edge", stop, |_| {});
+    command.arg(own).arg(out).arg(served.address()?);
+    let printed = AtomicBool::new(false);
+    let done = std::thread::scope(|scope| {
+        scope.spawn(|| served.answer(&printed));
+        let done = in_time(stop, |stop| actions::run_tool(command, "Edge", stop, |_| {}));
+        printed.store(true, Ordering::SeqCst);
+        done
+    });
     // Edge lets go of its files a moment after it ends. What stays goes with the folder around it.
     let _ = fs::remove_dir_all(&profile);
-    done?;
+    match done {
+        // Nobody stopped it: it took too long.
+        Err(actions::ToolError::Cancelled) if !stop.load(Ordering::SeqCst) => return Err(Error::NoAnswer("Edge")),
+        done => done?,
+    }
     if made.is_file() {
         Ok(())
     } else {
         Err(Error::NoAnswer("Edge"))
     }
+}
+
+/// Has `run` stop when `stop` is set, or after a time in which every page is printed.
+fn in_time<T>(stop: &AtomicBool, run: impl FnOnce(&AtomicBool) -> T) -> T {
+    const MOST: Duration = Duration::from_secs(180);
+    let (own, over) = (AtomicBool::new(false), AtomicBool::new(false));
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let started = Instant::now();
+            while !over.load(Ordering::SeqCst) {
+                if stop.load(Ordering::SeqCst) || started.elapsed() > MOST {
+                    own.store(true, Ordering::SeqCst);
+                }
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        });
+        let done = run(&own);
+        over.store(true, Ordering::SeqCst);
+        done
+    })
 }
 
 /// Has LibreOffice make a PDF of the document at `path`.
