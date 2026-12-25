@@ -1,0 +1,82 @@
+name: Coverage
+
+# How much of the code the tests run, on every pull request and once a week. The numbers are on the run's page, and the
+# full report, line by line, is kept with the run for two weeks.
+#
+# It is there to look at and isn't required for a merge. A test that fails here doesn't fail it either: ci.yml has the
+# same tests, and the code is slower with the counters in it.
+
+on:
+  pull_request:
+    paths-ignore: ["docs/**", "assets/**", "**.md", "locales/**"]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coverage-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  coverage:
+    name: code coverage
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Download rg and fd
+        run: node scripts/fetch-tools.mjs
+
+      # No cache: the repository's 10 GB are full with those of ci.yml, and this one would push them out.
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          components: llvm-tools
+
+      # The program of its own release, pinned by its SHA-256 digest.
+      - name: Install cargo-llvm-cov
+        shell: pwsh
+        env:
+          VERSION: "0.9.4"
+          SHA256: dd6d75f0819ff6249a023d01d346fd82abe945ecee5157081ac6b326de6449e2
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $folder = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\llvm-cov" -Force
+          $url = "https://github.com/taiki-e/cargo-llvm-cov/releases/download/v$env:VERSION/cargo-llvm-cov-x86_64-pc-windows-msvc.zip"
+          Invoke-WebRequest $url -OutFile "$folder\llvm-cov.zip" -MaximumRetryCount 3 -RetryIntervalSec 5
+          $got = (Get-FileHash "$folder\llvm-cov.zip" -Algorithm SHA256).Hash
+          if ($got -ne $env:SHA256) { throw "cargo-llvm-cov has SHA-256 $got, expected $env:SHA256" }
+          Expand-Archive "$folder\llvm-cov.zip" $folder
+          Add-Content $env:GITHUB_PATH $folder
+
+      # --ignore-run-fail runs all tests, also after one that fails.
+      - name: Run the tests with counters
+        run: cargo llvm-cov --workspace --locked --ignore-run-fail --no-report
+
+      # Files with nothing but tests would count as fully covered.
+      - name: Write the report
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $tests = '[\\/](tests|tests_\w+)\.rs$'
+          cargo llvm-cov report --ignore-filename-regex $tests --json --summary-only --output-path coverage.json
+          cargo llvm-cov report --ignore-filename-regex $tests --html --output-dir coverage
+          node scripts/coverage-summary.mjs coverage.json | Add-Content $env:GITHUB_STEP_SUMMARY
+
+      - name: Keep the report with the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage
+          path: coverage/html
+          retention-days: 14

@@ -1,0 +1,82 @@
+name: Licenses
+
+# THIRD_PARTY_CRATES.md names every crate with its version, so a pull request of Dependabot that changes Cargo.lock would
+# fail CI's "dependencies and licenses". This writes the file anew and commits it to the pull request.
+#
+# It runs only for Dependabot's own pull requests, and builds nothing of what they bring: cargo-about reads the crates'
+# descriptions and license files.
+
+on:
+  pull_request:
+    paths: [Cargo.lock]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: licenses-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  update:
+    name: update the license notices
+    if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      # To start CI on the new commit.
+      actions: write
+    steps:
+      - name: Checkout the pull request's branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.ref }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      # The same program as in ci.yml, pinned by its SHA-256 digest.
+      - name: Install cargo-about
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $pins = Get-Content .github/workflows/ci.yml -Raw
+          if ($pins -notmatch 'Repo = "EmbarkStudios/cargo-about"; Tag = "([\d.]+)"; Sha256 = "([0-9a-f]{64})"') { throw "cargo-about isn't in ci.yml" }
+          $tag, $sha256 = $Matches[1], $Matches[2]
+          $tools = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\crate-tools" -Force
+          $name = "cargo-about-$tag-x86_64-pc-windows-msvc"
+          gh release download $tag --repo EmbarkStudios/cargo-about --pattern "$name.tar.gz" --dir $tools
+          $got = (Get-FileHash "$tools\$name.tar.gz" -Algorithm SHA256).Hash.ToLower()
+          if ($got -ne $sha256) { throw "$name.tar.gz has SHA-256 $got, expected $sha256" }
+          # Windows' own tar: Git's tar reads C:\ as a remote host name.
+          & "$env:SystemRoot\System32\tar.exe" -xzf "$tools\$name.tar.gz" -C $tools
+          Add-Content $env:GITHUB_PATH "$tools\$name"
+
+      - name: Write the license notices
+        run: node scripts/licenses.mjs
+
+      # A commit made with this token starts no workflow by itself, so CI is started by hand.
+      - name: Commit them and start CI
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          git add THIRD_PARTY_CRATES.md
+          if (-not (git status --porcelain -- THIRD_PARTY_CRATES.md)) { "They are up to date."; exit 0 }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: update the license notices"
+          git push origin "HEAD:refs/heads/$env:BRANCH"
+          gh workflow run ci.yml --ref $env:BRANCH

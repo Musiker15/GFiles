@@ -133,6 +133,10 @@ What someone who uses GFiles notices goes into [CHANGELOG.md](../CHANGELOG.md), 
 
 Prefer crates that are light and pure Rust, and say what one adds to `GFiles.exe`'s size. After changing crates, run `npm run licenses` and commit `THIRD_PARTY_CRATES.md` with them, and run `cargo deny check` (both tools: `cargo install --locked cargo-deny cargo-about`). A crate under a license that `deny.toml` doesn't list needs an issue first. So does a new crate in the workspace itself.
 
+On Mondays Dependabot opens pull requests with newer crates and actions ([dependabot.yml](../.github/dependabot.yml)). In those, `licenses.yml` updates `THIRD_PARTY_CRATES.md` and starts CI again. It leaves out GPUI, which is in `vendor/` with our patches.
+
+How much of the code the tests run is on the page of the Coverage workflow's run, for every pull request. It is there to look at and isn't required for a merge.
+
 ## Updating a bundled tool
 
 In `crates/glint/binaries/pinned.json`, set the tool's `version`, the `url` of the `x86_64-pc-windows-msvc` archive in its official GitHub release, `archiveSha256` (the digest GitHub shows for that asset) and `member` (the program's path inside the archive). Run `node scripts/fetch-tools.mjs --pin`: it downloads the archive, verifies it against `archiveSha256`, and writes the program's own digest to `sha256`. Then update the version in `THIRD_PARTY_LICENSES.md`, and run `npm run check-imports -- crates/glint/binaries/<tool>-x86_64-pc-windows-msvc.exe` to see whether the new build imports anything Windows 10 might not have ([why](#calling-a-windows-function)).
