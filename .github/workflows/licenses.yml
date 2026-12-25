@@ -62,6 +62,10 @@ jobs:
           & "$env:SystemRoot\System32\tar.exe" -xzf "$tools\$name.tar.gz" -C $tools
           Add-Content $env:GITHUB_PATH "$tools\$name"
 
+      # The script reads the crates offline.
+      - name: Fetch the crates
+        run: cargo fetch --locked
+
       - name: Write the license notices
         run: node scripts/licenses.mjs
 
