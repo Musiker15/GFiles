@@ -95,7 +95,7 @@ fn a_new_one_has_the_settings_but_nothing_of_where_someone_was(cx: &mut TestAppC
     assert_eq!(started(), [[format!("--profile={id}")]]);
     let kept = fs::read_to_string(rig.folder(&id).join("state.json")).expect("its state");
     assert!(!kept.contains("secret"), "{kept}");
-    let kept: AppState = serde_json::from_str(&kept).expect("its state");
+    let kept = glint_model::store::load_persisted(&kept);
     assert!(kept.settings.startup.keep_in_tray, "a setting is taken along");
     assert!(
         !kept.settings.startup.start_with_windows,
