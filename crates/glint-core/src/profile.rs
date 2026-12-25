@@ -21,7 +21,9 @@ static CHOSEN: OnceLock<Option<String>> = OnceLock::new();
 pub fn is_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= LONGEST
-        && id.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit())
 }
 
 /// Has this process be of the profile `id`, or of none. Call it before anything reads a data folder. False, and nothing
@@ -166,16 +168,33 @@ mod tests {
         for good in ["a", "7f3c", "0123456789abcdef0123456789abcdef"] {
             assert!(is_id(good), "{good}");
         }
-        for bad in ["", "..", "a\\b", "a/b", "a b", "C:", "Work", "0123456789abcdef0123456789abcdef0", "ä"] {
+        for bad in [
+            "",
+            "..",
+            "a\\b",
+            "a/b",
+            "a b",
+            "C:",
+            "Work",
+            "0123456789abcdef0123456789abcdef0",
+            "ä",
+        ] {
             assert!(!is_id(bad), "{bad}");
-            assert_eq!(named_by(Some(OsStr::new(&format!("{OPTION}{bad}")))), Some(Named::First), "{bad}");
+            assert_eq!(
+                named_by(Some(OsStr::new(&format!("{OPTION}{bad}")))),
+                Some(Named::First),
+                "{bad}"
+            );
         }
     }
 
     #[test]
     fn the_profile_is_the_first_argument_and_no_folder_to_open() {
         let line = args(&["--profile=ab1", "C:\\x"]);
-        assert_eq!(named_by(line.first().map(OsString::as_os_str)), Some(Named::Other("ab1".into())));
+        assert_eq!(
+            named_by(line.first().map(OsString::as_os_str)),
+            Some(Named::Other("ab1".into()))
+        );
         assert_eq!(without(line.into_iter()).collect::<Vec<_>>(), args(&["C:\\x"]));
         let line = args(&["C:\\x", "--profile=ab1"]);
         assert_eq!(named_by(line.first().map(OsString::as_os_str)), None);
@@ -186,14 +205,27 @@ mod tests {
 
     #[test]
     fn a_profile_keeps_everything_but_the_tools_in_a_folder_of_its_own() {
-        let first = (PathResolver.app_data_dir().unwrap(), PathResolver.app_local_data_dir().unwrap());
+        let first = (
+            PathResolver.app_data_dir().unwrap(),
+            PathResolver.app_local_data_dir().unwrap(),
+        );
         let temp = PathResolver.temp_dir();
         let profile = testing::as_profile("ab1");
-        assert_eq!(PathResolver.app_data_dir().unwrap(), first.0.join("profiles").join("ab1"));
-        assert_eq!(PathResolver.app_local_data_dir().unwrap(), first.1.join("profiles").join("ab1"));
+        assert_eq!(
+            PathResolver.app_data_dir().unwrap(),
+            first.0.join("profiles").join("ab1")
+        );
+        assert_eq!(
+            PathResolver.app_local_data_dir().unwrap(),
+            first.1.join("profiles").join("ab1")
+        );
         assert_eq!(PathResolver.shared_data_dir().unwrap(), first.0);
         assert_eq!(PathResolver.shared_local_data_dir().unwrap(), first.1);
-        assert_ne!(PathResolver.temp_dir(), temp, "one would clear away what the other unpacked");
+        assert_ne!(
+            PathResolver.temp_dir(),
+            temp,
+            "one would clear away what the other unpacked"
+        );
         drop(profile);
         assert_eq!(PathResolver.app_data_dir().unwrap(), first.0);
     }

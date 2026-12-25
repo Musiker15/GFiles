@@ -173,7 +173,9 @@ impl Dialog {
     fn row(&self, at: usize, id: Option<String>, name: &str, cx: &Context<Self>) -> AnyElement {
         let here = id.as_deref() == profile::id();
         if let Some(renaming) = self.renaming.as_ref().filter(|one| one.id == id) {
-            let input = Input::new(&renaming.input).small().aria_label(t!("Name of the profile"));
+            let input = Input::new(&renaming.input)
+                .small()
+                .aria_label(t!("Name of the profile"));
             return row_start()
                 .gap(px(6.))
                 .child(div().flex_1().min_w_0().child(input))
@@ -212,13 +214,16 @@ impl Dialog {
                     })
             }))
             .child(
-                button("fg-profile-rename", IconName::PenLine, t!("Rename “{name}”", name = name))
-                    .on_click(cx.listener(move |this, _, window, cx| this.rename(renames.clone(), window, cx))),
+                button(
+                    "fg-profile-rename",
+                    IconName::PenLine,
+                    t!("Rename “{name}”", name = name),
+                )
+                .on_click(cx.listener(move |this, _, window, cx| this.rename(renames.clone(), window, cx))),
             )
             .children(deletes.filter(|_| !here).map(|id| {
-                button("fg-profile-delete", IconName::Trash, t!("Delete “{name}”", name = name)).on_click(cx.listener(
-                    move |_, _, window, cx| Self::ask_to_delete(id.clone(), &gone, window, cx),
-                ))
+                button("fg-profile-delete", IconName::Trash, t!("Delete “{name}”", name = name))
+                    .on_click(cx.listener(move |_, _, window, cx| Self::ask_to_delete(id.clone(), &gone, window, cx)))
             }))
             .into_any_element()
     }

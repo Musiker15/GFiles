@@ -6,17 +6,17 @@
 pub(crate) mod dialog;
 mod list;
 
-pub use list::of_start;
-pub(crate) use list::{List, Profile, Refused};
 #[cfg(test)]
 pub(crate) use list::Whose;
+pub use list::of_start;
+pub(crate) use list::{List, Profile, Refused};
 
 use crate::{NAME, again, keeps, look, notices};
 use fg_views::profiles::{self as shown, Ask};
 use glint_core::host::async_runtime::spawn_blocking;
 use glint_core::profile;
-use glint_explorer::persistence;
 use glint_explorer::platform::{file_dialog, launch, secondary};
+use glint_explorer::{persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::store::{AppState, persisted_json};
@@ -162,8 +162,9 @@ pub(crate) fn make(name: String, takes_settings: bool, cx: &mut App) -> io::Resu
     let id = list::new_id(&read(cx)?);
     let folder = profile::folder_in(&cx.global::<Profiles>().data, Some(&id));
     std::fs::create_dir_all(&folder)?;
-    if takes_settings && let Some(app) = persistence::app(cx) {
-        let mut settings = app.settings.clone();
+    if takes_settings {
+        // Those in use, as one that just changed is saved a little later.
+        let mut settings = state::settings(cx).clone();
         // The first profile alone says what Windows starts.
         settings.startup.start_with_windows = false;
         let state = AppState {
@@ -186,7 +187,9 @@ pub(crate) fn make(name: String, takes_settings: bool, cx: &mut App) -> io::Resu
 /// When it is open, or something of it can't be deleted. It is out of the list only once its folders are gone.
 pub(crate) fn delete(id: &str, cx: &mut App) -> io::Result<()> {
     if !profile::is_id(id) || profile::id() == Some(id) || launch::is_running_as(Some(id)) {
-        return Err(io::Error::other(t!("The profile is open. Close its window first.").to_string()));
+        return Err(io::Error::other(
+            t!("The profile is open. Close its window first.").to_string(),
+        ));
     }
     let these = cx.global::<Profiles>();
     for data in [these.data.clone(), these.local.clone()] {

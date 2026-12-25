@@ -97,8 +97,14 @@ fn a_new_one_has_the_settings_but_nothing_of_where_someone_was(cx: &mut TestAppC
     assert!(!kept.contains("secret"), "{kept}");
     let kept: AppState = serde_json::from_str(&kept).expect("its state");
     assert!(kept.settings.startup.keep_in_tray, "a setting is taken along");
-    assert!(!kept.settings.startup.start_with_windows, "Windows starts the first one only");
-    assert!(testing::has_id(&mut rig.visual, "fg-profile"), "the bar says which this is");
+    assert!(
+        !kept.settings.startup.start_with_windows,
+        "Windows starts the first one only"
+    );
+    assert!(
+        testing::has_id(&mut rig.visual, "fg-profile"),
+        "the bar says which this is"
+    );
 
     // Without the settings it begins like a new GFiles.
     let dialog = rig.show(true);

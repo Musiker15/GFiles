@@ -210,7 +210,10 @@ impl PathResolver {
     ///
     /// When `APPDATA` isn't set.
     pub fn app_data_dir(&self) -> Result<PathBuf> {
-        Ok(crate::profile::folder_in(&self.shared_data_dir()?, crate::profile::id()))
+        Ok(crate::profile::folder_in(
+            &self.shared_data_dir()?,
+            crate::profile::id(),
+        ))
     }
     /// [`Self::app_data_dir`] for what all profiles share.
     ///
@@ -227,7 +230,10 @@ impl PathResolver {
     ///
     /// When `LOCALAPPDATA` isn't set.
     pub fn app_local_data_dir(&self) -> Result<PathBuf> {
-        Ok(crate::profile::folder_in(&self.shared_local_data_dir()?, crate::profile::id()))
+        Ok(crate::profile::folder_in(
+            &self.shared_local_data_dir()?,
+            crate::profile::id(),
+        ))
     }
     /// [`Self::app_local_data_dir`] for what all profiles share: the tools, the updates.
     ///
