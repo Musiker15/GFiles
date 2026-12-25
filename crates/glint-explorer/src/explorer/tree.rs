@@ -13,6 +13,7 @@ use super::tab::{PathSet, Selection, Tab};
 use super::types::{ExplorerEvent, ListError, ListKind, Listed, TabId, ViewMode};
 use glint_model::entries::{FileEntry, is_recycled};
 use glint_model::location::Location;
+use glint_model::paths::into_text;
 use gpui_kit::Context;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, HashMap};
@@ -39,8 +40,14 @@ pub(super) struct Tree {
     rows: Option<Arc<RowTree>>,
     /// The listing and what is in the open folders as one list, for whoever last asked for it.
     whole: RefCell<Option<Whole>>,
-    /// Items to select once an open folder that is being read again has them (one renamed just now).
-    awaited: Vec<PathBuf>,
+    awaited: Option<Awaited>,
+}
+
+/// Items to select once an open folder that is being read again has them: one renamed just now.
+struct Awaited {
+    items: Vec<PathBuf>,
+    /// What was selected as they were asked for. Whoever goes on meanwhile isn't called back.
+    selection: Selection,
 }
 
 /// [`Tab::shared_with_branches`], and what it was made of.
@@ -97,6 +104,21 @@ pub fn can_branch(entry: &FileEntry) -> bool {
     entry.dir && !is_recycled(entry)
 }
 
+/// What is in the open folder at `path`, by paths that go through it. One of Windows' old links, which don't let anyone
+/// look into them, is read where it points to, and its entries come with the paths there.
+fn entries_in(path: &Path, listed: &Listed) -> Arc<[FileEntry]> {
+    let far = |entry: &FileEntry| glint_model::paths::is_network_path(&into_text(&entry.path));
+    let in_place = |entry: &FileEntry| entry.path.parent() == Some(path) || far(entry);
+    if listed.archive.is_some() || listed.entries.first().is_none_or(in_place) {
+        return listed.entries.clone();
+    }
+    let here = listed.entries.iter().cloned().map(|mut entry| {
+        entry.path = path.join(entry.path.file_name().unwrap_or_default());
+        entry
+    });
+    here.collect()
+}
+
 impl Tab {
     /// Whether its rows are a tree: in that view, and not of a search.
     #[must_use]
@@ -138,7 +160,7 @@ impl Tab {
         {
             return known.all.clone();
         }
-        let all: Arc<[FileEntry]> = listed.iter().chain(rows.entries().iter()).cloned().collect();
+        let all: Arc<[FileEntry]> = listed.iter().chain(rows.entries()).cloned().collect();
         *whole = Some(Whole {
             listed,
             rows,
@@ -150,16 +172,21 @@ impl Tab {
     /// The items are to be selected as soon as an open folder has them.
     pub(super) fn await_in_tree(&mut self, items: Vec<PathBuf>) {
         if self.tree.shown {
-            self.tree.awaited = items;
+            let selection = self.selection.clone();
+            self.tree.awaited = Some(Awaited { items, selection });
         }
     }
 
     /// The open folders to watch.
     pub(super) fn watched_branches(&self) -> impl Iterator<Item = &Path> {
+        self.branches_on_disk().take(WATCHED_MOST)
+    }
+
+    fn branches_on_disk(&self) -> impl Iterator<Item = &Path> {
         // Nothing in an archive changes by itself.
         let on_disk = self.archive().is_none();
         let open = self.tree.open.keys().filter(move |_| self.tree.shown && on_disk);
-        open.map(PathBuf::as_path).take(WATCHED_MOST)
+        open.map(PathBuf::as_path)
     }
 
     /// What the rows are made of, for a tab that shows a tree with something open in it.
@@ -199,6 +226,7 @@ impl Explorer {
         };
         tab.tree.open.retain(|open, _| !open.starts_with(path));
         tab.tree.rows = None;
+        tab.tree.awaited = None;
         let within = |item: &Path| item != path && item.starts_with(path);
         let hidden = tab.selection.iter().any(within) || tab.selection.focus().is_some_and(within);
         if hidden {
@@ -236,13 +264,16 @@ impl Explorer {
             return;
         }
         let place = tab.location.fold_key();
+        // What the old place had open is watched until the watches are gone through again.
+        let left = tab.tree.place != place && tab.tree.shown;
         if tab.tree.place != place {
             tab.tree = Tree {
                 place,
                 ..Tree::default()
             };
         }
-        if shows != tab.tree.shown {
+        let turned = shows != tab.tree.shown;
+        if turned {
             tab.tree.shown = shows;
             if shows {
                 for path in self.trees.places.get(&tab.tree.place).iter().flat_map(|(_, open)| open) {
@@ -250,6 +281,8 @@ impl Explorer {
                 }
                 self.read_branches(id, cx);
             }
+        }
+        if left || turned {
             self.sync_watches();
         }
         let Some(tab) = self.tabs.get(&id).filter(|tab| shows && tab.tree.rows.is_none()) else {
@@ -284,7 +317,7 @@ impl Explorer {
             .visible_tabs()
             .into_iter()
             .filter_map(|id| self.tabs.get(&id))
-            .flat_map(|tab| tab.watched_branches().map(move |path| (tab.id, path)))
+            .flat_map(|tab| tab.branches_on_disk().map(move |path| (tab.id, path)))
             .filter(|(_, path)| glint_model::merged::shows(path, folder))
             .map(|(id, path)| (id, path.to_path_buf()))
             .collect();
@@ -341,14 +374,27 @@ impl Explorer {
         branch.reading = None;
         let changed = std::mem::take(&mut branch.changed);
         match result {
-            Ok(listed) => {
-                branch.entries = Some(listed.entries.clone());
-                tab.tree.rows = None;
+            Ok(mut listed) => {
+                listed.entries = entries_in(path, &listed);
+                let known = branch.entries.is_some();
+                // Every folder in it is read again with the one around it, and mostly nothing is new.
+                let is_new = branch.entries.as_deref() != Some(&*listed.entries);
+                if is_new {
+                    branch.entries = Some(listed.entries.clone());
+                    tab.tree.rows = None;
+                }
                 self.size_branch(id, path, &listed, cx);
                 self.select_awaited(id, path, cx);
-                self.rebuild_rows(id, cx);
-                // The marks and the facts of the new rows are asked for.
-                self.tab_changed(id, cx);
+                if is_new {
+                    self.rebuild_rows(id, cx);
+                }
+                if known {
+                    // What the files say of themselves may be new where the listing isn't.
+                    cx.emit(ExplorerEvent::ListingChanged { tab: id, same: true });
+                }
+                if is_new {
+                    self.tab_changed(id, cx);
+                }
             }
             Err(error) => {
                 let known = branch.entries.is_some();
@@ -375,14 +421,23 @@ impl Explorer {
             return;
         };
         let branch = tab.tree.open.get(path).and_then(|branch| branch.entries.as_deref());
+        // It is asked for once: what isn't there now doesn't take the selection later.
+        let of_this = |awaited: &mut Awaited| awaited.items.iter().any(|item| item.parent() == Some(path));
+        let awaited = tab.tree.awaited.take_if(of_this).filter(|awaited| {
+            let (then, now) = (&awaited.selection, &tab.selection);
+            tab.renaming.is_none() && then.focus() == now.focus() && Arc::ptr_eq(&then.paths, &now.paths)
+        });
         let found: Vec<PathBuf> = branch
             .unwrap_or_default()
             .iter()
-            .filter(|entry| tab.tree.awaited.contains(&entry.path))
+            .filter(|entry| {
+                awaited
+                    .as_ref()
+                    .is_some_and(|awaited| awaited.items.contains(&entry.path))
+            })
             .map(|entry| entry.path.clone())
             .collect();
         if !found.is_empty() {
-            tab.tree.awaited.clear();
             let focus = found.last().cloned();
             let selection = Selection {
                 paths: Arc::new(found.iter().map(PathBuf::as_path).collect()),

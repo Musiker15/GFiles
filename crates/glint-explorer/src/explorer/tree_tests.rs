@@ -260,7 +260,7 @@ fn what_is_in_a_selected_folder_is_not_taken_a_second_time(cx: &mut TestAppConte
         let rows = e.active_tab().expect("a tab").rows.clone();
         e.select_all(&rows, cx);
     });
-    let taken = |r: &Rig, cx: &TestAppContext| r.read(cx, |e| e.selected_paths());
+    let taken = |r: &Rig, cx: &TestAppContext| r.read(cx, Explorer::selected_paths);
     assert_eq!(taken(&r, cx), [DOCS, PICS, "C:\\t\\z.txt"].map(PathBuf::from));
     // Without their folder, they are taken themselves.
     r.run(cx, |e, cx| {
@@ -274,4 +274,85 @@ fn what_is_in_a_selected_folder_is_not_taken_a_second_time(cx: &mut TestAppConte
         e.apply_selection(tab, selection, cx);
     });
     assert_eq!(taken(&r, cx), [OLD, "C:\\t\\docs\\b.txt"].map(PathBuf::from));
+}
+
+#[gpui_kit::test]
+fn an_old_link_to_the_folder_it_is_in_opens_once(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    // As Windows' own "Application Data": nobody may list it, so what it points to is read, with the paths there.
+    r.disk.folder(
+        DOCS,
+        vec![folder(TOP, "docs"), folder(TOP, "pics"), file(TOP, "z.txt", 5, 1)],
+    );
+    r.toggle(cx, DOCS);
+    assert_eq!(r.tree(cx), ["docs", ".docs", ".pics", ".z.txt", "pics", "z.txt"]);
+    let inner = r.read(cx, |e| {
+        e.active_tab()
+            .and_then(|tab| tab.rows.get(3))
+            .map(|row| row.path.clone())
+    });
+    assert_eq!(inner, Some(PathBuf::from("C:\\t\\docs\\z.txt")));
+}
+
+#[gpui_kit::test]
+fn several_items_are_renamed_without_what_is_in_them(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    r.toggle(cx, DOCS);
+    let asked = |r: &Rig| {
+        let mut asked = r.events().into_iter().filter_map(|event| match event {
+            ExplorerEvent::BatchRename(paths) => Some(paths),
+            _ => None,
+        });
+        asked.next_back().unwrap_or_default()
+    };
+    r.run(cx, Explorer::batch_rename_folder);
+    assert_eq!(asked(&r), [DOCS, PICS, "C:\\t\\z.txt"]);
+    r.run(cx, |e, cx| {
+        let rows = e.active_tab().expect("a tab").rows.clone();
+        e.select_all(&rows, cx);
+        e.begin_rename(None, cx);
+    });
+    assert_eq!(asked(&r), [DOCS, PICS, "C:\\t\\z.txt"]);
+}
+
+#[gpui_kit::test]
+fn the_row_after_a_deleted_folder_is_none_of_those_in_it(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    r.toggle(cx, DOCS);
+    let beside = |r: &Rig, cx: &mut TestAppContext, paths: &[&str]| {
+        let chosen = Selection::of(paths.iter().map(Path::new));
+        r.read(cx, |e| {
+            let rows = &e.active_tab().expect("a tab").rows;
+            rows.beside(&chosen).map(|row| row.name.clone())
+        })
+    };
+    assert_eq!(beside(&r, cx, &[DOCS]).as_deref(), Some("pics"));
+    assert_eq!(beside(&r, cx, &[OLD]).as_deref(), Some("a.txt"));
+    assert_eq!(beside(&r, cx, &["C:\\t\\z.txt"]).as_deref(), Some("pics"));
+    assert_eq!(beside(&r, cx, &[DOCS, PICS, "C:\\t\\z.txt"]), None);
+    assert_eq!(beside(&r, cx, &[]), None);
+}
+
+#[gpui_kit::test]
+fn whoever_goes_on_is_not_called_back_to_a_renamed_item(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    r.toggle(cx, DOCS);
+    let gate = r.disk.hold(DOCS);
+    r.run(cx, |e, cx| {
+        e.begin_rename(Some(Path::new("C:\\t\\docs\\b.txt")), cx);
+        e.commit_rename("c.txt", cx).detach();
+    });
+    r.run(cx, |e, cx| e.select_only(Some(Path::new("C:\\t\\z.txt")), cx));
+    gate.close();
+    cx.run_until_parked();
+    assert_eq!(r.tree(cx), ["docs", ".old", ".a.txt", ".c.txt", "pics", "z.txt"]);
+    assert_eq!(r.selected(cx), ["z.txt"]);
+}
+
+#[gpui_kit::test]
+fn what_was_open_is_watched_no_longer_somewhere_else(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    r.toggle(cx, DOCS);
+    assert!(r.go(cx, PICS));
+    assert!(!r.disk.watched().contains(&DOCS.into()), "{:?}", r.disk.watched());
 }

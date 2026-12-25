@@ -468,6 +468,28 @@ impl Rows {
         (0..i).rev().find(|&above| self.depth(above) == depth)
     }
 
+    /// The row to select once those of `selection` are gone, with what is in them: the next one, or else the one before.
+    #[must_use]
+    pub fn beside(&self, selection: &super::tab::Selection) -> Option<&FileEntry> {
+        let mut inside: Option<usize> = None;
+        let (mut latest, mut after, mut any) = (None, None, false);
+        for (i, entry) in self.iter().enumerate() {
+            let depth = self.depth(i);
+            if inside.is_some_and(|folder| depth > folder) {
+                continue;
+            }
+            let goes = selection.contains(&entry.path);
+            inside = goes.then_some(depth);
+            if goes {
+                (after, any) = (None, true);
+            } else {
+                latest = Some(entry);
+                after = after.or_else(|| latest.filter(|_| any));
+            }
+        }
+        after.or(latest).filter(|_| any)
+    }
+
     /// Every row in display order.
     pub fn iter(&self) -> impl Iterator<Item = &FileEntry> + Clone + '_ {
         (0..self.len()).filter_map(|i| self.get(i))

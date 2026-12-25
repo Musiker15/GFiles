@@ -392,7 +392,13 @@ fn name_of(path: &Path) -> String {
 
 /// A new folder in the one shown, with `items` in it, whose name can be typed at once. One Ctrl+Z takes back both.
 fn with_selection(items: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
-    let Some(shown) = folder(cx) else { return };
+    let Some(mut shown) = folder(cx) else { return };
+    // In a tree they may be further down: the new folder comes where they are, if that is one place.
+    if let Some(around) = items.first().and_then(|first| first.parent())
+        && items.iter().all(|item| item.parent() == Some(around))
+    {
+        shown = around.to_path_buf();
+    }
     let naming = system::free_folder(shown.clone(), t!("New folder").to_string(), cx);
     window
         .spawn(cx, async move |cx| {

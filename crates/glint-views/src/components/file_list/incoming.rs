@@ -72,7 +72,7 @@ impl FileList {
         let tab = self.explorer.read(cx).pane_tab(self.pane)?;
         let area = self.area.get();
         // A folder row under the pointer takes them; any other row (a file, a folder nothing can be dropped
-        // into) is the folder shown.
+        // into) is the folder it is in: the one shown, or one open in a tree.
         let folder_row = area
             .contains(&at)
             .then(|| {
@@ -84,7 +84,10 @@ impl FileList {
                 } else {
                     None
                 };
-                row.and_then(|i| tab.rows.get(i)).and_then(drop_path)
+                let row = row?;
+                let entry = tab.rows.get(row)?;
+                let around = entry.path.parent().filter(|_| tab.rows.depth(row) > 0);
+                drop_path(entry).or(around)
             })
             .flatten();
         let (place, dest) = if let Some(folder) = folder_row {
