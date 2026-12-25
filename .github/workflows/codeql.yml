@@ -49,11 +49,15 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: none
-          # vendor/ is GPUI, and site/ is Glint's home page.
+          # vendor/ is GPUI, and site/ is Glint's home page. The files with tests don't ship, and their made-up passwords
+          # would be most of what is found.
           config: |
             paths-ignore:
               - vendor
               - site
+              - "**/tests"
+              - "**/tests.rs"
+              - "**/tests_*.rs"
 
       - name: Analyze
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

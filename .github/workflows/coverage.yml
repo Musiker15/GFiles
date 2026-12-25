@@ -64,14 +64,15 @@ jobs:
       - name: Run the tests with counters
         run: cargo llvm-cov --workspace --locked --ignore-run-fail --no-report
 
-      # Files with nothing but tests would count as fully covered.
+      # Files with nothing but tests would count as fully covered. A process that a test ends leaves broken counts, and
+      # --failure-mode all leaves those out.
       - name: Write the report
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $tests = '[\\/](tests|tests_\w+)\.rs$'
-          cargo llvm-cov report --ignore-filename-regex $tests --json --summary-only --output-path coverage.json
-          cargo llvm-cov report --ignore-filename-regex $tests --html --output-dir coverage
+          cargo llvm-cov report --failure-mode all --ignore-filename-regex $tests --json --summary-only --output-path coverage.json
+          cargo llvm-cov report --failure-mode all --ignore-filename-regex $tests --html --output-dir coverage
           node scripts/coverage-summary.mjs coverage.json | Add-Content $env:GITHUB_STEP_SUMMARY
 
       - name: Keep the report with the run

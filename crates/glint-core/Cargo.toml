@@ -58,7 +58,7 @@ reflink-copy = "0.1"
 jaq-json = { version = "2", default-features = false, features = ["std"] }
 jaq-fmts = { version = "0.1", default-features = false, features = ["yaml", "toml"] }
 # Spreadsheets without Office (Excel's .xlsx/.xlsb/.xls, OpenDocument's .ods), as tables.
-calamine = "0.39"
+calamine = "0.40"
 # Photo, video and music details: EXIF and video tracks (nom-exif, pure Rust, fuzzed) and audio tags
 # (lofty); chrono reads a camera's local time as this PC's (in the build through them).
 nom-exif = "3.8"
@@ -92,7 +92,7 @@ tar = { version = "0.4", default-features = false }
 # in the build through zip-rs (zlib-rs, libbz2-rs-sys, lzma-rust2); lz4_flex is new.
 flate2 = { version = "1.1", default-features = false, features = ["zlib-rs"] }
 bzip2 = "0.6"
-lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz"] }
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz"] }
 lz4_flex = "0.14"
 # Cabinets' LZX blocks (Glint reads cabinets itself; MSZIP is flate2's). Pure Rust, no dependencies.
 lzxd = "0.2.7"
@@ -102,7 +102,7 @@ msi = "0.10"
 # its own, its data handed to a callback (it never writes files). The UnRAR license ships in THIRD_PARTY_LICENSES.md.
 unrar_sys = "0.5.8"
 # The line diff of Compare two files: gitoxide's copy of imara-diff, which has no Git code in it.
-gix-imara-diff = "=0.3.3"
+gix-imara-diff = "=0.3.4"
 # Downloading the optional tools winget doesn't have (tools.rs): the HTTP client and TLS the updater
 # already brings (rustls with ring), so they add next to nothing.
 reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider", "system-proxy", "stream", "json"] }
@@ -119,7 +119,7 @@ cab = "0.6"
 # names, PAX headers, links) and .xz files.
 sevenz-rust2 = { version = "0.24.0", default-features = false, features = ["bzip2", "ppmd", "deflate", "lz4", "aes256", "zstd", "compress"] }
 tar = { version = "0.4", default-features = false }
-lzma-rust2 = { version = "0.25", default-features = false, features = ["std", "xz", "encoder"] }
+lzma-rust2 = { version = "0.26", default-features = false, features = ["std", "xz", "encoder"] }
 
 [target.'cfg(windows)'.dependencies]
 # Whether this is Windows 11 24H2 or later, which requires SMB signing (remote/smb.rs).
