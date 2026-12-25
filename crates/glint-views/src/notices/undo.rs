@@ -87,6 +87,7 @@ pub fn undid(what: &UndoWhat) -> SharedString {
 #[must_use]
 // For translators: the title of an error, when Undo (Ctrl+Z) couldn't take back what was done. {n} is a count of
 // items or files, {name} a file's or folder's name.
+#[expect(clippy::too_many_lines, reason = "one sentence for each kind of step")]
 pub fn failed(what: &UndoWhat) -> SharedString {
     match what {
         UndoWhat::Copy(n) => plural_sentence(
@@ -225,6 +226,7 @@ pub fn step(what: &UndoWhat) -> SharedString {
 #[must_use]
 // For translators: shown while Undo (Ctrl+Z) takes back what was done, when that takes a while. {n} is a count of
 // items or files, {name} a file's or folder's name.
+#[expect(clippy::too_many_lines, reason = "one sentence for each kind of step")]
 pub fn undoing(what: &UndoWhat) -> SharedString {
     match what {
         UndoWhat::Copy(n) => plural_sentence(

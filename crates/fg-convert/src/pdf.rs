@@ -126,7 +126,7 @@ impl<W: Write> Pdf<W> {
         let size = self.objects.len() + 1;
         let mut end = format!("xref\n0 {size}\n0000000000 65535 f \n");
         for object in &self.objects {
-            let _ = write!(end, "{object:010} 00000 n \n");
+            let _ = writeln!(end, "{object:010} 00000 n ");
         }
         let _ = write!(end, "trailer\n<</Size {size}/Root 1 0 R>>\nstartxref\n{table}\n%%EOF\n");
         self.put(end.as_bytes())?;

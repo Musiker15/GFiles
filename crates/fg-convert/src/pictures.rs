@@ -13,7 +13,7 @@ use image::metadata::Orientation;
 use image::{DynamicImage, ExtendedColorType, ImageDecoder, ImageEncoder, ImageError, ImageReader, Limits, RgbaImage};
 use moxcms::{ColorProfile, DataColorSpace, Layout, TransformOptions};
 use std::fs::{self, File};
-use std::io::{BufWriter, Cursor};
+use std::io::{BufReader, BufWriter, Cursor};
 use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
@@ -43,6 +43,9 @@ pub(crate) fn picture(
     options: Options,
     stop: &AtomicBool,
 ) -> Result<(), Error> {
+    if moves(path) && matches!(target, Target::Gif | Target::WebP) {
+        return moving(path, made, target, options, stop);
+    }
     let picture = read(path, options)?;
     if matches!(target, Target::WebP | Target::Avif) {
         return by_ffmpeg(picture, made, target, options, stop);
@@ -65,16 +68,26 @@ pub(crate) fn pages(
 ) -> Result<(), Error> {
     let mut pdf = Pdf::new(BufWriter::new(File::create(made)?))?;
     for (at, path) in paths.iter().enumerate() {
-        if stop.load(std::sync::atomic::Ordering::SeqCst) {
-            return Err(actions::ToolError::Cancelled.into());
+        let path = path.as_ref();
+        // A scan can have many pages in one file.
+        let scan = matches!(&*ending(path), "tif" | "tiff");
+        let pages = if scan { frames(path).unwrap_or(1) } else { 1 };
+        for page in 0..pages {
+            if stop.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(actions::ToolError::Cancelled.into());
+            }
+            let picture = if pages > 1 {
+                smaller(by_windows(path, page)?, options)
+            } else {
+                srgb(read(path, options)?)
+            };
+            let (width, height) = (picture.pixels.width(), picture.pixels.height());
+            let mut jpeg = Vec::new();
+            JpegEncoder::new_with_quality(&mut jpeg, jpeg_quality(options.quality))
+                .encode_image(&on_white(picture.pixels))
+                .map_err(unwritable)?;
+            pdf.page(&Page { width, height, jpeg })?;
         }
-        let picture = srgb(read(path.as_ref(), options)?);
-        let (width, height) = (picture.pixels.width(), picture.pixels.height());
-        let mut jpeg = Vec::new();
-        JpegEncoder::new_with_quality(&mut jpeg, jpeg_quality(options.quality))
-            .encode_image(&on_white(picture.pixels))
-            .map_err(unwritable)?;
-        pdf.page(&Page { width, height, jpeg })?;
         part(glint_model::num::nearest_f32(at + 1) / glint_model::num::nearest_f32(paths.len()));
     }
     pdf.end()?;
@@ -104,23 +117,44 @@ fn unwritable(error: ImageError) -> Error {
 fn read(path: &Path, options: Options) -> Result<Picture, Error> {
     let mut picture = match &*ending(path) {
         "svg" | "svgz" => drawing(path, options.most)?,
+        // Many are a TIFF whose first picture is a small one to look at. Windows' codecs find the photo.
+        ext if RAW.split(' ').any(|own| own == ext) => by_camera(path, options)?,
         _ => match decoded(path)? {
             Some(picture) => picture,
-            None => Picture {
-                facts: options.facts.then(|| facts::of(path)).flatten(),
-                ..by_windows(path)?
-            },
+            None => by_camera(path, options)?,
         },
     };
+    if !options.facts {
+        picture.facts = None;
+    } else if picture.facts.is_none() && matches!(&*ending(path), "tif" | "tiff") {
+        picture.facts = facts::of(path);
+    }
+    Ok(smaller(picture, options))
+}
+
+/// `picture` with no more pixels than asked for.
+fn smaller(mut picture: Picture, options: Options) -> Picture {
     if let Some(most) = options.most
         && picture.pixels.width().max(picture.pixels.height()) > most
     {
         picture.pixels = picture.pixels.resize(most, most, Resample::Lanczos3);
     }
-    if !options.facts {
-        picture.facts = None;
-    }
-    Ok(picture)
+    picture
+}
+
+/// The endings of what cameras write that isn't a picture yet.
+const RAW: &str = "dng cr2 cr3 nef nrw arw srf sr2 raf orf rw2 pef srw";
+
+/// A phone's or a camera's photo at `path`, by Windows' codecs, with what it says of itself.
+///
+/// # Errors
+///
+/// As [`by_windows`].
+fn by_camera(path: &Path, options: Options) -> Result<Picture, Error> {
+    Ok(Picture {
+        facts: options.facts.then(|| facts::of(path)).flatten(),
+        ..by_windows(path, 0)?
+    })
 }
 
 /// The picture at `path`, read here. None when `image` has no codec for it.
@@ -161,25 +195,110 @@ fn is_rgb(icc: &[u8]) -> bool {
     icc.get(16..20) == Some(b"RGB ")
 }
 
-/// The picture at `path` by the codecs Windows has: photos of phones and cameras. Upright, in sRGB.
+/// Whether the picture at `path` is several that take turns.
+fn moves(path: &Path) -> bool {
+    ending(path) == "gif" && frames(path).is_ok_and(|count| count > 1)
+}
+
+/// Writes the GIF at `path`, which moves, as another one or as a WebP that moves.
 ///
 /// # Errors
 ///
-/// When Windows has no codec for it, or it is damaged or too large.
-fn by_windows(path: &Path) -> Result<Picture, Error> {
-    use windows::Graphics::Imaging::{
-        BitmapAlphaMode, BitmapDecoder, BitmapPixelFormat, BitmapTransform, ColorManagementMode, ExifOrientationMode,
-    };
+/// When it can't be read or written, or FFmpeg isn't there for a WebP, fails or is stopped.
+fn moving(path: &Path, made: &Path, target: Target, options: Options, stop: &AtomicBool) -> Result<(), Error> {
+    use image::AnimationDecoder as _;
+    use image::codecs::gif::{GifDecoder, GifEncoder, Repeat};
+    if target == Target::WebP {
+        let mut command = tools::command("ffmpeg")?;
+        command.args(["-nostdin", "-hide_banner", "-loglevel", "error", "-y"]);
+        command
+            .args(["-protocol_whitelist", "file", "-format_whitelist", "gif", "-i"])
+            .arg(path);
+        if let Some(most) = options.most {
+            command.arg("-vf");
+            command.arg(format!(
+                "scale='if(gt(iw,ih),min(iw,{most}),-1)':'if(gt(iw,ih),-1,min(ih,{most}))'"
+            ));
+        }
+        command.args([
+            "-c:v",
+            "libwebp_anim",
+            "-loop",
+            "0",
+            "-quality",
+            webp_quality(options.quality),
+        ]);
+        command.arg(made);
+        return Ok(actions::run_tool(command, "FFmpeg", stop, |_| {})?);
+    }
+    let decoder = GifDecoder::new(BufReader::new(File::open(path)?)).map_err(unreadable)?;
+    let mut encoder = GifEncoder::new_with_speed(BufWriter::new(File::create(made)?), 10);
+    encoder.set_repeat(Repeat::Infinite).map_err(unwritable)?;
+    for frame in decoder.into_frames() {
+        if stop.load(std::sync::atomic::Ordering::SeqCst) {
+            return Err(actions::ToolError::Cancelled.into());
+        }
+        let frame = frame.map_err(unreadable)?;
+        let delay = frame.delay();
+        let picture = Picture {
+            pixels: DynamicImage::ImageRgba8(frame.into_buffer()),
+            icc: None,
+            facts: None,
+        };
+        let pixels = smaller(picture, options).pixels.into_rgba8();
+        encoder
+            .encode_frame(image::Frame::from_parts(pixels, 0, 0, delay))
+            .map_err(unwritable)?;
+    }
+    Ok(())
+}
+
+/// Has Windows' codecs look at the picture at `path`, on a thread that is theirs alone.
+///
+/// # Errors
+///
+/// When there is no codec for it, or it is damaged.
+fn with_windows<T: Send>(
+    path: &Path,
+    look: impl FnOnce(&windows::Graphics::Imaging::BitmapDecoder) -> windows::core::Result<T> + Send,
+) -> Result<T, Error> {
+    use windows::Graphics::Imaging::BitmapDecoder;
     use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
     let bytes = fs::read(path)?;
-    let read = move || -> windows::core::Result<Option<(u32, u32, Vec<u8>)>> {
+    let read = move || -> windows::core::Result<T> {
         glint_win::com::mta();
         let stream = InMemoryRandomAccessStream::new()?;
         let writer = DataWriter::CreateDataWriter(&stream.GetOutputStreamAt(0)?)?;
         writer.WriteBytes(&bytes)?;
         writer.StoreAsync()?.join()?;
         writer.FlushAsync()?.join()?;
-        let decoder = BitmapDecoder::CreateAsync(&stream)?.join()?;
+        look(&BitmapDecoder::CreateAsync(&stream)?.join()?)
+    };
+    let read = std::thread::scope(|scope| scope.spawn(read).join());
+    read.map_err(|_| Error::Unreadable("the codec crashed".into()))?
+        .map_err(|error| Error::Unreadable(error.message()))
+}
+
+/// How many pictures the file at `path` has.
+///
+/// # Errors
+///
+/// As [`with_windows`].
+fn frames(path: &Path) -> Result<u32, Error> {
+    with_windows(path, windows::Graphics::Imaging::BitmapDecoder::FrameCount)
+}
+
+/// The picture number `frame` in the file at `path` by the codecs Windows has. Upright, in sRGB.
+///
+/// # Errors
+///
+/// When Windows has no codec for it, or it is damaged or too large.
+fn by_windows(path: &Path, frame: u32) -> Result<Picture, Error> {
+    use windows::Graphics::Imaging::{
+        BitmapAlphaMode, BitmapPixelFormat, BitmapTransform, ColorManagementMode, ExifOrientationMode,
+    };
+    let read = with_windows(path, |decoder| {
+        let decoder = decoder.GetFrameAsync(frame)?.join()?;
         let (width, height) = (decoder.OrientedPixelWidth()?, decoder.OrientedPixelHeight()?);
         if u64::from(width) * u64::from(height) * 4 > MOST_BYTES {
             return Ok(None);
@@ -194,12 +313,8 @@ fn by_windows(path: &Path) -> Result<Picture, Error> {
             )?
             .join()?;
         Ok(Some((width, height, pixels.DetachPixelData()?.to_vec())))
-    };
-    let read = std::thread::scope(|scope| scope.spawn(read).join());
-    let read = read.map_err(|_| Error::Unreadable("the codec crashed".into()))?;
-    let (width, height, rgba) = read
-        .map_err(|error| Error::Unreadable(error.message()))?
-        .ok_or(Error::TooBig)?;
+    });
+    let (width, height, rgba) = read?.ok_or(Error::TooBig)?;
     let pixels = RgbaImage::from_raw(width, height, rgba).ok_or_else(|| Error::Unreadable("it is cut off".into()))?;
     Ok(Picture {
         pixels: DynamicImage::ImageRgba8(pixels),
@@ -232,6 +347,9 @@ fn drawing(path: &Path, most: Option<u32>) -> Result<Picture, Error> {
         .to_int_size()
         .scale_by(scale)
         .ok_or_else(|| unreadable(&"it has no size"))?;
+    if u64::from(drawn.width()) * u64::from(drawn.height()) * 4 > MOST_BYTES {
+        return Err(Error::TooBig);
+    }
     let mut pixels = tiny_skia::Pixmap::new(drawn.width(), drawn.height()).ok_or(Error::TooBig)?;
     resvg::render(
         &tree,
@@ -295,6 +413,14 @@ fn on_white(pixels: DynamicImage) -> DynamicImage {
         to.0 = [over(red), over(green), over(blue)];
     }
     DynamicImage::ImageRgb8(white)
+}
+
+const fn webp_quality(quality: Quality) -> &'static str {
+    match quality {
+        Quality::Small => "65",
+        Quality::Good => "80",
+        Quality::Best => "95",
+    }
 }
 
 const fn jpeg_quality(quality: Quality) -> u8 {
@@ -438,9 +564,7 @@ fn by_ffmpeg(
     command.args(["-nostdin", "-hide_banner", "-loglevel", "error", "-y"]);
     command.args(["-protocol_whitelist", "file", "-i"]).arg(&between);
     let quality = match (target, options.quality) {
-        (Target::WebP, Quality::Small) => "65",
-        (Target::WebP, Quality::Good) => "80",
-        (Target::WebP, Quality::Best) => "95",
+        (Target::WebP, quality) => webp_quality(quality),
         (_, Quality::Small) => "36",
         (_, Quality::Good) => "26",
         (_, Quality::Best) => "16",

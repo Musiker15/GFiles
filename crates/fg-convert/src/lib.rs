@@ -13,6 +13,7 @@ mod media;
 mod office;
 mod pdf;
 mod pictures;
+mod serve;
 
 use glint_core::actions::{self, Batch, Job, Output, Progress, Report, ToolError};
 use glint_core::{media_tools, tools};
@@ -22,7 +23,7 @@ use glint_model::paths::into_text;
 use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
 /// Why a file wasn't converted, said in the interface's language.
 #[derive(Debug, thiserror::Error)]
@@ -414,6 +415,8 @@ pub fn convert(
     stop: &AtomicBool,
     progress: &(dyn Fn(Progress) + Sync),
 ) -> Result<Report, actions::Error> {
+    // Each run has its own work folders: another one in the same folder may still be at work.
+    static RUNS: AtomicUsize = AtomicUsize::new(0);
     let pages = target == T::Pdf && files.iter().all(|file| family(file) == Some(Family::Picture));
     let slow = files
         .iter()
@@ -423,9 +426,10 @@ pub fn convert(
     } else {
         files.into_iter().map(Job::one).collect()
     };
+    let tag = format!("convert-{}", RUNS.fetch_add(1, Ordering::Relaxed));
     let batch = Batch {
         owner: 0,
-        tag: "convert",
+        tag: &tag,
         // A video takes the whole PC, and Office does one after the other.
         at_once: if slow { 1 } else { 3 },
         stop,
@@ -439,7 +443,12 @@ pub fn convert(
                 media::convert(&job.inputs[0], &made, target, options, stop, part)?;
             }
             Some(Family::Text | Family::Office) => {
-                let pictures = documents::convert(&job.inputs[0], &made, target, work, stop)?;
+                let beside = job.inputs[0].parent().unwrap_or_else(|| Path::new("."));
+                let into = match output {
+                    Output::Folder { name } => beside.join(name),
+                    _ => beside.to_path_buf(),
+                };
+                let pictures = documents::convert(&job.inputs[0], &made, target, work, &into, stop)?;
                 return Ok(std::iter::once(made).chain(pictures).collect());
             }
             None => return Err(Error::NoProgram),

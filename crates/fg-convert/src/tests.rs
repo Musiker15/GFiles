@@ -12,7 +12,7 @@ struct Scratch(PathBuf);
 impl Scratch {
     fn new() -> Self {
         static MADE: AtomicU32 = AtomicU32::new(0);
-        let own = MADE.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let own = MADE.fetch_add(1, Ordering::Relaxed);
         let folder = std::env::temp_dir().join(format!("fg-convert ä {}-{own}", std::process::id()));
         fs::create_dir_all(&folder).expect("a folder");
         Self(folder)
@@ -386,4 +386,301 @@ fn a_page_is_printed_without_a_way_to_the_network() {
     let pdf = fs::read(made(&page, Target::Pdf, Options::default())).expect("it");
     assert!(pdf.starts_with(b"%PDF-"));
     assert_eq!(dir.names(), ["page.html", "page.pdf"]);
+}
+
+#[test]
+fn a_drawing_larger_than_the_memory_is_refused() {
+    let dir = Scratch::new();
+    let drawing = dir.put(
+        "huge.svg",
+        r#"<svg xmlns="http://www.w3.org/2000/svg" width="500000" height="500000"><rect width="9" height="9"/></svg>"#,
+    );
+    let report = run(vec![drawing], Target::Png, Options::default());
+    assert_eq!((report.made.len(), report.failed.len()), (0, 1));
+}
+
+#[test]
+fn a_run_leaves_the_work_of_another_in_the_same_folder_alone() {
+    let dir = Scratch::new();
+    let photos = ["a.png", "b.png"].map(|name| {
+        let path = dir.0.join(name);
+        two_colors(80, 40).save(&path).expect("it is written");
+        path
+    });
+    // The second one runs from its beginning to its end while the first is between its files.
+    let second = std::sync::Once::new();
+    let progress = |_: Progress| {
+        second.call_once(|| {
+            made(&photos[1], Target::Jpeg, Options::default());
+        });
+    };
+    let stop = AtomicBool::new(false);
+    let report = convert(
+        photos.to_vec(),
+        Target::Bmp,
+        Options::default(),
+        &beside(),
+        &stop,
+        &progress,
+    );
+    assert_eq!(report.expect("it runs").made.len(), 2);
+    assert_eq!(dir.names(), ["a.bmp", "a.png", "b.bmp", "b.jpg", "b.png"]);
+}
+
+#[test]
+fn every_page_of_a_scan_gets_into_the_pdf() {
+    use windows::Graphics::Imaging::{BitmapAlphaMode, BitmapEncoder, BitmapPixelFormat};
+    use windows::Storage::Streams::{DataReader, InMemoryRandomAccessStream};
+    let write = || -> windows::core::Result<Vec<u8>> {
+        glint_win::com::mta();
+        let stream = InMemoryRandomAccessStream::new()?;
+        let encoder = BitmapEncoder::CreateAsync(BitmapEncoder::TiffEncoderId()?, &stream)?.join()?;
+        for page in 0..3 {
+            if page > 0 {
+                encoder.GoToNextFrameAsync()?.join()?;
+            }
+            let (format, alpha) = (BitmapPixelFormat::Rgba8, BitmapAlphaMode::Ignore);
+            encoder.SetPixelData(format, alpha, 4, 4, 96., 96., &[80 * page; 64])?;
+        }
+        encoder.FlushAsync()?.join()?;
+        let size = u32::try_from(stream.Size()?).expect("small");
+        let reader = DataReader::CreateDataReader(&stream.GetInputStreamAt(0)?)?;
+        reader.LoadAsync(size)?.join()?;
+        let mut bytes = vec![0; size as usize];
+        reader.ReadBytes(&mut bytes)?;
+        Ok(bytes)
+    };
+    let scan = std::thread::scope(|scope| scope.spawn(write).join());
+    let dir = Scratch::new();
+    let scan = dir.put("scan.tif", scan.expect("no crash").expect("it is written"));
+    let pdf = fs::read(made(&scan, Target::Pdf, Options::default())).expect("the pdf");
+    let count = |needle: &[u8]| pdf.windows(needle.len()).filter(|part| *part == needle).count();
+    assert_eq!(count(b"/Type/Page/"), 3);
+}
+
+/// A GIF whose picture changes once.
+fn moving_gif(dir: &Scratch) -> PathBuf {
+    let path = dir.0.join("moving.gif");
+    let file = fs::File::create(&path).expect("a file");
+    let mut encoder = image::codecs::gif::GifEncoder::new(file);
+    for shade in [0, 250] {
+        let pixels = image::RgbaImage::from_pixel(60, 30, Rgba([shade, 0, 0, 255]));
+        encoder.encode_frame(image::Frame::new(pixels)).expect("a frame");
+    }
+    drop(encoder);
+    path
+}
+
+#[test]
+fn a_picture_that_moves_still_does_when_it_is_smaller() {
+    use image::AnimationDecoder;
+    let dir = Scratch::new();
+    let options = Options {
+        most: Some(20),
+        ..Options::default()
+    };
+    let small = fs::File::open(made(&moving_gif(&dir), Target::Gif, options)).expect("it");
+    let small = image::codecs::gif::GifDecoder::new(io::BufReader::new(small)).expect("a GIF");
+    let frames = small.into_frames().collect_frames().expect("its frames");
+    assert_eq!(frames.len(), 2);
+    assert_eq!(frames[0].buffer().dimensions(), (20, 10));
+}
+
+#[test]
+#[ignore = "needs FFmpeg"]
+fn a_picture_that_moves_does_so_as_a_webp_too() {
+    use_tools();
+    let dir = Scratch::new();
+    let webp = fs::read(made(&moving_gif(&dir), Target::WebP, Options::default())).expect("it");
+    assert!(webp.windows(4).filter(|part| part == b"ANMF").count() >= 2);
+}
+
+/// Runs FFmpeg with `args`, for files to try things with.
+fn ffmpeg(args: &[&str], made: &Path) {
+    let mut command = tools::command("ffmpeg").expect("FFmpeg");
+    command
+        .args(["-hide_banner", "-loglevel", "error", "-y"])
+        .args(args)
+        .arg(made);
+    assert!(command.status().expect("it runs").success());
+}
+
+#[test]
+#[ignore = "needs FFmpeg"]
+fn a_list_of_other_files_is_no_video_whatever_it_is_called() {
+    use_tools();
+    let dir = Scratch::new();
+    clip(&dir, "secret.mp4");
+    let list = dir.put("list.mp4", "ffconcat version 1.0\nfile secret.mp4\n");
+    let manifest = dir.put(
+        "dash.mp4",
+        "<?xml version=\"1.0\"?><MPD xmlns=\"urn:mpeg:dash:schema:mpd:2011\" type=\"static\" \
+         mediaPresentationDuration=\"PT1S\" profiles=\"urn:mpeg:dash:profile:isoff-on-demand:2011\"><Period>\
+         <AdaptationSet mimeType=\"video/mp4\"><Representation id=\"1\" bandwidth=\"1\"><BaseURL>secret.mp4</BaseURL>\
+         </Representation></AdaptationSet></Period></MPD>",
+    );
+    let report = run(vec![list, manifest], Target::Mkv, Options::default());
+    assert_eq!((report.made.len(), report.failed.len()), (0, 2), "{report:?}");
+}
+
+#[test]
+#[ignore = "needs FFmpeg"]
+fn videos_of_any_shape_sound_and_with_subtitles_are_converted() {
+    use_tools();
+    let dir = Scratch::new();
+    let odd = dir.0.join("odd.mkv");
+    ffmpeg(
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "testsrc=s=641x361:d=1:r=10",
+            "-f",
+            "lavfi",
+            "-i",
+            "anullsrc=channel_layout=5.1(side):sample_rate=48000:d=1",
+            "-c:v",
+            "ffv1",
+            "-c:a",
+            "ac3",
+            "-shortest",
+        ],
+        &odd,
+    );
+    for target in [Target::Mp4, Target::Hevc, Target::WebM, Target::Opus, Target::Gif] {
+        made(&odd, target, Options::default());
+    }
+    let small = Options {
+        most: Some(480),
+        ..Options::default()
+    };
+    assert_eq!(
+        media_tools::probe(&made(&odd, Target::Hevc, small))
+            .expect("it is read")
+            .height,
+        360
+    );
+    let words = dir.put("words.srt", "1\n00:00:00,000 --> 00:00:01,000\nHello\n");
+    let said = dir.0.join("said.mp4");
+    let (odd, words) = (into_text(&odd), into_text(&words));
+    ffmpeg(
+        &[
+            "-i", &odd, "-i", &words, "-map", "0", "-map", "1", "-c:a", "aac", "-c:s", "mov_text",
+        ],
+        &said,
+    );
+    made(&said, Target::Mkv, Options::default());
+}
+
+#[test]
+#[ignore = "needs FFmpeg"]
+fn a_song_keeps_its_title() {
+    use_tools();
+    let dir = Scratch::new();
+    let song = dir.0.join("song.ogg");
+    ffmpeg(
+        &[
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=d=1",
+            "-metadata",
+            "title=A tune",
+            "-c:a",
+            "libvorbis",
+        ],
+        &song,
+    );
+    let mp3 = made(&song, Target::Mp3, Options::default());
+    for (from, target) in [(&song, Target::Flac), (&mp3, Target::M4a), (&song, Target::Opus)] {
+        let bytes = fs::read(made(from, target, Options::default())).expect("it");
+        assert!(bytes.windows(6).any(|part| part == b"A tune"), "{target:?}");
+    }
+}
+
+#[test]
+#[ignore = "needs pandoc"]
+fn a_document_takes_in_nothing_but_the_pictures_beside_it() {
+    use_tools();
+    let around = Scratch::new();
+    let secret = around.put("secret.txt", "TOPSECRET");
+    around.put("secret.css", "/* TOPSECRET */");
+    fs::create_dir(around.0.join("own")).expect("a folder");
+    let whole = into_text(&secret).replace('\\', "/");
+    let text = format!(
+        "---\ncss: ../secret.css\nheader-includes: '<style>@import \"../secret.css\";</style>'\ncover-image: ../secret.txt\n---\n\n\
+         ![a]({whole})\n\n![b](../secret.txt)\n\n![c](x.png){{data-src=\"{whole}\"}}\n\n\
+         [d]{{data-src=\"{whole}\" poster=\"../secret.txt\"}}\n\n::: {{data-background-image=\"{whole}\"}}\ne\n:::\n\nThe end.\n"
+    );
+    let document = around.0.join("own").join("evil.md");
+    fs::write(&document, text).expect("it is written");
+    for target in [Target::Html, Target::Docx, Target::Epub, Target::Odt] {
+        let bytes = fs::read(made(&document, target, Options::default())).expect("it");
+        let (bytes, zipped) = (bytes.as_slice(), target != Target::Html);
+        let has = |needle: &[u8]| bytes.windows(needle.len()).any(|part| part == needle);
+        // As it is, in Base64 and in an address. In a ZIP a file is found by its checksum.
+        assert!(!has(b"TOPSECRET") && !has(b"VE9QU0VDUkVU"), "{target:?}");
+        for sum in [0x0747_B3E2_u32, 0x52E6_923F] {
+            assert!(!zipped || !has(&sum.to_le_bytes()), "{target:?}");
+        }
+        assert!(!has(b"rId15.txt") && !has(b".txt"), "{target:?}");
+    }
+}
+
+#[test]
+#[ignore = "needs pandoc"]
+fn everyday_markdown_is_read_as_it_is_meant() {
+    use_tools();
+    let dir = Scratch::new();
+    let text = dir.put(
+        "readme.md",
+        "Needs:\n- one\n- two\n\nSee https://example.org/x for more.\n",
+    );
+    let page = fs::read_to_string(made(&text, Target::Html, Options::default())).expect("it");
+    assert!(
+        page.contains("<li>one</li>") && page.contains("href=\"https://example.org/x\""),
+        "{page}"
+    );
+    assert!(page.contains("<title>readme</title>"), "{page}");
+    let titled = dir.put("named.md", "---\ntitle: Its own name\n---\n\nText.\n");
+    let page = fs::read_to_string(made(&titled, Target::Html, Options::default())).expect("it");
+    assert!(page.contains("<title>Its own name</title>"), "{page}");
+}
+
+#[test]
+#[ignore = "needs Edge"]
+fn a_page_shows_its_pictures_and_no_other_files_and_runs_nothing() {
+    use_tools();
+    let around = Scratch::new();
+    let red = image::RgbImage::from_pixel(300, 300, image::Rgb([200, 0, 0]));
+    fs::create_dir(around.0.join("own")).expect("a folder");
+    let own = around.0.join("own");
+    DynamicImage::ImageRgb8(red.clone())
+        .save(own.join("in.png"))
+        .expect("it is written");
+    DynamicImage::ImageRgb8(red)
+        .save(around.0.join("out.png"))
+        .expect("it is written");
+    let outside = into_text(around.0.join("out.png")).replace('\\', "/");
+    let count = |body: &str| {
+        let page = own.join("page.html");
+        fs::write(&page, format!("<meta charset=utf-8><p>The end.</p>{body}")).expect("it is written");
+        let pdf = fs::read(made(&page, Target::Pdf, Options::default())).expect("it");
+        fs::remove_file(own.join("page.pdf")).expect("it goes");
+        pdf.windows(14).filter(|part| part == b"/Subtype /Imag").count()
+    };
+    assert_eq!(count("<img src=in.png>"), 1);
+    assert_eq!(
+        count(&format!(
+            "<img alt='' src='file:///{outside}'><img alt='' src='../out.png'>"
+        )),
+        0
+    );
+    let script = "document.body.append(Object.assign(new Image(),{src:'in.png'}));while(true){}";
+    assert_eq!(
+        count(&format!(
+            "<script>{script}</script><iframe src='file:///{outside}'></iframe>"
+        )),
+        0
+    );
 }

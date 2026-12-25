@@ -587,7 +587,7 @@ fn every_switch_and_menu_entry_has_a_name_of_its_own() {
         assert!(names.insert(name), "{set:?}");
         assert_ne!(words::value(&set), "");
     }
-    // The import knows every entry of the menus.
+    // The import knows every entry of the menus that Files has.
     let Value::Object(files) = json!({
         "ShowOpenInNewTab": false, "ShowOpenInNewWindow": false, "ShowOpenInNewPane": false, "ShowCopyPath": false,
         "ShowPinToSideBar": false, "ShowCompressionOptions": false, "ShowSendToMenu": false, "ShowOpenTerminal": false,
@@ -600,7 +600,9 @@ fn every_switch_and_menu_entry_has_a_name_of_its_own() {
     for change in fg_import::map(&files, &settings.clone(), &look, crate::commands::TAKES).changes {
         change.apply(&mut settings, &mut look);
     }
-    let all: std::collections::BTreeSet<_> = menu.iter().map(|(key, _)| (*key).to_string()).collect();
+    // Files converts nothing.
+    let files_has = menu.iter().filter(|(key, _)| *key != "convert");
+    let all: std::collections::BTreeSet<_> = files_has.map(|(key, _)| (*key).to_string()).collect();
     assert_eq!(look.choices.menu_left_out, all);
 }
 

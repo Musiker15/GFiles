@@ -4,6 +4,7 @@ use crate::{Error, Options, Quality, Target};
 use glint_core::media_tools::{self, Probe};
 use std::ffi::OsString;
 use std::path::Path;
+use std::process::Command;
 use std::sync::atomic::AtomicBool;
 
 /// Writes the sound or the video at `path` as `target` to `made`.
@@ -28,12 +29,77 @@ pub(crate) fn convert(
         Target::Mp4 if !taken_over(&probe, target, options) => media_tools::h264_encoder()?,
         _ => String::new(),
     };
-    let mut command = media_tools::base()?;
-    // A playlist in disguise can't have FFmpeg fetch anything.
-    command.args(["-protocol_whitelist", "file", "-i"]).arg(path);
+    if target == Target::Gif {
+        return moving_picture(path, made, &probe, options, stop, part);
+    }
+    let mut command = reading(path)?;
     command.args(arguments(&probe, target, options, &h264)).arg(made);
     Ok(media_tools::run(command, probe.duration, stop, part)?)
 }
+
+/// FFmpeg with the file at `path` to read. A playlist in disguise can't have it open anything else.
+///
+/// # Errors
+///
+/// When FFmpeg isn't there.
+fn reading(path: &Path) -> Result<Command, Error> {
+    let mut command = media_tools::base()?;
+    command.args([
+        "-protocol_whitelist",
+        "file",
+        "-format_whitelist",
+        media_tools::READ,
+        "-i",
+    ]);
+    command.arg(path);
+    Ok(command)
+}
+
+/// Writes the video at `path` as a GIF to `made`. Its colors are looked for first and put in a file: in one go FFmpeg
+/// keeps the whole video in memory until it knows them.
+///
+/// # Errors
+///
+/// As [`convert`].
+fn moving_picture(
+    path: &Path,
+    made: &Path,
+    probe: &Probe,
+    options: Options,
+    stop: &AtomicBool,
+    part: &(dyn Fn(f32) + Sync),
+) -> Result<(), Error> {
+    let colors = made.with_extension("colors.png");
+    let size = options
+        .most
+        .map_or_else(String::new, |most| format!(",{}:flags=lanczos", scaled(most)));
+    let done = (|| {
+        let mut first = reading(path)?;
+        first.args([
+            "-map",
+            "0:v:0",
+            "-vf",
+            &format!("fps=12{size},palettegen=stats_mode=diff"),
+        ]);
+        first.args(["-frames:v", "1", "-update", "1"]).arg(&colors);
+        media_tools::run(first, probe.duration, stop, &|far| part(far / 2.))?;
+        let mut second = reading(path)?;
+        second.arg("-i").arg(&colors);
+        second.args([
+            "-filter_complex",
+            &format!("[0:v:0]fps=12{size}[v];[v][1:v]paletteuse"),
+            "-an",
+        ]);
+        second.arg(made);
+        let rest = |far: f32| part(0.5 + far / 2.);
+        Ok(media_tools::run(second, probe.duration, stop, &rest)?)
+    })();
+    let _ = std::fs::remove_file(&colors);
+    done
+}
+
+/// The ways to place speakers that Opus knows. Films have others.
+const FOR_OPUS: &str = "aformat=channel_layouts=7.1|5.1|stereo|mono";
 
 /// Whether the video goes over as it is: it is of the kind already, and nobody asked for a smaller one.
 fn taken_over(probe: &Probe, target: Target, options: Options) -> bool {
@@ -75,31 +141,37 @@ fn arguments(probe: &Probe, target: Target, options: Options, h264: &str) -> Vec
         }
         Target::Opus | Target::Ogg | Target::Wav => add(&["-map", "0:a:0"]),
         Target::Mkv => add(&["-map", "0", "-map", "-0:d", "-c", "copy"]),
-        Target::Gif => add(&["-map", "0:v:0", "-an"]),
         _ => add(&["-map", "0:v:0", "-map", "0:a:0?"]),
     }
-    add(&["-map_metadata", "0"]);
+    // An Ogg file has its title with its sound, and not with the file.
+    let in_ogg = probe.container.split(',').any(|name| name == "ogg");
+    if in_ogg && !matches!(target, Target::Ogg | Target::Opus) {
+        add(&["-map_metadata", "0:s:a:0"]);
+    } else {
+        add(&["-map_metadata", "0"]);
+    }
     match target {
         Target::Mp3 => add(&["-c:a", "libmp3lame", "-q:a", by(quality, "5", "2", "0")]),
         Target::M4a => add(&["-c:a", "aac", "-b:a", by(quality, "128k", "192k", "256k")]),
-        Target::Opus => add(&["-c:a", "libopus", "-b:a", by(quality, "64k", "128k", "192k")]),
+        Target::Opus => {
+            add(&["-c:a", "libopus", "-b:a", by(quality, "64k", "128k", "192k")]);
+            add(&["-af", FOR_OPUS]);
+        }
+        // The subtitles of an MP4 are of a kind that only it has.
+        Target::Mkv if probe.container.split(',').any(|name| name == "mp4") => add(&["-c:s", "srt"]),
         Target::Ogg => add(&["-c:a", "libvorbis", "-q:a", by(quality, "3", "6", "9")]),
         Target::Flac => add(&["-c:a", "flac"]),
         Target::Wav => add(&["-c:a", "pcm_s16le"]),
-        Target::Gif => {
-            let size = scaled(options.most.unwrap_or(480));
-            add(&[
-                "-vf",
-                &format!("fps=12,{size}:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse"),
-            ]);
-        }
         Target::Mp4 | Target::Hevc | Target::WebM => {
             if taken_over(probe, target, options) {
                 add(&["-c:v", "copy"]);
             } else {
                 encoded(&mut add, target, quality, h264);
-                if let Some(most) = options.most {
-                    add(&["-vf", &scaled(most)]);
+                // These encoders take only even sides.
+                let even = "scale=trunc(iw/2)*2:trunc(ih/2)*2";
+                match options.most {
+                    Some(most) => add(&["-vf", &format!("{},{even}", scaled(most))]),
+                    None => add(&["-vf", even]),
                 }
             }
             if target == Target::Hevc {
@@ -115,6 +187,9 @@ fn arguments(probe: &Probe, target: Target, options: Options, h264: &str) -> Vec
                 add(&["-c:a", "copy"]);
             } else {
                 add(&["-c:a", encoder, "-b:a", by(quality, "96k", "160k", "192k")]);
+                if kind == "opus" {
+                    add(&["-af", FOR_OPUS]);
+                }
             }
             if target != Target::WebM {
                 add(&["-movflags", "+faststart"]);

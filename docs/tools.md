@@ -21,7 +21,7 @@ ripgrep and fd are the official Windows x64 releases, unmodified, installed next
 | [jaq](https://github.com/01mf02/jaq) | jq filters over JSON, YAML and TOML in their preview | its GitHub release, v3.1.2 |
 | [7-Zip](https://7-zip.org) | Disk images, installers and packages opened like folders: ISO, IMG, VHD(X), VMDK, DMG, WIM, ext4/APFS images, NSIS installers, DEB, RPM | its release's installer, 26.06, whose 7z payload GFiles unpacks itself (nothing in it runs); a 7-Zip installed in Program Files is used too |
 | [stet](https://github.com/AndyCappDev/stet) | EPS drawings, Illustrator's among them, in previews and thumbnails: a PostScript interpreter written in Rust, in a process of its own that has limits on its time and memory and reads no file but the drawing and the PC's fonts | its GitHub release, 0.13.0 |
-| [pandoc](https://pandoc.org/) | **Convert…** for documents: Word, OpenDocument, HTML, Markdown, RTF, EPUB and text. It runs in its sandbox, so a document can't make it read other files or go online | its GitHub release, 3.15 |
+| [pandoc](https://pandoc.org/) | **Convert…** for documents: Word, OpenDocument, HTML, Markdown, RTF, EPUB and text. It takes in only the pictures in a document or in its folder, and nothing from the web | its GitHub release, 3.15 |
 
 **From a script.** `GFiles.exe tools install <id>…` installs tools the same way as Settings → Advanced (the ids are in [`tools.rs`](../crates/glint-core/src/tools.rs)). One that's on the PC already is left as it is.
 
