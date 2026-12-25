@@ -4,7 +4,7 @@
 
 use crate::Error;
 use glint_core::host::ipc::Channel;
-use glint_core::tools::{Progress, fetch_checked};
+use glint_core::tools::{Progress, fetch};
 use sha2::{Digest, Sha256};
 use std::fs::{self, File, OpenOptions};
 use std::io;
@@ -43,7 +43,7 @@ pub fn is_installed() -> bool {
 ///
 /// When it can't be downloaded, isn't what it should be, or the setup fails or is declined.
 pub async fn install(stop: &AtomicBool, progress: &Channel<Progress>) -> Result<(), Error> {
-    let setup = fetch_checked(URL, SHA256, "winfsp", "WinFsp", stop, progress).await?;
+    let setup = fetch(URL, SHA256, "winfsp", "WinFsp", stop, progress).await?;
     let named = setup.with_extension("msi");
     let moved = fs::rename(&setup, &named);
     let done = glint_core::host::async_runtime::spawn_blocking(move || {
@@ -67,7 +67,12 @@ fn run(path: &Path) -> Result<(), Error> {
     let mut held: File = OpenOptions::new().read(true).share_mode(FILE_SHARE_READ).open(path)?;
     let mut hasher = Sha256::new();
     io::copy(&mut held, &mut hasher)?;
-    let digest: String = hasher.finalize().iter().map(|byte| format!("{byte:02x}")).collect::<Vec<_>>().concat();
+    let digest: String = hasher
+        .finalize()
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<Vec<_>>()
+        .concat();
     if digest != SHA256 {
         return Err(Error::Tool(glint_core::tools::Error::WrongChecksum("WinFsp")));
     }

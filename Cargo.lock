@@ -2251,6 +2251,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-remote"
+version = "0.27.0"
+dependencies = [
+ "glint-core",
+ "glint-model",
+ "glint-win",
+ "serde",
+ "serde_json",
+ "sha2 0.10.9",
+ "thiserror 2.0.21",
+ "windows 0.101.0",
+ "windows-registry 0.101.0",
+]
+
+[[package]]
 name = "fg-shell"
 version = "0.1.1"
 dependencies = [

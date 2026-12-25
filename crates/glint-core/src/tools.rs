@@ -13,7 +13,7 @@ mod unpack;
 mod winget;
 
 pub use command_line::cli;
-pub use download::install_tls_provider;
+pub use download::{fetch, install_tls_provider};
 pub use installs::{Installs, Progress, Stage, tool_cancel_install, tool_install, tool_remove};
 pub use replace::sweep;
 pub use status::{ToolStatus, tools_status, version_of};
@@ -366,7 +366,9 @@ pub static TOOLS: &[Tool] = &[
             "rclone-v1.76.1-windows-amd64/rclone.exe",
         ),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
-        used_for: english!("Servers and clouds opened like a drive: SFTP, FTP, WebDAV, Google Drive, OneDrive and Dropbox"),
+        used_for: english!(
+            "Servers and clouds opened like a drive: SFTP, FTP, WebDAV, Google Drive, OneDrive and Dropbox"
+        ),
     },
 ];
 

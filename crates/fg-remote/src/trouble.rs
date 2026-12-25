@@ -63,13 +63,21 @@ pub(crate) fn from_rclone(said: &str) -> Error {
     let small = said.to_lowercase();
     let has = |all: &[&str]| all.iter().any(|one| small.contains(one));
     if has(&["host key mismatch", "knownhosts:"]) {
-        let offered = said.split("fingerprint ").nth(1).and_then(|rest| rest.split([';', ' ']).next());
+        let offered = said
+            .split("fingerprint ")
+            .nth(1)
+            .and_then(|rest| rest.split([';', ' ']).next());
         return Error::AnotherServerKey(offered.unwrap_or_default().to_string());
     }
     if has(&["cannot find winfsp", "winfsp not found"]) {
         return Error::NoWinFsp;
     }
-    if has(&["invalid_grant", "empty token found", "couldn't fetch token", "token has been expired or revoked"]) {
+    if has(&[
+        "invalid_grant",
+        "empty token found",
+        "couldn't fetch token",
+        "token has been expired or revoked",
+    ]) {
         return Error::SignInAgain;
     }
     if has(&[
@@ -92,7 +100,14 @@ pub(crate) fn from_rclone(said: &str) -> Error {
     if has(&["x509:", "certificate"]) {
         return Error::Certificate(said.rsplit("x509: ").next().unwrap_or(said).to_string());
     }
-    if has(&["actively refused", "connection refused", "i/o timeout", "did not properly respond", "unreachable", "deadline exceeded"]) {
+    if has(&[
+        "actively refused",
+        "connection refused",
+        "i/o timeout",
+        "did not properly respond",
+        "unreachable",
+        "deadline exceeded",
+    ]) {
         return Error::NoAnswer;
     }
     if has(&["directory not found", "404 not found"]) {
@@ -112,13 +127,22 @@ mod tests {
         assert!(matches!(of(refused), Error::SignIn));
         let other = "NewFs: couldn't connect SSH: ssh: handshake failed: sftp: host key mismatch for nas:22: server offered ssh-ed25519 key with fingerprint SHA256:CY1J; pinned fingerprints for this algorithm: SHA256:1PFP -- if";
         assert!(matches!(of(other), Error::AnotherServerKey(key) if key == "SHA256:CY1J"));
-        let nowhere = "NewFs: failed to make FTP connection to \"x.invalid:21\": dial tcp: lookup x.invalid: no such host";
+        let nowhere =
+            "NewFs: failed to make FTP connection to \"x.invalid:21\": dial tcp: lookup x.invalid: no such host";
         assert!(matches!(of(nowhere), Error::NoServer));
         let closed = "dial tcp 127.0.0.1:1: connectex: No connection could be made because the target machine actively refused it.";
         assert!(matches!(of(closed), Error::NoAnswer));
-        assert!(matches!(of("mount failed: cgofuse: cannot find winfsp"), Error::NoWinFsp));
-        assert!(matches!(of("oauth2: \"invalid_grant\" \"AADSTS70000\""), Error::SignInAgain));
-        assert!(matches!(of("tls: failed to verify certificate: x509: certificate signed by unknown authority"), Error::Certificate(why) if why == "certificate signed by unknown authority"));
+        assert!(matches!(
+            of("mount failed: cgofuse: cannot find winfsp"),
+            Error::NoWinFsp
+        ));
+        assert!(matches!(
+            of("oauth2: \"invalid_grant\" \"AADSTS70000\""),
+            Error::SignInAgain
+        ));
+        assert!(
+            matches!(of("tls: failed to verify certificate: x509: certificate signed by unknown authority"), Error::Certificate(why) if why == "certificate signed by unknown authority")
+        );
         assert!(matches!(of(" else "), Error::Rclone(said) if said == "else"));
     }
 }

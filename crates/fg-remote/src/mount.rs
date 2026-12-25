@@ -189,7 +189,10 @@ fn where_to(connection: &Connection) -> Result<(String, PathBuf), Error> {
     let letter = match connection.place {
         Place::Drive(letter) if letter.is_ascii_alphabetic() && !taken.contains(letter) => letter.to_ascii_uppercase(),
         Place::Drive(_) => return Err(Error::DriveTaken),
-        Place::AnyDrive => ('D'..='Z').rev().find(|letter| !taken.contains(*letter)).ok_or(Error::DriveTaken)?,
+        Place::AnyDrive => ('D'..='Z')
+            .rev()
+            .find(|letter| !taken.contains(*letter))
+            .ok_or(Error::DriveTaken)?,
         Place::Folder => {
             let place = folder_place(&connection.name)?;
             let text = glint_model::paths::into_text(place.clone());
@@ -210,7 +213,7 @@ fn where_to(connection: &Connection) -> Result<(String, PathBuf), Error> {
 ///
 /// When Windows doesn't say where that is, or the folder around it can't be made.
 fn folder_place(name: &str) -> Result<PathBuf, Error> {
-    let own = std::env::var_os("USERPROFILE").ok_or(io::ErrorKind::NotFound)?;
+    let own = std::env::var_os("USERPROFILE").ok_or_else(|| io::Error::from(io::ErrorKind::NotFound))?;
     let around = PathBuf::from(own).join("GFiles");
     fs::create_dir_all(&around)?;
     Ok(around.join(folder_name(name)))
@@ -268,7 +271,10 @@ impl Connected {
     /// How many files are still on their way to the server. None when rclone doesn't say.
     #[must_use]
     pub fn on_the_way(&self) -> Option<u64> {
-        let stats = self.daemon.call("vfs/stats", &json!({}), Duration::from_secs(3), &AtomicBool::new(false)).ok()?;
+        let stats = self
+            .daemon
+            .call("vfs/stats", &json!({}), Duration::from_secs(3), &AtomicBool::new(false))
+            .ok()?;
         let cache = stats.get("diskCache")?;
         let of = |name| cache.get(name).and_then(Value::as_u64).unwrap_or(0);
         Some(of("uploadsInProgress") + of("uploadsQueued"))
@@ -281,7 +287,12 @@ impl Connected {
     /// When a program still has a file open in it: then it stays.
     pub fn disconnect(self) -> Result<(), (Self, Error)> {
         let input = json!({"mountPoint": self.mounted_at});
-        match self.daemon.call("mount/unmount", &input, Duration::from_secs(20), &AtomicBool::new(false)) {
+        match self.daemon.call(
+            "mount/unmount",
+            &input,
+            Duration::from_secs(20),
+            &AtomicBool::new(false),
+        ) {
             Ok(_) => {
                 self.daemon.quit();
                 Ok(())
@@ -299,7 +310,10 @@ mod tests {
     fn a_servers_key_is_shown_as_ssh_shows_it() {
         let keys = "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBOFdvf14hNcUHgyKN9Xox2ip3pphazLml3EAGbpZnXt8VCPngJCXtcZLkVCZL23r0gRNGglw31YyWSkkN/iVssk=,x y";
         let shown = fingerprint(keys).expect("one");
-        assert!(shown.starts_with("ecdsa-sha2-nistp256 SHA256:") && !shown.ends_with('='), "{shown}");
+        assert!(
+            shown.starts_with("ecdsa-sha2-nistp256 SHA256:") && !shown.ends_with('='),
+            "{shown}"
+        );
         assert_eq!(fingerprint(""), None);
     }
 }

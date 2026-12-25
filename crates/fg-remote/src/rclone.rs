@@ -55,7 +55,11 @@ pub(crate) fn random(length: usize) -> Result<String, Error> {
     unsafe { BCryptGenRandom(None, &mut bytes, BCRYPT_USE_SYSTEM_PREFERRED_RNG) }
         .ok()
         .map_err(|error| Error::Io(error.into()))?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect::<Vec<_>>().concat())
+    Ok(bytes
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<Vec<_>>()
+        .concat())
 }
 
 /// rclone, without what the person's own settings of it would change here.
@@ -66,7 +70,11 @@ pub(crate) fn random(length: usize) -> Result<String, Error> {
 fn command(settings: &Path) -> Result<Command, Error> {
     let mut command = tools::command("rclone").map_err(|_| Error::NoRclone)?;
     for (name, _) in std::env::vars_os() {
-        if name.as_encoded_bytes().get(..7).is_some_and(|start| start.eq_ignore_ascii_case(b"RCLONE_")) {
+        if name
+            .as_encoded_bytes()
+            .get(..7)
+            .is_some_and(|start| start.eq_ignore_ascii_case(b"RCLONE_"))
+        {
             command.env_remove(name);
         }
     }
@@ -92,7 +100,11 @@ fn make_settings(folder: &Path, key: &str) -> Result<(), Error> {
     let mut command = command(&settings)?;
     command.args(["config", "encryption", "set"]).arg(says).env(KEY, key);
     let out = command.output()?;
-    if out.status.success() && fs::read(&settings)?.windows(18).any(|part| part == b"RCLONE_ENCRYPT_V0:") {
+    if out.status.success()
+        && fs::read(&settings)?
+            .windows(18)
+            .any(|part| part == b"RCLONE_ENCRYPT_V0:")
+    {
         return Ok(());
     }
     fs::remove_file(&settings)?;
@@ -113,17 +125,28 @@ impl Daemon {
         let password = random(24)?;
         let mut command = command(&settings)?;
         command.args(["rcd", "--rc-addr=127.0.0.1:0", "--use-json-log", "--log-level=NOTICE"]);
-        command.arg(format!("--rc-user={USER}")).env("RCLONE_RC_PASS", &password);
-        command.env("RCLONE_CONFIG_PASS", key).env("RCLONE_CACHE_DIR", folder.join("cache"));
+        command
+            .arg(format!("--rc-user={USER}"))
+            .env("RCLONE_RC_PASS", &password);
+        command
+            .env("RCLONE_CONFIG_PASS", key)
+            .env("RCLONE_CACHE_DIR", folder.join("cache"));
         command.stdout(Stdio::null()).stderr(Stdio::piped());
         let mut child = proc::spawn_tool(&mut command)?;
         let said = Arc::new(Mutex::new(VecDeque::new()));
         let (found, port) = mpsc::channel();
         if let Some(lines) = child.stderr.take() {
             let said = Arc::clone(&said);
-            std::thread::Builder::new().name("rclone".into()).spawn(move || listen(lines, &found, &said))?;
+            std::thread::Builder::new()
+                .name("rclone".into())
+                .spawn(move || listen(lines, &found, &said))?;
         }
-        let mut daemon = Self { child, port: 0, password, said };
+        let mut daemon = Self {
+            child,
+            port: 0,
+            password,
+            said,
+        };
         match port.recv_timeout(STARTS_IN) {
             Ok(port) => daemon.port = port,
             // The channel closes when rclone does, so what it said is known.
@@ -207,8 +230,16 @@ impl Daemon {
         let mut said = self.call(first, &input, most, stop)?;
         // One question after the other; none of the services has as many.
         for _ in 0..24 {
-            let state = said.get("State").and_then(Value::as_str).unwrap_or_default().to_string();
-            if let Some(error) = said.get("Error").and_then(Value::as_str).filter(|error| !error.is_empty()) {
+            let state = said
+                .get("State")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string();
+            if let Some(error) = said
+                .get("Error")
+                .and_then(Value::as_str)
+                .filter(|error| !error.is_empty())
+            {
                 return Err(crate::trouble::from_rclone(error));
             }
             if state.is_empty() {
@@ -248,7 +279,12 @@ fn own_answer(said: &Value) -> String {
     if !own.is_empty() || option.get("Exclusive").and_then(Value::as_bool) != Some(true) {
         return own;
     }
-    text(option.get("Examples").and_then(|all| all.get(0)).and_then(|first| first.get("Value")))
+    text(
+        option
+            .get("Examples")
+            .and_then(|all| all.get(0))
+            .and_then(|first| first.get("Value")),
+    )
 }
 
 /// Reads what rclone says: first the port it answers on, then its complaints, of which the last ones are kept.
@@ -282,7 +318,10 @@ fn port_in(line: &str) -> Option<u16> {
 /// What rclone says went wrong, or when it isn't an answer.
 fn answer(all: &[u8]) -> Result<Value, Error> {
     let strange = || Error::Rclone("a strange answer".into());
-    let split = all.windows(4).position(|part| part == b"\r\n\r\n").ok_or_else(strange)?;
+    let split = all
+        .windows(4)
+        .position(|part| part == b"\r\n\r\n")
+        .ok_or_else(strange)?;
     let (head, body) = (&all[..split], &all[split + 4..]);
     let status = head.split(|byte| *byte == b' ').nth(1).ok_or_else(strange)?;
     let body: Value = serde_json::from_slice(body).map_err(|_| strange())?;
@@ -335,7 +374,13 @@ mod tests {
 
     #[test]
     fn base64_goes_there_and_back() {
-        for (plain, coded) in [("", ""), ("f", "Zg=="), ("fo", "Zm8="), ("foo", "Zm9v"), ("foobar?", "Zm9vYmFyPw==")] {
+        for (plain, coded) in [
+            ("", ""),
+            ("f", "Zg=="),
+            ("fo", "Zm8="),
+            ("foo", "Zm9v"),
+            ("foobar?", "Zm9vYmFyPw=="),
+        ] {
             assert_eq!(base64(plain.as_bytes()), coded);
             assert_eq!(from_base64(coded).as_deref(), Some(plain.as_bytes()));
         }
@@ -354,7 +399,10 @@ mod tests {
     #[test]
     fn rclones_own_answer_is_its_default_or_the_first_of_a_list() {
         let asked = |option: Value| json!({"State": "x", "Option": option});
-        assert_eq!(own_answer(&asked(json!({"DefaultStr": "true", "Exclusive": true}))), "true");
+        assert_eq!(
+            own_answer(&asked(json!({"DefaultStr": "true", "Exclusive": true}))),
+            "true"
+        );
         let drives = json!({"DefaultStr": "", "Exclusive": true, "Examples": [{"Value": "b!1"}, {"Value": "b!2"}]});
         assert_eq!(own_answer(&asked(drives)), "b!1");
         assert_eq!(own_answer(&asked(json!({"DefaultStr": "", "Exclusive": false}))), "");
@@ -362,7 +410,10 @@ mod tests {
 
     #[test]
     fn the_port_is_read_from_its_own_line_alone() {
-        assert_eq!(port_in("Serving remote control on http://127.0.0.1:54134/"), Some(54134));
+        assert_eq!(
+            port_in("Serving remote control on http://127.0.0.1:54134/"),
+            Some(54134)
+        );
         assert_eq!(port_in("could be Serving remote control on http://127.0.0.1:1/"), None);
     }
 }

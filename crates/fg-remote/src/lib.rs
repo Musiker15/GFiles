@@ -43,7 +43,9 @@ pub fn load(folder: &Path) -> io::Result<Vec<Connection>> {
         Err(error) => return Err(error),
     };
     let all: Vec<serde_json::Value> = serde_json::from_slice(&text)?;
-    let read = all.into_iter().filter_map(|one| serde_json::from_value::<Connection>(one).ok());
+    let read = all
+        .into_iter()
+        .filter_map(|one| serde_json::from_value::<Connection>(one).ok());
     Ok(read.filter(|one| is_id(&one.id)).collect())
 }
 
@@ -59,7 +61,11 @@ pub fn save(folder: &Path, all: &[Connection]) -> io::Result<()> {
 
 /// Whether `id` can name a folder in ours: what [`new_id`] makes.
 fn is_id(id: &str) -> bool {
-    !id.is_empty() && id.len() < 48 && id.bytes().all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
+    !id.is_empty()
+        && id.len() < 48
+        && id
+            .bytes()
+            .all(|byte| byte.is_ascii_lowercase() || byte.is_ascii_digit() || byte == b'-')
 }
 
 /// The name of a connection's key in Credential Manager.
@@ -81,12 +87,18 @@ pub fn unsent(folder: &Path, id: &str) -> usize {
             })
             .sum()
     }
-    if is_id(id) { count(&folder.join(id).join(r"cache\vfsMeta"), 64) } else { 0 }
+    if is_id(id) {
+        count(&folder.join(id).join(r"cache\vfsMeta"), 64)
+    } else {
+        0
+    }
 }
 
 /// Whether rclone's note about a file in its cache says that the file is newer there.
 fn is_dirty(note: &Path) -> bool {
-    let note = fs::read(note).ok().and_then(|text| serde_json::from_slice::<serde_json::Value>(&text).ok());
+    let note = fs::read(note)
+        .ok()
+        .and_then(|text| serde_json::from_slice::<serde_json::Value>(&text).ok());
     note.is_some_and(|note| note.get("Dirty").and_then(serde_json::Value::as_bool) == Some(true))
 }
 

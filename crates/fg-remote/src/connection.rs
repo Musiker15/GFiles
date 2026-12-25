@@ -198,7 +198,11 @@ impl Service {
         let mut password = "pass";
         match self {
             Self::Sftp { host, port, user, by } => {
-                all.extend([("host", host.trim().into()), ("port", port.to_string()), ("user", user.trim().into())]);
+                all.extend([
+                    ("host", host.trim().into()),
+                    ("port", port.to_string()),
+                    ("user", user.trim().into()),
+                ]);
                 let (file, agent) = match by {
                     SshSignIn::Password => ("", false),
                     SshSignIn::KeyFile(file) => (file.trim(), false),
@@ -213,7 +217,11 @@ impl Service {
                 all.push(("disable_hashcheck", "true".into()));
             }
             Self::Ftp { host, port, user, tls } => {
-                all.extend([("host", host.trim().into()), ("port", port.to_string()), ("user", user.trim().into())]);
+                all.extend([
+                    ("host", host.trim().into()),
+                    ("port", port.to_string()),
+                    ("user", user.trim().into()),
+                ]);
                 all.push(("explicit_tls", (*tls == FtpTls::Explicit).to_string()));
                 all.push(("tls", (*tls == FtpTls::Implicit).to_string()));
             }
@@ -234,7 +242,9 @@ impl Service {
         if !secrets.password.is_empty() && !self.in_browser() {
             all.push((password, secrets.password.clone()));
         }
-        all.into_iter().map(|(name, value)| (name.to_string(), value.into())).collect()
+        all.into_iter()
+            .map(|(name, value)| (name.to_string(), value.into()))
+            .collect()
     }
 }
 
@@ -252,7 +262,11 @@ impl Vendor {
 /// enough. One without a scheme gets the encrypted one.
 fn web_address(typed: &str, vendor: Vendor, user: &str) -> String {
     let typed = typed.trim().trim_end_matches('/');
-    let whole = if typed.contains("://") { typed.to_string() } else { format!("https://{typed}") };
+    let whole = if typed.contains("://") {
+        typed.to_string()
+    } else {
+        format!("https://{typed}")
+    };
     if vendor == Vendor::Other || whole.contains("/remote.php/") {
         return whole;
     }
@@ -305,17 +319,35 @@ pub fn new_id<'a>(name: &str, taken: impl IntoIterator<Item = &'a str>) -> Strin
 pub fn folder_name(name: &str) -> String {
     let clean: String = name
         .chars()
-        .map(|letter| if letter.is_control() || "\\/:*?\"<>|,;".contains(letter) { ' ' } else { letter })
+        .map(|letter| {
+            if letter.is_control() || "\\/:*?\"<>|,;".contains(letter) {
+                ' '
+            } else {
+                letter
+            }
+        })
         .collect();
     let clean = clean.split_whitespace().collect::<Vec<_>>().join(" ");
     let clean = clean.trim_matches(['.', ' ']);
-    let first = clean.split('.').next().unwrap_or_default().trim_end().to_ascii_uppercase();
+    let first = clean
+        .split('.')
+        .next()
+        .unwrap_or_default()
+        .trim_end()
+        .to_ascii_uppercase();
     let device = matches!(first.as_str(), "CON" | "PRN" | "AUX" | "NUL")
-        || (first.len() == 4 && (first.starts_with("COM") || first.starts_with("LPT")) && first.as_bytes()[3].is_ascii_digit());
+        || (first.len() == 4
+            && (first.starts_with("COM") || first.starts_with("LPT"))
+            && first.as_bytes()[3].is_ascii_digit());
     match clean {
         "" => "Connection".into(),
         clean if device => format!("{clean} -"),
-        clean => clean.chars().take(64).collect::<String>().trim_end_matches(['.', ' ']).to_string(),
+        clean => clean
+            .chars()
+            .take(64)
+            .collect::<String>()
+            .trim_end_matches(['.', ' '])
+            .to_string(),
     }
 }
 
@@ -344,27 +376,59 @@ mod tests {
         };
         let text = serde_json::to_string(&connection).expect("text");
         assert_eq!(serde_json::from_str::<Connection>(&text).expect("read"), connection);
-        assert_eq!(format!("{:?}", Secrets { password: "x1y2".into(), client: String::new() }), "Secrets");
+        assert_eq!(
+            format!(
+                "{:?}",
+                Secrets {
+                    password: "x1y2".into(),
+                    client: String::new()
+                }
+            ),
+            "Secrets"
+        );
     }
 
     #[test]
     fn a_password_goes_where_it_belongs_and_an_empty_one_leaves_the_kept_one_alone() {
-        let secret = Secrets { password: "pw".into(), client: String::new() };
-        let ssh = |by| Service::Sftp { host: " h ".into(), port: 2222, user: "u".into(), by };
+        let secret = Secrets {
+            password: "pw".into(),
+            client: String::new(),
+        };
+        let ssh = |by| Service::Sftp {
+            host: " h ".into(),
+            port: 2222,
+            user: "u".into(),
+            by,
+        };
         let with = ssh(SshSignIn::Password).parameters(&secret);
-        assert_eq!((value(&with, "pass"), value(&with, "host"), value(&with, "port")), (Some("pw"), Some("h"), Some("2222")));
+        assert_eq!(
+            (value(&with, "pass"), value(&with, "host"), value(&with, "port")),
+            (Some("pw"), Some("h"), Some("2222"))
+        );
         let with = ssh(SshSignIn::KeyFile("k".into())).parameters(&secret);
-        assert_eq!((value(&with, "pass"), value(&with, "key_file_pass")), (None, Some("pw")));
+        assert_eq!(
+            (value(&with, "pass"), value(&with, "key_file_pass")),
+            (None, Some("pw"))
+        );
         let with = ssh(SshSignIn::Agent).parameters(&Secrets::default());
-        assert_eq!((value(&with, "pass"), value(&with, "key_use_agent")), (None, Some("true")));
+        assert_eq!(
+            (value(&with, "pass"), value(&with, "key_use_agent")),
+            (None, Some("true"))
+        );
         assert_eq!(value(&Service::OneDrive.parameters(&secret), "pass"), None);
     }
 
     #[test]
     fn a_nextcloud_is_found_by_the_address_of_its_page() {
         let at = |typed| web_address(typed, Vendor::Nextcloud, "jo ä");
-        assert_eq!(at("cloud.example.com/"), "https://cloud.example.com/remote.php/dav/files/jo%20%C3%A4/");
-        assert_eq!(at("https://example.com/nc/index.php"), "https://example.com/nc/remote.php/dav/files/jo%20%C3%A4/");
+        assert_eq!(
+            at("cloud.example.com/"),
+            "https://cloud.example.com/remote.php/dav/files/jo%20%C3%A4/"
+        );
+        assert_eq!(
+            at("https://example.com/nc/index.php"),
+            "https://example.com/nc/remote.php/dav/files/jo%20%C3%A4/"
+        );
         let whole = "https://example.com/remote.php/dav/files/jo";
         assert_eq!(at(whole), whole);
         assert_eq!(web_address("http://nas:5005/x", Vendor::Other, ""), "http://nas:5005/x");
