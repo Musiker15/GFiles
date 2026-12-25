@@ -1,8 +1,8 @@
 //! Files made into another kind on this PC: pictures, sound, videos and documents. Nothing is sent anywhere, and what
 //! runs for it gets no way to the network.
 //!
-//! Pictures are read and written here ([`pictures`]), sound and videos by FFmpeg ([`media`]), documents by pandoc, and
-//! PDFs of them by Office, LibreOffice or Edge ([`documents`]). Each file is made in a hidden folder and moved to its
+//! Pictures are read and written here (`pictures`), sound and videos by FFmpeg (`media`), documents by pandoc, and
+//! PDFs of them by Office, LibreOffice or Edge (`documents`). Each file is made in a hidden folder and moved to its
 //! place once it is whole (`glint_core::actions`), and nothing that is there already is written over.
 
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
