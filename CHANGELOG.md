@@ -4,6 +4,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 
 ## Next version
 
+- Key files of PuTTY's and WinSCP's (`.ppk`) open too when their password has letters like `£` or `ä`, and so do those whose
+  key ends with zeros that an older program left out.
 - With a key file, GFiles says whether its password is wrong or whether it can't read the key at all.
 
 ## 0.2.1

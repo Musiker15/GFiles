@@ -269,6 +269,9 @@ pub(crate) const PUTTYS: [(&str, &str); 4] = [
     (include_str!("tests/rsa-password-v2.ppk"), "123"),
 ];
 
+/// One made for these tests, with its password in the encoding that Windows had before UTF-8. `WinSCP` still writes it.
+pub(crate) const OLD_PASSWORD: (&str, &str) = (include_str!("tests/ed25519-old-password.ppk"), "£ and ä");
+
 #[test]
 #[ignore = "needs rclone"]
 fn a_key_file_of_puttys_signs_in_and_its_password_is_asked_once() {
