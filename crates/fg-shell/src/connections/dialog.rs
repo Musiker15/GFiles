@@ -123,6 +123,7 @@ pub(super) const fn helps(error: &Error) -> bool {
             | Error::NoWinFsp
             | Error::SignIn
             | Error::KeyFile
+            | Error::KeyPassword
             | Error::TooManyTries
             | Error::NotInAgent
             | Error::NoPublicKey
