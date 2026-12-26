@@ -18,6 +18,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Extensions** add commands to the menus and show more kinds of files in the preview. Install one from a folder, a zip or
   the address of its GitHub repository. GFiles shows what it may do first and holds it to that. How to write one is in
   the [guide](docs/extensions.md).
+- **7z archives with a password** are as hard to break into as those of 7-Zip. Until now a password in one could be tried
+  out about 2,000 times faster. If you made one with GFiles 0.1 that has to stay secret, make it again.
 - Every dialog, the palette and the properties window open in the middle of the window.
 - The small notices about updates and about taking over tags from Files close by themselves after a few seconds.
 
