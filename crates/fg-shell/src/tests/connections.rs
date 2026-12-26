@@ -102,6 +102,34 @@ fn it_connects_once_everything_is_there_and_nothing_is_left_out(cx: &mut TestApp
 }
 
 #[gpui_kit::test]
+fn one_key_of_the_agent_can_be_chosen_and_comes_back_when_edited(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let own = Own::new("agent");
+    let mut visual = open(cx, &disk(), "C:\\x");
+    visual.update(|_, cx| connections::begin(own.0.clone(), these(&["nas"]), cx));
+    let by = |visual: &mut VisualTestContext, dialog: &Entity<Dialog>| {
+        let service = visual.update(|_, cx| dialog.read(cx).service(cx));
+        let Service::Sftp { by, .. } = service else {
+            panic!("an SFTP server")
+        };
+        by
+    };
+    let chosen = SshSignIn::AgentKey(r"C:\keys\nas.pub".into());
+    let edited = dialog(&mut visual, &[], Some(nas("nas")), Some(Error::TooManyTries));
+    assert!(testing::has_id(&mut visual, "fg-connect-failed"));
+    assert_eq!(by(&mut visual, &edited), SshSignIn::Agent);
+    fill(&mut visual, &edited, Field::AgentKey, r" C:\keys\nas.pub ");
+    assert_eq!(by(&mut visual, &edited), chosen);
+    visual.update(WindowExt::close_dialog);
+    let mut saved = nas("nas");
+    if let Service::Sftp { by, .. } = &mut saved.service {
+        *by = chosen.clone();
+    }
+    let again = dialog(&mut visual, &[], Some(saved), None);
+    assert_eq!(by(&mut visual, &again), chosen);
+}
+
+#[gpui_kit::test]
 fn a_changed_server_key_is_accepted_by_a_button_of_its_own(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let own = Own::new("key");

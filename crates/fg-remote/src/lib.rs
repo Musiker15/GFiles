@@ -10,6 +10,7 @@
 
 mod connection;
 mod mount;
+mod ppk;
 mod rclone;
 mod trouble;
 pub mod winfsp;

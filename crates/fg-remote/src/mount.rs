@@ -160,9 +160,11 @@ fn let_in(
     let mut settings = Map::new();
     if let Some(secrets) = &with.secrets {
         settings = service.parameters(secrets);
+        let kept = daemon.settings(stop)?;
+        crate::ppk::take_in(&mut settings, &secrets.password, &kept)?;
         // Another server has another key.
         let host = |all: &Value| all.get("host").and_then(Value::as_str).map(str::to_string);
-        let before = host(&daemon.settings(stop)?);
+        let before = host(&kept);
         if before.is_some() && before != host(&Value::Object(settings.clone())) {
             settings.insert("host_keys".into(), "".into());
         }

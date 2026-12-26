@@ -592,6 +592,14 @@ pub(crate) fn words(error: &Error) -> SharedString {
         Error::NoRclone => t!("rclone isn't installed."),
         Error::NoWinFsp => t!("WinFsp isn't installed."),
         Error::SignIn => t!("The server doesn't accept the user name, the password or the key."),
+        Error::KeyFile => t!(
+            "This key file doesn't open. Check that it is the file with the private key and that its password is right."
+        ),
+        Error::TooManyTries => t!(
+            "The server stopped the sign-in after too many tries. If the SSH agent has many keys, choose the one for this server."
+        ),
+        Error::NotInAgent => t!("The SSH agent doesn't have this key."),
+        Error::NoPublicKey => t!("This file isn't there or has no public key in it. Its name usually ends in .pub."),
         Error::SignInAgain => t!("The sign-in in the browser has run out. Sign in again."),
         Error::KeyIsGone => {
             t!(

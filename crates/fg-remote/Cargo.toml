@@ -17,6 +17,16 @@ glint-win = { path = "../glint-win" }
 serde.workspace = true
 serde_json.workspace = true
 sha2 = "0.11"
+# PuTTY's key files, which rclone doesn't read.
+ssh-key = { version = "0.7.1", default-features = false, features = [
+    "std",
+    "ppk",
+    "ed25519",
+    "p256",
+    "p384",
+    "p521",
+    "rsa",
+] }
 thiserror.workspace = true
 windows = { workspace = true, features = [
     "Win32_Foundation",

@@ -12,13 +12,13 @@ The first connection installs two programs from the dialog: [rclone](https://rcl
 
 | | Sign in with |
 | :--- | :--- |
-| SFTP | a password, a key file, or a key of the SSH agent |
+| SFTP | a password, a key file (OpenSSH's, or a `.ppk` of PuTTY's), or a key of the SSH agent. If the agent has many keys, choose the file with the public key, because a server stops after a few wrong ones |
 | FTP | a password, with TLS unless you switch it off |
 | WebDAV | a password. For Nextcloud and ownCloud the address of the page is enough. An app password works too, and with two-factor sign-in it has to be one |
 | OneDrive, Dropbox | your browser |
 | Google Drive | your browser, and a [client ID of your own](#google-drive) |
 
-**What is saved.** The name, the address and the user name are in `connections\connections.json` in GFiles' data folder. The password, or the token of a cloud, is in a file of the connection's own there, encrypted with a random key that Windows' Credential Manager keeps. Removing the connection deletes all of it.
+**What is saved.** The name, the address and the user name are in `connections\connections.json` in GFiles' data folder. The password, or the token of a cloud, is in a file of the connection's own there, encrypted with a random key that Windows' Credential Manager keeps. rclone can't read a `.ppk`, so GFiles puts the key from it in there too. If you change the file, choose it again. Removing the connection deletes all of it.
 
 **The server's key.** GFiles keeps the key an SFTP server shows at the first connection. If it is another one later, GFiles doesn't connect and shows the new key's fingerprint. Accept it only if you know why it changed.
 

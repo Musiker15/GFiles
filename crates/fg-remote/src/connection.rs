@@ -82,8 +82,10 @@ pub enum SshSignIn {
     Password,
     /// With the key in this file.
     KeyFile(String),
-    /// With a key that the SSH agent of this PC has.
+    /// With a key that the SSH agent of this PC has: each of them is tried.
     Agent,
+    /// With this one of the agent's keys, told by the file with its public half.
+    AgentKey(String),
 }
 
 /// How what goes to an FTP server is encrypted.
@@ -178,7 +180,7 @@ impl Service {
     pub fn complete(&self) -> bool {
         match self {
             Self::Sftp { host, user, by, .. } => {
-                let key = !matches!(by, SshSignIn::KeyFile(file) if file.trim().is_empty());
+                let key = !matches!(by, SshSignIn::KeyFile(file) | SshSignIn::AgentKey(file) if file.trim().is_empty());
                 !host.trim().is_empty() && !user.trim().is_empty() && key
             }
             Self::Ftp { host, user, .. } => !host.trim().is_empty() && !user.trim().is_empty(),
@@ -207,11 +209,15 @@ impl Service {
                     SshSignIn::Password => ("", false),
                     SshSignIn::KeyFile(file) => (file.trim(), false),
                     SshSignIn::Agent => ("", true),
+                    // With the agent, rclone takes this file for the public half and offers the server no other key.
+                    SshSignIn::AgentKey(file) => (file.trim(), true),
                 };
-                if !file.is_empty() {
+                if !file.is_empty() && !agent {
                     password = "key_file_pass";
                 }
                 all.push(("key_file", file.into()));
+                // Where it is one of PuTTY's, the key itself comes here, and goes with the file.
+                all.push(("key_pem", String::new()));
                 all.push(("key_use_agent", agent.to_string()));
                 // Asking the server for checksums runs commands there, which a copy doesn't need.
                 all.push(("disable_hashcheck", "true".into()));
@@ -389,6 +395,13 @@ mod tests {
     }
 
     #[test]
+    fn a_sign_in_with_the_agent_that_was_saved_before_a_key_could_be_chosen_is_read() {
+        let read = |text| serde_json::from_str::<SshSignIn>(text).expect("read");
+        assert_eq!(read(r#""agent""#), SshSignIn::Agent);
+        assert_eq!(read(r#"{"agent-key":"k.pub"}"#), SshSignIn::AgentKey("k.pub".into()));
+    }
+
+    #[test]
     fn a_password_goes_where_it_belongs_and_an_empty_one_leaves_the_kept_one_alone() {
         let secret = Secrets {
             password: "pw".into(),
@@ -414,6 +427,13 @@ mod tests {
         assert_eq!(
             (value(&with, "pass"), value(&with, "key_use_agent")),
             (None, Some("true"))
+        );
+        assert_eq!(value(&with, "key_file"), Some(""), "every key of the agent");
+        let with = ssh(SshSignIn::AgentKey(r" C:\k.pub ".into())).parameters(&Secrets::default());
+        assert_eq!(
+            (value(&with, "key_use_agent"), value(&with, "key_file")),
+            (Some("true"), Some(r"C:\k.pub")),
+            "only this one"
         );
         assert_eq!(value(&Service::OneDrive.parameters(&secret), "pass"), None);
     }
