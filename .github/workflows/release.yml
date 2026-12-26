@@ -346,6 +346,17 @@ jobs:
           "installer=$((Get-FileHash "$release\bundle\GFiles-setup.exe").Hash)" >> $env:GITHUB_OUTPUT
           node scripts/build-tools.mjs
 
+      # To see what differs when the two aren't the same.
+      - name: Keep the programs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: programs-again
+          path: |
+            another folder/target/ui/release/GFiles.exe
+            another folder/target/ui/release/glint-index.exe
+          if-no-files-found: error
+          retention-days: 7
+
   same:
     needs: [build, again]
     runs-on: ubuntu-latest
