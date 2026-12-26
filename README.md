@@ -8,6 +8,7 @@
 
 [![CI](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Musiker15/GFiles/actions/workflows/codeql.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/codeql.yml)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18815/badge)](https://www.bestpractices.dev/projects/18815)
 [![Release](https://img.shields.io/github/v/release/Musiker15/GFiles?color=2ea44f)](https://github.com/Musiker15/GFiles/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Musiker15/GFiles/total?color=2ea44f)](https://github.com/Musiker15/GFiles/releases)
 [![Scoop](https://img.shields.io/scoop/v/gfiles?bucket=https%3A%2F%2Fgithub.com%2FMusiker15%2Fscoop-bucket&color=2ea44f)](#scoop)
@@ -22,13 +23,20 @@
 
 </div>
 
-GFiles opens a folder with thousands of files in milliseconds and looks at home on Windows 11. It converts pictures,
-songs, videos and documents, opens archives like folders, connects to servers and clouds, and keeps files in folders that
-are encrypted with a password. Profiles and extensions adapt it to how you work.
+GFiles opens a folder with thousands of files in milliseconds and looks at home on Windows 11. It has tabs with up to six
+panes, previews, colored labels and tags, folder sizes, Git and a search that can find a file on any drive as you type.
 
-It began as a mix of two programs: a window laid out like [Files](https://github.com/files-community/Files) v4.4, on the
-engine of [Glint](https://github.com/shadijhade/glint). Glint's crates still list, copy and search, and
-the window and what came since are ours. All of it is written in Rust.
+It also does what usually takes a program of its own:
+
+- open archives like folders, and pack zip, 7z and tar.zst
+- connect to SFTP, FTP and WebDAV servers, Google Drive, OneDrive and Dropbox
+- convert pictures, songs, videos and documents
+- keep files in folders that are encrypted with a password
+- switch between profiles, and grow with extensions
+
+GFiles is written in Rust. Its window follows the layout of [Files](https://github.com/files-community/Files) v4.4, and the
+engine that lists, copies and searches comes from [Glint](https://github.com/shadijhade/glint). Connections, converting,
+folders with a password, profiles and extensions are its own.
 
 > [!NOTE]
 > This is an early version. It can stand in for File Explorer already, but expect rough edges.
