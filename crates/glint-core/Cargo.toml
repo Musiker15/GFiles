@@ -36,7 +36,7 @@ memchr.workspace = true
 # The File X-Ray's checksums: RustCrypto's SHA-256 (with the CPU's SHA instructions where it has them)
 # and crc32fast, both already in the build (flate2 brings the latter), and BLAKE3 (several times SHA-256's
 # speed, with SIMD).
-sha2 = "0.10"
+sha2 = "0.11"
 rayon.workspace = true
 # Folder sizes and the disk-usage map when the index can't answer: pdu's own engine, as a library, in a
 # worker copy of Glint (sizes.rs), so a run no longer wanted ends with its process. Without its command
