@@ -146,6 +146,7 @@ merged, everything on this list has to be carried forward.
 | 136 | glint-core | `archive/compress.rs` (a test), `Cargo.toml` | sevenz-rust2 0.30, and a test that a password in a 7z takes 2^19 rounds | Older versions took 2^8, so a password could be tried out about 2,000 times faster than with 7-Zip | not yet |
 
 | 137 | glint, glint-core, glint-index | `Cargo.toml`, `binaries/pinned.json`, `tools.rs` (`TOOLS`) | mimalloc 3.7, calamine 0.41, base64 0.23, ripgrep 16, FFmpeg 9.1 and jaq 3.2 | The newest versions. mimalloc's crate comes from Microsoft's own repository now | not yet |
+| 138 | glint-explorer | `explorer/undo.rs` (`run_step`) | What follows a failed step is a `match` instead of three closures | LLVM made one of two programs of the closures, by chance, so no two builds were the same ([why that matters](reproducible-builds.md)) | no |
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
 

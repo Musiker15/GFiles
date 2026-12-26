@@ -40,15 +40,19 @@ Get-FileHash target\ui\release\bundle\GFiles-setup.exe
 
 ## How it works
 
-Without help, two builds would differ in four things:
+Without help, two builds would differ in five things:
 
 - **Times.** The linker writes the time of the build into each program. With `/Brepro` it writes a number made from the
   contents. The setup keeps the times of the files in it, and those are the time of the commit
   (or `SOURCE_DATE_EPOCH`, if that is set).
 - **Folders.** The names of source files are in the messages of a crash. `--remap-path-prefix` replaces the folders of the
-  PC with `/gfiles`, `/cargo` and `/rust`. So your user name isn't in a program you build, either.
+  PC with `/gfiles`, `/cargo` and `/rust`. C code names its files too, and there `/d1trimfile` leaves the folder out. So your
+  user name isn't in a program you build, either.
 - **Line ends.** `.gitattributes` gives every checkout the same ones, whatever Git is set to.
 - **Versions of crates.** `Cargo.lock` has them all, and `--locked` holds the build to it.
+- **Chance.** For one function LLVM made one of two programs, at random, with the same source and in the same folder. It is
+  written another way now (`run_step` in [`undo.rs`](../crates/glint-explorer/src/explorer/undo.rs)). If two builds differ
+  again and nothing above explains it, compile each crate several times and compare: that is how this one was found.
 
 The first two are in [`scripts/lib/release-build.mjs`](../scripts/lib/release-build.mjs), which every script that builds a
 release uses. A plain `cargo build --release` works as well, but its programs aren't comparable.

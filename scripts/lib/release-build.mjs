@@ -31,9 +31,11 @@ function command(packages, target) {
     const flags = [...rust, "-Clink-arg=/Brepro"];
     const env = { ...process.env, CARGO_TARGET_DIR: target, CARGO_INCREMENTAL: "0" };
     for (const name of ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS"]) delete env[name];
-    // The same for the C and C++ code in some crates.
-    env[`CFLAGS_${TARGET.replaceAll("-", "_")}`] = "/Brepro";
-    env[`CXXFLAGS_${TARGET.replaceAll("-", "_")}`] = "/Brepro";
+    // The same for the C and C++ code in some crates, whose asserts name their file. This compiler can only leave the
+    // folder out.
+    const c = ["/Brepro", ...folders().map(([from]) => `/d1trimfile:${from}\\`)].map((flag) => `'${flag}'`).join(" ");
+    env.CC_SHELL_ESCAPED_FLAGS = "1";
+    for (const name of ["CFLAGS", "CXXFLAGS"]) env[`${name}_${TARGET.replaceAll("-", "_")}`] = c;
     const args = [
         "build",
         "--release",
