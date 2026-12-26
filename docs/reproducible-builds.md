@@ -44,7 +44,8 @@ Without help, two builds would differ in five things:
 
 - **Times.** The linker writes the time of the build into each program. With `/Brepro` it writes a number made from the
   contents. The setup keeps the times of the files in it, and those are the time of the commit
-  (or `SOURCE_DATE_EPOCH`, if that is set).
+  (or `SOURCE_DATE_EPOCH`, if that is set). Icons that `rust-embed` puts into the program came with the time
+  they were unpacked on the PC. Its feature `deterministic-timestamps` makes that 0, and `fg-app` switches it on.
 - **Folders.** The names of source files are in the messages of a crash. `--remap-path-prefix` replaces the folders of the
   PC with `/gfiles`, `/cargo` and `/rust`. C code names its files too, and there `/d1trimfile` leaves the folder out. So your
   user name isn't in a program you build, either.
@@ -53,6 +54,9 @@ Without help, two builds would differ in five things:
 - **Chance.** For one function LLVM made one of two programs, at random, with the same source and in the same folder. It is
   written another way now (`run_step` in [`undo.rs`](../crates/glint-explorer/src/explorer/undo.rs)). If two builds differ
   again and nothing above explains it, compile each crate several times and compare: that is how this one was found.
+
+The release workflow keeps the programs of its second build for a week, as the artifact `programs-again`. The first build's
+are in the setup, which is in the artifact `release`.
 
 The first two are in [`scripts/lib/release-build.mjs`](../scripts/lib/release-build.mjs), which every script that builds a
 release uses. A plain `cargo build --release` works as well, but its programs aren't comparable.

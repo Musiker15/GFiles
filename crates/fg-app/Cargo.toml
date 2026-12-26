@@ -27,6 +27,9 @@ fg-extensions = { path = "../fg-extensions" }
 fg-properties = { path = "../fg-properties" }
 # Glint.exe's allocator, kept the same here so the two measure alike.
 mimalloc = { version = "3.7.3", default-features = false }
+# Not used here. gpui-kit-assets embeds its icons with it, and without this each has the time it was unpacked on the PC
+# that built GFiles.exe (docs/reproducible-builds.md).
+rust-embed = { version = "8.14.0", default-features = false, features = ["deterministic-timestamps"] }
 
 [build-dependencies]
 # The icon and the version info, as Glint.exe's.
