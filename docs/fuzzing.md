@@ -59,6 +59,12 @@ On Windows:
 
 The crate's ordinary tests build the entries too and run each over its seeds (`cargo test -p glint-index fuzzing`), and CI builds the library as the targets do (`--cfg fuzzing`, warnings as errors), so an entry can't stop compiling unnoticed.
 
+## Every week
+
+[fuzz.yml](../.github/workflows/fuzz.yml) runs every target for 20 minutes each Sunday, from the same seeds. When one fails,
+the run says which, but not with what input: the run is public, and the service has many rights. Run that target on your
+own PC, with the seed the run names (`-seed=<number>`), and report what you find as [SECURITY.md](../SECURITY.md) says.
+
 ## When a target fails
 
 libFuzzer prints the panic and writes the input to `fuzz/artifacts/<target>/crash-…` (or `timeout-…`, `oom-…`).

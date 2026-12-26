@@ -1,0 +1,55 @@
+name: Scorecard
+
+# OpenSSF's Scorecard: looks at how the project is run, such as what the workflows may do, whether their actions are pinned
+# and whether releases are signed. The table is on the run's page, and the details are kept with the run for a month.
+#
+# Nothing is published, and nothing goes to the code scanning alerts: some checks want a second reviewer or people from
+# several companies, and one doesn't count before the repository is 90 days old (21 March 2027).
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 6 * * 2"
+  # Started when the rules for main change.
+  branch_protection_rule:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scorecard-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scorecard:
+    name: scorecard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run Scorecard
+        uses: ossf/scorecard-action@23f22cd43608bae7a1f1fa2603d7314dee9538a5 # v2.6.0
+        with:
+          results_file: scorecard.json
+          results_format: json
+          publish_results: false
+
+      - name: Write the table
+        run: |
+          {
+            jq -r '"**\(.score) of 10**\n\n| Check | Score | Why |\n| :--- | ---: | :--- |"' scorecard.json
+            # -1 is a check that couldn't say anything.
+            jq -r '.checks | sort_by(.score)[] | "| [\(.name)](\(.documentation.url)) | \(if .score < 0 then "?" else .score end) | \(.reason | gsub("[|\n]"; " ")) |"' scorecard.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the details with the run
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scorecard
+          path: scorecard.json
+          retention-days: 30

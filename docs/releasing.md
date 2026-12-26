@@ -32,6 +32,7 @@ A release that went wrong is not replaced but followed: installed copies never g
 | `latest.json` | what installed copies read to find a newer version |
 | `GFiles-portable.zip` | [the portable GFiles](portable.md) |
 | `GFiles_<version>_build.json` | the versions of the tools, for whoever wants to [build the same files](reproducible-builds.md) |
+| `GFiles_<version>.cdx.json` | the bill of materials: every crate in the programs, with version and license, in the [CycloneDX](https://cyclonedx.org) format |
 
 `gh attestation verify <file> --repo Musiker15/GFiles` proves that the workflow built a file from this repository.
 

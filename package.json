@@ -7,6 +7,7 @@
     "build": "node scripts/build-release.mjs",
     "notes": "node scripts/notes.mjs",
     "licenses": "node scripts/licenses.mjs",
+    "sbom": "node scripts/sbom.mjs",
     "msix": "node scripts/msix.mjs",
     "store": "node scripts/store.mjs",
     "installer": "node scripts/gpui-installer.mjs",

@@ -281,6 +281,11 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           node scripts/build-tools.mjs | Tee-Object "release\v$env:VERSION\GFiles_$($env:VERSION)_build.json"
 
+      # Every crate in the programs, so that a hole found later can be looked up.
+      - name: Write the bill of materials
+        shell: pwsh
+        run: node scripts/sbom.mjs --out "release\v$env:VERSION\GFiles_$($env:VERSION).cdx.json"
+
       - name: Upload the release's files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -417,7 +422,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=(dist/GFiles-setup.exe "dist/GFiles_${VERSION}_x64-setup.exe" "dist/GFiles_${VERSION}_x64-setup.exe.sig" dist/latest.json dist/GFiles-portable.zip "dist/GFiles_${VERSION}_build.json")
+          files=(dist/GFiles-setup.exe "dist/GFiles_${VERSION}_x64-setup.exe" "dist/GFiles_${VERSION}_x64-setup.exe.sig" dist/latest.json dist/GFiles-portable.zip "dist/GFiles_${VERSION}_build.json" "dist/GFiles_${VERSION}.cdx.json")
           draft=$(gh release list --limit 20 --json tagName,isDraft --jq ".[] | select(.tagName == \"$TAG\") | .isDraft")
           if [ -z "$draft" ]; then
             gh release create "$TAG" "${files[@]}" --draft --target "$GITHUB_SHA" --title "GFiles $TAG" --notes-file "release/$TAG/notes.md"
