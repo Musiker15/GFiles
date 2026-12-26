@@ -9,7 +9,6 @@
 [![CI](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Musiker15/GFiles?color=2ea44f)](https://github.com/Musiker15/GFiles/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
-[![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
 
 <img src="screenshots/hero.png" width="100%" alt="GFiles with a project folder open: the sidebar on the left, files with colored labels and tags in the list, and the preview of a picture on the right">
 
