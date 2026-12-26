@@ -6,8 +6,8 @@ This file is made by [cargo-about](https://github.com/EmbarkStudios/cargo-about)
 
 | License | Crates |
 | :--- | ---: |
-| MIT License | 518 |
-| BSD 3-Clause "New" or "Revised" License | 49 |
+| MIT License | 519 |
+| BSD 3-Clause "New" or "Revised" License | 51 |
 | Apache License 2.0 | 31 |
 | Unicode License v3 | 24 |
 | ISC License | 23 |
@@ -5011,7 +5011,7 @@ pub(crate) static GB18030_2022_OVERRIDE_BYTES: [[u8; 2]; 18] = [
 
 ## BSD 3-Clause "New" or "Revised" License
 
-[tiny-skia-path 0.11.4](https://github.com/RazrFalcon/tiny-skia/tree/master/path), [tiny-skia 0.11.4](https://github.com/RazrFalcon/tiny-skia)
+[tiny-skia-path 0.11.4](https://github.com/RazrFalcon/tiny-skia/tree/master/path), [tiny-skia-path 0.12.0](https://github.com/linebender/tiny-skia/tree/master/path), [tiny-skia 0.11.4](https://github.com/RazrFalcon/tiny-skia), [tiny-skia 0.12.0](https://github.com/linebender/tiny-skia)
 
 ````text
 Copyright (c) 2011 Google Inc. All rights reserved.
@@ -8570,7 +8570,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## MIT License
 
-[kurbo 0.13.1](https://github.com/linebender/kurbo), [polycool 0.4.0](https://github.com/linebender/kurbo)
+[fearless_simd 1.4.0](https://github.com/linebender/fearless_simd), [kurbo 0.13.1](https://github.com/linebender/kurbo), [polycool 0.4.0](https://github.com/linebender/kurbo)
 
 ````text
 Copyright (c) 2018 Raph Levien
@@ -10343,7 +10343,7 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## MIT License
 
-[resvg 0.46.0](https://github.com/linebender/resvg), [usvg 0.46.0](https://github.com/linebender/resvg)
+[resvg 0.46.0](https://github.com/linebender/resvg), [resvg 0.51.0](https://github.com/linebender/resvg), [usvg 0.46.0](https://github.com/linebender/resvg), [usvg 0.51.0](https://github.com/linebender/resvg)
 
 ````text
 Copyright 2017 the Resvg Authors
@@ -10512,6 +10512,39 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 
+
+````
+
+## MIT License
+
+[filtra 0.1.1](https://github.com/LaurenzV/filtra), [filtra_core 0.1.1](https://github.com/LaurenzV/filtra), [filtra_kernels 0.1.1](https://github.com/LaurenzV/filtra), [filtra_types 0.1.1](https://github.com/LaurenzV/filtra)
+
+````text
+Copyright 2026 the filtra Authors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ````
 
@@ -11571,7 +11604,7 @@ SOFTWARE.
 
 ## MIT License
 
-[accesskit 0.24.1](https://github.com/AccessKit/accesskit), [accesskit_consumer 0.38.0](https://github.com/AccessKit/accesskit), [accesskit_windows 0.34.0](https://github.com/AccessKit/accesskit), [adobe-cmap-parser 0.4.1](https://github.com/jrmuizel/adobe-cmap-parser), [chrono 0.4.46](https://github.com/chronotope/chrono), [convert_case 0.4.0](https://github.com/rutrum/convert-case), [granit-parser 1.3.0](https://github.com/bourumir-wyngs/granit-parser), [hifijson 0.5.0](https://github.com/01mf02/hifijson), [jaq-core 3.1.2](https://github.com/01mf02/jaq), [jaq-fmts 0.1.1](https://github.com/01mf02/jaq), [jaq-json 2.0.3](https://github.com/01mf02/jaq), [jaq-std 3.0.4](https://github.com/01mf02/jaq), [libm 0.2.16](https://github.com/rust-lang/compiler-builtins), [lofty 0.26.0](https://github.com/Serial-ATA/lofty-rs), [lofty_attr 0.14.0](https://github.com/Serial-ATA/lofty-rs), [lyon 1.0.19](https://github.com/nical/lyon), [lyon_algorithms 1.0.22](https://github.com/nical/lyon), [lyon_geom 1.0.20](https://github.com/nical/lyon), [lyon_path 1.0.19](https://github.com/nical/lyon), [lyon_tessellation 1.0.23](https://github.com/nical/lyon), [mac 0.1.1](https://github.com/reem/rust-mac.git), [minisign-verify 0.3.2](https://github.com/jedisct1/rust-minisign-verify), [ogg_pager 0.8.0](https://github.com/Serial-ATA/lofty-rs), [pdf-extract 0.12.1](https://github.com/jrmuizel/pdf-extract), [postscript 0.14.1](https://github.com/bodoni/postscript), [profiling-procmacros 1.0.18](https://github.com/aclysma/profiling), [profiling 1.0.18](https://github.com/aclysma/profiling), [rquickjs-core 0.15.0](https://github.com/DelSkayn/rquickjs.git), [rust-i18n-macro 4.2.4](https://github.com/longbridge/rust-i18n), [rust-i18n-support 4.2.4](https://github.com/longbridge/rust-i18n), [saphyr-parser 0.0.8](https://github.com/saphyr-rs/saphyr), [seahash 4.1.0](https://gitlab.redox-os.org/redox-os/seahash), [svg_fmt 0.4.5](https://github.com/nical/rust_debug), [taffy 0.15.0](https://github.com/DioxusLabs/taffy), [type1-encoding-parser 0.1.1](https://github.com/jrmuizel/type1-encoding-parser), [unrar_sys 0.5.8](https://github.com/muja/unrar.rs), [windows-collections 0.101.0](https://github.com/microsoft/windows-rs), [windows-collections 0.3.2](https://github.com/microsoft/windows-rs), [windows-core 0.101.0](https://github.com/microsoft/windows-rs), [windows-core 0.62.2](https://github.com/microsoft/windows-rs), [windows-future 0.101.0](https://github.com/microsoft/windows-rs), [windows-future 0.3.2](https://github.com/microsoft/windows-rs), [windows-implement 0.101.0](https://github.com/microsoft/windows-rs), [windows-implement 0.60.2](https://github.com/microsoft/windows-rs), [windows-interface 0.101.0](https://github.com/microsoft/windows-rs), [windows-interface 0.59.3](https://github.com/microsoft/windows-rs), [windows-link 0.101.0](https://github.com/microsoft/windows-rs), [windows-link 0.2.1](https://github.com/microsoft/windows-rs), [windows-numerics 0.101.0](https://github.com/microsoft/windows-rs), [windows-numerics 0.3.1](https://github.com/microsoft/windows-rs), [windows-reference 0.101.0](https://github.com/microsoft/windows-rs), [windows-registry 0.101.0](https://github.com/microsoft/windows-rs), [windows-registry 0.6.1](https://github.com/microsoft/windows-rs), [windows-result 0.101.0](https://github.com/microsoft/windows-rs), [windows-result 0.4.1](https://github.com/microsoft/windows-rs), [windows-strings 0.101.0](https://github.com/microsoft/windows-rs), [windows-strings 0.5.1](https://github.com/microsoft/windows-rs), [windows-sys 0.101.0](https://github.com/microsoft/windows-rs), [windows-sys 0.48.0](https://github.com/microsoft/windows-rs), [windows-sys 0.52.0](https://github.com/microsoft/windows-rs), [windows-sys 0.61.2](https://github.com/microsoft/windows-rs), [windows-targets 0.48.5](https://github.com/microsoft/windows-rs), [windows-targets 0.52.6](https://github.com/microsoft/windows-rs), [windows-threading 0.101.0](https://github.com/microsoft/windows-rs), [windows-threading 0.2.1](https://github.com/microsoft/windows-rs), [windows-time 0.101.0](https://github.com/microsoft/windows-rs), [windows-version 0.101.0](https://github.com/microsoft/windows-rs), [windows 0.101.0](https://github.com/microsoft/windows-rs), [windows 0.62.2](https://github.com/microsoft/windows-rs), [windows_x86_64_msvc 0.48.5](https://github.com/microsoft/windows-rs), [windows_x86_64_msvc 0.52.6](https://github.com/microsoft/windows-rs)
+[accesskit 0.24.1](https://github.com/AccessKit/accesskit), [accesskit_consumer 0.38.0](https://github.com/AccessKit/accesskit), [accesskit_windows 0.34.0](https://github.com/AccessKit/accesskit), [adobe-cmap-parser 0.4.1](https://github.com/jrmuizel/adobe-cmap-parser), [chrono 0.4.46](https://github.com/chronotope/chrono), [convert_case 0.4.0](https://github.com/rutrum/convert-case), [granit-parser 1.3.0](https://github.com/bourumir-wyngs/granit-parser), [hifijson 0.5.0](https://github.com/01mf02/hifijson), [jaq-core 3.1.2](https://github.com/01mf02/jaq), [jaq-fmts 0.1.1](https://github.com/01mf02/jaq), [jaq-json 2.0.3](https://github.com/01mf02/jaq), [jaq-std 3.0.4](https://github.com/01mf02/jaq), [libm 0.2.16](https://github.com/rust-lang/compiler-builtins), [lofty 0.26.0](https://github.com/Serial-ATA/lofty-rs), [lofty_attr 0.14.0](https://github.com/Serial-ATA/lofty-rs), [lyon 1.0.19](https://github.com/nical/lyon), [lyon_algorithms 1.0.22](https://github.com/nical/lyon), [lyon_geom 1.0.20](https://github.com/nical/lyon), [lyon_path 1.0.19](https://github.com/nical/lyon), [lyon_tessellation 1.0.23](https://github.com/nical/lyon), [mac 0.1.1](https://github.com/reem/rust-mac.git), [minisign-verify 0.3.2](https://github.com/jedisct1/rust-minisign-verify), [ogg_pager 0.8.0](https://github.com/Serial-ATA/lofty-rs), [pdf-extract 0.12.1](https://github.com/jrmuizel/pdf-extract), [postscript 0.14.1](https://github.com/bodoni/postscript), [profiling-procmacros 1.0.18](https://github.com/aclysma/profiling), [profiling 1.0.18](https://github.com/aclysma/profiling), [rquickjs-core 0.15.0](https://github.com/DelSkayn/rquickjs.git), [rust-i18n-macro 4.2.4](https://github.com/longbridge/rust-i18n), [rust-i18n-support 4.2.4](https://github.com/longbridge/rust-i18n), [saphyr-parser 0.0.8](https://github.com/saphyr-rs/saphyr), [seahash 4.1.0](https://gitlab.redox-os.org/redox-os/seahash), [svg_fmt 0.4.5](https://github.com/nical/rust_debug), [taffy 0.15.0](https://github.com/DioxusLabs/taffy), [type1-encoding-parser 0.1.1](https://github.com/jrmuizel/type1-encoding-parser), [unrar_sys 0.5.8](https://github.com/muja/unrar.rs), [windows-collections 0.101.0](https://github.com/microsoft/windows-rs), [windows-collections 0.3.2](https://github.com/microsoft/windows-rs), [windows-core 0.101.0](https://github.com/microsoft/windows-rs), [windows-core 0.62.2](https://github.com/microsoft/windows-rs), [windows-future 0.101.0](https://github.com/microsoft/windows-rs), [windows-future 0.3.2](https://github.com/microsoft/windows-rs), [windows-implement 0.101.0](https://github.com/microsoft/windows-rs), [windows-implement 0.60.2](https://github.com/microsoft/windows-rs), [windows-interface 0.101.0](https://github.com/microsoft/windows-rs), [windows-interface 0.59.3](https://github.com/microsoft/windows-rs), [windows-link 0.101.0](https://github.com/microsoft/windows-rs), [windows-link 0.2.1](https://github.com/microsoft/windows-rs), [windows-numerics 0.101.0](https://github.com/microsoft/windows-rs), [windows-numerics 0.3.1](https://github.com/microsoft/windows-rs), [windows-reference 0.101.0](https://github.com/microsoft/windows-rs), [windows-registry 0.101.0](https://github.com/microsoft/windows-rs), [windows-registry 0.6.1](https://github.com/microsoft/windows-rs), [windows-result 0.101.0](https://github.com/microsoft/windows-rs), [windows-result 0.4.1](https://github.com/microsoft/windows-rs), [windows-strings 0.101.0](https://github.com/microsoft/windows-rs), [windows-strings 0.5.1](https://github.com/microsoft/windows-rs), [windows-sys 0.101.0](https://github.com/microsoft/windows-rs), [windows-sys 0.61.2](https://github.com/microsoft/windows-rs), [windows-threading 0.101.0](https://github.com/microsoft/windows-rs), [windows-threading 0.2.1](https://github.com/microsoft/windows-rs), [windows-time 0.101.0](https://github.com/microsoft/windows-rs), [windows-version 0.101.0](https://github.com/microsoft/windows-rs), [windows 0.101.0](https://github.com/microsoft/windows-rs), [windows 0.62.2](https://github.com/microsoft/windows-rs)
 
 ````text
 MIT License
