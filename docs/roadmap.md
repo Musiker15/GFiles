@@ -71,9 +71,9 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 Neither of the two has these. They come after the first release, each as a part of its own. 5a to 5f are done and
 [above](#what-works).
 
-- 5g, optional: tools for PDFs, such as combining, splitting, making smaller and protecting. They would build on the
-  engine of [PdfCraft](https://github.com/storytold/pdfcraft) (Rust, Apache-2.0 or MIT) and stay off until a setting
-  turns them on. Whether they come depends on how many want them:
+- 5g, optional: tools for PDFs, such as combining, splitting, making smaller and protecting. They would build on
+  [lopdf](https://github.com/J-F-Liu/lopdf) (Rust, MIT), which GFiles already has for searching in PDFs, and stay off
+  until a setting turns them on. Whether they come depends on how many want them:
   [vote with a 👍](https://github.com/Musiker15/GFiles/issues/31).
 
 ### What stays as it is
