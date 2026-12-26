@@ -87,6 +87,7 @@ Microsoft store will have it once Microsoft has accepted the package.
 | A copy on a stick that keeps its settings beside it | [docs/portable.md](docs/portable.md) |
 | Win+E, opening folders, and what that changes in the registry | [docs/explorer-integration.md](docs/explorer-integration.md) |
 | How it updates itself, and how a release is made | [docs/architecture/updates.md](docs/architecture/updates.md), [docs/releasing.md](docs/releasing.md) |
+| How to check that a release was made from this code | [docs/reproducible-builds.md](docs/reproducible-builds.md) |
 | What we changed in Glint's crates, and why | [docs/glint-patches.md](docs/glint-patches.md) |
 | What GFiles sends and keeps | [docs/privacy.md](docs/privacy.md) |
 | What it defends against, and what it doesn't | [docs/threat-model.md](docs/threat-model.md) |

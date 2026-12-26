@@ -1,0 +1,54 @@
+# Reproducible builds
+
+Whoever builds a version of GFiles from its source with the same tools gets the same files as the release, byte for byte.
+That way anyone can check that a release was made from the code in this repository and nothing else.
+
+The first release that this holds for is the one after 0.2.1.
+
+## What is the same
+
+| File | Same bytes |
+| :--- | :--- |
+| `GFiles.exe`, `glint-index.exe` | Yes |
+| `GFiles_<version>_x64-setup.exe`, `GFiles-setup.exe` | Yes, as long as releases aren't code-signed. A signature has a time in it, so then only the programs can be compared |
+| `rg.exe`, `fd.exe` | They aren't built here. They are the official releases, checked against their SHA-256 |
+| `GFiles-portable.zip` | The files in it. The zip itself depends on the version of 7-Zip |
+| `GFiles_<version>_x64-setup.exe.sig`, `latest.json` | No. Only the maintainer's key can make the signature |
+| The package in the Microsoft Store | No. Microsoft signs it |
+
+The release workflow checks this each time. A second machine builds the same commit in other folders, without any secret,
+and there is no draft unless both came to the same result.
+
+## Check a release
+
+You need Windows, Git, Node.js 26, Rust, Visual Studio's C++ build tools and [NSIS](https://nsis.sourceforge.io).
+`GFiles_<version>_build.json`, which is with the release, has the versions that made it. The compiler and the linker decide
+which bytes come out, so `rustc`, `msvc`, `windowsSdk` and `nsis` have to be the same as in there.
+
+```powershell
+git clone --branch v<version> https://github.com/Musiker15/GFiles
+cd GFiles
+rustup override set <the version of rustc>
+node scripts/fetch-tools.mjs
+node scripts/build-release.mjs
+node scripts/gpui-installer.mjs --no-build
+Get-FileHash target\ui\release\bundle\GFiles-setup.exe
+```
+
+`node scripts/build-tools.mjs` prints your versions the same way. If your setup isn't the same as the release's, compare
+`GFiles.exe` with the one that `GFiles-portable.zip` has: that tells you whether the programs or the packing differ.
+
+## How it works
+
+Without help, two builds would differ in four things:
+
+- **Times.** The linker writes the time of the build into each program. With `/Brepro` it writes a number made from the
+  contents. The setup keeps the times of the files in it, and those are the time of the commit
+  (or `SOURCE_DATE_EPOCH`, if that is set).
+- **Folders.** The names of source files are in the messages of a crash. `--remap-path-prefix` replaces the folders of the
+  PC with `/gfiles`, `/cargo` and `/rust`. So your user name isn't in a program you build, either.
+- **Line ends.** `.gitattributes` gives every checkout the same ones, whatever Git is set to.
+- **Versions of crates.** `Cargo.lock` has them all, and `--locked` holds the build to it.
+
+The first two are in [`scripts/lib/release-build.mjs`](../scripts/lib/release-build.mjs), which every script that builds a
+release uses. A plain `cargo build --release` works as well, but its programs aren't comparable.

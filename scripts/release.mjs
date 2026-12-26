@@ -35,6 +35,7 @@ import { join, resolve } from "node:path";
 import { signCommandFor } from "./lib/codesign.mjs";
 import { parsePublicKey } from "./lib/minisign.mjs";
 import { APP, KEY_PLACE, REPO, appVersion, root, setupName, targetDir, updatePubkey, usesCommittedPubkey } from "./lib/project.mjs";
+import { PROGRAMS, buildRelease } from "./lib/release-build.mjs";
 import { hasUpdateKey, signWithUpdateKey, unlockUpdateKey } from "./update-key.mjs";
 
 const args = process.argv.slice(2);
@@ -118,9 +119,12 @@ if (prebuilt) {
         for (const exe of [`${APP}.exe`, "glint-index.exe"]) if (!existsSync(join(target, "release", exe))) fail(`${join(target, "release", exe)} isn't built (--no-build)`);
         console.log(`\nUsing the build in ${join(target, "release")} (--no-build).`);
     } else {
-        console.log(`\nBuilding ${APP} and the instant search service (cargo build --release -p fg-app -p glint-index)…`);
-        const build = run("cargo", ["build", "--release", "-p", "fg-app", "-p", "glint-index"], { stdio: "inherit", env: { ...process.env, CARGO_TARGET_DIR: target } });
-        if (build.status) fail("The build failed");
+        console.log(`\nBuilding ${APP} and the instant search service (scripts/build-release.mjs)…`);
+        try {
+            buildRelease(Object.keys(PROGRAMS), target);
+        } catch (e) {
+            fail(e.message);
+        }
     }
 
     installer = join(work, `${APP}-setup.exe`);

@@ -9,6 +9,8 @@ run-name: "Release${{ inputs.dry-run && ' (dry run)' || '' }}"
 #   plan    reads the version, and stops when it isn't newer than the latest release or the update key doesn't work
 #   ci      waits until ci.yml has passed on this commit
 #   build   builds GFiles.exe and the instant search service, packs the installer and signs the update
+#   again   builds and packs the same on another machine, in other folders and without a secret
+#   same    stops when the two aren't the same, byte for byte (docs/reproducible-builds.md)
 #   draft   attests where the installer was built and makes the draft, with the version's notes from CHANGELOG.md
 #
 # Secrets:
@@ -125,6 +127,10 @@ jobs:
     needs: plan
     runs-on: windows-latest
     timeout-minutes: 120
+    outputs:
+      programs: ${{ steps.programs.outputs.sha256 }}
+      # Empty when it was signed: a signature has a time, so no second build has the same one.
+      installer: ${{ steps.installer.outputs.sha256 }}
     env:
       VERSION: ${{ needs.plan.outputs.version }}
       INSTALLER: GFiles_${{ needs.plan.outputs.version }}_x64-setup.exe
@@ -162,13 +168,15 @@ jobs:
           if (-not (Test-Path "${env:ProgramFiles(x86)}\NSIS\makensis.exe")) { throw "makensis.exe isn't where NSIS installs it" }
 
       - name: Build GFiles.exe and the instant search service
-        run: cargo build --release --locked -p fg-app -p glint-index
+        run: node scripts/build-release.mjs
 
       - name: Gather the programs
+        id: programs
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\programs" | Out-Null
           Copy-Item target\ui\release\GFiles.exe, target\ui\release\glint-index.exe "$env:RUNNER_TEMP\programs"
+          "sha256=$((Get-FileHash "$env:RUNNER_TEMP\programs\GFiles.exe", "$env:RUNNER_TEMP\programs\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
 
       - name: Zip the programs for SignPath
         if: env.HAS_SIGNPATH == 'true'
@@ -211,11 +219,13 @@ jobs:
           }
 
       - name: Pack the installer
+        id: installer
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $programs = "$env:RUNNER_TEMP\programs"
           node scripts/gpui-installer.mjs --no-build --exe "$programs\GFiles.exe" --service "$programs\glint-index.exe" --out "$env:RUNNER_TEMP\installer\$env:INSTALLER"
+          if ($env:HAS_SIGNPATH -ne "true") { "sha256=$((Get-FileHash "$env:RUNNER_TEMP\installer\$env:INSTALLER").Hash)" >> $env:GITHUB_OUTPUT }
 
       - name: Upload the installer for SignPath
         id: upload-installer
@@ -265,6 +275,12 @@ jobs:
           New-Item -ItemType Directory -Path "release\v$env:VERSION" | Out-Null
           Copy-Item "$env:RUNNER_TEMP\installer\$env:INSTALLER" "release\v$env:VERSION"
 
+      - name: Write down what it was built with
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/build-tools.mjs | Tee-Object "release\v$env:VERSION\GFiles_$($env:VERSION)_build.json"
+
       - name: Upload the release's files
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -273,8 +289,86 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  again:
+    needs: plan
+    runs-on: windows-latest
+    timeout-minutes: 120
+    outputs:
+      programs: ${{ steps.pack.outputs.programs }}
+      installer: ${{ steps.pack.outputs.installer }}
+    defaults:
+      run:
+        working-directory: another folder
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: another folder
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26"
+
+      - name: Download rg and fd
+        run: node scripts/fetch-tools.mjs
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+
+      - name: Install NSIS
+        run: choco install nsis --no-progress -y
+
+      # With the crates in another folder too.
+      - name: Build GFiles.exe and the instant search service
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $env:CARGO_HOME = "$env:RUNNER_TEMP\other cargo"
+          node scripts/build-release.mjs
+
+      - name: Pack the installer
+        id: pack
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          node scripts/gpui-installer.mjs --no-build
+          $release = "target\ui\release"
+          "programs=$((Get-FileHash "$release\GFiles.exe", "$release\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
+          "installer=$((Get-FileHash "$release\bundle\GFiles-setup.exe").Hash)" >> $env:GITHUB_OUTPUT
+          node scripts/build-tools.mjs
+
+  same:
+    needs: [build, again]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Compare the two builds
+        env:
+          PROGRAMS: ${{ needs.build.outputs.programs }}
+          PROGRAMS_AGAIN: ${{ needs.again.outputs.programs }}
+          INSTALLER: ${{ needs.build.outputs.installer }}
+          INSTALLER_AGAIN: ${{ needs.again.outputs.installer }}
+        run: |
+          echo "GFiles.exe and glint-index.exe: $PROGRAMS"
+          echo "                         again: $PROGRAMS_AGAIN"
+          echo "installer: ${INSTALLER:-signed, so not compared}"
+          echo "    again: $INSTALLER_AGAIN"
+          if [ -z "$PROGRAMS" ] || [ "$PROGRAMS" != "$PROGRAMS_AGAIN" ]; then
+            echo "::error::A second build of the programs isn't the same (docs/reproducible-builds.md)"
+            exit 1
+          fi
+          if [ -n "$INSTALLER" ] && [ "$INSTALLER" != "$INSTALLER_AGAIN" ]; then
+            echo "::error::A second installer isn't the same (docs/reproducible-builds.md)"
+            exit 1
+          fi
+
   draft:
-    needs: [plan, ci, build]
+    needs: [plan, ci, build, same]
     if: ${{ !inputs.dry-run }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -323,7 +417,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          files=(dist/GFiles-setup.exe "dist/GFiles_${VERSION}_x64-setup.exe" "dist/GFiles_${VERSION}_x64-setup.exe.sig" dist/latest.json dist/GFiles-portable.zip)
+          files=(dist/GFiles-setup.exe "dist/GFiles_${VERSION}_x64-setup.exe" "dist/GFiles_${VERSION}_x64-setup.exe.sig" dist/latest.json dist/GFiles-portable.zip "dist/GFiles_${VERSION}_build.json")
           draft=$(gh release list --limit 20 --json tagName,isDraft --jq ".[] | select(.tagName == \"$TAG\") | .isDraft")
           if [ -z "$draft" ]; then
             gh release create "$TAG" "${files[@]}" --draft --target "$GITHUB_SHA" --title "GFiles $TAG" --notes-file "release/$TAG/notes.md"

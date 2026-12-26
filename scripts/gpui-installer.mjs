@@ -2,7 +2,7 @@
 // <target>/release/bundle/GFiles-setup.exe (target/ui/release/bundle/GFiles-setup.exe with the usual
 // CARGO_TARGET_DIR).
 //
-// It builds GFiles.exe (cargo build --release -p fg-app), gathers what the installer carries into one folder
+// It builds GFiles.exe (scripts/lib/release-build.mjs), gathers what the installer carries into one folder
 // (GFiles.exe, rg.exe and fd.exe beside it, the license and the notices, and the instant search service when there is
 // one), and runs makensis. It does not sign, publish or install anything: code signing and the updater's signature belong
 // to the release pipeline (see "Signing" below and crates/fg-app/installer/README.md).
@@ -17,7 +17,7 @@
 //   --no-build    packs target/<profile>/GFiles.exe as it is, without running cargo.
 //   --out <path>  where to write the setup (default <target>/release/bundle/GFiles-setup.exe).
 //   --service     the instant search service to carry (default: glint-index.exe in <target>/release, which
-//                 `cargo build --release -p glint-index` writes); --no-service leaves it out. An installed service takes
+//                 `node scripts/build-release.mjs glint-index` writes); --no-service leaves it out. An installed service takes
 //                 an update by itself only with Glint's signature, so it asks for administrator approval to take this one.
 //   --signed      the programs were code-signed already (by the release workflow), so they are packed as they are.
 //
@@ -36,6 +36,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { delimiter, join, resolve } from "node:path";
 import { checkSignatures } from "./lib/codesign.mjs";
 import { APP, appVersion, root } from "./lib/project.mjs";
+import { buildRelease, setDates, sourceDate } from "./lib/release-build.mjs";
 import { windows10Report } from "./lib/windows-imports.mjs";
 
 const args = process.argv.slice(2);
@@ -137,7 +138,7 @@ if (!flag("--no-service")) {
 }
 
 // 5. The commands.
-const cargoArgs = ["build", "--release", "-p", "fg-app", ...(flag("--no-service") ? [] : ["-p", "glint-index"])];
+const packages = ["fg-app", ...(flag("--no-service") ? [] : ["glint-index"])];
 const nsisArgs = (setup) => [
     "/V3",
     // A warning is a mistake in the script.
@@ -162,7 +163,7 @@ console.log(`    ${"glint-index.exe".padEnd(26)} ${service ?? "(left out)"}`);
 console.log(`  art      : ${art.length} bitmaps in crates/fg-app/installer/art`);
 console.log(`  signing  : ${signCommand ? `GLINT_SIGN_COMMAND (${signCommand})` : "none (set GLINT_SIGN_COMMAND; the release pipeline signs with the maintainer's keys)"}`);
 console.log(`  output   : ${out}`);
-if (willBuild) console.log(`\n  1. CARGO_TARGET_DIR=${targetDir}  cargo ${cargoArgs.join(" ")}`);
+if (willBuild) console.log(`\n  1. CARGO_TARGET_DIR=${targetDir}  node scripts/build-release.mjs ${packages.join(" ")}`);
 console.log(`  ${willBuild ? "2" : "1"}. stage the files in ${stage}`);
 console.log(`  ${willBuild ? "3" : "2"}. ${quote(makensis ?? "makensis")} ${nsisArgs(out).map(quote).join(" ")}`);
 for (const n of notes) console.log(`\n! ${n}`);
@@ -183,8 +184,11 @@ const run = (cmd, cmdArgs, options = {}) => {
 };
 if (willBuild) {
     console.log(`\nBuilding ${APP}.exe (this takes a while)...`);
-    const build = run("cargo", cargoArgs, { stdio: "inherit", env: { ...process.env, CARGO_TARGET_DIR: targetDir } });
-    if (build.status) fail("cargo build --release -p fg-app failed.");
+    try {
+        buildRelease(packages, targetDir);
+    } catch (e) {
+        fail(e.message);
+    }
     for (const file of files) if (!existsSync(file.from)) fail(`${file.from} wasn't built.`);
 }
 
@@ -203,6 +207,13 @@ for (const file of files) {
 if (service) {
     copyFileSync(service, join(stage, "glint-index.exe"));
     sign(join(stage, "glint-index.exe"), true);
+}
+
+// The setup keeps the files' times, and the time of a build would make every setup another one.
+try {
+    setDates(readdirSync(stage).map((name) => join(stage, name)), sourceDate());
+} catch (e) {
+    fail(e.message);
 }
 
 // Windows 10 has to be able to start what's packed: Windows refuses a program whose DLLs or functions it lacks

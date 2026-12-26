@@ -11,8 +11,9 @@ draft, and nothing reaches anyone before a person publishes that draft.
    shows them. Say the same shortly, in English and German, under `whatsNew` in
    [listing.json](../crates/fg-app/msix/listing.json) for the Microsoft Store. CI fails while that is about another version.
 3. Bring both to `main` with a pull request.
-4. Start the Release workflow from `main`. As it stands it is a **dry run**: it builds, signs and packs everything and
-   keeps the files for a week as an artifact of the run. Try the setup from there, in a virtual machine.
+4. Start the Release workflow from `main`. As it stands it is a **dry run**: it builds, signs and packs everything, checks
+   that a second build [is the same](reproducible-builds.md), and keeps the files for a week as an artifact of the run. Try
+   the setup from there, in a virtual machine.
 5. Start it again without the dry run. It waits until CI has passed on the commit, then makes the draft.
 6. Read the draft, and publish it. That creates the tag, every installed copy is offered the version within an hour, and
    [packages.yml](../.github/workflows/packages.yml) gives it to Scoop, winget and the Microsoft Store, if their secrets are set. Microsoft checks each version for the
@@ -30,6 +31,7 @@ A release that went wrong is not replaced but followed: installed copies never g
 | `GFiles_<version>_x64-setup.exe.sig` | the update signature |
 | `latest.json` | what installed copies read to find a newer version |
 | `GFiles-portable.zip` | [the portable GFiles](portable.md) |
+| `GFiles_<version>_build.json` | the versions of the tools, for whoever wants to [build the same files](reproducible-builds.md) |
 
 `gh attestation verify <file> --repo Musiker15/GFiles` proves that the workflow built a file from this repository.
 

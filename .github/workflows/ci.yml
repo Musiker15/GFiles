@@ -209,7 +209,7 @@ jobs:
           workspaces: ". -> target/ui"
 
       - name: Build GFiles.exe and the instant search service
-        run: cargo build --release --locked -p fg-app -p glint-index
+        run: node scripts/build-release.mjs
 
       - name: Check imports against Windows 10 1809
         run: node scripts/check-imports.mjs
