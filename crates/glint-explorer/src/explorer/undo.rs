@@ -213,6 +213,7 @@ impl Explorer {
 
     /// Runs `step`, which was taken out of what can be undone or done again, and keeps the way back from it for the
     /// other of the two.
+    #[expect(clippy::too_many_lines, reason = "one arm for each kind of run")]
     fn run_step(&mut self, step: UndoStep, way: Way, cx: &mut Context<Self>) -> Task<()> {
         cx.emit(ExplorerEvent::UndoChanged);
         let what = step.what;
