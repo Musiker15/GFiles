@@ -2,7 +2,7 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
-## Next version
+## 0.2.1
 
 - **SFTP with the SSH agent**: you can choose which of the agent's keys a server gets. Until now GFiles tried them all, and
   a server that allows only a few tries stopped with "Too many authentication failures".
