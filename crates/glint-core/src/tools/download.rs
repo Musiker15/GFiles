@@ -196,6 +196,10 @@ async fn until_stopped<T>(stop: &AtomicBool, future: impl Future<Output = T>) ->
 
 /// The TLS provider Glint's HTTP clients use (ring), installed for the process; installing it twice is harmless.
 /// The app's updater calls it before its own client.
+#[expect(
+    deprecated,
+    reason = "ring has no post-quantum key exchange, but what is downloaded is public, so nobody gains by reading it later"
+)]
 pub fn install_tls_provider() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }

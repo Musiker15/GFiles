@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 24 December 2026. Stages 1 to 4 are done, and 0.1.0 is the first release.
+As of 26 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0.
 
 ## What works
 
@@ -73,7 +73,8 @@ Neither of the two has these. They come after the first release, each as a part 
 
 - 5g, optional: tools for PDFs, such as combining, splitting, making smaller and protecting. They would build on the
   engine of [PdfCraft](https://github.com/storytold/pdfcraft) (Rust, Apache-2.0 or MIT) and stay off until a setting
-  turns them on.
+  turns them on. Whether they come depends on how many want them:
+  [vote with a 👍](https://github.com/Musiker15/GFiles/issues/31).
 
 ### What stays as it is
 

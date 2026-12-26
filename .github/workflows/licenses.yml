@@ -3,8 +3,8 @@ name: Licenses
 # THIRD_PARTY_CRATES.md names every crate with its version, so a pull request of Dependabot that changes Cargo.lock would
 # fail CI's "dependencies and licenses". This writes the file anew and commits it to the pull request.
 #
-# It runs only for Dependabot's own pull requests, and builds nothing of what they bring: cargo-about reads the crates'
-# descriptions and license files.
+# It runs only for Dependabot's own pull requests, also after someone brought one up to date by hand. It builds nothing
+# of what they bring: cargo-about reads the crates' descriptions and license files.
 
 on:
   pull_request:
@@ -20,7 +20,7 @@ concurrency:
 jobs:
   update:
     name: update the license notices
-    if: github.actor == 'dependabot[bot]' && github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: windows-latest
     timeout-minutes: 20
     permissions:
@@ -34,7 +34,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.ref }}
 
       - name: Setup Node.js
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "22"
 
