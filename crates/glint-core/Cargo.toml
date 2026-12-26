@@ -97,7 +97,7 @@ lz4_flex = "0.14"
 # Cabinets' LZX blocks (Glint reads cabinets itself; MSZIP is flate2's). Pure Rust, no dependencies.
 lzxd = "0.2.7"
 # Windows Installer packages' tables and streams: its compound-file reader (cfb) is in the build already.
-msi = "0.10"
+msi = "0.11"
 # RAR archives: RARLAB's UnRAR (C++, built with the MSVC compiler), only ever in test mode and in a process of
 # its own, its data handed to a callback (it never writes files). The UnRAR license ships in THIRD_PARTY_LICENSES.md.
 unrar_sys = "0.5.8"
