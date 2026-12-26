@@ -76,6 +76,15 @@ cargo test -p fg-theme -p fg-import -p fg-properties -p fg-views -p fg-shell -p 
 If you touched a `glint-*` crate, run its tests as well. On a Windows that isn't set to English, some of them fail
 because they expect `1,204` where Windows writes `1.204`. CI runs on an English Windows, where they pass.
 
+### Tests
+
+Every new feature and every fix of a bug must come with tests in the automated test suite, in the same pull request. The
+test of a fix fails without it. Where a test can't check a change, such as a text or a color, say in the pull request how
+you tried it. [docs/development.md](docs/development.md#testing) says how each part is tested.
+
+If a change reads foreign data, talks to a server or asks for more rights, update
+[docs/threat-model.md](docs/threat-model.md) too.
+
 Write commit subjects as `feat(sidebar): …`, `fix(home): …`, `docs: …` and so on.
 
 ## Releases
@@ -87,3 +96,9 @@ and [update a bundled tool](docs/development.md#updating-a-bundled-tool).
 ## License
 
 By contributing, you agree that your contributions are licensed under the [MIT License](LICENSE).
+
+Please sign off your commits with `git commit -s`. That adds a line `Signed-off-by:` with your name and e-mail address, by
+which you state what the [Developer Certificate of Origin](https://developercertificate.org/) says: that you wrote the
+change or are allowed to pass it on under this license. The line is public, like the rest of the commit.
+
+Who decides what gets in is in [GOVERNANCE.md](GOVERNANCE.md).
