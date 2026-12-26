@@ -89,6 +89,8 @@ Microsoft store will have it once Microsoft has accepted the package.
 | How it updates itself, and how a release is made | [docs/architecture/updates.md](docs/architecture/updates.md), [docs/releasing.md](docs/releasing.md) |
 | What we changed in Glint's crates, and why | [docs/glint-patches.md](docs/glint-patches.md) |
 | What GFiles sends and keeps | [docs/privacy.md](docs/privacy.md) |
+| What it defends against, and what it doesn't | [docs/threat-model.md](docs/threat-model.md) |
+| Who decides what | [GOVERNANCE.md](GOVERNANCE.md) |
 | What changed in each version | [CHANGELOG.md](CHANGELOG.md) |
 | Building, testing and finding your way around the code | [CONTRIBUTING.md](CONTRIBUTING.md), [docs/development.md](docs/development.md) |
 

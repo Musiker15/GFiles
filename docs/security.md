@@ -1,6 +1,6 @@
 # Security
 
-How the parts of GFiles that need it are protected. To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+How the parts of GFiles that need it are protected. What GFiles defends against is in the [threat model](threat-model.md). To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
 ## What's in scope
 
