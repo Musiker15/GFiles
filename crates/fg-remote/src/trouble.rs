@@ -14,9 +14,12 @@ pub enum Error {
     /// The user name, the password or the key isn't right.
     #[error("the server refused the sign-in")]
     SignIn,
-    /// The key file can't be read, or its password doesn't open it.
-    #[error("the key file doesn't open")]
+    /// The key file can't be read, or there is no private key in it.
+    #[error("there is no private key in this file")]
     KeyFile,
+    /// The key file has a password, and it isn't this one.
+    #[error("the password doesn't open the key file")]
+    KeyPassword,
     /// The server ended the sign-in before the right key came.
     #[error("the server stopped the sign-in after too many tries")]
     TooManyTries,
@@ -107,11 +110,10 @@ pub(crate) fn from_rclone(said: &str) -> Error {
     if has(&["failed to read public key", "failed to parse public key"]) {
         return Error::NoPublicKey;
     }
-    if has(&[
-        "failed to read private key",
-        "failed to parse private key",
-        "passphrase",
-    ]) {
+    if has(&["passphrase", "decryption password incorrect"]) {
+        return Error::KeyPassword;
+    }
+    if has(&["failed to read private key", "failed to parse private key"]) {
         return Error::KeyFile;
     }
     if has(&[
@@ -170,7 +172,13 @@ mod tests {
             Error::NoPublicKey
         ));
         let closed = "failed to parse private key file: ssh: this private key is passphrase protected";
-        assert!(matches!(of(closed), Error::KeyFile));
+        assert!(matches!(of(closed), Error::KeyPassword));
+        let wrong = "failed to parse private key file: x509: decryption password incorrect";
+        assert!(matches!(of(wrong), Error::KeyPassword));
+        assert!(matches!(
+            of("failed to parse private key file: ssh: no key found"),
+            Error::KeyFile
+        ));
         let other = "NewFs: couldn't connect SSH: ssh: handshake failed: sftp: host key mismatch for nas:22: server offered ssh-ed25519 key with fingerprint SHA256:CY1J; pinned fingerprints for this algorithm: SHA256:1PFP -- if";
         assert!(matches!(of(other), Error::AnotherServerKey(key) if key == "SHA256:CY1J"));
         let nowhere =
