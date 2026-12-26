@@ -273,11 +273,11 @@ pub static TOOLS: &[Tool] = &[
         bundled: false,
         winget: "Gyan.FFmpeg.Essentials",
         release: Release {
-            version: "9.0.2",
-            url: "https://github.com/GyanD/codexffmpeg/releases/download/9.0.2/ffmpeg-9.0.2-essentials_build.zip",
-            sha256: "60f467265b1e312373dbcd92200c2618a74850f98d3d078e94296bb3fa2047ba",
-            member: "ffmpeg-9.0.2-essentials_build/bin/ffmpeg.exe",
-            with: &["ffmpeg-9.0.2-essentials_build/bin/ffprobe.exe"],
+            version: "9.1",
+            url: "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-essentials_build.zip",
+            sha256: "b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd",
+            member: "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe",
+            with: &["ffmpeg-9.1-essentials_build/bin/ffprobe.exe"],
         },
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("A copy that plays of a video the preview can't play"),
@@ -290,9 +290,9 @@ pub static TOOLS: &[Tool] = &[
         bundled: false,
         winget: "",
         release: release(
-            "3.1.2",
-            "https://github.com/01mf02/jaq/releases/download/v3.1.2/jaq-x86_64-pc-windows-msvc.exe",
-            "8159fcd68008e0dbaeca5c48afcf89acbbf15ccec36d1de9b1bd8658d07143ed",
+            "3.2.0",
+            "https://github.com/01mf02/jaq/releases/download/v3.2.0/jaq-x86_64-pc-windows-msvc.exe",
+            "81db75319013c11236baf0f71f371f53e1b794e0a1333546e0fc96147822a7ad",
             "",
         ),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
