@@ -1012,6 +1012,16 @@ mod tests {
         );
         let locked = sevenz_rust2::ArchiveReader::open(dir.join("locked.7z"), "s3cret".into()).unwrap();
         assert!(locked.archive().files.iter().any(|f| f.name().ends_with("a.txt")));
+        // Trying out a password costs as much as with 7-Zip's own archives: 2^19 rounds of SHA-256.
+        let rounds: Vec<u8> = (locked.archive().blocks.iter())
+            .flat_map(|block| &block.coders)
+            .filter(|coder| coder.encoder_method_id() == sevenz_rust2::EncoderMethod::ID_AES256_SHA256)
+            .map(|coder| coder.properties()[0] & 0x3F)
+            .collect();
+        assert!(
+            !rounds.is_empty() && rounds.iter().all(|&power| power == 19),
+            "{rounds:?}"
+        );
         // The tar.zst decompresses to a tar holding both files.
         let tar_bytes = {
             let mut decoder =

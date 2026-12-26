@@ -8,7 +8,7 @@ use glint_core::tools::{Progress, fetch};
 use sha2::{Digest, Sha256};
 use std::ffi::OsString;
 use std::fs::{self, File, OpenOptions};
-use std::io;
+use std::io::{self, Read};
 use std::os::windows::ffi::OsStringExt;
 use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::{FromRawHandle, OwnedHandle};
@@ -95,10 +95,9 @@ fn run(path: &Path) -> Result<(), Error> {
     // checked.
     const FILE_SHARE_READ: u32 = 1;
     let mut held: File = OpenOptions::new().read(true).share_mode(FILE_SHARE_READ).open(path)?;
-    let mut hasher = Sha256::new();
-    io::copy(&mut held, &mut hasher)?;
-    let digest: String = hasher
-        .finalize()
+    let mut setup = Vec::new();
+    held.read_to_end(&mut setup)?;
+    let digest: String = Sha256::digest(&setup)
         .iter()
         .map(|byte| format!("{byte:02x}"))
         .collect::<Vec<_>>()

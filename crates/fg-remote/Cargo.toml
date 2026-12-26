@@ -16,7 +16,7 @@ glint-model = { path = "../glint-model" }
 glint-win = { path = "../glint-win" }
 serde.workspace = true
 serde_json.workspace = true
-sha2 = "0.10"
+sha2 = "0.11"
 thiserror.workspace = true
 windows = { workspace = true, features = [
     "Win32_Foundation",

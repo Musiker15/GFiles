@@ -26,6 +26,9 @@ updates:
       # The same with image, which needs 0.8.
       - dependency-name: moxcms
         versions: [">=0.9"]
+      # And with GPUI, which needs 0.46.
+      - dependency-name: resvg
+        versions: [">=0.47"]
     groups:
       # They only work together, and a new 0.x of them changes functions.
       windows:
