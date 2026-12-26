@@ -354,7 +354,9 @@ mod tests {
         assert!(as_openssh(text, Some(password)).is_ok());
         let other = password.replace('£', "$");
         assert!(matches!(as_openssh(text, Some(&other)), Err(Error::KeyPassword)));
-        assert_eq!(coded("plain"), [b"plain"]);
+        // Plain ASCII is the same in all of them.
+        let plain = text.lines().next().expect("a first line");
+        assert_eq!(coded(plain), [plain.as_bytes()]);
     }
 
     #[test]
