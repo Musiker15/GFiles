@@ -251,13 +251,21 @@ impl Explorer {
                         // Recycle Bin may find its name taken.
                         Err(error) => {
                             let part = done_before(&error).and_then(|performed| way_back(&op, &performed));
-                            ask_too_big(&this, cx, error, None, None)
-                                .map(|_| ())
-                                .or_else(|error| ask_taken(&this, cx, error).map(|()| asks = true))
-                                .map_err(|error| {
-                                    reverse = part;
-                                    UndoError::from(error)
-                                })
+                            // Spelled out: LLVM made one of two programs of the same as closures, by chance
+                            // (docs/reproducible-builds.md).
+                            match ask_too_big(&this, cx, error, None, None) {
+                                Ok(_) => Ok(()),
+                                Err(error) => match ask_taken(&this, cx, error) {
+                                    Ok(()) => {
+                                        asks = true;
+                                        Ok(())
+                                    }
+                                    Err(error) => {
+                                        reverse = part;
+                                        Err(UndoError::from(error))
+                                    }
+                                },
+                            }
                         }
                     },
                     UndoRun::RenameBatch(pairs) => {
