@@ -23,7 +23,7 @@ if (!/^\d+\.\d+\.\d+$/.test(version ?? "") || (outIndex >= 0 && !outArg)) {
 }
 
 const ID = "Musiker15.GFiles";
-const SHORT = "A file manager for Windows with the look of Files on the engine of Glint: tabs, panes, folder sizes, instant search and Git.";
+const SHORT = "A fast file manager for Windows with tabs, previews, tags, cloud and SFTP connections, and folders with a password.";
 const installerName = setupName(version);
 const installerUrl = `${REPO}/releases/download/v${version}/${installerName}`;
 
@@ -74,7 +74,8 @@ License: MIT
 LicenseUrl: ${REPO}/blob/main/LICENSE
 ShortDescription: "${SHORT}"
 Description: |-
-  GFiles is a file manager for Windows. It looks and works like Files, and is built on the engine of Glint.
+  GFiles is a fast file manager for Windows, with a window laid out like Files and built on the engine of Glint.
+  It connects to SFTP, FTP and WebDAV servers and to clouds, converts files, and keeps files in folders encrypted with a password.
   It has tabs with several panes, folder sizes, previews, tags, archives that open like folders, Git, and themes of your own.
   Name searches use fd, or an opt-in NTFS index service that finds any file on any drive in milliseconds, and searches in files use ripgrep.
   File operations go through Windows' own shell engine, so the Recycle Bin, conflicts and permissions work as in File Explorer.
