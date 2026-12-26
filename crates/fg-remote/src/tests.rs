@@ -261,6 +261,65 @@ fn a_server_with_another_key_is_not_let_in_until_someone_says_so() {
     forget(&scratch.0, &copy.id).expect("it goes");
 }
 
+/// `PuTTY`'s key files with their passwords: the examples that the crate `ssh-key` tests itself with. Nobody uses them.
+pub(crate) const PUTTYS: [(&str, &str); 4] = [
+    (include_str!("tests/ed25519.ppk"), ""),
+    (include_str!("tests/ed25519-password.ppk"), "123"),
+    (include_str!("tests/ecdsa.ppk"), ""),
+    (include_str!("tests/rsa-password-v2.ppk"), "123"),
+];
+
+#[test]
+#[ignore = "needs rclone"]
+fn a_key_file_of_puttys_signs_in_and_its_password_is_asked_once() {
+    let scratch = Scratch::new();
+    let file = |index: usize| {
+        let path = scratch.0.join(format!("{index}.ppk"));
+        fs::write(&path, PUTTYS[index].0).expect("a key file");
+        path.to_str().expect("a name").to_string()
+    };
+    let allowed = scratch.0.join("allowed");
+    let all = PUTTYS.map(|(text, password)| {
+        let key = ssh_key::PrivateKey::from_ppk(text, Some(password.into())).expect("a key");
+        key.public_key().to_openssh().expect("its public half")
+    });
+    // The third one isn't let in.
+    fs::write(
+        &allowed,
+        [&all[0], &all[1], &all[3]].map(|one| format!("{one}\n")).concat(),
+    )
+    .expect("a list");
+    let server = Server::new(
+        "sftp",
+        &scratch,
+        &["--authorized-keys", allowed.to_str().expect("a name")],
+    );
+    let with_file = |file: String| {
+        let mut service = server.sftp();
+        if let Service::Sftp { by, .. } = &mut service {
+            *by = SshSignIn::KeyFile(file);
+        }
+        scratch.connection(service, Place::AnyDrive)
+    };
+    let plain = with_file(file(0));
+    sign_in(&scratch, &plain, &with("")).expect("it lets in");
+    let closed = with_file(file(1));
+    for wrong in ["", "wrong"] {
+        let refused = sign_in(&scratch, &closed, &with(wrong));
+        assert!(matches!(refused, Err(Error::KeyFile)), "{refused:?}");
+    }
+    sign_in(&scratch, &closed, &with(PUTTYS[1].1)).expect("it lets in");
+    sign_in(&scratch, &closed, &With::default()).expect("it lets in the next time");
+    sign_in(&scratch, &closed, &with("")).expect("an empty password leaves the kept key");
+    let another = sign_in(&scratch, &with_file(file(3)), &with(""));
+    assert!(matches!(another, Err(Error::KeyFile)), "{another:?}");
+    sign_in(&scratch, &with_file(file(3)), &with(PUTTYS[3].1)).expect("an RSA key lets in");
+    let stranger = sign_in(&scratch, &with_file(file(2)), &with(""));
+    assert!(matches!(stranger, Err(Error::SignIn)), "{stranger:?}");
+    let settings = fs::read_to_string(scratch.0.join(&scratch.1).join("rclone.conf")).expect("the settings");
+    assert!(!settings.contains("PRIVATE KEY"), "the key is in no file as it is");
+}
+
 #[test]
 #[ignore = "needs rclone"]
 fn settings_whose_key_is_gone_ask_for_the_password_again() {

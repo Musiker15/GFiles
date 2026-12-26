@@ -48,6 +48,7 @@ pub(crate) enum Field {
     User,
     Password,
     KeyFile,
+    AgentKey,
     Url,
     Client,
     ClientSecret,
@@ -56,13 +57,14 @@ pub(crate) enum Field {
 }
 
 impl Field {
-    const ALL: [Self; 11] = [
+    const ALL: [Self; 12] = [
         Self::Name,
         Self::Host,
         Self::Port,
         Self::User,
         Self::Password,
         Self::KeyFile,
+        Self::AgentKey,
         Self::Url,
         Self::Client,
         Self::ClientSecret,
@@ -120,6 +122,10 @@ pub(super) const fn helps(error: &Error) -> bool {
         Error::NoRclone
             | Error::NoWinFsp
             | Error::SignIn
+            | Error::KeyFile
+            | Error::TooManyTries
+            | Error::NotInAgent
+            | Error::NoPublicKey
             | Error::SignInAgain
             | Error::KeyIsGone
             | Error::AnotherServerKey(_)
@@ -214,7 +220,8 @@ impl Dialog {
                     ..
                 }) => By::KeyFile,
                 Some(Service::Sftp {
-                    by: SshSignIn::Agent, ..
+                    by: SshSignIn::Agent | SshSignIn::AgentKey(_),
+                    ..
                 }) => By::Agent,
                 _ => By::Password,
             },
@@ -282,7 +289,7 @@ impl Dialog {
         self.boxes[field as usize].read(cx).value().to_string()
     }
 
-    fn service(&self, cx: &App) -> Service {
+    pub(crate) fn service(&self, cx: &App) -> Service {
         let text = |field| self.text(field, cx).trim().to_string();
         let port = text(Field::Port).parse().unwrap_or_else(|_| self.usual_port());
         match self.kind {
@@ -293,7 +300,10 @@ impl Dialog {
                 by: match self.by {
                     By::Password => SshSignIn::Password,
                     By::KeyFile => SshSignIn::KeyFile(text(Field::KeyFile)),
-                    By::Agent => SshSignIn::Agent,
+                    By::Agent => match text(Field::AgentKey) {
+                        file if file.is_empty() => SshSignIn::Agent,
+                        file => SshSignIn::AgentKey(file),
+                    },
                 },
             },
             Kind::Ftp => Service::Ftp {
@@ -488,15 +498,21 @@ impl Dialog {
         cx.notify();
     }
 
-    fn browse(window: &mut Window, cx: &mut Context<Self>) {
+    /// Asks for the file with a key, for the box of `field`.
+    fn browse(field: Field, window: &mut Window, cx: &mut Context<Self>) {
+        let title = if field == Field::AgentKey {
+            t!("The file with the public key")
+        } else {
+            t!("The file with the private key")
+        };
         let options = pickers::Options::new()
-            .title(t!("The file with the private key").to_string())
+            .title(title.to_string())
             .owner(core_bridge::hwnd_of(window));
         let picked = pickers::open_file(options);
         cx.spawn_in(window, async move |this, cx| {
             if let Some(path) = pickers::chosen(picked, cx).await {
                 this.update_in(cx, |this, window, cx| {
-                    this.boxes[Field::KeyFile as usize].update(cx, |box_, cx| box_.set_value(path, window, cx));
+                    this.boxes[field as usize].update(cx, |box_, cx| box_.set_value(path, window, cx));
                     cx.notify();
                 })
                 .ok();
@@ -515,6 +531,15 @@ impl Dialog {
         };
         let input = Input::new(&self.boxes[field as usize]).disabled(self.is_running());
         group(name.clone(), input.aria_label(name), cx)
+    }
+
+    /// The box for the file with a key, with a button that looks for it.
+    fn key_box(&self, field: Field, cx: &mut Context<Self>) -> Div {
+        let browse = Button::new("fg-connect-key")
+            .label(t!("Browse…"))
+            .disabled(self.is_running())
+            .on_click(cx.listener(move |_, _, window, cx| Self::browse(field, window, cx)));
+        self.boxed(field, cx).child(row_start().child(browse))
     }
 
     /// A choice under its name.
@@ -567,14 +592,18 @@ impl Dialog {
                     |this, by| this.by = by,
                     cx,
                 ));
-                if self.by == By::KeyFile {
-                    let browse = Button::new("fg-connect-key")
-                        .label(t!("Browse…"))
-                        .on_click(cx.listener(|_, _, window, cx| Self::browse(window, cx)));
-                    all.push(self.boxed(Field::KeyFile, cx).child(row_start().child(browse)));
-                }
-                if self.by != By::Agent {
-                    all.push(self.boxed(Field::Password, cx));
+                match self.by {
+                    By::Password => all.push(self.boxed(Field::Password, cx)),
+                    By::KeyFile => {
+                        all.push(self.key_box(Field::KeyFile, cx));
+                        all.push(self.boxed(Field::Password, cx));
+                    }
+                    By::Agent => {
+                        let says = t!(
+                            "If the agent has many keys, a server may stop before the right one comes. Then choose the file with the public key, for example id_ed25519.pub."
+                        );
+                        all.push(self.key_box(Field::AgentKey, cx).child(note(says, cx)));
+                    }
                 }
             }
             Kind::Ftp => {
@@ -761,8 +790,10 @@ impl Texts {
                     (Field::Port, port.to_string()),
                     (Field::User, user.clone()),
                 ]);
-                if let SshSignIn::KeyFile(file) = by {
-                    all.push((Field::KeyFile, file.clone()));
+                match by {
+                    SshSignIn::KeyFile(file) => all.push((Field::KeyFile, file.clone())),
+                    SshSignIn::AgentKey(file) => all.push((Field::AgentKey, file.clone())),
+                    SshSignIn::Password | SshSignIn::Agent => {}
                 }
             }
             Service::Ftp { host, port, user, .. } => all.extend([
@@ -814,6 +845,7 @@ fn field_name(field: Field) -> SharedString {
         Field::User => t!("User name"),
         Field::Password => t!("Password"),
         Field::KeyFile => t!("Key file"),
+        Field::AgentKey => t!("Key of the agent"),
         Field::Url => t!("Address"),
         Field::Client => t!("Client ID"),
         Field::ClientSecret => t!("Client secret"),
@@ -827,6 +859,7 @@ fn placeholder(field: Field, kept: bool) -> SharedString {
         Field::Password | Field::ClientSecret if kept => t!("Saved. Type to change it"),
         Field::Host => "nas.example.com".into(),
         Field::Url => "https://cloud.example.com".into(),
+        Field::AgentKey => t!("Empty to try every key"),
         Field::Folder => t!("Empty for the first one"),
         Field::Letter => t!("Any that is free"),
         _ => SharedString::default(),

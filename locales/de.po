@@ -18480,6 +18480,38 @@ msgstr "Diese Adresse öffnen?"
 msgid "{address}… and {count} more characters"
 msgstr "{address}… und {count} weitere Zeichen"
 
+#: crates/fg-*
+msgid "The server stopped the sign-in after too many tries. If the SSH agent has many keys, choose the one for this server."
+msgstr "Der Server hat die Anmeldung nach zu vielen Versuchen abgebrochen. Wenn der SSH-Agent viele Schlüssel hat, wählen Sie den für diesen Server aus."
+
+#: crates/fg-*
+msgid "The SSH agent doesn't have this key."
+msgstr "Der SSH-Agent hat diesen Schlüssel nicht."
+
+#: crates/fg-*
+msgid "This file isn't there or has no public key in it. Its name usually ends in .pub."
+msgstr "Diese Datei gibt es nicht, oder sie enthält keinen öffentlichen Schlüssel. Ihr Name endet meist auf .pub."
+
+#: crates/fg-*
+msgid "The file with the public key"
+msgstr "Die Datei mit dem öffentlichen Schlüssel"
+
+#: crates/fg-*
+msgid "If the agent has many keys, a server may stop before the right one comes. Then choose the file with the public key, for example id_ed25519.pub."
+msgstr "Hat der Agent viele Schlüssel, bricht mancher Server ab, bevor der richtige an der Reihe ist. Wählen Sie dann die Datei mit dem öffentlichen Schlüssel aus, zum Beispiel id_ed25519.pub."
+
+#: crates/fg-*
+msgid "Key of the agent"
+msgstr "Schlüssel des Agents"
+
+#: crates/fg-*
+msgid "Empty to try every key"
+msgstr "Leer: jeden Schlüssel probieren"
+
+#: crates/fg-*
+msgid "This key file doesn't open. Check that it is the file with the private key and that its password is right."
+msgstr "Diese Schlüsseldatei lässt sich nicht öffnen. Prüfen Sie, ob es die Datei mit dem privaten Schlüssel ist und ob ihr Passwort stimmt."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

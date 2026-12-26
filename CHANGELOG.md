@@ -2,6 +2,12 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
+## Next version
+
+- **SFTP with the SSH agent**: you can choose which of the agent's keys a server gets. Until now GFiles tried them all, and
+  a server that allows only a few tries stopped with "Too many authentication failures".
+- **Key files of PuTTY's** (`.ppk`), with or without a password, work for SFTP too.
+
 ## 0.2.0
 
 - **A tree as a layout** (`Ctrl+Shift+8`): the arrow before a folder shows what is in it under its row, as deep as you

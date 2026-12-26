@@ -14,6 +14,18 @@ pub enum Error {
     /// The user name, the password or the key isn't right.
     #[error("the server refused the sign-in")]
     SignIn,
+    /// The key file can't be read, or its password doesn't open it.
+    #[error("the key file doesn't open")]
+    KeyFile,
+    /// The server ended the sign-in before the right key came.
+    #[error("the server stopped the sign-in after too many tries")]
+    TooManyTries,
+    /// The chosen key isn't one of the SSH agent's.
+    #[error("the SSH agent doesn't have this key")]
+    NotInAgent,
+    /// The chosen file has no public key, or isn't there.
+    #[error("there is no public key in this file")]
+    NoPublicKey,
     /// The sign-in in the browser is no longer good, or there was none.
     #[error("the sign-in in the browser has run out")]
     SignInAgain,
@@ -86,15 +98,28 @@ pub(crate) fn from_rclone(said: &str) -> Error {
     ]) {
         return Error::SignInAgain;
     }
+    if has(&["too many authentication failures"]) {
+        return Error::TooManyTries;
+    }
+    if has(&["not found in the ssh-agent"]) {
+        return Error::NotInAgent;
+    }
+    if has(&["failed to read public key", "failed to parse public key"]) {
+        return Error::NoPublicKey;
+    }
+    if has(&[
+        "failed to read private key",
+        "failed to parse private key",
+        "passphrase",
+    ]) {
+        return Error::KeyFile;
+    }
     if has(&[
         "unable to authenticate",
         "401 unauthorized",
         "530 ",
         "login incorrect",
         "login authentication failed",
-        "failed to read private key",
-        "failed to parse private key",
-        "passphrase",
         "couldn't read ssh agent",
         "invalid_access_token",
     ]) {
@@ -131,6 +156,21 @@ mod tests {
         let of = |said: &str| from_rclone(said);
         let refused = "NewFs: couldn't connect SSH: ssh: handshake failed: ssh: unable to authenticate, attempted methods [none password], no supported methods remain";
         assert!(matches!(of(refused), Error::SignIn));
+        let many = "NewFs: couldn't connect SSH: ssh: handshake failed: ssh: disconnect, reason 2: \"Too many authentication failures\"";
+        assert!(matches!(of(many), Error::TooManyTries));
+        assert!(matches!(
+            of("private key not found in the ssh-agent"),
+            Error::NotInAgent
+        ));
+        let missing =
+            r"failed to read public key file: open C:\nothing.pub: The system cannot find the file specified.";
+        assert!(matches!(of(missing), Error::NoPublicKey));
+        assert!(matches!(
+            of("failed to parse public key file: ssh: no key found"),
+            Error::NoPublicKey
+        ));
+        let closed = "failed to parse private key file: ssh: this private key is passphrase protected";
+        assert!(matches!(of(closed), Error::KeyFile));
         let other = "NewFs: couldn't connect SSH: ssh: handshake failed: sftp: host key mismatch for nas:22: server offered ssh-ed25519 key with fingerprint SHA256:CY1J; pinned fingerprints for this algorithm: SHA256:1PFP -- if";
         assert!(matches!(of(other), Error::AnotherServerKey(key) if key == "SHA256:CY1J"));
         let nowhere =
