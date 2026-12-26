@@ -1,0 +1,43 @@
+# Advisories that Scorecard and osv-scanner leave out. None of them is a vulnerability: each says that nobody looks after
+# the crate any more. They all come with other crates, except chrono, and go when those move on. Look through the list when
+# crates are updated. A real vulnerability doesn't belong here: cargo-deny (deny.toml) stops at it in every pull request.
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0141"
+reason = "bincode is unmaintained, not vulnerable. It comes with syntect, which reads its own built-in data with it."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0543"
+reason = "chrono is unmaintained, not vulnerable. Glint and the vendored GPUI use it, and GFiles follows them (deny.toml)."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0384"
+reason = "instant is unmaintained, not vulnerable. It comes with the vendored gpui-base and gpui-component."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2024-0436"
+reason = "paste is unmaintained, not vulnerable. It is a macro that runs only while GFiles is compiled."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2025-0134"
+reason = "rustls-pemfile is unmaintained, not vulnerable, and isn't in the Windows build."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0206"
+reason = "rustybuzz is unmaintained, not vulnerable. It comes with usvg, which draws SVG pictures."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0192"
+reason = "ttf-parser is unmaintained, not vulnerable. It comes with crates that read fonts."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0370"
+reason = "zvariant is unmaintained, not vulnerable, and isn't in the Windows build."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0371"
+reason = "zbus_names is unmaintained, not vulnerable, and isn't in the Windows build."
+
+[[IgnoredVulns]]
+id = "RUSTSEC-2026-0372"
+reason = "zvariant_derive is unmaintained, not vulnerable, and isn't in the Windows build."
