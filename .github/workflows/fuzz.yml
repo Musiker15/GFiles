@@ -91,12 +91,12 @@ jobs:
             $length = $_ -eq "mft_scan" ? 8192 : 4096
             $log = cargo +nightly fuzz run $_ -- "-max_total_time=$env:SECONDS_EACH" "-max_len=$length" "-seed=$using:seed" 2>&1
             $code = $LASTEXITCODE
-            $runs = ($log | Select-String "^Done (\d+) runs").Matches.Groups[1].Value
+            $runs = "$log" -match "Done (\d+) runs" ? $Matches[1] : $null
             # Not the rest of the log: it has the input.
             Write-Host "$($code -eq 0 ? 'ok    ' : 'FAILED')  $_  $($runs ? "$runs runs" : '')"
             if ($code -ne 0) { $_ }
           }
           if ($failed) {
-            Write-Host "::error::Failed with -seed=$seed: $($failed -join ', '). docs/fuzzing.md says what to do."
+            Write-Host "::error::Failed with -seed=${seed}: $($failed -join ', '). docs/fuzzing.md says what to do."
             exit 1
           }
