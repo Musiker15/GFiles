@@ -2,8 +2,8 @@
 ; appRunningOkKill and failedToKillApp.
 LangString welcomeTitle ${LANG_ENGLISH} "Welcome to ${NAME}"
 LangString welcomeTitle ${LANG_GERMAN} "Willkommen bei ${NAME}"
-LangString welcomeText ${LANG_ENGLISH} "${NAME} is a file manager for Windows with the look of Files on the engine of Glint.$\r$\n$\r$\nSetup installs ${NAME} ${VERSION} for your account. That needs no administrator rights, and an installed Files or Glint stays as it is.$\r$\n$\r$\nClick Next to continue."
-LangString welcomeText ${LANG_GERMAN} "${NAME} ist ein Dateimanager für Windows mit dem Aussehen von Files auf dem Unterbau von Glint.$\r$\n$\r$\nDas Setup installiert ${NAME} ${VERSION} für Ihr Benutzerkonto. Administratorrechte sind dafür nicht nötig, und ein installiertes Files oder Glint bleibt, wie es ist.$\r$\n$\r$\nKlicken Sie auf Weiter, um fortzufahren."
+LangString welcomeText ${LANG_ENGLISH} "${NAME} is a fast file manager for Windows with tabs, previews, tags, cloud and SFTP connections, and folders with a password.$\r$\n$\r$\nSetup installs ${NAME} ${VERSION} for your account. That needs no administrator rights, and an installed Files or Glint stays as it is.$\r$\n$\r$\nClick Next to continue."
+LangString welcomeText ${LANG_GERMAN} "${NAME} ist ein schneller Dateimanager für Windows mit Tabs, Vorschau, Tags, Verbindungen zu Clouds und SFTP-Servern und Ordnern mit Passwort.$\r$\n$\r$\nDas Setup installiert ${NAME} ${VERSION} für Ihr Benutzerkonto. Administratorrechte sind dafür nicht nötig, und ein installiertes Files oder Glint bleibt, wie es ist.$\r$\n$\r$\nKlicken Sie auf Weiter, um fortzufahren."
 LangString finishTitle ${LANG_ENGLISH} "${NAME} is ready"
 LangString finishTitle ${LANG_GERMAN} "${NAME} ist bereit"
 LangString finishText ${LANG_ENGLISH} "${NAME} ${VERSION} is installed and in your Start menu. Win+E and folders still open File Explorer. The settings of ${NAME} can change that."

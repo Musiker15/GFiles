@@ -4,7 +4,7 @@
 
 # GFiles
 
-**A file manager for Windows with the look of Files and the speed of Glint.**
+**A fast file manager for Windows with tabs, previews, tags, cloud and SFTP connections, and folders with a password.**
 
 [![CI](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Musiker15/GFiles/actions/workflows/codeql.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/codeql.yml)
@@ -22,12 +22,13 @@
 
 </div>
 
-[Files](https://github.com/files-community/Files) looks at home on Windows 11, and
-[Glint](https://github.com/shadijhade/glint) opens a folder in milliseconds. GFiles puts the two together: a window
-laid out like Files v4.4, written in Rust on Glint's engine. The goal is to have everything both of them can do.
+GFiles opens a folder with thousands of files in milliseconds and looks at home on Windows 11. It converts pictures,
+songs, videos and documents, opens archives like folders, connects to servers and clouds, and keeps files in folders that
+are encrypted with a password. Profiles and extensions adapt it to how you work.
 
-Glint's crates do the work behind the window, from listing folders to copying and searching. The window itself is ours:
-tabs in the title bar, the toolbars, the sidebar and the home page.
+It began as a mix of two programs: a window laid out like [Files](https://github.com/files-community/Files) v4.4, on the
+engine of [Glint](https://github.com/shadijhade/glint). Glint's crates still list, copy and search, and
+the window and what came since are ours. All of it is written in Rust.
 
 > [!NOTE]
 > This is an early version. It can stand in for File Explorer already, but expect rough edges.
