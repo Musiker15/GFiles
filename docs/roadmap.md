@@ -1,6 +1,7 @@
 # Roadmap
 
-As of 26 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0.
+As of 26 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0, except for its PDF tools.
+[Stage 6](#stage-6-faster-copying-and-more) is next.
 
 ## What works
 
@@ -76,6 +77,71 @@ Neither of the two has these. They come after the first release, each as a part 
   until a setting turns them on. Whether they come depends on how many want them:
   [vote with a 👍](https://github.com/Musiker15/GFiles/issues/31).
 
+### Stage 6: faster copying, and more
+
+What a comparison with [RustyFiles](https://github.com/gelenmedya/rustyfiles) showed to be missing or slower here. The
+parts come in this order, and none of them is started. Before each one, we check in the code what GFiles already does.
+
+**6a, copying**
+
+- Many small files take the fast way whatever their number. Today Windows copies from 5,000 files on, which is much slower.
+- Files are taken from all folders in turn, and a hard disk, a stick, a network drive and an SSD each get the number of
+  threads that suits them.
+- A speed limit, "Replace only with newer files", and a PC that stays awake while something is copied or packed.
+
+**6b, archives**
+
+- Zip files are packed on all cores, and many small files are unpacked at once.
+- Delete, rename, make folders and paste inside zip, 7z and tar files.
+- Archives in parts, a choice of how hard to pack, and tar.gz.
+
+**6c, drives**
+
+- Copying goes on where it stopped after a crash or a restart.
+- USB hard disks can be ejected while GFiles shows them.
+
+**6d, small things**
+
+- Duplicate with one key, a menu after dragging with the right button, and folders made from a list of names.
+- All groups opened or closed at once.
+- A search for open tabs, and the folder above in the name of tabs that are called the same.
+- Programs started from the address bar, such as `cmd` or `code .`.
+- Network drives connected and disconnected in GFiles.
+- Photos opens a picture together with the others of its folder, so that you can go to the next one there.
+
+**6e, views and tabs**
+
+- A photo layout with pictures in their own shape.
+- Sorting by several columns.
+- Tabs that can be pinned and named.
+
+**6f, tidying up**
+
+- Find files with the same content under a folder.
+- Rules that sort a folder by name, kind, size or age, with a preview and Undo.
+
+**6g, dragging**
+
+- Drop attachments from Outlook and pictures from a browser into a folder.
+- Drag items out of the Recycle Bin to another place.
+
+**6h, search and preview**
+
+- Quick search finds programs, Windows' settings and the browser's bookmarks too, and it calculates.
+- Previews of mails and SQLite databases first, then of more formats.
+- Instant search without an administrator, for the portable GFiles.
+
+**6i, platform**
+
+- RAR files read by a library in Rust, if our own measurements speak for it. It would run in the same closed-off process as
+  the one GFiles uses now.
+- A command line.
+- GFiles for Windows on ARM.
+- More languages, French and Italian first.
+
+Later, without a date: installing and repairing MSI packages from the menu, tabs at the side, unlocking BitLocker drives,
+and several preview windows at once.
+
 ### What stays as it is
 
 - Icon files with a path longer than 259 characters can't be read, and a picture's title becomes its subject too. Both
@@ -120,7 +186,9 @@ Neither of the two has these. They come after the first release, each as a part 
 | 3i | GFiles in the Open and Save dialogs of other programs, quick search from any program, saved searches, a head and the README over a folder, the gallery's months, XYplorer's tags ([check](stage-3i-check.md)) | done |
 | 3j | Small gaps from the check notes: exported settings with the look, a way back from an import at any time, decimals in every language, searches for text in libraries, an extension that is asked about, and more ([check](stage-3j-check.md)) | done |
 | 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
-| 5 | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles and extensions (all done), and PDF tools as an option ([list](#stage-5-beyond-files-and-glint)) | in progress |
+| 5a to 5f | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles and extensions | done |
+| 5g | Tools for PDFs, as an option ([more](#stage-5-beyond-files-and-glint)) | planned, [if enough people want them](https://github.com/Musiker15/GFiles/issues/31) |
+| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | planned, next |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 
