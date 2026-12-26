@@ -57,7 +57,7 @@ can do all that you can, also without GFiles.
 | Weak or home-made encryption | Published algorithms from known crates, with 256-bit keys, and Argon2id for passwords. Random numbers come from Windows |
 | Secrets in the wrong place | Windows' Credential Manager, or a file encrypted with a key that is kept there. GitHub scans the repository for secrets |
 | Known holes in other people's code | cargo-deny on every pull request, and Dependabot |
-| Mistakes nobody saw | Clippy and CodeQL for changes to the code, tests for features and fixes, and fuzzing for [the index's parsers](fuzzing.md) |
+| Mistakes nobody saw | Clippy and CodeQL for changes to the code, tests for features and fixes, and fuzzing for [the index's parsers](fuzzing.md) every week |
 
 ## What is left
 
