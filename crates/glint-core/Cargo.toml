@@ -58,7 +58,7 @@ reflink-copy = "0.1"
 jaq-json = { version = "2", default-features = false, features = ["std"] }
 jaq-fmts = { version = "0.1", default-features = false, features = ["yaml", "toml"] }
 # Spreadsheets without Office (Excel's .xlsx/.xlsb/.xls, OpenDocument's .ods), as tables.
-calamine = "0.40"
+calamine = "0.41"
 # Photo, video and music details: EXIF and video tracks (nom-exif, pure Rust, fuzzed) and audio tags
 # (lofty); chrono reads a camera's local time as this PC's (in the build through them).
 nom-exif = "3.8"

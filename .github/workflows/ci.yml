@@ -73,7 +73,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
 
       # rg.exe and fd.exe are not in git. glint-core's tests run them.
       - name: Download rg and fd
@@ -114,7 +114,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
 
       - name: Download rg and fd
         run: node scripts/fetch-tools.mjs
@@ -192,7 +192,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
 
       # The import check covers rg.exe and fd.exe too.
       - name: Download rg and fd
@@ -268,7 +268,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
 
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
@@ -285,7 +285,7 @@ jobs:
           $tools = "$env:RUNNER_TEMP\crate-tools"
           New-Item -ItemType Directory -Path $tools -Force | Out-Null
           $pinned = @(
-            @{ Repo = "EmbarkStudios/cargo-deny"; Tag = "0.20.2"; Sha256 = "975a22143262fd27476d19ee00c7af67978426e40e1dee94eed6bbade1cf87dc" },
+            @{ Repo = "EmbarkStudios/cargo-deny"; Tag = "0.22.3"; Sha256 = "244ce1116e926a0c16dec32fffcaac92f6580c14768c8609c3be6861291d724c" },
             @{ Repo = "EmbarkStudios/cargo-about"; Tag = "0.9.3"; Sha256 = "9e2942533ef1c592c4a70bdb384cae1550a3f5fc9ae40379b6662e3d2f16fe02" }
           )
           foreach ($tool in $pinned) {
@@ -330,7 +330,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: "22"
+          node-version: "26"
 
       # Pinned by the digest of the release.
       - name: The workflows

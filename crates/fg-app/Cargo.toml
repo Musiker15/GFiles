@@ -26,7 +26,7 @@ fg-shell = { path = "../fg-shell" }
 fg-extensions = { path = "../fg-extensions" }
 fg-properties = { path = "../fg-properties" }
 # Glint.exe's allocator, kept the same here so the two measure alike.
-mimalloc = { version = "0.1.52", default-features = false }
+mimalloc = { version = "3.7.3", default-features = false }
 
 [build-dependencies]
 # The icon and the version info, as Glint.exe's.
