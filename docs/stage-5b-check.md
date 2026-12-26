@@ -35,6 +35,8 @@ run with `cargo test -p fg-convert --lib -- --include-ignored`. All 32 passed on
 pandoc 3.15, Office and Edge. The limits in section 1 have tests with files that try to get around them, except those
 of Office.
 
+The tests that need FFmpeg passed again on December 26, 2026 with FFmpeg 9.1.
+
 On the screen we went through the dialog, converted four photos, watched the progress and took it back with `Ctrl+Z`.
 
 Not checked yet:
