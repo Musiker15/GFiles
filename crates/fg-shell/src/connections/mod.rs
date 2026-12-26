@@ -593,8 +593,11 @@ pub(crate) fn words(error: &Error) -> SharedString {
         Error::NoWinFsp => t!("WinFsp isn't installed."),
         Error::SignIn => t!("The server doesn't accept the user name, the password or the key."),
         Error::KeyFile => t!(
-            "This key file doesn't open. Check that it is the file with the private key and that its password is right."
+            "There is no private key in this file that GFiles can read. It takes key files of OpenSSH's and PuTTY's."
         ),
+        Error::KeyPassword => {
+            t!("This password doesn't open the key file. The file has one of its own, not the server's.")
+        }
         Error::TooManyTries => t!(
             "The server stopped the sign-in after too many tries. If the SSH agent has many keys, choose the one for this server."
         ),

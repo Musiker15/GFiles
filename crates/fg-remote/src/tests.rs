@@ -306,13 +306,13 @@ fn a_key_file_of_puttys_signs_in_and_its_password_is_asked_once() {
     let closed = with_file(file(1));
     for wrong in ["", "wrong"] {
         let refused = sign_in(&scratch, &closed, &with(wrong));
-        assert!(matches!(refused, Err(Error::KeyFile)), "{refused:?}");
+        assert!(matches!(refused, Err(Error::KeyPassword)), "{refused:?}");
     }
     sign_in(&scratch, &closed, &with(PUTTYS[1].1)).expect("it lets in");
     sign_in(&scratch, &closed, &With::default()).expect("it lets in the next time");
     sign_in(&scratch, &closed, &with("")).expect("an empty password leaves the kept key");
     let another = sign_in(&scratch, &with_file(file(3)), &with(""));
-    assert!(matches!(another, Err(Error::KeyFile)), "{another:?}");
+    assert!(matches!(another, Err(Error::KeyPassword)), "{another:?}");
     sign_in(&scratch, &with_file(file(3)), &with(PUTTYS[3].1)).expect("an RSA key lets in");
     let stranger = sign_in(&scratch, &with_file(file(2)), &with(""));
     assert!(matches!(stranger, Err(Error::SignIn)), "{stranger:?}");

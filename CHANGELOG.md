@@ -2,6 +2,10 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
+## Next version
+
+- With a key file, GFiles says whether its password is wrong or whether it can't read the key at all.
+
 ## 0.2.1
 
 - **SFTP with the SSH agent**: you can choose which of the agent's keys a server gets. Until now GFiles tried them all, and

@@ -18509,8 +18509,12 @@ msgid "Empty to try every key"
 msgstr "Leer: jeden Schlüssel probieren"
 
 #: crates/fg-*
-msgid "This key file doesn't open. Check that it is the file with the private key and that its password is right."
-msgstr "Diese Schlüsseldatei lässt sich nicht öffnen. Prüfen Sie, ob es die Datei mit dem privaten Schlüssel ist und ob ihr Passwort stimmt."
+msgid "There is no private key in this file that GFiles can read. It takes key files of OpenSSH's and PuTTY's."
+msgstr "In dieser Datei steht kein privater Schlüssel, den GFiles lesen kann. Es nimmt Schlüsseldateien von OpenSSH und PuTTY."
+
+#: crates/fg-*
+msgid "This password doesn't open the key file. The file has one of its own, not the server's."
+msgstr "Dieses Passwort öffnet die Schlüsseldatei nicht. Gemeint ist das Passwort der Datei, nicht das des Servers."
 
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "

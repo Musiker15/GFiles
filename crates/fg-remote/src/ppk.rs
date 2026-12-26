@@ -59,9 +59,21 @@ fn read(file: &str) -> Option<String> {
 ///
 /// When it is broken, or `password` doesn't open it.
 fn as_openssh(text: &str, password: Option<&str>) -> Result<String, Error> {
-    let key = PrivateKey::from_ppk(text, password.map(str::to_string)).map_err(|_| Error::KeyFile)?;
+    let key = PrivateKey::from_ppk(text, password.map(str::to_string)).map_err(|error| why(&error))?;
     let lines = key.to_openssh(LineEnding::LF).map_err(|_| Error::KeyFile)?;
     Ok(lines.replace('\n', "\\n"))
+}
+
+/// What `error` means: with a wrong password, the file's own check of what came out of it fails. The crate doesn't let
+/// anyone name its errors about these files, so they are told apart by what they say.
+fn why(error: &ssh_key::Error) -> Error {
+    let ssh_key::Error::Ppk(error) = error else {
+        return Error::KeyFile;
+    };
+    match error.to_string().as_str() {
+        "incorrect MAC" | "private key is encrypted" => Error::KeyPassword,
+        _ => Error::KeyFile,
+    }
 }
 
 #[cfg(test)]
@@ -81,10 +93,15 @@ mod tests {
             let public = PrivateKey::from_ppk(text, Some(password.into())).expect("the same");
             assert_eq!(read.public_key().key_data(), public.public_key().key_data());
             // A file without a password opens with none and with any.
-            let opens = password.is_empty();
-            assert_eq!(as_openssh(text, None).is_ok(), opens, "file {index}");
             let wrong = format!("{password}{index}");
-            assert_eq!(as_openssh(text, Some(&wrong)).is_ok(), opens, "file {index}");
+            for other in [None, Some(wrong.as_str())] {
+                let opened = as_openssh(text, other);
+                if password.is_empty() {
+                    assert!(opened.is_ok(), "file {index}");
+                } else {
+                    assert!(matches!(opened, Err(Error::KeyPassword)), "file {index}");
+                }
+            }
         }
         assert!(matches!(as_openssh(BEGINS, None), Err(Error::KeyFile)));
     }
