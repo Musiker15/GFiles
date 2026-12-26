@@ -31,7 +31,7 @@ image = { version = "0.25", default-features = false, features = [
 moxcms = "0.8"
 # What a phone's photo says of itself, as glint-core reads it for the preview.
 nom-exif = "3.8"
-resvg = { version = "0.46", default-features = false }
+resvg = { version = "0.51", default-features = false }
 serde_json.workspace = true
 thiserror.workspace = true
 windows = { workspace = true, features = [
