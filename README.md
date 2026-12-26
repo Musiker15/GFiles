@@ -18,6 +18,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
 [![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
+[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/gfiles/)
 
 <img src="screenshots/hero.png" width="100%" alt="GFiles with a project folder open: the sidebar on the left, files with colored labels and tags in the list, and the preview of a picture on the right">
 
