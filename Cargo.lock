@@ -2536,11 +2536,16 @@ dependencies = [
 name = "fg-remote"
 version = "0.27.0"
 dependencies = [
+ "aes 0.9.4",
+ "argon2",
+ "cbc 0.2.1",
  "glint-core",
  "glint-model",
  "glint-win",
+ "hmac 0.13.0",
  "serde",
  "serde_json",
+ "sha1",
  "sha2 0.11.3",
  "ssh-key",
  "thiserror 2.0.24",

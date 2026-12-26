@@ -269,6 +269,9 @@ pub(crate) const PUTTYS: [(&str, &str); 4] = [
     (include_str!("tests/rsa-password-v2.ppk"), "123"),
 ];
 
+/// One made for these tests, with its password in the encoding that Windows had before UTF-8. `WinSCP` still writes it.
+pub(crate) const OLD_PASSWORD: (&str, &str) = (include_str!("tests/ed25519-old-password.ppk"), "£ and ä");
+
 #[test]
 #[ignore = "needs rclone"]
 fn a_key_file_of_puttys_signs_in_and_its_password_is_asked_once() {
@@ -306,13 +309,13 @@ fn a_key_file_of_puttys_signs_in_and_its_password_is_asked_once() {
     let closed = with_file(file(1));
     for wrong in ["", "wrong"] {
         let refused = sign_in(&scratch, &closed, &with(wrong));
-        assert!(matches!(refused, Err(Error::KeyFile)), "{refused:?}");
+        assert!(matches!(refused, Err(Error::KeyPassword)), "{refused:?}");
     }
     sign_in(&scratch, &closed, &with(PUTTYS[1].1)).expect("it lets in");
     sign_in(&scratch, &closed, &With::default()).expect("it lets in the next time");
     sign_in(&scratch, &closed, &with("")).expect("an empty password leaves the kept key");
     let another = sign_in(&scratch, &with_file(file(3)), &with(""));
-    assert!(matches!(another, Err(Error::KeyFile)), "{another:?}");
+    assert!(matches!(another, Err(Error::KeyPassword)), "{another:?}");
     sign_in(&scratch, &with_file(file(3)), &with(PUTTYS[3].1)).expect("an RSA key lets in");
     let stranger = sign_in(&scratch, &with_file(file(2)), &with(""));
     assert!(matches!(stranger, Err(Error::SignIn)), "{stranger:?}");
