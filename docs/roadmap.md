@@ -81,6 +81,7 @@ Neither of the two has these. They come after the first release, each as a part 
 
 What a comparison with [RustyFiles](https://github.com/gelenmedya/rustyfiles) showed to be missing or slower here. The
 parts come in this order, and none of them is started. Before each one, we check in the code what GFiles already does.
+Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they are merged.
 
 **6a, copying**
 

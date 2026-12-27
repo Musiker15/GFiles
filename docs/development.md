@@ -104,6 +104,8 @@ How the interface is built, and the rules its views keep to, are in [architectur
 -   **The engine in a real app** is tested by `tests\e2e\run.ps1`, which drives `Glint.exe` with real clicks and keys ([tests/e2e/README.md](../tests/e2e/README.md)).
 -   **A change made for speed is measured** before and after, in the real app where it can be (`GLINT_FRAME_LOG=1`, `GLINT_BENCH_START`, `scripts/compare.ps1`, or `npm run bench`, which measures `Glint.exe`), and the numbers go in its commit.
 
+Risky changes also get [one more review](../CONTRIBUTING.md#risky-changes) before they are merged.
+
 ## Checks
 
 Beside the checks in [CONTRIBUTING.md](../CONTRIBUTING.md#checks) there are these. CI runs most of them, but not the end-to-end checks:
