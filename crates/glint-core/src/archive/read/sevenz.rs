@@ -73,7 +73,7 @@ fn sevenz_method_name(id: &[u8]) -> String {
     }
 }
 
-/// The most memory decoding `block` takes, about. A dictionary is never bigger than what is unpacked with it, but PPMd's
+/// The most memory decoding `block` takes, about. A dictionary is never bigger than what is unpacked with it, but `PPMd`'s
 /// memory is whatever the block says.
 fn decoding_memory(block: &Block) -> u64 {
     let ppmd = block

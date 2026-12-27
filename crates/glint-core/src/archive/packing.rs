@@ -88,18 +88,18 @@ fn read(item: &Item, whole: u64) -> Result<Got, Error> {
     })
 }
 
-/// Reads each of `items` and packs the files of at most `whole` bytes with `pack`, on as many threads as `pace` says,
+/// Reads each of `items` and packs the files of at most `whole` bytes with `work`, on as many threads as `pace` says,
 /// and hands each item to `take` in order. The bytes packed are counted in `tally`.
 ///
 /// # Errors
 ///
-/// When a file can't be read to its end, `pack` or `take` fails, or the tab cancels.
+/// When a file can't be read to its end, `work` or `take` fails, or the tab cancels.
 pub(super) fn each_item<T: Send>(
     items: &[Item],
     pace: &Pace,
     whole: u64,
     tally: &Tally,
-    pack: impl Fn(&Item, &Metadata, Vec<u8>) -> Result<T, Error> + Sync,
+    work: impl Fn(&Item, &Metadata, Vec<u8>) -> Result<T, Error> + Sync,
     mut take: impl FnMut(&Item, Step<T>) -> Result<(), Error>,
 ) -> Result<(), Error> {
     let cancel = tally.cancel();
@@ -120,7 +120,7 @@ pub(super) fn each_item<T: Send>(
                 Got::Big => Ok((Step::Big, 0)),
                 Got::Whole(meta, bytes) => {
                     let size = bytes.len() as u64;
-                    pack(item, &meta, bytes).map(|packed| (Step::Packed(packed), size))
+                    work(item, &meta, bytes).map(|packed| (Step::Packed(packed), size))
                 }
             });
             (item, step)
@@ -158,6 +158,7 @@ pub(super) fn next_block(file: &mut impl Read, size: usize) -> std::io::Result<O
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::archive::add::add_to;
     use crate::archive::compress::{Packed, compress_as};
     use crate::archive::extract::testing::Scratch;
     use crate::archive::staging::extract_beside;
@@ -188,7 +189,7 @@ mod tests {
         fs::create_dir_all(folder.join("leer")).unwrap();
         fs::create_dir_all(folder.join("tief/noch tiefer")).unwrap();
         let mb = 1 << 20;
-        for (n, (name, len)) in [
+        for (seed, (name, len)) in [
             ("nichts.txt", 0),
             ("eins.txt", 1),
             ("tief/Größe.txt", 70_000),
@@ -200,7 +201,8 @@ mod tests {
         .into_iter()
         .enumerate()
         {
-            fs::write(folder.join(name), bytes(len, 7 + n as u32)).unwrap();
+            let seed = 7 + u32::try_from(seed).unwrap();
+            fs::write(folder.join(name), bytes(len, seed)).unwrap();
         }
         for n in 0..150 {
             fs::write(folder.join(format!("tief/{n}.txt")), format!("file {n}")).unwrap();
@@ -233,6 +235,11 @@ mod tests {
         found
     }
 
+    /// Packs `folder` into `dest`.
+    ///
+    /// # Errors
+    ///
+    /// As [`compress_as`].
     fn pack(folder: &Path, dest: &Path, packing: &Packing) -> Result<Packed, Error> {
         compress_as(
             &[folder.to_path_buf()],
@@ -350,6 +357,39 @@ mod tests {
         }
     }
 
+    /// Bug: files dropped on the first part of a 7z whose list of files alone was in the second one went in, and the
+    /// whole new archive took the first part's place, beside a second part that belonged to nothing any more.
+    #[test]
+    fn nothing_is_added_to_a_split_archive() {
+        let dir = Scratch::new("pack-split-add");
+        let one = dir.join("one.txt");
+        fs::write(&one, bytes(9000, 5)).unwrap();
+        for format in [CompressFormat::Zip, CompressFormat::SevenZ] {
+            let whole = dir.join(format!("whole.{}", format.ext()));
+            pack(&one, &whole, &format.into()).unwrap();
+            let packed = fs::read(&whole).unwrap();
+            let (first, rest) = packed.split_at(packed.len() - 10);
+            let part = |n: usize| dir.join(format!("split.{}.00{n}", format.ext()));
+            fs::write(part(1), first).unwrap();
+            fs::write(part(2), rest).unwrap();
+            let made = extract_beside(
+                part(1).to_str().unwrap(),
+                &AtomicBool::new(false),
+                &Channel::new(|_| Ok(())),
+            )
+            .unwrap();
+            assert_eq!(made.skipped, []);
+            let added = add_to(
+                std::slice::from_ref(&one),
+                &part(1),
+                &AtomicBool::new(false),
+                &|_, _| {},
+            );
+            assert!(added.is_err(), "{format:?}");
+            assert!(fs::read(part(1)).unwrap() == first, "{format:?}");
+        }
+    }
+
     #[test]
     fn nothing_is_left_of_a_split_archive_that_fails() {
         let dir = Scratch::new("pack-split-fails");
@@ -363,7 +403,7 @@ mod tests {
                 ..format.into()
             };
             let cancel = AtomicBool::new(false);
-            let stopped = compress_as(&[folder.clone()], &base, &packing, &cancel, &|done, _| {
+            let stopped = compress_as(std::slice::from_ref(&folder), &base, &packing, &cancel, &|done, _| {
                 if done > 5 << 20 {
                     cancel.store(true, std::sync::atomic::Ordering::Relaxed);
                 }

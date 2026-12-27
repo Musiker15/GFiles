@@ -8,10 +8,11 @@ use super::read::{ItemIndex, Share};
 use super::{Bomb, Damage, Failure, Opened, StageProgress, guarded};
 use crate::host::ipc::Channel;
 use crate::queue::{drives_of, slowest};
+use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, sync_channel};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -63,14 +64,14 @@ struct Ticker<'a> {
 impl Ticker<'_> {
     /// Counts `n` more bytes. False once the tab has cancelled.
     fn tick(&self, n: u64) -> bool {
-        self.done.fetch_add(n, Ordering::Relaxed);
+        self.done.fetch_add(n, Relaxed);
         // Whoever finds another thread telling has nothing to add.
         if let Ok(mut told) = self.told.try_lock()
             && told.elapsed() >= Duration::from_millis(100)
         {
             *told = Instant::now();
             let _ = self.progress.send(StageProgress {
-                done: self.done.load(Ordering::Relaxed).min(self.total),
+                done: self.done.load(Relaxed).min(self.total),
                 total: self.total,
             });
         }
@@ -78,7 +79,7 @@ impl Ticker<'_> {
     }
 
     fn cancelled(&self) -> bool {
-        self.cancel.load(Ordering::Relaxed)
+        self.cancel.load(Relaxed)
     }
 }
 
@@ -191,15 +192,13 @@ fn read_small(reader: &mut dyn Read, size: u64) -> Result<Vec<u8>, Failure> {
     let mut bytes = Vec::with_capacity(usize::try_from(size).unwrap_or(0));
     reader.take(size + 1).read_to_end(&mut bytes).map_err(read_failure)?;
     let written = bytes.len() as u64;
-    if written > size {
-        Err(Failure::Bomb(Bomb::MoreThanSaid))
-    } else if written < size {
-        Err(Failure::Damaged(Damage::EndsAfter {
+    match written.cmp(&size) {
+        Ordering::Greater => Err(Failure::Bomb(Bomb::MoreThanSaid)),
+        Ordering::Less => Err(Failure::Damaged(Damage::EndsAfter {
             written,
             declared: size,
-        }))
-    } else {
-        Ok(bytes)
+        })),
+        Ordering::Equal => Ok(bytes),
     }
 }
 

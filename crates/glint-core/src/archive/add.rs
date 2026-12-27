@@ -16,7 +16,7 @@ use super::tree::clean_path;
 use super::{Damage, Failure, Skipped, is_inside, locate};
 use crate::fsx::{self, Transient};
 use crate::said;
-use glint_model::archives::PackLevel;
+use glint_model::archives::{PackLevel, split_name};
 use glint_model::english;
 use glint_model::marks::BESIDE_NAME;
 use glint_model::marks::lines::{BESIDE_MAX_BYTES, Beside, Line, read_beside};
@@ -42,6 +42,9 @@ pub enum Error {
     /// An entry of the archive, or a 7z's list of files, is password-protected, which the new archive couldn't keep.
     #[error("{}", said(english!("Files can't be added to a password-protected archive"), &[]))]
     Encrypted,
+    /// The archive is split into parts. A new one would be written over the first of them.
+    #[error("{}", said(english!("Files can't be added to an archive in parts"), &[]))]
+    Split,
     /// The archive file is read-only.
     #[error("{}", said(english!("The archive is read-only"), &[]))]
     ReadOnly,
@@ -162,17 +165,20 @@ pub(super) fn add_to(
     Ok((bytes, skipped))
 }
 
-/// Refuses an archive inside another one or read-only, and a path to add that is the archive, holds it, or is inside
+/// Refuses an archive inside another one, in parts or read-only, and a path to add that is the archive, holds it, or is inside
 /// an archive.
 ///
 /// # Errors
 ///
-/// [`fsx::Error::ReadOnlyArchive`] for an archive inside another or a path inside another archive, [`Error::ReadOnly`],
-/// [`Error::Itself`], or a failure to find the archive.
+/// [`fsx::Error::ReadOnlyArchive`] for an archive inside another or a path inside another archive, [`Error::Split`],
+/// [`Error::ReadOnly`], [`Error::Itself`], or a failure to find the archive.
 fn refuse(paths: &[PathBuf], archive: &Path) -> Result<(), super::Error> {
     // Paths into archives are text.
     if is_inside(&into_text(archive)) {
         return Err(fsx::Error::ReadOnlyArchive.into());
+    }
+    if split_name(&into_text(archive.file_name().unwrap_or_default())).is_some() {
+        return Err(Error::Split.into());
     }
     if fs::metadata(archive).map_err(Failure::from)?.permissions().readonly() {
         return Err(Error::ReadOnly.into());

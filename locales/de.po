@@ -19056,6 +19056,10 @@ msgstr "tar.gz-Datei"
 msgid "With options…"
 msgstr "Mit Optionen…"
 
+#: crates/fg-*
+msgid "Files can't be added to an archive in parts"
+msgstr "Einem Archiv in Teilen lassen sich keine Dateien hinzufügen."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

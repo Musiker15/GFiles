@@ -106,7 +106,11 @@ impl CompressDialog {
         self.password.read(cx).value() == self.again.read(cx).value()
     }
 
-    /// The size of a part, if there are to be parts. Err when what was typed is no size.
+    /// The size of a part, if there are to be parts.
+    ///
+    /// # Errors
+    ///
+    /// When what was typed is no size.
     fn part(&self, cx: &App) -> Result<Option<u64>, ()> {
         match self.split {
             _ if !self.format.can_be_split() => Ok(None),
@@ -533,7 +537,7 @@ mod tests {
         ] {
             type_into(&mut visual, &name, typed);
             assert_eq!(
-                view.read_with(&visual, |v, cx| v.named(cx)).as_deref(),
+                view.read_with(&visual, CompressDialog::named).as_deref(),
                 named,
                 "{typed}"
             );
