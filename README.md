@@ -8,15 +8,17 @@
 
 [![CI](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Musiker15/GFiles/actions/workflows/codeql.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/codeql.yml)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18815/badge)](https://www.bestpractices.dev/projects/18815)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Musiker15/GFiles/badge)](https://scorecard.dev/viewer/?uri=github.com/Musiker15/GFiles)
 [![Release](https://img.shields.io/github/v/release/Musiker15/GFiles?color=2ea44f)](https://github.com/Musiker15/GFiles/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 [![Downloads](https://img.shields.io/github/downloads/Musiker15/GFiles/total?color=2ea44f)](https://github.com/Musiker15/GFiles/releases)
-[![Scoop](https://img.shields.io/scoop/v/gfiles?bucket=https%3A%2F%2Fgithub.com%2FMusiker15%2Fscoop-bucket&color=2ea44f)](#scoop)
+
 [![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)](#install)
+[![Scoop](https://img.shields.io/scoop/v/gfiles?bucket=https%3A%2F%2Fgithub.com%2FMusiker15%2Fscoop-bucket&color=2ea44f)](#scoop)
 [![Built with Rust](https://img.shields.io/badge/built%20with-Rust-dea584?logo=rust)](https://www.rust-lang.org)
 [![UI: GPUI](https://img.shields.io/badge/UI-GPUI-c2410c)](https://www.gpui.rs)
-[![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
+
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18815/badge)](https://www.bestpractices.dev/projects/18815)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Musiker15/GFiles/badge)](https://scorecard.dev/viewer/?uri=github.com/Musiker15/GFiles)
 
 [![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
 [![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/gfiles/)
