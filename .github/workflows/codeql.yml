@@ -16,9 +16,11 @@ on:
 permissions:
   contents: read
 
+# On main a run goes on to its end, and the next one waits: GitHub shows a cancelled one as an error of the configuration
+# until another has finished.
 concurrency:
   group: codeql-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   analyze:
