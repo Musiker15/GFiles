@@ -60,6 +60,11 @@ pub(super) fn plan(job: &Job, sources: &[PathBuf], dest: &Path, failures: &mut V
                     match crate::fsx::read_dir(&dir) {
                         Ok(entries) => {
                             for e in entries {
+                                // Tests: a file only the test of a cancel while listing makes.
+                                #[cfg(test)]
+                                if e.name == "glint-test-cancel-on-purpose.bin" {
+                                    job.steer(|control| control.cancelled = true);
+                                }
                                 let (a, b) = (dir.join(&e.name), into.join(&e.name));
                                 special |= e.attrs & (ELSEWHERE | ENCRYPTED) != 0;
                                 if e.dir && e.attrs & 0x400 != 0 {
@@ -100,7 +105,8 @@ pub(super) fn plan(job: &Job, sources: &[PathBuf], dest: &Path, failures: &mut V
             )),
         }
     }
-    Some(Plan {
+    // Once more, for what was said while the last folder was listed.
+    job.hold_at(JobState::Planning).then_some(Plan {
         steps,
         folders,
         special,

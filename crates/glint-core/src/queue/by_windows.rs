@@ -52,11 +52,11 @@ pub(super) fn start_again(job: &Job) {
 }
 
 /// What Windows' copy engine is to try: an item, and the failures that it is for.
-type Try = (Back, Vec<Again>);
+pub(super) type Try = (Back, Vec<Again>);
 
 /// How the engine tries `items`, which were to go somewhere into `dest`. A folder that isn't there goes whole, as
 /// nothing of it was copied, and the engine asks for the rights to make it. What can't be tried is on the second list.
-fn tries(items: Vec<Again>, dest: &Path) -> (Vec<Try>, Vec<Again>) {
+pub(super) fn tries(items: Vec<Again>, dest: &Path) -> (Vec<Try>, Vec<Again>) {
     let (mut tries, mut lost): (Vec<Try>, Vec<Again>) = (Vec::new(), Vec::new());
     let mut places: HashMap<(PathBuf, PathBuf), usize> = HashMap::new();
     let there = dest.is_dir();
@@ -90,7 +90,30 @@ fn tries(items: Vec<Again>, dest: &Path) -> (Vec<Try>, Vec<Again>) {
         });
         tries[at].1.push(item);
     }
-    (tries, lost)
+    // What lies in a folder that is tried goes with that.
+    let places: HashMap<PathBuf, usize> = tries
+        .iter()
+        .enumerate()
+        .map(|(at, (back, _))| (back.path.clone(), at))
+        .collect();
+    let within = |path: &Path| {
+        path.ancestors()
+            .skip(1)
+            .filter_map(|outer| places.get(outer))
+            .last()
+            .copied()
+    };
+    let mut kept: Vec<Option<Try>> = tries.into_iter().map(Some).collect();
+    for at in 0..kept.len() {
+        let outer = kept[at].as_ref().and_then(|(back, _)| within(&back.path));
+        if let Some(outer) = outer
+            && let Some((_, items)) = kept[at].take()
+            && let Some((_, with)) = &mut kept[outer]
+        {
+            with.extend(items);
+        }
+    }
+    (kept.into_iter().flatten().collect(), lost)
 }
 
 /// Has the engine do what `job` couldn't, and ends the job. What it doesn't do either is on the job's list again.

@@ -18972,6 +18972,10 @@ msgstr "Die Kopie ist nicht mehr da, deshalb bleibt das Original"
 msgid "This folder can't be reached any more, so the originals that are left stay"
 msgstr "Dieser Ordner ist nicht mehr erreichbar, deshalb bleiben die übrigen Originale"
 
+#: crates/fg-*
+msgid "Windows can't tell the original from the copy that took its place, so both stay"
+msgstr "Windows kann das Original nicht von der Kopie unterscheiden, die an seine Stelle trat, deshalb bleiben beide"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

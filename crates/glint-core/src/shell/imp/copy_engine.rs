@@ -285,13 +285,13 @@ fn delete_flags(how: Deleting, confirm: Confirmation) -> Flags {
 ///
 /// When an item can't be found, a folder can't be made, or the copy engine refuses an item.
 fn queue(engine: &CopyEngine, op: FileOp, asked: &mut Asked) -> Result<bool, Error> {
-    let restoring = matches!(op, FileOp::Restore { .. });
     match op {
         FileOp::MoveBack { items } | FileOp::Restore { items, .. } => {
             engine.set_flags(Flags::ALLOW_UNDO | Flags::NO_CONFIRM_MKDIR)?;
             for back in &items {
-                // As File Explorer restores: into the folder it was deleted from, made again if it's gone.
-                if restoring && !back.folder.exists() {
+                // As File Explorer restores: into the folder it was deleted from, made again if it's gone. So does the
+                // Undo of a move, which took the folders along.
+                if !back.folder.exists() {
                     std::fs::create_dir_all(&back.folder).map_err(|error| Error::Folder {
                         path: into_text(&back.folder),
                         error,

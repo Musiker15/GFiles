@@ -5,7 +5,7 @@ use super::by_windows::{run_again, run_by_windows, whole};
 use super::copy::{Pace, copy_file, copy_plain, make_folder, workers};
 use super::drives::{in_turn, slowest};
 use super::limit::wait_for;
-use super::names::{ask, clear_read_only, free_name, is_newer, is_same, key};
+use super::names::{ask, clear_read_only, free_name, is_newer, is_same, key, number};
 use super::place::Beside;
 use super::plan::{Plan, enough_room, item_root, move_within_drive, plan};
 use super::verify::same;
@@ -33,6 +33,7 @@ pub(super) fn run(job: &Job) {
     };
     let (sources, dest) = (job.sources.clone(), job.dest.clone());
     if !job.hold() {
+        job.give_up_retry();
         return finish(job, JobState::Cancelled);
     }
     if job.retrying.swap(false, Ordering::SeqCst) {
@@ -162,6 +163,10 @@ struct Original {
     to: PathBuf,
     /// What it was as its copy began.
     was: Option<Version>,
+    /// Whether its copy took the place of a file. If the original has another number since, that file was itself.
+    replaced: bool,
+    /// The number it had as its copy began, where that is asked later.
+    number: Option<u64>,
 }
 
 /// The size of a file and when it was changed, by which a change since is known.
@@ -369,9 +374,17 @@ impl Work<'_> {
         Ok(Put { placed, trouble })
     }
 
-    /// The version of the original of `step` before it is copied, which a move asks again before it deletes it.
-    fn version_before(&self, step: &Step) -> Option<Version> {
-        (self.kind == JobKind::Move).then(|| version(&step.from)).flatten()
+    /// The original that `todo` is a copy of, as it is before it is copied. A move looks again before it deletes it.
+    fn original(&self, todo: &Todo) -> Original {
+        let from = &self.steps[todo.step].from;
+        let (moved, replaced) = (self.kind == JobKind::Move, todo.replaces.is_some());
+        Original {
+            from: from.clone(),
+            to: todo.to.clone(),
+            was: moved.then(|| version(from)).flatten(),
+            replaced,
+            number: (moved && replaced).then(|| number(from)).flatten(),
+        }
     }
 
     /// Copies the small files, several at a time. False when the job was stopped.
@@ -455,7 +468,7 @@ impl Work<'_> {
                 stopped.store(true, Ordering::SeqCst);
                 break;
             }
-            let was = self.version_before(step);
+            let original = self.original(todo);
             let put = self.put(
                 todo,
                 |to| copy_plain(&step.from, to).map_err(FileError::Copy),
@@ -467,7 +480,7 @@ impl Work<'_> {
                         progress.checked.fetch_add(1, Ordering::Relaxed);
                     }
                     if placed {
-                        mine.push((at, trouble.is_none().then(|| todo.original(step, was))));
+                        mine.push((at, trouble.is_none().then_some(original)));
                     }
                     if let Some(trouble) = trouble {
                         job.set(|v| v.errors.push(trouble));
@@ -498,7 +511,7 @@ impl Work<'_> {
             }
             job.set(|v| v.current = Some(into_text(&step.from)));
             let base = self.done.load(Ordering::Relaxed);
-            let was = self.version_before(step);
+            let original = self.original(todo);
             let put = self.put(
                 todo,
                 |to| copy_file(&step.from, to, job, &self.done, base, &pace),
@@ -518,7 +531,7 @@ impl Work<'_> {
                     if placed {
                         self.created[step.item].push((step.from.clone(), todo.to.clone()));
                         if trouble.is_none() {
-                            self.copied_from[step.item].push(todo.original(step, was));
+                            self.copied_from[step.item].push(original);
                         }
                     }
                     job.set(|v| {
@@ -584,11 +597,22 @@ impl Work<'_> {
             // the original as it was, marks and all.
             copies.carry();
             let mut gone = Vec::new();
-            for Original { from, to, was } in originals {
+            for Original {
+                from,
+                to,
+                was,
+                replaced,
+                number: had,
+            } in originals
+            {
                 // Much may have happened since the first files were copied.
                 let kept = if was.is_none() || version(from) != *was {
                     Some(english!(
                         "It was changed while it was moved: the original stays, and there is a copy"
+                    ))
+                } else if *replaced && (had.is_none() || number(from) != *had) {
+                    Some(english!(
+                        "Windows can't tell the original from the copy that took its place, so both stay"
                     ))
                 } else if version(to).map(|(size, _)| size) == was.map(|(size, _)| size) {
                     None
@@ -646,17 +670,6 @@ fn without_itself(sources: Vec<PathBuf>, dest: &Path) -> (Vec<PathBuf>, Vec<Fail
 fn itself(path: &Path) -> Failure {
     let why = english!("It is there already: both paths lead to the same item");
     Failure::not_done(into_text(path), said(why, &[]))
-}
-
-impl Todo {
-    /// The original of `step`, which this copied, as it `was` before.
-    fn original(&self, step: &Step, was: Option<Version>) -> Original {
-        Original {
-            from: step.from.clone(),
-            to: self.to.clone(),
-            was,
-        }
-    }
 }
 
 /// What the small files' workers have done, counted with atomics. The job's view is brought up to date every
@@ -794,7 +807,7 @@ fn unchecked(to: &Path, error: &FileError) -> Failure {
 /// that aren't in its copy `to` stay. A link, a junction too, is removed itself and never walked through: what it points
 /// at was not moved.
 pub(super) fn remove_empty(dir: &Path, to: &Path) {
-    if !to.is_dir() {
+    if !to.is_dir() || is_same(dir, to) {
         return;
     }
     if is_link(dir) {
@@ -930,6 +943,8 @@ mod tests {
             from: from.clone(),
             to: to.clone(),
             was,
+            replaced: false,
+            number: None,
         });
         work.remove_originals();
         assert_eq!(std::fs::read(&from).unwrap(), b"changed since");
@@ -946,9 +961,19 @@ mod tests {
         assert_eq!(std::fs::read(&from).unwrap(), b"changed since");
         assert_eq!(job.view().errors.len(), 5);
         std::fs::write(&to, "changed since").unwrap();
+        // Nor one that isn't the file it was: its copy took its own place, seen through two shares of one server.
+        for had in [number(&from).map(|number| number + 1), None] {
+            work.dest = dir.clone();
+            work.copied_from[0][0].replaced = true;
+            work.copied_from[0][0].number = had;
+            work.remove_originals();
+        }
+        assert!(from.exists());
+        assert_eq!(std::mem::take(&mut job.view().errors).len(), 7);
+        work.copied_from[0][0].number = number(&from);
         work.remove_originals();
         assert!(!from.exists());
-        assert_eq!(job.view().errors.len(), 5);
+        assert_eq!(job.view().errors, []);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

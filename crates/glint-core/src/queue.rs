@@ -422,6 +422,19 @@ impl Job {
         });
     }
 
+    /// Gives up a second try that hasn't begun: what it was for is on the list again. Whether there was one.
+    fn give_up_retry(&self) -> bool {
+        if !self.retrying.swap(false, Ordering::SeqCst) {
+            return false;
+        }
+        let failures: Vec<Failure> = self.again().iter().map(|item| item.failure.clone()).collect();
+        self.set(|v| {
+            v.again = failures.len();
+            v.errors.extend(failures);
+        });
+        true
+    }
+
     fn control(&self) -> MutexGuard<'_, Control> {
         self.control.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -685,6 +698,7 @@ pub fn queue_cancel(id: u64) -> Result<(), Error> {
         before != q.waiting.len()
     };
     if waiting {
+        job.give_up_retry();
         job.set(|v| {
             v.state = JobState::Cancelled;
             v.finished = Some(now_ms());

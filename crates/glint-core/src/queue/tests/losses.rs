@@ -372,3 +372,148 @@ fn a_job_starts_once_its_drive_is_free() {
     assert_eq!(names_in(&to.join(ids[2].to_string())), ["a"]);
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+/// Cancelled while the last folder is listed, a job doesn't go on either.
+#[test]
+fn a_job_cancelled_in_its_last_folder_does_nothing() {
+    let (dir, from, to) = from_and_to("cancelled-last");
+    // The listing cancels the job when it comes to this name (plan.rs).
+    std::fs::write(from.join("glint-test-cancel-on-purpose.bin"), "a").unwrap();
+    make_junction(&from.join("link"), &to).unwrap();
+    let job = job_on(JobKind::Copy, &[&from], &to);
+    job.view().taken_over = true;
+    run(&job);
+    assert_eq!(job.view().state, JobState::Cancelled);
+    assert_eq!(names_in(&to), [""; 0]);
+    std::fs::remove_dir(from.join("link")).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A second try that is cancelled before it began leaves the list as it was.
+#[test]
+fn a_second_try_cancelled_as_it_waits_keeps_the_list() {
+    let id = 90_010;
+    let mut job = job_on(JobKind::Copy, &[], Path::new("X:\\to"));
+    job.drives = vec![Drive {
+        id: "a busy drive of this test".into(),
+        at_once: 1,
+    }];
+    let job = Arc::new(job);
+    let busy = {
+        let mut busy = quiet();
+        busy.drives.clone_from(&job.drives);
+        Arc::new(busy)
+    };
+    job.failed(Path::new(r"X:\a"), Path::new(r"X:\to\a"), "in use".into());
+    job.set(|view| {
+        view.id = id;
+        view.taken_over = true;
+        view.state = JobState::Done;
+    });
+    let failed = job.view().errors.clone();
+    {
+        let mut queue = queue();
+        queue.jobs.push(Arc::clone(&job));
+        queue.running.push(Arc::clone(&busy));
+    }
+    for _ in 0..2 {
+        queue_retry(id).unwrap();
+        let view = job.view().clone();
+        assert_eq!((view.state, view.errors.len()), (JobState::Waiting, 0));
+        queue_cancel(id).unwrap();
+        let view = job.view().clone();
+        assert_eq!(
+            (view.state, view.again, &view.errors),
+            (JobState::Cancelled, 1, &failed)
+        );
+        assert!(queue_jobs().iter().any(|job| job.id == id));
+    }
+    // Nor is it lost when the cancel comes as the try begins.
+    by_windows::start_again(&job);
+    job.steer(|control| control.cancelled = true);
+    run(&job);
+    let view = job.view().clone();
+    assert_eq!((view.again, &view.errors), (1, &failed));
+    let mut queue = queue();
+    queue.jobs.retain(|other| !Arc::ptr_eq(other, &job));
+    queue.running.retain(|other| !Arc::ptr_eq(other, &busy));
+    drop(queue);
+}
+
+/// Undo of a move puts a file back though its folder went with the move.
+#[test]
+fn undo_makes_the_folder_that_went_with_a_move() {
+    let (dir, from, to) = from_and_to("undo-folder");
+    std::fs::write(to.join("a"), "a").unwrap();
+    let folder = from.join(r"dcim\2026");
+    let back = crate::shell::Back {
+        path: to.join("a"),
+        folder: folder.clone(),
+        name: "a".into(),
+    };
+    let op = crate::shell::FileOp::MoveBack { items: vec![back] };
+    crate::shell::transfer(0, op, crate::shell::Mover::Windows).unwrap();
+    assert_eq!(std::fs::read(folder.join("a")).unwrap(), b"a");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A program that looks at a new file for a moment, as virus scanners do, doesn't cost the copy.
+#[test]
+fn a_copy_waits_for_a_program_that_looks_at_it() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (dir, _, to) = from_and_to("looked-at");
+    std::fs::write(to.join("old"), "old").unwrap();
+    for name in ["new", "old", "given up"] {
+        let beside = place::Beside::of(&to.join(name));
+        std::fs::write(beside.path(), "x").unwrap();
+        // Read and write may be shared, a rename not.
+        let look = std::fs::File::options().read(true).share_mode(3).open(beside.path());
+        let look = look.unwrap();
+        let program = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(300));
+            drop(look);
+        });
+        match name {
+            "new" => beside.settle(&to.join(name)).unwrap(),
+            "old" => beside.replace(&to.join(name)).unwrap(),
+            _ => drop(beside),
+        }
+        program.join().unwrap();
+    }
+    assert_eq!(names_in(&to), ["new", "old"]);
+    assert_eq!(std::fs::read(to.join("old")).unwrap(), b"x");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// The empty folders of an item that is its own copy stay.
+#[test]
+fn an_item_is_not_emptied_as_its_own_original() {
+    let (dir, from, _) = from_and_to("own-original");
+    std::fs::create_dir(from.join("empty")).unwrap();
+    let link = another_path(&from);
+    run::remove_empty(&link.join("empty"), &from.join("empty"));
+    run::remove_empty(&from, &from);
+    assert!(from.join("empty").is_dir());
+    std::fs::remove_dir(link).unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What lies in a folder that is tried again goes with it, not once more by itself.
+#[test]
+fn a_second_try_takes_nothing_twice() {
+    let (dir, from, to) = from_and_to("twice");
+    std::fs::create_dir(from.join("sub")).unwrap();
+    std::fs::write(from.join(r"sub\a"), "a").unwrap();
+    // Made by hand since the first try.
+    std::fs::create_dir(to.join("sub")).unwrap();
+    let again = |name: &str| Again {
+        from: from.join(name),
+        to: to.join(name),
+        failure: Failure::not_done(name.into(), "why".into()),
+    };
+    let (tries, lost) = by_windows::tries(vec![again(r"sub\a"), again("sub")], &to);
+    assert_eq!((tries.len(), lost.len()), (1, 0));
+    assert_eq!(tries[0].0.path, from.join("sub"));
+    assert_eq!(tries[0].1.len(), 2);
+    let _ = std::fs::remove_dir_all(&dir);
+}

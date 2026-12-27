@@ -2,7 +2,7 @@
 
 use super::{Answer, Job, JobState, tell};
 use glint_model::paths::into_text;
-use std::path::{Path, PathBuf};
+use std::path::{Component, Path, PathBuf, Prefix};
 use std::sync::PoisonError;
 use std::time::Duration;
 
@@ -39,7 +39,8 @@ pub(super) fn is_newer(from: &Path, to: &Path) -> bool {
 
 /// Whether both paths lead to one file or folder, however they are written: through a drive that stands for a folder, a
 /// share under another name, or a junction. A link and what it points at count as one, as putting either in the place of
-/// the other would lose what they lead to. So do two names of one file.
+/// the other would lose what they lead to. A server may have two shares with one file in them and not say so: a move asks
+/// [`number`] too, before it deletes anything.
 pub(crate) fn is_same(a: &Path, b: &Path) -> bool {
     use std::os::windows::fs::OpenOptionsExt;
     use windows::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT};
@@ -56,13 +57,32 @@ pub(crate) fn is_same(a: &Path, b: &Path) -> bool {
     };
     let one = |flags| identity(a, flags).zip(identity(b, flags)).is_some_and(|(a, b)| a == b);
     let link = |path: &Path| std::fs::symlink_metadata(path).is_ok_and(|found| found.file_type().is_symlink());
-    if one(FILE_FLAG_OPEN_REPARSE_POINT.0) {
-        return true;
-    }
+    // Two links to one place are two items all the same.
     if link(a) && link(b) {
-        return false;
+        return one(FILE_FLAG_OPEN_REPARSE_POINT.0);
     }
-    one(0) || matches!((std::fs::canonicalize(a), std::fs::canonicalize(b)), (Ok(a), Ok(b)) if key(&a) == key(&b))
+    if let (Ok(a), Ok(b)) = (std::fs::canonicalize(a), std::fs::canonicalize(b)) {
+        let on_drive = |path: &Path| matches!(path.components().next(), Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::VerbatimDisk(_)));
+        // On this PC's drives a file has one such path. A drive cloned from another has its numbers too.
+        if key(&a) == key(&b) || (on_drive(&a) && on_drive(&b)) {
+            return key(&a) == key(&b);
+        }
+    }
+    one(0)
+}
+
+/// The number that the file system has for the file at `path`, or for the link that is there. Another file that takes its
+/// name has another one. `None` when it doesn't say.
+pub(super) fn number(path: &Path) -> Option<u64> {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT};
+    let open = std::fs::File::options()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0 | FILE_FLAG_OPEN_REPARSE_POINT.0)
+        .open(path)
+        .ok()?;
+    let found = glint_win::files::identity(&open).ok()?;
+    (found.file_index != 0).then_some(found.file_index)
 }
 
 /// Clears the read-only attribute of `path`, leaving the others.

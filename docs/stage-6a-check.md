@@ -26,12 +26,13 @@ which takes many small files one after another. The work is in Glint's crates
 
 - A file is replaced only once its copy is complete. The copy is made beside it, gets the rights of the old file, and then
   takes its name. If the copy fails or is cancelled, the old file is still there and nothing of the copy is left.
-- A file of 1 MB or more gets its name only once it is whole. Until then it ends in `.copying`. If the PC crashes, no half
-  file looks like the newer one.
+- A file of 1 MB or more gets its name only once it is whole. Until then it ends in `.copying`. If GFiles is ended in
+  the middle, no half file looks like the newer one.
 - A new file never goes over one that appeared since GFiles looked.
 - A move deletes the originals at the end. Each one goes only if it hasn't changed since and its copy is there in full size.
 - A file is never copied onto itself, whatever path leads to it: a drive that stands for a folder, a junction, or a share
-  under another name.
+  under another name. Two shares of one server can lead to one file without the server saying so. A move notices that before
+  it deletes anything, and leaves the file.
 - What Windows couldn't copy on the second try either stays on the list.
 - If two items of one copy have the same name, the one that gives way isn't copied, and a move leaves it where it is.
 
@@ -41,8 +42,9 @@ which takes many small files one after another. The work is in Glint's crates
 - 10,000 such files within one SSD: 5.1 seconds with one thread, 1.7 seconds with 16.
 - A copy held to 50 MB/s, a name that was taken, a file that was in use and then went with **Try again with Windows**, and
   the settings, all on the screen.
-- A [review from three sides](../CONTRIBUTING.md#risky-changes). It found that a move onto the same folder by another path
-  deleted the only copy, and five more serious mistakes. Each has a test now that failed before.
+- A [review from three sides](../CONTRIBUTING.md#risky-changes), and a second one of the fixes. The first found that a move
+  onto the same folder by another path deleted the only copy, and five more serious mistakes. The second found that this
+  could still happen with two shares of one server, and four more. All of them are fixed and tested.
 
 Not checked yet:
 
@@ -60,5 +62,6 @@ Not checked yet:
 
 ## 5. Known gaps
 
-- After a crash a file that ends in `.copying` may stay behind. It can be deleted. Going on with such a copy is planned for
-  [6c](roadmap.md#stage-6-faster-copying-and-more).
+- After a crash, or if another program holds on to it, a file that ends in `.copying` may stay behind. It can be
+  deleted. Going on with such a copy is planned for [6c](roadmap.md#stage-6-faster-copying-and-more).
+- A power cut can still damage a file that was copied just before it, as with every copy that Windows hasn't written out yet.

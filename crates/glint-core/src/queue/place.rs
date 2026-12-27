@@ -11,6 +11,7 @@ use glint_win::security::inheritance::take_rights;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
 
 /// What ends the name of a copy that isn't whole yet.
 const ENDING: &str = "copying";
@@ -52,6 +53,7 @@ impl Beside {
     ///
     /// When something has the name by now, or Windows can't rename the copy, which goes then.
     pub(super) fn settle(mut self, to: &Path) -> Result<(), FileError> {
+        wait_until_free(&self.at);
         move_no_replace(&self.at, to).map_err(FileError::Copy)?;
         self.placed = true;
         Ok(())
@@ -67,6 +69,7 @@ impl Beside {
             // It has gone by now.
             return self.settle(to);
         }
+        wait_until_free(&self.at);
         take_rights(to, &self.at).map_err(FileError::Rights)?;
         // Windows replaces no file that is read-only.
         let before = attributes(to).map_err(FileError::Copy)?;
@@ -82,11 +85,32 @@ impl Beside {
     }
 }
 
+/// Waits until no program holds the copy at `path` in a way that keeps it from being renamed or deleted, as a virus
+/// scanner may that looks at each new file. For some seconds at most.
+fn wait_until_free(path: &Path) {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows::Win32::Foundation::ERROR_SHARING_VIOLATION;
+    use windows::Win32::Storage::FileSystem::{DELETE, FILE_FLAG_OPEN_REPARSE_POINT};
+    const LONGEST: Duration = Duration::from_secs(5);
+    let start = Instant::now();
+    let held = || {
+        std::fs::File::options()
+            .access_mode(DELETE.0)
+            .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0)
+            .open(path)
+            .is_err_and(|e| e.raw_os_error() == Some(ERROR_SHARING_VIOLATION.0.cast_signed()))
+    };
+    while held() && start.elapsed() < LONGEST {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+}
+
 impl Drop for Beside {
     fn drop(&mut self) {
         // A copy that Windows stopped or couldn't make is gone already.
         if !self.placed && std::fs::symlink_metadata(&self.at).is_ok() {
             clear(&self.at, READONLY);
+            wait_until_free(&self.at);
             crate::fsx::tidy(std::fs::remove_file(&self.at));
         }
     }
