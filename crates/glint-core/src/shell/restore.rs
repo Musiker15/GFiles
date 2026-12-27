@@ -91,7 +91,7 @@ fn split(items: Vec<Back>) -> (Vec<Back>, Vec<Back>) {
 fn numbered(mut items: Vec<Back>) -> Result<Vec<Back>, Error> {
     let mut planned = HashSet::new();
     for item in &mut items {
-        let free = free_name(&item.place(), &planned).ok_or(fsx::Error::NoFreeName)?;
+        let free = free_name(&item.place(), |name| planned.contains(name)).ok_or(fsx::Error::NoFreeName)?;
         planned.insert(key(&free));
         item.name = free.file_name().unwrap_or_default().to_os_string();
     }

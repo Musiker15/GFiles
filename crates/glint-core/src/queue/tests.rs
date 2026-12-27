@@ -1,6 +1,6 @@
 #![expect(clippy::disallowed_methods, reason = "tests check their own paths as text")]
 use super::add::protected;
-use super::copy::copy_file;
+use super::copy::{copy_file, copy_plain};
 use super::names::key;
 use super::plan::{clones_blocks, item_root, plan};
 use super::run::{FORCE_WORKERS, SMALL_FILE};
@@ -369,13 +369,13 @@ fn plans_copies_and_checks_them() {
     std::fs::write(dir.join("to").join("one.txt"), "changed").unwrap();
     assert!(!same(&dir.join("one.txt"), &dir.join("to").join("one.txt"), &job).unwrap());
     let taken = dir.join("to").join("one.txt");
-    assert_eq!(
-        free_name(&taken, &HashSet::new()),
-        Some(dir.join("to").join("one (2).txt"))
-    );
+    assert_eq!(free_name(&taken, |_| false), Some(dir.join("to").join("one (2).txt")));
     // A name the job already handed out isn't handed out again.
     let planned = HashSet::from([key(&dir.join("to").join("one (2).txt"))]);
-    assert_eq!(free_name(&taken, &planned), Some(dir.join("to").join("one (3).txt")));
+    assert_eq!(
+        free_name(&taken, |name| planned.contains(name)),
+        Some(dir.join("to").join("one (3).txt"))
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -386,7 +386,7 @@ fn keep_both_numbers_a_name_with_every_unit_kept() {
     std::fs::create_dir_all(&dir).unwrap();
     let (file, _) = crate::testing::surrogate_names(&dir);
     let numbered = crate::testing::name_with("a", 0xD800, "b (2).txt");
-    assert_eq!(free_name(&dir.join(&file), &HashSet::new()), Some(dir.join(numbered)));
+    assert_eq!(free_name(&dir.join(&file), |_| false), Some(dir.join(numbered)));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -991,7 +991,7 @@ fn free_name_hands_out_no_taken_name_once_every_number_is_taken() {
     let path = dir.join("a.txt");
     std::fs::write(&path, "").unwrap();
     let planned: HashSet<String> = (2..10_000).map(|n| key(&dir.join(format!("a ({n}).txt")))).collect();
-    let free = free_name(&path, &planned);
+    let free = free_name(&path, |name| planned.contains(name));
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(free, None);
 }
@@ -1060,5 +1060,145 @@ fn replacing_a_hidden_file_copies_over_it() {
     run(&job);
     assert_eq!(job.view().errors, []);
     assert_eq!(std::fs::read(&taken).unwrap(), b"new");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Runs a job of `kind` on `sources` into `to` that answers every taken name with `answer`, and gives how it ended.
+fn answered(kind: JobKind, sources: &[&Path], to: &Path, answer: Answer) -> JobView {
+    let job = job_on(kind, sources, to);
+    *job.always.lock().unwrap() = Some(answer);
+    run(&job);
+    job.view.into_inner().unwrap()
+}
+
+/// The names in `folder`.
+fn names_in(folder: &Path) -> Vec<String> {
+    let found = std::fs::read_dir(folder).unwrap();
+    let mut names: Vec<String> = found.map(|found| into_text(found.unwrap().file_name())).collect();
+    names.sort();
+    names
+}
+
+/// Changes the date of the file at `path` to `seconds` after 1970.
+fn change_date(path: &Path, seconds: u64) {
+    let file = std::fs::File::options().write(true).open(path).unwrap();
+    file.set_modified(std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(seconds))
+        .unwrap();
+}
+
+/// A file that can't be replaced stays as it was, read-only and all, and nothing of its copy stays.
+#[test]
+fn a_file_that_couldnt_be_replaced_is_still_there() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (dir, from, to) = from_and_to("replace-fails");
+    for (name, size) in [("small", 5), ("big", usize_from_u64(SMALL_FILE))] {
+        let (source, taken) = (from.join(name), to.join(name));
+        std::fs::write(&source, vec![7; size]).unwrap();
+        std::fs::write(&taken, "old").unwrap();
+        glint_win::files::set_attributes(&taken, 1).unwrap();
+        // First the source is in use, then the file to replace.
+        for in_use in [&source, &taken] {
+            let open = std::fs::File::options().read(true).share_mode(0).open(in_use).unwrap();
+            let view = answered(JobKind::Copy, &[&source], &to, Answer::Replace);
+            drop(open);
+            assert_eq!(view.errors.len(), 1, "{:?}", view.errors);
+            assert_eq!(view.made, []);
+            assert_eq!(std::fs::read(&taken).unwrap(), b"old");
+            assert_eq!(glint_win::files::attributes(&taken).unwrap() & 1, 1);
+        }
+        glint_win::files::set_attributes(&taken, 0).unwrap();
+        // A move that couldn't replace it leaves the original too.
+        let open = std::fs::File::options().read(true).share_mode(0).open(&taken).unwrap();
+        answered(JobKind::Move, &[&source], &to, Answer::Replace);
+        drop(open);
+        assert!(source.exists());
+    }
+    assert_eq!(names_in(&to), ["big", "small"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_replaced_file_keeps_its_rights() {
+    let (dir, from, to) = from_and_to("kept-rights");
+    let (source, taken) = (from.join("a"), to.join("a"));
+    std::fs::write(&source, "new").unwrap();
+    std::fs::write(&taken, "old").unwrap();
+    icacls(&taken, &["/grant", "*S-1-5-32-546:R"]);
+    let rights = || {
+        let said = std::process::Command::new("icacls").arg(&taken).output().unwrap();
+        String::from_utf8_lossy(&said.stdout).into_owned()
+    };
+    let before = rights();
+    let view = answered(JobKind::Copy, &[&source], &to, Answer::Replace);
+    assert_eq!(view.errors, []);
+    assert_eq!(std::fs::read(&taken).unwrap(), b"new");
+    assert_eq!(rights(), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn only_a_file_changed_later_replaces_one_when_asked_so() {
+    let (dir, from, to) = from_and_to("newer");
+    // Older, just as old, and newer than the file there.
+    for (name, seconds) in [("older", 999), ("same", 1000), ("newer", 1001)] {
+        for (folder, text, seconds) in [(&from, "new", seconds), (&to, "old", 1000)] {
+            std::fs::write(folder.join(name), text).unwrap();
+            change_date(&folder.join(name), seconds);
+        }
+    }
+    let sources = ["older", "same", "newer"].map(|name| from.join(name));
+    let view = answered(
+        JobKind::Move,
+        &sources.each_ref().map(PathBuf::as_path),
+        &to,
+        Answer::Newer,
+    );
+    assert_eq!((view.state, view.files_done), (JobState::Done, 3), "{:?}", view.errors);
+    let there = ["older", "same", "newer"].map(|name| std::fs::read_to_string(to.join(name)).unwrap());
+    assert_eq!(there, ["old", "old", "new"]);
+    // What wasn't moved is still where it was.
+    assert_eq!(names_in(&from), ["older", "same"]);
+    assert_eq!(view.made.len(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Two items of one name in one job: the one that has to give way isn't copied, and a move leaves it where it was.
+#[test]
+fn of_two_sources_of_one_name_the_one_that_gives_way_stays() {
+    for (answer, first_date, stays) in [
+        (Answer::Replace, 1, "first"),
+        (Answer::Newer, 1, "first"),
+        (Answer::Newer, 9_000, "second"),
+        (Answer::Skip, 1, "second"),
+    ] {
+        let (dir, from, to) = from_and_to("one-name");
+        for (folder, seconds) in [("first", first_date), ("second", 5_000)] {
+            let file = from.join(folder).join("a");
+            std::fs::create_dir(from.join(folder)).unwrap();
+            std::fs::write(&file, folder).unwrap();
+            change_date(&file, seconds);
+        }
+        let (first, second) = (from.join(r"first\a"), from.join(r"second\a"));
+        let view = answered(JobKind::Copy, &[&first, &second], &to, answer);
+        let copied = std::fs::read_to_string(to.join("a")).unwrap();
+        assert_ne!(copied, stays, "{answer:?}");
+        assert_eq!((view.files_done, view.made.len()), (2, 1), "{answer:?}");
+        assert!(first.exists() && second.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// A file that has come to a name since the job looked is never written over.
+#[test]
+fn nothing_is_copied_over_a_file_the_job_didnt_ask_about() {
+    let (dir, from, to) = from_and_to("came");
+    for size in [5, SMALL_FILE] {
+        let (source, there) = (from.join("a"), to.join("a"));
+        std::fs::write(&source, vec![7; usize_from_u64(size)]).unwrap();
+        std::fs::write(&there, "came").unwrap();
+        assert!(copy_plain(&source, &there).is_err());
+        assert!(copy_file(&source, &there, &quiet(), &AtomicU64::new(0), 0).is_err());
+        assert_eq!(std::fs::read(&there).unwrap(), b"came");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }

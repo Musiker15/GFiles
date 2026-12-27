@@ -9,6 +9,7 @@
 mod add;
 mod copy;
 mod names;
+mod place;
 mod plan;
 mod run;
 mod verify;
@@ -75,6 +76,9 @@ enum FileError {
     /// The file or its copy couldn't be read for the check.
     #[error(transparent)]
     Check(#[from] io::Error),
+    /// The copy couldn't get the rights of the file it was to replace.
+    #[error(transparent)]
+    Rights(#[from] glint_win::CallError),
     #[error("{}", crate::said(english!("Out of memory"), &[]))]
     OutOfMemory,
 }
@@ -248,6 +252,8 @@ impl JobView {
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Answer {
     Replace,
+    /// Replace it if the file that comes was changed later, else skip.
+    Newer,
     Skip,
     Both,
 }
@@ -527,7 +533,8 @@ pub fn queue_cancel(id: u64) -> Result<(), Error> {
     Ok(())
 }
 
-/// Answers a job asking about a name that's taken: "replace", "skip" or "both", for the rest too if `all`.
+/// Answers a job asking about a name that's taken: "replace", "newer" (replace it only with a file changed later),
+/// "skip" or "both", for the rest too if `all`.
 ///
 /// # Errors
 ///
@@ -536,6 +543,7 @@ pub fn queue_answer(id: u64, answer: &str, all: bool) -> Result<(), Error> {
     let job = job(id)?;
     let answer = match answer {
         "replace" => Answer::Replace,
+        "newer" => Answer::Newer,
         "skip" => Answer::Skip,
         _ => Answer::Both,
     };

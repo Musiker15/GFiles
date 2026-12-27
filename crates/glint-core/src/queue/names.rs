@@ -2,19 +2,18 @@
 
 use super::{Answer, Job, JobState, tell};
 use glint_model::paths::into_text;
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::PoisonError;
 
-/// "name (2).ext" and on: the first that neither the disk nor `planned` (the names this job has handed out, as
-/// `key` makes them) holds. None when every numbered name is taken.
-pub(crate) fn free_name(path: &Path, planned: &HashSet<String>) -> Option<PathBuf> {
+/// "name (2).ext" and on: the first that the disk doesn't hold and that isn't `planned` (the names this job has handed
+/// out, as `key` makes them). None when every numbered name is taken.
+pub(crate) fn free_name(path: &Path, planned: impl Fn(&str) -> bool) -> Option<PathBuf> {
     let (Some(parent), Some(name)) = (path.parent(), path.file_name()) else {
         return None;
     };
     (2..10_000)
         .map(|n| parent.join(crate::fsx::numbered(name, crate::fsx::NewItem::File, n)))
-        .find(|p| !p.exists() && !planned.contains(&key(p)))
+        .find(|p| !p.exists() && !planned(&key(p)))
 }
 
 /// A path as the job compares names: lowercased, since Windows compares them without case.
@@ -22,10 +21,11 @@ pub(crate) fn key(path: &Path) -> String {
     into_text(path).to_lowercase()
 }
 
-/// Clears what keeps a copy from going over the file at `path`: that it is read-only, hidden or a system file.
-pub(super) fn clear_for_replacing(path: &Path) {
-    use glint_model::entries::attr::{HIDDEN, READONLY, SYSTEM};
-    clear(path, READONLY | HIDDEN | SYSTEM);
+/// Whether the file at `from` was changed later than the one at `to`. False when Windows can't say, which leaves the
+/// file there.
+pub(super) fn is_newer(from: &Path, to: &Path) -> bool {
+    let changed = |path: &Path| std::fs::symlink_metadata(path).and_then(|found| found.modified()).ok();
+    changed(from).zip(changed(to)).is_some_and(|(from, to)| from > to)
 }
 
 /// Clears the read-only attribute of `path`, leaving the others.
@@ -34,7 +34,7 @@ pub(crate) fn clear_read_only(path: &Path) {
 }
 
 /// Clears those of `unwanted` that are among the attributes of `path`, leaving the others.
-fn clear(path: &Path, unwanted: u32) {
+pub(super) fn clear(path: &Path, unwanted: u32) {
     use std::os::windows::fs::MetadataExt;
     let Ok(meta) = std::fs::metadata(path) else { return };
     let attributes = meta.file_attributes();

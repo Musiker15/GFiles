@@ -53,25 +53,25 @@ fn no_folder(error: &io::Error) -> bool {
 }
 
 /// Copies one small file with Windows' `CopyFileEx`, without progress (its streams, attributes and dates
-/// go too; a link is copied as the link).
+/// go too; a link is copied as the link). Never over an item at `to`.
 ///
 /// # Errors
 ///
 /// When Windows can't copy the file.
 pub(super) fn copy_plain(from: &Path, to: &Path) -> io::Result<()> {
-    match files::copy(from, to) {
+    match files::copy_new(from, to) {
         Err(e) if no_folder(&e) => {
             if let Some(parent) = to.parent() {
                 std::fs::create_dir_all(parent)?;
             }
-            files::copy(from, to)
+            files::copy_new(from, to)
         }
         result => result,
     }
 }
 
 /// Copies one file with Windows' `CopyFileEx` (its streams, attributes and dates go too; a link is copied
-/// as the link). As it goes, the job hears how far it is, the copy waits while the job is paused, and it stops when
+/// as the link). Never over an item at `to`. As it goes, the job hears how far it is, the copy waits while the job is paused, and it stops when
 /// the job is cancelled.
 ///
 /// # Errors
@@ -94,7 +94,7 @@ pub(super) fn copy_file(from: &Path, to: &Path, job: &Job, done: &AtomicU64, bas
             ControlFlow::Continue(())
         }
     };
-    let mut result = files::copy_reporting(from, to, &progress);
+    let mut result = files::copy_new_reporting(from, to, &progress);
     if let Err(ref e) = result
         && !job.stop()
         && no_folder(e)
@@ -102,7 +102,7 @@ pub(super) fn copy_file(from: &Path, to: &Path, job: &Job, done: &AtomicU64, bas
         if let Some(parent) = to.parent() {
             std::fs::create_dir_all(parent).map_err(FileError::Copy)?;
         }
-        result = files::copy_reporting(from, to, &progress);
+        result = files::copy_new_reporting(from, to, &progress);
     }
     match result {
         Ok(()) => Ok(()),
