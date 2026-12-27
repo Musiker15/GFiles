@@ -1,7 +1,7 @@
 # Roadmap
 
 As of 27 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools come with the next release.
-[Stage 6](#stage-6-faster-copying-and-more) is next.
+[Stage 6](#stage-6-faster-copying-and-more) has begun.
 
 ## What works
 
@@ -72,15 +72,14 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 ### Stage 6: faster copying, and more
 
 What a comparison with [RustyFiles](https://github.com/gelenmedya/rustyfiles) showed to be missing or slower here. The
-parts come in this order, and none of them is started. Before each one, we check in the code what GFiles already does.
+parts come in this order. Before each one, we check in the code what GFiles already does.
 Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they are merged.
 
-**6a, copying**
+**6a, copying** ✅ ([checklist](stage-6a-check.md))
 
-- Many small files take the fast way whatever their number. Today Windows copies from 5,000 files on, which is much slower.
-- Files are taken from all folders in turn, and a hard disk, a stick, a network drive and an SSD each get the number of
-  threads that suits them.
-- A speed limit, "Replace only with newer files", and a PC that stays awake while something is copied or packed.
+- Many small files take the fast way whatever their number, from all folders in turn. A hard disk, a stick, a network drive
+  and an SSD each get the number of threads that suits them.
+- A speed limit, **Replace if newer**, and a PC that stays awake while something is copied or packed.
 
 **6b, archives**
 

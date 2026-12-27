@@ -23,7 +23,8 @@ GFiles doesn't start all of them. `glint-shortcut`, `glint-jump-list`, `glint-ba
 - **Every panic is written to `panics.log`** with the thread's name (`glint_core::crash`). What happens next depends on where it was:
   - Core's runtime: the call fails with the reason, and GFiles carries on.
   - A job posted to the UI thread, or a tray callback: caught, and GFiles carries on.
-  - A thumbnail worker, or the queue's worker: that job fails and the worker takes the next.
+  - A thumbnail worker: that job fails and the worker takes the next.
+  - The queue's thread: its job fails, and those that waited for its drives start.
   - A search (`find`, and the threads that check what it found): the search stops and says it failed.
   - Any other thread of one job: the thread ends, and its job gives no answer.
 - **A lock survives a panic.** Locks are taken with `lock().unwrap_or_else(PoisonError::into_inner)`, so one job's panic doesn't shut every later job out.
@@ -46,7 +47,7 @@ GFiles doesn't start all of them. `glint-shortcut`, `glint-jump-list`, `glint-ba
 | `thumbs-N` | A second after opening | 2 threads that look thumbnails up, and 2 to 8 that make them and read programs' own icons. |
 | `thumbs-draw-N` | At the first EPS file without a picture in it, with stet installed | 1 to 4 threads that each wait for one stet, which draws the thumbnail in a process of its own. |
 | `marks-ledger` | At the ledger's first use | Once a second, reads the ledger again if another process wrote it. |
-| `queue` | With a copy or a move | One job at a time. It ends when none waits, and the next job starts it again. |
+| `queue` | With a copy or a move that is big or that you send to the queue | One job, then ends. It starts the jobs that waited for its drives. |
 | `marks-settle` | 30 seconds after start, release builds only | Once after the update: old color tags become labels, on the quiet lane. |
 
 ## For one job
