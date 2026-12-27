@@ -3,8 +3,11 @@ name: Scorecard
 # OpenSSF's Scorecard: looks at how the project is run, such as what the workflows may do, whether their actions are pinned
 # and whether releases are signed. The table is on the run's page, and the details are kept with the run for a month.
 #
-# Nothing is published, and nothing goes to the code scanning alerts: some checks want a second reviewer or people from
-# several companies, and one doesn't count before the repository is 90 days old (21 March 2027).
+# The result is public: https://scorecard.dev/viewer/?uri=github.com/Musiker15/GFiles. It isn't sent to the code scanning
+# alerts, as some checks want a second reviewer or people from several companies. One doesn't count before the repository
+# is 90 days old (21 March 2027).
+#
+# scorecard.dev takes a result only when the job that makes it has no script of its own, so another job writes the table.
 
 on:
   push:
@@ -26,6 +29,9 @@ jobs:
     name: scorecard
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write # says to scorecard.dev that the result is this repository's
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -37,7 +43,29 @@ jobs:
         with:
           results_file: scorecard.json
           results_format: json
-          publish_results: false
+          publish_results: true
+          fail_on_publish_error: true
+
+      - name: Keep the details with the run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: scorecard
+          path: scorecard.json
+          retention-days: 30
+
+  table:
+    name: table
+    needs: scorecard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Download the details
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: scorecard
 
       - name: Write the table
         run: |
@@ -46,10 +74,3 @@ jobs:
             # -1 is a check that couldn't say anything.
             jq -r '.checks | sort_by(.score)[] | "| [\(.name)](\(.documentation.url)) | \(if .score < 0 then "?" else .score end) | \(.reason | gsub("[|\n]"; " ")) |"' scorecard.json
           } >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Keep the details with the run
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: scorecard
-          path: scorecard.json
-          retention-days: 30
