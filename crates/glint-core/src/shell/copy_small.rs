@@ -8,7 +8,7 @@ use super::file_op::{Begun, carry_to_copies};
 use super::move_by_rename::{ELSEWHERE, plain_folder};
 use super::{Done, FileOp};
 use crate::fsx;
-use crate::queue::{clear_read_only, key, look_like, workers};
+use crate::queue::{clear_read_only, drives_of, in_turn, is_limited, key, look_like, slowest, workers};
 use crate::recycle::{is_connected, root_of};
 use glint_model::entries::attr::{ENCRYPTED, READONLY, SYSTEM};
 use glint_win::files::{ExposedPlaceholders, copy_new};
@@ -23,16 +23,16 @@ use std::time::{Duration, Instant};
 const MOST_TIME: Duration = Duration::from_secs(5);
 
 /// The most copied here at once.
-const MOST: Room = Room {
+pub(super) const MOST: Room = Room {
     items: 5_000,
     bytes: 256 << 20,
 };
 
 /// How many files and folders, and how many bytes, can still be copied here.
 #[derive(Clone, Copy, Debug)]
-struct Room {
+pub(super) struct Room {
     items: usize,
-    bytes: u64,
+    pub(super) bytes: u64,
 }
 
 impl Room {
@@ -46,11 +46,20 @@ impl Room {
 
 /// An item to copy, with everything in it.
 #[derive(Debug, Default)]
-struct Item {
+pub(super) struct Item {
     /// Its folders, each before those in it, and where their copies go.
     folders: Vec<(PathBuf, PathBuf)>,
     /// Its files, and where their copies go.
     files: Vec<(PathBuf, PathBuf)>,
+}
+
+/// Why an item isn't copied here.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Left {
+    /// It doesn't fit in the room.
+    Big,
+    /// It can't be read, or the engine does more to it than copy it.
+    Special,
 }
 
 /// Copies each of `sources` into the folder `dest` that is small and needs no question.
@@ -85,6 +94,10 @@ fn find(sources: &[PathBuf], dest: &Path, mut room: Room) -> Vec<Option<Item>> {
     // Cloud files are known by their placeholders, which Windows hides from a thread that doesn't ask.
     let _exposed = ExposedPlaceholders::on_this_thread();
     let none = || sources.iter().map(|_| None).collect();
+    // With a speed limit nothing is copied in a moment.
+    if is_limited() {
+        return none();
+    }
     // Nothing is copied when an item is missing: the engine then says which.
     if !plain_folder(dest) || sources.iter().any(|source| fsx::stat(source).is_none()) {
         return none();
@@ -110,7 +123,7 @@ fn find(sources: &[PathBuf], dest: &Path, mut room: Room) -> Vec<Option<Item>> {
                 return None;
             }
             let mut left = room;
-            let item = read(source, to, &mut left)?;
+            let item = look_into(source, to, &mut left).ok()?;
             room = left;
             Some(item)
         })
@@ -124,33 +137,36 @@ fn find(sources: &[PathBuf], dest: &Path, mut room: Room) -> Vec<Option<Item>> {
 }
 
 /// Whether the drive at `root` is an SSD of this PC's that keeps all that a file has.
-fn is_quick(root: &Path) -> bool {
+pub(super) fn is_quick(root: &Path) -> bool {
     volumes::drive_type(root) == DriveType::Fixed
         && volumes::seeks(root).is_ok_and(|seeks| !seeks)
         && volumes::volume_names(root).is_ok_and(|names| names.file_system == "NTFS" || names.file_system == "ReFS")
 }
 
-/// What is in the item at `source`, whose copy goes to `to`. `None` when it doesn't fit in `room`, can't be read, or has
-/// something the engine does more to than copy it: a link, a cloud file, an encrypted one, and a path too long for other
-/// programs. It also asks about the item itself when it is a system file, and copies a web page and the folder of its
-/// files together. A folder that is read-only, such as Documents, has settings of its own.
-fn read(source: &Path, to: PathBuf, room: &mut Room) -> Option<Item> {
+/// What is in the item at `source`, whose copy goes to `to`.
+///
+/// # Errors
+///
+/// [`Left::Big`] when it doesn't fit in `room`. [`Left::Special`] when it can't be read, or has something the engine does
+/// more to than copy it: a link, a cloud file, an encrypted one, and a path too long for other programs. It also asks
+/// about the item itself when it is a system file, and copies a web page and the folder of its files together. A folder
+/// that is read-only, such as Documents, has settings of its own.
+pub(super) fn look_into(source: &Path, to: PathBuf, room: &mut Room) -> Result<Item, Left> {
     /// The most characters in a path that every program takes, its zero included.
     const MAX_PATH: usize = 260;
-    let top = fsx::stat(source)?;
-    let special = if top.dir { SYSTEM | READONLY } else { SYSTEM };
-    if top.attrs & special != 0 || is_connected(source, top.dir) {
-        return None;
+    let top = fsx::stat(source).ok_or(Left::Special)?;
+    if is_special(source, &top) {
+        return Err(Left::Special);
     }
     let mut item = Item::default();
     let mut waiting = vec![(source.to_path_buf(), to, top.dir, top.attrs, top.size)];
     while let Some((from, to, dir, attrs, size)) = waiting.pop() {
         if attrs & (ELSEWHERE | ENCRYPTED) != 0 || to.as_os_str().encode_wide().count() >= MAX_PATH {
-            return None;
+            return Err(Left::Special);
         }
-        room.take(if dir { 0 } else { size })?;
+        room.take(if dir { 0 } else { size }).ok_or(Left::Big)?;
         if dir {
-            for found in fsx::read_dir(&from).ok()? {
+            for found in fsx::read_dir(&from).map_err(|_| Left::Special)? {
                 let (from, to) = (from.join(&found.name), to.join(&found.name));
                 waiting.push((from, to, found.dir, found.attrs, found.size));
             }
@@ -159,7 +175,13 @@ fn read(source: &Path, to: PathBuf, room: &mut Room) -> Option<Item> {
             item.files.push((from, to));
         }
     }
-    Some(item)
+    Ok(item)
+}
+
+/// Whether the engine does more to the item at `source`, `found` there, than copy it and what is in it.
+pub(crate) fn is_special(source: &Path, found: &fsx::Entry) -> bool {
+    let special = if found.dir { SYSTEM | READONLY } else { SYSTEM };
+    found.attrs & special != 0 || is_connected(source, found.dir)
 }
 
 /// Copies `items`, several files at a time, until `until`. Says of each whether it was copied whole. What was made of
@@ -185,6 +207,13 @@ fn copy(items: &[&Item], until: Instant) -> Vec<bool> {
         .zip(&failed)
         .flat_map(|(item, failed)| item.files.iter().map(move |file| (failed, file)))
         .collect();
+    let files = in_turn(files, |(_, (_, to))| to.parent());
+    let at_once = || {
+        let ends = items
+            .iter()
+            .filter_map(|item| item.folders.first().or_else(|| item.files.first()));
+        slowest(&drives_of(ends.flat_map(|(from, to)| [from.as_path(), to.as_path()])))
+    };
     let made: Vec<AtomicBool> = files.iter().map(|_| AtomicBool::new(false)).collect();
     let next = AtomicUsize::new(0);
     let work = || {
@@ -205,7 +234,7 @@ fn copy(items: &[&Item], until: Instant) -> Vec<bool> {
     };
     std::thread::scope(|scope| {
         // This thread copies too, so one that can't start only leaves more to the others.
-        for at in 1..workers(files.len()) {
+        for at in 1..workers(files.len(), at_once) {
             let builder = std::thread::Builder::new().name(format!("copy-{at}"));
             if builder.spawn_scoped(scope, work).is_err() {
                 break;

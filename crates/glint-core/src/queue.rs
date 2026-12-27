@@ -1,5 +1,5 @@
-//! The copy queue: copies and moves that wait their turn, one at a time, each showing how far it is, its
-//! speed and the file it's on; paused and resumed (a file half-copied waits where it is), cancelled, and
+//! The copy queue: copies and moves that wait their turn, those of one drive one at a time and those between other
+//! drives beside them, each showing how far it is, its speed and the file it's on; paused and resumed (a file half-copied waits where it is), cancelled, and
 //! checked after copying when asked (each copy read back from the disk and compared with its original,
 //! by BLAKE3). A name that's taken asks: replace it, skip it, or keep both (for the rest too). A move
 //! within a drive is a rename; across drives, a copy whose originals go only once all of an item is
@@ -7,7 +7,10 @@
 //! Windows' own stays for every other copy.
 
 mod add;
+mod by_windows;
 mod copy;
+mod drives;
+mod limit;
 mod names;
 mod place;
 mod plan;
@@ -15,19 +18,27 @@ mod run;
 mod verify;
 
 pub use add::queue_add;
+pub use by_windows::queue_retry;
 pub(crate) use copy::{look_like, workers};
+pub(crate) use drives::{drives_of, in_turn, slowest};
+pub(crate) use limit::is_limited;
+pub use limit::set_limit;
 pub(crate) use names::{clear_read_only, free_name, key};
 
 use crate::host::async_runtime::JoinError;
 use crate::host::{AppHandle, Event};
 use crate::marks::carry::Uncarried;
 use crate::remote::smb::Refusal;
+use drives::Drive;
 use glint_model::english;
 use glint_model::format::now_ms;
+use glint_model::paths::into_text;
+use glint_win::power::Awake;
 use run::run;
 use std::collections::VecDeque;
+use std::ffi::OsString;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, LazyLock, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -167,6 +178,19 @@ pub enum JobKind {
     Move,
 }
 
+/// How a job came to the queue.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Origin {
+    /// The user sends copies to the queue.
+    Asked {
+        /// Whether each copy is read back and compared with its original.
+        verify: bool,
+    },
+    /// Windows' copy engine would have done it otherwise. It still does what Glint doesn't do as well, and the job goes
+    /// from the list once it is done.
+    TakenOver,
+}
+
 /// Where a job is.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum JobState {
@@ -183,6 +207,8 @@ pub enum JobState {
     Paused,
     /// Waiting for the user to choose what to do about a name that is taken. See `conflict`.
     Asking,
+    /// Windows' copy engine is doing it, and says how far it is in its own window.
+    WithWindows,
     /// Finished. Items that failed, or went without their marks, are in `errors`.
     Done,
     /// Stopped by the user before it finished.
@@ -196,6 +222,14 @@ impl JobState {
     #[must_use]
     pub fn finished(self) -> bool {
         matches!(self, JobState::Done | JobState::Cancelled | JobState::Failed)
+    }
+
+    /// At work, neither waiting for its turn nor for the user.
+    fn busy(self) -> bool {
+        matches!(
+            self,
+            JobState::Planning | JobState::Copying | JobState::Checking | JobState::WithWindows
+        )
     }
 }
 
@@ -212,6 +246,8 @@ pub struct JobView {
     pub dest: String,
     /// Whether the copies are read back and compared with the originals.
     pub verify: bool,
+    /// Whether it is in the queue in place of Windows' copy engine ([`Origin::TakenOver`]).
+    pub taken_over: bool,
     /// Where the job is.
     pub state: JobState,
     /// The files to process. 0 until planning has counted them.
@@ -234,6 +270,8 @@ pub struct JobView {
     pub finished: Option<i64>,
     /// The items that failed, and those that went without their marks.
     pub errors: Vec<Failure>,
+    /// How many of them Windows' copy engine can try again ([`queue_retry`]).
+    pub again: usize,
     /// The name that's taken, while it asks what to do.
     pub conflict: Option<String>,
     /// The items made, for Undo.
@@ -274,6 +312,14 @@ struct Job {
     /// unpaired surrogate, which also reads as a different name, so what the job works on is kept as paths.
     sources: Vec<PathBuf>,
     dest: PathBuf,
+    /// The drives it is between.
+    drives: Vec<Drive>,
+    /// The files that couldn't be copied: each with the folder it was to go into, and the name it was to have there.
+    again: Mutex<Vec<(PathBuf, PathBuf, OsString)>>,
+    /// Set for a job that has Windows' copy engine try those again.
+    retrying: AtomicBool,
+    /// Keeps the PC awake while the job is at work.
+    awake: Mutex<Option<Awake>>,
     /// Its `made` has been told: the first event that says it finished carries it, and only that one.
     made_told: AtomicBool,
     control: Mutex<Control>,
@@ -289,6 +335,10 @@ struct Job {
 impl Job {
     fn new(view: JobView, sources: Vec<PathBuf>, dest: PathBuf) -> Self {
         Job {
+            drives: drives_of(sources.iter().chain([&dest]).map(PathBuf::as_path)),
+            again: Mutex::default(),
+            retrying: AtomicBool::new(false),
+            awake: Mutex::new(None),
             view: Mutex::new(view),
             sources,
             dest,
@@ -305,8 +355,54 @@ impl Job {
     }
 
     fn set(&self, change: impl FnOnce(&mut JobView)) {
-        change(&mut self.view());
+        let turned = {
+            let mut view = self.view();
+            let before = view.state.busy();
+            change(&mut view);
+            view.state.busy() != before
+        };
+        if turned {
+            self.mind_sleep();
+        }
         tell(false);
+    }
+
+    /// Keeps the PC awake while the job is at work, and lets it sleep when it isn't. Called after each change between
+    /// the two, so the last one sees how the job is.
+    fn mind_sleep(&self) {
+        let mut awake = self.awake.lock().unwrap_or_else(PoisonError::into_inner);
+        if self.view().state.busy() {
+            if awake.is_none() {
+                *awake = keep_awake();
+            }
+        } else {
+            *awake = None;
+        }
+    }
+
+    fn again(&self) -> MutexGuard<'_, Vec<(PathBuf, PathBuf, OsString)>> {
+        self.again.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Whether nobody needs to see it on the list any more: one taken over from Windows, whose window goes too once
+    /// everything is copied.
+    fn is_over_with(&self) -> bool {
+        let view = self.view();
+        view.taken_over && view.errors.is_empty() && matches!(view.state, JobState::Done | JobState::Cancelled)
+    }
+
+    /// Notes that the file `from` couldn't be copied to `to`, and why.
+    fn failed(&self, from: &Path, to: &Path, why: String) {
+        let place = to.parent().zip(to.file_name());
+        let again = {
+            let mut again = self.again();
+            again.extend(place.map(|(folder, name)| (from.to_path_buf(), folder.to_path_buf(), name.to_os_string())));
+            again.len()
+        };
+        self.set(|v| {
+            v.errors.push(Failure::not_done(into_text(from), why));
+            v.again = v.again.max(again);
+        });
     }
 
     fn control(&self) -> MutexGuard<'_, Control> {
@@ -361,10 +457,43 @@ struct Queue {
     waiting: VecDeque<u64>,
     next: u64,
     app: Option<AppHandle>,
-    worker: bool,
+    /// The jobs that have started and haven't ended.
+    running: Vec<Arc<Job>>,
 }
 
-/// One queue for the whole app, so that copies started from any tab take their turns one at a time.
+impl Queue {
+    /// Takes the waiting jobs that can start now, which then count as running: those that share no drive with a job
+    /// that runs, or with one that waits longer.
+    fn take_ready(&mut self) -> Vec<Arc<Job>> {
+        let mut taken: Vec<Drive> = self.running.iter().flat_map(|job| job.drives.clone()).collect();
+        let mut ready = Vec::new();
+        for id in std::mem::take(&mut self.waiting) {
+            let Some(job) = self.jobs.iter().find(|job| job.view().id == id) else {
+                continue;
+            };
+            if job
+                .drives
+                .iter()
+                .any(|drive| taken.iter().any(|other| other.id == drive.id))
+            {
+                self.waiting.push_back(id);
+            } else {
+                ready.push(Arc::clone(job));
+            }
+            taken.extend(job.drives.iter().cloned());
+        }
+        self.running.extend(ready.iter().cloned());
+        ready
+    }
+}
+
+/// Keeps the PC awake while files are copied, packed or unpacked, as long as what it gives lives. `None` when Windows
+/// doesn't take the request, which no copy fails for.
+pub(crate) fn keep_awake() -> Option<Awake> {
+    Awake::new(&crate::said(english!("Files are being copied or packed"), &[])).ok()
+}
+
+/// One queue for the whole app, so that copies started from any tab take their turns.
 static QUEUE: LazyLock<Mutex<Queue>> = LazyLock::new(Default::default);
 /// When the jobs were last told, held from the check to the emit so that the app hears reports in the order
 /// they were taken. Apart from `QUEUE` so that a throttled call never waits for the queue's lock.
@@ -441,6 +570,7 @@ fn told(job: &Job) -> JobView {
         sources: view.sources.clone(),
         dest: view.dest.clone(),
         verify: view.verify,
+        taken_over: view.taken_over,
         state: view.state,
         files: view.files,
         files_done: view.files_done,
@@ -452,6 +582,7 @@ fn told(job: &Job) -> JobView {
         started: view.started,
         finished: view.finished,
         errors: view.errors.clone(),
+        again: view.again,
         conflict: view.conflict.clone(),
         made,
     }
@@ -528,6 +659,8 @@ pub fn queue_cancel(id: u64) -> Result<(), Error> {
             v.state = JobState::Cancelled;
             v.finished = Some(now_ms());
         });
+        // It may have been what others waited for.
+        start_ready();
     }
     tell(true);
     Ok(())
@@ -566,26 +699,28 @@ pub fn queue_clear() {
     tell(true);
 }
 
-/// The worker: one job at a time, in the order they came, while there are any.
-fn work() {
-    loop {
-        let next = {
-            let mut q = queue();
-            let Some(id) = q.waiting.pop_front() else {
-                q.worker = false;
-                return;
-            };
-            q.jobs.iter().find(|j| j.view().id == id).cloned()
-        };
-        if let Some(job) = next {
+/// Starts each waiting job whose drives are free, on a thread of its own, which starts those that waited for it once it
+/// has ended.
+fn start_ready() {
+    let ready = queue().take_ready();
+    for job in ready {
+        crate::named_thread("queue", move || {
             run_one(&job, run);
+            {
+                let mut q = queue();
+                q.running.retain(|other| !Arc::ptr_eq(other, &job));
+                if job.is_over_with() {
+                    q.jobs.retain(|other| !Arc::ptr_eq(other, &job));
+                }
+            }
+            start_ready();
             tell(true);
-        }
+        });
     }
 }
 
-/// Runs a job. One that panics is finished as failed: the panic must not take the worker down, or `worker` would stay
-/// set and every job after it would wait for good.
+/// Runs a job. One that panics is finished as failed: the panic must not take the thread down, or every job that waits
+/// for its drives would wait for good.
 fn run_one(job: &Job, run: impl FnOnce(&Job)) {
     if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| run(job))).is_err() {
         finish(job, JobState::Failed);

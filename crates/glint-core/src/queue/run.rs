@@ -1,12 +1,16 @@
 //! Running one job. Small files are copied several at a time and big ones one at a time, each copy is checked when
 //! asked, and a move then takes its originals away.
 
+use super::by_windows::{run_again, run_by_windows, whole};
 use super::copy::{copy_file, copy_plain, make_folder, workers};
+use super::drives::{in_turn, slowest};
+use super::limit::wait_for;
 use super::names::{ask, clear_read_only, free_name, is_newer, key};
 use super::place::Beside;
-use super::plan::{enough_room, item_root, move_within_drive, plan};
+use super::plan::{Plan, enough_room, item_root, move_within_drive, plan};
 use super::verify::same;
 use super::{Answer, Failure, FailureKind, FileError, Job, JobKind, JobState, Made, Step, finish, tell_left};
+use crate::host::previews::Freed;
 use crate::marks::Transfer;
 use crate::marks::carry::Uncarried;
 use crate::said;
@@ -14,6 +18,7 @@ use glint_model::english;
 use glint_model::format::now_ms;
 use glint_model::num::nearest_f64;
 use glint_model::paths::into_text;
+use glint_win::files::ExposedPlaceholders;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
@@ -21,13 +26,16 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Instant;
 
 pub(super) fn run(job: &Job) {
-    let (kind, verify) = {
+    let (kind, verify, taken_over) = {
         let v = job.view();
-        (v.kind, v.verify)
+        (v.kind, v.verify, v.taken_over)
     };
     let (sources, dest) = (job.sources.clone(), job.dest.clone());
     if !job.hold() {
         return finish(job, JobState::Cancelled);
+    }
+    if job.retrying.swap(false, Ordering::SeqCst) {
+        return run_again(job);
     }
     job.set(|v| {
         v.state = JobState::Planning;
@@ -36,12 +44,25 @@ pub(super) fn run(job: &Job) {
     // A move within a drive: each item renamed into place, at once. The items whose marks didn't come along are told
     // once the job has ended, so they don't make a job that moved everything a failed one.
     let (sources, renamed_left) = if kind == JobKind::Move {
+        let _freed = release(&sources);
         move_within_drive(job, sources, &dest)
     } else {
         (sources, Vec::new())
     };
     let mut failures = Vec::new();
-    let (steps, folders) = plan(&sources, &dest, &mut failures);
+    let Plan {
+        steps,
+        folders,
+        special,
+    } = {
+        // Cloud files are known by their placeholders, which Windows hides from a thread that doesn't ask.
+        let _exposed = taken_over.then(ExposedPlaceholders::on_this_thread);
+        plan(&sources, &dest, &mut failures)
+    };
+    // Windows' engine would have done this. So it does what Glint doesn't do as well.
+    if taken_over && special {
+        return run_by_windows(job, whole(kind, sources, dest), renamed_left);
+    }
     let total: u64 = steps.iter().map(|s| s.size).sum();
     job.set(|v| {
         v.files = steps.len() as u64;
@@ -95,12 +116,15 @@ pub(super) fn run(job: &Job) {
     let Some(todo) = work.ask_names() else {
         return work.end(JobState::Cancelled);
     };
+    // A preview may hold a file open, which then couldn't be replaced.
+    let _freed = release(todo.iter().filter(|todo| todo.replaces).map(|todo| &todo.to));
     // Small files go several at a time (where Windows' own copy goes one by one, a folder of thousands of
-    // small files is mostly waiting on each file's opening and closing); big ones one at a time after, at
-    // the drive's full speed, with progress inside each.
+    // small files is mostly waiting on each file's opening and closing), one from every folder in turn; big ones one
+    // at a time after, at the drive's full speed, with progress inside each.
     let (small, large): (Vec<Todo>, Vec<Todo>) = todo
         .into_iter()
         .partition(|todo| work.steps[todo.step].size < SMALL_FILE);
+    let small = in_turn(small, |todo| todo.to.parent().map(Path::to_path_buf));
     if !work.copy_small(&small) || !work.copy_large(&large) {
         // What a copy has made by now stays, and Undo takes it back. A move has taken no original away yet.
         if kind == JobKind::Copy {
@@ -113,6 +137,11 @@ pub(super) fn run(job: &Job) {
         work.remove_originals();
     }
     work.end_done();
+}
+
+/// Has the previews let go of the items at `paths` until what it gives is dropped.
+pub(super) fn release<'a>(paths: impl IntoIterator<Item = &'a PathBuf>) -> Freed {
+    crate::host::previews::release(&paths.into_iter().map(into_text).collect::<Vec<_>>())
 }
 
 /// A file left to copy.
@@ -230,12 +259,8 @@ impl Work<'_> {
                         if let Some(free) = free_name(&to, |name| planned.contains_key(name)) {
                             to = free;
                         } else {
-                            job.set(|v| {
-                                v.errors.push(Failure::not_done(
-                                    into_text(&to),
-                                    said(english!("Every numbered name is taken too, so it wasn't copied"), &[]),
-                                ));
-                            });
+                            let why = english!("Every numbered name is taken too, so it wasn't copied");
+                            job.failed(&step.from, &to, said(why, &[]));
                             continue;
                         }
                     }
@@ -313,7 +338,7 @@ impl Work<'_> {
         let progress = SmallProgress::new(self.job, &self.done);
         let stopped = AtomicBool::new(false);
         let next = AtomicUsize::new(0);
-        let workers = small_workers(small.len());
+        let workers = small_workers(small.len(), self.job);
         // Per worker: which small files it copied (their place in `small`), and the originals of those that are good to
         // take away (copied, and checked when asked).
         let made: Vec<Vec<(usize, Option<Original>)>> = std::thread::scope(|scope| {
@@ -342,7 +367,7 @@ impl Work<'_> {
         });
         progress.tell(None);
         let mut ordered: Vec<(usize, Option<Original>)> = made.into_iter().flatten().collect();
-        ordered.sort_unstable_by_key(|(at, _)| *at);
+        ordered.sort_unstable_by_key(|(at, _)| small[*at].step);
         for (at, original) in ordered {
             let todo = &small[at];
             let step = &self.steps[todo.step];
@@ -384,11 +409,11 @@ impl Work<'_> {
                 Some(std::ffi::OsStr::new("glint-test-panic-on-purpose.bin")),
                 "on purpose"
             );
-            if stopped.load(Ordering::SeqCst) || !job.hold() {
+            let step = &steps[todo.step];
+            if stopped.load(Ordering::SeqCst) || !job.hold() || !wait_for(step.size, job) {
                 stopped.store(true, Ordering::SeqCst);
                 break;
             }
-            let step = &steps[todo.step];
             let was = self.version_before(step);
             let put = self.put(
                 todo,
@@ -411,9 +436,7 @@ impl Work<'_> {
                     stopped.store(true, Ordering::SeqCst);
                     break;
                 }
-                Err(e) => job.set(|v| {
-                    v.errors.push(Failure::not_done(into_text(&step.from), e.to_string()));
-                }),
+                Err(e) => job.failed(&step.from, &todo.to, e.to_string()),
             }
             self.done.fetch_add(step.size, Ordering::Relaxed);
             progress.file_done(&step.from);
@@ -461,9 +484,7 @@ impl Work<'_> {
                     });
                 }
                 Err(FileError::Cancelled) => return false,
-                Err(e) => job.set(|v| {
-                    v.errors.push(Failure::not_done(into_text(&step.from), e.to_string()));
-                }),
+                Err(e) => job.failed(&step.from, &todo.to, e.to_string()),
             }
             self.done.store(base + step.size, Ordering::Relaxed);
             // Speed over the last few seconds.
@@ -518,6 +539,7 @@ impl Work<'_> {
     /// skipped, failed, or changed since it was copied stays where it was.
     fn remove_originals(&self) {
         let (job, copies) = (self.job, &self.copies);
+        let _freed = release(&self.sources);
         for (originals, source) in self.copied_from.iter().zip(&self.sources) {
             // The copies have their marks before an original goes; then the line an original had beside it or on
             // this PC goes with it. Never sooner: a move that is stopped, or a copy that fails its check, leaves
@@ -702,7 +724,7 @@ fn unchecked(to: &Path, error: &FileError) -> Failure {
 
 /// Removes a folder's empty folders, from the bottom up, and the folder itself if it ends up empty. A link, a
 /// junction too, is removed itself and never walked through: what it points at was not moved.
-fn remove_empty(dir: &Path) {
+pub(super) fn remove_empty(dir: &Path) {
     if is_link(dir) {
         crate::fsx::tidy(std::fs::remove_dir(dir));
         return;
@@ -734,9 +756,9 @@ const TELL_EVERY_MS: u64 = 75;
 #[cfg(test)]
 pub(super) static FORCE_WORKERS: AtomicUsize = AtomicUsize::new(0);
 
-/// How many threads copy `count` small files.
-fn small_workers(count: usize) -> usize {
-    let workers = workers(count);
+/// How many threads copy `count` small files of `job`.
+fn small_workers(count: usize, job: &Job) -> usize {
+    let workers = workers(count, || slowest(&job.drives));
     #[cfg(test)]
     let workers = match FORCE_WORKERS.load(Ordering::Relaxed) {
         0 => workers,

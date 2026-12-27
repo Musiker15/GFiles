@@ -1,6 +1,6 @@
 //! Adding a job to the queue, once its folders are reachable and this account may change them.
 
-use super::{Error, Job, JobKind, JobState, JobView, queue, tell, work};
+use super::{Error, Job, JobKind, JobState, JobView, Origin, queue, start_ready, tell};
 use crate::host::AppHandle;
 use crate::host::async_runtime::spawn_blocking;
 use glint_model::paths::into_text;
@@ -8,7 +8,8 @@ use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
 
-/// Adds a copy or a move of `sources` into `dest`: its id. It starts when the ones before it are done.
+/// Adds a copy or a move of `sources` into `dest`, which came as `origin` says: its id. It starts once those before it on
+/// its drives are done.
 /// Off the UI thread: a sleeping network share can take seconds to say it's a folder.
 ///
 /// The paths are the ones the caller has, not text: a name may hold an unpaired surrogate, which text can't.
@@ -21,9 +22,9 @@ pub async fn queue_add(
     kind: JobKind,
     sources: Vec<PathBuf>,
     dest: PathBuf,
-    verify: bool,
+    origin: Origin,
 ) -> Result<u64, Error> {
-    spawn_blocking(move || add(app, kind, sources, dest, verify)).await?
+    spawn_blocking(move || add(app, kind, sources, dest, origin)).await?
 }
 
 /// Adds a copy or move of `sources` into `dest` to the queue: its id.
@@ -33,7 +34,7 @@ pub async fn queue_add(
 /// When a source or the destination can't be reached, `dest` isn't a folder or is a server's list of shares, a folder
 /// would be copied into itself, a share would itself be moved, or this account may not change `dest` or what a move takes
 /// away.
-fn add(app: AppHandle, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf, verify: bool) -> Result<u64, Error> {
+fn add(app: AppHandle, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf, origin: Origin) -> Result<u64, Error> {
     // A Windows share Glint has a connection for is signed in to first (remote/smb.rs). It reads the share from the
     // path as text, which a name with an unpaired surrogate below the share doesn't change.
     let texts: Vec<String> = sources.iter().map(into_text).chain([into_text(&dest)]).collect();
@@ -59,31 +60,30 @@ fn add(app: AppHandle, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf, veri
     if let Some(kept) = protected(kind, &sources, &dest) {
         return Err(Error::Protected(kept));
     }
-    let start = {
+    let view = JobView {
+        kind,
+        sources: sources.iter().map(into_text).collect(),
+        dest: into_text(&dest),
+        verify: origin == Origin::Asked { verify: true },
+        taken_over: origin == Origin::TakenOver,
+        state: JobState::Waiting,
+        ..Default::default()
+    };
+    // Its drives are asked what they are before the queue is held.
+    let job = Job::new(view, sources, dest);
+    let id = {
         let mut q = queue();
         q.app = Some(app);
         q.next += 1;
         let id = q.next;
-        let view = JobView {
-            id,
-            kind,
-            sources: sources.iter().map(into_text).collect(),
-            dest: into_text(&dest),
-            verify,
-            state: JobState::Waiting,
-            ..Default::default()
-        };
-        q.jobs.push(Arc::new(Job::new(view, sources, dest)));
+        job.view().id = id;
+        q.jobs.push(Arc::new(job));
         q.waiting.push_back(id);
-        let start = !q.worker;
-        q.worker = true;
-        (start, id)
+        id
     };
-    if start.0 {
-        crate::named_thread("queue", work);
-    }
+    start_ready();
     tell(true);
-    Ok(start.1)
+    Ok(id)
 }
 
 /// How many of a move's folders are asked whether their items may be taken away: a long list from many folders (a

@@ -5,22 +5,30 @@ use super::{Failure, Job, Made, Step};
 use crate::marks::Transfer;
 use crate::marks::carry::Uncarried;
 use crate::said;
+use crate::shell::{ELSEWHERE, is_special};
 use glint_model::english;
-use glint_model::entries::attr::REPARSE_POINT;
+use glint_model::entries::attr::{ENCRYPTED, REPARSE_POINT};
 use glint_model::format::format_size;
 use glint_model::paths::{into_text, name_there};
 use glint_win::security::inheritance::{FolderRights, inherit};
 use std::path::{Path, PathBuf};
 
+/// What a job is to copy.
+pub(super) struct Plan {
+    /// The files.
+    pub(super) steps: Vec<Step>,
+    /// The folders to make, each with the one it is a copy of.
+    pub(super) folders: Vec<(PathBuf, PathBuf)>,
+    /// Whether there is something that Windows' copy engine does more to than copy, or that can't be read.
+    pub(super) special: bool,
+}
+
 /// What's in the items to copy: their files (and the folders to make, each with the one it is a copy of), under
 /// `dest`.
-pub(super) fn plan(
-    sources: &[PathBuf],
-    dest: &Path,
-    failures: &mut Vec<Failure>,
-) -> (Vec<Step>, Vec<(PathBuf, PathBuf)>) {
+pub(super) fn plan(sources: &[PathBuf], dest: &Path, failures: &mut Vec<Failure>) -> Plan {
     let mut steps = Vec::new();
     let mut folders = Vec::new();
+    let mut special = false;
     for (item, source) in sources.iter().enumerate() {
         let from = source.clone();
         let Some(name) = name_there(&from) else {
@@ -34,7 +42,11 @@ pub(super) fn plan(
             continue;
         };
         let to = dest.join(name);
-        match crate::fsx::stat(&from) {
+        let found = crate::fsx::stat(&from);
+        special |= found
+            .as_ref()
+            .is_none_or(|e| is_special(&from, e) || e.attrs & (ELSEWHERE | ENCRYPTED) != 0);
+        match found {
             Some(e) if e.dir => {
                 folders.push((from.clone(), to.clone()));
                 let mut stack = vec![(from, to)];
@@ -43,6 +55,7 @@ pub(super) fn plan(
                         Ok(entries) => {
                             for e in entries {
                                 let (a, b) = (dir.join(&e.name), into.join(&e.name));
+                                special |= e.attrs & (ELSEWHERE | ENCRYPTED) != 0;
                                 if e.dir && e.attrs & 0x400 != 0 {
                                     // A link to another folder: what it points to isn't copied here.
                                     failures.push(Failure::not_done(
@@ -62,7 +75,10 @@ pub(super) fn plan(
                                 }
                             }
                         }
-                        Err(e) => failures.push(Failure::not_done(into_text(&dir), e.to_string())),
+                        Err(e) => {
+                            special = true;
+                            failures.push(Failure::not_done(into_text(&dir), e.to_string()));
+                        }
                     }
                 }
             }
@@ -78,7 +94,11 @@ pub(super) fn plan(
             )),
         }
     }
-    (steps, folders)
+    Plan {
+        steps,
+        folders,
+        special,
+    }
 }
 
 /// Renames each item into `dest`, at once. Gives what's left to copy (the items that can't be renamed, or whose name is

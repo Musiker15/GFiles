@@ -2,7 +2,7 @@
 use super::add::protected;
 use super::copy::{copy_file, copy_plain};
 use super::names::key;
-use super::plan::{clones_blocks, item_root, plan};
+use super::plan::{Plan, clones_blocks, item_root, plan};
 use super::run::{FORCE_WORKERS, SMALL_FILE};
 use super::verify::same;
 use super::*;
@@ -348,7 +348,12 @@ fn plans_copies_and_checks_them() {
     std::fs::write(dir.join("one.txt"), "one").unwrap();
     let mut failures = Vec::new();
     let sources = [dir.join("from"), dir.join("one.txt")];
-    let (steps, folders) = plan(&sources, &dir.join("to"), &mut failures);
+    let Plan {
+        steps,
+        folders,
+        special,
+    } = plan(&sources, &dir.join("to"), &mut failures);
+    assert!(!special);
     assert_eq!(failures, Vec::<Failure>::new());
     assert_eq!(steps.len(), 3);
     assert_eq!(steps.iter().map(|s| s.size).sum::<u64>(), 5 + 300_000 + 3);
@@ -831,7 +836,7 @@ fn a_cancelled_move_leaves_the_rest() {
 #[test]
 fn a_drive_root_source_is_reported() {
     let mut failures = Vec::new();
-    let (steps, folders) = plan(&[PathBuf::from(r"C:\")], Path::new(r"D:\not-there"), &mut failures);
+    let Plan { steps, folders, .. } = plan(&[PathBuf::from(r"C:\")], Path::new(r"D:\not-there"), &mut failures);
     assert!(steps.is_empty() && folders.is_empty());
     assert!(
         matches!(&failures[..], [failure] if failure.path == r"C:\" && failure.kind == FailureKind::NotDone),
@@ -1201,4 +1206,126 @@ fn nothing_is_copied_over_a_file_the_job_didnt_ask_about() {
         assert_eq!(std::fs::read(&there).unwrap(), b"came");
     }
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A job between drives of these names.
+fn between(id: u64, drives: &[&str]) -> Arc<Job> {
+    let mut job = quiet();
+    job.view().id = id;
+    job.drives = drives
+        .iter()
+        .map(|id| Drive {
+            id: (*id).into(),
+            at_once: 1,
+        })
+        .collect();
+    Arc::new(job)
+}
+
+#[test]
+fn jobs_that_share_no_drive_run_together_and_the_others_in_order() {
+    let mut queue = Queue::default();
+    for job in [
+        between(1, &["a", "b"]),
+        between(2, &["b", "c"]),
+        between(3, &["c", "d"]),
+        between(4, &["e"]),
+        between(5, &["a"]),
+    ] {
+        queue.waiting.push_back(job.view().id);
+        queue.jobs.push(job);
+    }
+    let ids = |jobs: &[Arc<Job>]| -> Vec<u64> { jobs.iter().map(|job| job.view().id).collect() };
+    // The third has a free drive, but would go before the second, which waits longer for it.
+    assert_eq!(ids(&queue.take_ready()), [1, 4]);
+    assert_eq!(ids(&queue.take_ready()), [0; 0]);
+    queue.running.retain(|job| job.view().id != 1);
+    assert_eq!(ids(&queue.take_ready()), [2, 5]);
+    assert_eq!(queue.waiting, [3]);
+    // One that was cancelled as it waited holds nobody up.
+    queue.running.clear();
+    queue.waiting = [2, 3].into();
+    queue.jobs.retain(|job| job.view().id != 2);
+    assert_eq!(ids(&queue.take_ready()), [3]);
+}
+
+#[test]
+fn the_pc_is_kept_awake_only_while_a_job_is_at_work() {
+    let job = quiet();
+    let awake = |state: JobState| {
+        job.set(|view| view.state = state);
+        job.awake.lock().unwrap().is_some()
+    };
+    for (state, expected) in [
+        (JobState::Waiting, false),
+        (JobState::Planning, true),
+        (JobState::Copying, true),
+        (JobState::Asking, false),
+        (JobState::WithWindows, true),
+        (JobState::Paused, false),
+        (JobState::Checking, true),
+        (JobState::Done, false),
+    ] {
+        assert_eq!(awake(state), expected, "{state:?}");
+    }
+}
+
+/// What Windows does more to than copy is Windows', also when it is found only as the files are listed.
+#[test]
+fn a_job_taken_over_from_windows_gives_it_back_when_it_has_something_special() {
+    let (dir, from, to) = from_and_to("special");
+    let (elsewhere, folder) = (dir.join("elsewhere"), from.join("folder"));
+    std::fs::create_dir(&elsewhere).unwrap();
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::write(folder.join("a"), "a").unwrap();
+    glint_win::files::make_junction(&folder.join("link"), &elsewhere).unwrap();
+    let job = job_on(JobKind::Copy, &[&folder], &to);
+    job.view().taken_over = true;
+    run(&job);
+    let view = job.view().clone();
+    assert_eq!((view.state, &view.errors[..]), (JobState::Done, &[][..]));
+    assert_eq!(view.made.len(), 1);
+    assert_eq!(std::fs::read(to.join(r"folder\a")).unwrap(), b"a");
+    // Glint alone would have left the link out.
+    assert!(to.join(r"folder\link").exists());
+    assert!(job.is_over_with());
+    let _ = std::fs::remove_dir(folder.join("link"));
+    let _ = std::fs::remove_dir(to.join(r"folder\link"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn windows_tries_again_what_couldnt_be_copied() {
+    use std::os::windows::fs::OpenOptionsExt;
+    for kind in [JobKind::Copy, JobKind::Move] {
+        let (dir, from, to) = from_and_to("again");
+        let folder = from.join("folder");
+        std::fs::create_dir(&folder).unwrap();
+        for name in ["free", "in use"] {
+            std::fs::write(folder.join(name), name).unwrap();
+        }
+        // There already, so that a move goes file by file.
+        std::fs::create_dir(to.join("folder")).unwrap();
+        let in_use = folder.join("in use");
+        let open = std::fs::File::options().read(true).share_mode(0).open(&in_use).unwrap();
+        let job = job_on(kind, &[&folder], &to);
+        run(&job);
+        let view = job.view().clone();
+        assert_eq!((view.state, view.errors.len(), view.again), (JobState::Done, 1, 1));
+        assert!(!job.is_over_with());
+        drop(open);
+        job.retrying.store(true, Ordering::SeqCst);
+        job.set(|view| {
+            view.errors.clear();
+            view.made.clear();
+        });
+        run(&job);
+        let view = job.view().clone();
+        assert_eq!((view.state, &view.errors[..]), (JobState::Done, &[][..]));
+        assert_eq!(view.made.len(), 1, "Undo is for what was made now");
+        assert_eq!(std::fs::read(to.join(r"folder\in use")).unwrap(), b"in use");
+        assert_eq!(folder.exists(), kind == JobKind::Copy);
+        assert!(job.again().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 }

@@ -292,6 +292,9 @@ fn rename_exact(path: PathBuf, name: &OsStr) -> Result<Performed, Error> {
 ///
 /// Any error from the engine, with what is done.
 pub(crate) fn transfer(owner: isize, op: FileOp, mover: Mover) -> Result<Performed, Error> {
+    let _awake = matches!(op, FileOp::Copy { .. } | FileOp::Move { .. } | FileOp::CopyInto { .. })
+        .then(crate::queue::keep_awake)
+        .flatten();
     let Begun { done, uncarried, rest } = match (mover, op) {
         (Mover::Glint, FileOp::Copy { sources, dest }) => copy_into(sources, dest),
         (Mover::Glint, FileOp::Move { sources, dest }) => move_into(sources, dest),

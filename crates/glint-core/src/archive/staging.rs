@@ -99,7 +99,11 @@ async fn in_lane<T: Send + 'static>(
         previous.store(true, Ordering::SeqCst);
     }
     let ours = cancel.clone();
-    let result = spawn_blocking(move || work(&cancel)).await;
+    let result = spawn_blocking(move || {
+        let _awake = crate::queue::keep_awake();
+        work(&cancel)
+    })
+    .await;
     // Unless a newer run in the tab took its place (its Cancel must keep working).
     let mut guard = state();
     if guard

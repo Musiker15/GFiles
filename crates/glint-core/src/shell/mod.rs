@@ -19,6 +19,7 @@ mod clipboard;
 mod copy_small;
 mod error;
 mod file_op;
+mod hand_over;
 mod imp;
 mod move_by_rename;
 mod restore;
@@ -30,11 +31,14 @@ pub use clipboard::{
     Clip, ClipboardFiles, ClipboardMode, clipboard_clear, clipboard_get_files, clipboard_kind, clipboard_paste_file,
     clipboard_paths, clipboard_set_files,
 };
+pub(crate) use copy_small::is_special;
 pub use error::{Error, WindowsError};
 pub use file_op::{Back, Confirmation, Deleting, Done, FileOp, Mover, Performed, file_op};
 pub(crate) use file_op::{recycle, transfer};
+pub use hand_over::is_for_queue;
 pub use imp::drag::set_count_color;
 pub use imp::in_sta;
+pub(crate) use move_by_rename::ELSEWHERE;
 pub use restore::Taken;
 
 pub(crate) fn owner(window: &Window) -> isize {

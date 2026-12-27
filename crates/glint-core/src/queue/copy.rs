@@ -1,6 +1,7 @@
 //! One file copied with Windows' `CopyFileEx`, without progress for a small file and with it for a big one, and the
 //! folder a copy goes into.
 
+use super::limit::wait_for;
 use super::{FileError, Job, JobState};
 use glint_model::entries::attr::{HIDDEN, READONLY, SYSTEM};
 use glint_win::files;
@@ -11,17 +12,14 @@ use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use windows::Win32::Foundation::ERROR_PATH_NOT_FOUND;
 
-/// The most small files copied at once.
-const MOST_WORKERS: usize = 8;
-
-/// How many threads copy `count` small files: one for a few files, else up to [`MOST_WORKERS`].
-pub(crate) fn workers(count: usize) -> usize {
+/// How many threads copy `count` small files between drives that `at_once` files at a time suit: one for a few files, and
+/// no more than the PC runs at once.
+pub(crate) fn workers(count: usize, at_once: impl FnOnce() -> usize) -> usize {
     if count < 16 {
         return 1;
     }
-    std::thread::available_parallelism()
-        .map_or(4, NonZero::get)
-        .clamp(2, MOST_WORKERS)
+    let most = std::thread::available_parallelism().map_or(4, NonZero::get).max(2);
+    at_once().clamp(1, most)
 }
 
 /// Makes the folder `to` for a copy of the folder `from`, where it isn't there yet.
@@ -71,14 +69,20 @@ pub(super) fn copy_plain(from: &Path, to: &Path) -> io::Result<()> {
 }
 
 /// Copies one file with Windows' `CopyFileEx` (its streams, attributes and dates go too; a link is copied
-/// as the link). Never over an item at `to`. As it goes, the job hears how far it is, the copy waits while the job is paused, and it stops when
-/// the job is cancelled.
+/// as the link). Never over an item at `to`. As it goes, the job hears how far it is, the copy waits for its turn when
+/// there is a speed limit and while the job is paused, and it stops when the job is cancelled.
 ///
 /// # Errors
 ///
 /// [`FileError::Cancelled`] when the job was stopped; [`FileError::Copy`] when Windows can't copy the file.
 pub(super) fn copy_file(from: &Path, to: &Path, job: &Job, done: &AtomicU64, base: u64) -> Result<(), FileError> {
+    let paid = AtomicU64::new(0);
     let progress = |transferred: u64| {
+        // The limit's wait ends when the job is stopped, which is seen below.
+        wait_for(
+            transferred.saturating_sub(paid.swap(transferred, Ordering::Relaxed)),
+            job,
+        );
         done.store(base + transferred, Ordering::Relaxed);
         job.set(|v| v.bytes_done = done.load(Ordering::Relaxed));
         // Paused: the copy waits here, its files open, until it's resumed.
