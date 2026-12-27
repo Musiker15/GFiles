@@ -209,6 +209,11 @@ impl<'a> Tally<'a> {
         }
     }
 
+    /// The Cancel of the tab, for the threads that pack.
+    pub(super) fn cancel(&self) -> &'a AtomicBool {
+        self.cancel
+    }
+
     /// Whether the tab has cancelled.
     pub(super) fn stopped(&self) -> bool {
         self.cancel.load(Ordering::Relaxed)

@@ -21,6 +21,7 @@ pub use compress::Error as CompressError;
 mod copies;
 pub use copies::{ExtractPurpose, archive_extract, read_prefix, thumbnail_source};
 mod damage;
+mod deflate;
 pub use damage::{Bomb, Damage};
 pub(crate) mod extract;
 mod image;
@@ -32,6 +33,11 @@ mod msi;
 mod open;
 pub use open::{ReadProgress, archive_progress, cancel_archive_read};
 mod pack;
+mod pack_sevenz;
+mod pack_zip;
+mod packing;
+mod parallel;
+mod parts;
 pub(crate) mod rar;
 mod read;
 mod search;
@@ -47,6 +53,7 @@ mod stream;
 mod tar;
 pub(crate) mod tree;
 mod unlock;
+mod unpack;
 pub use unlock::{archive_unlock, archive_wants_password};
 
 use crate::host::async_runtime::JoinError;
@@ -247,6 +254,8 @@ pub enum Unreadable {
     },
     /// A zip split into several files.
     SplitZip,
+    /// An archive split into parts that can't be read as far as they are there: the part that would come next.
+    PartMissing(String),
     /// Something else the zip reader doesn't read, as it says it.
     Zip(&'static str),
     /// A sparse file in a tar (GNU tar's `--sparse`).
@@ -302,6 +311,12 @@ impl fmt::Display for Unreadable {
             Unreadable::SplitZip => said(
                 english!("Glint can't read it: it's split into several files (a multi-volume zip)."),
                 &[],
+            ),
+            Unreadable::PartMissing(part) => said(
+                english!(
+                    "Glint can't read it: it's split into several files, and one is damaged or missing. The next would be “{part}”."
+                ),
+                &[("part", part)],
             ),
             Unreadable::Zip(why) => said(english!("Glint can't read it: {why}."), &[("why", why)]),
             Unreadable::SparseTarFile => said(

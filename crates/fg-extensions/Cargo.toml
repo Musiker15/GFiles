@@ -23,4 +23,4 @@ serde_json.workspace = true
 thiserror.workspace = true
 tokio = { version = "1", features = ["time"] }
 windows = { workspace = true, features = ["Win32_Foundation", "Win32_Storage_FileSystem"] }
-zip = { version = "9.0.4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }

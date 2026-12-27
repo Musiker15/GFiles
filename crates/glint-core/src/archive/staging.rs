@@ -6,20 +6,20 @@ use super::extract::Extraction;
 use super::open::spot;
 use super::read::ItemIndex;
 use super::tree::{ROOT, Tree};
+use super::unpack::{Job, extract_jobs, work_of};
 use super::{
-    Error, Failure, Format, Opened, StageProgress, add, compress, extract, guarded, is_inside, is_read_only, state,
+    Error, Failure, Format, StageProgress, add, compress, extract, guarded, is_inside, is_read_only, parts, state,
 };
 use crate::fsx;
 use crate::host::async_runtime::spawn_blocking;
 use crate::host::ipc::Channel;
-use glint_model::archives::CompressFormat;
+use glint_model::archives::{LEAST_PART, Packing, split_name};
 use glint_model::paths::into_text;
-use std::collections::HashMap;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// A file that couldn't be had (password-protected, damaged…), with the reason.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -55,15 +55,6 @@ pub struct Staged {
     pub skipped: Vec<Skipped>,
     /// The bytes the extracted files take once unpacked.
     pub bytes: u64,
-}
-
-/// One file to extract: where it is and where it goes.
-struct Job {
-    archive: Arc<Opened>,
-    node: u32,
-    dest: PathBuf,
-    /// Its path as the UI writes it, for what's reported.
-    path: String,
 }
 
 /// Extracts files and folders from archives into a new staging folder, keeping their folders, for Windows' file engine
@@ -116,50 +107,55 @@ async fn in_lane<T: Send + 'static>(
     result?
 }
 
-/// Compresses `paths` (files and folders on disk) into a new archive of `format` in `folder` named `name`, numbered
-/// like Explorer's if it's taken ("photos (2).zip"), with progress. Cancel (the tab `lane`) or a failure leaves nothing
-/// behind, and files that can't be read are left out and reported. The archive is `paths[0]` of what comes back.
+/// Compresses `paths` (files and folders on disk) into a new archive in `folder` named `name`, packed as `packing` says
+/// and numbered like Explorer's if it's taken ("photos (2).zip"), with progress. Cancel (the tab `lane`) or a failure
+/// leaves nothing behind, and files that can't be read are left out and reported. The archive is `paths[0]` of what
+/// comes back, or its parts are `paths`.
 ///
 /// # Errors
 ///
-/// When `folder` or a path is inside an archive, a tar is given a password, the new archive can't be made, nothing
-/// could be read, or the tab cancels.
+/// When `folder` or a path is inside an archive, a tar is given a password or is to be split, the new archive can't be
+/// made, nothing could be read, or the tab cancels.
 pub async fn archive_compress(
     paths: Vec<String>,
     folder: String,
     name: String,
     lane: String,
-    format: CompressFormat,
-    password: Option<String>,
+    mut packing: Packing,
     on_progress: Channel<StageProgress>,
 ) -> Result<Staged, Error> {
     if is_read_only(&folder) || paths.iter().any(|p| is_inside(p)) {
         return Err(fsx::Error::ReadOnlyArchive.into());
     }
-    if password.is_some() && !format.can_have_password() {
+    if packing.password.is_some() && !packing.format.can_have_password() {
         return Err(Error::TarPassword);
     }
+    packing.part = packing
+        .part
+        .filter(|_| packing.format.can_be_split())
+        .map(|part| part.max(LEAST_PART));
     in_lane(lane, move |cancel| {
-        let zip = fsx::create_numbered(&folder, &name, fsx::NewItem::File)?;
+        let zip = if packing.part.is_some() {
+            parts::free_base(Path::new(&folder), &name)?
+        } else {
+            fsx::create_numbered(&folder, &name, fsx::NewItem::File)?.into()
+        };
         let paths: Vec<PathBuf> = paths.into_iter().map(PathBuf::from).collect();
-        match compress::compress_as(
-            &paths,
-            Path::new(&zip),
-            format,
-            password.as_deref(),
-            cancel,
-            &|done, total| {
-                let _ = on_progress.send(StageProgress { done, total });
-            },
-        ) {
-            Ok((bytes, skipped)) => Ok(Staged {
+        match compress::compress_as(&paths, &zip, &packing, cancel, &|done, total| {
+            let _ = on_progress.send(StageProgress { done, total });
+        }) {
+            Ok(packed) => Ok(Staged {
                 folder,
-                paths: vec![zip],
-                skipped,
-                bytes,
+                // The window takes paths as text.
+                paths: packed.files.into_iter().map(into_text).collect(),
+                skipped: packed.skipped,
+                bytes: packed.bytes,
             }),
             Err(e) => {
-                fsx::tidy(std::fs::remove_file(&zip));
+                // The parts of a split one are gone already, and what has its name by now is somebody else's.
+                if packing.part.is_none() {
+                    fsx::tidy(std::fs::remove_file(&zip));
+                }
                 Err(e.into())
             }
         }
@@ -230,9 +226,9 @@ pub(crate) fn extract_beside(
 ) -> Result<Staged, Error> {
     // Made from text, so each part is text too.
     let archive = Path::new(path);
-    let (Some(parent), Some(stem)) = (
+    let (Some(parent), Some(folder_name)) = (
         archive.parent().and_then(Path::to_str),
-        archive.file_stem().and_then(OsStr::to_str),
+        archive.file_name().and_then(OsStr::to_str).map(unpacked_name),
     ) else {
         return Err(Failure::NotFound.into());
     };
@@ -269,7 +265,7 @@ pub(crate) fn extract_beside(
         };
     }
     let tops: Vec<String> = tops.into_iter().map(|(top, _)| top).collect();
-    let folder = fsx::create_numbered(parent, without_tar(stem), fsx::NewItem::Folder)?;
+    let folder = fsx::create_numbered(parent, folder_name, fsx::NewItem::Folder)?;
     match guarded(|| stage_into(Path::new(&folder), &tops, None, cancel, on_progress)) {
         Ok(staged) if !staged.paths.is_empty() => Ok(Staged { folder, ..staged }),
         // Nothing in it: a file that failed made `stage_into` fail with why.
@@ -316,11 +312,11 @@ fn extract_to(
     cancel: &AtomicBool,
     on_progress: &Channel<StageProgress>,
 ) -> Result<Staged, Error> {
-    let stem = Path::new(path)
-        .file_stem()
+    let name = Path::new(path)
+        .file_name()
         .and_then(OsStr::to_str)
+        .map(unpacked_name)
         .ok_or(Failure::NotFound)?;
-    let name = without_tar(stem);
     let spot = spot(path).ok_or(Failure::NotFound)??;
     let tree = &spot.archive.tree;
     let children = &tree.node(spot.node).children;
@@ -466,6 +462,16 @@ fn move_numbered(folder: &Path, item: &Path) -> Result<PathBuf, Error> {
     Err(fsx::Error::NoFreeName.into())
 }
 
+/// What the folder an archive is unpacked into is called: the archive's name without its extension, and without the
+/// number of the first part of a split one ("photos" for photos.zip, photos.tar.gz and photos.7z.001).
+fn unpacked_name(name: &str) -> &str {
+    let name = split_name(name).unwrap_or(name);
+    match name.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => without_tar(stem),
+        _ => name,
+    }
+}
+
 /// A compressed tar's name without its ".tar" ("photos" for the "photos.tar" of photos.tar.gz).
 fn without_tar(stem: &str) -> &str {
     match stem.split_at_checked(stem.len().saturating_sub(4)) {
@@ -586,99 +592,6 @@ fn drop_unextractable(jobs: &mut Vec<Job>, missed: &mut Vec<(String, Failure)>) 
     });
 }
 
-/// The bytes to decompress for `jobs`: in a solid 7z block, what's read through to reach a file too.
-fn work_of(jobs: &[Job]) -> u64 {
-    let mut reach: HashMap<(String, usize), u64> = HashMap::new();
-    let mut total = 0u64;
-    for job in jobs {
-        let n = job.archive.tree.node(job.node);
-        let item = n.item as ItemIndex;
-        match job.archive.source.block_of(item) {
-            Some(b) => {
-                let end = job.archive.source.cost(item, n.size);
-                let at = reach.entry((job.archive.path.to_lowercase(), b)).or_default();
-                *at = (*at).max(end);
-            }
-            None => total = total.saturating_add(n.size),
-        }
-    }
-    total.saturating_add(reach.values().fold(0u64, |sum, &n| sum.saturating_add(n)))
-}
-
-/// Extracts `jobs` archive by archive (a selection can come from search results in nested
-/// archives), reports what failed in `missed`, and sends progress against `total` bytes.
-///
-/// # Errors
-///
-/// `Failure::Cancelled` when `cancel` is set.
-fn extract_jobs(
-    jobs: &[Job],
-    total: u64,
-    cancel: &AtomicBool,
-    progress: &Channel<StageProgress>,
-    missed: &mut Vec<(String, Failure)>,
-) -> Result<(), Failure> {
-    let done = std::cell::Cell::new(0u64);
-    let last = std::cell::Cell::new(Instant::now());
-    let _ = progress.send(StageProgress { done: 0, total });
-    let tick = |n: u64| {
-        done.set(done.get() + n);
-        if last.get().elapsed() >= Duration::from_millis(100) {
-            last.set(Instant::now());
-            let _ = progress.send(StageProgress {
-                done: done.get(),
-                total,
-            });
-        }
-        !cancel.load(Ordering::Relaxed)
-    };
-    let mut by_archive: Vec<(Arc<Opened>, Vec<&Job>)> = Vec::new();
-    for job in jobs {
-        match by_archive.iter_mut().find(|(a, _)| Arc::ptr_eq(a, &job.archive)) {
-            Some((_, jobs_of)) => jobs_of.push(job),
-            None => by_archive.push((job.archive.clone(), vec![job])),
-        }
-    }
-    for (archive, its_jobs) in by_archive {
-        let by_item: HashMap<ItemIndex, &Job> = its_jobs
-            .iter()
-            .map(|j| (archive.tree.node(j.node).item as ItemIndex, *j))
-            .collect();
-        let items: Vec<ItemIndex> = by_item.keys().copied().collect();
-        let mut failures = Vec::new();
-        let failed = archive.source.read_each(
-            &archive.file,
-            &items,
-            &mut |item, reader| {
-                // `read_each` gives only the items asked for, which are the keys of `by_item`.
-                let Some(&job) = by_item.get(&item) else {
-                    return true;
-                };
-                let n = archive.tree.node(job.node);
-                match extract::write_entry(reader, &job.dest, n.size, n.modified, false, &mut |n| tick(n)) {
-                    Ok(()) => true,
-                    Err(Failure::Cancelled) => false,
-                    Err(e) => {
-                        failures.push((item, e));
-                        true
-                    }
-                }
-            },
-            &mut |n| tick(n),
-        );
-        if cancel.load(Ordering::Relaxed) {
-            return Err(Failure::Cancelled);
-        }
-        for (item, e) in failures.into_iter().chain(failed) {
-            if let Some(job) = by_item.get(&item) {
-                missed.push((job.path.clone(), e));
-            }
-        }
-    }
-    let _ = progress.send(StageProgress { done: total, total });
-    Ok(())
-}
-
 /// Extracts `paths` into `folder`, each by its own name, or by `named` (one path only: Extract here's
 /// single file, under the free name it found).
 ///
@@ -701,7 +614,7 @@ fn stage_into(
         .iter()
         .fold(0u64, |total, j| total.saturating_add(j.archive.tree.node(j.node).size));
     extract::check_space(folder, bytes)?;
-    extract_jobs(&jobs, work_of(&jobs), cancel, progress, &mut missed)?;
+    extract_jobs(folder, &jobs, work_of(&jobs), cancel, progress, &mut missed)?;
     // An item asked for whose files all failed isn't there to copy.
     staged.retain(|p| Path::new(p).exists());
     // Nothing to copy when every file failed (empty folders alone are worth copying).

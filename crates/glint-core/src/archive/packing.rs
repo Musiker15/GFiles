@@ -1,0 +1,501 @@
+//! Packing on every core: a small file is read and packed whole by one thread, a big one is left to the format, which
+//! splits it. The archive itself is written by the calling thread, one entry after another, as before.
+
+use super::Skipped;
+use super::compress::Error;
+use super::pack::{Item, Tally, left_out};
+use super::parallel::{cores, in_order};
+use crate::queue::{drives_of, slowest};
+use glint_model::archives::PackLevel;
+use std::fs::{self, File, Metadata};
+use std::io::{ErrorKind, Read};
+
+/// How an archive is packed: how hard, and by how many threads.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct Pace {
+    pub(super) level: PackLevel,
+    pub(super) threads: usize,
+    /// Whether one file is read at a time, as a hard disk is slower when it has to seek between several.
+    pub(super) one_reader: bool,
+}
+
+impl Pace {
+    /// The pace that suits this PC and the drives `items` are on.
+    pub(super) fn of(items: &[Item], level: PackLevel) -> Pace {
+        let drives = drives_of(items.iter().map(|item| item.path.as_path()));
+        Pace {
+            level,
+            threads: cores(),
+            one_reader: slowest(&drives) == 1,
+        }
+    }
+}
+
+/// What became of an item, for the format to put into the archive.
+pub(super) enum Step<T> {
+    /// A folder, as it is on the disk.
+    Folder(Metadata),
+    /// It couldn't be opened, so it stays out.
+    Left(Skipped),
+    /// A file, packed whole.
+    Packed(T),
+    /// A file too big to be packed whole, which isn't read yet.
+    Big,
+}
+
+/// A file read whole, or why it isn't.
+enum Got {
+    Folder(Metadata),
+    Left(Skipped),
+    Whole(Metadata, Vec<u8>),
+    Big,
+}
+
+/// Reads `item` when it is a file of at most `whole` bytes. One that has grown past them since it was listed is
+/// [`Got::Big`].
+///
+/// # Errors
+///
+/// When a file that could be opened can't be read to its end.
+fn read(item: &Item, whole: u64) -> Result<Got, Error> {
+    if item.dir {
+        return Ok(match fs::metadata(&item.path) {
+            Ok(meta) => Got::Folder(meta),
+            // As a file that can't be opened: left out and reported.
+            Err(e) => Got::Left(left_out(&item.path, &e)),
+        });
+    }
+    if item.size > whole {
+        return Ok(Got::Big);
+    }
+    let file = match File::open(&item.path) {
+        Ok(file) => file,
+        Err(e) => return Ok(Got::Left(left_out(&item.path, &e))),
+    };
+    let unread = |error| Error::Read {
+        path: item.path.clone(),
+        error,
+    };
+    // The open file's, not the path's: a swap after the listing mustn't date these bytes as another file.
+    let meta = file.metadata().map_err(unread)?;
+    let mut bytes = Vec::with_capacity(usize::try_from(item.size).unwrap_or(0));
+    // Gone or locked halfway: what was read of it is cut short, so the archive fails.
+    let read = file.take(whole + 1).read_to_end(&mut bytes).map_err(unread)?;
+    Ok(if read as u64 > whole {
+        Got::Big
+    } else {
+        Got::Whole(meta, bytes)
+    })
+}
+
+/// Reads each of `items` and packs the files of at most `whole` bytes with `pack`, on as many threads as `pace` says,
+/// and hands each item to `take` in order. The bytes packed are counted in `tally`.
+///
+/// # Errors
+///
+/// When a file can't be read to its end, `pack` or `take` fails, or the tab cancels.
+pub(super) fn each_item<T: Send>(
+    items: &[Item],
+    pace: &Pace,
+    whole: u64,
+    tally: &Tally,
+    pack: impl Fn(&Item, &Metadata, Vec<u8>) -> Result<T, Error> + Sync,
+    mut take: impl FnMut(&Item, Step<T>) -> Result<(), Error>,
+) -> Result<(), Error> {
+    let cancel = tally.cancel();
+    let mut rest = items.iter();
+    in_order(
+        pace.threads,
+        || {
+            if cancel.load(std::sync::atomic::Ordering::Relaxed) {
+                return None;
+            }
+            let item = rest.next()?;
+            Some((item, pace.one_reader.then(|| read(item, whole))))
+        },
+        |(item, got)| {
+            let step = got.unwrap_or_else(|| read(item, whole)).and_then(|got| match got {
+                Got::Folder(meta) => Ok((Step::Folder(meta), 0)),
+                Got::Left(skipped) => Ok((Step::Left(skipped), 0)),
+                Got::Big => Ok((Step::Big, 0)),
+                Got::Whole(meta, bytes) => {
+                    let size = bytes.len() as u64;
+                    pack(item, &meta, bytes).map(|packed| (Step::Packed(packed), size))
+                }
+            });
+            (item, step)
+        },
+        |(item, step)| {
+            if tally.stopped() {
+                return Err(Error::Cancelled);
+            }
+            let (step, size) = step?;
+            take(item, step)?;
+            tally.add(size);
+            Ok(())
+        },
+    )?;
+    // Cancelled before the last items were given out.
+    if tally.stopped() { Err(Error::Cancelled) } else { Ok(()) }
+}
+
+/// The next `size` bytes of `file`, or fewer at its end, and none once it is read.
+///
+/// # Errors
+///
+/// When a read fails.
+pub(super) fn next_block(file: &mut impl Read, size: usize) -> std::io::Result<Option<Vec<u8>>> {
+    let mut block = Vec::with_capacity(size);
+    loop {
+        match file.take((size - block.len()) as u64).read_to_end(&mut block) {
+            Ok(_) => return Ok((!block.is_empty()).then_some(block)),
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::archive::compress::{Packed, compress_as};
+    use crate::archive::extract::testing::Scratch;
+    use crate::archive::staging::extract_beside;
+    use crate::archive::{archive_unlock, archive_wants_password};
+    use crate::host::async_runtime::block_on;
+    use crate::host::ipc::Channel;
+    use glint_model::archives::{CompressFormat, Packing};
+    use std::collections::BTreeMap;
+    use std::path::{Path, PathBuf};
+    use std::sync::atomic::AtomicBool;
+    use std::time::{Duration, SystemTime};
+
+    /// Bytes that pack to about half, and to something else every time.
+    fn bytes(len: usize, mut seed: u32) -> Vec<u8> {
+        (0..len)
+            .map(|_| {
+                seed ^= seed << 13;
+                seed ^= seed >> 17;
+                seed ^= seed << 5;
+                b"aeinrst .,\n0159x"[(seed >> 9) as usize % 16]
+            })
+            .collect()
+    }
+
+    /// A folder with files on either side of every size at which packing goes another way, and names of any kind.
+    fn folder(dir: &Path) -> PathBuf {
+        let folder = dir.join("Ordner für alles");
+        fs::create_dir_all(folder.join("leer")).unwrap();
+        fs::create_dir_all(folder.join("tief/noch tiefer")).unwrap();
+        let mb = 1 << 20;
+        for (n, (name, len)) in [
+            ("nichts.txt", 0),
+            ("eins.txt", 1),
+            ("tief/Größe.txt", 70_000),
+            ("tief/noch tiefer/日本.txt", 5000),
+            ("vier.bin", 4 * mb),
+            ("vier und eins.bin", 4 * mb + 1),
+            ("siebzehn.bin", 17 * mb + 3),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            fs::write(folder.join(name), bytes(len, 7 + n as u32)).unwrap();
+        }
+        for n in 0..150 {
+            fs::write(folder.join(format!("tief/{n}.txt")), format!("file {n}")).unwrap();
+        }
+        let old = SystemTime::UNIX_EPOCH + Duration::from_secs(1_600_000_000);
+        let file = File::options()
+            .write(true)
+            .open(folder.join("vier und eins.bin"))
+            .unwrap();
+        file.set_modified(old).unwrap();
+        folder
+    }
+
+    /// Every file under `folder` with its bytes, and every folder without.
+    fn all(folder: &Path) -> BTreeMap<String, Option<Vec<u8>>> {
+        fn add(top: &Path, folder: &Path, all: &mut BTreeMap<String, Option<Vec<u8>>>) {
+            for entry in fs::read_dir(folder).unwrap().flatten() {
+                let path = entry.path();
+                let name = glint_model::paths::into_text(path.strip_prefix(top).unwrap());
+                if path.is_dir() {
+                    all.insert(name, None);
+                    add(top, &path, all);
+                } else {
+                    all.insert(name, Some(fs::read(&path).unwrap()));
+                }
+            }
+        }
+        let mut found = BTreeMap::new();
+        add(folder, folder, &mut found);
+        found
+    }
+
+    fn pack(folder: &Path, dest: &Path, packing: &Packing) -> Result<Packed, Error> {
+        compress_as(
+            &[folder.to_path_buf()],
+            dest,
+            packing,
+            &AtomicBool::new(false),
+            &|_, _| {},
+        )
+    }
+
+    /// Unpacks `archive` as Extract here does and compares what comes out with `folder`.
+    fn check(archive: &Path, folder: &Path) {
+        let archive = archive.to_str().unwrap();
+        let made = extract_beside(archive, &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+        assert_eq!(made.skipped, [], "{archive}");
+        let back = Path::new(&made.folder).join(folder.file_name().unwrap());
+        assert!(all(&back) == all(folder), "{archive} doesn't give back what went in");
+        let date = |folder: &Path| {
+            fs::metadata(folder.join("vier und eins.bin"))
+                .unwrap()
+                .modified()
+                .unwrap()
+        };
+        assert_eq!(date(&back), date(folder), "{archive}");
+        fs::remove_dir_all(&made.folder).unwrap();
+    }
+
+    #[test]
+    fn what_is_packed_on_every_core_comes_out_as_it_went_in() {
+        let dir = Scratch::new("pack-all");
+        let folder = folder(&dir);
+        for (format, level) in [
+            (CompressFormat::Zip, PackLevel::Fast),
+            (CompressFormat::Zip, PackLevel::Small),
+            (CompressFormat::SevenZ, PackLevel::Fast),
+            (CompressFormat::TarGz, PackLevel::Normal),
+            (CompressFormat::TarZst, PackLevel::Normal),
+        ] {
+            let dest = dir.join(format!("{level:?}.{}", format.ext()));
+            let packing = Packing { level, ..format.into() };
+            let packed = pack(&folder, &dest, &packing).unwrap();
+            assert_eq!(
+                (packed.files.as_slice(), packed.skipped.len()),
+                ([dest.clone()].as_slice(), 0)
+            );
+            check(&dest, &folder);
+        }
+    }
+
+    #[test]
+    fn what_is_packed_behind_a_password_opens_with_it_alone() {
+        let dir = Scratch::new("pack-locked");
+        let folder = folder(&dir);
+        for format in [CompressFormat::Zip, CompressFormat::SevenZ] {
+            let dest = dir.join(format!("locked.{}", format.ext()));
+            let packing = Packing {
+                level: PackLevel::Fast,
+                password: Some("pässwort".into()),
+                ..format.into()
+            };
+            pack(&folder, &dest, &packing).unwrap();
+            let path = dest.to_str().unwrap();
+            let refused = extract_beside(path, &AtomicBool::new(false), &Channel::new(|_| Ok(())));
+            assert!(refused.is_err(), "{path} opens without its password");
+            let locked = block_on(archive_wants_password(path.into())).unwrap();
+            assert!(block_on(archive_unlock(locked.clone(), "passwort".into())).is_err());
+            block_on(archive_unlock(locked, "pässwort".into())).unwrap();
+            check(&dest, &folder);
+        }
+    }
+
+    #[test]
+    fn a_split_archive_opens_from_its_first_part() {
+        let dir = Scratch::new("pack-split");
+        let folder = folder(&dir);
+        for format in [CompressFormat::Zip, CompressFormat::SevenZ] {
+            let base = dir.join(format!("split.{}", format.ext()));
+            let packing = Packing {
+                level: PackLevel::Fast,
+                part: Some(3 << 20),
+                ..format.into()
+            };
+            let parts = pack(&folder, &base, &packing).unwrap().files;
+            assert!(parts.len() > 3, "{parts:?}");
+            assert!(!base.exists());
+            for (n, part) in parts.iter().enumerate() {
+                assert!(
+                    part.to_str()
+                        .unwrap()
+                        .ends_with(&format!("{}.{:03}", format.ext(), n + 1))
+                );
+                let len = fs::metadata(part).unwrap().len();
+                assert!(
+                    if n + 1 < parts.len() {
+                        len == 3 << 20
+                    } else {
+                        len <= 3 << 20
+                    },
+                    "{part:?}: {len}"
+                );
+            }
+            check(&parts[0], &folder);
+            // Without one in the middle it says which one.
+            fs::remove_file(&parts[1]).unwrap();
+            let failed = extract_beside(
+                parts[0].to_str().unwrap(),
+                &AtomicBool::new(false),
+                &Channel::new(|_| Ok(())),
+            )
+            .unwrap_err();
+            assert!(
+                failed.to_string().contains(&format!("split.{}.002", format.ext())),
+                "{failed}"
+            );
+        }
+    }
+
+    #[test]
+    fn nothing_is_left_of_a_split_archive_that_fails() {
+        let dir = Scratch::new("pack-split-fails");
+        let folder = folder(&dir);
+        let before = fs::read_dir(&*dir).unwrap().count();
+        for format in [CompressFormat::Zip, CompressFormat::SevenZ] {
+            let base = dir.join(format!("split.{}", format.ext()));
+            let packing = Packing {
+                level: PackLevel::Fast,
+                part: Some(1 << 20),
+                ..format.into()
+            };
+            let cancel = AtomicBool::new(false);
+            let stopped = compress_as(&[folder.clone()], &base, &packing, &cancel, &|done, _| {
+                if done > 5 << 20 {
+                    cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+                }
+            });
+            assert!(matches!(stopped, Err(Error::Cancelled)));
+            assert_eq!(fs::read_dir(&*dir).unwrap().count(), before, "{format:?}");
+        }
+        let packing = Packing {
+            part: Some(1000),
+            ..CompressFormat::Zip.into()
+        };
+        let refused = pack(&folder, &dir.join("many.zip"), &packing);
+        assert!(matches!(refused, Err(Error::TooManyParts)));
+        assert_eq!(fs::read_dir(&*dir).unwrap().count(), before);
+    }
+
+    #[test]
+    fn a_file_that_grew_past_what_is_packed_whole_goes_in_whole_all_the_same() {
+        let dir = Scratch::new("pack-grown");
+        let path = dir.join("log.txt");
+        fs::write(&path, bytes(6 << 20, 3)).unwrap();
+        let listed = Item {
+            path: path.clone(),
+            name: "log.txt".into(),
+            dir: false,
+            size: 10,
+        };
+        assert!(matches!(read(&listed, 4 << 20), Ok(Got::Big)));
+        assert!(matches!(read(&listed, 6 << 20), Ok(Got::Whole(_, all)) if all.len() == 6 << 20));
+    }
+
+    #[test]
+    fn a_damaged_file_among_many_is_the_only_one_left_out() {
+        let dir = Scratch::new("unpack-damaged");
+        let folder = dir.join("viele");
+        fs::create_dir_all(&folder).unwrap();
+        for n in 0..200 {
+            fs::write(folder.join(format!("{n}.txt")), bytes(3000, 11 + n)).unwrap();
+        }
+        for format in [CompressFormat::Zip, CompressFormat::SevenZ] {
+            let dest = dir.join(format!("viele.{}", format.ext()));
+            pack(&folder, &dest, &format.into()).unwrap();
+            let mut packed = fs::read(&dest).unwrap();
+            let middle = packed.len() / 3;
+            packed[middle] ^= 0x55;
+            packed[middle + 1] ^= 0x55;
+            fs::write(&dest, packed).unwrap();
+            let made = extract_beside(
+                dest.to_str().unwrap(),
+                &AtomicBool::new(false),
+                &Channel::new(|_| Ok(())),
+            )
+            .unwrap();
+            assert_eq!(made.skipped.len(), 1, "{format:?}: {:?}", made.skipped);
+            let back = Path::new(&made.folder).join("viele");
+            assert_eq!(fs::read_dir(&back).unwrap().count(), 199, "{format:?}");
+            let named = Path::new(&made.skipped[0].path).file_name().unwrap();
+            assert!(!back.join(named).exists());
+            fs::remove_dir_all(&made.folder).unwrap();
+        }
+    }
+
+    #[test]
+    fn a_cancel_while_many_files_are_unpacked_leaves_nothing() {
+        let dir = Scratch::new("unpack-cancel");
+        let folder = folder(&dir);
+        for format in [CompressFormat::Zip, CompressFormat::SevenZ, CompressFormat::TarGz] {
+            let dest = dir.join(format!("all.{}", format.ext()));
+            pack(
+                &folder,
+                &dest,
+                &Packing {
+                    level: PackLevel::Fast,
+                    ..format.into()
+                },
+            )
+            .unwrap();
+            let cancel = std::sync::Arc::new(AtomicBool::new(false));
+            let stop = cancel.clone();
+            let told = Channel::new(move |progress: crate::archive::StageProgress| {
+                stop.store(progress.done > 0, std::sync::atomic::Ordering::SeqCst);
+                Ok(())
+            });
+            let stopped = extract_beside(dest.to_str().unwrap(), &cancel, &told);
+            assert!(stopped.is_err(), "{format:?}");
+            fs::remove_file(&dest).unwrap();
+            assert_eq!(fs::read_dir(&*dir).unwrap().count(), 1, "{format:?}");
+        }
+    }
+
+    /// Packs the folder in `GFILES_PACK` into every format in `GFILES_PACK_OUT` and unpacks it, and says how long that
+    /// took. The archives stay,
+    /// for other programs to open them.
+    #[test]
+    #[ignore = "a measurement, run by hand"]
+    fn measure_packing_a_folder() {
+        let folder = PathBuf::from(std::env::var_os("GFILES_PACK").unwrap());
+        let out = PathBuf::from(std::env::var_os("GFILES_PACK_OUT").unwrap());
+        for (format, level, password, part) in [
+            (CompressFormat::Zip, PackLevel::Fast, None, None),
+            (CompressFormat::Zip, PackLevel::Normal, None, None),
+            (CompressFormat::Zip, PackLevel::Normal, Some("geheim"), None),
+            (CompressFormat::Zip, PackLevel::Normal, None, Some(25 << 20)),
+            (CompressFormat::SevenZ, PackLevel::Fast, None, None),
+            (CompressFormat::SevenZ, PackLevel::Normal, None, None),
+            (CompressFormat::SevenZ, PackLevel::Fast, Some("geheim"), Some(25 << 20)),
+            (CompressFormat::TarGz, PackLevel::Normal, None, None),
+            (CompressFormat::TarZst, PackLevel::Normal, None, None),
+        ] {
+            let name = format!("{level:?}-{}-{}.{}", password.is_some(), part.is_some(), format.ext());
+            let packing = Packing {
+                format,
+                level,
+                password: password.map(Into::into),
+                part,
+            };
+            let started = std::time::Instant::now();
+            let packed = pack(&folder, &out.join(&name), &packing).unwrap();
+            let size: u64 = packed.files.iter().map(|file| fs::metadata(file).unwrap().len()).sum();
+            println!(
+                "{name}: {:.2} s, {} MB of {} MB",
+                started.elapsed().as_secs_f64(),
+                size >> 20,
+                packed.bytes >> 20
+            );
+            if password.is_none() {
+                let archive = packed.files[0].to_str().unwrap();
+                let started = std::time::Instant::now();
+                let made = extract_beside(archive, &AtomicBool::new(false), &Channel::new(|_| Ok(()))).unwrap();
+                println!("  unpacked: {:.2} s", started.elapsed().as_secs_f64());
+                fs::remove_dir_all(&made.folder).unwrap();
+            }
+        }
+    }
+}

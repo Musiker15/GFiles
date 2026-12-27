@@ -2,9 +2,11 @@
 //! as Compress packs them, with LZMA2 and a block for each file. A block that holds a top `.glint-marks` that the
 //! merged one replaces, or that lacks an entry's CRC, is unpacked and its other entries packed again.
 
-use super::super::compress::{Error as CompressError, seven_z_items, seven_z_marks};
+use super::super::compress::{Error as CompressError, seven_z_marks};
 use super::super::extract::read_failure;
 use super::super::pack::{Counted, Item, Tally, check_read, marks_lines};
+use super::super::pack_sevenz::seven_z_items;
+use super::super::packing::Pace;
 use super::super::read::{Format, Source};
 use super::super::stream::Scan;
 use super::super::tree::{self, ENCRYPTED};
@@ -13,6 +15,7 @@ use super::{
     Error, MARKS_READ, MarksEntries, Stamp, WriteError, is_top_marks, merged_marks, named, read_top_marks, rewrite,
     top_names,
 };
+use glint_model::archives::PackLevel;
 use sevenz_rust2::{Archive as SevenZ, ArchiveEntry, ArchiveWriter, Password};
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, IntoInnerError, Read, Seek, SeekFrom, Write};
@@ -215,7 +218,14 @@ fn write_7z(
 ) -> Result<(), WriteError> {
     let mut writer = ArchiveWriter::new(BufWriter::with_capacity(1 << 20, &mut *file)).map_err(CompressError::from)?;
     let kept = copy_original(&mut writer, original, tally)?;
-    let written = seven_z_items(&mut writer, items, tally, skipped)?;
+    let written = seven_z_items(
+        &mut writer,
+        items,
+        None,
+        &Pace::of(items, PackLevel::Normal),
+        tally,
+        skipped,
+    )?;
     check_read(written, items, skipped)?;
     let count = kept.len() + items.iter().filter(|i| i.dir).count() + written + marks.len();
     seven_z_marks(&mut writer, marks)?;

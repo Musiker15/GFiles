@@ -22,6 +22,16 @@ pub fn is_browsed_ext(ext: &str) -> bool {
         || IMAGES_BROWSED.iter().any(|known| known.eq_ignore_ascii_case(ext))
 }
 
+/// The archive's own name when `name` is that of the first file of a split zip or 7z ("photos.7z" for
+/// "photos.7z.001"): Enter opens that one, and the others with it.
+#[must_use]
+pub fn split_name(name: &str) -> Option<&str> {
+    let archive = name.strip_suffix(".001")?;
+    let (stem, ext) = archive.rsplit_once('.')?;
+    let splits = ext.eq_ignore_ascii_case("zip") || ext.eq_ignore_ascii_case("7z");
+    (splits && !stem.is_empty()).then_some(archive)
+}
+
 /// Formats that hold one compressed file (shown as a folder of one): Extract here writes the file itself
 /// next to them.
 pub const SINGLE_FILE: [&str; 5] = ["gz", "xz", "bz2", "zst", "lz4"];
@@ -78,20 +88,22 @@ pub fn is_on_request_ext(ext: &str) -> bool {
 
 /// Whether `path` goes into an archive, by its names: a dot, one of the extensions of `BROWSED` or `ON_REQUEST` (any
 /// case), and then a separator or the end. Every `.` is tried, and what follows it up to the next separator must be
-/// exactly one of the extensions (so ".tar.gz" counts through its ".gz", and ".zipper" does not).
+/// exactly one of the extensions (so ".tar.gz" counts through its ".gz", and ".zipper" does not). The first file of a
+/// split archive counts too.
 #[must_use]
 pub fn archive_in_path(path: &str) -> bool {
     path.split(['\\', '/']).any(|segment| {
-        segment.match_indices('.').any(|(at, _)| {
-            segment
-                .get(at + 1..)
-                .is_some_and(|ext| is_browsed_ext(ext) || is_on_request_ext(ext))
-        })
+        split_name(segment).is_some()
+            || segment.match_indices('.').any(|(at, _)| {
+                segment
+                    .get(at + 1..)
+                    .is_some_and(|ext| is_browsed_ext(ext) || is_on_request_ext(ext))
+            })
     })
 }
 
-/// What Compress to writes: a zip (Deflate), a 7z (LZMA2) or a tar.zst (Zstandard). The menus, the password dialog
-/// and the explorer all name the format with it.
+/// What Compress to writes: a zip (Deflate), a 7z (LZMA2), or a tar compressed with gzip or Zstandard. The menus, the
+/// dialog with the options and the explorer all name the format with it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum CompressFormat {
     /// Deflate, which Windows opens without a tool.
@@ -99,27 +111,81 @@ pub enum CompressFormat {
     Zip,
     /// LZMA2, which can take a password.
     SevenZ,
+    /// gzip in a tar, which every Linux and Mac opens. It takes no password.
+    TarGz,
     /// Zstandard in a tar, which takes no password.
     TarZst,
 }
 
+/// How hard an archive is packed: the smaller it gets, the longer it takes.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PackLevel {
+    /// Soon done, and somewhat bigger.
+    Fast,
+    /// Between the two.
+    #[default]
+    Normal,
+    /// As small as it gets, which takes long.
+    Small,
+}
+
+/// The least a part of a split archive may hold.
+pub const LEAST_PART: u64 = 1 << 20;
+
+/// How Compress to packs an archive.
+#[derive(Clone, Default, PartialEq, Eq)]
+pub struct Packing {
+    /// What it becomes.
+    pub format: CompressFormat,
+    /// How hard it is packed. A tar.zst knows one level.
+    pub level: PackLevel,
+    /// A zip's or a 7z's password (AES-256; a 7z's file names too).
+    pub password: Option<String>,
+    /// Split the archive (a zip or a 7z) into files of this many bytes, at least [`LEAST_PART`].
+    pub part: Option<u64>,
+}
+
+impl From<CompressFormat> for Packing {
+    fn from(format: CompressFormat) -> Self {
+        Packing {
+            format,
+            ..Packing::default()
+        }
+    }
+}
+
+/// Without the password, which has no place in a log.
+impl std::fmt::Debug for Packing {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Packing")
+            .field("format", &self.format)
+            .field("level", &self.level)
+            .field("has_password", &self.password.is_some())
+            .field("part", &self.part)
+            .finish()
+    }
+}
+
 impl CompressFormat {
-    /// The extension the archive gets, and glint-core's word for the format: "zip", "7z" or "tar.zst".
+    /// The extension the archive gets, and glint-core's word for the format: "zip", "7z", "tar.gz" or
+    /// "tar.zst".
     #[must_use]
     pub fn ext(self) -> &'static str {
         match self {
             CompressFormat::Zip => "zip",
             CompressFormat::SevenZ => "7z",
+            CompressFormat::TarGz => "tar.gz",
             CompressFormat::TarZst => "tar.zst",
         }
     }
 
-    /// The format whose extension this is ("zip", "7z", "tar.zst").
+    /// The format whose extension this is ("zip", "7z", "tar.gz", "tar.zst").
     #[must_use]
     pub fn from_ext(ext: &str) -> Option<Self> {
         match ext {
             "zip" => Some(CompressFormat::Zip),
             "7z" => Some(CompressFormat::SevenZ),
+            "tar.gz" => Some(CompressFormat::TarGz),
             "tar.zst" => Some(CompressFormat::TarZst),
             _ => None,
         }
@@ -128,6 +194,18 @@ impl CompressFormat {
     /// Whether a password can protect the archive (a tar can't).
     #[must_use]
     pub fn can_have_password(self) -> bool {
+        matches!(self, CompressFormat::Zip | CompressFormat::SevenZ)
+    }
+
+    /// Whether the archive can be split into parts, which Glint and 7-Zip open together (a tar can't).
+    #[must_use]
+    pub fn can_be_split(self) -> bool {
+        matches!(self, CompressFormat::Zip | CompressFormat::SevenZ)
+    }
+
+    /// Whether it can be packed harder or faster. What packs Zstandard here knows one level.
+    #[must_use]
+    pub fn has_levels(self) -> bool {
         self != CompressFormat::TarZst
     }
 }
@@ -137,13 +215,47 @@ mod tests {
     use super::*;
 
     #[test]
-    fn formats_know_their_extension_and_which_take_a_password() {
-        for format in [CompressFormat::Zip, CompressFormat::SevenZ, CompressFormat::TarZst] {
+    fn formats_know_their_extension_and_what_they_can_do() {
+        let can = |format: CompressFormat| {
             assert_eq!(CompressFormat::from_ext(format.ext()), Some(format));
-        }
+            (format.can_have_password(), format.can_be_split(), format.has_levels())
+        };
+        assert_eq!(can(CompressFormat::Zip), (true, true, true));
+        assert_eq!(can(CompressFormat::SevenZ), (true, true, true));
+        assert_eq!(can(CompressFormat::TarGz), (false, false, true));
+        assert_eq!(can(CompressFormat::TarZst), (false, false, false));
         assert_eq!(CompressFormat::from_ext("rar"), None);
-        assert!(CompressFormat::SevenZ.can_have_password() && CompressFormat::Zip.can_have_password());
-        assert!(!CompressFormat::TarZst.can_have_password());
+    }
+
+    #[test]
+    fn the_first_file_of_a_split_archive_is_told_by_its_name() {
+        assert_eq!(split_name("photos.7z.001"), Some("photos.7z"));
+        assert_eq!(split_name("Photos.ZIP.001"), Some("Photos.ZIP"));
+        for other in [
+            "photos.7z.002",
+            "photos.001",
+            "photos.rar.001",
+            ".zip.001",
+            "zip.001",
+            "photos.7z",
+        ] {
+            assert_eq!(split_name(other), None, "{other}");
+        }
+        assert!(archive_in_path(r"C:\photos.7z.001\2024"));
+        assert!(!archive_in_path(r"C:\photos.001\2024"));
+    }
+
+    #[test]
+    fn a_password_doesnt_show_in_what_is_logged() {
+        let packing = Packing {
+            password: Some("kalimat-sirr".into()),
+            ..CompressFormat::SevenZ.into()
+        };
+        let logged = format!("{packing:?}");
+        assert!(
+            logged.contains("has_password: true") && !logged.contains("sirr"),
+            "{logged}"
+        );
     }
 
     #[test]

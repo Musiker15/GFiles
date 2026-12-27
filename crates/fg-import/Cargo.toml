@@ -18,4 +18,4 @@ windows = { workspace = true, features = ["Win32_Security", "Win32_Storage_FileS
 serde_json = { workspace = true }
 thiserror = { workspace = true }
 # The settings export of Files is a zip. The version is glint-core's.
-zip = { version = "9.0.4", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs"] }
