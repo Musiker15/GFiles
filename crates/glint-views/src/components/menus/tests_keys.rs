@@ -139,9 +139,10 @@ fn event_key(event: &MenuEvent) -> Option<String> {
         MenuEvent::Compress { format, .. } => match format {
             CompressFormat::Zip => "do:compress:zip",
             CompressFormat::SevenZ => "do:compress:7z",
+            CompressFormat::TarGz => "do:compress:tar-gz",
             CompressFormat::TarZst => "do:compress:tar-zst",
         },
-        MenuEvent::CompressWithPassword { .. } => "do:compress-with-password",
+        MenuEvent::CompressWithOptions { .. } => "do:compress-with-options",
         MenuEvent::SetWallpaper { .. } => "do:set-wallpaper",
         MenuEvent::SetOwnWallpaper { .. } => "do:set-own-wallpaper",
         MenuEvent::Rotate { turn, .. } => match turn {

@@ -18,6 +18,12 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   Big files get their name only once they are whole.
 - What couldn't be copied can be tried again with Windows, which asks for the rights it needs.
 - **Settings → Files and folders → Speed limit** holds copies back, so that your network stays usable.
+- **Packing is several times faster.** Zip, 7z and tar.gz archives are packed on all cores, and archives with many small
+  files are unpacked by several threads.
+- **Compress with options…** asks for the archive's name, how hard to pack, a password and the size of its parts. It takes
+  the place of **Compress with a password…**. **tar.gz** is new in **Compress to**.
+- Zip and 7z archives can be split into parts, for a FAT32 stick or a mail. GFiles opens them from their first part
+  (`photos.7z.001`), as 7-Zip does.
 - The PC doesn't fall asleep while GFiles copies, packs or unpacks. The screen may still turn off.
 
 ## 0.2.2

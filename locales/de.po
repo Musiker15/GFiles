@@ -18976,6 +18976,86 @@ msgstr "Dieser Ordner ist nicht mehr erreichbar, deshalb bleiben die übrigen Or
 msgid "Windows can't tell the original from the copy that took its place, so both stay"
 msgstr "Windows kann das Original nicht von der Kopie unterscheiden, die an seine Stelle trat, deshalb bleiben beide"
 
+#: crates/fg-*
+msgid "The names of the files are hidden too."
+msgstr "Auch die Namen der Dateien sind verborgen."
+
+#: crates/fg-*
+msgid "The names of the files can still be read."
+msgstr "Die Namen der Dateien bleiben lesbar."
+
+#: crates/fg-*
+msgid "Password (optional)"
+msgstr "Kennwort (freiwillig)"
+
+#: crates/fg-*
+msgid "Split into parts"
+msgstr "In Teile aufteilen"
+
+#: crates/fg-*
+msgid "One file"
+msgstr "Eine Datei"
+
+#: crates/fg-*
+msgid "Own size"
+msgstr "Eigene Größe"
+
+#: crates/fg-*
+msgid "Size of a part in MB"
+msgstr "Größe eines Teils in MB"
+
+#: crates/fg-*
+msgid "Type a whole number of MB."
+msgstr "Geben Sie eine ganze Zahl in MB ein."
+
+#: crates/fg-*
+msgid "All parts are needed to open the archive. GFiles and 7-Zip open it from the first one, File Explorer doesn't."
+msgstr "Zum Öffnen werden alle Teile gebraucht. GFiles und 7-Zip öffnen das Archiv über den ersten Teil, der Explorer von Windows nicht."
+
+#: crates/fg-*
+msgid "Packed"
+msgstr "Packen"
+
+#: crates/fg-*
+msgid "Fast"
+msgstr "Schnell"
+
+#: crates/fg-*
+msgid "Normal"
+msgstr "Normal"
+
+#: crates/fg-*
+msgid "Compress with options"
+msgstr "Mit Optionen komprimieren"
+
+#: crates/fg-*
+msgid "Compress with options…"
+msgstr "Mit Optionen komprimieren…"
+
+#: crates/fg-*
+msgid "Windows doesn't take this name."
+msgstr "Windows lässt diesen Namen nicht zu."
+
+#: crates/fg-*
+msgid "A tar can't have a password. The one you typed is left out."
+msgstr "Ein tar kann kein Kennwort haben. Das eingegebene wird nicht verwendet."
+
+#: crates/fg-*
+msgid "Compress “{name}”"
+msgstr "„{name}“ komprimieren"
+
+#: crates/fg-*
+msgid "Compress {what}"
+msgstr "{what} komprimieren"
+
+#: crates/fg-*
+msgid "tar.gz file"
+msgstr "tar.gz-Datei"
+
+#: crates/fg-*
+msgid "With options…"
+msgstr "Mit Optionen…"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

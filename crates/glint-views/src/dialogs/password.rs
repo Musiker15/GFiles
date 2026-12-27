@@ -1,16 +1,9 @@
-//! Passwords asked for or set: an archive's, and the one to compress with.
-//!
-//! An archive's password is kept in memory by glint-core until Glint closes (that is core's doing). The password to
-//! compress with is never kept: it lives in the dialog's two boxes, which go with the dialog.
+//! An archive's password asked for. It is kept in memory by glint-core until Glint closes (that is core's doing).
 
-use crate::components::segments::{Segment, segmented};
-use crate::explorer::Subject;
 use crate::kit::prelude::*;
 use crate::kit::spoken;
 use crate::{core_bridge, explorer, t, theme};
 use glint_core::host::async_runtime::JoinError;
-use glint_model::archives::CompressFormat;
-use glint_model::format::plural;
 use glint_model::location::Location;
 use glint_model::paths::{base_name, into_text};
 use std::future::Future;
@@ -318,194 +311,6 @@ pub fn ask_for_notice(
     });
 }
 
-/// The formats the dialog offers, as it offers them: AES-256 in a 7z (its file names are encrypted too) or in a zip
-/// (its file names can be read without the password). A tar.zst can't have a password.
-const PASSWORD_FORMATS: [CompressFormat; 2] = [CompressFormat::SevenZ, CompressFormat::Zip];
-
-/// A format's choice in the dialog.
-fn format_label(format: CompressFormat) -> SharedString {
-    match format {
-        CompressFormat::SevenZ => t!("7z (names hidden too)"),
-        CompressFormat::Zip => t!("zip (names show)"),
-        // Never offered (`PASSWORD_FORMATS`).
-        CompressFormat::TarZst => t!("tar.zst file"),
-    }
-}
-
-/// What runs when Compress is pressed: the format and the password.
-type RunCompress = Rc<dyn Fn(CompressFormat, String, &mut Window, &mut App)>;
-
-/// Compress with a password: the format, the password asked twice, and never kept (`CompressPasswordDialog`).
-pub struct CompressPasswordDialog {
-    format: CompressFormat,
-    password: Entity<InputState>,
-    again: Entity<InputState>,
-    run: RunCompress,
-    _subscriptions: Vec<Subscription>,
-}
-
-impl CompressPasswordDialog {
-    /// A dialog that calls `run(format, password, ..)` on Compress, starting with `format` chosen, or a 7z where
-    /// `format` can't have a password.
-    pub fn new(
-        format: CompressFormat,
-        run: impl Fn(CompressFormat, String, &mut Window, &mut App) + 'static,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
-        let password = cx.new(|cx| InputState::new(window, cx).masked(true).placeholder(t!("Password")));
-        let again = cx.new(|cx| {
-            InputState::new(window, cx)
-                .masked(true)
-                .placeholder(t!("The password again"))
-        });
-        let mut subscriptions = Vec::new();
-        for input in [&password, &again] {
-            subscriptions.push(
-                cx.subscribe_in(input, window, |this, _, event: &InputEvent, window, cx| match event {
-                    InputEvent::PressEnter { .. } => this.submit(window, cx),
-                    InputEvent::Change => cx.notify(),
-                    _ => {}
-                }),
-            );
-        }
-        Self {
-            format: if format.can_have_password() {
-                format
-            } else {
-                CompressFormat::SevenZ
-            },
-            password,
-            again,
-            run: Rc::new(run),
-            _subscriptions: subscriptions,
-        }
-    }
-
-    /// The first box, for focusing.
-    #[must_use]
-    pub fn password_input(&self) -> &Entity<InputState> {
-        &self.password
-    }
-
-    /// The second box.
-    #[cfg(test)]
-    #[must_use]
-    pub fn again_input(&self) -> &Entity<InputState> {
-        &self.again
-    }
-
-    /// Both boxes hold the same, non-empty password.
-    fn ready(&self, cx: &App) -> bool {
-        let password = self.password.read(cx).value();
-        !password.is_empty() && password == self.again.read(cx).value()
-    }
-
-    /// Compresses, if the two passwords are the same.
-    fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if !self.ready(cx) {
-            return;
-        }
-        let password = self.password.read(cx).value().to_string();
-        let format = self.format;
-        let run = self.run.clone();
-        window.close_dialog(cx);
-        run(format, password, window, cx);
-    }
-}
-
-impl Render for CompressPasswordDialog {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let t = theme::tokens(cx).clone();
-        let again = self.again.read(cx).value();
-        let mismatch = !again.is_empty() && again != self.password.read(cx).value();
-        let ready = self.ready(cx);
-        super::main_action(cx, ready, CompressPasswordDialog::submit);
-        let this = cx.weak_entity();
-        let formats = segmented(
-            "compress-format",
-            t!("Format"),
-            &self.format,
-            PASSWORD_FORMATS
-                .map(|format| Segment::new(format, format_label(format)))
-                .into(),
-            move |format, _, cx| {
-                this.update(cx, |this, cx| {
-                    this.format = format;
-                    cx.notify();
-                })
-                .ok();
-            },
-            cx,
-        );
-        col()
-            .id("compress-password")
-            .role(Role::Group)
-            .aria_label(t!("Compress with a password"))
-            .test_support()
-            .gap(space(3.))
-            .text_size(theme::size::SM)
-            .text_start()
-            .pt(space(1.))
-            .child(
-                div()
-                    .text_size(theme::size::XS)
-                    .text_color(t.muted_foreground)
-                    .child(t!(
-                        "AES-256. Glint doesn't keep the password: without it, nothing in the archive can be read."
-                    )),
-            )
-            .child(row_start().child(formats))
-            .child(Input::new(&self.password).aria_label(t!("Password")))
-            .child(Input::new(&self.again).aria_label(t!("The password again")))
-            .when(mismatch, |this| {
-                this.child(
-                    div()
-                        .id("compress-mismatch")
-                        .role(Role::Alert)
-                        .aria_label(t!("The two aren't the same."))
-                        .test_support()
-                        .text_size(theme::size::XS)
-                        .text_color(t.destructive)
-                        .child(t!("The two aren't the same.")),
-                )
-            })
-            .child(super::last_line([
-                super::cancel_button("compress-cancel"),
-                Button::new("compress-go")
-                    .primary()
-                    .label(t!("Compress"))
-                    .disabled(!ready)
-                    .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx))),
-            ]))
-    }
-}
-
-/// Asks for a password to compress `what` with, then calls `run(format, password)`, which starts the compression:
-/// "Compress to > With a password…" (`MenuEvent::CompressWithPassword`, after the secrets check). `format` is the one
-/// chosen to start with.
-pub fn ask_compress_password(
-    window: &mut Window,
-    cx: &mut App,
-    what: &Subject,
-    format: CompressFormat,
-    run: impl Fn(CompressFormat, String, &mut Window, &mut App) + 'static,
-) {
-    let view = cx.new(|cx| CompressPasswordDialog::new(format, run, window, cx));
-    let input = view.read(cx).password_input().clone();
-    super::show(window, cx, compress_title(what), px(384.), view);
-    input.update(cx, |input, cx| input.focus(window, cx));
-}
-
-/// The title of the dialog that asks for a password to compress `what` with, which names one item in the sentence's
-/// own quotes or counts several.
-fn compress_title(what: &Subject) -> SharedString {
-    match what {
-        Subject::One(name) => t!("Compress “{name}” with a password", name = isolate(name.clone())),
-        Subject::Many(count) => t!("Compress {what} with a password", what = plural(*count, "item")),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -514,28 +319,6 @@ mod tests {
     use gpui_kit::{TestAppContext, VisualTestContext};
     use std::cell::RefCell;
     use std::sync::Mutex;
-
-    /// One item is named in quotes that are part of the sentence, so each language writes its own; several are
-    /// counted. The name went in English quotes into the sentence worded for a count.
-    #[test]
-    fn the_title_quotes_one_name_and_counts_several() {
-        use glint_model::i18n::{Language, speaking};
-        let _guard = testing::lock();
-        let one = Subject::One("report.docx".into());
-        assert_eq!(compress_title(&one), "Compress “report.docx” with a password");
-        assert_eq!(compress_title(&Subject::Many(3)), "Compress 3 items with a password");
-        // Spanish quotes a name as English does, so nothing could be told from it here.
-        for language in [Language::De, Language::Ar, Language::ZhHans, Language::Ru, Language::Pl] {
-            // The count's sentence is the one the catalogs word already.
-            let counted = speaking(language, || compress_title(&Subject::Many(3)));
-            assert!(!counted.starts_with("Compress"), "{counted}");
-            // The name isn't glued in English quotes into that sentence.
-            let glued = speaking(language, || {
-                t!("Compress {what} with a password", what = "“report.docx”")
-            });
-            assert_ne!(speaking(language, || compress_title(&one)), glued);
-        }
-    }
 
     /// A backend that opens with one password and records what it was asked.
     struct Fake {
@@ -662,88 +445,6 @@ mod tests {
     }
 
     #[gpui_kit::test]
-    fn compress_waits_for_two_matching_passwords_and_hands_them_over(cx: &mut TestAppContext) {
-        let _guard = testing::lock();
-        let (mut visual, _) = window(cx, "");
-        let got: Rc<RefCell<Vec<(CompressFormat, String)>>> = Rc::new(RefCell::new(Vec::new()));
-        let sink = got.clone();
-        let view = visual.update(|window, cx| {
-            let view = cx.new(|cx| {
-                let sink = sink.clone();
-                CompressPasswordDialog::new(
-                    CompressFormat::Zip,
-                    move |format, password, _, _| sink.borrow_mut().push((format, password)),
-                    window,
-                    cx,
-                )
-            });
-            crate::dialogs::show(
-                window,
-                cx,
-                t!("Compress {what} with a password", what = "3 items"),
-                px(384.),
-                view.clone(),
-            );
-            view
-        });
-        visual.run_until_parked();
-        let (first, second) = view.read_with(&visual, |v, _| (v.password_input().clone(), v.again_input().clone()));
-        visual.update(|window, cx| {
-            window.render_frame(cx);
-            assert_eq!(window.find("compress-go").disabled(), Some(true));
-        });
-        assert_eq!(role_of(&mut visual, "Format"), Some(Role::RadioGroup));
-        assert_eq!(role_of(&mut visual, "zip (names show)"), Some(Role::RadioButton));
-        type_into(&mut visual, &first, "kalimat-sirr");
-        type_into(&mut visual, &second, "kalimat");
-        assert_eq!(role_of(&mut visual, "The two aren't the same."), Some(Role::Alert));
-        visual.update(|window, cx| {
-            window.render_frame(cx);
-            assert_eq!(window.find("compress-go").disabled(), Some(true));
-        });
-        // Enter on a mismatch does nothing.
-        visual.update(|window, cx| window.press("enter", cx));
-        visual.run_until_parked();
-        assert!(got.borrow().is_empty());
-        visual.update(|window, cx| assert!(window.has_active_dialog(cx), "Enter on a mismatch keeps it open"));
-        type_into(&mut visual, &second, "kalimat-sirr");
-        assert!(!has(&mut visual, "The two aren't the same."));
-        // Pick 7z, then Compress.
-        visual.update(|window, cx| {
-            window.render_frame(cx);
-            window.click("compress-format-0", cx);
-        });
-        visual.run_until_parked();
-        visual.update(|window, cx| {
-            window.render_frame(cx);
-            window.click("compress-go", cx);
-        });
-        visual.run_until_parked();
-        assert_eq!(
-            *got.borrow(),
-            vec![(CompressFormat::SevenZ, "kalimat-sirr".to_string())]
-        );
-        visual.update(|window, cx| assert!(!window.has_active_dialog(cx)));
-    }
-
-    /// The dialog offers only the formats a password can protect, and starts on a 7z when asked to start on one it
-    /// can't.
-    #[gpui_kit::test]
-    fn a_format_without_a_password_is_never_offered(cx: &mut TestAppContext) {
-        let _guard = testing::lock();
-        let (mut visual, _) = window(cx, "");
-        let view = visual.update(|window, cx| {
-            let view = cx.new(|cx| CompressPasswordDialog::new(CompressFormat::TarZst, |_, _, _, _| {}, window, cx));
-            crate::dialogs::show(window, cx, "Compress".into(), px(384.), view.clone());
-            view
-        });
-        visual.run_until_parked();
-        assert_eq!(view.read_with(&visual, |v, _| v.format), CompressFormat::SevenZ);
-        assert!(has(&mut visual, "7z (names hidden too)") && has(&mut visual, "zip (names show)"));
-        assert!(!has(&mut visual, "tar.zst file"));
-    }
-
-    #[gpui_kit::test]
     fn arabic_names_and_the_mirrored_layout_render_and_escape_closes(cx: &mut TestAppContext) {
         let _guard = testing::lock();
         let (mut visual, _) = window(cx, "x");
@@ -762,12 +463,6 @@ mod tests {
         });
         visual.run_until_parked();
         visual.update(|window, cx| assert!(!window.has_active_dialog(cx), "Escape closes it"));
-        visual.update(|window, cx| {
-            let report = Subject::One("ملف التقرير".into());
-            ask_compress_password(window, cx, &report, CompressFormat::SevenZ, |_, _, _, _| {});
-        });
-        visual.run_until_parked();
-        assert!(has(&mut visual, "Compress with a password"));
         testing::set_rtl(false);
     }
 }

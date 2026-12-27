@@ -186,7 +186,14 @@ fn a_file_gets_its_items_in_order() {
     assert_eq!(labels(submenu(&menu, "Inspect & check")), ["File X-Ray"]);
     assert_eq!(
         labels(submenu(&menu, "Compress to")),
-        ["Zip file", "7z file", "tar.zst file", "-", "With a password…"]
+        [
+            "Zip file",
+            "7z file",
+            "tar.gz file",
+            "tar.zst file",
+            "-",
+            "With options…"
+        ]
     );
     assert_eq!(
         labels(submenu(&menu, "More")),

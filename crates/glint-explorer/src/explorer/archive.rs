@@ -11,8 +11,8 @@
 //! says what to do with its result.
 
 use super::archive_types::{
-    ArchiveFailure, ArchiveNotice, CompressFormat, Doing, ExtractTo, OpenHow, ProgressSink, Skipped, SkippedVerb,
-    StageProgress, StagePurpose, Staged, Subject,
+    ArchiveFailure, ArchiveNotice, CompressFormat, Doing, ExtractTo, OpenHow, Packing, ProgressSink, Skipped,
+    SkippedVerb, StageProgress, StagePurpose, Staged, Subject,
 };
 use super::errors::ArchiveError;
 use super::model::Explorer;
@@ -22,6 +22,7 @@ use super::ops_types::ArchiveJob;
 use super::source::{CompressRequest, Fut, Source};
 use super::types::{ExplorerEvent, Handoff, NavOptions, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
+use glint_model::archives::split_name;
 use glint_model::entries::{FileEntry, is_archived, is_closed};
 use glint_model::location::Location;
 use glint_model::paths::{base_name, into_text, parent_path, same_path, server_alone};
@@ -46,6 +47,15 @@ struct Run {
     _timer: Task<()>,
     /// Carries core's progress to the model; dropped when the work ends.
     _progress: Task<()>,
+}
+
+/// The name of an archive after the item called `name`: a folder's whole name, a file's without its extension.
+fn archive_stem(name: &str, dir: bool) -> String {
+    // A name that starts with its only dot (".gitignore") loses all of it and becomes ".zip".
+    match name.rsplit_once('.') {
+        Some((stem, _)) if !dir => stem.to_owned(),
+        _ => name.to_owned(),
+    }
 }
 
 /// Which lane a job runs in: core cancels a lane whole, so a Stop must reach only its own job.
@@ -351,6 +361,21 @@ impl Explorer {
         found
     }
 
+    /// What an archive of `paths` is called without its ending, before anybody names it.
+    #[must_use]
+    pub fn archive_name(&self, paths: &[String]) -> String {
+        let Some(first) = paths.first() else {
+            return String::new();
+        };
+        match self
+            .entries_for(self.active_tab_id(), std::slice::from_ref(first))
+            .pop()
+        {
+            Some(Some(entry)) => archive_stem(&entry.name, entry.dir),
+            _ => archive_stem(base_name(first), false),
+        }
+    }
+
     /// Compress to: `paths` (on disk) into an archive next to them (a zip unless `format` says a 7z or a tar.zst),
     /// named after the first one as Explorer does, then selected and renamed in place like a new folder. A zip or a
     /// 7z can have a `password`, which the caller asks for. Ctrl+Z takes it back.
@@ -363,6 +388,24 @@ impl Explorer {
         paths: Vec<String>,
         format: CompressFormat,
         password: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> Task<()> {
+        let packing = Packing {
+            password,
+            ..format.into()
+        };
+        self.compress_with(paths, packing, None, cx)
+    }
+
+    /// Compress with options: as [`Explorer::compress`], packed as `packing` says and called `name` (without the
+    /// ending) where one was given, which isn't asked for again. An archive that is split is several files: Ctrl+Z
+    /// takes them all back.
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub fn compress_with(
+        &mut self,
+        paths: Vec<String>,
+        mut packing: Packing,
+        name: Option<String>,
         cx: &mut Context<Self>,
     ) -> Task<()> {
         let tab = self.active_tab_id();
@@ -389,15 +432,10 @@ impl Explorer {
             Some(first) => (first.name.clone(), first.dir),
             None => (base_name(&first_path).to_string(), false),
         };
-        // A name that starts with its only dot (".gitignore") loses all of it and becomes ".zip".
-        let stem = if first_dir || !first_name.contains('.') {
-            first_name.clone()
-        } else {
-            first_name
-                .rsplit_once('.')
-                .map_or_else(|| first_name.clone(), |(stem, _)| stem.to_string())
-        };
-        let name = format!("{stem}.{}", format.ext());
+        let named = name.is_some();
+        let stem = name.unwrap_or_else(|| archive_stem(&first_name, first_dir));
+        let name = format!("{stem}.{}", packing.format.ext());
+        packing.password = packing.password.filter(|p| !p.is_empty());
         let subject = if paths.len() == 1 {
             Subject::One(first_name)
         } else {
@@ -407,8 +445,7 @@ impl Explorer {
             paths,
             folder: folder.clone(),
             name,
-            format,
-            password: password.filter(|p| !p.is_empty()),
+            packing,
         };
         cx.spawn(async move |this, cx| {
             let staged = staging(
@@ -421,17 +458,20 @@ impl Explorer {
                 move |source, lane, sink| source.compress(request, lane, sink),
             )
             .await;
-            // Core names the archive it made as text.
-            let Some(zip) = staged.ok().and_then(|s| s.paths.first().map(PathBuf::from)) else {
+            // Core names the archive it made as text: the one file, or every part, the first one first.
+            let made: Vec<PathBuf> = staged
+                .map(|staged| staged.paths.iter().map(PathBuf::from).collect())
+                .unwrap_or_default();
+            let Some(zip) = made.first().cloned() else {
                 return;
             };
+            // The parts of an archive have to keep one name.
+            let whole = made.len() == 1;
             let navigation = this
                 .update(cx, |this, cx| {
-                    this.remember_undo(
-                        UndoWhat::Compress(into_text(zip.file_name().unwrap_or_default())),
-                        UndoAction::Recycle(vec![zip.clone()]),
-                        cx,
-                    );
+                    let name = into_text(zip.file_name().unwrap_or_default());
+                    let name = split_name(&name).map(str::to_owned).unwrap_or(name);
+                    this.remember_undo(UndoWhat::Compress(name), UndoAction::Recycle(made), cx);
                     // The folder is the first item's, named as text like the items.
                     let made_in = Location::parse(&folder);
                     let shown = this
@@ -453,6 +493,8 @@ impl Explorer {
             // Named in place, like a new folder, once it is shown: not if the person has moved on meanwhile.
             if let Some(navigation) = navigation
                 && navigation.await
+                && whole
+                && !named
             {
                 this.update(cx, |this, cx| this.rename_made(tab, &zip, cx)).ok();
             }

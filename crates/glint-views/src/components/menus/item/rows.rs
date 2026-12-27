@@ -614,7 +614,7 @@ impl Facts<'_> {
         }
     }
 
-    /// The Compress to submenu: a format each, then with a password.
+    /// The Compress to submenu: a format each, then with options.
     fn compress_menu(&self) -> Node {
         let paths = &self.paths;
         let compress = |label: SharedString, format| {
@@ -636,13 +636,14 @@ impl Facts<'_> {
             vec![
                 compress(t!("Zip file"), CompressFormat::Zip),
                 compress(t!("7z file"), CompressFormat::SevenZ),
+                compress(t!("tar.gz file"), CompressFormat::TarGz),
                 compress(t!("tar.zst file"), CompressFormat::TarZst),
                 Some(separator()),
                 Some(
                     Entry::ask(
-                        t!("With a password…"),
-                        IconName::KeyRound,
-                        MenuEvent::CompressWithPassword { paths: paths.clone() },
+                        t!("With options…"),
+                        IconName::SlidersHorizontal,
+                        MenuEvent::CompressWithOptions { paths: paths.clone() },
                     )
                     .node(),
                 ),

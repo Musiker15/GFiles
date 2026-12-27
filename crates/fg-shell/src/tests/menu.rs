@@ -302,8 +302,8 @@ fn packing_and_unpacking(cx: &mut TestAppContext) {
         },
     );
     assert_eq!(disk.compressions().len(), 1);
-    // A password is asked for, and nothing is packed without it.
-    run(&mut visual, MenuEvent::CompressWithPassword { paths });
+    // The options are asked for, and nothing is packed before.
+    run(&mut visual, MenuEvent::CompressWithOptions { paths });
     assert!(asked(&mut visual));
     assert_eq!(disk.compressions().len(), 1);
     press(&mut visual, "escape");

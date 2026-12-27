@@ -5,7 +5,7 @@
 use super::extract::{read_failure, write_entry};
 use super::parallel::cores;
 use super::read::{ItemIndex, Share};
-use super::{Bomb, Damage, Failure, Opened, StageProgress};
+use super::{Bomb, Damage, Failure, Opened, StageProgress, guarded};
 use crate::host::ipc::Channel;
 use crate::queue::{drives_of, slowest};
 use std::collections::HashMap;
@@ -154,7 +154,11 @@ impl Unpacking<'_> {
                         if !self.ticker.cancelled()
                             && let Some(job) = self.jobs.get(&item)
                         {
-                            self.write(item, job, &mut bytes.as_slice());
+                            // A writer that ends early would leave the thread that reads waiting for it.
+                            let wrote = guarded(|| Ok(self.write(item, job, &mut bytes.as_slice())));
+                            if let Err(e) = wrote {
+                                self.failed().push((item, e));
+                            }
                         }
                     }
                 });

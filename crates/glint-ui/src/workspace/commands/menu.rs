@@ -153,7 +153,7 @@ impl Workspace {
             MenuEvent::Compress { paths, format } => {
                 Self::compress(paths.clone(), *format, cx);
             }
-            MenuEvent::CompressWithPassword { paths } => Self::compress_with_password(paths.clone(), window, cx),
+            MenuEvent::CompressWithOptions { paths } => Self::compress_with_options(paths.clone(), window, cx),
             // Opening, showing, searching, Recent.
             MenuEvent::OpenWithItsApp { path, extract_first } => {
                 Self::open_item(path, *extract_first, explorer::OpenHow::Default, cx);

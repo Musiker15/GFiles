@@ -888,7 +888,7 @@ fn zip_compresses_the_selection(cx: &mut TestAppContext) {
     let mut paths = compressions[0].0.paths.clone();
     paths.sort();
     assert_eq!(paths, ["C:\\a\\file2.txt", "C:\\a\\notes.md"]);
-    assert_eq!(compressions[0].0.format, explorer::CompressFormat::Zip);
+    assert_eq!(compressions[0].0.packing.format, explorer::CompressFormat::Zip);
 }
 
 /// What a screen reader hears of a file being written sets its facts apart with the separator the language words, not

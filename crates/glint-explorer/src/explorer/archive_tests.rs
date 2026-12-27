@@ -7,6 +7,7 @@ use super::errors::ArchiveError;
 use super::fake::*;
 use super::*;
 use crate::testing;
+use glint_model::archives::PackLevel;
 use glint_model::entries::{RawEntry, attr, with_details};
 use glint_model::location::Location;
 use gpui_kit::{Entity, TestAppContext};
@@ -169,8 +170,8 @@ fn compress_makes_a_zip_next_to_the_item_named_after_it_selects_it_and_starts_re
     assert_eq!(request.paths, ["C:\\a\\one.txt"]);
     assert_eq!(request.folder, "C:\\a");
     assert_eq!(request.name, "one.zip", "named after the item, without its extension");
-    assert_eq!(request.format, CompressFormat::Zip);
-    assert_eq!(request.password, None);
+    assert_eq!(request.packing.format, CompressFormat::Zip);
+    assert_eq!(request.packing.password, None);
     assert_eq!(lane, "tab1.1", "a job works in a lane of its own beside the tab's");
 
     assert!(h.disk.exists("C:\\a\\one.zip"));
@@ -229,12 +230,48 @@ fn compress_names_the_archive_after_the_first_item_in_the_format_asked_and_passe
     });
     let calls = h.disk.compressions();
     assert_eq!(calls[0].0.name, "تقرير.7z");
-    assert_eq!(calls[0].0.password.as_deref(), Some("سر"));
+    assert_eq!(calls[0].0.packing.password.as_deref(), Some("سر"));
     assert_eq!(calls[0].0.paths.len(), 2);
     assert_eq!(calls[1].0.name, "v1.2.tar.zst");
-    assert_eq!(calls[1].0.password, None);
+    assert_eq!(calls[1].0.packing.password, None);
     // Several items: undo says how many.
     assert!(h.disk.exists("C:\\a\\تقرير.7z") && h.disk.exists("C:\\a\\v1.2.tar.zst"));
+}
+
+#[gpui_kit::test]
+fn undo_takes_every_part_of_a_split_archive_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    let packing = Packing {
+        part: Some(25 << 20),
+        level: PackLevel::Small,
+        ..CompressFormat::SevenZ.into()
+    };
+    let asked = packing.clone();
+    h.task(cx, |e, cx| {
+        e.compress_with(vec!["C:\\a\\one.txt".into()], packing, Some("Büro".into()), cx)
+    });
+    let (request, _) = h.disk.compressions().remove(0);
+    assert_eq!((request.name.as_str(), request.packing), ("Büro.7z", asked));
+    // The first part is selected, and none is named in place: they have to keep one name.
+    assert_eq!(h.selected(cx), ["C:\\a\\Büro.7z.001"]);
+    assert_eq!(h.read(cx, |e| e.active_tab().and_then(|t| t.renaming.clone())), None);
+    let (id, what) = h.next_undo(cx).expect("undo was remembered");
+    assert_eq!(what, UndoWhat::Compress("Büro.7z".into()));
+    h.task(cx, |e, cx| e.undo(Some(id), cx));
+    assert!(!h.disk.exists("C:\\a\\Büro.7z.001") && !h.disk.exists("C:\\a\\Büro.7z.002"));
+}
+
+#[gpui_kit::test]
+fn an_archive_is_called_after_its_first_item(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    let name = |path: &str| h.read(cx, |e| e.archive_name(&[path.to_owned(), "C:\\a\\two.txt".into()]));
+    assert_eq!(name("C:\\a\\one.txt"), "one");
+    assert_eq!(name("C:\\a\\v1.2"), "v1.2", "a folder keeps the dots in its name");
+    assert_eq!(name("C:\\b\\ohne Punkt"), "ohne Punkt");
 }
 
 #[gpui_kit::test]
