@@ -1,2 +1,3 @@
-* text=auto
+# The same line ends everywhere: some texts go into the programs (docs/reproducible-builds.md).
+* text=auto eol=lf
 *.rs diff=rust

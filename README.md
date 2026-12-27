@@ -18,6 +18,7 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-2ea44f)](LICENSE)
 
 [![As seen on Open Source Alternatives](https://www.opensourcealternatives.to/badge-osa.svg)](https://www.opensourcealternatives.to)
+[![Listed on Rustyard](https://rustyard.store/badge.svg)](https://rustyard.store/apps/gfiles/)
 
 <img src="screenshots/hero.png" width="100%" alt="GFiles with a project folder open: the sidebar on the left, files with colored labels and tags in the list, and the preview of a picture on the right">
 
@@ -87,6 +88,7 @@ Microsoft store will have it once Microsoft has accepted the package.
 | A copy on a stick that keeps its settings beside it | [docs/portable.md](docs/portable.md) |
 | Win+E, opening folders, and what that changes in the registry | [docs/explorer-integration.md](docs/explorer-integration.md) |
 | How it updates itself, and how a release is made | [docs/architecture/updates.md](docs/architecture/updates.md), [docs/releasing.md](docs/releasing.md) |
+| How to check that a release was made from this code | [docs/reproducible-builds.md](docs/reproducible-builds.md) |
 | What we changed in Glint's crates, and why | [docs/glint-patches.md](docs/glint-patches.md) |
 | What GFiles sends and keeps | [docs/privacy.md](docs/privacy.md) |
 | What it defends against, and what it doesn't | [docs/threat-model.md](docs/threat-model.md) |

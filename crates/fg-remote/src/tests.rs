@@ -360,6 +360,13 @@ fn a_server_is_a_drive_or_a_folder_that_programs_write_to() {
         assert_eq!(fs::read_to_string(&arrived).expect("it arrived"), "from here");
         assert!(scratch.0.join(r"server\hi.txt").exists());
         assert!(there.is_there());
+        // rclone counts it as sent a moment after the server has all of it.
+        for _ in 0..100 {
+            if there.on_the_way() == 0 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
         assert_eq!(there.on_the_way(), 0);
         there.disconnect().map_err(|both| both.1).expect("it goes");
         assert!(!own.join("hi.txt").exists());

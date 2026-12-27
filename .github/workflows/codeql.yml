@@ -4,11 +4,10 @@ name: CodeQL
 # under Security -> Code scanning, and in a pull request beside the line it is about.
 
 on:
+  # For texts too: Scorecard counts how many commits were looked at.
   push:
     branches: [main]
-    paths-ignore: ["docs/**", "assets/**", "**.md", "locales/**"]
   pull_request:
-    paths-ignore: ["docs/**", "assets/**", "**.md", "locales/**"]
   # New rules find old problems.
   schedule:
     - cron: "17 4 * * 3"

@@ -13,6 +13,8 @@ ManifestDPIAware true
 ManifestDPIAwareness PerMonitorV2
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
+; The setup is the same on every PC that packs it (docs/reproducible-builds.md), so the pictures go in without their dates.
+SetDateSave off
 
 !ifndef STAGE | OUTFILE | VERSION | VERSIONWITHBUILD
   !error "scripts/gpui-installer.mjs gives makensis the defines this needs"
@@ -321,6 +323,8 @@ Section "${NAME}" SecInstall
   Call PutBack
   Rename "$INSTDIR\${NAME}.exe" "$INSTDIR\${NAME}.exe.old"
   ClearErrors
+  ; These have the commit's, from scripts/gpui-installer.mjs.
+  SetDateSave on
   File "${STAGE}\${NAME}.exe"
   File "${STAGE}\rg.exe"
   File "${STAGE}\fd.exe"
@@ -331,6 +335,7 @@ Section "${NAME}" SecInstall
   File "${STAGE}\THIRD_PARTY_NOTICES.md"
   File "${STAGE}\THIRD_PARTY_LICENSES.md"
   File "${STAGE}\THIRD_PARTY_CRATES.md"
+  SetDateSave off
   WriteUninstaller "$INSTDIR\uninstall.exe"
   ; The app looks for it before it has Windows run it from here (fg_shell::INSTALL_MARK), and scripts/install.ps1 knows
   ; the folder by it.

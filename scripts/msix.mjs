@@ -17,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { APP, appVersion, root, targetDir } from "./lib/project.mjs";
+import { PROGRAMS, buildRelease } from "./lib/release-build.mjs";
 import { windows10Report } from "./lib/windows-imports.mjs";
 
 const args = process.argv.slice(2);
@@ -65,8 +66,12 @@ if (!sdk) fail("The Windows SDK (makeappx) isn't installed: Visual Studio's C++ 
 const tool = (name) => join(kits, sdk, "x64", name);
 
 if (!args.includes("--no-build") && !from) {
-    console.log(`Building ${APP} and the instant search service (cargo build --release -p fg-app -p glint-index)…`);
-    run("cargo", ["build", "--release", "-p", "fg-app", "-p", "glint-index"], { stdio: "inherit", env: { ...process.env, CARGO_TARGET_DIR: targetDir() } });
+    console.log(`Building ${APP} and the instant search service (scripts/build-release.mjs)…`);
+    try {
+        buildRelease(Object.keys(PROGRAMS), targetDir());
+    } catch (e) {
+        fail(e.message);
+    }
 }
 
 // The files the setup installs, but its uninstaller and the mark of an installed copy.

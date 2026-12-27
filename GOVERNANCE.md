@@ -30,6 +30,8 @@ There is no fixed path. Someone who has contributed good work for a while and wa
 
 ## If the maintainer is gone
 
-Nobody else can merge or release today. Until there is a second maintainer, the [MIT License](LICENSE) lets anyone carry on
-with a copy of the project under a name of its own. Installed copies of GFiles only take updates signed with the
-maintainer's key, so they wouldn't move to such a copy by themselves.
+Trusted people have access to everything the project needs: the GitHub account, the key that signs updates and the other
+credentials. If the maintainer can't go on, they can answer issues, merge pull requests and make releases within a week, or
+hand the project to someone who does. They don't take part in decisions before that.
+
+The [MIT License](LICENSE) also lets anyone carry on with a copy of the project under a name of its own.

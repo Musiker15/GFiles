@@ -13,6 +13,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { APP, PORTABLE, REPO } from "./lib/project.mjs";
+import { setDates, sourceDate } from "./lib/release-build.mjs";
 
 const args = process.argv.slice(2);
 const outIndex = args.indexOf("--out");
@@ -42,7 +43,7 @@ const programs = [join(process.env.ProgramFiles ?? "", "7-Zip", "7z.exe"), "7z",
 const sevenZip = programs.find((program) => !spawnSync(program, ["i"]).error);
 if (!sevenZip) fail("7-Zip isn't installed: winget install 7zip.7zip");
 const run = (...params) => {
-    const { error, status, stdout, stderr } = spawnSync(sevenZip, params, { cwd: stage, encoding: "utf8" });
+    const { error, status, stdout, stderr } = spawnSync(sevenZip, params, { cwd: stage, encoding: "utf8", env: { ...process.env, TZ: "UTC" } });
     if (error || status !== 0) fail(`7-Zip ${params[0]}: ${error?.message ?? `${stdout}${stderr}`.trim()}`);
     return stdout;
 };
@@ -59,6 +60,13 @@ const missing = NEEDED.filter((name) => !names.includes(name));
 if (missing.length) fail(`${setup} has no ${missing.join(", ")}`);
 const foreign = names.filter((name) => name.startsWith("$") || name === "data" || name === MARK);
 if (foreign.length) fail(`${setup} unpacked to ${foreign.join(", ")}, which has no place in the zip`);
+
+// A zip has the files' times, so they are the commit's, as in the setup.
+try {
+    setDates(names.map((name) => join(stage, name)), sourceDate());
+} catch (e) {
+    fail(e.message);
+}
 
 // 7-Zip adds to a zip that is there, which would keep files the setup no longer has.
 rmSync(zip, { force: true });
