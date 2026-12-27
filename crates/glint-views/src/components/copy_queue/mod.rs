@@ -36,12 +36,14 @@ pub enum Command {
     Pause(u64),
     Resume(u64),
     Cancel(u64),
-    /// "replace", "skip" or "both", for every name taken from now on too when `all`.
+    /// "replace", "newer", "skip" or "both", for every name taken from now on too when `all`.
     Answer {
         id: u64,
         answer: &'static str,
         all: bool,
     },
+    /// Has Windows' copy engine try again what a finished job couldn't copy.
+    Retry(u64),
     /// Takes the finished jobs off the list.
     Clear,
 }
@@ -83,6 +85,7 @@ impl Service for CoreService {
                 Command::Resume(id) => q::queue_resume(id),
                 Command::Cancel(id) => q::queue_cancel(id),
                 Command::Answer { id, answer, all } => q::queue_answer(id, answer, all),
+                Command::Retry(id) => q::queue_retry(id),
                 Command::Clear => {
                     q::queue_clear();
                     Ok(())
@@ -608,7 +611,8 @@ impl CopyQueue {
 
         let words = Self::job_words(id, &title, &status, &t, cx);
 
-        let buttons = (!over).then(|| Self::job_buttons(job, key, cx));
+        // What Windows' engine does is stopped in its own window.
+        let buttons = (!over && job.state != JobState::WithWindows).then(|| Self::job_buttons(job, key, cx));
 
         let done_mark = (over && job.state == JobState::Done && job.errors.is_empty()).then(|| {
             icon(IconName::CircleCheck)
@@ -664,7 +668,7 @@ impl CopyQueue {
             .children(errors)
     }
 
-    /// The question of a name that is taken: Replace it, Skip it, Keep both, and "for the rest too".
+    /// The question of a name that is taken: Replace it, Replace if newer, Skip it, Keep both, and "for the rest too".
     fn question(&self, id: u64, conflict: &str, t: &theme::Tokens, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         let key = job_key(id);
         let all = self.all.contains(&id);
@@ -696,6 +700,7 @@ impl CopyQueue {
                     .children(
                         [
                             ("copy-queue-replace", "replace", t!("Replace it")),
+                            ("copy-queue-newer", "newer", t!("Replace if newer")),
                             ("copy-queue-skip", "skip", t!("Skip it")),
                             ("copy-queue-both", "both", t!("Keep both")),
                         ]
@@ -802,11 +807,24 @@ impl CopyQueue {
                         )
                 }))
         });
+        let retry = (finished(job) && job.again > 0).then(|| {
+            row_start().child(
+                Button::new(("copy-queue-retry", key))
+                    .outline()
+                    .small()
+                    .label(t!("Try again with Windows"))
+                    .tooltip(t!(
+                        "Windows' own copy asks for the rights it needs, and says what is in the way"
+                    ))
+                    .on_click(cx.listener(move |this, _, _, _| this.send(Command::Retry(id)))),
+            )
+        });
         col()
             .gap(space(1.))
             .text_size(theme::size::XS)
             .child(toggle)
             .children(list)
+            .children(retry)
     }
 }
 

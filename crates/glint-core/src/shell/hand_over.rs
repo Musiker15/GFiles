@@ -12,6 +12,7 @@ use crate::queue::{JobKind, is_limited, key};
 use crate::{archive, fsx, versions};
 use glint_model::paths::into_text;
 use glint_win::files::ExposedPlaceholders;
+use glint_win::volumes::volume_names;
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf, Prefix};
 
@@ -45,6 +46,10 @@ fn hands_over(kind: JobKind, sources: &[PathBuf], dest: &Path) -> bool {
     if !plain_folder(dest) || (kind == JobKind::Move && stays()) {
         return false;
     }
+    // A stick keeps less of a file than its contents, and Windows asks before a move leaves the rest behind for good.
+    if kind == JobKind::Move && drive_of(dest).is_some_and(keeps_contents_alone) {
+        return false;
+    }
     // Whether the quick way copies all of it.
     let mut quick = kind == JobKind::Copy && !is_limited() && drive_of(dest).is_some_and(is_quick);
     let (mut names, mut room) = (HashSet::new(), MOST);
@@ -71,6 +76,11 @@ fn drive_of(path: &Path) -> Option<&Path> {
     matches!(path.components().next(), Some(Component::Prefix(prefix)) if matches!(prefix.kind(), Prefix::Disk(_)))
         .then(|| path.ancestors().last())
         .flatten()
+}
+
+/// Whether the drive at `root` is formatted as sticks and cards are, with no room for a file's streams and rights.
+fn keeps_contents_alone(root: &Path) -> bool {
+    volume_names(root).is_ok_and(|names| into_text(names.file_system).to_ascii_uppercase().contains("FAT"))
 }
 
 /// Whether both paths start with one drive or share, within which an item is moved by a rename.

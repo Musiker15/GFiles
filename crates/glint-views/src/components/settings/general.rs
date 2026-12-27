@@ -238,7 +238,7 @@ impl SettingsView {
             "gallery" => Self::gallery(&s, t, cx),
             "preview" => Self::preview(&s, t, cx),
             "quick-look" => Self::quick_look(&s, t),
-            "copying" => Self::copying(&s, t),
+            "copying" => Self::copying(&s, t, cx),
             "deleting" => Self::deleting(&s, t),
             "main-explorer" => self.main_explorer(&s, t, cx),
             "file-explorer" => self.file_explorer(t),

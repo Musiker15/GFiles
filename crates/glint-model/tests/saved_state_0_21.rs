@@ -215,7 +215,7 @@ fn expected() -> AppState {
                 sidebar_tiles: false,
             },
             // Newer than the file.
-            transfers: TransferSettings { fast: true },
+            transfers: TransferSettings { fast: true, limit: 0 },
             file_ops: FileOpSettings {
                 copy_queue: true,
                 verify_copies: false,

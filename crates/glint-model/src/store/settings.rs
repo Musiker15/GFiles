@@ -545,6 +545,8 @@ pub struct SidebarSettings {
 pub struct TransferSettings {
     /// Glint copies and moves what it can itself, and leaves the rest to Windows.
     pub fast: bool,
+    /// The most that Glint copies in a second, in MB of a million bytes. 0 for as much as the drives take.
+    pub limit: u32,
 }
 
 /// Copying and deleting.
@@ -754,7 +756,7 @@ impl Default for Settings {
                 tree_follows: false,
                 sidebar_tiles: true,
             },
-            transfers: TransferSettings { fast: true },
+            transfers: TransferSettings { fast: true, limit: 0 },
             file_ops: FileOpSettings {
                 copy_queue: false,
                 verify_copies: true,
@@ -847,6 +849,7 @@ impl Settings {
             is_chosen(&self.sidebar_order),
             is_chosen(&self.custom_commands),
             !self.transfers.fast,
+            is_chosen(&self.transfers.limit),
             !self.grid.folder_pictures,
             !self.grid.names,
             self.list.stripes,
@@ -900,6 +903,7 @@ impl Serialize for Settings {
         out.serialize_field("galleryFolders", &PathsOut(&self.gallery_folders))?;
         out.serialize_field("copyQueue", &self.file_ops.copy_queue)?;
         write_switched_off(&mut out, "fastMoves", self.transfers.fast)?;
+        write_chosen(&mut out, "copyLimit", &self.transfers.limit)?;
         out.serialize_field("verifyCopies", &self.file_ops.verify_copies)?;
         out.serialize_field("listThumbnails", &self.preview.list_thumbnails)?;
         out.serialize_field("tileSize", &self.tile_size)?;
@@ -1006,6 +1010,7 @@ lenient_deserialize!(Settings {
     "galleryFolders" => gallery_folders with read_paths,
     "copyQueue" => file_ops.copy_queue,
     "fastMoves" => transfers.fast,
+    "copyLimit" => transfers.limit,
     "verifyCopies" => file_ops.verify_copies,
     "listThumbnails" => preview.list_thumbnails,
     "tileSize" => tile_size,

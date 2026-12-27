@@ -9,7 +9,7 @@ use super::model::Explorer;
 use super::nav::same_item;
 use super::ops::{listed_server, notify_failed, run_op_busy, sharing};
 use super::ops_types::{ArchiveJob, ClipboardMode, Failing, FileOp, JobKind, OpNotice, Working};
-use super::queue::queue_take;
+use super::queue::{Asker, queue_take};
 use super::types::{ExplorerEvent, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
 use glint_core::fsx::{Unreported, unreported};
@@ -230,7 +230,7 @@ impl Explorer {
                 ClipboardMode::Cut => JobKind::Move,
                 ClipboardMode::Copy => JobKind::Copy,
             };
-            match queue_take(&this, cx, kind, files.paths, dest).await {
+            match queue_take(&this, cx, kind, files.paths, dest, Asker::User).await {
                 Ok(()) if files.mode == ClipboardMode::Cut => forget_cut(&this, cx).await,
                 Ok(()) => {}
                 // A cut the queue won't take moved nothing: it stays on the clipboard for a paste elsewhere.

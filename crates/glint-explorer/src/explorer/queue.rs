@@ -10,13 +10,15 @@ use super::model::{Explorer, Prefs};
 use super::ops_types::{JobKind, MoveItem, OpNotice};
 use super::types::{ExplorerEvent, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
-use glint_core::queue::{Failure, FailureKind, JobView};
+use glint_core::queue::{Failure, FailureKind, JobState, JobView, Origin};
+use glint_model::format::now_ms;
 use glint_model::location::Location;
 use glint_model::paths::base_name;
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 use std::path::{Path, PathBuf};
 
-/// Adds a copy or move to the queue and says the panel should show. A caller takes away what the job is for (the
+/// Adds a copy or move to the queue. One the user sent there says that the panel should show; one that Windows' engine
+/// would have done shows it once it takes a while ([`Explorer::on_queue_event`]). A caller takes away what the job is for (the
 /// basket's items, a cut on the clipboard) only once the queue has taken it. With the window gone there is nothing to
 /// do it for: nothing is queued, and that is no error.
 ///
@@ -30,15 +32,42 @@ pub(super) async fn queue_take(
     kind: JobKind,
     sources: Vec<PathBuf>,
     dest: PathBuf,
+    asker: Asker,
 ) -> Result<(), QueueError> {
     let Ok((source, verify)) = this.update(cx, |this, cx| {
         (this.source.clone(), Prefs::one(cx, |s| s.file_ops.verify_copies))
     }) else {
         return Ok(());
     };
-    source.queue_add(kind, sources, dest, verify).await?;
-    this.update(cx, |_, cx| cx.emit(ExplorerEvent::QueueOpened)).ok();
+    let origin = match asker {
+        Asker::User => Origin::Asked { verify },
+        Asker::App => Origin::TakenOver,
+    };
+    source.queue_add(kind, sources, dest, origin).await?;
+    if asker == Asker::User {
+        this.update(cx, |_, cx| cx.emit(ExplorerEvent::QueueOpened)).ok();
+    }
     Ok(())
+}
+
+/// Who sends a copy or move to the queue.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Asker {
+    /// The user, by a command or in Settings.
+    User,
+    /// Glint, in place of Windows' engine.
+    App,
+}
+
+/// How long a copy that Glint sent to the queue itself runs before the panel opens for it, in ms, as Windows' own window
+/// opens only for a copy that takes a while.
+const SHOWN_AFTER: i64 = 1_000;
+
+/// Whether the panel is to open for `job`, one that Glint sent to the queue itself: it takes a while, or asks.
+fn needs_the_panel(job: &JobView, now: i64) -> bool {
+    let at_work = matches!(job.state, JobState::Planning | JobState::Copying | JobState::Checking);
+    job.taken_over
+        && (job.state == JobState::Asking || at_work && job.started.is_some_and(|started| now - started >= SHOWN_AFTER))
 }
 
 impl Explorer {
@@ -47,6 +76,13 @@ impl Explorer {
         // The jobs as last told: only a job seen running before counts as newly finished (one first told as
         // finished, such as a list that was cleared and came back, isn't new).
         let before = std::mem::take(&mut self.ops.queue_seen);
+        self.ops.queue_shown.retain(|id| jobs.iter().any(|job| job.id == *id));
+        for job in jobs {
+            // Once for each, so that a panel the user closed stays closed.
+            if needs_the_panel(job, now_ms()) && self.ops.queue_shown.insert(job.id) {
+                cx.emit(ExplorerEvent::QueueOpened);
+            }
+        }
         let mut newly_finished = Vec::new();
         for job in jobs {
             let done = job.state.finished();
@@ -131,7 +167,6 @@ mod tests {
     use super::super::fake::explorer_on_disk;
     use super::*;
     use crate::testing;
-    use glint_core::queue::JobState;
     use glint_model::i18n::{Language, speaking};
     use gpui_kit::TestAppContext;
 

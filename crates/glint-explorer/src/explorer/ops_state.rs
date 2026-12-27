@@ -40,6 +40,8 @@ pub(super) struct OpsState {
     /// The copy queue's jobs by id as last told, and whether each had finished: a job that goes from running to
     /// finished is a copy or move that is done.
     pub queue_seen: HashMap<u64, bool>,
+    /// The jobs that Glint sent to the queue itself and the panel has opened for.
+    pub queue_shown: HashSet<u64>,
     /// The New menu's kinds as last read.
     pub new_kinds: Arc<[NewKind]>,
     /// What the basket holds (explorer/basket.rs): paths from any folder, gathered to be moved, copied, zipped or
@@ -60,6 +62,7 @@ impl OpsState {
             busy: HashMap::new(),
             busy_seq: 0,
             queue_seen: HashMap::new(),
+            queue_shown: HashSet::new(),
             new_kinds: Arc::from(Vec::new()),
             basket: Vec::new(),
             kinds_asked: None,

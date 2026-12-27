@@ -29,6 +29,7 @@ pub(super) fn state_text(state: JobState) -> SharedString {
         JobState::Checking => t!("Checking the copy"),
         JobState::Paused => t!("Paused"),
         JobState::Asking => t!("Asks you"),
+        JobState::WithWindows => t!("Windows is doing it"),
         JobState::Done => t!("Done"),
         JobState::Cancelled => t!("Cancelled"),
         JobState::Failed => t!("Failed"),
@@ -101,6 +102,9 @@ pub fn status_line(job: &JobView) -> String {
             line = i18n::join(&[line.as_str(), checked.as_ref()], Separator::Dot);
         }
         return line;
+    }
+    if job.state == JobState::WithWindows {
+        return state.to_string();
     }
     let mut parts: Vec<String> = vec![state.to_string()];
     if job.files > 0 {
@@ -222,7 +226,8 @@ impl Reached {
             | JobState::Copying
             | JobState::Checking
             | JobState::Paused
-            | JobState::Asking => Reached::Going,
+            | JobState::Asking
+            | JobState::WithWindows => Reached::Going,
             JobState::Done => Reached::Done,
             JobState::Cancelled => Reached::Stopped,
             JobState::Failed => Reached::Failed,
