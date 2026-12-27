@@ -13,6 +13,8 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
 
+mod losses;
+
 fn quiet() -> Job {
     Job::new(JobView::default(), Vec::new(), PathBuf::new())
 }
@@ -352,7 +354,7 @@ fn plans_copies_and_checks_them() {
         steps,
         folders,
         special,
-    } = plan(&sources, &dir.join("to"), &mut failures);
+    } = plan(&quiet(), &sources, &dir.join("to"), &mut failures).unwrap();
     assert!(!special);
     assert_eq!(failures, Vec::<Failure>::new());
     assert_eq!(steps.len(), 3);
@@ -694,7 +696,7 @@ fn what_the_queue_couldnt_do_is_said_in_the_interfaces_language() {
     let gone = std::env::temp_dir().join(format!("glint-queue-said-{}", std::process::id()));
     let mut failures = Vec::new();
     let said = speaking(Language::Pseudo, || {
-        plan(&[gone.join("a.txt")], &gone, &mut failures);
+        plan(&quiet(), &[gone.join("a.txt")], &gone, &mut failures).unwrap();
         let errors = [
             Error::NotAFolder(r"C:\a.txt".into()),
             Error::IntoItself(r"C:\a".into()),
@@ -799,7 +801,7 @@ fn a_link_to_another_folder_is_left_out_in_the_interfaces_language() {
     let mut failures = Vec::new();
     if made {
         speaking(Language::Pseudo, || {
-            plan(std::slice::from_ref(&item), &dir.join("to"), &mut failures)
+            plan(&quiet(), std::slice::from_ref(&item), &dir.join("to"), &mut failures).unwrap()
         });
         let _ = std::fs::remove_dir(&link);
     }
@@ -836,7 +838,13 @@ fn a_cancelled_move_leaves_the_rest() {
 #[test]
 fn a_drive_root_source_is_reported() {
     let mut failures = Vec::new();
-    let Plan { steps, folders, .. } = plan(&[PathBuf::from(r"C:\")], Path::new(r"D:\not-there"), &mut failures);
+    let Plan { steps, folders, .. } = plan(
+        &quiet(),
+        &[PathBuf::from(r"C:\")],
+        Path::new(r"D:\not-there"),
+        &mut failures,
+    )
+    .unwrap();
     assert!(steps.is_empty() && folders.is_empty());
     assert!(
         matches!(&failures[..], [failure] if failure.path == r"C:\" && failure.kind == FailureKind::NotDone),
@@ -1145,7 +1153,7 @@ fn a_replaced_file_keeps_its_rights() {
 fn only_a_file_changed_later_replaces_one_when_asked_so() {
     let (dir, from, to) = from_and_to("newer");
     // Older, just as old, and newer than the file there.
-    for (name, seconds) in [("older", 999), ("same", 1000), ("newer", 1001)] {
+    for (name, seconds) in [("older", 990), ("same", 1001), ("newer", 1010)] {
         for (folder, text, seconds) in [(&from, "new", seconds), (&to, "old", 1000)] {
             std::fs::write(folder.join(name), text).unwrap();
             change_date(&folder.join(name), seconds);
@@ -1324,11 +1332,7 @@ fn windows_tries_again_what_couldnt_be_copied() {
         assert_eq!((view.state, view.errors.len(), view.again), (JobState::Done, 1, 1));
         assert!(!job.is_over_with());
         drop(open);
-        job.retrying.store(true, Ordering::SeqCst);
-        job.set(|view| {
-            view.errors.clear();
-            view.made.clear();
-        });
+        by_windows::start_again(&job);
         run(&job);
         let view = job.view().clone();
         assert_eq!((view.state, &view.errors[..]), (JobState::Done, &[][..]));

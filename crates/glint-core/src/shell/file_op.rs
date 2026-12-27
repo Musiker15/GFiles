@@ -106,7 +106,7 @@ pub enum FileOp {
 }
 
 /// An item and where it goes.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Back {
     /// The item as it is now.
     pub path: PathBuf,

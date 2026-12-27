@@ -123,16 +123,10 @@ pub(super) fn copy_file(
             v.speed = speed.unwrap_or(v.speed);
         });
         // Paused: the copy waits here, its files open, until it's resumed.
-        if job.paused() {
-            job.set(|v| v.state = JobState::Paused);
-            if job.hold() {
-                job.set(|v| v.state = JobState::Copying);
-            }
-        }
-        if job.stop() {
-            ControlFlow::Break(())
-        } else {
+        if job.hold_at(JobState::Copying) {
             ControlFlow::Continue(())
+        } else {
+            ControlFlow::Break(())
         }
     };
     let mut result = files::copy_new_reporting(from, to, &progress);

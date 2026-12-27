@@ -23,7 +23,7 @@ pub(crate) use copy::{look_like, workers};
 pub(crate) use drives::{drives_of, in_turn, slowest};
 pub(crate) use limit::is_limited;
 pub use limit::set_limit;
-pub(crate) use names::{clear_read_only, free_name, key};
+pub(crate) use names::{clear_read_only, free_name, is_same, key};
 
 use crate::host::async_runtime::JoinError;
 use crate::host::{AppHandle, Event};
@@ -36,7 +36,6 @@ use glint_model::paths::into_text;
 use glint_win::power::Awake;
 use run::run;
 use std::collections::VecDeque;
-use std::ffi::OsString;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -306,6 +305,15 @@ struct Control {
     answer: Option<Answer>,
 }
 
+/// A file or folder that a job couldn't copy or move.
+struct Again {
+    from: PathBuf,
+    /// Where it was to go.
+    to: PathBuf,
+    /// What the job says of it.
+    failure: Failure,
+}
+
 struct Job {
     view: Mutex<JobView>,
     /// The items and the folder as the file system holds them. The view's text has U+FFFD where a name has an
@@ -314,8 +322,8 @@ struct Job {
     dest: PathBuf,
     /// The drives it is between.
     drives: Vec<Drive>,
-    /// The files that couldn't be copied: each with the folder it was to go into, and the name it was to have there.
-    again: Mutex<Vec<(PathBuf, PathBuf, OsString)>>,
+    /// What couldn't be copied, for Windows' copy engine to try.
+    again: Mutex<Vec<Again>>,
     /// Set for a job that has Windows' copy engine try those again.
     retrying: AtomicBool,
     /// Keeps the PC awake while the job is at work.
@@ -380,7 +388,7 @@ impl Job {
         }
     }
 
-    fn again(&self) -> MutexGuard<'_, Vec<(PathBuf, PathBuf, OsString)>> {
+    fn again(&self) -> MutexGuard<'_, Vec<Again>> {
         self.again.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
@@ -393,14 +401,23 @@ impl Job {
 
     /// Notes that the file `from` couldn't be copied to `to`, and why.
     fn failed(&self, from: &Path, to: &Path, why: String) {
-        let place = to.parent().zip(to.file_name());
+        self.to_try(Again {
+            from: from.to_path_buf(),
+            to: to.to_path_buf(),
+            failure: Failure::not_done(into_text(from), why),
+        });
+    }
+
+    /// Puts what couldn't be copied on the list of failures, and on the one of what can be tried again.
+    fn to_try(&self, item: Again) {
+        let failure = item.failure.clone();
         let again = {
             let mut again = self.again();
-            again.extend(place.map(|(folder, name)| (from.to_path_buf(), folder.to_path_buf(), name.to_os_string())));
+            again.push(item);
             again.len()
         };
         self.set(|v| {
-            v.errors.push(Failure::not_done(into_text(from), why));
+            v.errors.push(failure);
             v.again = v.again.max(again);
         });
     }
@@ -431,6 +448,19 @@ impl Job {
             .wait_while(self.control(), |control| control.paused && !control.cancelled)
             .unwrap_or_else(PoisonError::into_inner);
         !control.cancelled
+    }
+
+    /// [`hold`](Self::hold) for a job that is at `state`, which it goes on with: it says that it is paused as long.
+    fn hold_at(&self, state: JobState) -> bool {
+        if !self.paused() {
+            return !self.stop();
+        }
+        self.set(|v| v.state = JobState::Paused);
+        let goes_on = self.hold();
+        if goes_on {
+            self.set(|v| v.state = state);
+        }
+        goes_on
     }
 
     /// Waits for the answer about the name taken that it asks about (None once it's cancelled).
@@ -659,6 +689,11 @@ pub fn queue_cancel(id: u64) -> Result<(), Error> {
             v.state = JobState::Cancelled;
             v.finished = Some(now_ms());
         });
+        // Said before it goes from the list, as of one that ran.
+        tell(true);
+        if job.is_over_with() {
+            queue().jobs.retain(|other| !Arc::ptr_eq(other, &job));
+        }
         // It may have been what others waited for.
         start_ready();
     }

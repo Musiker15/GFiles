@@ -1,7 +1,7 @@
 //! What a job does before it copies. It renames what a move keeps on one drive, lists the files in its items, and
 //! checks that the destination has room for them.
 
-use super::{Failure, Job, Made, Step};
+use super::{Failure, Job, JobState, Made, Step};
 use crate::marks::Transfer;
 use crate::marks::carry::Uncarried;
 use crate::said;
@@ -24,12 +24,15 @@ pub(super) struct Plan {
 }
 
 /// What's in the items to copy: their files (and the folders to make, each with the one it is a copy of), under
-/// `dest`.
-pub(super) fn plan(sources: &[PathBuf], dest: &Path, failures: &mut Vec<Failure>) -> Plan {
+/// `dest`. The listing waits while the job is paused, and there is no plan once it is cancelled.
+pub(super) fn plan(job: &Job, sources: &[PathBuf], dest: &Path, failures: &mut Vec<Failure>) -> Option<Plan> {
     let mut steps = Vec::new();
     let mut folders = Vec::new();
     let mut special = false;
     for (item, source) in sources.iter().enumerate() {
+        if !job.hold_at(JobState::Planning) {
+            return None;
+        }
         let from = source.clone();
         let Some(name) = name_there(&from) else {
             failures.push(Failure::not_done(
@@ -51,6 +54,9 @@ pub(super) fn plan(sources: &[PathBuf], dest: &Path, failures: &mut Vec<Failure>
                 folders.push((from.clone(), to.clone()));
                 let mut stack = vec![(from, to)];
                 while let Some((dir, into)) = stack.pop() {
+                    if !job.hold_at(JobState::Planning) {
+                        return None;
+                    }
                     match crate::fsx::read_dir(&dir) {
                         Ok(entries) => {
                             for e in entries {
@@ -94,11 +100,11 @@ pub(super) fn plan(sources: &[PathBuf], dest: &Path, failures: &mut Vec<Failure>
             )),
         }
     }
-    Plan {
+    Some(Plan {
         steps,
         folders,
         special,
-    }
+    })
 }
 
 /// Renames each item into `dest`, at once. Gives what's left to copy (the items that can't be renamed, or whose name is

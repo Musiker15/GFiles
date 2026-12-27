@@ -1,12 +1,15 @@
 //! What Windows' copy engine does for a job: a job with something in it that the engine does more to than copy, and the
 //! files that couldn't be copied, tried again. The engine asks its own questions, in its own windows.
 
-use super::{Error, Failure, Job, JobKind, JobState, Made, finish, job, queue, start_ready, tell, tell_left};
+use super::plan::item_root;
+use super::run::remove_empty;
+use super::{Again, Error, Failure, Job, JobKind, JobState, Made, finish, job, queue, start_ready, tell, tell_left};
 use crate::host::Manager;
 use crate::marks::carry::Uncarried;
 use crate::shell::{self, Back, Done, FileOp, Mover, Performed};
 use glint_model::paths::into_text;
-use std::path::PathBuf;
+use std::collections::{HashMap, HashSet};
+use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 
 /// Has Windows' copy engine try again what the finished job `id` couldn't copy or move. Does nothing when there is
@@ -20,44 +23,111 @@ pub fn queue_retry(id: u64) -> Result<(), Error> {
     if job.again().is_empty() || !job.view().state.finished() {
         return Ok(());
     }
-    job.retrying.store(true, Ordering::SeqCst);
-    // What it makes now is told once it has ended again, for an Undo of its own.
-    job.made_told.store(false, Ordering::SeqCst);
-    job.steer(|control| *control = super::Control::default());
-    job.set(|v| {
-        v.state = JobState::Waiting;
-        v.finished = None;
-        v.errors.clear();
-        v.made.clear();
-        v.again = 0;
-    });
+    start_again(&job);
     queue().waiting.push_back(id);
     start_ready();
     tell(true);
     Ok(())
 }
 
-/// Has the engine do what `job` couldn't, and ends the job.
-pub(super) fn run_again(job: &Job) {
-    let items: Vec<Back> = std::mem::take(&mut *job.again())
-        .into_iter()
-        .map(|(path, folder, name)| Back { path, folder, name })
+/// Makes the finished `job` one that waits to try again what it couldn't copy. Its other failures stay on its list.
+pub(super) fn start_again(job: &Job) {
+    job.retrying.store(true, Ordering::SeqCst);
+    // What it makes now is told once it has ended again, for an Undo of its own.
+    job.made_told.store(false, Ordering::SeqCst);
+    job.steer(|control| *control = super::Control::default());
+    let tried: HashSet<(String, String)> = job
+        .again()
+        .iter()
+        .map(|item| (item.failure.path.clone(), item.failure.error.clone()))
         .collect();
+    job.set(|v| {
+        v.state = JobState::Waiting;
+        v.finished = None;
+        v.errors
+            .retain(|failure| !tried.contains(&(failure.path.clone(), failure.error.clone())));
+        v.made.clear();
+        v.again = 0;
+    });
+}
+
+/// What Windows' copy engine is to try: an item, and the failures that it is for.
+type Try = (Back, Vec<Again>);
+
+/// How the engine tries `items`, which were to go somewhere into `dest`. A folder that isn't there goes whole, as
+/// nothing of it was copied, and the engine asks for the rights to make it. What can't be tried is on the second list.
+fn tries(items: Vec<Again>, dest: &Path) -> (Vec<Try>, Vec<Again>) {
+    let (mut tries, mut lost): (Vec<Try>, Vec<Again>) = (Vec::new(), Vec::new());
+    let mut places: HashMap<(PathBuf, PathBuf), usize> = HashMap::new();
+    let there = dest.is_dir();
+    for item in items {
+        // The item, or the outermost of the folders it is in that isn't there. Both paths have the same folders below
+        // the one that was copied.
+        let whole = item
+            .to
+            .ancestors()
+            .zip(item.from.ancestors())
+            .take_while(|(to, _)| to.starts_with(dest) && *to != dest)
+            .filter(|(to, _)| to.parent().is_some_and(Path::is_dir))
+            .map(|(to, from)| (from.to_path_buf(), to.to_path_buf()))
+            .next();
+        let Some((from, to)) = whole.filter(|(from, _)| there && std::fs::symlink_metadata(from).is_ok()) else {
+            lost.push(item);
+            continue;
+        };
+        let (Some(folder), Some(name)) = (to.parent(), to.file_name()) else {
+            lost.push(item);
+            continue;
+        };
+        let back = Back {
+            path: from.clone(),
+            folder: folder.to_path_buf(),
+            name: name.to_os_string(),
+        };
+        let at = *places.entry((from, to)).or_insert_with(|| {
+            tries.push((back, Vec::new()));
+            tries.len() - 1
+        });
+        tries[at].1.push(item);
+    }
+    (tries, lost)
+}
+
+/// Has the engine do what `job` couldn't, and ends the job. What it doesn't do either is on the job's list again.
+pub(super) fn run_again(job: &Job) {
+    let items = std::mem::take(&mut *job.again());
+    let (tries, lost) = tries(items, &job.dest);
     let kind = job.view().kind;
-    let op = match kind {
-        JobKind::Copy => FileOp::CopyInto { items },
-        JobKind::Move => FileOp::MoveBack { items },
+    let items: Vec<Back> = tries.iter().map(|(back, _)| back.clone()).collect();
+    let (state, done) = if items.is_empty() {
+        (JobState::Failed, HashSet::new())
+    } else {
+        let op = match kind {
+            JobKind::Copy => FileOp::CopyInto { items },
+            JobKind::Move => FileOp::MoveBack { items },
+        };
+        by_engine(job, op, Vec::new())
     };
-    run_by_windows(job, op, Vec::new());
+    let left = tries.into_iter().filter(|(back, _)| !done.contains(&back.path));
+    for item in left.flat_map(|(_, items)| items).chain(lost) {
+        job.to_try(item);
+    }
     if kind == JobKind::Move {
         for source in job.sources.iter().filter(|source| source.is_dir()) {
-            super::run::remove_empty(source);
+            remove_empty(source, &item_root(&job.dest, source));
         }
     }
+    finish(job, state);
 }
 
 /// Has the engine do `op` for `job`, and ends the job. `left` are items of the job whose marks didn't come along.
-pub(super) fn run_by_windows(job: &Job, op: FileOp, mut left: Vec<Uncarried>) {
+pub(super) fn run_by_windows(job: &Job, op: FileOp, left: Vec<Uncarried>) {
+    let (state, _) = by_engine(job, op, left);
+    finish(job, state);
+}
+
+/// Has the engine do `op` for `job`: how the job ends, and the items that were done, by the paths they had.
+fn by_engine(job: &Job, op: FileOp, mut left: Vec<Uncarried>) -> (JobState, HashSet<PathBuf>) {
     let kind = job.view().kind;
     job.set(|v| {
         v.state = JobState::WithWindows;
@@ -80,11 +150,13 @@ pub(super) fn run_by_windows(job: &Job, op: FileOp, mut left: Vec<Uncarried>) {
         Err(shell::Error::Incomplete { done, error }) => (done, false, Some(*error)),
         Err(error) => (Vec::new(), false, Some(error)),
     };
-    let made = done.into_iter().filter_map(|Done { from, to }| {
-        Some(Made {
-            from: into_text(from),
-            to: into_text(to?),
-        })
+    let done: Vec<(PathBuf, PathBuf)> = done
+        .into_iter()
+        .filter_map(|Done { from, to }| Some((from, to?)))
+        .collect();
+    let made = done.iter().map(|(from, to)| Made {
+        from: into_text(from),
+        to: into_text(to),
     });
     let failed = error.is_some();
     job.set(|v| {
@@ -93,16 +165,14 @@ pub(super) fn run_by_windows(job: &Job, op: FileOp, mut left: Vec<Uncarried>) {
             .extend(error.map(|error| Failure::not_done(v.dest.clone(), error.to_string())));
     });
     tell_left(job, kind, &left);
-    finish(
-        job,
-        if failed && job.view().made.is_empty() {
-            JobState::Failed
-        } else if completed || failed {
-            JobState::Done
-        } else {
-            JobState::Cancelled
-        },
-    );
+    let state = if failed && done.is_empty() {
+        JobState::Failed
+    } else if completed || failed {
+        JobState::Done
+    } else {
+        JobState::Cancelled
+    };
+    (state, done.into_iter().map(|(from, _)| from).collect())
 }
 
 /// The operation of a job of `kind`, for the engine.

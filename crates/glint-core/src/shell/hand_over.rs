@@ -8,11 +8,11 @@
 use super::copy_small::{Left, MOST, is_quick, look_into};
 use super::move_by_rename::plain_folder;
 use crate::host::async_runtime::spawn_blocking;
-use crate::queue::{JobKind, is_limited, key};
+use crate::queue::{JobKind, is_limited, is_same, key};
 use crate::{archive, fsx, versions};
 use glint_model::paths::into_text;
 use glint_win::files::ExposedPlaceholders;
-use glint_win::volumes::volume_names;
+use glint_win::volumes::keeps_named_streams;
 use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf, Prefix};
 
@@ -46,14 +46,23 @@ fn hands_over(kind: JobKind, sources: &[PathBuf], dest: &Path) -> bool {
     if !plain_folder(dest) || (kind == JobKind::Move && stays()) {
         return false;
     }
-    // A stick keeps less of a file than its contents, and Windows asks before a move leaves the rest behind for good.
-    if kind == JobKind::Move && drive_of(dest).is_some_and(keeps_contents_alone) {
+    // A stick or a server may keep less of a file than its contents, and Windows asks before a move leaves the rest
+    // behind for good.
+    if kind == JobKind::Move && !keeps_streams(dest) {
         return false;
     }
     // Whether the quick way copies all of it.
     let mut quick = kind == JobKind::Copy && !is_limited() && drive_of(dest).is_some_and(is_quick);
     let (mut names, mut room) = (HashSet::new(), MOST);
+    let mut parents = HashSet::new();
     for source in sources {
+        // Into the folder it is in, by another path, Windows gives a copy a name of its own and moves nothing.
+        if source
+            .parent()
+            .is_some_and(|parent| parents.insert(parent) && is_same(parent, dest))
+        {
+            return false;
+        }
         let (Some(name), Ok(real)) = (source.file_name(), std::fs::canonicalize(source)) else {
             return false;
         };
@@ -78,9 +87,15 @@ fn drive_of(path: &Path) -> Option<&Path> {
         .flatten()
 }
 
-/// Whether the drive at `root` is formatted as sticks and cards are, with no room for a file's streams and rights.
-fn keeps_contents_alone(root: &Path) -> bool {
-    volume_names(root).is_ok_and(|names| into_text(names.file_system).to_ascii_uppercase().contains("FAT"))
+/// Whether the drive or share that `folder` is on keeps a file's streams, as NTFS does and FAT doesn't.
+fn keeps_streams(folder: &Path) -> bool {
+    use std::os::windows::fs::OpenOptionsExt;
+    use windows::Win32::Storage::FileSystem::FILE_FLAG_BACKUP_SEMANTICS;
+    let open = std::fs::File::options()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
+        .open(folder);
+    open.is_ok_and(|folder| keeps_named_streams(&folder).unwrap_or(false))
 }
 
 /// Whether both paths start with one drive or share, within which an item is moved by a rename.
@@ -171,6 +186,27 @@ mod tests {
         assert!(!copies(&[&big], &to.join("gone")));
         fsx::tidy(fs::remove_dir(linked.join("link")));
         fsx::tidy(set_attributes(&documents, 0));
+        fsx::tidy(fs::remove_dir_all(dir));
+    }
+
+    /// Its own folder by another path is no other folder: Windows names such a copy, and moves nothing.
+    #[test]
+    fn a_folder_by_another_path_is_windows() {
+        let Some((from, _, dir)) = from_and_to("itself") else {
+            return;
+        };
+        let big = from.join("big");
+        File::create(&big).unwrap().set_len(MOST.bytes + 1).unwrap();
+        let link = dir.join("link");
+        make_junction(&link, &from).unwrap();
+        let verbatim = fs::canonicalize(&from).unwrap();
+        for kind in [JobKind::Copy, JobKind::Move] {
+            assert!(!hands_over(kind, &[link.join("big")], &from));
+            assert!(!hands_over(kind, &[verbatim.join("big")], &from));
+        }
+        assert!(keeps_streams(&dir), "NTFS and ReFS do");
+        assert!(!keeps_streams(&dir.join("gone")), "Windows asks where nobody knows");
+        fsx::tidy(fs::remove_dir(link));
         fsx::tidy(fs::remove_dir_all(dir));
     }
 

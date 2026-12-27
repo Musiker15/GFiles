@@ -5,11 +5,11 @@ use super::by_windows::{run_again, run_by_windows, whole};
 use super::copy::{Pace, copy_file, copy_plain, make_folder, workers};
 use super::drives::{in_turn, slowest};
 use super::limit::wait_for;
-use super::names::{ask, clear_read_only, free_name, is_newer, key};
+use super::names::{ask, clear_read_only, free_name, is_newer, is_same, key};
 use super::place::Beside;
 use super::plan::{Plan, enough_room, item_root, move_within_drive, plan};
 use super::verify::same;
-use super::{Answer, Failure, FailureKind, FileError, Job, JobKind, JobState, Made, Step, finish, tell_left};
+use super::{Again, Answer, Failure, FailureKind, FileError, Job, JobKind, JobState, Made, Step, finish, tell_left};
 use crate::host::previews::Freed;
 use crate::marks::Transfer;
 use crate::marks::carry::Uncarried;
@@ -17,9 +17,10 @@ use crate::said;
 use glint_model::english;
 use glint_model::format::now_ms;
 use glint_model::num::nearest_f64;
-use glint_model::paths::into_text;
+use glint_model::paths::{into_text, name_there};
 use glint_win::files::ExposedPlaceholders;
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
@@ -49,15 +50,23 @@ pub(super) fn run(job: &Job) {
     } else {
         (sources, Vec::new())
     };
+    let (sources, itself) = without_itself(sources, &dest);
+    job.set(|v| v.errors.extend(itself));
     let mut failures = Vec::new();
-    let Plan {
+    let planned = {
+        // Cloud files are known by their placeholders, which Windows hides from a thread that doesn't ask.
+        let _exposed = taken_over.then(ExposedPlaceholders::on_this_thread);
+        plan(job, &sources, &dest, &mut failures)
+    };
+    let Some(Plan {
         steps,
         folders,
         special,
-    } = {
-        // Cloud files are known by their placeholders, which Windows hides from a thread that doesn't ask.
-        let _exposed = taken_over.then(ExposedPlaceholders::on_this_thread);
-        plan(&sources, &dest, &mut failures)
+    }) = planned
+    else {
+        job.set(|v| v.errors.append(&mut failures));
+        tell_left(job, kind, &renamed_left);
+        return finish(job, JobState::Cancelled);
     };
     // Windows' engine would have done this. So it does what Glint doesn't do as well.
     if taken_over && special {
@@ -70,22 +79,20 @@ pub(super) fn run(job: &Job) {
         v.errors.append(&mut failures);
         v.state = JobState::Copying;
     });
-    if !enough_room(job, &sources, &dest, total) {
-        tell_left(job, kind, &renamed_left);
-        return finish(job, JobState::Failed);
-    }
     // What each item made there: a folder that wasn't there is Undo's to take back whole; a file, or
     // what went into a folder that was there already, is taken back file by file (never what was there).
-    let fresh: Vec<bool> = sources.iter().map(|s| !item_root(&dest, s).exists()).collect();
-    // Skip per-file `to.exists()` checks for items going into a newly created destination root when all roots are
-    // distinct. They are compared as text without case, as Windows compares names; two names that differ only in
-    // an unpaired surrogate read alike, which only costs the checks.
-    let distinct_roots = {
-        let mut seen = HashSet::with_capacity(sources.len());
-        sources
-            .iter()
-            .all(|s| seen.insert(into_text(item_root(&dest, s)).to_lowercase()))
-    };
+    // Two items of one name share a folder, so neither can take it back whole. The names are compared as text without
+    // case, as Windows compares them; two that differ only in an unpaired surrogate read alike, which only costs the
+    // checks that a folder of its own spares.
+    let mut roots: HashMap<String, usize> = HashMap::with_capacity(sources.len());
+    for source in &sources {
+        *roots.entry(key(&item_root(&dest, source))).or_default() += 1;
+    }
+    let fresh: Vec<bool> = sources
+        .iter()
+        .map(|source| item_root(&dest, source))
+        .map(|root| roots[&key(&root)] == 1 && !root.exists())
+        .collect();
     let created: Vec<Vec<(PathBuf, PathBuf)>> = vec![Vec::new(); sources.len()];
     // The originals copied (and checked) whole, with their copies: a move's to delete.
     let copied_from: Vec<Vec<Original>> = sources.iter().map(|_| Vec::new()).collect();
@@ -98,26 +105,21 @@ pub(super) fn run(job: &Job) {
         steps,
         folders,
         fresh,
-        distinct_roots,
         created,
         copied_from,
         copies: Copies::default(),
         done: Arc::new(AtomicU64::new(0)),
     };
     work.copies.keep_left(renamed_left);
-    for (from, folder) in &work.folders {
-        if let Err(e) = make_folder(from, folder) {
-            job.set(|v| {
-                v.errors
-                    .push(Failure::not_done(into_text(folder), crate::fsx::describe(&e)));
-            });
-        }
-    }
     let Some(todo) = work.ask_names() else {
         return work.end(JobState::Cancelled);
     };
+    if !enough_room(job, &work.sources, &work.dest, work.room_for(&todo)) {
+        return work.end(JobState::Failed);
+    }
+    work.make_folders();
     // A preview may hold a file open, which then couldn't be replaced.
-    let _freed = release(todo.iter().filter(|todo| todo.replaces).map(|todo| &todo.to));
+    let _freed = release(todo.iter().filter(|todo| todo.replaces.is_some()).map(|todo| &todo.to));
     // Small files go several at a time (where Windows' own copy goes one by one, a folder of thousands of
     // small files is mostly waiting on each file's opening and closing), one from every folder in turn; big ones one
     // at a time after, at the drive's full speed, with progress inside each.
@@ -150,8 +152,8 @@ struct Todo {
     step: usize,
     /// Where its copy goes.
     to: PathBuf,
-    /// Whether it takes the place of a file that is there.
-    replaces: bool,
+    /// The size of the file that is there, whose place it takes.
+    replaces: Option<u64>,
 }
 
 /// An original that was copied, and checked when asked.
@@ -187,8 +189,8 @@ struct Work<'a> {
     sources: Vec<PathBuf>,
     steps: Vec<Step>,
     folders: Vec<(PathBuf, PathBuf)>,
+    /// Whether an item gets a place that nothing had and that no other item has.
     fresh: Vec<bool>,
-    distinct_roots: bool,
     created: Vec<Vec<(PathBuf, PathBuf)>>,
     copied_from: Vec<Vec<Original>>,
     copies: Copies,
@@ -232,10 +234,19 @@ impl Work<'_> {
                 return None;
             }
             let mut to = step.to.clone();
-            let mut replaces = false;
+            let mut replaces = None;
             let earlier = planned.get(&key(&to)).copied();
-            let there = !(self.distinct_roots && self.fresh[step.item]) && std::fs::symlink_metadata(&to).is_ok();
-            if there || earlier.is_some() {
+            let there = (!self.fresh[step.item])
+                .then(|| std::fs::symlink_metadata(&to).ok())
+                .flatten()
+                .map(|found| found.len());
+            if there.is_some() && is_same(&step.from, &to) {
+                // Its copy would take its own place, and a move would then delete it.
+                job.set(|v| v.errors.push(itself(&step.from)));
+                self.pass_over(step);
+                continue;
+            }
+            if there.is_some() || earlier.is_some() {
                 let answer = match ask(job, &to)? {
                     // Against the file that would be there: one this job copies there, or else the one there now.
                     Answer::Newer => {
@@ -283,6 +294,29 @@ impl Work<'_> {
         Some(todo.into_iter().flatten().collect())
     }
 
+    /// The bytes that the files of `todo` need. One that replaces a file gives back what that had, but only once it is
+    /// whole.
+    fn room_for(&self, todo: &[Todo]) -> u64 {
+        let size = |todo: &Todo| self.steps[todo.step].size;
+        let needed: u64 = todo.iter().map(size).sum();
+        let given: u64 = todo.iter().filter_map(|todo| todo.replaces).sum();
+        let beside = todo.iter().filter(|todo| todo.replaces.is_some()).map(size).max();
+        needed.saturating_sub(given).max(beside.unwrap_or(0))
+    }
+
+    /// Makes the folders that aren't there yet.
+    fn make_folders(&self) {
+        for (from, folder) in &self.folders {
+            if let Err(e) = make_folder(from, folder) {
+                self.job.to_try(Again {
+                    from: from.clone(),
+                    to: folder.clone(),
+                    failure: Failure::not_done(into_text(folder), crate::fsx::describe(&e)),
+                });
+            }
+        }
+    }
+
     /// Counts a file that isn't copied as done.
     fn pass_over(&self, step: &Step) {
         self.done.fetch_add(step.size, Ordering::Relaxed);
@@ -304,13 +338,19 @@ impl Work<'_> {
         check: impl FnOnce(&Path) -> Result<bool, FileError>,
     ) -> Result<Put, FileError> {
         let (from, to) = (&self.steps[todo.step].from, &todo.to);
-        let beside = todo.replaces.then(|| Beside::of(to));
+        let replaces = todo.replaces.is_some();
+        let big = self.steps[todo.step].size >= SMALL_FILE;
+        if big && !replaces && std::fs::symlink_metadata(to).is_ok() {
+            // Known before it is copied, not after.
+            return Err(FileError::Copy(io::ErrorKind::AlreadyExists.into()));
+        }
+        let beside = (replaces || big).then(|| Beside::of(to));
         let at = beside.as_ref().map_or(to.as_path(), Beside::path);
         copy(at)?;
         let trouble = if self.verify {
             match check(at) {
                 Ok(true) => None,
-                Ok(false) => Some(differs(to, todo.replaces)),
+                Ok(false) => Some(differs(to, replaces)),
                 Err(FileError::Cancelled) => return Err(FileError::Cancelled),
                 Err(e) => Some(unchecked(to, &e)),
             }
@@ -318,6 +358,7 @@ impl Work<'_> {
             None
         };
         let placed = match beside {
+            Some(beside) if !replaces => beside.settle(to).map(|()| true)?,
             Some(beside) if trouble.is_none() => beside.replace(to).map(|()| true)?,
             Some(_) => false,
             None => true,
@@ -544,16 +585,26 @@ impl Work<'_> {
             copies.carry();
             let mut gone = Vec::new();
             for Original { from, to, was } in originals {
-                if version(from) != *was {
+                // Much may have happened since the first files were copied.
+                let kept = if was.is_none() || version(from) != *was {
+                    Some(english!(
+                        "It was changed while it was moved: the original stays, and there is a copy"
+                    ))
+                } else if version(to).map(|(size, _)| size) == was.map(|(size, _)| size) {
+                    None
+                } else if self.dest.is_dir() {
+                    Some(english!("Its copy isn't there any more, so the original stays"))
+                } else {
+                    // The drive or the share has gone, and with it who knows what.
+                    let why = english!("This folder can't be reached any more, so the originals that are left stay");
                     job.set(|v| {
-                        v.errors.push(Failure::not_done(
-                            into_text(from),
-                            said(
-                                english!("It was changed while it was moved: the original stays, and there is a copy"),
-                                &[],
-                            ),
-                        ));
+                        v.errors.push(Failure::not_done(into_text(&self.dest), said(why, &[])));
                     });
+                    copies.keep_left(crate::marks::carry::carry_files(&gone, Transfer::Move));
+                    return;
+                };
+                if let Some(why) = kept {
+                    job.set(|v| v.errors.push(Failure::not_done(into_text(from), said(why, &[]))));
                     continue;
                 }
                 match std::fs::remove_file(from) {
@@ -571,10 +622,30 @@ impl Work<'_> {
             }
             copies.keep_left(crate::marks::carry::carry_files(&gone, Transfer::Move));
             if source.is_dir() {
-                remove_empty(source);
+                remove_empty(source, &item_root(&self.dest, source));
             }
         }
     }
+}
+
+/// The items of `sources` that aren't already what is in `dest` under their name, and what the job says of the others.
+fn without_itself(sources: Vec<PathBuf>, dest: &Path) -> (Vec<PathBuf>, Vec<Failure>) {
+    let mut failures = Vec::new();
+    let mut others = Vec::with_capacity(sources.len());
+    for source in sources {
+        if name_there(&source).is_some_and(|name| is_same(&source, &dest.join(name))) {
+            failures.push(itself(&source));
+        } else {
+            others.push(source);
+        }
+    }
+    (others, failures)
+}
+
+/// What a job says of an item at `path` that would go where it is.
+fn itself(path: &Path) -> Failure {
+    let why = english!("It is there already: both paths lead to the same item");
+    Failure::not_done(into_text(path), said(why, &[]))
 }
 
 impl Todo {
@@ -719,9 +790,13 @@ fn unchecked(to: &Path, error: &FileError) -> Failure {
     )
 }
 
-/// Removes a folder's empty folders, from the bottom up, and the folder itself if it ends up empty. A link, a
-/// junction too, is removed itself and never walked through: what it points at was not moved.
-pub(super) fn remove_empty(dir: &Path) {
+/// Removes the empty folders of the moved folder `dir`, from the bottom up, and `dir` itself if it ends up empty. Those
+/// that aren't in its copy `to` stay. A link, a junction too, is removed itself and never walked through: what it points
+/// at was not moved.
+pub(super) fn remove_empty(dir: &Path, to: &Path) {
+    if !to.is_dir() {
+        return;
+    }
     if is_link(dir) {
         crate::fsx::tidy(std::fs::remove_dir(dir));
         return;
@@ -729,7 +804,7 @@ pub(super) fn remove_empty(dir: &Path) {
     if let Ok(entries) = std::fs::read_dir(dir) {
         for entry in entries.flatten() {
             if entry.file_type().is_ok_and(|t| t.is_dir()) {
-                remove_empty(&entry.path());
+                remove_empty(&entry.path(), &to.join(entry.file_name()));
             }
         }
     }
@@ -785,7 +860,6 @@ mod tests {
             }],
             folders: Vec::new(),
             fresh: vec![false],
-            distinct_roots: true,
             created: vec![Vec::new()],
             copied_from: vec![Vec::new()],
             copies: Copies::default(),
@@ -816,7 +890,7 @@ mod tests {
         let todo = Todo {
             step: 0,
             to: to.clone(),
-            replaces: true,
+            replaces: Some(3),
         };
         let copy = |at: &Path| {
             assert_ne!(at, to, "the copy is made beside the file");
@@ -825,9 +899,7 @@ mod tests {
         let differs = work.put(&todo, copy, |_| Ok(false)).unwrap();
         assert!(!differs.placed && differs.trouble.is_some());
         let unchecked = work
-            .put(&todo, copy, |_| {
-                Err(FileError::Check(std::io::ErrorKind::NotFound.into()))
-            })
+            .put(&todo, copy, |_| Err(FileError::Check(io::ErrorKind::NotFound.into())))
             .unwrap();
         assert!(!unchecked.placed && unchecked.trouble.is_some());
         let stopped = work.put(&todo, copy, |_| Err(FileError::Cancelled));
@@ -853,6 +925,7 @@ mod tests {
         let mut work = work(&job, &from, &to);
         let was = version(&from);
         std::fs::write(&from, "changed since").unwrap();
+        std::fs::write(&to, "new").unwrap();
         work.copied_from[0].push(Original {
             from: from.clone(),
             to: to.clone(),
@@ -861,10 +934,21 @@ mod tests {
         work.remove_originals();
         assert_eq!(std::fs::read(&from).unwrap(), b"changed since");
         assert_eq!(job.view().errors.len(), 1);
+        // Nor one that Windows says nothing of, or whose copy isn't whole or there any more.
+        work.copied_from[0][0].was = None;
+        work.remove_originals();
         work.copied_from[0][0].was = version(&from);
         work.remove_originals();
+        std::fs::remove_file(&to).unwrap();
+        work.remove_originals();
+        work.dest = dir.join("a drive that has gone");
+        work.remove_originals();
+        assert_eq!(std::fs::read(&from).unwrap(), b"changed since");
+        assert_eq!(job.view().errors.len(), 5);
+        std::fs::write(&to, "changed since").unwrap();
+        work.remove_originals();
         assert!(!from.exists());
-        assert_eq!(job.view().errors.len(), 1);
+        assert_eq!(job.view().errors.len(), 5);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
