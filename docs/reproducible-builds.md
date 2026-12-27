@@ -3,7 +3,7 @@
 Whoever builds a version of GFiles from its source with the same tools gets the same files as the release, byte for byte.
 That way anyone can check that a release was made from the code in this repository and nothing else.
 
-The first release that this holds for is the one after 0.2.1.
+The first release that this holds for is 0.2.2.
 
 ## What is the same
 
