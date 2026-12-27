@@ -397,7 +397,7 @@ impl SettingsView {
                 "copy-queue",
                 t!("Copy and move with Glint's queue"),
                 Some(t!(
-                    "Everything you paste, drop or copy to the other pane goes through the copy queue, small copies too, and stays on its list until you clear it. Paste with the copy queue is in the folder's menu either way"
+                    "Everything you paste, drop or copy to the other pane goes through the copy queue, small copies too, and stays on its list until you clear it. Only what you send there is checked as below. Paste with the copy queue is in the folder's menu either way"
                 )),
                 s.file_ops.copy_queue,
                 |s, v| s.file_ops.copy_queue = v,
@@ -405,7 +405,7 @@ impl SettingsView {
             ),
             Self::flag(
                 "verify-copies",
-                t!("Check each copy you send to the queue"),
+                t!("Check each copy the queue makes"),
                 Some(t!(
                     "Each copy is read back from the disk and compared with its original (BLAKE3): it takes longer, and catches a disk or a cable that changes what it's given"
                 )),

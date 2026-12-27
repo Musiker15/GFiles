@@ -18929,12 +18929,8 @@ msgid "Glint copies files itself, several at a time where the drives take it, an
 msgstr "Glint kopiert Dateien selbst, mehrere gleichzeitig, wenn die Laufwerke das mitmachen, und zeigt sein eigenes Fenster, wenn es länger dauert. Ordner, für die ein Administrator nötig ist, Cloud-Dateien, Verknüpfungen auf Ordner und verschlüsselte Dateien übernimmt Windows. Wenn aus, erledigt Windows alles"
 
 #: crates/fg-*
-msgid "Everything you paste, drop or copy to the other pane goes through the copy queue, small copies too, and stays on its list until you clear it. Paste with the copy queue is in the folder's menu either way"
-msgstr "Alles, was Sie einfügen, ablegen oder in den anderen Bereich kopieren, geht durch die Kopierwarteschlange, auch kleine Kopien, und bleibt in ihrer Liste, bis Sie sie leeren. „Mit der Kopierwarteschlange einfügen“ steht in jedem Fall im Menü des Ordners"
-
-#: crates/fg-*
-msgid "Check each copy you send to the queue"
-msgstr "Jede Kopie prüfen, die Sie an die Warteschlange schicken"
+msgid "Everything you paste, drop or copy to the other pane goes through the copy queue, small copies too, and stays on its list until you clear it. Only what you send there is checked as below. Paste with the copy queue is in the folder's menu either way"
+msgstr "Alles, was Sie einfügen, ablegen oder in den anderen Bereich kopieren, geht durch die Kopierwarteschlange, auch kleine Kopien, und bleibt in ihrer Liste, bis Sie sie leeren. Nur was Sie dorthin schicken, wird wie unten geprüft. „Mit der Kopierwarteschlange einfügen“ steht in jedem Fall im Menü des Ordners"
 
 #: crates/fg-*
 msgid "No limit"
