@@ -210,7 +210,8 @@ fn a_locked_file_waits_for_its_password(cx: &mut TestAppContext) {
     rig.write(&secret());
     press(&mut rig.visual, "enter");
     rig.settle();
-    rig.click("fg-pdf-password-go");
+    press(&mut rig.visual, "enter");
+    rig.settle();
     let task = rig.task();
     assert_eq!(
         (task.work, task.names),

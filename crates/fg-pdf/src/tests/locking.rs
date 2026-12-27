@@ -1,6 +1,7 @@
 //! Passwords and signatures.
 
 use super::{bytes, page, paper, read, says};
+use crate::apart;
 use crate::document::{Lock, is_signed, open, open_to_see, unsign, write};
 use crate::trouble::What;
 use lopdf::encryption::crypt_filters::{Aes128CryptFilter, CryptFilter};
@@ -50,6 +51,37 @@ fn a_locked_file_opens_with_its_password_alone() {
     let opened = open(&locked, Some(&password)).unwrap();
     assert_eq!(says(&opened.doc), ["hello"]);
     assert!(opened.lock.is_some());
+}
+
+/// `locked`, whose trailer says itself how it is locked instead of naming the object that does.
+fn said_by_the_trailer(locked: &[u8]) -> Vec<u8> {
+    let doc = Document::load_mem(locked).unwrap();
+    let (id, _) = doc.trailer.get(b"Encrypt").unwrap().as_reference().unwrap();
+    let names = format!("/Encrypt {id} 0 R");
+    let at = locked
+        .windows(names.len())
+        .rposition(|part| part == names.as_bytes())
+        .unwrap();
+    let mut all = locked[..at].to_vec();
+    all.extend(b"/Encrypt ");
+    apart::write(&Object::Dictionary(doc.get_encrypted().unwrap().clone()), &mut all).unwrap();
+    all.extend(&locked[at + names.len()..]);
+    all
+}
+
+#[test]
+fn it_doesnt_matter_where_a_file_says_how_it_is_locked() {
+    let password = word("right");
+    let new = write(paper(&["hello"]), Some(&Lock::whole(&password))).unwrap();
+    for locked in [old(&password, &password, Permissions::all()), new] {
+        let locked = said_by_the_trailer(&locked);
+        assert_eq!(why(&locked, None), Some(What::Password { wrong: false }));
+        assert_eq!(why(&locked, Some(&word("wrong"))), Some(What::Password { wrong: true }));
+        let opened = open(&locked, Some(&password)).unwrap();
+        assert_eq!(says(&opened.doc), ["hello"]);
+        let again = write(opened.doc, opened.lock.as_ref()).unwrap();
+        assert_eq!(says(&open(&again, Some(&password)).unwrap().doc), ["hello"]);
+    }
 }
 
 #[test]

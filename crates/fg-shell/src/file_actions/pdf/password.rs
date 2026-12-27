@@ -21,6 +21,7 @@ struct Password {
     way: Way,
     /// One.
     files: Vec<Entity<Access>>,
+    focus: FocusHandle,
     boxes: [Entity<InputState>; 2],
     _typed: [Subscription; 2],
 }
@@ -54,9 +55,11 @@ fn open(way: Way, files: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
                 },
             )
         });
+        let focus = cx.focus_handle();
         Password {
             way,
-            files: Access::all(files, window, cx),
+            files: Access::all(files, &focus, window, cx),
+            focus,
             boxes,
             _typed: typed,
         }
@@ -160,6 +163,7 @@ impl Render for Password {
         let lost = losses(&self.files, true, cx);
         col()
             .id("fg-pdf-password")
+            .track_focus(&self.focus)
             .role(Role::Group)
             .aria_label(go.clone())
             .test_support()

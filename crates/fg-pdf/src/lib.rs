@@ -7,6 +7,7 @@
 
 #![cfg_attr(test, expect(clippy::missing_panics_doc, reason = "tests panic when they fail"))]
 
+mod apart;
 mod combine;
 mod document;
 mod fields;

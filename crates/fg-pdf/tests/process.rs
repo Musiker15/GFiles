@@ -4,6 +4,7 @@
 
 use fg_pdf::{Error, Level, Page, Source, Task, What, Work, look_with, make_with, plain_with};
 use lopdf::{Document, Object, Stream, dictionary};
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use windows::Data::Pdf::PdfDocument;
@@ -160,4 +161,21 @@ fn a_broken_file_and_a_stop_leave_nothing_behind() {
         .collect();
     left.sort();
     assert_eq!(left, ["a.pdf", "broken.pdf"]);
+}
+
+#[test]
+fn a_file_that_a_program_has_for_a_moment_is_waited_for() {
+    let folder = scratch("busy");
+    let source = paper(&folder.join("a.pdf"), 2);
+    // Nobody else may read it meanwhile.
+    let alone = std::fs::OpenOptions::new().read(true).share_mode(0).open(&source.path);
+    let alone = alone.expect("the file");
+    let holder = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+        drop(alone);
+    });
+    let facts = look_with(&worker(), &source, &AtomicBool::new(false)).expect("a PDF");
+    assert_eq!(facts.pages, 2);
+    holder.join().expect("it lets go");
+    std::fs::remove_dir_all(folder).expect("it goes");
 }

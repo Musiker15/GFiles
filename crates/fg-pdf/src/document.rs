@@ -1,5 +1,6 @@
 //! A PDF opened, and written as a new one: with its password, if it has one.
 
+use crate::apart::lock_apart;
 use crate::objects::{self, dictionary, tidy};
 use crate::trouble::What;
 use lopdf::encryption::crypt_filters::{Aes256CryptFilter, CryptFilter};
@@ -67,6 +68,8 @@ pub(crate) fn open_to_see(bytes: &[u8], password: Option<&str>) -> Result<Docume
     if !head.windows(5).any(|part| part == b"%PDF-") {
         return Err(What::NotPdf);
     }
+    let apart = lock_apart(bytes);
+    let bytes = apart.as_deref().unwrap_or(bytes);
     let options = LoadOptions {
         password: password.map(String::from),
         ..LoadOptions::default()

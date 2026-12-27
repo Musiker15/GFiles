@@ -71,6 +71,8 @@ pub(super) struct Access {
     state: State,
     /// The box for its password, once it asks for one.
     secret: Option<Entity<InputState>>,
+    /// Where the keyboard goes when the box does.
+    after: FocusHandle,
     /// Ends the look under way.
     stop: Arc<AtomicBool>,
     typed: Option<Subscription>,
@@ -84,13 +86,20 @@ impl Drop for Access {
 
 impl Access {
     /// One for each of `files`, which `view` draws again whenever something of them changes.
-    pub(super) fn all<V: 'static>(files: Vec<PathBuf>, window: &mut Window, cx: &mut Context<V>) -> Vec<Entity<Self>> {
+    /// The keyboard is on `after` once a password was right.
+    pub(super) fn all<V: 'static>(
+        files: Vec<PathBuf>,
+        after: &FocusHandle,
+        window: &mut Window,
+        cx: &mut Context<V>,
+    ) -> Vec<Entity<Self>> {
         let one = |file| {
             let one = cx.new(|cx| {
                 let mut one = Self {
                     source: Source::new(file),
                     state: State::Looking,
                     secret: None,
+                    after: after.clone(),
                     stop: Arc::default(),
                     typed: None,
                 };
@@ -130,7 +139,13 @@ impl Access {
 
     fn found(&mut self, found: Result<Facts, Error>, window: &mut Window, cx: &mut Context<Self>) {
         self.state = match found {
-            Ok(facts) => State::Ready(facts),
+            Ok(facts) => {
+                let box_goes = self.secret.take();
+                if box_goes.is_some_and(|secret| secret.focus_handle(cx).is_focused(window)) {
+                    window.focus(&self.after, cx);
+                }
+                State::Ready(facts)
+            }
             Err(error) => match error.what() {
                 Some(what @ (What::Password { .. } | What::Restricted)) => {
                     if self.secret.is_none() {

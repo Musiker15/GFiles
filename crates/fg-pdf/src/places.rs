@@ -86,7 +86,7 @@ pub(crate) fn settle(doc: &mut Document) {
                 if key == b"D" && !jumps {
                     continue;
                 }
-                match one.get(key).ok().and_then(&settled) {
+                match one.get(key).ok().and_then(settled) {
                     Some(Some(place)) => one.set(key, place),
                     Some(None) => {
                         one.remove(key);

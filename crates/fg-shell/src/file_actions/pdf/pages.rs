@@ -112,13 +112,14 @@ pub(in super::super) fn open(files: Vec<PathBuf>, window: &mut Window, cx: &mut 
                 _ => {}
             },
         );
+        let grid = cx.focus_handle();
         Pages {
-            files: Access::all(files, window, cx),
+            files: Access::all(files, &grid, window, cx),
             open: None,
             split: None,
             every,
             gap: None,
-            grid: cx.focus_handle(),
+            grid,
             scroll: UniformListScrollHandle::new(),
             _typed: typed,
         }

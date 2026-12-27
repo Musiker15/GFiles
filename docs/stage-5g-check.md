@@ -11,7 +11,7 @@ the dialogs are in `fg-shell` (`file_actions/pdf/`), and Glint's crates changed 
 | Set or remove a password | AES-256 as in PDF 2.0 (revision 6) |
 
 [lopdf](https://github.com/J-F-Liu/lopdf) 0.48 reads and writes the PDFs. The search in documents stays with the lopdf 0.42
-that pdf-extract needs, so GFiles.exe has both. Windows draws the pages.
+that pdf-extract needs, so GFiles.exe has both, and is 2.3 MB (2.3 %) larger. Windows draws the pages.
 
 ## 1. What a file can't do
 
@@ -23,12 +23,13 @@ that pdf-extract needs, so GFiles.exe has both. Windows draws the pages.
 
 ## 2. Checked
 
-- 39 tests of `fg-pdf`. Three of them start the process, and Windows opens what it made. The dialogs have window tests.
+- 41 tests of `fg-pdf`. Four of them start the process, and Windows opens what it made. The dialogs have window tests.
 - Six manuals of 11 to 96 pages, combined, with their pages reversed and turned, made smaller, locked and unlocked. MuPDF
   found the same text, links, bookmarks and drawing on each page, and nothing to repair.
 - A PDF with pictures of all kinds: 19.5 MB became 5.6 MB for the screen and 2.7 MB as small as possible.
 - 24 PDFs that were broken on purpose were read or called damaged. None crashed or hung.
-- MuPDF and Poppler open what GFiles locks.
+- MuPDF and Poppler open what GFiles locks, and GFiles opens what MuPDF locks.
+- On the screen we went through each dialog, dragged and turned pages, and saw a locked PDF in the preview.
 
 Not checked yet:
 

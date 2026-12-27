@@ -60,12 +60,13 @@ pub(in super::super) fn open(files: Vec<PathBuf>, window: &mut Window, cx: &mut 
             InputEvent::PressEnter { .. } => this.go(window, cx),
             _ => {}
         });
+        let list = cx.focus_handle();
         Combine {
-            files: Access::all(files, window, cx),
+            files: Access::all(files, &list, window, cx),
             name,
             at: 0,
             gap: None,
-            list: cx.focus_handle(),
+            list,
             _typed: typed,
         }
     });

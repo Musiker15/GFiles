@@ -7,6 +7,7 @@ use glint_core::actions::{self, Batch, Job, Output, Progress, Report};
 use glint_model::english;
 use glint_model::i18n;
 use glint_win::job_objects::Job as Limits;
+use std::fs;
 use std::io::{self, BufReader, BufWriter, Read, Write};
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
@@ -20,8 +21,13 @@ use zeroize::Zeroizing;
 const NO_WINDOW: u32 = 0x0800_0000;
 /// The most memory the process gets.
 const MEMORY: usize = 4 << 30;
+/// Windows' `ERROR_SHARING_VIOLATION`.
+const IN_USE: i32 = 32;
 /// How long it may take to make a file one that can be shown. It is asked for each that someone selects.
 const SHOWN: Duration = Duration::from_secs(30);
+/// How often a file that another program has for itself is tried, a tenth of a second apart. A search or a backup is
+/// soon done with it.
+const TRIES: u32 = 20;
 /// How often it is looked whether it is to stop.
 const LOOKS: Duration = Duration::from_millis(50);
 
@@ -244,7 +250,7 @@ fn one(exe: &Path, task: &Task, stop: &AtomicBool, part: &dyn Fn(f32), folder: &
                 let name = task.names.get(made.len()).ok_or(io::ErrorKind::InvalidData)?;
                 let path = folder.join(name);
                 let length = take_length(&mut from, u64::MAX)?;
-                let mut to = std::fs::File::create_new(&path)?;
+                let mut to = fs::File::create_new(&path)?;
                 if io::copy(&mut Read::take(&mut from, length), &mut to)? < length {
                     return Err(io::ErrorKind::UnexpectedEof.into());
                 }
@@ -259,6 +265,24 @@ fn one(exe: &Path, task: &Task, stop: &AtomicBool, part: &dyn Fn(f32), folder: &
 
 /// What hears each answer, and takes what follows it.
 type Hear<'a> = &'a mut dyn FnMut(&Say, &mut dyn Read) -> io::Result<()>;
+
+/// Opens the file at `path`, also when another program has it for itself just now.
+///
+/// # Errors
+///
+/// When it can't be opened, or not soon.
+fn open(path: &Path) -> io::Result<fs::File> {
+    let mut tries = 0;
+    loop {
+        match fs::File::open(path) {
+            Err(error) if error.raw_os_error() == Some(IN_USE) && tries < TRIES => {
+                tries += 1;
+                std::thread::sleep(Duration::from_millis(100));
+            }
+            done => return done,
+        }
+    }
+}
 
 /// Has a process of `exe` do `work` with `sources`, for no longer than `most`.
 ///
@@ -353,7 +377,7 @@ pub(crate) fn talk(
     };
     send(&mut to, &ask).map_err(gone)?;
     for (at, source) in sources.iter().enumerate() {
-        let mut file = std::fs::File::open(&source.path)?;
+        let mut file = open(&source.path)?;
         let length = file.metadata()?.len();
         if length > MOST_FILE {
             return Err(trouble(Trouble {

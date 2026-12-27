@@ -14,6 +14,7 @@ use std::path::PathBuf;
 struct Smaller {
     files: Vec<Entity<Access>>,
     level: Level,
+    focus: FocusHandle,
 }
 
 pub(in super::super) fn open(files: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
@@ -21,9 +22,13 @@ pub(in super::super) fn open(files: Vec<PathBuf>, window: &mut Window, cx: &mut 
         [one] => t!("Make “{name}” smaller", name = name_of(one)),
         many => t!("Make {files} smaller", files = plural(many.len(), "file")),
     };
-    let view = cx.new(|cx| Smaller {
-        files: Access::all(files, window, cx),
-        level: Level::Screen,
+    let view = cx.new(|cx| {
+        let focus = cx.focus_handle();
+        Smaller {
+            files: Access::all(files, &focus, window, cx),
+            level: Level::Screen,
+            focus,
+        }
     });
     dialogs::show(window, cx, title, px(520.), view);
 }
@@ -91,6 +96,7 @@ impl Render for Smaller {
         let lost = losses(&self.files, true, cx);
         col()
             .id("fg-pdf-smaller")
+            .track_focus(&self.focus)
             .role(Role::Group)
             .aria_label(t!("Make smaller"))
             .test_support()

@@ -7,7 +7,7 @@ use crate::wire::{Ask, Asked, Facts, MOST_FILE, Say, Work, send, take, take_file
 use crate::{combine, pages, smaller};
 use glint_win::security::lower_integrity;
 use std::ffi::OsStr;
-use std::io::{self, BufReader, BufWriter, Read, Write};
+use std::io::{self, BufWriter, Read, Write};
 use std::sync::{Mutex, PoisonError};
 
 /// The word this program is started with to be it.
@@ -23,7 +23,7 @@ pub fn worker() -> Option<i32> {
             return 3;
         }
         let thread = std::thread::Builder::new().stack_size(STACK);
-        let done = thread.spawn(|| serve(BufReader::new(io::stdin()), BufWriter::new(io::stdout())));
+        let done = thread.spawn(|| serve(io::stdin(), BufWriter::new(io::stdout())));
         match done.map(std::thread::JoinHandle::join) {
             Ok(Ok(Ok(()))) => 0,
             _ => 1,
