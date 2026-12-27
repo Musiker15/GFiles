@@ -245,6 +245,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     commands::init(cx);
     win_e::init(cx);
     file_actions::rows::init(cx);
+    file_actions::pdf::init();
     git::columns::init();
     // What XYplorer marks from now on comes here too, once it was brought in and the settings want that.
     marks_follow::init::<FilesWindow>(cx);

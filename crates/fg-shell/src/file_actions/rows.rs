@@ -69,6 +69,8 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
         });
         there.map(|action| row(*action)).collect()
     };
+    let mut kinds = rows(&[A::Convert, A::LockScreen, A::Slideshow]);
+    kinds.extend(for_pdfs(shown, &items));
     let mut more = rows(&[A::PinToStart, A::Stream]);
     more.extend(extensions::rows(&items, cx));
     ItemRows {
@@ -82,10 +84,34 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
             A::InstallDriver,
             A::Notepad,
         ]),
-        kinds: rows(&[A::Convert, A::LockScreen, A::Slideshow]),
+        kinds,
         organize: rows(&[A::FolderWithSelection, A::Shortcut, A::Flatten, A::Protect]),
         more,
     }
+}
+
+/// What can be done with PDFs, in a menu of its own.
+fn for_pdfs(shown: Shown, items: &[&FileEntry]) -> Option<Node> {
+    use FileAction as A;
+    let row = |(action, label): (FileAction, SharedString)| {
+        rules::fits(action, shown, items).then(|| Entry::pick(label, action.icon(), action).node())
+    };
+    let rows: Vec<Node> = [
+        (A::PdfCombine, t!("Combine…")),
+        (A::PdfPages, t!("Pages…")),
+        (A::PdfSmaller, t!("Make smaller…")),
+        (A::PdfLock, t!("Set password…")),
+        (A::PdfUnlock, t!("Remove password…")),
+    ]
+    .into_iter()
+    .filter_map(row)
+    .collect();
+    (!rows.is_empty()).then(|| Node::Menu {
+        label: t!("PDF"),
+        icon: Some(IconName::FileText),
+        disabled: false,
+        items: rows,
+    })
 }
 
 /// The ways to extract `items`, in place of Glint's one.

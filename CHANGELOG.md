@@ -2,6 +2,13 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
+## Next version
+
+- **PDF tools**, off until you turn on **Settings → General → PDF tools**. The menu of PDFs then combines several into one,
+  turns, moves, deletes and takes out pages, splits a PDF, makes it smaller, and sets or removes a password. The originals
+  stay as they are, and everything happens on your PC.
+- PDFs encrypted with AES-256 show in the preview after you type their password. Until now GFiles called them damaged.
+
 ## 0.2.2
 
 - Key files of PuTTY's and WinSCP's (`.ppk`) open too when their password has letters like `£` or `ä`, and so do those whose

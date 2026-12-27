@@ -554,6 +554,11 @@ static TABLE: &[Row] = &[
     file!("DecompressArchiveHereSmart", ExtractSmart),
     file!("DecompressArchiveToChildFolder", ExtractToFolder),
     file!("ConvertFiles", Convert),
+    file!("CombinePdfs", PdfCombine),
+    file!("EditPdfPages", PdfPages),
+    file!("ShrinkPdfs", PdfSmaller),
+    file!("LockPdf", PdfLock),
+    file!("UnlockPdf", PdfUnlock),
     file!("PlayAll", PlayAll),
     own!(
         "RotateLeft",

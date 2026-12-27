@@ -218,6 +218,13 @@ fn general_cases() -> Vec<Case> {
             "false",
             "true",
         ),
+        (
+            "pdf-tools",
+            Do::Turn,
+            |cx| choices(cx).pdf_tools.to_string(),
+            "false",
+            "true",
+        ),
         hides!("widget-quick-access", "quick-access", hidden_parts),
         hides!("widget-drives", "drives", hidden_parts),
         hides!("widget-network", "network", hidden_parts),

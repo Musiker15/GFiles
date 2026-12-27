@@ -98,6 +98,7 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             status_center: flag("status_center", own.choices.status_center),
             two_panes: flag("two_panes", own.choices.two_panes),
             panes_over: flag("panes_over", own.choices.panes_over),
+            pdf_tools: flag("pdf_tools", own.choices.pdf_tools),
         },
     }
 }
@@ -413,6 +414,7 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "status_center": look.choices.status_center,
         "two_panes": look.choices.two_panes,
         "panes_over": look.choices.panes_over,
+        "pdf_tools": look.choices.pdf_tools,
     });
     let mut all = others.clone();
     if let Value::Object(ours) = ours {

@@ -1,0 +1,31 @@
+[package]
+name = "fg-pdf"
+description = "Tools for PDFs on this PC: combine, arrange and split pages, make smaller, set and remove a password"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+glint-core = { path = "../glint-core" }
+glint-model = { path = "../glint-model" }
+glint-win = { path = "../glint-win" }
+getrandom = "0.4"
+# Already in the build (GPUI).
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+# Newer than the one pdf-extract asks for (glint-core's search in PDFs): since then PDFs made to do harm no longer end
+# the process that reads them.
+lopdf = { version = "0.48", default-features = false }
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+zeroize = { version = "1.9", features = ["serde"] }
+
+[dev-dependencies]
+# What Windows says of the files that were made: a program of its own that reads them.
+windows = { workspace = true, features = ["Data_Pdf", "Foundation", "Storage", "Storage_Streams"] }

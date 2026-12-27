@@ -38,6 +38,7 @@ windows = { workspace = true, features = [
     # Foundation's source reader). glint-core already builds most of these; the player's engine is glint-win's.
     "Data_Pdf",
     "Storage",
+    "Storage_Streams",
     "Win32_Media_MediaFoundation",
 ] }
 
