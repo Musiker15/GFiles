@@ -1,6 +1,6 @@
 #![expect(clippy::disallowed_methods, reason = "tests check their own paths as text")]
 use super::add::protected;
-use super::copy::{copy_file, copy_plain};
+use super::copy::{Pace, copy_file, copy_plain};
 use super::names::key;
 use super::plan::{Plan, clones_blocks, item_root, plan};
 use super::run::{FORCE_WORKERS, SMALL_FILE};
@@ -364,7 +364,7 @@ fn plans_copies_and_checks_them() {
         std::fs::create_dir_all(folder).unwrap();
     }
     for step in &steps {
-        copy_file(&step.from, &step.to, &job, &done, 0).unwrap();
+        copy_file(&step.from, &step.to, &job, &done, 0, &Pace::new(0, Instant::now())).unwrap();
         assert!(
             same(&step.from, &step.to, &job).unwrap(),
             "{} reads the same",
@@ -498,7 +498,7 @@ fn a_cancelled_job_stops_a_copy_and_its_check() {
     std::fs::write(&from, vec![7; 300_000]).unwrap();
     let job = quiet();
     job.steer(|control| control.cancelled = true);
-    let copied = copy_file(&from, &to, &job, &AtomicU64::new(0), 0);
+    let copied = copy_file(&from, &to, &job, &AtomicU64::new(0), 0, &Pace::new(0, Instant::now()));
     assert!(matches!(copied, Err(FileError::Cancelled)), "{copied:?}");
     assert!(!to.exists());
     let checked = same(&from, &from, &job);
@@ -1202,7 +1202,17 @@ fn nothing_is_copied_over_a_file_the_job_didnt_ask_about() {
         std::fs::write(&source, vec![7; usize_from_u64(size)]).unwrap();
         std::fs::write(&there, "came").unwrap();
         assert!(copy_plain(&source, &there).is_err());
-        assert!(copy_file(&source, &there, &quiet(), &AtomicU64::new(0), 0).is_err());
+        assert!(
+            copy_file(
+                &source,
+                &there,
+                &quiet(),
+                &AtomicU64::new(0),
+                0,
+                &Pace::new(0, Instant::now())
+            )
+            .is_err()
+        );
         assert_eq!(std::fs::read(&there).unwrap(), b"came");
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -1328,4 +1338,16 @@ fn windows_tries_again_what_couldnt_be_copied() {
         assert!(job.again().is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
+}
+
+/// The speed of a big file is told as it is copied, not once it is whole.
+#[test]
+fn the_speed_is_that_of_the_last_second() {
+    let start = Instant::now();
+    let after = |seconds: u64| start + Duration::from_secs(seconds);
+    let pace = Pace::new(500, start);
+    assert_eq!(pace.speed(700, start), None);
+    assert_eq!(pace.speed(2_500, after(2)), Some(1_000.0));
+    assert_eq!(pace.speed(2_600, after(2)), None);
+    assert_eq!(pace.speed(2_600, after(3)), Some(100.0));
 }

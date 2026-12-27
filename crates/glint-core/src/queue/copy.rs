@@ -4,12 +4,15 @@
 use super::limit::wait_for;
 use super::{FileError, Job, JobState};
 use glint_model::entries::attr::{HIDDEN, READONLY, SYSTEM};
+use glint_model::num::nearest_f64;
 use glint_win::files;
 use std::io;
 use std::num::NonZero;
 use std::ops::ControlFlow;
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Mutex, PoisonError};
+use std::time::Instant;
 use windows::Win32::Foundation::ERROR_PATH_NOT_FOUND;
 
 /// How many threads copy `count` small files between drives that `at_once` files at a time suit: one for a few files, and
@@ -20,6 +23,29 @@ pub(crate) fn workers(count: usize, at_once: impl FnOnce() -> usize) -> usize {
     }
     let most = std::thread::available_parallelism().map_or(4, NonZero::get).max(2);
     at_once().clamp(1, most)
+}
+
+/// How fast big files are copied, over the last second or so.
+pub(super) struct Pace(Mutex<(Instant, u64)>);
+
+impl Pace {
+    /// From `now` on, with `done` bytes copied by then.
+    pub(super) fn new(done: u64, now: Instant) -> Self {
+        Pace(Mutex::new((now, done)))
+    }
+
+    /// The bytes a second, once a second has gone since it was asked last and answered. `done` are the bytes copied by
+    /// `now`.
+    pub(super) fn speed(&self, done: u64, now: Instant) -> Option<f64> {
+        let mut window = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let seconds = now.saturating_duration_since(window.0).as_secs_f64();
+        if seconds < 1.0 {
+            return None;
+        }
+        let speed = nearest_f64(done.saturating_sub(window.1)) / seconds;
+        *window = (now, done);
+        Some(speed)
+    }
 }
 
 /// Makes the folder `to` for a copy of the folder `from`, where it isn't there yet.
@@ -75,7 +101,14 @@ pub(super) fn copy_plain(from: &Path, to: &Path) -> io::Result<()> {
 /// # Errors
 ///
 /// [`FileError::Cancelled`] when the job was stopped; [`FileError::Copy`] when Windows can't copy the file.
-pub(super) fn copy_file(from: &Path, to: &Path, job: &Job, done: &AtomicU64, base: u64) -> Result<(), FileError> {
+pub(super) fn copy_file(
+    from: &Path,
+    to: &Path,
+    job: &Job,
+    done: &AtomicU64,
+    base: u64,
+    pace: &Pace,
+) -> Result<(), FileError> {
     let paid = AtomicU64::new(0);
     let progress = |transferred: u64| {
         // The limit's wait ends when the job is stopped, which is seen below.
@@ -84,7 +117,11 @@ pub(super) fn copy_file(from: &Path, to: &Path, job: &Job, done: &AtomicU64, bas
             job,
         );
         done.store(base + transferred, Ordering::Relaxed);
-        job.set(|v| v.bytes_done = done.load(Ordering::Relaxed));
+        let speed = pace.speed(base + transferred, Instant::now());
+        job.set(|v| {
+            v.bytes_done = base + transferred;
+            v.speed = speed.unwrap_or(v.speed);
+        });
         // Paused: the copy waits here, its files open, until it's resumed.
         if job.paused() {
             job.set(|v| v.state = JobState::Paused);

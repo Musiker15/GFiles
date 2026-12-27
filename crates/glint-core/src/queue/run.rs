@@ -2,7 +2,7 @@
 //! asked, and a move then takes its originals away.
 
 use super::by_windows::{run_again, run_by_windows, whole};
-use super::copy::{copy_file, copy_plain, make_folder, workers};
+use super::copy::{Pace, copy_file, copy_plain, make_folder, workers};
 use super::drives::{in_turn, slowest};
 use super::limit::wait_for;
 use super::names::{ask, clear_read_only, free_name, is_newer, key};
@@ -447,7 +447,9 @@ impl Work<'_> {
     /// Copies the big files, one at a time. False when the job was stopped.
     fn copy_large(&mut self, large: &[Todo]) -> bool {
         let job = self.job;
-        let mut window = (Instant::now(), self.done.load(Ordering::Relaxed));
+        let pace = Pace::new(self.done.load(Ordering::Relaxed), Instant::now());
+        // The small files' speed says nothing of the big ones'.
+        job.set(|v| v.speed = 0.0);
         for todo in large {
             let step = &self.steps[todo.step];
             if !job.hold() {
@@ -458,7 +460,7 @@ impl Work<'_> {
             let was = self.version_before(step);
             let put = self.put(
                 todo,
-                |to| copy_file(&step.from, to, job, &self.done, base),
+                |to| copy_file(&step.from, to, job, &self.done, base, &pace),
                 |copy| {
                     job.set(|v| v.state = JobState::Checking);
                     let checked = same(&step.from, copy, job);
@@ -487,17 +489,12 @@ impl Work<'_> {
                 Err(e) => job.failed(&step.from, &todo.to, e.to_string()),
             }
             self.done.store(base + step.size, Ordering::Relaxed);
-            // Speed over the last few seconds.
             let now = self.done.load(Ordering::Relaxed);
-            let elapsed = window.0.elapsed().as_secs_f64();
-            if elapsed >= 1.0 {
-                let speed = nearest_f64(now - window.1) / elapsed;
-                window = (Instant::now(), now);
-                job.set(|v| v.speed = speed);
-            }
+            let speed = pace.speed(now, Instant::now());
             job.set(|v| {
                 v.files_done += 1;
                 v.bytes_done = now;
+                v.speed = speed.unwrap_or(v.speed);
             });
         }
         true
