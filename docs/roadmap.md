@@ -73,6 +73,7 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 
 What a comparison with [RustyFiles](https://github.com/gelenmedya/rustyfiles) showed to be missing or slower here. The
 parts come in this order, and none of them is started. Before each one, we check in the code what GFiles already does.
+Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they are merged.
 
 **6a, copying**
 

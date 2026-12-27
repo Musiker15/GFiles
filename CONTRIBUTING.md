@@ -85,6 +85,27 @@ you tried it. [docs/development.md](docs/development.md#testing) says how each p
 If a change reads foreign data, talks to a server or asks for more rights, update
 [docs/threat-model.md](docs/threat-model.md) too.
 
+### Risky changes
+
+From stage 6 of the [roadmap](docs/roadmap.md) on, a risky change gets one more review before it is merged. A change is
+risky if it
+
+- copies, moves, overwrites or deletes files, or changes archives,
+- has to do with passwords or encryption,
+- reads foreign data, talks to a server or asks for more rights, or
+- installs updates.
+
+When in doubt, treat it as risky. The maintainer arranges the review, and whoever does it didn't write the change. It can
+be an AI agent that starts without the author's own assessment. It looks at the change in three ways:
+
+1. What is wrong with it, and where could someone lose data?
+2. Which unusual cases break it? Think of a cancelled copy, a full disk, a file in use, a file another program made,
+   empty and huge files, very many files, long paths and network drives.
+3. Which behavior has no test, or a test that would pass anyway?
+
+Each finding is checked. Real bugs are fixed before the merge, with a test that fails without the fix. The pull request
+says what was reviewed and what came out of it.
+
 Write commit subjects as `feat(sidebar): …`, `fix(home): …`, `docs: …` and so on.
 
 ## Releases
