@@ -18960,6 +18960,18 @@ msgstr "Sie wurde beim Verschieben geändert: Das Original bleibt, und es gibt e
 msgid "Files are being copied or packed"
 msgstr "Dateien werden kopiert oder gepackt"
 
+#: crates/fg-*
+msgid "It is there already: both paths lead to the same item"
+msgstr "Es ist schon dort: Beide Pfade führen zu demselben Element"
+
+#: crates/fg-*
+msgid "Its copy isn't there any more, so the original stays"
+msgstr "Die Kopie ist nicht mehr da, deshalb bleibt das Original"
+
+#: crates/fg-*
+msgid "This folder can't be reached any more, so the originals that are left stay"
+msgstr "Dieser Ordner ist nicht mehr erreichbar, deshalb bleiben die übrigen Originale"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
