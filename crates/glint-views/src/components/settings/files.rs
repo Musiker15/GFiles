@@ -381,13 +381,13 @@ impl SettingsView {
     }
 
     /// Who copies and moves, and how.
-    pub(super) fn copying(s: &Settings, t: &theme::Tokens) -> AnyElement {
+    pub(super) fn copying(s: &Settings, t: &theme::Tokens, cx: &App) -> AnyElement {
         let rows = vec![
             Self::flag(
                 "fast-transfers",
                 t!("Copy and move faster"),
                 Some(t!(
-                    "Glint copies small files and folders between this PC's SSDs itself, several at a time, and moves files to another place on their drive at once. Big copies, folders to move, and what needs a question are left to Windows. Off, Windows does all of it"
+                    "Glint copies files itself, several at a time where the drives take it, and shows its own panel when it takes a while. Folders that need an administrator, cloud files, links and encrypted files are left to Windows. Off, Windows does all of it"
                 )),
                 s.transfers.fast,
                 |s, v| s.transfers.fast = v,
@@ -397,7 +397,7 @@ impl SettingsView {
                 "copy-queue",
                 t!("Copy and move with Glint's queue"),
                 Some(t!(
-                    "Paste, drops and the other pane's copies wait their turn in the copy queue, with Pause and Resume, instead of Windows' copy dialog. It copies small files several at a time, so folders of thousands of them go much faster. Paste with the copy queue is in the folder's menu either way"
+                    "Everything you paste, drop or copy to the other pane goes through the copy queue, small copies too, and stays on its list until you clear it. Only what you send there is checked as below. Paste with the copy queue is in the folder's menu either way"
                 )),
                 s.file_ops.copy_queue,
                 |s, v| s.file_ops.copy_queue = v,
@@ -413,8 +413,38 @@ impl SettingsView {
                 |s, v| s.file_ops.verify_copies = v,
                 t,
             ),
+            Self::copy_limit(s, t, cx),
         ];
         widgets::section("copying", t!("Copying and moving"), None, rows, t)
+    }
+
+    /// How fast Glint may copy: as fast as it goes, or one of a few speeds.
+    fn copy_limit(s: &Settings, t: &theme::Tokens, cx: &App) -> AnyElement {
+        /// The speeds to choose from, in MB a second.
+        const SPEEDS: [u32; 5] = [10, 25, 50, 100, 250];
+        let current = s.transfers.limit;
+        let mut speeds = SPEEDS.to_vec();
+        // One written into the settings file by hand is shown too.
+        if current != 0 && !speeds.contains(&current) {
+            speeds.push(current);
+            speeds.sort_unstable();
+        }
+        let mut options = vec![(0, t!("No limit"))];
+        options.extend(speeds.into_iter().map(|speed| (speed, t!("{n} MB/s", n = speed))));
+        Self::choice(
+            named(
+                "copy-limit",
+                t!("Speed limit"),
+                Some(t!(
+                    "For when a copy slows down your network or your other programs. What Windows copies isn't limited"
+                )),
+            ),
+            &current,
+            options,
+            |s, v| s.transfers.limit = v,
+            t,
+            cx,
+        )
     }
 
     /// What deleting asks first.

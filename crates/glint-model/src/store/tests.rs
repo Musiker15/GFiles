@@ -229,6 +229,16 @@ fn fast_moves_stay_out_of_the_file_until_they_are_switched_off() {
 }
 
 #[test]
+fn a_speed_limit_is_in_the_file_once_there_is_one() {
+    let mut state = AppState::default();
+    assert!(!persisted_json(&state).unwrap().contains("copyLimit"));
+    state.settings.transfers.limit = 50;
+    let json = persisted_json(&state).unwrap();
+    assert!(json.contains(r#""copyLimit":50"#), "{json}");
+    assert_eq!(load_persisted(&json), state);
+}
+
+#[test]
 fn what_the_list_the_tiles_quick_look_and_the_panes_show_is_kept_once_it_was_chosen() {
     let mut state = AppState::default();
     let json = persisted_json(&state).unwrap();

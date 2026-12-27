@@ -8,6 +8,17 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   turns, moves, deletes and takes out pages, splits a PDF, makes it smaller, and sets or removes a password. The originals
   stay as they are, and everything happens on your PC.
 - PDFs encrypted with AES-256 show in the preview after you type their password. Until now GFiles called them damaged.
+- **Big copies are much faster.** GFiles now does them itself, however many files there are, and shows its own panel with
+  **Pause** when one takes a while. Until now Windows copied from 5,000 files or 256 MB on. Folders that need an
+  administrator, cloud files, links and encrypted files are still Windows' to copy. If you want Windows to do everything,
+  turn off **Settings → Files and folders → Copy and move faster**.
+- Copies between different drives run at the same time. Those that share a drive wait for each other.
+- When a name is taken you can also choose **Replace if newer**.
+- A file that is replaced stays until its copy is complete. A copy that fails or that you cancel leaves the old file there.
+  Big files get their name only once they are whole.
+- What couldn't be copied can be tried again with Windows, which asks for the rights it needs.
+- **Settings → Files and folders → Speed limit** holds copies back, so that your network stays usable.
+- The PC doesn't fall asleep while GFiles copies, packs or unpacks. The screen may still turn off.
 
 ## 0.2.2
 

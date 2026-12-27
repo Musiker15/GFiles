@@ -15,9 +15,11 @@ use super::ops_types::{
     ArchiveJob, Ask, BusyEvent, Confirmation, Deleting, DropAction, Failing, FileOp, ItemResult, JobKind, MoveItem,
     OpNotice, OtherPane, Performed, PurgeAsk, Working,
 };
+use super::queue::Asker;
 use super::types::{ExplorerEvent, NavOptions, Notice, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
 use glint_core::marks::carry::Uncarried;
+use glint_core::shell::Mover;
 use glint_model::entries::child_path;
 use glint_model::format::plural_sentence;
 use glint_model::location::Location;
@@ -147,8 +149,9 @@ pub(super) fn marks_left(uncarried: &[Uncarried]) -> Option<String> {
     Some(said.to_string())
 }
 
-/// A copy or move goes to the copy queue where Settings say copies do (it says what it did when it is done), if the
-/// queue does it ([`for_queue`]) and takes it; anything else goes through Windows' file engine, then Undo is offered
+/// A copy or move goes to the copy queue where Settings say copies do, or where it is too big to be done in a moment and
+/// Glint is to copy (it says what it did when it is done), if the queue does it ([`for_queue`]) and takes it; anything
+/// else goes through Windows' file engine, then Undo is offered
 /// for what it did. So what the queue won't take is done as if Settings didn't send copies to it, with Windows' own
 /// dialogs: a folder that needs an administrator's rights gets Windows' prompt for them. Resolves `false` when the
 /// person cancelled in one of Windows' dialogs (what was done by then can still be undone).
@@ -162,11 +165,21 @@ pub(super) async fn run_op(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, op: F
     let Ok((source, prefs)) = this.update(cx, |this, cx| (this.source.clone(), Prefs::read(cx))) else {
         return Ok(false);
     };
-    if prefs.copy_queue
-        && let Some((kind, sources, dest)) = for_queue(&op)
-        && super::queue::queue_take(this, cx, kind, sources, dest).await.is_ok()
-    {
-        return Ok(true);
+    if let Some((kind, sources, dest)) = for_queue(&op) {
+        let asker = if prefs.copy_queue {
+            Some(Asker::User)
+        } else if prefs.mover == Mover::Glint && source.queue_wants(kind, sources.clone(), dest.clone()).await {
+            Some(Asker::App)
+        } else {
+            None
+        };
+        if let Some(asker) = asker
+            && super::queue::queue_take(this, cx, kind, sources, dest, asker)
+                .await
+                .is_ok()
+        {
+            return Ok(true);
+        }
     }
     let performed = match source.file_op(op.clone(), prefs.mover).await {
         Ok(performed) => performed,

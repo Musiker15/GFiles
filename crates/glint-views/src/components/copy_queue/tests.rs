@@ -266,6 +266,7 @@ fn each_state_has_its_words() {
         (JobState::Checking, "Checking the copy"),
         (JobState::Paused, "Paused"),
         (JobState::Asking, "Asks you"),
+        (JobState::WithWindows, "Windows is doing it"),
         (JobState::Done, "Done"),
         (JobState::Cancelled, "Cancelled"),
         (JobState::Failed, "Failed"),
@@ -534,7 +535,7 @@ fn a_taken_name_asks_and_the_answer_goes_to_core_with_for_the_rest(cx: &mut Test
     tell(&mut visual, &[asking]);
     settle(&mut visual, |cx| has(cx, "“notes.txt” is there already."));
     assert_eq!(role_of(&mut visual, "“notes.txt” is there already."), Some(Role::Group));
-    for button in ["Replace it", "Skip it", "Keep both"] {
+    for button in ["Replace it", "Replace if newer", "Skip it", "Keep both"] {
         assert_eq!(role_of(&mut visual, button), Some(Role::Button), "{button}");
     }
 
@@ -558,8 +559,42 @@ fn a_taken_name_asks_and_the_answer_goes_to_core_with_for_the_rest(cx: &mut Test
             },
         ]
     );
+    click(&mut visual, ("copy-queue-newer", 4usize));
+    settle(&mut visual, |_| sent(&log).len() == 3);
+    let newer = Command::Answer {
+        id: 4,
+        answer: "newer",
+        all: true,
+    };
+    assert_eq!(sent(&log)[2], newer);
     // Pausing a job that asks isn't offered.
     assert!(!has(&mut visual, "Resume"));
+}
+
+/// What couldn't be copied is tried again with Windows. Its engine has a window of its own to pause and stop it in.
+#[gpui_kit::test]
+fn what_couldnt_go_is_handed_to_windows(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, queue, log) = open(cx, Fake::default());
+    visual.update(|_, cx| queue.update(cx, CopyQueue::show));
+    let mut over = job(2, JobState::Done);
+    over.errors = vec![Failure {
+        path: "C:\\Photos\\a.jpg".into(),
+        kind: FailureKind::NotDone,
+        error: "In use".into(),
+    }];
+    tell(&mut visual, std::slice::from_ref(&over));
+    settle(&mut visual, |cx| has(cx, "1 item didn't go"));
+    assert!(!has(&mut visual, "Try again with Windows"), "nothing it could try");
+    over.again = 1;
+    tell(&mut visual, &[over]);
+    settle(&mut visual, |cx| has(cx, "Try again with Windows"));
+    click(&mut visual, ("copy-queue-retry", 2usize));
+    settle(&mut visual, |_| !sent(&log).is_empty());
+    assert_eq!(sent(&log), [Command::Retry(2)]);
+    tell(&mut visual, &[job(2, JobState::WithWindows)]);
+    settle(&mut visual, |cx| !has(cx, "Try again with Windows"));
+    assert!(!has(&mut visual, "Pause") && !has(&mut visual, "Cancel"));
 }
 
 #[gpui_kit::test]

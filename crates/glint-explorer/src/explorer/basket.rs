@@ -9,7 +9,7 @@ use super::model::Explorer;
 use super::nav::same_item;
 use super::ops::notify_failed;
 use super::ops_types::{Failing, JobKind, OpNotice};
-use super::queue::queue_take;
+use super::queue::{Asker, queue_take};
 use super::types::ExplorerEvent;
 use glint_model::paths::{in_archive_path, is_recycle_bin, parent_path, path_key, same_path};
 use gpui_kit::{Context, Task};
@@ -138,7 +138,7 @@ impl Explorer {
             }
             // The basket holds its items as text.
             let sources = items.into_iter().map(PathBuf::from).collect();
-            if let Err(error) = queue_take(&this, cx, kind, sources, dest).await {
+            if let Err(error) = queue_take(&this, cx, kind, sources, dest, Asker::User).await {
                 notify_failed(&this, cx, Failing::Queue(kind), error);
             }
         })

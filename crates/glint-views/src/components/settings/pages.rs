@@ -468,6 +468,11 @@ pub const SEARCH: &[Entry] = &[
         "verify copies checksum",
     ),
     entry(
+        Page::Copying,
+        glint_model::english!("Speed limit"),
+        "throttle bandwidth slow network megabytes",
+    ),
+    entry(
         Page::Files,
         glint_model::english!("Thumbnails in the list"),
         "pictures previews icons",

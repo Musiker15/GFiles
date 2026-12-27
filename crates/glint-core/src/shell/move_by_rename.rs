@@ -24,7 +24,7 @@ use std::time::{Duration, Instant};
 const MOST_TIME: Duration = Duration::from_secs(5);
 
 /// What marks a link or a cloud file, or a folder with the files of a cloud provider.
-pub(super) const ELSEWHERE: u32 = REPARSE_POINT | CLOUD | OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS;
+pub(crate) const ELSEWHERE: u32 = REPARSE_POINT | CLOUD | OFFLINE | RECALL_ON_OPEN | RECALL_ON_DATA_ACCESS;
 
 /// Moves each of `sources` into the folder `dest` that only needs a rename.
 pub(super) fn move_into(sources: Vec<PathBuf>, dest: PathBuf) -> Begun {

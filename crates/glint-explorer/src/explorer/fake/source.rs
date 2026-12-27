@@ -25,6 +25,7 @@ use crate::explorer::source::{CompressRequest, Effect, Fut, Resolved, Source};
 use crate::explorer::types::{Drive, DriveKind, KnownFolder, ListError, ListKind, Listed};
 use glint_core::access::Access;
 use glint_core::host::async_runtime::JoinError;
+use glint_core::queue::Origin;
 use glint_core::shell::{Mover, WindowsError};
 use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::{Covers, covers};
@@ -165,12 +166,17 @@ impl Source for FakeDisk {
         })
     }
 
+    fn queue_wants(&self, _kind: JobKind, _sources: Vec<PathBuf>, _dest: PathBuf) -> Fut<bool> {
+        let wants = self.state.borrow().queue_wants;
+        Box::pin(async move { wants })
+    }
+
     fn queue_add(
         &self,
         kind: JobKind,
         sources: Vec<PathBuf>,
         dest: PathBuf,
-        verify: bool,
+        origin: Origin,
     ) -> Fut<Result<u64, QueueError>> {
         let state = self.state.clone();
         Box::pin(async move {
@@ -178,7 +184,7 @@ impl Source for FakeDisk {
             if let Some(error) = state.queue_error.take() {
                 return Err(error.into());
             }
-            state.queued.push((kind, sources, dest, verify));
+            state.queued.push((kind, sources, dest, origin));
             Ok(state.queued.len() as u64)
         })
     }

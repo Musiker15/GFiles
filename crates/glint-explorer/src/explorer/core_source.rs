@@ -22,6 +22,7 @@ use glint_core::host::async_runtime::{self, JoinError};
 use glint_core::host::ipc::Channel;
 use glint_core::host::{AppHandle, Manager as _, Window};
 use glint_core::links;
+use glint_core::queue::Origin;
 use glint_core::shell::Mover;
 use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::{self, Covers};
@@ -296,12 +297,17 @@ impl Source for CoreSource {
         })
     }
 
+    fn queue_wants(&self, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf) -> Fut<bool> {
+        let running = async_runtime::spawn(glint_core::shell::is_for_queue(kind, sources, merged::target(&dest)));
+        Box::pin(async move { running.await.unwrap_or(false) })
+    }
+
     fn queue_add(
         &self,
         kind: JobKind,
         sources: Vec<PathBuf>,
         dest: PathBuf,
-        verify: bool,
+        origin: Origin,
     ) -> Fut<Result<u64, QueueError>> {
         // The queue takes the paths themselves: a name can hold an unpaired surrogate, which text can't.
         let running = async_runtime::spawn(glint_core::queue::queue_add(
@@ -309,7 +315,7 @@ impl Source for CoreSource {
             kind,
             sources,
             merged::target(&dest),
-            verify,
+            origin,
         ));
         Box::pin(async move { Ok(running.await??) })
     }

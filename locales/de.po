@@ -18908,6 +18908,74 @@ msgstr "Kennwort entfernen…"
 msgid "Combine PDFs, change their pages, make them smaller or give them a password, from their menu"
 msgstr "Im Menü von PDFs: zusammenfügen, Seiten ändern, verkleinern, Kennwort setzen"
 
+#: crates/fg-*
+msgid "Windows is doing it"
+msgstr "Windows übernimmt das"
+
+#: crates/fg-*
+msgid "Replace if newer"
+msgstr "Nur neuere ersetzen"
+
+#: crates/fg-*
+msgid "Try again with Windows"
+msgstr "Mit Windows wiederholen"
+
+#: crates/fg-*
+msgid "Windows' own copy asks for the rights it needs, and says what is in the way"
+msgstr "Die Kopie von Windows fragt nach den nötigen Rechten und sagt, was im Weg steht"
+
+#: crates/fg-*
+msgid "Glint copies files itself, several at a time where the drives take it, and shows its own panel when it takes a while. Folders that need an administrator, cloud files, links and encrypted files are left to Windows. Off, Windows does all of it"
+msgstr "Glint kopiert Dateien selbst, mehrere gleichzeitig, wenn die Laufwerke das mitmachen, und zeigt sein eigenes Fenster, wenn es länger dauert. Ordner, für die ein Administrator nötig ist, Cloud-Dateien, Verknüpfungen auf Ordner und verschlüsselte Dateien übernimmt Windows. Wenn aus, erledigt Windows alles"
+
+#: crates/fg-*
+msgid "Everything you paste, drop or copy to the other pane goes through the copy queue, small copies too, and stays on its list until you clear it. Only what you send there is checked as below. Paste with the copy queue is in the folder's menu either way"
+msgstr "Alles, was Sie einfügen, ablegen oder in den anderen Bereich kopieren, geht durch die Kopierwarteschlange, auch kleine Kopien, und bleibt in ihrer Liste, bis Sie sie leeren. Nur was Sie dorthin schicken, wird wie unten geprüft. „Mit der Kopierwarteschlange einfügen“ steht in jedem Fall im Menü des Ordners"
+
+#: crates/fg-*
+msgid "No limit"
+msgstr "Keine Grenze"
+
+#: crates/fg-*
+msgid "{n} MB/s"
+msgstr "{n} MB/s"
+
+#: crates/fg-*
+msgid "Speed limit"
+msgstr "Tempolimit"
+
+#: crates/fg-*
+msgid "For when a copy slows down your network or your other programs. What Windows copies isn't limited"
+msgstr "Falls eine Kopie Ihr Netzwerk oder andere Programme ausbremst. Was Windows kopiert, ist nicht begrenzt"
+
+#: crates/fg-*
+msgid "The copy differs from its original, so the file here wasn't replaced"
+msgstr "Die Kopie unterscheidet sich vom Original, deshalb wurde die Datei hier nicht ersetzt"
+
+#: crates/fg-*
+msgid "It was changed while it was moved: the original stays, and there is a copy"
+msgstr "Sie wurde beim Verschieben geändert: Das Original bleibt, und es gibt eine Kopie"
+
+#: crates/fg-*
+msgid "Files are being copied or packed"
+msgstr "Dateien werden kopiert oder gepackt"
+
+#: crates/fg-*
+msgid "It is there already: both paths lead to the same item"
+msgstr "Es ist schon dort: Beide Pfade führen zu demselben Element"
+
+#: crates/fg-*
+msgid "Its copy isn't there any more, so the original stays"
+msgstr "Die Kopie ist nicht mehr da, deshalb bleibt das Original"
+
+#: crates/fg-*
+msgid "This folder can't be reached any more, so the originals that are left stay"
+msgstr "Dieser Ordner ist nicht mehr erreichbar, deshalb bleiben die übrigen Originale"
+
+#: crates/fg-*
+msgid "Windows can't tell the original from the copy that took its place, so both stay"
+msgstr "Windows kann das Original nicht von der Kopie unterscheiden, die an seine Stelle trat, deshalb bleiben beide"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

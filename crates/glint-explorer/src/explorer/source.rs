@@ -19,6 +19,7 @@ use super::types::{Drive, KnownFolder, ListError, Listed};
 use glint_core::access::Access;
 use glint_core::host::async_runtime::JoinError;
 use glint_core::links;
+use glint_core::queue::Origin;
 use glint_core::shell::Mover;
 use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::Covers;
@@ -76,6 +77,9 @@ pub trait Source {
     /// A copy, move, rename, delete or restore through Windows' own file engine: its progress and conflict dialogs
     /// belong to the main window. `mover` says who moves what only needs a rename. Says what became of each item.
     fn file_op(&self, op: FileOp, mover: Mover) -> Fut<Result<Performed, FileOpError>>;
+    /// Whether Glint's copy queue does this copy or move in place of Windows' engine, as it is too big to be done in a
+    /// moment (`is_for_queue`).
+    fn queue_wants(&self, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf) -> Fut<bool>;
     /// Adds a copy or move to Glint's copy queue (`queue_add`): the job's id. The queue tells how it goes with
     /// core's "copy-queue" event.
     fn queue_add(
@@ -83,7 +87,7 @@ pub trait Source {
         kind: JobKind,
         sources: Vec<PathBuf>,
         dest: PathBuf,
-        verify: bool,
+        origin: Origin,
     ) -> Fut<Result<u64, QueueError>>;
     /// Puts files on the clipboard, copied or cut, the way File Explorer does.
     fn clipboard_set_files(&self, paths: Vec<PathBuf>, mode: ClipboardMode) -> Fut<Result<(), ClipboardError>>;

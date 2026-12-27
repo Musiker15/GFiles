@@ -5,6 +5,7 @@ use crate::explorer::nav::same_item;
 use crate::explorer::ops_types::{
     ClipboardFiles, ClipboardMode, Deleting, FileOp, ItemResult, JobKind, MoveItem, NewItem, NewKind, Performed, Taken,
 };
+use glint_core::queue::Origin;
 use glint_core::shell::Mover;
 use glint_core::shift::{Folder, Shift, Shifted};
 use glint_model::cut::Cut;
@@ -100,10 +101,15 @@ impl FakeDisk {
         self.state.borrow().movers.clone()
     }
 
-    /// Every job added to the copy queue: kind, sources, destination, verify.
+    /// Every job added to the copy queue: kind, sources, destination, how it came.
     #[must_use]
-    pub fn queued(&self) -> Vec<(JobKind, Vec<PathBuf>, PathBuf, bool)> {
+    pub fn queued(&self) -> Vec<(JobKind, Vec<PathBuf>, PathBuf, Origin)> {
         self.state.borrow().queued.clone()
+    }
+
+    /// Whether the queue does the copies and moves from now on in place of Windows' engine.
+    pub fn let_queue_want(&self, wants: bool) {
+        self.state.borrow_mut().queue_wants = wants;
     }
 
     /// The names in a folder as listed (sorted as the engine sorts them, hidden ones included).

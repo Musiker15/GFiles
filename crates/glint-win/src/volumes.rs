@@ -14,9 +14,9 @@ use std::os::windows::io::{AsHandle, AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
-    CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, GetDiskFreeSpaceExW, GetDriveTypeW,
-    GetLogicalDrives, GetVolumeInformationByHandleW, GetVolumeInformationW, GetVolumeNameForVolumeMountPointW,
-    OPEN_EXISTING,
+    BusTypeNvme, CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, GetDiskFreeSpaceExW,
+    GetDriveTypeW, GetLogicalDrives, GetVolumeInformationByHandleW, GetVolumeInformationW,
+    GetVolumeNameForVolumeMountPointW, OPEN_EXISTING,
 };
 use windows::Win32::Storage::Vhd::{
     ATTACH_VIRTUAL_DISK_FLAG_PERMANENT_LIFETIME, ATTACH_VIRTUAL_DISK_FLAG_READ_ONLY, ATTACH_VIRTUAL_DISK_PARAMETERS,
@@ -27,8 +27,9 @@ use windows::Win32::Storage::Vhd::{
 use windows::Win32::System::Diagnostics::Debug::{SEM_FAILCRITICALERRORS, SetThreadErrorMode, THREAD_ERROR_MODE};
 use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Ioctl::{
-    DEVICE_SEEK_PENALTY_DESCRIPTOR, IOCTL_STORAGE_QUERY_PROPERTY, PropertyStandardQuery, STORAGE_PROPERTY_QUERY,
-    StorageDeviceSeekPenaltyProperty,
+    DEVICE_SEEK_PENALTY_DESCRIPTOR, IOCTL_STORAGE_GET_DEVICE_NUMBER, IOCTL_STORAGE_QUERY_PROPERTY,
+    PropertyStandardQuery, STORAGE_DEVICE_DESCRIPTOR, STORAGE_DEVICE_NUMBER, STORAGE_PROPERTY_ID,
+    STORAGE_PROPERTY_QUERY, StorageDeviceProperty, StorageDeviceSeekPenaltyProperty,
 };
 use windows::core::PCWSTR;
 
@@ -205,6 +206,55 @@ pub fn keeps_named_streams(file: &impl AsHandle) -> io::Result<bool> {
 ///
 /// When `root` is no drive letter's, or the drive can't tell, as a USB stick or a volume across several disks can't.
 pub fn seeks(root: &Path) -> io::Result<bool> {
+    let answer: DEVICE_SEEK_PENALTY_DESCRIPTOR = property(root, StorageDeviceSeekPenaltyProperty)?;
+    Ok(answer.IncursSeekPenalty != 0)
+}
+
+/// Whether the drive at `root`, such as `C:\`, is an SSD on the PCI Express bus, which does more at once than others.
+///
+/// # Errors
+///
+/// When `root` is no drive letter's, or the drive can't tell.
+pub fn is_nvme(root: &Path) -> io::Result<bool> {
+    let answer: STORAGE_DEVICE_DESCRIPTOR = property(root, StorageDeviceProperty)?;
+    Ok(answer.BusType == BusTypeNvme)
+}
+
+/// The number of the disk that the volume at `root`, such as `C:\`, is on. Two volumes of one disk have the same.
+///
+/// # Errors
+///
+/// When `root` is no drive letter's, or its volume is on several disks.
+pub fn disk_number(root: &Path) -> io::Result<u32> {
+    let mut answer = STORAGE_DEVICE_NUMBER::default();
+    let mut written = 0;
+    let volume = open_volume(root)?;
+    // SAFETY: the handle is open, `answer` is a live local of the size passed, and the call is synchronous (no
+    // OVERLAPPED).
+    unsafe {
+        DeviceIoControl(
+            HANDLE(volume.as_raw_handle()),
+            IOCTL_STORAGE_GET_DEVICE_NUMBER,
+            None,
+            0,
+            Some((&raw mut answer).cast()),
+            size_u32::<STORAGE_DEVICE_NUMBER>(),
+            Some(&raw mut written),
+            None,
+        )
+    }?;
+    if written < size_u32::<STORAGE_DEVICE_NUMBER>() {
+        return Err(io::ErrorKind::InvalidData.into());
+    }
+    Ok(answer.DeviceNumber)
+}
+
+/// Opens the volume at `root`, such as `C:\`, only to ask about it, which needs no administrator.
+///
+/// # Errors
+///
+/// When there is no such volume.
+fn open_volume(root: &Path) -> io::Result<OwnedHandle> {
     // Without the backslash at its end it names the volume, and with it the folder at its root.
     let root = root.as_os_str().encode_wide().filter(|unit| *unit != u16::from(b'\\'));
     let name: Vec<u16> = r"\\.\".encode_utf16().chain(root).chain([0]).collect();
@@ -221,13 +271,22 @@ pub fn seeks(root: &Path) -> io::Result<bool> {
         )
     }?;
     // SAFETY: CreateFileW just returned this handle, and nothing else owns or closes it.
-    let handle = unsafe { OwnedHandle::from_raw_handle(handle.0) };
+    Ok(unsafe { OwnedHandle::from_raw_handle(handle.0) })
+}
+
+/// What the drive at `root` answers about `id`, in the struct that Windows has for that property.
+///
+/// # Errors
+///
+/// When the drive can't be asked, or doesn't fill the struct.
+fn property<T: Default + Copy>(root: &Path, id: STORAGE_PROPERTY_ID) -> io::Result<T> {
+    let handle = open_volume(root)?;
     let query = STORAGE_PROPERTY_QUERY {
-        PropertyId: StorageDeviceSeekPenaltyProperty,
+        PropertyId: id,
         QueryType: PropertyStandardQuery,
         ..Default::default()
     };
-    let mut answer = DEVICE_SEEK_PENALTY_DESCRIPTOR::default();
+    let mut answer = T::default();
     let mut written = 0;
     // SAFETY: the handle is open, `query` and `answer` are live locals of the sizes passed, and the call is synchronous
     // (no OVERLAPPED).
@@ -238,15 +297,15 @@ pub fn seeks(root: &Path) -> io::Result<bool> {
             Some((&raw const query).cast()),
             size_u32::<STORAGE_PROPERTY_QUERY>(),
             Some((&raw mut answer).cast()),
-            size_u32::<DEVICE_SEEK_PENALTY_DESCRIPTOR>(),
+            size_u32::<T>(),
             Some(&raw mut written),
             None,
         )
     }?;
-    if written < size_u32::<DEVICE_SEEK_PENALTY_DESCRIPTOR>() {
+    if written < size_u32::<T>() {
         return Err(io::ErrorKind::InvalidData.into());
     }
-    Ok(answer.IncursSeekPenalty != 0)
+    Ok(answer)
 }
 
 /// Whether a volume can be read at `root`, as when a disc is in the drive or a card in the reader.
@@ -411,6 +470,10 @@ mod tests {
         let root = windows.ancestors().last().expect("a root").to_path_buf();
         assert!(DriveLetters::now().contains(root.to_string_lossy().chars().next().expect("a letter")));
         assert_eq!(drive_type(&root), DriveType::Fixed);
+        // A volume across several disks has no number of its own. Asked twice, one drive answers the same.
+        assert_eq!(disk_number(&root).ok(), disk_number(&root).ok());
+        assert!(!is_nvme(&root).unwrap_or(false) || !seeks(&root).unwrap_or(false));
+        assert!(disk_number(Path::new(r"\\server\share\")).is_err());
         let _dialogs = NoDiskDialogs::on_this_thread();
         assert!(has_volume(&root));
         assert!(!volume_names(&root).expect("the names").file_system.is_empty());

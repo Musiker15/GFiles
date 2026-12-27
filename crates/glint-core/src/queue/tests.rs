@@ -1,8 +1,8 @@
 #![expect(clippy::disallowed_methods, reason = "tests check their own paths as text")]
 use super::add::protected;
-use super::copy::copy_file;
+use super::copy::{Pace, copy_file, copy_plain};
 use super::names::key;
-use super::plan::{clones_blocks, item_root, plan};
+use super::plan::{Plan, clones_blocks, item_root, plan};
 use super::run::{FORCE_WORKERS, SMALL_FILE};
 use super::verify::same;
 use super::*;
@@ -12,6 +12,8 @@ use glint_model::paths::into_text;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
+
+mod losses;
 
 fn quiet() -> Job {
     Job::new(JobView::default(), Vec::new(), PathBuf::new())
@@ -348,7 +350,12 @@ fn plans_copies_and_checks_them() {
     std::fs::write(dir.join("one.txt"), "one").unwrap();
     let mut failures = Vec::new();
     let sources = [dir.join("from"), dir.join("one.txt")];
-    let (steps, folders) = plan(&sources, &dir.join("to"), &mut failures);
+    let Plan {
+        steps,
+        folders,
+        special,
+    } = plan(&quiet(), &sources, &dir.join("to"), &mut failures).unwrap();
+    assert!(!special);
     assert_eq!(failures, Vec::<Failure>::new());
     assert_eq!(steps.len(), 3);
     assert_eq!(steps.iter().map(|s| s.size).sum::<u64>(), 5 + 300_000 + 3);
@@ -359,7 +366,7 @@ fn plans_copies_and_checks_them() {
         std::fs::create_dir_all(folder).unwrap();
     }
     for step in &steps {
-        copy_file(&step.from, &step.to, &job, &done, 0).unwrap();
+        copy_file(&step.from, &step.to, &job, &done, 0, &Pace::new(0, Instant::now())).unwrap();
         assert!(
             same(&step.from, &step.to, &job).unwrap(),
             "{} reads the same",
@@ -369,13 +376,13 @@ fn plans_copies_and_checks_them() {
     std::fs::write(dir.join("to").join("one.txt"), "changed").unwrap();
     assert!(!same(&dir.join("one.txt"), &dir.join("to").join("one.txt"), &job).unwrap());
     let taken = dir.join("to").join("one.txt");
-    assert_eq!(
-        free_name(&taken, &HashSet::new()),
-        Some(dir.join("to").join("one (2).txt"))
-    );
+    assert_eq!(free_name(&taken, |_| false), Some(dir.join("to").join("one (2).txt")));
     // A name the job already handed out isn't handed out again.
     let planned = HashSet::from([key(&dir.join("to").join("one (2).txt"))]);
-    assert_eq!(free_name(&taken, &planned), Some(dir.join("to").join("one (3).txt")));
+    assert_eq!(
+        free_name(&taken, |name| planned.contains(name)),
+        Some(dir.join("to").join("one (3).txt"))
+    );
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -386,7 +393,7 @@ fn keep_both_numbers_a_name_with_every_unit_kept() {
     std::fs::create_dir_all(&dir).unwrap();
     let (file, _) = crate::testing::surrogate_names(&dir);
     let numbered = crate::testing::name_with("a", 0xD800, "b (2).txt");
-    assert_eq!(free_name(&dir.join(&file), &HashSet::new()), Some(dir.join(numbered)));
+    assert_eq!(free_name(&dir.join(&file), |_| false), Some(dir.join(numbered)));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -493,7 +500,7 @@ fn a_cancelled_job_stops_a_copy_and_its_check() {
     std::fs::write(&from, vec![7; 300_000]).unwrap();
     let job = quiet();
     job.steer(|control| control.cancelled = true);
-    let copied = copy_file(&from, &to, &job, &AtomicU64::new(0), 0);
+    let copied = copy_file(&from, &to, &job, &AtomicU64::new(0), 0, &Pace::new(0, Instant::now()));
     assert!(matches!(copied, Err(FileError::Cancelled)), "{copied:?}");
     assert!(!to.exists());
     let checked = same(&from, &from, &job);
@@ -689,7 +696,7 @@ fn what_the_queue_couldnt_do_is_said_in_the_interfaces_language() {
     let gone = std::env::temp_dir().join(format!("glint-queue-said-{}", std::process::id()));
     let mut failures = Vec::new();
     let said = speaking(Language::Pseudo, || {
-        plan(&[gone.join("a.txt")], &gone, &mut failures);
+        plan(&quiet(), &[gone.join("a.txt")], &gone, &mut failures).unwrap();
         let errors = [
             Error::NotAFolder(r"C:\a.txt".into()),
             Error::IntoItself(r"C:\a".into()),
@@ -794,7 +801,7 @@ fn a_link_to_another_folder_is_left_out_in_the_interfaces_language() {
     let mut failures = Vec::new();
     if made {
         speaking(Language::Pseudo, || {
-            plan(std::slice::from_ref(&item), &dir.join("to"), &mut failures)
+            plan(&quiet(), std::slice::from_ref(&item), &dir.join("to"), &mut failures).unwrap()
         });
         let _ = std::fs::remove_dir(&link);
     }
@@ -831,7 +838,13 @@ fn a_cancelled_move_leaves_the_rest() {
 #[test]
 fn a_drive_root_source_is_reported() {
     let mut failures = Vec::new();
-    let (steps, folders) = plan(&[PathBuf::from(r"C:\")], Path::new(r"D:\not-there"), &mut failures);
+    let Plan { steps, folders, .. } = plan(
+        &quiet(),
+        &[PathBuf::from(r"C:\")],
+        Path::new(r"D:\not-there"),
+        &mut failures,
+    )
+    .unwrap();
     assert!(steps.is_empty() && folders.is_empty());
     assert!(
         matches!(&failures[..], [failure] if failure.path == r"C:\" && failure.kind == FailureKind::NotDone),
@@ -991,7 +1004,7 @@ fn free_name_hands_out_no_taken_name_once_every_number_is_taken() {
     let path = dir.join("a.txt");
     std::fs::write(&path, "").unwrap();
     let planned: HashSet<String> = (2..10_000).map(|n| key(&dir.join(format!("a ({n}).txt")))).collect();
-    let free = free_name(&path, &planned);
+    let free = free_name(&path, |name| planned.contains(name));
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(free, None);
 }
@@ -1061,4 +1074,284 @@ fn replacing_a_hidden_file_copies_over_it() {
     assert_eq!(job.view().errors, []);
     assert_eq!(std::fs::read(&taken).unwrap(), b"new");
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Runs a job of `kind` on `sources` into `to` that answers every taken name with `answer`, and gives how it ended.
+fn answered(kind: JobKind, sources: &[&Path], to: &Path, answer: Answer) -> JobView {
+    let job = job_on(kind, sources, to);
+    *job.always.lock().unwrap() = Some(answer);
+    run(&job);
+    job.view.into_inner().unwrap()
+}
+
+/// The names in `folder`.
+fn names_in(folder: &Path) -> Vec<String> {
+    let found = std::fs::read_dir(folder).unwrap();
+    let mut names: Vec<String> = found.map(|found| into_text(found.unwrap().file_name())).collect();
+    names.sort();
+    names
+}
+
+/// Changes the date of the file at `path` to `seconds` after 1970.
+fn change_date(path: &Path, seconds: u64) {
+    let file = std::fs::File::options().write(true).open(path).unwrap();
+    file.set_modified(std::time::SystemTime::UNIX_EPOCH + Duration::from_secs(seconds))
+        .unwrap();
+}
+
+/// A file that can't be replaced stays as it was, read-only and all, and nothing of its copy stays.
+#[test]
+fn a_file_that_couldnt_be_replaced_is_still_there() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let (dir, from, to) = from_and_to("replace-fails");
+    for (name, size) in [("small", 5), ("big", usize_from_u64(SMALL_FILE))] {
+        let (source, taken) = (from.join(name), to.join(name));
+        std::fs::write(&source, vec![7; size]).unwrap();
+        std::fs::write(&taken, "old").unwrap();
+        glint_win::files::set_attributes(&taken, 1).unwrap();
+        // First the source is in use, then the file to replace.
+        for in_use in [&source, &taken] {
+            let open = std::fs::File::options().read(true).share_mode(0).open(in_use).unwrap();
+            let view = answered(JobKind::Copy, &[&source], &to, Answer::Replace);
+            drop(open);
+            assert_eq!(view.errors.len(), 1, "{:?}", view.errors);
+            assert_eq!(view.made, []);
+            assert_eq!(std::fs::read(&taken).unwrap(), b"old");
+            assert_eq!(glint_win::files::attributes(&taken).unwrap() & 1, 1);
+        }
+        glint_win::files::set_attributes(&taken, 0).unwrap();
+        // A move that couldn't replace it leaves the original too.
+        let open = std::fs::File::options().read(true).share_mode(0).open(&taken).unwrap();
+        answered(JobKind::Move, &[&source], &to, Answer::Replace);
+        drop(open);
+        assert!(source.exists());
+    }
+    assert_eq!(names_in(&to), ["big", "small"]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn a_replaced_file_keeps_its_rights() {
+    let (dir, from, to) = from_and_to("kept-rights");
+    let (source, taken) = (from.join("a"), to.join("a"));
+    std::fs::write(&source, "new").unwrap();
+    std::fs::write(&taken, "old").unwrap();
+    icacls(&taken, &["/grant", "*S-1-5-32-546:R"]);
+    let rights = || {
+        let said = std::process::Command::new("icacls").arg(&taken).output().unwrap();
+        String::from_utf8_lossy(&said.stdout).into_owned()
+    };
+    let before = rights();
+    let view = answered(JobKind::Copy, &[&source], &to, Answer::Replace);
+    assert_eq!(view.errors, []);
+    assert_eq!(std::fs::read(&taken).unwrap(), b"new");
+    assert_eq!(rights(), before);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn only_a_file_changed_later_replaces_one_when_asked_so() {
+    let (dir, from, to) = from_and_to("newer");
+    // Older, just as old, and newer than the file there.
+    for (name, seconds) in [("older", 990), ("same", 1001), ("newer", 1010)] {
+        for (folder, text, seconds) in [(&from, "new", seconds), (&to, "old", 1000)] {
+            std::fs::write(folder.join(name), text).unwrap();
+            change_date(&folder.join(name), seconds);
+        }
+    }
+    let sources = ["older", "same", "newer"].map(|name| from.join(name));
+    let view = answered(
+        JobKind::Move,
+        &sources.each_ref().map(PathBuf::as_path),
+        &to,
+        Answer::Newer,
+    );
+    assert_eq!((view.state, view.files_done), (JobState::Done, 3), "{:?}", view.errors);
+    let there = ["older", "same", "newer"].map(|name| std::fs::read_to_string(to.join(name)).unwrap());
+    assert_eq!(there, ["old", "old", "new"]);
+    // What wasn't moved is still where it was.
+    assert_eq!(names_in(&from), ["older", "same"]);
+    assert_eq!(view.made.len(), 1);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Two items of one name in one job: the one that has to give way isn't copied, and a move leaves it where it was.
+#[test]
+fn of_two_sources_of_one_name_the_one_that_gives_way_stays() {
+    for (answer, first_date, stays) in [
+        (Answer::Replace, 1, "first"),
+        (Answer::Newer, 1, "first"),
+        (Answer::Newer, 9_000, "second"),
+        (Answer::Skip, 1, "second"),
+    ] {
+        let (dir, from, to) = from_and_to("one-name");
+        for (folder, seconds) in [("first", first_date), ("second", 5_000)] {
+            let file = from.join(folder).join("a");
+            std::fs::create_dir(from.join(folder)).unwrap();
+            std::fs::write(&file, folder).unwrap();
+            change_date(&file, seconds);
+        }
+        let (first, second) = (from.join(r"first\a"), from.join(r"second\a"));
+        let view = answered(JobKind::Copy, &[&first, &second], &to, answer);
+        let copied = std::fs::read_to_string(to.join("a")).unwrap();
+        assert_ne!(copied, stays, "{answer:?}");
+        assert_eq!((view.files_done, view.made.len()), (2, 1), "{answer:?}");
+        assert!(first.exists() && second.exists());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// A file that has come to a name since the job looked is never written over.
+#[test]
+fn nothing_is_copied_over_a_file_the_job_didnt_ask_about() {
+    let (dir, from, to) = from_and_to("came");
+    for size in [5, SMALL_FILE] {
+        let (source, there) = (from.join("a"), to.join("a"));
+        std::fs::write(&source, vec![7; usize_from_u64(size)]).unwrap();
+        std::fs::write(&there, "came").unwrap();
+        assert!(copy_plain(&source, &there).is_err());
+        assert!(
+            copy_file(
+                &source,
+                &there,
+                &quiet(),
+                &AtomicU64::new(0),
+                0,
+                &Pace::new(0, Instant::now())
+            )
+            .is_err()
+        );
+        assert_eq!(std::fs::read(&there).unwrap(), b"came");
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A job between drives of these names.
+fn between(id: u64, drives: &[&str]) -> Arc<Job> {
+    let mut job = quiet();
+    job.view().id = id;
+    job.drives = drives
+        .iter()
+        .map(|id| Drive {
+            id: (*id).into(),
+            at_once: 1,
+        })
+        .collect();
+    Arc::new(job)
+}
+
+#[test]
+fn jobs_that_share_no_drive_run_together_and_the_others_in_order() {
+    let mut queue = Queue::default();
+    for job in [
+        between(1, &["a", "b"]),
+        between(2, &["b", "c"]),
+        between(3, &["c", "d"]),
+        between(4, &["e"]),
+        between(5, &["a"]),
+    ] {
+        queue.waiting.push_back(job.view().id);
+        queue.jobs.push(job);
+    }
+    let ids = |jobs: &[Arc<Job>]| -> Vec<u64> { jobs.iter().map(|job| job.view().id).collect() };
+    // The third has a free drive, but would go before the second, which waits longer for it.
+    assert_eq!(ids(&queue.take_ready()), [1, 4]);
+    assert_eq!(ids(&queue.take_ready()), [0; 0]);
+    queue.running.retain(|job| job.view().id != 1);
+    assert_eq!(ids(&queue.take_ready()), [2, 5]);
+    assert_eq!(queue.waiting, [3]);
+    // One that was cancelled as it waited holds nobody up.
+    queue.running.clear();
+    queue.waiting = [2, 3].into();
+    queue.jobs.retain(|job| job.view().id != 2);
+    assert_eq!(ids(&queue.take_ready()), [3]);
+}
+
+#[test]
+fn the_pc_is_kept_awake_only_while_a_job_is_at_work() {
+    let job = quiet();
+    let awake = |state: JobState| {
+        job.set(|view| view.state = state);
+        job.awake.lock().unwrap().is_some()
+    };
+    for (state, expected) in [
+        (JobState::Waiting, false),
+        (JobState::Planning, true),
+        (JobState::Copying, true),
+        (JobState::Asking, false),
+        (JobState::WithWindows, true),
+        (JobState::Paused, false),
+        (JobState::Checking, true),
+        (JobState::Done, false),
+    ] {
+        assert_eq!(awake(state), expected, "{state:?}");
+    }
+}
+
+/// What Windows does more to than copy is Windows', also when it is found only as the files are listed.
+#[test]
+fn a_job_taken_over_from_windows_gives_it_back_when_it_has_something_special() {
+    let (dir, from, to) = from_and_to("special");
+    let (elsewhere, folder) = (dir.join("elsewhere"), from.join("folder"));
+    std::fs::create_dir(&elsewhere).unwrap();
+    std::fs::create_dir(&folder).unwrap();
+    std::fs::write(folder.join("a"), "a").unwrap();
+    glint_win::files::make_junction(&folder.join("link"), &elsewhere).unwrap();
+    let job = job_on(JobKind::Copy, &[&folder], &to);
+    job.view().taken_over = true;
+    run(&job);
+    let view = job.view().clone();
+    assert_eq!((view.state, &view.errors[..]), (JobState::Done, &[][..]));
+    assert_eq!(view.made.len(), 1);
+    assert_eq!(std::fs::read(to.join(r"folder\a")).unwrap(), b"a");
+    // Glint alone would have left the link out.
+    assert!(to.join(r"folder\link").exists());
+    assert!(job.is_over_with());
+    let _ = std::fs::remove_dir(folder.join("link"));
+    let _ = std::fs::remove_dir(to.join(r"folder\link"));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn windows_tries_again_what_couldnt_be_copied() {
+    use std::os::windows::fs::OpenOptionsExt;
+    for kind in [JobKind::Copy, JobKind::Move] {
+        let (dir, from, to) = from_and_to("again");
+        let folder = from.join("folder");
+        std::fs::create_dir(&folder).unwrap();
+        for name in ["free", "in use"] {
+            std::fs::write(folder.join(name), name).unwrap();
+        }
+        // There already, so that a move goes file by file.
+        std::fs::create_dir(to.join("folder")).unwrap();
+        let in_use = folder.join("in use");
+        let open = std::fs::File::options().read(true).share_mode(0).open(&in_use).unwrap();
+        let job = job_on(kind, &[&folder], &to);
+        run(&job);
+        let view = job.view().clone();
+        assert_eq!((view.state, view.errors.len(), view.again), (JobState::Done, 1, 1));
+        assert!(!job.is_over_with());
+        drop(open);
+        by_windows::start_again(&job);
+        run(&job);
+        let view = job.view().clone();
+        assert_eq!((view.state, &view.errors[..]), (JobState::Done, &[][..]));
+        assert_eq!(view.made.len(), 1, "Undo is for what was made now");
+        assert_eq!(std::fs::read(to.join(r"folder\in use")).unwrap(), b"in use");
+        assert_eq!(folder.exists(), kind == JobKind::Copy);
+        assert!(job.again().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+/// The speed of a big file is told as it is copied, not once it is whole.
+#[test]
+fn the_speed_is_that_of_the_last_second() {
+    let start = Instant::now();
+    let after = |seconds: u64| start + Duration::from_secs(seconds);
+    let pace = Pace::new(500, start);
+    assert_eq!(pace.speed(700, start), None);
+    assert_eq!(pace.speed(2_500, after(2)), Some(1_000.0));
+    assert_eq!(pace.speed(2_600, after(2)), None);
+    assert_eq!(pace.speed(2_600, after(3)), Some(100.0));
 }

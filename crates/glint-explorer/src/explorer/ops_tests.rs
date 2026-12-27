@@ -8,6 +8,7 @@ use super::fake::*;
 use super::*;
 use crate::platform::dragdrop::DropPlace;
 use crate::testing;
+use glint_core::queue::Origin;
 use glint_core::shell::Mover;
 use glint_model::columns::ColumnId;
 use glint_model::entries::{Sort, SortKey};
@@ -479,7 +480,7 @@ fn move_here_and_copy_here_queue_the_basket_into_the_folder_shown(cx: &mut TestA
                 PathBuf::from("C:\\b\\b1.txt")
             ],
             PathBuf::from("C:\\c"),
-            true
+            Origin::Asked { verify: true }
         )]
     );
     assert_eq!(
@@ -693,7 +694,7 @@ fn paste_queued_adds_the_clipboard_to_the_copy_queue_and_a_cut_empties_it(cx: &m
             JobKind::Copy,
             vec![PathBuf::from("C:\\a\\one.txt")],
             PathBuf::from("C:\\b"),
-            true
+            Origin::Asked { verify: true }
         )]
     );
     assert!(h.events().contains(&ExplorerEvent::QueueOpened));
@@ -710,7 +711,7 @@ fn paste_queued_adds_the_clipboard_to_the_copy_queue_and_a_cut_empties_it(cx: &m
     cx.update(|cx| crate::state::update(cx, |s| s.file_ops.verify_copies = false));
     h.disk.set_clipboard(&["C:\\a\\one.txt"], ClipboardMode::Copy);
     h.task(cx, |e, cx| e.paste_queued(None, cx));
-    assert!(!h.disk.queued()[2].3);
+    assert_eq!(h.disk.queued()[2].3, Origin::Asked { verify: false });
 
     // A queue that refuses is told.
     h.disk.fail_queue(glint_core::queue::Error::IntoItself("C:\\a".into()));
@@ -833,6 +834,59 @@ fn with_the_copy_queue_on_windows_still_does_what_the_queue_doesnt(cx: &mut Test
     h.disk.set_clipboard(&["C:\\a\\one.txt"], ClipboardMode::Copy);
     h.task(cx, |e, cx| e.paste(None, cx));
     assert_eq!(h.disk.queued().len(), 1);
+}
+
+/// A copy too big to be done in a moment goes to the queue without a word, unless Settings leave copying to Windows. The
+/// panel opens once it takes a while or asks, and only once.
+#[gpui_kit::test]
+fn what_takes_a_while_is_the_queues_and_shows_only_then(cx: &mut TestAppContext) {
+    use glint_core::queue::{JobState, JobView};
+    let _guard = testing::lock();
+    let h = harness(cx);
+    let drop_one = |cx: &mut TestAppContext| {
+        h.task(cx, |_, cx| {
+            Explorer::drop_files(vec!["C:\\a\\one.txt".into()], Path::new("C:\\b"), DropAction::Copy, cx)
+        });
+    };
+    h.disk.let_queue_want(true);
+    cx.update(|cx| crate::state::update(cx, |s| s.transfers.fast = false));
+    drop_one(cx);
+    assert_eq!((h.disk.queued().len(), h.disk.ops().len()), (0, 1));
+    cx.update(|cx| crate::state::update(cx, |s| s.transfers.fast = true));
+    drop_one(cx);
+    assert_eq!((h.disk.queued().len(), h.disk.ops().len()), (1, 1));
+    assert_eq!(h.disk.queued()[0].3, Origin::TakenOver);
+
+    let now = glint_model::format::now_ms();
+    let job = |id, state, started| JobView {
+        id,
+        state,
+        started: Some(started),
+        taken_over: true,
+        dest: "C:\\b".into(),
+        ..JobView::default()
+    };
+    let opened = || {
+        h.events()
+            .iter()
+            .filter(|event| **event == ExplorerEvent::QueueOpened)
+            .count()
+    };
+    // One that the user sent there, or Windows' engine shows itself, isn't this one's to show.
+    let asked = JobView {
+        taken_over: false,
+        ..job(3, JobState::Copying, now - 60_000)
+    };
+    Harness::queue_says(
+        cx,
+        vec![job(1, JobState::Copying, now), asked, job(4, JobState::WithWindows, 0)],
+    );
+    assert_eq!(opened(), 0);
+    Harness::queue_says(cx, vec![job(1, JobState::Copying, now - 60_000)]);
+    Harness::queue_says(cx, vec![job(1, JobState::Copying, now - 60_000)]);
+    assert_eq!(opened(), 1);
+    Harness::queue_says(cx, vec![job(1, JobState::Done, 0), job(2, JobState::Asking, now)]);
+    assert_eq!(opened(), 2);
 }
 
 /// A moved item whose marks stayed behind is counted apart from the items that didn't move, and those come first.

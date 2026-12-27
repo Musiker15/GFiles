@@ -346,7 +346,7 @@ pub async fn restore_item(window: Window, folder: String, item: TimeEntry) -> Re
                 let mut target = PathBuf::from(&dest);
                 if target.exists() {
                     // Every numbered name taken as well: fail rather than overwrite one.
-                    let Some(free) = crate::queue::free_name(&target, &std::collections::HashSet::new()) else {
+                    let Some(free) = crate::queue::free_name(&target, |_| false) else {
                         return Err(Error::Copy(io::Error::from(io::ErrorKind::AlreadyExists)));
                     };
                     target = free;

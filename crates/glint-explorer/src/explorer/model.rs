@@ -779,6 +779,11 @@ impl Explorer {
 
     /// The settings (or the folders' own views) changed: sort, group, columns and rows follow.
     pub(super) fn on_settings_changed(&mut self, cx: &mut Context<Self>) {
+        // The limit is the whole process's, which the tests of other parts share.
+        if !cfg!(any(test, feature = "test-support")) {
+            let megabytes = u64::from(crate::state::settings(cx).transfers.limit);
+            glint_core::queue::set_limit(megabytes * 1_000_000);
+        }
         self.push_gallery_folders(cx);
         self.follow_tile_setting(cx);
         self.follow_view_setting(cx);

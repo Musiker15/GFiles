@@ -695,6 +695,19 @@ fn a_segmented_choice_marks_the_chosen_option_and_writes_the_setting(cx: &mut Te
 }
 
 #[gpui_kit::test]
+fn copying_can_have_a_speed_limit(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let fake = Arc::new(Fake::new());
+    let (mut visual, _) = open_settings(cx, &fake, None);
+    go_to(&mut visual, "copying");
+    assert_eq!(role_of(&mut visual, "Speed limit"), Some(Role::Group));
+    click(&mut visual, "settings-choice-copy-limit-2");
+    assert_eq!(settings(&mut visual).transfers.limit, 25);
+    click(&mut visual, "settings-choice-copy-limit-0");
+    assert_eq!(settings(&mut visual).transfers.limit, 0);
+}
+
+#[gpui_kit::test]
 fn the_keyboards_ring_goes_round_each_card_of_the_theme(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let fake = Arc::new(Fake::new());
