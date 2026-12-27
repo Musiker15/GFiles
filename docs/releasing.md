@@ -22,6 +22,11 @@ draft, and nothing reaches anyone before a person publishes that draft.
 
 A release that went wrong is not replaced but followed: installed copies never go back to an older version.
 
+GitHub holds to that as well, since the repository has immutable releases switched on (Settings → General → Releases).
+Once a release after 0.2.1 is published, nobody can change its files or move its tag, and the tag's name can't be used
+again, even if the release is deleted. Its title and notes can still be edited. So look through the draft's files before
+you publish it.
+
 ## What a release has
 
 | File | For |
