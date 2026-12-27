@@ -12,8 +12,9 @@ use windows::Win32::Security::Authorization::{GetNamedSecurityInfoW, SE_FILE_OBJ
 use windows::Win32::Security::{
     ACL, ACL_SIZE_INFORMATION, AclSizeInformation, CreatePrivateObjectSecurityEx, DACL_SECURITY_INFORMATION,
     DestroyPrivateObjectSecurity, GENERIC_MAPPING, GROUP_SECURITY_INFORMATION, GetAclInformation,
-    GetSecurityDescriptorDacl, OWNER_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, SEF_AVOID_OWNER_CHECK,
-    SEF_AVOID_PRIVILEGE_CHECK, SEF_DACL_AUTO_INHERIT,
+    GetSecurityDescriptorControl, GetSecurityDescriptorDacl, OWNER_SECURITY_INFORMATION,
+    PROTECTED_DACL_SECURITY_INFORMATION, PSECURITY_DESCRIPTOR, SE_DACL_PROTECTED, SEF_AVOID_OWNER_CHECK,
+    SEF_AVOID_PRIVILEGE_CHECK, SEF_DACL_AUTO_INHERIT, UNPROTECTED_DACL_SECURITY_INFORMATION,
 };
 use windows::Win32::Storage::FileSystem::{
     FILE_ALL_ACCESS, FILE_GENERIC_EXECUTE, FILE_GENERIC_READ, FILE_GENERIC_WRITE,
@@ -137,6 +138,60 @@ pub fn inherit(path: &Path) -> Result<(), CallError> {
     }
     .ok()
     .named("SetNamedSecurityInfoW")
+}
+
+/// Gives the file `to` the rights that the file `from` has, where they differ: for a new file that takes the place of
+/// `from` in the same folder.
+///
+/// # Errors
+///
+/// When Windows won't let the rights be read or changed.
+pub fn take_rights(from: &Path, to: &Path) -> Result<(), CallError> {
+    let (old, new) = (Descriptor::of(from)?, Descriptor::of(to)?);
+    // SAFETY: both descriptors are valid, live to the end of this function, and nothing changes them.
+    let same = unsafe { entries(old.raw())? == entries(new.raw())? };
+    let protected = takes_none(&old)?;
+    if same && protected == takes_none(&new)? {
+        return Ok(());
+    }
+    let (mut present, mut defaulted) = (BOOL::default(), BOOL::default());
+    let mut list: *mut ACL = null_mut();
+    // SAFETY: `old` is a valid descriptor, and the others are live locals the call fills in.
+    unsafe { GetSecurityDescriptorDacl(old.raw(), &raw mut present, &raw mut list, &raw mut defaulted) }
+        .named("GetSecurityDescriptorDacl")?;
+    let taking = if protected {
+        PROTECTED_DACL_SECURITY_INFORMATION
+    } else {
+        UNPROTECTED_DACL_SECURITY_INFORMATION
+    };
+    let to = wide_path(to);
+    // SAFETY: `to` ends in a zero, and `list` is the list of `old`. Both outlive the call.
+    unsafe {
+        SetNamedSecurityInfoW(
+            PCWSTR(to.as_ptr()),
+            SE_FILE_OBJECT,
+            DACL_SECURITY_INFORMATION | taking,
+            None,
+            None,
+            Some(list),
+            None,
+        )
+    }
+    .ok()
+    .named("SetNamedSecurityInfoW")
+}
+
+/// Whether the item of `descriptor` takes no rights from its folder.
+///
+/// # Errors
+///
+/// When Windows can't read it.
+fn takes_none(descriptor: &Descriptor) -> Result<bool, CallError> {
+    let (mut control, mut revision) = (0u16, 0u32);
+    // SAFETY: the descriptor is valid, and the others are live locals the call fills in.
+    unsafe { GetSecurityDescriptorControl(descriptor.raw(), &raw mut control, &raw mut revision) }
+        .named("GetSecurityDescriptorControl")?;
+    Ok(control & SE_DACL_PROTECTED.0 != 0)
 }
 
 /// What a folder gives the items in it.
@@ -275,6 +330,33 @@ mod tests {
             listed.stdout.windows(4).any(|part| part == b"file"),
             "the file's own rights stay: {listed:?}"
         );
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_file_in_the_place_of_another_takes_its_rights() {
+        let root = std::env::temp_dir().join(format!("glint-win-rights-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let (old, new) = (root.join("old"), root.join("new"));
+        for arguments in [["/grant", "*S-1-5-32-546:R"], ["/inheritance:d", "/q"]] {
+            fs::write(&old, "old").unwrap();
+            fs::write(&new, "new").unwrap();
+            icacls(&old, &arguments);
+            let was = Descriptor::of(&new).unwrap();
+            take_rights(&old, &new).unwrap();
+            let now = Descriptor::of(&new).unwrap();
+            assert_eq!(entries_of(&new), entries_of(&old));
+            assert_eq!(
+                takes_none(&now).unwrap(),
+                takes_none(&Descriptor::of(&old).unwrap()).unwrap()
+            );
+            // SAFETY: both are valid and live past the comparison.
+            assert!(unsafe { entries(was.raw()).unwrap() != entries(now.raw()).unwrap() });
+            assert_eq!(fs::read(&new).unwrap(), b"new");
+            fs::remove_file(&old).unwrap();
+            fs::remove_file(&new).unwrap();
+        }
+        assert!(take_rights(&old, &new).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 }
