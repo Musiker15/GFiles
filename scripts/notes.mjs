@@ -13,7 +13,11 @@ const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").replaceAll("\
 // "## 0.1.0", with or without a date after it, up to the version before.
 const sections = changelog.split(/^## /m).slice(1);
 const at = sections.findIndex((section) => section.split(/[\s:]/, 1)[0] === version);
-const words = at < 0 ? "" : sections[at].slice(sections[at].indexOf("\n")).trim();
+// A link to a file here leads to the file of that version: the page of a release has no folder that it could start from.
+const words = (at < 0 ? "" : sections[at].slice(sections[at].indexOf("\n")).trim()).replace(
+    /\]\((?![a-z]+:|#)/g,
+    `](${REPO}/blob/v${version}/`,
+);
 if (!words) {
     console.error(`✗ CHANGELOG.md says nothing about ${version}.`);
     process.exit(1);
