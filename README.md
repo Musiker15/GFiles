@@ -9,6 +9,7 @@
 [![CI](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/Musiker15/GFiles/actions/workflows/codeql.yml/badge.svg)](https://github.com/Musiker15/GFiles/actions/workflows/codeql.yml)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18815/badge)](https://www.bestpractices.dev/projects/18815)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/Musiker15/GFiles/badge)](https://scorecard.dev/viewer/?uri=github.com/Musiker15/GFiles)
 [![Release](https://img.shields.io/github/v/release/Musiker15/GFiles?color=2ea44f)](https://github.com/Musiker15/GFiles/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/Musiker15/GFiles/total?color=2ea44f)](https://github.com/Musiker15/GFiles/releases)
 [![Scoop](https://img.shields.io/scoop/v/gfiles?bucket=https%3A%2F%2Fgithub.com%2FMusiker15%2Fscoop-bucket&color=2ea44f)](#scoop)
