@@ -49,6 +49,20 @@ impl Lock {
 /// When it isn't one, can't be read, needs a password that is missing or wrong, or when its author doesn't allow it to
 /// be changed without another password than the one given.
 pub(crate) fn open(bytes: &[u8], password: Option<&str>) -> Result<Opened, What> {
+    let doc = open_to_see(bytes, password)?;
+    let lock = match &doc.encryption_state {
+        Some(state) => lock_of(&doc, state, password)?,
+        None => None,
+    };
+    Ok(Opened { doc, lock })
+}
+
+/// Reads a PDF that nothing new is made of, so whatever else its author allows doesn't matter.
+///
+/// # Errors
+///
+/// As [`open`]'s, but for the last.
+pub(crate) fn open_to_see(bytes: &[u8], password: Option<&str>) -> Result<Document, What> {
     let head = bytes.get(..HEAD).unwrap_or(bytes);
     if !head.windows(5).any(|part| part == b"%PDF-") {
         return Err(What::NotPdf);
@@ -66,14 +80,10 @@ pub(crate) fn open(bytes: &[u8], password: Option<&str>) -> Result<Opened, What>
     if doc.is_encrypted() {
         return Err(What::Password { wrong: false });
     }
-    let lock = match &doc.encryption_state {
-        Some(state) => lock_of(&doc, state, password)?,
-        None => None,
-    };
     if doc.page_iter().next().is_none() {
         return Err(What::Damaged);
     }
-    Ok(Opened { doc, lock })
+    Ok(doc)
 }
 
 /// How the document, read with `password`, was locked, for what is made of it to be locked the same way.

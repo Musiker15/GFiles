@@ -244,6 +244,7 @@ These are in a folder's or a file's right-click menu and in `Ctrl+K`. A tool tha
     - Pictures need nothing but Windows, except for WebP and AVIF, which FFmpeg writes. Sound and videos are FFmpeg's too.
     - Documents are read and written by pandoc. A PDF of one comes from Word, Excel or PowerPoint, else from LibreOffice, else from Edge, which can't print spreadsheets and slides. pandoc and Edge take in only the pictures in a document or in its folder. Office and LibreOffice open it as they always do, linked pictures included.
     - FFmpeg and pandoc install with one click when they are first needed.
+-   **PDF tools.** Off until you turn on **Settings → General → PDF tools**. Then the menu of PDFs has **PDF**. **Combine…** makes one of several, in the order you drag them into, with their bookmarks and forms. **Pages…** shows a small picture of each page, to turn, move or delete pages, save some as a file of their own, or split the PDF. **Make smaller…** works without loss, for the screen or as small as possible. **Set password…** encrypts a PDF with AES-256, and **Remove password…** takes the password off if you know it. The originals stay, and `Ctrl+Z` takes back what was made. A PDF that is signed digitally loses its signature in the new file, which GFiles says first. Edge, Chrome, Firefox and Acrobat open what GFiles locked. File Explorer's preview doesn't.
 
 These work on files on disk, not inside archives.
 

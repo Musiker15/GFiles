@@ -18516,6 +18516,398 @@ msgstr "In dieser Datei steht kein privater Schlüssel, den GFiles lesen kann. E
 msgid "This password doesn't open the key file. The file has one of its own, not the server's."
 msgstr "Dieses Passwort öffnet die Schlüsseldatei nicht. Gemeint ist das Passwort der Datei, nicht das des Servers."
 
+#: crates/fg-*
+msgid "Needs its password"
+msgstr "Braucht sein Kennwort"
+
+#: crates/fg-*
+msgid "“{name}”: {reason}"
+msgstr "„{name}“: {reason}"
+
+#: crates/fg-*
+msgid "Owner's password of “{name}”"
+msgstr "Besitzerkennwort von „{name}“"
+
+#: crates/fg-*
+msgid "Owner's password"
+msgstr "Besitzerkennwort"
+
+#: crates/fg-*
+msgid "Password of “{name}”"
+msgstr "Kennwort von „{name}“"
+
+#: crates/fg-*
+msgid "The PDF opens without it, but its author allows changes only with this password."
+msgstr "Die PDF öffnet sich auch ohne, aber ändern lässt sie sich nur mit diesem Kennwort. So will es der Verfasser."
+
+#: crates/fg-*
+msgid "The password is wrong"
+msgstr "Das Kennwort ist falsch"
+
+#: crates/fg-*
+msgid "Unlock"
+msgstr "Entsperren"
+
+#: crates/fg-*
+msgid "Combine {files}"
+msgstr "{files} zusammenfügen"
+
+#: crates/fg-*
+msgid "Combined"
+msgstr "Zusammengefügt"
+
+#: crates/fg-*
+msgid "Combining {files}"
+msgstr "{files} werden zusammengefügt"
+
+#: crates/fg-*
+msgid "Leave out"
+msgstr "Weglassen"
+
+#: crates/fg-*
+msgid "In this order"
+msgstr "In dieser Reihenfolge"
+
+#: crates/fg-*
+msgid "Alt+Up and Alt+Down move a file, Delete leaves it out"
+msgstr "Alt+Oben und Alt+Unten verschieben eine Datei, Entf lässt sie weg"
+
+#: crates/fg-*
+msgid "Combine"
+msgstr "Zusammenfügen"
+
+#: crates/fg-*
+msgid "A file can't have this name"
+msgstr "So kann keine Datei heißen"
+
+#: crates/fg-*
+msgid "Bookmarks and forms are kept. Each file gets a bookmark with its name, and the files stay as they are."
+msgstr "Lesezeichen und Formulare bleiben erhalten. Jede Datei bekommt ein Lesezeichen mit ihrem Namen, und die Dateien selbst bleiben, wie sie sind."
+
+#: crates/fg-*
+msgid "{n} PDF"
+msgstr "{n} PDF"
+
+#: crates/fg-*
+msgid "{n} PDFs"
+msgstr "{n} PDFs"
+
+#: crates/fg-*
+msgid "This PDF is signed digitally. The signature holds for this file alone, so the new one has none."
+msgstr "Diese PDF ist digital signiert. Die Signatur gilt nur für diese Datei, die neue hat also keine."
+
+#: crates/fg-*
+msgid "“{name}” is signed digitally. The signature holds for that file alone, so the new one has none."
+msgstr "„{name}“ ist digital signiert. Die Signatur gilt nur für diese Datei, die neue hat also keine."
+
+#: crates/fg-*
+msgid "{files} are signed digitally. The signatures hold for those files alone, so the new one has none."
+msgstr "{files} sind digital signiert. Die Signaturen gelten nur für diese Dateien, die neue hat also keine."
+
+#: crates/fg-*
+msgid "The new PDF has no password."
+msgstr "Die neue PDF hat kein Kennwort."
+
+#: crates/fg-*
+msgid "PDF"
+msgstr "PDF"
+
+#: crates/fg-*
+msgid "Made “{name}”"
+msgstr "„{name}“ erstellt"
+
+#: crates/fg-*
+msgid "{made}: {after} instead of {before}"
+msgstr "{made}: {after} statt {before}"
+
+#: crates/fg-*
+msgid "Nothing was made of “{name}”"
+msgstr "Aus „{name}“ ist nichts entstanden"
+
+#: crates/fg-*
+msgid "Nothing was made of {files}"
+msgstr "Aus {files} ist nichts entstanden"
+
+#: crates/fg-*
+msgid "Pages of “{name}”"
+msgstr "Seiten von „{name}“"
+
+#: crates/fg-*
+msgid "{name} (arranged)"
+msgstr "{name} (geordnet)"
+
+#: crates/fg-*
+msgid "{name} (excerpt)"
+msgstr "{name} (Auszug)"
+
+#: crates/fg-*
+msgid "Making a new PDF of “{name}”"
+msgstr "Aus „{name}“ entsteht eine neue PDF"
+
+#: crates/fg-*
+msgid "Page {number}"
+msgstr "Seite {number}"
+
+#: crates/fg-*
+msgid "{page}, turned by {degrees}°"
+msgstr "{page}, um {degrees}° gedreht"
+
+#: crates/fg-*
+msgid "{pages}, {count} selected"
+msgstr "{pages}, {count} ausgewählt"
+
+#: crates/fg-*
+msgid "Turn left"
+msgstr "Nach links drehen"
+
+#: crates/fg-*
+msgid "Turn right"
+msgstr "Nach rechts drehen"
+
+#: crates/fg-*
+msgid "Move forward in the order (Alt+Left)"
+msgstr "Weiter nach vorn (Alt+Links)"
+
+#: crates/fg-*
+msgid "Move back in the order (Alt+Right)"
+msgstr "Weiter nach hinten (Alt+Rechts)"
+
+#: crates/fg-*
+msgid "Delete pages"
+msgstr "Seiten löschen"
+
+#: crates/fg-*
+msgid "Alt with an arrow moves the selected pages, Delete takes them out"
+msgstr "Alt mit einer Pfeiltaste verschiebt die ausgewählten Seiten, Entf löscht sie"
+
+#: crates/fg-*
+msgid "Split"
+msgstr "Teilen"
+
+#: crates/fg-*
+msgid "Into parts of equal length"
+msgstr "In gleich lange Teile"
+
+#: crates/fg-*
+msgid "Before each selected page"
+msgstr "Vor jeder ausgewählten Seite"
+
+#: crates/fg-*
+msgid "Pages in each part"
+msgstr "Seiten je Teil"
+
+#: crates/fg-*
+msgid "It becomes {files}."
+msgstr "Es werden {files}."
+
+#: crates/fg-*
+msgid "Select the pages that begin a new part."
+msgstr "Wählen Sie die Seiten aus, mit denen ein neuer Teil beginnt."
+
+#: crates/fg-*
+msgid "That would be one part."
+msgstr "Das wäre nur ein Teil."
+
+#: crates/fg-*
+msgid "Split…"
+msgstr "Teilen…"
+
+#: crates/fg-*
+msgid "Save selected pages"
+msgstr "Auswahl herausnehmen"
+
+#: crates/fg-*
+msgid "Save as a new file"
+msgstr "Als neue Datei speichern"
+
+#: crates/fg-*
+msgid "Set a password for “{name}”"
+msgstr "Kennwort für „{name}“ setzen"
+
+#: crates/fg-*
+msgid "Remove the password of “{name}”"
+msgstr "Kennwort von „{name}“ entfernen"
+
+#: crates/fg-*
+msgid "{name} (locked)"
+msgstr "{name} (gesperrt)"
+
+#: crates/fg-*
+msgid "Setting the password of “{name}”"
+msgstr "Das Kennwort von „{name}“ wird gesetzt"
+
+#: crates/fg-*
+msgid "{name} (unlocked)"
+msgstr "{name} (entsperrt)"
+
+#: crates/fg-*
+msgid "Removing the password of “{name}”"
+msgstr "Das Kennwort von „{name}“ wird entfernt"
+
+#: crates/fg-*
+msgid "The two passwords differ"
+msgstr "Die beiden Kennwörter sind verschieden"
+
+#: crates/fg-*
+msgid "The new PDF is encrypted with AES-256 and opens only with this password. Nobody can recover it, so keep it well. The file without a password stays as it is."
+msgstr "Die neue PDF ist mit AES-256 verschlüsselt und öffnet sich nur mit diesem Kennwort. Niemand kann es wiederherstellen, bewahren Sie es also gut auf. Die Datei ohne Kennwort bleibt, wie sie ist."
+
+#: crates/fg-*
+msgid "Set password"
+msgstr "Kennwort setzen"
+
+#: crates/fg-*
+msgid "This PDF has no password."
+msgstr "Diese PDF hat kein Kennwort."
+
+#: crates/fg-*
+msgid "Remove password"
+msgstr "Kennwort entfernen"
+
+#: crates/fg-*
+msgid "The new PDF opens without a password. The locked one stays as it is."
+msgstr "Die neue PDF öffnet sich ohne Kennwort. Die gesperrte bleibt, wie sie ist."
+
+#: crates/fg-*
+msgid "Make “{name}” smaller"
+msgstr "„{name}“ verkleinern"
+
+#: crates/fg-*
+msgid "Make {files} smaller"
+msgstr "{files} verkleinern"
+
+#: crates/fg-*
+msgid "{name} (smaller)"
+msgstr "{name} (kleiner)"
+
+#: crates/fg-*
+msgid "Making “{name}” smaller"
+msgstr "„{name}“ wird verkleinert"
+
+#: crates/fg-*
+msgid "Making {files} smaller"
+msgstr "{files} werden verkleinert"
+
+#: crates/fg-*
+msgid "Without loss"
+msgstr "Ohne Verlust"
+
+#: crates/fg-*
+msgid "Everything stays exactly as it is"
+msgstr "Alles bleibt genau, wie es ist"
+
+#: crates/fg-*
+msgid "For the screen"
+msgstr "Für den Bildschirm"
+
+#: crates/fg-*
+msgid "Pictures with up to 150 dots per inch"
+msgstr "Bilder mit höchstens 150 Punkten je Zoll"
+
+#: crates/fg-*
+msgid "As small as possible"
+msgstr "So klein wie möglich"
+
+#: crates/fg-*
+msgid "Pictures with up to 96 dots per inch"
+msgstr "Bilder mit höchstens 96 Punkten je Zoll"
+
+#: crates/fg-*
+msgid "How small"
+msgstr "Wie klein"
+
+#: crates/fg-*
+msgid "Make smaller"
+msgstr "Verkleinern"
+
+#: crates/fg-*
+msgid "The new file goes beside the old one, which stays as it is. If it wouldn't be smaller, there is none."
+msgstr "Die neue Datei kommt neben die alte, und die bleibt, wie sie ist. Wäre die neue nicht kleiner, entsteht keine."
+
+#: crates/fg-*
+msgid "GFiles couldn't work with this PDF"
+msgstr "GFiles kam mit dieser PDF nicht zurecht"
+
+#: crates/fg-*
+msgid "This isn't a PDF"
+msgstr "Das ist keine PDF"
+
+#: crates/fg-*
+msgid "The PDF is damaged and can't be read"
+msgstr "Die PDF ist beschädigt und lässt sich nicht lesen"
+
+#: crates/fg-*
+msgid "The PDF needs a password"
+msgstr "Die PDF braucht ein Kennwort"
+
+#: crates/fg-*
+msgid "The PDF allows changes only with its owner's password"
+msgstr "Die PDF lässt sich nur mit ihrem Besitzerkennwort ändern"
+
+#: crates/fg-*
+msgid "The PDF is locked in a way that GFiles doesn't know"
+msgstr "Die PDF ist auf eine Art gesperrt, die GFiles nicht kennt"
+
+#: crates/fg-*
+msgid "The PDF is too big"
+msgstr "Die PDF ist zu groß"
+
+#: crates/fg-*
+msgid "A PDF can't have this password"
+msgstr "Dieses Kennwort geht bei einer PDF nicht"
+
+#: crates/fg-*
+msgid "The PDF doesn't have these pages"
+msgstr "Diese Seiten hat die PDF nicht"
+
+#: crates/fg-*
+msgid "The PDF can't be made smaller this way"
+msgstr "So lässt sich die PDF nicht verkleinern"
+
+#: crates/fg-*
+msgid "Combine PDFs…"
+msgstr "PDFs zusammenfügen…"
+
+#: crates/fg-*
+msgid "Pages of the PDF…"
+msgstr "Seiten der PDF…"
+
+#: crates/fg-*
+msgid "Make PDFs smaller…"
+msgstr "PDFs verkleinern…"
+
+#: crates/fg-*
+msgid "Set a password for the PDF…"
+msgstr "Kennwort für die PDF setzen…"
+
+#: crates/fg-*
+msgid "Remove the password of the PDF…"
+msgstr "Kennwort der PDF entfernen…"
+
+#: crates/fg-*
+msgid "Combine…"
+msgstr "Zusammenfügen…"
+
+#: crates/fg-*
+msgid "Pages…"
+msgstr "Seiten…"
+
+#: crates/fg-*
+msgid "Make smaller…"
+msgstr "Verkleinern…"
+
+#: crates/fg-*
+msgid "Set password…"
+msgstr "Kennwort setzen…"
+
+#: crates/fg-*
+msgid "Remove password…"
+msgstr "Kennwort entfernen…"
+
+#: crates/fg-*
+msgid "Combine PDFs, change their pages, make them smaller or give them a password, from their menu"
+msgstr "Im Menü von PDFs: zusammenfügen, Seiten ändern, verkleinern, Kennwort setzen"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

@@ -1,7 +1,7 @@
 //! Passwords and signatures.
 
 use super::{bytes, page, paper, read, says};
-use crate::document::{Lock, is_signed, open, unsign, write};
+use crate::document::{Lock, is_signed, open, open_to_see, unsign, write};
 use crate::trouble::What;
 use lopdf::encryption::crypt_filters::{Aes128CryptFilter, CryptFilter};
 use lopdf::{Document, EncryptionState, EncryptionVersion, Object, Permissions, StringFormat, dictionary};
@@ -91,6 +91,11 @@ fn what_the_author_doesnt_allow_needs_their_password() {
     let free = old("", &owner, printing);
     assert_eq!(why(&free, None), Some(What::Restricted));
     assert_eq!(why(&free, Some(&user)), Some(What::Restricted));
+    assert_eq!(
+        says(&open_to_see(&free, None).unwrap()),
+        ["hello"],
+        "anyone may look at it"
+    );
     let closed = old(&user, &owner, printing);
     assert_eq!(why(&closed, Some(&user)), Some(What::Restricted));
     assert!(open(&closed, Some(&owner)).is_ok());

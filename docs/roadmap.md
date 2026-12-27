@@ -1,6 +1,6 @@
 # Roadmap
 
-As of 26 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0, except for its PDF tools.
+As of 27 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools come with the next release.
 [Stage 6](#stage-6-faster-copying-and-more) is next.
 
 ## What works
@@ -23,6 +23,8 @@ As of 26 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0, e
   ([how](profiles.md), [check](stage-5e-check.md)).
 - Extensions, which add commands and previews and may only do what they said before they were installed
   ([how](extensions.md), [check](stage-5f-check.md)).
+- Tools for PDFs, once a setting turns them on: combine, split, turn and move pages, make smaller, set or remove a password
+  ([check](stage-5g-check.md)).
 - Every column of Files and every property Windows knows, in any order. A list can be sorted and grouped by each of
   them, by day, month or year for dates, with folders first, files first or both mixed
   ([check](stage-3b-check.md)).
@@ -66,16 +68,6 @@ This is every gap we know of, checked against the code on 24 December 2026, unde
 - What is left of it is [below](#before-the-first-release).
 - A second copy that `scripts/install.ps1 -Target` put into another folder clears the first one's notification identity
   when it is uninstalled. The first one writes it again at its next notification.
-
-### Stage 5: beyond Files and Glint
-
-Neither of the two has these. They come after the first release, each as a part of its own. 5a to 5f are done and
-[above](#what-works).
-
-- 5g, optional: tools for PDFs, such as combining, splitting, making smaller and protecting. They would build on
-  [lopdf](https://github.com/J-F-Liu/lopdf) (Rust, MIT), which GFiles already has for searching in PDFs, and stay off
-  until a setting turns them on. Whether they come depends on how many want them:
-  [vote with a 👍](https://github.com/Musiker15/GFiles/issues/31).
 
 ### Stage 6: faster copying, and more
 
@@ -187,7 +179,7 @@ and several preview windows at once.
 | 3j | Small gaps from the check notes: exported settings with the look, a way back from an import at any time, decimals in every language, searches for text in libraries, an extension that is asked about, and more ([check](stage-3j-check.md)) | done |
 | 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
 | 5a to 5f | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles and extensions | done |
-| 5g | Tools for PDFs, as an option ([more](#stage-5-beyond-files-and-glint)) | planned, [if enough people want them](https://github.com/Musiker15/GFiles/issues/31) |
+| 5g | Tools for PDFs, as an option ([check](stage-5g-check.md)) | done |
 | 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | planned, next |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.

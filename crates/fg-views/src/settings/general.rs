@@ -339,6 +339,17 @@ fn context_menu(cx: &App) -> Row {
     .sign(IconName::ListChecks)
 }
 
+/// Whether the menu of PDFs has the tools for them.
+fn pdf_tools(cx: &App) -> Row {
+    rows::switch("pdf-tools", t!("PDF tools"), choices(cx).pdf_tools, |on, cx| {
+        choices::change(cx, |choices| choices.pdf_tools = on);
+    })
+    .hint(t!(
+        "Combine PDFs, change their pages, make them smaller or give them a password, from their menu"
+    ))
+    .sign(IconName::FileText)
+}
+
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
     let widgets = parts("widget", home::parts(), |choices| &mut choices.hidden_parts, cx);
@@ -360,6 +371,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
             .hint(t!("The sections it has"))
             .sign(IconName::PanelLeft),
         context_menu(cx),
+        pdf_tools(cx),
         rows::habit(
             "follow-new-tab",
             t!("Always switch to a newly opened tab"),

@@ -2464,6 +2464,7 @@ version = "0.2.2"
 dependencies = [
  "embed-resource",
  "fg-extensions",
+ "fg-pdf",
  "fg-properties",
  "fg-shell",
  "glint-core",
@@ -2617,6 +2618,7 @@ dependencies = [
  "fg-git",
  "fg-import",
  "fg-locked",
+ "fg-pdf",
  "fg-properties",
  "fg-remote",
  "fg-theme",
@@ -2629,6 +2631,7 @@ dependencies = [
  "glint-views",
  "glint-win",
  "gpui-kit",
+ "image",
  "serde",
  "serde_json",
  "windows-registry 0.101.0",

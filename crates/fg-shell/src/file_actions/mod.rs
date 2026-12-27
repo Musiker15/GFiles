@@ -6,6 +6,7 @@ pub(crate) mod extract;
 mod new_item;
 mod new_shortcut;
 mod new_stream;
+pub(crate) mod pdf;
 pub(crate) mod rows;
 pub(crate) mod rules;
 mod system;
@@ -92,6 +93,11 @@ file_actions! {
     ExtractSmart, ExtractSmart, "Extract here (smart)", ArchiveRestore;
     ExtractToFolder, ExtractToFolder, "Extract to a folder of its own", ArchiveRestore;
     Convert, ConvertFiles, "Convert…", Repeat;
+    PdfCombine, CombinePdfs, "Combine PDFs…", Combine;
+    PdfPages, EditPdfPages, "Pages of the PDF…", LayoutGrid;
+    PdfSmaller, ShrinkPdfs, "Make PDFs smaller…", Shrink;
+    PdfLock, LockPdf, "Set a password for the PDF…", Lock;
+    PdfUnlock, UnlockPdf, "Remove the password of the PDF…", LockOpen;
     PinToStart, PinToStart, "Pin to Start", Pin;
     InstallCertificate, InstallCertificate, "Install certificate", ShieldCheck;
     InstallFont, InstallFont, "Install font", Type;
@@ -127,6 +133,7 @@ pub(crate) fn shown(cx: &App) -> Shown {
             nothing: tab.is_this_pc(),
             git: git::place(folder, cx),
             editor: fg_views::settings::editor(cx).is_some(),
+            pdf: fg_views::choices::choices(cx).pdf_tools,
         }
     })
 }
@@ -190,6 +197,11 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         FileAction::Protect => return locked::ask_to_protect(first, window, cx),
         FileAction::Stream => return new_stream::open(paths, window, cx),
         FileAction::Convert => return convert::open(paths, window, cx),
+        FileAction::PdfCombine => return pdf::combine(paths, window, cx),
+        FileAction::PdfPages => return pdf::pages(paths, window, cx),
+        FileAction::PdfSmaller => return pdf::smaller(paths, window, cx),
+        FileAction::PdfLock => return pdf::lock(paths, window, cx),
+        FileAction::PdfUnlock => return pdf::unlock(paths, window, cx),
         FileAction::ExtractFiles => return extract::open(paths, window, cx),
         FileAction::ExtractHere => return extract::extract(paths, Where::Here, window, cx),
         FileAction::ExtractSmart => return extract::extract(paths, Where::Smart, window, cx),

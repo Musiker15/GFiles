@@ -54,6 +54,10 @@ const WORDS: &[(&str, &str)] = &[
         "context-menu",
         "customize the context menu right-click right click entries hide items",
     ),
+    (
+        "pdf-tools",
+        "pdf tools combine merge join split pages rotate smaller compress shrink password lock encrypt",
+    ),
     ("menu-copy-path", "copy path context menu right-click"),
     ("menu-pin", "pin to sidebar context menu right-click unpin"),
     ("menu-marks", "marks context menu right-click labels tags comments"),

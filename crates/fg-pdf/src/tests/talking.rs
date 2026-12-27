@@ -3,7 +3,7 @@
 use super::{bytes, paper, read, says};
 use crate::run::{Error, Source, talk};
 use crate::trouble::What;
-use crate::wire::{MOST_FILE, Say, Work, take_file};
+use crate::wire::{Asked, MOST_FILE, Say, Work, take_file};
 use crate::worker::serve;
 use crate::{Facts, Level, Page};
 use std::path::PathBuf;
@@ -26,7 +26,7 @@ fn folder(name: &str, files: &[(&str, Vec<u8>)]) -> Vec<Source> {
 /// # Errors
 ///
 /// As `talk`'s.
-fn between(sources: &[Source], work: Option<&Work>) -> Result<(Vec<Vec<u8>>, Option<Facts>), Error> {
+fn between(sources: &[Source], work: Asked) -> Result<(Vec<Vec<u8>>, Option<Facts>), Error> {
     let (from_us, to_it) = std::io::pipe().unwrap();
     let (from_it, to_us) = std::io::pipe().unwrap();
     std::thread::scope(|scope| {
@@ -48,7 +48,7 @@ fn between(sources: &[Source], work: Option<&Work>) -> Result<(Vec<Vec<u8>>, Opt
 fn a_file_is_split_into_its_parts() {
     let sources = folder("split", &[("a.pdf", bytes(paper(&["one", "two", "three"])))]);
     let part = |pages: &[usize]| pages.iter().map(|&at| Page { at, turns: 0 }).collect::<Vec<_>>();
-    let (made, _) = between(&sources, Some(&Work::Pages(vec![part(&[0, 1]), part(&[2])]))).unwrap();
+    let (made, _) = between(&sources, Asked::Files(Work::Pages(vec![part(&[0, 1]), part(&[2])]))).unwrap();
     let made: Vec<_> = made.iter().map(|bytes| says(&read(bytes))).collect();
     assert_eq!(made, [vec!["one", "two"], vec!["three"]]);
 }
@@ -61,7 +61,7 @@ fn it_is_said_what_a_file_is() {
         is_locked: false,
         is_signed: false,
     };
-    assert_eq!(between(&sources, None).unwrap().1, Some(facts));
+    assert_eq!(between(&sources, Asked::Facts).unwrap().1, Some(facts));
 }
 
 #[test]
@@ -70,11 +70,11 @@ fn it_is_said_which_file_is_the_trouble() {
         "trouble",
         &[("good.pdf", bytes(paper(&["one"]))), ("bad.pdf", b"nothing".to_vec())],
     );
-    let error = between(&sources, Some(&Work::Combine)).unwrap_err();
+    let error = between(&sources, Asked::Files(Work::Combine)).unwrap_err();
     assert_eq!(error.what(), Some(What::NotPdf));
     assert_eq!(error.to_string(), "bad.pdf: This isn't a PDF");
     assert_eq!(
-        between(&sources[1..], None).unwrap_err().to_string(),
+        between(&sources[1..], Asked::Facts).unwrap_err().to_string(),
         "This isn't a PDF"
     );
 }
@@ -84,7 +84,7 @@ fn one_that_is_as_small_as_it_gets_isnt_made_again() {
     let mut doc = paper(&["one"]);
     crate::smaller::shrink(&mut doc, Level::Lossless, &|_| {});
     let sources = folder("small", &[("a.pdf", bytes(doc))]);
-    let error = between(&sources, Some(&Work::Smaller(Level::Lossless))).unwrap_err();
+    let error = between(&sources, Asked::Files(Work::Smaller(Level::Lossless))).unwrap_err();
     assert_eq!(error.what(), Some(What::NotSmaller));
 }
 

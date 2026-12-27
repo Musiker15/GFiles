@@ -43,7 +43,7 @@ use std::sync::Arc;
 use std::time::Duration;
 use texts::Texts;
 pub use texts::{CoreText, PdfText};
-pub use worker::{Document, OpenError, PageSize, PdfEngine, Want, WindowsPdf};
+pub use worker::{Document, OpenError, PageSize, PdfEngine, Want, WindowsPdf, read_otherwise};
 use worker::{Reply, Session};
 
 /// A PDF bigger than this isn't previewed.

@@ -28,11 +28,21 @@ pub enum Work {
     Unlock,
 }
 
+/// What is asked of it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub(crate) enum Asked {
+    /// What the file is.
+    Facts,
+    /// The file as one that any program can show, for none but this one to see.
+    Plain,
+    /// New files.
+    Files(Work),
+}
+
 /// What the process is asked. The files follow.
 #[derive(Serialize, Deserialize)]
 pub(crate) struct Ask {
-    /// None to say what the file is.
-    pub(crate) work: Option<Work>,
+    pub(crate) work: Asked,
     pub(crate) files: Vec<File>,
 }
 

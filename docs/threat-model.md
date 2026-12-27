@@ -39,7 +39,7 @@ can do all that you can, also without GFiles.
 | Principle | In GFiles |
 | :--- | :--- |
 | Safe defaults | Instant search, opening folders in place of File Explorer, and extensions are off until you turn them on. FTP uses TLS unless you switch it off |
-| Few rights | GFiles runs as you. The readers of RAR files and the extensions run with less than that |
+| Few rights | GFiles runs as you. The readers of RAR files, the PDF tools and the extensions run with less than that |
 | Every access is checked | Each question of an extension is checked when it is asked, with the path as Windows resolves it. Paths from an archive are checked again before anything is written |
 | More than one condition | An update needs the right address and a valid signature that names its version |
 | Little in common | Each connection has settings of its own, and each profile has its own data |
@@ -67,7 +67,8 @@ can do all that you can, also without GFiles.
   can't change your files.
 - An open locked folder can be read by every program in your account. What a locked one still shows is in
   [locked-folders.md](locked-folders.md#what-it-protects-from).
-- Pictures, PDFs and most archives are read in GFiles' own process.
+- Pictures and most archives are read in GFiles' own process, and so are PDFs that are only shown. The
+  [PDF tools](stage-5g-check.md#1-what-a-file-cant-do) read them in one of their own.
 - The fuzz targets cover only the index's parsers, and nobody from outside has reviewed GFiles for security.
 
 This page belongs to the code. Whoever adds something that reads foreign data, talks to a server or asks for more rights

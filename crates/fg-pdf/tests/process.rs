@@ -2,7 +2,7 @@
 
 #![expect(clippy::missing_panics_doc, reason = "tests panic when they fail")]
 
-use fg_pdf::{Error, Level, Page, Source, Task, What, Work, look_with, make_with};
+use fg_pdf::{Error, Level, Page, Source, Task, What, Work, look_with, make_with, plain_with};
 use lopdf::{Document, Object, Stream, dictionary};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -134,6 +134,9 @@ fn a_password_is_set_and_taken_off_again() {
     );
     assert!(!folder.join("open.pdf").exists(), "nothing without the password");
     source.password = Some(password);
+    // As the preview gets it, since Windows can't open it itself.
+    std::fs::write(folder.join("seen.pdf"), plain_with(&worker(), &source).expect("it")).expect("a file");
+    assert_eq!(widths(&folder.join("seen.pdf")).expect("a PDF"), [300., 301.]);
     assert!(look(&source).expect("facts").is_locked);
     assert_eq!(done(&[source], Work::Unlock, &["open.pdf"]), []);
     assert_eq!(widths(&folder.join("open.pdf")).expect("a PDF"), [300., 301.]);

@@ -8,6 +8,7 @@ use glint_views::components::menus::on_disk;
 
 /// What the active tab shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[expect(clippy::struct_excessive_bools, reason = "each is a fact of its own")]
 pub(crate) struct Shown {
     /// A folder on a disk that things can be made in: no archive, no Recycle Bin, no results, and Windows lets us in.
     pub folder: bool,
@@ -17,6 +18,8 @@ pub(crate) struct Shown {
     pub git: Place,
     /// There is a code editor.
     pub editor: bool,
+    /// Someone wants the tools for PDFs.
+    pub pdf: bool,
 }
 
 /// `Files.Shared/Helpers/FileExtensionHelpers.cs`
@@ -52,6 +55,9 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
             let paths = chosen.iter().map(|entry| entry.path.as_path());
             some && chosen.iter().all(|entry| !entry.dir) && fg_convert::shared_family(paths).is_some()
         }
+        A::PdfCombine => shown.pdf && !one && files(&["pdf"]),
+        A::PdfSmaller => shown.pdf && files(&["pdf"]),
+        A::PdfPages | A::PdfLock | A::PdfUnlock => shown.pdf && one && files(&["pdf"]),
         A::PinToStart if chosen.is_empty() => shown.folder,
         A::PinToStart => {
             some && chosen
@@ -87,6 +93,7 @@ mod tests {
         nothing: false,
         git: Place::None,
         editor: false,
+        pdf: false,
     };
 
     const EXTRACTS: [FileAction; 4] = [
@@ -152,6 +159,24 @@ mod tests {
         let mut wanted = [&always[..], &folder_shown, &[A::PinToStart]].concat();
         wanted.sort();
         assert_eq!(fitting(FOLDER, &[]), wanted, "with nothing selected");
+    }
+
+    #[test]
+    fn pdfs_have_tools_once_someone_wants_them() {
+        use FileAction as A;
+        let tools = [A::PdfCombine, A::PdfPages, A::PdfSmaller, A::PdfLock, A::PdfUnlock];
+        let there = |shown, names: &[&str]| {
+            let chosen: Vec<FileEntry> = names.iter().map(|name| named(name)).collect();
+            let mut fitting = fitting(shown, &chosen);
+            fitting.retain(|action| tools.contains(action));
+            fitting
+        };
+        let on = Shown { pdf: true, ..FOLDER };
+        assert_eq!(there(on, &["a.pdf"]), tools[1..]);
+        assert_eq!(there(on, &["a.pdf", "b.PDF"]), [A::PdfCombine, A::PdfSmaller]);
+        assert_eq!(there(on, &["a.pdf", "b.txt"]), []);
+        assert_eq!(there(on, &[]), []);
+        assert_eq!(there(FOLDER, &["a.pdf", "b.pdf"]), []);
     }
 
     #[test]

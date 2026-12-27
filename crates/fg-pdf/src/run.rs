@@ -1,7 +1,7 @@
 //! Has a process of its own do the work, and puts what it made in its place.
 
 use crate::trouble::{Trouble, What};
-use crate::wire::{Ask, Facts, File, MOST_FILE, Say, Work, send, take, take_length};
+use crate::wire::{Ask, Asked, Facts, File, MOST_FILE, Say, Work, send, take, take_file, take_length};
 use crate::worker;
 use glint_core::actions::{self, Batch, Job, Output, Progress, Report};
 use glint_model::english;
@@ -13,13 +13,15 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 use zeroize::Zeroizing;
 
 /// `CREATE_NO_WINDOW`.
 const NO_WINDOW: u32 = 0x0800_0000;
 /// The most memory the process gets.
 const MEMORY: usize = 4 << 30;
+/// How long it may take to make a file one that can be shown. It is asked for each that someone selects.
+const SHOWN: Duration = Duration::from_secs(30);
 /// How often it is looked whether it is to stop.
 const LOOKS: Duration = Duration::from_millis(50);
 
@@ -134,13 +136,53 @@ pub fn look(source: &Source, stop: &AtomicBool) -> Result<Facts, Error> {
 /// As [`look`]'s.
 pub fn look_with(exe: &Path, source: &Source, stop: &AtomicBool) -> Result<Facts, Error> {
     let mut facts = None;
-    ask(exe, std::slice::from_ref(source), None, stop, &mut |say, _| {
-        if let Say::Facts(these) = say {
-            facts = Some(*these);
-        }
-        Ok(())
-    })?;
+    ask(
+        exe,
+        std::slice::from_ref(source),
+        Asked::Facts,
+        None,
+        stop,
+        &mut |say, _| {
+            if let Say::Facts(these) = say {
+                facts = Some(*these);
+            }
+            Ok(())
+        },
+    )?;
     facts.ok_or(Error::Ended)
+}
+
+/// `source` as a PDF without a password that any program can show, for the window alone: it isn't written anywhere.
+///
+/// # Errors
+///
+/// When it can't be read, needs a password that is missing or wrong, or takes too long.
+pub fn plain(source: &Source) -> Result<Vec<u8>, Error> {
+    plain_with(&std::env::current_exe()?, source)
+}
+
+/// [`plain`] in a process of the program `exe`.
+///
+/// # Errors
+///
+/// As [`plain`]'s.
+pub fn plain_with(exe: &Path, source: &Source) -> Result<Vec<u8>, Error> {
+    let mut made = Vec::new();
+    let sources = std::slice::from_ref(source);
+    ask(
+        exe,
+        sources,
+        Asked::Plain,
+        Some(SHOWN),
+        &AtomicBool::new(false),
+        &mut |say, mut from| {
+            if matches!(say, Say::Made) {
+                made = take_file(&mut from, u64::MAX)?;
+            }
+            Ok(())
+        },
+    )?;
+    Ok(made)
 }
 
 /// Does `tasks`, one after the other. What is made goes beside what it is made of, and nothing is written over.
@@ -194,7 +236,8 @@ pub fn make_with(
 /// When one of its files can't be used, or what is made can't be written.
 fn one(exe: &Path, task: &Task, stop: &AtomicBool, part: &dyn Fn(f32), folder: &Path) -> Result<Vec<PathBuf>, Error> {
     let mut made = Vec::new();
-    ask(exe, &task.sources, Some(&task.work), stop, &mut |say, mut from| {
+    let work = Asked::Files(task.work.clone());
+    ask(exe, &task.sources, work, None, stop, &mut |say, mut from| {
         match say {
             Say::Progress(far) => part(*far),
             Say::Made => {
@@ -217,12 +260,20 @@ fn one(exe: &Path, task: &Task, stop: &AtomicBool, part: &dyn Fn(f32), folder: &
 /// What hears each answer, and takes what follows it.
 type Hear<'a> = &'a mut dyn FnMut(&Say, &mut dyn Read) -> io::Result<()>;
 
-/// Has a process of `exe` do `work` with `sources`.
+/// Has a process of `exe` do `work` with `sources`, for no longer than `most`.
 ///
 /// # Errors
 ///
 /// When it can't be started, a file can't be read or used, or it ends early.
-fn ask(exe: &Path, sources: &[Source], work: Option<&Work>, stop: &AtomicBool, hear: Hear<'_>) -> Result<(), Error> {
+fn ask(
+    exe: &Path,
+    sources: &[Source],
+    work: Asked,
+    most: Option<Duration>,
+    stop: &AtomicBool,
+    hear: Hear<'_>,
+) -> Result<(), Error> {
+    let until = most.map(|most| Instant::now() + most);
     let mut command = Command::new(exe);
     let mut child = command
         .creation_flags(NO_WINDOW)
@@ -245,7 +296,7 @@ fn ask(exe: &Path, sources: &[Source], work: Option<&Work>, stop: &AtomicBool, h
     let ended = std::thread::scope(|scope| {
         scope.spawn(|| {
             while !done.load(Ordering::SeqCst) {
-                if stop.load(Ordering::SeqCst) {
+                if stop.load(Ordering::SeqCst) || until.is_some_and(|until| Instant::now() > until) {
                     return end(&mut child.lock().unwrap_or_else(PoisonError::into_inner));
                 }
                 std::thread::sleep(LOOKS);
@@ -274,7 +325,7 @@ fn end(child: &mut Child) {
 /// When a file can't be read or used, or the process is gone.
 pub(crate) fn talk(
     sources: &[Source],
-    work: Option<&Work>,
+    work: Asked,
     to: impl Write,
     from: impl Read,
     hear: Hear<'_>,
@@ -297,7 +348,7 @@ pub(crate) fn talk(
         password: source.password.clone(),
     });
     let ask = Ask {
-        work: work.cloned(),
+        work,
         files: files.collect(),
     };
     send(&mut to, &ask).map_err(gone)?;

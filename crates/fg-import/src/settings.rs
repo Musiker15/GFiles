@@ -101,6 +101,8 @@ pub struct Choices {
     pub two_panes: bool,
     /// Whether the second pane comes under the first instead of beside it.
     pub panes_over: bool,
+    /// Whether the menu of PDFs has the tools for them.
+    pub pdf_tools: bool,
 }
 
 /// How lists behave in Files, but with dates and sizes written as before anyone has chosen, and with the names of the
@@ -153,6 +155,7 @@ impl Default for Choices {
             status_center: true,
             two_panes: false,
             panes_over: false,
+            pdf_tools: false,
         }
     }
 }

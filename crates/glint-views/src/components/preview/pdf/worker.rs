@@ -15,10 +15,11 @@ use glint_win::pdf::PageRenderer;
 use gpui_kit::RenderImage;
 use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError};
 use std::time::Instant;
 use windows::Data::Pdf::{PdfDocument, PdfPage};
 use windows::Storage::StorageFile;
+use windows::Storage::Streams::{DataWriter, InMemoryRandomAccessStream};
 use windows::core::HSTRING;
 
 /// A page's size in device-independent pixels (96 to the inch: Windows.Data.Pdf's unit, a point is 4/3 of one).
@@ -110,6 +111,32 @@ pub trait PdfEngine: Send + Sync + 'static {
 /// Windows.Data.Pdf: the renderer Edge uses, built into Windows.
 pub struct WindowsPdf;
 
+/// Reads a PDF that Windows can't, and gives it back as one it can.
+type Reads = fn(&Path, Option<&str>) -> Result<Vec<u8>, OpenError>;
+
+/// Process-wide, as the threads that open PDFs have no app.
+static OTHERWISE: OnceLock<Reads> = OnceLock::new();
+
+/// Has `read` try what Windows can't open: its reader knows no AES-256. Glint has none.
+pub fn read_otherwise(read: fn(&Path, Option<&str>) -> Result<Vec<u8>, OpenError>) {
+    let _ = OTHERWISE.set(read);
+}
+
+/// `bytes` as a PDF of Windows'.
+///
+/// # Errors
+///
+/// When Windows can't open it.
+fn open_bytes(bytes: &[u8]) -> windows::core::Result<PdfDocument> {
+    let stream = InMemoryRandomAccessStream::new()?;
+    let writer = DataWriter::CreateDataWriter(&stream)?;
+    writer.WriteBytes(bytes)?;
+    writer.StoreAsync()?.join()?;
+    writer.DetachStream()?;
+    stream.Seek(0)?;
+    PdfDocument::LoadFromStreamAsync(&stream)?.join()
+}
+
 /// `ERROR_WRONG_PASSWORD` as an HRESULT: what Windows answers when a PDF needs a password, or the one tried is wrong.
 const WRONG_PASSWORD: i32 = 0x8007_052Bu32.cast_signed();
 
@@ -128,16 +155,22 @@ impl PdfEngine for WindowsPdf {
                 None => PdfDocument::LoadFromFileAsync(&file)?.join(),
             }
         })();
-        match opened {
-            Ok(document) => Ok(Box::new(WindowsDocument {
-                document,
-                renderer: None,
-            })),
-            Err(e) if e.code().0 == WRONG_PASSWORD => Err(OpenError::Password {
-                wrong: password.is_some(),
-            }),
-            Err(_) => Err(OpenError::Damaged),
-        }
+        let document = match opened {
+            Ok(document) => document,
+            Err(e) if e.code().0 == WRONG_PASSWORD => {
+                return Err(OpenError::Password {
+                    wrong: password.is_some(),
+                });
+            }
+            Err(_) => {
+                let read = OTHERWISE.get().ok_or(OpenError::Damaged)?;
+                open_bytes(&read(path, password)?).map_err(|_| OpenError::Damaged)?
+            }
+        };
+        Ok(Box::new(WindowsDocument {
+            document,
+            renderer: None,
+        }))
     }
 }
 

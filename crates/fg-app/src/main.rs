@@ -6,6 +6,7 @@
 //! `GFiles --after=<process>` is how it starts itself again: it waits for that process to end and brings the tabs back.
 //! `GFiles --profile=<id>`, before anything else, opens the window of that profile, and `--profile=` that of the first one.
 //! `GFiles --extension-worker` runs a function of an extension, with nothing but what the GFiles that started it hands it.
+//! `GFiles --pdf-worker` reads PDFs and makes new ones, with nothing but what the GFiles that started it hands it.
 //! `GFiles --set-owner <sid> <item> <path>` is how it runs itself as an administrator: it gives the item to that account,
 //! shows nothing, and ends with 0 or the code of Windows' error (`fg_properties::owner_worker`).
 #![forbid(unsafe_code)]
@@ -21,6 +22,10 @@ static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 fn main() {
     // The process an extension runs in. It gives up its rights before anything else, and needs no folder of the app's.
     if let Some(code) = fg_extensions::worker() {
+        std::process::exit(code);
+    }
+    // So does the one that works with PDFs.
+    if let Some(code) = fg_pdf::worker() {
         std::process::exit(code);
     }
     // First of all: nothing may read a folder's name before it is this app's own.

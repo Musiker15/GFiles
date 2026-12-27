@@ -30,9 +30,12 @@ fg-actions = { path = "../fg-actions" }
 fg-convert = { path = "../fg-convert" }
 fg-extensions = { path = "../fg-extensions" }
 fg-locked = { path = "../fg-locked" }
+fg-pdf = { path = "../fg-pdf" }
 fg-remote = { path = "../fg-remote" }
 zeroize = "1.9"
 async-channel = "2"
+# A page of a PDF as it is drawn. GPUI has it already.
+image = { version = "0.25", default-features = false }
 serde = { workspace = true }
 serde_json = { workspace = true }
 

@@ -147,6 +147,8 @@ merged, everything on this list has to be carried forward.
 
 | 137 | glint, glint-core, glint-index | `Cargo.toml`, `binaries/pinned.json`, `tools.rs` (`TOOLS`) | mimalloc 3.7, calamine 0.41, base64 0.23, ripgrep 16, FFmpeg 9.1 and jaq 3.2 | The newest versions. mimalloc's crate comes from Microsoft's own repository now | not yet |
 | 138 | glint-explorer | `explorer/undo.rs` (`run_step`) | What follows a failed step is a `match` instead of three closures | LLVM made one of two programs of the closures, by chance, so no two builds were the same ([why that matters](reproducible-builds.md)) | no |
+| 139 | glint-views | `preview/pdf.rs`, `preview/pdf/worker.rs` (`read_otherwise`), `Cargo.toml` | An app can have a PDF that Windows can't open read in another way | Windows' reader knows no AES-256, which the PDF tools lock with | no |
+
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.
 

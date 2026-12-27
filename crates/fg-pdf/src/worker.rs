@@ -3,7 +3,7 @@
 
 use crate::document::{self, Lock, Opened};
 use crate::trouble::{Trouble, What};
-use crate::wire::{Ask, Facts, MOST_FILE, Say, Work, send, take, take_file};
+use crate::wire::{Ask, Asked, Facts, MOST_FILE, Say, Work, send, take, take_file};
 use crate::{combine, pages, smaller};
 use glint_win::security::lower_integrity;
 use std::ffi::OsStr;
@@ -81,9 +81,14 @@ fn perform(ask: &Ask, files: Vec<Vec<u8>>, to: &Mutex<impl Write + Send>) -> Res
     let of = |file: usize| move |what: What| End::Trouble(Trouble { what, file });
     let open = |file: usize, bytes: &[u8]| {
         let password = ask.files.get(file).and_then(|file| file.password.as_ref());
-        document::open(bytes, password.map(|password| password.as_str())).map_err(of(file))
+        let password = password.map(|password| password.as_str());
+        let opened = match ask.work {
+            Asked::Plain => document::open_to_see(bytes, password).map(|doc| Opened { doc, lock: None }),
+            _ => document::open(bytes, password),
+        };
+        opened.map_err(of(file))
     };
-    if ask.work == Some(Work::Combine) {
+    if ask.work == Asked::Files(Work::Combine) {
         let count = files.len();
         let mut docs = Vec::with_capacity(count);
         for (at, (bytes, file)) in files.into_iter().zip(&ask.files).enumerate() {
@@ -97,14 +102,15 @@ fn perform(ask: &Ask, files: Vec<Vec<u8>>, to: &Mutex<impl Write + Send>) -> Res
         let Opened { mut doc, lock } = open(at, &bytes)?;
         let lock = lock.as_ref();
         match &ask.work {
-            None => {
+            Asked::Facts => {
                 return Ok(say(&Say::Facts(Facts {
                     pages: doc.page_iter().count(),
                     is_locked: lock.is_some(),
                     is_signed: document::is_signed(&doc),
                 }))?);
             }
-            Some(Work::Pages(parts)) => {
+            Asked::Plain => made(document::write(doc, None).map_err(of(at))?)?,
+            Asked::Files(Work::Pages(parts)) => {
                 for (done, part) in parts.iter().enumerate() {
                     let mut doc = doc.clone();
                     pages::keep(&mut doc, part).map_err(of(at))?;
@@ -113,7 +119,7 @@ fn perform(ask: &Ask, files: Vec<Vec<u8>>, to: &Mutex<impl Write + Send>) -> Res
                     far((done + 1) as f32 / parts.len() as f32);
                 }
             }
-            Some(Work::Smaller(level)) => {
+            Asked::Files(Work::Smaller(level)) => {
                 document::unsign(&mut doc);
                 smaller::shrink(&mut doc, *level, &far);
                 let smaller = document::write(doc, lock).map_err(of(at))?;
@@ -123,15 +129,15 @@ fn perform(ask: &Ask, files: Vec<Vec<u8>>, to: &Mutex<impl Write + Send>) -> Res
                 }
                 made(smaller)?;
             }
-            Some(Work::Lock(password)) => {
+            Asked::Files(Work::Lock(password)) => {
                 document::unsign(&mut doc);
                 made(document::write(doc, Some(&Lock::whole(password))).map_err(of(at))?)?;
             }
-            Some(Work::Unlock) => {
+            Asked::Files(Work::Unlock) => {
                 document::unsign(&mut doc);
                 made(document::write(doc, None).map_err(of(at))?)?;
             }
-            Some(Work::Combine) => {}
+            Asked::Files(Work::Combine) => {}
         }
     }
     Ok(())

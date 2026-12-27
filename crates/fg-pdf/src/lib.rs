@@ -24,7 +24,7 @@ mod worker;
 mod tests;
 
 pub use pages::Page;
-pub use run::{Error, Source, Task, look, look_with, make, make_with};
+pub use run::{Error, Source, Task, look, look_with, make, make_with, plain, plain_with};
 pub use smaller::Level;
 pub use trouble::What;
 pub use wire::{Facts, Work};
