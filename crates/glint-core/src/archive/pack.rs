@@ -4,11 +4,12 @@
 
 use super::compress::Error;
 use super::{Skipped, stream};
+use crate::fsx;
 use glint_model::marks::BESIDE_NAME;
 use glint_model::marks::lines::{Beside, Line, write_beside};
 use glint_model::paths::into_text;
 use std::cell::Cell;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fs;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
@@ -148,10 +149,31 @@ pub(super) const HIDDEN_ENTRY: u32 = 0x22;
 /// What goes into the archive: each of `paths` with everything under it, and what was left out of it. An item's name
 /// in the archive is text, as the zip and tar formats keep names in UTF-8 and the 7z writer takes a `String`.
 pub(super) fn items_of(paths: &[PathBuf]) -> (Vec<Item>, Vec<Skipped>) {
+    items_by(paths, |_, name| name)
+}
+
+/// [`items_of`], with a number for a name that another of `paths` has: those of a search come from several folders.
+pub(super) fn items_apart(paths: &[PathBuf]) -> (Vec<Item>, Vec<Skipped>) {
+    let mut taken = HashSet::new();
+    items_by(paths, |path, name| {
+        let kind = if path.is_dir() {
+            fsx::NewItem::Folder
+        } else {
+            fsx::NewItem::File
+        };
+        (1..=u32::MAX)
+            .map(|n| into_text(fsx::numbered(&name, kind, n)))
+            .find(|free| taken.insert(free.to_lowercase()))
+            .unwrap_or(name)
+    })
+}
+
+/// [`items_of`], with each of `paths` called what `called` makes of it and its own name.
+fn items_by(paths: &[PathBuf], mut called: impl FnMut(&Path, String) -> String) -> (Vec<Item>, Vec<Skipped>) {
     let mut items = Vec::new();
     let mut skipped = Vec::new();
     for path in paths {
-        let name = into_text(path.file_name().unwrap_or(path.as_os_str()));
+        let name = called(path, into_text(path.file_name().unwrap_or(path.as_os_str())));
         gather(path, name, &mut items, &mut skipped);
     }
     // A .glint-marks on disk is not copied: the archive's own is made from the items that are there.

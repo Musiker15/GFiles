@@ -258,6 +258,10 @@ pub enum Unreadable {
     SplitZip,
     /// An archive split into parts that can't be read as far as they are there: the part that would come next.
     PartMissing(String),
+    /// An archive split into parts of which one hasn't the size of those before it.
+    PartOdd(String),
+    /// An archive split into parts inside another archive.
+    PartsInside,
     /// Something else the zip reader doesn't read, as it says it.
     Zip(&'static str),
     /// A sparse file in a tar (GNU tar's `--sparse`).
@@ -293,6 +297,31 @@ pub enum Unreadable {
     LeadsOutside,
 }
 
+impl Unreadable {
+    /// What is wrong with an archive split into parts, as one sentence in the interface's language. Empty for all else.
+    fn about_parts(&self) -> String {
+        match self {
+            Unreadable::PartMissing(part) => said(
+                english!(
+                    "Glint can't read it: it's split into several files, and one is damaged or missing. The next would be “{part}”."
+                ),
+                &[("part", part)],
+            ),
+            Unreadable::PartOdd(part) => said(
+                english!(
+                    "Glint can't read it: it's split into several files, and “{part}” isn't as big as those before it. It isn't complete, or belongs to another archive."
+                ),
+                &[("part", part)],
+            ),
+            Unreadable::PartsInside => said(
+                english!("An archive in parts can't be opened inside another archive. Copy all its parts out first."),
+                &[],
+            ),
+            _ => String::new(),
+        }
+    }
+}
+
 impl fmt::Display for Unreadable {
     /// "Glint can't read it", and why, as one sentence in the interface's language. The zip reader's words go in as it
     /// gives them.
@@ -314,12 +343,7 @@ impl fmt::Display for Unreadable {
                 english!("Glint can't read it: it's split into several files (a multi-volume zip)."),
                 &[],
             ),
-            Unreadable::PartMissing(part) => said(
-                english!(
-                    "Glint can't read it: it's split into several files, and one is damaged or missing. The next would be “{part}”."
-                ),
-                &[("part", part)],
-            ),
+            Unreadable::PartMissing(_) | Unreadable::PartOdd(_) | Unreadable::PartsInside => self.about_parts(),
             Unreadable::Zip(why) => said(english!("Glint can't read it: {why}."), &[("why", why)]),
             Unreadable::SparseTarFile => said(
                 english!("Glint can't read it: it's a sparse file (GNU tar's --sparse)."),

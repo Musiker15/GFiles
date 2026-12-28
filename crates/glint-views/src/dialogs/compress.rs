@@ -106,6 +106,12 @@ impl CompressDialog {
         self.password.read(cx).value() == self.again.read(cx).value()
     }
 
+    /// The password can protect an archive of the format. Programs don't agree on how a zip's is read when it has other
+    /// letters than those of English: 7-Zip makes none with such a one, and opens none.
+    fn suits_format(&self, cx: &App) -> bool {
+        self.format != CompressFormat::Zip || self.password.read(cx).value().is_ascii()
+    }
+
     /// The size of a part, if there are to be parts.
     ///
     /// # Errors
@@ -132,7 +138,7 @@ impl CompressDialog {
         let name = self.named(cx)?;
         let part = self.part(cx).ok()?;
         let password = if self.format.can_have_password() {
-            if !self.same_twice(cx) {
+            if !self.same_twice(cx) || !self.suits_format(cx) {
                 return None;
             }
             Some(self.password.read(cx).value().to_string()).filter(|password| !password.is_empty())
@@ -212,6 +218,13 @@ impl CompressDialog {
             )
             .when(mismatch, |this| {
                 this.child(wrong("compress-mismatch", t!("The two aren't the same."), cx))
+            })
+            .when(!self.suits_format(cx), |this| {
+                this.child(wrong(
+                    "compress-password-letters",
+                    t!("Other programs can't open a zip whose password has letters like ä or é. Leave them out, or choose 7z."),
+                    cx,
+                ))
             })
             .child(
                 div()
@@ -492,6 +505,22 @@ mod tests {
         };
         assert_eq!(*asked.borrow(), [(packing, "Bilder".to_owned())]);
         visual.update(|window, cx| assert!(!window.has_active_dialog(cx)));
+    }
+
+    /// 7-Zip opens no zip with such a password, and makes none.
+    #[gpui_kit::test]
+    fn a_zip_gets_no_password_that_other_programs_read_differently(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (mut visual, view, _) = open(cx, "Bilder");
+        let (first, second) = view.read_with(&visual, |v, _| (v.password.clone(), v.again.clone()));
+        for input in [&first, &second] {
+            type_into(&mut visual, input, "pässwort");
+        }
+        let says =
+            "Other programs can't open a zip whose password has letters like ä or é. Leave them out, or choose 7z.";
+        assert!(has(&mut visual, says) && !can_go(&mut visual));
+        click(&mut visual, "compress-format-1");
+        assert!(!has(&mut visual, says) && can_go(&mut visual));
     }
 
     #[gpui_kit::test]

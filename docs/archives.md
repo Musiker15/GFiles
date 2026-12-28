@@ -59,7 +59,7 @@ These can't be changed: RAR, cabinets, installer packages, single compressed fil
 
 ## How it's packed
 
-A zip, a 7z and a tar.gz are packed on every core, at a priority below the rest of the PC's work. Files on a hard disk or a USB stick are still read one at a time, as those get slower otherwise.
+A zip, a 7z and a tar.gz are packed on every core, at a priority below the rest of the PC's work. Files on a hard disk, a USB stick or a network drive are still read one at a time, as those get slower otherwise.
 
 | Format | How the work is shared | **Fast** / **Normal** / **Small** |
 | :--- | :--- | :--- |
@@ -71,7 +71,9 @@ A zip, a 7z and a tar.gz are packed on every core, at a priority below the rest 
 
 A 7z packed hard takes much memory per thread, so there are never more threads than fit into half of what is free.
 
-**Parts.** A zip or a 7z can be split into files of a fixed size, `name.7z.001` and so on, which are the archive's bytes cut up and nothing more, as 7-Zip writes them. There are 999 at most. An archive that fits into the first part is an ordinary file. A part never goes over a file that is there, and when packing fails or is stopped, all parts go. Opened from the first part, an archive says which part is missing.
+**Parts.** A zip or a 7z can be split into files of a fixed size, `name.7z.001` and so on, which are the archive's bytes cut up and nothing more, as 7-Zip writes them. There are 9,999 at most. An archive that fits into the first part is an ordinary file. A part never goes over a file that is there, and when packing fails or is stopped, all parts go. Opened from the first part, an archive says which part is missing or hasn't the size of the others. Inside another archive it can't be opened.
+
+**Passwords of a zip.** Programs don't agree on how letters like ä or é in one are read, and 7-Zip opens no zip with such a password. The dialog doesn't take one for a zip. A 7z has no such trouble.
 
 **Unpacking.** A zip, and a 7z with several blocks, is unpacked in shares by several threads. Everything else is unpacked by one, which hands files up to 1 MB to others to write.
 

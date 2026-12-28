@@ -851,10 +851,10 @@ impl ZipSource {
         };
         #[expect(unsafe_code, reason = "zip's constructor that reuses metadata read before")]
         // SAFETY: `self.meta` was parsed from the archive file at `file`, and is used again only while that file is
-        // the one it was read from, as far as its size and date tell (those of all its parts, for a split one): `open::opened` compares them before handing the
-        // archive out, and a temp copy is never written to again. The window between that check and this open is
-        // assumed to hold no change that keeps both size and date; the zip reader makes that same assumption when it
-        // reuses metadata.
+        // the one it was read from, as far as its size and date tell (those of each part, for a split one):
+        // `open::opened` compares them before handing the archive out, and a temp copy is never written to again. The
+        // window between that check and this open is assumed to hold no change that keeps both size and date; the zip
+        // reader makes that same assumption when it reuses metadata.
         let mut zip = unsafe { ZipArchive::unsafe_new_with_metadata(reader, self.meta.clone()) };
         // In the order they're stored, so the file is read front to back.
         let mut order: Vec<ItemIndex> = items.to_vec();

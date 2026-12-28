@@ -6,7 +6,7 @@ use super::Skipped;
 use super::compress::Error;
 use super::deflate::{BLOCK, Block, block, zlib_level};
 use super::pack::{Item, Tally, left_out, zip_time};
-use super::packing::{Pace, Step, each_item, next_block};
+use super::packing::{Pace, Step, each_item, fitting, next_block};
 use super::parallel::in_order;
 use std::fs::{File, Metadata};
 use std::io::{Cursor, Seek, Write};
@@ -62,6 +62,12 @@ pub(super) fn zip_items<W: Write + Seek>(
 ) -> Result<usize, Error> {
     let level = zlib_level(pace.level);
     let whole = if password.is_some() { WHOLE_ENCRYPTED } else { WHOLE };
+    // Not known, it is taken for little. Each thread has a file and what became of it, and is up to two files ahead.
+    let free = glint_win::system_information::available_memory().unwrap_or(0);
+    let pace = &Pace {
+        threads: fitting(pace.threads, whole * 4, free),
+        ..*pace
+    };
     let mut written = 0usize;
     each_item(
         items,

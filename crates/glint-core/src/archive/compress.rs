@@ -7,7 +7,7 @@
 //! All but the tar.zst are packed on every core (`pack_zip`, `pack_sevenz`, `deflate`).
 
 use super::pack::{
-    Counted, HIDDEN_ENTRY, Item, Tally, check_read, items_of, left_out, marks_entries, marks_lines, zip_time,
+    Counted, HIDDEN_ENTRY, Item, Tally, check_read, items_apart, left_out, marks_entries, marks_lines, zip_time,
 };
 use super::pack_sevenz::{encryption, seven_z_items};
 use super::pack_zip::zip_items;
@@ -15,6 +15,7 @@ use super::packing::Pace;
 use super::parallel::cores;
 use super::parts::{MOST_PARTS, PartsWriter};
 use super::{Skipped, deflate};
+use crate::queue::is_same;
 use crate::said;
 use glint_model::archives::{CompressFormat, PackLevel, Packing};
 use glint_model::english;
@@ -67,10 +68,20 @@ pub enum Error {
     Zip(#[from] zip::result::ZipError),
     /// The 7z writer failed.
     #[error(transparent)]
-    SevenZ(#[from] sevenz_rust2::Error),
+    SevenZ(sevenz_rust2::Error),
     /// The archive file couldn't be created or written.
     #[error(transparent)]
     Io(#[from] std::io::Error),
+}
+
+impl From<sevenz_rust2::Error> for Error {
+    fn from(error: sevenz_rust2::Error) -> Error {
+        match error {
+            // Windows' own words, without the library's place in its code.
+            sevenz_rust2::Error::Io(error, _) => Error::Io(error),
+            error => Error::SevenZ(error),
+        }
+    }
 }
 
 /// That the file at `path` couldn't be read, and why, as one sentence in the interface's language.
@@ -126,14 +137,14 @@ pub(super) fn compress_as(
     cancel: &AtomicBool,
     progress: &dyn Fn(u64, u64),
 ) -> Result<Packed, Error> {
-    let (items, mut skipped) = items_of(paths);
+    let (mut items, mut skipped) = items_apart(paths);
+    // It is there already, and may be in a folder that goes into it.
+    let name = dest.file_name().unwrap_or_default();
+    items.retain(|item| {
+        let maybe = item.path.file_name().is_some_and(|own| own.eq_ignore_ascii_case(name));
+        !(maybe && is_same(&item.path, dest))
+    });
     let bytes: u64 = items.iter().map(|i| i.size).sum();
-    if packing
-        .part
-        .is_some_and(|part| bytes / part.max(1) >= MOST_PARTS as u64)
-    {
-        return Err(Error::TooManyParts);
-    }
     let tally = Tally::new(bytes, cancel, progress);
     let mut out = match packing.part {
         Some(part) => Dest::Parts(PartsWriter::new(dest, part)),
@@ -147,8 +158,9 @@ pub(super) fn compress_as(
     let files = match written.and_then(|()| Ok(out.finish(dest)?)) {
         Ok(files) => files,
         Err(e) => {
+            let overrun = matches!(&out, Dest::Parts(parts) if parts.is_overrun());
             out.discard();
-            return Err(e);
+            return Err(if overrun { Error::TooManyParts } else { e });
         }
     };
     tally.finish();
@@ -791,7 +803,7 @@ mod tests {
     use super::testing::{lines_of, mark, pack, zip_names, zip_text};
     use super::*;
 
-    use crate::archive::pack::SKIP_MARKS;
+    use crate::archive::pack::{SKIP_MARKS, items_of};
     use std::sync::atomic::Ordering;
     use std::time::Instant;
 

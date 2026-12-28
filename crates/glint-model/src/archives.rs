@@ -49,6 +49,21 @@ pub fn is_changeable(name: &str) -> bool {
     is("zip") || is("7z") || TARS.into_iter().any(is) || (SINGLE_FILE.into_iter().any(is) && tarred())
 }
 
+/// What an archive's own folder is called: its name without its ending, without the ".tar" before that, and without the
+/// ".001" of the first file of a split one ("photos" for "photos.tar.gz" and "photos.7z.001").
+#[must_use]
+pub fn unpacked_name(name: &str) -> &str {
+    let name = split_name(name).unwrap_or(name);
+    let stem = match name.rsplit_once('.') {
+        Some((stem, _)) if !stem.is_empty() => stem,
+        _ => return name,
+    };
+    match stem.split_at_checked(stem.len().saturating_sub(4)) {
+        Some((name, end)) if !name.is_empty() && end.eq_ignore_ascii_case(".tar") => name,
+        _ => stem,
+    }
+}
+
 /// Formats that hold one compressed file (shown as a folder of one): Extract here writes the file itself
 /// next to them.
 pub const SINGLE_FILE: [&str; 5] = ["gz", "xz", "bz2", "zst", "lz4"];
@@ -284,6 +299,22 @@ mod tests {
             "",
         ] {
             assert!(!is_changeable(name), "{name}");
+        }
+    }
+
+    #[test]
+    fn an_archives_folder_is_called_by_its_name_without_all_its_endings() {
+        for (name, folder) in [
+            ("photos.zip", "photos"),
+            ("photos.tar.gz", "photos"),
+            ("photos.7z.001", "photos"),
+            ("v1.2.7z", "v1.2"),
+            ("v1.001", "v1"),
+            (".tar.gz", ".tar"),
+            (".zip", ".zip"),
+            ("photos", "photos"),
+        ] {
+            assert_eq!(unpacked_name(name), folder, "{name}");
         }
     }
 
