@@ -2,9 +2,11 @@
 
 use super::super::Error;
 use super::{context_verb, in_sta};
+use glint_win::removal;
 use glint_win::shell::associations;
-use glint_win::volumes::{self, DriveLetters};
+use glint_win::volumes::{self, DriveLetters, DriveType};
 use std::ffi::OsString;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
@@ -15,7 +17,7 @@ use std::time::Duration;
 /// # Errors
 ///
 /// When the drive can't be ejected: Windows says why (a file on it is open, say). [`Error::RunsFromHere`] for the one
-/// this Glint runs from, which Windows isn't asked for.
+/// this Glint runs from and [`Error::StillCopying`] for one that the queue is at, which Windows isn't asked for.
 pub(crate) fn eject_drive(owner: isize, path: &Path) -> Result<(), Error> {
     let letter = letter_of(path).ok_or(Error::NotADrive)?;
     if std::env::current_exe().is_ok_and(|exe| letter_of(&exe) == Some(letter)) {
@@ -23,7 +25,18 @@ pub(crate) fn eject_drive(owner: isize, path: &Path) -> Result<(), Error> {
     }
     let root = format!("{}:\\", letter as char);
     let item = PathBuf::from(root.clone());
-    in_sta(move || context_verb(owner, &[item], c"eject", true))??;
+    if crate::queue::is_at(&item) {
+        return Err(Error::StillCopying);
+    }
+    if volumes::drive_type(&item) == DriveType::Fixed && volumes::is_usb(&item).unwrap_or(false) {
+        // Windows counts it among the PC's own disks, whose menu doesn't always have an Eject.
+        removal::eject_disk(&item).map_err(|error| match error.kind() {
+            io::ErrorKind::ResourceBusy | io::ErrorKind::Unsupported => Error::NotEjected,
+            _ => Error::Io(error),
+        })?;
+    } else {
+        in_sta(move || context_verb(owner, &[item], c"eject", true))??;
+    }
     for _ in 0..50 {
         let there = DriveLetters::now().contains(char::from(letter)) && volumes::has_volume(Path::new(&root));
         if !there {

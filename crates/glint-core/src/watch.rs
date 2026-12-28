@@ -1,24 +1,143 @@
 //! Watches the folders on screen (one per visible pane) so their lists refresh when files change
 //! elsewhere, like Explorer.
+//!
+//! A watched folder is open, and Windows ejects no drive on which something is open. So each is let go when Windows asks
+//! for its drive, whoever wants to eject it, and watched again if the drive stays.
 
 use crate::host::async_runtime::{JoinError, spawn_blocking};
-use crate::host::{State, Window};
+use crate::host::{Event, State, Window};
 use glint_model::paths::path_key;
+use glint_win::removal::{Removal, RemovalNotice};
 use glint_win::text::exact_path;
+use glint_win::volumes::{DriveType, NoDiskDialogs, drive_type};
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 
-/// One watcher per folder, by its lowercase path.
+/// How long a drive that wasn't taken away after all is left alone before its folders are watched again: a program that
+/// was refused often asks once more, and one that has emptied a card reader gives the volume back just before.
+const LEFT_ALONE: Duration = Duration::from_secs(1);
+
+/// The folders watched, and the drives whose going is told.
 #[derive(Default)]
-pub struct FolderWatcher(Arc<Mutex<HashMap<String, RecommendedWatcher>>>);
+pub struct FolderWatcher(Arc<Mutex<Watched>>);
 
 impl std::fmt::Debug for FolderWatcher {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("FolderWatcher").finish_non_exhaustive()
+    }
+}
+
+#[derive(Default)]
+struct Watched {
+    /// By their lowercase paths.
+    folders: HashMap<String, Entry>,
+    /// By their roots.
+    drives: HashMap<String, Going>,
+}
+
+/// A folder watched, with Windows' word about its drive.
+struct Entry {
+    folder: Arc<Folder>,
+    /// None where Windows tells nothing, as for a share. A call it makes only ever waits for the folder's own lock, so
+    /// it can be dropped while all of them are locked.
+    _notice: Option<RemovalNotice>,
+}
+
+/// A folder that is watched, but for the time in which Windows wants its drive back.
+struct Folder {
+    window: Window,
+    path: String,
+    held: Mutex<Held>,
+}
+
+/// What a [`Folder`] has open.
+#[derive(Default)]
+struct Held {
+    watcher: Option<RecommendedWatcher>,
+    drive: DriveState,
+    /// Counts the times the folder was let go, so that watching it again is only done for the last one.
+    turn: u64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum DriveState {
+    #[default]
+    There,
+    /// Somebody wants it, and nothing here is open on it.
+    LetGo,
+    Gone,
+}
+
+impl Folder {
+    fn held(&self) -> MutexGuard<'_, Held> {
+        self.held.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Watches the folder, unless its drive was asked for meanwhile.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be watched.
+    fn watch(&self) -> notify::Result<()> {
+        let mut held = self.held();
+        if held.drive == DriveState::There {
+            held.watcher = Some(watch(&self.window, &self.path)?);
+        }
+        Ok(())
+    }
+
+    /// What Windows says of the folder's drive. When the drive is wanted, nothing here is open on it any more once this
+    /// returns.
+    fn heard(self: &Arc<Self>, removal: Removal) {
+        match removal {
+            Removal::Asked | Removal::LockAsked => self.let_go(DriveState::LetGo),
+            Removal::Gone => self.let_go(DriveState::Gone),
+            Removal::Refused | Removal::LockOver => {
+                let turn = self.held().turn;
+                let folder = Arc::downgrade(self);
+                crate::host::async_runtime::spawn(async move {
+                    tokio::time::sleep(LEFT_ALONE).await;
+                    let again = spawn_blocking(move || folder.upgrade().map(|folder| folder.watch_again(turn)));
+                    let _ = again.await;
+                });
+            }
+        }
+    }
+
+    /// Closes what is open here.
+    fn let_go(&self, drive: DriveState) {
+        let mut held = self.held();
+        held.turn += 1;
+        held.drive = drive;
+        if let Some(mut watcher) = held.watcher.take() {
+            // Dropping it closes the folder a moment later, on its own thread. This waits until it is closed.
+            let _ = watcher.unwatch(&exact_path(Path::new(&self.path)));
+        }
+    }
+
+    /// Watches the folder again if it wasn't let go once more since the `turn`th time, and has its list read again for
+    /// what changed until now.
+    fn watch_again(&self, turn: u64) {
+        let _dialogs = NoDiskDialogs::on_this_thread();
+        {
+            let mut held = self.held();
+            if held.turn != turn || held.drive != DriveState::LetGo {
+                return;
+            }
+            // One that can't be watched, its card taken out, counts as gone: it is watched anew when it is shown next.
+            let watcher = watch(&self.window, &self.path);
+            held.drive = if watcher.is_ok() {
+                DriveState::There
+            } else {
+                DriveState::Gone
+            };
+            held.watcher = watcher.ok();
+        }
+        self.window.emit(Event::DirChanged(self.path.clone()));
     }
 }
 
@@ -40,20 +159,23 @@ pub enum Error {
 ///
 /// When a folder can't be watched; the others are still watched.
 pub async fn watch_dirs(window: Window, state: State<'_, FolderWatcher>, paths: Vec<String>) -> Result<(), Error> {
-    let watchers = state.0.clone();
+    let watched = state.0.clone();
     spawn_blocking(move || {
-        let mut watchers = watchers.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut watched = watched.lock().unwrap_or_else(PoisonError::into_inner);
         let wanted: HashSet<String> = paths.iter().map(|p| path_key(p)).collect();
-        watchers.retain(|k, _| wanted.contains(k));
+        watched
+            .folders
+            .retain(|key, entry| wanted.contains(key) && entry.folder.held().drive != DriveState::Gone);
         let mut failed = Ok(());
         for path in paths {
-            if watchers.contains_key(&path_key(&path)) || removable(&path) {
+            if watched.folders.contains_key(&path_key(&path)) {
                 continue;
             }
-            match watch(&window, &path) {
-                Ok(watcher) => {
-                    watchers.insert(path_key(&path), watcher);
+            match watch_folder(&window, &path) {
+                Ok(Some(entry)) => {
+                    watched.folders.insert(path_key(&path), entry);
                 }
+                Ok(None) => {}
                 Err(e) => failed = Err(e.into()),
             }
         }
@@ -62,15 +184,91 @@ pub async fn watch_dirs(window: Window, state: State<'_, FolderWatcher>, paths: 
     .await?
 }
 
-/// A folder on a USB stick or memory card isn't watched: the open handle would keep Windows from
-/// ejecting it ("This device is currently in use"). F5 refreshes it, and Glint's own changes show anyway.
-/// Known limit: USB hard drives report as fixed, so they're still watched. Closing the handles on
-/// `DBT_DEVICEQUERYREMOVE` would cover them too.
+/// Watches the folder at `path`, and lets it go when Windows wants its drive back. None for one on a stick or card that
+/// Windows wouldn't tell of: the open folder would keep it from being ejected.
+///
+/// # Errors
+///
+/// When the folder can't be watched.
+fn watch_folder(window: &Window, path: &str) -> notify::Result<Option<Entry>> {
+    let folder = Arc::new(Folder {
+        window: window.clone(),
+        path: path.to_string(),
+        held: Mutex::default(),
+    });
+    let weak = Arc::downgrade(&folder);
+    // Before it is watched, so that no question about its drive falls in between.
+    let notice = RemovalNotice::of(&exact_path(Path::new(path)), move |removal| {
+        if let Some(folder) = weak.upgrade() {
+            folder.heard(removal);
+        }
+    })
+    .ok();
+    if notice.is_none() && removable(path) {
+        return Ok(None);
+    }
+    folder.watch()?;
+    Ok(Some(Entry {
+        folder,
+        _notice: notice,
+    }))
+}
+
+/// Whether `path` is on a USB stick or memory card.
 fn removable(path: &str) -> bool {
-    use glint_win::volumes::{DriveType, drive_type};
     path.get(..2)
         .filter(|d| d.ends_with(':'))
         .is_some_and(|drive| drive_type(Path::new(&format!("{drive}\\"))) == DriveType::Removable)
+}
+
+/// Windows' word about a drive that can be ejected.
+struct Going {
+    gone: Arc<AtomicBool>,
+    _notice: RemovalNotice,
+}
+
+/// Has `window` told when one of the drives with these `roots` goes ([`Event::DriveGone`]), and no other. Nothing is
+/// kept open for it.
+///
+/// # Errors
+///
+/// When the task that does it panics or is stopped.
+pub async fn mind_drives(window: Window, state: State<'_, FolderWatcher>, roots: Vec<String>) -> Result<(), JoinError> {
+    let watched = state.0.clone();
+    spawn_blocking(move || {
+        let _dialogs = NoDiskDialogs::on_this_thread();
+        let mut watched = watched.lock().unwrap_or_else(PoisonError::into_inner);
+        watched
+            .drives
+            .retain(|root, going| roots.contains(root) && !going.gone.load(Ordering::SeqCst));
+        for root in roots {
+            if !watched.drives.contains_key(&root)
+                // A reader without a card has nothing to tell of.
+                && let Some(going) = mind(&window, &root)
+            {
+                watched.drives.insert(root, going);
+            }
+        }
+    })
+    .await
+}
+
+/// Has `window` told when the drive with this `root` goes. None when Windows doesn't tell.
+fn mind(window: &Window, root: &str) -> Option<Going> {
+    let gone = Arc::new(AtomicBool::new(false));
+    let asked = AtomicBool::new(false);
+    let (window, its, name) = (window.clone(), gone.clone(), root.to_string());
+    let notice = RemovalNotice::of(Path::new(root), move |removal| match removal {
+        Removal::Asked => asked.store(true, Ordering::SeqCst),
+        Removal::Refused => asked.store(false, Ordering::SeqCst),
+        Removal::Gone if !its.swap(true, Ordering::SeqCst) => window.emit(Event::DriveGone {
+            root: name.clone(),
+            ejected: asked.load(Ordering::SeqCst),
+        }),
+        Removal::Gone | Removal::LockAsked | Removal::LockOver => {}
+    })
+    .ok()?;
+    Some(Going { gone, _notice: notice })
 }
 
 /// A watcher of `path` that tells `window` when it changes.
@@ -100,7 +298,7 @@ fn watch(window: &Window, path: &str) -> notify::Result<RecommendedWatcher> {
                 crate::host::async_runtime::spawn(async move {
                     tokio::time::sleep(Duration::from_millis(200)).await;
                     pending.store(false, Ordering::SeqCst);
-                    window.emit(crate::host::Event::DirChanged(path));
+                    window.emit(Event::DirChanged(path));
                 });
             }
         }
@@ -108,3 +306,6 @@ fn watch(window: &Window, path: &str) -> notify::Result<RecommendedWatcher> {
     watcher.watch(&exact, RecursiveMode::NonRecursive)?;
     Ok(watcher)
 }
+
+#[cfg(test)]
+mod tests;

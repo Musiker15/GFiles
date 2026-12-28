@@ -5,7 +5,7 @@
 //! elements, and translates the words (`t!`).
 
 use crate::components::status_bar::index::{Index, IndexState};
-use crate::explorer::{Drive, DriveKind, droppable};
+use crate::explorer::{Drive, droppable};
 use glint_model::location::Location;
 use std::path::{Path, PathBuf};
 
@@ -72,15 +72,10 @@ pub(super) fn letters(path: &str) -> &str {
     path.strip_suffix('\\').unwrap_or(path)
 }
 
-/// Whether a drive's tile offers the quick actions: a drive with a size, or a removable or disc drive (which
-/// can be ejected even when it's empty).
-pub(super) fn has_actions(kind: DriveKind, total: u64) -> bool {
-    total > 0 || is_ejectable(kind)
-}
-
-/// Removable drives and discs get the eject button.
-pub(super) fn is_ejectable(kind: DriveKind) -> bool {
-    matches!(kind, DriveKind::Removable | DriveKind::Cdrom)
+/// Whether a drive's tile offers the quick actions: a drive with a size, or one that can be ejected (a reader even when
+/// it's empty).
+pub(super) fn has_actions(ejectable: bool, total: u64) -> bool {
+    total > 0 || ejectable
 }
 
 /// Whether a drop of `paths` on the tile at `dest` is taken. Not on a CD or DVD drive (`disc`: its disc is read-only),
@@ -265,6 +260,7 @@ pub(super) fn card(index: Option<&Index>) -> Option<Card> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::explorer::DriveKind;
     use crate::testing::index;
 
     fn drive(path: &str, total: u64, free: u64) -> Drive {
@@ -275,6 +271,7 @@ mod tests {
             fs: "NTFS".into(),
             total,
             free,
+            usb: false,
         }
     }
 
@@ -317,11 +314,9 @@ mod tests {
     fn letters_drop_the_separator_and_actions_follow_size_or_removability() {
         assert_eq!(letters("C:\\"), "C:");
         assert_eq!(letters("\\\\wsl.localhost\\Ubuntu"), "\\\\wsl.localhost\\Ubuntu");
-        assert!(has_actions(DriveKind::Fixed, 1));
-        assert!(!has_actions(DriveKind::Fixed, 0));
-        assert!(has_actions(DriveKind::Removable, 0));
-        assert!(has_actions(DriveKind::Cdrom, 0));
-        assert!(!has_actions(DriveKind::Network, 0));
+        assert!(has_actions(false, 1));
+        assert!(!has_actions(false, 0));
+        assert!(has_actions(true, 0));
     }
 
     #[test]

@@ -528,6 +528,13 @@ impl Queue {
         self.running.extend(ready.iter().cloned());
         ready
     }
+
+    /// Whether a job that hasn't ended is on `drive`.
+    fn is_at(&self, drive: &Drive) -> bool {
+        self.jobs
+            .iter()
+            .any(|job| !job.view().state.finished() && job.drives.iter().any(|other| other.id == drive.id))
+    }
 }
 
 /// Keeps the PC awake while files are copied, packed or unpacked, as long as what it gives lives. `None` when Windows
@@ -734,6 +741,12 @@ pub fn queue_answer(id: u64, answer: &str, all: bool) -> Result<(), Error> {
     }
     job.steer(|control| control.answer = Some(answer));
     Ok(())
+}
+
+/// Whether a job that hasn't ended is on the disk of the drive `root`.
+pub(crate) fn is_at(root: &Path) -> bool {
+    let drive = Drive::of(root);
+    queue().is_at(&drive)
 }
 
 /// The jobs in the queue, in the order they were added.

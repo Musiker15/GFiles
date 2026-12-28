@@ -6,13 +6,13 @@ use super::errors::EjectError;
 use super::model::{Explorer, Prefs};
 use super::rows::Rows;
 use super::tab::{PathSet, Selection, Tab};
-use super::types::{ExplorerEvent, TabId};
+use super::types::{ExplorerEvent, NavOptions, TabId};
 use super::view_mode::views_per_folder;
 use glint_model::columns::ColumnId;
 use glint_model::format::now_ms;
 use glint_model::groups::{DateUnit, GroupBy, Grouping};
 use glint_model::habits::habits;
-use glint_model::location::Location;
+use glint_model::location::{Location, Place};
 use glint_model::store::{FolderView, FolderViewPatch, Settings};
 use gpui_kit::{Context, Task};
 use std::path::Path;
@@ -278,10 +278,40 @@ impl Explorer {
     }
 
     /// Ejects a drive: a USB drive made safe to remove, a mounted disc image, a disc. Windows shows its own messages;
-    /// the task says whether it worked, or why not.
+    /// the task says whether it worked, or why not. The tabs on it show This PC then.
     #[must_use = "dropping the task cancels waiting for it; `.detach()` it to let it run"]
     pub fn eject(&mut self, path: &str, cx: &mut Context<Self>) -> Task<Result<(), EjectError>> {
         let ejecting = self.source.eject(path);
-        cx.spawn(async move |_, _| ejecting.await)
+        let root = path.to_string();
+        cx.spawn(async move |this, cx| {
+            let ejected = ejecting.await;
+            if ejected.is_ok() {
+                this.update(cx, |this, cx| this.leave_drive(&root, cx)).ok();
+            }
+            ejected
+        })
     }
+
+    /// Shows This PC in each tab that is on the drive with this `root`, such as `E:\`, which was ejected.
+    pub(super) fn leave_drive(&mut self, root: &str, cx: &mut Context<Self>) {
+        let on_it: Vec<TabId> = self
+            .tabs
+            .values()
+            .filter(|tab| tab.location.is_folder_path() && is_on(&tab.location.text(), root))
+            .map(|tab| tab.id)
+            .collect();
+        for tab in on_it {
+            self.navigate(Location::Place(Place::ThisPc), NavOptions::in_tab(tab), cx);
+        }
+    }
+}
+
+/// Whether `path` is on the drive with this `root`, both with their letters first.
+fn is_on(path: &str, root: &str) -> bool {
+    let letter = |path: &str| {
+        path.get(..2)
+            .filter(|drive| drive.ends_with(':'))
+            .map(str::to_uppercase)
+    };
+    letter(path).is_some_and(|drive| letter(root) == Some(drive))
 }

@@ -773,6 +773,7 @@ fn a_drive_whose_lookup_is_still_out_is_not_asked_again() {
                 fs: String::new(),
                 total: 1,
                 free: 1,
+                usb: false,
             }
         }
     };

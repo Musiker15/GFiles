@@ -1272,6 +1272,38 @@ fn jobs_that_share_no_drive_run_together_and_the_others_in_order() {
 }
 
 #[test]
+fn the_queue_is_at_a_drive_until_its_last_job_there_has_ended() {
+    let drive = |id: &str| Drive {
+        id: id.into(),
+        at_once: 1,
+    };
+    let queue = Queue {
+        jobs: vec![between(1, &["a", "b"]), between(2, &["b"])],
+        ..Queue::default()
+    };
+    let states = |first, second| {
+        queue.jobs[0].view().state = first;
+        queue.jobs[1].view().state = second;
+        ["a", "b", "c"].map(|id| queue.is_at(&drive(id)))
+    };
+    assert_eq!(states(JobState::Copying, JobState::Waiting), [true, true, false]);
+    assert_eq!(states(JobState::Done, JobState::Paused), [false, true, false]);
+    assert_eq!(states(JobState::Failed, JobState::Cancelled), [false; 3]);
+}
+
+#[test]
+fn a_drive_is_kept_in_the_pc_while_a_copy_is_at_it() {
+    let Some(disk) = glint_win::removal::testing::TestDisk::new() else {
+        return;
+    };
+    let kept = drives::keep_in([disk.root().join("a").as_path(), Path::new(r"\\server\share\b")]);
+    assert_eq!(kept.len(), 1);
+    assert_eq!(disk.remove().unwrap_err().kind(), io::ErrorKind::ResourceBusy);
+    drop(kept);
+    disk.remove().unwrap();
+}
+
+#[test]
 fn the_pc_is_kept_awake_only_while_a_job_is_at_work() {
     let job = quiet();
     let awake = |state: JobState| {

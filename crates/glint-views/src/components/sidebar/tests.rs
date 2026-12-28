@@ -202,6 +202,7 @@ fn world_with(cx: &mut TestAppContext, before: impl FnOnce(&mut App)) -> World {
             fs: "NTFS".into(),
             total: 1000,
             free: 400,
+            usb: false,
         },
         Drive {
             path: "E:\\".into(),
@@ -210,6 +211,7 @@ fn world_with(cx: &mut TestAppContext, before: impl FnOnce(&mut App)) -> World {
             fs: "FAT32".into(),
             total: 0,
             free: 0,
+            usb: false,
         },
     ]);
     disk.folder(

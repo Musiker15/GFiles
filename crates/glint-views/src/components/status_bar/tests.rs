@@ -100,6 +100,7 @@ fn drive(path: &str, label: &str) -> Drive {
         fs: "NTFS".into(),
         total: 500,
         free: 200,
+        usb: false,
     }
 }
 

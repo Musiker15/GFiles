@@ -1854,6 +1854,7 @@ mod scrubbing {
             fs: "NTFS".into(),
             total: 100,
             free: 50,
+            usb: false,
         }]);
         cx.update(|cx| {
             testing::init(cx);

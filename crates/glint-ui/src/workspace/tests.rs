@@ -419,6 +419,7 @@ impl PhotoSearches {
                 fs: "NTFS".into(),
                 total: 1000,
                 free: 400,
+                usb: false,
             }]);
             disk.folder(
                 "C:\\Photos",

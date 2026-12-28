@@ -42,6 +42,16 @@ pub struct Drive {
     pub total: u64,
     /// The bytes available to this account. 0 when unknown.
     pub free: u64,
+    /// Whether it is a hard disk attached by USB, which Windows counts among the fixed ones.
+    pub usb: bool,
+}
+
+impl Drive {
+    /// Whether it can be ejected: a stick, a card, a disc, or a USB hard disk.
+    #[must_use]
+    pub fn is_ejectable(&self) -> bool {
+        self.usb || matches!(self.kind, DriveKind::Removable | DriveKind::Cdrom)
+    }
 }
 
 /// The drives of this PC, on a thread of the engine's.
@@ -110,6 +120,7 @@ pub(super) fn ask_each(
                 fs: String::new(),
                 total: 0,
                 free: 0,
+                usb: false,
             })
         })
         .collect()
@@ -139,6 +150,7 @@ fn wsl_distros() -> Vec<Drive> {
                     fs: "WSL".into(),
                     total: 0,
                     free: 0,
+                    usb: false,
                 });
             }
         }
@@ -170,6 +182,7 @@ fn drive_info(letter: char) -> Drive {
             label = into_text(share);
         }
     }
+    let usb = kind == DriveKind::Fixed && !runs_windows(letter) && volumes::is_usb(root).unwrap_or(false);
     Drive {
         path,
         label,
@@ -177,5 +190,11 @@ fn drive_info(letter: char) -> Drive {
         fs: into_text(names.file_system),
         total: space.total,
         free: space.available,
+        usb,
     }
+}
+
+/// Whether Windows runs from the drive `letter`, which can't be ejected even from a USB case.
+fn runs_windows(letter: char) -> bool {
+    std::env::var_os("SystemDrive").is_some_and(|drive| drive.eq_ignore_ascii_case(format!("{letter}:")))
 }

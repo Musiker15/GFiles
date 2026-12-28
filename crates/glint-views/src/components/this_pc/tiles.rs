@@ -185,8 +185,8 @@ impl ThisPc {
         cx: &Context<Self>,
     ) -> Div {
         let name_line = Self::drive_name_line(index, tile, t, tone);
-        let actions =
-            model::has_actions(tile.kind, tile.total).then(|| Self::tile_actions(index, tile, group, focus_within, cx));
+        let actions = model::has_actions(tile.ejectable, tile.total)
+            .then(|| Self::tile_actions(index, tile, group, focus_within, cx));
         let subtitle = div()
             .min_w_0()
             .truncate()
@@ -343,7 +343,7 @@ impl ThisPc {
         let usage_path = tile.path.clone();
         let recent_path = tile.path.clone();
 
-        let eject = model::is_ejectable(tile.kind).then(|| {
+        let eject = tile.ejectable.then(|| {
             let label = t!("Safely eject {name}", name = name.clone());
             Button::new(("this-pc-eject", index))
                 .ghost()

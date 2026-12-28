@@ -1169,6 +1169,13 @@ impl Explorer {
             // What a search inside files found (`inside.rs`).
             CoreEvent::Search(search) => self.inside_heard(search, cx),
             CoreEvent::DirChanged(folder) => self.reload_folder(folder, cx),
+            CoreEvent::DriveGone { root, ejected } => {
+                // One that was pulled out, or is gone while the PC wakes up, may be back in a moment.
+                if *ejected {
+                    self.leave_drive(root, cx);
+                }
+                self.refresh_drives(cx).detach();
+            }
             CoreEvent::GalleryDated => {
                 let galleries: Vec<TabId> = self
                     .tabs

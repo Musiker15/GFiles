@@ -809,7 +809,6 @@ fn push_drive(rows: &mut Vec<Row>, i: &Inputs, d: &Drive) {
     let place = Location::parse(&d.path);
     let name = drive_name(d);
     let free = crate::kit::free_of(d.total, d.free);
-    let ejectable = matches!(d.kind, DriveKind::Removable | DriveKind::Cdrom);
     let tree = if d.kind == DriveKind::Wsl {
         None
     } else {
@@ -823,7 +822,7 @@ fn push_drive(rows: &mut Vec<Row>, i: &Inputs, d: &Drive) {
         detail: if free.is_empty() { d.path.clone().into() } else { free },
         tree,
         capacity: (d.total != 0).then_some((d.total, d.free)),
-        eject: ejectable.then_some(name),
+        eject: d.is_ejectable().then_some(name),
         added: None,
         gutter: i.folder_tree,
         tile: false,
@@ -1092,6 +1091,7 @@ mod tests {
             fs: "NTFS".into(),
             total,
             free,
+            usb: false,
         }
     }
 

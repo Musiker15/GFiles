@@ -2677,6 +2677,45 @@ fn ejecting_goes_to_the_source_and_reports_how_it_went(cx: &mut TestAppContext) 
 }
 
 #[gpui_kit::test]
+fn tabs_on_a_drive_that_was_ejected_show_this_pc(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    for path in ["C:\\a", "C:\\b"] {
+        h.run(cx, |e, cx| e.new_tab(Some(Location::parse(path)), cx));
+    }
+    cx.run_until_parked();
+    let shown = |cx: &mut TestAppContext| -> Vec<bool> {
+        cx.run_until_parked();
+        h.read(cx, |e| e.tabs().map(|tab| tab.location.is_this_pc()).collect())
+    };
+    let on_c = |cx: &mut TestAppContext| shown(cx).iter().filter(|this_pc| !**this_pc).count();
+    assert!(on_c(cx) >= 2);
+    let gone = |cx: &mut TestAppContext, root: &str, ejected| {
+        let event = crate::core_bridge::CoreEvent::DriveGone {
+            root: root.into(),
+            ejected,
+        };
+        cx.update(|cx| crate::core_bridge::emit(cx, event));
+    };
+    let before = on_c(cx);
+    gone(cx, "E:\\", true);
+    gone(cx, "C:\\", false);
+    assert_eq!(on_c(cx), before, "another drive, and one that may be back");
+    gone(cx, "c:\\", true);
+    assert_eq!(on_c(cx), 0);
+}
+
+#[gpui_kit::test]
+fn a_tab_leaves_the_drive_that_glint_ejects(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    h.task(cx, |e, cx| e.eject("C:\\", cx)).unwrap();
+    cx.run_until_parked();
+    assert!(h.read(cx, |e| e.active_tab().unwrap().location.is_this_pc()));
+}
+
+#[gpui_kit::test]
 fn a_file_operation_called_directly_does_what_the_operations_above_do(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);

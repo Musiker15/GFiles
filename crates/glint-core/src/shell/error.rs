@@ -116,6 +116,9 @@ pub enum Error {
     /// Glint's own program is on the drive, which Windows can't eject while it runs.
     #[error("{}", said(english!("Glint is running from this drive. Quit Glint, then eject the drive in File Explorer."), &[]))]
     RunsFromHere,
+    /// A copy or move in the queue is on the drive, or waits to be.
+    #[error("{}", said(english!("Files are still being copied from or to this drive. Eject it once they are done, or cancel the copy."), &[]))]
+    StillCopying,
     /// The drive was still there after Windows ejected it.
     #[error("{}", said(english!("Windows didn't eject it: something on it may still be open"), &[]))]
     NotEjected,

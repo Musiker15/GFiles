@@ -94,6 +94,7 @@ fn drive(path: &str, kind: DriveKind) -> Drive {
         fs: "NTFS".into(),
         total: 100,
         free: 50,
+        usb: false,
     }
 }
 

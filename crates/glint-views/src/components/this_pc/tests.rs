@@ -29,6 +29,7 @@ fn drive(path: &str, label: &str, kind: DriveKind, fs: &str, total: u64, free: u
         fs: fs.into(),
         total,
         free,
+        usb: false,
     }
 }
 
