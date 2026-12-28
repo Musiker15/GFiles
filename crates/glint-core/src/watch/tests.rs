@@ -114,6 +114,57 @@ fn a_folder_asked_for_again_stays_closed() {
     assert!(!nested.is_open());
 }
 
+/// A program that ejects a disk may lock it first, and gives the lock back while Windows still asks.
+#[test]
+fn a_folder_stays_closed_until_both_questions_are_over() {
+    let nested = Nested::new("both");
+    let (app, window, told) = app();
+    watch_now(&app, &window, &[&nested.child()]);
+    let folder = only(&app);
+    for removal in [Removal::LockAsked, Removal::Asked, Removal::LockOver] {
+        folder.heard(removal);
+    }
+    std::thread::sleep(LEFT_ALONE + Duration::from_millis(500));
+    assert!(!nested.is_open());
+    folder.heard(Removal::Refused);
+    assert!(matches!(told.recv_timeout(PATIENCE), Ok(Event::DirChanged(_))));
+    assert!(nested.is_open());
+}
+
+#[test]
+fn a_drive_that_doesnt_say_what_it_is_is_still_told_of() {
+    let root = root_of(&std::env::var("SystemRoot").unwrap()).unwrap();
+    let (app, window, _told) = app();
+    let mind = |roots: &[&String], silent: &[&String]| {
+        let list = |roots: &[&String]| roots.iter().map(ToString::to_string).collect();
+        let minding = mind_drives(window.clone(), app.state::<FolderWatcher>(), list(roots), list(silent));
+        crate::host::async_runtime::block_on(minding).unwrap();
+        let state = app.state::<FolderWatcher>();
+        let watched = state.0.lock().unwrap();
+        watched.drives.get(&root).map(|going| going.gone.clone())
+    };
+    assert!(mind(&[], &[&root]).is_none(), "one that doesn't answer isn't opened");
+    let first = mind(&[&root], &[]).unwrap();
+    assert!(mind(&[], &[&root]).is_some_and(|same| Arc::ptr_eq(&same, &first)));
+    // After it went, one with the same letter is another.
+    first.store(true, Ordering::SeqCst);
+    assert!(mind(&[&root], &[]).is_some_and(|other| !Arc::ptr_eq(&other, &first)));
+    assert!(mind(&[], &[]).is_none());
+}
+
+#[test]
+fn a_root_is_that_of_a_letter() {
+    for (path, root) in [
+        (r"e:\a\b", Some(r"E:\")),
+        ("E:", Some(r"E:\")),
+        (r"\\server\share", None),
+        ("é:", None),
+        ("", None),
+    ] {
+        assert_eq!(root_of(path).as_deref(), root, "{path}");
+    }
+}
+
 #[test]
 fn a_folder_whose_drive_was_gone_is_watched_anew() {
     let nested = Nested::new("anew");
@@ -143,7 +194,7 @@ fn a_drive_whose_folders_are_watched_can_be_ejected() {
     let (app, window, told) = app();
     watch_now(&app, &window, &[&folders[0], &folders[1]]);
     let root = disk.root().to_str().unwrap().to_string();
-    let minding = mind_drives(window, app.state::<FolderWatcher>(), vec![root.clone()]);
+    let minding = mind_drives(window, app.state::<FolderWatcher>(), vec![root.clone()], Vec::new());
     crate::host::async_runtime::block_on(minding).unwrap();
 
     // Kept by something else, it stays, and is watched again.

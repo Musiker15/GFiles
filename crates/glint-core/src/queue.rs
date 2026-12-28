@@ -20,7 +20,7 @@ mod verify;
 pub use add::queue_add;
 pub use by_windows::queue_retry;
 pub(crate) use copy::{look_like, workers};
-pub(crate) use drives::{drives_of, in_turn, slowest};
+pub(crate) use drives::{drives_of, in_turn, keep_in, slowest};
 pub(crate) use limit::is_limited;
 pub use limit::set_limit;
 pub(crate) use names::{clear_read_only, free_name, is_same, key};

@@ -28,10 +28,13 @@ pub(crate) fn eject_drive(owner: isize, path: &Path) -> Result<(), Error> {
     if crate::queue::is_at(&item) {
         return Err(Error::StillCopying);
     }
+    // What the app itself previews from there would keep it too.
+    let _freed = crate::host::previews::release(std::slice::from_ref(&root));
     if volumes::drive_type(&item) == DriveType::Fixed && volumes::is_usb(&item).unwrap_or(false) {
         // Windows counts it among the PC's own disks, whose menu doesn't always have an Eject.
         removal::eject_disk(&item).map_err(|error| match error.kind() {
-            io::ErrorKind::ResourceBusy | io::ErrorKind::Unsupported => Error::NotEjected,
+            io::ErrorKind::ResourceBusy => Error::NotEjected,
+            io::ErrorKind::Unsupported => Error::NotEjectable,
             _ => Error::Io(error),
         })?;
     } else {

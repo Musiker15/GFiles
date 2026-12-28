@@ -225,6 +225,8 @@ pub(super) fn extract_jobs(
     missed: &mut Vec<(String, Failure)>,
 ) -> Result<(), Failure> {
     let _ = progress.send(StageProgress { done: 0, total });
+    // Between two files nothing may be open there.
+    let _drive = crate::queue::keep_in([folder]);
     let ticker = Ticker {
         done: AtomicU64::new(0),
         total,

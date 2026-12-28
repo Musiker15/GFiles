@@ -107,6 +107,20 @@ mod tests {
         std::env::temp_dir().join(format!("glint-held-{}-{name}", std::process::id()))
     }
 
+    /// As before a drive is ejected.
+    #[test]
+    fn the_root_of_a_drive_names_all_files_there() {
+        let (view, _events) = unbounded();
+        let entry = |path: &str| Entry {
+            token: Token::next(),
+            path: path.into(),
+            view: view.clone(),
+        };
+        let root = [String::from("Q:\\")];
+        assert!(entry(r"Q:\a.docx").goes_with(&root) && entry(r"q:\b\c.pdf").goes_with(&root));
+        assert!(!entry(r"R:\a.docx").goes_with(&root));
+    }
+
     #[test]
     fn a_view_hears_nothing_more_once_its_preview_let_go_of_the_file() {
         let path = file("let-go.docx");

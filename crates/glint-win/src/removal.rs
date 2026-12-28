@@ -14,12 +14,13 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::Path;
 use windows::Win32::Devices::DeviceAndDriverInstallation::{
     CM_DEVCAP_REMOVABLE, CM_DRP_CAPABILITIES, CM_GET_DEVICE_INTERFACE_LIST_PRESENT, CM_Get_DevNode_Registry_PropertyW,
-    CM_Get_Device_Interface_List_SizeW, CM_Get_Device_Interface_ListW, CM_Get_Device_Interface_PropertyW,
-    CM_Get_Parent, CM_LOCATE_DEVNODE_NORMAL, CM_Locate_DevNodeW, CM_MapCrToWin32Err, CM_NOTIFY_ACTION,
-    CM_NOTIFY_ACTION_DEVICECUSTOMEVENT, CM_NOTIFY_ACTION_DEVICEQUERYREMOVE, CM_NOTIFY_ACTION_DEVICEQUERYREMOVEFAILED,
-    CM_NOTIFY_ACTION_DEVICEREMOVECOMPLETE, CM_NOTIFY_EVENT_DATA, CM_NOTIFY_FILTER, CM_NOTIFY_FILTER_0,
-    CM_NOTIFY_FILTER_0_1, CM_NOTIFY_FILTER_TYPE_DEVICEHANDLE, CM_Register_Notification, CM_Request_Device_EjectW,
-    CM_Unregister_Notification, CONFIGRET, CR_REMOVE_VETOED, CR_SUCCESS, HCMNOTIFICATION, PNP_VETO_TYPE,
+    CM_Get_Device_IDW, CM_Get_Device_Interface_List_SizeW, CM_Get_Device_Interface_ListW,
+    CM_Get_Device_Interface_PropertyW, CM_Get_Parent, CM_LOCATE_DEVNODE_NORMAL, CM_Locate_DevNodeW, CM_MapCrToWin32Err,
+    CM_NOTIFY_ACTION, CM_NOTIFY_ACTION_DEVICECUSTOMEVENT, CM_NOTIFY_ACTION_DEVICEQUERYREMOVE,
+    CM_NOTIFY_ACTION_DEVICEQUERYREMOVEFAILED, CM_NOTIFY_ACTION_DEVICEREMOVECOMPLETE, CM_NOTIFY_EVENT_DATA,
+    CM_NOTIFY_FILTER, CM_NOTIFY_FILTER_0, CM_NOTIFY_FILTER_0_1, CM_NOTIFY_FILTER_TYPE_DEVICEHANDLE,
+    CM_Register_Notification, CM_Request_Device_EjectW, CM_Unregister_Notification, CONFIGRET, CR_REMOVE_VETOED,
+    CR_SUCCESS, HCMNOTIFICATION, PNP_VETO_TYPE,
 };
 use windows::Win32::Devices::Properties::{DEVPKEY_Device_InstanceId, DEVPROPTYPE};
 use windows::Win32::Foundation::{ERROR_GEN_FAILURE, ERROR_SUCCESS, HANDLE};
@@ -69,6 +70,45 @@ impl Removal {
             },
             _ => None,
         }
+    }
+}
+
+/// How a drive stands, by all that Windows told of it. The question whether it may be removed and a program's wish to
+/// have the volume for itself are two things, and one of them can end while the other lasts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Standing {
+    asked: bool,
+    locked: bool,
+    gone: bool,
+}
+
+impl Standing {
+    /// Takes in what Windows tells.
+    pub fn hear(&mut self, removal: Removal) {
+        match removal {
+            Removal::Asked => self.asked = true,
+            Removal::Refused => self.asked = false,
+            Removal::LockAsked => self.locked = true,
+            Removal::LockOver => self.locked = false,
+            Removal::Gone => self.gone = true,
+        }
+    }
+
+    /// Whether nothing may be open on the drive: somebody wants it, or it is gone.
+    #[must_use]
+    pub fn is_wanted(self) -> bool {
+        self.asked || self.locked || self.gone
+    }
+
+    /// Whether the drive is gone. It never comes back as this one.
+    #[must_use]
+    pub fn is_gone(self) -> bool {
+        self.gone
+    }
+
+    /// Takes the drive for one that stays, as when nobody said for long how it went. One that is gone stays gone.
+    pub fn stays(&mut self) {
+        (self.asked, self.locked) = (false, false);
     }
 }
 
@@ -242,7 +282,24 @@ pub fn eject_disk(root: &Path) -> io::Result<()> {
     checked(unsafe { CM_Request_Device_EjectW(device, Some(&raw mut veto), Some(&mut by), 0) })
 }
 
-/// The nearest device from `device` up that can be taken out of the PC.
+/// Whether the device with this instance `id` is one that is plugged into USB, and not one of the parts of such a device.
+/// Above it are only hubs.
+fn is_on_usb(id: &str) -> bool {
+    let id = id.to_ascii_uppercase();
+    id.starts_with(r"USB\") && !id.contains("&MI_")
+}
+
+/// The instance id of `device`. None when Windows can't say.
+fn id_of(device: u32) -> Option<String> {
+    // The longest there is, with its zero.
+    let mut id = [0u16; 201];
+    // SAFETY: the device goes by value, and the buffer as a slice, with its length.
+    checked(unsafe { CM_Get_Device_IDW(device, &mut id, 0) }).ok()?;
+    let len = id.iter().position(|unit| *unit == 0)?;
+    String::from_utf16(id.get(..len)?).ok()
+}
+
+/// The nearest device from `device` up that can be taken out of the PC, but no hub or dock that others are plugged into.
 ///
 /// # Errors
 ///
@@ -264,6 +321,9 @@ fn removable(mut device: u32) -> io::Result<u32> {
         };
         if result == CR_SUCCESS && can & CM_DEVCAP_REMOVABLE.0 != 0 {
             return Ok(device);
+        }
+        if id_of(device).is_some_and(|id| is_on_usb(&id)) {
+            return Err(io::ErrorKind::Unsupported.into());
         }
         let mut parent = 0;
         // SAFETY: `parent` is a local the call writes.

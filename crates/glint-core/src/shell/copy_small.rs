@@ -187,6 +187,11 @@ pub(crate) fn is_special(source: &Path, found: &fsx::Entry) -> bool {
 /// Copies `items`, several files at a time, until `until`. Says of each whether it was copied whole. What was made of
 /// one that wasn't is taken away again.
 fn copy(items: &[&Item], until: Instant) -> Vec<bool> {
+    // Between two files nothing may be open on a drive.
+    let _drives = crate::queue::keep_in(items.iter().flat_map(|item| {
+        let ends = item.folders.first().or_else(|| item.files.first());
+        ends.into_iter().flat_map(|(from, to)| [from.as_path(), to.as_path()])
+    }));
     let failed: Vec<AtomicBool> = items.iter().map(|_| AtomicBool::new(false)).collect();
     // The folders made for each item.
     let mut folders: Vec<Vec<&Path>> = Vec::new();

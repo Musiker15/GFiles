@@ -1296,7 +1296,7 @@ fn a_drive_is_kept_in_the_pc_while_a_copy_is_at_it() {
     let Some(disk) = glint_win::removal::testing::TestDisk::new() else {
         return;
     };
-    let kept = drives::keep_in([disk.root().join("a").as_path(), Path::new(r"\\server\share\b")]);
+    let kept = keep_in([disk.root().join("a").as_path(), Path::new(r"\\server\share\b")]);
     assert_eq!(kept.len(), 1);
     assert_eq!(disk.remove().unwrap_err().kind(), io::ErrorKind::ResourceBusy);
     drop(kept);

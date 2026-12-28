@@ -41,6 +41,47 @@ fn an_event_is_read_by_what_it_asks_for() {
 }
 
 #[test]
+fn a_question_and_a_lock_each_end_on_their_own() {
+    use Removal::{Asked, Gone, LockAsked, LockOver, Refused};
+    for (told, wanted) in [
+        (&[Asked][..], true),
+        (&[Asked, Refused], false),
+        (&[LockAsked, LockOver], false),
+        (&[LockAsked, Asked, LockOver], true),
+        (&[LockAsked, Asked, LockOver, Refused], false),
+        (&[Asked, LockAsked, Refused], true),
+        (&[Gone, Refused, LockOver], true),
+    ] {
+        let mut standing = Standing::default();
+        for removal in told {
+            standing.hear(*removal);
+        }
+        assert_eq!(standing.is_wanted(), wanted, "{told:?}");
+        assert_eq!(standing.is_gone(), told.contains(&Gone));
+        standing.stays();
+        assert_eq!(standing.is_wanted(), told.contains(&Gone));
+    }
+}
+
+#[test]
+fn only_the_device_itself_is_plugged_into_usb() {
+    for (id, itself) in [
+        (r"USB\VID_0BC2&PID_231A\NA8", true),
+        (r"usb\vid_0bc2&pid_231a\na8", true),
+        (r"USB\VID_0BC2&PID_231A&MI_00\6&1", false),
+        (r"USBSTOR\DISK&VEN_WD&PROD_X\575", false),
+        (r"SCSI\DISK&VEN_NVME\5&1", false),
+    ] {
+        assert_eq!(is_on_usb(id), itself, "{id}");
+    }
+    // Every device has a parent, and each of them a name.
+    let windows = std::path::PathBuf::from(std::env::var_os("SystemRoot").unwrap());
+    if let Ok(number) = volumes::disk_number(windows.ancestors().last().unwrap()) {
+        assert!(id_of(disk_device(number).unwrap()).is_some_and(|id| id.contains('\\')));
+    }
+}
+
+#[test]
 fn a_folder_is_registered_for_without_being_kept_open() {
     let folder = std::env::temp_dir().join(format!("glint-win-removal-{}", std::process::id()));
     std::fs::create_dir_all(&folder).unwrap();

@@ -22,9 +22,14 @@ Explorer or the taskbar.
 
 ## 2. What to know
 
-- A video that plays in GFiles is open, and so is a document that another program shows in the preview. Close them first.
+- A video that plays in GFiles is open. Close it first. A document that another program shows in the preview is closed when
+  you eject the drive in GFiles, but not when you do it elsewhere.
 - When a program checks or formats a USB disk, the service lets go of it for that time. For disks inside the PC it doesn't.
 - An ejected disk that is plugged in again is searched by the index within a minute.
+- When a disk is pulled out, the service doesn't save its index, as the last changes may not have been read. The next time
+  it starts from the index saved before and reads the changes since from the disk.
+- A disk in a Thunderbolt or USB4 case can say that it is an NVMe disk inside the PC. Then it has no button, and is ejected
+  in the taskbar. Tabs and the service let go of it there too.
 
 ## 3. Checked
 
@@ -33,7 +38,7 @@ The tests on GitHub make a small virtual disk and have Windows remove it for rea
 - with a watched folder on it,
 - with the search service following it, first refused because of an open file, then allowed. The saved index has the file
   that was written last,
-- with a program that locks the volume.
+- with a program that locks the volume. That only tests that GFiles hears of it, as the virtual disk isn't a USB disk.
 
 ## 4. Still to try
 
@@ -41,3 +46,4 @@ The tests on GitHub make a small virtual disk and have Windows remove it for rea
 - [ ] The same during a copy to it.
 - [ ] A USB hard disk with two partitions.
 - [ ] A stick, and a card in a reader.
+- [ ] Pull a disk out, plug it in again and press `F5`: the tab shows new files by itself again.
