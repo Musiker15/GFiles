@@ -19200,8 +19200,8 @@ msgid "Eject"
 msgstr "Auswerfen"
 
 #: crates/fg-*
-msgid "Files are still being copied from or to this drive. Eject it once they are done, or cancel the copy."
-msgstr "Von diesem oder auf dieses Laufwerk wird noch kopiert. Werfen Sie es aus, wenn das fertig ist, oder brechen Sie das Kopieren ab."
+msgid "Files are still being copied from or to this drive. Try again once they are done, or cancel the copy."
+msgstr "Von diesem oder auf dieses Laufwerk wird noch kopiert. Versuchen Sie es noch einmal, wenn das fertig ist, oder brechen Sie das Kopieren ab."
 
 #: crates/fg-*
 msgid "Interrupted"

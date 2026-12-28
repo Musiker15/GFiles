@@ -350,7 +350,13 @@ impl Source for FakeDisk {
         let mut state = self.state.borrow_mut();
         state.mapped.push(mapping);
         let answer = state.fail.take();
-        Box::pin(async move { answer.map_or(Ok(true), |why| Err(EjectError::Shell(core_error(why)))) })
+        let gate = state.map_gate.clone();
+        Box::pin(async move {
+            if let Some(gate) = gate {
+                let _ = gate.recv().await;
+            }
+            answer.map_or(Ok(true), |why| Err(EjectError::Shell(core_error(why))))
+        })
     }
 
     fn unmap_drive(&self, path: &str) -> Fut<Result<(), EjectError>> {

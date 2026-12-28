@@ -68,20 +68,21 @@ pub(crate) fn drives() -> Vec<Drive> {
     static ASKED: AtomicU32 = AtomicU32::new(0);
 
     let letters: Vec<char> = DriveLetters::now().iter().collect();
-    let mut list = ask_each(&letters, &ASKED, drive_info);
+    let mut list = ask_each(&letters, &ASKED, drive_info, kind_of_silent);
     list.extend(wsl_distros());
     list
 }
 
 /// Asks `info` about each drive on a thread of its own, for 800 ms in all: a sleeping network share or an empty
 /// card reader can take seconds to answer, and shouldn't hold up the others. A drive that hasn't answered by then is
-/// given without its name and size. So is one whose thread is still out from an earlier call (its bit in `asked`),
-/// at once and without being asked again: a server that doesn't answer keeps the thread for some 20 seconds, and
-/// every call in that time would leave one more waiting.
+/// given without its name and size, with what `silent` says it is. So is one whose thread is still out from an earlier
+/// call (its bit in `asked`), at once and without being asked again: a server that doesn't answer keeps the thread for
+/// some 20 seconds, and every call in that time would leave one more waiting.
 pub(super) fn ask_each(
     letters: &[char],
     asked: &'static AtomicU32,
     info: impl Fn(char) -> Drive + Clone + Send + 'static,
+    silent: impl Fn(char) -> DriveKind,
 ) -> Vec<Drive> {
     use std::sync::atomic::Ordering::SeqCst;
     use std::sync::mpsc;
@@ -116,7 +117,7 @@ pub(super) fn ask_each(
             drive.unwrap_or_else(|| Drive {
                 path: format!("{letter}:\\"),
                 label: String::new(),
-                kind: DriveKind::Unknown,
+                kind: silent(*letter),
                 fs: String::new(),
                 total: 0,
                 free: 0,
@@ -124,6 +125,16 @@ pub(super) fn ask_each(
             })
         })
         .collect()
+}
+
+/// What a drive is that didn't answer in time. Windows knows by itself which letters it gave to a share, and one whose
+/// server is off still has to be there to disconnect.
+fn kind_of_silent(letter: char) -> DriveKind {
+    if mapped_share(letter).is_some() {
+        DriveKind::Network
+    } else {
+        DriveKind::Unknown
+    }
 }
 
 /// Installed WSL Linux distributions (`\\wsl.localhost\<name>`), read directly from the registry in

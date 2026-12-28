@@ -360,6 +360,8 @@ pub struct AddressBar {
     /// The listing of the typed folder, with its cache key, once it has arrived.
     listed: Option<(String, Arc<[FileEntry]>)>,
     listing: Option<(String, Task<()>)>,
+    /// What was typed and is being opened or started now.
+    going: Option<String>,
     suggestions: Vec<Suggestion>,
     /// The highlighted suggestion, if any.
     active: Option<usize>,
@@ -494,6 +496,7 @@ impl AddressBar {
             cache: HashMap::new(),
             listed: None,
             listing: None,
+            going: None,
             suggestions: Vec::new(),
             active: None,
             rank_seq: 0,

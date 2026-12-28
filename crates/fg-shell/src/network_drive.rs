@@ -10,6 +10,7 @@ use glint_kit::{t, theme};
 use glint_views::dialogs::{self, cancel_button, last_line, main_action};
 use glint_win::network::{self, Mapping};
 use gpui_kit::component::searchable_list::SearchableVec;
+use std::collections::HashSet;
 
 struct MapDrive {
     letter: Entity<SelectState<SearchableVec<SharedString>>>,
@@ -31,15 +32,25 @@ pub(crate) fn open(window: &mut Window, cx: &mut App) {
     share.update(cx, |share, cx| share.focus(window, cx));
 }
 
+/// The roots of the drives whose letters are being taken off.
+#[derive(Default)]
+struct Leaving(HashSet<String>);
+
+impl Global for Leaving {}
+
 /// Takes the letter off `drive`, and says so, or why it stays.
 pub(crate) fn disconnect(drive: &Drive, window: &mut Window, cx: &mut App) {
     let (root, name) = (drive.path.clone(), drive_name(drive));
+    if !cx.default_global::<Leaving>().0.insert(root.clone()) {
+        return;
+    }
     let explorer = explorer::explorer(cx);
     let taking = explorer.update(cx, |e, cx| e.unmap_drive(&root, cx));
     window
         .spawn(cx, async move |cx| {
             let taken = taking.await;
             cx.update(|window, cx| {
+                cx.default_global::<Leaving>().0.remove(&root);
                 explorer.update(cx, |e, cx| e.refresh_drives(cx).detach());
                 let says = match taken {
                     Ok(()) => Notification::success(t!("Disconnected {name}", name = name)),
@@ -108,6 +119,7 @@ impl MapDrive {
         };
         (self.running, self.failed) = (true, None);
         cx.notify();
+        let failed = t!("Couldn't connect “{name}”", name = mapping.share);
         let says = t!(
             "{share} is now drive {letter}:",
             share = mapping.share,
@@ -118,18 +130,27 @@ impl MapDrive {
         // It goes on when the dialog is closed: Windows can't be stopped.
         cx.spawn_in(window, async move |this, cx| {
             let went = going.await;
-            this.update_in(cx, |this, window, cx| {
-                this.running = false;
-                match went {
-                    Ok(true) => {
-                        window.close_dialog(cx);
-                        window.push_notification(Notification::success(says), cx);
-                    }
-                    // Whoever closed Windows' question knows why nothing happened.
-                    Ok(false) => {}
-                    Err(why) => this.failed = Some(why.to_string().into()),
+            cx.update(|window, cx| {
+                let there = this.upgrade();
+                if let Some(this) = &there {
+                    this.update(cx, |this, cx| {
+                        this.running = false;
+                        this.failed = went.as_ref().err().map(|why| why.to_string().into());
+                        cx.notify();
+                    });
                 }
-                cx.notify();
+                let says = match went {
+                    Ok(true) => Notification::success(says),
+                    // Whoever closed Windows' question knows why nothing happened.
+                    Ok(false) => return,
+                    // The dialog says it.
+                    Err(_) if there.is_some() => return,
+                    Err(why) => Notification::error(why.to_string()).title(failed),
+                };
+                if there.is_some() {
+                    window.close_dialog(cx);
+                }
+                window.push_notification(says, cx);
             })
             .ok();
         })

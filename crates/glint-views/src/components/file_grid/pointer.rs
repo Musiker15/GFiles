@@ -57,6 +57,7 @@ impl FileGrid {
                         .update(cx, |explorer, cx| explorer.select_only(Some(entry.path.as_path()), cx));
                 }
                 // It may drag the selection. Let go on the spot, it opens the menu.
+                self.pointed.menu_waits = true;
                 self.press = Some(Press {
                     at: event.position,
                     button: MouseButton::Right,
@@ -125,6 +126,9 @@ impl FileGrid {
 
     /// The button went up on tile `index`: a right-click asks for the menu.
     pub(super) fn tile_context_menu(&mut self, index: usize, event: &MouseUpEvent, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.pointed.menu_waits) {
+            return;
+        }
         let Some((rows, _)) = self.snapshot(cx) else {
             return;
         };
@@ -194,6 +198,7 @@ impl FileGrid {
         if event.button == MouseButton::Middle {
             self.middle_down(None, event.position, window, cx);
         }
+        self.pointed.menu_waits = event.button == MouseButton::Right;
         if event.button != MouseButton::Left {
             return;
         }
@@ -374,6 +379,7 @@ impl FileGrid {
             return;
         }
         self.press = None;
+        self.pointed.menu_waits = false;
         self.pointed.last_press.forget();
         self.sync_busy();
         let Some((rows, selection)) = self.snapshot(cx) else {

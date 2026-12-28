@@ -171,6 +171,8 @@ struct State {
     clipboard_fail: Option<String>,
     /// File operations wait here until released (slow work).
     op_gate: Option<async_channel::Receiver<()>>,
+    /// Connecting a share waits here until released, as for a server that is slow to answer.
+    map_gate: Option<async_channel::Receiver<()>>,
     /// Every search started, in order.
     finds: Vec<FindCall>,
     /// The lanes asked to end, in order.

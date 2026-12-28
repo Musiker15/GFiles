@@ -2,6 +2,7 @@
 //! two, in windows of its own, and asks before it does anything.
 
 use crate::keys;
+use fg_views::connections;
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::{self, ClipboardMode, Explorer};
 use glint_kit::kit::prelude::*;
@@ -71,7 +72,8 @@ fn rows(place: &Location, cx: &App) -> Vec<Node> {
     let disconnect = || Entry::pick(t!("Disconnect"), IconName::Unplug, Wish::Disconnect(drive.clone())).node();
     [
         drive.is_ejectable().then(eject),
-        (drive.kind == DriveKind::Network).then(disconnect),
+        // The drive of a connection to a server is Windows' to it, but only the connection knows what it still has to send.
+        (drive.kind == DriveKind::Network && !connections::is_at(place, cx)).then(disconnect),
         can_be_formatted(drive).then(format),
         can_be_cleaned(drive).then(clean),
     ]

@@ -138,7 +138,7 @@ pub(super) struct Windows;
 impl Launcher for Windows {
     fn launch(&self, installer: &Path, parameters: &[u16]) -> Result<(), LaunchError> {
         // The command line is built as UTF-16, which an `OsString` keeps unit for unit.
-        Ok(open::program(installer, &OsString::from_wide(parameters))?)
+        Ok(open::program(installer, &OsString::from_wide(parameters), None)?)
     }
 
     fn spawn_hidden(&self, program: &Path, args: &[OsString], dir: &Path) -> io::Result<()> {

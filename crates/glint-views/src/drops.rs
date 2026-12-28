@@ -157,8 +157,11 @@ fn ask(at: Point<Pixels>, window: &mut Window, cx: &mut App) {
     let (Some(asked), Some(menus)) = (asked, menus::host(cx)) else {
         return;
     };
-    // The window they came from has the keyboard, and a menu without it can't be closed with Esc.
-    window.activate_window();
+    // The window they came from has the keyboard, and a menu without it can't be closed with Esc. Where it is this one
+    // nothing is to do: GPUI presses Alt for it, which changes the keyboard's layout while Shift is down.
+    if !window.is_window_active() {
+        window.activate_window();
+    }
     menus.update(cx, |menus, cx| menus.open_drop_menu(asked, at, window, cx));
 }
 

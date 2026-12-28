@@ -53,6 +53,12 @@ pub fn shown(cx: &App) -> &[Shown] {
     cx.try_global::<Connections>().map_or(&[], |all| &all.0)
 }
 
+/// Whether `place` is the drive or the folder of one of them.
+#[must_use]
+pub fn is_at(place: &Location, cx: &App) -> bool {
+    shown(cx).iter().filter_map(Shown::place).any(|own| own.same(place))
+}
+
 /// Shows these.
 pub fn show(all: Vec<Shown>, cx: &mut App) {
     if shown(cx) != all {

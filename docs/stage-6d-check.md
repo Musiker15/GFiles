@@ -51,6 +51,7 @@ programs, in all views, in the sidebar and on tabs.
 - The Recycle Bin and folders in archives don't ask. They have only one way to take a file.
 - The other program hears of a copy or of nothing, never of a move, as it would delete its files then. A program that
   removes its temporary files as soon as the button is up may have none left when the menu is answered.
+- Files let go in the folder they are in ask nothing, unlike in File Explorer. `Ctrl+Alt+D` duplicates them.
 - The right-click menu now opens when the button is let go.
 
 ## 6. Programs from the address bar
@@ -59,7 +60,7 @@ programs, in all views, in the sidebar and on tabs.
 
 - What the folder has comes first: with a folder called `code` in it, `code` goes there.
 - Programs are looked for in `PATH` and in Windows' list of apps, never in the open folder. A `git.exe` in a downloaded folder
-  doesn't start this way.
+  doesn't start this way. Nor does a `node.exe` in that folder when a script from `PATH` calls `node`.
 - Nothing starts as administrator, unless the program itself asks Windows for it.
 - In archives and on servers nothing starts. The Command Prompt can't work in a network folder without a drive letter, and
   GFiles says so.
@@ -73,6 +74,7 @@ programs, in all views, in the sidebar and on tabs.
 - The letter offered first is the last free one. Letters that Windows keeps for a drive that isn't connected now aren't
   offered.
 - A drive with open files stays connected, and GFiles says so. It is never forced.
+- The drive of a connection that GFiles made itself is disconnected in the sidebar, as before.
 
 ## 8. Still to try
 

@@ -347,7 +347,7 @@ impl Host for Shell {
                 let Some(troubleshooter) = fg_properties::troubleshooter() else {
                     return;
                 };
-                if let Err(error) = glint_win::shell::open::program(&troubleshooter, &quoted) {
+                if let Err(error) = glint_win::shell::open::program(&troubleshooter, &quoted, None) {
                     glint_core::crash::note(format_args!("couldn't start the troubleshooter: {error}"));
                 }
             });

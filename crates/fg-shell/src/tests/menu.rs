@@ -531,3 +531,23 @@ fn the_folders_menu_opens_however_far_the_pointer_went(cx: &mut TestAppContext) 
     opened(&mut visual);
     assert!(testing::has(&mut visual, "Folder menu"));
 }
+
+/// Esc ends the drag, and the button is still down.
+#[gpui_kit::test]
+fn letting_go_after_a_drag_with_the_right_button_opens_no_menu(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for key in ["ctrl-shift-1", "ctrl-shift-4", "ctrl-shift-6"] {
+        let mut visual = open(cx, &disk(), "C:\\x");
+        press(&mut visual, key);
+        let from = spot(&mut visual, 0, Path::new("C:\\x\\beta.md"));
+        let beside = below(&mut visual, 0);
+        for to in [beside, from] {
+            visual.simulate_mouse_down(from, MouseButton::Right, Modifiers::default());
+            visual.simulate_mouse_move(beside, MouseButton::Right, Modifiers::default());
+            visual.simulate_mouse_up(to, MouseButton::Right, Modifiers::default());
+            opened(&mut visual);
+            let menus = ["Item menu", "Folder menu"].map(|menu| testing::has(&mut visual, menu));
+            assert_eq!(menus, [false, false], "{key}");
+        }
+    }
+}

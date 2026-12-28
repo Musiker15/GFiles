@@ -20,6 +20,8 @@ To report a problem, see [SECURITY.md](../SECURITY.md).
 | Extensions | GFiles | Questions and results of someone else's JavaScript | A process with few rights and 512 MB of memory. GFiles checks each question against what you agreed to. [Extensions](extensions.md#what-one-can-do) |
 | The internet | GFiles | Updates, extra programs, extensions | HTTPS with verified certificates. An update also needs a signature, and the extra programs from GitHub must match a SHA-256 digest that is built in. [Updates](architecture/updates.md), [tools](tools.md) |
 | Servers and clouds | GFiles, through rclone | Lists of files, files, the server's key | TLS or SSH. An SFTP server's key is remembered, and another one later stops the connection. rclone listens on this PC only, with a random password. [Connections](remote.md) |
+| Shares of other computers | GFiles, through Windows | Files. Windows asks for the name and the password in its own window | GFiles never sees the password. An address with anything but a server and folders is refused |
+| The address bar | Programs on this PC | The line that was typed | Only what you type and send with Enter starts something, never a link or a copied path. Programs come from `PATH` and Windows' list of apps, never from the open folder |
 | Your account | An administrator | Changing an owner, installing WinFsp or instant search | Windows asks each time. The helper takes one narrow task and checks it again. [Security](security.md#whats-in-scope) |
 | Accounts on this PC | The instant search service (LocalSystem) | Searches over a named pipe | Off until you turn it on. It has [a threat model of its own](instant-search.md#threat-model) |
 

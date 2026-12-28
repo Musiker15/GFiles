@@ -549,6 +549,7 @@ impl FileGrid {
     /// Lets go of a press or a marquee in progress.
     fn stop_pointer(&mut self) {
         self.press = None;
+        self.pointed.menu_waits = false;
         self.marquee = None;
         self.marquee_scroll = None;
         self.scrub.clear();

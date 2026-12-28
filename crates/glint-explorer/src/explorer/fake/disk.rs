@@ -166,6 +166,14 @@ impl FakeDisk {
         gate
     }
 
+    /// Holds the next shares that get a letter back until the returned sender sends (or is dropped).
+    #[must_use]
+    pub fn hold_mapping(&self) -> async_channel::Sender<()> {
+        let (gate, wait) = async_channel::bounded(1);
+        self.state.borrow_mut().map_gate = Some(wait);
+        gate
+    }
+
     /// Sets the known folders that reading them answers.
     pub fn set_known(&self, known: Vec<KnownFolder>) {
         self.state.borrow_mut().known = known;

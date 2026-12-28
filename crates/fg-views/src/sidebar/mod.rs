@@ -461,15 +461,11 @@ impl FilesSidebar {
             all.map(item_of_connection)
         };
         // The drive of a connection is there once, as the connection.
-        let connected = |path: &Location| {
-            let places = connections::shown(cx).iter().filter_map(connections::Shown::place);
-            places.into_iter().any(|place| place.same(path))
-        };
         let drives = |wanted: fn(DriveKind) -> bool| -> Vec<Item> {
             let drives = explorer.drives().iter().filter(|drive| wanted(drive.kind));
             let places = drives.map(|drive| Location::parse(&drive.path));
             places
-                .filter(|path| !connected(path))
+                .filter(|path| !connections::is_at(path, cx))
                 .map(|path| place(&path, true))
                 .collect()
         };

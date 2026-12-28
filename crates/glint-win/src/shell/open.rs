@@ -132,17 +132,19 @@ pub enum ProgramError {
 }
 
 /// Starts the program at `path` with `parameters` through `ShellExecuteW`, with the "open" verb and `SW_SHOW`, and
-/// returns once Windows has started it. Windows shows the administrator prompt first when the program needs elevation.
+/// returns once Windows has started it. It starts in `folder`, or in this process's own without one. Windows shows the administrator prompt first when the program needs elevation.
 ///
 /// # Errors
 ///
 /// When Windows doesn't start it.
-pub fn program(path: &Path, parameters: &OsStr) -> Result<(), ProgramError> {
+pub fn program(path: &Path, parameters: &OsStr, folder: Option<&Path>) -> Result<(), ProgramError> {
     let file = HSTRING::from(path.as_os_str());
     let parameters = HSTRING::from(parameters);
-    // SAFETY: the verb is a NUL-terminated literal, and `file` and `parameters` are NUL-terminated `HSTRING`s that
-    // outlive the call. No window and no folder are passed.
-    let answer = unsafe { ShellExecuteW(None, w!("open"), &file, &parameters, PCWSTR::null(), SW_SHOW) };
+    let folder = folder.map(|folder| HSTRING::from(folder.as_os_str()));
+    let folder = folder.as_ref().map_or(PCWSTR::null(), |folder| PCWSTR(folder.as_ptr()));
+    // SAFETY: the verb is a NUL-terminated literal, and `file`, `parameters` and the folder, unless it is null, are
+    // NUL-terminated `HSTRING`s that outlive the call. No window is passed.
+    let answer = unsafe { ShellExecuteW(None, w!("open"), &file, &parameters, folder, SW_SHOW) };
     started(answer.0 as isize)
 }
 
@@ -239,7 +241,7 @@ mod tests {
             let missing = std::env::temp_dir()
                 .join(format!("glint-win-no-such-folder-{}", std::process::id()))
                 .join("setup.exe");
-            assert_eq!(program(&missing, OsStr::new("/S")), Err(ProgramError::NotFound));
+            assert_eq!(program(&missing, OsStr::new("/S"), None), Err(ProgramError::NotFound));
         })
         .join()
         .expect("the thread finishes");

@@ -3,6 +3,7 @@
 use super::menu::{choose, opened};
 use super::pairs::act;
 use super::*;
+use fg_views::connections::{self, Shown, State};
 use glint_core::fsx::{Drive, DriveKind};
 use glint_views::components::palette;
 
@@ -203,4 +204,48 @@ fn a_share_gets_a_drive_letter(cx: &mut TestAppContext) {
     let last = mapped.last().expect("two");
     assert_eq!(last.share, "\\\\nas\\files");
     assert!(last.remembered && last.other_account && last.letter.is_ascii_uppercase());
+}
+
+/// The dialog can be closed while a slow server is asked. The share may have its letter then, and nobody was told.
+#[gpui_kit::test]
+fn a_share_that_connects_after_the_dialog_was_closed_is_told_of(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for failure in [None, Some("The network name cannot be found.")] {
+        let disk = drives();
+        let mut visual = open_at(cx, &disk, "C:\\x");
+        visual.update(crate::network_drive::open);
+        frame(&mut visual);
+        visual.simulate_input("\\\\nas\\files");
+        let gate = disk.hold_mapping();
+        if let Some(why) = failure {
+            disk.fail_next(why);
+        }
+        testing::click(&mut visual, "fg-map-go");
+        press(&mut visual, "escape");
+        assert!(!testing::has_id(&mut visual, "fg-map-drive"), "it is closed");
+        assert_eq!(testing::notices(&mut visual), 0);
+        drop(gate);
+        visual.run_until_parked();
+        frame(&mut visual);
+        assert_eq!(testing::notices(&mut visual), 1, "{failure:?}");
+    }
+}
+
+/// Windows would take the drive away under the connection, which may still have files to send.
+#[gpui_kit::test]
+fn the_drive_of_a_connection_has_no_disconnect_of_windows(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open_at(cx, &drives(), "C:\\x");
+    let connection = Shown {
+        id: "one".into(),
+        name: "Server".into(),
+        cloud: false,
+        state: State::On(Location::parse("R:\\")),
+    };
+    for (all, has) in [(Vec::new(), true), (vec![connection], false)] {
+        visual.update(|_, cx| connections::show(all, cx));
+        place_menu(&mut visual, "R:\\");
+        assert_eq!(testing::has(&mut visual, "Disconnect"), has);
+        press(&mut visual, "escape");
+    }
 }

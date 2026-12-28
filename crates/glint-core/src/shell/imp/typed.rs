@@ -39,7 +39,7 @@ pub(crate) fn start_typed(line: &str, folder: &Path) -> Result<bool, Error> {
         Ok(_) => Ok(true),
         // It wants to be an administrator. Windows asks for that, as it does wherever the program is started.
         Err(error) if error.raw_os_error() == Some(ERROR_ELEVATION_REQUIRED.0.cast_signed()) => {
-            match program(&file, OsStr::new(arguments)) {
+            match program(&file, OsStr::new(arguments), Some(folder)) {
                 // Whoever says no knows why nothing started.
                 Ok(()) | Err(ProgramError::AccessDenied) => Ok(true),
                 Err(error) => Err(failed(io::Error::other(error))),
@@ -108,17 +108,25 @@ fn listed(entry: &str) -> Option<PathBuf> {
 
 /// Whether Command Prompt runs `file`, or it is that itself.
 fn by_prompt(file: &Path) -> bool {
-    let is = |extension: &str| file.extension().is_some_and(|own| own.eq_ignore_ascii_case(extension));
-    is("bat")
-        || is("cmd")
+    is_script(file)
         || file
             .file_name()
             .is_some_and(|name| name.eq_ignore_ascii_case("cmd.exe"))
 }
 
+fn is_script(file: &Path) -> bool {
+    let is = |extension: &str| file.extension().is_some_and(|own| own.eq_ignore_ascii_case(extension));
+    is("bat") || is("cmd")
+}
+
 fn command_for(file: &Path, arguments: &str, folder: &Path) -> Command {
     let mut start = Command::new(file);
     start.current_dir(folder);
+    if is_script(file) {
+        // Command Prompt looks for what a script calls in the folder shown before the PATH. Many scripts call `node`, and
+        // anyone could have put a `node.exe` there.
+        start.env("NoDefaultCurrentDirectoryInExePath", "1");
+    }
     if !arguments.is_empty() {
         // As it was typed: a person writes a line for the program, not words.
         start.raw_arg(arguments);
@@ -257,5 +265,24 @@ mod tests {
         let said: Vec<&str> = said.lines().map(str::trim).collect();
         assert!(said[0].ends_with("shown"), "{said:?}");
         assert_eq!(said[1], r#""a b" --x=1"#);
+    }
+
+    #[test]
+    fn a_script_from_the_path_doesnt_run_what_lies_in_the_folder_shown() {
+        let dirs = Dirs::new("shim");
+        dirs.put(r"tools\shim.cmd", "@call helper\r\n@echo ran>shim.txt\r\n");
+        dirs.put(r"shown\helper.cmd", "@echo planted>ran.txt\r\n");
+        let shown = dirs.0.join("shown");
+        let (file, arguments) = dirs.meant("shim").unwrap();
+        let start = command_for(&file, arguments, &shown);
+        // Not what these tests were started with, which can have it set.
+        let mut own = Command::new(start.get_program());
+        own.current_dir(&shown).env_remove("NoDefaultCurrentDirectoryInExePath");
+        for (name, value) in start.get_envs() {
+            own.env(name, value.unwrap());
+        }
+        own.creation_flags(CREATE_NO_WINDOW).status().unwrap();
+        assert!(shown.join("shim.txt").exists(), "it ran");
+        assert!(!shown.join("ran.txt").exists());
     }
 }

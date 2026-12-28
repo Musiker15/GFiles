@@ -197,6 +197,7 @@ impl ColumnsView {
             .on_key_down(
                 cx.listener(move |this, event: &KeyDownEvent, window, cx| this.on_key(which, event, window, cx)),
             )
+            .on_mouse_down(MouseButton::Right, cx.listener(|this, _, _, _| this.menu_waits = true))
             .on_mouse_up(
                 MouseButton::Right,
                 cx.listener(move |this, event: &MouseUpEvent, window, cx| {

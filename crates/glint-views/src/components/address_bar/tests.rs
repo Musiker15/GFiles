@@ -1976,3 +1976,23 @@ fn the_field_takes_the_look_an_app_gives_it(cx: &mut TestAppContext) {
         "{theirs:?} is no wider than Glint's {glints:?}"
     );
 }
+
+/// Looking for a program can take a moment, as in a folder of the PATH that is on the network.
+#[gpui_kit::test]
+fn enter_pressed_twice_starts_a_program_once(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = rig(cx, false, 900., "C:\\Users\\me\\Documents");
+    rig.disk.add_program("cmd");
+    for times in 1..=2 {
+        rig.focus_address();
+        rig.press("ctrl-a");
+        rig.type_text("cmd");
+        rig.visual.update(|window, cx| {
+            window.render_frame(cx);
+            window.press("enter", cx);
+        });
+        rig.visual.update(|window, cx| window.press("enter", cx));
+        rig.settle();
+        assert_eq!(rig.disk.started().len(), times, "and again when it is typed anew");
+    }
+}

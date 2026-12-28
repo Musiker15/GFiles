@@ -120,7 +120,7 @@ pub enum Error {
     #[error("{}", said(english!("Glint is running from this drive. Quit Glint, then eject the drive in File Explorer."), &[]))]
     RunsFromHere,
     /// A copy or move in the queue is on the drive, or waits to be.
-    #[error("{}", said(english!("Files are still being copied from or to this drive. Eject it once they are done, or cancel the copy."), &[]))]
+    #[error("{}", said(english!("Files are still being copied from or to this drive. Try again once they are done, or cancel the copy."), &[]))]
     StillCopying,
     /// Neither the drive nor what it is in can be taken out of the PC.
     #[error("{}", said(english!("Windows can't eject this drive"), &[]))]

@@ -62,6 +62,7 @@ impl ColumnsView {
         }
         let (which, index) = (press.which, press.index);
         self.pointer_released();
+        self.menu_waits = false;
         let Some(entry) = self.side(which).entry(index) else {
             return;
         };
