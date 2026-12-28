@@ -4,7 +4,7 @@ use super::open::give_back;
 use super::{MenuHost, MenuView, MenuViewEvent, Open, Run, Shown, Task, of_the_app};
 use crate::components::preview::Cover;
 use crate::core_bridge::{self, main_window};
-use crate::explorer::{Explorer, NavOptions, OpenHow, try_explorer};
+use crate::explorer::{DropAction, Explorer, NavOptions, OpenHow, try_explorer};
 use crate::kit::prelude::*;
 use crate::notices::report;
 use crate::{aware, clipboard, t};
@@ -134,11 +134,7 @@ impl MenuHost {
                 }
             }
             Task::OpenSideBySide { paths, from } => Self::open_side_by_side(paths, from, cx),
-            Task::Drop { paths, folder, action } => {
-                if let Some(explorer) = explorer {
-                    explorer.update(cx, |_, cx| Explorer::drop_files(paths, &folder, action, cx).detach());
-                }
-            }
+            Task::Drop { paths, folder, action } => Self::drop_files(explorer, paths, &folder, action, cx),
             Task::Close => {}
             Task::CopyText { text, paths } => {
                 let notice = match clipboard::copy_text(cx, text) {
@@ -244,6 +240,19 @@ impl MenuHost {
     fn close_group(explorer: Option<Entity<Explorer>>, name: &str, close: bool, cx: &mut App) {
         if let Some(explorer) = explorer {
             explorer.update(cx, |e, cx| e.close_group_called(name, close, cx));
+        }
+    }
+
+    /// Does what was chosen for the files that the right button dropped on `folder`.
+    fn drop_files(
+        explorer: Option<Entity<Explorer>>,
+        paths: Vec<PathBuf>,
+        folder: &Path,
+        action: DropAction,
+        cx: &mut App,
+    ) {
+        if let Some(explorer) = explorer {
+            explorer.update(cx, |_, cx| Explorer::drop_files(paths, folder, action, cx).detach());
         }
     }
 

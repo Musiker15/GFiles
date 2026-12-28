@@ -244,8 +244,8 @@ pub(crate) fn without<T, E>(
     take_away: impl FnOnce() -> Result<T, E>,
 ) -> Result<T, E> {
     let on_it: Vec<Arc<Folder>> = {
-        let watched = watcher.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let folders = watched.folders.values().map(|entry| &entry.folder);
+        let all = watcher.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let folders = all.folders.values().map(|entry| &entry.folder);
         folders
             .filter(|folder| root_of(&folder.path).as_deref() == Some(root))
             .cloned()

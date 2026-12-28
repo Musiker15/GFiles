@@ -228,7 +228,7 @@ mod tests {
             assert_eq!(share_of(wrong), None, "{wrong}");
         }
         // These name devices of this PC, or no name at all.
-        for wrong in [r"\\.\C:", r"\\?\C:\x", r"\\nas\..", r"\\nas\a:b"] {
+        for wrong in [r"\\.\C:", r"\\.\pipe", r"\\?\C:\x", r"\\nas\..", r"\\nas\a:b"] {
             assert_eq!(share_of(wrong), None, "{wrong}");
         }
     }

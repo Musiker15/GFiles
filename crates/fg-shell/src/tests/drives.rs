@@ -181,11 +181,11 @@ fn a_share_gets_a_drive_letter(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let disk = drives();
     let mut visual = open_at(cx, &disk, "C:\\x");
-    visual.update(|window, cx| crate::network_drive::open(window, cx));
+    visual.update(crate::network_drive::open);
     frame(&mut visual);
     // Not enough yet.
     testing::click(&mut visual, "fg-map-go");
-    assert!(disk.mapped().is_empty());
+    assert_eq!(disk.mapped(), [] as [glint_win::network::Mapping; 0]);
     visual.simulate_input("\\\\nas\\files");
     testing::click(&mut visual, "fg-map-other");
     disk.fail_next("The network name cannot be found.");

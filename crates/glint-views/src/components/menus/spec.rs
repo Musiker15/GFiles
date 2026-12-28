@@ -130,6 +130,7 @@ pub enum Tone {
 }
 
 /// A row, or one button of the strip.
+#[expect(clippy::struct_excessive_bools, reason = "each is a look of its own")]
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Entry {
     /// The words, already translated.

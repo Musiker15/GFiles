@@ -178,6 +178,8 @@ mod tests {
         assert_eq!(dirs.meant(r#"edit.cmd "a b" -x"#), Some((edit, r#""a b" -x"#)));
         assert_eq!(dirs.meant(r#""two words" 1"#), Some((two, "1")));
         // What doesn't run isn't started, and neither is what a path leads to.
+        let whole = dirs.0.join(r"tools\edit.cmd").display().to_string();
+        assert_eq!(dirs.meant(&format!("\"{whole}\"")), None);
         for line in [
             "notes.txt",
             "plain",
@@ -189,6 +191,9 @@ mod tests {
             "..",
             r".\edit",
             r"tools\edit",
+            // From the folder on the PATH there is one there.
+            r"..\tools\edit",
+            "../tools/edit",
             "%edit%",
         ] {
             assert_eq!(dirs.meant(line), None, "{line}");
@@ -223,6 +228,17 @@ mod tests {
             (listed("app.exe"), listed(""), listed(r"%NONE_SUCH%\x.exe")),
             (None, None, None)
         );
+    }
+
+    /// It would start in Windows' own folder, and what is typed there next would meet the wrong files.
+    #[test]
+    fn a_prompt_does_not_start_in_a_network_folder() {
+        for line in ["cmd", "cmd /c exit"] {
+            let started = start_typed(line, Path::new(r"\\localhost\none-such-share"));
+            assert!(matches!(started, Err(Error::TypedInNetworkFolder)), "{started:?}");
+        }
+        assert!(by_prompt(Path::new(r"C:\t\EDIT.CMD")) && by_prompt(Path::new(r"C:\t\a.bat")));
+        assert!(!by_prompt(Path::new(r"C:\t\pwsh.exe")));
     }
 
     #[test]

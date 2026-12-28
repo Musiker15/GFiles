@@ -15,6 +15,20 @@ use glint_model::file_types::{is_marked_folder, kind_of};
 use glint_model::habits::habits;
 use gpui_kit::px;
 
+/// The arrow at the end of a folder's row.
+fn way_in() -> AnyElement {
+    let arrow = if i18n::is_rtl() {
+        IconName::ChevronLeft
+    } else {
+        IconName::ChevronRight
+    };
+    icon(arrow)
+        .size(rems(0.875))
+        .opacity(0.5)
+        .flex_none()
+        .into_any_element()
+}
+
 impl ColumnsView {
     /// The rows `range` of a side column.
     pub(super) fn rows(
@@ -47,7 +61,6 @@ impl ColumnsView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let side = Self::picture(cx);
-        let rtl = i18n::is_rtl();
         let current = which == Which::Parent
             && self
                 .tab_location
@@ -136,18 +149,7 @@ impl ColumnsView {
             }))
             .child(glyph)
             .child(div().min_w_0().flex_1().truncate().child(shown))
-            .when(entry.dir, |row| {
-                row.child(
-                    icon(if rtl {
-                        IconName::ChevronLeft
-                    } else {
-                        IconName::ChevronRight
-                    })
-                    .size(rems(0.875))
-                    .opacity(0.5)
-                    .flex_none(),
-                )
-            })
+            .when(entry.dir, |row| row.child(way_in()))
             .into_any_element()
     }
 
