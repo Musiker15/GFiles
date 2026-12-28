@@ -541,6 +541,7 @@
         ],
         "mpr.dll": [
             "WNetAddConnection2W",
+            "WNetAddConnection3W",
             "WNetCancelConnection2W",
             "WNetGetConnectionW"
         ],
