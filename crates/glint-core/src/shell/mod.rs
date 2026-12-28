@@ -3,12 +3,14 @@
 //! opening files as a double-click there does, the file clipboard shared with Explorer, Properties,
 //! Open with and the terminal.
 
-use crate::host::Window;
 use crate::host::async_runtime::{JoinError, spawn_blocking};
+use crate::host::{Manager as _, Window};
 use crate::remote::smb::{self, Refusal};
+use crate::watch::FolderWatcher;
 use file_op::inner;
 use glint_model::custom::{CustomCommand, Target};
 use glint_model::paths::into_text;
+use glint_win::network::Mapping;
 use glint_win::shell::drag::DropEffect;
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -194,6 +196,17 @@ pub async fn run_custom_command(command: CustomCommand, targets: Arc<[Target]>) 
     spawn_blocking(move || imp::run_custom_command(&command, &targets)).await?
 }
 
+/// Starts the program that `line` begins with, as a person typed it (`code .`), in `folder`. Whether there is one of that
+/// name on the PATH or among the apps that Windows knows. It is never looked for in `folder`. What it starts is left
+/// running.
+///
+/// # Errors
+///
+/// When it is there and doesn't start, or the task fails.
+pub async fn start_typed(line: String, folder: PathBuf) -> Result<bool, Error> {
+    spawn_blocking(move || imp::start_typed(&line, &folder)).await?
+}
+
 /// Opens the native Windows 11 Share flyout (Nearby Sharing, Phone Link, Outlook, Teams…) for `paths`.
 ///
 /// # Errors
@@ -213,6 +226,30 @@ pub async fn windows_share(window: Window, paths: Vec<PathBuf>) -> Result<(), Er
 pub async fn eject_drive(window: Window, path: PathBuf) -> Result<(), Error> {
     let owner = owner(&window);
     spawn_blocking(move || imp::eject_drive(owner, &path)).await?
+}
+
+/// Gives a share a drive letter. Windows asks for a name and a password itself where they are needed. Whether it was
+/// connected: not when the person closed that question.
+///
+/// # Errors
+///
+/// When Windows doesn't connect it, or the task fails.
+pub async fn map_drive(window: Window, mapping: Mapping) -> Result<bool, Error> {
+    let owner = owner(&window);
+    spawn_blocking(move || imp::map_drive(owner, &mapping)).await?
+}
+
+/// Takes the letter off the network drive at `root` (`Z:\`), for good, unless something on it is open.
+///
+/// # Errors
+///
+/// When it is in use, Windows can't do it, or the task fails.
+pub async fn unmap_drive(window: Window, root: PathBuf) -> Result<(), Error> {
+    spawn_blocking(move || {
+        let watcher = window.try_state::<FolderWatcher>();
+        imp::unmap_drive(&root, watcher.as_deref())
+    })
+    .await?
 }
 
 /// Mounts a `.iso`, `.img`, `.vhd` or `.vhdx` image as a drive: the drive (`"F:\\"`), if one shows up.

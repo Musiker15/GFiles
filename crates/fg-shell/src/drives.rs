@@ -20,6 +20,8 @@ impl Global for Formats {}
 enum Wish {
     /// This drive ejected.
     Eject(Drive),
+    /// The letter taken off this network drive.
+    Disconnect(Drive),
     /// The drive with this root formatted.
     Format(PathBuf),
     CleanUp,
@@ -55,7 +57,7 @@ fn can_be_formatted(drive: &Drive) -> bool {
     can_be_cleaned(drive) && !fg_properties::has_windows(Path::new(&drive.path))
 }
 
-/// The rows in the menu of `place`: "Copy" for a folder (`Actions/Sidebar/CopyItemAction.cs`), and up to three for a drive.
+/// The rows in the menu of `place`: "Copy" for a folder (`Actions/Sidebar/CopyItemAction.cs`), and those that fit for a drive.
 fn rows(place: &Location, cx: &App) -> Vec<Node> {
     let root = place.to_path_buf();
     let drives = explorer::explorer(cx).read(cx).drives().clone();
@@ -66,8 +68,10 @@ fn rows(place: &Location, cx: &App) -> Vec<Node> {
     let format = || Entry::pick(t!("Format the drive…"), IconName::HardDrive, Wish::Format(root.clone())).node();
     let clean = || Entry::pick(t!("Clean up the drive"), IconName::BrushCleaning, Wish::CleanUp).node();
     let eject = || Entry::pick(t!("Eject"), IconName::Unplug, Wish::Eject(drive.clone())).node();
+    let disconnect = || Entry::pick(t!("Disconnect"), IconName::Unplug, Wish::Disconnect(drive.clone())).node();
     [
         drive.is_ejectable().then(eject),
+        (drive.kind == DriveKind::Network).then(disconnect),
         can_be_formatted(drive).then(format),
         can_be_cleaned(drive).then(clean),
     ]
@@ -79,6 +83,7 @@ fn rows(place: &Location, cx: &App) -> Vec<Node> {
 fn chose(run: &Run, window: &mut Window, cx: &mut App) {
     match run.picked::<Wish>() {
         Some(Wish::Eject(drive)) => fg_views::eject::eject(drive, window, cx),
+        Some(Wish::Disconnect(drive)) => crate::network_drive::disconnect(drive, window, cx),
         Some(Wish::Format(root)) => format(root.clone(), window, cx),
         Some(Wish::CleanUp) => clean_up(cx),
         Some(Wish::Copy(folder)) => {

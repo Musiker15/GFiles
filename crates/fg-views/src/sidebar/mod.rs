@@ -91,6 +91,8 @@ const LIBRARIES: &str = "libraries";
 pub enum Ask {
     /// One more.
     Add,
+    /// A share that gets a drive letter.
+    Map,
     /// Connects this one, and opens it.
     Connect(String),
     /// Takes it off this PC.

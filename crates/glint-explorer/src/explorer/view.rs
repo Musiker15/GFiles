@@ -14,6 +14,7 @@ use glint_model::groups::{DateUnit, GroupBy, Grouping};
 use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::store::{FolderView, FolderViewPatch, Settings};
+use glint_win::network::Mapping;
 use gpui_kit::{Context, Task};
 use std::path::Path;
 use std::sync::Arc;
@@ -289,6 +290,34 @@ impl Explorer {
                 this.update(cx, |this, cx| this.leave_drive(&root, cx)).ok();
             }
             ejected
+        })
+    }
+
+    /// Takes the letter off a network drive, unless something on it is open. The tabs on it show This PC then.
+    #[must_use = "dropping the task cancels waiting for it; `.detach()` it to let it run"]
+    pub fn unmap_drive(&mut self, path: &str, cx: &mut Context<Self>) -> Task<Result<(), EjectError>> {
+        let taking = self.source.unmap_drive(path);
+        let root = path.to_string();
+        cx.spawn(async move |this, cx| {
+            let taken = taking.await;
+            if taken.is_ok() {
+                this.update(cx, |this, cx| this.leave_drive(&root, cx)).ok();
+            }
+            taken
+        })
+    }
+
+    /// Gives a share a drive letter, and reads the list of drives again. Whether it has it: not when the person closed
+    /// Windows' question for the account.
+    #[must_use = "dropping the task cancels waiting for it; `.detach()` it to let it run"]
+    pub fn map_drive(&mut self, mapping: Mapping, cx: &mut Context<Self>) -> Task<Result<bool, EjectError>> {
+        let mapping = self.source.map_drive(mapping);
+        cx.spawn(async move |this, cx| {
+            let mapped = mapping.await?;
+            if mapped && let Ok(reading) = this.update(cx, Self::refresh_drives) {
+                reading.await;
+            }
+            Ok(mapped)
         })
     }
 

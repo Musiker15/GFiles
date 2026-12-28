@@ -31,6 +31,7 @@ mod lego;
 mod locked;
 mod look;
 mod menu;
+mod network_drive;
 mod notices;
 mod pairs;
 mod pane;

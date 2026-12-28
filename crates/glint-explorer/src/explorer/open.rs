@@ -20,7 +20,7 @@ use glint_model::merged;
 use glint_model::paths::{into_text, is_gallery, is_recent, is_recycle_bin, is_shadow_path};
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
 use std::fmt::Display;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The most files that open at once without being asked about first.
 pub const OPENED_UNASKED: usize = 10;
@@ -29,6 +29,16 @@ pub const OPENED_UNASKED: usize = 10;
 #[must_use]
 pub fn is_disk_image(entry: &FileEntry) -> bool {
     !entry.dir && !is_archived(entry) && !is_recycled(entry) && ["iso", "img", "vhd", "vhdx"].contains(&entry.ext())
+}
+
+/// Whether `typed` begins with a name, and not with a path: it can be a line that starts a program.
+fn is_line(typed: &str) -> bool {
+    let first = typed
+        .trim_start_matches('"')
+        .split(['"', ' ', '\t'])
+        .next()
+        .unwrap_or_default();
+    !first.is_empty() && !first.starts_with(['~', '.']) && !first.contains(['\\', '/', ':', '%'])
 }
 
 impl Explorer {
@@ -207,9 +217,21 @@ impl Explorer {
     }
 
     /// Opens what someone typed: "This PC", "Recycle Bin", a folder, or a file (its folder, with it selected). The task
-    /// resolves whether a folder opened.
+    /// resolves whether a folder opened. It starts nothing, so it is safe for a path that a document names.
     #[must_use = "dropping the task cancels the navigation; `.detach()` it to let it run"]
     pub fn go_to(&mut self, text: &str, cx: &mut Context<Self>) -> Task<bool> {
+        self.go(text, false, cx)
+    }
+
+    /// [`go_to`](Self::go_to) for what a person typed into the address bar: a name on its own is also something in the
+    /// folder shown, or else the program of that name, which starts there, as with `cmd` or `code .`. The task resolves
+    /// whether a folder opened or a program started.
+    #[must_use = "dropping the task cancels the navigation; `.detach()` it to let it run"]
+    pub fn go_to_or_start(&mut self, line: &str, cx: &mut Context<Self>) -> Task<bool> {
+        self.go(line, true, cx)
+    }
+
+    fn go(&mut self, text: &str, starts: bool, cx: &mut Context<Self>) -> Task<bool> {
         let value = text.trim();
         if value.is_empty() || value.eq_ignore_ascii_case("this pc") {
             return self.navigate_task(Location::Place(Place::ThisPc), NavOptions::default(), cx);
@@ -225,9 +247,31 @@ impl Explorer {
         }
         let id = self.active_tab_id();
         let aliased = glint_model::aliases::resolve(value);
-        let resolving = self.source.resolve(aliased.as_deref().unwrap_or(text));
-        cx.spawn(async move |this, cx| match resolving.await {
-            Ok(target) => {
+        let source = self.source.clone();
+        // A name on its own is something in the folder shown, or else a program that starts there.
+        let folder = self
+            .programs_start_in(id)
+            .filter(|_| starts && aliased.is_none() && is_line(value));
+        let (line, text) = (value.to_string(), aliased.unwrap_or_else(|| text.to_string()));
+        let finding = async move {
+            let Some(folder) = folder else {
+                return source.resolve(&text).await.map(Some);
+            };
+            let here = source.resolve(&into_text(folder.join(&line))).await;
+            // Windows drops a dot at the end, and `code .` isn't the folder `code`.
+            if here.is_ok() && !line.ends_with('.') {
+                return here.map(Some);
+            }
+            match source.start_typed(&line, &folder).await {
+                Ok(true) => Ok(None),
+                Ok(false) => here.map(Some),
+                Err(error) => Err(ResolveError::Start(error)),
+            }
+        };
+        cx.spawn(async move |this, cx| match finding.await {
+            // A program started, which is as good as a folder that opened: the box closes.
+            Ok(None) => true,
+            Ok(Some(target)) => {
                 let options = NavOptions::in_tab(id);
                 let navigation = match target {
                     Resolved::Folder(folder) => this.update(cx, |this, cx| this.navigate_task(folder, options, cx)),
@@ -251,6 +295,17 @@ impl Explorer {
                 false
             }
         })
+    }
+
+    /// The folder that a program typed into the address bar starts in: the one shown, unless no program can work in it.
+    fn programs_start_in(&self, tab: TabId) -> Option<PathBuf> {
+        let shown = self.tabs.get(&tab)?;
+        let is_on_disk = shown.location.is_folder_path()
+            && shown.server().is_none()
+            && self.archive_of(Some(tab)).is_none()
+            && !self.closed_of(Some(tab));
+        // For a library, the folder that new items go to.
+        is_on_disk.then(|| merged::target(&shown.location.to_path_buf()))
     }
 
     /// Goes to the path copied as text, read from the clipboard now, as if it were typed ([`go_to`](Self::go_to)).

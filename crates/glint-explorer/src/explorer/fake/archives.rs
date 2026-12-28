@@ -8,6 +8,7 @@ use crate::explorer::source::CompressRequest;
 use glint_model::entries::{FileEntry, InArchive, attr};
 use glint_model::location::Location;
 use glint_model::paths::into_text;
+use glint_win::network::Mapping;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -189,6 +190,20 @@ impl FakeDisk {
     #[must_use]
     pub fn ejected(&self) -> Vec<String> {
         self.state.borrow().ejected.clone()
+    }
+}
+
+impl FakeDisk {
+    /// The shares that were to get a drive letter.
+    #[must_use]
+    pub fn mapped(&self) -> Vec<Mapping> {
+        self.state.borrow().mapped.clone()
+    }
+
+    /// The network drives that were to lose their letter.
+    #[must_use]
+    pub fn unmapped(&self) -> Vec<String> {
+        self.state.borrow().unmapped.clone()
     }
 }
 

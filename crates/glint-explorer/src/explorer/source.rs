@@ -24,6 +24,7 @@ use glint_core::shell::Mover;
 use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::Covers;
 use glint_model::location::Location;
+use glint_win::network::Mapping;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -64,6 +65,9 @@ pub trait Source {
     fn known_folders(&self) -> Fut<Vec<KnownFolder>>;
     /// Checks a typed location, given with the spaces typed around it: a name on the disk may end in one.
     fn resolve(&self, text: &str) -> Fut<Result<Resolved, ResolveError>>;
+    /// Starts the program that a typed line begins with, in `folder`: whether there is one of that name
+    /// (`glint_core::shell::start_typed`).
+    fn start_typed(&self, line: &str, folder: &Path) -> Fut<Result<bool, String>>;
     /// Opens a file as a double-click in File Explorer does; a shortcut to a folder comes back as that folder.
     fn open_item(&self, path: &Path) -> Fut<Result<Option<PathBuf>, OpenError>>;
     /// Get access to a folder Windows keeps closed. `Err(AccessError::Cancelled)` when the approval was declined.
@@ -111,6 +115,11 @@ pub trait Source {
     fn new_file(&self, folder: &Path, ext: &str) -> Fut<Result<Option<PathBuf>, NewMenuError>>;
     /// Ejects a drive: a USB drive made safe to remove, a mounted disc image, a disc.
     fn eject(&self, path: &str) -> Fut<Result<(), EjectError>>;
+    /// Gives a share a drive letter: whether it has it, which it doesn't when the person closed Windows' question for the
+    /// account.
+    fn map_drive(&self, mapping: Mapping) -> Fut<Result<bool, EjectError>>;
+    /// Takes the letter off the network drive with this root (`glint_core::shell::unmap_drive`).
+    fn unmap_drive(&self, path: &str) -> Fut<Result<(), EjectError>>;
 
     /// Extracts files and folders from archives (or downloads them from a remote connection) into a new staging folder,
     /// keeping their folders. Each tab works in its own `lane`; `progress` hears how far it has come, from any thread.

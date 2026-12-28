@@ -95,6 +95,9 @@ pub enum Error {
     /// start, and has nothing in it that says where its items are.
     #[error("{}", said(english!("Command Prompt can't start in a network folder. Put {token} in the command, as in “{example}”."), &[("token", "{folder}"), ("example", "cmd.exe /K pushd {folder}")]))]
     PromptInNetworkFolder,
+    /// A program that was typed into the address bar runs in Command Prompt, which can't start in the network folder shown.
+    #[error("{}", said(english!("Command Prompt can't start in a network folder. Map the folder to a drive letter first."), &[]))]
+    TypedInNetworkFolder,
     /// A command from the right-click menu would run in Command Prompt with command extensions off, where a name's
     /// `%` can't be kept from starting a variable.
     #[error("{}", said(english!("Command Prompt with /E:OFF can't keep a name with a % in it whole. Take /E:OFF out of the command."), &[]))]
@@ -122,6 +125,9 @@ pub enum Error {
     /// Neither the drive nor what it is in can be taken out of the PC.
     #[error("{}", said(english!("Windows can't eject this drive"), &[]))]
     NotEjectable,
+    /// A network drive stays connected while something on it is open.
+    #[error("{}", said(english!("Files on it are still open. Close them and try again."), &[]))]
+    StillOpen,
     /// The drive was still there after Windows ejected it.
     #[error("{}", said(english!("Windows didn't eject it: something on it may still be open"), &[]))]
     NotEjected,

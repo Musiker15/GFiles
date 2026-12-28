@@ -99,9 +99,11 @@ impl AddressBar {
         }
     }
 
-    /// Opens what was typed; the box closes when a folder opened.
+    /// Opens what was typed, or starts the program of that name; the box closes when either worked.
     pub(super) fn go(&mut self, typed: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let opening = self.explorer.update(cx, |explorer, cx| explorer.go_to(typed, cx));
+        let opening = self
+            .explorer
+            .update(cx, |explorer, cx| explorer.go_to_or_start(typed, cx));
         Self::close_once_open(opening, window, cx);
     }
 
@@ -115,7 +117,9 @@ impl AddressBar {
     /// closes when it opened.
     pub(super) fn choose(&mut self, item: &Suggestion, window: &mut Window, cx: &mut Context<Self>) {
         if item.look == Look::Copied {
-            self.go(&item.location.text(), window, cx);
+            let copied = item.location.text().into_owned();
+            let opening = self.explorer.update(cx, |explorer, cx| explorer.go_to(&copied, cx));
+            Self::close_once_open(opening, window, cx);
             return;
         }
         let options = match &item.file {

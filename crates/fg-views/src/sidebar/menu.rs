@@ -45,10 +45,13 @@ enum Wish {
     Locked(locked::Ask),
 }
 
-/// The row that makes a connection to a server or a cloud.
-fn one_more() -> Node {
-    let name = t!("Connect to a server or cloud…");
-    Entry::pick(name, IconName::PlugZap, Wish::Connection(Ask::Add)).node()
+/// The rows that make a connection to a server or a cloud, and give a share a drive letter.
+fn one_more() -> [Node; 2] {
+    let row = |name, sign, ask| Entry::pick(name, sign, Wish::Connection(ask)).node();
+    [
+        row(t!("Connect to a server or cloud…"), IconName::PlugZap, Ask::Add),
+        row(t!("Map network drive…"), IconName::HardDrive, Ask::Map),
+    ]
 }
 
 /// The menu of the open folder with a password that is in `folder` on the disk and shown at `place`.
@@ -105,7 +108,7 @@ fn all_sections(cx: &App) -> Vec<Node> {
         .checked(!choices(cx).hidden_sections.contains(section.key()))
         .node()
     });
-    sections.into_iter().chain([one_more()]).collect()
+    sections.into_iter().chain(one_more()).collect()
 }
 
 fn of_library(file: PathBuf, cx: &App) -> Vec<Node> {
@@ -182,7 +185,7 @@ impl FilesSidebar {
                     rows.push(Entry::pick(back, IconName::RotateCcw, Wish::Reorder).node());
                 }
                 if matches!(section, Section::Cloud | Section::Network) {
-                    rows.insert(0, one_more());
+                    rows.splice(0..0, one_more());
                 }
                 (rows, Self::title(*section))
             }

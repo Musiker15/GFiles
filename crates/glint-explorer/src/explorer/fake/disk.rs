@@ -181,6 +181,17 @@ impl FakeDisk {
         self.state.borrow_mut().resolves.insert(text.to_string(), found);
     }
 
+    /// Puts a program called `name` on the PATH.
+    pub fn add_program(&self, name: &str) {
+        self.state.borrow_mut().programs.insert(name.to_string());
+    }
+
+    /// Every line that started a program, with the folder it started in.
+    #[must_use]
+    pub fn started(&self) -> Vec<(String, PathBuf)> {
+        self.state.borrow().started.clone()
+    }
+
     /// Makes opening `path` succeed. `folder` is the folder it turns out to be (a shortcut's target), or `None` when
     /// an app opens it.
     pub fn on_open(&self, path: impl Into<PathBuf>, folder: Option<&str>) {

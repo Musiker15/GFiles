@@ -4,7 +4,9 @@
 use crate::commands::{self, RunCommand};
 use crate::compact;
 use crate::window::FilesWindow;
-use crate::{compare, connections, drives, extensions, file_actions, keys, locked, pairs, profiles, settings_tab};
+use crate::{
+    compare, connections, drives, extensions, file_actions, keys, locked, network_drive, pairs, profiles, settings_tab,
+};
 use fg_views::choose_columns;
 use fg_views::layout_menu::{LayoutAdaptive, can_map, choose_view, resize, toggle_adaptive, toggle_disk_usage};
 use fg_views::settings;
@@ -313,6 +315,7 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         .on_action(cx.listener(|_, _: &keys::ConnectToServer, window, cx| {
             connections::asked(&Ask::Add, window, cx);
         }))
+        .on_action(cx.listener(|_, _: &keys::MapNetworkDrive, window, cx| network_drive::open(window, cx)))
         .on_action(cx.listener(|_, _: &keys::LockFolders, window, cx| locked::lock_all(window, cx)))
         .on_action(cx.listener(|_, _: &keys::NewProfile, window, cx| profiles::manage(true, window, cx)))
         .on_action(cx.listener(|_, _: &keys::ManageProfiles, window, cx| profiles::manage(false, window, cx)))

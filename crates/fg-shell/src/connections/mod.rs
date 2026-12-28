@@ -365,6 +365,10 @@ fn say_if<E: std::fmt::Display + 'static>(
 
 /// What the sidebar and the commands ask for.
 pub(crate) fn asked(ask: &Ask, window: &mut Window, cx: &mut App) {
+    if *ask == Ask::Map {
+        crate::network_drive::open(window, cx);
+        return;
+    }
     if !cx.has_global::<Connections>() {
         if let Some(Unreadable(why)) = cx.try_global() {
             let title = t!("The list of connections can't be read");
@@ -377,6 +381,7 @@ pub(crate) fn asked(ask: &Ask, window: &mut Window, cx: &mut App) {
     }
     match ask {
         Ask::Add => dialog::open(None, None, window, cx),
+        Ask::Map => {}
         Ask::Edit(id) => {
             if let Some(one) = get(id, cx) {
                 dialog::open(Some(one), None, window, cx);
