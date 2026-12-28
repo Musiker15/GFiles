@@ -131,6 +131,46 @@ fn a_folder_stays_closed_until_both_questions_are_over() {
     assert!(nested.is_open());
 }
 
+/// Windows refuses to remove the drive, and nobody says that the lock is over.
+#[test]
+fn a_lock_that_nobody_ends_doesnt_last() {
+    let nested = Nested::new("lock-lasts");
+    let (app, window, told) = app();
+    watch_now(&app, &window, &[&nested.child()]);
+    let folder = only(&app);
+    for removal in [Removal::LockAsked, Removal::Asked, Removal::Refused] {
+        folder.heard(removal);
+    }
+    std::thread::sleep(LEFT_ALONE + Duration::from_millis(500));
+    assert!(!nested.is_open(), "the program may be at work yet");
+    assert!(matches!(told.recv_timeout(PATIENCE), Ok(Event::DirChanged(_))));
+    assert!(nested.is_open());
+}
+
+/// Any drive with a folder on screen is told of, and stays so when the drives are listed.
+#[test]
+fn the_drive_of_a_watched_folder_is_told_of() {
+    let nested = Nested::new("told-of");
+    let (app, window, _told) = app();
+    watch_now(&app, &window, &[&nested.child()]);
+    let minded = || {
+        let state = app.state::<FolderWatcher>();
+        let watched = state.0.lock().unwrap();
+        watched.drives.keys().cloned().collect::<Vec<_>>()
+    };
+    let root = root_of(&nested.child()).unwrap();
+    assert_eq!(minded(), std::slice::from_ref(&root));
+    let list = || {
+        let listing = mind_drives(window.clone(), app.state::<FolderWatcher>(), Vec::new(), Vec::new());
+        crate::host::async_runtime::block_on(listing).unwrap();
+    };
+    list();
+    assert_eq!(minded(), [root]);
+    watch_now(&app, &window, &[]);
+    list();
+    assert_eq!(minded(), Vec::<String>::new());
+}
+
 #[test]
 fn a_drive_that_doesnt_say_what_it_is_is_still_told_of() {
     let root = root_of(&std::env::var("SystemRoot").unwrap()).unwrap();

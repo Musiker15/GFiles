@@ -7,6 +7,7 @@ use std::os::windows::fs::OpenOptionsExt;
 use std::os::windows::io::AsRawHandle;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 use windows::Win32::Devices::DeviceAndDriverInstallation::{CM_Query_And_Remove_SubTreeW, PNP_VETO_TYPE};
@@ -16,6 +17,9 @@ use windows::Win32::System::Ioctl::{FSCTL_LOCK_VOLUME, FSCTL_UNLOCK_VOLUME};
 
 /// One at a time: two would be given the same letter.
 static ONE: Mutex<()> = Mutex::new(());
+
+/// Numbers the disks of this process.
+static NEXT: AtomicU32 = AtomicU32::new(1);
 
 /// A disk made in a file of the temporary folder, formatted with NTFS.
 #[derive(Debug)]
@@ -45,7 +49,9 @@ impl TestDisk {
         let one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
         let taken = DriveLetters::now();
         let letter = ('H'..='W').rev().find(|letter| !taken.contains(*letter))?;
-        let file = std::env::temp_dir().join(format!("glint-test-disk-{}-{letter}.vhdx", std::process::id()));
+        // Windows may hold on to the file of a disk that was ejected, so none has the name of one before it.
+        let number = NEXT.fetch_add(1, Ordering::Relaxed);
+        let file = std::env::temp_dir().join(format!("glint-test-disk-{}-{number}.vhdx", std::process::id()));
         let _ = std::fs::remove_file(&file);
         let disk = Self {
             letter,

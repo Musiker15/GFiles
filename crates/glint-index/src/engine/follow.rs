@@ -1115,6 +1115,8 @@ impl Engine {
                 }
                 if history.journal == pages.id() {
                     let fresh = page_records.partition_point(|r| r.usn < history.next_usn);
+                    // A batch that was dropped is read again, and may name folders that the next records are in.
+                    paths.pass(&page_records[..fresh]);
                     if fresh < page_records.len() {
                         paths.learn(&page_records[fresh..]);
                         history.feed(&page_records[fresh..], &mut paths);
@@ -1645,6 +1647,73 @@ mod tests {
         assert!(reads.get() <= LOOK_EVERY, "{}", reads.get());
         assert!(taken.records > 0);
         assert_eq!(cursor, 0, "they are read again");
+        drop(volume);
+        crate::remove_test_files(disk.parent().unwrap());
+    }
+
+    /// The history has taken a batch that was dropped, and the tree hasn't. What comes after it is in the folders as they
+    /// are by then.
+    #[test]
+    fn what_comes_after_a_dropped_batch_is_in_the_right_folder() {
+        let disk = test_disk("after-dropped");
+        let volume = Volume::for_test(&disk);
+        let (folder, root) = (tree::make_ref(50, 1), tree::make_ref(ROOT, tree::ROOT_SEQ));
+        let mut before = Tree::default();
+        before.set_record(
+            50,
+            &tree::RecordState {
+                seq: 1,
+                dir: true,
+                names: vec![(root, "before".into())],
+                ..Default::default()
+            },
+        );
+        let engine = Engine::with_tree('T', before);
+        let slot = engine.slots.read().unwrap()[0].clone();
+        {
+            // It is past the record of the rename.
+            let mut history = slot.history.lock().unwrap();
+            (history.journal, history.next_usn) = (7, 1000);
+        }
+        let mut renamed = 1000i64.to_le_bytes().to_vec();
+        renamed.extend(usn::tests::record(
+            100,
+            folder,
+            root,
+            usn::REASON_RENAME_NEW_NAME | usn::REASON_CLOSE,
+            "after",
+        ));
+        let gone = usn::REASON_FILE_DELETE | usn::REASON_CLOSE;
+        let pages = [
+            renamed,
+            page_with(2000, 1000, tree::make_ref(60, 1), folder, gone, "a.txt"),
+        ];
+        let (mut cursor, mut buf) = (0, vec![0u8; 1 << 20]);
+        let taken = engine.apply_reading(
+            &ListedPages {
+                pages: &pages,
+                end: 2000,
+                read: std::cell::Cell::new(0),
+            },
+            |_| Ok(None),
+            &volume,
+            &slot,
+            &mut Taking {
+                cursor: &mut cursor,
+                since: None,
+                page: &mut buf,
+            },
+        );
+        assert!(taken.is_ok());
+        let history = slot.history.lock().unwrap();
+        let paths: Vec<&str> = history
+            .find("", i64::MIN, 10)
+            .0
+            .iter()
+            .map(|event| event.path.as_str())
+            .collect();
+        assert_eq!(paths, [r"T:\after\a.txt"]);
+        drop(history);
         drop(volume);
         crate::remove_test_files(disk.parent().unwrap());
     }
