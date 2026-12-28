@@ -760,7 +760,7 @@ mod tests {
                     cancel.store(true, Ordering::Relaxed);
                     return true;
                 }
-                std::thread::sleep(std::time::Duration::from_millis(1));
+                std::thread::sleep(Duration::from_millis(1));
             }
             false
         };
