@@ -338,11 +338,18 @@ fn attributes(path: &Path) -> u32 {
     glint_win::files::attributes(path).expect("it is there") & 0b11
 }
 
-/// Waits until there are `count` windows.
+/// Waits until there are `count` windows. When they stay, it says what the window there couldn't save.
 pub(super) fn settle_windows(cx: &TestAppContext, count: usize) {
     let from = std::time::Instant::now();
     while windows(cx) != count {
-        assert!(from.elapsed().as_secs() < 20, "the windows stay as they are");
+        if from.elapsed().as_secs() >= 20 {
+            let failure = ("fg-properties-failure", 0_usize);
+            let why = cx.windows().first().and_then(|&window| {
+                let mut visual = VisualTestContext::from_window(window, cx);
+                glint::has_id(&mut visual, failure).then(|| label(&mut visual, failure))
+            });
+            panic!("the windows stay as they are: {why:?}");
+        }
         std::thread::sleep(std::time::Duration::from_millis(5));
         cx.run_until_parked();
     }

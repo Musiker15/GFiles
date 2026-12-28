@@ -370,9 +370,38 @@ fn now(dialog: &FileDialog, taken: bool) -> Option<Outcome> {
         return Some(Outcome::Closed);
     }
     let question = dialog.question()?;
-    // Its buttons are there a moment before it is seen: hidden then, it never shows.
-    if taken && question.is_yes_or_no() && question.window().set_faded(true).is_ok() {
+    came_up(
+        || question.is_shown(),
+        // Hidden before it is seen, it never shows.
+        || taken && question.is_yes_or_no() && question.window().set_faded(true).is_ok(),
+    )
+}
+
+/// What a box in front of the dialog is, by whether it `is_shown` and `asks` to replace a file. `None` while it is still
+/// being made.
+///
+/// Whether it is shown is looked at first: its buttons are there a moment before that, so one that is shown has them all.
+/// Looked at after them, a question that came up in between would be taken for something the dialog says.
+fn came_up(is_shown: impl FnOnce() -> bool, asks: impl FnOnce() -> bool) -> Option<Outcome> {
+    let is_shown = is_shown();
+    if asks() {
         return Some(Outcome::Replaces);
     }
-    question.is_shown().then_some(Outcome::Says)
+    is_shown.then_some(Outcome::Says)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    #[test]
+    fn a_question_that_comes_up_between_two_looks_is_no_message() {
+        let is_there = Cell::new(false);
+        // It comes up right after the look at its buttons.
+        let look = || came_up(|| is_there.get(), || is_there.replace(true));
+        assert_eq!(look(), None);
+        assert_eq!(look(), Some(Outcome::Replaces));
+        assert_eq!(came_up(|| true, || false), Some(Outcome::Says));
+    }
 }
