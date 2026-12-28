@@ -98,9 +98,13 @@ pub(super) fn notice_for(notice: &explorer::Notice) -> Option<Notification> {
         ))
         .title(t!("In the Recycle Bin")),
         Notice::ReadOnly => Notification::info(t!(
-            "Glint opens archives to look inside and copy out. To change what's in one, copy it out first."
+            "Only a zip, a 7z or a tar can be changed, and none that is split or in another archive. To change something, copy it out first."
         ))
-        .title(t!("Archives are read-only")),
+        .title(t!("This archive can't be changed")),
+        Notice::NotInArchive => Notification::info(t!(
+            "In an archive you can add files, make folders, delete, and rename one item at a time. For anything else, copy it out first."
+        ))
+        .title(t!("Not possible inside an archive")),
         Notice::SharedBy { server } => {
             Notification::info(notices::on_server_only(server)).title(t!("Shared by {server}", server = server))
         }

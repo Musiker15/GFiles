@@ -7,7 +7,7 @@
 use crate::components::menus::on_disk;
 use crate::components::seen_listing::SeenListing;
 use crate::explorer::{Explorer, TabId, same_item};
-use glint_model::entries::FileEntry;
+use glint_model::entries::{FileEntry, InArchive};
 use glint_model::grid::TileSize;
 use glint_model::location::Location;
 use glint_model::merged;
@@ -72,7 +72,16 @@ pub struct Panes {
     /// Differences between two panes are highlighted.
     pub compare: bool,
     /// There is another pane, and it shows a folder that can take items.
-    pub other: bool,
+    pub other: Option<OtherPane>,
+}
+
+/// What another pane that can take items shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum OtherPane {
+    /// A folder on disk.
+    Folder,
+    /// A folder in an archive, which takes copies and no moves.
+    Archive,
 }
 
 /// Everything the bar's buttons and menus depend on.
@@ -90,6 +99,9 @@ pub struct Facts {
     pub view: ViewMode,
     /// Whether it can be changed.
     pub access: Access,
+    /// An archive that can be changed, though it is `read_only` to everything else: files can be pasted into it, folders
+    /// made in it, and its items renamed and deleted.
+    pub changeable: bool,
     /// At the top of an archive on disk, which can be extracted whole: the archive's file.
     pub whole_archive: Option<PathBuf>,
     /// In the list of the folders a server shares, which it alone changes: the server.
@@ -119,6 +131,7 @@ impl Facts {
             folder: FolderFacts::default(),
             view: ViewMode::List,
             access: Access::default(),
+            changeable: false,
             whole_archive: None,
             server: None,
             selected: 0,
@@ -160,6 +173,7 @@ impl Facts {
                 closed,
                 bin,
             },
+            changeable: archive.is_some_and(InArchive::changeable) && !closed,
             // At the top of an archive on disk (not one inside another): it can be extracted whole.
             whole_archive: archive
                 .filter(|a| tab.location.same(&a.path) && a.path.same(&Location::from_path(&a.outer)))
@@ -170,9 +184,11 @@ impl Facts {
             panes: Panes {
                 dual: explorer.is_dual(),
                 compare: explorer.compared_panes().is_some(),
-                // An archive in the other pane is read-only, and Windows may keep its folder closed: nothing goes
-                // into either.
-                other: explorer.other_pane_folder().is_some(),
+                // Nothing goes into an archive that can't be changed, nor into a folder that Windows keeps closed.
+                other: explorer
+                    .other_pane_folder()
+                    .map(|_| OtherPane::Folder)
+                    .or_else(|| explorer.other_pane_archive().map(|_| OtherPane::Archive)),
             },
             show_hidden: settings.show_hidden,
             show_preview: settings.preview.show_preview_pane,
@@ -183,6 +199,24 @@ impl Facts {
     /// A folder you may read and change: not a read-only place, not a search's results.
     fn writable_folder(&self) -> bool {
         self.folder.in_folder && !self.access.read_only && !self.shows.find
+    }
+
+    /// Nothing can be pasted here, no folder made, and nothing deleted.
+    #[must_use]
+    pub fn is_fixed(&self) -> bool {
+        self.access.read_only && !self.changeable
+    }
+
+    /// What is selected can't be renamed: in an archive, one item can.
+    #[must_use]
+    pub fn keeps_names(&self) -> bool {
+        self.access.read_only && !(self.changeable && self.selected <= 1)
+    }
+
+    /// What is selected can't be moved to the other pane.
+    #[must_use]
+    pub fn keeps_place(&self) -> bool {
+        self.access.read_only || self.panes.other == Some(OtherPane::Archive)
     }
 
     /// Something can be made or pasted here (a folder, not This PC and not a search's results): New and Paste are

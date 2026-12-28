@@ -333,7 +333,7 @@ impl TabStrip {
             if inside {
                 this.spring_to(Some(id), cx);
                 if let Some(folder) = &drop_into {
-                    drops::answer(cx, Answer::Accept(drops::into_folder(&over_name, folder)));
+                    drops::answer(cx, Answer::Accept(drops::into_folder(&over_name, folder, cx)));
                 } else if group && !drops::folders(cx).is_empty() {
                     let words = t!("Add to the group").to_string();
                     let under = Under {

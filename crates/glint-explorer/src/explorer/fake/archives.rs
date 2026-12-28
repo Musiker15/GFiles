@@ -1,11 +1,13 @@
 //! Archives, disk images and previous versions on the fake disk.
 
+use super::operations::entry_of;
 use super::{ArchiveFake, FakeDisk, StageCall, State, core_error, key};
-use crate::explorer::archive_types::{ExtractTo, OpenHow, ProgressSink, StageProgress};
+use crate::explorer::archive_types::{ArchiveChange, ExtractTo, OpenHow, ProgressSink, StageProgress};
 use crate::explorer::errors::ArchiveError;
 use crate::explorer::source::CompressRequest;
 use glint_model::entries::{FileEntry, InArchive, attr};
 use glint_model::location::Location;
+use glint_model::paths::into_text;
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -25,7 +27,7 @@ impl FakeDisk {
         self.folder(path, entries);
         if let Some(folder) = self.state.borrow_mut().folders.get_mut(&key(path)) {
             folder.archive = Some(InArchive {
-                path: Location::parse(path),
+                path: Location::parse(outer),
                 outer: PathBuf::from(outer),
                 format: "zip",
                 entries: 3,
@@ -109,6 +111,12 @@ impl FakeDisk {
     #[must_use]
     pub fn additions(&self) -> Vec<(Vec<PathBuf>, PathBuf, String)> {
         self.state.borrow().arch.additions.clone()
+    }
+
+    /// Every change to an archive asked for, with the archive.
+    #[must_use]
+    pub fn archive_changes(&self) -> Vec<(PathBuf, ArchiveChange)> {
+        self.state.borrow().arch.changes.clone()
     }
 
     /// The names at the top of the archive file at `path`, which extracting it gives.
@@ -232,4 +240,90 @@ pub(super) fn archive_refusal(arch: &mut ArchiveFake) -> Option<ArchiveError> {
         return Some(ArchiveError::Cancelled);
     }
     arch.fail.take().map(archive_failure)
+}
+
+/// Fails as glint-core does for an archive whose password wasn't given.
+///
+/// # Errors
+///
+/// That it wants a password.
+pub(super) fn wants_no_password(arch: &ArchiveFake, archive: &Path) -> Result<(), ArchiveError> {
+    if arch.locked.contains_key(&key(archive)) {
+        let at = into_text(archive);
+        let failure = glint_core::archive::Failure::EncryptedList(at);
+        return Err(ArchiveError::Archive(failure.into()));
+    }
+    Ok(())
+}
+
+/// The folder `folder` of `archive`, by its whole path.
+pub(super) fn inside_of(archive: &Path, folder: &str) -> PathBuf {
+    if folder.is_empty() {
+        archive.to_path_buf()
+    } else {
+        archive.join(folder)
+    }
+}
+
+/// Changes the listings of `archive` as `change` says, and answers with the paths of what was made in it.
+///
+/// # Errors
+///
+/// That what the change names isn't there.
+pub(super) fn apply_change(
+    state: &mut State,
+    archive: &Path,
+    change: ArchiveChange,
+) -> Result<Vec<String>, ArchiveError> {
+    let add = |state: &mut State, folder: &Path, name: &str, dir: bool| {
+        let in_text = into_text(folder);
+        let mut entry = if dir {
+            super::folder(&in_text, name)
+        } else {
+            super::file(&in_text, name, 1, 1)
+        };
+        entry.attrs |= attr::IN_ARCHIVE;
+        let made = into_text(&entry.path);
+        if let Some(shown) = state.folders.get_mut(&key(folder)) {
+            shown.entries.retain(|there| !there.name.eq_ignore_ascii_case(name));
+            shown.entries.push(entry);
+        }
+        made
+    };
+    let remove = |state: &mut State, path: &str| {
+        let whole = key(archive.join(path));
+        for folder in state.folders.values_mut() {
+            folder.entries.retain(|there| key(&there.path) != whole);
+        }
+    };
+    Ok(match change {
+        ArchiveChange::Put { paths, folder, .. } => {
+            let folder = inside_of(archive, &folder);
+            let mut made = Vec::new();
+            for path in paths {
+                let Some(entry) = entry_of(state, &path) else {
+                    return Err(archive_failure(format!("Can't find “{}”", path.display())));
+                };
+                made.push(add(state, &folder, &entry.name, entry.dir));
+            }
+            made
+        }
+        ArchiveChange::Delete(paths) => {
+            for path in paths {
+                remove(state, &path);
+            }
+            Vec::new()
+        }
+        ArchiveChange::Rename { path, name } => {
+            let was = archive.join(&path);
+            let dir = entry_of(state, &was).is_some_and(|entry| entry.dir);
+            let folder = was.parent().unwrap_or(archive).to_path_buf();
+            remove(state, &path);
+            vec![add(state, &folder, &name, dir)]
+        }
+        ArchiveChange::NewFolder { folder, name } => {
+            let folder = inside_of(archive, &folder);
+            vec![add(state, &folder, &name, true)]
+        }
+    })
 }

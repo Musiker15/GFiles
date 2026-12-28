@@ -605,7 +605,7 @@ impl DiskUsage {
 
     /// The words on the drag's picture for a drop into `dest`.
     fn drop_words(&self, dest: &Path, cx: &App) -> Under {
-        drops::into_folder(self.explorer.read(cx).tab_name(&Location::from_path(dest)), dest)
+        drops::into_folder(self.explorer.read(cx).tab_name(&Location::from_path(dest)), dest, cx)
     }
 
     /// Files dragged over the window moved (every listener hears every move): when the pointer is over the map,

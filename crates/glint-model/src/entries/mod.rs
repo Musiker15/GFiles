@@ -1,8 +1,8 @@
 //! File entries: their attributes, sort orders (natural order), matching and filters.
 
-use crate::archives::{is_browsed_ext, is_on_request_ext, split_name};
+use crate::archives::{is_browsed_ext, is_changeable, is_on_request_ext, split_name};
 use crate::location::Location;
-use crate::paths::into_text;
+use crate::paths::{into_text, same_path};
 use serde::{Deserialize, Serialize};
 use std::ffi::{OsStr, OsString};
 use std::path::{Path, PathBuf};
@@ -227,6 +227,36 @@ pub struct InArchive {
     pub cached: bool,
     /// Milliseconds the read took, when it wasn't cached.
     pub read_ms: f64,
+}
+
+impl InArchive {
+    /// Whether what is in it can be changed, as far as its name and its place say: a zip, a 7z or a tar that is a file on
+    /// disk itself, not in another archive.
+    #[must_use]
+    pub fn changeable(&self) -> bool {
+        let name = self.outer.file_name().map(into_text).unwrap_or_default();
+        is_changeable(&name) && self.path.same(&Location::from_path(&self.outer))
+    }
+
+    /// Where `path` is in the archive file ([`inside_archive`]).
+    #[must_use]
+    pub fn inside(&self, path: &Path) -> Option<String> {
+        inside_archive(&self.outer, path)
+    }
+}
+
+/// Where `path` is in the archive file `archive`, with `\` between folders and nothing for its top. `None` for one that
+/// isn't in it.
+#[must_use]
+pub fn inside_archive(archive: &Path, path: &Path) -> Option<String> {
+    let mut rest = path.components().map(|part| into_text(part.as_os_str()));
+    for part in archive.components() {
+        let part = into_text(part.as_os_str());
+        if !rest.next().is_some_and(|own| same_path(&own, &part)) {
+            return None;
+        }
+    }
+    Some(rest.collect::<Vec<_>>().join("\\"))
 }
 
 /// An archive file (on disk or in another archive) Enter opens like a folder: a zip, a 7z, the first file of a split

@@ -15,12 +15,14 @@ pub(crate) const OPENS_ROW: Duration = Duration::from_millis(500);
 pub(crate) const OPENS_TAB: Duration = Duration::from_millis(1300);
 
 /// The folder that `files` dropped on `location` go into. `None` where that does nothing: a page of the app's own, an
-/// archive, which is only read, the folder they are all in, and a folder among them or in one of them.
-fn folder(location: &Location, files: &[PathBuf]) -> Option<PathBuf> {
+/// archive in which nothing can be changed, the folder they are all in, and a folder among them or in one of them.
+fn folder(location: &Location, files: &[PathBuf], cx: &App) -> Option<PathBuf> {
     let folder = location.to_path_buf();
     let takes = match location {
         Location::Place(place) => *place == Place::RecycleBin,
-        Location::Archive { .. } => false,
+        Location::Archive { .. } => {
+            explorer(cx).read(cx).is_in_changeable_archive(&folder) && files.iter().any(|file| droppable(file, &folder))
+        }
         Location::Disk(_) => files.iter().any(|file| droppable(file, &folder)),
     };
     (takes && !files.is_empty()).then_some(folder)
@@ -29,17 +31,19 @@ fn folder(location: &Location, files: &[PathBuf]) -> Option<PathBuf> {
 /// Says what letting go of the dragged files over `location`, called `name`, would do, and gives whether it would do
 /// anything. Where it wouldn't, no answer is given, which refuses them.
 pub(crate) fn answer(location: &Location, name: &str, event: &DragMoveEvent<ExternalPaths>, cx: &App) -> bool {
-    let Some(folder) = folder(location, drops::dragged(event)) else {
+    let Some(folder) = folder(location, drops::dragged(event), cx) else {
         return false;
     };
-    drops::answer(cx, Answer::Accept(drops::into_folder(name, &folder)));
+    drops::answer(cx, Answer::Accept(drops::into_folder(name, &folder, cx)));
     true
 }
 
 /// Copies, moves or links the files let go over `location`, as the drag says.
 pub(crate) fn take(location: &Location, files: &ExternalPaths, cx: &mut App) {
     let files = files.paths().to_vec();
-    let Some(folder) = folder(location, &files) else { return };
+    let Some(folder) = folder(location, &files, cx) else {
+        return;
+    };
     let Some(action) = drops::action(&files, &folder, cx) else {
         return;
     };

@@ -421,7 +421,7 @@ impl ThisPc {
             return;
         }
         if model::drop_accepted(drops::dragged(event), dest, disc) {
-            drops::answer(cx, Answer::Accept(drops::into_folder(name, &dest.to_path_buf())));
+            drops::answer(cx, Answer::Accept(drops::into_folder(name, &dest.to_path_buf(), cx)));
             self.drop_over.enter(index, cx);
         } else {
             drops::answer(cx, Answer::Refuse);

@@ -24,6 +24,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   the place of **Compress with a password…**. **tar.gz** is new in **Compress to**.
 - Zip and 7z archives can be split into parts, for a FAT32 stick or a mail. GFiles opens them from their first part
   (`photos.7z.001`), as 7-Zip does.
+- **Change what is in a zip, a 7z or a tar**, compressed ones like `.tar.gz` too: delete, rename, make folders, paste, and
+  drop files on any folder in it. Files are always copied in, and the originals stay. Deleting asks first, as an archive
+  has no Recycle Bin. The old archive stays until the new one is complete.
 - The PC doesn't fall asleep while GFiles copies, packs or unpacks. The screen may still turn off.
 
 ## 0.2.2

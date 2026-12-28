@@ -13,7 +13,7 @@ use super::types::{ExplorerEvent, Handoff, LoadState, NavOptions, NoAccess, Noti
 use crate::aware;
 use glint_core::access::Access;
 use glint_model::aware::Clip;
-use glint_model::entries::{FileEntry, is_archive_file, is_archived, is_closed, is_recycled};
+use glint_model::entries::{FileEntry, InArchive, is_archive_file, is_archived, is_closed, is_recycled};
 use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::merged;
@@ -58,6 +58,18 @@ impl Explorer {
     /// Archives open read-only: says so when something would change one.
     pub fn read_only_notice(cx: &mut Context<Self>) {
         cx.emit(ExplorerEvent::Notice(Notice::ReadOnly));
+    }
+
+    /// Says that something doesn't work in the archive that `tab` shows: as nothing in it can be changed, or as this
+    /// can't be done in any.
+    pub(super) fn not_in_archive_notice(&self, tab: TabId, cx: &mut Context<Self>) {
+        let changeable = self.archive_of(Some(tab)).is_some_and(InArchive::changeable);
+        let why = if changeable {
+            Notice::NotInArchive
+        } else {
+            Notice::ReadOnly
+        };
+        cx.emit(ExplorerEvent::Notice(why));
     }
 
     /// Says that `server`, when there is one, changes what it shares itself, as something would add to its shared folders

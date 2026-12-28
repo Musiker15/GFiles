@@ -532,7 +532,7 @@ fn a_tar_keeps_its_links_rights_and_long_names() {
         header.set_size(text.len() as u64);
         header.set_mode(0o751);
         header.set_uid(1234);
-        header.set_username("moritz").unwrap();
+        header.set_username("someone").unwrap();
         header.set_mtime(1_000_000_000);
         if let Some(link) = link {
             tar.append_link(&mut header, name, link).unwrap();
@@ -565,7 +565,7 @@ fn a_tar_keeps_its_links_rights_and_long_names() {
         entry.read_to_string(&mut text).unwrap();
         assert_eq!(entry.header().mode().unwrap(), 0o751);
         assert_eq!(entry.header().uid().unwrap(), 1234);
-        assert_eq!(entry.header().username().unwrap(), Some("moritz"));
+        assert_eq!(entry.header().username().unwrap(), Some("someone"));
         assert_eq!(entry.header().mtime().unwrap(), 1_000_000_000);
         let link = entry.link_name().unwrap().map(|link| into_text(&*link));
         found.push((into_text(&*entry.path().unwrap()), link, text));
@@ -671,4 +671,41 @@ fn entries_whose_names_windows_takes_for_one_go_together() {
     let left: Vec<String> = read(&archive).into_keys().collect();
     assert!(!left.iter().any(|path| path.eq_ignore_ascii_case("a.txt")), "{left:?}");
     assert_eq!(left.len(), 2);
+}
+
+/// The last look before the old archive goes: a new one that lacks an entry, has one too many or one of another size is
+/// none to put in its place.
+#[test]
+fn a_new_archive_that_isnt_what_was_planned_is_refused() {
+    let dir = Scratch::new("change-refused");
+    let old = dir.join("old.zip");
+    write(&old, &[("a.txt", "one"), ("b.txt", "two")]);
+    let opened = open(&old, &AtomicBool::new(false)).unwrap();
+    let plan = Plan {
+        edits: vec![Edit::Keep, Edit::Rename("c.txt".into())],
+        folders: vec!["new".into()],
+        items: Vec::new(),
+        marks: MarksEntries::new(),
+        replacing: HashSet::new(),
+    };
+    let new = dir.join("new.zip");
+    let passes = |entries: &[(&str, &str)]| {
+        write(&new, entries);
+        reads_back(&new, &opened, &plan, &[]).is_ok()
+    };
+    let right = [("a.txt", "one"), ("c.txt", "two"), ("new/", "")];
+    assert!(passes(&right));
+    assert!(!passes(&right[..2]), "the folder is missing");
+    assert!(!passes(&[right[0], right[2]]), "a file is missing");
+    assert!(!passes(&[right[0], ("b.txt", "two"), right[2]]), "the old name");
+    assert!(
+        !passes(&[right[0], ("c.txt", "cut"), right[2], ("d.txt", "")]),
+        "one too many"
+    );
+    assert!(
+        !passes(&[right[0], ("c.txt", "tw"), right[2]]),
+        "a file that was cut short"
+    );
+    fs::write(&new, "no archive").unwrap();
+    assert!(reads_back(&new, &opened, &plan, &[]).is_err());
 }

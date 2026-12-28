@@ -2,7 +2,7 @@
 
 GFiles opens archives like folders: zip, 7z and RAR archives, cabinets (`.cab`), tar archives (plain, or compressed as `.tar.gz` or `.tgz`, `.tar.xz`, `.tar.bz2`, `.tar.zst` and `.tar.lz4`), and single compressed files (`.gz`, `.xz`, `.bz2`, `.zst`, `.lz4`). Press `Enter` on one (or double-click it, or middle-click to open it in a new tab), and its folders show in the list or the grid like any others, in either pane and in any tab. Go into its folders, go back up out of it, and use Back, Forward and the address bar as anywhere else: the path goes on into the archive, as in `C:\Downloads\photos.zip\2024\summer`, and the archive shows in the address bar with an archive icon. Type or paste such a path and it opens; tabs in archives come back at the next start. An archive inside an archive opens the same way (`backup.zip\old\photos.7z\2019`).
 
-Archives are **read-only** inside. New folder, Cut, Paste, Rename, Delete and Move to other pane are greyed out, and their keys only say why. Open in Terminal is greyed out in the menus too. Nothing can be dropped into an open archive. To add files to a zip or 7z, [drop them on it](features.md#archives-and-disk-images) in the folder it's in; to change what's already in an archive, copy it out first.
+You can also [change what is in](#changing-an-archive) a zip, a 7z and a tar. All other archives are **read-only** inside: New folder, Paste, Rename and Delete are greyed out, and their keys only say why. Cut, Move to other pane and Open in Terminal are greyed out in every archive.
 
 ## Archives by other names
 
@@ -43,6 +43,19 @@ GFiles goes by a file's first bytes, not its name. A renamed zip (`data.bin`), o
 -   **Live.** An archive that changes on disk while it's open (a download finishing, a backup tool rewriting it) is read again.
 -   **Extract here** (right-click an archive on disk) extracts all of it, with every check below, straight into a new folder next to it named after it (`photos` for `photos.zip` or `photos.tar.gz`, `photos (2)` if that's taken). It shows its progress and can be stopped; stopped or failed, the folder goes. Files that can't be extracted are left out and named.
 -   **Compress to** (right-click files and folders on disk) writes a zip, 7z, tar.gz or tar.zst next to them, named after the first one: with the files' dates, zip64 only for a zip's entry that needs it, junctions and symlinked folders not followed. Progress and stopping work the same; a file that can't be read is left out and named. `Ctrl+Z` takes back either. **With options…** also asks for the name, how hard to pack, a password and the size of parts.
+
+## Changing an archive
+
+In a zip, a 7z and a tar (plain, or compressed as `.tar.gz`, `.tar.xz`, `.tar.bz2`, `.tar.zst` or `.tar.lz4`) you can delete, rename one item at a time, make folders, paste, and drop files on any folder.
+
+-   **Files are copied into an archive, never moved.** The originals stay where they are, even when you cut them or hold `Shift` while you drag.
+-   **Deleting asks first.** An archive has no Recycle Bin, and `Ctrl+Z` doesn't take a change to an archive back.
+-   **When a name is taken** you choose: **Replace**, **Replace if newer**, **Skip** or **Keep both**. What is replaced is gone for good.
+-   **The old archive stays until the new one is done.** GFiles writes a new archive beside it, reads it back and only then puts it in the old one's place. **Stop**, a failure, or another program that writes to the archive meanwhile leaves the old one as it was. That needs room for a second archive on the drive.
+-   **What stays is copied as it is packed.** In a 7z, only a block that loses an entry is unpacked and packed again. A compressed tar is unpacked and packed again as a whole, so a big one takes a while.
+-   **An archive with a password** can be changed once you have typed it. New files get the same password.
+
+These can't be changed: RAR, cabinets, installer packages, single compressed files, archives in parts, archives in other archives, and files that are a zip by another name, such as `.docx`, `.jar` and `.apk`.
 
 ## How it's packed
 
@@ -144,6 +157,7 @@ In the grid, a folder of 4 photos inside a zip had its thumbnails 98 ms after op
 -   `codec.rs`: the codecs by their first bytes, the sizes xz, Zstandard and LZ4 files state, Zstandard frames, fused decoders and the CRC32 check.
 -   `tree.rs`: safe names, the folder tree, totals and natural order.
 -   `extract.rs`: temp folders and their cleanup, and writing an entry within its declared size.
+-   `change.rs`: changing what is in an archive: the plan of what stays, goes, gets another name or is new, and reading the new archive back. `add.rs` (zip), `add/sevenz.rs` and `change/tar.rs` write it.
 -   `compress.rs`: Compress to: the archive's file or parts, and writing a tar.
 -   `packing.rs` and `parallel.rs`: how many threads pack, and packing on them with the results taken in order.
 -   `pack_zip.rs`, `pack_sevenz.rs` and `deflate.rs`: a zip's and a 7z's entries, and a Deflate stream made of blocks.

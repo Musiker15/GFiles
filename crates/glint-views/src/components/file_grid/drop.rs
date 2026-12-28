@@ -1,11 +1,12 @@
 //! Files dragged over the grid and dropped on it: the tile or folder under them, and what the drop does.
 
 use super::{DropOver, FileGrid, FileGridEvent};
-use crate::components::file_list::{drop_path, lego};
+use crate::components::file_list::{drop_path_in, lego};
 use crate::drops;
 use crate::explorer::{Explorer, droppable, is_bin};
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::{Answer, Under};
+use glint_model::entries::InArchive;
 use glint_model::location::Location;
 use std::path::{Path, PathBuf};
 
@@ -35,14 +36,14 @@ impl FileGrid {
         let over = self
             .tile_at(at, tab.rows.len())
             .and_then(|i| tab.rows.get(i))
-            .and_then(drop_path);
+            .and_then(|entry| drop_path_in(entry, tab));
         let (dest, over) = match over {
             Some(path) => (path.to_path_buf(), DropOver::Tile(path.to_path_buf())),
-            // Nothing can be dropped into an archive (it is read-only), into a folder Windows keeps closed, or
+            // Nothing can be dropped into an archive that can't be changed, into a folder Windows keeps closed, or
             // into This PC, a search's results, the Gallery or Recent, which are no folder.
             None if !tab.is_this_pc()
                 && tab.find.is_none()
-                && tab.archive().is_none()
+                && tab.archive().is_none_or(InArchive::changeable)
                 && !tab.is_closed()
                 && !tab.location.is_gallery()
                 && !tab.location.is_recent() =>
@@ -59,7 +60,7 @@ impl FileGrid {
     /// The words on the drag's picture for a drop into `dest`.
     pub(super) fn drop_words(&self, dest: &Path, cx: &App) -> Under {
         // The fixed names ("This PC", "Recycle Bin"...) are translated; a folder's name is as it is.
-        drops::into_folder(self.explorer.read(cx).tab_name(&Location::from_path(dest)), dest)
+        drops::into_folder(self.explorer.read(cx).tab_name(&Location::from_path(dest)), dest, cx)
     }
 
     /// Files dragged over the grid moved (every grid hears every move): answer what a drop at the pointer would

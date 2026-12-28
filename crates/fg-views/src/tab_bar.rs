@@ -13,6 +13,7 @@ use glint_explorer::persistence;
 use glint_explorer::platform::secondary;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
+use glint_model::entries::InArchive;
 use glint_model::location::{Location, Place};
 use glint_model::mosaic::{Mosaic, Side, Spot};
 use glint_views::components::hop::{self, Kind, Mark};
@@ -325,7 +326,8 @@ impl TabBar {
     fn folder_of(id: TabId, cx: &App) -> Option<(SharedString, Location)> {
         let explorer = explorer::explorer(cx).read(cx);
         let tab = explorer.tab(explorer.set_of(id).map_or(id, |set| set.active));
-        let tab = tab.filter(|tab| tab.find.is_none() && tab.archive().is_none() && !tab.is_closed())?;
+        let takes = |tab: &&Tab| tab.archive().is_none_or(InArchive::changeable);
+        let tab = tab.filter(|tab| tab.find.is_none() && takes(tab) && !tab.is_closed())?;
         Some((place::name(explorer, &tab.location), tab.location.clone()))
     }
 

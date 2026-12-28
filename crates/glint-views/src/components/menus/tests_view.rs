@@ -279,11 +279,11 @@ fn a_badge_with_something_behind_it_is_a_button_and_the_others_are_text(cx: &mut
 #[gpui_kit::test]
 fn a_greyed_row_says_why_and_the_keyboard_passes_it(cx: &mut TestAppContext) {
     let _guard = testing::lock();
-    let grey = entry("Paste").disabled_because(true, Some(&"Nothing changes inside an archive".into()));
+    let grey = entry("Paste").disabled_because(true, Some(&"Not possible inside an archive".into()));
     let mut rig = rig(cx, vec![item("Open"), Node::Item(grey), item("Delete")]);
     assert_eq!(
         rig.description("Paste").as_deref(),
-        Some("Nothing changes inside an archive")
+        Some("Not possible inside an archive")
     );
     assert_eq!(rig.selected().as_deref(), Some("Open"));
     rig.press("down");

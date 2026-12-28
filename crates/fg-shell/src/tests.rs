@@ -31,6 +31,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 mod about;
 mod answering;
+mod archives;
 mod background;
 mod commands;
 mod connections;

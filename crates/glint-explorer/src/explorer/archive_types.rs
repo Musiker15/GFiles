@@ -11,6 +11,7 @@ use std::path::PathBuf;
 
 /// Core's own types for what a staging, a compression or an extraction made, what it skipped, how far it has come,
 /// and what files are staged for.
+pub use glint_core::archive::{Change as ArchiveChange, Taken as TakenInArchive};
 pub use glint_core::archive::{ExtractTo, Skipped, StageProgress, StagePurpose, Staged};
 
 /// Where a source reports progress to. Cheap to clone and safe to send from any thread: core's workers send.
@@ -68,6 +69,10 @@ pub enum Doing {
         /// The name of the archive it is added to.
         archive: String,
     },
+    /// `Changing “{name}”` (an archive in which something is deleted, renamed or made).
+    ChangingArchive(String),
+    /// `Reading “{name}”` (an archive, for the names that are taken in it). No Stop, no progress.
+    ReadingArchive(String),
     /// `Extracting “{name}”`, or `Extracting {what}` for several (Extract here).
     Extracting(Subject),
     /// `Extracting “{name}” from the archive`, or `Extracting {what} from the archive` for several (copying out of an
@@ -93,6 +98,7 @@ impl Doing {
             self,
             Doing::Compressing(_)
                 | Doing::AddingTo { .. }
+                | Doing::ChangingArchive(_)
                 | Doing::Extracting(_)
                 | Doing::ExtractingFromArchive(_)
                 | Doing::Converting(_)
@@ -128,6 +134,8 @@ pub enum ArchiveFailure {
         /// The name of the archive.
         archive: String,
     },
+    /// `Couldn't change “{name}”` (an archive).
+    ChangeArchive(String),
     /// `Couldn't extract “{name}”`, or `Couldn't extract {what}` for several.
     Extract(Subject),
     /// `Couldn't drag these items`

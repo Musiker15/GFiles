@@ -19060,6 +19060,78 @@ msgstr "Mit Optionen…"
 msgid "Files can't be added to an archive in parts"
 msgstr "Einem Archiv in Teilen lassen sich keine Dateien hinzufügen."
 
+#: crates/fg-*
+msgid "An archive can't go into itself, nor can a folder that it is in"
+msgstr "Ein Archiv kann nicht in sich selbst liegen, und auch kein Ordner, in dem es liegt"
+
+#: crates/fg-*
+msgid "Delete “{name}” from “{archive}”? An archive has no Recycle Bin, so this can't be undone."
+msgstr "„{name}“ aus „{archive}“ löschen? Ein Archiv hat keinen Papierkorb, das lässt sich also nicht rückgängig machen."
+
+#: crates/fg-*
+msgid "Delete {what} from “{archive}”? An archive has no Recycle Bin, so this can't be undone."
+msgstr "{what} aus „{archive}“ löschen? Ein Archiv hat keinen Papierkorb, das lässt sich also nicht rückgängig machen."
+
+#: crates/fg-*
+msgid "Delete from the archive"
+msgstr "Aus dem Archiv löschen"
+
+#: crates/fg-*
+msgid "“{name}” is in “{archive}” already. If you replace it, the one there is gone for good."
+msgstr "„{name}“ ist bereits in „{archive}“. Wenn Sie es ersetzen, ist das vorhandene Element endgültig weg."
+
+#: crates/fg-*
+msgid "{names} are in “{archive}” already. If you replace them, the ones there are gone for good."
+msgstr "{names} sind bereits in „{archive}“. Wenn Sie sie ersetzen, sind die vorhandenen Elemente endgültig weg."
+
+#: crates/fg-*
+msgid "Copy into the archive"
+msgstr "In das Archiv kopieren"
+
+#: crates/fg-*
+msgid "Only a zip, a 7z or a tar can be changed, and none that is split or in another archive. To change something, copy it out first."
+msgstr "Ändern lassen sich nur ZIP-, 7z- und TAR-Archive, und keine, die geteilt sind oder in einem anderen Archiv liegen. Um etwas zu ändern, kopieren Sie es zuerst heraus."
+
+#: crates/fg-*
+msgid "This archive can't be changed"
+msgstr "Dieses Archiv lässt sich nicht ändern"
+
+#: crates/fg-*
+msgid "In an archive you can add files, make folders, delete, and rename one item at a time. For anything else, copy it out first."
+msgstr "In einem Archiv können Sie Dateien hinzufügen, Ordner anlegen, löschen und einzelne Elemente umbenennen. Für alles andere kopieren Sie es zuerst heraus."
+
+#: crates/fg-*
+msgid "Not possible inside an archive"
+msgstr "In einem Archiv nicht möglich"
+
+#: crates/fg-*
+msgid "What's in this archive can't be changed: only a zip, a 7z or a tar can, one that isn't split or in another archive. Copy (Ctrl+C), copy to the other pane or drag items to get them out."
+msgstr "Der Inhalt dieses Archivs lässt sich nicht ändern: Das geht nur bei ZIP, 7z und TAR, wenn das Archiv nicht geteilt ist und in keinem anderen liegt. Kopieren Sie Elemente (Ctrl+C), kopieren Sie sie in den anderen Bereich oder ziehen Sie sie heraus."
+
+#: crates/fg-*
+msgid "Open the archive to change what is in it"
+msgstr "Öffnen Sie das Archiv, um seinen Inhalt zu ändern"
+
+#: crates/fg-*
+msgid "What goes into an archive is copied"
+msgstr "In ein Archiv wird immer kopiert"
+
+#: crates/fg-*
+msgid "The archive in the other pane can't be changed: open a folder there to copy into"
+msgstr "Das Archiv im anderen Bereich lässt sich nicht ändern: Öffnen Sie dort einen Ordner, um dorthin zu kopieren"
+
+#: crates/fg-*
+msgid "Changing “{name}”"
+msgstr "„{name}“ wird geändert"
+
+#: crates/fg-*
+msgid "Reading “{name}”"
+msgstr "„{name}“ wird gelesen"
+
+#: crates/fg-*
+msgid "Couldn't change “{name}”"
+msgstr "„{name}“ konnte nicht geändert werden"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

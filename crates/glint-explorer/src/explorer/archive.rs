@@ -60,7 +60,7 @@ fn archive_stem(name: &str, dir: bool) -> String {
 
 /// Which lane a job runs in: core cancels a lane whole, so a Stop must reach only its own job.
 #[derive(Clone, Copy)]
-enum Lane {
+pub(super) enum Lane {
     /// The tab's lane, for what goes out of an archive: the newest job in it takes over.
     Tab,
     /// A lane of its own, numbered beside the tab's.
@@ -250,6 +250,43 @@ async fn staging(
     failure: ArchiveFailure,
     work: impl FnOnce(&dyn Source, &str, ProgressSink) -> Fut<Result<Staged, ArchiveError>>,
 ) -> Result<Staged, ArchiveError> {
+    let result = staged(this, cx, doing, lane, verb, work).await;
+    if let Err(error) = &result {
+        archive_failed(this, cx, failure, error);
+    }
+    result
+}
+
+/// Says why archive work failed, unless it was stopped.
+pub(super) fn archive_failed(
+    this: &WeakEntity<Explorer>,
+    cx: &mut AsyncApp,
+    what: ArchiveFailure,
+    error: &ArchiveError,
+) {
+    if matches!(error, ArchiveError::Cancelled) {
+        return;
+    }
+    let message = error.to_string();
+    this.update(cx, |_, cx| {
+        cx.emit(ExplorerEvent::Archive(ArchiveNotice::Failed { what, message }));
+    })
+    .ok();
+}
+
+/// [`staging`], but a failure is the caller's to say.
+///
+/// # Errors
+///
+/// What `work` failed with, or that it was stopped.
+pub(super) async fn staged(
+    this: &WeakEntity<Explorer>,
+    cx: &mut AsyncApp,
+    doing: Doing,
+    lane: Lane,
+    verb: SkippedVerb,
+    work: impl FnOnce(&dyn Source, &str, ProgressSink) -> Fut<Result<Staged, ArchiveError>>,
+) -> Result<Staged, ArchiveError> {
     let begun = this.update(cx, |this, cx| {
         let (id, lane, sink) = this.begin_archive_work(doing, lane, cx);
         (this.source.clone(), id, lane, sink)
@@ -260,15 +297,10 @@ async fn staging(
     let result = work(&*source, &lane, sink).await;
     this.update(cx, |this, cx| {
         this.end_archive_work(id, cx);
-        match &result {
-            Ok(staged) if !staged.skipped.is_empty() => {
-                cx.emit(ExplorerEvent::Archive(skipped_notice(&staged.skipped, verb)));
-            }
-            Ok(_) | Err(ArchiveError::Cancelled) => {}
-            Err(error) => cx.emit(ExplorerEvent::Archive(ArchiveNotice::Failed {
-                what: failure,
-                message: error.to_string(),
-            })),
+        if let Ok(staged) = &result
+            && !staged.skipped.is_empty()
+        {
+            cx.emit(ExplorerEvent::Archive(skipped_notice(&staged.skipped, verb)));
         }
     })
     .ok();
@@ -715,6 +747,7 @@ impl Explorer {
     /// - [`ArchiveJob::CopyTo`]: stages, copies the copies into the other pane's folder through Windows' file engine
     ///   (progress, *Replace or Skip*) and shows them there ([`Explorer::copy_staged`]), then removes the staged
     ///   copies.
+    /// - [`ArchiveJob::PutInto`]: stages, and puts the copies into the archive in the other pane.
     /// - [`ArchiveJob::ToClipboard`]: stages, puts the copies on the clipboard ([`Explorer::copied_staged`]); Glint
     ///   removes them itself once they are off the clipboard.
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
@@ -746,6 +779,19 @@ impl Explorer {
                         "couldn't remove the staging folder {}: {error}",
                         staged.folder
                     ));
+                }
+            }
+            ArchiveJob::PutInto { paths, archive, dest } => {
+                if paths.is_empty() {
+                    return;
+                }
+                // They stay until glint-core clears them away, as what happens to taken names may yet be asked.
+                let Ok(staged) = extracting(&this, cx, paths, StagePurpose::Out).await else {
+                    return;
+                };
+                let copies = staged.paths.into_iter().map(PathBuf::from).collect();
+                if let Ok(putting) = this.update(cx, |this, cx| this.put_into(archive, dest, copies, cx)) {
+                    putting.await;
                 }
             }
             ArchiveJob::ToClipboard { paths } => {

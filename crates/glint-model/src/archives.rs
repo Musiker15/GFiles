@@ -32,6 +32,23 @@ pub fn split_name(name: &str) -> Option<&str> {
     (splits && !stem.is_empty()).then_some(archive)
 }
 
+/// Whether what is in an archive called `name` can be changed: a zip, a 7z or a tar, compressed ones too. Not one that is
+/// split, nor a file that is only a zip inside (a .docx, a .jar), nor what Glint reads alone (a .rar, a .cab).
+#[must_use]
+pub fn is_changeable(name: &str) -> bool {
+    /// What a tar is called when one extension says that it is compressed.
+    const TARS: [&str; 6] = ["tar", "tgz", "txz", "tbz", "tbz2", "tzst"];
+    let Some((stem, ext)) = name.rsplit_once('.').filter(|(stem, _)| !stem.is_empty()) else {
+        return false;
+    };
+    let is = |known: &str| known.eq_ignore_ascii_case(ext);
+    let tarred = || {
+        let ending = stem.len().checked_sub(4).and_then(|end| stem.get(end..));
+        stem.len() > 4 && ending.is_some_and(|ending| ending.eq_ignore_ascii_case(".tar"))
+    };
+    is("zip") || is("7z") || TARS.into_iter().any(is) || (SINGLE_FILE.into_iter().any(is) && tarred())
+}
+
 /// Formats that hold one compressed file (shown as a folder of one): Extract here writes the file itself
 /// next to them.
 pub const SINGLE_FILE: [&str; 5] = ["gz", "xz", "bz2", "zst", "lz4"];
@@ -225,6 +242,49 @@ mod tests {
         assert_eq!(can(CompressFormat::TarGz), (false, false, true));
         assert_eq!(can(CompressFormat::TarZst), (false, false, false));
         assert_eq!(CompressFormat::from_ext("rar"), None);
+    }
+
+    #[test]
+    fn a_zip_a_7z_and_a_tar_can_be_changed_and_nothing_else() {
+        for name in [
+            "a.zip",
+            "A.ZIP",
+            "a.7z",
+            "a.tar",
+            "a.tgz",
+            "a.txz",
+            "a.tbz",
+            "a.tbz2",
+            "a.tzst",
+            "a.tar.gz",
+            "a.TAR.xz",
+            "a.tar.bz2",
+            "a.tar.zst",
+            "a.tar.lz4",
+            "ü.tar.gz",
+        ] {
+            assert!(is_changeable(name), "{name}");
+        }
+        for name in [
+            "a.rar",
+            "a.cab",
+            "a.msi",
+            "a.iso",
+            "a.docx",
+            "a.jar",
+            "a.apk",
+            "a.gz",
+            "tar.gz",
+            ".tar.gz",
+            ".zip",
+            "zip",
+            "a.zip.001",
+            "a.7z.001",
+            "a.txt",
+            "",
+        ] {
+            assert!(!is_changeable(name), "{name}");
+        }
     }
 
     #[test]

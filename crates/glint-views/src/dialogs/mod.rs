@@ -20,6 +20,7 @@ pub mod comment;
 pub mod compare_files;
 pub mod compress;
 pub mod history;
+pub mod in_archive;
 pub mod marks_export;
 pub mod marks_import;
 pub mod media_tools;
@@ -305,6 +306,8 @@ pub fn choose(
     main: Choice,
     question: Question,
 ) {
+    // Four buttons and more don't fit beside each other in the usual width.
+    let width = if others.len() > 3 { px(660.) } else { px(440.) };
     window.open_dialog(cx, move |dialog, _window, _cx| {
         let on_enter = main.clone();
         let on_leave = others.iter().find(|choice| choice.leaves).cloned();
@@ -315,7 +318,7 @@ pub fn choose(
         dialog
             .title(title.clone())
             .right_to_left(i18n::is_rtl())
-            .w(px(440.))
+            .w(width)
             .on_cancel(move |_, window, cx| {
                 if let Some(leave) = &on_leave {
                     (leave.run)(window, cx);

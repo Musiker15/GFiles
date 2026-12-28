@@ -8,7 +8,7 @@
 
 use super::data::MenuData;
 use super::event::MenuEvent;
-use super::item::{closed_note, open_in_menu, read_only_note, shared_note};
+use super::item::{archive_is_fixed, closed_note, not_in_archive, open_in_menu, read_only_note, shared_note};
 use super::kinds::on_a_drive;
 use super::spec::{Command, Entry, Node, Run, Task, separator, visible_items, when};
 use super::{NoCleanup, custom, quick, why_not_clean_up};
@@ -204,11 +204,30 @@ impl<'a> Facts<'a> {
         !self.in_archive && !self.is_shut() && self.server.is_none()
     }
 
+    /// Whether the folder open in the pane is in an archive that can be changed.
+    fn changeable(&self) -> bool {
+        self.archive.as_ref().is_some_and(InArchive::changeable)
+    }
+
+    /// Why no files are pasted into the folder and no folder is made in it: as [`Self::why_not`], but an archive that can
+    /// be changed takes both.
+    fn why_no_paste(&self) -> Option<SharedString> {
+        if !self.changeable() {
+            return self.why_not();
+        }
+        self.find.then(why_find)
+    }
+
     /// Why nothing is put in the folder: the first cause that holds (inside an archive, a folder Windows keeps closed,
     /// a server's list of shares, a search's results shown). None when it takes what is put in it.
     fn why_not(&self) -> Option<SharedString> {
-        if self.in_archive {
-            Some(t!("Nothing changes inside an archive"))
+        if self.changeable() {
+            Some(not_in_archive())
+        } else if self.archive.is_some() {
+            Some(archive_is_fixed())
+        } else if self.in_archive {
+            // A pinned one, of which only the name is known.
+            Some(t!("Open the archive to change what is in it"))
         } else if self.is_shut() {
             Some(why_shut())
         } else if let Some(server) = self.server {
@@ -402,7 +421,7 @@ impl Facts<'_> {
     /// The strip: Paste, Undo, Copy path, Pin and Refresh.
     fn strip_entries(&self) -> Vec<Entry> {
         let Facts { folder, current, c, .. } = *self;
-        let (pinned, why_not) = (self.pinned(), self.why_not());
+        let (pinned, why_not) = (self.pinned(), self.why_no_paste());
         let mut strip: Vec<Entry> = Vec::new();
         strip.push(
             if current {
@@ -443,7 +462,7 @@ impl Facts<'_> {
             ..
         } = *self;
         let (pinned, unlisted, can_get) = (self.pinned(), self.unlisted(), self.can_get());
-        let why_not = self.why_not();
+        let (why_not, why_no_paste) = (self.why_not(), self.why_no_paste());
         let new_menu = when(current, || Node::Menu {
             label: t!("New"),
             icon: Some(IconName::FilePlus),
@@ -484,14 +503,14 @@ impl Facts<'_> {
             when(current, || {
                 Node::Item(
                     Entry::command(t!("New folder"), IconName::FolderPlus, Command::NewFolder)
-                        .disabled_because(why_not.is_some(), why_not.as_ref()),
+                        .disabled_because(why_no_paste.is_some(), why_no_paste.as_ref()),
                 )
             }),
             new_menu,
             when(current && c.files_on_clipboard, || {
                 Node::Item(
                     Entry::command(t!("Paste"), IconName::ClipboardPaste, Command::Paste)
-                        .disabled_because(why_not.is_some(), why_not.as_ref()),
+                        .disabled_because(why_no_paste.is_some(), why_no_paste.as_ref()),
                 )
             }),
             when(current && view.is_some(), || Node::Item(select_all_entry(unlisted))),
@@ -713,10 +732,11 @@ impl Facts<'_> {
             .node()
         }));
         let from_index = view.is_some_and(|v| v.from_index);
-        if archive.is_some() || from_index || server.is_some() {
+        let fixed = archive.is_some() && !self.changeable();
+        if fixed || from_index || server.is_some() {
             m.push(Some(separator()));
         }
-        if archive.is_some() {
+        if fixed {
             m.push(Some(read_only_note()));
         }
         if from_index {

@@ -6,7 +6,7 @@
 //! listings off the UI thread too.
 
 use super::actions_types::{Measured, PinState, QuarterTurn};
-use super::archive_types::{ExtractTo, OpenHow, Packing, ProgressSink, StagePurpose, Staged};
+use super::archive_types::{ArchiveChange, ExtractTo, OpenHow, Packing, ProgressSink, StagePurpose, Staged};
 use super::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -140,6 +140,22 @@ pub trait Source {
         lane: &str,
         progress: ProgressSink,
     ) -> Fut<Result<Staged, ArchiveError>>;
+    /// Changes what is in the zip, 7z or tar `archive`: a failure or a stop leaves it as it was. The full paths of what was
+    /// put in, renamed or made are the `paths` of the answer.
+    fn change_archive(
+        &self,
+        archive: &Path,
+        change: ArchiveChange,
+        lane: &str,
+        progress: ProgressSink,
+    ) -> Fut<Result<Staged, ArchiveError>>;
+    /// The files that `paths` would meet by their names in the folder `folder` of `archive`, by their paths in it.
+    fn taken_in_archive(
+        &self,
+        archive: &Path,
+        folder: String,
+        paths: Vec<PathBuf>,
+    ) -> Fut<Result<Vec<String>, ArchiveError>>;
     /// Extract here: the archive on disk into a new folder next to it, named after it; a single compressed file
     /// (.gz...) comes out as the file itself. The folder (or file) is [`Staged::folder`].
     fn extract_here(&self, path: &Path, lane: &str, progress: ProgressSink) -> Fut<Result<Staged, ArchiveError>>;

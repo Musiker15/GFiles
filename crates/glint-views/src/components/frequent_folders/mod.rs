@@ -183,7 +183,7 @@ impl FrequentFolders {
         }
         if Self::drop_accepted(drops::dragged(event), &tile.path) {
             let dest = tile.path.to_path_buf();
-            drops::answer(cx, Answer::Accept(drops::into_folder(tile.name.to_string(), &dest)));
+            drops::answer(cx, Answer::Accept(drops::into_folder(tile.name.to_string(), &dest, cx)));
             self.drop_over.enter(index, cx);
         } else {
             drops::answer(cx, Answer::Refuse);

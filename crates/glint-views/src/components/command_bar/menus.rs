@@ -288,7 +288,7 @@ pub(super) fn edits_menu(f: &Facts, fold: Fold, copied_path: bool) -> Vec<Node> 
     }
     if f.can_make() && every {
         nodes.push(Node::Item(
-            Entry::command(t!("Paste"), IconName::ClipboardPaste, Command::Paste).disabled(f.access.read_only),
+            Entry::command(t!("Paste"), IconName::ClipboardPaste, Command::Paste).disabled(f.is_fixed()),
         ));
     }
     if copied_path {
@@ -299,7 +299,7 @@ pub(super) fn edits_menu(f: &Facts, fold: Fold, copied_path: bool) -> Vec<Node> 
             Some(&crate::actions::GoToCopied),
         )));
     }
-    if f.panes.other && some {
+    if f.panes.other.is_some() && some {
         nodes.push(Node::Item(picked(
             t!("Copy to the other pane"),
             IconName::CopyPlus,
@@ -313,7 +313,7 @@ pub(super) fn edits_menu(f: &Facts, fold: Fold, copied_path: bool) -> Vec<Node> 
                 Pick::MoveToOther,
                 None,
             )
-            .disabled(f.access.read_only),
+            .disabled(f.keeps_place()),
         ));
     }
     if some {
@@ -331,12 +331,12 @@ pub(super) fn edits_menu(f: &Facts, fold: Fold, copied_path: bool) -> Vec<Node> 
                 IconName::PenLine,
                 Command::Rename,
             )
-            .disabled(f.access.read_only),
+            .disabled(f.keeps_names()),
         ));
         nodes.push(Node::Item(
             Entry::command(t!("Delete"), IconName::Trash, Command::Delete)
                 .danger(true)
-                .disabled(f.access.read_only),
+                .disabled(f.is_fixed()),
         ));
     }
     nodes

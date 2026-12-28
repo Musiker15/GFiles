@@ -98,6 +98,16 @@ fn disk() -> FakeDisk {
         vec![file("C:\\Work\\pack.zip", "inner.txt", 4, 0)],
     );
     disk.archive_folder(
+        "C:\\Work\\old.rar",
+        "C:\\Work\\old.rar",
+        vec![file("C:\\Work\\old.rar", "inner.txt", 4, 0)],
+    );
+    disk.archive_folder(
+        "C:\\Work\\old.rar\\docs",
+        "C:\\Work\\old.rar",
+        vec![file("C:\\Work\\old.rar\\docs", "deep.md", 4, 0)],
+    );
+    disk.archive_folder(
         "C:\\Work\\pack.zip\\docs",
         "C:\\Work\\pack.zip",
         vec![file("C:\\Work\\pack.zip\\docs", "deep.md", 4, 0)],
@@ -451,15 +461,15 @@ fn a_selection_turns_on_what_acts_on_it_and_names_how_many_rename_takes(cx: &mut
 }
 
 #[gpui_kit::test]
-fn an_archive_is_read_only_copies_out_and_can_be_extracted_whole_at_its_top(cx: &mut TestAppContext) {
+fn an_archive_that_only_opens_copies_out_and_can_be_extracted_whole_at_its_top(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut rig = open(cx, false, WIDE);
-    rig.go("C:\\Work\\pack.zip");
+    rig.go("C:\\Work\\old.rar");
     let f = rig.facts();
     assert!(f.access.read_only && !f.access.closed && !f.access.bin);
     assert_eq!(
         f.whole_archive.as_deref(),
-        Some(std::path::Path::new("C:\\Work\\pack.zip"))
+        Some(std::path::Path::new("C:\\Work\\old.rar"))
     );
     assert!(rig.present("Read-only archive"));
     assert!(rig.present("Extract all"));
@@ -467,7 +477,7 @@ fn an_archive_is_read_only_copies_out_and_can_be_extracted_whole_at_its_top(cx: 
     assert!(!rig.present("Tools"));
     assert!(!rig.enabled("New folder"));
     assert!(!rig.enabled("Paste (Ctrl+V)"));
-    rig.select(&["C:\\Work\\pack.zip\\inner.txt"]);
+    rig.select(&["C:\\Work\\old.rar\\inner.txt"]);
     // Copy works from an archive (extracted), and says so; cut, rename and delete don't.
     assert!(rig.enabled("Copy (Ctrl+C): extracted, to paste anywhere"));
     assert!(!rig.enabled("Cut (Ctrl+X)"));
@@ -475,9 +485,25 @@ fn an_archive_is_read_only_copies_out_and_can_be_extracted_whole_at_its_top(cx: 
     assert!(!rig.enabled("Delete (Del) · Shift+Del deletes permanently"));
 
     // A folder inside the archive can't be extracted whole.
-    rig.go("C:\\Work\\pack.zip\\docs");
+    rig.go("C:\\Work\\old.rar\\docs");
     assert!(rig.facts().whole_archive.is_none());
     assert!(rig.present("Read-only archive") && !rig.present("Extract all"));
+    testing::set_rtl(false);
+}
+
+#[gpui_kit::test]
+fn an_archive_that_can_be_changed_takes_files_and_folders_and_gives_up_items(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = open(cx, false, WIDE);
+    rig.go("C:\\Work\\pack.zip");
+    let f = rig.facts();
+    assert!(f.changeable && !f.is_fixed());
+    assert!(!rig.present("Read-only archive") && rig.present("Extract all"));
+    assert!(rig.enabled("New folder") && rig.enabled("Paste (Ctrl+V)"));
+    rig.select(&["C:\\Work\\pack.zip\\inner.txt"]);
+    assert!(rig.enabled("Rename (F2) · Ctrl+Shift+R renames many"));
+    assert!(rig.enabled("Delete (Del) · Shift+Del deletes permanently"));
+    assert!(!rig.enabled("Cut (Ctrl+X)"));
     testing::set_rtl(false);
 }
 
@@ -630,8 +656,8 @@ fn the_edit_buttons_run_the_workspaces_actions(cx: &mut TestAppContext) {
 fn a_disabled_button_does_nothing(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut rig = open(cx, false, WIDE);
-    // An archive can't be changed: New folder and Paste are there, greyed out, and pressing them does nothing.
-    rig.go("C:\\Work\\pack.zip");
+    // This archive can't be changed: New folder and Paste are there, greyed out, and pressing them does nothing.
+    rig.go("C:\\Work\\old.rar");
     assert!(!rig.enabled("New folder") && !rig.enabled("Paste (Ctrl+V)"));
     rig.click("new-folder");
     rig.click("paste");
@@ -724,7 +750,7 @@ fn in_two_panes_items_go_to_the_other_pane_and_compare_panes_flips(cx: &mut Test
     rig.go("C:\\Other");
     rig.act(Explorer::switch_pane);
     let f = rig.facts();
-    assert!(f.panes.dual && f.panes.other, "the other pane shows a folder");
+    assert!(f.panes.dual && f.panes.other.is_some(), "the other pane shows a folder");
     assert!(
         !rig.present("Copy to the other pane"),
         "nothing is selected: nothing to send"
@@ -1022,7 +1048,7 @@ fn clean_up_is_greyed_with_its_reason_and_left_out_of_places() {
                 },
                 ..folder_facts()
             },
-            Some("Nothing changes inside an archive"),
+            Some("Not possible inside an archive"),
         ),
         (
             Facts {
@@ -1171,7 +1197,7 @@ fn the_edits_menu_has_what_the_folded_buttons_had_with_their_conditions() {
 
     f.selected = 3;
     f.panes.dual = true;
-    f.panes.other = true;
+    f.panes.other = Some(facts::OtherPane::Folder);
     f.pair = Some(Pair {
         left: "C:\\a\\x.txt".into(),
         left_name: "x.txt".into(),
@@ -1715,7 +1741,7 @@ fn an_arabic_name_is_in_the_compare_tooltip_and_the_menu_opens_toward_the_start(
 fn the_arabic_bar_in_the_recycle_bin_and_an_archive_names_things_in_arabic_or_english(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut rig = open(cx, true, WIDE);
-    rig.go("C:\\Work\\pack.zip");
+    rig.go("C:\\Work\\old.rar");
     // The catalog has "Restore"; the archive note has no Arabic yet and stays English.
     assert!(rig.present("Read-only archive") && rig.present("Extract all"));
     rig.go(glint_model::paths::RECYCLE_BIN);

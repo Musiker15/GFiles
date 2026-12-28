@@ -84,6 +84,11 @@ impl FilesWindow {
             ExplorerEvent::Request(Request::ChangeExtension { tab, path, name, then }) => {
                 Self::change_extension(*tab, path, name, then, window, cx);
             }
+            ExplorerEvent::Request(
+                request @ (Request::DeleteInArchive { .. }
+                | Request::TakenInArchive { .. }
+                | Request::ArchivePassword { .. }),
+            ) => dialogs::in_archive::ask(request, window, cx),
             ExplorerEvent::QueueOpened => self.queue.update(cx, CopyQueue::show),
             _ => {}
         }

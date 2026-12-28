@@ -7,7 +7,7 @@
 #[cfg(any(test, feature = "test-support"))]
 pub use crate::components::file_list::pointer::STARTED;
 pub use crate::components::file_list::pointer::{Dragging, start_drag};
-use crate::explorer::DropAction;
+use crate::explorer::{DropAction, try_explorer};
 use crate::platform::dragdrop::{
     Answer, DropAnswers, DropEffect, DropEvent, DropPlace, Under, drive_of_all, effect_for,
 };
@@ -111,7 +111,7 @@ fn forget_folders(cx: &mut App) {
 /// only outside a drop: a refused drop isn't handed over, so a view's `on_drop` always has one.
 pub fn action(files: &[PathBuf], dest: &Path, cx: &App) -> Option<DropAction> {
     let drag = cx.try_global::<Drops>()?.dropped?;
-    match effect_for(&drag, drive_of_all(files).as_deref(), &DropPlace::of(dest)) {
+    match effect_for(&drag, drive_of_all(files).as_deref(), &place_of(dest, cx)) {
         DropEffect::None => None,
         DropEffect::Copy => Some(DropAction::Copy),
         DropEffect::Move => Some(DropAction::Move),
@@ -182,12 +182,30 @@ pub fn dispatch(event: DropEvent, answers: &DropAnswers, window: &mut Window, cx
 
 /// What the dragged picture says for a drop into the folder `dest`, called `name`: "Copy to Documents", "Move to
 /// Documents".
-pub fn into_folder(name: impl Into<String>, dest: &Path) -> Under {
+pub fn into_folder(name: impl Into<String>, dest: &Path, cx: &App) -> Under {
+    Under {
+        place: place_of(dest, cx),
+        ..into_disk_folder(name, dest)
+    }
+}
+
+/// [`into_folder`] for a folder that is known to be in no archive.
+pub fn into_disk_folder(name: impl Into<String>, dest: &Path) -> Under {
     Under {
         name: name.into(),
         copy: t!("Copy to %1").to_string(),
         moves: t!("Move to %1").to_string(),
         place: DropPlace::of(dest),
+    }
+}
+
+/// What the folder `dest` is to a drop: one in an archive that a tab shows only ever gets copies.
+fn place_of(dest: &Path, cx: &App) -> DropPlace {
+    let in_archive = try_explorer(cx).is_some_and(|explorer| explorer.read(cx).is_in_changeable_archive(dest));
+    if in_archive {
+        DropPlace::Archive
+    } else {
+        DropPlace::of(dest)
     }
 }
 
@@ -267,7 +285,7 @@ mod tests {
                     .on_drag_move::<ExternalPaths>(cx.listener(
                         move |_, event: &DragMoveEvent<ExternalPaths>, _, cx| {
                             if event.bounds.contains(&event.event.position) {
-                                answer(cx, Answer::Accept(into_folder(folder, Path::new(folder))));
+                                answer(cx, Answer::Accept(into_folder(folder, Path::new(folder), cx)));
                             }
                         },
                     ))

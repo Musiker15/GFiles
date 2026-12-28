@@ -1235,7 +1235,7 @@ pub(crate) fn let_go_any<T: Send + 'static>(value: T, cx: &App) {
 }
 
 /// What a tab showed when an operation started ([`Explorer::seen`]).
-#[derive(Clone)]
+#[derive(Clone, Debug, PartialEq)]
 pub(super) struct Seen {
     location: Location,
     find: Option<u64>,

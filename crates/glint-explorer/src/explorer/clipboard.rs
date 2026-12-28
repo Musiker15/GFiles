@@ -5,6 +5,7 @@
 //! Windows' file engine (or the copy queue where Settings say so); with no files on the clipboard, a picture or
 //! text on it becomes a new file.
 
+use super::change_archive::{Ground, refused};
 use super::model::Explorer;
 use super::nav::same_item;
 use super::ops::{listed_server, notify_failed, run_op_busy, sharing};
@@ -126,6 +127,9 @@ impl Explorer {
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
     pub fn paste(&mut self, dest: Option<&Path>, cx: &mut Context<Self>) -> Task<()> {
         let dest = dest.map_or_else(|| self.current_dest(), Path::to_path_buf);
+        if let Ground::Inside(archive) = self.ground(&dest) {
+            return self.paste_into_archive(archive, dest, cx);
+        }
         let Some(tab) = self.paste_target(&dest, cx) else {
             return Task::ready(());
         };
@@ -178,6 +182,28 @@ impl Explorer {
         })
     }
 
+    /// Paste into the folder `dest` of `archive`: always a copy, so what was cut stays where it is, and stays cut for a
+    /// paste elsewhere.
+    fn paste_into_archive(&mut self, archive: PathBuf, dest: PathBuf, cx: &mut Context<Self>) -> Task<()> {
+        let reading = self.source.clipboard_get_files();
+        cx.spawn(async move |this, cx| {
+            let files = match reading.await {
+                Ok(files) => files,
+                Err(error) => return notify_failed(&this, cx, Failing::ReadClipboard, error),
+            };
+            let putting = this.update(cx, |this, cx| {
+                if let Some(files) = files.filter(|f| !f.paths.is_empty()) {
+                    return this.put_into(archive, dest, files.paths, cx);
+                }
+                cx.emit(ExplorerEvent::Operation(OpNotice::NoFilesOnClipboard));
+                Task::ready(false)
+            });
+            if let Ok(putting) = putting {
+                putting.await;
+            }
+        })
+    }
+
     /// Where a paste goes when no folder is given: the active tab's location as a path, every unit kept, or the folder
     /// of a library that gets what is put into it.
     pub(super) fn current_dest(&self) -> PathBuf {
@@ -194,8 +220,9 @@ impl Explorer {
             .tabs
             .get(&tab)
             .is_some_and(|t| same_item(dest, Path::new(&t.location.os_text())));
-        if here && self.archive_of(Some(tab)).is_some() {
-            Self::read_only_notice(cx);
+        let ground = self.ground(dest);
+        if ground != Ground::Disk {
+            refused(&ground, cx);
             return None;
         }
         if here && self.closed_of(Some(tab)) {
@@ -212,6 +239,14 @@ impl Explorer {
         let dest = dest.map_or_else(|| self.current_dest(), Path::to_path_buf);
         if !pastes_into(&dest) || Self::shared_notice(listed_server(&dest), cx) {
             return Task::ready(());
+        }
+        match self.ground(&dest) {
+            Ground::Disk => {}
+            Ground::Inside(archive) => return self.paste_into_archive(archive, dest, cx),
+            ground @ Ground::ReadOnly => {
+                refused(&ground, cx);
+                return Task::ready(());
+            }
         }
         let reading = self.source.clipboard_get_files();
         cx.spawn(async move |this, cx| {

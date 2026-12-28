@@ -190,6 +190,14 @@ pub enum ArchiveError {
 
 from_cancellable!(ArchiveError::Archive(archive::Error));
 
+impl ArchiveError {
+    /// Whether the archive wants a password that wasn't given, or another one.
+    #[must_use]
+    pub fn wants_password(&self) -> bool {
+        matches!(self, Self::Archive(archive::Error::Failure(failure)) if failure.wants_password())
+    }
+}
+
 /// Why a disc or disk image wasn't mounted.
 #[derive(Debug, thiserror::Error)]
 pub enum MountError {
