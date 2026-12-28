@@ -147,6 +147,8 @@ pub(super) enum Line {
     Rename { from: Written, to: Written },
     /// The originals go from now on.
     Removing,
+    /// A drive of the job isn't there any more.
+    Lost,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -456,7 +458,9 @@ impl Before {
             Line::Always { answer } => self.always = Answer::of(&answer),
             Line::Named { from, to, replaces } => {
                 let from = PathBuf::from(from);
+                // Whatever became of a copy before, it isn't what counts now.
                 self.begun.remove(&from);
+                self.done.remove(&from);
                 let place = to.map(|to| Place {
                     to: to.into(),
                     replaces,
@@ -497,6 +501,7 @@ impl Before {
             }
             Line::Rename { from, to } => self.renamed.push((from.into(), to.into())),
             Line::Removing => self.removing = true,
+            Line::Lost => self.doubt_the_last(),
         }
     }
 
@@ -504,12 +509,17 @@ impl Before {
     /// reached the disk. They stay in doubt, also when the job goes on and is cut off once more.
     fn started_at(&mut self, boot: i64) {
         if boot.abs_diff(self.boot) > ONE_START.unsigned_abs() {
-            let since = self.at.saturating_sub(NOT_YET_ON_DISK);
-            for copied in self.done.values_mut() {
-                copied.in_doubt |= copied.at >= since;
-            }
+            self.doubt_the_last();
         }
         self.boot = boot;
+    }
+
+    /// Doubts the copies made shortly before the last thing said.
+    fn doubt_the_last(&mut self) {
+        let since = self.at.saturating_sub(NOT_YET_ON_DISK);
+        for copied in self.done.values_mut() {
+            copied.in_doubt |= copied.at >= since;
+        }
     }
 }
 

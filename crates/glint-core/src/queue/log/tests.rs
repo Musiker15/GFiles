@@ -161,24 +161,33 @@ fn copies_that_may_not_be_on_the_disk_are_doubted() {
     assert_eq!(doubted(&again(&[]), next), "last late");
     let (anew, new) = (done("late", 62 * minute), done("new", 62 * minute));
     assert_eq!(doubted(&again(&[anew, new.clone()]), next), "last");
-    assert_eq!(doubted(&again(&[new]), next * 2), "last late new");
+    assert_eq!(doubted(&again(std::slice::from_ref(&new)), next * 2), "last late new");
+    // A drive that was pulled out may have lost the last ones too.
+    let mut pulled = copy.clone();
+    pulled.extend([Line::Lost, new]);
+    assert_eq!(doubted(&pulled, BOOT), "last late");
 }
 
 /// What was settled about a file holds, whatever became of its copy before.
 #[test]
-fn a_name_that_is_settled_ends_what_was_begun() {
+fn a_name_that_is_settled_ends_what_was_before() {
+    let named = |name: &str| Line::Named {
+        from: Written::Text(name.into()),
+        to: None,
+        replaces: None,
+    };
     let lines = [
         Line::Job(head(JobKind::Copy)),
         begin("a"),
-        Line::Named {
-            from: Written::Text("a".into()),
-            to: None,
-            replaces: None,
-        },
+        done("b", 1),
+        named("a"),
+        named("b"),
     ];
-    assert_eq!(read(&lines[..2], BOOT).begun.len(), 1);
+    let before = read(&lines[..3], BOOT);
+    assert_eq!((before.begun.len(), before.done.len()), (1, 1));
     let before = read(&lines, BOOT);
-    assert_eq!((before.begun.len(), &before.named[Path::new("a")]), (0, &None));
+    assert_eq!((before.begun.len(), before.done.len()), (0, 0));
+    assert_eq!((&before.named[Path::new("a")], before.named.len()), (&None, 2));
 }
 
 #[test]

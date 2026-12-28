@@ -399,11 +399,216 @@ fn a_job_whose_drive_goes_as_it_runs_waits_for_it() {
         assert!(view.trouble.is_some() && view.made.is_empty() && view.files_done < view.files);
         // The drive is back.
         let text = std::fs::read_to_string(&log).unwrap();
-        assert!(text.contains("\"is\":\"not\""), "{text}");
+        // Nobody can say what is left there of the file that failed.
+        assert!(
+            text.contains(r#""is":"lost""#) && !text.contains(r#""is":"not""#),
+            "{text}"
+        );
         let serial = resume::volume_at(&from).unwrap().serial;
         std::fs::write(&log, text.replacen("12345", &serial.to_string(), 1)).unwrap();
         assert_eq!(go_on(&dir).errors, []);
         assert_eq!(tree(&to.join("album")), whole);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+/// What a drive kept of a file as it was pulled out is cleared once it is back, whether the job goes on or is given up.
+#[test]
+fn what_a_pulled_drive_kept_of_a_file_is_cleared() {
+    use std::os::windows::fs::OpenOptionsExt;
+    for goes_on in [true, false] {
+        let (dir, from, to) = from_and_to("pulled");
+        let source = from.join("big");
+        std::fs::write(&source, vec![7; usize_from_u64(SMALL_FILE)]).unwrap();
+        let held = std::fs::File::options().read(true).share_mode(0).open(&source).unwrap();
+        let mut job = logged(&dir, JobKind::Copy, &[&source], &to);
+        job.log = None;
+        let (log, _) = on_another_volume(&dir);
+        job.log = Some(Log::take(&log).unwrap().0);
+        run(&job);
+        assert_eq!(job.view().state, JobState::Interrupted);
+        let begun = job.before.lock().unwrap().as_ref().unwrap().begun[&source].clone();
+        drop((job, held));
+        let rest = begun.beside.unwrap();
+        std::fs::write(&rest, "777").unwrap();
+        let serial = resume::volume_at(&from).unwrap().serial.to_string();
+        let text = std::fs::read_to_string(&log).unwrap();
+        std::fs::write(&log, text.replacen("12345", &serial, 1)).unwrap();
+        if goes_on {
+            assert_eq!(go_on(&dir).errors, []);
+        } else {
+            give_up(&cut_off(&dir));
+        }
+        assert!(!rest.exists());
+        assert_eq!(to.join("big").exists(), goes_on);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+/// A cancel or a pause that comes as the job stops to wait isn't kept for the time it goes on.
+#[test]
+fn a_job_told_to_end_as_it_begins_to_wait_ends() {
+    let (dir, _, there) = one_file("told-late", JobKind::Copy, |from, to| {
+        vec![
+            Line::Always {
+                answer: SKIP_ALL.into(),
+            },
+            begin(from, to),
+        ]
+    });
+    let job = cut_off(&dir);
+    *job.always.lock().unwrap() = None;
+    job.failed(&there, &there, "it failed".into());
+    job.steer(|control| control.paused = true);
+    assert!(wait_on(&job, "why".into()));
+    assert_eq!(job.view().state, JobState::Interrupted);
+    assert_eq!(*job.always.lock().unwrap(), Some(Answer::Skip));
+    assert!(job.again().is_empty() && job.view().errors.is_empty());
+    // It is told to go on, and does.
+    let id = 90_020;
+    job.view().id = id;
+    let job = Arc::new(job);
+    queue().jobs.push(Arc::clone(&job));
+    crate::host::async_runtime::block_on(queue_continue(id)).unwrap();
+    wait_for(&job, JobState::Done);
+    queue().jobs.retain(|other| !Arc::ptr_eq(other, &job));
+    assert!(there.exists());
+    std::fs::remove_dir_all(&dir).unwrap();
+
+    let (dir, _, _) = one_file("told-late", JobKind::Copy, |from, to| vec![begin(from, to)]);
+    let job = cut_off(&dir);
+    job.steer(|control| control.cancelled = true);
+    assert!(wait_on(&job, "why".into()));
+    assert_eq!(job.view().state, JobState::Cancelled);
+    assert_eq!(logs(&dir).len(), 0);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Two folders of one name go into one. When a file of the second takes the place of a copy of the first, that made before
+/// the job was cut off, the first one's original is all there is of it.
+#[test]
+fn an_original_stays_whose_copy_another_file_of_the_job_replaces() {
+    let (dir, from, to) = from_and_to("displaced");
+    let sources = ["1", "2"].map(|name| from.join(name).join("album"));
+    for source in &sources {
+        std::fs::create_dir_all(source).unwrap();
+    }
+    std::fs::write(sources[0].join("x"), "one").unwrap();
+    across_drives(&to);
+    let there = to.join("album").join("x");
+    std::fs::copy(sources[0].join("x"), &there).unwrap();
+    let job = logged(&dir, JobKind::Move, &sources.each_ref().map(PathBuf::as_path), &to);
+    job.say(&[
+        Line::Settled { files: 1, bytes: 3 },
+        done_line(&sources[0].join("x"), &there),
+    ]);
+    drop(job);
+    // It came since.
+    std::fs::write(sources[1].join("x"), "two").unwrap();
+    std::fs::write(sources[1].join("y"), "why").unwrap();
+    std::fs::write(to.join("album").join("y"), "somebody's").unwrap();
+    // Cut off once more after the answer.
+    cut_off_asking(&dir, cut_off(&dir), &[Answer::Replace]);
+    std::fs::remove_file(to.join("album").join("y")).unwrap();
+    let job = Arc::new(cut_off(&dir));
+    let running = Arc::clone(&job);
+    let end = std::thread::spawn(move || run(&running));
+    let until = Instant::now() + IN_TIME;
+    while !end.is_finished() {
+        assert!(Instant::now() < until);
+        if job.view().state == JobState::Asking {
+            job.set(|v| v.state = JobState::Copying);
+            job.steer(|control| control.answer = Some(Answer::Replace));
+        }
+        std::thread::sleep(Duration::from_millis(1));
+    }
+    end.join().unwrap();
+    assert_eq!(std::fs::read(&there).unwrap(), b"two");
+    assert_eq!(std::fs::read(sources[0].join("x")).unwrap(), b"one");
+    assert!(!sources[1].exists());
+    assert_eq!(job.view().made.len(), 2, "{:?}", job.view().made);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// Between a question and its copy a file may be changed. It stays then.
+#[test]
+fn a_file_changed_while_the_job_asks_isnt_replaced() {
+    let (dir, from, to) = from_and_to("while-asking");
+    let sources = ["a", "b"].map(|name| from.join(name));
+    for source in &sources {
+        std::fs::write(source, "the original").unwrap();
+    }
+    let job = logged(&dir, JobKind::Move, &sources.each_ref().map(PathBuf::as_path), &to);
+    job.say(&[Line::Settled { files: 2, bytes: 24 }, begin(&sources[0], &to.join("a"))]);
+    drop(job);
+    std::fs::write(to.join("a"), "the").unwrap();
+    std::fs::write(to.join("b"), "somebody's").unwrap();
+    let job = Arc::new(cut_off(&dir));
+    let running = Arc::clone(&job);
+    let end = std::thread::spawn(move || run(&running));
+    wait_for(&job, JobState::Asking);
+    std::fs::write(to.join("a"), "the work of an hour").unwrap();
+    job.steer(|control| control.answer = Some(Answer::Skip));
+    end.join().unwrap();
+    assert_eq!(std::fs::read(to.join("a")).unwrap(), b"the work of an hour");
+    assert_eq!(job.view().errors.len(), 1);
+    assert_eq!(names_in(&from), ["a", "b"]);
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// A file that is whole where the job never said that it copied anything may have been there before. Undo leaves it.
+#[test]
+fn undo_takes_back_only_what_the_job_says_it_made() {
+    for begun in [true, false] {
+        let (dir, source, there) = one_file("whose", JobKind::Copy, |from, to| {
+            Vec::from_iter(begun.then(|| begin(from, to)))
+        });
+        std::fs::copy(&source, &there).unwrap();
+        let view = go_on(&dir);
+        assert_eq!((&view.errors[..], view.made.len()), (&[][..], usize::from(begun)));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
+
+/// A copy that is whole but has no date yet isn't finished: it was cut off just before.
+#[test]
+fn a_copy_without_its_date_is_made_anew() {
+    let (dir, source, there) = one_file("undated", JobKind::Copy, |from, to| vec![begin(from, to)]);
+    change_date(&source, 1_000_000);
+    std::fs::write(&there, "the original").unwrap();
+    assert_eq!(go_on(&dir).errors, []);
+    let date = |path: &Path| std::fs::metadata(path).unwrap().modified().unwrap();
+    assert_eq!(date(&there), date(&source));
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// In doubt the bytes decide, not size and date. Without a doubt what differs from how it was made is somebody's.
+#[test]
+fn what_a_copy_is_compared_for() {
+    let restarted = [Line::Runs { boot: 5, at: now_ms() }];
+    let (dir, _source, to) = all_copied("bytes", JobKind::Copy, &restarted);
+    let copy = to.join("a");
+    with_its_date(&copy, || std::fs::write(&copy, "that is a").unwrap());
+    assert_eq!(go_on(&dir).errors, []);
+    assert_eq!(std::fs::read(&copy).unwrap(), b"this is a");
+    std::fs::remove_dir_all(&dir).unwrap();
+
+    let (dir, _source, to) = all_copied("shortened", JobKind::Copy, &[]);
+    std::fs::write(to.join("a"), "this").unwrap();
+    assert_eq!(go_on(&dir).errors.len(), 1);
+    assert_eq!(std::fs::read(to.join("a")).unwrap(), b"this");
+    std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// What was copied before is Undo's also when the job is cancelled as it lists its files.
+#[test]
+fn a_job_cancelled_while_it_lists_tells_what_it_had_copied() {
+    // A move has its originals still, and nothing to take back.
+    for (kind, made) in [(JobKind::Copy, 6), (JobKind::Move, 0)] {
+        let (dir, source, _) = all_copied("cancel-list", kind, &[]);
+        std::fs::write(source.join("glint-test-cancel-on-purpose.bin"), "").unwrap();
+        let view = go_on(&dir);
+        assert_eq!((view.state, view.made.len()), (JobState::Cancelled, made));
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }
@@ -497,7 +702,7 @@ fn some_jobs_have_no_log() {
         assert!(logs_in(&[&source], &to).is_some());
     }
 
-    // What a junction leads to is a place of the job as well.
+    // A junction goes with a move, so it is no place that the job could be asked for later.
     let link = from.join("link");
     let made = std::process::Command::new("cmd")
         .args(["/c", "mklink", "/J"])
@@ -506,7 +711,7 @@ fn some_jobs_have_no_log() {
         .unwrap();
     assert!(made.status.success());
     let log = logs_in(&[&link], &dir).unwrap();
-    assert!(log.places().iter().any(|(place, _)| *place == link));
+    assert!(log.places().iter().all(|(place, _)| *place != link));
     drop(log);
     std::fs::remove_dir(&link).unwrap();
     std::fs::remove_dir_all(&dir).unwrap();

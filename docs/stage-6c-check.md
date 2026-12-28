@@ -41,10 +41,12 @@ off, and the panel offers **Continue** and **Discard**.
 - A file counts as half-copied when nothing is in it that its original doesn't have: it begins like the original, and the
   rest is missing or zeros. Dates and names don't decide that. Everything else may be somebody's work, and stays.
 - An answer about a name that is taken is written down at once and still holds. When the file there was changed since,
-  the panel asks again.
+  the panel asks again. When it is changed later still, just before its turn, it stays and is on the list of what wasn't
+  copied.
 - A move deletes no original before all its files are copied. If it was cut off while it deleted them, it goes on with
   that.
-- When a disk is pulled out during a copy, the copy waits too. Plug it in again and choose **Continue**.
+- When a disk is pulled out during a copy, the copy waits too. Plug it in again and choose **Continue**. What was copied in
+  the ten minutes before is compared then.
 - **Discard** keeps what is copied and deletes only the files half-copied.
 - When you close GFiles during such a copy, the question says that it can go on later.
 
@@ -52,11 +54,12 @@ This isn't written down, and so can't go on: short copies, what Windows copies, 
 or a cloud) or a folder with a password, copies of a folder together with something in it, and packing. Copies from or to a
 network folder are. A big file that was cut off begins anew.
 
-Two limits:
+Three limits:
 
 - When a move wasn't checked after copying and the power goes while the originals are deleted, a copy may not be on the disk
   yet. It is the same with a move in File Explorer. With the check, each copy was read from the disk before.
 - After a copy that was cut off, Undo takes back the files one by one. The folders it had made stay, empty.
+- Comparing goes file by file. A move of very many small files takes a while to go on.
 
 ## 3. What to know
 

@@ -19234,6 +19234,10 @@ msgstr "Die Kopie wurde inzwischen geändert, deshalb bleiben beide, wie sie sin
 msgid "Windows can't eject this drive"
 msgstr "Windows kann dieses Laufwerk nicht auswerfen"
 
+#: crates/fg-*
+msgid "The file there was changed meanwhile, so it wasn't replaced"
+msgstr "Die Datei dort wurde inzwischen geändert und deshalb nicht ersetzt"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

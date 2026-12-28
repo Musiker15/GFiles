@@ -8,7 +8,7 @@ use super::names::{is_same, key};
 use super::place::is_rest;
 use super::run::version;
 use super::verify::{is_half, same};
-use super::{Error, FileError, Job, JobKind, JobState, JobView, Step, job, queue, start_ready, tell};
+use super::{Control, Error, FileError, Job, JobKind, JobState, JobView, Step, finish, job, queue, start_ready, tell};
 use crate::host::AppHandle;
 use crate::host::async_runtime::spawn_blocking;
 use glint_model::entries::attr::REPARSE_POINT;
@@ -48,14 +48,12 @@ pub(super) fn volume_at(path: &Path) -> Option<VolumeOf> {
     })
 }
 
-/// The folders that a job takes from and copies to, each once. A source that leads elsewhere is one itself.
+/// The folders that a job takes from and copies to, each once.
 fn places<'a>(sources: &'a [PathBuf], dest: &'a Path) -> Vec<&'a Path> {
     let mut seen = HashSet::new();
-    let leads_on = |path: &Path| crate::fsx::stat(path).is_some_and(|found| found.attrs & REPARSE_POINT != 0);
     sources
         .iter()
-        .flat_map(|source| [source.parent(), leads_on(source).then_some(source.as_path())])
-        .flatten()
+        .filter_map(|source| source.parent())
         .chain([dest])
         .filter(|place| seen.insert(*place))
         .collect()
@@ -93,6 +91,15 @@ pub(super) fn log_in(
 ) -> Option<Log> {
     let shown_as_folder = |path: &PathBuf| crate::fsx::in_remote_folder(&into_text(path));
     if overlap(sources) || sources.iter().any(shown_as_folder) || crate::fsx::in_remote_folder(&into_text(dest)) {
+        return None;
+    }
+    // What an item leads to counts as well. It isn't a place of the job: a move takes the item away.
+    let leads_on = |path: &&PathBuf| crate::fsx::stat(path).is_some_and(|found| found.attrs & REPARSE_POINT != 0);
+    if !sources
+        .iter()
+        .filter(leads_on)
+        .all(|source| volume_at(source).is_none_or(|volume| can_be_logged(&volume)))
+    {
         return None;
     }
     let mut known = Vec::new();
@@ -159,9 +166,13 @@ fn show_progress(view: &mut JobView, before: &Before) {
     (view.bytes, view.bytes_done) = (bytes, done.min(bytes));
 }
 
-/// Has `job`, which can't be done now, wait to be told to go on, as one that was cut off does, and says `why`. False
-/// when it has no log: then it can't go on later.
+/// Has `job`, which can't be done now, wait to be told to go on, as one that was cut off does, and says `why`. One that
+/// was cancelled meanwhile ends. False when it has no log: then it can't go on later.
 pub(super) fn wait_on(job: &Job, why: String) -> bool {
+    if job.log.as_ref().is_some_and(Log::is_kept) && job.stop() {
+        finish(job, JobState::Cancelled);
+        return true;
+    }
     let Some(before) = job.log.as_ref().and_then(Log::look_back) else {
         return false;
     };
@@ -205,6 +216,9 @@ pub async fn queue_continue(id: u64) -> Result<(), Error> {
             }
             view.state = JobState::Waiting;
             view.trouble = None;
+            drop(view);
+            // What it was told as it stopped, to pause or to end, was for then.
+            job.steer(|control| *control = Control::default());
             queue.waiting.push_back(id);
         }
         start_ready();
@@ -380,7 +394,7 @@ pub(super) fn known(before: &Before, step: &Step, job: &Job) -> Known {
         // The file that it is to replace.
         return Known::Goes { to, replaces: true };
     }
-    let is_file = std::fs::symlink_metadata(&to).is_ok_and(|found| found.is_file());
+    let is_file = std::fs::symlink_metadata(&to).is_ok_and(|found| found.is_file() || found.is_symlink());
     if !settled || !is_file {
         return Known::Asks { to };
     }
@@ -418,6 +432,12 @@ enum Look {
 ///
 /// When either can't be read, or the job is stopped.
 fn look_at(step: &Step, to: &Path, job: &Job) -> Result<Look, FileError> {
+    let links = [&step.from, to].map(|path| std::fs::read_link(path).ok());
+    if links != [None, None] {
+        // A link is what it says. What it leads to isn't copied.
+        let [original, copy] = links;
+        return Ok(if original == copy { Look::Same } else { Look::Other });
+    }
     if version(to).is_some_and(|(size, _)| size == step.size) && same(&step.from, to, job)? {
         return Ok(Look::Same);
     }

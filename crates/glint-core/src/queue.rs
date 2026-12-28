@@ -101,6 +101,9 @@ enum FileError {
     Rights(#[from] glint_win::CallError),
     #[error("{}", crate::said(english!("Out of memory"), &[]))]
     OutOfMemory,
+    /// The file that a copy was to replace isn't the one that was there when that was settled.
+    #[error("{}", crate::said(english!("The file there was changed meanwhile, so it wasn't replaced"), &[]))]
+    ChangedThere,
 }
 
 /// What went wrong with one item.

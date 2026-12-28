@@ -64,14 +64,15 @@ pub(super) fn is_half(original: &Path, copy: &Path, job: &Job) -> Result<bool, F
     if there > whole {
         return Ok(false);
     }
-    let (mut a, mut b) = (AlignedBuf::new()?, AlignedBuf::new()?);
-    let (a, b) = (a.as_mut_slice(), b.as_mut_slice());
+    // No bigger than the file: there may be many small ones.
+    let size = usize::try_from(there).map_or(CHUNK, |there| there.clamp(1, CHUNK));
+    let (mut a, mut b) = (vec![0; size], vec![0; size]);
     let mut differs = false;
     loop {
         if job.stop() {
             return Err(FileError::Cancelled);
         }
-        let read = fill(&mut copy, b)?;
+        let read = fill(&mut copy, &mut b)?;
         let b = &b[..read];
         if read == 0 {
             return Ok(differs || there < whole);
