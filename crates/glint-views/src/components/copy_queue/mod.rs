@@ -692,12 +692,14 @@ impl CopyQueue {
             SharedString::from,
         );
         col()
+            .id(("copy-queue-interrupted", key))
+            .role(Role::Group)
+            .aria_label(words.clone())
+            .test_support()
             .gap(space(1.5))
             .text_size(theme::size::XS)
             .child(
                 div()
-                    .id(("copy-queue-interrupted", key))
-                    .test_support()
                     .text_color(if job.trouble.is_some() {
                         t.warning
                     } else {
