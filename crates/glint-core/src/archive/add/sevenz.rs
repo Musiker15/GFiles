@@ -510,7 +510,6 @@ mod tests {
     use glint_model::marks::lines::{Beside, Line, write_beside};
     use glint_model::paths::into_text;
     use sevenz_rust2::{ArchiveReader, NtTime, SIGNATURE_HEADER_SIZE, SourceReader};
-    use std::cell::Cell;
     use std::collections::BTreeMap;
     use std::fs;
     use std::time::{Duration, UNIX_EPOCH};
@@ -803,18 +802,29 @@ mod tests {
         let big = dir.join("big.bin");
         fs::write(&big, noise(32 << 20)).unwrap();
         let cancel = AtomicBool::new(false);
-        let reported = Cell::new(0);
-        let result = add_to(std::slice::from_ref(&big), &seven, &cancel, &|done, total| {
-            if done < total {
-                reported.set(done);
-                cancel.store(true, Ordering::Relaxed);
+        let ended = AtomicBool::new(false);
+        // Once the new 7z is there, as the file may be read whole before any progress is told, and is packed long after.
+        let part_way = || {
+            while !ended.load(Ordering::Relaxed) {
+                if fs::read_dir(&*dir).unwrap().count() > 2 {
+                    cancel.store(true, Ordering::Relaxed);
+                    return true;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(1));
             }
+            false
+        };
+        let (result, cancelled) = std::thread::scope(|scope| {
+            let watcher = scope.spawn(part_way);
+            let result = add_to(std::slice::from_ref(&big), &seven, &cancel, &|_, _| {});
+            ended.store(true, Ordering::Relaxed);
+            (result, watcher.join().unwrap())
         });
+        assert!(cancelled, "it was cancelled part way");
         assert!(
             matches!(result, Err(ArchiveError::Compress(CompressError::Cancelled))),
             "{result:?}"
         );
-        assert!(reported.get() > 0, "it was cancelled part way");
         assert_eq!(fs::read(&seven).unwrap(), before);
         assert_eq!(fs::read_dir(&*dir).unwrap().count(), 2, "no temp file is left");
     }
