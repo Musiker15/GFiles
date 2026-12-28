@@ -30,20 +30,33 @@ off, and the panel offers **Continue** and **Discard**.
 | What it finds | What it does |
 |---|---|
 | A copy that is as it was made | It isn't copied again |
-| The same after a restart of Windows | The copies of the last ten minutes are compared with their originals, for a move all of them |
-| A file half-copied | It is deleted and copied anew |
+| The same, in a move or after a restart of Windows | It is compared with its original first: in a move every copy, in a copy those of the last ten minutes |
+| A file half-copied | It is copied anew |
 | An original that was changed since | It is copied again |
 | A copy that was changed since | It stays, its original too, and the panel says so |
+| Another file where a copy should go | The panel asks, also when the answer before was the same for all |
 | Another drive under the same letter, or none | The copy waits, and the panel says which drive it needs |
+| Not enough room any more | The copy waits, and the panel says so |
 
-- The answers for names that were taken still hold. Nothing is asked twice.
+- A file counts as half-copied when nothing is in it that its original doesn't have: it begins like the original, and the
+  rest is missing or zeros. Dates and names don't decide that. Everything else may be somebody's work, and stays.
+- An answer about a name that is taken is written down at once and still holds. When the file there was changed since,
+  the panel asks again.
 - A move deletes no original before all its files are copied. If it was cut off while it deleted them, it goes on with
   that.
+- When a disk is pulled out during a copy, the copy waits too. Plug it in again and choose **Continue**.
 - **Discard** keeps what is copied and deletes only the files half-copied.
 - When you close GFiles during such a copy, the question says that it can go on later.
 
-This isn't written down, and so can't go on: short copies, what Windows copies, copies from or to a
-connection (a server or a cloud) or a folder with a password, and packing. Copies from or to a network folder are. A big file that was cut off begins anew.
+This isn't written down, and so can't go on: short copies, what Windows copies, copies from or to a connection (a server
+or a cloud) or a folder with a password, copies of a folder together with something in it, and packing. Copies from or to a
+network folder are. A big file that was cut off begins anew.
+
+Two limits:
+
+- When a move wasn't checked after copying and the power goes while the originals are deleted, a copy may not be on the disk
+  yet. It is the same with a move in File Explorer. With the check, each copy was read from the disk before.
+- After a copy that was cut off, Undo takes back the files one by one. The folders it had made stay, empty.
 
 ## 3. What to know
 
@@ -61,12 +74,13 @@ connection (a server or a cloud) or a folder with a password, and packing. Copie
 The tests on GitHub make a small virtual disk and have Windows remove it for real:
 
 - with a watched folder on it,
-- with the search service following it, first refused because of an open file, then allowed. The saved index has the file
-  that was written last,
+- with the search service following it, first refused because of an open file, then allowed. The saved index has the folder
+  that was made last,
 - with a program that locks the volume. That only tests that GFiles hears of it, as the virtual disk isn't a USB disk.
 
 Other tests end a copy at every line it wrote down, and one kills the process in the middle of a copy and of a move. Each
-time all files have to be there afterwards.
+time all files have to be there afterwards. More of them cut a copy off twice, zero or shorten copies as a power cut can,
+and change files in between.
 
 ## 5. Still to try
 

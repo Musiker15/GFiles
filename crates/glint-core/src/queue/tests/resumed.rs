@@ -7,7 +7,7 @@ use super::*;
 use std::collections::BTreeMap;
 
 /// A job with a log in `dir`.
-fn logged(dir: &Path, kind: JobKind, sources: &[&Path], dest: &Path) -> Job {
+pub(super) fn logged(dir: &Path, kind: JobKind, sources: &[&Path], dest: &Path) -> Job {
     let mut job = job_on(kind, sources, dest);
     job.log = log_in(&dir.join("logs"), kind, (false, false), &job.sources, dest);
     assert!(job.log.is_some());
@@ -15,7 +15,7 @@ fn logged(dir: &Path, kind: JobKind, sources: &[&Path], dest: &Path) -> Job {
 }
 
 /// The logs in `dir`.
-fn logs(dir: &Path) -> Vec<PathBuf> {
+pub(super) fn logs(dir: &Path) -> Vec<PathBuf> {
     let Ok(found) = std::fs::read_dir(dir.join("logs")) else {
         return Vec::new();
     };
@@ -26,13 +26,13 @@ fn logs(dir: &Path) -> Vec<PathBuf> {
 }
 
 /// The job that was cut off with the one log in `dir`.
-fn cut_off(dir: &Path) -> Job {
+pub(super) fn cut_off(dir: &Path) -> Job {
     let (log, before) = Log::take(&logs(dir)[0]).unwrap();
     interrupted(log, before)
 }
 
 /// Goes on with the job in `dir`: how it ended. A question about a name that is taken fails the test.
-fn go_on(dir: &Path) -> JobView {
+pub(super) fn go_on(dir: &Path) -> JobView {
     let job = Arc::new(cut_off(dir));
     let running = Arc::clone(&job);
     let end = std::thread::spawn(move || run(&running));
@@ -47,7 +47,7 @@ fn go_on(dir: &Path) -> JobView {
 }
 
 /// The files below `folder` with what is in them, by their paths there.
-fn tree(folder: &Path) -> BTreeMap<String, Vec<u8>> {
+pub(super) fn tree(folder: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut all = BTreeMap::new();
     let mut left = vec![folder.to_path_buf()];
     while let Some(dir) = left.pop() {
@@ -67,7 +67,7 @@ fn tree(folder: &Path) -> BTreeMap<String, Vec<u8>> {
 }
 
 /// A folder `album` in `from` with some small files and a big one.
-fn album(from: &Path) -> PathBuf {
+pub(super) fn album(from: &Path) -> PathBuf {
     let album = from.join("album");
     std::fs::create_dir_all(album.join("sub")).unwrap();
     for name in ["a", "b", "c", r"sub\d"] {
@@ -80,7 +80,7 @@ fn album(from: &Path) -> PathBuf {
 }
 
 /// Has a move treat the items of one drive as if they were on two: a file is copied, and its original deleted.
-fn across_drives(to: &Path) {
+pub(super) fn across_drives(to: &Path) {
     // A name that is taken isn't renamed over, so the folder there makes the job copy.
     std::fs::create_dir_all(to.join("album")).unwrap();
 }
@@ -114,6 +114,8 @@ fn a_job_goes_on_from_every_line_of_its_log() {
             .position(|line| line.starts_with(b"{\"is\":\"settled\""))
             .unwrap();
         assert!(lines.len() > settled + 8, "{}", lines.len());
+        let removes = lines.iter().any(|line| line.starts_with(b"{\"is\":\"removing\""));
+        assert_eq!(removes, kind == JobKind::Move);
         for count in settled + 1..=lines.len() {
             // As it was then: what the log calls done is there, and what it calls begun is half there.
             let _ = std::fs::remove_dir_all(&from);
@@ -131,7 +133,14 @@ fn a_job_goes_on_from_every_line_of_its_log() {
             for (from, begun) in &before.begun {
                 let at = begun.beside.as_ref().unwrap_or(&begun.to);
                 std::fs::create_dir_all(at.parent().unwrap()).unwrap();
-                std::fs::write(at, "half").unwrap();
+                // As much as was written, and sometimes the room for the rest.
+                let mut half = std::fs::read(from).unwrap();
+                if count % 2 == 0 {
+                    half.truncate(5);
+                } else {
+                    half[5..].fill(0);
+                }
+                std::fs::write(at, half).unwrap();
                 again.push(Line::Begin {
                     from: from.into(),
                     to: (&begun.to).into(),
@@ -160,7 +169,7 @@ fn a_job_goes_on_from_every_line_of_its_log() {
 }
 
 /// The line of a file that was copied from `from` to `to` as it is.
-fn done_line(from: &Path, to: &Path) -> Line {
+pub(super) fn done_line(from: &Path, to: &Path) -> Line {
     let (size, modified) = run::version(from).unwrap();
     Line::Done(log::DoneLine {
         from: from.into(),
@@ -174,7 +183,7 @@ fn done_line(from: &Path, to: &Path) -> Line {
 }
 
 /// A job on `album` whose files are all copied, cut off as the last of them was. `more` is said after that.
-fn all_copied(test: &str, kind: JobKind, more: &[Line]) -> (PathBuf, PathBuf, PathBuf) {
+pub(super) fn all_copied(test: &str, kind: JobKind, more: &[Line]) -> (PathBuf, PathBuf, PathBuf) {
     let (dir, from, to) = from_and_to(test);
     let source = album(&from);
     across_drives(&to);
@@ -285,9 +294,13 @@ fn a_job_that_goes_on_knows_the_answers() {
     for item in &items {
         std::fs::write(item, "new").unwrap();
     }
-    for name in ["replace", "skip", "both"] {
-        std::fs::write(to.join(name), "old").unwrap();
-    }
+    let old = || {
+        for name in ["replace", "skip", "both"] {
+            std::fs::write(to.join(name), "old").unwrap();
+            change_date(&to.join(name), 1_000_000);
+        }
+    };
+    old();
     let job = Arc::new(logged(
         &dir,
         JobKind::Copy,
@@ -319,9 +332,7 @@ fn a_job_that_goes_on_knows_the_answers() {
     for name in names_in(&to) {
         std::fs::remove_file(to.join(name)).unwrap();
     }
-    for name in ["replace", "skip", "both"] {
-        std::fs::write(to.join(name), "old").unwrap();
-    }
+    old();
     let view = go_on(&dir);
     assert_eq!(view.errors, []);
     let there: Vec<(String, Vec<u8>)> = tree(&to).into_iter().collect();
@@ -377,7 +388,7 @@ fn giving_a_job_up_leaves_its_copies_and_clears_the_rest() {
     };
     log.say(&[begin("a", None), begin("big", Some(&big))]);
     drop(log);
-    std::fs::write(&small, "ha").unwrap();
+    std::fs::write(&small, "this").unwrap();
     std::fs::write(&big, "ha").unwrap();
     let files = tree(&source);
     resume::give_up(&cut_off(&dir));

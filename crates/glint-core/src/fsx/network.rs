@@ -46,6 +46,10 @@ impl Folders {
     }
 }
 
+/// Held by a test as long as it sets one of the two lists: they are one for all tests.
+#[cfg(test)]
+pub(crate) static SET_BY_TESTS: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// Says that what is in `folders` on this PC is really on another computer: an app put it there.
 pub fn set_remote_folders(folders: &[String]) {
     SHOWN_IN.set(folders);
@@ -133,6 +137,7 @@ mod tests {
 
     #[test]
     fn a_folder_that_shows_another_computer_counts_as_one_with_all_in_it() {
+        let _alone = SET_BY_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
         set_remote_folders(&[r"C:\GFiles tests\NAS\".into()]);
         for there in [r"c:\gfiles tests\nas", r"C:\GFiles tests\NAS\a\b.txt"] {
             assert!(on_other_computer(there), "{there}");

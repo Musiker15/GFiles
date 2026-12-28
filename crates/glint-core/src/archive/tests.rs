@@ -422,6 +422,7 @@ fn nothing_of_an_archive_in_a_folder_with_a_password_is_put_elsewhere() {
         write_zip(zip, &[("a.txt", b"A")], zip::CompressionMethod::Stored);
     }
     let (inside, outside) = (format!("{}\\a.txt", text(&zip)), format!("{}\\a.txt", text(&other)));
+    let _alone = fsx::SET_BY_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
     fsx::set_locked_folders(&[text(&dir.join("safe"))]);
     let staged = stage_all(std::slice::from_ref(&inside));
     let opened = copy(&inside, Purpose::Open);

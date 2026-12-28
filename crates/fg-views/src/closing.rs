@@ -102,7 +102,7 @@ pub fn may_close_or(window: &mut Window, cx: &mut App, yes: impl Fn(&mut Window,
         window,
         cx,
         t!("Close the window?"),
-        if copies(cx) && can_go_on(cx) {
+        if copies(cx) && can_go_on(cx) && !sends(cx) && !has_open(cx) {
             t!("Files are still being copied or moved. That stops now, and can go on when GFiles starts again.")
         } else if copies(cx) {
             t!("A copy, a move or a delete is still running, and closing the window stops it where it is.")

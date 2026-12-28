@@ -27,6 +27,8 @@ use glint_model::paths::{server_alone, share_root};
 pub use listing::{InArchive, ListError, ListKind, Listing, list_folder};
 pub(crate) use lossy::all_real_paths;
 pub use lossy::real_paths;
+#[cfg(test)]
+pub(crate) use network::SET_BY_TESTS;
 pub(crate) use network::shares_at;
 pub use network::{in_locked_folder, in_remote_folder, on_other_computer, set_locked_folders, set_remote_folders};
 pub use paths::{Resolved, as_there, normalize, normalize_exact, peek_path, resolve_path};

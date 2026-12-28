@@ -13,7 +13,7 @@ use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use windows::Win32::Storage::FileSystem::{FILE_SHARE_DELETE, FILE_SHARE_READ};
 
@@ -124,11 +124,11 @@ pub(super) enum Line {
     Runs { boot: i64, at: i64 },
     /// The answer for every name that is taken.
     Always { answer: String },
-    /// The file `from` isn't copied, or goes to `to` and `replaces` what is there.
+    /// The file `from` isn't copied, or goes to `to` and takes the place of the file there, which had this size and date.
     Named {
         from: Written,
         to: Option<Written>,
-        replaces: bool,
+        replaces: Option<(u64, i64)>,
     },
     /// Every name is settled, and copying begins.
     Settled { files: u64, bytes: u64 },
@@ -145,8 +145,6 @@ pub(super) enum Line {
     Not { from: Written },
     /// `from` is being renamed to `to`.
     Rename { from: Written, to: Written },
-    /// Every copy that Windows may have lost was compared.
-    Compared,
     /// The originals go from now on.
     Removing,
 }
@@ -167,8 +165,12 @@ pub(super) struct DoneLine {
 #[derive(Debug)]
 pub(super) struct Log {
     path: PathBuf,
+    /// The folders of its job, each with the serial number of its volume.
+    places: Vec<(PathBuf, u32)>,
     /// None once it has ended, or when it couldn't be written.
     file: Mutex<Option<File>>,
+    /// Whether there is a file, for those that can't wait until it is written.
+    kept: AtomicBool,
 }
 
 /// Opens the log at `path` for this process alone. It can be deleted while it is open.
@@ -198,6 +200,7 @@ impl Log {
         // They sort by when they were made.
         let path = folder.join(format!("{}-{}-{number}.{ENDING}", now_ms(), std::process::id()));
         let mut file = open(&path, true)?;
+        let places = head.places().collect();
         let written = file
             .write_all(&in_lines(&[Line::Job(head), runs_now()]))
             .and_then(|()| file.sync_data());
@@ -205,10 +208,21 @@ impl Log {
             crate::fsx::tidy(std::fs::remove_file(&path));
             return Err(error);
         }
-        Ok(Self {
+        Ok(Self::of(path, places, file))
+    }
+
+    fn of(path: PathBuf, places: Vec<(PathBuf, u32)>, file: File) -> Self {
+        Self {
             path,
+            places,
             file: Mutex::new(Some(file)),
-        })
+            kept: AtomicBool::new(true),
+        }
+    }
+
+    /// The folders of its job, each with the serial number of the volume it was on.
+    pub(super) fn places(&self) -> &[(PathBuf, u32)] {
+        &self.places
     }
 
     fn file(&self) -> MutexGuard<'_, Option<File>> {
@@ -223,14 +237,13 @@ impl Log {
         let bytes = in_lines(lines);
         let mut file = self.file();
         if file.as_mut().is_some_and(|file| file.write_all(&bytes).is_err()) {
-            *file = None;
-            crate::fsx::tidy(std::fs::remove_file(&self.path));
+            self.drop_file(&mut file);
         }
     }
 
     /// Whether it is written, as it is until the job has ended.
     pub(super) fn is_kept(&self) -> bool {
-        self.file().is_some()
+        self.kept.load(Ordering::SeqCst)
     }
 
     /// Waits until all that was said is on the disk.
@@ -244,8 +257,26 @@ impl Log {
     pub(super) fn end(&self) {
         let mut file = self.file();
         if file.is_some() {
-            crate::fsx::tidy(std::fs::remove_file(&self.path));
-            *file = None;
+            self.drop_file(&mut file);
+        }
+    }
+
+    fn drop_file(&self, file: &mut Option<File>) {
+        self.kept.store(false, Ordering::SeqCst);
+        crate::fsx::tidy(std::fs::remove_file(&self.path));
+        *file = None;
+    }
+
+    /// What it says by now, for a job that waits once more to go on. None when it has ended.
+    pub(super) fn look_back(&self) -> Option<Before> {
+        let mut file = self.file();
+        let file = file.as_mut()?;
+        let mut bytes = Vec::new();
+        file.seek(SeekFrom::Start(0)).ok()?;
+        file.read_to_end(&mut bytes).ok()?;
+        match Before::read(&bytes, booted_ms()) {
+            Found::Job(before) => Some(*before),
+            Found::Later | Found::Nothing => None,
         }
     }
 
@@ -260,10 +291,7 @@ impl Log {
                 // What comes next must not be joined to a line that was cut off.
                 file.set_len(before.length).ok()?;
                 file.seek(SeekFrom::End(0)).ok()?;
-                let log = Self {
-                    path: path.to_path_buf(),
-                    file: Mutex::new(Some(file)),
-                };
+                let log = Self::of(path.to_path_buf(), before.head.places().collect(), file);
                 Some((log, *before))
             }
             Found::Later => None,
@@ -311,9 +339,17 @@ pub(super) struct Copied {
     pub(super) was: (u64, i64),
     pub(super) replaced: bool,
     pub(super) number: Option<u64>,
-    /// Whether its copy may not have reached the disk whole.
+    /// Whether its copy may not have reached the disk whole. A move doubts all: it deletes their originals.
     pub(super) in_doubt: bool,
     at: i64,
+}
+
+/// Where a file goes that doesn't just go where it would.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) struct Place {
+    pub(super) to: PathBuf,
+    /// The size and date of the file whose place it takes.
+    pub(super) replaces: Option<(u64, i64)>,
 }
 
 /// How far a job had got.
@@ -322,7 +358,7 @@ pub(super) struct Before {
     pub(super) head: Head,
     pub(super) always: Option<Answer>,
     /// The files that don't just go where they would: not at all, or to another name, or in the place of a file.
-    pub(super) named: HashMap<PathBuf, Option<(PathBuf, bool)>>,
+    pub(super) named: HashMap<PathBuf, Option<Place>>,
     /// The files and bytes there were to copy, once copying had begun.
     pub(super) settled: Option<(u64, u64)>,
     pub(super) begun: HashMap<PathBuf, Begun>,
@@ -400,6 +436,11 @@ impl Before {
             before.length += length;
         }
         before.started_at(boot);
+        if before.head.moves {
+            for copied in before.done.values_mut() {
+                copied.in_doubt = true;
+            }
+        }
         Found::Job(Box::new(before))
     }
 
@@ -414,7 +455,13 @@ impl Before {
             }
             Line::Always { answer } => self.always = Answer::of(&answer),
             Line::Named { from, to, replaces } => {
-                self.named.insert(from.into(), to.map(|to| (to.into(), replaces)));
+                let from = PathBuf::from(from);
+                self.begun.remove(&from);
+                let place = to.map(|to| Place {
+                    to: to.into(),
+                    replaces,
+                });
+                self.named.insert(from, place);
             }
             Line::Settled { files, bytes } => self.settled = Some((files, bytes)),
             Line::Begin { from, to, beside, at } => {
@@ -449,23 +496,17 @@ impl Before {
                 self.renamed.pop_if(|(renamed, _)| *renamed == from);
             }
             Line::Rename { from, to } => self.renamed.push((from.into(), to.into())),
-            Line::Compared => {
-                for copied in self.done.values_mut() {
-                    copied.in_doubt = false;
-                }
-            }
             Line::Removing => self.removing = true,
         }
     }
 
     /// Windows runs since `boot`. When that is another start than the last, copies made shortly before may not have
-    /// reached the disk. No original goes on the word of the log then, so a move doubts them all.
+    /// reached the disk. They stay in doubt, also when the job goes on and is cut off once more.
     fn started_at(&mut self, boot: i64) {
         if boot.abs_diff(self.boot) > ONE_START.unsigned_abs() {
-            let all = self.head.moves;
             let since = self.at.saturating_sub(NOT_YET_ON_DISK);
             for copied in self.done.values_mut() {
-                copied.in_doubt |= all || copied.at >= since;
+                copied.in_doubt |= copied.at >= since;
             }
         }
         self.boot = boot;

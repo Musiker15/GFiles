@@ -22,8 +22,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   Drives that can be ejected have a button for it in the sidebar and on the home page, and **Eject** in their menu. Tabs on
   the drive go to **This PC**. While GFiles copies from or to a drive, it isn't ejected.
 - **Copies go on after a crash.** When GFiles was closed, or the PC lost power, in the middle of a copy, GFiles offers to
-  go on with it at the next start. Files that are copied already aren't copied again. If Windows was restarted too, the
-  last ones are compared with their originals first, and of a move all of them, before an original goes.
+  go on with it at the next start. Files that are copied already aren't copied again. A move compares each of
+  them with its original first, and a copy does so with the last ones if Windows was restarted too. When a disk is pulled
+  out during a copy, the copy waits for it.
 - **Packing is several times faster.** Zip, 7z and tar.gz archives are packed on all cores, and archives with many small
   files are unpacked by several threads.
 - **Compress with options…** asks for the archive's name, how hard to pack, a password and the size of its parts. It takes

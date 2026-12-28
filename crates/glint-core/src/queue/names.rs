@@ -103,11 +103,12 @@ pub(super) fn clear(path: &Path, unwanted: u32) {
     }
 }
 
-/// What to do with a name taken: the answer for the rest, or the one asked for now (None: cancelled).
-pub(super) fn ask(job: &Job, path: &Path) -> Option<Answer> {
+/// What to do with a name taken, and whether that was asked now. Else it is the answer for the rest, or `known`. None
+/// when the job is cancelled.
+pub(super) fn ask(job: &Job, path: &Path, known: Option<Answer>) -> Option<(Answer, bool)> {
     let always = *job.always.lock().unwrap_or_else(PoisonError::into_inner);
-    if let Some(always) = always {
-        return Some(always);
+    if let Some(answer) = always.or(known) {
+        return Some((answer, false));
     }
     job.steer(|control| control.answer = None);
     job.set(|v| {
@@ -120,5 +121,5 @@ pub(super) fn ask(job: &Job, path: &Path) -> Option<Answer> {
         v.state = JobState::Copying;
         v.conflict = None;
     });
-    Some(answer)
+    Some((answer, true))
 }

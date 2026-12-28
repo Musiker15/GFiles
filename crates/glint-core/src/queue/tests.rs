@@ -13,6 +13,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
 
+mod cut_off;
 mod losses;
 mod resumed;
 
@@ -1233,9 +1234,9 @@ fn nothing_is_copied_over_a_file_the_job_didnt_ask_about() {
 
 /// A job between drives of these names.
 fn between(id: u64, drives: &[&str]) -> Arc<Job> {
-    let mut job = quiet();
+    let job = quiet();
     job.view().id = id;
-    job.drives = drives
+    *job.drives() = drives
         .iter()
         .map(|id| Drive {
             id: (*id).into(),

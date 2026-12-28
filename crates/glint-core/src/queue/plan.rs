@@ -181,7 +181,15 @@ pub(super) fn move_within_drive(job: &Job, sources: Vec<PathBuf>, dest: &Path) -
 
 /// Whether `dest` has the room `total` bytes need; when it hasn't, the job says so.
 pub(super) fn enough_room(job: &Job, sources: &[PathBuf], dest: &Path, total: u64) -> bool {
-    if let Some(free) = crate::archive::extract::free_space(dest) {
+    let free = crate::archive::extract::free_space(dest);
+    // Tests: a file that only the test of a full disk makes.
+    #[cfg(test)]
+    let free = if dest.join("glint-test-full-on-purpose.bin").exists() {
+        Some(0)
+    } else {
+        free
+    };
+    if let Some(free) = free {
         // Where Windows clones blocks (ReFS, a Dev Drive) a copy within the volume takes no room: it isn't
         // refused for the room it would take, and what truly can't be made fails file by file.
         if free < total && !clones_blocks(sources, dest) {

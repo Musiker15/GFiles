@@ -2,20 +2,22 @@
 //! One that is found at the start belongs to a job that was cut off, which stands in the queue until it is told to go on
 //! or to be given up.
 
+use super::drives::drives_of;
 use super::log::{Before, Begun, Copied, ENDING, Head, Log};
-use super::names::is_same;
+use super::names::{is_same, key};
 use super::place::is_rest;
-use super::verify::same;
+use super::run::version;
+use super::verify::{is_half, same};
 use super::{Error, FileError, Job, JobKind, JobState, JobView, Step, job, queue, start_ready, tell};
 use crate::host::AppHandle;
 use crate::host::async_runtime::spawn_blocking;
+use glint_model::entries::attr::REPARSE_POINT;
 use glint_model::paths::into_text;
 use glint_win::volumes::{VolumeOf, volume_of};
 use std::collections::HashSet;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, UNIX_EPOCH};
 use windows::Win32::Storage::FileSystem::{FILE_FLAG_BACKUP_SEMANTICS, FILE_READ_ATTRIBUTES};
 
 /// Where the logs are. Until it is known no job has one.
@@ -35,7 +37,7 @@ pub fn queue_keep_logs(folder: PathBuf) {
 }
 
 /// The volume that `path` is on, or would be on if it was there.
-fn volume_at(path: &Path) -> Option<VolumeOf> {
+pub(super) fn volume_at(path: &Path) -> Option<VolumeOf> {
     path.ancestors().find_map(|path| {
         let open = std::fs::OpenOptions::new()
             .access_mode(FILE_READ_ATTRIBUTES.0)
@@ -46,12 +48,14 @@ fn volume_at(path: &Path) -> Option<VolumeOf> {
     })
 }
 
-/// The folders that a job takes from and copies to, each once.
+/// The folders that a job takes from and copies to, each once. A source that leads elsewhere is one itself.
 fn places<'a>(sources: &'a [PathBuf], dest: &'a Path) -> Vec<&'a Path> {
     let mut seen = HashSet::new();
+    let leads_on = |path: &Path| crate::fsx::stat(path).is_some_and(|found| found.attrs & REPARSE_POINT != 0);
     sources
         .iter()
-        .filter_map(|source| source.parent())
+        .flat_map(|source| [source.parent(), leads_on(source).then_some(source.as_path())])
+        .flatten()
         .chain([dest])
         .filter(|place| seen.insert(*place))
         .collect()
@@ -62,8 +66,18 @@ pub(super) fn can_be_logged(volume: &VolumeOf) -> bool {
     volume.file_system != LOCKED_FILE_SYSTEM && !volume.file_system.as_encoded_bytes().starts_with(SERVERS.as_bytes())
 }
 
-/// A log for a job, in the folder of the logs. None for one that has to do with a folder with a password or a server, and
-/// where it can't be written: the job is done all the same.
+/// Whether one of `sources` is there twice, or is in another. The log tells files apart by where they come from.
+fn overlap(sources: &[PathBuf]) -> bool {
+    let all: HashSet<String> = sources.iter().map(|source| key(source)).collect();
+    all.len() < sources.len()
+        || sources
+            .iter()
+            .flat_map(|source| source.ancestors().skip(1))
+            .any(|outer| all.contains(&key(outer)))
+}
+
+/// A log for a job, in the folder of the logs. None for one that has to do with a folder with a password or a server, for
+/// one with an item in another, and where it can't be written: the job is done all the same.
 pub(super) fn log_for(kind: JobKind, checks: (bool, bool), sources: &[PathBuf], dest: &Path) -> Option<Log> {
     let folder = FOLDER.lock().unwrap_or_else(PoisonError::into_inner).clone()?;
     log_in(&folder, kind, checks, sources, dest)
@@ -77,6 +91,10 @@ pub(super) fn log_in(
     sources: &[PathBuf],
     dest: &Path,
 ) -> Option<Log> {
+    let shown_as_folder = |path: &PathBuf| crate::fsx::in_remote_folder(&into_text(path));
+    if overlap(sources) || sources.iter().any(shown_as_folder) || crate::fsx::in_remote_folder(&into_text(dest)) {
+        return None;
+    }
     let mut known = Vec::new();
     for place in places(sources, dest) {
         let volume = volume_at(place).filter(can_be_logged)?;
@@ -115,27 +133,53 @@ pub async fn queue_restore(app: AppHandle, folder: PathBuf) {
 /// The job that `log` is of, as it stands in the queue before it goes on.
 pub(super) fn interrupted(log: Log, before: Before) -> Job {
     let (sources, dest) = (before.head.sources(), before.head.dest());
-    let (files, bytes) = before.settled.unwrap_or_default();
-    let done: u64 = before.done.values().map(|copied| copied.was.0).sum();
-    let view = JobView {
+    let mut view = JobView {
         kind: before.head.kind(),
         sources: sources.iter().map(into_text).collect(),
         dest: into_text(&dest),
         verify: before.head.verify,
         taken_over: before.head.taken_over,
         state: JobState::Interrupted,
-        files,
-        files_done: (before.done.len() as u64).min(files),
-        bytes,
-        bytes_done: done.min(bytes),
         ..JobView::default()
     };
+    show_progress(&mut view, &before);
     let always = before.always;
     let mut job = Job::new(view, sources, dest);
     job.log = Some(log);
     *job.always.get_mut().unwrap_or_else(PoisonError::into_inner) = always;
     *job.before.get_mut().unwrap_or_else(PoisonError::into_inner) = Some(before);
     job
+}
+
+/// Has `view` say how far the job had got `before`.
+fn show_progress(view: &mut JobView, before: &Before) {
+    let (files, bytes) = before.settled.unwrap_or_default();
+    let done: u64 = before.done.values().map(|copied| copied.was.0).sum();
+    (view.files, view.files_done) = (files, (before.done.len() as u64).min(files));
+    (view.bytes, view.bytes_done) = (bytes, done.min(bytes));
+}
+
+/// Has `job`, which can't be done now, wait to be told to go on, as one that was cut off does, and says `why`. False
+/// when it has no log: then it can't go on later.
+pub(super) fn wait_on(job: &Job, why: String) -> bool {
+    let Some(before) = job.log.as_ref().and_then(Log::look_back) else {
+        return false;
+    };
+    *job.always.lock().unwrap_or_else(PoisonError::into_inner) = before.always;
+    job.again().clear();
+    job.set(|view| {
+        show_progress(view, &before);
+        view.state = JobState::Interrupted;
+        view.trouble = Some(why);
+        // All of it is found out again, and told then.
+        view.errors.clear();
+        view.made.clear();
+        (view.again, view.verified, view.speed) = (0, 0, 0.0);
+        (view.current, view.conflict) = (None, None);
+        *job.before.lock().unwrap_or_else(PoisonError::into_inner) = Some(before);
+    });
+    tell(true);
+    true
 }
 
 /// Has the job `id`, which was cut off, go on.
@@ -151,6 +195,8 @@ pub async fn queue_continue(id: u64) -> Result<(), Error> {
             tell(true);
             return Err(error);
         }
+        // A drive may have come since the start.
+        *job.drives() = drives_of(job.sources.iter().chain([&job.dest]).map(PathBuf::as_path));
         {
             let mut queue = queue();
             let mut view = job.view();
@@ -173,7 +219,7 @@ pub async fn queue_continue(id: u64) -> Result<(), Error> {
 /// # Errors
 ///
 /// When a share can't be reached, a drive isn't there or is another one, or the folder it copies into is gone.
-fn is_reachable(job: &Job) -> Result<(), Error> {
+pub(super) fn is_reachable(job: &Job) -> Result<(), Error> {
     let texts: Vec<String> = job.sources.iter().chain([&job.dest]).map(into_text).collect();
     crate::remote::smb::ensure_all(texts.iter().map(String::as_str))?;
     same_places(job)?;
@@ -184,17 +230,16 @@ fn is_reachable(job: &Job) -> Result<(), Error> {
     }
 }
 
-/// Whether the drives of `job`, which was cut off, are those it was on.
+/// Whether the drives of `job` are those it was on as it began.
 ///
 /// # Errors
 ///
 /// When one isn't there, or is another.
 pub(super) fn same_places(job: &Job) -> Result<(), Error> {
-    let before = job.before.lock().unwrap_or_else(PoisonError::into_inner);
-    for (place, serial) in before.iter().flat_map(|before| before.head.places()) {
-        match volume_at(&place) {
+    for (place, serial) in job.log.iter().flat_map(Log::places) {
+        match volume_at(place) {
             None => return Err(Error::DriveGone(into_text(place))),
-            Some(volume) if volume.serial != serial => return Err(Error::OtherDrive(into_text(place))),
+            Some(volume) if volume.serial != *serial => return Err(Error::OtherDrive(into_text(place))),
             Some(_) => {}
         }
     }
@@ -231,7 +276,8 @@ pub(super) fn give_up(job: &Job) {
     if same_places(job).is_ok() {
         let before = job.before.lock().unwrap_or_else(PoisonError::into_inner);
         for (from, begun) in before.iter().flat_map(|before| &before.begun) {
-            clear_rest(from, begun, &job.dest);
+            clear_beside(from, begun, &job.dest);
+            clear_half(from, begun, job);
         }
     }
     if let Some(log) = &job.log {
@@ -239,31 +285,28 @@ pub(super) fn give_up(job: &Job) {
     }
 }
 
-/// How long after it was said that a copy begins its file can have been made.
-const SOON: Duration = Duration::from_secs(10);
-
-/// Deletes what is left of the copy of `from` that was `begun`, somewhere in `dest`. One that was made under another name
-/// is known by that. One that had its own name from the start goes only when it was made as the copy began, and isn't
-/// what `from` is.
-pub(super) fn clear_rest(from: &Path, begun: &Begun, dest: &Path) {
-    if let Some(beside) = &begun.beside {
-        if is_rest(beside) && beside.starts_with(dest) {
-            remove(beside);
-        }
-        return;
+/// Deletes what is left of the copy of `from` that was `begun` under another name in `dest`. Without its original it stays:
+/// it may be whole.
+pub(super) fn clear_beside(from: &Path, begun: &Begun, dest: &Path) {
+    if let Some(beside) = &begun.beside
+        && is_rest(beside)
+        && beside.starts_with(dest)
+        && version(from).is_some()
+    {
+        remove(beside);
     }
-    let Ok(found) = std::fs::symlink_metadata(&begun.to) else {
-        return;
-    };
-    let said = UNIX_EPOCH + Duration::from_millis(u64::try_from(begun.at).unwrap_or(0));
-    // FAT rounds the time to 10 ms.
-    let near = found.created().is_ok_and(|made| {
-        made.duration_since(said)
-            .map_or_else(|early| early.duration() < Duration::from_millis(50), |late| late < SOON)
-    });
-    let whole = std::fs::symlink_metadata(from)
-        .is_ok_and(|original| original.len() == found.len() && original.modified().ok() == found.modified().ok());
-    if near && !whole && found.is_file() && begun.to.starts_with(dest) && !is_same(from, &begun.to) {
+}
+
+/// Deletes what is left of the copy of `from` that `job` had `begun` under its own name. Only when nothing is in it that
+/// the original doesn't have: somebody else may have put a file there, or gone on with the copy.
+fn clear_half(from: &Path, begun: &Begun, job: &Job) {
+    let is_file = std::fs::symlink_metadata(&begun.to).is_ok_and(|found| found.is_file());
+    if begun.beside.is_none()
+        && is_file
+        && begun.to.starts_with(&job.dest)
+        && !is_same(from, &begun.to)
+        && is_half(from, &begun.to, job).is_ok_and(|half| half)
+    {
         remove(&begun.to);
     }
 }
@@ -293,6 +336,10 @@ pub(super) enum Known {
         to: PathBuf,
         replaces: bool,
     },
+    /// It is to go to `to`, where something is that wasn't there as that was settled. No answer from before is for that.
+    Asks {
+        to: PathBuf,
+    },
     /// Its copy was changed since, and stays as it is.
     ChangedThere {
         to: PathBuf,
@@ -310,50 +357,81 @@ const ROUNDED: u64 = 2_000;
 
 /// What is known of `step`, now that the job goes on.
 pub(super) fn known(before: &Before, step: &Step, job: &Job) -> Known {
-    let there = |path: &Path| super::run::version(path);
     if let Some(copied) = before.done.get(&step.from) {
         return copied_before(copied, step, job);
     }
-    if let Some(begun) = before.begun.get(&step.from) {
-        // GFiles may have been ended just before it could say that the copy is whole.
-        if there(&begun.to).is_some_and(|(size, _)| size == step.size) {
-            match same(&step.from, &begun.to, job) {
-                Ok(true) => {
-                    let replaced = before
-                        .named
-                        .get(&step.from)
-                        .is_some_and(|named| matches!(named, Some((_, replaces)) if *replaces));
-                    return Known::Copied {
-                        to: begun.to.clone(),
-                        replaced,
-                        number: None,
-                    };
-                }
-                Err(FileError::Cancelled) => return Known::Stopped,
-                Ok(false) | Err(_) => {}
-            }
-        }
-        if there(&begun.to).is_none() {
-            return Known::Goes {
-                to: begun.to.clone(),
-                replaces: false,
-            };
-        }
+    let named = match before.named.get(&step.from) {
+        Some(None) => return Known::Passed,
+        Some(Some(place)) => Some(place),
+        None => None,
+    };
+    let settled = before.settled.is_some();
+    let to = match (before.begun.get(&step.from), named) {
+        (Some(begun), _) => begun.to.clone(),
+        (None, Some(place)) => place.to.clone(),
+        (None, None) if settled => step.to.clone(),
+        (None, None) => return Known::New,
+    };
+    let replaces = named.and_then(|place| place.replaces);
+    let Some(there) = version(&to) else {
+        return Known::Goes { to, replaces: false };
+    };
+    if replaces == Some(there) {
+        // The file that it is to replace.
+        return Known::Goes { to, replaces: true };
     }
-    match before.named.get(&step.from) {
-        None => Known::New,
-        Some(None) => Known::Passed,
-        Some(Some((to, replaces))) => Known::Goes {
-            to: to.clone(),
-            replaces: *replaces,
+    let is_file = std::fs::symlink_metadata(&to).is_ok_and(|found| found.is_file());
+    if !settled || !is_file {
+        return Known::Asks { to };
+    }
+    if is_same(&step.from, &to) {
+        return Known::New;
+    }
+    // The name was free, or another file had it. So this is the job's own work, whatever its log had time to say, or
+    // somebody put it there since. What is in it tells.
+    let as_made = there.0 == step.size && there.1.abs_diff(step.modified) <= ROUNDED;
+    match look_at(step, &to, job) {
+        Ok(Look::Same) if as_made => Known::Copied {
+            to,
+            replaced: replaces.is_some(),
+            number: None,
         },
+        // One without its date isn't finished either.
+        Ok(Look::Same | Look::Half) => Known::Goes { to, replaces: true },
+        Ok(Look::Other) => Known::Asks { to },
+        Err(FileError::Cancelled) => Known::Stopped,
+        Err(why) => Known::Unknown { to, why },
     }
+}
+
+/// What a file is that lies where a copy goes.
+enum Look {
+    Same,
+    /// What is left of a copy that was cut off.
+    Half,
+    Other,
+}
+
+/// What the file at `to` is, seen beside the original of `step`.
+///
+/// # Errors
+///
+/// When either can't be read, or the job is stopped.
+fn look_at(step: &Step, to: &Path, job: &Job) -> Result<Look, FileError> {
+    if version(to).is_some_and(|(size, _)| size == step.size) && same(&step.from, to, job)? {
+        return Ok(Look::Same);
+    }
+    Ok(if is_half(&step.from, to, job)? {
+        Look::Half
+    } else {
+        Look::Other
+    })
 }
 
 /// What to do with a file that was copied before.
 fn copied_before(copied: &Copied, step: &Step, job: &Job) -> Known {
     let to = copied.to.clone();
-    let Some((size, modified)) = super::run::version(&copied.to) else {
+    let Some((size, modified)) = version(&copied.to) else {
         return Known::Goes { to, replaces: false };
     };
     let unchanged = (step.size, step.modified) == copied.was;
@@ -363,17 +441,23 @@ fn copied_before(copied: &Copied, step: &Step, job: &Job) -> Known {
         replaced: copied.replaced,
         number: copied.number,
     };
-    match (unchanged, as_made) {
-        (true, true) if !copied.in_doubt => whole,
-        (true, _) => match same(&step.from, &copied.to, job) {
-            Ok(true) => whole,
-            // Windows lost some of it.
-            Ok(false) if as_made => Known::Goes { to, replaces: true },
-            Ok(false) => Known::ChangedThere { to },
-            Err(FileError::Cancelled) => Known::Stopped,
-            Err(why) => Known::Unknown { to, why },
-        },
-        (false, true) => Known::Goes { to, replaces: true },
-        (false, false) => Known::ChangedThere { to },
+    if !unchanged {
+        return if as_made {
+            Known::Goes { to, replaces: true }
+        } else {
+            Known::ChangedThere { to }
+        };
+    }
+    if as_made && !copied.in_doubt {
+        return whole;
+    }
+    match look_at(step, &copied.to, job) {
+        Ok(Look::Same) => whole,
+        // Windows lost some of it.
+        Ok(Look::Half) if copied.in_doubt => Known::Goes { to, replaces: true },
+        Ok(_) if as_made => Known::Goes { to, replaces: true },
+        Ok(_) => Known::ChangedThere { to },
+        Err(FileError::Cancelled) => Known::Stopped,
+        Err(why) => Known::Unknown { to, why },
     }
 }

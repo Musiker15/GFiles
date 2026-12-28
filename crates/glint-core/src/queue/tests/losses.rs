@@ -338,14 +338,14 @@ fn a_job_starts_once_its_drive_is_free() {
     let jobs = ids.map(|id| {
         let into = to.join(id.to_string());
         std::fs::create_dir(&into).unwrap();
-        let mut job = job_on(
+        let job = job_on(
             JobKind::Copy,
             &[&from.join("a")],
             if id == ids[0] { &to } else { &into },
         );
         job.view().id = id;
         job.view().taken_over = true;
-        job.drives = vec![Drive {
+        *job.drives() = vec![Drive {
             id: DRIVE.into(),
             at_once: 1,
         }];
@@ -393,15 +393,15 @@ fn a_job_cancelled_in_its_last_folder_does_nothing() {
 #[test]
 fn a_second_try_cancelled_as_it_waits_keeps_the_list() {
     let id = 90_010;
-    let mut job = job_on(JobKind::Copy, &[], Path::new("X:\\to"));
-    job.drives = vec![Drive {
+    let job = job_on(JobKind::Copy, &[], Path::new("X:\\to"));
+    *job.drives() = vec![Drive {
         id: "a busy drive of this test".into(),
         at_once: 1,
     }];
     let job = Arc::new(job);
     let busy = {
-        let mut busy = quiet();
-        busy.drives.clone_from(&job.drives);
+        let busy = quiet();
+        busy.drives().clone_from(&job.drives());
         Arc::new(busy)
     };
     job.failed(Path::new(r"X:\a"), Path::new(r"X:\to\a"), "in use".into());

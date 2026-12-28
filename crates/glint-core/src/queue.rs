@@ -343,7 +343,7 @@ struct Job {
     sources: Vec<PathBuf>,
     dest: PathBuf,
     /// The drives it is between.
-    drives: Vec<Drive>,
+    drives: Mutex<Vec<Drive>>,
     /// What couldn't be copied, for Windows' copy engine to try.
     again: Mutex<Vec<Again>>,
     /// Set for a job that has Windows' copy engine try those again.
@@ -369,7 +369,7 @@ struct Job {
 impl Job {
     fn new(view: JobView, sources: Vec<PathBuf>, dest: PathBuf) -> Self {
         Job {
-            drives: drives_of(sources.iter().chain([&dest]).map(PathBuf::as_path)),
+            drives: Mutex::new(drives_of(sources.iter().chain([&dest]).map(PathBuf::as_path))),
             again: Mutex::default(),
             retrying: AtomicBool::new(false),
             awake: Mutex::new(None),
@@ -391,6 +391,10 @@ impl Job {
         if let Some(log) = &self.log {
             log.say(lines);
         }
+    }
+
+    fn drives(&self) -> MutexGuard<'_, Vec<Drive>> {
+        self.drives.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
     fn view(&self) -> MutexGuard<'_, JobView> {
@@ -543,14 +547,14 @@ impl Queue {
     /// Takes the waiting jobs that can start now, which then count as running: those that share no drive with a job
     /// that runs, or with one that waits longer.
     fn take_ready(&mut self) -> Vec<Arc<Job>> {
-        let mut taken: Vec<Drive> = self.running.iter().flat_map(|job| job.drives.clone()).collect();
+        let mut taken: Vec<Drive> = self.running.iter().flat_map(|job| job.drives().clone()).collect();
         let mut ready = Vec::new();
         for id in std::mem::take(&mut self.waiting) {
             let Some(job) = self.jobs.iter().find(|job| job.view().id == id) else {
                 continue;
             };
-            if job
-                .drives
+            let drives = job.drives().clone();
+            if drives
                 .iter()
                 .any(|drive| taken.iter().any(|other| other.id == drive.id))
             {
@@ -558,7 +562,7 @@ impl Queue {
             } else {
                 ready.push(Arc::clone(job));
             }
-            taken.extend(job.drives.iter().cloned());
+            taken.extend(drives);
         }
         self.running.extend(ready.iter().cloned());
         ready
@@ -568,7 +572,7 @@ impl Queue {
     fn is_at(&self, drive: &Drive) -> bool {
         self.jobs
             .iter()
-            .any(|job| job.view().state.under_way() && job.drives.iter().any(|other| other.id == drive.id))
+            .any(|job| job.view().state.under_way() && job.drives().iter().any(|other| other.id == drive.id))
     }
 }
 

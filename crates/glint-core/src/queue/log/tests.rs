@@ -52,7 +52,7 @@ fn a_log_says_what_the_job_is_and_how_far_it_got() {
             Line::Named {
                 from: (&odd).into(),
                 to: Some(Written::Text("elsewhere".into())),
-                replaces: true,
+                replaces: Some((6, 7)),
             },
             Line::Settled { files: 4, bytes: 9 },
             begin("a"),
@@ -68,11 +68,15 @@ fn a_log_says_what_the_job_is_and_how_far_it_got() {
     assert_eq!(before.head.sources(), [PathBuf::from(r"C:\from\a")]);
     assert_eq!(before.head.places().collect::<Vec<_>>(), [(r"C:\from".into(), 7)]);
     assert_eq!((before.head.kind(), before.always), (JobKind::Move, Some(Answer::Skip)));
-    assert_eq!(before.named[&odd], Some(("elsewhere".into(), true)));
+    let place = Place {
+        to: "elsewhere".into(),
+        replaces: Some((6, 7)),
+    };
+    assert_eq!(before.named[&odd], Some(place));
     assert_eq!(before.settled, Some((4, 9)));
     assert_eq!(before.begun.keys().collect::<Vec<_>>(), [Path::new("b")]);
     assert_eq!(before.done.keys().collect::<Vec<_>>(), [Path::new("a")]);
-    assert!(!before.done[Path::new("a")].in_doubt, "Windows ran on");
+    assert!(before.done[Path::new("a")].in_doubt, "a move believes nothing");
 }
 
 /// Wherever it was cut, a log says what its whole lines say, and nothing more.
@@ -112,7 +116,8 @@ fn a_log_of_a_later_version_is_left_and_one_that_says_nothing_isnt() {
     }
 }
 
-/// After Windows was started again, the last copies are doubted, and of a move all of them, until they were compared.
+/// After Windows was started again, the last copies are doubted, and stay so when the job is cut off once more. Of a move
+/// all of them are, always.
 #[test]
 fn copies_that_may_not_be_on_the_disk_are_doubted() {
     let minute = 60_000;
@@ -138,7 +143,8 @@ fn copies_that_may_not_be_on_the_disk_are_doubted() {
     };
     let (copy, moving) = (job(JobKind::Copy), job(JobKind::Move));
     assert_eq!(doubted(&copy, BOOT), "");
-    assert_eq!(doubted(&moving, BOOT + 2_000), "", "the clock was set");
+    assert_eq!(doubted(&copy, BOOT + 2_000), "", "the clock was set");
+    assert_eq!(doubted(&moving, BOOT), "early last late");
     let next = BOOT + 60 * minute;
     assert_eq!(doubted(&copy, next), "last late");
     assert_eq!(doubted(&moving, next), "early last late");
@@ -152,12 +158,27 @@ fn copies_that_may_not_be_on_the_disk_are_doubted() {
         all.extend_from_slice(lines);
         all
     };
-    assert_eq!(doubted(&again(&[]), next), "last late", "before they were compared");
-    assert_eq!(doubted(&again(&[Line::Compared]), next), "");
-    assert_eq!(
-        doubted(&again(&[Line::Compared, done("new", 62 * minute)]), next * 2),
-        "new"
-    );
+    assert_eq!(doubted(&again(&[]), next), "last late");
+    let (anew, new) = (done("late", 62 * minute), done("new", 62 * minute));
+    assert_eq!(doubted(&again(&[anew, new.clone()]), next), "last");
+    assert_eq!(doubted(&again(&[new]), next * 2), "last late new");
+}
+
+/// What was settled about a file holds, whatever became of its copy before.
+#[test]
+fn a_name_that_is_settled_ends_what_was_begun() {
+    let lines = [
+        Line::Job(head(JobKind::Copy)),
+        begin("a"),
+        Line::Named {
+            from: Written::Text("a".into()),
+            to: None,
+            replaces: None,
+        },
+    ];
+    assert_eq!(read(&lines[..2], BOOT).begun.len(), 1);
+    let before = read(&lines, BOOT);
+    assert_eq!((before.begun.len(), &before.named[Path::new("a")]), (0, &None));
 }
 
 #[test]
@@ -176,12 +197,17 @@ fn a_log_is_one_processs_alone_goes_on_where_it_ended_and_goes_with_its_job() {
     drop(file);
     let (log, before) = Log::take(&path).unwrap();
     assert_eq!(before.done.len(), 1);
+    assert_eq!(log.places(), [(PathBuf::from(r"C:\from"), 7)]);
     log.say(&[begin("b"), done("b", 2)]);
+    assert_eq!(log.look_back().unwrap().done.len(), 2);
+    log.say(&[begin("c")]);
+    assert_eq!(log.look_back().unwrap().begun.len(), 1, "it goes on at its end");
     drop(log);
     let (log, before) = Log::take(&path).unwrap();
     assert_eq!(before.done.len(), 2);
+    assert!(log.is_kept());
     log.end();
-    assert!(!path.exists());
+    assert!(!path.exists() && !log.is_kept() && log.look_back().is_none());
     log.say(&[begin("c")]);
     assert!(!path.exists());
     std::fs::write(&path, "nothing").unwrap();
