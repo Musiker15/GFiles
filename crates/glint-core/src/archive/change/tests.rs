@@ -709,3 +709,61 @@ fn a_new_archive_that_isnt_what_was_planned_is_refused() {
     fs::write(&new, "no archive").unwrap();
     assert!(reads_back(&new, &opened, &plan, &[]).is_err());
 }
+
+/// Changes copies of the archives in `GFILES_CHANGE`, in which the folder `Quellen` or `names` is, and says how long
+/// that took. The password of those that have one is "geheim". The archives stay, for other programs to open them.
+#[test]
+#[ignore = "a measurement, run by hand"]
+fn measure_changing_archives() {
+    let folder = PathBuf::from(std::env::var_os("GFILES_CHANGE").unwrap());
+    let new = folder.join("neu.txt");
+    fs::write(&new, "neu äöü").unwrap();
+    let mut archives: Vec<PathBuf> = fs::read_dir(&folder)
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .collect();
+    archives.retain(|path| glint_model::archives::is_changeable(&into_text(path)));
+    for archive in archives {
+        // Hidden names need the password first, and of others it is a file that does.
+        let _ = unlock(&into_text(&archive), "geheim");
+        let listed = read_names(&archive);
+        let top = listed.first().unwrap().split('/').next().unwrap().to_owned();
+        let victim = listed.iter().find(|name| !name.ends_with('/')).unwrap().clone();
+        unlock(
+            &format!("{}\\{}", into_text(&archive), victim.replace('/', "\\")),
+            "geheim",
+        )
+        .unwrap();
+        for (what, change) in [
+            ("put", put(std::slice::from_ref(&new), &top, Taken::Replace)),
+            ("delete", delete(&[&victim])),
+            (
+                "new folder",
+                Change::NewFolder {
+                    folder: top.clone(),
+                    name: "Ordner ü".into(),
+                },
+            ),
+            ("rename", rename(&top, "umbenannt")),
+        ] {
+            let started = std::time::Instant::now();
+            make(&archive, &change).unwrap();
+            println!(
+                "{}: {what} {:.2} s",
+                into_text(&archive),
+                started.elapsed().as_secs_f64()
+            );
+        }
+        println!("  gone: {victim}");
+    }
+}
+
+/// The paths in `archive` as they are written, a folder's with a slash at its end.
+fn read_names(archive: &Path) -> Vec<String> {
+    let opened = open(archive, &AtomicBool::new(false)).unwrap();
+    opened
+        .entries
+        .iter()
+        .map(|entry| format!("{}{}", entry.path, if entry.dir { "/" } else { "" }))
+        .collect()
+}

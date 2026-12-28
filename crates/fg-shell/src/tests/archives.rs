@@ -97,6 +97,6 @@ fn the_password_is_asked_for_when_an_archive_wants_one(cx: &mut TestAppContext) 
     let (mut visual, disk) = in_a_zip(cx);
     disk.lock_archive(ZIP, Some(&format!("{ZIP}\\alpha.txt")));
     press(&mut visual, "ctrl-shift-n");
-    assert!(visual.update(glint_kit::kit::WindowExt::has_active_dialog));
+    assert!(visual.update(WindowExt::has_active_dialog));
     assert_eq!(changes(&disk), []);
 }
