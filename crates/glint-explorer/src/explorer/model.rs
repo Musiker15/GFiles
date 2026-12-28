@@ -253,6 +253,16 @@ pub(super) enum TabsBack {
     Always,
 }
 
+/// What the source was last asked to watch.
+#[derive(Debug, Default)]
+pub(super) struct Watching {
+    /// The folders, as one text to compare.
+    pub(super) folders: String,
+    /// The roots of drives that went. Their folders aren't watched any more. When one of them can be read again, that is
+    /// asked for once more.
+    pub(super) gone: HashSet<String>,
+}
+
 /// Everything about what Glint is showing: one or two panes of tabs, the drives and the well-known folders.
 ///
 /// Keep the `Entity<Explorer>` (from [`super::explorer`]) and
@@ -308,7 +318,7 @@ pub struct Explorer {
     /// How many panes there may be on screen ([`Explorer::set_most_panes`]).
     pub(super) most_panes: usize,
     pub(super) memory: Memory,
-    pub(super) watching: String,
+    pub(super) watching: Watching,
     pub(super) hinted: String,
     pub(super) hint_task: Option<Task<()>>,
     pub(super) reported_folder: String,
@@ -385,7 +395,7 @@ impl Explorer {
             tab_seq: 1,
             most_panes: usize::MAX,
             memory: Memory::new(),
-            watching: String::new(),
+            watching: Watching::default(),
             hinted: String::new(),
             hint_task: None,
             reported_folder: String::new(),
@@ -1169,6 +1179,14 @@ impl Explorer {
             // What a search inside files found (`inside.rs`).
             CoreEvent::Search(search) => self.inside_heard(search, cx),
             CoreEvent::DirChanged(folder) => self.reload_folder(folder, cx),
+            CoreEvent::DriveGone { root, ejected } => {
+                self.watching.gone.insert(root.clone());
+                // One that was pulled out, or is gone while the PC wakes up, may be back in a moment.
+                if *ejected {
+                    self.leave_drive(root, cx);
+                }
+                self.refresh_drives(cx).detach();
+            }
             CoreEvent::GalleryDated => {
                 let galleries: Vec<TabId> = self
                     .tabs

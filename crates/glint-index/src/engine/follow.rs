@@ -1,12 +1,14 @@
 //! Builds a drive's index from its snapshot or by reading the disk, and keeps it current from the change
 //! journal. Covers the replay, periodic snapshots, and restarts after a failure.
 
+use super::leave::{self, Outcome};
 use super::marks::{encode_marks, put_marks, remove_stale_tags, write_marks};
+use super::stop::poke_bit;
 use super::watch::{Idle, Watch};
 use super::{Engine, RETRY_AFTER_PANIC, Slot, UNREADABLE_EVERY, local_day, ms, now_ms};
 use crate::filetime;
 use crate::growth::Growth;
-use crate::history::{self, Paths};
+use crate::history::{self, History, Paths};
 use crate::proto::{VolumeSource, VolumeState, VolumeStatus};
 use crate::snapshot::{self, Meta};
 use crate::tree::{self, ROOT, Rec, Tree};
@@ -51,6 +53,9 @@ const RECOUNT_EVERY: Duration = Duration::from_hours(1);
 const MAX_RECOUNT_DEFER: Duration = Duration::from_mins(5);
 
 const RETRY_AFTER: Duration = Duration::from_secs(30);
+
+/// How long a drive that Windows wanted and that stays is left alone before it is opened again.
+const LEFT_ALONE: Duration = Duration::from_secs(1);
 
 /// A failed step of `Engine::follow` that did not stop it.
 fn retry(what: &str, e: &io::Error) -> Restart {
@@ -154,6 +159,9 @@ trait Pages {
     fn now(&self) -> io::Result<Option<Journal>>;
 }
 
+/// How many records are read between two looks whether the drive is to be let go.
+const LOOK_EVERY: usize = 256;
+
 /// The volume's journal, `id`.
 struct VolumePages<'a> {
     volume: &'a Volume,
@@ -212,11 +220,27 @@ pub(super) enum Restart {
 
 impl Engine {
     pub(super) fn worker(&self, slot: &Slot) {
-        self.keep_following(slot, RETRY_AFTER_PANIC, |rescan| self.follow(slot, rescan));
+        // Kept until the drive is gone or the service stops: it also says whether a drive that was wanted stays.
+        let _notice = leave::listen(&slot.drive, slot.letter, self.stop.shared());
+        while !self.stop.is_set() {
+            self.keep_following(slot, RETRY_AFTER_PANIC, |rescan| self.follow(slot, rescan));
+            if self.stop.is_set() {
+                return;
+            }
+            match slot.drive.settled(&self.stop) {
+                Outcome::Stays => {
+                    self.log.line(&format!("{}: the drive stays", slot.letter));
+                    // Whoever was refused often asks again at once.
+                    self.stop.sleep(LEFT_ALONE);
+                }
+                Outcome::Gone => return self.forget(slot),
+                Outcome::Stopped => return,
+            }
+        }
     }
 
-    /// Calls `follow` until the service stops, again after each failure. The argument tells `follow` whether to
-    /// read the drive instead of loading its snapshot.
+    /// Calls `follow` until the service stops or Windows wants the drive, again after each failure. The argument tells
+    /// `follow` whether to read the drive instead of loading its snapshot.
     pub(super) fn keep_following(
         &self,
         slot: &Slot,
@@ -226,11 +250,15 @@ impl Engine {
         let mut rescan = false;
         let mut last_rescan: Option<Instant> = None;
         let mut panicked = false;
-        while !self.stop.is_set() {
+        while !self.leaves(slot) {
             let followed = self
                 .log
                 .catch(&format!("indexing {}:", slot.letter), || follow(rescan))
                 .unwrap_or(Err(Restart::Panicked));
+            if self.leaves(slot) {
+                // What failed is a drive that is on its way out.
+                return;
+            }
             let (why, wait) = match followed {
                 Ok(()) => return,
                 Err(Restart::Rescan(why)) => {
@@ -238,7 +266,7 @@ impl Engine {
                     slot.ready.store(false, Ordering::SeqCst);
                     // A journal that keeps failing must not cause back-to-back full reads of the disk.
                     if last_rescan.is_some_and(|at| at.elapsed() < Duration::from_secs(60))
-                        && self.stop.sleep(RETRY_AFTER)
+                        && self.sleep_on(slot, RETRY_AFTER)
                     {
                         return;
                     }
@@ -267,23 +295,41 @@ impl Engine {
                 status.state = VolumeState::Error;
                 status.error = Some(why);
             }
-            if self.stop.sleep(wait) {
+            if self.sleep_on(slot, wait) {
                 return;
             }
         }
     }
 
-    /// Builds the drive's index and keeps it current until stopped.
+    /// Sleeps for `time`, or until what is open on the drive is to be closed. True if it is.
+    fn sleep_on(&self, slot: &Slot, time: Duration) -> bool {
+        let until = Instant::now() + time;
+        loop {
+            let left = until.saturating_duration_since(Instant::now());
+            if self.leaves(slot) || left.is_zero() {
+                return self.leaves(slot);
+            }
+            // What pokes may also be the journal's watcher.
+            self.stop.wait_poke(poke_bit(slot.letter), left);
+        }
+    }
+
+    /// Builds the drive's index and keeps it current until stopped, or until Windows wants the drive. Nothing is open on
+    /// the drive any more when this returns.
     ///
     /// # Errors
     ///
     /// `Retry` when the drive, its change journal or the disk can't be read; `Rescan` when the journal no longer
     /// reaches back far enough to bring the index up to date.
     fn follow(&self, slot: &Slot, rescan: bool) -> Result<(), Restart> {
+        // Dropped after everything that is open on the drive.
+        let Some(_hold) = slot.drive.hold() else {
+            return Ok(());
+        };
         let volume = Volume::open(slot.letter).map_err(|e| retry("can't open the drive", &e))?;
         let journal = self.open_journal(&volume, slot.letter)?;
         let path = self.snapshot_path(&volume, slot.letter);
-        self.load_history(slot, &path.with_extension("hist"));
+        self.load_history(slot, volume.serial, &path.with_extension("hist"));
         let started = Instant::now();
         let Some(Start {
             mut cursor,
@@ -301,7 +347,10 @@ impl Engine {
         } else {
             journal.next_usn
         };
-        self.catch_up_history(&volume, slot, &journal, stands_at, &mut page)?;
+        if !self.catch_up_history(&volume, slot, &journal, stands_at, &mut page)? {
+            // What it hasn't read yet comes first the next time.
+            return Ok(());
+        }
         let Some(replayed) = self.replay_journal(slot, &volume, &journal, &mut cursor, since, &mut page)? else {
             return Ok(());
         };
@@ -360,10 +409,21 @@ impl Engine {
         path
     }
 
-    /// Reads the saved history once. It is kept across new reads of the disk.
-    fn load_history(&self, slot: &Slot, history_path: &Path) {
-        if slot.history_loaded.swap(true, Ordering::SeqCst) {
+    /// Reads the saved history of the drive with this `serial` once. It is kept across new reads of the disk. Another
+    /// serial is that of another file system, as after formatting: nothing of the one before is kept.
+    fn load_history(&self, slot: &Slot, serial: u64, history_path: &Path) {
+        let before = slot
+            .history_of
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .replace(serial);
+        if before == Some(serial) {
             return;
+        }
+        if before.is_some() {
+            slot.ready.store(false, Ordering::SeqCst);
+            *slot.history.lock().unwrap_or_else(PoisonError::into_inner) = History::default();
+            *slot.tree.write().unwrap_or_else(PoisonError::into_inner) = Tree::default();
         }
         match history::load(history_path) {
             Ok(saved) => *slot.history.lock().unwrap_or_else(PoisonError::into_inner) = saved,
@@ -411,12 +471,12 @@ impl Engine {
         let progress = |done: u64, total: u64| {
             let mut status = slot.status.lock().unwrap_or_else(PoisonError::into_inner);
             (status.progress, status.progress_total) = (done, total);
-            !self.stop.is_set()
+            !self.leaves(slot)
         };
         let what = if volume.is_refs() { "the folders" } else { "the MFT" };
         let mut tree = match volume.scan(&progress) {
             Ok(tree) => tree,
-            Err(_) if self.stop.is_set() => return Ok(None),
+            Err(_) if self.leaves(slot) => return Ok(None),
             Err(e) => return Err(retry(&format!("can't read {what}"), &e)),
         };
         if tree.left_out > 0 {
@@ -503,7 +563,7 @@ impl Engine {
             }
             replayed.records += read.records;
             replayed.skipped = replayed.skipped.or(read.skipped);
-            if self.stop.is_set() {
+            if self.leaves(slot) {
                 return Ok(None);
             }
         }
@@ -581,8 +641,10 @@ impl Engine {
             .ok()
             .and_then(|w| Watch::start(Box::new(w), self.stop.shared(), slot.letter));
         loop {
-            if self.stop.is_set() {
-                if up.dirty {
+            if self.leaves(slot) {
+                // Of a drive that was pulled out, the last changes may not have been read, and the end of its journal may
+                // never have reached the disk. The snapshot from before and the journal are right.
+                if up.dirty && !slot.drive.is_gone() {
                     self.save(slot, volume, path, Self::meta(volume, journal, up.save_at()));
                 }
                 return Ok(());
@@ -788,7 +850,7 @@ impl Engine {
         journal: &Journal,
         to: i64,
         page: &mut [u8],
-    ) -> Result<(), Restart> {
+    ) -> Result<bool, Restart> {
         self.catch_up_history_reading(
             |cursor, page| volume.read_journal(cursor, journal.id, page),
             slot,
@@ -810,7 +872,7 @@ impl Engine {
         journal: &Journal,
         to: i64,
         page: &mut [u8],
-    ) -> Result<(), Restart> {
+    ) -> Result<bool, Restart> {
         let mut history = slot.history.lock().unwrap_or_else(PoisonError::into_inner);
         let kept = if history.journal == journal.id {
             history.next_usn
@@ -829,9 +891,9 @@ impl Engine {
             for learning in [true, false] {
                 let mut cursor = from;
                 while cursor < to {
-                    if self.stop.is_set() {
+                    if self.leaves(slot) {
                         // Leave the history at what it took, so the next start goes on from there.
-                        return Ok(());
+                        return Ok(false);
                     }
                     let len = match read(cursor, page) {
                         Ok(len) => len,
@@ -895,7 +957,7 @@ impl Engine {
         }
         history.journal = journal.id;
         history.next_usn = history.next_usn.max(to);
-        Ok(())
+        Ok(true)
     }
 
     /// Reads the next journal pages and updates every record they touched. Returns what it read, whose
@@ -948,19 +1010,29 @@ impl Engine {
         // Read each record's current state before taking the lock, so searches don't wait on the disk.
         // A record that can't be read now is left unchanged.
         let mut unreadable = None;
-        let states = tree::parents_first(
-            taken
-                .touched
-                .into_iter()
-                .filter_map(|n| match state(n) {
-                    Ok(state) => Some((n, state)),
-                    Err(e) => {
-                        unreadable.get_or_insert((n, e));
-                        None
-                    }
-                })
-                .collect(),
-        );
+        let mut states = Vec::with_capacity(taken.touched.len());
+        for (at, number) in taken.touched.into_iter().enumerate() {
+            if at > 0 && at % LOOK_EVERY == 0 && self.leaves(slot) {
+                // A slow drive doesn't wait for a long batch. The cursor stays before it, so it is read again.
+                return Ok(Applied {
+                    records: taken.records,
+                    skipped: None,
+                });
+            }
+            match state(number) {
+                Ok(state) => states.push((number, state)),
+                Err(e) => {
+                    unreadable.get_or_insert((number, e));
+                }
+            }
+        }
+        if unreadable.is_some()
+            && let Err(e) = pages.now()
+        {
+            // It isn't the record: the drive was pulled out. Moving on would lose these changes.
+            return Err(retry("can't read the drive any more", &e));
+        }
+        let states = tree::parents_first(states);
         if let Some((number, e)) = unreadable
             && slot.unreadable_due(UNREADABLE_EVERY)
         {
@@ -1043,6 +1115,8 @@ impl Engine {
                 }
                 if history.journal == pages.id() {
                     let fresh = page_records.partition_point(|r| r.usn < history.next_usn);
+                    // A batch that was dropped is read again, and may name folders that the next records are in.
+                    paths.pass(&page_records[..fresh]);
                     if fresh < page_records.len() {
                         paths.learn(&page_records[fresh..]);
                         history.feed(&page_records[fresh..], &mut paths);
@@ -1063,7 +1137,7 @@ impl Engine {
                 }
                 at = page_next;
                 next = at;
-                if bytes >= BATCH_BYTES || touched.len() >= BATCH_RECORDS || self.stop.is_set() {
+                if bytes >= BATCH_BYTES || touched.len() >= BATCH_RECORDS || self.leaves(slot) {
                     break;
                 }
             }
@@ -1102,6 +1176,7 @@ fn after_stuck(cursor: i64, scanned: bool, id: u64, now: &io::Result<Option<Jour
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glint_win::removal::Removal;
 
     /// A page holding one record at `usn`, continuing at `next`.
     fn page_of(next: i64, usn: i64) -> Vec<u8> {
@@ -1422,6 +1497,286 @@ mod tests {
         let disk = dir.join("disk");
         fs::write(&disk, [0u8; 4096]).unwrap();
         disk
+    }
+
+    /// The snapshots beside the test volume `disk`.
+    fn saved(disk: &Path) -> bool {
+        disk.with_extension("idx").exists()
+    }
+
+    #[test]
+    fn a_drive_that_was_pulled_out_keeps_its_last_snapshot() {
+        for (removal, saves) in [(Removal::Asked, true), (Removal::Gone, false)] {
+            let disk = test_disk("pulled-out");
+            let volume = Volume::for_test(&disk);
+            let engine = Engine::with_tree('T', Tree::default());
+            let slot = engine.slots.read().unwrap()[0].clone();
+            let journal = Journal {
+                id: 7,
+                first_usn: 0,
+                next_usn: 2000,
+            };
+            slot.drive.heard(removal, Duration::ZERO, || {});
+            let changed = Upkeep {
+                cursor: 2000,
+                skipped: None,
+                dirty: true,
+                recount_needed: false,
+                saved_at: Instant::now(),
+                counted_at: Instant::now(),
+                today: local_day(now_ms()),
+            };
+            let mut buf = vec![0u8; 1 << 20];
+            let path = disk.with_extension("idx");
+            assert!(
+                engine
+                    .keep_current(&slot, &volume, &journal, &path, changed, &mut buf)
+                    .is_ok()
+            );
+            assert_eq!(saved(&disk), saves, "{removal:?}");
+            drop(volume);
+            crate::remove_test_files(disk.parent().unwrap());
+        }
+    }
+
+    /// One page of changes to `count` files, up to 1000, on a drive that is there or not.
+    struct Changes {
+        page: Vec<u8>,
+        there: bool,
+    }
+
+    impl Changes {
+        fn new(count: u64, there: bool) -> Self {
+            let mut page = 1000i64.to_le_bytes().to_vec();
+            for file in 0..count {
+                let (usn, file) = (
+                    i64::try_from(file).unwrap(),
+                    tree::make_ref(100 + u32::try_from(file).unwrap(), 1),
+                );
+                let root = tree::make_ref(ROOT, tree::ROOT_SEQ);
+                page.extend(usn::tests::record(usn, file, root, usn::REASON_CLOSE, "a.txt"));
+            }
+            Self { page, there }
+        }
+    }
+
+    impl Pages for Changes {
+        fn id(&self) -> u64 {
+            7
+        }
+
+        fn read(&self, start: i64, buf: &mut [u8]) -> Result<usize, JournalError> {
+            if start > 0 {
+                buf[..8].copy_from_slice(&start.to_le_bytes());
+                return Ok(8);
+            }
+            buf[..self.page.len()].copy_from_slice(&self.page);
+            Ok(self.page.len())
+        }
+
+        fn now(&self) -> io::Result<Option<Journal>> {
+            if !self.there {
+                return Err(io::Error::from_raw_os_error(433));
+            }
+            Ok(Some(Journal {
+                id: 7,
+                first_usn: 0,
+                next_usn: 1000,
+            }))
+        }
+    }
+
+    /// What can't be read because the drive is gone is read when it is back. One record that can't be read is left.
+    #[test]
+    fn changes_that_the_drive_took_along_arent_passed_over() {
+        let disk = test_disk("took-along");
+        let volume = Volume::for_test(&disk);
+        for there in [true, false] {
+            let engine = Engine::with_tree('T', Tree::default());
+            let slot = engine.slots.read().unwrap()[0].clone();
+            let (mut cursor, mut buf) = (0, vec![0u8; 1 << 20]);
+            let taken = engine.apply_reading(
+                &Changes::new(1, there),
+                |_| Err(io::Error::from_raw_os_error(433)),
+                &volume,
+                &slot,
+                &mut Taking {
+                    cursor: &mut cursor,
+                    since: None,
+                    page: &mut buf,
+                },
+            );
+            if there {
+                assert!(taken.is_ok());
+                assert_eq!(cursor, 1000);
+            } else {
+                assert!(matches!(taken, Err(Restart::Retry(_))));
+                assert_eq!(cursor, 0);
+            }
+        }
+        drop(volume);
+        crate::remove_test_files(disk.parent().unwrap());
+    }
+
+    #[test]
+    fn a_long_batch_is_left_when_the_drive_is_wanted() {
+        let disk = test_disk("long-batch");
+        let volume = Volume::for_test(&disk);
+        let engine = Engine::with_tree('T', Tree::default());
+        let slot = engine.slots.read().unwrap()[0].clone();
+        let (mut cursor, mut buf) = (0, vec![0u8; 1 << 20]);
+        let reads = std::cell::Cell::new(0);
+        let taken = engine
+            .apply_reading(
+                &Changes::new(1000, true),
+                |_| {
+                    if reads.replace(reads.get() + 1) == 0 {
+                        slot.drive.heard(Removal::Asked, Duration::ZERO, || {});
+                    }
+                    Ok(None)
+                },
+                &volume,
+                &slot,
+                &mut Taking {
+                    cursor: &mut cursor,
+                    since: None,
+                    page: &mut buf,
+                },
+            )
+            .unwrap_or_else(|_| panic!("the page is read"));
+        assert!(reads.get() <= LOOK_EVERY, "{}", reads.get());
+        assert!(taken.records > 0);
+        assert_eq!(cursor, 0, "they are read again");
+        drop(volume);
+        crate::remove_test_files(disk.parent().unwrap());
+    }
+
+    /// The history has taken a batch that was dropped, and the tree hasn't. What comes after it is in the folders as they
+    /// are by then.
+    #[test]
+    fn what_comes_after_a_dropped_batch_is_in_the_right_folder() {
+        let disk = test_disk("after-dropped");
+        let volume = Volume::for_test(&disk);
+        let (folder, root) = (tree::make_ref(50, 1), tree::make_ref(ROOT, tree::ROOT_SEQ));
+        let mut before = Tree::default();
+        before.set_record(
+            50,
+            &tree::RecordState {
+                seq: 1,
+                dir: true,
+                names: vec![(root, "before".into())],
+                ..Default::default()
+            },
+        );
+        let engine = Engine::with_tree('T', before);
+        let slot = engine.slots.read().unwrap()[0].clone();
+        {
+            // It is past the record of the rename.
+            let mut history = slot.history.lock().unwrap();
+            (history.journal, history.next_usn) = (7, 1000);
+        }
+        let mut renamed = 1000i64.to_le_bytes().to_vec();
+        renamed.extend(usn::tests::record(
+            100,
+            folder,
+            root,
+            usn::REASON_RENAME_NEW_NAME | usn::REASON_CLOSE,
+            "after",
+        ));
+        let gone = usn::REASON_FILE_DELETE | usn::REASON_CLOSE;
+        let pages = [
+            renamed,
+            page_with(2000, 1000, tree::make_ref(60, 1), folder, gone, "a.txt"),
+        ];
+        let (mut cursor, mut buf) = (0, vec![0u8; 1 << 20]);
+        let taken = engine.apply_reading(
+            &ListedPages {
+                pages: &pages,
+                end: 2000,
+                read: std::cell::Cell::new(0),
+            },
+            |_| Ok(None),
+            &volume,
+            &slot,
+            &mut Taking {
+                cursor: &mut cursor,
+                since: None,
+                page: &mut buf,
+            },
+        );
+        assert!(taken.is_ok());
+        let history = slot.history.lock().unwrap();
+        let paths: Vec<&str> = history
+            .find("", i64::MIN, 10)
+            .0
+            .iter()
+            .map(|event| event.path.as_str())
+            .collect();
+        assert_eq!(paths, [r"T:\after\a.txt"]);
+        drop(history);
+        drop(volume);
+        crate::remove_test_files(disk.parent().unwrap());
+    }
+
+    #[test]
+    fn a_history_that_was_left_halfway_says_so() {
+        let engine = Engine::with_tree('T', Tree::default());
+        let slot = engine.slots.read().unwrap()[0].clone();
+        let journal = Journal {
+            id: 7,
+            first_usn: 0,
+            next_usn: 2000,
+        };
+        let page = page_of(2000, 100);
+        let read = |_: i64, buf: &mut [u8]| {
+            buf[..page.len()].copy_from_slice(&page);
+            Ok(page.len())
+        };
+        let mut buf = vec![0u8; 1 << 20];
+        slot.drive.heard(Removal::Asked, Duration::ZERO, || {});
+        let caught_up = engine.catch_up_history_reading(read, &slot, &journal, 2000, &mut buf);
+        assert!(matches!(caught_up, Ok(false)));
+        assert_eq!(slot.history.lock().unwrap().next_usn, 0);
+        slot.drive.heard(Removal::Refused, Duration::ZERO, || {});
+        let caught_up = engine.catch_up_history_reading(read, &slot, &journal, 2000, &mut buf);
+        assert!(matches!(caught_up, Ok(true)));
+        assert_eq!(slot.history.lock().unwrap().next_usn, 2000);
+    }
+
+    #[test]
+    fn a_formatted_drive_has_nothing_of_the_one_before() {
+        let engine = Engine::with_tree('T', Tree::default());
+        let slot = engine.slots.read().unwrap()[0].clone();
+        let nowhere = std::env::temp_dir().join("glint-index-no-such-history.hist");
+        engine.load_history(&slot, 1, &nowhere);
+        slot.history.lock().unwrap().next_usn = 500;
+        slot.ready.store(true, Ordering::SeqCst);
+        engine.load_history(&slot, 1, &nowhere);
+        assert_eq!(slot.history.lock().unwrap().next_usn, 500, "it is the same drive");
+        engine.load_history(&slot, 2, &nowhere);
+        assert_eq!(slot.history.lock().unwrap().next_usn, 0);
+        assert!(!slot.ready.load(Ordering::SeqCst), "its files aren't found either");
+    }
+
+    #[test]
+    fn a_wait_for_the_next_try_ends_when_the_drive_goes() {
+        let engine = Engine::with_tree('T', Tree::default());
+        let slot = engine.slots.read().unwrap()[0].clone();
+        assert!(!engine.sleep_on(&slot, Duration::from_millis(20)));
+        std::thread::scope(|scope| {
+            let waiting = scope.spawn(|| {
+                let started = Instant::now();
+                (engine.sleep_on(&slot, Duration::from_mins(5)), started.elapsed())
+            });
+            // The journal's watcher pokes too, which ends nothing.
+            engine.stop.poke(poke_bit('T'));
+            std::thread::sleep(Duration::from_millis(100));
+            assert!(!waiting.is_finished());
+            slot.drive
+                .heard(Removal::Gone, Duration::ZERO, || engine.stop.poke(poke_bit('T')));
+            let (leaves, waited) = waiting.join().unwrap();
+            assert!(leaves && waited < Duration::from_mins(1));
+        });
     }
 
     #[test]

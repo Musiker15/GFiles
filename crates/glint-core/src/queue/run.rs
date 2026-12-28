@@ -3,7 +3,7 @@
 
 use super::by_windows::{run_again, run_by_windows, whole};
 use super::copy::{Pace, copy_file, copy_plain, make_folder, workers};
-use super::drives::{in_turn, slowest};
+use super::drives::{in_turn, keep_in, slowest};
 use super::limit::wait_for;
 use super::names::{ask, clear_read_only, free_name, is_newer, is_same, key, number};
 use super::place::Beside;
@@ -32,6 +32,7 @@ pub(super) fn run(job: &Job) {
         (v.kind, v.verify, v.taken_over)
     };
     let (sources, dest) = (job.sources.clone(), job.dest.clone());
+    let _drives = keep_in(sources.iter().chain([&dest]).map(PathBuf::as_path));
     if !job.hold() {
         job.give_up_retry();
         return finish(job, JobState::Cancelled);

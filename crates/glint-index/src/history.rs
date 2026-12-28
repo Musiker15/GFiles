@@ -160,6 +160,15 @@ impl<'a> Paths<'a> {
         }
     }
 
+    /// Goes on past `records` that the history has taken already, and the tree not yet: the folders are where they are
+    /// after them.
+    pub fn pass(&mut self, records: &[UsnRecord]) {
+        self.learn(records);
+        for r in records {
+            self.after(r);
+        }
+    }
+
     /// Resolves `folder` through the cache and passes its path slice to `f` without cloning it.
     fn with_folder<R>(&self, folder: u64, f: impl FnOnce(&str) -> R) -> Option<R> {
         {

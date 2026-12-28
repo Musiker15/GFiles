@@ -31,6 +31,8 @@ semver.workspace = true
 [target.'cfg(windows)'.dependencies]
 # Where the profiles are, and which Windows this is.
 windows-registry.workspace = true
+# Windows' question whether a drive may be removed (engine/leave.rs).
+glint-win = { path = "../glint-win" }
 windows = { workspace = true, features = [
     # Whether the Microsoft Store package that installed the service is still installed (service.rs).
     "ApplicationModel",
@@ -55,3 +57,7 @@ windows = { workspace = true, features = [
     "Win32_UI_Shell",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[target.'cfg(windows)'.dev-dependencies]
+# A disk of its own for a test that has it ejected (engine/tests_leave.rs).
+glint-win = { path = "../glint-win", features = ["test-support"] }

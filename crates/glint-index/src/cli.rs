@@ -355,7 +355,7 @@ fn median_p95(mut times: Vec<f64>) -> (f64, f64) {
 fn search(args: &[String]) -> i32 {
     let mut roots = values(args, "--in");
     if roots.is_empty() {
-        roots = crate::volume::fixed_indexed_drives()
+        roots = crate::volume::fixed_indexed_drives(&[])
             .iter()
             .map(|l| format!(r"{l}:\"))
             .collect();

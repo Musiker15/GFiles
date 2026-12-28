@@ -5,8 +5,13 @@ use glint_model::paths::into_text;
 use glint_win::volumes::{self, DriveType};
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsStr;
+use std::fs::{File, OpenOptions};
 use std::hash::Hash;
+use std::os::windows::fs::OpenOptionsExt;
 use std::path::{Component, Path, PathBuf, Prefix};
+
+const FILE_READ_ATTRIBUTES: u32 = 0x80;
+const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
 
 /// A drive, as far as copying is concerned.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -104,6 +109,32 @@ pub(crate) fn drives_of<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Vec<Dr
         }
     }
     drives
+}
+
+/// Keeps the drives of this PC that `paths` are on in it, as long as what it gives lives: Windows ejects none on which
+/// something is open, and between two files a copy has nothing open there.
+pub(crate) fn keep_in<'a>(paths: impl IntoIterator<Item = &'a Path>) -> Vec<File> {
+    let letters: HashSet<u8> = paths
+        .into_iter()
+        .filter_map(|path| match path.components().next()? {
+            Component::Prefix(prefix) => match prefix.kind() {
+                Prefix::Disk(letter) | Prefix::VerbatimDisk(letter) => Some(letter.to_ascii_uppercase()),
+                _ => None,
+            },
+            _ => None,
+        })
+        .collect();
+    letters
+        .into_iter()
+        .filter_map(|letter| {
+            // A folder is opened for its attributes only, and stays free to be changed.
+            OpenOptions::new()
+                .access_mode(FILE_READ_ATTRIBUTES)
+                .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+                .open(format!(r"{}:\", char::from(letter)))
+                .ok()
+        })
+        .collect()
 }
 
 /// How many files at once suit the slowest of `drives`.

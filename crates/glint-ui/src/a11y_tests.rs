@@ -169,6 +169,7 @@ fn open_workspace_on(
             fs: "NTFS".into(),
             total: 500,
             free: 200,
+            usb: false,
         },
         Drive {
             path: "E:\\".into(),
@@ -177,6 +178,7 @@ fn open_workspace_on(
             fs: "FAT32".into(),
             total: 32,
             free: 8,
+            usb: false,
         },
     ]);
     disk.set_known(vec![KnownFolder {

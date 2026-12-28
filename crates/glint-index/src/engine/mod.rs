@@ -19,12 +19,15 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 mod follow;
+mod leave;
 mod log;
 mod marks;
 mod queries;
 mod stop;
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_leave;
 mod watch;
 
 pub(crate) use log::Log;
@@ -127,8 +130,8 @@ struct Slot {
     status: Mutex<VolumeStatus>,
     /// Renames, moves and deletions. Lock order: before `tree` when both are held.
     history: Mutex<History>,
-    /// Whether the saved history was read. Set once, so it survives a new read of the disk.
-    history_loaded: AtomicBool,
+    /// The serial of the drive whose saved history was read. It is read once, so it survives a new read of the disk.
+    history_of: Mutex<Option<u64>>,
     /// The tree's counts and when they were computed.
     counted: Mutex<Option<(Instant, crate::tree::TreeStats)>>,
     /// True while `Engine::save` holds `tree.read()`, so `far_round` doesn't take `tree.write()`
@@ -137,6 +140,8 @@ struct Slot {
     /// When an unreadable record was last logged. At most one is logged per [`UNREADABLE_EVERY`],
     /// because an unreadable record can be named again with every change.
     unreadable_logged: Mutex<Option<Instant>>,
+    /// Whether Windows wants the drive back. Whatever opens something on it holds it.
+    drive: Arc<leave::Drive>,
 }
 
 /// How often a drive logs a journal record that couldn't be read.
@@ -154,10 +159,11 @@ impl Slot {
             ready: AtomicBool::new(ready),
             status: Mutex::new(status),
             history: Mutex::default(),
-            history_loaded: AtomicBool::new(false),
+            history_of: Mutex::new(None),
             counted: Mutex::new(None),
             saving: AtomicBool::new(false),
             unreadable_logged: Mutex::new(None),
+            drive: Arc::default(),
         }
     }
 
@@ -273,8 +279,26 @@ impl Engine {
         slots
             .iter()
             .filter(|s| s.ready.load(Ordering::SeqCst) && !s.saving.load(Ordering::Acquire))
-            .map(|s| crate::far::drain(&s.tree, s.letter, &|| self.stop.is_set()))
+            .filter_map(|s| {
+                let _hold = s.drive.hold()?;
+                Some(crate::far::drain(&s.tree, s.letter, &|| self.leaves(s)))
+            })
             .sum()
+    }
+
+    /// Whether what is open on the drive of `slot` is to be closed: the service stops, or Windows wants the drive.
+    fn leaves(&self, slot: &Slot) -> bool {
+        self.stop.is_set() || slot.drive.is_leaving()
+    }
+
+    /// Takes a drive that is gone from the ones indexed. When it comes back, it is found as a new one is.
+    fn forget(&self, slot: &Slot) {
+        self.log.line(&format!("{}: the drive was removed", slot.letter));
+        slot.ready.store(false, Ordering::SeqCst);
+        self.slots
+            .write()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|other| !std::ptr::eq(Arc::as_ptr(other), slot));
     }
 
     /// An engine serving one ready drive from `tree`, with no workers.
@@ -335,7 +359,17 @@ impl Engine {
     }
 
     fn discover(self: &Arc<Self>) {
-        let drives = volume::fixed_indexed_drives();
+        // The ones that are indexed aren't asked again, which would open them for a moment.
+        let known: Vec<char> = {
+            let slots = self.slots.read().unwrap_or_else(PoisonError::into_inner);
+            slots.iter().map(|slot| slot.letter).collect()
+        };
+        let drives = volume::fixed_indexed_drives(&known);
+        // The threads of drives that are gone have ended.
+        self.workers
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|worker| !worker.is_finished());
         let mut slots = self.slots.write().unwrap_or_else(PoisonError::into_inner);
         for letter in drives {
             if self.stop.is_set()

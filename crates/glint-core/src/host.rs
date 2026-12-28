@@ -94,6 +94,13 @@ pub type Result<T> = std::result::Result<T, Error>;
 pub enum Event {
     /// A folder on screen changed on disk (`watch.rs`).
     DirChanged(String),
+    /// A drive that could be ejected is gone (`watch.rs`).
+    DriveGone {
+        /// Its root, such as `E:\`.
+        root: String,
+        /// Whether it was ejected. One that was pulled out wasn't, nor one that is gone while the PC wakes up.
+        ejected: bool,
+    },
     /// What a search inside files found so far, or how it ended (`search_text`).
     Search(crate::SearchEvent),
     /// The copy queue's jobs as they are now (`queue.rs`).

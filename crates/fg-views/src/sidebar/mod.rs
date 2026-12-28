@@ -8,6 +8,7 @@ pub mod model;
 use crate::choices::{self, Chosen, choices};
 use crate::connections::{self, Connections, State};
 use crate::drops::{self, Held, OPENS_ROW};
+use crate::eject;
 use crate::locked::{self, Locked};
 use crate::pins::{self, Pins};
 use crate::place::{self, Glyph};
@@ -1286,8 +1287,16 @@ impl FilesSidebar {
             .when(look.lit, |line| drops::lit(line, p.accent))
             .test_support();
         let sign = own.unwrap_or_else(|| Self::item_sign(item.picture, p, cx));
+        // Not on one that is pinned, which is there a second time.
+        let own_place = matches!(&dropped, Some(place) if *key == key_of(Section::Drives, place));
+        let eject = dropped
+            .as_ref()
+            .filter(|_| own_place)
+            .and_then(|place| eject::ejectable(place, cx))
+            .map(|drive| eject::button(key, &drive, p));
         line.children(Self::start(*depth, chevron, sign))
             .child(Self::name(name))
+            .children(eject)
             .on_drag_move(cx.listener(move |this, event, _, cx| this.over_item(&over, event, cx)))
             .on_drop(cx.listener(move |this, files: &ExternalPaths, _, cx| {
                 this.held.let_go();

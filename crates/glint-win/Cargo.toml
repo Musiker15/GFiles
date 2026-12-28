@@ -21,6 +21,9 @@ test-support = ["windows/Win32_System_StationsAndDesktops"]
 glint-num = { path = "../glint-num" }
 thiserror.workspace = true
 windows = { workspace = true, features = [
+    # Drives that are ejected, and what they are attached by (removal.rs).
+    "Win32_Devices_DeviceAndDriverInstallation",
+    "Win32_Devices_Properties",
     "Win32_Graphics_Dwm",
     "Win32_Graphics_Gdi",
     "Win32_Storage_FileSystem",

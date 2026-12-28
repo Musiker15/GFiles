@@ -370,6 +370,7 @@ fn drives_are_named_in_the_interface_language() {
         fs: "NTFS".into(),
         total: 0,
         free: 0,
+        usb: false,
     };
     assert_eq!(drive_title(&drive), "Local Disk (C:)");
     let wsl = Drive {

@@ -468,6 +468,7 @@ mod tests {
             fs: "NTFS".into(),
             total: 0,
             free: 0,
+            usb: false,
         }];
         let known = [KnownFolder {
             id: KnownId::Downloads,

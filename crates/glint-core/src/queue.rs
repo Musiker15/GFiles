@@ -20,7 +20,7 @@ mod verify;
 pub use add::queue_add;
 pub use by_windows::queue_retry;
 pub(crate) use copy::{look_like, workers};
-pub(crate) use drives::{drives_of, in_turn, slowest};
+pub(crate) use drives::{drives_of, in_turn, keep_in, slowest};
 pub(crate) use limit::is_limited;
 pub use limit::set_limit;
 pub(crate) use names::{clear_read_only, free_name, is_same, key};
@@ -528,6 +528,13 @@ impl Queue {
         self.running.extend(ready.iter().cloned());
         ready
     }
+
+    /// Whether a job that hasn't ended is on `drive`.
+    fn is_at(&self, drive: &Drive) -> bool {
+        self.jobs
+            .iter()
+            .any(|job| !job.view().state.finished() && job.drives.iter().any(|other| other.id == drive.id))
+    }
 }
 
 /// Keeps the PC awake while files are copied, packed or unpacked, as long as what it gives lives. `None` when Windows
@@ -734,6 +741,12 @@ pub fn queue_answer(id: u64, answer: &str, all: bool) -> Result<(), Error> {
     }
     job.steer(|control| control.answer = Some(answer));
     Ok(())
+}
+
+/// Whether a job that hasn't ended is on the disk of the drive `root`.
+pub(crate) fn is_at(root: &Path) -> bool {
+    let drive = Drive::of(root);
+    queue().is_at(&drive)
 }
 
 /// The jobs in the queue, in the order they were added.

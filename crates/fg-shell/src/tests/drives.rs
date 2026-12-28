@@ -24,6 +24,7 @@ fn drives() -> FakeDisk {
         fs: String::new(),
         total: 100,
         free: 40,
+        usb: false,
     };
     let own = windows_drive();
     disk.folder(&own, Vec::new());
@@ -123,4 +124,33 @@ fn a_formatted_drive_is_read_again(cx: &mut TestAppContext) {
     choose(&mut visual, FORMAT);
     frame(&mut visual);
     assert_eq!(shown(&mut visual), "Q:\\");
+}
+
+#[gpui_kit::test]
+fn a_usb_hard_disk_is_ejected_from_its_menu(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = drives();
+    let mut all = vec![Drive {
+        path: "U:\\".into(),
+        label: String::new(),
+        kind: DriveKind::Fixed,
+        fs: String::new(),
+        total: 100,
+        free: 40,
+        usb: true,
+    }];
+    all.push(Drive {
+        path: "Q:\\".into(),
+        usb: false,
+        ..all[0].clone()
+    });
+    disk.folder("U:\\", Vec::new());
+    disk.set_drives(all);
+    let mut visual = open_at(cx, &disk, "C:\\x");
+    place_menu(&mut visual, "Q:\\");
+    assert!(!testing::has(&mut visual, "Eject"), "one in the PC");
+    press(&mut visual, "escape");
+    place_menu(&mut visual, "U:\\");
+    choose(&mut visual, "Eject");
+    assert_eq!(disk.ejected(), ["U:\\"]);
 }

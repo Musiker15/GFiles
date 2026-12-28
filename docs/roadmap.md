@@ -90,7 +90,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 **6c, drives**
 
 - Copying goes on where it stopped after a crash or a restart.
-- USB hard disks can be ejected while GFiles shows them.
+- USB hard disks can be ejected while GFiles shows them. ✅ ([checklist](stage-6c-check.md))
 
 **6d, small things**
 

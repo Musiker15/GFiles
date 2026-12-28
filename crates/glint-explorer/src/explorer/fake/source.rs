@@ -689,6 +689,7 @@ impl Source for FakeDisk {
                     fs: "UDF".to_string(),
                     total: 100,
                     free: 0,
+                    usb: false,
                 });
             }
             Ok(drive)

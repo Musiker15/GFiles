@@ -1702,6 +1702,7 @@ fn starting_opens_the_start_folder_and_saves_the_session_only_once_restored(cx: 
         fs: "NTFS".into(),
         total: 100,
         free: 50,
+        usb: false,
     }]);
     // Before start-up the session is not saved over.
     h.run(cx, |e, cx| e.new_tab(Some(Location::parse("C:\\b")), cx));
@@ -2139,6 +2140,7 @@ fn how_tabs_are_named() {
             fs: "NTFS".into(),
             total: 0,
             free: 0,
+            usb: false,
         },
         Drive {
             path: "D:\\".into(),
@@ -2147,6 +2149,7 @@ fn how_tabs_are_named() {
             fs: "exFAT".into(),
             total: 0,
             free: 0,
+            usb: false,
         },
         Drive {
             path: "\\\\wsl.localhost\\Ubuntu".into(),
@@ -2155,6 +2158,7 @@ fn how_tabs_are_named() {
             fs: "WSL".into(),
             total: 0,
             free: 0,
+            usb: false,
         },
     ];
     let name = |path: &str| tab_name(&Location::parse(path), &drives);
@@ -2174,7 +2178,8 @@ fn how_tabs_are_named() {
             kind: DriveKind::Cdrom,
             fs: String::new(),
             total: 0,
-            free: 0
+            free: 0,
+            usb: false,
         }),
         "DVD Drive (F:)"
     );
@@ -2185,7 +2190,8 @@ fn how_tabs_are_named() {
             kind: DriveKind::Wsl,
             fs: String::new(),
             total: 0,
-            free: 0
+            free: 0,
+            usb: false,
         }),
         "Linux (WSL)"
     );

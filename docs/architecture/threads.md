@@ -79,7 +79,7 @@ GFiles doesn't start all of them. `glint-shortcut`, `glint-jump-list`, `glint-ba
 
 ## The index service
 
-`glint-index` is a process of its own. A listener and a pool of `pipe-worker` threads serve its pipe. Each volume it indexes has two threads, `index C:` and `journal-watch-C`. One unnamed thread notices when the Microsoft Store package that installed the service is gone, and scans fan out on scoped threads.
+`glint-index` is a process of its own. A listener and a pool of `pipe-worker` threads serve its pipe. Each volume it indexes has two threads, `index C:` and `journal-watch-C`. One unnamed thread notices when the Microsoft Store package that installed the service is gone, and scans fan out on scoped threads. Windows asks on threads of its own whether a drive may be removed, in GFiles too. The answer waits there until the drive's files are closed (`glint-win/src/removal.rs`).
 
 ## Finding them
 

@@ -50,6 +50,7 @@ struct KnownTile {
 struct DriveTile {
     path: Location,
     kind: DriveKind,
+    ejectable: bool,
     title: SharedString,
     /// The free space and size as text, or the path for a WSL distribution, or the file system, or "Not ready".
     subtitle: SharedString,
@@ -80,6 +81,7 @@ impl DriveTile {
             // glint-core names a drive by its text.
             path: Location::parse(&drive.path),
             kind: drive.kind,
+            ejectable: drive.is_ejectable(),
             title: drive_title(drive).into(),
             subtitle,
             fs: drive.fs.clone(),

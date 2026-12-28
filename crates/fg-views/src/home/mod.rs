@@ -8,6 +8,7 @@ mod tags;
 
 use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held};
+use crate::eject;
 use crate::hop;
 use crate::pins::{self, Pins};
 use crate::place;
@@ -471,7 +472,12 @@ impl HomePage {
                     .size_full()
                     .gap(GAP)
                     .child(place::picture(glyph, PICTURE, cx))
-                    .child(lines),
+                    .child(lines)
+                    .children(
+                        drive
+                            .is_ejectable()
+                            .then(|| eject::button(&format!("home/{}", drive.path), drive, p)),
+                    ),
             )
             .into_any_element()
     }

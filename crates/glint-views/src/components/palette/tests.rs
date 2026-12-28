@@ -39,6 +39,7 @@ fn inputs() -> Inputs {
             fs: "NTFS".into(),
             total: 0,
             free: 0,
+            usb: false,
         }],
         pinned: vec![Location::from_path("D:\\Photos")],
         visits: vec![

@@ -45,6 +45,7 @@ fn disk() -> FakeDisk {
         fs: "NTFS".into(),
         total: 1000,
         free: 400,
+        usb: false,
     }]);
     disk.folder("C:\\", vec![folder("C:\\", "Users"), folder("C:\\", "Windows")]);
     disk.folder(

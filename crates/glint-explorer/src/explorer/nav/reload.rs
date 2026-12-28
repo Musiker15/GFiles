@@ -5,6 +5,7 @@ use super::{Landed, REREAD_PAUSE_MAX, REREAD_SLOW, Refresh, failure_notice};
 use crate::explorer::model::Explorer;
 use crate::explorer::tab::Rereading;
 use crate::explorer::types::{ExplorerEvent, ListKind, NavOptions, Notice, TabId};
+use crate::explorer::view::is_on;
 use glint_model::location::{Location, Place};
 use gpui_kit::AppContext as _;
 use gpui_kit::{Context, Task};
@@ -62,7 +63,23 @@ impl Explorer {
         );
         cx.spawn(async move |this, cx| {
             let (kind, message) = match landing.await {
-                Landed::Opened | Landed::Superseded => return,
+                Landed::Opened => {
+                    // The folder is there again after its drive went, and isn't watched yet.
+                    this.update(cx, |this, _| {
+                        let at = this.tabs.get(&id).map(|tab| tab.location.text().into_owned());
+                        let before = this.watching.gone.len();
+                        this.watching
+                            .gone
+                            .retain(|root| !at.as_deref().is_some_and(|at| is_on(at, root)));
+                        if this.watching.gone.len() < before {
+                            this.watching.folders.clear();
+                            this.sync_watches();
+                        }
+                    })
+                    .ok();
+                    return;
+                }
+                Landed::Superseded => return,
                 Landed::Failed(kind, message) => (kind, message),
             };
             let still_there = this

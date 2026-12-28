@@ -682,6 +682,7 @@ fn a_search_from_this_pc_looks_through_the_fixed_and_removable_drives(cx: &mut T
         fs: "NTFS".into(),
         total: 100,
         free: 50,
+        usb: false,
     };
     r.disk.set_drives(vec![
         drive("C:\\", DriveKind::Fixed),
@@ -840,6 +841,7 @@ fn this_pc_is_searched_as_typed_when_every_searched_drive_is_indexed(cx: &mut Te
         fs: "NTFS".into(),
         total: 100,
         free: 50,
+        usb: false,
     };
     r.disk.set_drives(vec![
         drive("C:\\", DriveKind::Fixed),
@@ -949,6 +951,7 @@ fn a_saved_search_of_every_drive_runs_from_this_pc(cx: &mut TestAppContext) {
         fs: "NTFS".into(),
         total: 1,
         free: 1,
+        usb: false,
     }]);
     r.run(cx, |e, cx| e.refresh_drives(cx).detach());
     r.go(cx, "C:\\a");
