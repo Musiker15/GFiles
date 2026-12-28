@@ -1,7 +1,8 @@
 # Stage 6c: drives
 
 Until now a USB hard disk couldn't be ejected while GFiles showed one of its folders, or while instant search had an index
-of it. The work is in Glint's crates ([patches 150 to 153](glint-patches.md)), the buttons are in GFiles' own.
+of it. And a copy that was cut off had to begin anew. The work is in Glint's crates
+([patches 150 to 155](glint-patches.md)), the buttons for ejecting are in GFiles' own.
 
 ## 1. Ejecting
 
@@ -20,24 +21,59 @@ Explorer or the taskbar.
 - A USB disk with several partitions goes as a whole.
 - When a drive was pulled out without being ejected, its tabs stay where they are. It is often back in a moment.
 
-## 2. What to know
+## 2. Going on with a copy
 
-- A video that plays in GFiles is open, and so is a document that another program shows in the preview. Close them first.
+Each copy or move that GFiles does itself writes down how far it is. The file is in
+`%LOCALAPPDATA%\dev.musiker15.gfiles\copies` and goes when the copy ends. When GFiles finds one at the start, the copy was cut
+off, and the panel offers **Continue** and **Discard**.
+
+| What it finds | What it does |
+|---|---|
+| A copy that is as it was made | It isn't copied again |
+| The same after a restart of Windows | The copies of the last ten minutes are compared with their originals, for a move all of them |
+| A file half-copied | It is deleted and copied anew |
+| An original that was changed since | It is copied again |
+| A copy that was changed since | It stays, its original too, and the panel says so |
+| Another drive under the same letter, or none | The copy waits, and the panel says which drive it needs |
+
+- The answers for names that were taken still hold. Nothing is asked twice.
+- A move deletes no original before all its files are copied. If it was cut off while it deleted them, it goes on with
+  that.
+- **Discard** keeps what is copied and deletes only the files half-copied.
+- When you close GFiles during such a copy, the question says that it can go on later.
+
+This isn't written down, and so can't go on: short copies, what Windows copies, copies from or to a
+connection (a server or a cloud) or a folder with a password, and packing. Copies from or to a network folder are. A big file that was cut off begins anew.
+
+## 3. What to know
+
+- A video that plays in GFiles is open. Close it first. A document that another program shows in the preview is closed when
+  you eject the drive in GFiles, but not when you do it elsewhere.
 - When a program checks or formats a USB disk, the service lets go of it for that time. For disks inside the PC it doesn't.
 - An ejected disk that is plugged in again is searched by the index within a minute.
+- When a disk is pulled out, the service doesn't save its index, as the last changes may not have been read. The next time
+  it starts from the index saved before and reads the changes since from the disk.
+- A disk in a Thunderbolt or USB4 case can say that it is an NVMe disk inside the PC. Then it has no button, and is ejected
+  in the taskbar. Tabs and the service let go of it there too.
 
-## 3. Checked
+## 4. Checked
 
 The tests on GitHub make a small virtual disk and have Windows remove it for real:
 
 - with a watched folder on it,
 - with the search service following it, first refused because of an open file, then allowed. The saved index has the file
   that was written last,
-- with a program that locks the volume.
+- with a program that locks the volume. That only tests that GFiles hears of it, as the virtual disk isn't a USB disk.
 
-## 4. Still to try
+Other tests end a copy at every line it wrote down, and one kills the process in the middle of a copy and of a move. Each
+time all files have to be there afterwards.
+
+## 5. Still to try
 
 - [ ] A real USB hard disk with an open tab: eject it in GFiles, in File Explorer and in the taskbar.
 - [ ] The same during a copy to it.
 - [ ] A USB hard disk with two partitions.
 - [ ] A stick, and a card in a reader.
+- [ ] Pull a disk out, plug it in again and press `F5`: the tab shows new files by itself again.
+- [ ] A big copy to a USB disk: pull the disk out, plug it in and go on.
+- [ ] End GFiles in the Task Manager during a copy, and once restart the PC, with files that aren't important.

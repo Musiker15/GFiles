@@ -136,6 +136,7 @@
         ],
         "cfgmgr32.dll": [
             "CM_Get_DevNode_Registry_PropertyW",
+            "CM_Get_Device_IDW",
             "CM_Get_Device_Interface_ListW",
             "CM_Get_Device_Interface_List_SizeW",
             "CM_Get_Device_Interface_PropertyW",

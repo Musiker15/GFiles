@@ -218,12 +218,18 @@ impl Source for CoreSource {
         let running = async_runtime::spawn(async move {
             let drives = glint_core::fsx::list_drives().await?;
             if let Some(window) = window {
-                let roots = drives.iter().filter(|drive| drive.is_ejectable());
-                let roots = roots.map(|drive| drive.path.clone()).collect();
+                let list = |which: fn(&Drive) -> bool| {
+                    let drives = drives.iter().filter(|drive| which(drive));
+                    drives.map(|drive| drive.path.clone()).collect()
+                };
+                let (roots, silent) = (
+                    list(Drive::is_ejectable),
+                    list(|drive| drive.kind == glint_core::fsx::DriveKind::Unknown),
+                );
                 // Beside it: a drive that has to wake up for it doesn't hold up the list.
                 async_runtime::spawn(async move {
                     if let Some(state) = app.try_state::<glint_core::watch::FolderWatcher>()
-                        && let Err(error) = glint_core::watch::mind_drives(window, state, roots).await
+                        && let Err(error) = glint_core::watch::mind_drives(window, state, roots, silent).await
                     {
                         glint_core::crash::note(format_args!("a drive that is ejected isn't noticed: {error}"));
                     }

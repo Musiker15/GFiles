@@ -19231,6 +19231,9 @@ msgstr "Unter „{path}“ ist jetzt ein anderes Laufwerk. Schließen Sie das an
 msgid "Its copy was changed since, so both stay as they are"
 msgstr "Die Kopie wurde inzwischen geändert, deshalb bleiben beide, wie sie sind"
 
+msgid "Windows can't eject this drive"
+msgstr "Windows kann dieses Laufwerk nicht auswerfen"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

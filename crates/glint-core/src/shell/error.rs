@@ -119,6 +119,9 @@ pub enum Error {
     /// A copy or move in the queue is on the drive, or waits to be.
     #[error("{}", said(english!("Files are still being copied from or to this drive. Eject it once they are done, or cancel the copy."), &[]))]
     StillCopying,
+    /// Neither the drive nor what it is in can be taken out of the PC.
+    #[error("{}", said(english!("Windows can't eject this drive"), &[]))]
+    NotEjectable,
     /// The drive was still there after Windows ejected it.
     #[error("{}", said(english!("Windows didn't eject it: something on it may still be open"), &[]))]
     NotEjected,

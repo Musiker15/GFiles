@@ -7,9 +7,9 @@
 use crate::host::async_runtime::{JoinError, spawn_blocking};
 use crate::host::{Event, State, Window};
 use glint_model::paths::path_key;
-use glint_win::removal::{Removal, RemovalNotice};
+use glint_win::removal::{Removal, RemovalNotice, Standing};
 use glint_win::text::exact_path;
-use glint_win::volumes::{DriveType, NoDiskDialogs, drive_type};
+use glint_win::volumes::{DriveType, NoDiskDialogs, drive_type, is_usb};
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -58,18 +58,10 @@ struct Folder {
 #[derive(Default)]
 struct Held {
     watcher: Option<RecommendedWatcher>,
-    drive: DriveState,
+    /// Nothing here is open on the drive while it is wanted.
+    drive: Standing,
     /// Counts the times the folder was let go, so that watching it again is only done for the last one.
     turn: u64,
-}
-
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum DriveState {
-    #[default]
-    There,
-    /// Somebody wants it, and nothing here is open on it.
-    LetGo,
-    Gone,
 }
 
 impl Folder {
@@ -84,7 +76,7 @@ impl Folder {
     /// When it can't be watched.
     fn watch(&self) -> notify::Result<()> {
         let mut held = self.held();
-        if held.drive == DriveState::There {
+        if !held.drive.is_wanted() {
             held.watcher = Some(watch(&self.window, &self.path)?);
         }
         Ok(())
@@ -94,10 +86,17 @@ impl Folder {
     /// returns.
     fn heard(self: &Arc<Self>, removal: Removal) {
         match removal {
-            Removal::Asked | Removal::LockAsked => self.let_go(DriveState::LetGo),
-            Removal::Gone => self.let_go(DriveState::Gone),
+            Removal::Asked | Removal::LockAsked | Removal::Gone => self.let_go(removal),
             Removal::Refused | Removal::LockOver => {
-                let turn = self.held().turn;
+                let turn = {
+                    let mut held = self.held();
+                    held.drive.hear(removal);
+                    if held.drive.is_wanted() {
+                        // The other question isn't over yet.
+                        return;
+                    }
+                    held.turn
+                };
                 let folder = Arc::downgrade(self);
                 crate::host::async_runtime::spawn(async move {
                     tokio::time::sleep(LEFT_ALONE).await;
@@ -108,11 +107,11 @@ impl Folder {
         }
     }
 
-    /// Closes what is open here.
-    fn let_go(&self, drive: DriveState) {
+    /// Closes what is open here, for `removal`.
+    fn let_go(&self, removal: Removal) {
         let mut held = self.held();
         held.turn += 1;
-        held.drive = drive;
+        held.drive.hear(removal);
         if let Some(mut watcher) = held.watcher.take() {
             // Dropping it closes the folder a moment later, on its own thread. This waits until it is closed.
             let _ = watcher.unwatch(&exact_path(Path::new(&self.path)));
@@ -125,17 +124,14 @@ impl Folder {
         let _dialogs = NoDiskDialogs::on_this_thread();
         {
             let mut held = self.held();
-            if held.turn != turn || held.drive != DriveState::LetGo {
+            if held.turn != turn || held.drive.is_wanted() || held.watcher.is_some() {
                 return;
             }
             // One that can't be watched, its card taken out, counts as gone: it is watched anew when it is shown next.
-            let watcher = watch(&self.window, &self.path);
-            held.drive = if watcher.is_ok() {
-                DriveState::There
-            } else {
-                DriveState::Gone
-            };
-            held.watcher = watcher.ok();
+            held.watcher = watch(&self.window, &self.path).ok();
+            if held.watcher.is_none() {
+                held.drive.hear(Removal::Gone);
+            }
         }
         self.window.emit(Event::DirChanged(self.path.clone()));
     }
@@ -161,11 +157,14 @@ pub enum Error {
 pub async fn watch_dirs(window: Window, state: State<'_, FolderWatcher>, paths: Vec<String>) -> Result<(), Error> {
     let watched = state.0.clone();
     spawn_blocking(move || {
-        let mut watched = watched.lock().unwrap_or_else(PoisonError::into_inner);
+        let shared = watched;
+        let mut watched = shared.lock().unwrap_or_else(PoisonError::into_inner);
         let wanted: HashSet<String> = paths.iter().map(|p| path_key(p)).collect();
+        // A drive plugged in since the drives were last listed is told of too.
+        let roots: HashSet<String> = paths.iter().filter_map(|path| root_of(path)).collect();
         watched
             .folders
-            .retain(|key, entry| wanted.contains(key) && entry.folder.held().drive != DriveState::Gone);
+            .retain(|key, entry| wanted.contains(key) && !entry.folder.held().drive.is_gone());
         let mut failed = Ok(());
         for path in paths {
             if watched.folders.contains_key(&path_key(&path)) {
@@ -179,6 +178,8 @@ pub async fn watch_dirs(window: Window, state: State<'_, FolderWatcher>, paths: 
                 Err(e) => failed = Err(e.into()),
             }
         }
+        drop(watched);
+        mind_all(&window, &shared, roots.into_iter().filter(|root| is_ejectable(root)));
         failed
     })
     .await?
@@ -216,9 +217,26 @@ fn watch_folder(window: &Window, path: &str) -> notify::Result<Option<Entry>> {
 
 /// Whether `path` is on a USB stick or memory card.
 fn removable(path: &str) -> bool {
-    path.get(..2)
-        .filter(|d| d.ends_with(':'))
-        .is_some_and(|drive| drive_type(Path::new(&format!("{drive}\\"))) == DriveType::Removable)
+    root_of(path).is_some_and(|root| drive_type(Path::new(&root)) == DriveType::Removable)
+}
+
+/// The root of the drive that `path` is on, as the list of drives has it (`E:\`). None for one without a letter.
+fn root_of(path: &str) -> Option<String> {
+    let letter = path.get(..2)?.strip_suffix(':')?;
+    letter
+        .chars()
+        .all(|letter| letter.is_ascii_alphabetic())
+        .then(|| format!("{}:\\", letter.to_ascii_uppercase()))
+}
+
+/// Whether the drive with this `root` can be ejected, as [`crate::fsx::Drive::is_ejectable`] has it.
+fn is_ejectable(root: &str) -> bool {
+    let root = Path::new(root);
+    match drive_type(root) {
+        DriveType::Removable | DriveType::CdRom => true,
+        DriveType::Fixed => is_usb(root).unwrap_or(false),
+        _ => false,
+    }
 }
 
 /// Windows' word about a drive that can be ejected.
@@ -227,30 +245,50 @@ struct Going {
     _notice: RemovalNotice,
 }
 
-/// Has `window` told when one of the drives with these `roots` goes ([`Event::DriveGone`]), and no other. Nothing is
-/// kept open for it.
+/// Has `window` told when one of the drives with these `roots` goes ([`Event::DriveGone`]). Of the others, only those
+/// that are `silent` are still told of, if they were: they are there and didn't say in time what they are. Nothing is kept
+/// open for it.
 ///
 /// # Errors
 ///
 /// When the task that does it panics or is stopped.
-pub async fn mind_drives(window: Window, state: State<'_, FolderWatcher>, roots: Vec<String>) -> Result<(), JoinError> {
+pub async fn mind_drives(
+    window: Window,
+    state: State<'_, FolderWatcher>,
+    roots: Vec<String>,
+    silent: Vec<String>,
+) -> Result<(), JoinError> {
     let watched = state.0.clone();
     spawn_blocking(move || {
         let _dialogs = NoDiskDialogs::on_this_thread();
-        let mut watched = watched.lock().unwrap_or_else(PoisonError::into_inner);
         watched
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
             .drives
-            .retain(|root, going| roots.contains(root) && !going.gone.load(Ordering::SeqCst));
-        for root in roots {
-            if !watched.drives.contains_key(&root)
-                // A reader without a card has nothing to tell of.
-                && let Some(going) = mind(&window, &root)
-            {
-                watched.drives.insert(root, going);
-            }
-        }
+            .retain(|root, _| roots.contains(root) || silent.contains(root));
+        mind_all(&window, &watched, roots);
     })
     .await
+}
+
+/// Has `window` told when one of the drives with these `roots` goes, besides those it is told of already.
+fn mind_all(window: &Window, watched: &Mutex<Watched>, roots: impl IntoIterator<Item = String>) {
+    let lock = || watched.lock().unwrap_or_else(PoisonError::into_inner);
+    let new: Vec<String> = {
+        let mut watched = lock();
+        watched.drives.retain(|_, going| !going.gone.load(Ordering::SeqCst));
+        roots
+            .into_iter()
+            .filter(|root| !watched.drives.contains_key(root))
+            .collect()
+    };
+    for root in new {
+        // A drive may have to wake up for it, and no folder waits for that. A reader without a card has nothing to tell
+        // of.
+        if let Some(going) = mind(window, &root) {
+            lock().drives.entry(root).or_insert(going);
+        }
+    }
 }
 
 /// Has `window` told when the drive with this `root` goes. None when Windows doesn't tell.

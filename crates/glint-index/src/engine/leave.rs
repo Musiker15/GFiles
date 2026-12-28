@@ -4,7 +4,7 @@
 //! asks first, and waits for the answer: until then the index is saved and everything open on the drive is closed.
 
 use super::stop::StopShared;
-use glint_win::removal::{Removal, RemovalNotice};
+use glint_win::removal::{Removal, RemovalNotice, Standing};
 use std::path::Path;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
@@ -19,19 +19,9 @@ const LONGEST_SILENCE: Duration = Duration::from_mins(1);
 /// How often a wait for that looks whether the service stops.
 const LOOK: Duration = Duration::from_millis(200);
 
-/// Where a drive stands with Windows.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-enum Stand {
-    #[default]
-    Here,
-    /// Somebody wants it gone, or for itself.
-    Wanted,
-    Gone,
-}
-
 #[derive(Debug, Default)]
 struct State {
-    stand: Stand,
+    standing: Standing,
     /// How many have something open on the drive ([`Hold`]).
     holds: usize,
 }
@@ -72,7 +62,7 @@ impl Drive {
     /// it is gone.
     pub(super) fn hold(&self) -> Option<Hold<'_>> {
         let mut state = self.state();
-        (state.stand == Stand::Here).then(|| {
+        (!state.standing.is_wanted()).then(|| {
             state.holds += 1;
             Hold(self)
         })
@@ -80,29 +70,29 @@ impl Drive {
 
     /// Whether everything open on the drive is to be closed.
     pub(super) fn is_leaving(&self) -> bool {
-        self.state().stand != Stand::Here
+        self.state().standing.is_wanted()
+    }
+
+    /// Whether the drive is gone, ejected or pulled out.
+    pub(super) fn is_gone(&self) -> bool {
+        self.state().standing.is_gone()
     }
 
     /// What Windows says. `wake` wakes those that sleep with something open. When the drive is wanted, this returns once
     /// nothing is open any more, or after `patience`.
-    fn heard(&self, removal: Removal, patience: Duration, wake: impl Fn()) {
-        let stand = match removal {
-            Removal::Asked | Removal::LockAsked => Stand::Wanted,
-            Removal::Refused | Removal::LockOver => Stand::Here,
-            Removal::Gone => Stand::Gone,
-        };
+    pub(super) fn heard(&self, removal: Removal, patience: Duration, wake: impl Fn()) {
         let mut state = self.state();
-        if state.stand == Stand::Gone {
+        if state.standing.is_gone() {
             return;
         }
-        state.stand = stand;
+        state.standing.hear(removal);
         self.changed.notify_all();
-        if stand == Stand::Here {
+        if !state.standing.is_wanted() {
             return;
         }
         drop(state);
         wake();
-        if stand == Stand::Wanted {
+        if matches!(removal, Removal::Asked | Removal::LockAsked) {
             drop(
                 self.changed
                     .wait_timeout_while(self.state(), patience, |state| state.holds > 0)
@@ -117,19 +107,24 @@ impl Drive {
         let until = Instant::now() + silence;
         let mut state = self.state();
         loop {
-            match state.stand {
-                Stand::Here => return Outcome::Stays,
-                Stand::Gone => return Outcome::Gone,
-                Stand::Wanted if stopped() => return Outcome::Stopped,
-                Stand::Wanted if Instant::now() >= until => state.stand = Stand::Here,
-                Stand::Wanted => {
-                    state = self
-                        .changed
-                        .wait_timeout(state, LOOK)
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .0;
-                }
+            if state.standing.is_gone() {
+                return Outcome::Gone;
             }
+            if !state.standing.is_wanted() {
+                return Outcome::Stays;
+            }
+            if stopped() {
+                return Outcome::Stopped;
+            }
+            if Instant::now() >= until {
+                state.standing.stays();
+                return Outcome::Stays;
+            }
+            state = self
+                .changed
+                .wait_timeout(state, LOOK)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
         }
     }
 
@@ -195,16 +190,28 @@ mod tests {
         assert!(!drive.is_leaving() && drive.hold().is_some());
     }
 
+    /// A program that locks a volume to eject it gives the lock back while Windows still asks for the drive.
+    #[test]
+    fn the_end_of_a_lock_isnt_the_end_of_the_question() {
+        let drive = Drive::default();
+        for removal in [Removal::LockAsked, Removal::Asked, Removal::LockOver] {
+            drive.heard(removal, PATIENCE, || {});
+        }
+        assert!(drive.is_leaving() && drive.hold().is_none());
+        drive.heard(Removal::Refused, PATIENCE, || {});
+        assert!(drive.hold().is_some());
+    }
+
     #[test]
     fn a_drive_stays_or_goes_and_a_silent_one_is_looked_for() {
         let short = Duration::from_millis(50);
-        for (said, outcome) in [
-            (Removal::Refused, Outcome::Stays),
-            (Removal::LockOver, Outcome::Stays),
-            (Removal::Gone, Outcome::Gone),
+        for (wanted, said, outcome) in [
+            (Removal::Asked, Removal::Refused, Outcome::Stays),
+            (Removal::LockAsked, Removal::LockOver, Outcome::Stays),
+            (Removal::Asked, Removal::Gone, Outcome::Gone),
         ] {
             let drive = Drive::default();
-            drive.heard(Removal::Asked, PATIENCE, || {});
+            drive.heard(wanted, PATIENCE, || {});
             assert_eq!(drive.outcome(|| true, PATIENCE), Outcome::Stopped);
             drive.heard(said, PATIENCE, || {});
             assert_eq!(drive.outcome(|| false, PATIENCE), outcome, "{said:?}");

@@ -62,7 +62,17 @@ impl Explorer {
         );
         cx.spawn(async move |this, cx| {
             let (kind, message) = match landing.await {
-                Landed::Opened | Landed::Superseded => return,
+                Landed::Opened => {
+                    // The folder is there again after its drive went, and isn't watched yet.
+                    this.update(cx, |this, _| {
+                        if this.watching.drive_went {
+                            this.sync_watches();
+                        }
+                    })
+                    .ok();
+                    return;
+                }
+                Landed::Superseded => return,
                 Landed::Failed(kind, message) => (kind, message),
             };
             let still_there = this
@@ -273,6 +283,9 @@ impl Explorer {
             if let Ok(drives) = reading.await {
                 this.update(cx, |this, cx| {
                     this.drives = drives.into();
+                    if this.watching.drive_went {
+                        this.sync_watches();
+                    }
                     cx.emit(ExplorerEvent::DrivesChanged);
                     // The drives name their tabs ("Local Disk (C:)").
                     cx.notify();

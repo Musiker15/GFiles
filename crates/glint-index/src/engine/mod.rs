@@ -130,8 +130,8 @@ struct Slot {
     status: Mutex<VolumeStatus>,
     /// Renames, moves and deletions. Lock order: before `tree` when both are held.
     history: Mutex<History>,
-    /// Whether the saved history was read. Set once, so it survives a new read of the disk.
-    history_loaded: AtomicBool,
+    /// The serial of the drive whose saved history was read. It is read once, so it survives a new read of the disk.
+    history_of: Mutex<Option<u64>>,
     /// The tree's counts and when they were computed.
     counted: Mutex<Option<(Instant, crate::tree::TreeStats)>>,
     /// True while `Engine::save` holds `tree.read()`, so `far_round` doesn't take `tree.write()`
@@ -159,7 +159,7 @@ impl Slot {
             ready: AtomicBool::new(ready),
             status: Mutex::new(status),
             history: Mutex::default(),
-            history_loaded: AtomicBool::new(false),
+            history_of: Mutex::new(None),
             counted: Mutex::new(None),
             saving: AtomicBool::new(false),
             unreadable_logged: Mutex::new(None),

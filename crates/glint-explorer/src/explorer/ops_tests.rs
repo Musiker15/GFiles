@@ -2713,6 +2713,31 @@ fn tabs_on_a_drive_that_was_ejected_show_this_pc(cx: &mut TestAppContext) {
     assert_eq!(on_c(cx), 0);
 }
 
+/// A drive that is pulled out takes the watching of its folders along: a tab that is read again after it is back is
+/// watched again.
+#[gpui_kit::test]
+fn a_tab_on_a_drive_that_is_back_is_watched_again(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    let reload = |cx: &mut TestAppContext| {
+        h.task(cx, |e, cx| e.reload(None, cx));
+        cx.run_until_parked();
+        h.disk.watch_calls()
+    };
+    let before = h.disk.watch_calls();
+    assert_eq!(reload(cx), before, "nothing changed");
+    let gone = crate::core_bridge::CoreEvent::DriveGone {
+        root: "C:\\".into(),
+        ejected: false,
+    };
+    cx.update(|cx| crate::core_bridge::emit(cx, gone));
+    cx.run_until_parked();
+    let before = h.disk.watch_calls();
+    assert!(reload(cx) > before);
+    assert_eq!(h.disk.watched(), [Path::new("C:\\a")]);
+}
+
 #[gpui_kit::test]
 fn a_tab_leaves_the_drive_that_glint_ejects(cx: &mut TestAppContext) {
     let _guard = testing::lock();

@@ -317,6 +317,7 @@ fn what_the_shell_couldnt_do_is_said_in_the_interfaces_language() {
             Error::NotADrive,
             Error::RunsFromHere,
             Error::NotEjected,
+            Error::NotEjectable,
             Error::RotationPanicked,
             Error::Panicked,
             Error::NoName(r"\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy1".into()),
