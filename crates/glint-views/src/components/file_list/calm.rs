@@ -59,7 +59,7 @@ pub(crate) enum LeftOut {
 impl LeftOut {
     /// What `tab` lists nothing for. `None` when it lists something, or nothing for a reason that isn't the dialog's.
     pub(crate) fn of(explorer: &Explorer, tab: &Tab) -> Option<Self> {
-        if !tab.rows.is_empty() || tab.rows.other_kinds == 0 {
+        if tab.rows.count() > 0 || tab.rows.other_kinds == 0 {
             return None;
         }
         match explorer.choosing()? {

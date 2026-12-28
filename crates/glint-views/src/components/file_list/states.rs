@@ -21,13 +21,13 @@ impl FileList {
             if let Some(error) = &find.error {
                 return Some(Self::search_failed(view, find, error, t, cx));
             }
-            if find.running && view.rows.is_empty() {
+            if find.running && view.rows.count() == 0 {
                 return Some(Self::busy(t, t!("Searching…"), "file-list-searching", cx));
             }
             if let Some(left_out) = view.left_out {
                 return Some(Self::left_out_view(left_out, t));
             }
-            if view.rows.is_empty() {
+            if view.rows.count() == 0 {
                 return Some(Self::nothing_found(view, find, t, cx));
             }
             return None;
@@ -36,7 +36,7 @@ impl FileList {
             return Some(Self::no_access_view(view, no_access, t, cx));
         }
         if view.listing.shown {
-            if !view.rows.is_empty() {
+            if view.rows.count() > 0 {
                 return None;
             }
             return Some(match view.left_out {

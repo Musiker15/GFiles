@@ -33,6 +33,8 @@ pub enum UndoWhat {
     Paste(String),
     /// The new folder of this name.
     NewFolder(String),
+    /// This many new folders, made from a list.
+    NewFolders(usize),
     /// The new file of this name: an empty one, or one of a kind that Windows' New menu makes.
     NewFile(String),
     /// The link, shortcut or clone of this name that Paste as link or a link drop made.

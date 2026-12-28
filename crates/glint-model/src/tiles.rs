@@ -85,7 +85,7 @@ fn fits(room: f32, side: f32) -> usize {
 
 impl Plan {
     /// `count` tiles of `cell` in a `room` as wide and as tall as that, `pad` in from either side. `groups` are the
-    /// first items of the groups, in order (none: nothing is grouped), and `head` is how tall what stands over each
+    /// first items of the groups, in order (none: nothing is grouped; the same twice: the first of the two shows none), and `head` is how tall what stands over each
     /// of them is.
     #[must_use]
     pub fn new(flow: Flow, cell: Cell, room: (f32, f32), pad: f32, head: f32, count: usize, groups: &[usize]) -> Self {
@@ -107,7 +107,10 @@ impl Plan {
             .zip(ends)
             .map(|(&first, end)| {
                 let group = Group { first, line: lines };
-                lines += end.saturating_sub(first).div_ceil(per);
+                let own = end.saturating_sub(first).div_ceil(per);
+                // A closed group has nothing under its head, which has a column to itself where they stand side by side.
+                let least = usize::from(flow == Flow::Down && head > 0.0);
+                lines += own.max(least);
                 group
             })
             .collect();
@@ -162,8 +165,7 @@ impl Plan {
     pub fn length(&self) -> f32 {
         let lines = nearest_f32(self.lines) * self.line_size();
         match self.flow {
-            Flow::Across if self.count > 0 => lines + nearest_f32(self.groups.len()) * self.head,
-            Flow::Across => lines,
+            Flow::Across => lines + nearest_f32(self.groups.len()) * self.head,
             Flow::Down => lines + 2.0 * self.pad,
         }
     }
@@ -241,20 +243,24 @@ impl Plan {
         (begins, start + self.line_size())
     }
 
-    /// The line that `along` is in, a head counted to the line under it: the first or the last for what is before
-    /// or after them all.
-    fn line_at(&self, along: f32) -> usize {
-        let after = |group: usize| self.group_start(group) <= along;
-        // The last group that begins before it.
+    /// The last group that begins at `along` or before it, or the first.
+    fn group_before(&self, along: f32) -> usize {
         let (mut low, mut high) = (0, self.groups.len());
         while high - low > 1 {
             let middle = usize::midpoint(low, high);
-            if after(middle) {
+            if self.group_start(middle) <= along {
                 low = middle;
             } else {
                 high = middle;
             }
         }
+        low
+    }
+
+    /// The line that `along` is in, a head counted to the line under it: the first or the last for what is before
+    /// or after them all.
+    fn line_at(&self, along: f32) -> usize {
+        let low = self.group_before(along);
         let first = self.groups[low].line;
         let end = self.groups.get(low + 1).map_or(self.lines, |next| next.line);
         let within = (along - self.group_start(low) - self.head_along()) / self.line_size();
@@ -286,7 +292,7 @@ impl Plan {
         let (x, y, width) = match self.flow {
             Flow::Across => (self.pad, start, self.across),
             Flow::Down => {
-                let lines = self.items(group).len().div_ceil(self.per);
+                let lines = self.items(group).len().div_ceil(self.per).max(1);
                 (start, 0.0, nearest_f32(lines) * self.cell.width)
             }
         };
@@ -394,11 +400,10 @@ impl Plan {
     /// The groups whose heads to draw for what is in view.
     #[must_use]
     pub fn heads_seen(&self, from: f32, to: f32) -> Range<usize> {
-        let lines = self.lines_seen(from, to);
-        if lines.is_empty() || self.head <= 0.0 {
+        if self.head <= 0.0 {
             return 0..0;
         }
-        self.group_at_line(lines.start)..self.group_at_line(lines.end - 1) + 1
+        self.group_before(from)..self.group_before(to) + 1
     }
 
     /// From where to where the line of `item` reaches along the way, with the head over it if it is the first of its
@@ -421,15 +426,20 @@ impl Plan {
         let page = saturating_usize((screen / self.line_size()).floor())
             .saturating_sub(1)
             .max(1);
-        let line = |to: usize, place: usize| {
-            let items = self.items_in(to.min(self.lines - 1));
-            (items.start + place).min(items.end - 1)
+        // A line of a closed group has none: the nearest one that has, `ahead` first.
+        let line = |to: usize, place: usize, ahead: bool| {
+            let to = to.min(self.lines - 1);
+            let has = |line: &usize| !self.items_in(*line).is_empty();
+            let (after, before) = ((to..self.lines).find(has), (0..=to).rev().find(has));
+            let found = if ahead { after.or(before) } else { before.or(after) };
+            let items = self.items_in(found.unwrap_or(to));
+            (items.start + place).min(items.end.saturating_sub(1))
         };
         let Some(at) = at else {
             return match step {
                 Move::Next | Move::Previous if self.is_list() => None,
                 Move::End => Some(last),
-                Move::PageDown => Some(line(page - 1, self.per - 1)),
+                Move::PageDown => Some(line(page - 1, self.per - 1, true)),
                 _ => Some(0),
             };
         };
@@ -446,15 +456,15 @@ impl Plan {
             Move::End => last,
             _ if step == ahead => at.saturating_add(1),
             _ if step == back => at.saturating_sub(1),
-            Move::Down | Move::Next if on + 1 < self.lines => line(on + 1, place),
-            Move::Up | Move::Previous if on > 0 => line(on - 1, place),
+            Move::Down | Move::Next if self.items_in(on).end <= last => line(on + 1, place, true),
+            Move::Up | Move::Previous if self.items_in(on).start > 0 => line(on - 1, place, false),
             Move::Down | Move::Next | Move::Up | Move::Previous => at,
             Move::PageDown => {
                 let to = self.line_start(on) + paged;
                 if to >= self.extent(self.lines - 1).1 {
                     last
                 } else {
-                    line(self.line_at(to).max(on + 1), place)
+                    line(self.line_at(to).max(on + 1), place, true)
                 }
             }
             Move::PageUp => {
@@ -462,7 +472,7 @@ impl Plan {
                 if to < self.extent(0).0 {
                     0
                 } else {
-                    line(self.line_at(to).min(on.saturating_sub(1)), place)
+                    line(self.line_at(to).min(on.saturating_sub(1)), place, false)
                 }
             }
         };
@@ -634,6 +644,54 @@ mod tests {
         );
         // Three columns, and the space at either side.
         assert!(close(plan.length(), 316.0));
+    }
+
+    #[test]
+    fn a_closed_group_is_a_head_with_nothing_under_it() {
+        // The first, the third and the last of five show none.
+        let firsts = [0, 0, 4, 4, 9];
+        let across = rows(3, 9, &firsts);
+        assert_eq!(across.lines(), 4);
+        assert!(close(across.length(), 4.0 * 50.0 + 5.0 * 30.0));
+        let tops: Vec<f32> = (0..5).map(|group| across.head(group).y).collect();
+        assert_eq!(tops, [0.0, 30.0, 160.0, 190.0, 320.0]);
+        assert!(close(across.slot(0).y, 60.0) && close(across.slot(4).y, 220.0));
+        assert_eq!(across.heads_seen(0.0, 349.0), 0..5);
+        assert_eq!(across.heads_seen(200.0, 210.0), 3..4);
+        assert_eq!(across.at(pt(20.0, 170.0)), None, "on the closed head");
+        // Side by side each closed one has a column to itself.
+        let down = columns(3, 9, &firsts);
+        let at: Vec<f32> = (0..5).map(|group| down.head(group).x).collect();
+        assert_eq!(at, [8.0, 108.0, 308.0, 408.0, 608.0]);
+        assert!(close(down.head(4).width, 100.0) && close(down.length(), 716.0));
+        for plan in [across, down] {
+            for item in 0..9 {
+                let slot = plan.slot(item);
+                assert_eq!(plan.at(pt(slot.x + 50.0, slot.y + 25.0)), Some(item));
+                for step in MOVES {
+                    let to = plan.step(step, Some(item), 200.0);
+                    assert!(to.is_none_or(|to| to < 9), "{step:?} from {item}: {to:?}");
+                }
+            }
+            let end = plan.length();
+            assert_eq!(plan.seen(0.0, end), 0..9);
+            let lasso = plan.hits(pt(0.0, 0.0), pt(2000.0, 2000.0));
+            assert_eq!(lasso, (0..9).collect::<Vec<_>>());
+        }
+        assert_eq!(rows(3, 9, &firsts).step(Move::Down, Some(3), 200.0), Some(4));
+        assert_eq!(columns(3, 9, &firsts).step(Move::Next, Some(3), 200.0), Some(4));
+        assert_eq!(columns(3, 9, &firsts).step(Move::Previous, Some(4), 200.0), Some(3));
+    }
+
+    #[test]
+    fn with_every_group_closed_only_heads_are_left() {
+        for plan in [rows(3, 0, &[0, 0, 0]), columns(3, 0, &[0, 0, 0])] {
+            assert_eq!(plan.heads_seen(0.0, plan.length()), 0..3);
+            assert!(plan.length() > 80.0);
+            assert_eq!(plan.seen(0.0, 500.0), 0..0);
+            assert_eq!(plan.step(Move::Down, None, 200.0), None);
+            assert_eq!(plan.hits(pt(0.0, 0.0), pt(900.0, 900.0)), [] as [usize; 0]);
+        }
     }
 
     #[test]

@@ -50,6 +50,10 @@ impl Explorer {
         let (Some(tab), Some(head)) = (self.tabs.get(&id), head) else {
             return;
         };
+        // Nothing in a closed one is selected.
+        if rows.is_closed(group) {
+            return;
+        }
         let (Some(last), Some(first)) = ((head.first + head.count).checked_sub(1), rows.get(head.first)) else {
             return;
         };

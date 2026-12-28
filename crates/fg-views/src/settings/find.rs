@@ -81,6 +81,7 @@ const WORDS: &[(&str, &str)] = &[
         "menu-folder-with-selection",
         "create folder with selection context menu right-click",
     ),
+    ("menu-duplicate", "duplicate context menu right-click copy beside"),
     ("menu-pin-to-start", "pin to start context menu right-click"),
     ("menu-flatten", "flatten folder context menu right-click subfolders"),
     (

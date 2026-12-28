@@ -94,7 +94,7 @@ pub(super) fn facts(tab: &Tab, kinds: &[Category]) -> SharedString {
         return t!(
             "{shown} of {count} shown",
             // What is further down in a tree is not of this folder.
-            shown = format_count((0..tab.rows.len()).filter(|&i| tab.rows.depth(i) == 0).count()),
+            shown = format_count(tab.rows.count() - (0..tab.rows.len()).filter(|&i| tab.rows.depth(i) > 0).count()),
             count = format_count(entries)
         );
     }

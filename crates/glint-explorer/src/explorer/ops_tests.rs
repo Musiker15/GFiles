@@ -2983,3 +2983,21 @@ fn what_a_library_shows_is_in_it_and_the_rest_goes_to_its_folder() {
         "not the drive its file is on"
     );
 }
+
+#[gpui_kit::test]
+fn many_folders_are_made_or_none_and_the_reason_is_given(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    let make = |cx: &mut TestAppContext, names: &[&str]| {
+        let names: Vec<PathBuf> = names.iter().map(PathBuf::from).collect();
+        let making = h.explorer.update(cx, |e, cx| e.new_folders(&names, cx));
+        cx.foreground_executor().block_test(making)
+    };
+    // There is a file of the last name.
+    let refused = make(cx, &["first", "one.txt"]);
+    assert!(refused.is_err_and(|why| why.contains("one.txt")));
+    assert!(!h.disk.exists("C:\\a\\first") && h.next_undo(cx).is_none());
+    assert_eq!(make(cx, &["sub", "first", "first\\in"]), Ok(2), "one was there");
+    assert!(h.disk.exists("C:\\a\\first\\in") && h.disk.exists("C:\\a\\sub\\deep.txt"));
+}

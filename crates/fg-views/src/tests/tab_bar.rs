@@ -55,6 +55,86 @@ fn each_tab_is_a_named_tab_in_a_tab_list(cx: &mut TestAppContext) {
     assert_ne!(first.selected(), Some(true));
 }
 
+/// `C:\\a\\src`, `C:\\b\\src` and `C:\\b\\doc` in tabs, the last of them shown.
+fn three_folders(cx: &mut TestAppContext) -> VisualTestContext {
+    let disk = FakeDisk::new();
+    for path in ["C:\\a\\src", "C:\\b\\src", "C:\\b\\doc"] {
+        disk.folder(path, vec![]);
+    }
+    let (mut visual, _bar) = open(cx, &disk, "C:\\a\\src", false, TabBar::new);
+    for path in ["C:\\b\\src", "C:\\b\\doc"] {
+        on_explorer(&mut visual, |e, cx| e.new_tab(Some(Location::parse(path)), cx));
+        frame(&mut visual);
+    }
+    visual
+}
+
+fn labels(visual: &mut VisualTestContext) -> Vec<String> {
+    let ids = tab_ids(visual);
+    let label = |id| glint::by_id(visual, tab_id(id)).label().unwrap_or_default().to_owned();
+    ids.into_iter().map(label).collect()
+}
+
+#[gpui_kit::test]
+fn tabs_of_one_name_say_which_folder_they_are_in(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = three_folders(cx);
+    assert_eq!(labels(&mut visual), ["src · a", "src · b", "doc"]);
+    let ids = tab_ids(&mut visual);
+    on_explorer(&mut visual, |e, cx| {
+        e.close_tab(Some(explorer::TabId(ids[0])), cx);
+    });
+    assert_eq!(labels(&mut visual), ["src", "doc"]);
+}
+
+#[gpui_kit::test]
+fn the_tab_search_finds_a_tab_by_its_name_and_its_path(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = three_folders(cx);
+    let found = |visual: &mut VisualTestContext| -> Vec<String> {
+        (0..9usize)
+            .map_while(|at| {
+                glint::has_id(visual, ("fg-tab-found", at)).then(|| {
+                    let row = glint::by_id(visual, ("fg-tab-found", at));
+                    row.description().unwrap_or_default().to_owned()
+                })
+            })
+            .collect()
+    };
+    let shown = |visual: &mut VisualTestContext| {
+        visual.update(|_, cx| {
+            let explorer = explorer::explorer(cx).read(cx);
+            explorer.active_tab().map(|tab| tab.location.text().into_owned())
+        })
+    };
+    let search = |visual: &mut VisualTestContext| {
+        visual.update(crate::tab_search::open);
+        frame(visual);
+    };
+    search(&mut visual);
+    assert_eq!(
+        found(&mut visual),
+        ["C:\\b\\src", "C:\\a\\src", "C:\\b\\doc"],
+        "the last used first, the one shown last"
+    );
+    visual.simulate_input("sr");
+    frame(&mut visual);
+    assert_eq!(found(&mut visual).len(), 2);
+    visual.simulate_keystrokes("down enter");
+    frame(&mut visual);
+    assert_eq!(shown(&mut visual).as_deref(), Some("C:\\a\\src"));
+    search(&mut visual);
+    assert_eq!(found(&mut visual)[0], "C:\\b\\doc", "it was shown before this one");
+    visual.simulate_input("b\\");
+    frame(&mut visual);
+    assert_eq!(found(&mut visual).len(), 2, "by the path");
+    visual.simulate_input("nowhere");
+    frame(&mut visual);
+    assert!(found(&mut visual).is_empty() && glint::has_id(&mut visual, "fg-no-tab-found"));
+    visual.simulate_keystrokes("enter");
+    assert_eq!(shown(&mut visual).as_deref(), Some("C:\\a\\src"), "nothing to go to");
+}
+
 #[gpui_kit::test]
 fn the_plus_opens_a_tab_and_activates_it(cx: &mut TestAppContext) {
     let _guard = glint::lock();

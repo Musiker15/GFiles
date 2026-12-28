@@ -33,6 +33,7 @@ mod commands {
             GitPush,
             GitSync,
             DuplicateTab,
+            SearchTabs,
             CloseAllTabs,
             CloseOtherTabs,
             OpenTerminal,
@@ -44,6 +45,8 @@ mod commands {
             ConnectToServer,
             MapNetworkDrive,
             NewLockedFolder,
+            NewFolders,
+            DuplicateItems,
             ProtectFolder,
             LockFolders,
             NewProfile,
@@ -268,6 +271,8 @@ pub(crate) static FILES: &[Binding] = &[
         "Paste into the folder selected"
     ),
     bind!("ctrl-alt-c", "FileList", CopyPathQuoted, "Copy the path with quotes"),
+    // Not one of Files'.
+    bind!("ctrl-alt-d", "FileList", DuplicateItems, "Duplicate"),
     // Content/Archives/Decompress/DecompressArchive.cs:29, DecompressArchiveHereSmart.cs:19
     bind!("ctrl-e", "Workspace", ExtractFiles, "Extract files…"),
     bind!("ctrl-shift-e", "Workspace", ExtractSmart, "Extract here (smart)"),
@@ -275,6 +280,8 @@ pub(crate) static FILES: &[Binding] = &[
     bind!("alt-shift-enter", "FileList", WindowsProperties, "Windows' properties"),
     // Navigation/DuplicateSelectedTabAction.cs:21, CloseSelectedTabAction.cs:16, 19, CloseAllTabsAction.cs:16
     bind!("ctrl-shift-k", "Workspace", DuplicateTab, "Duplicate the tab"),
+    // Not one of Files'; the key is the one that browsers have for it.
+    bind!("ctrl-shift-a", "Workspace", SearchTabs, "Search tabs…"),
     bind!("ctrl-w", "Workspace", glint::CloseTab, "Close the tab"),
     bind!("ctrl-f4", "Workspace", glint::CloseTab, "Close the tab"),
     bind!(

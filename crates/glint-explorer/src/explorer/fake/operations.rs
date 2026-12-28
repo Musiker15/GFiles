@@ -354,6 +354,14 @@ pub(super) fn transfer(
         let Some(entry) = entry_of(state, from) else {
             return Err(stopped(items, DiskError::Missing(from.clone())));
         };
+        if kind == JobKind::Copy && from.parent().is_some_and(|folder| key(folder) == key(dest)) {
+            let name = beside(state, dest, &entry);
+            items.push(ItemResult {
+                from: from.clone(),
+                to: Some(copy_tree(state, &entry, dest, &name)),
+            });
+            continue;
+        }
         if taken(state, dest, own_name(&entry)) {
             items.push(ItemResult {
                 from: from.clone(),
@@ -371,6 +379,22 @@ pub(super) fn transfer(
         });
     }
     Ok(items)
+}
+
+/// The name Windows gives a copy of `entry` in `folder`, which it is in: "notes - Copy.txt", then "notes - Copy (2).txt".
+fn beside(state: &State, folder: &Path, entry: &FileEntry) -> OsString {
+    let name = into_text(own_name(entry));
+    let dot = name
+        .rfind('.')
+        .filter(|&dot| dot > 0 && !entry.dir)
+        .unwrap_or(name.len());
+    let (stem, ext) = (name.cut(..dot), name.cut(dot..));
+    let copies = (1..).map(|n| match n {
+        1 => format!("{stem} - Copy{ext}"),
+        n => format!("{stem} - Copy ({n}){ext}"),
+    });
+    let free = copies.map(OsString::from).find(|name| !taken(state, folder, name));
+    free.unwrap_or_default()
 }
 
 /// Moves `paths` to the fake Recycle Bin, or deletes them for good, as `how` says.
@@ -549,7 +573,7 @@ pub(super) fn purge(state: &mut State, paths: &[PathBuf]) -> Vec<ItemResult> {
 /// [`glint_core::shift::shift`] on the fake disk.
 pub(super) fn shifted(state: &mut State, shift: &Shift) -> Shifted {
     let mut done = Shifted::default();
-    let mut made = Vec::new();
+    let mut made: Vec<PathBuf> = Vec::new();
     for folder in &shift.make {
         let (above, name) = (folder.path.parent(), folder.path.file_name());
         let (Some(above), Some(name)) = (above, name) else {
@@ -557,6 +581,15 @@ pub(super) fn shifted(state: &mut State, shift: &Shift) -> Shifted {
         };
         if state.folders.contains_key(&key(&folder.path)) {
             continue;
+        }
+        if taken(state, above, name) {
+            // As on a real disk, where a file has the name: what was made before it goes again.
+            for folder in &made {
+                remove_tree(state, folder);
+            }
+            done.failed
+                .push((folder.path.clone(), std::io::ErrorKind::AlreadyExists.into()));
+            return done;
         }
         match make_numbered(state, above, &into_text(name), NewItem::Folder) {
             Ok(path) => made.insert(0, path),
