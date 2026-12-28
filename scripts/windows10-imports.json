@@ -386,6 +386,7 @@
             "GlobalAlloc",
             "GlobalFree",
             "GlobalLock",
+            "GlobalMemoryStatusEx",
             "GlobalSize",
             "GlobalUnlock",
             "HeapAlloc",
