@@ -39,6 +39,13 @@ pub fn undid(what: &UndoWhat) -> SharedString {
         UndoWhat::Rename(name) => t!("Undid the rename to “{name}”", name = name),
         UndoWhat::Paste(name) => t!("Undid the paste of “{name}”", name = name),
         UndoWhat::NewFolder(name) => t!("Undid the new folder “{name}”", name = name),
+        UndoWhat::NewFolders(n) => plural_sentence(
+            *n,
+            "Undid the creation of {n} folder",
+            "Undid the creation of {n} folders",
+            &[],
+        )
+        .into(),
         UndoWhat::NewFile(name) => t!("Undid the new file “{name}”", name = name),
         UndoWhat::Link(name) => t!("Undid the link “{name}”", name = name),
         UndoWhat::Extract(name) => t!("Undid the extraction of “{name}”", name = name),
@@ -128,6 +135,13 @@ pub fn failed(what: &UndoWhat) -> SharedString {
         UndoWhat::Rename(name) => t!("Couldn't undo the rename to “{name}”", name = name),
         UndoWhat::Paste(name) => t!("Couldn't undo the paste of “{name}”", name = name),
         UndoWhat::NewFolder(name) => t!("Couldn't undo the new folder “{name}”", name = name),
+        UndoWhat::NewFolders(n) => plural_sentence(
+            *n,
+            "Couldn't undo the creation of {n} folder",
+            "Couldn't undo the creation of {n} folders",
+            &[],
+        )
+        .into(),
         UndoWhat::NewFile(name) => t!("Couldn't undo the new file “{name}”", name = name),
         UndoWhat::Link(name) => t!("Couldn't undo the link “{name}”", name = name),
         UndoWhat::Extract(name) => t!("Couldn't undo the extraction of “{name}”", name = name),
@@ -214,6 +228,7 @@ pub fn step(what: &UndoWhat) -> SharedString {
         UndoWhat::Rename(name) => (t!("Rename"), name.clone().into()),
         UndoWhat::Paste(name) => (t!("Paste"), name.clone().into()),
         UndoWhat::NewFolder(name) => (t!("New folder"), name.clone().into()),
+        UndoWhat::NewFolders(n) => (t!("New folders"), items(n)),
         UndoWhat::NewFile(name) => (t!("New file"), name.clone().into()),
         UndoWhat::Link(name) => (t!("Paste as link"), name.clone().into()),
         UndoWhat::Extract(name) => (t!("Extract"), name.clone().into()),
@@ -267,6 +282,13 @@ pub fn undoing(what: &UndoWhat) -> SharedString {
         UndoWhat::Rename(name) => t!("Undoing the rename to “{name}”…", name = name),
         UndoWhat::Paste(name) => t!("Undoing the paste of “{name}”…", name = name),
         UndoWhat::NewFolder(name) => t!("Undoing the new folder “{name}”…", name = name),
+        UndoWhat::NewFolders(n) => plural_sentence(
+            *n,
+            "Undoing the creation of {n} folder…",
+            "Undoing the creation of {n} folders…",
+            &[],
+        )
+        .into(),
         UndoWhat::NewFile(name) => t!("Undoing the new file “{name}”…", name = name),
         UndoWhat::Link(name) => t!("Undoing the link “{name}”…", name = name),
         UndoWhat::Extract(name) => t!("Undoing the extraction of “{name}”…", name = name),
@@ -354,6 +376,13 @@ pub fn command(what: &UndoWhat) -> SharedString {
         UndoWhat::Rename(name) => t!("Undo the rename to “{name}”", name = name),
         UndoWhat::Paste(name) => t!("Undo the paste of “{name}”", name = name),
         UndoWhat::NewFolder(name) => t!("Undo the new folder “{name}”", name = name),
+        UndoWhat::NewFolders(n) => plural_sentence(
+            *n,
+            "Undo the creation of {n} folder",
+            "Undo the creation of {n} folders",
+            &[],
+        )
+        .into(),
         UndoWhat::NewFile(name) => t!("Undo the new file “{name}”", name = name),
         UndoWhat::Link(name) => t!("Undo the link “{name}”", name = name),
         UndoWhat::Extract(name) => t!("Undo the extraction of “{name}”", name = name),
@@ -412,6 +441,7 @@ mod tests {
             (UndoWhat::Rename("تقرير".into()), "rename to “تقرير”"),
             (UndoWhat::Paste("صورة".into()), "paste of “صورة”"),
             (UndoWhat::NewFolder("مجلد".into()), "new folder “مجلد”"),
+            (UndoWhat::NewFolders(3), "creation of 3 folders"),
             (UndoWhat::NewFile("ملف".into()), "new file “ملف”"),
             (UndoWhat::Link("رابط".into()), "link “رابط”"),
             (UndoWhat::Extract("أرشيف".into()), "extraction of “أرشيف”"),

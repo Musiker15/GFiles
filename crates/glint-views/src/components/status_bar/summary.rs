@@ -257,7 +257,7 @@ impl Summary {
             this_pc: tab.is_this_pc() && find.is_none(),
             drives,
             has_listing: tab.listing.is_some(),
-            shown: tab.rows.len(),
+            shown: tab.rows.count(),
             uncounted: !tab.is_counted(),
             hidden: tab.rows.hidden,
             selected,

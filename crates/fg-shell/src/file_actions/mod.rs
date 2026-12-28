@@ -3,6 +3,7 @@
 
 mod convert;
 pub(crate) mod extract;
+mod new_folders;
 mod new_item;
 mod new_shortcut;
 mod new_stream;
@@ -82,6 +83,8 @@ macro_rules! file_actions {
 file_actions! {
     NewItem, NewItem, "New item…", FilePlus;
     NewShortcut, NewShortcut, "New shortcut…", Link;
+    NewFolders, NewFolders, "New folders from a list…", ListTree;
+    Duplicate, DuplicateItems, "Duplicate", CopyPlus;
     NewLocked, NewLockedFolder, "New folder with a password…", FolderLock;
     Protect, ProtectFolder, "Protect with a password…", FolderLock;
     Shortcut, CreateShortcut, "Create shortcut", Link;
@@ -190,6 +193,8 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         // As Enter does, which asks before many.
         FileAction::PlayAll => return explorer(cx, |e, cx| e.open_selection(e.active_pane(), cx)),
         FileAction::NewItem => return new_item::open(window, cx),
+        FileAction::NewFolders => return new_folders::open(window, cx),
+        FileAction::Duplicate => return explorer(cx, |e, cx| e.duplicate(cx).detach()),
         FileAction::NewShortcut => return new_shortcut::open(folder(cx).unwrap_or_default(), window, cx),
         FileAction::NewLocked => {
             return locked::ask_for_new(folder(cx).unwrap_or_default(), window, cx);

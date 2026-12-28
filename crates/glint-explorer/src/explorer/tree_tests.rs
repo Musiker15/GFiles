@@ -356,3 +356,52 @@ fn what_was_open_is_watched_no_longer_somewhere_else(cx: &mut TestAppContext) {
     assert!(r.go(cx, PICS));
     assert!(!r.disk.watched().contains(&DOCS.into()), "{:?}", r.disk.watched());
 }
+
+#[gpui_kit::test]
+fn duplicating_puts_each_copy_beside_its_own(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    r.toggle(cx, DOCS);
+    let (inside, outside) = ("C:\\t\\docs\\a.txt", "C:\\t\\z.txt");
+    r.run(cx, |e, cx| e.set_selection([inside, outside], None, None, cx));
+    r.task(cx, Explorer::duplicate);
+    let copies = ["C:\\t\\docs\\a - Copy.txt", "C:\\t\\z - Copy.txt"];
+    assert!(copies.iter().all(|copy| r.disk.exists(copy)));
+    assert!(r.disk.exists(inside) && r.disk.exists(outside));
+    // Those right in the folder shown are selected, and where there are none, the ones in the open branches.
+    assert_eq!(r.selected(cx), ["z - Copy.txt"]);
+    assert_eq!(
+        r.tree(cx),
+        [
+            "docs",
+            ".old",
+            ".a - Copy.txt",
+            ".a.txt",
+            ".b.txt",
+            "pics",
+            "z - Copy.txt",
+            "z.txt"
+        ]
+    );
+    r.run(cx, |e, cx| e.set_selection([inside], None, None, cx));
+    r.task(cx, Explorer::duplicate);
+    assert_eq!(r.selected(cx), ["a - Copy (2).txt"]);
+    // Another copy gets another name, and replaces nothing.
+    r.run(cx, |e, cx| e.set_selection([outside], None, None, cx));
+    r.task(cx, Explorer::duplicate);
+    assert!(r.disk.exists(copies[1]) && r.disk.exists("C:\\t\\z - Copy (2).txt"));
+}
+
+#[gpui_kit::test]
+fn a_copy_that_fails_stops_duplicating_and_leaves_no_step_of_undo(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    r.toggle(cx, DOCS);
+    r.run(cx, |e, cx| {
+        e.set_selection(["C:\\t\\docs\\a.txt", "C:\\t\\z.txt"], None, None, cx);
+    });
+    r.disk.fail_next("The disk is full");
+    r.task(cx, Explorer::duplicate);
+    assert!(!r.disk.exists("C:\\t\\z - Copy.txt"), "the other folder isn't tried");
+    let failed = |event: &ExplorerEvent| matches!(event, ExplorerEvent::Operation(OpNotice::Failed { .. }));
+    assert_eq!(r.events().iter().filter(|event| failed(event)).count(), 1);
+    assert!(r.next_undo(cx).is_none());
+}

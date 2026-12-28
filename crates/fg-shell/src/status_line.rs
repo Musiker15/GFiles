@@ -25,10 +25,10 @@ fn parts(pane: usize, cx: &App) -> Vec<SharedString> {
     };
     // Before the folder is read, and while a search has found nothing yet, there is no count to give.
     let items = tab.is_counted().then(|| {
-        if choices(cx).files_and_folders && !tab.rows.is_empty() {
+        if choices(cx).files_and_folders && tab.rows.count() > 0 {
             files_and_folders(pane, &tab.rows)
         } else {
-            plural(tab.rows.len(), "item").into()
+            plural(tab.rows.count(), "item").into()
         }
     });
     let mut parts: Vec<SharedString> = items.into_iter().collect();
@@ -62,8 +62,8 @@ fn files_and_folders(pane: usize, rows: &Rows) -> SharedString {
         {
             return text.clone();
         }
-        let folders = rows.iter().filter(|entry| entry.dir).count();
-        let (files, folders) = (plural(rows.len() - folders, "file"), plural(folders, "folder"));
+        let folders = rows.all().iter().filter(|entry| entry.dir).count();
+        let (files, folders) = (plural(rows.count() - folders, "file"), plural(folders, "folder"));
         let text = t!("{files}, {folders}", files = files, folders = folders);
         said.insert(pane, (id, language, text.clone()));
         text

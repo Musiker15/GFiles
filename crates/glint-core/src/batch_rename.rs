@@ -242,7 +242,7 @@ fn is_reserved_dos_name(stem: &str) -> bool {
 /// # Errors
 ///
 /// When `name` is empty, ends in a dot or a space, holds a character Windows doesn't allow, or is a reserved name.
-fn validate_filename(name: &str) -> Result<(), Error> {
+pub fn validate_filename(name: &str) -> Result<(), Error> {
     if name.is_empty() || name == "." || name == ".." {
         return Err(Error::EmptyName);
     }

@@ -103,6 +103,7 @@ mod basket;
 mod change_archive;
 mod choose;
 mod clipboard;
+mod closed;
 mod compare;
 mod core_source;
 mod create;
@@ -154,6 +155,8 @@ mod archive_tests;
 mod change_archive_tests;
 #[cfg(test)]
 mod choose_tests;
+#[cfg(test)]
+mod closed_tests;
 #[cfg(test)]
 mod compare_tests;
 #[cfg(test)]

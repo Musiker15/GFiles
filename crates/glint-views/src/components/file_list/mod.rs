@@ -29,7 +29,7 @@ mod tests;
 mod thumbs;
 mod typeahead;
 
-pub(in crate::components) use cells::group_header;
+pub(in crate::components) use cells::{HeadPart, group_header};
 pub use cells::{ROW_HEIGHT, drop_path, drop_path_in, row_height, set_row_height, set_selection_pill};
 pub use rename::{
     BOX_CONTEXT as RENAME_CONTEXT, INVALID_NAME_CHARS, RenameNext, RenamePrevious,
@@ -123,6 +123,36 @@ pub enum FileListEvent {
 }
 
 impl EventEmitter<FileListEvent> for FileList {}
+
+/// Does what a press on a head of pane `pane` is for, unless it is to select the group: the arrow closes it or opens it,
+/// any press on the head of a closed one opens it, and the right button opens the head's menu.
+pub(in crate::components) fn press_on_head(
+    pane: usize,
+    group: usize,
+    part: HeadPart,
+    event: &MouseDownEvent,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    if event.button == MouseButton::Right {
+        if let Some(host) = super::menus::host(cx) {
+            host.update(cx, |menus, cx| {
+                menus.open_group_menu(pane, group, event.position, window, cx);
+            });
+        }
+        return true;
+    }
+    let explorer = explorer::explorer(cx);
+    let closed = explorer
+        .read(cx)
+        .pane_tab(pane)
+        .is_some_and(|tab| tab.rows.is_closed(group));
+    if part == HeadPart::Rest && !closed {
+        return false;
+    }
+    explorer.update(cx, |explorer, cx| explorer.close_group(group, !closed, cx));
+    true
+}
 
 /// The selection was dragged out of the window, and it is in an archive: extract it first (the archive part's work),
 /// then drag the copies out offering only a copy ([`Offer::CopyOnly`](crate::platform::dragdrop::Offer)). Items on

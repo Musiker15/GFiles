@@ -39,6 +39,7 @@ pub(crate) fn switch(action: FileAction) -> Option<&'static str> {
         FileAction::Stream => "create-stream",
         FileAction::Convert => "convert",
         FileAction::Protect => "protect",
+        FileAction::Duplicate => "duplicate",
         _ => return None,
     };
     debug_assert!(OWN.contains(&key), "{key} has a switch");
@@ -85,7 +86,13 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
             A::Notepad,
         ]),
         kinds,
-        organize: rows(&[A::FolderWithSelection, A::Shortcut, A::Flatten, A::Protect]),
+        organize: rows(&[
+            A::Duplicate,
+            A::FolderWithSelection,
+            A::Shortcut,
+            A::Flatten,
+            A::Protect,
+        ]),
         more,
     }
 }
@@ -154,6 +161,7 @@ fn new(cx: &App) -> Vec<Node> {
     vec![
         row(FileAction::NewShortcut),
         row(FileAction::NewItem),
+        row(FileAction::NewFolders),
         row(FileAction::NewLocked),
     ]
 }

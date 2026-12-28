@@ -6,7 +6,7 @@ use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held, OPENS_TAB};
 use crate::sidebar::asks_for_menu;
 use crate::split::fits;
-use crate::{closing, place, profiles, settings, tab_menu};
+use crate::{closing, place, profiles, settings, tab_menu, tab_names, tab_search};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, Tab, TabId};
 use glint_explorer::persistence;
@@ -78,15 +78,41 @@ pub struct TabBar {
 }
 
 /// What one tab shows.
-struct TabView {
-    id: TabId,
+pub(crate) struct TabView {
+    pub(crate) id: TabId,
     /// Its place in element ids.
     key: usize,
-    name: SharedString,
-    glyph: place::Glyph,
-    active: bool,
+    pub(crate) name: SharedString,
+    /// The folder that tells it from another tab of its name.
+    behind: Option<SharedString>,
+    /// Its whole path, or its name where it has none.
+    pub(crate) path: SharedString,
+    pub(crate) glyph: place::Glyph,
+    pub(crate) active: bool,
     /// Whether a line stands between it and the next one.
     separated: bool,
+}
+
+impl TabView {
+    /// Its name, and the folder that tells it from another of that name.
+    fn said(&self) -> SharedString {
+        match &self.behind {
+            Some(behind) => format!("{} \u{b7} {behind}", self.name).into(),
+            None => self.name.clone(),
+        }
+    }
+
+    /// The same as it is drawn: the folder is dimmed.
+    fn words(&self, p: &FilesPalette) -> StyledText {
+        let words = self.said();
+        let dim = HighlightStyle {
+            color: Some(p.text_secondary),
+            font_weight: Some(FontWeight::NORMAL),
+            ..HighlightStyle::default()
+        };
+        let behind = self.behind.is_some().then_some((self.name.len()..words.len(), dim));
+        StyledText::new(words).with_highlights(behind)
+    }
 }
 
 /// A tab that is dragged, and what follows the pointer then: its picture and its name.
@@ -264,17 +290,23 @@ impl TabBar {
             actions: Rc::default(),
             profile: Rc::default(),
             _subscriptions: [
-                cx.observe(&explorer, |_, _, cx| cx.notify()),
+                cx.observe(&explorer, |_, explorer, cx| {
+                    if let Some((_, front)) = in_bar(explorer.read(cx)) {
+                        tab_search::used(front, cx);
+                    }
+                    cx.notify();
+                }),
                 cx.observe_global::<Chosen>(|_, cx| cx.notify()),
             ],
         }
     }
 
-    fn views(cx: &App) -> Vec<TabView> {
+    pub(crate) fn views(cx: &App) -> Vec<TabView> {
         let explorer = explorer::explorer(cx).read(cx);
         let Some((tabs, front)) = in_bar(explorer) else {
             return Vec::new();
         };
+        let mut alone: Vec<(String, Location)> = Vec::new();
         let mut views: Vec<TabView> = tabs
             .iter()
             .filter_map(|&id| {
@@ -286,16 +318,35 @@ impl TabBar {
                 let kept = persistence::pinned_sets(cx).iter().find(|kept| Some(&kept.id) == pin);
                 let given = kept.and_then(|kept| kept.name.clone());
                 let names = folders.iter().map(|tab| place::tab_name(explorer, tab, cx));
+                let name = given.map_or_else(|| names.collect::<Vec<_>>().join(" | ").into(), SharedString::from);
+                let paths = folders.iter().map(|tab| {
+                    if tab.location.is_folder_path() && !settings::shows(tab, cx) {
+                        tab.location.text().into_owned()
+                    } else {
+                        place::tab_name(explorer, tab, cx).to_string()
+                    }
+                });
+                let path = paths.collect::<Vec<_>>().join(" | ").into();
+                // A tab with two panes says where both are already, and the settings are nowhere.
+                alone.push(match &folders[..] {
+                    [tab] if !settings::shows(tab, cx) => (name.to_string(), tab.location.clone()),
+                    _ => (format!("{name}|{}", id.0), Location::Place(Place::ThisPc)),
+                });
                 Some(TabView {
                     id,
                     key: usize::try_from(id.0).unwrap_or(usize::MAX),
-                    name: given.map_or_else(|| names.collect::<Vec<_>>().join(" | ").into(), SharedString::from),
+                    name,
+                    behind: None,
+                    path,
                     glyph: place::tab_glyph(explorer, folders.first()?, cx),
                     active: id == front,
                     separated: false,
                 })
             })
             .collect();
+        for (view, behind) in views.iter_mut().zip(tab_names::told_apart(&alone)) {
+            view.behind = behind.map(SharedString::from);
+        }
         // No line beside the tab shown, whose fill ends there, nor after the last.
         let actives: Vec<bool> = views.iter().map(|view| view.active).collect();
         for (view, pair) in views.iter_mut().zip(actives.windows(2)) {
@@ -494,7 +545,7 @@ impl TabBar {
         }
     }
 
-    fn show(id: TabId, cx: &mut App) {
+    pub(crate) fn show(id: TabId, cx: &mut App) {
         explorer::explorer(cx).update(cx, |explorer, cx| {
             // The tab shown keeps the keyboard in the pane it is in.
             if !is_front(explorer, id) {
@@ -512,7 +563,7 @@ impl TabBar {
     fn tab(&self, view: &TabView, (at, count): (usize, usize), p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
         let id = view.id;
         let (hover, held) = (p.subtle_secondary, p.subtle_tertiary);
-        let name = view.name.clone();
+        let path = view.path.clone();
         let line = p.divider;
         let ring = p.accent;
         let dragged = DraggedTab {
@@ -523,14 +574,14 @@ impl TabBar {
         row_start()
             .id(("fg-tab", view.key))
             .role(Role::Tab)
-            .aria_label(view.name.clone())
+            .aria_label(view.said())
             .aria_selected(view.active)
             // Enter and Space press it as a click does.
             .tab_index(0)
             .border_1()
             .border_color(transparent_black())
             .focus_visible(move |style| style.border_color(ring))
-            .tooltip(move |window, cx| tooltip(name.clone(), window, cx))
+            .tooltip(move |window, cx| tooltip(path.clone(), window, cx))
             .test_support()
             .relative()
             .flex_initial()
@@ -556,14 +607,7 @@ impl TabBar {
                 }
             })
             .child(div().flex_none().child(place::picture(view.glyph, PICTURE, cx)))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .mx(PICTURE_GAP)
-                    .truncate()
-                    .child(view.name.clone()),
-            )
+            .child(div().flex_1().min_w_0().mx(PICTURE_GAP).truncate().child(view.words(p)))
             .child(Self::close_button(view, p))
             .when(view.separated, |tab| {
                 let separator = div()

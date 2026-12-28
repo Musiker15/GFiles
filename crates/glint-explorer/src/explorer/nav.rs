@@ -620,6 +620,7 @@ impl Explorer {
             self.update_tab(id, |tab| tab.await_in_tree(wanted.clone()));
         }
         if options.select.is_some() && !selected.is_empty() {
+            self.update_tab(id, |tab| tab.wanted.clone_from(&selected));
             self.flash_paths(selected, cx);
         }
         if !same {

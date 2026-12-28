@@ -266,6 +266,17 @@ fn a_rename_in_an_archive_shows_the_new_name_and_several_are_refused(cx: &mut Te
 }
 
 #[gpui_kit::test]
+fn nothing_is_duplicated_in_an_archive(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, ZIP));
+    h.run(cx, |e, cx| e.set_selection(&[inside("inner.txt")], None, None, cx));
+    h.task(cx, Explorer::duplicate);
+    assert_eq!(h.notices(), [Notice::NotInArchive]);
+    assert_eq!((h.changes(), h.disk.ops()), (Vec::new(), Vec::new()));
+}
+
+#[gpui_kit::test]
 fn a_new_folder_in_an_archive_gets_its_name_typed_and_a_new_file_is_refused(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);

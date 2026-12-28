@@ -346,6 +346,87 @@ fn the_dialog_for_new_items_makes_what_is_chosen(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_copy_is_made_beside_what_is_selected(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.txt", "b.txt"]);
+    rig.select(&["a.txt", "sub"]);
+    press(&mut rig.visual, "ctrl-alt-d");
+    rig.settle();
+    let copies = [
+        "C:\\x\\a - Copy.txt",
+        "C:\\x\\sub - Copy",
+        "C:\\x\\sub - Copy\\deep.txt",
+    ];
+    assert!(copies.iter().all(|copy| rig.there(copy)));
+    assert!(rig.there("C:\\x\\a.txt") && rig.there("C:\\x\\sub\\deep.txt"));
+    let mut selected = rig.selected();
+    selected.sort();
+    assert_eq!(selected, ["a - Copy.txt", "sub - Copy"], "the copies are selected");
+    act(&mut rig.visual, |e, cx| e.undo(None, cx).detach());
+    rig.settle();
+    assert!(!copies.iter().any(|copy| rig.there(copy)), "one step takes back both");
+    // In a tree each has its copy beside itself.
+    act(&mut rig.visual, |e, cx| {
+        let paths = ["C:\\x\\b.txt", "C:\\x\\sub\\deep.txt"].map(PathBuf::from);
+        e.set_selection(&paths, None, None, cx);
+    });
+    rig.choose("Duplicate");
+    assert!(rig.there("C:\\x\\b - Copy.txt"));
+}
+
+#[gpui_kit::test]
+fn folders_are_made_from_a_list_and_taken_back_at_once(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.txt"]);
+    rig.choose("New folders from a list");
+    assert!(testing::has_id(&mut rig.visual, "fg-new-folders"));
+    let can = |rig: &mut Rig| {
+        !testing::by_id(&mut rig.visual, "fg-new-folders-make")
+            .disabled()
+            .unwrap_or(false)
+    };
+    assert!(!can(&mut rig), "nothing is typed yet");
+    type_in(&mut rig, "..\\y");
+    assert!(!can(&mut rig), "that is another folder");
+    press(&mut rig.visual, "ctrl-a");
+    type_in(&mut rig, "2026\\January");
+    // A new line, and not the button.
+    press(&mut rig.visual, "enter");
+    type_in(&mut rig, "sub");
+    assert!(can(&mut rig));
+    let before = testing::notices(&mut rig.visual);
+    testing::click(&mut rig.visual, "fg-new-folders-make");
+    rig.settle();
+    assert!(rig.there("C:\\x\\2026\\January"));
+    assert_eq!(rig.selected(), ["2026", "sub"]);
+    assert_eq!(
+        testing::notices(&mut rig.visual),
+        before + 1,
+        "one was there, which is said"
+    );
+    act(&mut rig.visual, |e, cx| e.undo(None, cx).detach());
+    rig.settle();
+    assert!(!rig.there("C:\\x\\2026") && rig.there("C:\\x\\sub\\deep.txt"));
+}
+
+#[gpui_kit::test]
+fn a_folder_that_cannot_be_made_takes_the_others_back_and_is_told(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, &["a.txt"]);
+    rig.choose("New folders from a list");
+    type_in(&mut rig, "first");
+    press(&mut rig.visual, "enter");
+    // There is a file of that name.
+    type_in(&mut rig, "a.txt");
+    let before = testing::notices(&mut rig.visual);
+    testing::click(&mut rig.visual, "fg-new-folders-make");
+    rig.settle();
+    assert!(!rig.there("C:\\x\\first") && rig.there("C:\\x\\a.txt"));
+    assert_eq!(testing::notices(&mut rig.visual), before + 1);
+    act(&mut rig.visual, |e, _| assert!(e.next_undo().is_none()));
+}
+
+#[gpui_kit::test]
 fn a_new_shortcut_leads_where_it_is_told(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut rig = Rig::new(cx, &["a.txt"]);
@@ -402,23 +483,28 @@ fn the_menu_has_a_row_for_each_until_it_is_switched_off(cx: &mut TestAppContext)
     let _guard = testing::lock();
     let mut rig = Rig::new(cx, &["a.ttf", "a.jpg", "b.jpg", "a.mp3"]);
     let labels = |rig: &mut Rig| rig.visual.update(|_, cx| crate::file_actions::rows::labels(cx));
-    let usual = ["Create folder with selection", "Create shortcut"];
+    let usual = ["Duplicate", "Create folder with selection", "Create shortcut"];
     rig.select(&["a.ttf"]);
-    assert_eq!(labels(&mut rig), ["Install font", usual[0], usual[1]]);
+    assert_eq!(labels(&mut rig), ["Install font", usual[0], usual[1], usual[2]]);
     rig.select(&["a.jpg", "b.jpg"]);
     assert_eq!(
         labels(&mut rig),
-        ["Convert…", "Set as desktop slideshow", usual[0], usual[1]]
+        ["Convert…", "Set as desktop slideshow", usual[0], usual[1], usual[2]]
     );
     rig.select(&["a.mp3"]);
-    assert_eq!(labels(&mut rig), ["Convert…", usual[0], usual[1]], "one song has Open");
+    assert_eq!(
+        labels(&mut rig),
+        ["Convert…", usual[0], usual[1], usual[2]],
+        "one song has Open"
+    );
     rig.select(&["sub"]);
     assert_eq!(
         labels(&mut rig),
-        [usual[0], usual[1], "Protect with a password…", "Pin to Start"]
+        [usual[0], usual[1], usual[2], "Protect with a password…", "Pin to Start"]
     );
     for (key, row) in [
         ("create-shortcut", "Create shortcut"),
+        ("duplicate", "Duplicate"),
         ("folder-with-selection", "Create folder with selection"),
         ("pin-to-start", "Pin to Start"),
         ("protect", "Protect with a password…"),

@@ -1001,6 +1001,7 @@ impl Explorer {
                 let ids = super::rows::reads_props(sort, group);
                 !ids.is_empty() && props.cover(&ids)
             }),
+            closed: tab.closed_groups(),
             tree: tab.row_tree(),
         })
     }
@@ -1082,6 +1083,14 @@ impl Explorer {
     /// is done the tab keeps the rows it has of the same folder or search, and else shows the listing in the engine's
     /// order.
     pub(super) fn rebuild_rows(&mut self, id: TabId, cx: &mut Context<Self>) {
+        self.make_rows(id, cx);
+        let coming = self.tabs.get(&id).is_some_and(|tab| tab.rows_on_their_way().is_some());
+        if !coming {
+            self.open_around_wanted(id, cx);
+        }
+    }
+
+    fn make_rows(&mut self, id: TabId, cx: &mut Context<Self>) {
         use std::sync::atomic::Ordering::Relaxed;
         let _span = crate::perf::span("rebuild rows");
         self.follow_tree(id, cx);
@@ -1150,6 +1159,7 @@ impl Explorer {
                     let old = std::mem::replace(&mut tab.rows, rows);
                     cx.emit(ExplorerEvent::RowsChanged(id));
                     cx.notify();
+                    this.open_around_wanted(id, cx);
                     old
                 } else {
                     rows

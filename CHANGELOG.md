@@ -34,6 +34,12 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Change what is in a zip, a 7z or a tar**, compressed ones like `.tar.gz` too: delete, rename, make folders, paste, and
   drop files on any folder in it. Files are always copied in, and the originals stay. Deleting asks first, as an archive
   has no Recycle Bin. The old archive stays until the new one is complete.
+- **Duplicate** (`Ctrl+Alt+D`) puts a copy of the selection beside it.
+- **New folders from a list…** makes a folder for each line. `2026\January` makes a folder in a folder.
+- **Groups can be closed** with the arrow before their title, all of them with **Collapse all groups** in the title's menu
+  and in `Ctrl+K`.
+- `Ctrl+Shift+A` searches the open tabs. Tabs of the same name now say which folder they are in, and resting on a tab
+  shows its whole path.
 - The PC doesn't fall asleep while GFiles copies, packs or unpacks. The screen may still turn off.
 
 ## 0.2.2

@@ -359,7 +359,9 @@ static TABLE: &[Row] = &[
         FilePlus,
         Does::Menu(|now| { now.folder.as_ref().map(|_| MenuEvent::NewTextDocument) })
     ),
+    file!("CreateFoldersFromList", NewFolders),
     file!("CreateFolderWithSelection", FolderWithSelection),
+    file!("DuplicateItem", Duplicate),
     file!("CreateShortcut", Shortcut),
     file!("CreateShortcutFromDialog", NewShortcut),
     file!("CreateAlternateDataStream", Stream),
@@ -787,6 +789,18 @@ static TABLE: &[Row] = &[
         ArrowDown,
         Arrange::GroupsDescending(true)
     ),
+    arranged!(
+        "CollapseAllGroups",
+        "Collapse all groups",
+        ChevronsDownUp,
+        Arrange::CloseGroups(true)
+    ),
+    arranged!(
+        "ExpandAllGroups",
+        "Expand all groups",
+        ChevronsUpDown,
+        Arrange::CloseGroups(false)
+    ),
     own!(
         "ToggleGroupDirection",
         "Groups the other way round",
@@ -878,6 +892,7 @@ static TABLE: &[Row] = &[
         keys::DuplicateTab,
         always
     ),
+    action!("SearchTabs", "Search tabs…", Search, keys::SearchTabs, always),
     action!("CloseSelectedTab", "Close the tab", X, glint::CloseTab, always),
     action!(
         "CloseOtherTabsSelected",
