@@ -5,7 +5,7 @@
 use super::Skipped;
 use super::compress::{Error, Source, with_dates};
 use super::pack::{Item, Tally, left_out};
-use super::packing::{Pace, Step, each_item};
+use super::packing::{Pace, Step, each_item, fitting};
 use glint_model::archives::PackLevel;
 use sevenz_rust2::encoder_options::{AesEncoderOptions, Lzma2Options};
 use sevenz_rust2::{ArchiveEntry, ArchiveWriter, EncoderConfiguration, PreparedBlock, SourceReader, prepare_block};
@@ -49,10 +49,7 @@ impl Lzma {
     /// How many of `threads` threads can pack at once in half of `free` bytes of memory: each keeps twelve times the
     /// dictionary, and two chunks unpacked and packed.
     fn threads(&self, threads: usize, free: u64) -> usize {
-        let each = u64::from(self.dictionary) * 12 + self.chunk * 4;
-        usize::try_from(free / 2 / each)
-            .unwrap_or(threads)
-            .clamp(1, threads.max(1))
+        fitting(threads, u64::from(self.dictionary) * 12 + self.chunk * 4, free)
     }
 }
 
@@ -81,13 +78,37 @@ pub(super) fn seven_z_items<W: Write + Seek>(
     tally: &Tally,
     skipped: &mut Vec<Skipped>,
 ) -> Result<usize, Error> {
+    // A file packed whole takes many seconds too, so each one's encoder is told of a cancel.
+    passing_on(tally.cancel(), |cancelled| {
+        seven_z_files(archive, items, encryption, pace, tally, skipped, &cancelled)
+    })
+}
+
+/// [`seven_z_items`], with the flag that stops the encoders.
+///
+/// # Errors
+///
+/// As [`seven_z_items`].
+fn seven_z_files<W: Write + Seek>(
+    archive: &mut ArchiveWriter<W>,
+    items: &[Item],
+    encryption: Option<&EncoderConfiguration>,
+    pace: &Pace,
+    tally: &Tally,
+    skipped: &mut Vec<Skipped>,
+    cancelled: &Arc<AtomicBool>,
+) -> Result<usize, Error> {
     let lzma = Lzma::of(pace.level);
+    // Not known, it is taken for little.
+    let free = glint_win::system_information::available_memory().unwrap_or(0);
+    // While a big file is packed on threads of its own, those that pack the small ones go on.
+    let sets = if items.iter().any(|item| item.size > lzma.chunk) {
+        2
+    } else {
+        1
+    };
     let pace = Pace {
-        // Not known, it is taken for little.
-        threads: lzma.threads(
-            pace.threads,
-            glint_win::system_information::available_memory().unwrap_or(0),
-        ),
+        threads: lzma.threads(pace.threads, free / sets),
         ..*pace
     };
     let mut written = 0usize;
@@ -107,6 +128,7 @@ pub(super) fn seven_z_items<W: Write + Seek>(
             // What reaches past the file's start only takes memory.
             let reach = u32::try_from(bytes.len().next_power_of_two()).unwrap_or(u32::MAX);
             options.set_dictionary_size(reach.clamp(64 << 10, lzma.dictionary));
+            options.set_cancellation(cancelled.clone());
             let block = prepare_block(
                 Arc::new(methods(encryption, options)),
                 vec![entry],
@@ -141,7 +163,12 @@ pub(super) fn seven_z_items<W: Write + Seek>(
                             return Ok(());
                         }
                     };
-                    big(archive, item, file, encryption, &lzma, pace.threads, tally)?;
+                    let mut options =
+                        Lzma2Options::from_level_mt(lzma.preset, u32::try_from(pace.threads).unwrap_or(1), lzma.chunk);
+                    options.set_cancellation(cancelled.clone());
+                    big(archive, item, file, methods(encryption, options), tally)?;
+                    // For what comes after: without the threads, and without a cancel nobody passes on any more.
+                    archive.set_content_methods(methods(encryption, Lzma2Options::from_level(lzma.preset)));
                 }
             }
             written += 1;
@@ -151,8 +178,8 @@ pub(super) fn seven_z_items<W: Write + Seek>(
     Ok(written)
 }
 
-/// Writes `file`, opened from `item`'s path, into `archive` as `item`, with the dates of the file that is open, in
-/// chunks on `threads` threads.
+/// Writes `file`, opened from `item`'s path, into `archive` as `item`, with the dates of the file that is open, packed
+/// with `methods`.
 ///
 /// # Errors
 ///
@@ -162,9 +189,7 @@ fn big<W: Write + Seek>(
     archive: &mut ArchiveWriter<W>,
     item: &Item,
     file: File,
-    encryption: Option<&EncoderConfiguration>,
-    lzma: &Lzma,
-    threads: usize,
+    methods: Vec<EncoderConfiguration>,
     tally: &Tally,
 ) -> Result<(), Error> {
     // The open file's, as a folder may have taken its path since, and a folder's entry leaves the file's bytes out.
@@ -174,21 +199,13 @@ fn big<W: Write + Seek>(
     })?;
     let entry = with_dates(ArchiveEntry::new_file(&item.name), &meta);
     let mut source = Source::new(file, &item.path, tally);
-    let threads = u32::try_from(threads).unwrap_or(1);
-    let mut options = Lzma2Options::from_level_mt(lzma.preset, threads, lzma.chunk);
-    passing_on(tally.cancel(), |cancelled| {
-        options.set_cancellation(cancelled);
-        archive.set_content_methods(methods(encryption, options));
-        archive.push_archive_entry(entry, Some(&mut source)).map(|_| ())
-    })
-    .map_err(|e| source.failure(e))?;
-    // For what comes after: without the threads, and without a cancel nobody passes on any more.
-    archive.set_content_methods(methods(encryption, Lzma2Options::from_level(lzma.preset)));
-    Ok(())
+    archive.set_content_methods(methods);
+    let pushed = archive.push_archive_entry(entry, Some(&mut source)).map(|_| ());
+    pushed.map_err(|e| source.failure(e))
 }
 
-/// Runs `work` with a flag that is set once `cancel` is. The encoder's threads take a flag of their own, and pack for
-/// many seconds before the next byte is read, where a cancel would be seen.
+/// Runs `work` with a flag that is set once `cancel` is. The encoders take a flag of their own, and pack for many
+/// seconds before the next byte is read, where a cancel would be seen.
 fn passing_on<T>(cancel: &AtomicBool, work: impl FnOnce(Arc<AtomicBool>) -> T) -> T {
     let passed = Arc::new(AtomicBool::new(false));
     let (done, until_done) = channel::<()>();
@@ -269,9 +286,7 @@ mod tests {
             &mut archive,
             &items[0],
             file,
-            None,
-            &Lzma::of(PackLevel::Normal),
-            2,
+            methods(None, Lzma2Options::from_level_mt(6, 2, 16 << 20)),
             &tally,
         )
         .unwrap();

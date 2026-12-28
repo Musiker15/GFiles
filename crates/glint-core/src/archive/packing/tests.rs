@@ -5,7 +5,7 @@ use crate::archive::add::add_to;
 use crate::archive::compress::{Packed, compress_as};
 use crate::archive::extract::testing::Scratch;
 use crate::archive::staging::extract_beside;
-use crate::archive::{archive_unlock, archive_wants_password};
+use crate::archive::{Failure, Unreadable, archive_unlock, archive_wants_password};
 use crate::host::async_runtime::block_on;
 use crate::host::ipc::Channel;
 use glint_model::archives::{CompressFormat, Packing};
@@ -254,13 +254,6 @@ fn nothing_is_left_of_a_split_archive_that_fails() {
         assert!(matches!(stopped, Err(Error::Cancelled)));
         assert_eq!(fs::read_dir(&*dir).unwrap().count(), before, "{format:?}");
     }
-    let packing = Packing {
-        part: Some(1000),
-        ..CompressFormat::Zip.into()
-    };
-    let refused = pack(&folder, &dir.join("many.zip"), &packing);
-    assert!(matches!(refused, Err(Error::TooManyParts)));
-    assert_eq!(fs::read_dir(&*dir).unwrap().count(), before);
 }
 
 #[test]
@@ -337,9 +330,198 @@ fn a_cancel_while_many_files_are_unpacked_leaves_nothing() {
     }
 }
 
+/// Bug: only what is packed in chunks heard of a cancel. A file up to 16 MB was packed to its end on every core, which
+/// took up to minutes.
+#[test]
+fn a_cancel_stops_a_7z_in_the_middle_of_a_file_that_is_packed_whole() {
+    let dir = Scratch::new("pack-stop");
+    let folder = dir.join("big");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("a.bin"), bytes(15 << 20, 5)).unwrap();
+    let cancel = AtomicBool::new(false);
+    let stopped = std::thread::scope(|scope| {
+        let stopper = scope.spawn(|| {
+            std::thread::sleep(Duration::from_millis(500));
+            cancel.store(true, std::sync::atomic::Ordering::Relaxed);
+            std::time::Instant::now()
+        });
+        let dest = dir.join("a.7z");
+        let made = compress_as(&[folder], &dest, &CompressFormat::SevenZ.into(), &cancel, &|_, _| {});
+        assert!(matches!(made, Err(Error::Cancelled)), "{made:?}");
+        std::time::Instant::now().duration_since(stopper.join().unwrap())
+    });
+    assert!(stopped < Duration::from_secs(1), "it went on for {stopped:?}");
+}
+
+/// After a big file, whose encoder has threads of its own, the marks go in behind the password too.
+#[test]
+fn what_follows_a_big_file_is_as_secret_and_packed_as_hard() {
+    let dir = Scratch::new("pack-after-big");
+    let folder = dir.join("f");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("big.bin"), bytes(5 << 20, 5)).unwrap();
+    let packing = Packing {
+        level: PackLevel::Fast,
+        password: Some("geheim".into()),
+        ..CompressFormat::SevenZ.into()
+    };
+    let (items, mut skipped) = crate::archive::pack::items_of(std::slice::from_ref(&folder));
+    let mut out = std::io::Cursor::new(Vec::new());
+    let mut writer = sevenz_rust2::ArchiveWriter::new(&mut out).unwrap();
+    let encryption = crate::archive::pack_sevenz::encryption(packing.password.as_deref());
+    let cancel = AtomicBool::new(false);
+    let tally = Tally::new(1, &cancel, &|_, _| {});
+    let pace = Pace::of(&items, packing.level);
+    crate::archive::pack_sevenz::seven_z_items(&mut writer, &items, encryption.as_ref(), &pace, &tally, &mut skipped)
+        .unwrap();
+    let marks = sevenz_rust2::ArchiveEntry::new_file("marks");
+    writer
+        .push_archive_entry(marks, Some(&b"a very secret comment"[..]))
+        .unwrap();
+    writer.set_encrypt_header(false);
+    writer.finish().unwrap();
+    let archive = sevenz_rust2::Archive::read(&mut out, &"geheim".into()).unwrap();
+    assert_eq!(archive.blocks.len(), 2);
+    for block in &archive.blocks {
+        let methods: Vec<&[u8]> = block
+            .coders
+            .iter()
+            .map(sevenz_rust2::Coder::encoder_method_id)
+            .collect();
+        assert!(
+            methods.contains(&sevenz_rust2::EncoderMethod::ID_AES256_SHA256),
+            "{methods:?}"
+        );
+    }
+}
+
+#[test]
+fn a_split_archive_inside_another_says_to_copy_it_out() {
+    let dir = Scratch::new("pack-nested");
+    let folder = dir.join("f");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("in.7z.001"), "7z").unwrap();
+    let dest = dir.join("out.zip");
+    pack(&folder, &dest, &CompressFormat::Zip.into()).unwrap();
+    let inside = format!("{}\\f\\in.7z.001\\a.txt", dest.to_str().unwrap());
+    let refused = crate::archive::open::spot(&inside).unwrap().map(|_| ());
+    assert!(
+        matches!(refused, Err(Failure::Unreadable(Unreadable::PartsInside))),
+        "{refused:?}"
+    );
+}
+
+#[test]
+fn harder_levels_pack_smaller() {
+    let dir = Scratch::new("pack-levels");
+    let folder = dir.join("f");
+    fs::create_dir_all(&folder).unwrap();
+    let words = bytes(400_000, 5).iter().map(|b| b % 7 + b'a').collect::<Vec<u8>>();
+    fs::write(folder.join("a.txt"), [&words[..], &words[1000..]].concat()).unwrap();
+    for format in [CompressFormat::Zip, CompressFormat::SevenZ, CompressFormat::TarGz] {
+        let sizes = [PackLevel::Fast, PackLevel::Normal, PackLevel::Small].map(|level| {
+            let dest = dir.join(format!("{level:?}.{}", format.ext()));
+            pack(&folder, &dest, &Packing { level, ..format.into() }).unwrap();
+            fs::metadata(dest).unwrap().len()
+        });
+        assert!(sizes[0] > sizes[1] && sizes[0] > sizes[2], "{format:?}: {sizes:?}");
+    }
+}
+
+/// Bug: a zip failed, and the other archives held two files of one name.
+#[test]
+fn two_files_of_one_name_from_two_folders_both_go_in() {
+    let dir = Scratch::new("pack-names");
+    for (folder, text) in [("one", "1"), ("two", "2")] {
+        fs::create_dir_all(dir.join(folder)).unwrap();
+        fs::write(dir.join(folder).join("a.txt"), text).unwrap();
+    }
+    let paths = [dir.join("one/a.txt"), dir.join("two/a.txt")];
+    for format in [CompressFormat::Zip, CompressFormat::SevenZ, CompressFormat::TarGz] {
+        let dest = dir.join(format!("both.{}", format.ext()));
+        compress_as(&paths, &dest, &format.into(), &AtomicBool::new(false), &|_, _| {}).unwrap();
+        let made = extract_beside(
+            dest.to_str().unwrap(),
+            &AtomicBool::new(false),
+            &Channel::new(|_| Ok(())),
+        )
+        .unwrap();
+        let text = |name: &str| fs::read_to_string(Path::new(&made.folder).join(name)).unwrap();
+        assert_eq!(
+            (text("a.txt"), text("a (2).txt")),
+            ("1".into(), "2".into()),
+            "{format:?}"
+        );
+        fs::remove_dir_all(&made.folder).unwrap();
+    }
+}
+
+/// Bug: the archive is made before the files are listed, and took itself in when it lay among them.
+#[test]
+fn an_archive_doesnt_pack_itself() {
+    let dir = Scratch::new("pack-itself");
+    let folder = dir.join("f");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("a.txt"), "a").unwrap();
+    for format in [CompressFormat::Zip, CompressFormat::SevenZ, CompressFormat::TarGz] {
+        let dest = folder.join(format!("f.{}", format.ext()));
+        fs::write(&dest, "").unwrap();
+        pack(&folder, &dest, &format.into()).unwrap();
+        let made = extract_beside(
+            dest.to_str().unwrap(),
+            &AtomicBool::new(false),
+            &Channel::new(|_| Ok(())),
+        )
+        .unwrap();
+        assert_eq!(
+            all(Path::new(&made.folder)).len(),
+            2,
+            "{format:?}: the folder and a.txt"
+        );
+        fs::remove_dir_all(&made.folder).unwrap();
+        fs::remove_file(&dest).unwrap();
+    }
+}
+
+/// What the window asks for goes through here: a split archive never takes a name of which a part is there, parts have
+/// a least size, and a tar never seems to have a password.
+#[test]
+fn compress_to_keeps_what_is_there_and_refuses_a_tar_with_a_password() {
+    use crate::archive::{Error as ArchiveError, archive_compress};
+    let dir = Scratch::new("pack-asked");
+    fs::write(dir.join("a.bin"), bytes(3 << 20, 5)).unwrap();
+    fs::write(dir.join("a.zip.001"), "mine").unwrap();
+    let ask = |packing: Packing| {
+        block_on(archive_compress(
+            vec![dir.join("a.bin").to_str().unwrap().into()],
+            dir.to_str().unwrap().into(),
+            format!("a.{}", packing.format.ext()),
+            "a lane of this test".into(),
+            packing,
+            Channel::new(|_| Ok(())),
+        ))
+    };
+    let made = ask(Packing {
+        part: Some(1),
+        ..CompressFormat::Zip.into()
+    })
+    .unwrap();
+    assert_eq!(made.paths[0], dir.join("a (2).zip.001").to_str().unwrap());
+    assert_eq!(
+        fs::metadata(&made.paths[0]).unwrap().len(),
+        glint_model::archives::LEAST_PART
+    );
+    assert_eq!(fs::read(dir.join("a.zip.001")).unwrap(), b"mine");
+    let refused = ask(Packing {
+        password: Some("geheim".into()),
+        ..CompressFormat::TarGz.into()
+    });
+    assert!(matches!(refused, Err(ArchiveError::TarPassword)));
+    assert!(!dir.join("a.tar.gz").exists());
+}
+
 /// Packs the folder in `GFILES_PACK` into every format in `GFILES_PACK_OUT` and unpacks it, and says how long that
-/// took. The archives stay,
-/// for other programs to open them.
+/// took. The archives stay, for other programs to open them.
 #[test]
 #[ignore = "a measurement, run by hand"]
 fn measure_packing_a_folder() {

@@ -13,7 +13,7 @@ use super::{
 use crate::fsx;
 use crate::host::async_runtime::spawn_blocking;
 use crate::host::ipc::Channel;
-use glint_model::archives::{LEAST_PART, Packing, split_name};
+use glint_model::archives::{LEAST_PART, Packing, unpacked_name};
 use glint_model::paths::into_text;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -460,24 +460,6 @@ fn move_numbered(folder: &Path, item: &Path) -> Result<PathBuf, Error> {
         }
     }
     Err(fsx::Error::NoFreeName.into())
-}
-
-/// What the folder an archive is unpacked into is called: the archive's name without its extension, and without the
-/// number of the first part of a split one ("photos" for photos.zip, photos.tar.gz and photos.7z.001).
-fn unpacked_name(name: &str) -> &str {
-    let name = split_name(name).unwrap_or(name);
-    match name.rsplit_once('.') {
-        Some((stem, _)) if !stem.is_empty() => without_tar(stem),
-        _ => name,
-    }
-}
-
-/// A compressed tar's name without its ".tar" ("photos" for the "photos.tar" of photos.tar.gz).
-fn without_tar(stem: &str) -> &str {
-    match stem.split_at_checked(stem.len().saturating_sub(4)) {
-        Some((name, end)) if !name.is_empty() && end.eq_ignore_ascii_case(".tar") => name,
-        _ => stem,
-    }
 }
 
 /// Extracts `paths` into a new folder for the copy engine to take from, one of this run's for a copy made in Glint or

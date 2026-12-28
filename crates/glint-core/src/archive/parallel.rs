@@ -96,6 +96,11 @@ pub(super) fn in_order<J: Send, T: Send, E>(
     });
     let (sender, results) = channel();
     thread::scope(|scope| {
+        // Before the threads: should one not start, those that did are told to end.
+        let _ends = EndsWork {
+            gate: &gate,
+            on_panic: false,
+        };
         for _ in 0..threads {
             let (sender, gate, queue, work) = (sender.clone(), &gate, &queue, &work);
             scope.spawn(move || {
@@ -122,10 +127,6 @@ pub(super) fn in_order<J: Send, T: Send, E>(
             });
         }
         drop(sender);
-        let _ends = EndsWork {
-            gate: &gate,
-            on_panic: false,
-        };
         let mut early = BTreeMap::new();
         let mut wanted = 0;
         for (number, result) in results {

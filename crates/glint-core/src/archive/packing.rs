@@ -9,14 +9,24 @@ use crate::queue::{drives_of, slowest};
 use glint_model::archives::PackLevel;
 use std::fs::{self, File, Metadata};
 use std::io::{ErrorKind, Read};
+use std::sync::{Mutex, PoisonError};
 
 /// How an archive is packed: how hard, and by how many threads.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Pace {
     pub(super) level: PackLevel,
     pub(super) threads: usize,
-    /// Whether one file is read at a time, as a hard disk is slower when it has to seek between several.
+    /// Whether one file is read at a time: a hard disk is slower when it has to seek between several, and a network drive
+    /// isn't faster for more than a few.
     pub(super) one_reader: bool,
+}
+
+/// How many of `threads` threads can work at once in half of `free` bytes of memory, when each takes `each`. One at
+/// least.
+pub(super) fn fitting(threads: usize, each: u64, free: u64) -> usize {
+    usize::try_from(free / 2 / each.max(1))
+        .unwrap_or(threads)
+        .clamp(1, threads.max(1))
 }
 
 impl Pace {
@@ -26,7 +36,7 @@ impl Pace {
         Pace {
             level,
             threads: cores(),
-            one_reader: slowest(&drives) == 1,
+            one_reader: slowest(&drives) <= 2,
         }
     }
 }
@@ -104,6 +114,12 @@ pub(super) fn each_item<T: Send>(
 ) -> Result<(), Error> {
     let cancel = tally.cancel();
     let mut rest = items.iter();
+    // Held by who reads, where one file is read at a time. A big file is read while it is packed, by this thread.
+    let disk = Mutex::new(());
+    let alone = || {
+        pace.one_reader
+            .then(|| disk.lock().unwrap_or_else(PoisonError::into_inner))
+    };
     in_order(
         pace.threads,
         || {
@@ -111,7 +127,8 @@ pub(super) fn each_item<T: Send>(
                 return None;
             }
             let item = rest.next()?;
-            Some((item, pace.one_reader.then(|| read(item, whole))))
+            let reads = alone();
+            Some((item, reads.is_some().then(|| read(item, whole))))
         },
         |(item, got)| {
             let step = got.unwrap_or_else(|| read(item, whole)).and_then(|got| match got {
@@ -130,6 +147,7 @@ pub(super) fn each_item<T: Send>(
                 return Err(Error::Cancelled);
             }
             let (step, size) = step?;
+            let _reads = if matches!(step, Step::Big) { alone() } else { None };
             take(item, step)?;
             tally.add(size);
             Ok(())

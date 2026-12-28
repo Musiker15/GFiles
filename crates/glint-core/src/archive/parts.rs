@@ -1,16 +1,21 @@
 //! Archives split into files of a fixed size, named as 7-Zip names them (`photos.7z.001`, `photos.7z.002`…). One after
 //! another they are the archive, so a program without this joins them with a plain copy.
 
+use super::Unreadable;
+use super::read::Format;
 use crate::fsx;
 use glint_model::archives::split_name;
 use glint_model::paths::into_text;
+use glint_win::files::move_no_replace;
 use std::collections::HashSet;
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
-/// The most parts an archive is split into: their number has three digits.
-pub(super) const MOST_PARTS: usize = 999;
+/// The most parts an archive is split into. After 999 comes 1000, as in 7-Zip.
+pub(super) const MOST_PARTS: usize = 9999;
+/// The most parts an archive is read from.
+const MOST_READ: usize = 99_999;
 
 /// The path of part `n` (from 0) of the archive at `base`.
 fn part_path(base: &Path, n: usize) -> PathBuf {
@@ -28,7 +33,7 @@ fn base_of(path: &Path) -> Option<PathBuf> {
 /// The parts that are there of the archive whose first part is `first`, up to the first one missing, each with its
 /// size and its date in Unix milliseconds.
 fn parts_of(base: &Path) -> Vec<(PathBuf, u64, i64)> {
-    (0..MOST_PARTS)
+    (0..MOST_READ)
         .map_while(|n| {
             let path = part_path(base, n);
             let found = fsx::stat(&path).filter(|found| !found.dir)?;
@@ -37,20 +42,38 @@ fn parts_of(base: &Path) -> Vec<(PathBuf, u64, i64)> {
         .collect()
 }
 
-/// The size of all the parts of the archive whose first part is `path`, and the date of the latest. None when `path`
-/// isn't named like a first part, or isn't there.
+/// The size of all the parts of the archive whose first part is `path`, and a number made of the sizes and dates of each,
+/// which another part in place of one changes. None when `path` isn't named like a first part, or isn't there.
 pub(super) fn stamp(path: &Path) -> Option<(u64, i64)> {
     let parts = parts_of(&base_of(path)?);
-    let latest = parts.iter().map(|&(_, _, date)| date).max()?;
-    Some((parts.iter().map(|&(_, size, _)| size).sum(), latest))
+    (!parts.is_empty()).then(|| {
+        parts.iter().fold((0, 0), |(all, mixed), &(_, size, date)| {
+            let mixed = i64::wrapping_mul(mixed, 1_000_003).wrapping_add(date);
+            (all + size, mixed.wrapping_mul(1_000_003).wrapping_add_unsigned(size))
+        })
+    })
 }
 
-/// The name of the part that would come after those that are there of the archive whose first part is `path`, for one
-/// that can't be read: it may be the one that is missing.
-pub(super) fn next_missing(path: &Path) -> Option<String> {
+/// What is wrong with the parts of the archive whose first part is `path`, for one that can't be read. None when it
+/// isn't split, and when nothing can be said of its parts: a last part that is smaller than the others is the end.
+pub(super) fn fault(path: &Path) -> Option<Unreadable> {
     let base = base_of(path)?;
-    let next = part_path(&base, parts_of(&base).len());
-    Some(into_text(next.file_name()?))
+    let parts = parts_of(&base);
+    let (first, _) = parts.split_first()?;
+    let (last, middle) = parts.split_last()?;
+    let name = |part: &Path| part.file_name().map(into_text);
+    if let Some(odd) = middle.iter().find(|part| part.1 != first.1) {
+        return name(&odd.0).map(Unreadable::PartOdd);
+    }
+    if last.1 > first.1 {
+        return name(&last.0).map(Unreadable::PartOdd);
+    }
+    let mut head = Vec::new();
+    File::open(path).ok()?.take(4096).read_to_end(&mut head).ok()?;
+    let begins = Format::detect(&head).is_some();
+    (last.1 == first.1 && begins)
+        .then(|| name(&part_path(&base, parts.len())).map(Unreadable::PartMissing))
+        .flatten()
 }
 
 /// An archive's bytes: one file's, or those of its parts one after another.
@@ -171,6 +194,8 @@ pub(super) struct PartsWriter {
     pos: u64,
     /// The part that is open.
     open: Option<(usize, File)>,
+    /// It would have taken more than [`MOST_PARTS`].
+    overrun: bool,
 }
 
 impl PartsWriter {
@@ -183,6 +208,7 @@ impl PartsWriter {
             len: 0,
             pos: 0,
             open: None,
+            overrun: false,
         }
     }
 
@@ -204,6 +230,7 @@ impl PartsWriter {
                 self.made = n + 1;
                 file
             } else {
+                self.overrun = true;
                 return Err(io::ErrorKind::FileTooLarge.into());
             };
             self.open = Some((n, file));
@@ -212,6 +239,11 @@ impl PartsWriter {
             Some((_, file)) => Ok(file),
             None => Err(io::ErrorKind::NotFound.into()),
         }
+    }
+
+    /// Whether it failed because it would have taken too many parts.
+    pub(super) fn is_overrun(&self) -> bool {
+        self.overrun
     }
 
     /// The files that were made, once everything is written. An archive that fits into one part gets the name of one
@@ -227,7 +259,7 @@ impl PartsWriter {
         if self.made == 1 {
             let only = part_path(&self.base, 0);
             // Refused when something has the name by now, and then it stays the only part.
-            if !self.base.exists() && fs::rename(&only, &self.base).is_ok() {
+            if move_no_replace(&only, &self.base).is_ok() {
                 self.made = 0;
                 return Ok(vec![self.base.clone()]);
             }
@@ -250,10 +282,12 @@ impl Write for PartsWriter {
         let n = usize::try_from(self.pos / self.size).unwrap_or(usize::MAX);
         let inside = self.pos % self.size;
         let room = usize::try_from(self.size - inside).unwrap_or(usize::MAX).min(buf.len());
-        // A seek may leave a gap behind the end, and the parts in it have to be there, full.
-        while self.made < n {
-            let size = self.size;
-            self.part(self.made)?.set_len(size)?;
+        // A seek may leave a gap behind the end. Then the part that was the last is full too, and so are those in it.
+        if n >= self.made {
+            for full in self.made.saturating_sub(1)..n {
+                let size = self.size;
+                self.part(full)?.set_len(size)?;
+            }
         }
         let file = self.part(n)?;
         file.seek(SeekFrom::Start(inside))?;
@@ -328,7 +362,88 @@ mod tests {
         file.seek(SeekFrom::Start(9000)).unwrap();
         assert_eq!(file.read(&mut across).unwrap(), 0, "nothing past the end");
         assert_eq!(stamp(&files[0]).unwrap().0, 2500);
-        assert_eq!(next_missing(&files[0]).unwrap(), "a.zip.004");
+    }
+
+    #[test]
+    fn a_gap_behind_the_last_part_leaves_no_part_short() {
+        let dir = Scratch::new("parts-gap");
+        let mut writer = PartsWriter::new(&dir.join("a.7z"), 1000);
+        writer.write_all(&[1; 500]).unwrap();
+        writer.seek(SeekFrom::Start(2500)).unwrap();
+        writer.write_all(&[2; 10]).unwrap();
+        let sizes = writer
+            .finish()
+            .unwrap()
+            .into_iter()
+            .map(|part| fs::metadata(part).unwrap().len());
+        assert_eq!(sizes.collect::<Vec<_>>(), [1000, 1000, 510]);
+    }
+
+    /// Writes files of `sizes` bytes as the parts of `base`. The first begins like a zip.
+    fn parts(base: &Path, sizes: &[usize]) -> PathBuf {
+        for (n, &size) in sizes.iter().enumerate() {
+            let mut bytes = vec![7; size];
+            if n == 0 {
+                bytes[..4].copy_from_slice(b"PK\x03\x04");
+            }
+            fs::write(part_path(base, n), bytes).unwrap();
+        }
+        part_path(base, 0)
+    }
+
+    #[test]
+    fn the_part_that_is_wrong_is_the_one_that_is_named() {
+        let dir = Scratch::new("parts-fault");
+        let said = |name: &str, sizes: &[usize]| fault(&parts(&dir.join(name), sizes));
+        let odd = |name: &str| Some(Unreadable::PartOdd(name.into()));
+        assert_eq!(said("cut.zip", &[100, 100, 50, 100]), odd("cut.zip.003"));
+        assert_eq!(said("other.zip", &[100, 100, 200]), odd("other.zip.003"));
+        let missing = Some(Unreadable::PartMissing("short.zip.003".into()));
+        assert_eq!(said("short.zip", &[100, 100]), missing);
+        // The last one is there, so what is wrong is something else.
+        assert_eq!(said("whole.zip", &[100, 100, 50]), None);
+        let text = parts(&dir.join("text.zip"), &[100]);
+        fs::write(&text, "only some words").unwrap();
+        assert_eq!(fault(&text), None);
+        assert_eq!(fault(&dir.join("a.zip")), None);
+    }
+
+    #[test]
+    fn another_part_in_place_of_one_changes_the_stamp() {
+        let dir = Scratch::new("parts-stamp");
+        let first = parts(&dir.join("a.zip"), &[100, 100, 100]);
+        let before = stamp(&first).unwrap();
+        // Older than the others, and as big.
+        let old = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_600_000_000);
+        let file = OpenOptions::new().write(true).open(dir.join("a.zip.002")).unwrap();
+        file.set_modified(old).unwrap();
+        let after = stamp(&first).unwrap();
+        assert_eq!((before.0, after.0), (300, 300));
+        assert_ne!(before, after);
+    }
+
+    #[test]
+    fn an_archive_of_more_than_999_parts_reads_to_its_end() {
+        let dir = Scratch::new("parts-thousand");
+        let mut writer = PartsWriter::new(&dir.join("a.zip"), 2);
+        let bytes: Vec<u8> = (0..2101u32).map(|n| n.to_le_bytes()[0]).collect();
+        writer.write_all(&bytes).unwrap();
+        let files = writer.finish().unwrap();
+        assert_eq!(files.last(), Some(&dir.join("a.zip.1051")));
+        let mut back = Vec::new();
+        ArchiveFile::open(&files[0]).unwrap().read_to_end(&mut back).unwrap();
+        assert!(back == bytes);
+    }
+
+    #[test]
+    fn the_one_part_keeps_its_number_when_the_name_is_taken_by_now() {
+        let dir = Scratch::new("parts-taken");
+        let base = dir.join("a.zip");
+        let mut writer = PartsWriter::new(&base, 1000);
+        writer.write_all(b"new").unwrap();
+        fs::write(&base, "mine").unwrap();
+        assert_eq!(writer.finish().unwrap(), [dir.join("a.zip.001")]);
+        assert_eq!(fs::read(&base).unwrap(), b"mine");
     }
 
     #[test]
@@ -365,11 +480,11 @@ mod tests {
     }
 
     #[test]
-    fn more_parts_than_three_digits_name_are_refused() {
+    fn too_many_parts_are_refused_and_said_to_be() {
         let dir = Scratch::new("parts-many");
         let mut writer = PartsWriter::new(&dir.join("a.zip"), 1);
-        let failed = writer.write_all(&[1; 1001]).unwrap_err();
-        assert_eq!(failed.kind(), io::ErrorKind::FileTooLarge);
+        assert!(writer.write_all(&vec![1; MOST_PARTS]).is_ok() && !writer.is_overrun());
+        assert!(writer.write_all(&[1]).is_err() && writer.is_overrun());
         writer.discard();
         assert_eq!(names(&dir), [""; 0]);
     }

@@ -9,6 +9,7 @@ use glint_explorer::explorer::ExtractTo;
 use glint_explorer::platform::pickers;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
+use glint_model::archives::unpacked_name;
 use glint_model::paths::into_text;
 use glint_views::dialogs::{self, cancel_button, last_line, main_action};
 use std::path::{Path, PathBuf};
@@ -34,14 +35,9 @@ pub(crate) enum Where {
     OwnFolder,
 }
 
-/// What an archive's own folder is called: its name without its ending, and without the `.tar` before that.
+/// What an archive's own folder is called.
 pub(super) fn folder_name(archive: &Path) -> String {
-    let stem = into_text(archive.file_stem().unwrap_or_default());
-    let end = stem.len().saturating_sub(4);
-    match stem.split_at_checked(end) {
-        Some((name, ending)) if !name.is_empty() && ending.eq_ignore_ascii_case(".tar") => name.to_owned(),
-        _ => stem,
-    }
+    unpacked_name(&into_text(archive.file_name().unwrap_or_default())).to_owned()
 }
 
 /// Extracts each of `archives` in the way `how` says.
@@ -276,6 +272,7 @@ mod tests {
             ("photos.tar.gz", "photos"),
             ("photos.TAR.zst", "photos"),
             (".tar.gz", ".tar"),
+            ("photos.7z.001", "photos"),
             ("Größe.zip", "Größe"),
         ] {
             assert_eq!(folder_name(&Path::new("C:\\x").join(archive)), folder);

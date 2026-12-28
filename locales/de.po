@@ -19060,6 +19060,26 @@ msgstr "Mit Optionen…"
 msgid "Files can't be added to an archive in parts"
 msgstr "Einem Archiv in Teilen lassen sich keine Dateien hinzufügen."
 
+#: crates/fg-*
+msgid "Glint can't read it: it's split into several files, and “{part}” isn't as big as those before it. It isn't complete, or belongs to another archive."
+msgstr "Glint kann es nicht lesen: Es ist in mehrere Dateien geteilt, und „{part}“ ist nicht so groß wie die davor. Die Datei ist unvollständig oder gehört zu einem anderen Archiv."
+
+#: crates/fg-*
+msgid "An archive in parts can't be opened inside another archive. Copy all its parts out first."
+msgstr "Ein geteiltes Archiv lässt sich innerhalb eines anderen Archivs nicht öffnen. Kopieren Sie zuerst alle seine Teile heraus."
+
+#: crates/fg-*
+msgid "Other programs can't open a zip whose password has letters like ä or é. Leave them out, or choose 7z."
+msgstr "Andere Programme können ein ZIP nicht öffnen, dessen Kennwort Buchstaben wie ä oder é enthält. Lassen Sie sie weg oder wählen Sie 7z."
+
+#: crates/fg-*
+msgid "That would be more than {count} files. Choose a bigger size for each."
+msgstr "Das wären mehr als {count} Dateien. Wählen Sie eine größere Teilgröße."
+
+#: crates/fg-*
+msgid "Glint can't read it: it's split into several files, and one is damaged or missing. The next would be “{part}”."
+msgstr "Glint kann es nicht lesen: Es ist in mehrere Dateien geteilt, und eine ist beschädigt oder fehlt. Die nächste wäre „{part}“."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
