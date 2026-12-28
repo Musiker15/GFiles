@@ -1012,6 +1012,41 @@ fn group_headers_sit_between_the_rows_and_the_rows_keep_their_places(cx: &mut Te
     assert_ne!(ui.selected(), first);
 }
 
+/// The row with the keyboard is far below, and gets another place as the group above it closes.
+#[gpui_kit::test]
+fn closing_a_group_does_not_move_the_list(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let texts = (0..200).map(|n| format!("{n:03}.txt"));
+    let pictures = (0..5).map(|n| format!("{n}.jpg"));
+    let files = texts.chain(pictures).map(|name| file("C:\\many", &name, 1, 0));
+    disk.folder("C:\\many", files.collect());
+    let mut ui = open(cx, &disk, "C:\\many");
+    ui.visual
+        .update(|_, cx| state::update(cx, |s| s.group_by = GroupBy::Kind));
+    ui.frame();
+    ui.press("end");
+    let top = |ui: &Ui| ui.list.read_with(&ui.visual, |list, _| list.scroll_top());
+    assert!(top(&ui) > 1_000.);
+    ui.list.update(&mut ui.visual, |list, cx| {
+        let handle = list.scroll.0.borrow().base_handle.clone();
+        handle.set_offset(point(px(0.), px(0.)));
+        cx.notify();
+    });
+    ui.frame();
+    let explorer = ui.explorer.clone();
+    for close in [true, false] {
+        ui.visual
+            .update(|_, cx| explorer.update(cx, |e, cx| e.close_group(0, close, cx)));
+        ui.frame();
+        ui.frame();
+        assert!(top(&ui) < 1., "closed: {close}, at {}", top(&ui));
+    }
+    // The keyboard still brings the list to it.
+    ui.press("up");
+    assert!(top(&ui) > 1_000.);
+}
+
 #[gpui_kit::test]
 fn a_click_on_a_header_selects_its_group_where_every_layout_is_offered(cx: &mut TestAppContext) {
     let _guard = testing::lock();

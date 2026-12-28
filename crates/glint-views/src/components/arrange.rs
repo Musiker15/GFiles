@@ -33,8 +33,6 @@ pub enum Arrange {
     Unit(DateUnit),
     /// The next longest stretch, and after the shortest the longest again.
     NextUnit,
-    /// One group closed, by its place among them, or open.
-    CloseGroup(usize, bool),
     /// Every group closed, or open.
     CloseGroups(bool),
 }
@@ -60,7 +58,6 @@ impl Arrange {
             Self::GroupsDescending(desc) => e.set_group_desc(desc, cx),
             Self::Unit(unit) => e.set_group_unit(unit, cx),
             Self::NextUnit => e.set_group_unit(group.unit.next(), cx),
-            Self::CloseGroup(group, close) => e.close_group(group, close, cx),
             Self::CloseGroups(close) => e.close_groups(close, cx),
         }
     }
@@ -427,16 +424,20 @@ impl Arranged {
     }
 }
 
-/// The menu of the head of group `group`, which is `closed` or open.
+/// The menu of the head of the group called `name`, which is `closed` or open.
 #[must_use]
-pub fn head_rows(group: usize, closed: bool) -> Vec<Node> {
+pub fn head_rows(name: &str, closed: bool) -> Vec<Node> {
     use IconName as I;
     let row = |label, icon, how| Entry::task(label, icon, Task::Arrange(how)).node();
+    let this = |label, icon| {
+        let name = name.to_owned();
+        Entry::task(label, icon, Task::CloseGroup { name, close: !closed }).node()
+    };
     vec![
         if closed {
-            row(t!("Expand group"), I::ChevronDown, Arrange::CloseGroup(group, false))
+            this(t!("Expand group"), I::ChevronDown)
         } else {
-            row(t!("Collapse group"), I::ChevronRight, Arrange::CloseGroup(group, true))
+            this(t!("Collapse group"), I::ChevronRight)
         },
         Node::Separator,
         row(t!("Collapse all groups"), I::ChevronsDownUp, Arrange::CloseGroups(true)),

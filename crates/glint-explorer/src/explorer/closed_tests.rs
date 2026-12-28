@@ -158,7 +158,10 @@ fn what_was_just_made_opens_its_group(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let rig = rig(cx);
     rig.run(cx, |e, cx| e.close_groups(true, cx));
-    rig.run(cx, |e, cx| e.new_folders(&[PathBuf::from("made")], cx).detach());
+    rig.run(cx, |e, cx| {
+        let place = e.place_for_new(cx).expect("a folder");
+        e.new_folders(place, &[PathBuf::from("made")], cx).detach();
+    });
     assert_eq!(rig.names(cx), ["made", "sub"], "the others stay closed");
     assert_eq!(rig.selected(cx), ["made"]);
 }
@@ -177,4 +180,84 @@ fn frozen_with_a_closed_group_the_order_stays_whole(cx: &mut TestAppContext) {
     rig.run(cx, |e, cx| e.set_frozen(None, true, cx));
     rig.close(cx, "a.txt", false);
     assert_eq!(rig.names(cx), before);
+}
+
+/// What is selected and what has the keyboard are always rows, however the rows came to be.
+#[gpui_kit::test]
+fn going_up_or_regrouping_leaves_nothing_selected_in_a_closed_group(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let rig = rig(cx);
+    // Grouped another way and back.
+    rig.close(cx, "a.txt", true);
+    rig.run(cx, |e, cx| e.set_group(GroupBy::Name, cx));
+    rig.run(cx, |e, cx| e.select_only(Some(Path::new("C:\\d\\a.txt")), cx));
+    rig.run(cx, |e, cx| e.set_group(GroupBy::Kind, cx));
+    rig.read(cx, |e| {
+        let selection = &e.active_tab().expect("a tab").selection;
+        assert!(selection.is_empty() && selection.focus().is_none() && selection.anchor().is_none());
+    });
+    rig.close(cx, "a.txt", false);
+    assert_eq!(rig.selected(cx), [] as [String; 0]);
+    // Up from a folder in a closed group: it is what the person looks for.
+    rig.disk
+        .folder("C:\\d\\sub", vec![file("C:\\d\\sub", "deep.txt", 1, 1)]);
+    rig.close(cx, "sub", true);
+    rig.go(cx, "C:\\d\\sub");
+    rig.run(cx, |e, cx| e.go_up(cx).detach());
+    assert_eq!(rig.selected(cx), ["sub"]);
+    assert!(rig.names(cx).contains(&"sub".to_string()), "its group is open");
+}
+
+#[gpui_kit::test]
+fn another_date_unit_opens_the_groups(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let rig = rig(cx);
+    rig.run(cx, |e, cx| e.set_group(GroupBy::Date, cx));
+    let all = rig.names(cx).len();
+    let unit = rig.read(cx, |e| e.active_tab().expect("a tab").group.unit);
+    rig.run(cx, |e, cx| e.close_groups(true, cx));
+    assert_eq!(rig.names(cx).len(), 0);
+    rig.run(cx, |e, cx| e.set_group_unit(unit.next(), cx));
+    assert_eq!(rig.names(cx).len(), all);
+    rig.run(cx, |e, cx| e.set_group_unit(unit, cx));
+    assert_eq!(rig.names(cx).len(), 0, "they are closed as they were");
+}
+
+/// Files come and go while a menu is open.
+#[gpui_kit::test]
+fn a_menu_closes_the_group_it_was_opened_on(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let rig = rig(cx);
+    let group = rig.group_of(cx, "a.txt");
+    let name = rig.read(cx, |e| {
+        let rows = &e.active_tab().expect("a tab").rows;
+        rows.group_called(group).expect("a name").to_owned()
+    });
+    rig.fill(DIR, &["song.mp3", "film.mp4", "x.zip"]);
+    rig.run(cx, |e, cx| e.reload(None, cx).detach());
+    assert_ne!(rig.group_of(cx, "a.txt"), group, "it is in another place now");
+    rig.run(cx, |e, cx| e.close_group_called(&name, true, cx));
+    let left = rig.names(cx);
+    assert!(!left.contains(&"a.txt".to_string()) && !left.contains(&"c.txt".to_string()));
+    assert_eq!(left.len(), 6, "{left:?}");
+    rig.run(cx, |e, cx| e.close_group_called("gone", true, cx));
+    assert_eq!(rig.names(cx).len(), 6);
+}
+
+/// The rows of a big folder come later than its listing.
+#[gpui_kit::test]
+fn what_was_just_made_opens_its_group_in_a_big_folder_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let rig = rig(cx);
+    let texts: Vec<String> = (0..6_000).map(|n| format!("{n:04}.txt")).collect();
+    rig.fill(DIR, &texts.iter().map(String::as_str).collect::<Vec<_>>());
+    rig.run(cx, |e, cx| e.reload(None, cx).detach());
+    rig.run(cx, |e, cx| e.close_groups(true, cx));
+    assert_eq!(rig.names(cx).len(), 0);
+    rig.run(cx, |e, cx| {
+        let place = e.place_for_new(cx).expect("a folder");
+        e.new_folders(place, &[PathBuf::from("made")], cx).detach();
+    });
+    assert_eq!(rig.names(cx), ["made", "sub"]);
+    assert_eq!(rig.selected(cx), ["made"]);
 }

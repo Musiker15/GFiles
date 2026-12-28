@@ -6,6 +6,7 @@ use super::*;
 use crate::locked::{self, LACKS_WINFSP, new, password};
 use fg_locked::{HEADER, Tree};
 use fg_views::locked::{Ask, open as open_ones};
+use glint_model::groups::GroupBy;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::atomic::Ordering;
@@ -196,6 +197,26 @@ fn a_locked_folder_asks_for_its_password_and_without_it_the_tab_goes_back(cx: &m
     rig.go("Safe");
     rig.until("it is shown", |visual| Path::new(&shown(visual)) == place);
     assert!(!testing::has_id(&mut rig.visual, "fg-unlock"));
+}
+
+/// The file that tells such a folder from others is out of sight then.
+#[gpui_kit::test]
+fn a_locked_folder_with_its_groups_closed_asks_for_its_password_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = Rig::new(cx, "closed").with_safe();
+    rig.go("Safe");
+    rig.until_there("fg-unlock");
+    act(&mut rig.visual, |e, cx| {
+        e.set_group(GroupBy::Kind, cx);
+        e.close_groups(true, cx);
+    });
+    let root = rig.root.clone();
+    testing::click(&mut rig.visual, "fg-unlock-cancel");
+    rig.until("it goes back", |visual| Path::new(&shown(visual)) == root);
+    rig.go("Safe");
+    let rows = read(&mut rig.visual, |e| e.active_tab().expect("a tab").rows.len());
+    assert_eq!(rows, 0, "the groups are closed still");
+    rig.until_there("fg-unlock");
 }
 
 #[gpui_kit::test]

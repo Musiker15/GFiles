@@ -886,3 +886,29 @@ fn with_a_label_the_limit_counts_what_is_shown(cx: &mut TestAppContext) {
         "that is enough, and it says so"
     );
 }
+
+/// "Names" and "Inside files" are no groups that someone chose.
+#[gpui_kit::test]
+fn the_parts_of_a_search_do_not_close(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    r.go(cx, "C:\\proj");
+    r.find(cx, "needle", &Wider::default());
+    let found = inside_match("C:\\proj\\src\\main.rs", "needle();\n", 9, 0, 6);
+    r.say(cx, glint_core::TextSaid::Matches(vec![found]));
+    let shown = |cx: &TestAppContext| {
+        r.read(cx, |e| {
+            let rows = &e.active_tab().expect("a tab").rows;
+            let parts = rows.groups().is_some_and(|groups| groups.sections.is_some());
+            (parts, rows.len(), rows.count())
+        })
+    };
+    assert_eq!(shown(cx), (true, 2, 2));
+    r.run(cx, |e, cx| e.set_selection(["C:\\proj\\src\\main.rs"], None, None, cx));
+    r.run(cx, |e, cx| {
+        e.close_group(0, true, cx);
+        e.close_groups(true, cx);
+    });
+    assert_eq!(shown(cx), (true, 2, 2));
+    r.read(cx, |e| assert_eq!(e.active_tab().expect("a tab").selection.len(), 1));
+}

@@ -564,8 +564,12 @@ impl Explorer {
         if Self::shared_notice(sharing(&paths), cx) {
             return Task::ready(());
         }
+        // In a search a folder can be selected together with something in it, which its copy has already.
+        let all: HashSet<&Path> = paths.iter().map(PathBuf::as_path).collect();
+        let is_in_another = |path: &Path| path.ancestors().skip(1).any(|above| all.contains(above));
+        let outermost: Vec<PathBuf> = paths.iter().filter(|path| !is_in_another(path)).cloned().collect();
         let mut folders: Vec<(PathBuf, Vec<PathBuf>)> = Vec::new();
-        for path in paths {
+        for path in outermost {
             // A drive has nothing beside it.
             let Some(folder) = path.parent().map(Path::to_path_buf) else {
                 continue;
@@ -581,17 +585,27 @@ impl Explorer {
             for (folder, sources) in folders {
                 let count = sources.len();
                 let before = this.update(cx, |this, _| this.next_undo().map(|(id, _)| id));
-                let (op, working) = copy_or_move(JobKind::Copy, sources, folder);
+                let (op, working) = copy_or_move(JobKind::Copy, sources, folder.clone());
                 let outcome = run_op_busy(&this, cx, op, working).await;
                 // Windows names the copies, and the step that takes them back knows how.
-                let made = this.update(cx, |this, _| match this.ops.undo.last() {
-                    Some(step) if before.is_ok_and(|before| before != Some(step.id)) => match &step.action {
-                        UndoAction::Recycle(made) => made.clone(),
-                        _ => Vec::new(),
-                    },
-                    _ => Vec::new(),
+                let made = this.update(cx, |this, cx| {
+                    let last = this.ops.undo.last();
+                    let step = last.filter(|step| before.is_ok_and(|before| before != Some(step.id)))?;
+                    let UndoAction::Recycle(made) = &step.action else {
+                        return None;
+                    };
+                    let (made, undo) = (made.clone(), step.id);
+                    // They are no results of a search, which would show nothing of them.
+                    if this.tabs.get(&tab).is_some_and(|tab| tab.find.is_some()) {
+                        cx.emit(ExplorerEvent::Operation(OpNotice::Copied {
+                            count: made.len(),
+                            dest: folder,
+                            undo: Some(undo),
+                        }));
+                    }
+                    Some(made)
                 });
-                copies.extend(made.unwrap_or_default());
+                copies.extend(made.ok().flatten().unwrap_or_default());
                 match outcome {
                     Ok(true) => {}
                     Ok(false) => break,
@@ -606,8 +620,9 @@ impl Explorer {
                 return;
             }
             let reading = this.update(cx, |this, cx| {
-                let shown = this.tabs.get(&tab).map(|tab| tab.location.clone());
-                match shown {
+                // In a search the selection stays.
+                let shown = this.tabs.get(&tab).filter(|tab| tab.find.is_none());
+                match shown.map(|tab| tab.location.clone()) {
                     Some(folder) if this.still_shows(tab, seen) => this.show_in(tab, folder, Some(copies), cx),
                     _ => Task::ready(false),
                 }

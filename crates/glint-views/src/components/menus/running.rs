@@ -198,12 +198,9 @@ impl MenuHost {
             }
             Task::SortBy(key) => Self::sort_by(explorer, key, cx),
             Task::SortOrder { desc } => Self::sort_order(explorer, desc, cx),
-            Task::GroupBy(by) => {
-                if let Some(explorer) = explorer {
-                    explorer.update(cx, |e, cx| e.set_group(by, cx));
-                }
-            }
+            Task::GroupBy(by) => Self::group_by(explorer, by, cx),
             Task::Arrange(how) => Self::arrange(explorer, how, cx),
+            Task::CloseGroup { name, close } => Self::close_group(explorer, &name, close, cx),
             Task::TileSize(size) => {
                 if let Some(explorer) = explorer {
                     explorer.update(cx, |e, cx| {
@@ -240,6 +237,19 @@ impl MenuHost {
     fn arrange(explorer: Option<Entity<Explorer>>, how: crate::components::arrange::Arrange, cx: &mut App) {
         if let Some(explorer) = explorer {
             explorer.update(cx, |e, cx| how.run(e, cx));
+        }
+    }
+
+    /// Closes the group called `name`, or opens it.
+    fn close_group(explorer: Option<Entity<Explorer>>, name: &str, close: bool, cx: &mut App) {
+        if let Some(explorer) = explorer {
+            explorer.update(cx, |e, cx| e.close_group_called(name, close, cx));
+        }
+    }
+
+    fn group_by(explorer: Option<Entity<Explorer>>, by: glint_model::groups::GroupBy, cx: &mut App) {
+        if let Some(explorer) = explorer {
+            explorer.update(cx, |e, cx| e.set_group(by, cx));
         }
     }
 

@@ -19418,6 +19418,10 @@ msgstr "Dort sind noch Dateien geöffnet. Schließen Sie sie und versuchen Sie e
 msgid "Command Prompt can't start in a network folder. Map the folder to a drive letter first."
 msgstr "Die Eingabeaufforderung kann nicht in einem Netzwerkordner starten. Verbinden Sie den Ordner zuerst mit einem Laufwerksbuchstaben."
 
+#: crates/fg-*
+msgid "Folders with something in them stay."
+msgstr "Ordner, in denen etwas liegt, bleiben."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

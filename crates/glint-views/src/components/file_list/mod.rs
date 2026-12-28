@@ -542,6 +542,8 @@ struct Shown {
     scrolled_to: Option<usize>,
     /// The item in it.
     scrolled_path: Option<PathBuf>,
+    /// How many items closed groups had then.
+    put_away: usize,
 }
 
 /// The details view of one pane. Create it with [`FileList::new`].
@@ -1085,9 +1087,11 @@ impl FileList {
         // Scrolls the focused row into view when it moves; on the frame the scroll was restored, it stays where it was
         // left.
         let restoring = std::mem::take(&mut self.restoring);
+        let put_away = view.rows.count() - view.rows.len();
         if self.shown.scrolled_to != focus_index {
-            // A folder that opens in a tree pushes the rows below it down: nobody went anywhere.
-            let pushed = view.tree.is_some() && self.shown.scrolled_path.as_deref() == focus_path;
+            // A folder that opens in a tree pushes the rows below it down, and so does a group: nobody went anywhere.
+            let moves_rows = view.tree.is_some() || self.shown.put_away != put_away;
+            let pushed = moves_rows && self.shown.scrolled_path.as_deref() == focus_path;
             if !restoring
                 && !pushed
                 && let Some(index) = focus_index
@@ -1098,6 +1102,7 @@ impl FileList {
             self.shown.scrolled_to = focus_index;
             self.shown.scrolled_path = focus_index.and(focus_path).map(Path::to_path_buf);
         }
+        self.shown.put_away = put_away;
 
         // Where the list is scrolled is kept per tab and place.
         let top = -f32::from(self.scroll.0.borrow().base_handle.offset().y);

@@ -2,7 +2,7 @@
 
 use super::{failed, said};
 use glint_core::batch_rename::validate_filename;
-use glint_explorer::explorer;
+use glint_explorer::explorer::{self, Explorer, PlaceForNew};
 use glint_kit::kit::prelude::*;
 use glint_kit::kit::{Textarea, TextareaState};
 use glint_kit::{t, theme};
@@ -61,11 +61,16 @@ fn read(list: &str) -> Result<Vec<PathBuf>, (usize, Wrong)> {
 }
 
 struct NewFolders {
+    /// Another tab can come to the front while the dialog is open.
+    place: PlaceForNew,
     list: Entity<TextareaState>,
     _typed: Subscription,
 }
 
 pub(super) fn open(window: &mut Window, cx: &mut App) {
+    let Some(place) = explorer::explorer(cx).update(cx, Explorer::place_for_new) else {
+        return;
+    };
     let view = cx.new(|cx| {
         let list = cx.new(|cx| {
             TextareaState::new(window, cx)
@@ -73,7 +78,11 @@ pub(super) fn open(window: &mut Window, cx: &mut App) {
                 .placeholder(t!("2026\\January"))
         });
         let typed = cx.subscribe(&list, |_, _, _: &InputEvent, cx| cx.notify());
-        NewFolders { list, _typed: typed }
+        NewFolders {
+            place,
+            list,
+            _typed: typed,
+        }
     });
     dialogs::show(window, cx, t!("New folders from a list"), px(460.), view.clone());
     let list = view.read(cx).list.clone();
@@ -96,7 +105,8 @@ impl NewFolders {
             return;
         }
         window.close_dialog(cx);
-        let making = explorer::explorer(cx).update(cx, |e, cx| e.new_folders(&folders, cx));
+        let place = self.place.clone();
+        let making = explorer::explorer(cx).update(cx, |e, cx| e.new_folders(place, &folders, cx));
         window
             .spawn(cx, async move |cx| {
                 let made = making.await;

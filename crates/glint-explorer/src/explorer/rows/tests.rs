@@ -153,7 +153,7 @@ fn a_closed_group_keeps_its_head_and_shows_none_of_its_items() {
     let every: Vec<&str> = labels.iter().map(String::as_str).chain(["gone"]).collect();
     let none = build_rows(&entries, &spec(&every), 0);
     assert_eq!([none.len(), none.count(), none.line_count()], [0, 7, 3]);
-    let around = none.closed_around(&["C:\\x\\src".into()]);
+    let around = none.closed_around(&HashSet::from(["C:\\x\\src".into()]));
     assert_eq!(around.into_iter().collect::<Vec<_>>(), labels[..1]);
 }
 

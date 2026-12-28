@@ -410,11 +410,13 @@ impl MenuHost {
         cx: &mut Context<Self>,
     ) {
         let Some(explorer) = try_explorer(cx) else { return };
-        let closed = explorer
-            .read(cx)
-            .pane_tab(pane)
-            .is_some_and(|tab| tab.rows.is_closed(group));
-        let nodes = crate::components::arrange::head_rows(group, closed);
+        let nodes = {
+            let Some(rows) = explorer.read(cx).pane_tab(pane).map(|tab| &tab.rows) else {
+                return;
+            };
+            let Some(name) = rows.group_called(group) else { return };
+            crate::components::arrange::head_rows(name, rows.is_closed(group))
+        };
         let label = t!("Group menu");
         self.show(
             Shown {

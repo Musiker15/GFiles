@@ -2991,7 +2991,10 @@ fn many_folders_are_made_or_none_and_the_reason_is_given(cx: &mut TestAppContext
     assert!(h.go(cx, "C:\\a"));
     let make = |cx: &mut TestAppContext, names: &[&str]| {
         let names: Vec<PathBuf> = names.iter().map(PathBuf::from).collect();
-        let making = h.explorer.update(cx, |e, cx| e.new_folders(&names, cx));
+        let making = h.explorer.update(cx, |e, cx| {
+            let place = e.place_for_new(cx).expect("a folder");
+            e.new_folders(place, &names, cx)
+        });
         cx.foreground_executor().block_test(making)
     };
     // There is a file of the last name.
@@ -3000,4 +3003,99 @@ fn many_folders_are_made_or_none_and_the_reason_is_given(cx: &mut TestAppContext
     assert!(!h.disk.exists("C:\\a\\first") && h.next_undo(cx).is_none());
     assert_eq!(make(cx, &["sub", "first", "first\\in"]), Ok(2), "one was there");
     assert!(h.disk.exists("C:\\a\\first\\in") && h.disk.exists("C:\\a\\sub\\deep.txt"));
+}
+
+/// Another tab can come to the front while the dialog is open, or this one goes elsewhere.
+#[gpui_kit::test]
+fn folders_from_a_list_go_to_the_folder_the_dialog_was_opened_in(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    let place = h.explorer.update(cx, Explorer::place_for_new).expect("a folder");
+    assert!(h.go(cx, "C:\\b"));
+    let making = h
+        .explorer
+        .update(cx, |e, cx| e.new_folders(place, &[PathBuf::from("mine")], cx));
+    assert_eq!(cx.foreground_executor().block_test(making), Ok(1));
+    assert!(h.disk.exists("C:\\a\\mine") && !h.disk.exists("C:\\b\\mine"));
+    h.explorer.read_with(cx, |e, _| {
+        assert_eq!(
+            e.current_location().text(),
+            "C:\\b",
+            "a person who moved on stays there"
+        );
+    });
+    // Nothing can be made in This PC, and nobody is asked for a list.
+    h.explorer.update(cx, |e, cx| {
+        e.navigate(Location::parse(glint_model::paths::THIS_PC), NavOptions::default(), cx);
+    });
+    cx.run_until_parked();
+    assert!(h.explorer.update(cx, Explorer::place_for_new).is_none());
+}
+
+#[gpui_kit::test]
+fn undo_of_a_list_leaves_a_folder_with_something_in_it_and_says_so(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    let names = [PathBuf::from("full"), PathBuf::from("empty")];
+    let making = h.explorer.update(cx, |e, cx| {
+        let place = e.place_for_new(cx).expect("a folder");
+        e.new_folders(place, &names, cx)
+    });
+    assert_eq!(cx.foreground_executor().block_test(making), Ok(2));
+    h.disk
+        .folder("C:\\a\\full", vec![file("C:\\a\\full", "work.txt", 1, 1)]);
+    h.explorer.update(cx, |e, cx| e.undo(None, cx).detach());
+    cx.run_until_parked();
+    assert!(h.disk.exists("C:\\a\\full\\work.txt") && !h.disk.exists("C:\\a\\empty"));
+    let told = h.said();
+    let last = told
+        .iter()
+        .rev()
+        .find(|n| matches!(n, OpNotice::Undid { .. } | OpNotice::UndoFailed { .. }));
+    assert!(matches!(last, Some(OpNotice::UndoFailed { .. })), "{last:?}");
+}
+
+/// What was found can be a folder and something in it, and its copies aren't found.
+#[gpui_kit::test]
+fn duplicating_in_a_search_copies_each_item_once_and_keeps_the_selection(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk
+        .folder("C:\\a\\plan", vec![file("C:\\a\\plan", "plan.txt", 1, 1)]);
+    h.disk.folder("C:\\a", vec![folder("C:\\a", "plan")]);
+    assert!(h.go(cx, "C:\\a"));
+    h.task(cx, |e, cx| e.run_find("plan", &Wider::default(), cx));
+    let found = ["C:\\a\\plan", "C:\\a\\plan\\plan.txt"];
+    h.run(cx, |e, cx| e.set_selection(found, None, None, cx));
+    h.task(cx, Explorer::duplicate);
+    assert!(h.disk.exists("C:\\a\\plan - Copy\\plan.txt"));
+    assert!(!h.disk.exists("C:\\a\\plan\\plan - Copy.txt"));
+    h.read(cx, |e| {
+        let tab = e.active_tab().expect("a tab");
+        assert!(tab.find.is_some() && tab.selection.len() == 2);
+    });
+    assert!(matches!(h.said().last(), Some(OpNotice::Copied { count: 1, .. })));
+}
+
+#[gpui_kit::test]
+fn nothing_is_duplicated_in_the_recycle_bin(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    h.task(cx, |e, cx| {
+        e.delete_paths(vec!["C:\\a\\one.txt".into()], Deleting::ToRecycleBin, None, cx)
+    });
+    assert!(h.go(cx, glint_model::paths::RECYCLE_BIN));
+    let names = |cx: &mut TestAppContext| tab_names(&h.explorer, cx);
+    assert_eq!(names(cx).len(), 1);
+    h.run(cx, |e, cx| {
+        let rows = e.active_tab().expect("a tab").rows.clone();
+        e.select_all(&rows, cx);
+    });
+    let said = h.events().len();
+    h.task(cx, Explorer::duplicate);
+    assert!(h.events().len() > said, "it says why");
+    assert_eq!(names(cx).len(), 1);
 }
