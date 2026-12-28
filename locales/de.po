@@ -19358,6 +19358,10 @@ msgstr "Name oder Pfad"
 msgid "No tab matches"
 msgstr "Kein passender Tab"
 
+#: crates/fg-*
+msgid "Folders with something in them stay."
+msgstr "Ordner, in denen etwas liegt, bleiben."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

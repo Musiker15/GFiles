@@ -600,8 +600,10 @@ fn every_switch_and_menu_entry_has_a_name_of_its_own() {
     for change in fg_import::map(&files, &settings.clone(), &look, crate::commands::TAKES).changes {
         change.apply(&mut settings, &mut look);
     }
-    // Files converts nothing, and has no folders with a password.
-    let files_has = menu.iter().filter(|(key, _)| !matches!(*key, "convert" | "protect"));
+    // Files converts and duplicates nothing, and has no folders with a password.
+    let files_has = menu
+        .iter()
+        .filter(|(key, _)| !matches!(*key, "convert" | "duplicate" | "protect"));
     let all: std::collections::BTreeSet<_> = files_has.map(|(key, _)| (*key).to_string()).collect();
     assert_eq!(look.choices.menu_left_out, all);
 }

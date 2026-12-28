@@ -26,7 +26,9 @@ pub fn told_apart(tabs: &[(String, Location)]) -> Vec<Option<String>> {
         let first = folders.iter().map(low).chain([String::new()]);
         of.iter().map(low).zip(first).all(|(a, b)| a == b)
     };
-    all.iter()
+    // How many folders above it tell each from the others.
+    let near: Vec<Option<usize>> = all
+        .iter()
         .map(|(name, folders)| {
             let others: Vec<&Vec<String>> = all
                 .iter()
@@ -38,7 +40,25 @@ pub fn told_apart(tabs: &[(String, Location)]) -> Vec<Option<String>> {
             }
             let apart = (1..=folders.len()).find(|&near| !others.iter().any(|at| is_in(&folders[..near], at)));
             // One whose folders the other has too, and more, ends at its drive.
-            folders.get(apart.unwrap_or(folders.len()).checked_sub(1)?).cloned()
+            Some(apart.unwrap_or(folders.len())).filter(|near| *near > 0)
+        })
+        .collect();
+    let farthest = |at: usize| near[at].map(|near| low(&all[at].1[near - 1]));
+    (0..all.len())
+        .map(|at| {
+            let (name, folders) = &all[at];
+            let near = near[at]?;
+            // Folders of one name at different heights: then those below it are said too.
+            let same = |other: usize| {
+                let (of, theirs) = &all[other];
+                let same_place = theirs.len() == folders.len() && is_in(folders, theirs);
+                of == name && !same_place && farthest(other) == farthest(at)
+            };
+            if !(0..all.len()).any(same) {
+                return folders.get(near - 1).cloned();
+            }
+            let whole: Vec<&str> = folders[..near].iter().rev().map(String::as_str).collect();
+            Some(whole.join("\\"))
         })
         .collect()
 }
@@ -75,6 +95,14 @@ mod tests {
         assert_eq!(behind(&["C:\\src", "D:\\src"]), ["C:", "D:"]);
         assert_eq!(behind(&["C:\\a\\src", "D:\\b\\a\\src"]), ["C:", "b"]);
         assert_eq!(behind(&["\\\\nas\\one\\src", "\\\\nas\\two\\src"]), ["one", "two"]);
+    }
+
+    #[test]
+    fn no_two_tabs_get_the_same_words() {
+        assert_eq!(
+            behind(&["C:\\a\\x\\src", "C:\\b\\x\\src", "C:\\q\\a\\src"]),
+            ["a\\x", "b", "a"]
+        );
     }
 
     #[test]

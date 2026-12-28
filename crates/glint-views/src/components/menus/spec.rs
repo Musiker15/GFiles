@@ -569,6 +569,8 @@ pub enum Task {
     SortOrder { desc: bool },
     /// Groups the list (Group by).
     GroupBy(glint_model::groups::GroupBy),
+    /// Closes the group of this name, or opens it.
+    CloseGroup { name: String, close: bool },
     /// Sorts or groups the list, where an app offers every column.
     Arrange(crate::components::arrange::Arrange),
     /// Shows the grid with tiles of this size.

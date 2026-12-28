@@ -5,7 +5,7 @@
 //! Undo recycles it. A search shown in the tab ends first: the new item belongs to the folder.
 
 use super::change_archive::ArchiveWhat;
-use super::model::Explorer;
+use super::model::{Explorer, Seen};
 use super::ops::notify_failed;
 use super::ops_types::{Failing, NewItem, NewKind, OpNotice};
 use super::shift::why;
@@ -30,6 +30,15 @@ enum Naming {
     InPlace,
     /// It is named already, as New's quick folders are.
     Given,
+}
+
+/// The folder that new ones go to, whatever is shown by the time they are made.
+#[derive(Clone, Debug)]
+pub struct PlaceForNew {
+    tab: TabId,
+    folder: Location,
+    /// What the tab showed then.
+    seen: Option<Seen>,
 }
 
 impl Explorer {
@@ -139,14 +148,24 @@ impl Explorer {
         self.make_item(name, NewItem::Folder, Naming::Given, cx)
     }
 
-    /// Makes `folders`, each a path below the open folder and after the one it is in, all or none. One that is there
+    /// Where new folders go if they are asked for now. Says why not when nothing can be made in what is shown.
+    pub fn place_for_new(&mut self, cx: &mut Context<Self>) -> Option<PlaceForNew> {
+        let (tab, folder) = self.new_item_folder(cx)?;
+        let seen = self.seen(tab);
+        Some(PlaceForNew { tab, folder, seen })
+    }
+
+    /// Makes `folders` in `place`, each a path below it and after the one it is in, all or none. One that is there
     /// already stays as it is. One step of Undo takes away those that were made, as far as nothing is in them. Resolves
     /// how many were made, or why none was.
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
-    pub fn new_folders(&mut self, folders: &[PathBuf], cx: &mut Context<Self>) -> Task<Result<usize, String>> {
-        let Some((tab, folder)) = self.new_item_folder(cx) else {
-            return Task::ready(Ok(0));
-        };
+    pub fn new_folders(
+        &mut self,
+        place: PlaceForNew,
+        folders: &[PathBuf],
+        cx: &mut Context<Self>,
+    ) -> Task<Result<usize, String>> {
+        let PlaceForNew { tab, folder, seen } = place;
         // In a library they go where a new folder does.
         let root = merged::target(&folder.to_path_buf());
         let first: Vec<PathBuf> = folders
@@ -158,7 +177,6 @@ impl Explorer {
             make: folders.iter().map(|path| Folder::new(root.join(path))).collect(),
             ..Shift::default()
         };
-        let seen = self.seen(tab);
         let making = self.source.shift(shift);
         cx.spawn(async move |this, cx| {
             let mut done = making.await.map_err(|error| error.to_string())?;

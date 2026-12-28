@@ -160,13 +160,12 @@ fn shown_locked(cx: &App) -> Option<(TabId, PathBuf)> {
     let explorer = glint_explorer::explorer::explorer(cx).read(cx);
     let tab = explorer.active_tab()?;
     let is_folder = tab.shows_a_folder() && tab.archive().is_none() && !tab.is_closed();
-    if !is_folder || tab.rows.len() > MOST_IN_ONE {
+    if !is_folder || tab.rows.count() > MOST_IN_ONE {
         return None;
     }
-    let is_header = tab
-        .rows
-        .iter()
-        .any(|entry| !entry.dir && fg_locked::is_header(&entry.name));
+    // Its group can be closed.
+    let all = tab.rows.all();
+    let is_header = all.iter().any(|entry| !entry.dir && fg_locked::is_header(&entry.name));
     is_header.then(|| (tab.id, tab.location.to_path_buf()))
 }
 

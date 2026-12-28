@@ -486,6 +486,24 @@ impl Rows {
         away.is_some_and(|away| !away.is_empty())
     }
 
+    /// Whether any group is closed.
+    #[must_use]
+    pub fn has_closed(&self) -> bool {
+        self.groups.as_ref().is_some_and(|groups| !groups.put_away.is_empty())
+    }
+
+    /// The items in closed groups.
+    pub(super) fn in_closed(&self) -> impl Iterator<Item = &FileEntry> + '_ {
+        let groups = self.groups.as_ref().map_or(0, |groups| groups.put_away.len());
+        (0..groups).flat_map(|group| self.put_away(group))
+    }
+
+    /// The name of the group under header `group`.
+    #[must_use]
+    pub fn group_called(&self, group: usize) -> Option<&str> {
+        self.groups.as_ref()?.headers.get(group).map(group_name)
+    }
+
     /// How many items there are, those in closed groups too.
     #[must_use]
     pub fn count(&self) -> usize {
@@ -517,7 +535,10 @@ impl Rows {
     }
 
     /// The names ([`group_name`]) of the closed groups that hold any of `paths`.
-    pub(super) fn closed_around(&self, paths: &[PathBuf]) -> BTreeSet<String> {
+    pub(super) fn closed_around(&self, paths: &HashSet<PathBuf>) -> BTreeSet<String> {
+        if paths.is_empty() || !self.has_closed() {
+            return BTreeSet::new();
+        }
         let headers = self.groups.iter().flat_map(|groups| groups.headers.iter().enumerate());
         headers
             .filter(|(group, _)| self.put_away(*group).any(|entry| paths.contains(&entry.path)))

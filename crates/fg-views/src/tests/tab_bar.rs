@@ -87,6 +87,18 @@ fn tabs_of_one_name_say_which_folder_they_are_in(cx: &mut TestAppContext) {
     assert_eq!(labels(&mut visual), ["src", "doc"]);
 }
 
+/// Its name has two folders in it, so there is nothing to add.
+#[gpui_kit::test]
+fn a_tab_with_two_panes_is_not_told_apart(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = three_folders(cx);
+    on_explorer(&mut visual, |e, cx| {
+        e.open_in_other_pane(Location::parse("C:\\a\\src"), None, cx).detach();
+    });
+    frame(&mut visual);
+    assert_eq!(labels(&mut visual), ["src · a", "src · b", "doc | src"]);
+}
+
 #[gpui_kit::test]
 fn the_tab_search_finds_a_tab_by_its_name_and_its_path(cx: &mut TestAppContext) {
     let _guard = glint::lock();

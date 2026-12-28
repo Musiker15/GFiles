@@ -275,9 +275,20 @@ impl Explorer {
                         runner.rename_batch(pairs).await.map(|()| reverse = Some(turned))
                     }
                     UndoRun::Shift(shift) => {
+                        let folders = shift.remove.len();
                         let (taken_back, done) = super::shift::run(&*source, shift).await;
+                        let removed = match &taken_back {
+                            Some(UndoAction::Shift(back)) => back.make.len(),
+                            _ => 0,
+                        };
                         reverse = taken_back;
-                        done
+                        // Elsewhere the folders are only in the way of the items, which is no news.
+                        let stay = matches!(what, UndoWhat::NewFolders(_)) && removed < folders;
+                        if stay && done.is_ok() {
+                            Err(UndoError::NotEmpty)
+                        } else {
+                            done
+                        }
                     }
                     UndoRun::RemoveLinks(paths) => runner.remove_links(paths).await,
                     UndoRun::Marks(items) => {
