@@ -13,7 +13,9 @@
 #![deny(clippy::indexing_slicing)]
 
 mod add;
+mod change;
 pub use add::Error as AddError;
+pub use change::{Change, Taken};
 mod cab;
 mod codec;
 mod compress;

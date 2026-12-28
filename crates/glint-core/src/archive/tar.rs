@@ -438,6 +438,245 @@ pub(super) fn walk<R: Read>(reader: &mut R, max_entries: usize, skip_by: Skip<'_
     Ok(entries)
 }
 
+/// What becomes of an entry of a tar that is copied.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(super) enum Fate {
+    Stays,
+    Goes,
+    /// It gets this path, with "/" between folders and none at the end.
+    Becomes(String),
+}
+
+/// Why a tar couldn't be copied.
+#[derive(Debug)]
+pub(super) enum CopyError {
+    /// It can't be read.
+    Source(Failure),
+    /// The copy can't be written.
+    Write(io::Error),
+    /// The entry with this path is only a link to one that goes.
+    LinkedTo(String),
+}
+
+impl From<Failure> for CopyError {
+    fn from(failure: Failure) -> Self {
+        CopyError::Source(failure)
+    }
+}
+
+/// Copies the entries of the tar in `reader` (decompressed) into `out` as they are stored, but for those that go or get
+/// another path by `fate`, which is asked for each entry [`walk`] would give, by its place there. The end of the tar
+/// isn't written. A hard link to an entry with a new path follows it.
+///
+/// # Errors
+///
+/// When the tar can't be read, as [`walk`], the copy can't be written, or an entry that stays is a hard link to one
+/// that goes.
+pub(super) fn copy(
+    reader: &mut impl Read,
+    out: &mut impl io::Write,
+    fate: &dyn Fn(usize) -> Fate,
+) -> Result<(), CopyError> {
+    let clean = |p: &str| p.trim_start_matches("./").trim_matches('/').to_string();
+    // What became of the last entry with each path so far, for links to it.
+    let mut fates: std::collections::HashMap<String, Fate> = std::collections::HashMap::new();
+    let mut pending = Pending::default();
+    // The extended headers of the next entry, each as its kind and all its blocks.
+    let mut before: Vec<(u8, Vec<u8>)> = Vec::new();
+    let mut block = [0u8; 512];
+    let mut n = 0;
+    loop {
+        if !read_block(reader, &mut block)? || block.iter().all(|&b| b == 0) {
+            return Ok(());
+        }
+        if !checksum_ok(&block) {
+            return Err(Failure::Damaged(Damage::TarChecksum).into());
+        }
+        let kind = block[156];
+        let size = number(&block[124..136])
+            .filter(|&s| s <= MAX_SIZE)
+            .ok_or(Failure::Damaged(Damage::TarNoSize))?;
+        if matches!(kind, b'L' | b'K' | b'x' | b'g') {
+            let mut raw = Kept {
+                from: reader,
+                kept: block.to_vec(),
+            };
+            read_extended(&mut raw, kind, size, &mut read_through, &mut pending)?;
+            let raw = raw.kept;
+            if kind == b'g' {
+                // For everything after it, whatever becomes of the next entry.
+                out.write_all(&raw).map_err(CopyError::Write)?;
+            } else {
+                before.push((kind, raw));
+            }
+            continue;
+        }
+        let (stored, entry) = entry_of(&block, kind, size, 0, &mut pending)?;
+        let whole = padded(stored)?;
+        let mut becomes = Fate::Stays;
+        let mut link = None;
+        if let Some(entry) = entry {
+            becomes = fate(n);
+            n += 1;
+            if let Data::LinkTo(target) = &entry.data
+                && becomes != Fate::Goes
+            {
+                match fates.get(&clean(target)) {
+                    Some(Fate::Goes) => return Err(CopyError::LinkedTo(entry.item.path)),
+                    Some(Fate::Becomes(new)) => link = Some(new.clone()),
+                    Some(Fate::Stays) | None => {}
+                }
+            }
+            if !entry.item.dir {
+                fates.insert(clean(&entry.item.path), becomes.clone());
+            }
+        }
+        let headers = std::mem::take(&mut before);
+        let name = match &becomes {
+            Fate::Goes => {
+                skip(reader, whole, &mut read_through)?;
+                continue;
+            }
+            Fate::Becomes(name) if matches!(kind, b'5' | b'D') => Some(format!("{name}/")),
+            Fate::Becomes(name) => Some(name.clone()),
+            Fate::Stays => None,
+        };
+        if name.is_some() || link.is_some() {
+            out.write_all(&renamed(&headers, block, name.as_deref(), link.as_deref()))
+        } else {
+            headers
+                .iter()
+                .try_for_each(|(_, raw)| out.write_all(raw))
+                .and_then(|()| out.write_all(&block))
+        }
+        .map_err(CopyError::Write)?;
+        copy_data(reader, out, whole)?;
+    }
+}
+
+/// Copies the `whole` bytes of an entry's data.
+///
+/// # Errors
+///
+/// When the tar ends first or can't be read, or the copy can't be written.
+fn copy_data(reader: &mut impl Read, out: &mut impl io::Write, whole: u64) -> Result<(), CopyError> {
+    let mut left = whole;
+    let mut piece = vec![0u8; usize_from_u64(whole.min(256 << 10))];
+    while left > 0 {
+        let most = usize_from_u64(left.min(piece.len() as u64));
+        let n = match reader.read(piece.get_mut(..most).unwrap_or_default()) {
+            Ok(0) => return Err(Failure::Damaged(Damage::EndsEarly).into()),
+            Ok(n) => n,
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => continue,
+            Err(e) => return Err(Failure::from(e).into()),
+        };
+        out.write_all(piece.get(..n).unwrap_or_default())
+            .map_err(CopyError::Write)?;
+        left -= n as u64;
+    }
+    Ok(())
+}
+
+/// Reads on from `from` and keeps what was read.
+struct Kept<'a, R> {
+    from: &'a mut R,
+    kept: Vec<u8>,
+}
+
+impl<R: Read> Read for Kept<'_, R> {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        let n = self.from.read(buf)?;
+        self.kept.extend_from_slice(buf.get(..n).unwrap_or_default());
+        Ok(n)
+    }
+}
+
+/// The headers of an entry with another `name` or `link` target: its extended `headers` in one PAX header, where there
+/// is anything the header's own fields can't say, and its own header `block`.
+fn renamed(headers: &[(u8, Vec<u8>)], mut block: [u8; 512], name: Option<&str>, link: Option<&str>) -> Vec<u8> {
+    let mut records: Vec<(Vec<u8>, Vec<u8>)> = Vec::new();
+    for (kind, raw) in headers {
+        let size = raw.get(124..136).and_then(number).map_or(0, usize_from_u64);
+        let data = raw.get(512..512 + size).unwrap_or_default();
+        match kind {
+            b'L' => records.push((b"path".into(), text(data).into())),
+            b'K' => records.push((b"linkpath".into(), text(data).into())),
+            _ => records.extend(pax_records(data).map(|(key, value)| (key.into(), value.into()))),
+        }
+    }
+    let mut own = |keys: &[&[u8]], new: &str, field: std::ops::Range<usize>, block: &mut [u8; 512]| {
+        records.retain(|(key, _)| !keys.contains(&key.as_slice()));
+        let fits = new.is_ascii() && new.len() <= field.len();
+        if !fits {
+            records.push((keys.first().map(|key| key.to_vec()).unwrap_or_default(), new.into()));
+        }
+        // For a program that knows no PAX headers, as much of it as goes in.
+        let short = new.bytes().map(|b| if b.is_ascii() { b } else { b'_' });
+        let short = short.chain(std::iter::repeat(0));
+        for (to, from) in block.get_mut(field).unwrap_or_default().iter_mut().zip(short) {
+            *to = from;
+        }
+    };
+    if let Some(name) = name {
+        own(&[b"path", b"GNU.sparse.name"], name, 0..100, &mut block);
+        if block[257..263] == *b"ustar\0" {
+            // The folders of a path too long for the name field.
+            block[345..500].fill(0);
+        }
+    }
+    if let Some(link) = link {
+        own(&[b"linkpath"], link, 157..257, &mut block);
+    }
+    block[148..156].fill(b' ');
+    let sum: u64 = block.iter().map(|&b| u64::from(b)).sum();
+    block[148..156].copy_from_slice(format!("{sum:06o}\0 ").as_bytes());
+    let mut all = Vec::new();
+    if !records.is_empty() {
+        let data: Vec<u8> = records.iter().flat_map(|(key, value)| pax_record(key, value)).collect();
+        let mut header = ::tar::Header::new_ustar();
+        header.set_entry_type(::tar::EntryType::XHeader);
+        header.as_mut_bytes()[..11].copy_from_slice(b"PaxHeader/x");
+        header.set_mode(0o644);
+        header.set_size(data.len() as u64);
+        header.set_cksum();
+        all.extend_from_slice(header.as_bytes());
+        all.extend_from_slice(&data);
+        all.resize(all.len().next_multiple_of(512), 0);
+    }
+    all.extend_from_slice(&block);
+    all
+}
+
+/// The records of a PAX header, as key and value.
+fn pax_records(bytes: &[u8]) -> impl Iterator<Item = (&[u8], &[u8])> {
+    let mut rest = bytes;
+    std::iter::from_fn(move || {
+        let space = rest.iter().position(|&b| b == b' ')?;
+        let len = std::str::from_utf8(rest.get(..space)?).ok()?.parse::<usize>().ok()?;
+        let (record, after) = rest.split_at_checked(len).filter(|_| len > space)?;
+        rest = after;
+        let record = record.get(space + 1..)?;
+        let record = record.strip_suffix(b"\n").unwrap_or(record);
+        let equals = record.iter().position(|&b| b == b'=')?;
+        Some((record.get(..equals)?, record.get(equals + 1..)?))
+    })
+}
+
+/// One PAX record: its length, which counts itself, the key and the value.
+fn pax_record(key: &[u8], value: &[u8]) -> Vec<u8> {
+    let rest = key.len() + value.len() + 3;
+    let mut len = rest + 1;
+    while len != rest + len.to_string().len() {
+        len = rest + len.to_string().len();
+    }
+    let mut record = format!("{len} ").into_bytes();
+    record.extend_from_slice(key);
+    record.push(b'=');
+    record.extend_from_slice(value);
+    record.push(b'\n');
+    record
+}
+
 /// Reads one block; false at a clean end of the stream.
 ///
 /// # Errors

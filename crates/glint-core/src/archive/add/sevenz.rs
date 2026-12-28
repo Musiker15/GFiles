@@ -1,144 +1,128 @@
-//! Adds to a 7z without unpacking it. The original's blocks go into the new 7z as they are packed, then the new items
-//! as Compress packs them, with LZMA2 and a block for each file. A block that holds a top `.glint-marks` that the
-//! merged one replaces, or that lacks an entry's CRC, is unpacked and its other entries packed again.
+//! Changes a 7z without unpacking it. The original's blocks go into the new 7z as they are packed, then the new items
+//! as Compress packs them, with LZMA2 and a block for each file. Only a block that holds an entry that goes, or that
+//! lacks an entry's CRC, is unpacked, and its other entries are packed again.
 
+use super::super::change::{Edit, Open, Plan};
 use super::super::compress::{Error as CompressError, seven_z_marks};
 use super::super::extract::read_failure;
-use super::super::pack::{Counted, Item, Tally, check_read, marks_lines};
-use super::super::pack_sevenz::seven_z_items;
+use super::super::pack::{Counted, Tally, check_read};
+use super::super::pack_sevenz::{encryption, methods, passing_on, seven_z_items, solid};
 use super::super::packing::Pace;
-use super::super::read::{Format, Source};
-use super::super::stream::Scan;
-use super::super::tree::{self, ENCRYPTED};
-use super::super::{Damage, Error as ArchiveError, Failure, Skipped, guarded};
-use super::{
-    Error, MARKS_READ, MarksEntries, Stamp, WriteError, is_top_marks, merged_marks, named, read_top_marks, rewrite,
-    top_names,
-};
+use super::super::{Damage, Error as ArchiveError, Failure, Skipped};
+use super::{Error, Stamp, WriteError, rewrite};
 use glint_model::archives::PackLevel;
-use sevenz_rust2::{Archive as SevenZ, ArchiveEntry, ArchiveWriter, Password};
+use sevenz_rust2::encoder_options::Lzma2Options;
+use sevenz_rust2::{Archive as SevenZ, ArchiveEntry, ArchiveWriter, NtTime, Password, SourceReader};
+use std::cell::RefCell;
 use std::fs::File;
 use std::io::{self, BufReader, BufWriter, IntoInnerError, Read, Seek, SeekFrom, Write};
 use std::path::Path;
+use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, sync_channel};
+use std::time::SystemTime;
 
-/// Writes the 7z `archive` again with `tops` after its entries and the marks of both merged. Returns the files left
-/// out because they couldn't be read.
+/// Writes the 7z `archive` again by `plan`, behind the password it is behind. Returns the files left out because they
+/// couldn't be read.
 ///
 /// # Errors
 ///
-/// As [`super::add_to`].
-pub(super) fn add_to_7z(
+/// As [`super::change`].
+pub(in super::super) fn write_7z_by(
     archive: &Path,
     stamp: &Stamp,
-    tops: Vec<Vec<Item>>,
-    mut skipped: Vec<Skipped>,
+    opened: &Open,
+    plan: &Plan,
     cancel: &AtomicBool,
     progress: &dyn Fn(u64, u64),
 ) -> Result<Vec<Skipped>, ArchiveError> {
-    let (source, entries) = open(archive)?;
-    let Some(seven_z) = source.seven_z() else {
+    let Some(seven_z) = opened.source.seven_z() else {
         return Err(Failure::Damaged(Damage::NotSevenZip).into());
     };
-    let added: u64 = tops.iter().flatten().map(|i| i.size).sum();
-    let items = named(tops, top_names(entries.iter().map(|entry| entry.path.as_str())))?;
-    let marks_at: Vec<usize> = entries
-        .iter()
-        .enumerate()
-        .filter(|(_, entry)| !entry.dir && is_top_marks(&entry.path))
-        .map(|(i, _)| i)
-        .collect();
-    let texts = read_texts(&source, archive, &marks_at, cancel)?;
-    let (marks, replaced) = merged_marks(marks_lines(&items), read_top_marks(texts), &items)?;
-    let original = Original::new(archive, &source, seven_z, if replaced { marks_at } else { Vec::new() });
+    let added: u64 = plan.items.iter().map(|i| i.size).sum();
+    let original = Original::new(archive, opened, seven_z, plan);
     let tally = Tally::new(original.bytes() + added, cancel, progress);
-    rewrite(archive, stamp, |file| {
-        write_7z(file, &original, &items, marks, &tally, &mut skipped)
+    let skipped = rewrite(archive, stamp, opened, plan, |file, skipped| {
+        write_7z(file, &original, &tally, skipped)
     })?;
     tally.finish();
     Ok(skipped)
-}
-
-/// Opens the 7z at `archive` and lists its entries as a listing does.
-///
-/// # Errors
-///
-/// [`Error::Encrypted`] when an entry or the list of files is password-protected, or the failure to read the 7z.
-fn open(archive: &Path) -> Result<(Source, Vec<tree::Item>), ArchiveError> {
-    let (source, entries, _) = match guarded(|| Source::open(archive, Format::SevenZ, &Scan::new(0), None)) {
-        Ok(opened) => opened,
-        Err(Failure::Encrypted | Failure::EncryptedList(_)) => return Err(Error::Encrypted.into()),
-        Err(failure) => return Err(failure.into()),
-    };
-    if entries.iter().any(|entry| entry.attrs & ENCRYPTED != 0) {
-        return Err(Error::Encrypted.into());
-    }
-    Ok((source, entries))
-}
-
-/// Reads the entries `at` of the 7z, each to one byte past the size limit of a `.glint-marks` ([`MARKS_READ`]).
-///
-/// # Errors
-///
-/// When one can't be read, or `cancel` is set.
-fn read_texts(
-    source: &Source,
-    archive: &Path,
-    at: &[usize],
-    cancel: &AtomicBool,
-) -> Result<Vec<Vec<u8>>, ArchiveError> {
-    let mut texts = Vec::with_capacity(at.len());
-    let mut failed = None;
-    let unread = source.read_each(
-        archive,
-        at,
-        &mut |_, reader| {
-            let mut text = Vec::new();
-            match reader.take(MARKS_READ).read_to_end(&mut text) {
-                Ok(_) => texts.push(text),
-                // Read errors here come from unpacking, so they are judged as extraction judges them.
-                Err(e) => failed = Some(read_failure(e)),
-            }
-            failed.is_none()
-        },
-        &mut |_| !cancel.load(Ordering::Relaxed),
-    );
-    if cancel.load(Ordering::Relaxed) {
-        return Err(CompressError::Cancelled.into());
-    }
-    match failed.or_else(|| unread.into_iter().next().map(|(_, failure)| failure)) {
-        Some(failure) => Err(failure.into()),
-        None => Ok(texts),
-    }
 }
 
 /// How a block of the original 7z goes into the new one.
 enum BlockCopy {
     /// As it is packed.
     Packed,
-    /// Unpacked, with these entries of it packed again, each in a block of its own.
+    /// Unpacked, with these entries of it packed again together.
     Repacked(Vec<usize>),
     /// Not at all, as none of its entries is kept.
     Dropped,
 }
 
+/// How much of an unpacked entry goes to the thread that packs it at a time.
+const PIECE: u64 = 1 << 20;
+
+/// What the thread that unpacks a block hands to the one that packs it again.
+enum Piece {
+    Bytes(Vec<u8>),
+    /// The end of an entry.
+    End,
+}
+
+/// The entries of a block as they come, one after another.
+struct Pieces {
+    from: Receiver<Piece>,
+    piece: Vec<u8>,
+    /// How much of `piece` is read.
+    at: usize,
+}
+
+/// Reads one entry out of a block's [`Pieces`]. The packer reads each to its end before the next.
+struct OneEntry {
+    pieces: Rc<RefCell<Pieces>>,
+    ended: bool,
+}
+
+impl Read for OneEntry {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        if self.ended || buf.is_empty() {
+            return Ok(0);
+        }
+        let mut pieces = self.pieces.borrow_mut();
+        if pieces.at == pieces.piece.len() {
+            match pieces.from.recv() {
+                Ok(Piece::Bytes(piece)) => (pieces.piece, pieces.at) = (piece, 0),
+                Ok(Piece::End) => {
+                    self.ended = true;
+                    return Ok(0);
+                }
+                // The entry was cut short, which the other thread says why.
+                Err(_) => return Err(io::ErrorKind::UnexpectedEof.into()),
+            }
+        }
+        let at = pieces.at;
+        let n = pieces.piece.get(at..).unwrap_or_default().read(buf)?;
+        pieces.at += n;
+        Ok(n)
+    }
+}
+
 /// The original 7z, and how each of its blocks goes into the new one.
 struct Original<'a> {
     path: &'a Path,
-    /// The reader that unpacks a block whose entries are packed again.
-    source: &'a Source,
+    /// What unpacks a block whose entries are packed again, and the password.
+    opened: &'a Open,
     archive: &'a SevenZ,
+    plan: &'a Plan,
     /// The entries with data in each block, in order.
     in_block: Vec<Vec<usize>>,
     copies: Vec<BlockCopy>,
-    /// The top `.glint-marks` entries that the merged one replaces, which are left out.
-    dropped: Vec<usize>,
 }
 
 impl<'a> Original<'a> {
-    /// Plans how each block of `archive` is copied with the entries `dropped` left out. A block is copied as packed
+    /// Plans how each block of `archive` is copied without the entries that `plan` drops. A block is copied as packed
     /// unless it holds one of them, or lacks an entry's CRC, without which `push_raw_block` refuses it.
-    fn new(path: &'a Path, source: &'a Source, archive: &'a SevenZ, dropped: Vec<usize>) -> Original<'a> {
+    fn new(path: &'a Path, opened: &'a Open, archive: &'a SevenZ, plan: &'a Plan) -> Original<'a> {
         let mut in_block = vec![Vec::new(); archive.blocks.len()];
         for (i, entry) in archive.files.iter().enumerate() {
             if entry.has_stream
@@ -152,7 +136,7 @@ impl<'a> Original<'a> {
             .iter()
             .zip(&archive.blocks)
             .map(|(entries, block)| {
-                let kept: Vec<usize> = entries.iter().copied().filter(|i| !dropped.contains(i)).collect();
+                let kept: Vec<usize> = entries.iter().copied().filter(|&i| *plan.edit(i) != Edit::Drop).collect();
                 // A block of one entry may keep that entry's CRC as its own.
                 let checked = entries.iter().all(|&i| archive.files.get(i).is_some_and(|f| f.has_crc))
                     || (entries.len() == 1 && block.has_crc);
@@ -167,11 +151,19 @@ impl<'a> Original<'a> {
             .collect();
         Original {
             path,
-            source,
+            opened,
             archive,
+            plan,
             in_block,
             copies,
-            dropped,
+        }
+    }
+
+    /// The name of `entry`, which is entry `i`, in the new 7z.
+    fn name(&self, i: usize, entry: &ArchiveEntry) -> String {
+        match self.plan.edit(i) {
+            Edit::Rename(name) => name.clone(),
+            _ => entry.name.clone(),
         }
     }
 
@@ -202,35 +194,41 @@ impl<'a> Original<'a> {
     }
 }
 
-/// Writes the new 7z into `file` with the entries of `original` first, then `items` and `marks`, and reads it back.
+/// Writes the new 7z into `file` with the entries of `original` that stay first, then what is new, and reads its list
+/// back.
 ///
 /// # Errors
 ///
 /// When the 7z can't be written, a block of the original can't be copied or unpacked, a file can't be read to its
-/// end, nothing could be read, the tab cancels, or the new 7z doesn't read back as written.
+/// end, nothing could be read, the tab cancels, or an entry that was copied isn't what it was.
 fn write_7z(
     file: &mut File,
     original: &Original,
-    items: &[Item],
-    marks: MarksEntries,
     tally: &Tally,
     skipped: &mut Vec<Skipped>,
 ) -> Result<(), WriteError> {
+    let (opened, plan) = (original.opened, original.plan);
+    let encryption = encryption(opened.password.as_deref());
     let mut writer = ArchiveWriter::new(BufWriter::with_capacity(1 << 20, &mut *file)).map_err(CompressError::from)?;
+    writer.set_content_methods(methods(encryption.as_ref(), Lzma2Options::from_level(6)));
+    // As it was: whoever could read the names without the password still can, and nobody else.
+    writer.set_encrypt_header(opened.names_hidden);
     let kept = copy_original(&mut writer, original, tally)?;
-    let written = seven_z_items(
-        &mut writer,
-        items,
-        None,
-        &Pace::of(items, PackLevel::Normal),
-        tally,
-        skipped,
-    )?;
-    check_read(written, items, skipped)?;
-    let count = kept.len() + items.iter().filter(|i| i.dir).count() + written + marks.len();
-    seven_z_marks(&mut writer, marks)?;
+    for folder in &plan.folders {
+        let mut entry = ArchiveEntry::new_directory(folder);
+        if let Ok(now) = NtTime::try_from(SystemTime::now()) {
+            (entry.has_last_modified_date, entry.last_modified_date) = (true, now);
+        }
+        writer
+            .push_archive_entry::<File>(entry, None)
+            .map_err(CompressError::from)?;
+    }
+    let pace = Pace::of(&plan.items, PackLevel::Normal);
+    let written = seven_z_items(&mut writer, &plan.items, encryption.as_ref(), &pace, tally, skipped)?;
+    check_read(written, &plan.items, skipped)?;
+    seven_z_marks(&mut writer, plan.marks.clone())?;
     let file = writer.finish()?.into_inner().map_err(IntoInnerError::into_error)?;
-    reads_back(file, original.archive, &kept, count)
+    kept_as_they_were(file, original, &kept)
 }
 
 /// Copies the entries of `original` into `writer`, each block as planned. Returns the entries copied, in the order
@@ -254,13 +252,15 @@ fn copy_original<W: Write + Seek>(
     let mut copied = vec![false; archive.blocks.len()];
     let mut kept = Vec::with_capacity(archive.files.len());
     for (i, entry) in archive.files.iter().enumerate() {
-        if original.dropped.contains(&i) {
+        if *original.plan.edit(i) == Edit::Drop {
             continue;
         }
         let block = archive.stream_map.file_block_index.get(i).copied().flatten();
         let Some(block) = block.filter(|_| entry.has_stream) else {
+            let mut entry = entry.clone();
+            entry.name = original.name(i, &entry);
             writer
-                .push_archive_entry::<File>(entry.clone(), None)
+                .push_archive_entry::<File>(entry, None)
                 .map_err(CompressError::from)?;
             kept.push(i);
             continue;
@@ -295,8 +295,14 @@ fn copy_block<'a, W: Write + Seek, R: Read + Seek>(
     };
     match copy {
         BlockCopy::Packed => {
+            // Asked for in the block's order.
+            let mut names = in_block.iter();
             writer
-                .push_raw_block(original.archive, block, packed, |entry| entry.name.clone())
+                .push_raw_block(original.archive, block, packed, |entry| {
+                    names
+                        .next()
+                        .map_or_else(|| entry.name.clone(), |&i| original.name(i, entry))
+                })
                 .map_err(|e| match e {
                     // Refused for a block that the list of files maps wrongly or that the file cuts short.
                     sevenz_rust2::Error::Other(_) if !tally.stopped() => damaged(Damage::BlockCutShort),
@@ -312,7 +318,8 @@ fn copy_block<'a, W: Write + Seek, R: Read + Seek>(
     }
 }
 
-/// Unpacks `entries` of `original`, which are entries with data in one block, and packs each again.
+/// Unpacks `entries` of `original`, which are entries with data in one block, and packs them again into one block, on
+/// as many cores as there is memory for.
 ///
 /// # Errors
 ///
@@ -323,53 +330,96 @@ fn repack<W: Write + Seek>(
     entries: &[usize],
     tally: &Tally,
 ) -> Result<(), WriteError> {
-    let mut failed = None;
-    let unread = original.source.read_each(
-        original.path,
-        entries,
-        &mut |i, reader| {
-            // Read errors here come from unpacking, so they are judged as extraction judges them.
-            let mut reader = Counted {
-                inner: Noted::new(reader, read_failure),
-                tally,
-            };
-            #[expect(
-                clippy::indexing_slicing,
-                reason = "`i` is one of `entries`, which are places in `files`"
-            )]
-            let entry = original.archive.files[i].clone();
-            if let Err(e) = writer.push_archive_entry(entry, Some(&mut reader)) {
-                failed = Some(write_failure(e, reader.inner.failure.take(), tally));
-            }
-            failed.is_none()
-        },
-        &mut |_| !tally.stopped(),
-    );
-    if tally.stopped() {
-        return Err(CompressError::Cancelled.into());
-    }
-    match (failed, unread.into_iter().next()) {
-        (Some(e), _) => Err(e),
-        (None, Some((_, failure))) => Err(WriteError::Source(failure)),
-        (None, None) => Ok(()),
-    }
+    let listed: Vec<ArchiveEntry> = entries
+        .iter()
+        .filter_map(|&i| {
+            let mut entry = original.archive.files.get(i)?.clone();
+            entry.name = original.name(i, &entry);
+            Some(entry)
+        })
+        .collect();
+    let bytes = listed.iter().map(|entry| entry.size).sum();
+    let encryption = encryption(original.opened.password.as_deref());
+    let (sender, pieces) = sync_channel::<Piece>(16);
+    let cancel = tally.cancel();
+    let result = std::thread::scope(|scope| {
+        let unpacking = scope.spawn(move || {
+            let mut failed = None;
+            let unread = original.opened.source.read_each(
+                original.path,
+                entries,
+                &mut |_, reader| {
+                    loop {
+                        let mut piece = Vec::new();
+                        match reader.take(PIECE).read_to_end(&mut piece) {
+                            Ok(0) => break,
+                            Ok(_) if sender.send(Piece::Bytes(piece)).is_err() => return false,
+                            Ok(_) => {}
+                            // Read errors here come from unpacking, so they are judged as extraction judges them.
+                            Err(e) => failed = Some(read_failure(e)),
+                        }
+                        if failed.is_some() {
+                            return false;
+                        }
+                    }
+                    sender.send(Piece::End).is_ok()
+                },
+                &mut |_| !cancel.load(Ordering::Relaxed),
+            );
+            failed.or_else(|| unread.into_iter().next().map(|(_, failure)| failure))
+        });
+        let pieces = Rc::new(RefCell::new(Pieces {
+            from: pieces,
+            piece: Vec::new(),
+            at: 0,
+        }));
+        let readers = listed
+            .iter()
+            .map(|_| {
+                SourceReader::new(Counted {
+                    inner: OneEntry {
+                        pieces: Rc::clone(&pieces),
+                        ended: false,
+                    },
+                    tally,
+                })
+            })
+            .collect();
+        let packed = passing_on(cancel, |cancelled| {
+            writer.set_content_methods(solid(encryption.as_ref(), bytes, cancelled));
+            writer.push_archive_entries(listed, readers).map(|_| ())
+        });
+        // The other thread stops once nobody takes its pieces.
+        drop(pieces);
+        let unread = unpacking.join().unwrap_or(Some(Failure::Damaged(Damage::Senseless)));
+        match (packed, unread) {
+            _ if tally.stopped() => Err(CompressError::Cancelled.into()),
+            (_, Some(failure)) if !matches!(failure, Failure::Cancelled) => Err(WriteError::Source(failure)),
+            (Err(e), _) => Err(CompressError::from(e).into()),
+            (Ok(()), _) => Ok(()),
+        }
+    });
+    writer.set_content_methods(methods(encryption.as_ref(), Lzma2Options::from_level(6)));
+    result
 }
 
-/// Checks that the new 7z in `file` lists `count` entries, the first of them the `kept` entries of `original` as they
-/// were.
+/// Checks that the new 7z in `file` lists the `kept` entries of `original` first and as they were, but for their names.
 ///
 /// # Errors
 ///
 /// [`Error::Mismatch`] when it doesn't, or the error that seeking `file` hits.
-fn reads_back(file: &mut File, original: &SevenZ, kept: &[usize], count: usize) -> Result<(), WriteError> {
+fn kept_as_they_were(file: &mut File, original: &Original, kept: &[usize]) -> Result<(), WriteError> {
     file.seek(SeekFrom::Start(0))?;
-    let copy =
-        SevenZ::read(&mut BufReader::new(file), &Password::empty()).map_err(|_| WriteError::Add(Error::Mismatch))?;
-    let same = copy.files.len() == count
-        && kept
-            .iter()
-            .zip(&copy.files)
-            .all(|(&i, entry)| original.files.get(i).is_some_and(|was| is_copy_of(entry, was)));
+    let password = original.opened.password.as_deref().map_or_else(Password::empty, Password::from);
+    let copy = SevenZ::read(&mut BufReader::new(file), &password).map_err(|_| WriteError::Add(Error::Mismatch))?;
+    let same = copy.files.len() >= kept.len()
+        && kept.iter().zip(&copy.files).all(|(&i, entry)| {
+            original.archive.files.get(i).is_some_and(|was| {
+                let mut was = was.clone();
+                was.name = original.name(i, &was);
+                is_copy_of(entry, &was)
+            })
+        });
     if same {
         Ok(())
     } else {
