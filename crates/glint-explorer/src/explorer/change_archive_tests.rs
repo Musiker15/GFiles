@@ -397,7 +397,7 @@ fn another_pane_with_the_same_archive_shows_the_change_too(cx: &mut TestAppConte
     h.task(cx, |e, cx| e.new_item(NewItem::Folder, cx));
     let other = h.read(cx, |e| {
         let tab = e.pane_tab(1).unwrap();
-        tab.rows.iter().map(|entry| entry.name.to_string()).collect::<Vec<_>>()
+        tab.rows.iter().map(|entry| entry.name.clone()).collect::<Vec<_>>()
     });
     assert!(other.contains(&"New folder".to_string()), "{other:?}");
 }
