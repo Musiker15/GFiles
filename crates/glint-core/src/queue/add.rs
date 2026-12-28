@@ -1,9 +1,12 @@
 //! Adding a job to the queue, once its folders are reachable and this account may change them.
 
-use super::{Error, Job, JobKind, JobState, JobView, Origin, queue, start_ready, tell};
+use super::{Error, Job, JobKind, JobState, JobView, Origin, exact, queue, start_ready, tell};
 use crate::host::AppHandle;
 use crate::host::async_runtime::spawn_blocking;
+use glint_model::marks::BESIDE_NAME;
 use glint_model::paths::into_text;
+use glint_win::text::exact_path;
+use std::collections::HashSet;
 use std::io;
 use std::path::{Component, Path, PathBuf};
 use std::sync::Arc;
@@ -35,6 +38,10 @@ pub async fn queue_add(
 /// would be copied into itself, a share would itself be moved, or this account may not change `dest` or what a move takes
 /// away.
 fn add(app: AppHandle, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf, origin: Origin) -> Result<u64, Error> {
+    let mut sources = without_marks(sources);
+    if kind == JobKind::Move {
+        sources = crate::fsx::outermost(sources);
+    }
     // A Windows share Glint has a connection for is signed in to first (remote/smb.rs). It reads the share from the
     // path as text, which a name with an unpaired surrogate below the share doesn't change.
     let texts: Vec<String> = sources.iter().map(into_text).chain([into_text(&dest)]).collect();
@@ -47,11 +54,11 @@ fn add(app: AppHandle, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf, orig
     if let Some(server) = crate::fsx::server_that_must(&texts, leaving.unwrap_or_default()) {
         return Err(Error::OnlyOnServer(server.to_owned()));
     }
-    if !dest.is_dir() {
+    if !exact::is_dir(&dest) {
         return Err(Error::NotAFolder(into_text(dest)));
     }
     // The destination is resolved once for every source, not once per source.
-    let resolved_dest = std::fs::canonicalize(&dest).ok();
+    let resolved_dest = exact::canonicalize(&dest).ok();
     for source in &sources {
         if under(&dest, source, resolved_dest.as_deref()) {
             return Err(Error::IntoItself(into_text(source)));
@@ -88,6 +95,24 @@ fn add(app: AppHandle, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf, orig
     Ok(id)
 }
 
+/// Leaves out of `sources` each `.glint-marks` that others of its folder go with. Each of them takes its own marks along
+/// (`marks::carry`), and the file would go over the one there, which has those of what is there.
+fn without_marks(mut sources: Vec<PathBuf>) -> Vec<PathBuf> {
+    let has_marks = |path: &Path| {
+        path.file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case(BESIDE_NAME))
+            && exact::metadata(path).is_ok_and(|item| item.is_file())
+    };
+    let files: HashSet<PathBuf> = sources.iter().filter(|path| has_marks(path)).cloned().collect();
+    if !files.is_empty() {
+        let others = sources.iter().filter(|path| !files.contains(*path));
+        let folders: HashSet<PathBuf> = others.filter_map(|path| Some(path.parent()?.to_path_buf())).collect();
+        let goes_along = |path: &Path| path.parent().is_some_and(|folder| folders.contains(folder));
+        sources.retain(|path| !(files.contains(path) && goes_along(path)));
+    }
+    sources
+}
+
 /// How many of a move's folders are asked whether their items may be taken away: a long list from many folders (a
 /// search's results) isn't opened one by one before the job is even added.
 const FOLDERS_ASKED: usize = 16;
@@ -107,7 +132,7 @@ pub(super) fn protected(kind: JobKind, sources: &[PathBuf], dest: &Path) -> Opti
     }
     // One item stands for its folder's: they mostly share what the folder allows. A link is asked about itself, as
     // it's the link that moves.
-    let mut folders = std::collections::HashSet::new();
+    let mut folders = HashSet::new();
     sources
         .iter()
         .filter(|&source| folders.insert(source.parent()))
@@ -129,7 +154,7 @@ fn refused(path: &Path, access: u32, flags: u32) -> bool {
         .share_mode((FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE).0)
         // A folder opens only with backup semantics.
         .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0 | flags)
-        .open(path)
+        .open(exact_path(path))
         .is_err_and(|e| e.kind() == io::ErrorKind::PermissionDenied)
 }
 
@@ -139,7 +164,7 @@ fn refused(path: &Path, access: u32, flags: u32) -> bool {
 /// resolved, so both are then compared as written, part by part, with `.` and `..` taken out and the case of ASCII
 /// letters ignored.
 fn under(path: &Path, root: &Path, resolved: Option<&Path>) -> bool {
-    match (resolved, std::fs::canonicalize(root)) {
+    match (resolved, exact::canonicalize(root)) {
         (Some(path), Ok(root)) => within(&folded(path), &folded(&root)),
         _ => within(&folded(path), &folded(root)),
     }
@@ -172,12 +197,29 @@ fn within(path: &[Component<'_>], root: &[Component<'_>]) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use super::without_marks;
     use glint_model::paths::into_text;
     use std::path::{Path, PathBuf};
 
     /// `under` as the queue calls it: the path resolved once, the root per call.
     fn under(path: &Path, root: &Path) -> bool {
         super::under(path, root, std::fs::canonicalize(path).ok().as_deref())
+    }
+
+    /// Bug: the file with the marks of a folder's items, selected along with them, went over the one there and took the labels
+    /// of what was there.
+    #[test]
+    fn the_file_with_the_marks_of_other_items_doesnt_go_with_them() {
+        let dir = crate::testing::Scratch::new("without-marks");
+        let [a, b] = ["a", "b"].map(|name| dir.path().join(name));
+        for folder in [&a, &b] {
+            std::fs::create_dir(folder).unwrap();
+            std::fs::write(folder.join(".glint-marks"), "").unwrap();
+        }
+        let (marks, note) = (a.join(".glint-marks"), a.join("note.txt"));
+        let left = without_marks(vec![marks.clone(), note.clone(), b.join(".Glint-Marks")]);
+        assert_eq!(left, [note, b.join(".Glint-Marks")]);
+        assert_eq!(without_marks(vec![marks.clone()]), [marks]);
     }
 
     #[test]

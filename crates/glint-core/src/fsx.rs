@@ -32,7 +32,7 @@ pub(crate) use network::SET_BY_TESTS;
 pub(crate) use network::shares_at;
 pub use network::{in_locked_folder, in_remote_folder, on_other_computer, set_locked_folders, set_remote_folders};
 pub use paths::{Resolved, as_there, normalize, normalize_exact, peek_path, resolve_path};
-pub(crate) use paths::{expand_vars, expand_vars_os, lowercase, trim_end_separators};
+pub(crate) use paths::{expand_vars, expand_vars_os, lowercase, outermost, trim_end_separators};
 pub use sort::sort_entries;
 use std::ffi::OsString;
 use std::io;

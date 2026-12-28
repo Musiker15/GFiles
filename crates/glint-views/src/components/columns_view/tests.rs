@@ -622,7 +622,7 @@ fn a_pane_in_another_view_reads_nothing_for_its_columns_and_keeps_nothing(cx: &m
     assert_eq!(above, Some(Location::parse(PROJECTS)));
 }
 
-use crate::components::menus::{MenuHost, Sources};
+use crate::components::menus::{Command, ItemRows, ListRows, MenuHost, Run, Sources, also_for_lists};
 use gpui_kit::test::{ClickOptions, TestEventExt as _};
 use gpui_kit::{MouseButton, point, px};
 
@@ -663,6 +663,76 @@ fn a_right_click_on_a_row_opens_that_items_menu_and_on_the_empty_part_the_column
     );
     assert_eq!(rig.path(), PROJECTS, "a right-click goes nowhere");
 }
+
+/// The commands of a menu go to the tab's selection, which isn't what a side column's menu was opened for.
+#[gpui_kit::test]
+fn what_a_side_columns_menu_does_is_done_to_its_item(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = setup(cx, false);
+    let host = menus_for(&mut rig);
+    let there = rig.path();
+    let name = "الصور";
+    let choose = |rig: &mut Rig, run: Run| {
+        rig.frame();
+        let index = rig.index_of(Which::Parent, name);
+        rig.visual
+            .update(|window, cx| window.right_click(row_id(Which::Parent, index), cx));
+        settle(&mut rig.visual);
+        rig.visual
+            .update(|window, cx| host.update(cx, |host, cx| host.choose(run, window, cx)));
+        settle(&mut rig.visual);
+    };
+    let item = Path::new(PROJECTS).with_file_name(name);
+    choose(&mut rig, Run::Command(Command::CopyPath));
+    assert_eq!(testing::clipboard_text(&mut rig.visual), Some(into_text(&item)));
+    assert_eq!(rig.path(), there, "copying goes nowhere");
+
+    choose(&mut rig, Run::Command(Command::Delete));
+    let selected = rig.visual.read(|cx| explorer(cx).read(cx).selected_paths());
+    assert_eq!(
+        selected,
+        [item],
+        "it is selected in its own folder, for the command to go to it"
+    );
+}
+
+/// Bug: the app's own rows, as "Duplicate", did what they say to what the middle column had selected.
+#[gpui_kit::test]
+fn what_a_row_of_the_app_does_in_a_side_columns_menu_is_done_to_its_item(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = setup(cx, false);
+    let host = menus_for(&mut rig);
+    rig.visual.update(|_, cx| {
+        also_for_lists(
+            cx,
+            ListRows {
+                items: |_, _| ItemRows::default(),
+                new: |_| Vec::new(),
+                folder: |_| Vec::new(),
+                chose: |_, _, cx| {
+                    let selected = explorer(cx).read(cx).selected_paths();
+                    cx.set_global(Chosen(selected));
+                },
+            },
+        );
+    });
+    let name = "الصور";
+    rig.frame();
+    let index = rig.index_of(Which::Parent, name);
+    rig.visual
+        .update(|window, cx| window.right_click(row_id(Which::Parent, index), cx));
+    settle(&mut rig.visual);
+    rig.visual
+        .update(|window, cx| host.update(cx, |host, cx| host.choose(Run::pick(7), window, cx)));
+    settle(&mut rig.visual);
+    let chosen = rig.visual.read(|cx| cx.global::<Chosen>().0.clone());
+    assert_eq!(chosen, [Path::new(PROJECTS).with_file_name(name)]);
+}
+
+/// What was selected when a row of the app was chosen.
+struct Chosen(Vec<PathBuf>);
+
+impl Global for Chosen {}
 
 #[gpui_kit::test]
 fn a_middle_click_opens_a_folder_in_a_new_tab_and_a_file_in_none(cx: &mut TestAppContext) {

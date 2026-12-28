@@ -32,6 +32,8 @@ use std::ops::Deref;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
+#[cfg(test)]
+pub(crate) use tips::has_a_tip;
 
 /// The top crate's part of the start, which [`init`] runs once it is set (glint-ui's About card).
 static TOP_INIT: OnceLock<fn(&mut App)> = OnceLock::new();
@@ -196,4 +198,31 @@ pub fn secondary_state(cx: &mut App, state: AppState) -> SecondaryGuard {
     let secondary = as_secondary(window_on("C:\\"));
     crate::persistence::init_with(cx, state);
     secondary
+}
+
+#[cfg(test)]
+mod tips {
+    use gpui_kit::test::TestWindowExt;
+    use gpui_kit::{App, Modifiers, Pixels, Point, VisualTestContext, Window, point, px};
+    use std::time::Duration;
+
+    /// Whether a tooltip comes once the pointer has rested at `at` for a while.
+    pub(crate) fn has_a_tip(visual: &mut VisualTestContext, at: Point<Pixels>) -> bool {
+        // The caret of a text box comes and goes meanwhile.
+        let blocks = |window: &mut Window, cx: &mut App| {
+            window.render_frame(cx);
+            let quads = window.painted_quads();
+            let wide = quads.iter().filter(|quad| quad.bounds.size.width > px(6.).scale(1.));
+            wide.count()
+        };
+        for at in [point(px(1.), px(1.)), at] {
+            visual.simulate_mouse_move(at, None, Modifiers::none());
+            visual.run_until_parked();
+            visual.update(TestWindowExt::render_frame);
+        }
+        let before = visual.update(blocks);
+        visual.background_executor.advance_clock(Duration::from_secs(1));
+        visual.run_until_parked();
+        visual.update(blocks) > before
+    }
 }

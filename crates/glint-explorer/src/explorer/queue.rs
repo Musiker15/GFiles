@@ -7,6 +7,7 @@
 
 use super::errors::QueueError;
 use super::model::{Explorer, Prefs};
+use super::ops::items_of;
 use super::ops_types::{JobKind, MoveItem, OpNotice};
 use super::types::{ExplorerEvent, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
@@ -102,18 +103,21 @@ impl Explorer {
     /// A queued copy or move finished: Undo offered as for Windows' own, what didn't go said, what a move took out of
     /// the basket, and the folders it touched read again.
     fn job_finished(&mut self, job: &JobView, cx: &mut Context<Self>) {
-        let moving = job.kind == JobKind::Move;
+        // A move that nothing went of has copied.
+        let moving = job.kind == JobKind::Move && !job.stayed;
         if moving {
             self.basket_moved(job.made.iter().map(|m| m.from.as_str()), cx);
         }
-        let count = job.made.len();
-        if count > 0 {
+        if !job.made.is_empty() {
+            let count = items_of(&job.sources, job.made.iter().map(|made| Path::new(&made.from)));
             // The queue reports its jobs' paths as text.
             let dest = PathBuf::from(&job.dest);
             if moving {
+                // The last one first: what came into a folder after that had moved leaves it before the folder goes back.
                 let items = job
                     .made
                     .iter()
+                    .rev()
                     .filter_map(|m| MoveItem::back(Path::new(&m.from), PathBuf::from(&m.to)))
                     .collect();
                 let undo = self.remember_undo(UndoWhat::Move(count), UndoAction::MoveBack(items), cx);
@@ -170,8 +174,57 @@ mod tests {
     use super::super::fake::explorer_on_disk;
     use super::*;
     use crate::testing;
+    use glint_core::queue::Made;
     use glint_model::i18n::{Language, speaking};
     use gpui_kit::TestAppContext;
+
+    /// A folder that went into one of its name is told of by what left it, and is one item all the same: in the notice and in
+    /// Undo's step. Undo begins with the last.
+    #[gpui_kit::test]
+    fn a_folder_that_a_move_took_in_part_is_one_item(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (explorer, _disk, events) = explorer_on_disk(cx);
+        let made = |name: &str| Made {
+            from: format!("C:\\a\\{name}"),
+            to: format!("C:\\b\\{name}"),
+        };
+        let finish = |cx: &mut TestAppContext, stayed: bool| {
+            let job = JobView {
+                id: 1,
+                kind: JobKind::Move,
+                sources: ["C:\\a\\sub".to_owned(), "C:\\a\\one.txt".to_owned()].into(),
+                dest: "C:\\b".into(),
+                state: JobState::Done,
+                made: ["sub\\inner", "sub\\deep.txt", "one.txt"].map(made).into(),
+                stayed,
+                ..JobView::default()
+            };
+            explorer.update(cx, |e, cx| {
+                e.job_finished(&job, cx);
+                let step = e.ops.undo.last().expect("there is something to take back");
+                (step.what.clone(), step.action.clone())
+            })
+        };
+        let back = ["one.txt", "sub\\deep.txt", "sub\\inner"].map(|name| {
+            let made = made(name);
+            MoveItem::back(Path::new(&made.from), made.to.into()).expect("it has a folder")
+        });
+        assert_eq!(
+            finish(cx, false),
+            (UndoWhat::Move(2), UndoAction::MoveBack(back.to_vec()))
+        );
+        let moved = events.borrow().iter().find_map(|event| match event {
+            ExplorerEvent::Operation(OpNotice::Moved { count, .. }) => Some(*count),
+            _ => None,
+        });
+        assert_eq!(moved, Some(2));
+        // All the originals are where they were: Undo recycles the copies, and doesn't put them over those.
+        let copies = ["sub\\inner", "sub\\deep.txt", "one.txt"].map(|name| made(name).to.into());
+        assert_eq!(
+            finish(cx, true),
+            (UndoWhat::Copy(2), UndoAction::Recycle(copies.to_vec()))
+        );
+    }
 
     /// What each item failed with is one sentence of the interface's language, so the language puts its own
     /// punctuation between the name and why. The two were joined with an English ": ".

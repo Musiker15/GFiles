@@ -2,12 +2,14 @@
 //! whose files aren't all in one block, is unpacked in shares, several at once. Anything else is read from its start to
 //! its end by one thread, which hands small files to others to write: making a file takes longer than what is in it.
 
-use super::extract::{read_failure, write_entry};
+use super::extract::{Entry, read_failure, write_entry};
 use super::parallel::cores;
 use super::read::{ItemIndex, Share};
 use super::{Bomb, Damage, Failure, Opened, StageProgress, guarded};
 use crate::host::ipc::Channel;
+use crate::marks::caps::keeps_streams;
 use crate::queue::{drives_of, slowest};
+use crate::xray::DownloadMark;
 use std::cmp::Ordering;
 use std::collections::HashMap;
 use std::io::Read;
@@ -88,6 +90,8 @@ struct Unpacking<'a> {
     archive: &'a Opened,
     jobs: HashMap<ItemIndex, &'a Job>,
     ticker: &'a Ticker<'a>,
+    /// The archive's own mark, where the drive keeps one.
+    mark: Option<DownloadMark>,
     /// The files that couldn't be had, with why.
     failed: Mutex<Vec<(ItemIndex, Failure)>>,
 }
@@ -100,9 +104,13 @@ impl Unpacking<'_> {
     /// Writes what `reader` gives as the file `job` asks for. False once the tab has cancelled.
     fn write(&self, item: ItemIndex, job: &Job, reader: &mut dyn Read) -> bool {
         let n = self.archive.tree.node(job.node);
-        match write_entry(reader, &job.dest, n.size, n.modified, false, &mut |n| {
-            self.ticker.tick(n)
-        }) {
+        let entry = Entry {
+            size: n.size,
+            modified: n.modified,
+            mark: self.mark.as_ref(),
+            read_only: false,
+        };
+        match write_entry(reader, &job.dest, entry, &mut |n| self.ticker.tick(n)) {
             Ok(()) => true,
             Err(Failure::Cancelled) => false,
             Err(e) => {
@@ -241,6 +249,8 @@ pub(super) fn extract_jobs(
             None => by_archive.push((job.archive.clone(), vec![job])),
         }
     }
+    // Asked once, not for each file. A drive that can't be asked may keep them.
+    let keeps_marks = keeps_streams(folder).unwrap_or(true);
     for (archive, its_jobs) in by_archive {
         let unpacking = Unpacking {
             archive: &archive,
@@ -249,6 +259,9 @@ pub(super) fn extract_jobs(
                 .map(|j| (archive.tree.node(j.node).item as ItemIndex, *j))
                 .collect(),
             ticker: &ticker,
+            mark: keeps_marks
+                .then(|| DownloadMark::on(Path::new(&archive.outer)))
+                .flatten(),
             failed: Mutex::new(Vec::new()),
         };
         let items: Vec<ItemIndex> = unpacking.jobs.keys().copied().collect();

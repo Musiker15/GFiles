@@ -16,19 +16,20 @@ use super::model::{Explorer, Prefs, Seen};
 use super::nav::same_item;
 use super::ops_types::{
     ArchiveJob, Ask, BusyEvent, Confirmation, Deleting, DropAction, Failing, FileOp, ItemResult, JobKind, MoveItem,
-    OpNotice, OtherPane, Performed, PurgeAsk, Working,
+    OpNotice, OtherPane, Performed, PurgeAsk, RecycleAsk, Working, Yes,
 };
 use super::queue::Asker;
 use super::types::{ExplorerEvent, NavOptions, Notice, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
 use glint_core::marks::carry::Uncarried;
+use glint_core::recycle::has_no_bin;
 use glint_core::shell::Mover;
 use glint_model::entries::child_path;
 use glint_model::format::plural_sentence;
 use glint_model::location::Location;
 use glint_model::merged;
 use glint_model::paths::{base_name, into_text, is_recycle_bin, name_there, server_alone, share_root};
-use gpui_kit::{App, AsyncApp, Context, Task, WeakEntity};
+use gpui_kit::{App, AppContext as _, AsyncApp, Context, Task, WeakEntity};
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::fmt::Display;
@@ -94,6 +95,7 @@ impl Explorer {
 }
 
 /// Runs `op` as slow work: its toast, and a copy or move into the queue where Settings say so.
+/// A move to the Recycle Bin that is to be asked about is asked about first ([`may_recycle`]).
 ///
 /// # Errors
 ///
@@ -101,15 +103,47 @@ impl Explorer {
 pub(super) async fn run_op_busy(
     this: &WeakEntity<Explorer>,
     cx: &mut AsyncApp,
-    op: FileOp,
+    mut op: FileOp,
     what: Working,
 ) -> Result<bool, FileOpError> {
+    if !may_recycle(this, cx, &mut op).await {
+        return Ok(false);
+    }
     let id = this.update(cx, |this, cx| this.begin_busy(what, cx)).ok();
     let result = run_op(this, cx, op).await;
     if let Some(id) = id {
         this.update(cx, |this, cx| this.end_busy(id, cx)).ok();
     }
     result
+}
+
+/// Whether `op` may go on: asks first when it is a move to the Recycle Bin that is to be asked about
+/// ([`Ask::Recycle`]), and Windows then doesn't. Its own question comes only where the Recycle Bin's properties turn it
+/// on, and they are off in a new Windows. Where there is no bin, Windows always asks, about deleting for good.
+async fn may_recycle(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, op: &mut FileOp) -> bool {
+    let FileOp::Delete {
+        paths,
+        how: Deleting::ToRecycleBin,
+        confirm: confirm @ Confirmation::Ask,
+    } = op
+    else {
+        return true;
+    };
+    let Some(first) = paths.first() else {
+        return true;
+    };
+    let (name, count) = (base_name(&into_text(first)).to_owned(), paths.len());
+    let going = paths.clone();
+    // Telling what a drive is can wait for the drive.
+    let no_bin = cx.background_spawn(async move { going.iter().all(|path| has_no_bin(&into_text(path))) });
+    if no_bin.await {
+        return true;
+    }
+    let (yes, heard) = Yes::new();
+    let question = Ask::Recycle(RecycleAsk { name, count, yes });
+    this.update(cx, |_, cx| cx.emit(ExplorerEvent::Ask(question))).ok();
+    *confirm = Confirmation::Skip;
+    heard.recv().await.is_ok()
 }
 
 /// The copy or move of `op` that the copy queue does: one into another folder. With an item already in `dest` it is
@@ -168,7 +202,10 @@ pub(super) async fn run_op(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, op: F
     let Ok((source, prefs)) = this.update(cx, |this, cx| (this.source.clone(), Prefs::read(cx))) else {
         return Ok(false);
     };
-    if let Some((kind, sources, dest)) = for_queue(&op) {
+    if let Some((kind, sources, dest)) = for_queue(&op)
+        // What came out of an archive goes once this returns, and the queue would still be at it.
+        && !sources.iter().any(|path| source.is_staged(path))
+    {
         let asker = if prefs.copy_queue {
             Some(Asker::User)
         } else if prefs.mover == Mover::Glint && source.queue_wants(kind, sources.clone(), dest.clone()).await {
@@ -235,7 +272,7 @@ pub(super) fn way_back(op: &FileOp, performed: &Performed) -> Option<UndoAction>
     };
     Some(match op {
         FileOp::Copy { .. } | FileOp::CopyInto { .. } => UndoAction::Recycle(arrived()),
-        FileOp::Move { .. } | FileOp::MoveBack { .. } => UndoAction::MoveBack(back()),
+        FileOp::Move { .. } | FileOp::MoveBack { .. } => UndoAction::MoveBack(back_again(&done)),
         FileOp::Rename { .. } => UndoAction::Rename {
             path: first_to.to_path_buf(),
             name: first_from.file_name()?.to_os_string(),
@@ -246,19 +283,45 @@ pub(super) fn way_back(op: &FileOp, performed: &Performed) -> Option<UndoAction>
     })
 }
 
+/// How `done` goes back after a move, the last one first: what came into a folder after that had moved leaves it before the
+/// folder goes back.
+fn back_again(done: &[(&Path, &Path)]) -> Vec<MoveItem> {
+    done.iter()
+        .rev()
+        .filter_map(|(from, to)| MoveItem::back(from, to.to_path_buf()))
+        .collect()
+}
+
+/// How many of `sources` the items that were at `gone` are from. A folder that went into one of its name is told of by what
+/// was in it, and is one item all the same.
+pub(super) fn items_of<'a>(sources: &[impl AsRef<Path>], gone: impl Iterator<Item = &'a Path>) -> usize {
+    let mut left: HashSet<&Path> = sources.iter().map(AsRef::as_ref).collect();
+    let mut found = 0;
+    for path in gone {
+        let whole = path.ancestors().find(|above| left.contains(above));
+        if whole.is_some_and(|whole| left.remove(whole)) {
+            found += 1;
+        }
+    }
+    found.max(1)
+}
+
 /// How many of the items `asked` a restore brought back, how many others of `done` had the name of one and went to the
 /// Recycle Bin for it, and what takes back both.
 fn restored(asked: &[MoveItem], done: &[(&Path, &Path)]) -> ((usize, usize), UndoAction) {
     let asked: HashSet<&Path> = asked.iter().map(|item| item.path.as_path()).collect();
     let (mut restored, mut replaced) = (Vec::new(), Vec::new());
+    // A folder that went into one of its name is told of by what was in it, each as the folder.
+    let mut came = HashSet::new();
     for &(from, to) in done {
         if asked.contains(from) {
+            came.insert(from);
             restored.push(to.to_path_buf());
         } else {
             replaced.extend(MoveItem::back(from, to.to_path_buf()));
         }
     }
-    let counts = (restored.len(), replaced.len());
+    let counts = (came.len(), replaced.len());
     let action = match counts {
         // It ended before anything came back.
         (0, _) => UndoAction::Restore(replaced),
@@ -285,7 +348,12 @@ impl Explorer {
             .iter()
             .filter_map(|item| item.to.as_deref().map(|to| (item.from.as_path(), to)))
             .collect();
-        let count = done.len();
+        let count = match op {
+            FileOp::Copy { sources, .. } | FileOp::Move { sources, .. } => {
+                items_of(sources, done.iter().map(|&(from, _)| from))
+            }
+            _ => done.len(),
+        };
         if let Some(&(first_from, first_to)) = done.first() {
             // Taking back a copy recycles it rather than deleting it for good.
             let recycle = || UndoAction::Recycle(done.iter().map(|(_, to)| to.to_path_buf()).collect());
@@ -309,7 +377,7 @@ impl Explorer {
                     cx.emit(ExplorerEvent::Operation(OpNotice::Synced { count, undo }));
                 }
                 FileOp::Move { dest, .. } => {
-                    let undo = self.remember_undo(UndoWhat::Move(count), UndoAction::MoveBack(back()), cx);
+                    let undo = self.remember_undo(UndoWhat::Move(count), UndoAction::MoveBack(back_again(&done)), cx);
                     cx.emit(ExplorerEvent::Operation(OpNotice::Moved {
                         count,
                         dest: dest.clone(),
@@ -981,7 +1049,7 @@ async fn copy_into(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, job: CopyInto
     }
 }
 
-/// Whether Windows asks before it moves items to the Recycle Bin, as Settings say.
+/// Whether it is asked about before items go to the Recycle Bin, as Settings say.
 fn recycle_confirmation(cx: &App) -> Confirmation {
     if Prefs::one(cx, |s| s.file_ops.confirm_delete) {
         Confirmation::Ask

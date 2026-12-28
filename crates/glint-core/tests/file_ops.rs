@@ -9,15 +9,16 @@
 
 use glint_core::fsx::{self, Listing};
 use glint_core::host::{AppHandle, Window, async_runtime};
-use glint_core::recycle;
 use glint_core::shell::{Back, Confirmation, Deleting, Error, FileOp, Mover, Performed, Taken, file_op};
+use glint_core::{marks, recycle};
+use glint_model::marks::{Change, Home};
 use std::ffi::OsString;
 use std::fs;
 use std::io::Write;
 use std::os::windows::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 /// Runs an operation as the window does. These tests never need a dialog, and nobody could answer one, so this fails
 /// after a minute instead of waiting for an answer.
@@ -88,6 +89,15 @@ fn rename(path: &str, name: &str) -> FileOp {
 fn delete(items: &[&str]) -> FileOp {
     FileOp::Delete {
         paths: paths(items),
+        how: Deleting::ToRecycleBin,
+        confirm: Confirmation::Skip,
+    }
+}
+
+/// Moves a folder that was emptied to the Recycle Bin.
+fn emptied(folder: &str) -> FileOp {
+    FileOp::Delete {
+        paths: paths(&[folder]),
         how: Deleting::ToRecycleBin,
         confirm: Confirmation::Skip,
     }
@@ -302,6 +312,174 @@ fn moves_items_and_moves_them_back() {
     assert_eq!((read(&note), read(&song)), ("a note".into(), "a song".into()));
 }
 
+/// When the item at `path` was made, if there is one: a moved item keeps it, and a copy gets one of its own.
+fn made_at(path: &str) -> Option<SystemTime> {
+    fs::metadata(path).and_then(|item| item.created()).ok()
+}
+
+/// As Undo and Redo do it: each moves back what the one before it moved, and it is the same items each time.
+#[test]
+fn moved_items_go_back_and_forth() {
+    let folder = Folder::new("back-and-forth");
+    let here = [folder.file("note.txt", "a note"), folder.path("album")];
+    folder.file(r"album\song.txt", "a song");
+    let to = folder.folder("to");
+    let there = [folder.path(r"to\note.txt"), folder.path(r"to\album")];
+    let at = |paths: &[String; 2]| paths.each_ref().map(|path| made_at(path));
+    let items_are = at(&here);
+    assert!(items_are.iter().all(Option::is_some));
+    let mut moved = done(move_to(&here.each_ref().map(String::as_str), &to));
+    for (old, new) in [(&there, &here), (&here, &there), (&there, &here)] {
+        moved = done(FileOp::MoveBack { items: undo(&moved) });
+        assert_eq!((at(old), at(new)), ([None, None], items_are));
+        assert_eq!(read(&format!(r"{}\song.txt", new[1])), "a song");
+    }
+}
+
+/// What Undo does after items were put in a new folder: they come out, and the folder, empty then, goes to the Recycle Bin.
+#[test]
+fn a_new_folder_of_items_goes_once_they_are_back() {
+    let folder = Folder::new("gather");
+    let (note, song) = (
+        folder.file("note.txt", "a note"),
+        folder.file(r"album\song.txt", "a song"),
+    );
+    let new = folder.folder("New folder");
+    let items = done(move_to(&[&note, &folder.path("album")], &new));
+    assert_eq!((items.len(), names(&new)), (2, vec!["album".into(), "note.txt".into()]));
+    done(FileOp::MoveBack { items: undo(&items) });
+    assert_eq!(names(&new), Vec::<String>::new());
+    done(emptied(&new));
+    assert_eq!(names(&folder.path("")), ["album", "note.txt"]);
+    assert_eq!((read(&note), read(&song)), ("a note".into(), "a song".into()));
+}
+
+/// Everything is taken out of a folder that has one of its own name in it, and all of it is taken back: the empty folder
+/// comes out of the Recycle Bin first, and has its own name last, when the one inside is out of the way again.
+#[test]
+fn what_came_out_of_a_folder_goes_back_into_it() {
+    let folder = Folder::new("take-out");
+    let song = folder.file(r"photos\photos\song.txt", "a song");
+    let note = folder.file(r"photos\note.txt", "a note");
+    let (photos, aside) = (folder.path("photos"), folder.path("photos (2)"));
+    done(rename(&photos, "photos (2)"));
+    let inside = [folder.path(r"photos (2)\photos"), folder.path(r"photos (2)\note.txt")];
+    let out = done(move_to(&inside.each_ref().map(String::as_str), &folder.path("")));
+    assert_eq!(names(&folder.path("")), ["note.txt", "photos", "photos (2)"]);
+    assert_eq!(names(&photos), ["song.txt"]);
+    let gone = done(emptied(&aside));
+    assert_eq!(names(&folder.path("")), ["note.txt", "photos"]);
+
+    done(restore(undo(&gone)));
+    done(FileOp::MoveBack { items: undo(&out) });
+    done(rename(&aside, "photos"));
+    assert_eq!(names(&folder.path("")), ["photos"]);
+    assert_eq!(names(&photos), ["note.txt", "photos"]);
+    assert_eq!((read(&note), read(&song)), ("a note".into(), "a song".into()));
+}
+
+/// As above where no Recycle Bin kept the folder: the move back makes it again. A comment goes along that is kept in a file
+/// beside its item, as on a drive that has no other place for it. A read-only file's is kept so on every drive.
+#[test]
+fn a_move_back_makes_a_folder_that_is_gone() {
+    let folder = Folder::new("take-out-gone");
+    let note = folder.file(r"photos\note.txt", "a note");
+    let song = folder.file(r"photos\album\song.txt", "a song");
+    let mut only_read = fs::metadata(&note).expect("the file is there").permissions();
+    only_read.set_readonly(true);
+    fs::set_permissions(&note, only_read).expect("the file can be made read-only");
+    let comment = Change::Comment(Some("the best one".into()));
+    let marked = marks::set_many(vec![(note.clone(), comment)]);
+    assert!(matches!(marked[0].after, Ok((_, Home::Beside))), "{marked:?}");
+
+    let out = done(move_to(&[&note, &folder.path(r"photos\album")], &folder.path("")));
+    fs::remove_dir_all(folder.path("photos")).expect("the folder can go");
+    done(FileOp::MoveBack { items: undo(&out) });
+    assert_eq!(names(&folder.path("photos")), [".glint-marks", "album", "note.txt"]);
+    assert_eq!(marks::read(&note).comment.as_deref(), Some("the best one"));
+    assert_eq!((read(&note), read(&song)), ("a note".into(), "a song".into()));
+}
+
+/// Undo of a move into folders that were there has many items. One that is gone meanwhile doesn't keep the others from it.
+#[test]
+fn a_move_back_takes_what_is_there_and_says_what_is_missing() {
+    let folder = Folder::new("move-back-missing");
+    let (note, gone) = (folder.file("note.txt", "a note"), folder.path("gone.txt"));
+    let items = || {
+        vec![
+            back(&gone, folder.path(r"lost\gone.txt")),
+            back(&note, folder.path(r"photos\note.txt")),
+        ]
+    };
+    let error = run(FileOp::MoveBack { items: items() }).expect_err("one is missing");
+    let Error::Incomplete { done, error } = error else {
+        panic!("the other went: {error}");
+    };
+    assert_eq!(done.len(), 1);
+    assert!(error.to_string().contains("gone.txt"), "{error}");
+    // No folder is made for the one that is missing.
+    assert_eq!(names(&folder.path("")), ["photos"]);
+    assert_eq!(names(&folder.path("photos")), ["note.txt"]);
+    assert!(run(FileOp::MoveBack { items: items() }).is_err());
+    assert_eq!(names(&folder.path("")), ["photos"]);
+}
+
+/// A folder goes into one of its name that is there, and so does one inside it. What went in is told one by one, so taking
+/// that back leaves what was there before.
+#[test]
+fn what_goes_into_a_folder_that_was_there_is_told_one_by_one() {
+    for moving in [true, false] {
+        let folder = Folder::new("merge");
+        for older in [r"2024\old.txt", r"2024\jan\old.txt"] {
+            folder.file(older, "old");
+        }
+        let news = ["new.txt", r"jan\new.txt", r"feb\new.txt"].map(|name| format!(r"photos\2024\{name}"));
+        let news = news.map(|name| folder.file(&name, "new"));
+        let sources = [&*folder.path(r"photos\2024")];
+        let there = folder.path("");
+        let items = done(if moving {
+            move_to(&sources, &there)
+        } else {
+            copy(&sources, &there)
+        });
+        let went = |name: &str| {
+            let to = folder.path(&format!(r"2024\{name}"));
+            (folder.path(&format!(r"photos\2024\{name}")), Some(to))
+        };
+        assert_eq!(items, [went("feb"), went(r"jan\new.txt"), went("new.txt")]);
+        if moving {
+            assert_eq!(names(&folder.path("photos")), Vec::<String>::new());
+            done(FileOp::MoveBack { items: undo(&items) });
+        } else {
+            let copies: Vec<&str> = items.iter().filter_map(|(_, to)| to.as_deref()).collect();
+            done(delete(&copies));
+        }
+        assert_eq!(names(&folder.path("2024")), ["jan", "old.txt"]);
+        assert_eq!(names(&folder.path(r"2024\jan")), ["old.txt"]);
+        assert_eq!(news.map(|path| read(&path)), ["new", "new", "new"]);
+    }
+}
+
+/// One folder goes into one of its name in one place and is new in another: what went in is told one by one only where
+/// taking the whole folder back would take what was there before.
+#[test]
+fn a_folder_copied_into_several_is_told_one_by_one_only_where_one_of_its_name_was() {
+    let folder = Folder::new("merge-one");
+    folder.file(r"a\PHOTOS\old.txt", "old");
+    folder.folder("b");
+    folder.file(r"photos\new.txt", "new");
+    let photos = folder.path("photos");
+    let items = [r"a\photos", r"b\photos"].map(|to| back(&photos, folder.path(to)));
+    let items = done(FileOp::CopyInto { items: items.into() });
+    let mut copies: Vec<&str> = items.iter().filter_map(|(_, to)| to.as_deref()).collect();
+    copies.sort_unstable();
+    let expected = [r"a\photos\new.txt", r"b\photos"].map(|to| folder.path(to).to_lowercase());
+    assert_eq!(copies.iter().map(|to| to.to_lowercase()).collect::<Vec<_>>(), expected);
+    done(delete(&copies));
+    assert_eq!(names(&folder.path(r"a\PHOTOS")), ["old.txt"]);
+    assert_eq!(names(&folder.path("b")), Vec::<String>::new());
+}
+
 #[test]
 fn a_move_into_the_same_folder_does_nothing() {
     let folder = Folder::new("move-nowhere");
@@ -351,6 +529,104 @@ fn recycles_items_and_restores_them() {
     assert_eq!((read(&note), read(&song)), ("a note".into(), "a song".into()));
     assert!(!Path::new(in_bin_album).exists() && !Path::new(in_bin_note).exists());
     assert_eq!(folder.records(), Vec::<PathBuf>::new());
+}
+
+/// As Undo and Redo do it: what came back is recycled again, and it is the same items each time.
+#[test]
+fn restored_items_are_recycled_again_and_come_back_again() {
+    let folder = Folder::new("recycle-again");
+    let items = [folder.file("note.txt", "a note"), folder.path("album")];
+    let song = folder.file(r"album\song.txt", "a song");
+    let now = || items.each_ref().map(|path| made_at(path));
+    let items_are = now();
+    assert!(items_are.iter().all(Option::is_some));
+    for _ in 0..3 {
+        let recycled = done(delete(&items.each_ref().map(String::as_str)));
+        assert_eq!((now(), folder.records().len()), ([None, None], 2));
+        done(restore(undo(&recycled)));
+        assert_eq!((now(), folder.records().len()), (items_are, 0));
+        assert_eq!((read(&items[0]), read(&song)), ("a note".into(), "a song".into()));
+    }
+}
+
+/// A folder that comes back goes into one of its name that was made meanwhile, and so does one inside it. What came
+/// back is told one by one, so recycling that again leaves what was there, and it can come back once more.
+#[test]
+fn what_is_restored_into_a_folder_that_is_there_is_told_one_by_one() {
+    let folder = Folder::new("restore-merge");
+    let (album, both) = (folder.path("album"), folder.path(r"album\both"));
+    let old = ["alone", r"both\old.txt", "old.txt"].map(|name| format!(r"{album}\{name}"));
+    for name in [r"album\alone\old.txt", r"album\both\old.txt", r"album\old.txt"] {
+        folder.file(name, "old");
+    }
+    let mut recycled = done(delete(&[&album]));
+    for name in [r"album\both\new.txt", r"album\new.txt"] {
+        folder.file(name, "new");
+    }
+    for _ in 0..2 {
+        let restored = done(restore(undo(&recycled)));
+        // The Recycle Bin had nothing but the folder at first.
+        let was_in_bin = |path: &String| recycled.iter().any(|(_, in_bin)| in_bin.as_ref() == Some(path));
+        assert!(restored.iter().all(|(from, _)| was_in_bin(from)), "{restored:?}");
+        let mut back: Vec<&str> = restored.iter().filter_map(|(_, to)| to.as_deref()).collect();
+        back.sort_unstable();
+        assert_eq!(back, old);
+        assert_eq!(names(&album), ["alone", "both", "new.txt", "old.txt"]);
+        assert_eq!(names(&both), ["new.txt", "old.txt"]);
+        assert_eq!(folder.records(), Vec::<PathBuf>::new());
+
+        recycled = done(delete(&back));
+        assert_eq!(names(&album), ["both", "new.txt"]);
+        assert_eq!(names(&both), ["new.txt"]);
+        assert_eq!(folder.records().len(), 3);
+    }
+}
+
+/// Nothing goes into the folder that is there, and the Recycle Bin forgets the empty one.
+#[test]
+fn an_empty_folder_restored_into_one_that_is_there_leaves_the_recycle_bin() {
+    let folder = Folder::new("restore-empty");
+    let album = folder.folder("album");
+    let recycled = done(delete(&[&album]));
+    folder.file(r"album\new.txt", "new");
+    assert_eq!(done(restore(undo(&recycled))), Vec::<Item>::new());
+    assert_eq!(names(&album), ["new.txt"]);
+    assert_eq!(folder.records(), Vec::<PathBuf>::new());
+}
+
+/// Windows brings back a file, the folder it was in and another folder of that name, all at once. That folder wasn't
+/// there without them, so recycling what came back leaves nothing of it.
+#[test]
+fn a_folder_that_only_a_restore_brings_is_told_whole() {
+    let folder = Folder::new("restore-together");
+    let (album, song) = (folder.path("album"), folder.file(r"album\song.txt", "a song"));
+    let mut recycled = Vec::new();
+    for (gone, made) in [(&song, r"album\note.txt"), (&album, r"album\new.txt")] {
+        // Windows recycles it, and so it restores it too.
+        recycled.extend(done(emptied(gone)));
+        folder.file(made, "made");
+    }
+    recycled.extend(done(emptied(&album)));
+    let restored = done(restore(undo(&recycled)));
+    let mut back: Vec<&str> = restored.iter().filter_map(|(_, to)| to.as_deref()).collect();
+    back.sort_unstable();
+    // The other folder may have gone into the one that was back by then, and is told one by one if so.
+    assert!(back.contains(&album.as_str()), "{back:?}");
+    assert_eq!(names(&album), ["new.txt", "note.txt", "song.txt"]);
+    done(delete(&back));
+    assert_eq!(names(&folder.path("")), Vec::<String>::new());
+}
+
+/// Told whole, Redo would take along what somebody has put into the folder since.
+#[test]
+fn a_folder_moved_back_into_one_that_is_there_is_told_one_by_one() {
+    let folder = Folder::new("move-back-merge");
+    let (album, moved) = (folder.path("album"), folder.path(r"to\album"));
+    folder.file(r"album\new.txt", "new");
+    let (old, back) = (folder.file(r"to\album\old.txt", "old"), folder.path(r"album\old.txt"));
+    let items = undo(&[(&album, Some(&moved))]);
+    assert_eq!(done(FileOp::MoveBack { items }), [(old, Some(back))]);
+    assert_eq!(names(&album), ["new.txt", "old.txt"]);
 }
 
 /// As when a search found both and all of it is deleted.
@@ -581,6 +857,7 @@ fn recycles_restores_and_deletes_names_that_are_not_unicode() {
     assert_eq!(folder.records(), Vec::<PathBuf>::new());
 }
 
+/// Only a move back goes on without it (`a_move_back_takes_what_is_there_and_says_what_is_missing`).
 #[test]
 fn a_missing_item_stops_the_whole_operation() {
     let folder = Folder::new("missing");
@@ -594,7 +871,6 @@ fn a_missing_item_stops_the_whole_operation() {
         ("copy under a new name", FileOp::CopyInto { items: items().into() }),
         ("move", move_to(&both, &to)),
         ("move to a missing folder", move_to(&[&note], &missing)),
-        ("move back", FileOp::MoveBack { items: items().into() }),
         ("rename", rename(&missing, "new.txt")),
         ("delete", delete(&both)),
         ("restore", restore(items().into())),

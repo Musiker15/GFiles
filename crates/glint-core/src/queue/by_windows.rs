@@ -3,7 +3,9 @@
 
 use super::plan::item_root;
 use super::run::remove_empty;
-use super::{Again, Error, Failure, Job, JobKind, JobState, Made, finish, job, queue, start_ready, tell, tell_left};
+use super::{
+    Again, Error, Failure, Job, JobKind, JobState, Made, exact, finish, job, queue, start_ready, tell, tell_left,
+};
 use crate::host::Manager;
 use crate::marks::carry::Uncarried;
 use crate::shell::{self, Back, Done, FileOp, Mover, Performed};
@@ -47,6 +49,7 @@ pub(super) fn start_again(job: &Job) {
         v.errors
             .retain(|failure| !tried.contains(&(failure.path.clone(), failure.error.clone())));
         v.made.clear();
+        v.stayed = false;
         v.again = 0;
     });
 }
@@ -59,7 +62,7 @@ pub(super) type Try = (Back, Vec<Again>);
 pub(super) fn tries(items: Vec<Again>, dest: &Path) -> (Vec<Try>, Vec<Again>) {
     let (mut tries, mut lost): (Vec<Try>, Vec<Again>) = (Vec::new(), Vec::new());
     let mut places: HashMap<(PathBuf, PathBuf), usize> = HashMap::new();
-    let there = dest.is_dir();
+    let there = exact::is_dir(dest);
     for item in items {
         // The item, or the outermost of the folders it is in that isn't there. Both paths have the same folders below
         // the one that was copied.
@@ -68,10 +71,10 @@ pub(super) fn tries(items: Vec<Again>, dest: &Path) -> (Vec<Try>, Vec<Again>) {
             .ancestors()
             .zip(item.from.ancestors())
             .take_while(|(to, _)| to.starts_with(dest) && *to != dest)
-            .filter(|(to, _)| to.parent().is_some_and(Path::is_dir))
+            .filter(|(to, _)| to.parent().is_some_and(exact::is_dir))
             .map(|(to, from)| (from.to_path_buf(), to.to_path_buf()))
             .next();
-        let Some((from, to)) = whole.filter(|(from, _)| there && std::fs::symlink_metadata(from).is_ok()) else {
+        let Some((from, to)) = whole.filter(|(from, _)| there && exact::symlink_metadata(from).is_ok()) else {
             lost.push(item);
             continue;
         };
@@ -136,8 +139,8 @@ pub(super) fn run_again(job: &Job) {
         job.to_try(item);
     }
     if kind == JobKind::Move {
-        for source in job.sources.iter().filter(|source| source.is_dir()) {
-            remove_empty(source, &item_root(&job.dest, source));
+        for source in job.sources.iter().filter(|source| exact::is_dir(source)) {
+            remove_empty(source, &item_root(&job.dest, source), false, &mut Vec::new());
         }
     }
     finish(job, state);

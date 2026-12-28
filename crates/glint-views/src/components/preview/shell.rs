@@ -15,8 +15,9 @@ use super::trouble::{Told, Trouble, cant_show, no_preview};
 use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::platform::preview_host::{Event, Lost, Options, Reason, Token};
-use crate::{state, t, theme};
+use crate::{aware, explorer, state, t, theme};
 use glint_model::entries::FileEntry;
+use glint_model::paths::into_text;
 use gpui_kit::{Bounds, FutureExt as _, Subscription, Task, canvas};
 use std::cell::Cell;
 use std::path::PathBuf;
@@ -62,10 +63,20 @@ pub fn unblocks(cx: &mut App) -> Entity<Unblocks> {
     unblocks
 }
 
-/// Tells every [`ShellHost`] that the workspace tried to take Windows' "downloaded from the internet" mark off
-/// `paths` (`MenuEvent::Unblock`). A preview refused for the mark is asked for again, and a file that still has it
-/// is refused again.
+/// The files at `paths` have lost Windows' "downloaded" mark: what was known of them is forgotten, and so are the copies
+/// that were extracted with the mark, and the previews Windows refused for it are asked for again. One that still has it is
+/// refused again.
 pub fn unblocked(paths: &[PathBuf], cx: &mut App) {
+    if let Some(aware) = aware::try_shared(cx) {
+        aware.update(cx, |aware, _| {
+            for path in paths {
+                aware.forget(&into_text(path));
+            }
+        });
+    }
+    if let Some(explorer) = explorer::try_explorer(cx) {
+        explorer.update(cx, |explorer, _| explorer.forget_ready_drag());
+    }
     let paths = paths.to_vec();
     unblocks(cx).update(cx, |_, cx| cx.emit(Unblocked { paths }));
 }

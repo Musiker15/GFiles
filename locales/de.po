@@ -19422,6 +19422,54 @@ msgstr "Die Eingabeaufforderung kann nicht in einem Netzwerkordner starten. Verb
 msgid "Folders with something in them stay."
 msgstr "Ordner, in denen etwas liegt, bleiben."
 
+#: crates/fg-*
+msgid "{n} not compared"
+msgstr "{n} nicht verglichen"
+
+#: crates/fg-*
+msgid "No differences found"
+msgstr "Keine Unterschiede gefunden"
+
+#: crates/fg-*
+msgid "{n} folder wasn't compared: “Subfolders too” leaves out links and the folders that searches skip."
+msgstr "{n} Ordner wurde nicht verglichen: „Auch Unterordner“ lässt Links und die Ordner aus, die die Suche überspringt."
+
+#: crates/fg-*
+msgid "{n} folders weren't compared: “Subfolders too” leaves out links and the folders that searches skip."
+msgstr "{n} Ordner wurden nicht verglichen: „Auch Unterordner“ lässt Links und die Ordner aus, die die Suche überspringt."
+
+#: crates/fg-*
+msgid "{n} folder wasn't compared, as its size isn't known here or there. “Folder sizes” measures it."
+msgstr "{n} Ordner wurde nicht verglichen, da seine Größe hier oder dort nicht bekannt ist. „Ordnergrößen“ misst sie."
+
+#: crates/fg-*
+msgid "{n} folders weren't compared, as their sizes aren't known here or there. “Folder sizes” measures them."
+msgstr "{n} Ordner wurden nicht verglichen, da ihre Größe hier oder dort nicht bekannt ist. „Ordnergrößen“ misst sie."
+
+#: crates/fg-*
+msgid "{n} folder wasn't compared, as its size isn't known here or there. “Subfolders too” looks inside it."
+msgstr "{n} Ordner wurde nicht verglichen, da seine Größe hier oder dort nicht bekannt ist. „Auch Unterordner“ sieht hinein."
+
+#: crates/fg-*
+msgid "{n} folders weren't compared, as their sizes aren't known here or there. “Subfolders too” looks inside them."
+msgstr "{n} Ordner wurden nicht verglichen, da ihre Größe hier oder dort nicht bekannt ist. „Auch Unterordner“ sieht hinein."
+
+#: crates/fg-*
+msgid "“{name}” is open in one pane only. Open it in the other one too, or this would copy to the wrong folder."
+msgstr "„{name}“ ist nur in einem Bereich geöffnet. Öffnen Sie den Ordner auch im anderen Bereich, sonst würde in den falschen Ordner kopiert."
+
+#: crates/fg-*
+msgid "The name “{name}” ends in a dot or a space. Windows can't copy, move or delete such an item: rename it first."
+msgstr "Der Name „{name}“ endet mit einem Punkt oder einem Leerzeichen. Windows kann ein solches Element nicht kopieren, verschieben oder löschen: Benennen Sie es zuerst um."
+
+#: crates/fg-*
+msgid "Move “{name}” to the Recycle Bin?"
+msgstr "„{name}“ in den Papierkorb verschieben?"
+
+#: crates/fg-*
+msgid "The original isn't there any more, so only its copy is left"
+msgstr "Das Original ist nicht mehr da, es gibt also nur noch die Kopie"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

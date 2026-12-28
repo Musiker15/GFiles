@@ -24,6 +24,7 @@ use glint_model::format::{format_full_date, plural, plural_sentence};
 use glint_model::habits::habits;
 use glint_model::paths::changes_extension;
 use glint_views::components::file_grid::thumbnail::{self, Look, Thumbnails, Want};
+use glint_views::components::preview;
 use std::io;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -393,6 +394,13 @@ impl GeneralPage {
             Write::Cover(cover) => Some(cover.clone()),
             Write::Flag(..) | Write::Unblock => None,
         });
+        // The menu's "Unblock" forgets the same.
+        let unblocks = writes.iter().any(|write| matches!(write, Write::Unblock));
+        let unblocked: Vec<PathBuf> = items
+            .iter()
+            .filter(|_| unblocks)
+            .map(|item| item.path.clone())
+            .collect();
         let written = cx.background_spawn(async move { write_all(&items, &writes) });
         cx.spawn(async move |this, cx| {
             let Written {
@@ -400,6 +408,9 @@ impl GeneralPage {
                 cover_is,
                 failures,
             } = written.await;
+            if !unblocked.is_empty() {
+                cx.update(|cx| preview::unblocked(&unblocked, cx));
+            }
             this.update(cx, |this, cx| {
                 // Another may have been chosen meanwhile.
                 let is = |new: &mut NewCover| cover.is_some_and(|cover| new.is(cover.as_ref()));

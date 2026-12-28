@@ -1,6 +1,7 @@
 use super::clipboard::*;
-use super::file_op::transfer;
+use super::file_op::{that_move, transfer};
 use super::*;
+use std::path::Path;
 
 /// A 2 by 2 DIB: red and green on top, blue and white below, as a 40-byte header (or a V5 one with
 /// colour masks, repeated after it with `repeat` as Windows does) and its rows, bottom-up unless
@@ -391,7 +392,12 @@ impl Named {
 
     /// The names in it now, in order.
     fn names(&self) -> Vec<std::ffi::OsString> {
-        let mut names: Vec<std::ffi::OsString> = crate::fsx::read_dir(&self.0)
+        Self::names_of(&self.0)
+    }
+
+    /// The names in `folder` now, in order.
+    fn names_of(folder: &Path) -> Vec<std::ffi::OsString> {
+        let mut names: Vec<std::ffi::OsString> = crate::fsx::read_dir(folder)
             .unwrap()
             .into_iter()
             .map(|entry| entry.name)
@@ -438,6 +444,185 @@ fn the_copy_engine_is_not_given_a_path_it_reads_as_another() {
     let op = FileOp::Purge {
         paths: vec![top.0.join("foo ")],
     };
-    assert!(matches!(transfer(0, op, Mover::Windows), Err(Error::Item { .. })));
+    // Bug: it said "The filename, directory name, or volume label syntax is incorrect", which nobody could make sense of.
+    let Err(refused) = transfer(0, op, Mover::Windows) else {
+        panic!("it was given to Windows");
+    };
+    assert!(
+        matches!(&refused, Error::LooseEnding(name) if name == "foo "),
+        "{refused}"
+    );
+    assert!(refused.to_string().ends_with("rename it first."), "{refused}");
     assert_eq!(top.names(), ["foo", "foo "]);
+}
+
+/// Bug: one such name among the items kept all of them from going back.
+#[test]
+fn a_move_back_takes_names_that_end_in_a_space_or_a_dot() {
+    for mover in [Mover::Glint, Mover::Windows] {
+        let top = Named::new("back", &["to\\foo ", "to\\foo.\\in", "to\\bar", "to\\baz"]);
+        let back = |name: &str, to: &str| Back {
+            path: top.0.join("to").join(name),
+            folder: top.0.join(to),
+            name: Path::new(name).file_name().unwrap().to_owned(),
+        };
+        // What is in a folder goes before the folder does, and "from" isn't there any more.
+        let items = ["bar", "foo ", "foo.\\in", "foo.", "baz"].map(|name| back(name, "from"));
+        let done = transfer(0, FileOp::MoveBack { items: items.into() }, mover).unwrap();
+        assert_eq!((done.completed, done.items.len(), done.uncarried.len()), (true, 5, 0));
+        assert_eq!(top.names(), ["from", "to"]);
+        assert_eq!(
+            Named::names_of(&top.0.join("from")),
+            ["bar", "baz", "foo ", "foo.", "in"]
+        );
+
+        // One that can't go back is said, and the others go.
+        let top = Named::new("held", &["to\\foo.", "to\\bar", "from\\foo."]);
+        let back = |name: &str| Back {
+            path: top.0.join("to").join(name),
+            folder: top.0.join("from"),
+            name: name.into(),
+        };
+        let op = FileOp::MoveBack {
+            items: ["foo.", "bar"].map(back).into(),
+        };
+        let Err(Error::Incomplete { done, error }) = transfer(0, op, mover) else {
+            panic!("the name is taken");
+        };
+        assert!(matches!(*error, Error::NameTaken(name) if name == "foo."));
+        assert_eq!(
+            (done.len(), Named::names_of(&top.0.join("from"))),
+            (1, vec!["bar".into(), "foo.".into()])
+        );
+    }
+}
+
+/// Bug: the folder was made for what goes into it before it came back itself, and Windows asked whether to merge the two.
+#[test]
+fn a_move_back_brings_a_folder_before_what_goes_into_it() {
+    for mover in [Mover::Glint, Mover::Windows] {
+        let top = Named::new("into", &["to\\all\\own", "to\\sub", "from"]);
+        let back = |name: &str, to: &str| Back {
+            path: top.0.join("to").join(name),
+            folder: top.0.join(to),
+            name: name.into(),
+        };
+        let op = FileOp::MoveBack {
+            items: vec![back("all", "from"), back("sub", "from\\all\\deep")],
+        };
+        let done = transfer(0, op, mover).unwrap();
+        assert_eq!((done.completed, done.items.len()), (true, 2));
+        assert_eq!(Named::names_of(&top.0.join("to")), [""; 0]);
+        assert_eq!(Named::names_of(&top.0.join("from\\all")), ["deep", "own"]);
+        assert_eq!(Named::names_of(&top.0.join("from\\all\\deep")), ["sub"]);
+    }
+}
+
+/// Bug: the second folder goes into the first, but Windows' copy engine tells only that both went. Undo put all of it where
+/// one of them was.
+#[test]
+fn two_folders_of_one_name_go_into_one_and_each_back_to_where_it_was() {
+    for mover in [Mover::Glint, Mover::Windows] {
+        let top = Named::new(
+            "one-name",
+            &["a\\sub\\deep\\in a", "c\\sub\\deep\\in c", "c\\sub\\own", "to"],
+        );
+        let went = |done: Performed| {
+            assert!(done.completed);
+            let paths = |done: Done| (done.from, done.to.expect("it went"));
+            done.items.into_iter().map(paths).collect::<Vec<_>>()
+        };
+        let op = FileOp::Move {
+            sources: ["a\\sub", "c\\sub"].map(|name| top.0.join(name)).into(),
+            dest: top.0.join("to"),
+        };
+        let moved = went(transfer(0, op, mover).unwrap());
+        assert_eq!(top.names(), ["a", "c", "to"]);
+        assert_eq!(Named::names_of(&top.0.join("to\\sub\\deep")), ["in a", "in c"]);
+        // The first went whole. Windows says where to by the folders' long names, and the temp folder can have a short one.
+        let (from, to) = &moved[0];
+        assert!(*from == top.0.join("a\\sub") && to.ends_with("to\\sub"), "{moved:?}");
+        assert_eq!(moved.len(), 3, "{moved:?}");
+
+        let back = |(from, to): &(PathBuf, PathBuf)| Back {
+            path: to.clone(),
+            folder: from.parent().expect("a folder").to_path_buf(),
+            name: from.file_name().expect("a name").to_owned(),
+        };
+        let op = FileOp::MoveBack {
+            items: moved.iter().rev().map(back).collect(),
+        };
+        went(transfer(0, op, mover).unwrap());
+        assert_eq!(Named::names_of(&top.0.join("to")), [""; 0]);
+        for (folder, names) in [
+            ("a\\sub", &["deep"][..]),
+            ("a\\sub\\deep", &["in a"]),
+            ("c\\sub", &["deep", "own"]),
+            ("c\\sub\\deep", &["in c"]),
+        ] {
+            assert_eq!(Named::names_of(&top.0.join(folder)), names, "{folder}");
+        }
+    }
+}
+
+/// Bug: a folder was moved together with something in it, as search results have them, and Windows then asked about that, as it
+/// wasn't there any more.
+#[test]
+fn what_is_in_a_folder_moves_along_with_it() {
+    for mover in [Mover::Glint, Mover::Windows] {
+        let top = Named::new("along", &["a\\sub\\in", "to"]);
+        let op = FileOp::Move {
+            sources: ["a\\sub\\in", "a\\sub"].map(|name| top.0.join(name)).into(),
+            dest: top.0.join("to"),
+        };
+        let done = transfer(0, op, mover).unwrap();
+        assert_eq!((done.completed, done.items.len()), (true, 1));
+        assert_eq!(Named::names_of(&top.0.join("to")), ["sub"]);
+        assert_eq!(Named::names_of(&top.0.join("to\\sub")), ["in"]);
+        // Into the folder that it is in, it doesn't go, but what is in it comes out.
+        let op = FileOp::Move {
+            sources: ["to\\sub", "to\\sub\\in"].map(|name| top.0.join(name)).into(),
+            dest: top.0.join("to"),
+        };
+        let done = transfer(0, op, mover).unwrap();
+        assert_eq!((done.completed, done.items.len()), (true, 1));
+        assert_eq!(Named::names_of(&top.0.join("to")), ["in", "sub"]);
+    }
+    // A folder that would go into itself doesn't, so what is in it is asked for by itself, and before it: Windows asks what
+    // to do about the folder.
+    let asked = |sources: &[&str], dest: &str| that_move(sources.iter().map(PathBuf::from).collect(), Path::new(dest));
+    let sources = ["C:\\A", "C:\\a\\f", "C:\\a\\b", "C:\\a\\b\\f"];
+    assert_eq!(
+        asked(&sources, "C:\\a\\to"),
+        ["C:\\a\\f", "C:\\a\\b", "C:\\A"].map(PathBuf::from)
+    );
+    assert_eq!(
+        asked(&["C:\\a", "C:\\a\\b\\f", "C:\\a\\f"], "C:\\a"),
+        ["C:\\a\\b\\f", "C:\\a"].map(PathBuf::from)
+    );
+    assert_eq!(
+        asked(&["C:\\Über", "C:\\Über\\f"], "C:\\über\\to"),
+        ["C:\\Über\\f", "C:\\Über"].map(PathBuf::from)
+    );
+}
+
+/// Bug: what Glint did before Windows' engine did the rest was told after it. Of two files of one name, of which the second
+/// replaced the first, Undo put the second where the first was.
+#[test]
+fn what_a_move_did_is_told_in_the_order_in_which_it_did_it() {
+    let top = Named::new("order", &["a folder", "to"]);
+    let file = top.0.join("notes.txt");
+    std::fs::write(&file, "notes").unwrap();
+    let sources = vec![top.0.join("a folder"), file];
+    let op = FileOp::Move {
+        sources: sources.clone(),
+        dest: top.0.join("to"),
+    };
+    let done = transfer(0, op, Mover::Glint).unwrap();
+    let from: Vec<PathBuf> = done.items.into_iter().map(|done| done.from).collect();
+    assert_eq!(
+        from,
+        sources.into_iter().rev().collect::<Vec<_>>(),
+        "Glint renames the file first"
+    );
 }

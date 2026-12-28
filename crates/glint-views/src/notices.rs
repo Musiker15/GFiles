@@ -15,8 +15,8 @@ use crate::components::settings::{Backend as _, CoreBackend, Fut as SettingsFut,
 use crate::components::status_bar::index::IndexError;
 use crate::explorer::{
     self, ActionFailure, ActionNotice, ArchiveFailure, ArchiveNotice, Ask, BusyEvent, ClipboardMode, Doing, Explorer,
-    Failing, FindNotice, JobKind, MoveItem, NewItem, OpNotice, OtherPane, PinState, SkippedVerb, Subject, Taken,
-    UndoId, Working,
+    Failing, FindNotice, JobKind, MoveItem, NewItem, OpNotice, OtherPane, PinState, RecycleAsk, SkippedVerb, Subject,
+    Taken, UndoId, Working,
 };
 use crate::kit::prelude::*;
 use crate::platform::window_state::{self, ProgressState};
@@ -274,6 +274,7 @@ pub fn ask(question: &Ask, window: &mut Window, cx: &mut App) {
         Ask::Purge(purge) => (t!("Delete for good"), purge),
         Ask::TooBig(purge) => (t!("Too big for the Recycle Bin"), purge),
         Ask::Taken(items) => return ask_taken(items, window, cx),
+        Ask::Recycle(going) => return ask_recycle(going, window, cx),
     };
     let message = match purge.names.as_slice() {
         [one] => t!("Delete “{name}” for good? It can't be restored afterwards.", name = one),
@@ -294,6 +295,24 @@ pub fn ask(question: &Ask, window: &mut Window, cx: &mut App) {
             let purge = purge.clone();
             explorer::explorer(cx).update(cx, |explorer, cx| explorer.confirm_purge(purge, cx).detach());
         },
+    );
+}
+
+/// Asks whether items go to the Recycle Bin. Ctrl+Z brings them back, so Enter is yes, as in File Explorer.
+fn ask_recycle(going: &RecycleAsk, window: &mut Window, cx: &mut App) {
+    let message = match going.count {
+        1 => t!("Move “{name}” to the Recycle Bin?", name = going.name),
+        count => t!("Move {what} to the Recycle Bin?", what = items(count)),
+    };
+    let yes = going.yes.clone();
+    dialogs::confirm(
+        window,
+        cx,
+        t!("Move to the Recycle Bin"),
+        message,
+        t!("Move"),
+        dialogs::Question::Plain,
+        move |_, _| yes.say(),
     );
 }
 
@@ -971,9 +990,11 @@ mod skipped_tests {
 mod ask_tests {
     use super::{Ask, ask, explorer};
     use crate::explorer::fake::{FakeDisk, file};
-    use crate::explorer::{MoveItem, PurgeAsk};
+    use crate::explorer::{Deleting, ExplorerEvent, MoveItem, PurgeAsk};
     use crate::testing::{by_id, click, has_id, lock, window};
     use gpui_kit::TestAppContext;
+    use std::cell::RefCell;
+    use std::rc::Rc;
 
     #[gpui_kit::test]
     fn what_is_too_big_for_the_recycle_bin_goes_for_good_on_yes_alone(cx: &mut TestAppContext) {
@@ -1005,6 +1026,51 @@ mod ask_tests {
         assert!(disk.exists("C:\\a\\film.mkv"));
         asks("confirm-ok");
         assert!(!disk.exists("C:\\a\\film.mkv"));
+    }
+
+    #[gpui_kit::test]
+    fn a_delete_waits_for_the_answer_where_settings_ask_first(cx: &mut TestAppContext) {
+        let _guard = lock();
+        let disk = FakeDisk::new();
+        disk.folder(
+            "C:\\a",
+            vec![file("C:\\a", "a.txt", 1, 0), file("C:\\a", "b.txt", 1, 0)],
+        );
+        let mut visual = window(cx);
+        let questions = Rc::new(RefCell::new(Vec::new()));
+        visual.update(|_, cx| {
+            explorer::init_with(cx, disk.source());
+            crate::state::update(cx, |s| s.file_ops.confirm_delete = true);
+            let heard = questions.clone();
+            cx.subscribe(&explorer::explorer(cx), move |_, event: &ExplorerEvent, _| {
+                if let ExplorerEvent::Ask(question) = event {
+                    heard.borrow_mut().push(question.clone());
+                }
+            })
+            .detach();
+        });
+        let mut asks = |names: &[&str], message, answer| {
+            let paths = names.iter().map(|name| format!("C:\\a\\{name}").into()).collect();
+            visual.update(|_, cx| {
+                explorer::explorer(cx).update(cx, |e, cx| {
+                    e.delete_paths(paths, Deleting::ToRecycleBin, None, cx).detach();
+                });
+            });
+            visual.run_until_parked();
+            let question = questions.borrow_mut().pop().expect("it asks");
+            visual.update(|window, cx| ask(&question, window, cx));
+            drop(question);
+            let asked = by_id(&mut visual, "confirm");
+            assert_eq!(asked.label(), Some("Move to the Recycle Bin"));
+            assert_eq!(asked.description(), Some(message));
+            click(&mut visual, answer);
+            visual.run_until_parked();
+            assert!(!has_id(&mut visual, "confirm"));
+        };
+        asks(&["a.txt"], "Move “a.txt” to the Recycle Bin?", "confirm-cancel");
+        assert_eq!(disk.bin_names(), Vec::<String>::new());
+        asks(&["a.txt", "b.txt"], "Move 2 items to the Recycle Bin?", "confirm-ok");
+        assert_eq!(disk.names("C:\\a"), Vec::<String>::new());
     }
 
     /// An item in a stand-in for the Recycle Bin, where its name says nothing, that was `C:\a\{name}`.

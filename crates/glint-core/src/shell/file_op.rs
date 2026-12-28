@@ -7,12 +7,15 @@ use super::{Error, Window, imp, owner};
 use crate::host::async_runtime::spawn_blocking;
 use crate::marks::Transfer;
 use crate::marks::carry::{Uncarried, carry, given, taken};
+use crate::queue::rename_into;
 use crate::recycle::{Recycled, by_rename};
 use crate::{archive, fsx};
 use glint_model::paths::into_text;
-use glint_win::files::move_no_replace;
-use glint_win::text::is_misread;
-use std::ffi::{OsStr, OsString};
+use glint_win::security::inheritance::FolderRights;
+use glint_win::text::{exact_path, is_misread};
+use std::collections::HashSet;
+use std::ffi::OsString;
+use std::io;
 use std::path::{Path, PathBuf};
 
 /// Where Delete sends items.
@@ -79,7 +82,7 @@ pub enum FileOp {
         /// Its new name.
         name: OsString,
     },
-    /// Undoing a move: each item back into `folder` as `name`.
+    /// Undoing a move: each item back into `folder`, made again if it's gone, as `name`.
     MoveBack {
         /// The items to move back.
         items: Vec<Back>,
@@ -128,7 +131,8 @@ impl Back {
 /// renamed, or its Recycle Bin entry); None when it's gone for good or was skipped.
 #[derive(Debug)]
 pub struct Done {
-    /// The item as it was asked for.
+    /// The item as it was asked for. What went into another folder one by one has the path it had or, when it was
+    /// restored, that of the item it was in: the Recycle Bin has a record of that one alone.
     pub from: PathBuf,
     /// Where it is now. None when it is gone for good or was skipped.
     pub to: Option<PathBuf>,
@@ -145,7 +149,8 @@ fn text(path: &Path) -> String {
 pub struct Performed {
     /// False when the person cancelled in one of Windows' dialogs; what was done before stays done.
     pub completed: bool,
-    /// What became of each item asked for.
+    /// What became of each item asked for, as Undo takes them back: of a folder that was copied, moved or restored into
+    /// one of its name, it is what went in, one by one. What was there before stays there then.
     pub items: Vec<Done>,
     /// The items copied or moved whose marks didn't come along. They stay where they were.
     pub uncarried: Vec<Uncarried>,
@@ -263,17 +268,22 @@ pub async fn file_op(window: Window, op: FileOp, mover: Mover) -> Result<Perform
     .await?
 }
 
-/// Renames the item at `path` to `name` when Windows' copy engine can't: it drops the dots and spaces that end a name,
-/// and would rename another item, or find none. A name that is taken is an error, not a question.
+/// Renames the item at `path` to `to` when Windows' copy engine can't: it drops the dots and spaces that end a name, and
+/// would rename another item, or find none. A name that is taken is an error, not a question.
 ///
 /// # Errors
 ///
-/// When Windows can't rename the item.
-fn rename_exact(path: PathBuf, name: &OsStr) -> Result<Performed, Error> {
-    let to = path.with_file_name(name);
-    move_no_replace(&path, &to).map_err(|error| Error::Item {
-        path: text(&path),
-        error: windows::core::Error::from(error).into(),
+/// When Windows can't rename the item, as to another drive.
+fn rename_exact(path: PathBuf, to: PathBuf) -> Result<Performed, Error> {
+    let rights = to.parent().and_then(|folder| FolderRights::of(folder).ok());
+    rename_into(&path, &to, rights.as_ref()).map_err(|error| match error.kind() {
+        io::ErrorKind::AlreadyExists => Error::NameTaken(to.file_name().map(into_text).unwrap_or_default()),
+        // Only the engine copies it there.
+        io::ErrorKind::CrossesDevices => Error::LooseEnding(imp::loose_name(if is_misread(&to) { &to } else { &path })),
+        _ => Error::Item {
+            path: text(&path),
+            error: windows::core::Error::from(error).into(),
+        },
     })?;
     Ok(Performed {
         completed: true,
@@ -283,6 +293,135 @@ fn rename_exact(path: PathBuf, name: &OsStr) -> Result<Performed, Error> {
             to: Some(to),
         }],
     })
+}
+
+/// Whether Windows' copy engine can't move `items` back at once: it reads the path of some as another's, or some go into a
+/// folder that comes back with them.
+fn need_turns(items: &[Back]) -> bool {
+    let mut places = HashSet::new();
+    items.iter().any(|item| {
+        let waits = is_loose(item) || goes_into(item, &places);
+        places.insert(item.place());
+        waits
+    })
+}
+
+/// Whether `item` goes into one of the folders at `places`.
+fn goes_into(item: &Back, places: &HashSet<PathBuf>) -> bool {
+    item.folder.ancestors().any(|above| places.contains(above))
+}
+
+/// Moves `items` back that need turns ([`need_turns`]). Those whose path Windows' copy engine reads as another's are
+/// renamed, each in its turn, as what is in a folder has to leave before the folder does. The others go in runs: before one
+/// begins, the folders that its items go into are made, and one that comes back itself would find its name taken.
+///
+/// # Errors
+///
+/// The first error, with what is done. One item that can't go back doesn't keep the others from it.
+fn move_back_in_turns(owner: isize, items: Vec<Back>, mover: Mover) -> Result<Performed, Error> {
+    let (mut done, mut uncarried, mut failed) = (Vec::new(), Vec::new(), None);
+    let mut items = items.into_iter().peekable();
+    while let Some(item) = items.next() {
+        let performed = if is_loose(&item) {
+            make_folder(&item.folder).and_then(|()| rename_exact(item.path.clone(), item.place()))
+        } else {
+            let mut places = HashSet::from([item.place()]);
+            let mut others = vec![item];
+            while let Some(other) = items.next_if(|item| !is_loose(item) && !goes_into(item, &places)) {
+                places.insert(other.place());
+                others.push(other);
+            }
+            transfer(owner, FileOp::MoveBack { items: others }, mover)
+        };
+        match performed {
+            Ok(performed) => {
+                done.extend(performed.items);
+                uncarried.extend(performed.uncarried);
+                if !performed.completed {
+                    return Ok(Performed {
+                        completed: false,
+                        items: done,
+                        uncarried,
+                    });
+                }
+            }
+            Err(Error::Incomplete { done: some, error }) => {
+                done.extend(some);
+                failed.get_or_insert(*error);
+            }
+            Err(error) => {
+                failed.get_or_insert(error);
+            }
+        }
+    }
+    match failed {
+        Some(error) => Err(Error::incomplete(done, error)),
+        None => Ok(Performed {
+            completed: true,
+            items: done,
+            uncarried,
+        }),
+    }
+}
+
+/// `items` without those that are gone, and why the first of those can't go back. All of them when all are gone.
+fn without_missing(items: Vec<Back>) -> (Vec<Back>, Option<Error>) {
+    let missing = |item: &Back| match exact_path(&item.path).symlink_metadata() {
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Some(Error::Item {
+            path: text(&item.path),
+            error: windows::core::Error::from(error).into(),
+        }),
+        _ => None,
+    };
+    let Some(error) = items.iter().find_map(missing) else {
+        return (items, None);
+    };
+    if items.iter().all(|item| missing(item).is_some()) {
+        return (items, None);
+    }
+    let there = items.into_iter().filter(|item| missing(item).is_none());
+    (there.collect(), Some(error))
+}
+
+/// Moves `items` back, those that are there, and says of what is gone that it is `missing`.
+///
+/// # Errors
+///
+/// The first error of the move, or `missing`, with what is done.
+fn move_what_is_there(owner: isize, items: Vec<Back>, missing: Error, mover: Mover) -> Result<Performed, Error> {
+    match transfer(owner, FileOp::MoveBack { items }, mover) {
+        Ok(performed) if performed.completed => Err(Error::incomplete(performed.items, missing)),
+        done => done,
+    }
+}
+
+/// Whether Windows' copy engine reads the path of `item`, or the one it goes back to, as another's.
+fn is_loose(item: &Back) -> bool {
+    is_misread(&item.path) || is_misread(&item.place())
+}
+
+/// Makes `folder` again if it is gone.
+///
+/// # Errors
+///
+/// When Windows can't make it.
+fn make_folder(folder: &Path) -> Result<(), Error> {
+    std::fs::create_dir_all(exact_path(folder)).map_err(|error| Error::Folder {
+        path: text(folder),
+        error,
+    })
+}
+
+/// Which of `sources` are to be moved into `dest`. What is in a folder goes with it, and Windows would then look for it where it
+/// was. A folder that is in `dest` already goes nowhere, and so do `dest` itself and the folders it is in: those are asked for
+/// last, for Windows to say so.
+pub(super) fn that_move(mut sources: Vec<PathBuf>, dest: &Path) -> Vec<PathBuf> {
+    sources.retain(|source| !imp::parent_is(source, dest));
+    let has_dest = |source: &PathBuf| dest.ancestors().any(|above| imp::is_the_path(source, above));
+    let (stuck, going): (Vec<_>, Vec<_>) = sources.into_iter().partition(has_dest);
+    let mut sources = fsx::outermost(going);
+    sources.extend(stuck);
+    sources
 }
 
 /// Does `op` with Windows' copy engine, after Glint did what it can of a copy or a move itself if `mover` is Glint. A
@@ -295,12 +434,28 @@ pub(crate) fn transfer(owner: isize, op: FileOp, mover: Mover) -> Result<Perform
     let _awake = matches!(op, FileOp::Copy { .. } | FileOp::Move { .. } | FileOp::CopyInto { .. })
         .then(crate::queue::keep_awake)
         .flatten();
+    let op = match op {
+        FileOp::Move { sources, dest } => FileOp::Move {
+            sources: that_move(sources, &dest),
+            dest,
+        },
+        // One that is gone doesn't keep the others from going back.
+        FileOp::MoveBack { items } => match without_missing(items) {
+            (items, Some(missing)) => {
+                return move_what_is_there(owner, items, missing, mover);
+            }
+            (items, None) => FileOp::MoveBack { items },
+        },
+        op => op,
+    };
     let Begun { done, uncarried, rest } = match (mover, op) {
+        (_, FileOp::MoveBack { items }) if need_turns(&items) => return move_back_in_turns(owner, items, mover),
         (Mover::Glint, FileOp::Copy { sources, dest }) => copy_into(sources, dest),
         (Mover::Glint, FileOp::Move { sources, dest }) => move_into(sources, dest),
         (Mover::Glint, FileOp::MoveBack { items }) => move_back(items),
         (_, FileOp::Rename { path, name }) if is_misread(&path) || is_misread(&path.with_file_name(&name)) => {
-            return rename_exact(path, &name);
+            let to = path.with_file_name(name);
+            return rename_exact(path, to);
         }
         (_, op) => return imp::file_op(owner, op),
     };
@@ -349,7 +504,8 @@ pub(super) fn do_rest(owner: isize, done: Vec<Done>, rest: Option<FileOp>) -> Re
     };
     match imp::file_op(owner, op) {
         Ok(mut performed) => {
-            performed.items.extend(done);
+            // In the order in which they went: Undo begins with the last.
+            performed.items.splice(0..0, done);
             Ok(performed)
         }
         Err(error) => Err(Error::incomplete(done, error)),

@@ -338,7 +338,8 @@ fn stopped(done: Vec<ItemResult>, why: DiskError) -> DiskError {
     }
 }
 
-/// Copies or moves `sources` into `dest`, as `kind` says; one whose name is taken there is skipped.
+/// Copies or moves `sources` into `dest`, as `kind` says. A folder whose name another folder has there goes into that one,
+/// item by item, and any other item whose name is taken is skipped.
 ///
 /// # Errors
 ///
@@ -362,6 +363,12 @@ pub(super) fn transfer(
             });
             continue;
         }
+        let there = entry_of(state, dest.join(own_name(&entry)));
+        let another = there.filter(|there| there.dir && entry.dir && !same_item(&there.path, from));
+        if let Some(there) = another {
+            items.extend(merge(state, from, &there.path, kind)?);
+            continue;
+        }
         if taken(state, dest, own_name(&entry)) {
             items.push(ItemResult {
                 from: from.clone(),
@@ -377,6 +384,25 @@ pub(super) fn transfer(
             from: from.clone(),
             to: Some(to),
         });
+    }
+    Ok(items)
+}
+
+/// Copies or moves what is in the folder `from` into the folder `into`, item by item, as `kind` says. A folder that a
+/// move left nothing in goes.
+///
+/// # Errors
+///
+/// Those of [`transfer`].
+fn merge(state: &mut State, from: &Path, into: &Path, kind: JobKind) -> Result<Vec<ItemResult>, DiskError> {
+    let inside = |state: &State| -> Vec<PathBuf> {
+        let folder = state.folders.get(&key(from));
+        let entries = folder.into_iter().flat_map(|folder| &folder.entries);
+        entries.map(|item| item.path.clone()).collect()
+    };
+    let items = transfer(state, &inside(state), into, kind)?;
+    if kind == JobKind::Move && inside(state).is_empty() {
+        remove_tree(state, from);
     }
     Ok(items)
 }
@@ -472,7 +498,8 @@ pub(super) fn rename(state: &mut State, path: &Path, name: &OsStr) -> Result<Vec
     }])
 }
 
-/// Takes `back` out of the fake Recycle Bin. For one whose name is taken, `how` says what to do.
+/// Takes `back` out of the fake Recycle Bin. For one whose name is taken, `how` says what to do. A folder goes into one
+/// that has its name, without a question.
 ///
 /// # Errors
 ///
@@ -481,8 +508,10 @@ pub(super) fn restore(state: &mut State, back: &[MoveItem], how: Taken) -> Resul
     let (mut ready, mut waiting, mut replaced) = (Vec::new(), Vec::new(), Vec::new());
     for item in back {
         let mut item = item.clone();
+        let is_folder = |path: &Path| entry_of(state, path).is_some_and(|entry| entry.dir);
+        let merges = is_folder(&item.path) && is_folder(&item.folder.join(&item.name));
         match how {
-            _ if !taken(state, &item.folder, &item.name) => ready.push(item),
+            _ if merges || !taken(state, &item.folder, &item.name) => ready.push(item),
             Taken::Ask => waiting.push(item),
             Taken::Replace => {
                 let there = item.folder.join(&item.name);
@@ -519,37 +548,60 @@ pub(super) enum Placing {
     Copy,
 }
 
-/// Puts `back` into the folders the items name; one whose name is taken there is skipped.
+/// Makes `folder` again, and those it is in, where they are gone.
 ///
 /// # Errors
 ///
-/// When an item isn't on the fake disk.
+/// When no folder above it is on the fake disk.
+fn make_again(state: &mut State, folder: &Path) -> Result<(), DiskError> {
+    if entry_of(state, folder).is_some() || state.folders.contains_key(&key(folder)) {
+        return Ok(());
+    }
+    let (Some(parent), Some(name)) = (folder.parent(), folder.file_name()) else {
+        return Err(DiskError::NoFolder);
+    };
+    make_again(state, parent)?;
+    make_numbered(state, parent, &into_text(name), NewItem::Folder).map(drop)
+}
+
+/// Puts `back` into the folders the items name; one whose name is taken there is skipped, unless both are folders. What
+/// is restored goes into such a folder item by item, each told as the folder that it came in. An undo and a restore
+/// make a folder again that is gone.
+///
+/// # Errors
+///
+/// When an item isn't on the fake disk, or its folder can't be made again.
 pub(super) fn place_back(state: &mut State, back: &[MoveItem], placing: Placing) -> Result<Vec<ItemResult>, DiskError> {
     let mut items = Vec::new();
     for item in back {
         let Some(entry) = entry_of(state, &item.path) else {
             return Err(stopped(items, DiskError::Missing(item.path.clone())));
         };
-        if taken(state, &item.folder, &item.name) {
-            items.push(ItemResult {
-                from: item.path.clone(),
-                to: None,
-            });
-            continue;
+        if placing != Placing::Copy {
+            make_again(state, &item.folder)?;
         }
-        let to = copy_tree(state, &entry, &item.folder, &item.name);
-        if placing == Placing::Restore {
-            remove_tree(state, &item.path);
+        let went = |to: Option<PathBuf>| ItemResult {
+            from: item.path.clone(),
+            to,
+        };
+        match entry_of(state, item.folder.join(&item.name)) {
+            Some(there) if !(there.dir && entry.dir) => items.push(went(None)),
+            Some(there) if placing == Placing::Restore => {
+                let came = merge(state, &item.path, &there.path, JobKind::Move)?;
+                items.extend(came.into_iter().map(|came| went(came.to)));
+            }
+            _ => {
+                items.push(went(Some(copy_tree(state, &entry, &item.folder, &item.name))));
+                if placing != Placing::Copy {
+                    remove_tree(state, &item.path);
+                }
+            }
+        }
+        if placing == Placing::Restore && entry_of(state, &item.path).is_none() {
             let bin = state.folders.entry(key(RECYCLE_BIN)).or_insert_with(empty_folder);
             bin.entries.retain(|e| !same_item(&e.path, &item.path));
             bin.stamp += 1.0;
-        } else if placing == Placing::Move {
-            remove_tree(state, &item.path);
         }
-        items.push(ItemResult {
-            from: item.path.clone(),
-            to: Some(to),
-        });
     }
     Ok(items)
 }

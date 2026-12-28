@@ -9,10 +9,12 @@ use glint_model::english;
 use glint_model::marks::lines::BESIDE_MAX_BYTES;
 use glint_model::marks::{BESIDE_NAME, Beside, Line, Marks, read_beside, write_beside};
 use glint_model::paths::into_text;
+use glint_win::text::exact_path;
 use std::collections::{HashMap, HashSet};
+use std::ffi::OsString;
 use std::io::{self, Read};
-use std::path::Path;
-use std::sync::{Mutex, PoisonError};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
@@ -37,8 +39,37 @@ pub enum Error {
     Task(#[from] JoinError),
 }
 
-/// Writes of one process don't interleave: held from the read to the write.
-static WRITING: Mutex<()> = Mutex::new(());
+/// Writes of one process don't interleave: held from the read to the write. It has the folders of each [`Leaving`].
+static WRITING: Mutex<Vec<Arc<HashSet<OsString>>>> = Mutex::new(Vec::new());
+
+/// While it is held, a folder that items are moved out of, or one in it, keeps the lines of those that have gone. The marks of
+/// many go along at once, and a change of marks there meanwhile would drop them.
+pub(crate) struct Leaving(Arc<HashSet<OsString>>);
+
+impl Leaving {
+    /// For a move of `items`.
+    pub(crate) fn of(items: &[PathBuf]) -> Self {
+        let folders = items.iter().filter_map(|item| item.parent());
+        let folders = Arc::new(folders.map(folder_key).collect());
+        WRITING
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .push(Arc::clone(&folders));
+        Leaving(folders)
+    }
+}
+
+/// What a folder is known by, however its path is written.
+fn folder_key(folder: &Path) -> OsString {
+    crate::fsx::lowercase(folder.as_os_str())
+}
+
+impl Drop for Leaving {
+    fn drop(&mut self) {
+        let mut leaving = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+        leaving.retain(|folders| !Arc::ptr_eq(folders, &self.0));
+    }
+}
 
 /// A parsed `.glint-marks` indexed by lowercase name for O(1) per-item lookup in large folders.
 #[derive(Debug)]
@@ -122,7 +153,7 @@ fn read_whole(folder: &Path) -> Result<Option<Beside>, Error> {
 ///
 /// When it is there but can't be opened or read.
 fn bytes_in(folder: &Path) -> io::Result<Option<Vec<u8>>> {
-    let path = folder.join(BESIDE_NAME);
+    let path = path_in(folder);
     let file = match std::fs::File::open(&path) {
         Ok(file) => file,
         Err(e) if e.kind() == io::ErrorKind::NotFound => return Ok(None),
@@ -133,6 +164,11 @@ fn bytes_in(folder: &Path) -> io::Result<Option<Vec<u8>>> {
     let mut bytes = Vec::new();
     file.take(BESIDE_MAX_BYTES as u64 + 1).read_to_end(&mut bytes)?;
     Ok(Some(bytes))
+}
+
+/// Where the folder's `.glint-marks` is, for calls that would take a folder whose name ends in a dot or a space for another.
+fn path_in(folder: &Path) -> PathBuf {
+    exact_path(&folder.join(BESIDE_NAME)).into_owned()
 }
 
 fn same_name(a: &str, b: &str) -> bool {
@@ -150,7 +186,8 @@ pub fn line<'a>(beside: &'a Beside, name: &str) -> Option<&'a Line> {
 }
 
 /// Gives each named item of `folder` these marks, in one read and one write: empty marks take the line away. The lines
-/// it can't read are written back as they were, and the line of an item that is gone is dropped on the way.
+/// it can't read are written back as they were, and the line of an item that is gone is dropped on the way, but not while
+/// items are `Leaving`.
 ///
 /// # Errors
 ///
@@ -158,10 +195,10 @@ pub fn line<'a>(beside: &'a Beside, name: &str) -> Option<&'a Line> {
 /// the error from reading or writing that file. A file that is there but can't be read, or isn't UTF-8 text, is left
 /// as it is.
 pub fn change(folder: &Path, changes: &[(String, Marks)], at: i64) -> Result<(), Error> {
-    if !folder.is_dir() {
+    if !exact_path(folder).is_dir() {
         return Err(Error::NotAFolder);
     }
-    let _held = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
+    let leaving = WRITING.lock().unwrap_or_else(PoisonError::into_inner);
     let was = read_whole(folder)?.unwrap_or_default();
     let mut now = was.clone();
     if changes.len().saturating_mul(now.lines.len()) > 256 {
@@ -219,21 +256,13 @@ pub fn change(folder: &Path, changes: &[(String, Marks)], at: i64) -> Result<(),
             }
         }
     }
-    if now.lines.len() > 32 {
-        if let Ok(entries) = crate::fsx::read_dir(folder) {
-            // A sidecar names its items as text, so a listed name is matched by its text.
-            let present: HashSet<String> = entries.into_iter().map(|e| into_text(e.name).to_lowercase()).collect();
-            now.lines.retain(|l| present.contains(&l.name.to_lowercase()));
-        } else {
-            now.lines.retain(|l| !gone(folder, &l.name));
-        }
-    } else {
-        now.lines.retain(|l| !gone(folder, &l.name));
+    if !(leaving.iter()).any(|folders| folder.ancestors().any(|above| folders.contains(&folder_key(above)))) {
+        drop_gone(folder, &mut now.lines);
     }
     if now == was {
         return Ok(());
     }
-    let path = folder.join(BESIDE_NAME);
+    let path = path_in(folder);
     let text = write_beside(&now);
     if text.is_empty() {
         return match std::fs::remove_file(&path) {
@@ -251,10 +280,23 @@ pub fn change(folder: &Path, changes: &[(String, Marks)], at: i64) -> Result<(),
     Ok(())
 }
 
+/// Drops the lines of the items that are gone from `folder`.
+fn drop_gone(folder: &Path, lines: &mut Vec<Line>) {
+    if lines.len() > 32
+        && let Ok(entries) = crate::fsx::read_dir(folder)
+    {
+        // A sidecar names its items as text, so a listed name is matched by its text.
+        let present: HashSet<String> = entries.into_iter().map(|e| into_text(e.name).to_lowercase()).collect();
+        lines.retain(|l| present.contains(&l.name.to_lowercase()));
+    } else {
+        lines.retain(|l| !gone(folder, &l.name));
+    }
+}
+
 /// Whether the item named `name` is known to be gone from `folder`: it isn't there, or no item can have the name. One
 /// whose check fails another way (a read refused, a connection dropped) may still be there, and keeps its line.
 fn gone(folder: &Path, name: &str) -> bool {
-    std::fs::symlink_metadata(folder.join(name))
+    std::fs::symlink_metadata(exact_path(&folder.join(name)))
         .is_err_and(|e| matches!(e.kind(), io::ErrorKind::NotFound | io::ErrorKind::InvalidFilename))
 }
 
@@ -298,7 +340,7 @@ fn waiting(folder: &Path, side: Beside) -> Vec<(String, Marks)> {
         .filter(|l| !l.marks.is_empty())
         .filter(|l| {
             let path = folder.join(&l.name);
-            std::fs::symlink_metadata(&path).is_ok() && super::streams::read(&path).is_none()
+            std::fs::symlink_metadata(exact_path(&path)).is_ok() && super::streams::read(&path).is_none()
         })
         .map(|l| (l.name, l.marks))
         .collect()
@@ -341,7 +383,7 @@ mod tests {
     use glint_model::marks::lines::BESIDE_MAX_LINES;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    fn folder() -> std::path::PathBuf {
+    fn folder() -> PathBuf {
         // Process-wide, as tests run at once on threads of this process.
         static N: AtomicUsize = AtomicUsize::new(0);
         let d = std::env::temp_dir().join(format!(
@@ -362,7 +404,7 @@ mod tests {
         }
     }
 
-    fn path(dir: &Path, name: &str) -> std::path::PathBuf {
+    fn path(dir: &Path, name: &str) -> PathBuf {
         dir.join(name)
     }
 

@@ -8,7 +8,7 @@ use crate::window::FilesWindow;
 use glint_explorer::explorer::{self, DropAction, Explorer, JobKind};
 use glint_explorer::platform::haptics::{self, HapticCue};
 use glint_explorer::platform::pickers;
-use glint_explorer::{aware, core_bridge, state};
+use glint_explorer::{core_bridge, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::custom::Target;
@@ -277,8 +277,8 @@ impl FilesWindow {
         );
     }
 
-    /// "Unblock": takes Windows' "downloaded" mark off the files, forgets what was known about them, and has the
-    /// previews Windows refused for the mark asked for again.
+    /// "Unblock": takes Windows' "downloaded" mark off the files, forgets what was known about them and the copies
+    /// that were extracted with the mark, and has the previews Windows refused for the mark asked for again.
     fn unblock(paths: Vec<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |_, cx| {
             // The files are paths; the notice and the facts kept about them are named as text.
@@ -293,9 +293,6 @@ impl FilesWindow {
             // The marks are off whatever became of this window, so what was known of them goes too: only the
             // words need the window.
             AsyncApp::update(cx, |cx| {
-                if let Some(aware) = aware::try_shared(cx) {
-                    aware.update(cx, |aware, _| texts.iter().for_each(|text| aware.forget(text)));
-                }
                 preview::unblocked(&paths, cx);
             });
             let notice = match unblock_failure(&failed) {

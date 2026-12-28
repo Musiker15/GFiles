@@ -1,6 +1,6 @@
 //! Checking a copy against its original by BLAKE3, with the copy read from the disk past Windows' cache.
 
-use super::{FileError, Job};
+use super::{FileError, Job, exact};
 use std::cell::RefCell;
 use std::io::Read;
 use std::path::Path;
@@ -59,7 +59,10 @@ pub(super) fn same(original: &Path, copy: &Path, job: &Job) -> Result<bool, File
 ///
 /// When either file can't be read, or the job is stopped.
 pub(super) fn is_half(original: &Path, copy: &Path, job: &Job) -> Result<bool, FileError> {
-    let (mut original, mut copy) = (std::fs::File::open(original)?, std::fs::File::open(copy)?);
+    let (mut original, mut copy) = (
+        exact::open(original, std::fs::File::options().read(true))?,
+        exact::open(copy, std::fs::File::options().read(true))?,
+    );
     let (whole, there) = (original.metadata()?.len(), copy.metadata()?.len());
     if there > whole {
         return Ok(false);
@@ -120,7 +123,7 @@ fn hash(path: &Path, from_disk: bool, job: &Job) -> Result<blake3::Hash, FileErr
         use std::os::windows::fs::OpenOptionsExt;
         options.custom_flags(0x2000_0000);
     }
-    let mut file = options.open(path)?;
+    let mut file = exact::open(path, &options)?;
     BUF.with(|slot| {
         let mut guard = slot.borrow_mut();
         let buffer = match &mut *guard {

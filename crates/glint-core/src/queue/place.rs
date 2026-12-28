@@ -2,12 +2,13 @@
 //! its own only once it is whole (and checked). So a copy that fails or is stopped leaves the file that was there, and
 //! one cut off by a crash is never taken for the file.
 
-use super::FileError;
 use super::names::clear;
+use super::{FileError, exact};
 use glint_model::entries::attr::READONLY;
 use glint_model::paths::into_text;
 use glint_win::files::{attributes, move_no_replace, move_replacing, set_attributes};
 use glint_win::security::inheritance::take_rights;
+use glint_win::text::exact_path;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -42,7 +43,7 @@ impl Beside {
             }
             name.push(ending);
             let at = to.with_file_name(name);
-            if std::fs::symlink_metadata(&at).is_err() {
+            if exact::symlink_metadata(&at).is_err() {
                 return Beside { at, placed: false };
             }
         }
@@ -70,7 +71,7 @@ impl Beside {
     ///
     /// When the file is in use, or Windows won't let it be replaced. It stays then, and the copy goes.
     pub(super) fn replace(mut self, to: &Path) -> Result<(), FileError> {
-        if std::fs::symlink_metadata(to).is_err() {
+        if exact::symlink_metadata(to).is_err() {
             // It has gone by now.
             return self.settle(to);
         }
@@ -102,7 +103,7 @@ fn wait_until_free(path: &Path) {
         std::fs::File::options()
             .access_mode(DELETE.0)
             .custom_flags(FILE_FLAG_OPEN_REPARSE_POINT.0)
-            .open(path)
+            .open(exact_path(path))
             .is_err_and(|e| e.raw_os_error() == Some(ERROR_SHARING_VIOLATION.0.cast_signed()))
     };
     while held() && start.elapsed() < LONGEST {
@@ -113,10 +114,10 @@ fn wait_until_free(path: &Path) {
 impl Drop for Beside {
     fn drop(&mut self) {
         // A copy that Windows stopped or couldn't make is gone already.
-        if !self.placed && std::fs::symlink_metadata(&self.at).is_ok() {
+        if !self.placed && exact::symlink_metadata(&self.at).is_ok() {
             clear(&self.at, READONLY);
             wait_until_free(&self.at);
-            crate::fsx::tidy(std::fs::remove_file(&self.at));
+            crate::fsx::tidy(exact::remove_file(&self.at));
         }
     }
 }

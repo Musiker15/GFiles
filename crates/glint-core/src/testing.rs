@@ -52,3 +52,34 @@ pub(crate) fn surrogate_twins(dir: &Path, after: &str) -> (PathBuf, PathBuf) {
         .unwrap();
     (first, second)
 }
+
+/// An empty folder for one test, which goes with what is in it when this is dropped.
+pub(crate) struct Scratch(PathBuf);
+
+impl Scratch {
+    /// Makes the folder. `name` is one that no other test has.
+    pub(crate) fn new(name: &str) -> Self {
+        let folder = std::env::temp_dir().join(format!("glint-core-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&folder);
+        std::fs::create_dir_all(&folder).unwrap();
+        Self(folder)
+    }
+
+    /// Where it is.
+    pub(crate) fn path(&self) -> &Path {
+        &self.0
+    }
+}
+
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        // A program that the test has ended, or a thread that tidies up behind it, can still have something open there.
+        for wait in [0, 20, 100, 500] {
+            std::thread::sleep(std::time::Duration::from_millis(wait));
+            let _ = std::fs::remove_dir_all(&self.0);
+            if !self.0.exists() {
+                return;
+            }
+        }
+    }
+}

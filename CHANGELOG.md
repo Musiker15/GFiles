@@ -44,6 +44,21 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Map network drive…** and **Disconnect**, in the sidebar's **Network** section, in a drive's menu and in `Ctrl+K`.
 - `Ctrl+Shift+A` searches the open tabs. Tabs of the same name now say which folder they are in, and resting on a tab
   shows its whole path.
+- **Moves can no longer take the wrong file.** Moving `report.` also deleted a `report` beside it, and a link or junction
+  that was moved to another drive lost what it points at. Links now stay where they are, and GFiles says so.
+- **Undo gives back what it took and no more.** When a folder had been copied, moved or restored into one of the same name,
+  Undo also took what was there before. Items that stayed behind in a move are no longer on its list, and one that is
+  gone no longer keeps the others from going back.
+- What you drag or copy out of an archive arrives whatever its size. The copy queue was sometimes too late for it.
+- In the columns layout, the menu of an item in another column acts on that item. It acted on the selection beside it.
+- **Compare panes** no longer says "All match" of folders whose content nobody compared, and **Sync** waits while only one
+  pane is in a folder that both have.
+- **Labels, tags and comments on USB sticks** go along with each file. A folder that was copied into one of the same name
+  put its own over those that were there.
+- Files from an archive that you downloaded are marked as downloaded too, as File Explorer does it. Windows then asks
+  before such a program runs.
+- **Ask before moving to the Recycle Bin** works on a new Windows as well. GFiles asks now, not Windows.
+- A drag ends when the button is let go, even while GFiles is busy.
 - The PC doesn't fall asleep while GFiles copies, packs or unpacks. The screen may still turn off.
 
 ## 0.2.2
