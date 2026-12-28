@@ -324,8 +324,11 @@ impl Explorer {
                 });
                 (shown, reading)
             }
-            ArchiveWhat::Delete { paths, next } => {
-                let reading = self.after_delete(*tab, seen.clone(), paths, Some(&[]), next.as_deref(), cx);
+            ArchiveWhat::Delete { next, .. } => {
+                let reading = self.still_shows(*tab, seen.clone()).then(|| {
+                    let select = next.as_ref().map(|next| vec![next.clone()]);
+                    self.show_in(*tab, self.tabs[tab].location.clone(), select, cx)
+                });
                 (Some(*tab), reading)
             }
             ArchiveWhat::Rename { entry, name, .. } => {

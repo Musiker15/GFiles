@@ -5,6 +5,7 @@ use super::layout::Dates;
 use super::{FileList, Frame, InsideInfo, Track};
 use crate::components::check_box::check_box;
 use crate::components::file_grid::thumbnail::thumbnail_square;
+use crate::components::held_files::spring_bar;
 use crate::components::menus::{on_disk, tooltip_under};
 use crate::components::row_facts::{Media, MediaCells, media_cells};
 use crate::dialogs::tags::{tag_color, tag_dots};
@@ -964,7 +965,11 @@ fn row_state(fill: Stateful<Div>, row: &RowCtx, cx: &App) -> Stateful<Div> {
     let current = focused && !frame.inactive;
     let mut fill = if row.fill == Fill::Dropping {
         // The folder the files will go into: tinted and outlined.
-        fill.bg(t.primary.opacity(0.20)).border_color(t.primary)
+        fill.bg(t.primary.opacity(0.20))
+            .border_color(t.primary)
+            .when(frame.opening.is_some(), |fill| {
+                fill.child(spring_bar("file-row-spring", t.primary))
+            })
     } else if selected {
         if frame.inactive {
             // The pane the keyboard isn't in: a quiet gray, as an unfocused window shows it.

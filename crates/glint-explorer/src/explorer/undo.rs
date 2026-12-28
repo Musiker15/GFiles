@@ -121,6 +121,14 @@ impl Explorer {
     ///
     /// What was taken back before can't be done again any more: it would come on top of this.
     pub fn remember_undo(&mut self, what: UndoWhat, action: UndoAction, cx: &mut Context<Self>) -> UndoId {
+        for moves in action.moved() {
+            self.take_along(&moves, cx);
+        }
+        self.push_undo(what, action, cx)
+    }
+
+    /// [`Explorer::remember_undo`] for what was moved in a way that `action` doesn't tell.
+    pub(super) fn push_undo(&mut self, what: UndoWhat, action: UndoAction, cx: &mut Context<Self>) -> UndoId {
         self.ops.redo.clear();
         self.keep_step(Way::Redo, what, action, cx)
     }
@@ -239,6 +247,10 @@ impl Explorer {
             let mut back = Some(Vec::with_capacity(runs.len()));
             // Whether something was left out, by the person or because it couldn't be done.
             let mut partly = false;
+            // What was renamed and moved, in the order it was done.
+            let mut relocated = Vec::new();
+            // The file operations, and what each did, for the lists to follow.
+            let mut ops = Vec::new();
             for run in runs {
                 let mut reverse = None;
                 let done = match run {
@@ -246,16 +258,19 @@ impl Explorer {
                         Ok(performed) => {
                             partly |= !performed.completed;
                             reverse = way_back(&op, &performed);
+                            ops.push((op, performed));
                             Ok(())
                         }
                         // Taking back a copy recycles it, and it may be too big for that. What comes back from the
                         // Recycle Bin may find its name taken.
                         Err(error) => {
-                            let part = done_before(&error).and_then(|performed| way_back(&op, &performed));
+                            let performed = done_before(&error);
+                            let part = way_back(&op, &performed);
+                            ops.push((op, performed));
                             // Spelled out: LLVM made one of two programs of the same as closures, by chance
                             // (docs/reproducible-builds.md).
                             match ask_too_big(&this, cx, error, None, None) {
-                                Ok(_) => Ok(()),
+                                Ok(()) => Ok(()),
                                 Err(error) => match ask_taken(&this, cx, error) {
                                     Ok(()) => {
                                         asks = true;
@@ -314,6 +329,7 @@ impl Explorer {
                         })
                         .map_err(|_| UndoError::WindowClosed),
                 };
+                relocated.extend(reverse.iter().flat_map(UndoAction::moved));
                 let failed = done.is_err();
                 // What was done before something failed has a way back, too.
                 if !failed || reverse.is_some() {
@@ -329,6 +345,12 @@ impl Explorer {
             }
             this.update(cx, |this, cx| {
                 this.end_busy(busy, cx);
+                for moves in &relocated {
+                    this.take_along(moves, cx);
+                }
+                for (op, done) in &ops {
+                    this.follow(op, done, cx);
+                }
                 if let Some(back) = back.filter(|back| !asks && !back.is_empty()) {
                     this.keep_step(way, what.clone(), UndoAction::Sequence(back), cx);
                 }

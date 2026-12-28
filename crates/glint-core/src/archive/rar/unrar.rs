@@ -5,6 +5,7 @@
 
 use super::worker::{Ask, Header, Say, Trouble, What, data, say};
 use glint_model::paths::into_text;
+use glint_win::security::secret::Secret;
 use std::ffi::{OsStr, OsString, c_void};
 use std::io::{self, Write};
 use std::os::windows::ffi::OsStringExt;
@@ -286,11 +287,20 @@ impl<'a> Opened<'a> {
     /// The trouble UnRAR reports when it can't open the archive.
     fn open(ask: &Ask, out: &'a mut dyn Write) -> Result<Opened<'a>, Trouble> {
         let name: Vec<u16> = ask.path.iter().copied().chain([0]).collect();
+        // Plain only in the process that reads with it, which ends with the answer.
+        let password = ask
+            .password
+            .as_ref()
+            .map(|sealed| Secret::received(sealed.clone()).reveal());
+        let password = password.transpose().map_err(|_| Trouble {
+            code: codes::ERAR_UNKNOWN,
+            missing: None,
+        })?;
         let feed = Box::into_raw(Box::new(Feed {
             out,
             serving: false,
             missing: None,
-            password: ask.password.as_ref().map(|p| p.encode_utf16().collect()),
+            password: password.as_ref().map(|p| p.encode_utf16().collect()),
         }));
         // SAFETY: an all-zero OpenData is a valid one (null pointers, no callback).
         let mut data: ffi::OpenData = unsafe { std::mem::zeroed() };

@@ -407,7 +407,7 @@ fn failed(title: SharedString, error: &Error, window: &mut Window, cx: &mut App)
 
 /// A box for a password.
 fn secret_box(window: &mut Window, cx: &mut App) -> Entity<InputState> {
-    cx.new(|cx| InputState::new(window, cx).masked(true))
+    password_box("", window, cx)
 }
 
 /// What Windows says is needed to open one, for the card that installs it.

@@ -2,7 +2,7 @@
 
 use super::super::compress::testing::{mark, pack};
 use super::super::extract::testing::Scratch;
-use super::super::unlock::unlock;
+use super::super::tests::unlock;
 use super::*;
 use crate::archive::Error as ArchiveError;
 use crate::archive::codec::Codec;

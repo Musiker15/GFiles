@@ -282,6 +282,7 @@ pub(super) fn extract_jobs(
 
 /// Unpacks `items` into `folder` the way that suits the archive and the drives.
 fn unpack(unpacking: &Unpacking, folder: &Path, items: &[ItemIndex]) {
+    let _key = unpacking.archive.source.hold_key();
     let shares = unpacking.archive.source.shares(items).filter(|shares| shares.len() > 1);
     if shares.is_some() || items.len() >= FEW {
         let to = slowest(&drives_of([folder]));

@@ -624,7 +624,7 @@ fn each_way_to_extract_goes_where_it_says(cx: &mut TestAppContext) {
 struct AnyPassword;
 
 impl glint_views::dialogs::password::Backend for AnyPassword {
-    fn unlock(&self, _: String, _: String) -> glint_views::dialogs::password::Fut<()> {
+    fn unlock(&self, _: String, _: glint_win::security::secret::Secret) -> glint_views::dialogs::password::Fut<()> {
         Box::pin(std::future::ready(Ok(())))
     }
 }

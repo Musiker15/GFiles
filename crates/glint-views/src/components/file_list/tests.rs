@@ -2662,6 +2662,7 @@ fn a_folder_row_shows_its_measured_size_and_an_ellipsis_while_it_is_measured(cx:
 
 mod facts;
 mod find_states;
+mod held;
 mod marks;
 
 #[gpui_kit::test]

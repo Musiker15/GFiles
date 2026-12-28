@@ -2,7 +2,7 @@
 //! Share windows, and a terminal in a folder.
 
 use super::super::Error;
-use super::{context_verb, in_sta};
+use super::{context_verb, in_sta, photos};
 use crate::remote::smb;
 use glint_model::custom::for_terminal;
 use glint_model::cut::after_prefix;
@@ -69,11 +69,18 @@ pub(crate) fn open_item(owner: isize, path: PathBuf) -> Result<Option<PathBuf>, 
         {
             return Ok(Some(folder));
         }
-        match open::by_default(Some(Hwnd::from_raw(owner)), &path) {
+        // Not a copy Glint extracted or downloaded to open, nor something in a locked folder.
+        let ordinary = !crate::archive::extract::is_ours(&path) && !crate::fsx::in_locked_folder(&path);
+        let opened = if ordinary && photos::open(&path) {
+            Ok(())
+        } else {
+            open::by_default(Some(Hwnd::from_raw(owner)), &path)
+        };
+        match opened {
             Ok(()) => {
                 // In Windows' recent items, as File Explorer puts what it opens (Windows leaves it out
-                // when it's set not to keep them); not a copy Glint extracted or downloaded to open.
-                if !crate::archive::extract::is_ours(&path) && !crate::fsx::in_locked_folder(&path) {
+                // when it's set not to keep them).
+                if ordinary {
                     open::add_to_recent(&path);
                 }
                 Ok(None)

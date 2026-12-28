@@ -14,10 +14,11 @@
 
 use fg_app::app;
 use glint_explorer::platform::launch;
+use glint_win::memory::WipingHeap;
 
-/// Glint's allocator, so the two measure alike.
+/// Glint's allocator, so the two measure alike. What is freed while a password is typed or used goes back wiped.
 #[global_allocator]
-static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static HEAP: WipingHeap<mimalloc::MiMalloc> = WipingHeap(mimalloc::MiMalloc);
 
 fn main() {
     // The process an extension runs in. It gives up its rights before anything else, and needs no folder of the app's.

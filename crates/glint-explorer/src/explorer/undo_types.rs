@@ -5,6 +5,7 @@ use super::errors::UndoError;
 use super::ops_types::{Confirmation, Deleting, FileOp, MoveItem, Taken};
 use glint_core::marks::apply::TakenBack;
 use glint_core::shift::Shift;
+use glint_model::location::Moves;
 use glint_model::marks::{Label, Marks};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -147,6 +148,21 @@ pub enum UndoRun {
 }
 
 impl UndoAction {
+    /// What was renamed and moved, for this to take it back: in the order it was done.
+    pub(super) fn moved(&self) -> Vec<Moves> {
+        match self {
+            UndoAction::MoveBack(items) => {
+                let moved = items.iter().map(|item| (item.folder.join(&item.name), &item.path));
+                vec![moved.collect()]
+            }
+            UndoAction::Rename { path, name } => vec![Moves::from_iter([(path.with_file_name(name), path)])],
+            UndoAction::RenameBatch(pairs) => vec![pairs.iter().map(|pair| (&pair.to, &pair.from)).collect()],
+            UndoAction::Shift(shift) => vec![shift.moves.iter().map(|(is, was)| (was, is)).collect()],
+            UndoAction::Sequence(actions) => actions.iter().flat_map(UndoAction::moved).collect(),
+            _ => Vec::new(),
+        }
+    }
+
     /// Everything that taking it back runs, in the order it runs (a `Sequence` runs its last action first).
     pub fn runs(&self) -> Vec<UndoRun> {
         match self {

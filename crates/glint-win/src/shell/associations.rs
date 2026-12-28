@@ -5,8 +5,8 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::E_POINTER;
 use windows::Win32::UI::Shell::{
-    ASSOCF, ASSOCF_INIT_BYEXENAME, ASSOCF_NOTRUNCATE, ASSOCSTR, ASSOCSTR_EXECUTABLE, ASSOCSTR_FRIENDLYAPPNAME,
-    ASSOCSTR_FRIENDLYDOCNAME, ASSOCSTR_PROGID, ASSOCSTR_SHELLEXTENSION, AssocQueryStringW,
+    ASSOCF, ASSOCF_INIT_BYEXENAME, ASSOCF_NOTRUNCATE, ASSOCSTR, ASSOCSTR_APPID, ASSOCSTR_EXECUTABLE,
+    ASSOCSTR_FRIENDLYAPPNAME, ASSOCSTR_FRIENDLYDOCNAME, ASSOCSTR_PROGID, ASSOCSTR_SHELLEXTENSION, AssocQueryStringW,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
@@ -20,6 +20,13 @@ pub fn prog_id(assoc: &OsStr) -> Option<String> {
 #[must_use]
 pub fn executable(assoc: &OsStr) -> Option<PathBuf> {
     query(ASSOCF(0), ASSOCSTR_EXECUTABLE, assoc, None, 1024).map(|units| PathBuf::from(crate::text::from_wide(&units)))
+}
+
+/// The identity (`AppUserModelID`) of the app that opens files of type `assoc`, which Store apps have, such as
+/// `Microsoft.Windows.Photos_8wekyb3d8bbwe!App`.
+#[must_use]
+pub fn app_id(assoc: &OsStr) -> Option<String> {
+    text(ASSOCSTR_APPID, assoc, None, 256).filter(|id| !id.is_empty())
 }
 
 /// The name of the app that opens files of type `assoc`, such as "Notepad".

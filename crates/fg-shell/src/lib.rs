@@ -556,6 +556,12 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     Ok(Opened { window, first })
 }
 
+/// Whether the memory may be handed back to Windows, which can write it to the pagefile: not while a locked folder is open,
+/// for its key, nor while something is packed or read with a password.
+fn may_rest() -> bool {
+    !glint_core::fsx::any_locked_folder() && !glint_win::memory::is_wiping()
+}
+
 /// Has the app heard and seen beside its window once that has `appeared`, or the icon alone (`tray`): later starts, the
 /// icon, the taskbar. It doesn't wait for the first folder, which can be on a drive that takes a minute to answer.
 fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut App) {
@@ -564,6 +570,7 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
             return;
         }
         cx.update(|cx| {
+            glint_kit::rest::start(may_rest, cx);
             if keeps(cx) {
                 // Ctrl+Alt+G takes the Open or Save dialog in front to the folder shown here. It also hears those dialogs
                 // come, for the setting below.

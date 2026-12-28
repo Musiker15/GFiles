@@ -857,6 +857,27 @@ impl Explorer {
         self.archives.ready_drag = None;
     }
 
+    /// Deletes the copies kept by [`Explorer::drag_released`], when they are of something in `archives`.
+    pub(super) fn drop_ready_drag_of(&mut self, archives: &[String], cx: &mut Context<Self>) {
+        let is_of_them = |(paths, _): &mut (String, Vec<String>)| {
+            let mut paths = paths.lines().map(Location::parse);
+            paths.any(|path| archives.iter().any(|archive| path.is_in(archive)))
+        };
+        let Some((_, copies)) = self.archives.ready_drag.take_if(is_of_them) else {
+            return;
+        };
+        let source = self.source.clone();
+        cx.spawn(async move |_, _| {
+            for copy in copies {
+                // A folder that stays is only disk space.
+                if let Err(error) = source.unstage(Path::new(&copy)).await {
+                    glint_core::crash::note(format_args!("couldn't remove the staging folder {copy}: {error}"));
+                }
+            }
+        })
+        .detach();
+    }
+
     /// The drag of the extracted copies failed: says `Couldn't drag these items` with the message.
     pub fn drag_failed(message: String, cx: &mut Context<Self>) {
         cx.emit(ExplorerEvent::Archive(ArchiveNotice::Failed {

@@ -418,6 +418,7 @@ impl Explorer {
                 engine,
                 scope,
                 entries,
+                lost: no_entries(),
                 kept,
                 running: true,
                 elapsed: Duration::ZERO,
@@ -485,11 +486,7 @@ impl Explorer {
         let Some(find) = self.active_tab().and_then(|t| t.find.as_ref()) else {
             return Task::ready(());
         };
-        let (query, scope) = (find.query.clone(), find.scope.clone());
-        let wider = Wider {
-            flat: find.flat,
-            ..Wider::in_scope(scope)
-        };
+        let (query, wider) = (find.query.clone(), find.again());
         self.run_find(&query, &wider, cx)
     }
 

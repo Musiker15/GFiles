@@ -53,6 +53,33 @@ fn made_names(performed: &Performed) -> Vec<Option<&OsStr>> {
         .collect()
 }
 
+/// Bug: when a drive or a share went during a move, all that was to go left the lists, as if it had.
+#[gpui_kit::test]
+fn what_is_on_a_drive_that_doesnt_answer_isnt_gone(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let root = std::env::temp_dir().join(format!("glint-missing-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    let there = root.join("there.txt");
+    std::fs::write(&there, "x").unwrap();
+    let letter = ('D'..='Z')
+        .find(|letter| !Path::new(&format!("{letter}:\\")).exists())
+        .unwrap();
+    let gone = [root.join("gone.txt"), root.join("no folder").join("a.txt")];
+    let paths = vec![
+        there,
+        gone[0].clone(),
+        gone[1].clone(),
+        format!("{letter}:\\folder\\a.txt").into(),
+        r"\\127.0.0.1\glint-has-no-such-share\a.txt".into(),
+    ];
+    cx.update(testing::init);
+    cx.executor().allow_parking();
+    let source = CoreSource::new(cx.update(|cx| cx.global::<Core>().app.clone()));
+    let missing = answer(cx, source.missing(paths));
+    std::fs::remove_dir_all(&root).unwrap();
+    assert_eq!(missing, gone);
+}
+
 #[gpui_kit::test]
 fn names_with_an_unpaired_surrogate_are_listed_and_changed_by_their_exact_paths(cx: &mut TestAppContext) {
     let _guard = testing::lock();

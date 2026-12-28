@@ -13,6 +13,7 @@ use super::freeze::Freezes;
 use super::memory::Memory;
 use super::mosaic::side_by_side;
 use super::ops_state::OpsState;
+use super::passwords::Forgetting;
 use super::rows::{RowFileMarks, RowFileMedia, RowFileProps, RowSpec, Rows, build_rows, build_rows_while};
 use super::sets::TabSet;
 use super::source::Source;
@@ -40,7 +41,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 /// Listings with more entries than this are sorted on a background thread rather than on the UI thread.
-const ROWS_IN_BACKGROUND: usize = 5_000;
+pub(super) const ROWS_IN_BACKGROUND: usize = 5_000;
 /// Whether folders of `kind` that have no columns of their own show those of the settings, even while each folder can
 /// have its own. In Glint they never do; an app that offers every layout has them chosen in its settings. Pictures and
 /// the like keep the columns that suit them.
@@ -337,6 +338,8 @@ pub struct Explorer {
     pub(super) archives: ArchiveState,
     /// Which folders were open in the trees (`tree.rs`).
     pub(super) trees: super::tree::Remembered,
+    /// Forgets the passwords of archives, while Glint keeps any (`passwords.rs`).
+    pub(super) forgetting: Option<Forgetting>,
     /// The menu actions' state: the folder sizes measured.
     pub(super) actions: ActionState,
     /// Compare panes: each pane's answer ([`Explorer::comparison_of`]).
@@ -407,6 +410,7 @@ impl Explorer {
             searching: Searching::default(),
             archives: ArchiveState::default(),
             trees: super::tree::Remembered::default(),
+            forgetting: None,
             actions: ActionState::default(),
             compare: CompareState::default(),
             freezes: Freezes::default(),

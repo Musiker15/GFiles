@@ -982,7 +982,7 @@ fn a_file_dropped_on_an_archive_goes_into_that_archive_and_no_new_one_is_made(cx
         ["photos.zip", "report.pdf"],
         "no new archive beside it"
     );
-    assert_eq!(disk.compressions(), []);
+    assert!(disk.compressions().is_empty());
 }
 
 #[gpui_kit::test]

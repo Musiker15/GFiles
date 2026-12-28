@@ -10,6 +10,7 @@ use super::compress::{Error as CompressError, zip_marks};
 use super::pack::{Counted, Tally, check_read, zip_time};
 use super::pack_zip::zip_items;
 use super::packing::Pace;
+use super::passwords;
 use super::read::{Format, zip_failure};
 use super::{Damage, Failure, Skipped, is_inside, locate};
 use crate::fsx::{self, Transient};
@@ -130,6 +131,12 @@ impl Transient for WriteError {
 impl From<CompressError> for WriteError {
     fn from(e: CompressError) -> Self {
         WriteError::Pack(e)
+    }
+}
+
+impl From<Failure> for WriteError {
+    fn from(e: Failure) -> Self {
+        WriteError::Source(e)
     }
 }
 
@@ -548,7 +555,8 @@ fn write_zip<R: Read + Seek>(
         zip.add_directory(format!("{folder}/"), now)
             .map_err(CompressError::from)?;
     }
-    let password = opened.password.as_deref();
+    let password = opened.password.as_ref().map(passwords::Kept::read).transpose()?;
+    let password = password.as_deref();
     let pace = Pace::of(&plan.items, PackLevel::Normal);
     let written = zip_items(&mut zip, &plan.items, password, &pace, tally, skipped)?;
     check_read(written, &plan.items, skipped)?;

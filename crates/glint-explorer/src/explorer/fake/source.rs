@@ -27,6 +27,7 @@ use crate::explorer::ops_types::{ClipboardFiles, ClipboardMode, FileOp, JobKind,
 use crate::explorer::source::{CompressRequest, Effect, Fut, Resolved, Source};
 use crate::explorer::types::{Drive, DriveKind, KnownFolder, ListError, ListKind, Listed};
 use glint_core::access::Access;
+use glint_core::archive::Forgotten;
 use glint_core::host::async_runtime::JoinError;
 use glint_core::queue::Origin;
 use glint_core::shell::{Mover, WindowsError};
@@ -38,6 +39,7 @@ use glint_model::paths::{RECYCLE_BIN, into_text, parent_path};
 use glint_win::network::Mapping;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
 use windows::Win32::Foundation::E_FAIL;
 
 impl Source for FakeDisk {
@@ -422,6 +424,16 @@ impl Source for FakeDisk {
                 bytes,
             })
         })
+    }
+
+    fn forget_passwords(&self, shown: &[String], unused: Duration) -> Forgotten {
+        let passwords = &mut self.state.borrow_mut().arch.passwords;
+        passwords.asked.push((shown.to_vec(), unused));
+        std::mem::take(&mut passwords.next)
+    }
+
+    fn idle(&self) -> Duration {
+        self.state.borrow().arch.passwords.idle
     }
 
     fn compress(

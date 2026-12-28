@@ -9,7 +9,7 @@ use super::*;
 use crate::core_bridge::CallError;
 use crate::testing;
 use glint_model::entries::{DiffStatus, FileEntry, attr};
-use glint_model::location::Location;
+use glint_model::location::{Location, Moves};
 use gpui_kit::TestAppContext;
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -851,6 +851,14 @@ fn sync_waits_while_only_one_pane_went_into_a_folder_that_both_have(cx: &mut Tes
     // Compared anew, any two are what the person means.
     assert_eq!(goes(cx, 0, L), None);
     assert_eq!(goes(cx, 0, "C:\\left\\src"), src);
+    // One of the two folders gets another name.
+    h.disk.folder("C:\\new", vec![folder("C:\\new", "Src")]);
+    h.disk
+        .folder("C:\\new\\Src", vec![file("C:\\new\\Src", "main.rs", 1, 1)]);
+    h.run(cx, |e, cx| e.take_along(&Moves::from_iter([(L, "C:\\new")]), cx));
+    cx.run_until_parked();
+    assert_eq!(h.path(cx).to_lowercase(), "c:\\new\\src");
+    assert_eq!(h.read(cx, |e| e.sync_waits_for().map(str::to_owned)), src);
     h.run(cx, Explorer::toggle_compare_panes);
     h.run(cx, Explorer::toggle_compare_panes);
     assert_eq!(h.read(cx, |e| e.sync_waits_for().map(str::to_owned)), None);

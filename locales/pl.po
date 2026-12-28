@@ -7534,6 +7534,16 @@ msgctxt "few"
 msgid "{n} identical files"
 msgstr "{n} identyczne pliki"
 
+#. about a file such as "invoice.pdf.exe", which runs a program though its name looks like a document's or a picture's. "{ending}" is "PDF" or "JPG".
+#: crates/glint-views/src/components/menus/head.rs
+msgid "A program, not {ending}"
+msgstr "Program, a nie {ending}"
+
+#. "{ending}" is ".exe".
+#: crates/glint-views/src/components/menus/head.rs
+msgid "Its name ends in {ending}: opening it runs it"
+msgstr "Nazwa kończy się na {ending}: otwarcie go uruchamia"
+
 #: crates/glint-views/src/components/menus/head.rs
 msgid "Online only"
 msgstr "Tylko online"
@@ -15462,8 +15472,12 @@ msgid "Make a copy that plays"
 msgstr "Utwórz kopię do odtwarzania"
 
 #: crates/glint-views/src/dialogs/password.rs
-msgid "Its password stays in memory until Glint closes."
-msgstr "Hasło pozostaje w pamięci do zamknięcia aplikacji Glint."
+msgid ""
+"The password is forgotten when Glint's window closes, when the PC sleeps, "
+"and after 15 minutes without use."
+msgstr ""
+"Hasło jest zapominane po zamknięciu okna aplikacji Glint, po uśpieniu "
+"komputera oraz po 15 minutach bez użycia."
 
 #: crates/glint-views/src/dialogs/password.rs
 msgid "“{name}” is password-protected"
@@ -15482,6 +15496,10 @@ msgid "The password again"
 msgstr "Powtórz hasło"
 
 #: crates/glint-views/src/dialogs/password.rs
+msgid "The two aren't the same."
+msgstr "Hasła nie są takie same."
+
+#: crates/glint-views/src/dialogs/password.rs
 msgid "Compress with a password"
 msgstr "Spakuj z hasłem"
 
@@ -15492,10 +15510,6 @@ msgid ""
 msgstr ""
 "AES-256. Glint nie przechowuje hasła: bez niego nie da się odczytać "
 "zawartości archiwum."
-
-#: crates/glint-views/src/dialogs/password.rs
-msgid "The two aren't the same."
-msgstr "Hasła nie są takie same."
 
 #: crates/glint-views/src/dialogs/password.rs
 msgid "Compress"

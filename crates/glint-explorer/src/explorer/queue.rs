@@ -9,7 +9,7 @@ use super::errors::QueueError;
 use super::model::{Explorer, Prefs};
 use super::ops::items_of;
 use super::ops_types::{JobKind, MoveItem, OpNotice};
-use super::types::{ExplorerEvent, TabId};
+use super::types::ExplorerEvent;
 use super::undo_types::{UndoAction, UndoWhat};
 use glint_core::queue::{Failure, FailureKind, JobState, JobView, Origin};
 use glint_model::format::now_ms;
@@ -101,12 +101,14 @@ impl Explorer {
     }
 
     /// A queued copy or move finished: Undo offered as for Windows' own, what didn't go said, what a move took out of
-    /// the basket, and the folders it touched read again.
+    /// the basket and the lists, and the folder it went into read again.
     fn job_finished(&mut self, job: &JobView, cx: &mut Context<Self>) {
         // A move that nothing went of has copied.
         let moving = job.kind == JobKind::Move && !job.stayed;
         if moving {
             self.basket_moved(job.made.iter().map(|m| m.from.as_str()), cx);
+            // Not what was made: a folder that a file couldn't leave is still there, and whoever is in it stays.
+            self.take_along(&job.went.iter().map(|m| (&m.from, &m.to)).collect(), cx);
         }
         if !job.made.is_empty() {
             let count = items_of(&job.sources, job.made.iter().map(|made| Path::new(&made.from)));
@@ -120,7 +122,7 @@ impl Explorer {
                     .rev()
                     .filter_map(|m| MoveItem::back(Path::new(&m.from), PathBuf::from(&m.to)))
                     .collect();
-                let undo = self.remember_undo(UndoWhat::Move(count), UndoAction::MoveBack(items), cx);
+                let undo = self.push_undo(UndoWhat::Move(count), UndoAction::MoveBack(items), cx);
                 cx.emit(ExplorerEvent::Operation(OpNotice::Moved { count, dest, undo }));
             } else {
                 let made = job.made.iter().map(|m| PathBuf::from(&m.to)).collect();
@@ -151,20 +153,17 @@ impl Explorer {
                 detail,
             }));
         }
+        // It doesn't say what it skipped, so what a move was given is looked for where it was.
+        if moving {
+            self.drop_missing(job.sources.iter().map(Path::new).collect(), cx);
+        }
         // The queue names its folders as text.
         let dest = Location::parse(&job.dest);
-        let left: Vec<Location> = job.sources.iter().map(|s| Location::parse(s).parent()).collect();
-        let touched: Vec<TabId> = self
-            .visible_tabs()
-            .into_iter()
-            .filter(|id| {
-                self.tabs.get(id).is_some_and(|t| {
-                    t.find.is_none() && (t.location.same(&dest) || left.iter().any(|folder| t.location.same(folder)))
-                })
-            })
-            .collect();
-        for id in touched {
-            self.reload(Some(id), cx).detach();
+        for id in self.visible_tabs() {
+            let shown = self.tabs.get(&id);
+            if shown.is_some_and(|t| t.find.is_none() && t.location.same(&dest)) {
+                self.reload(Some(id), cx).detach();
+            }
         }
     }
 }

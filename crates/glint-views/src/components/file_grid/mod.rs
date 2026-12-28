@@ -40,6 +40,7 @@ use crate::components::autoscroll::{self, Autoscroll, Autoscrolls};
 use crate::components::clicks::Pointed;
 use crate::components::file_list::calm::{self, Eased};
 use crate::components::file_list::lego;
+use crate::components::held_files::HeldFiles;
 use crate::components::read_ahead::ReadAhead;
 use crate::components::row_facts::{self, RowFacts};
 use crate::components::shown::{Shown, shown_in};
@@ -306,6 +307,8 @@ pub struct FileGrid {
     drop_over: Option<DropOver>,
     /// File-on-file dwell state while dragging over a non-folder tile.
     lego_hover: Option<lego::Hover>,
+    /// What the files held over it do.
+    held: HeldFiles,
     /// The Ctrl+wheel and pinch zoom's count: a notch is one step; finer wheels add up to it.
     wheel: crate::stage::Notches,
     /// What the folders read ahead hold: their tiles say it.
@@ -360,33 +363,7 @@ impl FileGrid {
             // The tile size, the text size.
             cx.observe_global::<state::UiState>(|_, cx| cx.notify()),
             cx.subscribe_in(&explorer, window, |this, _, event: &ExplorerEvent, window, cx| {
-                if matches!(event, ExplorerEvent::TabsChanged | ExplorerEvent::PaneFocused) {
-                    this.stop_pointer();
-                    cx.notify();
-                }
-                // A folder read ahead: its tile can say what is in it.
-                if matches!(event, ExplorerEvent::PrefetchReady) {
-                    cx.notify();
-                }
-                // Other rows (or other tiles in them) need their tags asked for.
-                if matches!(
-                    event,
-                    ExplorerEvent::RowsChanged(_)
-                        | ExplorerEvent::ListingChanged { .. }
-                        | ExplorerEvent::TabsChanged
-                        | ExplorerEvent::ViewChanged(_)
-                ) {
-                    this.asked.take();
-                    // The focused item may have its row now.
-                    if std::mem::take(&mut this.awaits_row) {
-                        this.scrolled_to = None;
-                    }
-                }
-                if matches!(event, ExplorerEvent::ListingChanged { tab, .. } if this.shows_tab(*tab, cx)) {
-                    this.covers.update(cx, |covers, _| covers.listed());
-                }
-                // What follows from the tab changing is done as it changes, not while drawing.
-                this.follow(window, cx);
+                this.on_explorer(event, window, cx);
             }),
         ];
         let service = thumbs.clone();
@@ -431,6 +408,7 @@ impl FileGrid {
             dragging: None,
             drop_over: None,
             lego_hover: None,
+            held: HeldFiles::default(),
             wheel: crate::stage::Notches::default(),
             peeks: crate::components::file_list::Peeks::default(),
             type_ahead: keys::TypeAhead::default(),
@@ -445,6 +423,37 @@ impl FileGrid {
         };
         grid.follow(window, cx);
         grid
+    }
+
+    /// Something changed in the explorer.
+    fn on_explorer(&mut self, event: &ExplorerEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if matches!(event, ExplorerEvent::TabsChanged | ExplorerEvent::PaneFocused) {
+            self.stop_pointer();
+            cx.notify();
+        }
+        // A folder read ahead: its tile can say what is in it.
+        if matches!(event, ExplorerEvent::PrefetchReady) {
+            cx.notify();
+        }
+        // Other rows (or other tiles in them) need their tags asked for.
+        if matches!(
+            event,
+            ExplorerEvent::RowsChanged(_)
+                | ExplorerEvent::ListingChanged { .. }
+                | ExplorerEvent::TabsChanged
+                | ExplorerEvent::ViewChanged(_)
+        ) {
+            self.asked.take();
+            // The focused item may have its row now.
+            if std::mem::take(&mut self.awaits_row) {
+                self.scrolled_to = None;
+            }
+        }
+        if matches!(event, ExplorerEvent::ListingChanged { tab, .. } if self.shows_tab(*tab, cx)) {
+            self.covers.update(cx, |covers, _| covers.listed());
+        }
+        // What follows from the tab changing is done as it changes, not while drawing.
+        self.follow(window, cx);
     }
 
     /// The explorer changed: what follows from the pane's tab is done here, not while drawing. The rename box
@@ -544,6 +553,7 @@ impl FileGrid {
         self.dragging = None;
         self.drop_over = None;
         self.lego_hover = None;
+        self.held = HeldFiles::default();
     }
 
     /// Lets go of a press or a marquee in progress.
@@ -828,7 +838,9 @@ impl FileGrid {
             .on_action(cx.listener(|this, _: &ShowItemMenu, _, cx| this.keyboard_menu(cx)))
             // Files dropped in (from File Explorer, the desktop, the other pane): every grid hears every move and
             // answers when the pointer is over it.
-            .on_drag_move(cx.listener(|this, event: &DragMoveEvent<ExternalPaths>, _, cx| this.files_over(event, cx)))
+            .on_drag_move(cx.listener(|this, event: &DragMoveEvent<ExternalPaths>, window, cx| {
+                this.files_over(event, window, cx);
+            }))
             .on_drop(cx.listener(|this, drop: &ExternalPaths, window, cx| {
                 this.files_dropped(drop, window.mouse_position(), cx);
             }))

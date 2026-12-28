@@ -43,7 +43,7 @@ fn open(way: Way, files: Vec<PathBuf>, window: &mut Window, cx: &mut App) {
         Way::Unlock => t!("Remove the password of “{name}”", name = name),
     };
     let view = cx.new(|cx| {
-        let boxes = [(); 2].map(|()| cx.new(|cx| InputState::new(window, cx).masked(true)));
+        let boxes = [(); 2].map(|()| password_box("", window, cx));
         let typed = [0, 1].map(|at| {
             cx.subscribe_in(
                 &boxes[at],

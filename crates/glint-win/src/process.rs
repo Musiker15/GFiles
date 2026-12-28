@@ -23,7 +23,7 @@ use windows::Win32::System::SystemInformation::GetSystemTimePreciseAsFileTime;
 use windows::Win32::System::Threading::{
     CREATE_UNICODE_ENVIRONMENT, CreateProcessW, GetCurrentProcess, GetProcessTimes, OpenProcess, PROCESS_INFORMATION,
     PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
-    STARTUPINFOW,
+    STARTUPINFOW, SetProcessWorkingSetSize,
 };
 use windows::Win32::UI::Shell::IsUserAnAdmin;
 use windows::core::{HSTRING, PCWSTR, PWSTR};
@@ -219,6 +219,17 @@ pub fn memory() -> Option<Memory> {
     })
 }
 
+/// Hands the pages this process has in RAM back to Windows. They stay the process's own, and each comes back at its
+/// next use: from RAM, while Windows has not needed it for anything else. For a time when nothing of the process is
+/// looked at, so that what it read and drew then is in nobody's way.
+pub fn rest_memory() {
+    // SAFETY: the pseudo-handle of this process needs no closing, and the two sizes are the ones Windows documents
+    // for taking as many pages out of the working set as it can.
+    let rested = unsafe { SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX) };
+    // Refused, the pages stay where they are, as they did before.
+    drop(rested);
+}
+
 /// Starts the command line `command` in the folder `folder`, as File Explorer starts an app's command, and returns
 /// without waiting for it.
 ///
@@ -310,6 +321,10 @@ impl Process {
 mod tests {
     use super::*;
     use std::process::{Command, Stdio};
+    use std::sync::{Mutex, PoisonError};
+
+    /// Held by the tests that make a big block and count memory: each would count the other's.
+    static BIG_BLOCK: Mutex<()> = Mutex::new(());
 
     /// A path longer than the buffer it is first read into comes back whole. It came back as none.
     #[test]
@@ -322,6 +337,7 @@ mod tests {
     #[test]
     fn memory_in_use_is_counted() {
         const BLOCK: usize = 64 << 20;
+        let _alone = BIG_BLOCK.lock().unwrap_or_else(PoisonError::into_inner);
         let before = memory().expect("Windows says");
         let block = std::hint::black_box(vec![1u8; BLOCK]);
         let with = memory().expect("Windows says");
@@ -329,6 +345,27 @@ mod tests {
         assert!(with.private > before.private + BLOCK / 2, "{before:?} {with:?}");
         assert!(with.peak_working_set >= with.working_set, "{with:?}");
         drop(block);
+    }
+
+    #[test]
+    fn rested_memory_is_out_of_ram_and_all_there() {
+        const BLOCK: usize = 32 << 20;
+        let _alone = BIG_BLOCK.lock().unwrap_or_else(PoisonError::into_inner);
+        let block = std::hint::black_box(vec![7u8; BLOCK]);
+        let before = memory().expect("Windows says");
+        rest_memory();
+        let rested = memory().expect("Windows says");
+        // The block alone was in RAM before. The other tests run in this process too and bring pages back meanwhile,
+        // but not that many in a moment.
+        assert!(
+            rested.working_set + BLOCK / 2 < before.working_set,
+            "{before:?} {rested:?}"
+        );
+        assert!(
+            rested.private + BLOCK / 2 > before.private,
+            "it is all still the process's: {before:?} {rested:?}"
+        );
+        assert!(block.iter().all(|&byte| byte == 7));
     }
 
     #[test]

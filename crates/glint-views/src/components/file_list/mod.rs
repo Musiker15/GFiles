@@ -43,6 +43,7 @@ use crate::components::autoscroll::{self, Autoscroll};
 use crate::components::check_box;
 use crate::components::clicks::Pointed;
 use crate::components::file_grid::thumbnail::{self, Thumbnails};
+use crate::components::held_files::HeldFiles;
 use crate::components::read_ahead::ReadAhead;
 use crate::components::row_facts::{self, Media, RowFacts, Want};
 use crate::components::seen_listing::SeenListing;
@@ -392,6 +393,8 @@ pub(crate) struct Frame {
     pub dragging: Arc<HashSet<PathBuf>>,
     /// The folder row files are dragged over: lit.
     pub drop_row: Option<PathBuf>,
+    /// The folder they wait for to open: a bar fills under it.
+    pub opening: Option<PathBuf>,
     /// Active File Lego recipe badge `(target_path, summary)` drawn over `drop_row`.
     pub drop_pill: Option<(PathBuf, String)>,
     /// A File Lego recipe that is arming (the pointer is dwelling on a file): its target and the dwell's turn, for the
@@ -626,6 +629,8 @@ pub struct FileList {
     drop_at: Option<DropAt>,
     /// File-on-file dwell state while dragging over a non-folder row.
     lego_hover: Option<lego::Hover>,
+    /// What the files held over it do.
+    held: HeldFiles,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -684,6 +689,7 @@ impl FileList {
             peeks: Peeks::default(),
             drop_at: None,
             lego_hover: None,
+            held: HeldFiles::default(),
             _subscriptions: subscriptions,
         };
         list.follow(window, cx);
@@ -1311,6 +1317,7 @@ impl Frame {
             cut: Arc::new(HashSet::new()),
             dragging: Arc::new(HashSet::new()),
             drop_row: None,
+            opening: None,
             drop_pill: None,
             lego_arming: None,
             lines: 0,
@@ -1471,6 +1478,7 @@ impl FileList {
                 Some(DropAt::Row(path) | DropAt::Lego { path, .. }) => Some(path.clone()),
                 _ => None,
             },
+            opening: self.held.waits_for().map(Path::to_path_buf),
             drop_pill: match drop_at {
                 Some(DropAt::Lego { path, recipe }) => Some((path.clone(), lego::pill_text(recipe).to_string())),
                 _ => None,

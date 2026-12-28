@@ -161,6 +161,18 @@ thread_local! {
     static GLYPHS: RefCell<HashMap<IconName, Option<Arc<str>>>> = RefCell::new(HashMap::new());
     /// The window's light, by color, theme and direction.
     static LIGHTS: RefCell<HashMap<(u16, bool, bool), Arc<RenderImage>>> = RefCell::new(HashMap::new());
+    /// How many frames were started ([`take_evicted`]).
+    static FRAMES: Cell<u64> = const { Cell::new(0) };
+}
+
+/// A frame of the window ([`now`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Moment(u64);
+
+/// The frame that was drawn last.
+#[must_use]
+pub fn now() -> Moment {
+    Moment(FRAMES.get())
 }
 
 /// Returns evicted `RenderImage`s so the window can release their GPU atlas tiles with
@@ -168,6 +180,7 @@ thread_local! {
 /// starts the frame, which is when pictures nothing draws any more may go.
 #[must_use]
 pub fn take_evicted() -> Vec<Arc<RenderImage>> {
+    FRAMES.set(FRAMES.get() + 1);
     EVICTED.with(|evicted| {
         let mut evicted = evicted.borrow_mut();
         MADE.with(|made| made.borrow_mut().begin_frame(&mut evicted));

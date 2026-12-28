@@ -188,6 +188,7 @@ pub(super) fn wait_on(job: &Job, why: String) -> bool {
         // All of it is found out again, and told then.
         view.errors.clear();
         view.made.clear();
+        view.went.clear();
         view.stayed = false;
         (view.again, view.verified, view.speed) = (0, 0, 0.0);
         (view.current, view.conflict) = (None, None);

@@ -1089,6 +1089,13 @@ mod tests {
             assert_eq!((bytes, skipped.len()), (100_005, 0), "{name}");
             assert!(fs::metadata(&dest).unwrap().len() > 0, "{name}");
         }
+        // Its key costs what 7-Zip's cost, so guessing at the password isn't any cheaper.
+        let locked = fs::read(dir.join("locked.7z")).unwrap();
+        let properties: Vec<&[u8]> = locked
+            .windows(6)
+            .filter(|bytes| bytes.starts_with(&[0x06, 0xF1, 0x07, 0x01, 34]))
+            .collect();
+        assert!(!properties.is_empty() && properties.iter().all(|bytes| bytes[5] & 0x3F == 19));
         // The 7z reads back with its password, and not without it.
         let plain = sevenz_rust2::ArchiveReader::open(dir.join("plain.7z"), sevenz_rust2::Password::empty()).unwrap();
         assert!(plain.archive().files.iter().any(|f| f.name().ends_with("b.bin")));

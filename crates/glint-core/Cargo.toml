@@ -132,7 +132,10 @@ windows = { workspace = true, features = [
     "Graphics_Imaging",
     # Text in pictures, by Windows' own OCR (ocr.rs).
     "Media_Ocr",
+    # A picture opened in Photos with those beside it (shell/imp/photos.rs).
+    "Storage_Search",
     "Storage_Streams",
+    "System",
     "Win32_Foundation",
     # A video's frames for scrubbing its tile in the grid (scrub.rs).
     "Win32_Media_MediaFoundation",

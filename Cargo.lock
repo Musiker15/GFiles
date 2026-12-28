@@ -2472,6 +2472,7 @@ dependencies = [
  "glint-kit",
  "glint-model",
  "glint-views",
+ "glint-win",
  "gpui-kit",
  "mimalloc",
  "rust-embed",
@@ -3125,6 +3126,7 @@ dependencies = [
  "embed-resource",
  "glint-core",
  "glint-ui",
+ "glint-win",
  "mimalloc",
 ]
 

@@ -2,6 +2,7 @@
 //!
 //! Nothing here touches GPUI or the disk, so it is all easy to test.
 
+use super::find_types::Wider;
 use glint_model::entries::{FileEntry, InArchive};
 use glint_model::location::{Location, Place};
 use glint_model::paths::{is_root, is_shadow_path, shadow_name};
@@ -275,6 +276,8 @@ pub struct FindRun {
     pub scope: Location,
     /// The matches found so far, in the order they arrived.
     pub entries: Arc<[FileEntry]>,
+    /// Matches that were deleted or moved away since, for Undo to bring back (`gone.rs`).
+    pub lost: Arc<[FileEntry]>,
     /// The same folder was searched again, and no name was found yet: `entries` are the older search's, but for the
     /// files this one has found by their contents ([`Inside::only`]).
     pub kept: bool,
@@ -290,6 +293,17 @@ pub struct FindRun {
     pub skipped: Vec<NotSearched>,
     /// What the same words found inside files (`inside.rs`): their files are among `entries` too.
     pub inside: Inside,
+}
+
+impl FindRun {
+    /// What the same search is asked with again: where it ran, and as widely.
+    #[must_use]
+    pub fn again(&self) -> Wider {
+        Wider {
+            flat: self.flat,
+            ..Wider::in_scope(self.scope.clone())
+        }
+    }
 }
 
 /// What a search by name didn't look in ([`FindRun::skipped`]).
@@ -534,6 +548,9 @@ pub enum ExplorerEvent {
         /// True when the same folder was read again in place.
         same: bool,
     },
+    /// GFiles forgot the passwords of these archives. What a view made of one of them, or of something in it, was made with
+    /// its password, and is to be made again.
+    Locked(Vec<String>),
     /// A tab's rows (sorted, filtered, grouped) were rebuilt: a new listing, a new sort, a setting.
     RowsChanged(TabId),
     /// A tab's selection, focus or anchor changed.
