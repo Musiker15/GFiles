@@ -765,8 +765,10 @@ pub(super) fn edit_commands(inputs: &Inputs, in_folder: bool, writable: bool, pu
             || Box::new(actions::BatchRename),
         ),
     );
+    // An archive that can be changed takes folders and files, but nothing makes a file in it.
+    let takes = writable || (in_folder && inputs.taking.here);
     push(
-        writable && !inputs.listing.finding && !inputs.closed.shut,
+        takes && !inputs.listing.finding && !inputs.closed.shut,
         Command::action("new-folder", t!("New folder"), I::FolderPlus, || {
             Box::new(actions::NewFolder)
         }),

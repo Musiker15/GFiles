@@ -267,7 +267,7 @@ impl NoCleanup {
     pub fn reason(self) -> SharedString {
         match self {
             NoCleanup::NotAFolder => t!("Clean up works on folders on a disk"),
-            NoCleanup::Archive => t!("Nothing changes inside an archive"),
+            NoCleanup::Archive => t!("Not possible inside an archive"),
             NoCleanup::Closed => t!("Windows keeps this folder closed"),
             NoCleanup::ReadOnly => t!("Read-only"),
             NoCleanup::OffLimits => t!("Clean up doesn't look in Windows' own folder or the Recycle Bin"),

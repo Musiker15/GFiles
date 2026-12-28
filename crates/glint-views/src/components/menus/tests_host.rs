@@ -776,11 +776,7 @@ fn a_greyed_row_says_why() {
     let inside = item_menu(&[with_attrs(text("a.txt"), attr::IN_ARCHIVE)], &c);
     for label in ["Cut", "Rename", "Delete"] {
         let row = find(&inside, label).unwrap_or_else(|| panic!("{label}"));
-        assert_eq!(
-            row.why_not.as_deref(),
-            Some("Nothing changes inside an archive"),
-            "{label}"
-        );
+        assert_eq!(row.why_not.as_deref(), Some("This archive can't be changed"), "{label}");
     }
     assert_eq!(
         find(&inside, "Copy").map(|e| e.why_not.clone()),
@@ -856,7 +852,7 @@ fn a_folder_menu_in_a_search_or_an_archive_says_why_its_changes_are_off() {
     let menu = folder_menu(&Location::from_path("C:\\x"), true, &c);
     assert_eq!(
         find(&menu, "New folder").and_then(|e| e.why_not.as_deref()),
-        Some("Nothing changes inside an archive")
+        Some("This archive can't be changed")
     );
 }
 

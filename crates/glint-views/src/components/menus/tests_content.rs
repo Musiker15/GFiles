@@ -687,7 +687,7 @@ fn clean_up_is_a_top_level_row_of_a_folders_menu_and_says_why_it_cant_run() {
     let menu = folder_menu(&Location::parse("C:\\x\\pack.zip\\inner"), true, &shown(archive));
     assert_eq!(
         clean_up_reason(&menu).as_deref(),
-        Some("Nothing changes inside an archive")
+        Some("Not possible inside an archive")
     );
     let closed = FolderView {
         no_access: Some(crate::explorer::NoAccess::default()),
@@ -746,7 +746,7 @@ fn an_items_clean_up_is_in_more_for_a_folder_and_says_why_it_cant_run() {
     let menu = item_menu(&[inside], &c);
     assert_eq!(
         find(&menu, "Clean up…").and_then(|e| e.why_not.as_deref()),
-        Some("Nothing changes inside an archive")
+        Some("Not possible inside an archive")
     );
     let shut = with_attrs(folder("C:\\x", "docs"), attr::CLOSED);
     let menu = item_menu(&[shut], &ctx());

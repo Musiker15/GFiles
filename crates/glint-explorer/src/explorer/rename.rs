@@ -5,6 +5,7 @@
 //! cancel (`Explorer::cancel_rename`), and both clear it. New items start renaming the same way.
 
 use super::actions_types::Request;
+use super::change_archive::ArchiveWhat;
 use super::model::{Explorer, Seen};
 use super::nav::same_item;
 use super::ops::{notify_failed, run_op, sharing};
@@ -77,7 +78,8 @@ impl Explorer {
         let Some(tab) = self.tabs.get(&id) else {
             return;
         };
-        if tab.archive().is_some() {
+        let archived = tab.archive().is_some();
+        if tab.archive().is_some_and(|archive| !archive.changeable()) {
             Self::read_only_notice(cx);
             return;
         }
@@ -100,7 +102,9 @@ impl Explorer {
                 shown.map(into_text).collect()
             };
             if chosen.len() > 1 {
-                if !Self::shared_notice(sharing(&chosen), cx) {
+                if archived {
+                    self.not_in_archive_notice(id, cx);
+                } else if !Self::shared_notice(sharing(&chosen), cx) {
                     cx.emit(ExplorerEvent::BatchRename(chosen));
                 }
                 return;
@@ -243,7 +247,7 @@ impl Explorer {
 
     /// Opens the box on `next` (when it is still shown), or closes it, once a Tab rename is over. Escape pressed
     /// meanwhile ([`Explorer::cancel_rename_in`]) has called it off: the box stays closed then.
-    fn finish_step(&mut self, tab: TabId, next: Option<PathBuf>, cx: &mut Context<Self>) {
+    pub(super) fn finish_step(&mut self, tab: TabId, next: Option<PathBuf>, cx: &mut Context<Self>) {
         let Some(t) = self.tabs.get(&tab) else { return };
         if !t.rename_busy {
             return;
@@ -287,7 +291,13 @@ impl Explorer {
             }
             Task::ready(false)
         };
-        if is_archived(&entry) {
+        let archive = match self.archive_of(Some(tab)) {
+            Some(archive) if archive.changeable() && archive.inside(&entry.path).is_some() => {
+                Some(archive.outer.clone())
+            }
+            _ => None,
+        };
+        if is_archived(&entry) && archive.is_none() {
             Self::read_only_notice(cx);
             return refused(self);
         }
@@ -328,6 +338,14 @@ impl Explorer {
                 then,
             }));
             return Task::ready(false);
+        }
+        if let Some(archive) = archive {
+            let what = ArchiveWhat::Rename {
+                entry: Box::new(entry),
+                name: trimmed,
+                then,
+            };
+            return Self::edit_archive(self.archive_edit(archive, what, tab), cx);
         }
         let seen = self.seen(tab);
         Self::rename_entry(tab, entry, trimmed, then, seen, cx)
@@ -434,7 +452,7 @@ impl Explorer {
 
     /// The folder (or the search's results) shows the new name, selected, if the tab still shows what it showed
     /// when the rename started: a person who moved on keeps their place.
-    fn show_renamed(
+    pub(super) fn show_renamed(
         &mut self,
         tab: TabId,
         entry: &FileEntry,

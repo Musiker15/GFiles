@@ -271,7 +271,7 @@ impl Facts<'_> {
                 .node(),
             ));
         }
-        if archived.is_some() {
+        if archived.is_some() && !self.changeable() {
             m.push(Some(read_only_note()));
         }
         if closed {

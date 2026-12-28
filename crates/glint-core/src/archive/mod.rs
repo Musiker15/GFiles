@@ -13,7 +13,9 @@
 #![deny(clippy::indexing_slicing)]
 
 mod add;
+mod change;
 pub use add::Error as AddError;
+pub use change::{Change, Taken};
 mod cab;
 mod codec;
 mod compress;
@@ -46,8 +48,8 @@ mod sizes;
 pub use sizes::{Sizes, Usage, folder_sizes, usage};
 mod staging;
 pub use staging::{
-    ExtractTo, Skipped, StagePurpose, Staged, archive_add, archive_compress, archive_extract_here, archive_extract_to,
-    archive_stage, archive_unstage, cancel_archive_stage,
+    ExtractTo, Skipped, StagePurpose, Staged, archive_add, archive_change, archive_compress, archive_extract_here,
+    archive_extract_to, archive_stage, archive_taken, archive_unstage, cancel_archive_stage,
 };
 mod stream;
 mod tar;

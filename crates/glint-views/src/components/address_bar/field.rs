@@ -548,7 +548,7 @@ impl AddressBar {
                 if let Some(crumb) = under.and_then(|i| this.seen.crumbs.get(i))
                     && let Some(folder) = crumb_folder(crumb)
                 {
-                    let words = crate::drops::into_folder(crumb.name.clone(), folder);
+                    let words = crate::drops::into_folder(crumb.name.clone(), folder, cx);
                     crate::drops::answer(cx, dragdrop::Answer::Accept(words));
                 }
                 if this.drop_over != under {

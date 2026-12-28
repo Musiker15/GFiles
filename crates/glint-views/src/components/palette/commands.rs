@@ -242,6 +242,15 @@ pub struct Listing {
     pub flat: bool,
 }
 
+/// Which of the archives shown take files, new folders and deletions.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct TakingArchives {
+    /// The one the tab is in.
+    pub here: bool,
+    /// The one the other pane is in. That folder isn't `other_pane` then.
+    pub other: bool,
+}
+
 /// How the tab's folder can be shown, and how it is shown now.
 #[derive(Clone, Copy, Debug)]
 pub struct View {
@@ -390,6 +399,8 @@ pub struct Inputs {
     pub focus_path: Option<String>,
     /// The folder open in the other pane, when things can be copied or moved into it.
     pub other_pane: Option<Location>,
+    /// The archives that take files.
+    pub taking: TakingArchives,
     /// What Undo would take back.
     pub undo: Option<UndoWhat>,
     /// The app's own commands that can do nothing now, by the names of their actions.

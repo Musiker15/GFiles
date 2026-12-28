@@ -2,7 +2,10 @@
 
 use super::STAGE_ROOT;
 use super::actions::{sizes_failure, tree_size};
-use super::archives::{archive_failure, archive_refusal, contents_of, send_progress, wait_stage};
+use super::archives::{
+    apply_change, archive_failure, archive_refusal, contents_of, inside_of, send_progress, wait_stage,
+    wants_no_password,
+};
 use super::operations::{
     DiskError, apply, copy_tree, entry_of, make_numbered, numbered, own_name, remove_tree, shifted, taken,
 };
@@ -12,7 +15,7 @@ use super::{
     failure, held_and_stopped, key,
 };
 use crate::explorer::actions_types::{Measured, PinState, QuarterTurn};
-use crate::explorer::archive_types::{ExtractTo, OpenHow, ProgressSink, Skipped, StagePurpose, Staged};
+use crate::explorer::archive_types::{ArchiveChange, ExtractTo, OpenHow, ProgressSink, Skipped, StagePurpose, Staged};
 use crate::explorer::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -480,6 +483,48 @@ impl Source for FakeDisk {
                 skipped,
                 bytes: 1,
             })
+        })
+    }
+
+    fn change_archive(
+        &self,
+        archive: &Path,
+        change: ArchiveChange,
+        lane: &str,
+        progress: ProgressSink,
+    ) -> Fut<Result<Staged, ArchiveError>> {
+        let state = self.state.clone();
+        let (archive, lane) = (archive.to_path_buf(), lane.to_string());
+        Box::pin(async move {
+            send_progress(&state, &progress);
+            wait_stage(&state, &lane).await?;
+            let mut state = state.borrow_mut();
+            wants_no_password(&state.arch, &archive)?;
+            state.arch.changes.push((archive.clone(), change.clone()));
+            let made = apply_change(&mut state, &archive, change)?;
+            Ok(Staged {
+                folder: into_text(&archive),
+                paths: made,
+                skipped: Vec::new(),
+                bytes: 1,
+            })
+        })
+    }
+
+    fn taken_in_archive(
+        &self,
+        archive: &Path,
+        folder: String,
+        paths: Vec<PathBuf>,
+    ) -> Fut<Result<Vec<String>, ArchiveError>> {
+        let state = self.state.clone();
+        let archive = archive.to_path_buf();
+        Box::pin(async move {
+            let state = state.borrow();
+            wants_no_password(&state.arch, &archive)?;
+            let names = paths.iter().filter_map(|path| path.file_name()).map(into_text);
+            let there = |name: &String| entry_of(&state, inside_of(&archive, &folder).join(name)).is_some();
+            Ok(names.filter(there).collect())
         })
     }
 

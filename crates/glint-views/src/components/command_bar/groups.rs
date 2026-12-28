@@ -132,7 +132,7 @@ impl CommandBar {
                         pressed: None,
                     },
                 )
-                .disabled(f.access.read_only)
+                .disabled(f.is_fixed())
                 .on_click(cx.listener(|this, _, window, cx| this.dispatch(Box::new(actions::NewFolder), window, cx)))
                 .into_any_element(),
             );
@@ -166,7 +166,9 @@ impl CommandBar {
         // In an archive, a folder Windows keeps closed, or a server's list of shares, where the tools would be (they're
         // for folders on disk you may read): why the rest is greyed out.
         if f.access.read_only {
-            tools.push(self.read_only_note(labels, t, cx).into_any_element());
+            if !f.changeable {
+                tools.push(self.read_only_note(labels, t, cx).into_any_element());
+            }
             if let Some(archive) = f.whole_archive.clone() {
                 tools.push(
                     word(
@@ -286,7 +288,7 @@ impl CommandBar {
     fn other_pane_buttons(&self, t: &Tokens, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let f = &self.facts;
         let mut parts = Vec::new();
-        if f.panes.other {
+        if f.panes.other.is_some() {
             parts.push(
                 word(
                     cx,
@@ -316,7 +318,7 @@ impl CommandBar {
                         pressed: None,
                     },
                 )
-                .disabled(f.access.read_only)
+                .disabled(f.keeps_place())
                 .on_click(cx.listener(|this, _, window, cx| this.pick(&Pick::MoveToOther, window, cx)))
                 .into_any_element(),
             );
@@ -358,7 +360,7 @@ impl CommandBar {
     fn rename_delete_buttons(&self, t: &Tokens, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let f = &self.facts;
         let rename = tool(cx, t, "rename", IconName::PenLine, rename_tip(f.selected), None)
-            .disabled(f.access.read_only)
+            .disabled(f.keeps_names())
             .on_click(cx.listener(|this, _, window, cx| this.dispatch(Box::new(actions::Rename), window, cx)))
             .into_any_element();
         let delete = tool(
@@ -372,7 +374,7 @@ impl CommandBar {
             ),
             None,
         )
-        .disabled(f.access.read_only)
+        .disabled(f.is_fixed())
         .on_click(cx.listener(|this, _, window, cx| this.dispatch(Box::new(actions::Delete), window, cx)))
         .into_any_element();
         vec![rename, delete]
@@ -460,10 +462,11 @@ impl CommandBar {
     /// was, because the end-to-end checks press it by that name.
     fn paste_button(&self, fold: Fold, t: &Tokens, cx: &mut Context<Self>) -> AnyElement {
         let f = &self.facts;
-        let off = !f.folder.in_folder || f.shows.find || f.access.read_only;
+        let off = !f.folder.in_folder || f.shows.find || f.is_fixed();
         let name = keyed("Paste ({0})", &[&actions::Paste]);
         let on_click = cx.listener(|this, _, window, cx| this.dispatch(Box::new(actions::Paste), window, cx));
-        let files = paste::paste_words(&self.clip).filter(|_| !off && fold < Fold::Pictures);
+        let clip = self.clip_here();
+        let files = paste::paste_words(&clip).filter(|_| !off && fold < Fold::Pictures);
         let ring = files
             .is_some()
             .then(|| viz::glint_ring("command-bar-paste", self.clip_turn, theme::size::RADIUS, cx));
@@ -477,7 +480,7 @@ impl CommandBar {
         let tip = if off {
             name.clone()
         } else {
-            paste::paste_tip(&self.clip, &keys_of(&actions::Paste).unwrap_or_default())
+            paste::paste_tip(&clip, &keys_of(&actions::Paste).unwrap_or_default())
         };
         let button = word(
             cx,
@@ -555,7 +558,7 @@ impl CommandBar {
                 IconName::PencilOff,
                 t!("Read-only archive"),
                 t!(
-                    "Glint opens archives read-only. Copy (Ctrl+C), copy to the other pane or drag items to get them out; to change what's in the archive, copy it out first."
+                    "What's in this archive can't be changed: only a zip, a 7z or a tar can, one that isn't split or in another archive. Copy (Ctrl+C), copy to the other pane or drag items to get them out."
                 ),
                 warning,
             )

@@ -112,10 +112,16 @@ pub(super) fn ctx() -> ItemCtx {
     }
 }
 
+/// One in which nothing can be changed.
 pub(super) fn an_archive() -> glint_model::entries::InArchive {
+    archive_at("C:\\x\\pack.rar")
+}
+
+/// The archive file at `path`.
+pub(super) fn archive_at(path: &str) -> glint_model::entries::InArchive {
     glint_model::entries::InArchive {
-        path: Location::from_path("C:\\x\\pack.zip"),
-        outer: "C:\\x\\pack.zip".into(),
+        path: Location::from_path(path),
+        outer: path.into(),
         format: "zip",
         entries: 3,
         cached: true,
@@ -601,6 +607,49 @@ fn inside_an_archive_changes_are_greyed_out_and_a_note_says_why() {
     assert_eq!(
         find(&menu, "Read-only: inside an archive").map(|e| e.disabled),
         Some(true)
+    );
+}
+
+/// A zip takes files, and its items other names, but nothing leaves it by a cut or gets there by a link.
+#[test]
+fn inside_an_archive_that_can_be_changed_what_works_there_is_offered() {
+    let _guard = english();
+    let mut c = ctx();
+    c.archive = Some(archive_at("C:\\x\\pack.zip"));
+    let state = |menu: &[Node], label: &str| find(menu, label).map(|e| (e.disabled, e.why_not.clone()));
+    let off = Some((true, Some("Not possible inside an archive".into())));
+    let on = Some((false, None));
+
+    let one = item_menu(&[with_attrs(text("a.txt"), attr::IN_ARCHIVE)], &c);
+    assert_eq!((state(&one, "Rename"), state(&one, "Delete")), (on.clone(), on.clone()));
+    assert!(find(&one, "Delete").is_some_and(|e| e.danger));
+    assert_eq!(state(&one, "Cut"), off);
+    assert!(find(&one, "Read-only: inside an archive").is_none());
+
+    let two = ["a.txt", "b.txt"].map(|name| with_attrs(text(name), attr::IN_ARCHIVE));
+    let two = item_menu(&two, &c);
+    assert_eq!(
+        (state(&two, "Rename 2 items…"), state(&two, "Delete")),
+        (off, on.clone())
+    );
+
+    let docs = item_menu(&[with_attrs(folder("C:\\x\\pack.zip", "docs"), attr::IN_ARCHIVE)], &c);
+    assert_eq!(state(&docs, "Paste into folder"), on);
+}
+
+#[test]
+fn the_other_panes_archive_takes_copies_and_no_moves() {
+    let _guard = english();
+    let mut c = ctx();
+    c.split = true;
+    c.other_folder = Some("pack.zip".into());
+    c.other_archive = true;
+    let menu = item_menu(&[text("a.txt")], &c);
+    let row = |label: &str| find(&menu, label).map(|e| (e.disabled, e.why_not.clone()));
+    assert_eq!(row("Copy to “pack.zip” in the other pane"), Some((false, None)));
+    assert_eq!(
+        row("Move to “pack.zip” in the other pane"),
+        Some((true, Some("What goes into an archive is copied".into())))
     );
 }
 
@@ -1232,6 +1281,19 @@ fn in_an_archive_the_folder_menu_is_read_only() {
     assert!(find(&menu, "Show the archive in File Explorer").is_some());
     assert!(find(&menu, "Archive properties").is_some() && find(&menu, "Properties").is_none());
     assert!(find(&menu, "Search here").is_none() && find(&menu, "Open in Terminal").is_none());
+    // One that can be changed takes files and folders, but no new file.
+    if let Some(view) = &mut c.view {
+        view.archive = Some(archive_at("C:\\x\\pack.zip"));
+    }
+    let menu = folder_menu(&Location::from_path("C:\\x\\pack.zip"), true, &c);
+    assert_eq!(find(&menu, "Paste").map(|e| e.disabled), Some(false));
+    assert_eq!(find(&menu, "New folder").map(|e| e.disabled), Some(false));
+    let new = menu.iter().find_map(|node| match node {
+        Node::Menu { label, disabled, .. } if label == "New" => Some(*disabled),
+        _ => None,
+    });
+    assert_eq!(new, Some(true));
+    assert!(find(&menu, "Read-only: inside an archive").is_none());
     // A pinned folder inside an archive is read-only too, though only the path says so.
     let menu = folder_menu(
         &Location::from_path("C:\\x\\pack.zip\\inner"),

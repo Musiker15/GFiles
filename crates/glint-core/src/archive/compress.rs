@@ -424,7 +424,7 @@ pub(super) fn seven_z_marks<W: Write + Seek>(
 }
 
 /// Bytes handed from the tar being written to the compressor on another thread, in pieces of [`deflate::BLOCK`].
-struct Pipe(std::sync::mpsc::SyncSender<Vec<u8>>);
+pub(super) struct Pipe(std::sync::mpsc::SyncSender<Vec<u8>>);
 
 impl Write for Pipe {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
@@ -510,22 +510,43 @@ fn tar_through<W: Send>(
     tally: &Tally,
     compress: impl FnOnce(std::sync::mpsc::Receiver<Vec<u8>>) -> std::io::Result<W> + Send,
 ) -> Result<(usize, W), Error> {
+    // A tar is written a few bytes at a time, which would go to the other thread one by one.
+    let (tarred, compressed) = piped(
+        |pipe| tar_into(items, skipped, BufWriter::with_capacity(deflate::BLOCK, pipe), tally),
+        compress,
+    )?;
+    match (tarred, compressed) {
+        (Ok(written), Ok(out)) => Ok((written, out)),
+        // Cancel is never shown, so it wins over a write that failed at the same time.
+        (Err(Error::Cancelled), _) => Err(Error::Cancelled),
+        // A compressor that can't write stops taking the tar, so the tar's own error is only a broken pipe.
+        (_, Err(error)) => Err(error.into()),
+        (Err(error), Ok(_)) => Err(error),
+    }
+}
+
+/// Runs `write` with a [`Pipe`] to `compress` on another thread, which gets the pieces as they are written. Gives what
+/// came of both.
+///
+/// # Errors
+///
+/// [`Error::CompressorPanicked`] when `compress` panics.
+pub(super) fn piped<T, W: Send>(
+    write: impl FnOnce(Pipe) -> T,
+    compress: impl FnOnce(Pieces) -> std::io::Result<W> + Send,
+) -> Result<(T, std::io::Result<W>), Error> {
     let (tx, rx) = std::sync::mpsc::sync_channel::<Vec<u8>>(4);
     std::thread::scope(|scope| {
         let compressor = scope.spawn(move || compress(rx));
-        // The pipe closes as the tar ends, so the compressor finishes.
-        let tarred = tar_into(items, skipped, Pipe(tx), tally);
+        // The pipe closes as `write` ends, so the compressor finishes.
+        let written = write(Pipe(tx));
         let compressed = compressor.join().map_err(|_| Error::CompressorPanicked)?;
-        match (tarred, compressed) {
-            (Ok(written), Ok(out)) => Ok((written, out)),
-            // Cancel is never shown, so it wins over a write that failed at the same time.
-            (Err(Error::Cancelled), _) => Err(Error::Cancelled),
-            // A compressor that can't write stops taking the tar, so the tar's own error is only a broken pipe.
-            (_, Err(error)) => Err(error.into()),
-            (Err(error), Ok(_)) => Err(error),
-        }
+        Ok((written, compressed))
     })
 }
+
+/// What comes through a [`Pipe`].
+pub(super) type Pieces = std::sync::mpsc::Receiver<Vec<u8>>;
 
 /// Compresses what comes through `rx` into `out` with Zstandard (its fastest level, about zstd's 1) until the tar's end closes the channel, and gives
 /// `out` back.
@@ -533,7 +554,7 @@ fn tar_through<W: Send>(
 /// # Errors
 ///
 /// When `out` can't be written. The compressor then stops taking the tar, so the channel closes early.
-fn zstd_into<W: Write>(rx: std::sync::mpsc::Receiver<Vec<u8>>, out: W) -> std::io::Result<W> {
+pub(super) fn zstd_into<W: Write>(rx: std::sync::mpsc::Receiver<Vec<u8>>, out: W) -> std::io::Result<W> {
     let stop = Cell::new(false);
     let drain = Drain {
         rx,
@@ -553,15 +574,31 @@ fn zstd_into<W: Write>(rx: std::sync::mpsc::Receiver<Vec<u8>>, out: W) -> std::i
     }
 }
 
-/// Writes `items` and the `.glint-marks` entries of their marks into `pipe` as a tar, adding the files that can't be
+/// Writes `items` and the `.glint-marks` entries of their marks into `out` as a tar, adding the files that can't be
 /// opened to `skipped`, and returns how many files were written.
 ///
 /// # Errors
 ///
-/// When a file can't be read to its end, a folder can't be read, the pipe breaks, or the tab cancels.
-fn tar_into(items: &[Item], skipped: &mut Vec<Skipped>, pipe: Pipe, tally: &Tally) -> Result<usize, Error> {
-    // A tar is written a few bytes at a time, which would go to the other thread one by one.
-    let mut tar = tar::Builder::new(BufWriter::with_capacity(deflate::BLOCK, pipe));
+/// When a file can't be read to its end, a folder can't be read, `out` can't be written, or the tab cancels.
+fn tar_into(items: &[Item], skipped: &mut Vec<Skipped>, out: impl Write, tally: &Tally) -> Result<usize, Error> {
+    let mut tar = tar::Builder::new(out);
+    let written = tar_items(&mut tar, items, skipped, tally)?;
+    tar_marks(&mut tar, &marks_entries(marks_lines(items)))?;
+    tar.into_inner()?.flush()?;
+    Ok(written)
+}
+
+/// Appends `items` to `tar`, and the files that can't be opened to `skipped`. Returns how many files were written.
+///
+/// # Errors
+///
+/// As [`tar_into`].
+pub(super) fn tar_items<W: Write>(
+    tar: &mut tar::Builder<W>,
+    items: &[Item],
+    skipped: &mut Vec<Skipped>,
+    tally: &Tally,
+) -> Result<usize, Error> {
     tar.mode(tar::HeaderMode::Deterministic);
     let mut written = 0usize;
     for item in items {
@@ -580,7 +617,7 @@ fn tar_into(items: &[Item], skipped: &mut Vec<Skipped>, pipe: Pipe, tally: &Tall
             header.set_entry_type(tar::EntryType::Directory);
             header.set_mode(0o755);
             header.set_size(0);
-            name_in_utf8(&mut tar, &item.name)?;
+            name_in_utf8(tar, &item.name)?;
             tar.append_data(&mut header, name, std::io::empty())?;
             continue;
         }
@@ -601,25 +638,52 @@ fn tar_into(items: &[Item], skipped: &mut Vec<Skipped>, pipe: Pipe, tally: &Tall
                     .map_or(0, |d| d.as_secs()),
             );
         }
-        name_in_utf8(&mut tar, name)?;
+        name_in_utf8(tar, name)?;
         let source = Source::new(file, &item.path, tally);
-        append_exactly(&mut tar, &mut header, name, meta.len(), source)?;
+        append_exactly(tar, &mut header, name, meta.len(), source)?;
         written += 1;
     }
-    for (name, bytes) in marks_entries(marks_lines(items)) {
+    Ok(written)
+}
+
+/// Appends the `.glint-marks` entries `marks` to `tar`.
+///
+/// # Errors
+///
+/// When the tar can't be written.
+pub(super) fn tar_marks<W: Write>(tar: &mut tar::Builder<W>, marks: &[(String, Vec<u8>)]) -> std::io::Result<()> {
+    for (name, bytes) in marks {
         let mut header = tar::Header::new_gnu();
         header.set_size(bytes.len() as u64);
         header.set_mode(0o644);
-        header.set_mtime(
-            SystemTime::now()
-                .duration_since(SystemTime::UNIX_EPOCH)
-                .map_or(0, |d| d.as_secs()),
-        );
-        name_in_utf8(&mut tar, &name)?;
-        tar.append_data(&mut header, &name, bytes.as_slice())?;
+        header.set_mtime(seconds_now());
+        name_in_utf8(tar, name)?;
+        tar.append_data(&mut header, name, bytes.as_slice())?;
     }
-    tar.into_inner()?.flush()?;
-    Ok(written)
+    Ok(())
+}
+
+/// Appends the folder `name`, with nothing in it, to `tar`.
+///
+/// # Errors
+///
+/// When the tar can't be written.
+pub(super) fn tar_folder<W: Write>(tar: &mut tar::Builder<W>, name: &str) -> std::io::Result<()> {
+    let name = format!("{name}/");
+    let mut header = tar::Header::new_gnu();
+    header.set_entry_type(tar::EntryType::Directory);
+    header.set_size(0);
+    header.set_mode(0o755);
+    header.set_mtime(seconds_now());
+    name_in_utf8(tar, &name)?;
+    tar.append_data(&mut header, &name, std::io::empty())
+}
+
+/// Now, in seconds since 1970, as a tar has it.
+fn seconds_now() -> u64 {
+    SystemTime::now()
+        .duration_since(SystemTime::UNIX_EPOCH)
+        .map_or(0, |since| since.as_secs())
 }
 
 /// Says before an entry of `tar` that its `name` is UTF-8, when it isn't plain ASCII. A tar's own header doesn't say what

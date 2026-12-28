@@ -299,6 +299,20 @@ impl CommandBar {
         }
     }
 
+    /// What Paste would take here: an archive takes files alone, and copies what was cut.
+    fn clip_here(&self) -> Clip {
+        match self.clip.clone() {
+            Clip::Picture if self.facts.changeable => Clip::Empty,
+            Clip::Files { count, from, names, .. } if self.facts.changeable => Clip::Files {
+                count,
+                mode: explorer::ClipboardMode::Copy,
+                from,
+                names,
+            },
+            clip => clip,
+        }
+    }
+
     /// Makes the facts again.
     fn refresh(&mut self, cx: &mut Context<Self>) {
         self.dirty = false;
@@ -347,7 +361,7 @@ impl CommandBar {
             f.pair.is_some(),
             // Cut, Copy, Rename and Delete are there only while something is selected.
             f.selected > 0,
-            f.access.read_only,
+            (f.access.read_only, f.changeable),
             f.access.closed,
             f.access.bin,
             f.whole_archive.is_some(),
@@ -371,7 +385,7 @@ impl CommandBar {
         )
             .hash(&mut hasher);
         // Paste's words change how much room the island needs, and so do the two that come and go beside it.
-        (paste::paste_words(&self.clip), self.copied.path.is_some()).hash(&mut hasher);
+        (paste::paste_words(&self.clip_here()), self.copied.path.is_some()).hash(&mut hasher);
         (self.basket, self.drawer.read(cx).size_words()).hash(&mut hasher);
         hasher.finish()
     }

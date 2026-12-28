@@ -87,6 +87,8 @@ pub enum DropPlace {
     },
     /// The Recycle Bin, where a drop always moves.
     RecycleBin,
+    /// A folder in an archive, where a drop always copies: the originals stay where they are.
+    Archive,
 }
 
 impl DropPlace {
@@ -195,6 +197,11 @@ pub enum DropEvent {
 #[must_use]
 pub fn effect_for(drag: &Drag, from: Option<&str>, place: &DropPlace) -> DropEffect {
     let Keys { shift, control, alt } = drag.keys;
+    if *place == DropPlace::Archive {
+        // A source that was told "moved" would delete its files.
+        let copies = drag.allowed.contains(DropEffect::Copy.to_win());
+        return if copies { DropEffect::Copy } else { DropEffect::None };
+    }
     let wanted = if *place == DropPlace::RecycleBin {
         DropEffect::Move
     } else if alt || (control && shift) {
@@ -570,6 +577,28 @@ mod tests {
             ..holding(PLAIN)
         };
         assert_eq!(aside(only), DropEffect::None);
+    }
+
+    /// What goes into an archive is copied, and a program that heard of a move would delete the originals.
+    #[test]
+    fn a_drop_into_an_archive_copies_whatever_is_held_or_asked_for() {
+        let into = |drag: Drag| effect_for(&drag, Some("C:"), &DropPlace::Archive);
+        for keys in [PLAIN, SHIFT, CONTROL, ALT] {
+            let asks = Drag {
+                preferred: Effects::MOVE,
+                ..holding(keys)
+            };
+            assert_eq!(
+                (into(holding(keys)), into(asks)),
+                (DropEffect::Copy, DropEffect::Copy),
+                "{keys:?}"
+            );
+        }
+        let only = Drag {
+            allowed: Effects::MOVE | Effects::LINK,
+            ..holding(PLAIN)
+        };
+        assert_eq!(into(only), DropEffect::None);
     }
 
     #[test]

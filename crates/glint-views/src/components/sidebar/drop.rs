@@ -4,7 +4,7 @@
 //! words on the drag picture ([`Under`]), so the rules are tested without a window.
 
 use super::rows::Row;
-use crate::drops::into_folder;
+use crate::drops::into_disk_folder;
 use crate::explorer::droppable;
 use crate::platform::dragdrop::Under;
 use crate::t;
@@ -52,8 +52,8 @@ pub(super) fn under(row: &Row, name: &str, dragged: &[PathBuf], folders: bool) -
         Target::Folder(dest) => dragged
             .iter()
             .any(|path| droppable(path, &dest))
-            .then(|| into_folder(name, &dest)),
-        Target::Bin => Some(into_folder(name, Path::new(RECYCLE_BIN))),
+            .then(|| into_disk_folder(name, &dest)),
+        Target::Bin => Some(into_disk_folder(name, Path::new(RECYCLE_BIN))),
         // Nothing is copied or moved, whichever the keys say.
         Target::Pins(section) => folders.then(|| {
             let says = if section == SidebarSection::QuickAccess {

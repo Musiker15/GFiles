@@ -4,6 +4,7 @@
 //! folder", "New folder (2)"), the folder is read again with it selected, and its name goes into the rename box.
 //! Undo recycles it. A search shown in the tab ends first: the new item belongs to the folder.
 
+use super::change_archive::ArchiveWhat;
 use super::model::Explorer;
 use super::ops::notify_failed;
 use super::ops_types::{Failing, NewItem, NewKind, OpNotice};
@@ -73,7 +74,7 @@ impl Explorer {
             return None;
         }
         if self.archive_of(Some(tab)).is_some() {
-            Self::read_only_notice(cx);
+            self.not_in_archive_notice(tab, cx);
             return None;
         }
         if self.closed_of(Some(tab)) {
@@ -87,7 +88,7 @@ impl Explorer {
     }
 
     /// A search shown in the tab ends (stopped if it runs) and its filter clears: the new item is in the folder.
-    fn end_search(&mut self, tab: TabId, cx: &mut Context<Self>) {
+    pub(super) fn end_search(&mut self, tab: TabId, cx: &mut Context<Self>) {
         let Some(t) = self.tabs.get(&tab) else {
             return;
         };
@@ -138,6 +139,11 @@ impl Explorer {
     /// Creates `name`, a folder or an empty file, in the open folder, numbered like File Explorer when the name is
     /// taken; reads the folder again with it selected and starts renaming it where `naming` says so. Undo recycles it.
     fn make_item(&mut self, name: &str, item: NewItem, naming: Naming, cx: &mut Context<Self>) -> Task<()> {
+        if item == NewItem::Folder
+            && let Some(making) = self.make_folder_in_archive(name, naming, cx)
+        {
+            return making;
+        }
         let Some((tab, folder)) = self.new_item_folder(cx) else {
             return Task::ready(());
         };
@@ -172,6 +178,23 @@ impl Explorer {
                 }
             }
         })
+    }
+
+    /// [`Explorer::make_item`] for a folder in the archive that the active tab shows. `None` when it shows none that can be
+    /// changed.
+    fn make_folder_in_archive(&mut self, name: &str, naming: Naming, cx: &mut Context<Self>) -> Option<Task<()>> {
+        let tab = self.active_tab_id();
+        let archive = self.archive_of(Some(tab)).filter(|archive| archive.changeable())?;
+        let (archive, dest) = (archive.outer.clone(), self.tabs.get(&tab)?.location.to_path_buf());
+        let what = ArchiveWhat::NewFolder {
+            dest,
+            name: name.to_owned(),
+            naming: naming == Naming::InPlace,
+        };
+        let making = Self::edit_archive(self.archive_edit(archive, what, tab), cx);
+        Some(cx.spawn(async move |_, _| {
+            making.await;
+        }))
     }
 
     /// Makes a file of a kind Windows' New menu has (a Word document, a zip…) in the open folder, named as File

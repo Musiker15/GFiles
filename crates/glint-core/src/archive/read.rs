@@ -284,6 +284,7 @@ impl Source {
         scan: &Scan,
         password: Option<&str>,
     ) -> Result<(Source, Vec<Item>, Format), Failure> {
+        let called_tar = matches!(format, Format::Tar(_));
         let format = match File::open(path).and_then(|f| {
             let mut head = Vec::with_capacity(4096);
             f.take(4096).read_to_end(&mut head).map(|_| head)
@@ -312,7 +313,7 @@ impl Source {
                 super::image::open(path, MAX_ENTRIES).map(|(s, items)| (Source::Image(Box::new(s)), items, format))
             }
             Format::Tar(_) | Format::Single(_) => {
-                let kind = stream::kind_of(path).ok_or(Failure::Damaged(Damage::NotTarOrCompressed))?;
+                let kind = stream::kind_of(path, called_tar).ok_or(Failure::Damaged(Damage::NotTarOrCompressed))?;
                 let (source, items) = StreamSource::open(path, kind, scan, MAX_ENTRIES)?;
                 let format = match kind {
                     Kind::Tar(codec) => Format::Tar(codec),

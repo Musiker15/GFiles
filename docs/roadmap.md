@@ -81,9 +81,9 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
   and an SSD each get the number of threads that suits them.
 - A speed limit, **Replace if newer**, and a PC that stays awake while something is copied or packed.
 
-**6b, archives**
+**6b, archives** ✅ ([checklist](stage-6b-check.md))
 
-- Zip files are packed on all cores, and many small files are unpacked at once.
+- Zip, 7z and tar.gz files are packed on all cores, and many small files are unpacked at once.
 - Delete, rename, make folders and paste inside zip, 7z and tar files.
 - Archives in parts, a choice of how hard to pack, and tar.gz.
 

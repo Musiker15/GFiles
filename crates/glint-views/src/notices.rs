@@ -80,7 +80,7 @@ pub fn on_server_only(server: &str) -> SharedString {
 /// Why nothing can be copied into the other pane.
 fn other_pane(why: OtherPane) -> SharedString {
     match why {
-        OtherPane::ReadOnly => t!("Archives are read-only: open a folder in the other pane to copy into"),
+        OtherPane::ReadOnly => t!("The archive in the other pane can't be changed: open a folder there to copy into"),
         OtherPane::Closed => {
             t!("Windows keeps the other pane's folder closed: open another one there to copy into")
         }
@@ -567,6 +567,8 @@ fn doing(what: &Doing) -> SharedString {
             what: Subject::Many(count),
             archive,
         } => t!("Adding {what} to “{archive}”", what = items(*count), archive = archive),
+        Doing::ChangingArchive(name) => t!("Changing “{name}”", name = name),
+        Doing::ReadingArchive(name) => t!("Reading “{name}”", name = name),
         Doing::Extracting(Subject::One(name)) | Doing::ExtractingFile(name) => t!("Extracting “{name}”", name = name),
         Doing::Extracting(Subject::Many(count)) => t!("Extracting {what}", what = items(*count)),
         Doing::ExtractingFromArchive(Subject::One(name)) => {
@@ -600,6 +602,7 @@ fn failed_title(what: &ArchiveFailure) -> SharedString {
             what = items(*count),
             archive = archive
         ),
+        ArchiveFailure::ChangeArchive(name) => t!("Couldn't change “{name}”", name = name),
         ArchiveFailure::Extract(Subject::One(name)) => t!("Couldn't extract “{name}”", name = name),
         ArchiveFailure::Extract(Subject::Many(count)) => t!("Couldn't extract {what}", what = items(*count)),
         ArchiveFailure::Drag => t!("Couldn't drag these items"),
@@ -747,7 +750,7 @@ fn skipped_words(names: &[String], more: usize, reason: &str) -> SharedString {
 }
 
 /// The first names and how many others there are, as one list in the interface's language.
-fn listed(names: &[String], more: usize) -> String {
+pub(crate) fn listed(names: &[String], more: usize) -> String {
     let mut listed: Vec<String> = names.iter().map(|name| format!("“{name}”")).collect();
     if more > 0 {
         listed.push(plural(more, "other"));

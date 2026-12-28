@@ -11,7 +11,7 @@ use crate::explorer::{same_item, try_explorer};
 use crate::kit::prelude::*;
 use crate::{aware, persistence, state, t};
 use glint_model::aware::Kind;
-use glint_model::entries::FileEntry;
+use glint_model::entries::{FileEntry, InArchive};
 use glint_model::location::Location;
 use std::path::{Path, PathBuf};
 
@@ -517,10 +517,11 @@ impl MenuHost {
                 if tab.ready
                     && tab.location.is_folder_path()
                     && tab.find.is_none()
-                    && tab.archive().is_none()
+                    && tab.archive().is_none_or(InArchive::changeable)
                     && tab.no_access().is_none()
                 {
                     ctx.other_folder = Some(ex.tab_name(&tab.location));
+                    ctx.other_archive = tab.archive().is_some();
                 }
                 // The menu asks only whether exactly one file is chosen there (to compare with): two say "more than
                 // one" as well as all of them do, and a selection of more than a few dozen is never that one file (the

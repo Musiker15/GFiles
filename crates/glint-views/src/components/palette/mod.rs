@@ -13,7 +13,9 @@ mod keys;
 #[cfg(test)]
 mod tests;
 
-use self::commands::{Closed, Command, History, Inputs, Kind, Listing, Look, Panes, Run, Selection, Tiles, View};
+use self::commands::{
+    Closed, Command, History, Inputs, Kind, Listing, Look, Panes, Run, Selection, TakingArchives, Tiles, View,
+};
 use self::keys::{PaletteAccept, PaletteCancel, PaletteDown, PaletteKeep, PaletteUp};
 use crate::aware::{self, Aware};
 use crate::components::arrange::Arranged;
@@ -704,6 +706,13 @@ pub fn read_inputs(cx: &mut App) -> Inputs {
         known: e.known_folders().iter().map(|k| (k.id, k.path.clone())).collect(),
         drives: e.drives().to_vec(),
         other_pane: e.other_pane_folder().map(|(_, folder)| Location::from_path(folder)),
+        taking: TakingArchives {
+            here: e
+                .active_tab()
+                .and_then(|tab| tab.archive())
+                .is_some_and(glint_model::entries::InArchive::changeable),
+            other: e.other_pane_archive().is_some(),
+        },
         undo: e.next_undo().map(|(_, what)| what.clone()),
         pair: Facts::read(e, false, settings)
             .pair

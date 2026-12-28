@@ -3,7 +3,7 @@
 //! [`item_menu`] only reads: it is given the items and the facts about the pane they are in ([`ItemCtx`]) and returns
 //! the menu as data. Choosing an item is [`Run`](super::spec::Run)'s business.
 //!
-//! "fixed" below means inside an archive or listed from the index in a folder Windows keeps closed: nothing changes
+//! "fixed" below means inside an archive (of which some can be changed a little: "changeable") or listed from the index in a folder Windows keeps closed: nothing changes
 //! there, so what would is greyed out or left off, and the menu ends with a note saying why. "kept" adds a server's
 //! shares: what is in one changes, but only the server renames, moves and deletes the share itself.
 
@@ -55,6 +55,8 @@ pub struct ItemCtx {
     pub tiles: bool,
     /// The other pane's folder, when there is one to copy or move into: its display name.
     pub other_folder: Option<String>,
+    /// That folder is in an archive, which takes copies and no moves.
+    pub other_archive: bool,
     /// The files chosen in the other pane, on disk.
     pub other_selected: Vec<FileEntry>,
     /// The other pane's folder and the files in it, when it has no search or archive shown.
@@ -117,6 +119,11 @@ struct Cloud {
 }
 
 impl<'a> Facts<'a> {
+    /// Whether the archive that they are in can be changed: they can be renamed and deleted in it, and folders take files.
+    fn changeable(&self) -> bool {
+        self.archived.as_ref().is_some_and(InArchive::changeable)
+    }
+
     /// Works out what the menu's parts share from the items and the pane they are in.
     fn new(targets: &'a [FileEntry], c: &'a ItemCtx) -> Self {
         let one: Option<&FileEntry> = match targets {
@@ -126,14 +133,18 @@ impl<'a> Facts<'a> {
         let paths: Vec<String> = targets.iter().map(path_text).collect();
         // Archives open like folders: in a new tab too.
         let folders: Vec<&FileEntry> = targets.iter().filter(|e| e.dir || is_archive_file(e)).collect();
-        // Inside an archive nothing changes: what would is greyed out, and opening a file extracts it.
+        // Inside an archive little changes, and in some nothing: what can't be done is greyed out, and opening a file
+        // extracts it.
         let archived = targets.iter().any(is_archived).then(|| c.archive.clone()).flatten();
         // Listed from the index (Windows keeps their folder closed): nothing changes, and only folders open.
         let closed = targets.iter().any(is_closed);
         let fixed = archived.is_some() || closed;
+        let changeable = archived.as_ref().is_some_and(InArchive::changeable);
         // Why what changes things is greyed out: the first cause that holds.
-        let why_fixed: Option<SharedString> = if archived.is_some() {
-            Some(t!("Nothing changes inside an archive"))
+        let why_fixed: Option<SharedString> = if changeable {
+            Some(not_in_archive())
+        } else if archived.is_some() {
+            Some(archive_is_fixed())
         } else if closed {
             Some(t!("Windows keeps this folder closed"))
         } else {
@@ -312,7 +323,17 @@ pub(super) fn import_marks_row(path: &str, name: &str) -> Option<Node> {
     Some(Node::Item(entry))
 }
 
-/// The note that ends a menu in an archive: why what changes things is greyed out.
+/// Why something is greyed out in an archive that can be changed.
+pub(super) fn not_in_archive() -> SharedString {
+    t!("Not possible inside an archive")
+}
+
+/// Why everything that changes something is greyed out in an archive that can't be.
+pub(super) fn archive_is_fixed() -> SharedString {
+    t!("This archive can't be changed")
+}
+
+/// The note that ends a menu in an archive that can't be changed: why what changes things is greyed out.
 pub(super) fn read_only_note() -> Node {
     Entry::note(t!("Read-only: inside an archive"), IconName::PencilOff).node()
 }

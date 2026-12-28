@@ -6,6 +6,7 @@ use super::Skipped;
 use super::compress::{Error, Source, with_dates};
 use super::pack::{Item, Tally, left_out};
 use super::packing::{Pace, Step, each_item, fitting};
+use super::parallel::cores;
 use glint_model::archives::PackLevel;
 use sevenz_rust2::encoder_options::{AesEncoderOptions, Lzma2Options};
 use sevenz_rust2::{ArchiveEntry, ArchiveWriter, EncoderConfiguration, PreparedBlock, SourceReader, prepare_block};
@@ -17,7 +18,7 @@ use std::sync::mpsc::{RecvTimeoutError, channel};
 use std::time::Duration;
 
 /// How LZMA2 packs at a level.
-struct Lzma {
+pub(super) struct Lzma {
     preset: u32,
     /// How far back it looks for what repeats, which is what the preset says.
     dictionary: u32,
@@ -26,7 +27,7 @@ struct Lzma {
 }
 
 impl Lzma {
-    fn of(level: PackLevel) -> Lzma {
+    pub(super) fn of(level: PackLevel) -> Lzma {
         match level {
             PackLevel::Fast => Lzma {
                 preset: 1,
@@ -48,7 +49,7 @@ impl Lzma {
 
     /// How many of `threads` threads can pack at once in half of `free` bytes of memory: each keeps twelve times the
     /// dictionary, and two chunks unpacked and packed.
-    fn threads(&self, threads: usize, free: u64) -> usize {
+    pub(super) fn threads(&self, threads: usize, free: u64) -> usize {
         fitting(threads, u64::from(self.dictionary) * 12 + self.chunk * 4, free)
     }
 }
@@ -60,8 +61,24 @@ pub(super) fn encryption(password: Option<&str>) -> Option<EncoderConfiguration>
 }
 
 /// The methods an entry is packed with: `lzma`, behind `encryption` when there is one.
-fn methods(encryption: Option<&EncoderConfiguration>, lzma: Lzma2Options) -> Vec<EncoderConfiguration> {
+pub(super) fn methods(encryption: Option<&EncoderConfiguration>, lzma: Lzma2Options) -> Vec<EncoderConfiguration> {
     encryption.cloned().into_iter().chain([lzma.into()]).collect()
+}
+
+/// The methods for a block of `bytes` that several files are packed into together, on as many cores as there is memory
+/// for, until `cancelled` is set.
+pub(super) fn solid(
+    encryption: Option<&EncoderConfiguration>,
+    bytes: u64,
+    cancelled: Arc<AtomicBool>,
+) -> Vec<EncoderConfiguration> {
+    let lzma = Lzma::of(PackLevel::Normal);
+    let chunks = usize::try_from(bytes / lzma.chunk + 1).unwrap_or(usize::MAX);
+    let free = glint_win::system_information::available_memory().unwrap_or(0);
+    let threads = lzma.threads(cores().min(chunks), free);
+    let mut options = Lzma2Options::from_level_mt(lzma.preset, u32::try_from(threads).unwrap_or(1), lzma.chunk);
+    options.set_cancellation(cancelled);
+    methods(encryption, options)
 }
 
 /// Writes `items` into `archive` with LZMA2, each with its dates, behind `encryption` when there is one. A file that
@@ -206,22 +223,26 @@ fn big<W: Write + Seek>(
 
 /// Runs `work` with a flag that is set once `cancel` is. The encoders take a flag of their own, and pack for many
 /// seconds before the next byte is read, where a cancel would be seen.
-fn passing_on<T>(cancel: &AtomicBool, work: impl FnOnce(Arc<AtomicBool>) -> T) -> T {
+pub(super) fn passing_on<T>(cancel: &AtomicBool, work: impl FnOnce(Arc<AtomicBool>) -> T) -> T {
     let passed = Arc::new(AtomicBool::new(false));
+    passing_to(cancel, &passed, || work(passed.clone()))
+}
+
+/// Runs `work`, and sets `passed` once `cancel` is set meanwhile.
+pub(super) fn passing_to<T>(cancel: &AtomicBool, passed: &AtomicBool, work: impl FnOnce() -> T) -> T {
     let (done, until_done) = channel::<()>();
     std::thread::scope(|scope| {
-        let flag = passed.clone();
         scope.spawn(move || {
             while until_done.recv_timeout(Duration::from_millis(50)) == Err(RecvTimeoutError::Timeout) {
                 if cancel.load(Ordering::Relaxed) {
-                    flag.store(true, Ordering::Relaxed);
+                    passed.store(true, Ordering::Relaxed);
                     return;
                 }
             }
         });
-        // Dropped with a panic of the encoder too, so the thread ends.
+        // Dropped with a panic of the work too, so the thread ends.
         let _done = done;
-        work(passed)
+        work()
     })
 }
 

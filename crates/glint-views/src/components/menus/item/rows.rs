@@ -41,7 +41,7 @@ impl Facts<'_> {
                     IconName::ClipboardPaste,
                     MenuEvent::PasteInto { folder: e.path.clone() },
                 )
-                .disabled_because(fixed, why_fixed.as_ref()),
+                .disabled_because(fixed && !self.changeable(), why_fixed.as_ref()),
             );
         }
         strip.push(
@@ -50,7 +50,8 @@ impl Facts<'_> {
             } else {
                 rename_many(n)
             }
-            .disabled_because(kept, why_kept.as_ref()),
+            // Several names at once are the batch rename's, which works on disk.
+            .disabled_because(kept && !(self.changeable() && one.is_some()), why_kept.as_ref()),
         );
         strip.push(Entry::command(
             if n == 1 { t!("Copy path") } else { t!("Copy paths") },
@@ -81,8 +82,8 @@ impl Facts<'_> {
         }
         strip.push(
             Entry::command(t!("Delete"), IconName::Trash, Command::Delete)
-                .danger(!kept)
-                .disabled_because(kept, why_kept.as_ref()),
+                .danger(!kept || self.changeable())
+                .disabled_because(kept && !self.changeable(), why_kept.as_ref()),
         );
         strip
     }
@@ -512,6 +513,11 @@ impl Facts<'_> {
                 .disabled_because(!other, why_no_other.as_ref())
                 .node(),
             ));
+            let why_no_move = match (other, why_kept) {
+                (false, _) => why_no_other.clone(),
+                (true, Some(why)) => Some(why.clone()),
+                (true, None) => Some(t!("What goes into an archive is copied")),
+            };
             let (go, in_full) = named(name, |name| match name {
                 Some(name) => t!("Move to “{name}” in the other pane", name = name),
                 None => t!("Move to the other pane"),
@@ -526,7 +532,7 @@ impl Facts<'_> {
                     },
                 )
                 .in_full(in_full)
-                .disabled_because(!other || kept, if other { why_kept } else { why_no_other }.as_ref())
+                .disabled_because(!other || kept || c.other_archive, why_no_move.as_ref())
                 .node(),
             ));
         }

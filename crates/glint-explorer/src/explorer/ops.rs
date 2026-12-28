@@ -7,6 +7,9 @@
 //! done the model offers Undo, reads the folder again and selects what arrived. Every method returns a `Task` that
 //! resolves when all that is done; detach it to let it run (dropping it stops waiting, not Windows).
 
+use super::actions_types::Request;
+use super::archive_types::Subject;
+use super::change_archive::{ArchiveWhat, Ground, refused};
 use super::clipboard::link_into;
 use super::errors::FileOpError;
 use super::model::{Explorer, Prefs, Seen};
@@ -417,6 +420,50 @@ impl Explorer {
         can_take.then(|| (tab.id, merged::target(&tab.location.to_path_buf())))
     }
 
+    /// The folder open in the other pane, when it is in an archive that takes copies: the archive, and the folder.
+    #[must_use]
+    pub fn other_pane_archive(&self) -> Option<(PathBuf, PathBuf)> {
+        let tab = self.pane_tab(self.other_pane(self.active_pane)?)?;
+        let archive = tab.archive().filter(|archive| archive.changeable())?;
+        let can_take = tab.ready && tab.find.is_none();
+        can_take.then(|| (archive.outer.clone(), tab.location.to_path_buf()))
+    }
+
+    /// [`Explorer::copy_to_other_pane`] into an archive, which takes copies only.
+    fn copy_into_other_archive(
+        &mut self,
+        kind: JobKind,
+        paths: Vec<PathBuf>,
+        (archive, dest): (PathBuf, PathBuf),
+        cx: &mut Context<Self>,
+    ) -> Task<()> {
+        let tab = self.active_tab_id();
+        if kind == JobKind::Move {
+            cx.emit(ExplorerEvent::Notice(Notice::NotInArchive));
+            return Task::ready(());
+        }
+        if self.recycle_bin_of(Some(tab)) {
+            Self::recycled_notice(cx);
+            return Task::ready(());
+        }
+        if paths.is_empty() {
+            return Task::ready(());
+        }
+        if self.archive_of(Some(tab)).is_some() {
+            cx.emit(ExplorerEvent::FromArchive(ArchiveJob::PutInto {
+                // Paths inside an archive are text.
+                paths: paths.iter().map(into_text).collect(),
+                archive,
+                dest,
+            }));
+            return Task::ready(());
+        }
+        let putting = self.put_into(archive, dest, paths, cx);
+        cx.spawn(async move |_, _| {
+            putting.await;
+        })
+    }
+
     /// Dual-pane view: copies (or moves) items (the selection by default) to the folder open in the other pane, through
     /// Windows' file engine. Items in an archive are extracted first ([`ArchiveJob::CopyTo`]).
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
@@ -434,6 +481,9 @@ impl Explorer {
                 .map(super::Tab::selected_paths)
                 .unwrap_or_default()
         });
+        if let Some(other) = self.other_pane_archive() {
+            return self.copy_into_other_archive(kind, paths, other, cx);
+        }
         let Some((target_tab, target)) = self.other_pane_folder() else {
             let other = self.other_pane(self.active_pane).and_then(|other| self.pane_tab(other));
             let why = match other {
@@ -546,8 +596,31 @@ impl Explorer {
         if sources.is_empty() {
             return Task::ready(());
         }
+        cx.spawn(async move |this, cx| {
+            let dropping = this.update(cx, |this, cx| match this.ground(&dest) {
+                Ground::Disk => Self::drop_on_disk(sources, &dest, action, cx),
+                // Whatever the drag wanted: the originals stay.
+                Ground::Inside(archive) => {
+                    let putting = this.put_into(archive, dest, sources, cx);
+                    cx.spawn(async move |_, _| {
+                        putting.await;
+                    })
+                }
+                ground @ Ground::ReadOnly => {
+                    refused(&ground, cx);
+                    Task::ready(())
+                }
+            });
+            if let Ok(dropping) = dropping {
+                dropping.await;
+            }
+        })
+    }
+
+    /// [`Explorer::drop_files`] for a folder on disk.
+    fn drop_on_disk(sources: Vec<PathBuf>, dest: &Path, action: DropAction, cx: &mut Context<Self>) -> Task<()> {
         // Into a library is into one of its folders.
-        let dest = merged::target(&dest);
+        let dest = merged::target(dest);
         let kind = match action {
             DropAction::Copy => JobKind::Copy,
             DropAction::Move => JobKind::Move,
@@ -611,7 +684,7 @@ impl Explorer {
     }
 
     /// The tab on screen that shows the folder `dest` itself, where what a drop made there can be selected.
-    fn showing(&self, dest: &Path) -> Option<TabId> {
+    pub(super) fn showing(&self, dest: &Path) -> Option<TabId> {
         self.visible_tabs()
             .into_iter()
             .find(|&id| self.tabs.get(&id).is_some_and(|t| !t.is_this_pc()) && self.shows(id, dest))
@@ -632,8 +705,15 @@ impl Explorer {
             return Task::ready(());
         }
         let tab = self.active_tab_id();
-        if self.archive_of(Some(tab)).is_some() {
-            Self::read_only_notice(cx);
+        if let Some(archive) = self.archive_of(Some(tab)) {
+            if archive.changeable() {
+                // No Recycle Bin takes them and no undo brings them back, so this always asks.
+                let what = Subject::of(&paths.iter().map(into_text).collect::<Vec<_>>());
+                let edit = self.archive_edit(archive.outer.clone(), ArchiveWhat::Delete { paths, next }, tab);
+                cx.emit(ExplorerEvent::Request(Request::DeleteInArchive { edit, what }));
+            } else {
+                Self::read_only_notice(cx);
+            }
             return Task::ready(());
         }
         if self.closed_of(Some(tab)) {
@@ -686,7 +766,7 @@ impl Explorer {
     /// The folder is read again with the next item selected; a search's results lose what went instead. `stayed` are
     /// the items that were too big for the Recycle Bin, and `None` when the person cancelled in Windows' dialog: they
     /// stay selected.
-    fn after_delete(
+    pub(super) fn after_delete(
         &mut self,
         tab: TabId,
         seen: Option<Seen>,

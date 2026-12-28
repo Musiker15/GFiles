@@ -222,7 +222,7 @@ pub(super) fn marks_files(inputs: &Inputs, place: &Place) -> Vec<Command> {
 /// Copy or move the selection into the folder of the other pane.
 pub(super) fn to_the_other_pane(inputs: &Inputs, place: &Place) -> Vec<Command> {
     let mut out = Vec::new();
-    if place.other.is_none() || !inputs.selection.chosen {
+    if (place.other.is_none() && !inputs.taking.other) || !inputs.selection.chosen {
         return out;
     }
     if !place.bin {
@@ -236,7 +236,8 @@ pub(super) fn to_the_other_pane(inputs: &Inputs, place: &Place) -> Vec<Command> 
             },
         ));
     }
-    if !inputs.listing.in_archive && !place.shut() && !place.bin && !place.shares.chosen {
+    let goes = !inputs.taking.other && !inputs.listing.in_archive;
+    if goes && !place.shut() && !place.bin && !place.shares.chosen {
         out.push(menu(
             "move-other",
             t!("Move the selection to the other pane"),

@@ -1723,6 +1723,7 @@ fn a_failure_keeps_the_io_error_it_came_from() {
 /// Glint's words for what went wrong in an archive are in the interface's language, a sentence at a time. Another
 /// reader's or Windows' words go in as they were given.
 #[test]
+#[expect(clippy::too_many_lines, reason = "one list of every failure")]
 fn archive_failures_are_said_in_the_interfaces_language() {
     use glint_model::i18n::{Language, speaking};
     let failures = [
@@ -1778,7 +1779,11 @@ fn archive_failures_are_said_in_the_interfaces_language() {
         Error::Compress(CompressError::NothingRead),
         Error::Compress(CompressError::CompressorPanicked),
         Error::Add(AddError::Unsupported(Format::Cab)),
-        Error::Add(AddError::Encrypted),
+        Error::Add(AddError::Split),
+        Error::Add(AddError::BadName),
+        Error::Add(AddError::NameTaken("a.txt".into())),
+        Error::Add(AddError::OtherKind),
+        Error::Add(AddError::LinkedTo("a.txt".into())),
         Error::Add(AddError::ReadOnly),
         Error::Add(AddError::Itself),
         Error::Add(AddError::SameNames),

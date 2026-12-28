@@ -206,7 +206,7 @@ pub enum BusyEvent {
 /// Why a copy into the other pane can't happen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum OtherPane {
-    /// `Archives are read-only: open a folder in the other pane to copy into`
+    /// `The archive in the other pane can't be changed: open a folder there to copy into`
     ReadOnly,
     /// `Windows keeps the other pane's folder closed: open another one there to copy into`
     Closed,
@@ -461,6 +461,15 @@ pub enum ArchiveJob {
         target_tab: TabId,
         /// The folder the copies go into.
         target: PathBuf,
+    },
+    /// Copy into the archive in the other pane: extract `paths`, then put the copies into it.
+    PutInto {
+        /// Paths inside the archive to copy.
+        paths: Vec<String>,
+        /// The archive that takes the copies.
+        archive: PathBuf,
+        /// The folder in it that they go into.
+        dest: PathBuf,
     },
     /// Copy to the clipboard: extract `paths`, then `Explorer::copied_staged(staged)`.
     ToClipboard {

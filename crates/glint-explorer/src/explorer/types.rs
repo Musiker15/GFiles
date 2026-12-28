@@ -447,8 +447,11 @@ pub enum Notice {
     },
     /// `In the Recycle Bin`: restore an item to use it again.
     InRecycleBin,
-    /// `Archives are read-only`.
+    /// `This archive can't be changed`: only a zip, a 7z or a tar can, and only one that is a file of its own.
     ReadOnly,
+    /// `Not inside an archive`: something that an archive which can be changed doesn't take either (a new file, a link, a
+    /// move).
+    NotInArchive,
     /// `Shared by {server}`: only the server adds, renames and removes the folders it shares.
     SharedBy {
         /// The server, as its address names it.

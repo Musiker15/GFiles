@@ -23,7 +23,7 @@ use glint_kit::t;
 use glint_model::archives::CompressFormat;
 use glint_model::columns::ColumnId;
 use glint_model::english;
-use glint_model::entries::{FileEntry, Folders, SortKey, is_recycled};
+use glint_model::entries::{FileEntry, Folders, SortKey, is_archived, is_recycled};
 use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::location::{Location, Place};
 use glint_model::paths::into_text;
@@ -136,6 +136,31 @@ fn some(now: &Now, _: &App) -> bool {
 /// Something is selected and can be changed.
 fn some_to_change(now: &Now, _: &App) -> bool {
     !now.chosen.is_empty() && !now.facts.access.read_only
+}
+
+/// Something is selected and can be deleted, in an archive too. In the Recycle Bin, read-only otherwise, that is for good,
+/// and allowed.
+fn some_to_delete(now: &Now, _: &App) -> bool {
+    !now.chosen.is_empty() && (!now.facts.is_fixed() || now.facts.access.bin)
+}
+
+/// Something is selected and can get another name.
+fn some_to_rename(now: &Now, _: &App) -> bool {
+    !now.chosen.is_empty() && !now.facts.keeps_names()
+}
+
+/// The folder shown takes files and folders, in an archive too.
+fn takes_files(now: &Now, _: &App) -> bool {
+    now.facts.can_make() && !now.facts.is_fixed()
+}
+
+/// The folder selected takes files, or the one shown where nothing is.
+fn selection_takes_files(now: &Now, cx: &App) -> bool {
+    match now.chosen.as_slice() {
+        [] => takes_files(now, cx),
+        [one] => one.dir && (on_disk(one) || (is_archived(one) && now.facts.changeable)),
+        _ => false,
+    }
 }
 
 fn in_a_folder(now: &Now, _: &App) -> bool {
@@ -327,7 +352,7 @@ const DELETED: GroupBy = GroupBy::Column(ColumnId::Deleted);
 static TABLE: &[Row] = &[
     // FileSystem
     file!("AddItem", NewItem),
-    action!("CreateFolder", "New folder", FolderPlus, glint::NewFolder, in_a_folder),
+    action!("CreateFolder", "New folder", FolderPlus, glint::NewFolder, takes_files),
     own!(
         "CreateFile",
         "New text document",
@@ -348,13 +373,13 @@ static TABLE: &[Row] = &[
         keys::CopyPathQuoted,
         a_list
     ),
-    action!("PasteItem", "Paste", ClipboardPaste, glint::Paste, in_a_folder),
+    action!("PasteItem", "Paste", ClipboardPaste, glint::Paste, takes_files),
     action!(
         "PasteItemToSelection",
         "Paste into the folder selected",
         ClipboardPaste,
         keys::PasteIntoSelection,
-        |now, _| { now.a_folder().is_some() }
+        selection_takes_files
     ),
     own!(
         "PasteItemAsShortcut",
@@ -365,7 +390,7 @@ static TABLE: &[Row] = &[
             Some(MenuEvent::PasteAsLink { folder })
         })
     ),
-    action!("Rename", "Rename", PenLine, glint::Rename, some_to_change),
+    action!("Rename", "Rename", PenLine, glint::Rename, some_to_rename),
     own!(
         "ShareItem",
         "Share…",
@@ -375,16 +400,13 @@ static TABLE: &[Row] = &[
             Some(MenuEvent::Share { paths })
         })
     ),
-    // In the Recycle Bin, read-only otherwise, Delete is for good, and allowed.
-    action!("DeleteItem", "Delete", Trash, glint::Delete, |now, cx| {
-        some_to_change(now, cx) || (some(now, cx) && now.facts.access.bin)
-    }),
+    action!("DeleteItem", "Delete", Trash, glint::Delete, some_to_delete),
     action!(
         "DeleteItemPermanently",
         "Delete permanently",
         Trash,
         glint::DeletePermanently,
-        |now, cx| { some_to_change(now, cx) || (some(now, cx) && now.facts.access.bin) }
+        some_to_delete
     ),
     file!("FlattenFolder", Flatten),
     own!(

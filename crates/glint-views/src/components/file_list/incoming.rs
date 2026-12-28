@@ -9,7 +9,7 @@
 //! takes files, to recycle them), and where the files already are or into themselves. Recent and the Gallery are
 //! refused at the pointer too: they are searches, not folders.
 
-use super::cells::drop_path;
+use super::cells::drop_path_in;
 use super::lego;
 use super::pointer::layout_rows;
 use super::{FileList, FileListEvent, row_height};
@@ -17,6 +17,7 @@ use crate::drops;
 use crate::explorer::{Explorer, droppable, is_bin};
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::Answer;
+use glint_model::entries::InArchive;
 use glint_model::file_lego::LegoRecipe;
 use glint_model::location::Location;
 use glint_model::num::saturating_usize;
@@ -87,16 +88,17 @@ impl FileList {
                 let row = row?;
                 let entry = tab.rows.get(row)?;
                 let around = entry.path.parent().filter(|_| tab.rows.depth(row) > 0);
-                drop_path(entry).or(around)
+                drop_path_in(entry, tab).or(around)
             })
             .flatten();
         let (place, dest) = if let Some(folder) = folder_row {
             (DropAt::Row(folder.to_path_buf()), folder.to_path_buf())
         } else {
-            // The folder shown: not This PC, a search, an archive (read-only), a folder Windows keeps closed.
+            // The folder shown: not This PC, a search, an archive in which nothing changes, a folder Windows keeps
+            // closed.
             let plain = !tab.is_this_pc()
                 && tab.find.is_none()
-                && tab.archive().is_none()
+                && tab.archive().is_none_or(InArchive::changeable)
                 && tab.no_access().is_none()
                 && !tab.location.is_gallery()
                 && !tab.location.is_recent();
@@ -151,7 +153,10 @@ impl FileList {
 
         let found = self.drop_dest(event.event.position, dragged, window, cx);
         if let Some((_, dest)) = &found {
-            drops::answer(cx, Answer::Accept(drops::into_folder(self.drop_name(dest, cx), dest)));
+            drops::answer(
+                cx,
+                Answer::Accept(drops::into_folder(self.drop_name(dest, cx), dest, cx)),
+            );
         }
         let place = found.map(|(place, _)| place);
         if self.drop_at != place {

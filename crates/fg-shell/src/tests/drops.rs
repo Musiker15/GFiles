@@ -5,8 +5,8 @@ use super::pairs::{act, bar, beside, folders, pair_of, two_folders};
 use super::*;
 use fg_views::sidebar::id_of;
 use glint_core::fsx::{Drive, DriveKind};
-use glint_explorer::explorer::TabId;
-use glint_explorer::platform::dragdrop::{Answer, DropAnswers, DropEffect, DropEvent};
+use glint_explorer::explorer::{ArchiveChange, TabId};
+use glint_explorer::platform::dragdrop::{Answer, DropAnswers, DropEffect, DropEvent, DropPlace};
 use glint_views::drops;
 use glint_views::testing::{drag_for, plain_drag};
 use gpui_kit::Modifiers;
@@ -278,9 +278,9 @@ fn nothing_is_dropped_where_it_cannot_go(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let disk = two_drives();
     disk.archive_folder(
-        "C:\\z\\old.zip",
-        "C:\\z\\old.zip",
-        vec![file("C:\\z\\old.zip", "in.txt", 1, 0)],
+        "C:\\z\\old.rar",
+        "C:\\z\\old.rar",
+        vec![file("C:\\z\\old.rar", "in.txt", 1, 0)],
     );
     let refused = |visual: &mut VisualTestContext, path: &str, at: Point<Pixels>, why: &str| {
         let before = disk.ops().len();
@@ -319,11 +319,11 @@ fn nothing_is_dropped_where_it_cannot_go(cx: &mut TestAppContext) {
     refused(&mut visual, "C:\\x", at, "nor there by the tab");
 
     act(&mut visual, |e, cx| {
-        e.navigate(Location::parse("C:\\z\\old.zip"), NavOptions::default(), cx);
+        e.navigate(Location::parse("C:\\z\\old.rar"), NavOptions::default(), cx);
     });
-    assert_eq!(folders(&mut visual), ["C:\\z\\old.zip"]);
+    assert_eq!(folders(&mut visual), ["C:\\z\\old.rar"]);
     let at = below(&mut visual, 0);
-    refused(&mut visual, "C:\\x\\beta.md", at, "an archive is only read");
+    refused(&mut visual, "C:\\x\\beta.md", at, "nothing changes in this one");
     let at = tab_at(&mut visual, front).center();
     refused(&mut visual, "C:\\x\\beta.md", at, "by its tab too");
 }
@@ -386,4 +386,51 @@ fn a_split_tab_keeps_its_second_pane_when_moved(cx: &mut TestAppContext) {
     assert_eq!(bar(&mut visual), [other, split]);
     assert!(pair_of(&mut visual, split).is_some());
     assert_eq!(folders(&mut visual), ["C:\\x", "C:\\y"]);
+}
+
+/// A drag of files on the same drive moves them everywhere else.
+#[gpui_kit::test]
+fn a_drop_into_an_archive_copies_and_says_so(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = two_drives();
+    let zip = "C:\\z\\pack.zip";
+    disk.archive_folder(zip, zip, vec![folder(zip, "docs"), file(zip, "in.txt", 1, 0)]);
+    disk.archive_folder(&format!("{zip}\\docs"), zip, Vec::new());
+    let mut visual = open(cx, &disk, zip);
+    let front = bar(&mut visual)[0];
+    let row = testing::by_id(&mut visual, ("file-row", 0usize)).bounds().center();
+    let places = [below(&mut visual, 0), tab_at(&mut visual, front).center(), row];
+    for (at, folder) in places.into_iter().zip(["", "", "docs"]) {
+        let before = disk.archive_changes().len();
+        let dragging = Dragging::over(&mut visual, &["C:\\x\\beta.md"], at);
+        let answer = dragging.answers.get();
+        assert!(
+            matches!(&answer, Answer::Accept(under) if under.place == DropPlace::Archive),
+            "{before}, {folder}: {answer:?}"
+        );
+        dragging.drop(&mut visual, at, None);
+        let changes = disk.archive_changes();
+        assert_eq!(changes.len(), before + 1, "{folder}");
+        let Some((
+            _,
+            ArchiveChange::Put {
+                paths, folder: into, ..
+            },
+        )) = changes.last()
+        else {
+            panic!("{changes:?}");
+        };
+        assert_eq!(
+            (paths.as_slice(), into.as_str()),
+            (&[PathBuf::from("C:\\x\\beta.md")][..], folder)
+        );
+        // Its name is free again.
+        disk.archive_folder(zip, zip, vec![folder_of(zip), file(zip, "in.txt", 1, 0)]);
+    }
+    assert!(disk.exists("C:\\x\\beta.md"));
+    assert_eq!(disk.ops().len(), 0, "Windows copies and moves nothing");
+}
+
+fn folder_of(zip: &str) -> FileEntry {
+    folder(zip, "docs")
 }

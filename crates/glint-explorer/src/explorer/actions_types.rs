@@ -11,6 +11,8 @@
 //! ([`Action`](super::ExplorerEvent::Action), `Export`,
 //! [`Request`](super::ExplorerEvent::Request)).
 
+use super::archive_types::Subject;
+use super::change_archive::ArchiveEdit;
 use super::rename::AfterRename;
 use super::types::TabId;
 use glint_model::entries::FileEntry;
@@ -116,7 +118,7 @@ pub struct SizedLine<'a> {
 
 /// Work for the workspace: what a menu action needs a window or a part the explorer doesn't own for. Carried by
 /// [`ExplorerEvent::Request`](super::ExplorerEvent::Request).
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub enum Request {
     /// Open a window of its own on this folder, as Ctrl+N and "Open in new window" do. It is always
     /// a folder (This PC and the other places get the home folder).
@@ -143,6 +145,30 @@ pub enum Request {
         name: String,
         /// What follows, once it has the name.
         then: AfterRename,
+    },
+    /// Ask before items in an archive are deleted, which can't be undone, and answer with
+    /// [`Explorer::edit_archive`](super::Explorer::edit_archive).
+    DeleteInArchive {
+        /// What is to be done on a yes.
+        edit: ArchiveEdit,
+        /// What is deleted.
+        what: Subject,
+    },
+    /// Ask what happens to files whose names are taken in an archive, and answer with
+    /// [`Explorer::put_in_archive`](super::Explorer::put_in_archive).
+    TakenInArchive {
+        /// What is to be done, once it is said.
+        edit: ArchiveEdit,
+        /// The names that are taken, by their paths in the archive.
+        names: Vec<String>,
+    },
+    /// Ask for the password of an archive that is to be changed, and answer with
+    /// [`Explorer::edit_archive`](super::Explorer::edit_archive) once it is given.
+    ArchivePassword {
+        /// What wants the password: the archive, or a file in it.
+        inside: PathBuf,
+        /// What is to be done then.
+        edit: ArchiveEdit,
     },
     /// Hand these files to the dialog that the window answers: where another window would open them, this one chooses
     /// them ([`Choosing`](super::Choosing)).

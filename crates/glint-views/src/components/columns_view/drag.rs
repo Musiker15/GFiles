@@ -94,15 +94,20 @@ impl ColumnsView {
         list: Bounds<Pixels>,
         dragged: &[PathBuf],
         window: &Window,
+        cx: &App,
     ) -> Option<(DropOver, PathBuf)> {
         let side = self.side(which);
+        let changeable = |folder: &Path| explorer(cx).read(cx).is_in_changeable_archive(folder);
         let height = f32::from(space(7.).to_pixels(window.rem_size()));
         let scrolled = -f32::from(side.scroll.0.borrow().base_handle.offset().y);
         let line = (f32::from(at.y - list.origin.y) + scrolled) / height;
         let row = (line >= 0.).then_some(saturating_usize(line));
         let over_folder = row.and_then(|row| {
             side.entry(row)
-                .and_then(drop_path)
+                .and_then(|entry| {
+                    let inside = || entry.dir && is_archived(entry) && changeable(&entry.path);
+                    drop_path(entry).or_else(|| inside().then_some(entry.path.as_path()))
+                })
                 .map(|path| (row, path.to_path_buf()))
         });
         let (place, dest) = if let Some((row, path)) = over_folder {
@@ -112,7 +117,7 @@ impl ColumnsView {
             (DropOver::Column(which), folder.to_path_buf())
         };
         // Paths inside an archive are text.
-        if dest.to_str().is_some_and(in_archive_path) {
+        if dest.to_str().is_some_and(in_archive_path) && !changeable(&dest) {
             return None;
         }
         // Where they all are already, or into one of them: nothing to do there.
@@ -124,7 +129,7 @@ impl ColumnsView {
 
     /// What a folder is called on the dragged picture, with the words for copying and moving into it.
     pub(super) fn drop_words(dest: &Path, cx: &App) -> Under {
-        drops::into_folder(explorer(cx).read(cx).tab_name(&Location::from_path(dest)), dest)
+        drops::into_folder(explorer(cx).read(cx).tab_name(&Location::from_path(dest)), dest, cx)
     }
 
     /// Files are dragged over the window (every listener hears every move): when the pointer is over this column's
@@ -138,7 +143,14 @@ impl ColumnsView {
     ) {
         self.side_mut(which).list_at = event.bounds;
         let found = if drops::are_over(event, cx) {
-            self.drop_target(which, event.event.position, event.bounds, drops::dragged(event), window)
+            self.drop_target(
+                which,
+                event.event.position,
+                event.bounds,
+                drops::dragged(event),
+                window,
+                cx,
+            )
         } else {
             None
         };
@@ -167,7 +179,7 @@ impl ColumnsView {
         cx.notify();
         let paths = dropped.paths();
         let list = self.side(which).list_at;
-        let Some((_, dest)) = self.drop_target(which, window.mouse_position(), list, paths, window) else {
+        let Some((_, dest)) = self.drop_target(which, window.mouse_position(), list, paths, window, cx) else {
             return;
         };
         let Some(action) = drops::action(paths, &dest, cx) else {

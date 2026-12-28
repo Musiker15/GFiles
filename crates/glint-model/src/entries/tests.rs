@@ -92,6 +92,31 @@ fn core_natural_key(lower: &str) -> Vec<u8> {
 }
 
 #[test]
+fn an_archive_is_changed_where_it_is_a_file_on_disk_of_a_kind_that_can_be() {
+    let archive = |path: &str, outer: &str| InArchive {
+        path: Location::parse(path),
+        outer: PathBuf::from(outer),
+        format: "zip",
+        entries: 1,
+        cached: true,
+        read_ms: 0.0,
+    };
+    let zip = archive("C:\\a\\x.zip", "C:\\a\\x.zip");
+    assert!(zip.changeable());
+    assert!(
+        !archive("C:\\a\\x.zip\\in.zip", "C:\\a\\x.zip").changeable(),
+        "in another one"
+    );
+    assert!(!archive("C:\\a\\x.docx", "C:\\a\\x.docx").changeable());
+
+    let inside = |path: &str| zip.inside(Path::new(path));
+    assert_eq!(inside("C:\\a\\x.zip").as_deref(), Some(""));
+    assert_eq!(inside("c:\\A\\X.zip\\Docs\\b.txt").as_deref(), Some("Docs\\b.txt"));
+    assert_eq!(inside("C:\\a\\x.zip2\\b.txt"), None);
+    assert_eq!(inside("C:\\a"), None);
+}
+
+#[test]
 fn natural_order_reads_digit_runs_as_numbers() {
     assert_eq!(natural_compare("img9", "img10"), Ordering::Less);
     assert_eq!(natural_compare("v1.10", "v1.9"), Ordering::Greater);
