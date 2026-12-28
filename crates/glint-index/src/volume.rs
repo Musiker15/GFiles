@@ -57,9 +57,11 @@ pub(crate) struct Volume {
     refs: Option<std::sync::Mutex<refs::Ids>>,
 }
 
-/// Local fixed drives the index reads, by letter: NTFS, and ReFS (Dev Drives).
-pub(crate) fn fixed_indexed_drives() -> Vec<char> {
+/// Local fixed drives the index reads, by letter: NTFS, and ReFS (Dev Drives). Those `but` for are left out and not
+/// asked.
+pub(crate) fn fixed_indexed_drives(but: &[char]) -> Vec<char> {
     win::fixed_drives()
+        .filter(|letter| !but.contains(letter))
         .filter(|letter| {
             win::volume_information(&format!(r"{letter}:\"))
                 .is_ok_and(|(_, file_system)| matches!(file_system.as_str(), "NTFS" | "ReFS"))

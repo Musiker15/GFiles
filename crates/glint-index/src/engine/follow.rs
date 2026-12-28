@@ -1,6 +1,7 @@
 //! Builds a drive's index from its snapshot or by reading the disk, and keeps it current from the change
 //! journal. Covers the replay, periodic snapshots, and restarts after a failure.
 
+use super::leave::{self, Outcome};
 use super::marks::{encode_marks, put_marks, remove_stale_tags, write_marks};
 use super::watch::{Idle, Watch};
 use super::{Engine, RETRY_AFTER_PANIC, Slot, UNREADABLE_EVERY, local_day, ms, now_ms};
@@ -51,6 +52,9 @@ const RECOUNT_EVERY: Duration = Duration::from_hours(1);
 const MAX_RECOUNT_DEFER: Duration = Duration::from_mins(5);
 
 const RETRY_AFTER: Duration = Duration::from_secs(30);
+
+/// How long a drive that Windows wanted and that stays is left alone before it is opened again.
+const LEFT_ALONE: Duration = Duration::from_secs(1);
 
 /// A failed step of `Engine::follow` that did not stop it.
 fn retry(what: &str, e: &io::Error) -> Restart {
@@ -212,11 +216,27 @@ pub(super) enum Restart {
 
 impl Engine {
     pub(super) fn worker(&self, slot: &Slot) {
-        self.keep_following(slot, RETRY_AFTER_PANIC, |rescan| self.follow(slot, rescan));
+        // Kept until the drive is gone or the service stops: it also says whether a drive that was wanted stays.
+        let _notice = leave::listen(&slot.drive, slot.letter, self.stop.shared());
+        while !self.stop.is_set() {
+            self.keep_following(slot, RETRY_AFTER_PANIC, |rescan| self.follow(slot, rescan));
+            if self.stop.is_set() {
+                return;
+            }
+            match slot.drive.settled(&self.stop) {
+                Outcome::Stays => {
+                    self.log.line(&format!("{}: the drive stays", slot.letter));
+                    // Whoever was refused often asks again at once.
+                    self.stop.sleep(LEFT_ALONE);
+                }
+                Outcome::Gone => return self.forget(slot),
+                Outcome::Stopped => return,
+            }
+        }
     }
 
-    /// Calls `follow` until the service stops, again after each failure. The argument tells `follow` whether to
-    /// read the drive instead of loading its snapshot.
+    /// Calls `follow` until the service stops or Windows wants the drive, again after each failure. The argument tells
+    /// `follow` whether to read the drive instead of loading its snapshot.
     pub(super) fn keep_following(
         &self,
         slot: &Slot,
@@ -226,11 +246,15 @@ impl Engine {
         let mut rescan = false;
         let mut last_rescan: Option<Instant> = None;
         let mut panicked = false;
-        while !self.stop.is_set() {
+        while !self.leaves(slot) {
             let followed = self
                 .log
                 .catch(&format!("indexing {}:", slot.letter), || follow(rescan))
                 .unwrap_or(Err(Restart::Panicked));
+            if self.leaves(slot) {
+                // What failed is a drive that is on its way out.
+                return;
+            }
             let (why, wait) = match followed {
                 Ok(()) => return,
                 Err(Restart::Rescan(why)) => {
@@ -273,13 +297,18 @@ impl Engine {
         }
     }
 
-    /// Builds the drive's index and keeps it current until stopped.
+    /// Builds the drive's index and keeps it current until stopped, or until Windows wants the drive. Nothing is open on
+    /// the drive any more when this returns.
     ///
     /// # Errors
     ///
     /// `Retry` when the drive, its change journal or the disk can't be read; `Rescan` when the journal no longer
     /// reaches back far enough to bring the index up to date.
     fn follow(&self, slot: &Slot, rescan: bool) -> Result<(), Restart> {
+        // Dropped after everything that is open on the drive.
+        let Some(_hold) = slot.drive.hold() else {
+            return Ok(());
+        };
         let volume = Volume::open(slot.letter).map_err(|e| retry("can't open the drive", &e))?;
         let journal = self.open_journal(&volume, slot.letter)?;
         let path = self.snapshot_path(&volume, slot.letter);
@@ -411,12 +440,12 @@ impl Engine {
         let progress = |done: u64, total: u64| {
             let mut status = slot.status.lock().unwrap_or_else(PoisonError::into_inner);
             (status.progress, status.progress_total) = (done, total);
-            !self.stop.is_set()
+            !self.leaves(slot)
         };
         let what = if volume.is_refs() { "the folders" } else { "the MFT" };
         let mut tree = match volume.scan(&progress) {
             Ok(tree) => tree,
-            Err(_) if self.stop.is_set() => return Ok(None),
+            Err(_) if self.leaves(slot) => return Ok(None),
             Err(e) => return Err(retry(&format!("can't read {what}"), &e)),
         };
         if tree.left_out > 0 {
@@ -503,7 +532,7 @@ impl Engine {
             }
             replayed.records += read.records;
             replayed.skipped = replayed.skipped.or(read.skipped);
-            if self.stop.is_set() {
+            if self.leaves(slot) {
                 return Ok(None);
             }
         }
@@ -581,7 +610,7 @@ impl Engine {
             .ok()
             .and_then(|w| Watch::start(Box::new(w), self.stop.shared(), slot.letter));
         loop {
-            if self.stop.is_set() {
+            if self.leaves(slot) {
                 if up.dirty {
                     self.save(slot, volume, path, Self::meta(volume, journal, up.save_at()));
                 }
@@ -829,7 +858,7 @@ impl Engine {
             for learning in [true, false] {
                 let mut cursor = from;
                 while cursor < to {
-                    if self.stop.is_set() {
+                    if self.leaves(slot) {
                         // Leave the history at what it took, so the next start goes on from there.
                         return Ok(());
                     }
@@ -1063,7 +1092,7 @@ impl Engine {
                 }
                 at = page_next;
                 next = at;
-                if bytes >= BATCH_BYTES || touched.len() >= BATCH_RECORDS || self.stop.is_set() {
+                if bytes >= BATCH_BYTES || touched.len() >= BATCH_RECORDS || self.leaves(slot) {
                     break;
                 }
             }
