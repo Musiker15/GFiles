@@ -266,7 +266,7 @@ impl Explorer {
             }
         }
         let key = folders.iter().map(|(k, _)| k.as_str()).collect::<Vec<_>>().join("|");
-        if key == self.watching.folders && !self.watching.drive_went {
+        if key == self.watching.folders {
             return;
         }
         // If there was no window to watch for yet, the key stays as it was and the next change asks again.

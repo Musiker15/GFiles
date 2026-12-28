@@ -307,7 +307,7 @@ impl Explorer {
 }
 
 /// Whether `path` is on the drive with this `root`, both with their letters first.
-fn is_on(path: &str, root: &str) -> bool {
+pub(super) fn is_on(path: &str, root: &str) -> bool {
     let letter = |path: &str| {
         path.get(..2)
             .filter(|drive| drive.ends_with(':'))

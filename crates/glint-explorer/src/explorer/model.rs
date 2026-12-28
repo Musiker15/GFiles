@@ -258,9 +258,9 @@ pub(super) enum TabsBack {
 pub(super) struct Watching {
     /// The folders, as one text to compare.
     pub(super) folders: String,
-    /// Whether a drive went. Its folders aren't watched any more, and are only watched again when that is asked for, so
-    /// from then on it is asked for each time.
-    pub(super) drive_went: bool,
+    /// The roots of drives that went. Their folders aren't watched any more. When one of them can be read again, that is
+    /// asked for once more.
+    pub(super) gone: HashSet<String>,
 }
 
 /// Everything about what Glint is showing: one or two panes of tabs, the drives and the well-known folders.
@@ -1180,7 +1180,7 @@ impl Explorer {
             CoreEvent::Search(search) => self.inside_heard(search, cx),
             CoreEvent::DirChanged(folder) => self.reload_folder(folder, cx),
             CoreEvent::DriveGone { root, ejected } => {
-                self.watching.drive_went = true;
+                self.watching.gone.insert(root.clone());
                 // One that was pulled out, or is gone while the PC wakes up, may be back in a moment.
                 if *ejected {
                     self.leave_drive(root, cx);

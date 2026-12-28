@@ -2726,8 +2726,9 @@ fn a_tab_on_a_drive_that_is_back_is_watched_again(cx: &mut TestAppContext) {
     cx.update(|cx| crate::core_bridge::emit(cx, gone));
     cx.run_until_parked();
     let before = h.disk.watch_calls();
-    assert!(reload(cx) > before);
+    assert_eq!(reload(cx), before + 1);
     assert_eq!(h.disk.watched(), [Path::new("C:\\a")]);
+    assert_eq!(reload(cx), before + 1, "once is enough");
 }
 
 #[gpui_kit::test]

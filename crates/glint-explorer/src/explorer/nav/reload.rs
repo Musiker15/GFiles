@@ -5,6 +5,7 @@ use super::{Landed, REREAD_PAUSE_MAX, REREAD_SLOW, Refresh, failure_notice};
 use crate::explorer::model::Explorer;
 use crate::explorer::tab::Rereading;
 use crate::explorer::types::{ExplorerEvent, ListKind, NavOptions, Notice, TabId};
+use crate::explorer::view::is_on;
 use glint_model::location::{Location, Place};
 use gpui_kit::AppContext as _;
 use gpui_kit::{Context, Task};
@@ -65,7 +66,13 @@ impl Explorer {
                 Landed::Opened => {
                     // The folder is there again after its drive went, and isn't watched yet.
                     this.update(cx, |this, _| {
-                        if this.watching.drive_went {
+                        let at = this.tabs.get(&id).map(|tab| tab.location.text().into_owned());
+                        let before = this.watching.gone.len();
+                        this.watching
+                            .gone
+                            .retain(|root| !at.as_deref().is_some_and(|at| is_on(at, root)));
+                        if this.watching.gone.len() < before {
+                            this.watching.folders.clear();
                             this.sync_watches();
                         }
                     })
@@ -283,9 +290,6 @@ impl Explorer {
             if let Ok(drives) = reading.await {
                 this.update(cx, |this, cx| {
                     this.drives = drives.into();
-                    if this.watching.drive_went {
-                        this.sync_watches();
-                    }
                     cx.emit(ExplorerEvent::DrivesChanged);
                     // The drives name their tabs ("Local Disk (C:)").
                     cx.notify();

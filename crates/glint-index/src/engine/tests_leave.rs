@@ -17,7 +17,7 @@ fn wait(there: impl Fn() -> bool) -> bool {
     true
 }
 
-/// How many files and folders the index has of the disk, or None while it has none.
+/// Whether the index of the disk has the folder `name`, or None while there is no index.
 fn holds(engine: &Engine, name: &str) -> Option<bool> {
     let slot = engine.slots.read().unwrap().first()?.clone();
     if !slot.ready.load(Ordering::SeqCst) {
@@ -52,22 +52,21 @@ fn an_indexed_drive_can_be_ejected_and_its_index_is_saved_first() {
     assert!(wait(ready), "{:?}", engine.status());
 
     // Refused because of another program, it is followed again.
-    let open = fs::File::create(disk.root().join("open.txt")).unwrap();
-    assert!(wait(|| holds(&engine, "open.txt") == Some(true)));
+    let folder = |name: &str| {
+        let at = disk.root().join(name);
+        fs::create_dir(&at).unwrap();
+        assert!(wait(|| holds(&engine, name) == Some(true)), "{:?}", engine.status());
+        at
+    };
+    let open = fs::File::create(folder("open").join("a.txt")).unwrap();
     assert_eq!(disk.remove().unwrap_err().kind(), io::ErrorKind::ResourceBusy);
     assert!(ready(), "searches go on meanwhile");
-    fs::write(disk.root().join("later.txt"), "x").unwrap();
-    assert!(
-        wait(|| holds(&engine, "later.txt") == Some(true)),
-        "{:?}",
-        engine.status()
-    );
+    folder("later");
 
     // Nothing else is open: it goes, with all it held saved.
     drop(open);
     let before = fs::read_dir(&data).unwrap().count();
-    fs::write(disk.root().join("last.txt"), "x").unwrap();
-    assert!(wait(|| holds(&engine, "last.txt") == Some(true)));
+    folder("last");
     disk.remove().unwrap();
     assert!(!disk.is_there());
     assert!(
@@ -81,7 +80,7 @@ fn an_indexed_drive_can_be_ejected_and_its_index_is_saved_first() {
         .find(|path| path.extension().is_some_and(|ext| ext == "idx"))
         .unwrap();
     let (tree, _) = crate::snapshot::load(&saved).unwrap();
-    assert!(tree.resolve_wtf8(b"last.txt").is_some());
+    assert!(tree.resolve_wtf8(b"last").is_some());
     engine.stop();
     let _ = fs::remove_dir_all(&data);
 }
