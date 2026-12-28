@@ -93,9 +93,26 @@ Checked:
   Afterwards every file in them is still encrypted, and a wrong password opens none.
 - On the screen: a new folder with its name typed, the question before deleting, and both menus. 7-Zip then saw in the zip
   what the window showed.
+- A [review from three sides](../CONTRIBUTING.md#risky-changes) with archives of 7-Zip, Python, GNU tar and Windows' tar.
+  When a change was stopped or failed, or another program held the archive, the old one was always still there. Two
+  mistakes were serious: every change damaged a zip packed with LZMA for 7-Zip, and of two changes at the same moment one
+  could be lost. The others were smaller, like **Stop** not being heard while the new archive was read back, and new files
+  in an emptied archive with a password not being encrypted. These are fixed and have a test.
+
+Not checked yet:
+
+- A full disk, network drives, OneDrive, and an archive behind a symbolic link.
+- A 7z of more than 4 GB.
 
 On purpose:
 
 - These stay as they are: RAR, CAB and MSI, archives in parts or in another archive, and files that are only a zip inside,
   such as Word documents.
 - Several items at once can't be renamed in an archive.
+
+Known gaps:
+
+- What stays in a zip loses three details that hardly any program looks at: whether an entry is marked as text, which
+  program made it, and a date that is none, which becomes 1980.
+- Two programs that change one archive in the same instant can still get in each other's way. GFiles itself makes one
+  change after the other.

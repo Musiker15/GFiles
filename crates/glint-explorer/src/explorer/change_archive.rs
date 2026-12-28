@@ -181,8 +181,8 @@ async fn with_names(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, mut edit: Ar
     .await?;
     match names {
         Ok(names) if names.is_empty() => {
-            // One that comes to be taken meanwhile loses nothing.
-            *taken = Some(TakenInArchive::KeepBoth);
+            // Folders go into those of their name, and a file whose name comes to be taken meanwhile loses nothing.
+            *taken = Some(TakenInArchive::NotAsked);
             Some(edit)
         }
         Ok(names) => {

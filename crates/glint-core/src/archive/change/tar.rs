@@ -7,7 +7,7 @@ use super::super::compress::{Error as CompressError, Pieces, piped, tar_folder, 
 use super::super::pack::{Tally, check_read};
 use super::super::pack_sevenz::Lzma;
 use super::super::parallel::cores;
-use super::super::tar::{CopyError, Fate, copy};
+use super::super::tar::{CopyError, Fate, Fates, copy};
 use super::super::{Failure, Skipped, deflate, stream};
 use super::{Edit, Open, Plan};
 use glint_model::archives::PackLevel;
@@ -37,7 +37,7 @@ pub(super) fn write_tar_by(
     let file = File::open(archive).map_err(Failure::from)?;
     let added: u64 = plan.items.iter().map(|i| i.size).sum();
     let tally = Tally::new(file.metadata().map_err(Failure::from)?.len() + added, cancel, progress);
-    let skipped = rewrite_by(archive, stamp, opened, plan, |out, skipped| {
+    let skipped = rewrite_by(archive, stamp, opened, plan, cancel, |out, skipped| {
         let written = piped(
             |pipe| {
                 let mut pipe = BufWriter::with_capacity(deflate::BLOCK, pipe);
@@ -92,10 +92,20 @@ fn write_tar(
         Edit::Drop => Fate::Goes,
         Edit::Rename(name) => Fate::Becomes(name.clone()),
     };
-    copy(&mut original, &mut out, &fate).map_err(|e| match e {
+    let of_unlisted = |path: &str| match plan.edit_of(path) {
+        Edit::Keep => Fate::Stays,
+        Edit::Drop => Fate::Goes,
+        Edit::Rename(name) => Fate::Becomes(name),
+    };
+    let fates = Fates {
+        of: &fate,
+        of_unlisted: &of_unlisted,
+    };
+    copy(&mut original, &mut out, &fates).map_err(|e| match e {
         _ if tally.stopped() => CompressError::Cancelled.into(),
         CopyError::Source(failure) => WriteError::Source(failure),
         CopyError::Write(error) => error.into(),
+        CopyError::MoreBehind => WriteError::Add(Error::MoreThanShown),
         CopyError::LinkedTo(path) => WriteError::Add(Error::LinkedTo(path)),
     })?;
     // Closed before the swap, which replaces it.

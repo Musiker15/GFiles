@@ -19151,6 +19151,50 @@ msgstr "Das wären mehr als {count} Dateien. Wählen Sie eine größere Teilgrö
 msgid "Glint can't read it: it's split into several files, and one is damaged or missing. The next would be “{part}”."
 msgstr "Glint kann es nicht lesen: Es ist in mehrere Dateien geteilt, und eine ist beschädigt oder fehlt. Die nächste wäre „{part}“."
 
+#: crates/fg-*
+msgid "Only zip, 7z and tar archives can be changed"
+msgstr "Ändern lassen sich nur ZIP-, 7z- und TAR-Archive"
+
+#: crates/fg-*
+msgid "An archive in parts can't be changed"
+msgstr "Ein geteiltes Archiv lässt sich nicht ändern"
+
+#: crates/fg-*
+msgid "“{name}” is in the archive already"
+msgstr "„{name}“ ist bereits im Archiv"
+
+#: crates/fg-*
+msgid "The archive has a folder where this file would go, or a file where the folder would"
+msgstr "Im Archiv ist ein Ordner, wo diese Datei hinkäme, oder eine Datei, wo der Ordner hinkäme"
+
+#: crates/fg-*
+msgid "“{name}” in the archive is only a link to a file that would go"
+msgstr "„{name}“ im Archiv ist nur ein Verweis auf eine Datei, die dann fehlen würde"
+
+#: crates/fg-*
+msgid "The archive lists two files under one name, so changing it would lose one"
+msgstr "Das Archiv führt zwei Dateien unter demselben Namen, eine ginge beim Ändern verloren"
+
+#: crates/fg-*
+msgid "The archive's marks file is too big, so the archive was left as it was"
+msgstr "Die Datei mit den Markierungen im Archiv ist zu groß, deshalb blieb das Archiv unverändert"
+
+#: crates/fg-*
+msgid "The archive's marks file isn't text Glint can read, so the archive was left as it was"
+msgstr "Die Datei mit den Markierungen im Archiv ist kein Text, den Glint lesen kann, deshalb blieb das Archiv unverändert"
+
+#: crates/fg-*
+msgid "The archive has more than one “{name}”, spelled in different ways. Windows can't tell them apart, so nothing was changed"
+msgstr "Im Archiv gibt es „{name}“ mehrmals in verschiedener Schreibweise. Windows kann sie nicht unterscheiden, deshalb wurde nichts geändert"
+
+#: crates/fg-*
+msgid "There is more in this file than the archive that you see, and a change would lose it"
+msgstr "In dieser Datei steckt mehr als das Archiv, das Sie sehen. Das ginge beim Ändern verloren"
+
+#: crates/fg-*
+msgid "Another program changed the archive meanwhile, so it was left as it was"
+msgstr "Ein anderes Programm hat das Archiv inzwischen geändert, deshalb blieb es unverändert"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

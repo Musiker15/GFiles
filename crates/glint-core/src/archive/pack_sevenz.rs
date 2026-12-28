@@ -225,20 +225,24 @@ fn big<W: Write + Seek>(
 /// seconds before the next byte is read, where a cancel would be seen.
 pub(super) fn passing_on<T>(cancel: &AtomicBool, work: impl FnOnce(Arc<AtomicBool>) -> T) -> T {
     let passed = Arc::new(AtomicBool::new(false));
+    passing_to(cancel, &passed, || work(passed.clone()))
+}
+
+/// Runs `work`, and sets `passed` once `cancel` is set meanwhile.
+pub(super) fn passing_to<T>(cancel: &AtomicBool, passed: &AtomicBool, work: impl FnOnce() -> T) -> T {
     let (done, until_done) = channel::<()>();
     std::thread::scope(|scope| {
-        let flag = passed.clone();
         scope.spawn(move || {
             while until_done.recv_timeout(Duration::from_millis(50)) == Err(RecvTimeoutError::Timeout) {
                 if cancel.load(Ordering::Relaxed) {
-                    flag.store(true, Ordering::Relaxed);
+                    passed.store(true, Ordering::Relaxed);
                     return;
                 }
             }
         });
-        // Dropped with a panic of the encoder too, so the thread ends.
+        // Dropped with a panic of the work too, so the thread ends.
         let _done = done;
-        work(passed)
+        work()
     })
 }
 

@@ -181,7 +181,7 @@ fn what_is_pasted_into_an_archive_is_copied_even_when_it_was_cut(cx: &mut TestAp
         // Its names are free again for the next round.
         h.disk.archive_folder(&format!("{ZIP}\\docs"), ZIP, Vec::new());
     }
-    let put = Harness::put("docs", &["C:\\b\\new.txt", "C:\\b\\sub"], TakenInArchive::KeepBoth);
+    let put = Harness::put("docs", &["C:\\b\\new.txt", "C:\\b\\sub"], TakenInArchive::NotAsked);
     assert_eq!(h.changes(), [put.clone(), put.clone(), put]);
 }
 
@@ -196,7 +196,7 @@ fn a_drop_into_an_archive_copies_whatever_the_drag_wanted(cx: &mut TestAppContex
         });
         h.disk.archive_folder(&format!("{ZIP}\\docs"), ZIP, Vec::new());
     }
-    let put = Harness::put("docs", &["C:\\b\\new.txt"], TakenInArchive::KeepBoth);
+    let put = Harness::put("docs", &["C:\\b\\new.txt"], TakenInArchive::NotAsked);
     assert_eq!(h.changes(), [put.clone(), put.clone(), put]);
     assert!(h.disk.exists("C:\\b\\new.txt"));
     assert!(h.read(cx, |e| e.is_in_changeable_archive(&inside("docs"))));
@@ -308,7 +308,7 @@ fn a_password_is_asked_for_and_the_change_goes_on_once_it_is_given(cx: &mut Test
     assert!(h.task(cx, |_, cx| Explorer::edit_archive(edit, cx)));
     assert_eq!(
         h.changes(),
-        [Harness::put("", &["C:\\b\\new.txt"], TakenInArchive::KeepBoth)]
+        [Harness::put("", &["C:\\b\\new.txt"], TakenInArchive::NotAsked)]
     );
 }
 
@@ -346,6 +346,100 @@ fn the_other_pane_takes_copies_into_its_archive_and_no_moves(cx: &mut TestAppCon
     h.task(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, Some(of), cx));
     assert_eq!(
         h.changes(),
-        [Harness::put("", &["C:\\b\\new.txt"], TakenInArchive::KeepBoth)]
+        [Harness::put("", &["C:\\b\\new.txt"], TakenInArchive::NotAsked)]
     );
+}
+
+/// The archive is open, but at another folder than the files went into.
+#[gpui_kit::test]
+fn what_goes_where_no_tab_shows_it_is_told(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, ZIP));
+    let of = paths(&["C:\\b\\new.txt"]);
+    h.task(cx, |_, cx| {
+        Explorer::drop_files(of, &inside("docs"), DropAction::Copy, cx)
+    });
+    let added = ArchiveNotice::Added {
+        what: Subject::One("new.txt".into()),
+        archive: ZIP.into(),
+    };
+    assert!(h.events().contains(&ExplorerEvent::Archive(added)), "{:?}", h.events());
+    assert_eq!(h.names(cx), ["docs", "inner.txt", "other.txt"]);
+}
+
+#[gpui_kit::test]
+fn a_new_folder_leaves_someone_who_moved_on_where_they_are(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, ZIP));
+    let gate = h.disk.hold_stages();
+    let making = h.explorer.update(cx, |e, cx| e.new_item(NewItem::Folder, cx));
+    cx.run_until_parked();
+    assert!(h.go(cx, "C:\\b"));
+    drop(gate);
+    cx.run_until_parked();
+    drop(making);
+    assert_eq!(h.changes().len(), 1);
+    assert_eq!(h.names(cx), ["sub", "inner.txt", "new.txt"]);
+    assert_eq!(h.renaming(cx), None);
+}
+
+#[gpui_kit::test]
+fn another_pane_with_the_same_archive_shows_the_change_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, ZIP));
+    h.task(cx, |e, cx| {
+        e.open_in_other_pane(glint_model::location::Location::parse(ZIP), None, cx)
+    });
+    h.run(cx, |e, cx| e.focus_pane(0, cx));
+    h.task(cx, |e, cx| e.new_item(NewItem::Folder, cx));
+    let other = h.read(cx, |e| {
+        let tab = e.pane_tab(1).unwrap();
+        tab.rows.iter().map(|entry| entry.name.to_string()).collect::<Vec<_>>()
+    });
+    assert!(other.contains(&"New folder".to_string()), "{other:?}");
+}
+
+/// They are extracted first, and then go in as files from the disk do.
+#[gpui_kit::test]
+fn what_is_in_one_archive_goes_into_the_one_in_the_other_pane(cx: &mut TestAppContext) {
+    const TWO: &str = "C:\\b\\two.zip";
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.archive_folder(TWO, TWO, vec![file(TWO, "from.txt", 1, 1)]);
+    assert!(h.go(cx, TWO));
+    h.task(cx, |e, cx| {
+        e.open_in_other_pane(glint_model::location::Location::parse(ZIP), None, cx)
+    });
+    h.run(cx, |e, cx| e.focus_pane(0, cx));
+    let of = vec![Path::new(TWO).join("from.txt")];
+    h.task(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, Some(of), cx));
+    let jobs: Vec<_> = h
+        .events()
+        .into_iter()
+        .filter_map(|event| match event {
+            ExplorerEvent::FromArchive(job) => Some(job),
+            _ => None,
+        })
+        .collect();
+    let [job] = &jobs[..] else { panic!("{jobs:?}") };
+    let job = job.clone();
+    h.task(cx, |_, cx| Explorer::run_archive_job(job, cx));
+    let changes = h.changes();
+    let [ArchiveChange::Put { paths, folder, .. }] = &changes[..] else {
+        panic!("{changes:?}");
+    };
+    assert!(
+        paths[0].ends_with("from.txt") && !paths[0].starts_with(TWO),
+        "{paths:?}"
+    );
+    assert_eq!(folder, "");
+
+    // What is in the Recycle Bin is brought back first.
+    assert!(h.go(cx, glint_model::paths::RECYCLE_BIN));
+    let of = self::paths(&["C:\\$Recycle.Bin\\S-1\\$R1.txt"]);
+    h.task(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, Some(of), cx));
+    assert_eq!(h.changes().len(), 1);
 }

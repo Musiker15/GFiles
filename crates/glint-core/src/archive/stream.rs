@@ -134,15 +134,19 @@ pub(super) enum Kind {
 }
 
 /// Looks at the first bytes of `path`: its codec, and whether what it unpacks to starts with a tar
-/// header. None when it's neither a tar nor compressed with a codec Glint reads.
-pub(super) fn kind_of(path: &Path) -> Option<Kind> {
+/// header, or to nothing but zeros when it is `called_tar`, as an empty tar does. None when it's neither a tar nor
+/// compressed with a codec Glint reads.
+pub(super) fn kind_of(path: &Path, called_tar: bool) -> Option<Kind> {
     let mut file = File::open(path).ok()?;
     let mut head = Vec::with_capacity(4096);
     (&mut file).take(4096).read_to_end(&mut head).ok()?;
     let codec = Codec::detect(&head).unwrap_or(Codec::Plain);
     file.seek(SeekFrom::Start(0)).ok()?;
     let mut first = [0u8; 512];
-    let tar = codec.decoder(BufReader::new(&mut file)).read_exact(&mut first).is_ok() && tar::is_header(&first);
+    let read = codec.decoder(BufReader::new(&mut file)).read_exact(&mut first).is_ok();
+    // A tar with nothing in it is only zeros.
+    let empty = called_tar && first.iter().all(|&b| b == 0);
+    let tar = read && (tar::is_header(&first) || empty);
     match (tar, codec) {
         (true, codec) => Some(Kind::Tar(codec)),
         (false, Codec::Plain) => None,

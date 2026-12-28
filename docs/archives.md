@@ -50,10 +50,13 @@ In a zip, a 7z and a tar (plain, or compressed as `.tar.gz`, `.tar.xz`, `.tar.bz
 
 -   **Files are copied into an archive, never moved.** The originals stay where they are, even when you cut them or hold `Shift` while you drag.
 -   **Deleting asks first.** An archive has no Recycle Bin, and `Ctrl+Z` doesn't take a change to an archive back.
--   **When a name is taken** you choose: **Replace**, **Replace if newer**, **Skip** or **Keep both**. What is replaced is gone for good.
--   **The old archive stays until the new one is done.** GFiles writes a new archive beside it, reads it back and only then puts it in the old one's place. **Stop**, a failure, or another program that writes to the archive meanwhile leaves the old one as it was. That needs room for a second archive on the drive.
+-   **When a name is taken** you choose: **Replace**, **Replace if newer**, **Skip** or **Keep both**. What is replaced is gone for good. A folder whose name is there goes into that one.
+-   **The old archive stays until the new one is done.** GFiles writes a new archive beside it, reads its list back and only then puts it in the old one's place. **Stop**, a failure, or another program that writes to the archive meanwhile leaves the old one as it was. That needs room for a second archive on the drive.
 -   **What stays is copied as it is packed.** In a 7z, only a block that loses an entry is unpacked and packed again. A compressed tar is unpacked and packed again as a whole, so a big one takes a while.
--   **An archive with a password** can be changed once you have typed it. New files get the same password.
+-   **An archive with a password** can be changed once you have typed it. New files get the same password, also when you deleted all the others first, as long as GFiles stays open.
+-   **Two changes at once** are made one after the other.
+
+Two things GFiles doesn't change, so that nothing goes that you can't see: a file whose name is there twice, spelled in different ways (`README` and `readme`), and an archive with something in front of it or behind it, like the program of a self-extracting zip or a second tar. If the archive file has a second name as a hard link, that one keeps the old content.
 
 These can't be changed: RAR, cabinets, installer packages, single compressed files, archives in parts, archives in other archives, and files that are a zip by another name, such as `.docx`, `.jar` and `.apk`.
 

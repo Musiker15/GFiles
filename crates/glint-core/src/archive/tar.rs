@@ -305,7 +305,7 @@ fn entry_of(
     size: u64,
     data_at: u64,
     pending: &mut Pending,
-) -> Result<(u64, Option<Entry>), Failure> {
+) -> Result<(u64, Listed), Failure> {
     let ustar = block[257..263] == *b"ustar\0";
     // Each pending name is taken even when another wins, so none is left over for the next entry.
     let long_name = pending.long_name.take();
@@ -370,7 +370,8 @@ fn entry_of(
             problem: None,
         },
         // Devices and FIFOs have no data worth a file; a volume label isn't an entry.
-        b'3' | b'4' | b'6' | b'V' => return Ok((stored, None)),
+        b'3' | b'4' | b'6' => return Ok((stored, Listed::Not(Some(path)))),
+        b'V' => return Ok((stored, Listed::Not(None))),
         b'S' | b'M' => {
             let what = if kind == b'S' {
                 Unreadable::SparseTarFile
@@ -390,7 +391,7 @@ fn entry_of(
             problem: None,
         },
     };
-    Ok((stored, Some(entry)))
+    Ok((stored, Listed::Entry(entry)))
 }
 
 /// Walks a tar's headers from the start of `reader` (decompressed), passing over its data with
@@ -428,7 +429,7 @@ pub(super) fn walk<R: Read>(reader: &mut R, max_entries: usize, skip_by: Skip<'_
         let whole = padded(stored)?;
         skip(reader, whole, skip_by)?;
         at = moved(at, whole)?;
-        let Some(entry) = entry else { continue };
+        let Listed::Entry(entry) = entry else { continue };
         if entries.len() >= max_entries {
             return Err(Failure::TooManyEntries(entries.len() + 1));
         }
@@ -447,6 +448,22 @@ pub(super) enum Fate {
     Becomes(String),
 }
 
+/// What a header of a tar stands for.
+enum Listed {
+    /// An entry that [`walk`] gives.
+    Entry(Entry),
+    /// Nothing that is shown: a device or a FIFO, with its path, or the label of a tape.
+    Not(Option<String>),
+}
+
+/// What becomes of the entries of a tar that is copied.
+pub(super) struct Fates<'a> {
+    /// Of each entry [`walk`] would give, by its place there.
+    pub(super) of: &'a dyn Fn(usize) -> Fate,
+    /// Of a device or a FIFO, by its path. The window doesn't show them, so they go and move with their folder.
+    pub(super) of_unlisted: &'a dyn Fn(&str) -> Fate,
+}
+
 /// Why a tar couldn't be copied.
 #[derive(Debug)]
 pub(super) enum CopyError {
@@ -456,6 +473,8 @@ pub(super) enum CopyError {
     Write(io::Error),
     /// The entry with this path is only a link to one that goes.
     LinkedTo(String),
+    /// There is something behind the tar's end, like a second tar, which would be lost.
+    MoreBehind,
 }
 
 impl From<Failure> for CopyError {
@@ -465,29 +484,27 @@ impl From<Failure> for CopyError {
 }
 
 /// Copies the entries of the tar in `reader` (decompressed) into `out` as they are stored, but for those that go or get
-/// another path by `fate`, which is asked for each entry [`walk`] would give, by its place there. The end of the tar
-/// isn't written. A hard link to an entry with a new path follows it.
+/// another path by `fates`. The end of the tar isn't written. A hard link to an entry with a new path follows it.
 ///
 /// # Errors
 ///
-/// When the tar can't be read, as [`walk`], the copy can't be written, or an entry that stays is a hard link to one
-/// that goes.
-pub(super) fn copy(
-    reader: &mut impl Read,
-    out: &mut impl io::Write,
-    fate: &dyn Fn(usize) -> Fate,
-) -> Result<(), CopyError> {
+/// When the tar can't be read, as [`walk`], the copy can't be written, an entry that stays is a hard link to one that
+/// goes, or there is more behind the tar's end.
+pub(super) fn copy(reader: &mut impl Read, out: &mut impl io::Write, fates: &Fates) -> Result<(), CopyError> {
     let clean = |p: &str| p.trim_start_matches("./").trim_matches('/').to_string();
     // What became of the last entry with each path so far, for links to it.
-    let mut fates: std::collections::HashMap<String, Fate> = std::collections::HashMap::new();
+    let mut so_far: std::collections::HashMap<String, Fate> = std::collections::HashMap::new();
     let mut pending = Pending::default();
     // The extended headers of the next entry, each as its kind and all its blocks.
     let mut before: Vec<(u8, Vec<u8>)> = Vec::new();
     let mut block = [0u8; 512];
     let mut n = 0;
     loop {
-        if !read_block(reader, &mut block)? || block.iter().all(|&b| b == 0) {
+        if !read_block(reader, &mut block)? {
             return Ok(());
+        }
+        if block.iter().all(|&b| b == 0) {
+            return only_zeros(reader);
         }
         if !checksum_ok(&block) {
             return Err(Failure::Damaged(Damage::TarChecksum).into());
@@ -515,20 +532,23 @@ pub(super) fn copy(
         let whole = padded(stored)?;
         let mut becomes = Fate::Stays;
         let mut link = None;
-        if let Some(entry) = entry {
-            becomes = fate(n);
+        if let Listed::Not(Some(path)) = &entry {
+            becomes = (fates.of_unlisted)(path);
+        }
+        if let Listed::Entry(entry) = entry {
+            becomes = (fates.of)(n);
             n += 1;
             if let Data::LinkTo(target) = &entry.data
                 && becomes != Fate::Goes
             {
-                match fates.get(&clean(target)) {
+                match so_far.get(&clean(target)) {
                     Some(Fate::Goes) => return Err(CopyError::LinkedTo(entry.item.path)),
                     Some(Fate::Becomes(new)) => link = Some(new.clone()),
                     Some(Fate::Stays) | None => {}
                 }
             }
             if !entry.item.dir {
-                fates.insert(clean(&entry.item.path), becomes.clone());
+                so_far.insert(clean(&entry.item.path), becomes.clone());
             }
         }
         let headers = std::mem::take(&mut before);
@@ -551,6 +571,24 @@ pub(super) fn copy(
         }
         .map_err(CopyError::Write)?;
         copy_data(reader, out, whole)?;
+    }
+}
+
+/// Reads on to the end of `reader`, where a tar's padding is all that may be left.
+///
+/// # Errors
+///
+/// [`CopyError::MoreBehind`] when there is anything but zeros, or when it can't be read.
+fn only_zeros(reader: &mut impl Read) -> Result<(), CopyError> {
+    let mut piece = vec![0u8; 64 << 10];
+    loop {
+        match reader.read(&mut piece) {
+            Ok(0) => return Ok(()),
+            Ok(n) if piece.iter().take(n).all(|&b| b == 0) => {}
+            Ok(_) => return Err(CopyError::MoreBehind),
+            Err(e) if e.kind() == io::ErrorKind::Interrupted => {}
+            Err(e) => return Err(Failure::from(e).into()),
+        }
     }
 }
 

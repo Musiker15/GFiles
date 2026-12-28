@@ -42,7 +42,7 @@ pub(in super::super) fn write_7z_by(
     let added: u64 = plan.items.iter().map(|i| i.size).sum();
     let original = Original::new(archive, opened, seven_z, plan);
     let tally = Tally::new(original.bytes() + added, cancel, progress);
-    let skipped = rewrite_by(archive, stamp, opened, plan, |file, skipped| {
+    let skipped = rewrite_by(archive, stamp, opened, plan, cancel, |file, skipped| {
         write_7z(file, &original, &tally, skipped)
     })?;
     tally.finish();

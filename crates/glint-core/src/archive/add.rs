@@ -20,15 +20,16 @@ use glint_model::marks::lines::{BESIDE_MAX_BYTES, Beside, read_beside};
 use glint_model::paths::into_text;
 use std::cell::{Cell, RefCell};
 use std::fs::{self, File};
-use std::io::{self, BufReader, BufWriter, IntoInnerError, Read, Seek, SeekFrom};
+use std::io::{self, BufReader, BufWriter, IntoInnerError, Read, Seek, SeekFrom, Write as _};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
-use std::time::SystemTime;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::thread::sleep;
+use std::time::{Duration, SystemTime};
 use zip::read::ZipFileEntry;
 use zip::result::ZipError;
 use zip::write::SimpleFileOptions;
-use zip::{ZipArchive, ZipWriter};
+use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
 /// Why an archive couldn't be changed, in the interface's language. An archive that can't be read fails with a
 /// [`Failure`] instead, and a new archive that can't be written with a [`CompressError`].
@@ -71,6 +72,22 @@ pub enum Error {
         said(english!("The archive's marks file isn't text Glint can read, so the archive was left as it was"), &[])
     )]
     MarksNotText,
+    /// Two files whose names differ only in how they are spelled, which the window shows as one.
+    #[error(
+        "{}",
+        said(
+            english!("The archive has more than one “{name}”, spelled in different ways. Windows can't tell them apart, so nothing was changed"),
+            &[("name", .0.as_str())]
+        )
+    )]
+    SpelledAlike(String),
+    /// There is something in front of the archive or behind it, like the program of a self-extracting one or a second
+    /// tar. The window doesn't show it, and a new archive wouldn't have it.
+    #[error(
+        "{}",
+        said(english!("There is more in this file than the archive that you see, and a change would lose it"), &[])
+    )]
+    MoreThanShown,
     /// The new archive didn't read back as it was written.
     #[error(
         "{}",
@@ -258,6 +275,22 @@ impl Stamp {
         let metadata = fs::metadata(path)?;
         Ok(Stamp(metadata.len(), metadata.modified()?))
     }
+
+    /// The stamp of the file at `path`, which another program may be putting another in the place of. For a moment none
+    /// is there then, so that isn't taken for the answer at once.
+    ///
+    /// # Errors
+    ///
+    /// As [`Stamp::of`].
+    fn settled(path: &Path) -> io::Result<Stamp> {
+        for _ in 0..10 {
+            match Stamp::of(path) {
+                Err(error) if error.kind() == io::ErrorKind::NotFound => sleep(Duration::from_millis(20)),
+                stamp => return stamp,
+            }
+        }
+        Stamp::of(path)
+    }
 }
 
 /// Writes the new archive into a temp file next to `archive` with `write`, which says what it left out, checks that it
@@ -272,17 +305,19 @@ pub(super) fn rewrite_by(
     stamp: &Stamp,
     opened: &Open,
     plan: &Plan,
+    cancel: &AtomicBool,
     write: impl FnOnce(&mut File, &mut Vec<Skipped>) -> Result<(), WriteError>,
 ) -> Result<Vec<Skipped>, super::Error> {
     let skipped = RefCell::new(Vec::new());
     rewrite(
         archive,
         stamp,
+        cancel,
         |file| {
             write(file, &mut skipped.borrow_mut())?;
             Ok(plan.check_replaced(&skipped.borrow())?)
         },
-        |temp| reads_back(temp, opened, plan, &skipped.borrow()),
+        |temp| reads_back(temp, opened, plan, &skipped.borrow(), cancel),
     )?;
     Ok(skipped.into_inner())
 }
@@ -293,11 +328,13 @@ pub(super) fn rewrite_by(
 ///
 /// # Errors
 ///
-/// What `write` or `check` fails with, [`CompressError::CompressorPanicked`] when `write` panics, [`Error::Changed`]
-/// when another program wrote `archive` meanwhile, or [`Error::Swap`] when the new archive can't take its place.
+/// What `write` or `check` fails with, [`CompressError::CompressorPanicked`] when `write` panics,
+/// [`CompressError::Cancelled`] when `cancel` is set at any time before the swap, [`Error::Changed`] when another program
+/// wrote `archive` meanwhile, or [`Error::Swap`] when the new archive can't take its place.
 fn rewrite(
     archive: &Path,
     stamp: &Stamp,
+    cancel: &AtomicBool,
     write: impl FnOnce(&mut File) -> Result<(), WriteError>,
     check: impl Fn(&Path) -> Result<(), WriteError>,
 ) -> Result<(), super::Error> {
@@ -313,8 +350,11 @@ fn rewrite(
             if !checked.replace(true) {
                 check(temp)?;
             }
+            if cancel.load(Ordering::Relaxed) {
+                return Err(CompressError::Cancelled.into());
+            }
             // An archive that is gone is left to the swap, which fails for it.
-            if Stamp::of(archive).is_ok_and(|now| now != *stamp) {
+            if Stamp::settled(archive).is_ok_and(|now| now != *stamp) {
                 return Err(WriteError::Add(Error::Changed));
             }
             glint_win::files::replace(archive, temp).map_err(|e| WriteError::Add(Error::Swap(e)))
@@ -337,7 +377,14 @@ pub(super) fn write_zip_by(
     cancel: &AtomicBool,
     progress: &dyn Fn(u64, u64),
 ) -> Result<Vec<Skipped>, super::Error> {
-    let file = File::open(archive).map_err(Failure::from)?;
+    let mut file = File::open(archive).map_err(Failure::from)?;
+    let mut start = [0; 4];
+    file.read_exact(&mut start).map_err(Failure::from)?;
+    // An entry, the end of a zip without one, or the mark of a zip that was once in parts.
+    if ![b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08"].contains(&&start) {
+        return Err(Error::MoreThanShown.into());
+    }
+    file.seek(SeekFrom::Start(0)).map_err(Failure::from)?;
     let added: u64 = plan.items.iter().map(|i| i.size).sum();
     let tally = Tally::new(file.metadata().map_err(Failure::from)?.len() + added, cancel, progress);
     let failed = |e: ZipError| -> super::Error {
@@ -363,7 +410,7 @@ pub(super) fn write_zip_by(
     if original.len() != opened.entries.len() {
         return Err(Error::Changed.into());
     }
-    let skipped = rewrite_by(archive, stamp, opened, plan, |file, skipped| {
+    let skipped = rewrite_by(archive, stamp, opened, plan, cancel, |file, skipped| {
         write_zip(file, original, opened, plan, &tally, skipped)
     })?;
     tally.finish();
@@ -377,7 +424,14 @@ struct Kept {
     crc32: u32,
     size: u64,
     compressed: u64,
+    method: CompressionMethod,
+    /// How it is packed in detail ([`PACKED_HOW`]), and whether it is encrypted.
+    flags: u16,
 }
+
+/// The flags of an entry that belong to its packed bytes: whether the stream of LZMA has an end mark, and the size of the
+/// window and the number of trees of Implode. Without them other programs take the entry for damaged.
+const PACKED_HOW: u16 = 0b110;
 
 impl Kept {
     fn of(entry: &ZipFileEntry<'_>) -> Kept {
@@ -386,6 +440,8 @@ impl Kept {
             crc32: entry.crc32(),
             size: entry.size(),
             compressed: entry.compressed_size(),
+            method: entry.compression(),
+            flags: entry.flags().as_u16() & (PACKED_HOW | 1),
         }
     }
 }
@@ -457,6 +513,7 @@ fn write_zip<R: Read + Seek>(
         .map_err(CompressError::from)?
         .into_inner()
         .map_err(IntoInnerError::into_error)?;
+    keep_flags(file, &kept)?;
     file.seek(SeekFrom::Start(0))?;
     let mut copy = ZipArchive::new(BufReader::new(file)).map_err(|_| WriteError::Add(Error::Mismatch))?;
     let same = kept
@@ -469,6 +526,36 @@ fn write_zip<R: Read + Seek>(
     } else {
         Err(WriteError::Add(Error::Mismatch))
     }
+}
+
+/// Gives the first entries of the new zip in `file` the flags of [`PACKED_HOW`] that the `kept` ones had, which the zip
+/// package leaves out of a copy.
+///
+/// # Errors
+///
+/// When the new zip can't be read or written.
+fn keep_flags(file: &mut File, kept: &[Kept]) -> Result<(), WriteError> {
+    if kept.iter().all(|kept| kept.flags & PACKED_HOW == 0) {
+        return Ok(());
+    }
+    let mismatch = |_| WriteError::Add(Error::Mismatch);
+    file.seek(SeekFrom::Start(0))?;
+    let mut places = Vec::new();
+    {
+        let copy = ZipArchive::new(BufReader::new(&mut *file)).map_err(mismatch)?;
+        for (i, kept) in kept.iter().enumerate().filter(|(_, kept)| kept.flags & PACKED_HOW != 0) {
+            let entry = copy.by_index_data(i).map_err(mismatch)?;
+            let flags = entry.flags().as_u16() | (kept.flags & PACKED_HOW);
+            // In the entry's own header, and in the list at the end.
+            places.push((entry.header_start() + 6, flags));
+            places.push((entry.central_header_start() + 8, flags));
+        }
+    }
+    for (at, flags) in places {
+        file.seek(SeekFrom::Start(at))?;
+        file.write_all(&flags.to_le_bytes())?;
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -555,11 +642,8 @@ mod tests {
     use glint_model::marks::Marks;
     use glint_model::marks::lines::Line;
     use glint_model::marks::lines::write_beside;
-    use std::cell::Cell;
-    use std::io::Write;
-    use std::sync::atomic::Ordering;
+    use zip::DateTime;
     use zip::write::SimpleFileOptions;
-    use zip::{CompressionMethod, DateTime};
 
     /// A zip at `path` holding `entries` as (name, bytes), a name ending in `/` a folder, the rest deflated, all dated
     /// 2 January 2020, and with a comment.
@@ -851,18 +935,20 @@ mod tests {
         let big = dir.join("big.bin");
         fs::write(&big, noise(32 << 20)).unwrap();
         let cancel = AtomicBool::new(false);
-        let reported = Cell::new(0);
-        let result = add_to(std::slice::from_ref(&big), &zip, &cancel, &|done, total| {
-            if done < total {
-                reported.set(done);
+        let result = std::thread::scope(|scope| {
+            // Once the new archive is begun, however fast the PC is.
+            scope.spawn(|| {
+                while fs::read_dir(&*dir).unwrap().count() < 3 {
+                    std::thread::yield_now();
+                }
                 cancel.store(true, Ordering::Relaxed);
-            }
+            });
+            add_to(std::slice::from_ref(&big), &zip, &cancel, &|_, _| {})
         });
         assert!(
             matches!(result, Err(ArchiveError::Compress(CompressError::Cancelled))),
             "{result:?}"
         );
-        assert!(reported.get() > 0, "it was cancelled part way");
         assert_eq!(fs::read(&zip).unwrap(), before);
         assert_eq!(fs::read_dir(&*dir).unwrap().count(), 2, "no temp file is left");
     }
@@ -876,6 +962,7 @@ mod tests {
         let result = rewrite(
             &zip,
             &Stamp::of(&zip).unwrap(),
+            &AtomicBool::new(false),
             |file| {
                 file.write_all(b"half a zip")?;
                 panic!("the writer failed part way");
@@ -891,6 +978,31 @@ mod tests {
     }
 
     #[test]
+    fn a_cancel_once_all_is_written_leaves_the_archive_as_it_was() {
+        let dir = Scratch::new("add-cancel-late");
+        let zip = dir.join("bundle.zip");
+        write_zip(&zip, &[("a.txt", b"a")]);
+        let before = fs::read(&zip).unwrap();
+        let cancel = AtomicBool::new(false);
+        let result = rewrite(
+            &zip,
+            &Stamp::of(&zip).unwrap(),
+            &cancel,
+            |file| Ok(file.write_all(b"the new archive")?),
+            |_| {
+                cancel.store(true, Ordering::Relaxed);
+                Ok(())
+            },
+        );
+        assert!(
+            matches!(result, Err(ArchiveError::Compress(CompressError::Cancelled))),
+            "{result:?}"
+        );
+        assert_eq!(fs::read(&zip).unwrap(), before);
+        assert_eq!(fs::read_dir(&*dir).unwrap().count(), 1, "no temp file is left");
+    }
+
+    #[test]
     fn an_archive_written_by_another_program_meanwhile_keeps_that_write() {
         let dir = Scratch::new("add-changed");
         let zip = dir.join("bundle.zip");
@@ -899,6 +1011,7 @@ mod tests {
         let result = rewrite(
             &zip,
             &stamp,
+            &AtomicBool::new(false),
             |file| {
                 // Another program appends to the archive while the new one is written.
                 fs::OpenOptions::new().append(true).open(&zip)?.write_all(b"more")?;

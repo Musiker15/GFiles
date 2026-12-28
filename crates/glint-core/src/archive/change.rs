@@ -3,6 +3,7 @@
 //! new. `add.rs` (zip), `add/sevenz.rs` and `change/tar.rs` write the new archive by it.
 
 mod tar;
+mod turn;
 
 use super::add::sevenz::write_7z_by;
 use super::add::{
@@ -11,6 +12,7 @@ use super::add::{
 use super::compress::Error as CompressError;
 use super::extract::read_failure;
 use super::pack::{Item, items_of, left_out, marks_entry, marks_lines};
+use super::pack_sevenz::passing_to;
 use super::read::{Claim, Format, Source};
 use super::stream::Scan;
 use super::tree::{self, ENCRYPTED, clean_name, clean_path};
@@ -24,6 +26,7 @@ use std::fs::{self, File};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
+use turn::Turn;
 
 /// What happens to a file whose name is taken in the archive.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,6 +39,9 @@ pub enum Taken {
     Skip,
     /// It gets a number, like "report (2).pdf". So does a folder, with all that is in it.
     KeepBoth,
+    /// Nobody was asked, as no name of a file was taken. Folders go into those of their name, and a file whose name is
+    /// taken after all gets a number.
+    NotAsked,
 }
 
 /// One change to an archive. Paths in it are written as the window shows them, with "\" between folders, and "" is its
@@ -99,6 +105,8 @@ pub(super) struct Plan {
     pub(super) items: Vec<Item>,
     /// The `.glint-marks` that are new or written again.
     pub(super) marks: MarksEntries,
+    /// The paths that go or get another one, with all that is in them, for what isn't in the listing.
+    whole: Vec<(Key, Option<String>)>,
     /// What of `items` takes the place of an entry. Without it, that entry would be lost.
     replacing: HashSet<PathBuf>,
 }
@@ -107,6 +115,18 @@ impl Plan {
     /// The edit of entry `i`.
     pub(super) fn edit(&self, i: usize) -> &Edit {
         self.edits.get(i).unwrap_or(&Edit::Keep)
+    }
+
+    /// The edit of what is at `path` in the archive but not in its listing.
+    pub(super) fn edit_of(&self, path: &str) -> Edit {
+        let parts = clean_path(path);
+        let key = key_of(&parts);
+        let Some((at, name)) = self.whole.iter().find(|(at, _)| key.starts_with(at)) else {
+            return Edit::Keep;
+        };
+        name.as_ref().map_or(Edit::Drop, |name| {
+            Edit::Rename(joined(&with_name(&parts, at.len() - 1, name)))
+        })
     }
 
     /// Fails when a file that was to take an entry's place couldn't be read after all, as then neither would be there.
@@ -138,6 +158,15 @@ fn key_of(parts: &[String]) -> Key {
     parts.iter().map(|part| part.to_lowercase()).collect()
 }
 
+/// `parts` with `name` as the one `at` its place.
+fn with_name(parts: &[String], at: usize, name: &str) -> Vec<String> {
+    let mut parts = parts.to_vec();
+    if let Some(part) = parts.get_mut(at) {
+        name.clone_into(part);
+    }
+    parts
+}
+
 /// An archive as the plan sees it.
 struct Listing<'a> {
     entries: &'a [tree::Item],
@@ -164,6 +193,19 @@ impl<'a> Listing<'a> {
             .enumerate()
             .filter(move |(_, key)| key.starts_with(target))
             .map(|(i, _)| i)
+    }
+
+    /// Whether `target` is the name of several files, spelled in different ways. The window shows one of them, and
+    /// Windows keeps one.
+    fn is_spelled_alike(&self, target: &[String]) -> bool {
+        let mut files = self
+            .keys
+            .iter()
+            .zip(&self.parts)
+            .zip(self.entries)
+            .filter(|((key, _), entry)| *key == target && !entry.dir)
+            .map(|((_, parts), _)| parts);
+        files.next().is_some_and(|first| files.any(|other| other != first))
     }
 }
 
@@ -236,6 +278,7 @@ struct Draft<'a> {
     folders: Vec<String>,
     items: Vec<Item>,
     marks: MarksChanges,
+    whole: Vec<(Key, Option<String>)>,
     replacing: HashSet<PathBuf>,
     skipped: Vec<Skipped>,
     made: Vec<String>,
@@ -249,6 +292,7 @@ impl<'a> Draft<'a> {
             folders: Vec::new(),
             items: Vec::new(),
             marks: MarksChanges::default(),
+            whole: Vec::new(),
             replacing: HashSet::new(),
             skipped: Vec::new(),
             made: Vec::new(),
@@ -270,7 +314,8 @@ impl<'a> Draft<'a> {
     ///
     /// # Errors
     ///
-    /// [`Failure::NotFound`] when one isn't there.
+    /// [`Failure::NotFound`] when one isn't there, and [`Error::SpelledAlike`] when one is several files, of which the
+    /// window shows only one.
     fn delete(&mut self, paths: &[String]) -> Result<(), super::Error> {
         let mut targets: HashMap<Key, usize> = HashMap::new();
         for path in paths {
@@ -278,7 +323,12 @@ impl<'a> Draft<'a> {
             if parts.is_empty() {
                 return Err(Failure::NotFound.into());
             }
-            targets.insert(key_of(&parts), 0);
+            let key = key_of(&parts);
+            if self.listing.is_spelled_alike(&key) {
+                return Err(Error::SpelledAlike(parts.last().cloned().unwrap_or_default()).into());
+            }
+            self.whole.push((key.clone(), None));
+            targets.insert(key, 0);
             self.marks.goes(&parts);
         }
         let mut parents = BTreeSet::new();
@@ -316,7 +366,7 @@ impl<'a> Draft<'a> {
     ///
     /// # Errors
     ///
-    /// When it isn't there, Windows doesn't take the name, or it is taken.
+    /// When it isn't there, Windows doesn't take the name, it is taken, or two files would get one name.
     fn rename(&mut self, path: &str, name: &str) -> Result<(), super::Error> {
         let parts = clean_path(path);
         let key = key_of(&parts);
@@ -336,21 +386,31 @@ impl<'a> Draft<'a> {
         if taken != key && self.listing.under(&taken).next().is_some() {
             return Err(Error::NameTaken(name.to_owned()).into());
         }
-        for i in found {
-            let Some(old) = self.listing.parts.get(i) else { continue };
-            let renamed: Vec<String> = old
-                .iter()
-                .enumerate()
-                .map(|(at, part)| {
-                    if at == folder.len() {
-                        name.to_owned()
-                    } else {
-                        part.clone()
-                    }
-                })
-                .collect();
-            self.set(i, Edit::Rename(joined(&renamed)));
+        if self.listing.is_spelled_alike(&key) {
+            return Err(Error::SpelledAlike(own.clone()).into());
         }
+        // What was in folders that were spelled in different ways comes together in one.
+        let (mut files, mut folders): (HashMap<String, &Vec<String>>, HashSet<String>) = Default::default();
+        let mut edits = Vec::with_capacity(found.len());
+        for i in found {
+            let (Some(old), Some(entry)) = (self.listing.parts.get(i), self.listing.entries.get(i)) else {
+                continue;
+            };
+            let renamed = joined(&with_name(old, folder.len(), name));
+            if entry.dir {
+                let first = folders.insert(renamed.clone());
+                edits.push((i, if first { Edit::Rename(renamed) } else { Edit::Drop }));
+                continue;
+            }
+            if files.insert(renamed.clone(), old).is_some_and(|other| other != old) {
+                return Err(Error::SpelledAlike(old.last().cloned().unwrap_or_default()).into());
+            }
+            edits.push((i, Edit::Rename(renamed)));
+        }
+        for (i, edit) in edits {
+            self.set(i, edit);
+        }
+        self.whole.push((key, Some(name.to_owned())));
         self.marks.renamed = Some((joined(folder), own.to_lowercase(), name.to_owned()));
         self.made(&new);
         Ok(())
@@ -380,10 +440,15 @@ impl<'a> Draft<'a> {
     ///
     /// # Errors
     ///
-    /// When nothing could be read, or every number of a name is taken.
-    fn put(&mut self, paths: &[PathBuf], folder: &str, taken: Taken) -> Result<(), super::Error> {
+    /// When nothing could be read, every number of a name is taken, or `cancel` is set.
+    fn put(&mut self, paths: &[PathBuf], folder: &str, taken: Taken, cancel: &AtomicBool) -> Result<(), super::Error> {
         let folder = clean_path(folder);
         let there = there(&self.listing, &self.edits);
+        // The files that are there, for one that takes their place.
+        let mut files: HashMap<Key, Vec<usize>> = HashMap::new();
+        for (i, (key, _)) in self.listing.keys.iter().zip(self.listing.entries).enumerate() {
+            files.entry(key.clone()).or_default().push(i);
+        }
         // The names put in so far, for two items of one name from different folders.
         let mut new = HashSet::new();
         let mut any = false;
@@ -394,7 +459,13 @@ impl<'a> Draft<'a> {
             any = true;
             let (own, dir) = (first.name.trim_end_matches('/').to_owned(), first.dir);
             let kind = if dir { fsx::NewItem::Folder } else { fsx::NewItem::File };
-            let number = taken == Taken::KeepBoth || new.contains(&own.to_lowercase());
+            let number = match (taken, there.get(&child(&folder, &own))) {
+                _ if new.contains(&own.to_lowercase()) => true,
+                (Taken::KeepBoth, _) => true,
+                // A folder goes into the one there.
+                (Taken::NotAsked, Some(at)) => !dir || *at != There::Folder,
+                _ => false,
+            };
             let name = if number {
                 free_name(&own, kind, |free| {
                     new.contains(&free.to_lowercase()) || there.contains_key(&child(&folder, free))
@@ -406,7 +477,7 @@ impl<'a> Draft<'a> {
             let mut top = folder.clone();
             top.push(name);
             let before = self.items.len();
-            self.put_items(items, &own, &joined(&top), &there, taken);
+            self.put_items(items, (&own, &joined(&top)), (&there, &files), taken, cancel)?;
             if self.items.len() > before {
                 self.made(&top);
             }
@@ -423,11 +494,27 @@ impl<'a> Draft<'a> {
     }
 
     /// Takes in `items`, of which the first is called `own` and is to be at `top`, where files that are `there` already
-    /// are treated as `taken` says and folders are merged.
-    fn put_items(&mut self, items: Vec<Item>, own: &str, top: &str, there: &HashMap<Key, There>, taken: Taken) {
+    /// (and in `files` by their entries) are treated as `taken` says and folders are merged.
+    ///
+    /// # Errors
+    ///
+    /// When every number of a name is taken, or `cancel` is set.
+    fn put_items(
+        &mut self,
+        items: Vec<Item>,
+        (own, top): (&str, &str),
+        (there, files): (&HashMap<Key, There>, &HashMap<Key, Vec<usize>>),
+        taken: Taken,
+        cancel: &AtomicBool,
+    ) -> Result<(), super::Error> {
+        // The numbered names given here.
+        let mut numbered: HashSet<Key> = HashSet::new();
         // What has a file where a folder should go, or the other way round, with all that is in it.
         let mut blocked: Option<String> = None;
         for mut item in items {
+            if cancel.load(Ordering::Relaxed) {
+                return Err(CompressError::Cancelled.into());
+            }
             let rest = item.name.strip_prefix(own).unwrap_or_default().to_owned();
             if blocked.as_deref().is_some_and(|blocked| item.name.starts_with(blocked)) {
                 continue;
@@ -438,9 +525,21 @@ impl<'a> Draft<'a> {
             match there.get(&key) {
                 None => self.items.push(item),
                 Some(There::Folder) if item.dir => {}
+                Some(There::File(_)) if !item.dir && taken == Taken::NotAsked => {
+                    let Some((name, folder)) = parts.split_last() else {
+                        continue;
+                    };
+                    let free = free_name(name, fsx::NewItem::File, |free| {
+                        let key = child(folder, free);
+                        there.contains_key(&key) || numbered.contains(&key)
+                    })?;
+                    numbered.insert(child(folder, &free));
+                    item.name = joined(&with_name(&parts, folder.len(), &free));
+                    self.items.push(item);
+                }
                 Some(There::File(old)) if !item.dir => {
                     let goes = match taken {
-                        Taken::Replace | Taken::KeepBoth => true,
+                        Taken::Replace | Taken::KeepBoth | Taken::NotAsked => true,
                         Taken::Skip => false,
                         Taken::ReplaceOlder => is_newer(&item.path, *old),
                     };
@@ -452,8 +551,7 @@ impl<'a> Draft<'a> {
                         self.skipped.push(left_out(&item.path, &error));
                         continue;
                     }
-                    let old: Vec<usize> = self.listing.under(&key).collect();
-                    for i in old {
+                    for &i in files.get(&key).into_iter().flatten() {
                         self.set(i, Edit::Drop);
                     }
                     self.replacing.insert(item.path.clone());
@@ -470,6 +568,7 @@ impl<'a> Draft<'a> {
                 }
             }
         }
+        Ok(())
     }
 }
 
@@ -514,6 +613,23 @@ pub(super) struct Open {
     pub(super) names_hidden: bool,
 }
 
+/// Reads the list of `archive`, and stops once `cancel` is set.
+///
+/// # Errors
+///
+/// As [`Source::open`], and [`Failure::Cancelled`].
+fn read_list(
+    archive: &Path,
+    format: Format,
+    password: Option<&str>,
+    cancel: &AtomicBool,
+) -> Result<(Source, Vec<tree::Item>, Format), Failure> {
+    let scan = Scan::new(0);
+    passing_to(cancel, &scan.stop, || {
+        guarded(|| Source::open(archive, format, &scan, password))
+    })
+}
+
 /// Opens the zip, 7z or tar at `archive`, with the password that was given for it.
 ///
 /// # Errors
@@ -528,8 +644,7 @@ fn open(archive: &Path, cancel: &AtomicBool) -> Result<Open, super::Error> {
         return Err(Error::Unsupported(format_of(archive)?).into());
     };
     let password = state().passwords.get(&path.to_lowercase()).cloned();
-    let scan = Scan::new(0);
-    let read = |password: Option<&str>| guarded(|| Source::open(archive, format, &scan, password));
+    let read = |password: Option<&str>| read_list(archive, format, password, cancel);
     let (opened, names_hidden) = match read(None) {
         Err(Failure::EncryptedList(_) | Failure::Encrypted) => match &password {
             Some(password) => (read(Some(password)), true),
@@ -537,10 +652,10 @@ fn open(archive: &Path, cancel: &AtomicBool) -> Result<Open, super::Error> {
         },
         opened => (opened, false),
     };
-    let (source, entries, format) = opened?;
     if cancel.load(Ordering::Relaxed) {
         return Err(CompressError::Cancelled.into());
     }
+    let (source, entries, format) = opened?;
     if !matches!(format, Format::Zip | Format::SevenZ | Format::Tar(_)) {
         return Err(Error::Unsupported(format).into());
     }
@@ -555,9 +670,10 @@ fn open(archive: &Path, cancel: &AtomicBool) -> Result<Open, super::Error> {
     };
     Ok(Open {
         source,
-        entries,
         format,
-        password: password.filter(|_| locked),
+        // Once all its files are gone, nothing in it says any more that they were encrypted. New ones still are.
+        password: password.filter(|_| locked || entries.iter().all(|entry| entry.dir)),
+        entries,
         names_hidden,
     })
 }
@@ -713,12 +829,13 @@ pub(super) fn change(
         _ => &[],
     };
     refuse(paths, archive)?;
+    let _turn = Turn::wait(archive, cancel)?;
     // Taken before the archive is read, so that a write by another program meanwhile is found.
     let stamp = Stamp::of(archive).map_err(Failure::from)?;
     let opened = open(archive, cancel)?;
     let mut draft = Draft::new(&opened.entries);
     match change {
-        Change::Put { paths, folder, taken } => draft.put(paths, folder, *taken)?,
+        Change::Put { paths, folder, taken } => draft.put(paths, folder, *taken, cancel)?,
         Change::Delete(paths) => draft.delete(paths)?,
         Change::Rename { path, name } => draft.rename(path, name)?,
         Change::NewFolder { folder, name } => draft.new_folder(folder, name)?,
@@ -736,6 +853,7 @@ pub(super) fn change(
         folders,
         items,
         marks: changes,
+        whole,
         replacing,
         mut skipped,
         made,
@@ -746,6 +864,7 @@ pub(super) fn change(
         folders,
         items,
         marks,
+        whole,
         replacing,
     };
     let bytes = plan.items.iter().map(|item| item.size).sum();
@@ -763,26 +882,44 @@ pub(super) fn change(
     Ok(Changed { bytes, skipped, made })
 }
 
+/// How big an entry of a new archive has to be, when that is known, and whether it has to be encrypted.
+type Wanted = (Option<u64>, bool);
+
 /// Checks that the new archive at `path` lists what `plan` makes of `opened`, and nothing else: every entry that stays
-/// as it was under its name, and all that is new but what was `skipped`.
+/// as it was under its name, and all that is new but what was `skipped`. What was encrypted still is, and what is new
+/// is where the others are.
 ///
 /// # Errors
 ///
-/// [`Error::Mismatch`] when it doesn't.
-pub(super) fn reads_back(path: &Path, opened: &Open, plan: &Plan, skipped: &[Skipped]) -> Result<(), WriteError> {
+/// [`Error::Mismatch`] when it doesn't, and [`CompressError::Cancelled`] when `cancel` is set.
+pub(super) fn reads_back(
+    path: &Path,
+    opened: &Open,
+    plan: &Plan,
+    skipped: &[Skipped],
+    cancel: &AtomicBool,
+) -> Result<(), WriteError> {
     let mismatch = || WriteError::Add(Error::Mismatch);
     let password = opened.password.as_deref();
-    let (_, entries, _) =
-        guarded(|| Source::open(path, opened.format, &Scan::new(0), password)).map_err(|_| mismatch())?;
+    let read = read_list(path, opened.format, password, cancel);
+    if cancel.load(Ordering::Relaxed) {
+        return Err(CompressError::Cancelled.into());
+    }
+    let (source, entries, _) = read.map_err(|_| mismatch())?;
     let folded = |path: &str| key_of(&clean_path(path));
-    let mut wanted: HashMap<(Key, bool), Vec<Option<u64>>> = HashMap::new();
+    let locked = password.is_some();
+    // By the path and whether it is a folder.
+    let mut wanted: HashMap<(Key, bool), Vec<Wanted>> = HashMap::new();
     for (i, entry) in opened.entries.iter().enumerate() {
         let key = match plan.edit(i) {
             Edit::Drop => continue,
             Edit::Keep => folded(&entry.path),
             Edit::Rename(name) => folded(name),
         };
-        wanted.entry((key, entry.dir)).or_default().push(Some(entry.size));
+        wanted
+            .entry((key, entry.dir))
+            .or_default()
+            .push((Some(entry.size), opened.source.encrypted(i)));
     }
     let left: HashSet<&str> = skipped.iter().map(|left| left.path.as_str()).collect();
     for item in plan
@@ -791,22 +928,27 @@ pub(super) fn reads_back(path: &Path, opened: &Open, plan: &Plan, skipped: &[Ski
         .filter(|item| !left.contains(into_text(&item.path).as_str()))
     {
         // How big it was when it was read isn't known here.
-        wanted.entry((folded(&item.name), item.dir)).or_default().push(None);
+        wanted
+            .entry((folded(&item.name), item.dir))
+            .or_default()
+            .push((None, locked));
     }
     for folder in &plan.folders {
-        wanted.entry((folded(folder), true)).or_default().push(None);
+        wanted.entry((folded(folder), true)).or_default().push((None, false));
     }
     for (name, bytes) in &plan.marks {
         wanted
             .entry((folded(name), false))
             .or_default()
-            .push(Some(bytes.len() as u64));
+            .push((Some(bytes.len() as u64), locked));
     }
-    for entry in &entries {
+    for (i, entry) in entries.iter().enumerate() {
+        // A folder and an empty file have nothing to encrypt.
+        let open = entry.dir || entry.size == 0 || source.encrypted(i);
         let sizes = wanted.get_mut(&(folded(&entry.path), entry.dir)).ok_or_else(mismatch)?;
         let at = sizes
             .iter()
-            .position(|size| size.is_none_or(|size| size == entry.size))
+            .position(|&(size, locked)| size.is_none_or(|size| size == entry.size) && (open || !locked))
             .ok_or_else(mismatch)?;
         sizes.swap_remove(at);
     }

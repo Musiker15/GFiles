@@ -2,6 +2,7 @@
 
 use crate::{crash, fsx};
 use glint_model::paths::MAX_NAME_UNITS;
+use glint_win::files::move_no_replace;
 use std::ffi::{OsStr, OsString};
 use std::fs;
 use std::io::{self, Write};
@@ -190,12 +191,23 @@ pub(crate) fn through_temp<C: Contents>(
         }
     };
     if swapped.is_err() {
-        if !existed || path.exists() {
+        // While another program swaps its own file in, none is there for a moment.
+        let there = || {
+            path.exists() || {
+                thread::sleep(Duration::from_millis(20));
+                false
+            }
+        };
+        if !existed || (0..10).any(|_| there()) {
             fsx::tidy(fs::remove_file(&temp));
         } else {
             // ReplaceFileW took the original but couldn't move the copy into its place
-            // (ERROR_UNABLE_TO_MOVE_REPLACEMENT): the copy is all there is, so it's kept.
-            if let Err(error) = fs::rename(&temp, path) {
+            // (ERROR_UNABLE_TO_MOVE_REPLACEMENT): the copy is all there is, so it's kept. Never over a file that
+            // another program put there after all.
+            if let Err(error) = move_no_replace(&temp, path) {
+                if path.exists() {
+                    fsx::tidy(fs::remove_file(&temp));
+                }
                 crash::note(format_args!(
                     "couldn't move {} to {}: {error}",
                     temp.display(),
@@ -236,6 +248,36 @@ mod tests {
         replace_contents(&file, b"two").unwrap();
         assert_eq!(fs::read(&file).unwrap(), b"two");
         assert_eq!(fs::read_dir(&dir).unwrap().count(), 1, "no temp file is left");
+        let _ = fs::remove_dir_all(&top);
+    }
+
+    /// Two programs swap at once: while one has taken the file away, the other's swap fails for a file that isn't there.
+    #[test]
+    fn a_swap_that_failed_takes_the_place_of_no_file_that_comes_back() {
+        let top = std::env::temp_dir().join(format!("glint-replace-at-once-{}", std::process::id()));
+        fs::create_dir_all(&top).unwrap();
+        let file = top.join("a.txt");
+        for back in [true, false] {
+            fs::write(&file, b"old").unwrap();
+            let result = thread::scope(|scope| {
+                through_temp(&file, b"ours".as_slice(), |_| {
+                    fs::remove_file(&file)?;
+                    let file = &file;
+                    if back {
+                        scope.spawn(move || {
+                            thread::sleep(Duration::from_millis(60));
+                            fs::File::create_new(file).unwrap().write_all(b"theirs").unwrap();
+                        });
+                    }
+                    Err(io::ErrorKind::NotFound.into())
+                })
+            });
+            assert!(result.is_err());
+            // With no other program, ours is all there is.
+            let left: &[u8] = if back { b"theirs" } else { b"ours" };
+            assert_eq!(fs::read(&file).unwrap(), left);
+            assert_eq!(fs::read_dir(&top).unwrap().count(), 1, "no temp file is left");
+        }
         let _ = fs::remove_dir_all(&top);
     }
 
