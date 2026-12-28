@@ -37,7 +37,8 @@ fn go_on(dir: &Path) -> JobView {
     let running = Arc::clone(&job);
     let end = std::thread::spawn(move || run(&running));
     while !end.is_finished() {
-        assert_ne!(job.view().state, JobState::Asking, "{:?}", job.view().conflict);
+        let view = job.view().clone();
+        assert_ne!(view.state, JobState::Asking, "{:?}", view.conflict);
         std::thread::sleep(Duration::from_millis(1));
     }
     end.join().unwrap();
