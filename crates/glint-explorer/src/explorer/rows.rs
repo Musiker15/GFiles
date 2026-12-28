@@ -225,7 +225,7 @@ pub struct RowSpec {
     pub media: Option<RowFileMedia>,
     /// What each file says for the properties that the sort and the grouping go by, once every row's is read.
     pub props: Option<RowFileProps>,
-    /// The groups that are closed, by [`group_name`]: their heads are shown, their items aren't.
+    /// The groups that are closed, by their names: their heads are shown, their items aren't.
     pub closed: Arc<BTreeSet<String>>,
     /// What is in the open folders of a tree, which has no groups.
     pub tree: Option<Arc<RowTree>>,
@@ -534,7 +534,7 @@ impl Rows {
         })
     }
 
-    /// The names ([`group_name`]) of the closed groups that hold any of `paths`.
+    /// The names of the closed groups that hold any of `paths`.
     pub(super) fn closed_around(&self, paths: &HashSet<PathBuf>) -> BTreeSet<String> {
         if paths.is_empty() || !self.has_closed() {
             return BTreeSet::new();
