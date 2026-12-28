@@ -3,9 +3,10 @@
 use super::{
     AnyElement, App, ClickEvent, ColumnsView, Context, Div, DragMoveEvent, DropOver, ExternalPaths, FileEntry,
     FluentBuilder as _, FontWeight, IconName, InteractiveElement as _, IntoElement as _, KeyDownEvent, MouseButton,
-    MouseDownEvent, NEXT_WIDTH, PARENT_WIDTH, ParentElement as _, Path, Range, Role, ScrollableElement as _,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Which, Window, calm,
-    col, div, format_count, i18n, icon, into_text, isolate, rems, row_start, same_item, space, t, theme, uniform_list,
+    MouseDownEvent, MouseUpEvent, NEXT_WIDTH, PARENT_WIDTH, ParentElement as _, Path, Range, Role,
+    ScrollableElement as _, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _,
+    Which, Window, calm, col, div, format_count, i18n, icon, into_text, isolate, rems, row_start, same_item, space, t,
+    theme, uniform_list,
 };
 use crate::components::file_grid::thumbnail;
 use crate::components::file_list::cells::drawn_names;
@@ -108,12 +109,19 @@ impl ColumnsView {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, _, _| {
-                    this.row_pressed(which, index, event.position);
+                    this.row_pressed(which, index, event);
                 }),
             )
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                cx.listener(move |this, event: &MouseDownEvent, _, _| {
+                    this.row_pressed(which, index, event);
+                }),
+            )
+            // As in File Explorer: moved with the button down, it is a drag.
+            .on_mouse_up(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseUpEvent, window, cx| {
                     this.row_menu(which, index, event.position, window, cx);
                 }),
             )
@@ -187,9 +195,9 @@ impl ColumnsView {
             .on_key_down(
                 cx.listener(move |this, event: &KeyDownEvent, window, cx| this.on_key(which, event, window, cx)),
             )
-            .on_mouse_down(
+            .on_mouse_up(
                 MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                cx.listener(move |this, event: &MouseUpEvent, window, cx| {
                     this.column_menu(which, event.position, window, cx);
                 }),
             )

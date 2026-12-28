@@ -26,7 +26,7 @@ pub fn set_count_color([r, g, b]: [u8; 3]) {
 pub(crate) fn start_drag(owner: isize, paths: &[PathBuf], allowed: DropEffect) -> Result<DragOutcome, Error> {
     // The drag drops wherever the pointer is once the button is up, so if it was released while
     // this request was on its way, don't start: that would drop at once, under the pointer.
-    if !input::primary_button_down() {
+    if !input::left_or_right_button_down() {
         return Ok(DragOutcome::Released);
     }
     // The shell's data object carries every format Explorer offers (file list, shell IDs…).

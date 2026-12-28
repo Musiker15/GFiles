@@ -73,6 +73,8 @@ fn task_key(task: &Task) -> String {
         Task::OpenIn { opener, .. } => return format!("task:open-in:{opener}"),
         Task::OpenInFileExplorer(_) => "task:open-in-file-explorer",
         Task::OpenExtracted(_) => "do:open-extracted",
+        Task::Drop { .. } => "task:drop",
+        Task::Close => "task:close",
         Task::SortBy(key) => return format!("task:sort-by:{}", format!("{key:?}").to_lowercase()),
         Task::SortOrder { desc } => {
             if *desc {

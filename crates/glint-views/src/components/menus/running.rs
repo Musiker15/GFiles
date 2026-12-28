@@ -134,6 +134,12 @@ impl MenuHost {
                 }
             }
             Task::OpenSideBySide { paths, from } => Self::open_side_by_side(paths, from, cx),
+            Task::Drop { paths, folder, action } => {
+                if let Some(explorer) = explorer {
+                    explorer.update(cx, |_, cx| Explorer::drop_files(paths, &folder, action, cx).detach());
+                }
+            }
+            Task::Close => {}
             Task::CopyText { text, paths } => {
                 let notice = match clipboard::copy_text(cx, text) {
                     Ok(()) => Notification::success(if paths == 1 {

@@ -6,9 +6,11 @@ use fg_views::sidebar::id_of;
 use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::explorer::tags::{self, Backend};
 use glint_explorer::explorer::{ClipboardMode, CompressFormat, JobKind, NewKind};
+use glint_explorer::platform::dragdrop::Offer;
 use glint_model::marks::{Change, Home, NotMarked, Outcome};
 use glint_model::paths::RECYCLE_BIN;
 use glint_views::components::menus::{self, MenuEvent};
+use glint_views::drops::STARTED;
 use gpui_kit::Modifiers;
 use gpui_kit::test::TestQueryExt;
 use std::path::{Path, PathBuf};
@@ -476,4 +478,56 @@ fn the_palette_keeps_every_command(cx: &mut TestAppContext) {
     let all = menus::Optional::ALL.map(|one| one.key().to_string()).into();
     visual.update(|_, cx| choices::change(cx, |choices| choices.menu_left_out = all));
     assert_eq!(in_the_palette(&mut visual), before);
+}
+
+/// As in File Explorer: the button may still turn out to drag.
+#[gpui_kit::test]
+fn the_menu_opens_when_the_right_button_is_let_go(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for key in ["ctrl-shift-1", "ctrl-shift-4"] {
+        let mut visual = open(cx, &disk(), "C:\\x");
+        press(&mut visual, key);
+        let beside = below(&mut visual, 0);
+        let item = spot(&mut visual, 0, Path::new("C:\\x\\beta.md"));
+        for (at, menu) in [(item, "Item menu"), (beside, "Folder menu")] {
+            visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::default());
+            opened(&mut visual);
+            assert!(!testing::has(&mut visual, menu), "{key}: the button is down");
+            visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::default());
+            opened(&mut visual);
+            assert!(testing::has(&mut visual, menu), "{key}");
+            press(&mut visual, "escape");
+        }
+    }
+}
+
+#[gpui_kit::test]
+fn the_right_button_drags_what_is_selected(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let item = Path::new("C:\\x\\beta.md");
+    let from = spot(&mut visual, 0, item);
+    STARTED.with(|started| started.borrow_mut().clear());
+    visual.simulate_mouse_down(from, MouseButton::Right, Modifiers::default());
+    let to = from + point(px(30.), px(0.));
+    visual.simulate_mouse_move(to, MouseButton::Right, Modifiers::default());
+    visual.simulate_mouse_up(to, MouseButton::Right, Modifiers::default());
+    opened(&mut visual);
+    let started = STARTED.with(|started| started.borrow().clone());
+    assert_eq!(started, [(vec![item.to_path_buf()], Offer::Any)]);
+    assert!(!testing::has(&mut visual, "Item menu"));
+}
+
+/// Beside the items nothing can be dragged, so the hand may shake.
+#[gpui_kit::test]
+fn the_folders_menu_opens_however_far_the_pointer_went(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let from = below(&mut visual, 0);
+    visual.simulate_mouse_down(from, MouseButton::Right, Modifiers::default());
+    let to = from + point(px(20.), px(0.));
+    visual.simulate_mouse_move(to, MouseButton::Right, Modifiers::default());
+    visual.simulate_mouse_up(to, MouseButton::Right, Modifiers::default());
+    opened(&mut visual);
+    assert!(testing::has(&mut visual, "Folder menu"));
 }

@@ -1,12 +1,15 @@
 //! How the host opens each kind of menu: for the items, a folder's background, a folder and the windows.
 
 use super::folder;
+use super::spec::{Entry, Node, Task};
 use super::windows::own_command;
 use super::{Awaited, FolderHead, LOOK_FIRST, MenuHost, Shown, Waiting, editor_name, folder_entry, kinds};
 use super::{Connection, FolderCtx, FolderView, ItemCtx, SidebarSeat, folder_menu, running, shell_menu_fits};
 use crate::components::arrange::Arranged;
 use crate::components::preview::Cover;
 use crate::core_bridge::{self, main_window};
+use crate::drops::Asked;
+use crate::explorer::DropAction;
 use crate::explorer::{same_item, try_explorer};
 use crate::kit::prelude::*;
 use crate::{aware, persistence, state, t};
@@ -14,6 +17,35 @@ use glint_model::aware::Kind;
 use glint_model::entries::{FileEntry, InArchive};
 use glint_model::location::Location;
 use std::path::{Path, PathBuf};
+
+/// The rows for files that were dropped with the right button: what their source allows, what would happen without a
+/// question in bold, and a way out.
+fn drop_rows(asked: Asked) -> Vec<Node> {
+    let Asked {
+        paths,
+        folder,
+        usual,
+        allowed,
+    } = asked;
+    let shortcuts = if paths.len() == 1 {
+        t!("Create shortcut here")
+    } else {
+        t!("Create shortcuts here")
+    };
+    let rows = [
+        (DropAction::Copy, t!("Copy here"), IconName::Copy),
+        (DropAction::Move, t!("Move here"), IconName::FolderInput),
+        (DropAction::Link, shortcuts, IconName::Link),
+    ];
+    let rows = rows.into_iter().filter(|(action, ..)| allowed.contains(action));
+    let rows = rows.map(|(action, label, icon)| {
+        let (paths, folder) = (paths.clone(), folder.clone());
+        let row = Entry::task(label, icon, Task::Drop { paths, folder, action });
+        Node::Item(row.usual(action == usual))
+    });
+    let cancel = Entry::task(t!("Cancel"), IconName::X, Task::Close);
+    rows.chain([Node::Separator, Node::Item(cancel)]).collect()
+}
 
 impl MenuHost {
     /// Where a menu asked for with no point goes: the middle of the window, a third of the way down.
@@ -398,6 +430,24 @@ impl MenuHost {
         );
     }
 
+    /// The menu that asks what to do with files that the right button dropped at `at`.
+    pub fn open_drop_menu(&mut self, asked: Asked, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(explorer) = try_explorer(cx) else { return };
+        let pane = explorer.read(cx).active_pane();
+        self.show(
+            Shown {
+                nodes: drop_rows(asked),
+                at,
+                pane,
+                label: t!("Drop menu"),
+                targets: Vec::new(),
+                folder: None,
+            },
+            window,
+            cx,
+        );
+    }
+
     /// The menu of a folder that isn't the one shown: a tile of This PC, a folder of a path.
     pub fn open_folder_menu(
         &mut self,
@@ -617,5 +667,41 @@ pub(super) fn restore_label(shown: usize, all: usize) -> SharedString {
             "Restore the {items} shown",
             items = glint_model::format::plural(shown, "item")
         )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_drop_asks_with_what_would_happen_in_bold() {
+        let rows = |allowed: &[DropAction]| {
+            let asked = Asked {
+                paths: vec!["C:\\a.txt".into(), "C:\\b.txt".into()],
+                folder: "C:\\x".into(),
+                usual: DropAction::Move,
+                allowed: allowed.to_vec(),
+            };
+            let rows = drop_rows(asked).into_iter().filter_map(|node| match node {
+                Node::Item(entry) => Some((entry.label.to_string(), entry.usual)),
+                _ => None,
+            });
+            rows.collect::<Vec<_>>()
+        };
+        let row = |label: &str, usual| (label.to_string(), usual);
+        assert_eq!(
+            rows(&[DropAction::Copy, DropAction::Move, DropAction::Link]),
+            [
+                row("Copy here", false),
+                row("Move here", true),
+                row("Create shortcuts here", false),
+                row("Cancel", false)
+            ]
+        );
+        assert_eq!(
+            rows(&[DropAction::Copy]),
+            [row("Copy here", false), row("Cancel", false)]
+        );
     }
 }

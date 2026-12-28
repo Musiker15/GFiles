@@ -76,6 +76,8 @@ type Resting = Option<Task<()>>;
 struct Press {
     which: Which,
     index: usize,
+    /// The button that went down: the left one or the right one.
+    button: MouseButton,
     at: Point<Pixels>,
 }
 
@@ -701,7 +703,10 @@ impl Render for ColumnsView {
                 });
                 let (released, pressing) = (view.clone(), tracking);
                 window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
-                    if phase == DispatchPhase::Capture && pressing.get() && event.button == MouseButton::Left {
+                    if phase == DispatchPhase::Capture
+                        && pressing.get()
+                        && matches!(event.button, MouseButton::Left | MouseButton::Right)
+                    {
                         released.update(cx, |this, _| this.pointer_released()).ok();
                     }
                 });

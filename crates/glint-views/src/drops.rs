@@ -7,17 +7,18 @@
 #[cfg(any(test, feature = "test-support"))]
 pub use crate::components::file_list::pointer::STARTED;
 pub use crate::components::file_list::pointer::{Dragging, start_drag};
+use crate::components::menus;
 use crate::explorer::{DropAction, try_explorer};
 use crate::platform::dragdrop::{
-    Answer, DropAnswers, DropEffect, DropEvent, DropPlace, Under, drive_of_all, effect_for,
+    Answer, DropAnswers, DropEffect, DropEvent, DropPlace, Under, allowed, drive_of_all, effect_for,
 };
 use crate::t;
 use glint_win::window::drop::Drag;
 use gpui_kit::{
     App, AppContext as _, Bounds, Context, DragMoveEvent, ExternalPaths, FileDropEvent, Global, Hsla, Pixels,
-    PlatformInput, StyleRefinement, Styled, Window, point, px,
+    PlatformInput, Point, StyleRefinement, Styled, Window, point, px,
 };
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 
@@ -25,6 +26,21 @@ use std::rc::Rc;
 struct Drops {
     answers: DropAnswers,
     dropped: Option<Drag>,
+    /// What to ask once the views have the drop: the right button dropped the files.
+    asked: RefCell<Option<Asked>>,
+}
+
+/// Files that the right button dropped on a folder, where the person says what happens to them.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Asked {
+    /// The files.
+    pub paths: Vec<PathBuf>,
+    /// The folder they were dropped on.
+    pub folder: PathBuf,
+    /// What the left button would have done.
+    pub usual: DropAction,
+    /// What the files' source lets happen to them.
+    pub allowed: Vec<DropAction>,
 }
 
 impl Global for Drops {}
@@ -108,15 +124,42 @@ fn forget_folders(cx: &mut App) {
 
 /// What the drop being made does with `files` in the folder `dest`: copy, move or link them. It is worked out for the
 /// folder that takes them, as the dragged picture may still be of the place the pointer was over just before. `None`
-/// only outside a drop: a refused drop isn't handed over, so a view's `on_drop` always has one.
+/// outside a drop, and where the right button dropped them on a folder of a disk: then a menu asks, and does it.
 pub fn action(files: &[PathBuf], dest: &Path, cx: &App) -> Option<DropAction> {
     let drag = cx.try_global::<Drops>()?.dropped?;
-    match effect_for(&drag, drive_of_all(files).as_deref(), &place_of(dest, cx)) {
+    let place = place_of(dest, cx);
+    let usual = action_of(effect_for(&drag, drive_of_all(files).as_deref(), &place))?;
+    if !drag.right_button || !matches!(place, DropPlace::Folder { .. }) {
+        return Some(usual);
+    }
+    let asked = Asked {
+        paths: files.to_vec(),
+        folder: dest.to_path_buf(),
+        usual,
+        allowed: allowed(&drag).filter_map(action_of).collect(),
+    };
+    cx.global::<Drops>().asked.replace(Some(asked));
+    None
+}
+
+fn action_of(effect: DropEffect) -> Option<DropAction> {
+    match effect {
         DropEffect::None => None,
         DropEffect::Copy => Some(DropAction::Copy),
         DropEffect::Move => Some(DropAction::Move),
         DropEffect::Link => Some(DropAction::Link),
     }
+}
+
+/// Asks what to do with files that the right button dropped at `at`, if it did.
+fn ask(at: Point<Pixels>, window: &mut Window, cx: &mut App) {
+    let asked = cx.try_global::<Drops>().and_then(|drops| drops.asked.take());
+    let (Some(asked), Some(menus)) = (asked, menus::host(cx)) else {
+        return;
+    };
+    // The window they came from has the keyboard, and a menu without it can't be closed with Esc.
+    window.activate_window();
+    menus.update(cx, |menus, cx| menus.open_drop_menu(asked, at, window, cx));
 }
 
 /// What a drop at the pointer would do, from the view under it. Call it from `on_drag_move` when the pointer is inside
@@ -147,6 +190,7 @@ pub fn dispatch(event: DropEvent, answers: &DropAnswers, window: &mut Window, cx
             cx.set_global(Drops {
                 answers: answers.clone(),
                 dropped: None,
+                asked: RefCell::default(),
             });
             answers.set(Answer::Refuse);
             look_for_folders(&paths, cx);
@@ -174,7 +218,9 @@ pub fn dispatch(event: DropEvent, answers: &DropAnswers, window: &mut Window, cx
                 cx,
             );
             forget_folders(cx);
-            FileDropEvent::Exited
+            window.dispatch_event(PlatformInput::FileDrop(FileDropEvent::Exited), cx);
+            ask(at(x, y), window, cx);
+            return;
         }
     };
     window.dispatch_event(PlatformInput::FileDrop(input), cx);
@@ -395,6 +441,7 @@ mod tests {
                 cx.set_global(Drops {
                     answers: DropAnswers::default(),
                     dropped: Some(drag_for(effect)),
+                    asked: RefCell::default(),
                 });
                 action(&files, into, cx)
             })

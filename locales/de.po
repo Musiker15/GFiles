@@ -19358,6 +19358,66 @@ msgstr "Name oder Pfad"
 msgid "No tab matches"
 msgstr "Kein passender Tab"
 
+#: crates/fg-*
+msgid "Create shortcut here"
+msgstr "Verknüpfung hier erstellen"
+
+#: crates/fg-*
+msgid "Create shortcuts here"
+msgstr "Verknüpfungen hier erstellen"
+
+#: crates/fg-*
+msgid "Drop menu"
+msgstr "Menü zum Ablegen"
+
+#: crates/fg-*
+msgid "Map network drive"
+msgstr "Netzlaufwerk verbinden"
+
+#: crates/fg-*
+msgid "Map network drive…"
+msgstr "Netzlaufwerk verbinden…"
+
+#: crates/fg-*
+msgid "Every drive letter is in use."
+msgstr "Alle Laufwerksbuchstaben sind vergeben."
+
+#: crates/fg-*
+msgid "Folder on the network"
+msgstr "Ordner im Netzwerk"
+
+#: crates/fg-*
+msgid "Connect again when I sign in"
+msgstr "Bei der Anmeldung wieder verbinden"
+
+#: crates/fg-*
+msgid "Use another account"
+msgstr "Anderes Konto verwenden"
+
+#: crates/fg-*
+msgid "Windows asks for the name and the password itself. GFiles doesn't see them."
+msgstr "Windows fragt selbst nach Name und Kennwort. GFiles bekommt sie nicht zu sehen."
+
+#: crates/fg-*
+msgid "{share} is now drive {letter}:"
+msgstr "{share} ist jetzt Laufwerk {letter}:"
+
+#: crates/fg-*
+msgid "Disconnected {name}"
+msgstr "{name} wurde getrennt"
+
+#: crates/fg-*
+msgid "Couldn't disconnect {name}"
+msgstr "{name} konnte nicht getrennt werden"
+
+#: crates/fg-*
+msgid "Files on it are still open. Close them and try again."
+msgstr "Dort sind noch Dateien geöffnet. Schließen Sie sie und versuchen Sie es noch einmal."
+
+#: crates/fg-*
+msgid "Command Prompt can't start in a network folder. Map the folder to a drive letter first."
+msgstr "Die Eingabeaufforderung kann nicht in einem Netzwerkordner starten. Verbinden Sie den Ordner zuerst mit einem Laufwerksbuchstaben."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

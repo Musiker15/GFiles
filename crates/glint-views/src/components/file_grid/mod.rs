@@ -110,6 +110,8 @@ impl EventEmitter<FileGridEvent> for FileGrid {}
 /// A press on a tile that may turn into a drag, or (on a multi-selection) into a plain click on release.
 struct Press {
     at: Point<Pixels>,
+    /// The button that went down: the left one or the right one.
+    button: MouseButton,
     /// Pressing an item of a multi-selection keeps the selection until release, so all of it can be dragged;
     /// released without dragging, the selection narrows to this item.
     narrow_to: Option<PathBuf>,

@@ -149,6 +149,8 @@ pub struct Entry {
     pub danger: bool,
     /// In the accent color (a pinned folder's pin).
     pub active: bool,
+    /// What happens where nobody chooses, in bold, as Windows shows it.
+    pub usual: bool,
     /// `Some` makes it one of a set or an on/off row: a check mark in place of the icon, checked or not.
     pub check: Option<bool>,
     /// What choosing it does.
@@ -177,6 +179,7 @@ impl Entry {
             disabled: false,
             danger: false,
             active: false,
+            usual: false,
             check: None,
             run,
             why_not: None,
@@ -218,6 +221,13 @@ impl Entry {
         let mut entry = Entry::new(label, icon, Run::Nothing);
         entry.disabled = true;
         entry
+    }
+
+    /// Says whether it is what happens where nobody chooses.
+    #[must_use]
+    pub fn usual(mut self, usual: bool) -> Entry {
+        self.usual = usual;
+        self
     }
 
     /// Says that `words` are all of the words, for a label with a name in it that may have been shortened.
@@ -538,6 +548,14 @@ pub enum Task {
     HideInSidebar(glint_model::sidebar::SidebarPart),
     /// Reads the drives again: This PC's Refresh.
     RefreshDrives,
+    /// Does what was chosen for files that the right button dropped on `folder`.
+    Drop {
+        paths: Vec<PathBuf>,
+        folder: PathBuf,
+        action: crate::explorer::DropAction,
+    },
+    /// Nothing: the menu closes ("Cancel").
+    Close,
     /// Windows' "Continue": asks for access to a folder that is closed.
     GetAccess(Option<crate::explorer::TabId>),
     /// "Show more options": Windows' own menu for these paths, at the point the menu opened.

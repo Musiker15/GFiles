@@ -109,7 +109,7 @@ impl MapDrive {
         (self.running, self.failed) = (true, None);
         cx.notify();
         let says = t!(
-            "{share} is drive {letter}: now",
+            "{share} is now drive {letter}:",
             share = mapping.share,
             letter = mapping.letter
         );

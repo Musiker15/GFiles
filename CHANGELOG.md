@@ -38,6 +38,10 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **New folders from a list…** makes a folder for each line. `2026\January` makes a folder in a folder.
 - **Groups can be closed** with the arrow before their title, all of them with **Collapse all groups** in the title's menu
   and in `Ctrl+K`.
+- **Files dragged with the right mouse button** open a menu when they are let go: copy, move or create a shortcut. The
+  right-click menu now opens when the button is let go, as in File Explorer.
+- **Programs start from the address bar** in the open folder, such as `cmd`, `wt` or `code .`.
+- **Map network drive…** and **Disconnect**, in the sidebar's **Network** section, in a drive's menu and in `Ctrl+K`.
 - `Ctrl+Shift+A` searches the open tabs. Tabs of the same name now say which folder they are in, and resting on a tab
   shows its whole path.
 - The PC doesn't fall asleep while GFiles copies, packs or unpacks. The screen may still turn off.

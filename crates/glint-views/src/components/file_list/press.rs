@@ -1,7 +1,7 @@
 //! A press on a row or on the empty part and what it opens or selects, and resting the pointer on a row.
 
+use super::FileList;
 use super::HeadPart;
-use super::{FileList, FileListEvent};
 use crate::components::clicks::{self, SELECTS_AFTER, Spot};
 use crate::explorer::OpenHow;
 use crate::kit::prelude::*;
@@ -21,7 +21,7 @@ impl FileList {
 
     /// A button pressed on row `i`: Ctrl toggles, Shift selects from the anchor, a plain press selects only it (but
     /// keeps a selection of several until release, so it can be dragged), a double-click opens, the right button
-    /// selects it if it isn't and asks for its menu, the middle button opens a folder in a new tab. The pointer came to
+    /// selects it if it isn't, and lets it be dragged or opens its menu when it is let go, the middle button opens a folder in a new tab. The pointer came to
     /// the folder `path`, or left it. Its row says what the folder holds (read ahead) only while the pointer is on it,
     /// so the row is drawn again when there is something to say, and not otherwise: moving over the plain rows draws
     /// nothing.
@@ -157,11 +157,7 @@ impl FileList {
                     self.explorer
                         .update(cx, |explorer, cx| explorer.select_only(Some(entry.path.as_path()), cx));
                 }
-                cx.emit(FileListEvent::ContextMenu {
-                    target: Some(entry.path),
-                    at: Some(event.position),
-                    shift: event.modifiers.shift,
-                });
+                self.begin_right_press(Some(&entry), event);
             }
             MouseButton::Left => {
                 let spot = self.spot(Some(&entry.path), cx);
@@ -264,11 +260,7 @@ impl FileList {
             }
             MouseButton::Right => {
                 self.explorer.update(cx, |explorer, cx| explorer.select_only(None, cx));
-                cx.emit(FileListEvent::ContextMenu {
-                    target: None,
-                    at: Some(event.position),
-                    shift: false,
-                });
+                self.begin_right_press(None, event);
             }
             MouseButton::Middle => self.middle_down(None, event.position, window, cx),
             MouseButton::Navigate(_) => {}

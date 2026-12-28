@@ -154,3 +154,53 @@ fn a_usb_hard_disk_is_ejected_from_its_menu(cx: &mut TestAppContext) {
     choose(&mut visual, "Eject");
     assert_eq!(disk.ejected(), ["U:\\"]);
 }
+
+#[gpui_kit::test]
+fn a_network_drive_can_be_disconnected_and_tabs_on_it_leave(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = drives();
+    let mut visual = open_at(cx, &disk, "R:\\");
+    place_menu(&mut visual, "Q:\\");
+    assert!(!testing::has(&mut visual, "Disconnect"), "it is in this PC");
+    press(&mut visual, "escape");
+    // Something on it is open.
+    disk.fail_next("Files on it are still open.");
+    place_menu(&mut visual, "R:\\");
+    choose(&mut visual, "Disconnect");
+    assert_eq!(disk.unmapped(), ["R:\\"]);
+    let there = |visual: &mut VisualTestContext| read(visual, |e| *e.current_location() == Location::parse("R:\\"));
+    assert!(there(&mut visual), "it is still connected");
+    assert_eq!(testing::notices(&mut visual), 1);
+    place_menu(&mut visual, "R:\\");
+    choose(&mut visual, "Disconnect");
+    assert!(!there(&mut visual));
+}
+
+#[gpui_kit::test]
+fn a_share_gets_a_drive_letter(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = drives();
+    let mut visual = open_at(cx, &disk, "C:\\x");
+    visual.update(|window, cx| crate::network_drive::open(window, cx));
+    frame(&mut visual);
+    // Not enough yet.
+    testing::click(&mut visual, "fg-map-go");
+    assert!(disk.mapped().is_empty());
+    visual.simulate_input("\\\\nas\\files");
+    testing::click(&mut visual, "fg-map-other");
+    disk.fail_next("The network name cannot be found.");
+    testing::click(&mut visual, "fg-map-go");
+    frame(&mut visual);
+    assert!(
+        testing::has_id(&mut visual, "fg-map-failed"),
+        "the dialog stays and says why"
+    );
+    testing::click(&mut visual, "fg-map-go");
+    frame(&mut visual);
+    assert!(!testing::has_id(&mut visual, "fg-map-drive"), "it is done");
+    let mapped = disk.mapped();
+    assert_eq!(mapped.len(), 2);
+    let last = mapped.last().expect("two");
+    assert_eq!(last.share, "\\\\nas\\files");
+    assert!(last.remembered && last.other_account && last.letter.is_ascii_uppercase());
+}

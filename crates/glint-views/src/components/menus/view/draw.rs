@@ -71,7 +71,7 @@ impl MenuView {
 
     /// The words of a row, after the submenus it is in when it was found by the filter.
     fn row_body(entry: &Entry, path: Option<&SharedString>, t: &theme::Tokens) -> AnyElement {
-        let label = Self::words(&entry.label);
+        let label = Self::words(&entry.label).when(entry.usual, |label| label.font_weight(FontWeight::SEMIBOLD));
         match path {
             Some(path) => row_start()
                 .flex_1()
