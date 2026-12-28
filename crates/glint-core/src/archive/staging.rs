@@ -1,6 +1,7 @@
 //! What a tab runs in its lane, with progress and Cancel: a selection staged out of archives for Windows' file engine
 //! to copy from, Compress, Pack archive, and Extract here.
 
+use super::change::{self, Change};
 use super::copies::check_ratio;
 use super::extract::Extraction;
 use super::open::spot;
@@ -191,6 +192,47 @@ pub async fn archive_add(
         })
     })
     .await
+}
+
+/// Makes `change` to the zip, 7z or tar `archive` (compressed or not), reporting progress. The new archive is written
+/// next to it and takes its place only once it reads back as planned, so Cancel (the tab `lane`) or a failure leaves the
+/// archive as it was. What comes back has the archive as its `folder`, and as its `paths` where what was put in, renamed
+/// or made is in it.
+///
+/// # Errors
+///
+/// When the archive can't be changed (see [`AddError`](super::AddError)) or read, it wants a password that wasn't given,
+/// nothing of what is to go in could be read, the new archive can't be written or take the old one's place, or the tab
+/// cancels.
+pub async fn archive_change(
+    archive: PathBuf,
+    change: Change,
+    lane: String,
+    on_progress: Channel<StageProgress>,
+) -> Result<Staged, Error> {
+    in_lane(lane, move |cancel| {
+        let changed = change::change(&archive, &change, cancel, &|done, total| {
+            let _ = on_progress.send(StageProgress { done, total });
+        })?;
+        let folder = into_text(&archive);
+        Ok(Staged {
+            paths: changed.made.iter().map(|made| format!("{folder}\\{made}")).collect(),
+            folder,
+            skipped: changed.skipped,
+            bytes: changed.bytes,
+        })
+    })
+    .await
+}
+
+/// The files that `paths` would meet by their names in `folder` of `archive`, by their paths in it, for the person to
+/// be asked what becomes of them before [`archive_change`].
+///
+/// # Errors
+///
+/// When the archive can't be changed or read, or the blocking task fails.
+pub async fn archive_taken(archive: PathBuf, folder: String, paths: Vec<PathBuf>) -> Result<Vec<String>, Error> {
+    spawn_blocking(move || change::taken_names(&archive, &folder, &paths)).await?
 }
 
 /// Extract here: a whole archive on disk into a new folder next to it named after it, as Explorer's

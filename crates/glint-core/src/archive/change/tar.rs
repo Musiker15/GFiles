@@ -1,7 +1,7 @@
 //! Changes a tar, compressed or not: every entry that stays is copied as it is stored, then what is new follows. A
 //! compressed one is decompressed on the way and compressed again with the same method.
 
-use super::super::add::{Error, Stamp, WriteError, rewrite};
+use super::super::add::{Error, Stamp, WriteError, rewrite_by};
 use super::super::codec::Codec;
 use super::super::compress::{Error as CompressError, Pieces, piped, tar_folder, tar_items, tar_marks, zstd_into};
 use super::super::pack::{Tally, check_read};
@@ -37,7 +37,7 @@ pub(super) fn write_tar_by(
     let file = File::open(archive).map_err(Failure::from)?;
     let added: u64 = plan.items.iter().map(|i| i.size).sum();
     let tally = Tally::new(file.metadata().map_err(Failure::from)?.len() + added, cancel, progress);
-    let skipped = rewrite(archive, stamp, opened, plan, |out, skipped| {
+    let skipped = rewrite_by(archive, stamp, opened, plan, |out, skipped| {
         let written = piped(
             |pipe| {
                 let mut pipe = BufWriter::with_capacity(deflate::BLOCK, pipe);

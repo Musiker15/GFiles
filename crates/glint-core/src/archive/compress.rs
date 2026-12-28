@@ -568,12 +568,7 @@ pub(super) fn zstd_into<W: Write>(rx: std::sync::mpsc::Receiver<Vec<u8>>, out: W
 /// # Errors
 ///
 /// When a file can't be read to its end, a folder can't be read, `out` can't be written, or the tab cancels.
-fn tar_into(
-    items: &[Item],
-    skipped: &mut Vec<Skipped>,
-    out: impl Write,
-    tally: &Tally,
-) -> Result<usize, Error> {
+fn tar_into(items: &[Item], skipped: &mut Vec<Skipped>, out: impl Write, tally: &Tally) -> Result<usize, Error> {
     let mut tar = tar::Builder::new(out);
     let written = tar_items(&mut tar, items, skipped, tally)?;
     tar_marks(&mut tar, &marks_entries(marks_lines(items)))?;
@@ -1391,7 +1386,7 @@ mod tests {
         let tally = Tally::new(len, &cancel, &|_, _| {});
         let mut tar = tar::Builder::new(Vec::new());
         let source = Source::new(file, &path, &tally);
-        append_exactly(tar, &mut tar::Header::new_gnu(), "growing.log", len, source).unwrap();
+        append_exactly(&mut tar, &mut tar::Header::new_gnu(), "growing.log", len, source).unwrap();
         let mut after = tar::Header::new_gnu();
         after.set_size(5);
         tar.append_data(&mut after, "after.txt", &b"after"[..]).unwrap();
@@ -1425,7 +1420,7 @@ mod tests {
         let tally = Tally::new(len, &cancel, &|_, _| {});
         let mut tar = tar::Builder::new(Vec::new());
         let source = Source::new(file, &path, &tally);
-        let failed = append_exactly(tar, &mut tar::Header::new_gnu(), "shrinking.log", len, source).unwrap_err();
+        let failed = append_exactly(&mut tar, &mut tar::Header::new_gnu(), "shrinking.log", len, source).unwrap_err();
         let Error::Read { path: named, error } = &failed else {
             panic!("{failed:?}");
         };

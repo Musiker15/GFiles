@@ -44,16 +44,29 @@ pub enum Taken {
 pub enum Change {
     /// Files and folders on disk go into a folder of the archive. The originals stay.
     Put {
+        /// What goes in, with all that is in the folders.
         paths: Vec<PathBuf>,
+        /// Where to.
         folder: String,
+        /// What happens to a file whose name is taken there.
         taken: Taken,
     },
     /// Files and folders go, for good.
     Delete(Vec<String>),
     /// A file or a folder gets another name.
-    Rename { path: String, name: String },
+    Rename {
+        /// What is renamed.
+        path: String,
+        /// Its new name.
+        name: String,
+    },
     /// A folder with nothing in it, numbered when its name is taken.
-    NewFolder { folder: String, name: String },
+    NewFolder {
+        /// Where it goes.
+        folder: String,
+        /// Its name.
+        name: String,
+    },
 }
 
 /// What came of a change.
@@ -328,7 +341,13 @@ impl<'a> Draft<'a> {
             let renamed: Vec<String> = old
                 .iter()
                 .enumerate()
-                .map(|(at, part)| if at == folder.len() { name.to_owned() } else { part.clone() })
+                .map(|(at, part)| {
+                    if at == folder.len() {
+                        name.to_owned()
+                    } else {
+                        part.clone()
+                    }
+                })
                 .collect();
             self.set(i, Edit::Rename(joined(&renamed)));
         }
@@ -505,9 +524,8 @@ fn open(archive: &Path, cancel: &AtomicBool) -> Result<Open, super::Error> {
     let path = into_text(archive);
     let name = into_text(archive.file_name().unwrap_or_default());
     let claimed = Format::claimed(&name).filter(|&(_, claim)| claim == Claim::Browse);
-    let format = match claimed {
-        Some((format, _)) => format,
-        None => return Err(Error::Unsupported(format_of(archive)?).into()),
+    let Some((format, _)) = claimed else {
+        return Err(Error::Unsupported(format_of(archive)?).into());
     };
     let password = state().passwords.get(&path.to_lowercase()).cloned();
     let scan = Scan::new(0);
@@ -634,7 +652,7 @@ fn marks(
                 *edit = Edit::Drop;
             }
         }
-        if !beside.lines.is_empty() {
+        if !beside.lines.is_empty() || !beside.unread.is_empty() {
             written.push(marks_entry(&folder, &beside));
         }
     }
@@ -767,7 +785,11 @@ pub(super) fn reads_back(path: &Path, opened: &Open, plan: &Plan, skipped: &[Ski
         wanted.entry((key, entry.dir)).or_default().push(Some(entry.size));
     }
     let left: HashSet<&str> = skipped.iter().map(|left| left.path.as_str()).collect();
-    for item in plan.items.iter().filter(|item| !left.contains(into_text(&item.path).as_str())) {
+    for item in plan
+        .items
+        .iter()
+        .filter(|item| !left.contains(into_text(&item.path).as_str()))
+    {
         // How big it was when it was read isn't known here.
         wanted.entry((folded(&item.name), item.dir)).or_default().push(None);
     }
@@ -816,3 +838,6 @@ pub(super) fn taken_names(archive: &Path, folder: &str, paths: &[PathBuf]) -> Re
     }
     Ok(taken)
 }
+
+#[cfg(test)]
+mod tests;

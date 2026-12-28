@@ -9,7 +9,7 @@ use super::super::pack::{Counted, Tally, check_read};
 use super::super::pack_sevenz::{encryption, methods, passing_on, seven_z_items, solid};
 use super::super::packing::Pace;
 use super::super::{Damage, Error as ArchiveError, Failure, Skipped};
-use super::{Error, Stamp, WriteError, rewrite};
+use super::{Error, Stamp, WriteError, rewrite_by};
 use glint_model::archives::PackLevel;
 use sevenz_rust2::encoder_options::Lzma2Options;
 use sevenz_rust2::{Archive as SevenZ, ArchiveEntry, ArchiveWriter, NtTime, Password, SourceReader};
@@ -42,7 +42,7 @@ pub(in super::super) fn write_7z_by(
     let added: u64 = plan.items.iter().map(|i| i.size).sum();
     let original = Original::new(archive, opened, seven_z, plan);
     let tally = Tally::new(original.bytes() + added, cancel, progress);
-    let skipped = rewrite(archive, stamp, opened, plan, |file, skipped| {
+    let skipped = rewrite_by(archive, stamp, opened, plan, |file, skipped| {
         write_7z(file, &original, &tally, skipped)
     })?;
     tally.finish();
@@ -136,7 +136,11 @@ impl<'a> Original<'a> {
             .iter()
             .zip(&archive.blocks)
             .map(|(entries, block)| {
-                let kept: Vec<usize> = entries.iter().copied().filter(|&i| *plan.edit(i) != Edit::Drop).collect();
+                let kept: Vec<usize> = entries
+                    .iter()
+                    .copied()
+                    .filter(|&i| *plan.edit(i) != Edit::Drop)
+                    .collect();
                 // A block of one entry may keep that entry's CRC as its own.
                 let checked = entries.iter().all(|&i| archive.files.get(i).is_some_and(|f| f.has_crc))
                     || (entries.len() == 1 && block.has_crc);
@@ -201,12 +205,7 @@ impl<'a> Original<'a> {
 ///
 /// When the 7z can't be written, a block of the original can't be copied or unpacked, a file can't be read to its
 /// end, nothing could be read, the tab cancels, or an entry that was copied isn't what it was.
-fn write_7z(
-    file: &mut File,
-    original: &Original,
-    tally: &Tally,
-    skipped: &mut Vec<Skipped>,
-) -> Result<(), WriteError> {
+fn write_7z(file: &mut File, original: &Original, tally: &Tally, skipped: &mut Vec<Skipped>) -> Result<(), WriteError> {
     let (opened, plan) = (original.opened, original.plan);
     let encryption = encryption(opened.password.as_deref());
     let mut writer = ArchiveWriter::new(BufWriter::with_capacity(1 << 20, &mut *file)).map_err(CompressError::from)?;
@@ -410,7 +409,11 @@ fn repack<W: Write + Seek>(
 /// [`Error::Mismatch`] when it doesn't, or the error that seeking `file` hits.
 fn kept_as_they_were(file: &mut File, original: &Original, kept: &[usize]) -> Result<(), WriteError> {
     file.seek(SeekFrom::Start(0))?;
-    let password = original.opened.password.as_deref().map_or_else(Password::empty, Password::from);
+    let password = original
+        .opened
+        .password
+        .as_deref()
+        .map_or_else(Password::empty, Password::from);
     let copy = SevenZ::read(&mut BufReader::new(file), &password).map_err(|_| WriteError::Add(Error::Mismatch))?;
     let same = copy.files.len() >= kept.len()
         && kept.iter().zip(&copy.files).all(|(&i, entry)| {
@@ -777,7 +780,7 @@ mod tests {
     }
 
     #[test]
-    fn a_7z_with_password_protected_files_or_list_is_refused_and_left_as_it_was() {
+    fn files_for_a_7z_with_password_protected_files_or_list_wait_for_the_password() {
         let dir = Scratch::new("add-7z-encrypted");
         let new = dir.join("new.txt");
         fs::write(&new, "new").unwrap();
@@ -786,7 +789,7 @@ mod tests {
             let before = fs::read(&seven).unwrap();
             let result = add(&[&new], &seven);
             assert!(
-                matches!(result, Err(ArchiveError::Add(Error::Encrypted))),
+                matches!(result, Err(ArchiveError::Failure(Failure::EncryptedList(_)))),
                 "{name}: {result:?}"
             );
             assert_eq!(fs::read(&seven).unwrap(), before, "{name}");
@@ -810,7 +813,7 @@ mod tests {
                     cancel.store(true, Ordering::Relaxed);
                     return true;
                 }
-                std::thread::sleep(std::time::Duration::from_millis(1));
+                std::thread::sleep(Duration::from_millis(1));
             }
             false
         };

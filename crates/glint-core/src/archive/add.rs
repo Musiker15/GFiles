@@ -261,16 +261,13 @@ impl Stamp {
 }
 
 /// Writes the new archive into a temp file next to `archive` with `write`, which says what it left out, checks that it
-/// reads back as `plan` wants it, then swaps it into `archive`'s place if `archive` still has the `stamp` it had before
-/// it was read. A panic in an archive writer fails like an error, so the temp file is removed all the same. Returns
-/// what was left out.
+/// reads back as `plan` wants it, then puts it in `archive`'s place. Returns what was left out.
 ///
 /// # Errors
 ///
-/// What `write` fails with, [`CompressError::CompressorPanicked`] when it panics, [`Error::Mismatch`] when the new
-/// archive isn't as planned, [`Error::Changed`] when another program wrote `archive` meanwhile, or [`Error::Swap`] when
-/// the new archive can't take its place.
-pub(super) fn rewrite(
+/// As [`rewrite`], [`Error::Mismatch`] when the new archive isn't as planned, or [`CompressError::NoneRead`] when a file
+/// that was to replace one couldn't be read.
+pub(super) fn rewrite_by(
     archive: &Path,
     stamp: &Stamp,
     opened: &Open,
@@ -278,18 +275,43 @@ pub(super) fn rewrite(
     write: impl FnOnce(&mut File, &mut Vec<Skipped>) -> Result<(), WriteError>,
 ) -> Result<Vec<Skipped>, super::Error> {
     let skipped = RefCell::new(Vec::new());
+    rewrite(
+        archive,
+        stamp,
+        |file| {
+            write(file, &mut skipped.borrow_mut())?;
+            Ok(plan.check_replaced(&skipped.borrow())?)
+        },
+        |temp| reads_back(temp, opened, plan, &skipped.borrow()),
+    )?;
+    Ok(skipped.into_inner())
+}
+
+/// Writes the new archive into a temp file next to `archive` with `write`, has `check` look at it, then swaps it into
+/// `archive`'s place if `archive` still has the `stamp` it had before it was read. A panic in an archive writer fails
+/// like an error, so the temp file is removed all the same.
+///
+/// # Errors
+///
+/// What `write` or `check` fails with, [`CompressError::CompressorPanicked`] when `write` panics, [`Error::Changed`]
+/// when another program wrote `archive` meanwhile, or [`Error::Swap`] when the new archive can't take its place.
+fn rewrite(
+    archive: &Path,
+    stamp: &Stamp,
+    write: impl FnOnce(&mut File) -> Result<(), WriteError>,
+    check: impl Fn(&Path) -> Result<(), WriteError>,
+) -> Result<(), super::Error> {
     let checked = Cell::new(false);
     fsx::through_temp(
         archive,
         |file: &mut File| {
-            catch_unwind(AssertUnwindSafe(|| write(file, &mut skipped.borrow_mut())))
-                .unwrap_or_else(|_| Err(CompressError::CompressorPanicked.into()))?;
-            Ok(plan.check_replaced(&skipped.borrow())?)
+            catch_unwind(AssertUnwindSafe(|| write(file)))
+                .unwrap_or_else(|_| Err(CompressError::CompressorPanicked.into()))
         },
         |temp| {
             // Once, however often the swap is tried.
             if !checked.replace(true) {
-                reads_back(temp, opened, plan, &skipped.borrow())?;
+                check(temp)?;
             }
             // An archive that is gone is left to the swap, which fails for it.
             if Stamp::of(archive).is_ok_and(|now| now != *stamp) {
@@ -298,7 +320,7 @@ pub(super) fn rewrite(
             glint_win::files::replace(archive, temp).map_err(|e| WriteError::Add(Error::Swap(e)))
         },
     )?;
-    Ok(skipped.into_inner())
+    Ok(())
 }
 
 /// Writes the zip `archive` again by `plan`: the entries that stay copied as they are stored, then what is new, behind
@@ -341,7 +363,7 @@ pub(super) fn write_zip_by(
     if original.len() != opened.entries.len() {
         return Err(Error::Changed.into());
     }
-    let skipped = rewrite(archive, stamp, opened, plan, |file, skipped| {
+    let skipped = rewrite_by(archive, stamp, opened, plan, |file, skipped| {
         write_zip(file, original, opened, plan, &tally, skipped)
     })?;
     tally.finish();
@@ -396,7 +418,9 @@ fn write_zip<R: Read + Seek>(
         let was = original.by_index_data(i).map_err(CompressError::from)?;
         let name = name.map(|name| if was.is_dir() { format!("{name}/") } else { name.clone() });
         kept.push(Kept {
-            name: name.as_ref().map_or_else(|| was.name_raw().to_vec(), |name| name.clone().into_bytes()),
+            name: name
+                .as_ref()
+                .map_or_else(|| was.name_raw().to_vec(), |name| name.clone().into_bytes()),
             ..Kept::of(&was)
         });
         // Only the original is read here, so an error is a failure to read it.
@@ -448,7 +472,7 @@ fn write_zip<R: Read + Seek>(
 }
 
 #[cfg(test)]
-mod testing {
+pub(super) mod testing {
     use super::add_to;
     use crate::archive::{Error as ArchiveError, Skipped};
     use glint_model::marks::Marks;
@@ -468,7 +492,7 @@ mod testing {
     }
 
     /// A copy in `dir` of the test archive `name`.
-    pub(super) fn fixture(name: &str, dir: &Path) -> PathBuf {
+    pub(in crate::archive) fn fixture(name: &str, dir: &Path) -> PathBuf {
         let source = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("src")
             .join("archive")
@@ -523,14 +547,13 @@ mod testing {
 mod tests {
     use super::testing::{add, fixture, marks, noise, past_the_caps};
     use super::*;
-    use crate::archive::compress::testing::pack;
     use crate::archive::compress::testing::{lines_of, mark, zip_text};
     use crate::archive::extract::testing::Scratch;
     use crate::archive::pack::zip_time;
     use crate::archive::{Error as ArchiveError, Staged, archive_add};
     use crate::host::ipc::Channel;
-    use glint_model::archives::CompressFormat;
     use glint_model::marks::Marks;
+    use glint_model::marks::lines::Line;
     use glint_model::marks::lines::write_beside;
     use std::cell::Cell;
     use std::io::Write;
@@ -753,7 +776,7 @@ mod tests {
     }
 
     #[test]
-    fn a_zip_with_a_password_protected_entry_is_refused_and_left_as_it_was() {
+    fn files_for_a_zip_with_a_password_protected_entry_wait_for_the_password() {
         let dir = Scratch::new("add-zip-encrypted");
         let new = dir.join("new.txt");
         fs::write(&new, "new").unwrap();
@@ -762,7 +785,7 @@ mod tests {
             let before = fs::read(&zip).unwrap();
             let result = add(&[&new], &zip);
             assert!(
-                matches!(result, Err(ArchiveError::Add(Error::Encrypted))),
+                matches!(result, Err(ArchiveError::Failure(Failure::EncryptedList(_)))),
                 "{name}: {result:?}"
             );
             assert_eq!(fs::read(&zip).unwrap(), before, "{name}");
@@ -770,31 +793,17 @@ mod tests {
     }
 
     #[test]
-    fn a_tar_and_a_file_that_is_no_archive_are_refused() {
-        let dir = Scratch::new("add-zip-tar");
+    fn a_file_that_is_no_archive_is_refused() {
+        let dir = Scratch::new("add-zip-no-archive");
         let new = dir.join("new.txt");
         fs::write(&new, "new").unwrap();
-        let tar = dir.join("bundle.tar.zst");
-        pack(
-            std::slice::from_ref(&new),
-            &tar,
-            CompressFormat::TarZst,
-            None,
-            &AtomicBool::new(false),
-            &|_, _| {},
-        )
-        .unwrap();
-        let before = fs::read(&tar).unwrap();
-        let result = add(&[&new], &tar);
-        assert!(
-            matches!(result, Err(ArchiveError::Add(Error::Unsupported(_)))),
-            "{result:?}"
-        );
-        assert_eq!(fs::read(&tar).unwrap(), before);
         let text = dir.join("notes.zip");
         fs::write(&text, "not a zip at all").unwrap();
         let result = add(&[&new], &text);
-        assert!(matches!(result, Err(ArchiveError::NotAnArchive)), "{result:?}");
+        assert!(
+            matches!(result, Err(ArchiveError::Failure(Failure::Damaged(_)))),
+            "{result:?}"
+        );
         assert_eq!(fs::read(&text).unwrap(), b"not a zip at all");
     }
 
@@ -864,10 +873,15 @@ mod tests {
         let zip = dir.join("bundle.zip");
         write_zip(&zip, &[("a.txt", b"a")]);
         let before = fs::read(&zip).unwrap();
-        let result = rewrite(&zip, &Stamp::of(&zip).unwrap(), |file| {
-            file.write_all(b"half a zip")?;
-            panic!("the writer failed part way");
-        });
+        let result = rewrite(
+            &zip,
+            &Stamp::of(&zip).unwrap(),
+            |file| {
+                file.write_all(b"half a zip")?;
+                panic!("the writer failed part way");
+            },
+            |_| Ok(()),
+        );
         assert!(
             matches!(result, Err(ArchiveError::Compress(CompressError::CompressorPanicked))),
             "{result:?}"
@@ -882,12 +896,17 @@ mod tests {
         let zip = dir.join("bundle.zip");
         write_zip(&zip, &[("a.txt", b"a")]);
         let stamp = Stamp::of(&zip).unwrap();
-        let result = rewrite(&zip, &stamp, |file| {
-            // Another program appends to the archive while the new one is written.
-            fs::OpenOptions::new().append(true).open(&zip)?.write_all(b"more")?;
-            file.write_all(b"the new archive")?;
-            Ok(())
-        });
+        let result = rewrite(
+            &zip,
+            &stamp,
+            |file| {
+                // Another program appends to the archive while the new one is written.
+                fs::OpenOptions::new().append(true).open(&zip)?.write_all(b"more")?;
+                file.write_all(b"the new archive")?;
+                Ok(())
+            },
+            |_| Ok(()),
+        );
         assert!(matches!(result, Err(ArchiveError::Add(Error::Changed))), "{result:?}");
         assert!(fs::read(&zip).unwrap().ends_with(b"more"), "the other write is kept");
         assert_eq!(fs::read_dir(&*dir).unwrap().count(), 1, "no temp file is left");
