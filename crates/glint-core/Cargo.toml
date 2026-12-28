@@ -71,7 +71,7 @@ chrono.workspace = true
 # process; Office's, OpenDocument's and EPUB's XML by quick-xml and the pattern by the regex crate,
 # both in the build already.
 pdf-extract = "0.12"
-quick-xml = "0.42"
+quick-xml = "0.43"
 regex.workspace = true
 # Old text files in their own encodings (Arabic Windows-1256, Cyrillic, Chinese…): Firefox's detector
 # (chardetng, pure Rust) guesses which, encoding_rs (in the build already) decodes it.
