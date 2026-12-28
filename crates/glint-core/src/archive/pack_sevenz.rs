@@ -54,10 +54,18 @@ impl Lzma {
     }
 }
 
+/// How often the password of a 7z is hashed to make its key, as a power of two: half a million times, as 7-Zip does it.
+/// That is what each guess at the password costs. An earlier sevenz-rust2 hashed it 256 times where it wasn't told.
+const KEY_CYCLES: u8 = 19;
+
 /// How the entries of a 7z are encrypted: AES-256 behind `password`, when there is one. What is made here is cloned for
 /// each entry, as the clones share the key, which takes long to make on purpose.
 pub(super) fn encryption(password: Option<&str>) -> Option<EncoderConfiguration> {
-    password.map(|password| AesEncoderOptions::new(password.into()).into())
+    password.map(|password| {
+        let mut options = AesEncoderOptions::new(password.into());
+        options.num_cycles_power = KEY_CYCLES;
+        options.into()
+    })
 }
 
 /// The methods an entry is packed with: `lzma`, behind `encryption` when there is one.

@@ -111,9 +111,9 @@ fn a_job_cancelled_at_a_question_leaves_no_folders() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Of two folders of one name, Undo takes back file by file: neither gets what came with the other.
+/// Copies of two folders of one name make one new folder, which Undo takes away once and whole.
 #[test]
-fn undo_keeps_two_folders_of_one_name_apart() {
+fn the_folder_that_two_of_one_name_are_copied_to_is_told_once() {
     let (dir, from, to) = from_and_to("one-folder");
     for folder in ["first", "second"] {
         std::fs::create_dir_all(from.join(folder).join("dcim")).unwrap();
@@ -126,10 +126,10 @@ fn undo_keeps_two_folders_of_one_name_apart() {
         &to,
         Answer::Skip,
     );
-    let expected = ["first", "second"].map(|name| Made {
-        from: into_text(from.join(name).join("dcim").join(name)),
-        to: into_text(to.join("dcim").join(name)),
-    });
+    let expected = [Made {
+        from: into_text(&sources[0]),
+        to: into_text(to.join("dcim")),
+    }];
     assert_eq!(view.made, expected);
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -491,8 +491,8 @@ fn an_item_is_not_emptied_as_its_own_original() {
     let (dir, from, _) = from_and_to("own-original");
     std::fs::create_dir(from.join("empty")).unwrap();
     let link = another_path(&from);
-    run::remove_empty(&link.join("empty"), &from.join("empty"));
-    run::remove_empty(&from, &from);
+    run::remove_empty(&link.join("empty"), &from.join("empty"), false, &mut Vec::new());
+    run::remove_empty(&from, &from, false, &mut Vec::new());
     assert!(from.join("empty").is_dir());
     std::fs::remove_dir(link).unwrap();
     let _ = std::fs::remove_dir_all(&dir);

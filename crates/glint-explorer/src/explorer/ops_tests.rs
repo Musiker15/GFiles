@@ -677,6 +677,21 @@ fn a_failed_link_is_told_and_leaves_no_undo_step(cx: &mut TestAppContext) {
     assert_eq!(h.next_undo(cx), None);
 }
 
+/// Bug: what had been copied out of an archive went into the queue, which would still be at it when the extracted files went.
+#[gpui_kit::test]
+fn what_is_copied_out_of_an_archive_isnt_queued_by_paste_queued(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\b"));
+    let stage = format!("{STAGE_ROOT}1");
+    h.disk.folder(&stage, vec![file(&stage, "inner.txt", 1, 1)]);
+    h.disk
+        .set_clipboard(&[&format!("{stage}\\inner.txt")], ClipboardMode::Copy);
+    h.task(cx, |e, cx| e.paste_queued(None, cx));
+    assert_eq!(h.disk.queued(), []);
+    assert!(h.disk.exists("C:\\b\\inner.txt"));
+}
+
 #[gpui_kit::test]
 fn paste_queued_adds_the_clipboard_to_the_copy_queue_and_a_cut_empties_it(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -1165,6 +1180,58 @@ fn deleting_for_good_asks_windows_when_settings_say_and_offers_no_undo(cx: &mut 
     );
     assert_eq!(h.next_undo(cx), None);
     assert!(!h.said().iter().any(|n| matches!(n, OpNotice::Recycled { .. })));
+}
+
+/// Bug: the question was left to Windows, which asks only where the Recycle Bin's own properties say so.
+#[gpui_kit::test]
+fn a_move_to_the_recycle_bin_waits_for_the_answer_when_settings_say(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    // The question that GFiles asked, and what Windows was told to do if it was told anything.
+    let asked = |cx: &mut TestAppContext, path: &str| {
+        h.events.borrow_mut().clear();
+        let told = h.disk.ops().len();
+        h.run(cx, |e, cx| {
+            e.delete_paths(vec![path.into()], Deleting::ToRecycleBin, None, cx)
+                .detach();
+        });
+        let question = h.events().into_iter().find_map(|event| match event {
+            ExplorerEvent::Ask(Ask::Recycle(going)) => Some(going),
+            _ => None,
+        });
+        let confirm = h.disk.ops().get(told).map(|op| match op {
+            FileOp::Delete { confirm, .. } => *confirm,
+            other => panic!("{other:?}"),
+        });
+        (question, confirm)
+    };
+    assert_eq!(asked(cx, "C:\\a\\one.txt"), (None, Some(Confirmation::Skip)));
+    cx.update(|cx| crate::state::update(cx, |s| s.file_ops.confirm_delete = true));
+    // The answer is no: what asked is dropped with it.
+    let (question, told) = asked(cx, "C:\\a\\two.txt");
+    let question = question.expect("GFiles asks");
+    assert_eq!((question.name.as_str(), question.count, told), ("two.txt", 1, None));
+    drop(question);
+    h.events.borrow_mut().clear();
+    cx.run_until_parked();
+    assert!(h.disk.exists("C:\\a\\two.txt"));
+    assert_eq!(h.said(), []);
+    // The answer is yes: Windows doesn't ask once more.
+    let (question, _) = asked(cx, "C:\\a\\two.txt");
+    question.expect("GFiles asks again").yes.say();
+    cx.run_until_parked();
+    assert!(!h.disk.exists("C:\\a\\two.txt"));
+    assert!(matches!(
+        h.disk.ops().last(),
+        Some(FileOp::Delete {
+            confirm: Confirmation::Skip,
+            ..
+        })
+    ));
+    // A share has no Recycle Bin: Windows asks about deleting for good, and GFiles doesn't.
+    h.disk.folder("\\\\nas\\a", vec![file("\\\\nas\\a", "one.txt", 1, 0)]);
+    assert_eq!(asked(cx, "\\\\nas\\a\\one.txt"), (None, Some(Confirmation::Ask)));
 }
 
 #[gpui_kit::test]

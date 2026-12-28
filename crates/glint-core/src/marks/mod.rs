@@ -31,6 +31,7 @@ pub use searched::Searched;
 
 use crate::host::async_runtime::{JoinError, spawn_blocking};
 use glint_model::marks::{COMMENT_CAP, Label, Line, NotMarked, TAGS_CAP, Why, default_labels, settled, tidy};
+use glint_win::text::exact_path;
 use ledger::Ledger;
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
@@ -256,9 +257,9 @@ fn read_known(paths: &[String], w: &World<'_>) -> Vec<Result<Marks, NotMarked>> 
 
 /// Where an item's marks would go: its streams when its volume has them, else beside it, else the ledger.
 fn home_in(path: &str, streams: &dyn Fn(&Path) -> bool) -> Home {
-    if std::fs::symlink_metadata(path).is_ok() && streams(Path::new(path)) {
+    if std::fs::symlink_metadata(exact_path(Path::new(path))).is_ok() && streams(Path::new(path)) {
         Home::Stream
-    } else if split(path).is_some_and(|(folder, _)| folder.is_dir()) {
+    } else if split(path).is_some_and(|(folder, _)| exact_path(&folder).is_dir()) {
         Home::Beside
     } else {
         Home::Ledger
@@ -375,7 +376,7 @@ impl Batch {
         }
         // Streams that hold marks were written or refused above, so a home found is beside or the ledger.
         let held = found.home == Some(Home::Beside);
-        if std::fs::symlink_metadata(path).is_err() {
+        if std::fs::symlink_metadata(exact_path(Path::new(path))).is_err() {
             // The item isn't there, so nothing is written beside it. A line the sidecar holds for it would hide the
             // ledger's, so that line is taken out first.
             if held {

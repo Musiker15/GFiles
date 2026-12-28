@@ -10,6 +10,7 @@ mod add;
 mod by_windows;
 mod copy;
 mod drives;
+mod exact;
 mod limit;
 mod log;
 mod names;
@@ -26,6 +27,7 @@ pub(crate) use drives::{drives_of, in_turn, keep_in, slowest};
 pub(crate) use limit::is_limited;
 pub use limit::set_limit;
 pub(crate) use names::{clear_read_only, free_name, is_same, key};
+pub(crate) use plan::rename_into;
 pub use resume::{LOCKED_FILE_SYSTEM, queue_continue, queue_discard, queue_keep_logs, queue_restore};
 
 use crate::host::async_runtime::JoinError;
@@ -255,6 +257,10 @@ impl JobState {
 
 /// A job, as the app shows it.
 #[derive(Clone, Debug, Default)]
+#[expect(
+    clippy::struct_excessive_bools,
+    reason = "each says one thing of the job, and any of them can be true"
+)]
 pub struct JobView {
     /// The job's number, unique while Glint runs.
     pub id: u64,
@@ -294,8 +300,10 @@ pub struct JobView {
     pub again: usize,
     /// The name that's taken, while it asks what to do.
     pub conflict: Option<String>,
-    /// The items made, for Undo.
+    /// What Undo takes back: the items made. Of a move that took anything away it is only what left where it was.
     pub made: Vec<Made>,
+    /// Whether a move took nothing away, for its originals all had to stay: what it `made` are copies.
+    pub stayed: bool,
     /// Whether it goes on at the next start if GFiles is ended now ([`queue_restore`]).
     pub can_go_on: bool,
     /// Why a job that was cut off couldn't go on when it was told to.
@@ -491,11 +499,16 @@ impl Job {
         self.wake.notify_all();
     }
 
+    /// Whether it's paused or cancelled by now.
+    fn is_interrupted(&self) -> bool {
+        self.interrupted.load(Ordering::SeqCst)
+    }
+
     /// Waits while it's paused (false once it's cancelled).
     fn hold(&self) -> bool {
         // Neither paused nor cancelled, nearly always: no lock to take. A pause or a cancel that lands after this look
         // is seen at the next one. Only a look under the lock leads to a wait, so no wake-up is missed.
-        if !self.interrupted.load(Ordering::SeqCst) {
+        if !self.is_interrupted() {
             return true;
         }
         let control = self
@@ -679,6 +692,7 @@ fn told(job: &Job) -> JobView {
         made,
         can_go_on: job.log.as_ref().is_some_and(Log::is_kept),
         trouble: view.trouble.clone(),
+        stayed: view.stayed,
     }
 }
 

@@ -797,6 +797,37 @@ fn copying_out_of_an_archive_to_the_other_pane_extracts_copies_shows_them_and_re
     assert_eq!(h.read(cx, Explorer::busy_count), 0);
 }
 
+/// The extracted files go when the copy is done, so the queue, which copies later, would find none.
+#[gpui_kit::test]
+fn what_is_copied_out_of_an_archive_does_not_wait_in_the_copy_queue(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    // As someone set it, and as GFiles does with what is big.
+    for is_set in [true, false] {
+        let h = harness(cx);
+        cx.update(|cx| crate::state::update(cx, |s| s.file_ops.copy_queue = is_set));
+        h.disk.let_queue_want(!is_set);
+        h.two_panes(cx);
+        assert!(h.go(cx, ARCHIVE_DIR));
+        let inner = PathBuf::from(format!("{ARCHIVE_DIR}\\inner.txt"));
+        h.task(cx, |e, cx| {
+            e.copy_to_other_pane(JobKind::Copy, Some(vec![inner.clone()]), cx)
+        });
+        let job = h.archive_job().expect("the job");
+        h.task(cx, |_, cx| Explorer::run_archive_job(job, cx));
+        assert!(h.disk.exists("C:\\b\\inner.txt"));
+        assert_eq!(h.disk.unstaged().len(), 1);
+
+        // The same for what is pasted, with the copies on the clipboard.
+        h.task(cx, |e, cx| e.copy_to_clipboard(vec![inner], ClipboardMode::Copy, cx));
+        let job = h.archive_job().expect("the job");
+        h.task(cx, |_, cx| Explorer::run_archive_job(job, cx));
+        assert!(h.go(cx, "C:\\a\\sub"));
+        h.task(cx, |e, cx| e.paste(None, cx));
+        assert!(h.disk.exists("C:\\a\\sub\\inner.txt"));
+        assert_eq!(h.disk.queued(), []);
+    }
+}
+
 #[gpui_kit::test]
 fn a_folder_in_an_archive_is_copied_out_with_what_is_in_it(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -936,6 +967,22 @@ fn a_drag_that_never_started_leaves_the_copies_ready_for_the_next_drag_of_the_sa
         .expect("extracted");
     assert_eq!(h.disk.stages().len(), 2);
     assert_ne!(third, copies);
+}
+
+#[gpui_kit::test]
+fn copies_kept_for_a_drag_are_made_again_once_something_was_unblocked(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, ARCHIVE_DIR));
+    let paths = vec![format!("{ARCHIVE_DIR}\\inner.txt")];
+    let copies = h
+        .task(cx, |e, cx| e.drag_from_archive(paths.clone(), cx))
+        .expect("extracted");
+    h.run(cx, |e, cx| e.drag_released(&paths, copies, cx));
+    h.run(cx, |e, _| e.forget_ready_drag());
+    h.task(cx, |e, cx| e.drag_from_archive(paths.clone(), cx))
+        .expect("extracted");
+    assert_eq!(h.disk.stages().len(), 2, "the copies with the old mark aren't used");
 }
 
 #[gpui_kit::test]

@@ -303,6 +303,13 @@ pub fn is_hidden(e: &FileEntry) -> bool {
     e.attrs & attr::HIDDEN != 0
 }
 
+/// A symbolic link or a junction: the file or folder it stands for is somewhere else. A cloud file's placeholder isn't one,
+/// as reading a folder clears its flag.
+#[must_use]
+pub fn is_link(e: &FileEntry) -> bool {
+    e.attrs & attr::REPARSE_POINT != 0
+}
+
 /// What a list leaves out beside hidden items, by how the app has lists behave ([`habits`](crate::habits)).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct LeftOut {

@@ -8,6 +8,7 @@
 use crate::fsx::held_open;
 use glint_model::marks::{Marks, NotMarked};
 use glint_model::paths::into_text;
+use glint_win::text::exact_path;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
@@ -123,13 +124,14 @@ fn write_within(path: &Path, marks: &Marks, patience: Duration) -> Result<(), No
         return Ok(());
     }
     // Creating a stream of an item that isn't there would make an empty file with its name.
-    if let Err(e) = std::fs::metadata(path)
+    if let Err(e) = std::fs::metadata(exact_path(path))
         && e.kind() == std::io::ErrorKind::NotFound
     {
         return Err(refused(&e));
     }
     // The file's dates are taken once before the first stream is written and put back once after the last.
-    let restore = crate::tags::keep_times(path);
+    let exact = exact_path(path);
+    let restore = crate::tags::keep_times(&exact);
     let result = put_all(path, jobs, patience, |target, bytes| put(target, bytes, patience));
     if let Some(restore) = restore {
         restore();
@@ -283,7 +285,7 @@ use glint_model::marks::{STREAM_COMMENT, STREAM_LABEL, STREAM_TAGS};
 
 /// The path of one of the item's streams: `C:\notes.txt:glint.tags`. Every unit of the item's path is kept.
 pub(crate) fn stream_of(path: &Path, stream: &str) -> PathBuf {
-    let mut target = crate::fsx::trim_end_separators(path.as_os_str());
+    let mut target = crate::fsx::trim_end_separators(exact_path(path).as_os_str());
     target.push(format!(":{stream}"));
     target.into()
 }
@@ -338,7 +340,7 @@ fn listing(path: &Path) -> Option<[bool; 3]> {
     let file = std::fs::OpenOptions::new()
         .access_mode(FILE_READ_ATTRIBUTES)
         .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
-        .open(path)
+        .open(exact_path(path))
         .ok()?;
     let mut found = [false; 3];
     // Compared as the UTF-16 it is: every file has its unnamed `::$DATA`, and rows are read by the screenful. An item

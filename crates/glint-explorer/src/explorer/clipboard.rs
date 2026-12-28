@@ -265,6 +265,14 @@ impl Explorer {
                 ClipboardMode::Cut => JobKind::Move,
                 ClipboardMode::Copy => JobKind::Copy,
             };
+            let is_staged = |this: &Self| files.paths.iter().any(|path| this.source.is_staged(path));
+            // What came out of an archive may go before the queue is done with it.
+            if this.read_with(cx, |this, _| is_staged(this)).unwrap_or(false) {
+                if let Ok(pasting) = this.update(cx, |this, cx| this.paste(Some(&dest), cx)) {
+                    pasting.await;
+                }
+                return;
+            }
             match queue_take(&this, cx, kind, files.paths, dest, Asker::User).await {
                 Ok(()) if files.mode == ClipboardMode::Cut => forget_cut(&this, cx).await,
                 Ok(()) => {}

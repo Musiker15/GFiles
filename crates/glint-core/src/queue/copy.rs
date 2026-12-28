@@ -2,7 +2,7 @@
 //! folder a copy goes into.
 
 use super::limit::wait_for;
-use super::{FileError, Job, JobState};
+use super::{FileError, Job, JobState, exact};
 use glint_model::entries::attr::{HIDDEN, READONLY, SYSTEM};
 use glint_model::num::nearest_f64;
 use glint_win::files;
@@ -48,18 +48,18 @@ impl Pace {
     }
 }
 
-/// Makes the folder `to` for a copy of the folder `from`, where it isn't there yet.
+/// Makes the folder `to` for a copy of the folder `from`, where it isn't there yet: whether it wasn't.
 ///
 /// # Errors
 ///
 /// When the folder can't be made.
-pub(super) fn make_folder(from: &Path, to: &Path) -> io::Result<()> {
-    if to.is_dir() {
-        return Ok(());
+pub(super) fn make_folder(from: &Path, to: &Path) -> io::Result<bool> {
+    if exact::is_dir(to) {
+        return Ok(false);
     }
-    std::fs::create_dir_all(to)?;
+    exact::create_dir_all(to)?;
     look_like(from, to);
-    Ok(())
+    Ok(true)
 }
 
 /// Gives the folder `to`, a copy just made of the folder `from`, what File Explorer's copies keep of a folder: whether
@@ -86,7 +86,7 @@ pub(super) fn copy_plain(from: &Path, to: &Path) -> io::Result<()> {
     match files::copy_new(from, to) {
         Err(e) if no_folder(&e) => {
             if let Some(parent) = to.parent() {
-                std::fs::create_dir_all(parent)?;
+                exact::create_dir_all(parent)?;
             }
             files::copy_new(from, to)
         }
@@ -135,7 +135,7 @@ pub(super) fn copy_file(
         && no_folder(e)
     {
         if let Some(parent) = to.parent() {
-            std::fs::create_dir_all(parent).map_err(FileError::Copy)?;
+            exact::create_dir_all(parent).map_err(FileError::Copy)?;
         }
         result = files::copy_new_reporting(from, to, &progress);
     }

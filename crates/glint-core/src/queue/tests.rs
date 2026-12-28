@@ -9,13 +9,16 @@ use super::*;
 use crate::testing::icacls;
 use glint_model::num::{nearest_f64, usize_from_u64};
 use glint_model::paths::into_text;
+use glint_win::text::exact_path;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
 
 mod cut_off;
+mod labels;
 mod losses;
 mod resumed;
+mod undo_list;
 
 fn quiet() -> Job {
     Job::new(JobView::default(), Vec::new(), PathBuf::new())
@@ -726,35 +729,33 @@ fn what_the_queue_couldnt_do_is_said_in_the_interfaces_language() {
     assert_eq!(speaking(Language::Pseudo, || windows.to_string()), "The disk is full.");
 }
 
-/// A move of a junction removes the junction, never what it points at: the target's empty folders stay.
+/// A link to a folder that was moved to another drive took the files out of the folder it points to.
 #[test]
-fn a_moved_junction_is_removed_without_emptying_its_target() {
+fn a_moved_link_stays_and_so_does_all_that_is_where_it_points() {
     let dir = std::env::temp_dir().join(format!("glint-queue-junction-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let (outside, to) = (dir.join("outside"), dir.join("to"));
     std::fs::create_dir_all(outside.join("deep")).unwrap();
-    // A taken name at the destination: the move copies and then takes the original away, the path that removes
-    // the folders left empty.
+    std::fs::write(outside.join("file"), "kept").unwrap();
+    // The name is taken there, so the link can't just be renamed, as on another drive.
     std::fs::create_dir_all(to.join("link")).unwrap();
     let link = dir.join("link");
-    // A junction needs no rights of its own, where a symbolic link does.
-    let made = std::process::Command::new("cmd")
-        .args(["/c", "mklink", "/J"])
-        .arg(&link)
-        .arg(&outside)
-        .output()
-        .is_ok_and(|out| out.status.success());
-    assert!(made, "the junction couldn't be made");
-    let job = job_on(JobKind::Move, &[&link], &to);
+    glint_win::files::make_junction(&link, &outside).unwrap();
+    // One in a folder that is moved, too.
+    let folder = dir.join("folder");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::create_dir_all(to.join("folder")).unwrap();
+    std::fs::write(folder.join("goes"), "").unwrap();
+    glint_win::files::make_junction(&folder.join("within"), &outside).unwrap();
+    let job = job_on(JobKind::Move, &[&link, &folder], &to);
     run(&job);
-    let deep_kept = outside.join("deep").exists();
-    let link_gone = !link.exists();
-    if link.exists() {
-        let _ = std::fs::remove_dir(&link);
-    }
+    let (kept, left, went) = (names_in(&outside), names_in(&folder), names_in(&to.join("folder")));
+    // These fail when a link is gone.
+    let links = [&link, &folder.join("within")].map(|link| std::fs::remove_dir(link).is_ok());
     let _ = std::fs::remove_dir_all(&dir);
-    assert!(deep_kept, "the move emptied the junction's target");
-    assert!(link_gone, "the moved junction stayed");
+    assert_eq!((kept, links), (vec!["deep".into(), "file".into()], [true, true]));
+    assert_eq!((left, went), (vec!["within".into()], vec!["goes".into()]));
+    assert_eq!(job.view().errors.len(), 2);
 }
 
 /// A small-copy worker that panics is reported as a failure of the job, not dropped.
@@ -1392,4 +1393,72 @@ fn the_speed_is_that_of_the_last_second() {
     assert_eq!(pace.speed(2_500, after(2)), Some(1_000.0));
     assert_eq!(pace.speed(2_600, after(2)), None);
     assert_eq!(pace.speed(2_600, after(3)), Some(100.0));
+}
+
+/// Windows drops a dot or a space at the end of a name in a plain path: a move of "report." deleted the "report" beside it.
+#[test]
+fn a_move_of_a_name_that_ends_in_a_dot_leaves_the_file_beside_it() {
+    for (name, verify) in [("report.", false), ("report.", true), ("report ", false)] {
+        let (dir, from, to) = from_and_to("loose-move");
+        std::fs::write(from.join("report"), "another").unwrap();
+        std::fs::write(exact_path(&from.join(name)), "this one").unwrap();
+        // The name is taken, so it is copied and then deleted, as between two drives.
+        std::fs::write(exact_path(&to.join(name)), "old").unwrap();
+        let job = job_on(JobKind::Move, &[&from.join(name)], &to);
+        *job.always.lock().unwrap() = Some(Answer::Replace);
+        job.set(|v| v.verify = verify);
+        run(&job);
+
+        let errors = job.view().errors.len();
+        let there = std::fs::read_to_string(exact_path(&to.join(name))).unwrap();
+        let (left, went) = (names_in(&from), names_in(&to));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!((errors, there.as_str()), (0, "this one"));
+        assert_eq!((left, went), (vec!["report".into()], vec![name.into()]), "{verify}");
+    }
+}
+
+/// The queue took such a name for free, or asked about the file beside it.
+#[test]
+fn a_taken_name_that_ends_in_a_dot_is_asked_about() {
+    let (dir, from, to) = from_and_to("loose-taken");
+    let (mine, there) = (from.join("report."), to.join("report."));
+    std::fs::write(exact_path(&mine), "mine").unwrap();
+    std::fs::write(exact_path(&there), "there").unwrap();
+    let job = job_on(JobKind::Copy, &[&mine], &to);
+    *job.always.lock().unwrap() = Some(Answer::Skip);
+    run(&job);
+    let kept = std::fs::read_to_string(exact_path(&there)).unwrap();
+    let went = names_in(&to);
+    let _ = std::fs::remove_dir_all(&dir);
+    assert_eq!((went, kept.as_str()), (vec!["report.".into()], "there"));
+}
+
+/// A folder "Vol. 1." became an empty "Vol. 1", and none of its files was copied. A move also took the empty folders out of
+/// the "Vol. 1" beside it.
+#[test]
+fn a_folder_whose_name_ends_in_a_dot_goes_whole() {
+    for (kind, is_there) in [(JobKind::Copy, false), (JobKind::Copy, true), (JobKind::Move, true)] {
+        let (dir, from, to) = from_and_to("loose-folder");
+        let volume = from.join("Vol. 1.");
+        std::fs::create_dir_all(from.join("Vol. 1").join("empty")).unwrap();
+        std::fs::create_dir_all(exact_path(&volume.join("notes "))).unwrap();
+        std::fs::write(exact_path(&volume.join("notes ").join("a.txt")), "text").unwrap();
+        if is_there {
+            std::fs::create_dir_all(exact_path(&to.join("Vol. 1."))).unwrap();
+        }
+        let job = job_on(kind, &[&volume], &to);
+        run(&job);
+
+        let errors = job.view().errors.len();
+        let there = std::fs::read_to_string(exact_path(&to.join("Vol. 1.").join("notes ").join("a.txt")));
+        let beside = from.join("Vol. 1").join("empty").is_dir();
+        let (left, went) = (names_in(&from), names_in(&to));
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!((errors, there.ok().as_deref()), (0, Some("text")), "{kind:?}");
+        assert!(beside, "{kind:?}: the folder beside it is as it was");
+        assert_eq!(went, ["Vol. 1."]);
+        let stay = if kind == JobKind::Move { 1 } else { 2 };
+        assert_eq!(left.len(), stay, "{kind:?}: {left:?}");
+    }
 }

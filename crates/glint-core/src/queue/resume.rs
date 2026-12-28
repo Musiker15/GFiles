@@ -8,11 +8,14 @@ use super::names::{is_same, key};
 use super::place::is_rest;
 use super::run::version;
 use super::verify::{is_half, same};
-use super::{Control, Error, FileError, Job, JobKind, JobState, JobView, Step, finish, job, queue, start_ready, tell};
+use super::{
+    Control, Error, FileError, Job, JobKind, JobState, JobView, Step, exact, finish, job, queue, start_ready, tell,
+};
 use crate::host::AppHandle;
 use crate::host::async_runtime::spawn_blocking;
 use glint_model::entries::attr::REPARSE_POINT;
 use glint_model::paths::into_text;
+use glint_win::text::exact_path;
 use glint_win::volumes::{VolumeOf, volume_of};
 use std::collections::HashSet;
 use std::os::windows::fs::OpenOptionsExt;
@@ -42,7 +45,7 @@ pub(super) fn volume_at(path: &Path) -> Option<VolumeOf> {
         let open = std::fs::OpenOptions::new()
             .access_mode(FILE_READ_ATTRIBUTES.0)
             .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
-            .open(path)
+            .open(exact_path(path))
             .ok()?;
         volume_of(&open).ok()
     })
@@ -114,7 +117,7 @@ pub(super) fn log_in(
 /// GFiles that runs keeps its own.
 pub async fn queue_restore(app: AppHandle, folder: PathBuf) {
     let restoring = spawn_blocking(move || {
-        let mut found: Vec<PathBuf> = std::fs::read_dir(folder)
+        let mut found: Vec<PathBuf> = exact::read_dir(&folder)
             .into_iter()
             .flatten()
             .filter_map(|entry| Some(entry.ok()?.path()))
@@ -185,6 +188,7 @@ pub(super) fn wait_on(job: &Job, why: String) -> bool {
         // All of it is found out again, and told then.
         view.errors.clear();
         view.made.clear();
+        view.stayed = false;
         (view.again, view.verified, view.speed) = (0, 0, 0.0);
         (view.current, view.conflict) = (None, None);
         *job.before.lock().unwrap_or_else(PoisonError::into_inner) = Some(before);
@@ -237,7 +241,7 @@ pub(super) fn is_reachable(job: &Job) -> Result<(), Error> {
     let texts: Vec<String> = job.sources.iter().chain([&job.dest]).map(into_text).collect();
     crate::remote::smb::ensure_all(texts.iter().map(String::as_str))?;
     same_places(job)?;
-    if job.dest.is_dir() {
+    if exact::is_dir(&job.dest) {
         Ok(())
     } else {
         Err(Error::NotAFolder(into_text(&job.dest)))
@@ -314,7 +318,7 @@ pub(super) fn clear_beside(from: &Path, begun: &Begun, dest: &Path) {
 /// Deletes what is left of the copy of `from` that `job` had `begun` under its own name. Only when nothing is in it that
 /// the original doesn't have: somebody else may have put a file there, or gone on with the copy.
 fn clear_half(from: &Path, begun: &Begun, job: &Job) {
-    let is_file = std::fs::symlink_metadata(&begun.to).is_ok_and(|found| found.is_file());
+    let is_file = exact::symlink_metadata(&begun.to).is_ok_and(|found| found.is_file());
     if begun.beside.is_none()
         && is_file
         && begun.to.starts_with(&job.dest)
@@ -326,9 +330,9 @@ fn clear_half(from: &Path, begun: &Begun, job: &Job) {
 }
 
 fn remove(path: &Path) {
-    if std::fs::symlink_metadata(path).is_ok() {
+    if exact::symlink_metadata(path).is_ok() {
         super::names::clear_read_only(path);
-        crate::fsx::tidy(std::fs::remove_file(path));
+        crate::fsx::tidy(exact::remove_file(path));
     }
 }
 
@@ -394,7 +398,7 @@ pub(super) fn known(before: &Before, step: &Step, job: &Job) -> Known {
         // The file that it is to replace.
         return Known::Goes { to, replaces: true };
     }
-    let is_file = std::fs::symlink_metadata(&to).is_ok_and(|found| found.is_file() || found.is_symlink());
+    let is_file = exact::symlink_metadata(&to).is_ok_and(|found| found.is_file() || found.is_symlink());
     if !settled || !is_file {
         return Known::Asks { to };
     }
@@ -432,7 +436,7 @@ enum Look {
 ///
 /// When either can't be read, or the job is stopped.
 fn look_at(step: &Step, to: &Path, job: &Job) -> Result<Look, FileError> {
-    let links = [&step.from, to].map(|path| std::fs::read_link(path).ok());
+    let links = [&step.from, to].map(|path| exact::read_link(path).ok());
     if links != [None, None] {
         // A link is what it says. What it leads to isn't copied.
         let [original, copy] = links;

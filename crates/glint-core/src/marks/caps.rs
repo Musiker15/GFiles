@@ -1,6 +1,7 @@
 //! What a volume can do, asked of the volume rather than guessed from an error's text: whether it keeps
 //! named streams (`GetVolumeInformationByHandleW`'s `FILE_NAMED_STREAMS`).
 
+use glint_win::text::exact_path;
 use std::io;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::Path;
@@ -27,7 +28,7 @@ pub fn keeps_streams(path: &Path) -> io::Result<bool> {
         std::fs::OpenOptions::new()
             .access_mode(FILE_READ_ATTRIBUTES)
             .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
-            .open(path)
+            .open(exact_path(path))
     };
     let file = open(path).or_else(|error| path.parent().map_or(Err(error), open))?;
     glint_win::volumes::keeps_named_streams(&file)

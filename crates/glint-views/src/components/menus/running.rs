@@ -1,13 +1,14 @@
 //! How the host shows a menu, and carries out what a menu's row chose.
 
 use super::open::give_back;
-use super::{MenuHost, MenuView, MenuViewEvent, Open, Run, Shown, Task, of_the_app};
+use super::{Command, MenuHost, MenuView, MenuViewEvent, Open, Run, Shown, Task, of_the_app};
 use crate::components::preview::Cover;
 use crate::core_bridge::{self, main_window};
-use crate::explorer::{DropAction, Explorer, NavOptions, OpenHow, try_explorer};
+use crate::explorer::{ClipboardMode, DropAction, Explorer, NavOptions, OpenHow, try_explorer};
 use crate::kit::prelude::*;
 use crate::notices::report;
 use crate::{aware, clipboard, t};
+use glint_model::entries::FileEntry;
 use glint_model::location::Location;
 use glint_model::paths::{into_text, is_network_path};
 use std::path::{Path, PathBuf};
@@ -80,13 +81,78 @@ impl MenuHost {
         Self::rest_aware(cx);
         cx.notify();
         give_back(&open.view, open.focus.as_ref(), &event, window, cx);
-        if let MenuViewEvent::Chose(run) = event {
-            // A copy that ended while the menu was open selected what it brought: the menu wasn't opened on that.
-            if let (Run::Command(_), Some((tab, selection)), Some(explorer)) = (&run, open.selected, try_explorer(cx)) {
-                explorer.update(cx, |e, cx| e.select_again(tab, selection, cx));
+        let MenuViewEvent::Chose(run) = event else { return };
+        match (run, open.targets.as_slice(), open.selected) {
+            (Run::Command(command), [item], Some((_, was))) if !was.contains(&item.path) => {
+                Self::run_beside(command, item, window, cx);
             }
-            self.run(run, open.pane, open.at, window, cx);
+            // The app's own rows go by the selection too.
+            (pick @ Run::Pick(_), [item], Some((_, was))) if !was.contains(&item.path) => {
+                Self::once_selected(&item.path, window, cx, move |window, cx| {
+                    of_the_app::chose(&pick, window, cx);
+                });
+            }
+            (run, _, selected) => {
+                // A copy that ended while the menu was open selected what it brought: the menu wasn't opened on that.
+                if let (Run::Command(_) | Run::Pick(_), Some((tab, selection)), Some(explorer)) =
+                    (&run, selected, try_explorer(cx))
+                {
+                    explorer.update(cx, |e, cx| e.select_again(tab, selection, cx));
+                }
+                self.run(run, open.pane, open.at, window, cx);
+            }
         }
+    }
+
+    /// Chooses what does `run` in the menu that is open, for a test that doesn't draw it.
+    #[cfg(test)]
+    pub(crate) fn choose(&mut self, run: Run, window: &mut Window, cx: &mut Context<Self>) {
+        self.on_view(MenuViewEvent::Chose(run), window, cx);
+    }
+
+    /// Runs `command` with `item`, which the tab doesn't have selected, as a column beside its own shows it. Commands go
+    /// to the selection, so the item's folder opens first, with it selected, and what is renamed or deleted is seen.
+    /// The clipboard takes it from where it is, and a folder is just opened.
+    fn run_beside(command: Command, item: &FileEntry, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(explorer) = try_explorer(cx) else {
+            return;
+        };
+        let path = &item.path;
+        let mut take = |mode| {
+            let paths = vec![path.clone()];
+            explorer.update(cx, |e, cx| e.copy_to_clipboard(paths, mode, cx).detach());
+        };
+        match command {
+            Command::Copy => take(ClipboardMode::Copy),
+            Command::Cut => take(ClipboardMode::Cut),
+            Command::CopyPath => clipboard::copy_paths(&[into_text(path)], window, cx),
+            Command::Open if item.dir => {
+                let folder = Location::from_path(path.clone());
+                explorer.update(cx, |e, cx| e.navigate(folder, NavOptions::default(), cx));
+            }
+            _ => Self::once_selected(path, window, cx, move |window, cx| {
+                window.dispatch_action(command.action(), cx);
+            }),
+        }
+    }
+
+    /// Opens the folder of `path` with it selected, and has `then` go on.
+    fn once_selected(
+        path: &Path,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+        then: impl FnOnce(&mut Window, &mut App) + 'static,
+    ) {
+        let Some(explorer) = try_explorer(cx) else {
+            return;
+        };
+        let going = explorer.update(cx, |e, cx| e.reveal_in_app(path, cx));
+        cx.spawn_in(window, async move |_, cx| {
+            if going.await {
+                cx.update(then).ok();
+            }
+        })
+        .detach();
     }
 
     /// Runs what was chosen.

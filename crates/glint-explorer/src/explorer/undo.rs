@@ -1062,6 +1062,72 @@ mod tests {
         );
     }
 
+    /// Does `op` as the person's own change.
+    fn change(cx: &mut TestAppContext, explorer: &gpui_kit::Entity<Explorer>, op: FileOp) {
+        let task = explorer.update(cx, |_, cx| Explorer::file_op(op, cx));
+        cx.foreground_executor().block_test(task).expect("it works");
+        cx.run_until_parked();
+    }
+
+    /// Bug: the first of two folders of one name went back with what had come into it from the second.
+    #[gpui_kit::test]
+    fn two_folders_of_one_name_go_back_and_come_again(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (disk, explorer, _) = explorer_in_a(cx);
+        disk.folder("C:\\", ["a", "b", "c"].map(|name| folder("C:\\", name)).into());
+        for (top, name) in [("C:\\a", "deep.txt"), ("C:\\c", "more.txt")] {
+            let sub = format!("{top}\\sub");
+            disk.folder(top, vec![folder(top, "sub")]);
+            disk.folder(&sub, vec![file(&sub, name, 1, 1)]);
+        }
+        disk.folder("C:\\b", vec![]);
+        let both = FileOp::Move {
+            sources: vec!["C:\\a\\sub".into(), "C:\\c\\sub".into()],
+            dest: "C:\\b".into(),
+        };
+        change(cx, &explorer, both);
+        assert_eq!(next(cx, &explorer).0, Some(UndoWhat::Move(2)));
+        for _ in 0..2 {
+            assert_eq!(disk.names("C:\\b\\sub"), ["deep.txt", "more.txt"]);
+            undo_now(cx, &explorer, None);
+            let back = ["C:\\a\\sub", "C:\\c\\sub"].map(|folder| disk.names(folder));
+            assert_eq!(back, [["deep.txt"], ["more.txt"]]);
+            redo_now(cx, &explorer);
+        }
+    }
+
+    /// Bug: what was in the folder went to the Recycle Bin as well.
+    #[gpui_kit::test]
+    fn a_restore_into_a_folder_made_since_is_taken_back_without_what_was_in_it(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let (disk, explorer, _) = explorer_in_a(cx);
+        disk.folder("C:\\a", vec![folder("C:\\a", "sub")]);
+        disk.folder("C:\\a\\sub", vec![file("C:\\a\\sub", "deep.txt", 1, 1)]);
+        let recycled = FileOp::Delete {
+            paths: vec!["C:\\a\\sub".into()],
+            how: Deleting::ToRecycleBin,
+            confirm: Confirmation::Skip,
+        };
+        change(cx, &explorer, recycled);
+        let step = explorer.read_with(cx, |e, _| e.ops.undo.last().map(|step| step.action.clone()));
+        let Some(UndoAction::Restore(items)) = step else {
+            panic!("{step:?}")
+        };
+        disk.folder("C:\\a", vec![folder("C:\\a", "sub")]);
+        disk.folder("C:\\a\\sub", vec![file("C:\\a\\sub", "theirs.txt", 1, 1)]);
+        let taken = Taken::Ask;
+        change(cx, &explorer, FileOp::Restore { items, taken });
+        assert_eq!(next(cx, &explorer).0, Some(UndoWhat::Restore(1)));
+        for _ in 0..2 {
+            assert_eq!(disk.names("C:\\a\\sub"), ["deep.txt", "theirs.txt"]);
+            assert_eq!(disk.bin_names(), Vec::<String>::new());
+            undo_now(cx, &explorer, None);
+            assert_eq!(disk.names("C:\\a\\sub"), ["theirs.txt"]);
+            assert_eq!(disk.bin_names(), ["deep.txt"]);
+            redo_now(cx, &explorer);
+        }
+    }
+
     #[gpui_kit::test]
     fn a_new_step_empties_what_can_be_redone(cx: &mut TestAppContext) {
         let _guard = testing::lock();

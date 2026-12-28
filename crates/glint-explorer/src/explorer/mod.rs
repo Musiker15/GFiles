@@ -201,7 +201,7 @@ pub use actions_types::*;
 pub use archive_types::*;
 pub use change_archive::{ArchiveEdit, ArchiveWhat};
 pub use choose::Choosing;
-pub use compare::Comparison;
+pub use compare::{Alike, Comparison};
 pub use core_source::CoreSource;
 pub(crate) use core_source::known_folders;
 pub use create::PlaceForNew;
