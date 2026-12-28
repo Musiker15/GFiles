@@ -14,8 +14,8 @@ use std::os::windows::io::{AsHandle, AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::Path;
 use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Storage::FileSystem::{
-    BusTypeNvme, CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE, GetDiskFreeSpaceExW,
-    GetDriveTypeW, GetLogicalDrives, GetVolumeInformationByHandleW, GetVolumeInformationW,
+    BusTypeNvme, BusTypeUsb, CreateFileW, FILE_FLAGS_AND_ATTRIBUTES, FILE_SHARE_READ, FILE_SHARE_WRITE,
+    GetDiskFreeSpaceExW, GetDriveTypeW, GetLogicalDrives, GetVolumeInformationByHandleW, GetVolumeInformationW,
     GetVolumeNameForVolumeMountPointW, OPEN_EXISTING,
 };
 use windows::Win32::Storage::Vhd::{
@@ -220,20 +220,47 @@ pub fn is_nvme(root: &Path) -> io::Result<bool> {
     Ok(answer.BusType == BusTypeNvme)
 }
 
+/// Whether the drive at `root`, such as `E:\`, is attached by USB, as a hard disk in a case of its own is.
+///
+/// # Errors
+///
+/// When `root` is no drive letter's, or the drive can't tell.
+pub fn is_usb(root: &Path) -> io::Result<bool> {
+    let answer: STORAGE_DEVICE_DESCRIPTOR = property(root, StorageDeviceProperty)?;
+    Ok(answer.BusType == BusTypeUsb)
+}
+
 /// The number of the disk that the volume at `root`, such as `C:\`, is on. Two volumes of one disk have the same.
 ///
 /// # Errors
 ///
 /// When `root` is no drive letter's, or its volume is on several disks.
 pub fn disk_number(root: &Path) -> io::Result<u32> {
+    number(&open_volume(root)?)
+}
+
+/// The number of the disk that is opened by `name`, which ends in a zero.
+///
+/// # Errors
+///
+/// When it can't be opened, or has no number.
+pub(crate) fn number_of(name: &[u16]) -> io::Result<u32> {
+    number(&open_device(name)?)
+}
+
+/// The number that the open volume or disk `device` gives its disk.
+///
+/// # Errors
+///
+/// When it has none, as a volume on several disks.
+fn number(device: &OwnedHandle) -> io::Result<u32> {
     let mut answer = STORAGE_DEVICE_NUMBER::default();
     let mut written = 0;
-    let volume = open_volume(root)?;
     // SAFETY: the handle is open, `answer` is a live local of the size passed, and the call is synchronous (no
     // OVERLAPPED).
     unsafe {
         DeviceIoControl(
-            HANDLE(volume.as_raw_handle()),
+            HANDLE(device.as_raw_handle()),
             IOCTL_STORAGE_GET_DEVICE_NUMBER,
             None,
             0,
@@ -258,6 +285,18 @@ fn open_volume(root: &Path) -> io::Result<OwnedHandle> {
     // Without the backslash at its end it names the volume, and with it the folder at its root.
     let root = root.as_os_str().encode_wide().filter(|unit| *unit != u16::from(b'\\'));
     let name: Vec<u16> = r"\\.\".encode_utf16().chain(root).chain([0]).collect();
+    open_device(&name)
+}
+
+/// Opens the volume or disk called `name` only to ask about it, which needs no administrator.
+///
+/// # Errors
+///
+/// When there is none of that name, or `name` doesn't end in a zero.
+fn open_device(name: &[u16]) -> io::Result<OwnedHandle> {
+    if name.last() != Some(&0) {
+        return Err(io::ErrorKind::InvalidInput.into());
+    }
     // SAFETY: `name` ends in a zero and outlives the call. No access is asked for, which needs no administrator.
     let handle = unsafe {
         CreateFileW(
@@ -473,6 +512,7 @@ mod tests {
         // A volume across several disks has no number of its own. Asked twice, one drive answers the same.
         assert_eq!(disk_number(&root).ok(), disk_number(&root).ok());
         assert!(!is_nvme(&root).unwrap_or(false) || !seeks(&root).unwrap_or(false));
+        assert!(!is_nvme(&root).unwrap_or(false) || !is_usb(&root).unwrap_or(false));
         assert!(disk_number(Path::new(r"\\server\share\")).is_err());
         let _dialogs = NoDiskDialogs::on_this_thread();
         assert!(has_volume(&root));
