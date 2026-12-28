@@ -1,7 +1,7 @@
 # Roadmap
 
-As of 27 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools come with the next release.
-[Stage 6](#stage-6-faster-copying-and-more) has begun.
+As of 29 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
+[stage 6](#stage-6-faster-copying-and-more) come with 0.3.0.
 
 ## What works
 
@@ -99,7 +99,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - A search for open tabs, and the folder above in the name of tabs that are called the same.
 - Programs started from the address bar, such as `cmd` or `code .`.
 - Network drives connected and disconnected in GFiles.
-- Still open: Photos opens a picture together with the others of its folder, so that you can go to the next one there.
+- Photos opens a picture together with the others of its folder, so that you can go to the next one there.
 
 **6e, views and tabs**
 
@@ -180,7 +180,7 @@ and several preview windows at once.
 | 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
 | 5a to 5f | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles and extensions | done |
 | 5g | Tools for PDFs, as an option ([check](stage-5g-check.md)) | done |
-| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | planned, next |
+| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | 6a to 6d done, 6e next |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 

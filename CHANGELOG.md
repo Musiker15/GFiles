@@ -2,12 +2,13 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
-## Next version
+## 0.3.0
 
-- **PDF tools**, off until you turn on **Settings → General → PDF tools**. The menu of PDFs then combines several into one,
-  turns, moves, deletes and takes out pages, splits a PDF, makes it smaller, and sets or removes a password. The originals
-  stay as they are, and everything happens on your PC.
-- PDFs encrypted with AES-256 show in the preview after you type their password. Until now GFiles called them damaged.
+Copying and packing are much faster in this version, and GFiles picks up a copy again after a crash. It can also change
+what is in an archive, and has tools for PDFs.
+
+### Copying and moving
+
 - **Big copies are much faster.** GFiles now does them itself, however many files there are, and shows its own panel with
   **Pause** when one takes a while. Until now Windows copied from 5,000 files or 256 MB on. Folders that need an
   administrator, cloud files, links and encrypted files are still Windows' to copy. If you want Windows to do everything,
@@ -18,13 +19,18 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   Big files get their name only once they are whole.
 - What couldn't be copied can be tried again with Windows, which asks for the rights it needs.
 - **Settings → Files and folders → Speed limit** holds copies back, so that your network stays usable.
-- **USB hard disks can be ejected** while GFiles shows them. Until now an open tab or instant search kept them from it.
-  Drives that can be ejected have a button for it in the sidebar and on the home page, and **Eject** in their menu. Tabs on
-  the drive go to **This PC**. While GFiles copies from or to a drive, it isn't ejected.
 - **Copies go on after a crash.** When GFiles was closed, or the PC lost power, in the middle of a copy, GFiles offers to
   go on with it at the next start. Files that are copied already aren't copied again. A move compares each of
   them with its original first, and a copy does so with the last ones if Windows was restarted too. When a disk is pulled
   out during a copy, the copy waits for it.
+- The PC doesn't fall asleep while GFiles copies, packs or unpacks. The screen may still turn off.
+
+### Drives and archives
+
+- **USB hard disks can be ejected** while GFiles shows them. Until now an open tab or instant search kept them from it.
+  Drives that can be ejected have a button for it in the sidebar and on the home page, and **Eject** in their menu. Tabs on
+  the drive go to **This PC**. While GFiles copies from or to a drive, it isn't ejected.
+- **Map network drive…** and **Disconnect**, in the sidebar's **Network** section, in a drive's menu and in `Ctrl+K`.
 - **Packing is several times faster.** Zip, 7z and tar.gz archives are packed on all cores, and archives with many small
   files are unpacked by several threads.
 - **Compress with options…** asks for the archive's name, how hard to pack, a password and the size of its parts. It takes
@@ -34,6 +40,18 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Change what is in a zip, a 7z or a tar**, compressed ones like `.tar.gz` too: delete, rename, make folders, paste, and
   drop files on any folder in it. Files are always copied in, and the originals stay. Deleting asks first, as an archive
   has no Recycle Bin. The old archive stays until the new one is complete.
+- **Passwords of archives** are encrypted while GFiles keeps them. It forgets them when you close its window, when the PC
+  goes to sleep, and after 15 minutes without use.
+
+### PDFs
+
+- **PDF tools**, off until you turn on **Settings → General → PDF tools**. The menu of PDFs then combines several into one,
+  turns, moves, deletes and takes out pages, splits a PDF, makes it smaller, and sets or removes a password. The originals
+  stay as they are, and everything happens on your PC.
+- PDFs encrypted with AES-256 show in the preview after you type their password. Until now GFiles called them damaged.
+
+### Everyday use
+
 - **Duplicate** (`Ctrl+Alt+D`) puts a copy of the selection beside it.
 - **New folders from a list…** makes a folder for each line. `2026\January` makes a folder in a folder.
 - **Groups can be closed** with the arrow before their title, all of them with **Collapse all groups** in the title's menu
@@ -41,7 +59,6 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Files dragged with the right mouse button** open a menu when they are let go: copy, move or create a shortcut. The
   right-click menu now opens when the button is let go, as in File Explorer.
 - **Programs start from the address bar** in the open folder, such as `cmd`, `wt` or `code .`.
-- **Map network drive…** and **Disconnect**, in the sidebar's **Network** section, in a drive's menu and in `Ctrl+K`.
 - `Ctrl+Shift+A` searches the open tabs. Tabs of the same name now say which folder they are in, and resting on a tab
   shows its whole path.
 - **Hold files over a folder or a tab** and it opens, so that you can drop them deeper inside. Held near the edge, they
@@ -51,10 +68,11 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **The arrow keys in Photos** go through the whole folder when you open a picture from GFiles, as they do from File
   Explorer.
 - The right-click menu warns of **programs that look like a document**, such as `invoice.pdf.exe`.
-- **Passwords of archives** are encrypted while GFiles keeps them. It forgets them when you close its window, when the PC
-  goes to sleep, and after 15 minutes without use.
 - Thumbnails show up faster. GFiles takes less memory while you don't see its window.
 - Icons of files and folders are sharp on screens set to 125 or 150 %.
+
+### Fixed
+
 - **Moves can no longer take the wrong file.** Moving `report.` also deleted a `report` beside it, and a link or junction
   that was moved to another drive lost what it points at. Links now stay where they are, and GFiles says so.
 - **Undo gives back what it took and no more.** When a folder had been copied, moved or restored into one of the same name,
@@ -70,7 +88,6 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   before such a program runs.
 - **Ask before moving to the Recycle Bin** works on a new Windows as well. GFiles asks now, not Windows.
 - A drag ends when the button is let go, even while GFiles is busy.
-- The PC doesn't fall asleep while GFiles copies, packs or unpacks. The screen may still turn off.
 
 ## 0.2.2
 
