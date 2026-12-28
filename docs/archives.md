@@ -56,7 +56,7 @@ In a zip, a 7z and a tar (plain, or compressed as `.tar.gz`, `.tar.xz`, `.tar.bz
 -   **An archive with a password** can be changed once you have typed it. New files get the same password, also when you deleted all the others first, as long as GFiles stays open.
 -   **Two changes at once** are made one after the other.
 
-Two things GFiles doesn't change, so that nothing goes that you can't see: a file whose name is there twice, spelled in different ways (`README` and `readme`), and an archive with something in front of it or behind it, like the program of a self-extracting zip or a second tar. If the archive file has a second name as a hard link, that one keeps the old content.
+Two things GFiles doesn't change, so that nothing goes that you can't see: a file whose name is there twice for Windows (`README` and `readme`, or two names with signs that Windows takes in none), and an archive with something in front of it or behind it, like the program of a self-extracting zip or a second tar. If the archive file has a second name as a hard link, that one keeps the old content.
 
 These can't be changed: RAR, cabinets, installer packages, single compressed files, archives in parts, archives in other archives, and files that are a zip by another name, such as `.docx`, `.jar` and `.apk`.
 

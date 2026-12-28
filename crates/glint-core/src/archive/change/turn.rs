@@ -2,6 +2,7 @@
 //! one would lose what the other did, or fail once all its work is done.
 
 use super::super::Failure;
+use super::super::add::settled;
 use super::super::compress::Error as CompressError;
 use glint_model::paths::into_text;
 use std::collections::HashSet;
@@ -25,7 +26,7 @@ impl Turn {
     ///
     /// When there is no such file, or `cancel` is set while waiting.
     pub(super) fn wait(archive: &Path, cancel: &AtomicBool) -> Result<Turn, super::super::Error> {
-        let real = fs::canonicalize(archive).map_err(Failure::from)?;
+        let real = settled(|| fs::canonicalize(archive)).map_err(Failure::from)?;
         let key = into_text(&real).to_lowercase();
         let mut changing = CHANGING.lock().unwrap_or_else(PoisonError::into_inner);
         while !changing.insert(key.clone()) {

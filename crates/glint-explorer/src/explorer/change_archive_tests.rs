@@ -443,3 +443,41 @@ fn what_is_in_one_archive_goes_into_the_one_in_the_other_pane(cx: &mut TestAppCo
     h.task(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, Some(of), cx));
     assert_eq!(h.changes().len(), 1);
 }
+
+/// What was typed is still there to be put right.
+#[gpui_kit::test]
+fn a_rename_by_tab_that_fails_leaves_its_box_open_and_usable(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, ZIP));
+    h.run(cx, |e, cx| e.begin_rename(Some(&inside("inner.txt")), cx));
+    h.disk.fail_archive_next("“other.txt” is in the archive already");
+    h.task(cx, |e, cx| {
+        e.step_rename_in(e.active_tab_id(), "other.txt", RenameStep::Next, cx)
+    });
+    assert_eq!(h.renaming(cx), Some(inside("inner.txt")));
+    assert!(!h.read(cx, |e| e.rename_busy(e.active_tab_id())));
+}
+
+/// Its results lie in many folders, so nothing says where the copies would go.
+#[gpui_kit::test]
+fn the_other_pane_takes_nothing_into_an_archive_that_is_searched(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\b"));
+    h.task(cx, |e, cx| {
+        e.open_in_other_pane(glint_model::location::Location::parse(ZIP), None, cx)
+    });
+    h.run(cx, |e, cx| e.focus_pane(1, cx));
+    assert_eq!(h.names(cx), ["docs", "inner.txt", "other.txt"]);
+    let searching = h
+        .explorer
+        .update(cx, |e, cx| e.run_find("inner", &Wider::default(), cx));
+    cx.run_until_parked();
+    h.run(cx, |e, cx| e.focus_pane(0, cx));
+    assert!(h.read(cx, |e| e.other_pane_archive().is_none()));
+    let of = paths(&["C:\\b\\new.txt"]);
+    h.task(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, Some(of), cx));
+    assert_eq!(h.changes(), []);
+    drop(searching);
+}

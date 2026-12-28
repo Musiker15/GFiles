@@ -184,11 +184,15 @@ pub(super) fn refuse(paths: &[PathBuf], archive: &Path) -> Result<(), super::Err
     if split_name(&into_text(archive.file_name().unwrap_or_default())).is_some() {
         return Err(Error::Split.into());
     }
-    if fs::metadata(archive).map_err(Failure::from)?.permissions().readonly() {
+    if settled(|| fs::metadata(archive))
+        .map_err(Failure::from)?
+        .permissions()
+        .readonly()
+    {
         return Err(Error::ReadOnly.into());
     }
     // Real paths, so that another spelling of the archive's (a short name, a link on the way) is found too.
-    let real = fs::canonicalize(archive).map_err(Failure::from)?;
+    let real = settled(|| fs::canonicalize(archive)).map_err(Failure::from)?;
     for path in paths {
         if let Some(found) = locate(&into_text(path))
             && !found.inner.is_empty()
@@ -275,22 +279,22 @@ impl Stamp {
         let metadata = fs::metadata(path)?;
         Ok(Stamp(metadata.len(), metadata.modified()?))
     }
+}
 
-    /// The stamp of the file at `path`, which another program may be putting another in the place of. For a moment none
-    /// is there then, so that isn't taken for the answer at once.
-    ///
-    /// # Errors
-    ///
-    /// As [`Stamp::of`].
-    fn settled(path: &Path) -> io::Result<Stamp> {
-        for _ in 0..10 {
-            match Stamp::of(path) {
-                Err(error) if error.kind() == io::ErrorKind::NotFound => sleep(Duration::from_millis(20)),
-                stamp => return stamp,
-            }
+/// What `look` finds of a file that another program may be putting another in the place of. For a moment none is there
+/// then, so that isn't taken for the answer at once.
+///
+/// # Errors
+///
+/// As `look`.
+pub(super) fn settled<T>(look: impl Fn() -> io::Result<T>) -> io::Result<T> {
+    for _ in 0..10 {
+        match look() {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => sleep(Duration::from_millis(20)),
+            found => return found,
         }
-        Stamp::of(path)
     }
+    look()
 }
 
 /// Writes the new archive into a temp file next to `archive` with `write`, which says what it left out, checks that it
@@ -354,7 +358,7 @@ fn rewrite(
                 return Err(CompressError::Cancelled.into());
             }
             // An archive that is gone is left to the swap, which fails for it.
-            if Stamp::settled(archive).is_ok_and(|now| now != *stamp) {
+            if settled(|| Stamp::of(archive)).is_ok_and(|now| now != *stamp) {
                 return Err(WriteError::Add(Error::Changed));
             }
             glint_win::files::replace(archive, temp).map_err(|e| WriteError::Add(Error::Swap(e)))
@@ -380,13 +384,14 @@ pub(super) fn write_zip_by(
     let mut file = File::open(archive).map_err(Failure::from)?;
     let mut start = [0; 4];
     file.read_exact(&mut start).map_err(Failure::from)?;
-    // An entry, the end of a zip without one, or the mark of a zip that was once in parts.
-    if ![b"PK\x03\x04", b"PK\x05\x06", b"PK\x07\x08"].contains(&&start) {
-        return Err(Error::MoreThanShown.into());
-    }
-    file.seek(SeekFrom::Start(0)).map_err(Failure::from)?;
+    let len = file.metadata().map_err(Failure::from)?.len();
+    let mut tail = Vec::new();
+    file.seek(SeekFrom::Start(len.saturating_sub(LONGEST_END)))
+        .and_then(|_| (&file).take(LONGEST_END).read_to_end(&mut tail))
+        .and_then(|_| file.seek(SeekFrom::Start(0)))
+        .map_err(Failure::from)?;
     let added: u64 = plan.items.iter().map(|i| i.size).sum();
-    let tally = Tally::new(file.metadata().map_err(Failure::from)?.len() + added, cancel, progress);
+    let tally = Tally::new(len + added, cancel, progress);
     let failed = |e: ZipError| -> super::Error {
         if tally.stopped() {
             CompressError::Cancelled.into()
@@ -402,6 +407,9 @@ pub(super) fn write_zip_by(
     if original.has_duplicate_names() {
         return Err(Error::SameNames.into());
     }
+    if !is_whole(&mut original, start, &tail).map_err(failed)? {
+        return Err(Error::MoreThanShown.into());
+    }
     if original.has_overlapping_files().map_err(failed)? {
         // A copy of each would store the bytes they share twice, and one that runs into the list of files is cut short.
         return Err(Failure::Damaged(Damage::Overlapping).into());
@@ -415,6 +423,43 @@ pub(super) fn write_zip_by(
     })?;
     tally.finish();
     Ok(skipped)
+}
+
+/// How long the end of a zip is without its comment, and the longest with one.
+const END: usize = 22;
+const LONGEST_END: u64 = END as u64 + 0xffff;
+
+/// Whether `zip` is all that is in its file, which begins with `start` and ends with `tail`: an entry, or the list when
+/// there is none, is the first thing in it, and the comment the last. Two zips one after the other list only what is in
+/// the second.
+///
+/// # Errors
+///
+/// When an entry can't be read.
+fn is_whole<R: Read + Seek>(zip: &mut ZipArchive<R>, start: [u8; 4], tail: &[u8]) -> Result<bool, ZipError> {
+    let end = tail.len().checked_sub(END + zip.comment().len());
+    if !end
+        .and_then(|at| tail.get(at..))
+        .is_some_and(|end| end.starts_with(b"PK\x05\x06"))
+    {
+        return Ok(false);
+    }
+    // A zip that was once in parts has a mark before its first entry.
+    let first = if [*b"PK\x07\x08", *b"PK00"].contains(&start) {
+        4
+    } else {
+        0
+    };
+    if zip.is_empty() {
+        return Ok(zip.central_directory_start() == first);
+    }
+    // Nearly always the first of the list.
+    for i in 0..zip.len() {
+        if zip.by_index_raw(i)?.header_start() == first {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// What a copied zip entry must still be in the new zip.

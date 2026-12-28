@@ -97,7 +97,8 @@ Checked:
   When a change was stopped or failed, or another program held the archive, the old one was always still there. Two
   mistakes were serious: every change damaged a zip packed with LZMA for 7-Zip, and of two changes at the same moment one
   could be lost. The others were smaller, like **Stop** not being heard while the new archive was read back, and new files
-  in an emptied archive with a password not being encrypted. These are fixed and have a test.
+  in an emptied archive with a password not being encrypted. These are fixed and have a test. A second look at the fixes
+  found four small gaps, which are closed too.
 
 Not checked yet:
 
@@ -114,5 +115,9 @@ Known gaps:
 
 - What stays in a zip loses three details that hardly any program looks at: whether an entry is marked as text, which
   program made it, and a date that is none, which becomes 1980.
-- Two programs that change one archive in the same instant can still get in each other's way. GFiles itself makes one
-  change after the other.
+- When another program, or a second GFiles, puts its version of an archive in place in the same instant as GFiles, one of
+  the two changes can be lost, though both say that they are done. That instant is about 2 ms long. One GFiles makes its
+  changes one after the other.
+- GFiles remembers a password by the path of the archive until it is closed. An empty archive that takes the place of one
+  with a password gets it too.
+- **Stop** can take a few seconds to be heard while tens of thousands of files are being gathered.

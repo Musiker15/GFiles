@@ -7,7 +7,7 @@ mod turn;
 
 use super::add::sevenz::write_7z_by;
 use super::add::{
-    Error, MARKS_READ, MarksEntries, Stamp, Top, WriteError, format_of, read_top_marks, refuse, write_zip_by,
+    Error, MARKS_READ, MarksEntries, Stamp, Top, WriteError, format_of, read_top_marks, refuse, settled, write_zip_by,
 };
 use super::compress::Error as CompressError;
 use super::extract::read_failure;
@@ -174,15 +174,34 @@ struct Listing<'a> {
     /// names nothing and isn't shown.
     parts: Vec<Vec<String>>,
     keys: Vec<Key>,
+    /// The names that several files have in the window, though the archive has them apart: spelled in different ways, or
+    /// with signs that Windows takes in no name. The window shows one of them, and Windows keeps one.
+    alike: HashSet<Key>,
+}
+
+/// The folders and the name of `path` as the archive has them.
+fn stored(path: &str) -> Vec<&str> {
+    path.split(['/', '\\'])
+        .filter(|part| !part.is_empty() && *part != ".")
+        .collect()
 }
 
 impl<'a> Listing<'a> {
     fn new(entries: &'a [tree::Item]) -> Listing<'a> {
         let parts: Vec<Vec<String>> = entries.iter().map(|entry| clean_path(&entry.path)).collect();
+        let keys: Vec<Key> = parts.iter().map(|parts| key_of(parts)).collect();
+        let mut first: HashMap<&Key, &str> = HashMap::new();
+        let mut alike = HashSet::new();
+        for (key, entry) in keys.iter().zip(entries).filter(|(_, entry)| !entry.dir) {
+            if stored(first.entry(key).or_insert(&entry.path)) != stored(&entry.path) {
+                alike.insert(key.clone());
+            }
+        }
         Listing {
-            keys: parts.iter().map(|parts| key_of(parts)).collect(),
             entries,
             parts,
+            keys,
+            alike,
         }
     }
 
@@ -193,19 +212,6 @@ impl<'a> Listing<'a> {
             .enumerate()
             .filter(move |(_, key)| key.starts_with(target))
             .map(|(i, _)| i)
-    }
-
-    /// Whether `target` is the name of several files, spelled in different ways. The window shows one of them, and
-    /// Windows keeps one.
-    fn is_spelled_alike(&self, target: &[String]) -> bool {
-        let mut files = self
-            .keys
-            .iter()
-            .zip(&self.parts)
-            .zip(self.entries)
-            .filter(|((key, _), entry)| *key == target && !entry.dir)
-            .map(|((_, parts), _)| parts);
-        files.next().is_some_and(|first| files.any(|other| other != first))
     }
 }
 
@@ -324,7 +330,7 @@ impl<'a> Draft<'a> {
                 return Err(Failure::NotFound.into());
             }
             let key = key_of(&parts);
-            if self.listing.is_spelled_alike(&key) {
+            if self.listing.alike.contains(&key) {
                 return Err(Error::SpelledAlike(parts.last().cloned().unwrap_or_default()).into());
             }
             self.whole.push((key.clone(), None));
@@ -386,11 +392,11 @@ impl<'a> Draft<'a> {
         if taken != key && self.listing.under(&taken).next().is_some() {
             return Err(Error::NameTaken(name.to_owned()).into());
         }
-        if self.listing.is_spelled_alike(&key) {
+        if self.listing.alike.contains(&key) {
             return Err(Error::SpelledAlike(own.clone()).into());
         }
         // What was in folders that were spelled in different ways comes together in one.
-        let (mut files, mut folders): (HashMap<String, &Vec<String>>, HashSet<String>) = Default::default();
+        let (mut files, mut folders): (HashMap<String, Vec<&str>>, HashSet<String>) = Default::default();
         let mut edits = Vec::with_capacity(found.len());
         for i in found {
             let (Some(old), Some(entry)) = (self.listing.parts.get(i), self.listing.entries.get(i)) else {
@@ -402,7 +408,11 @@ impl<'a> Draft<'a> {
                 edits.push((i, if first { Edit::Rename(renamed) } else { Edit::Drop }));
                 continue;
             }
-            if files.insert(renamed.clone(), old).is_some_and(|other| other != old) {
+            let stored = stored(&entry.path);
+            if files
+                .insert(renamed.clone(), stored.clone())
+                .is_some_and(|other| other != stored)
+            {
                 return Err(Error::SpelledAlike(old.last().cloned().unwrap_or_default()).into());
             }
             edits.push((i, Edit::Rename(renamed)));
@@ -498,7 +508,8 @@ impl<'a> Draft<'a> {
     ///
     /// # Errors
     ///
-    /// When every number of a name is taken, or `cancel` is set.
+    /// When every number of a name is taken, one that is to be replaced is several files ([`Error::SpelledAlike`]), or
+    /// `cancel` is set.
     fn put_items(
         &mut self,
         items: Vec<Item>,
@@ -507,19 +518,27 @@ impl<'a> Draft<'a> {
         taken: Taken,
         cancel: &AtomicBool,
     ) -> Result<(), super::Error> {
-        // The numbered names given here.
-        let mut numbered: HashSet<Key> = HashSet::new();
+        let placed = |name: &str| format!("{top}{}", name.strip_prefix(own).unwrap_or_default());
+        // The names that all that goes in has or is given here, which a number has to keep clear of too.
+        let mut coming: HashSet<Key> = if taken == Taken::NotAsked {
+            items
+                .iter()
+                .map(|item| key_of(&clean_path(&placed(&item.name))))
+                .collect()
+        } else {
+            HashSet::new()
+        };
         // What has a file where a folder should go, or the other way round, with all that is in it.
         let mut blocked: Option<String> = None;
         for mut item in items {
             if cancel.load(Ordering::Relaxed) {
                 return Err(CompressError::Cancelled.into());
             }
-            let rest = item.name.strip_prefix(own).unwrap_or_default().to_owned();
             if blocked.as_deref().is_some_and(|blocked| item.name.starts_with(blocked)) {
                 continue;
             }
-            let old_name = std::mem::replace(&mut item.name, format!("{top}{rest}"));
+            let new_name = placed(&item.name);
+            let old_name = std::mem::replace(&mut item.name, new_name);
             let parts = clean_path(&item.name);
             let key = key_of(&parts);
             match there.get(&key) {
@@ -531,9 +550,9 @@ impl<'a> Draft<'a> {
                     };
                     let free = free_name(name, fsx::NewItem::File, |free| {
                         let key = child(folder, free);
-                        there.contains_key(&key) || numbered.contains(&key)
+                        there.contains_key(&key) || coming.contains(&key)
                     })?;
-                    numbered.insert(child(folder, &free));
+                    coming.insert(child(folder, &free));
                     item.name = joined(&with_name(&parts, folder.len(), &free));
                     self.items.push(item);
                 }
@@ -545,6 +564,10 @@ impl<'a> Draft<'a> {
                     };
                     if !goes {
                         continue;
+                    }
+                    // Which of them it is to replace, nobody was asked.
+                    if self.listing.alike.contains(&key) {
+                        return Err(Error::SpelledAlike(parts.last().cloned().unwrap_or_default()).into());
                     }
                     // One that can't be read leaves the entry where it is.
                     if let Err(error) = File::open(&item.path) {
@@ -671,8 +694,9 @@ fn open(archive: &Path, cancel: &AtomicBool) -> Result<Open, super::Error> {
     Ok(Open {
         source,
         format,
-        // Once all its files are gone, nothing in it says any more that they were encrypted. New ones still are.
-        password: password.filter(|_| locked || entries.iter().all(|entry| entry.dir)),
+        // Once all its files are gone but empty ones, nothing in it says any more that they were encrypted. New ones
+        // still are.
+        password: password.filter(|_| locked || entries.iter().all(|entry| entry.dir || entry.size == 0)),
         entries,
         names_hidden,
     })
@@ -831,7 +855,7 @@ pub(super) fn change(
     refuse(paths, archive)?;
     let _turn = Turn::wait(archive, cancel)?;
     // Taken before the archive is read, so that a write by another program meanwhile is found.
-    let stamp = Stamp::of(archive).map_err(Failure::from)?;
+    let stamp = settled(|| Stamp::of(archive)).map_err(Failure::from)?;
     let opened = open(archive, cancel)?;
     let mut draft = Draft::new(&opened.entries);
     match change {

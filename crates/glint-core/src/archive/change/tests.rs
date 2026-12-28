@@ -628,7 +628,16 @@ fn an_archive_with_something_before_or_behind_it_is_left_alone() {
     write(&tar, &[("a.txt", "a"), ("b.txt", "b")]);
     let program = [b"MZ a program that unpacks it".as_slice(), &fs::read(&zip).unwrap()].concat();
     let two = [fs::read(&tar).unwrap(), fs::read(&tar).unwrap()].concat();
+    let one_zip = fs::read(&zip).unwrap();
+    // The end of a zip with nothing in it.
+    let none = [b"PK\x05\x06".as_slice(), &[0; 18]].concat();
     for (archive, bytes) in [
+        (dir.join("two.zip"), [one_zip.clone(), one_zip.clone()].concat()),
+        (dir.join("behind.zip"), [&one_zip, b"more".as_slice()].concat()),
+        (
+            dir.join("entry.zip"),
+            [b"PK\x03\x04 is no entry".as_slice(), &one_zip].concat(),
+        ),
         (zip, program),
         (tar.clone(), two),
         (dir.join("two.tar.gz"), {
@@ -643,6 +652,34 @@ fn an_archive_with_something_before_or_behind_it_is_left_alone() {
             "{archive:?}: {result:?}"
         );
         assert_eq!(fs::read(&archive).unwrap(), bytes);
+    }
+    let new = dir.join("new.txt");
+    fs::write(&new, "new").unwrap();
+    let put = put(std::slice::from_ref(&new), "", Taken::NotAsked);
+    let hidden = dir.join("hidden.zip");
+    fs::write(&hidden, [one_zip.clone(), none.clone()].concat()).unwrap();
+    let result = make(&hidden, &put);
+    assert!(
+        matches!(result, Err(ArchiveError::Add(Error::MoreThanShown))),
+        "{result:?}"
+    );
+    // Nothing is lost of one that is empty, that was once in parts, or that has a comment.
+    let commented = {
+        let mut bytes = one_zip.clone();
+        let at = bytes.len() - 2;
+        bytes[at] = 7;
+        [bytes, b"comment".to_vec()].concat()
+    };
+    for (name, bytes, files) in [
+        ("empty.zip", none, 1),
+        ("parts.zip", [b"PK\x07\x08".as_slice(), &one_zip].concat(), 3),
+        ("temporary.zip", [b"PK00".as_slice(), &one_zip].concat(), 3),
+        ("commented.zip", commented, 3),
+    ] {
+        let archive = dir.join(name);
+        fs::write(&archive, bytes).unwrap();
+        make(&archive, &put).unwrap();
+        assert_eq!(read(&archive).len(), files, "{name}");
     }
 }
 
@@ -1176,4 +1213,141 @@ fn read_names(archive: &Path) -> Vec<String> {
         .iter()
         .map(|entry| format!("{}{}", entry.path, if entry.dir { "/" } else { "" }))
         .collect()
+}
+
+/// Both have one name in the window, and only one of them would be asked about.
+#[test]
+fn files_that_only_the_archive_can_tell_apart_are_neither_replaced_nor_changed_alone() {
+    let dir = Scratch::new("change-alike");
+    let new = dir.join("README");
+    fs::write(&new, "new").unwrap();
+    let new = std::slice::from_ref(&new);
+    for name in ["bundle.tar", "bundle.zip"] {
+        let archive = dir.join(name);
+        write(
+            &archive,
+            &[
+                ("README", "one"),
+                ("readme", "two"),
+                ("s/x?.txt", "3"),
+                ("s/x*.txt", "4"),
+            ],
+        );
+        let before = fs::read(&archive).unwrap();
+        for change in [
+            put(new, "", Taken::Replace),
+            put(new, "", Taken::ReplaceOlder),
+            delete(&["s\\x_.txt"]),
+            rename("s\\x_.txt", "y.txt"),
+            rename("s", "t"),
+        ] {
+            let result = make(&archive, &change);
+            assert!(
+                matches!(result, Err(ArchiveError::Add(Error::SpelledAlike(_)))),
+                "{change:?}: {result:?}"
+            );
+        }
+        assert_eq!(fs::read(&archive).unwrap(), before);
+        make(&archive, &put(new, "", Taken::Skip)).unwrap();
+        assert_eq!(fs::read(&archive).unwrap(), before, "nothing went in");
+        make(&archive, &put(new, "", Taken::KeepBoth)).unwrap();
+        assert_eq!(read(&archive)["README (2)"].as_deref(), Some("new"));
+    }
+}
+
+#[test]
+fn a_number_given_unasked_is_no_name_of_another_file_that_goes_in() {
+    let dir = Scratch::new("change-numbers");
+    let (folder, file) = (dir.join("f"), dir.join("sub"));
+    fs::create_dir(&folder).unwrap();
+    for (name, text) in [("a.txt", "one"), ("a (2).txt", "two")] {
+        fs::write(folder.join(name), text).unwrap();
+    }
+    fs::write(&file, "a file").unwrap();
+    for archive in ["bundle.zip", "bundle.7z", "bundle.tar"].map(|name| dir.join(name)) {
+        write(&archive, &[("f/a.txt", "old"), ("sub/b.txt", "old")]);
+        make(&archive, &put(&[folder.clone(), file.clone()], "", Taken::NotAsked)).unwrap();
+        assert_eq!(
+            listed(&archive),
+            [
+                "f/a (2).txt=two",
+                "f/a (3).txt=one",
+                "f/a.txt=old",
+                "sub (2)=a file",
+                "sub/b.txt=old"
+            ],
+            "{archive:?}"
+        );
+    }
+}
+
+/// 7z encrypts no empty file, so once only such are left nothing says that there was a password.
+#[test]
+fn what_comes_to_empty_files_of_a_locked_7z_is_locked() {
+    let dir = Scratch::new("change-empty-files");
+    let archive = dir.join("bundle.7z");
+    let mut seven = sevenz_rust2::ArchiveWriter::new(File::create(&archive).unwrap()).unwrap();
+    seven.set_encrypt_header(false);
+    seven.set_content_methods(vec![
+        sevenz_rust2::encoder_options::AesEncoderOptions::new("secret".into()).into(),
+        sevenz_rust2::encoder_options::Lzma2Options::from_level(1).into(),
+    ]);
+    for (name, text) in [("a.txt", "a"), ("empty.txt", "")] {
+        let entry = sevenz_rust2::ArchiveEntry::new_file(name);
+        // An empty file has no data at all, as 7-Zip writes it.
+        let data = (!text.is_empty()).then_some(text.as_bytes());
+        seven.push_archive_entry(entry, data).unwrap();
+    }
+    seven.finish().unwrap();
+    unlock(&format!("{}\\a.txt", into_text(&archive)), "secret").unwrap();
+    make(&archive, &delete(&["a.txt"])).unwrap();
+    let new = dir.join("new.txt");
+    fs::write(&new, "new").unwrap();
+    make(&archive, &put(&[new], "", Taken::NotAsked)).unwrap();
+    assert_eq!(listed(&archive), ["empty.txt=", "new.txt=new"]);
+    assert_eq!(open_to_all(&archive), Vec::<String>::new());
+}
+
+/// While another program swaps the archive, there is none for a moment.
+#[test]
+fn an_archive_that_is_gone_for_a_moment_is_waited_for() {
+    let dir = Scratch::new("change-moment");
+    let (archive, away) = (dir.join("bundle.zip"), dir.join("away"));
+    write(&archive, &[("a.txt", "a"), ("b.txt", "b")]);
+    fs::rename(&archive, &away).unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            std::thread::sleep(std::time::Duration::from_millis(60));
+            fs::rename(&away, &archive).unwrap();
+        });
+        make(&archive, &delete(&["a.txt"])).unwrap();
+    });
+    assert_eq!(listed(&archive), ["b.txt=b"]);
+}
+
+#[test]
+fn an_archive_has_one_turn_however_its_path_is_written() {
+    let dir = Scratch::new("change-one-turn");
+    let archive = dir.join("Bundle.zip");
+    write(&archive, &[("a.txt", "a")]);
+    fs::create_dir(dir.join("sub")).unwrap();
+    let _held = Turn::wait(&archive, &AtomicBool::new(false)).unwrap();
+    for other in [dir.join("bundle.ZIP"), dir.join("sub").join("..").join("Bundle.zip")] {
+        // Cancelled as soon as it has to wait.
+        assert!(Turn::wait(&other, &AtomicBool::new(true)).is_err(), "{other:?}");
+    }
+}
+
+#[test]
+fn a_cancel_is_heard_while_the_list_is_read_and_files_are_gathered() {
+    let dir = Scratch::new("change-cancel-early");
+    let cancel = AtomicBool::new(true);
+    let from = sources(&dir);
+    for archive in archives(&dir) {
+        let opened = open(&archive, &cancel);
+        assert!(matches!(opened, Err(ArchiveError::Compress(CompressError::Cancelled))));
+        let entries = open(&archive, &AtomicBool::new(false)).unwrap().entries;
+        let put = Draft::new(&entries).put(&from, "", Taken::Replace, &cancel);
+        assert!(matches!(put, Err(ArchiveError::Compress(CompressError::Cancelled))));
+    }
 }
