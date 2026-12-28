@@ -5,8 +5,9 @@ use super::copies::{Purpose, copy_of, head_of};
 use super::locate::locate;
 use super::read::Source;
 use super::tree::{ROOT, Tree};
-use super::{CACHE_NODES, Failure, Format, Opened, Spot, guarded, state, stream};
+use super::{CACHE_NODES, Failure, Format, Opened, Spot, Unreadable, guarded, parts, state, stream};
 use crate::fsx::{self, ms_since};
+use glint_model::archives::split_name;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, PoisonError};
@@ -59,7 +60,12 @@ fn opened(
         let size = std::fs::metadata(&file).map_or(0, |m| m.len());
         let scan = Arc::new(stream::Scan::new(size));
         state().scans.insert(key.clone(), (path.to_string(), scan.clone()));
-        let read = guarded(|| Source::open(&file, format, &scan, password.as_deref())).map_err(|e| e.of_archive(path));
+        let read = guarded(|| Source::open(&file, format, &scan, password.as_deref()))
+            .map_err(|e| match e {
+                Failure::Damaged(_) => parts::fault(&file).map_or(e, Failure::Unreadable),
+                e => e,
+            })
+            .map_err(|e| e.of_archive(path));
         state().scans.remove(&key);
         read.map(|read| (file, read))
     });
@@ -102,13 +108,17 @@ fn opened(
     Ok((opened, false))
 }
 
-/// The size and date of the archive file on disk: a change means reading it again.
+/// The size and date of the archive file on disk, or of all its parts: a change means reading it again.
 ///
 /// # Errors
 ///
 /// `Failure::NotFound` when `outer` isn't a file.
 pub(super) fn stamp_of(outer: &str) -> Result<(u64, i64), Failure> {
-    fsx::stat(Path::new(outer))
+    let path = Path::new(outer);
+    if let Some(all) = parts::stamp(path) {
+        return Ok(all);
+    }
+    fsx::stat(path)
         .filter(|e| !e.dir)
         .map(|e| (e.size, e.modified))
         .ok_or(Failure::NotFound)
@@ -158,6 +168,10 @@ fn spot_in(outer: &str, inner: &str, format: Format) -> Result<Spot, Failure> {
 /// When the file isn't an archive Glint reads, or can't be copied out and read.
 pub(super) fn enter(parent: &Arc<Opened>, node: u32) -> Result<(Arc<Opened>, bool), Failure> {
     let n = parent.tree.node(node);
+    if split_name(&n.name).is_some() {
+        // Only this one part would be copied out.
+        return Err(Failure::Unreadable(Unreadable::PartsInside));
+    }
     let format = match Format::claimed(&n.name) {
         Some((format, _)) => format,
         None => head_of(parent, node, 4096)

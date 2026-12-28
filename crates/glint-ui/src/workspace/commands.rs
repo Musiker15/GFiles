@@ -167,20 +167,14 @@ impl Workspace {
         Self::explorer(cx, |e, cx| e.compress(paths, format, None, cx).detach());
     }
 
-    /// Compress with a password: the password (a .7z by default; a .zip keeps its names readable), then the archive
-    /// beside the items.
-    fn compress_with_password(paths: Vec<String>, window: &mut Window, cx: &mut App) {
-        dialogs::password::ask_compress_password(
-            window,
-            cx,
-            &explorer::Subject::of(&paths),
-            explorer::CompressFormat::SevenZ,
-            move |format, password, _, cx| {
-                let password = (!password.is_empty()).then_some(password);
-                let paths = paths.clone();
-                Self::explorer(cx, |e, cx| e.compress(paths, format, password, cx).detach());
-            },
-        );
+    /// Compress with options: how it is to be packed, then the archive beside the items.
+    fn compress_with_options(paths: Vec<String>, window: &mut Window, cx: &mut App) {
+        let name = explorer::explorer(cx).read(cx).archive_name(&paths);
+        let what = explorer::Subject::of(&paths);
+        dialogs::compress::ask_compress(window, cx, &what, &name, move |packing, name, _, cx| {
+            let paths = paths.clone();
+            Self::explorer(cx, |e, cx| e.compress_with(paths, packing, Some(name), cx).detach());
+        });
     }
 
     /// The list or the grid for the active tab: a map or Time Machine it showed goes first.

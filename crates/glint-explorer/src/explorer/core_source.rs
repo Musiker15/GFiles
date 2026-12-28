@@ -428,8 +428,7 @@ impl Source for CoreSource {
             request.folder,
             request.name,
             lane.to_string(),
-            request.format,
-            request.password,
+            request.packing,
             progress_channel(progress),
         ));
         Box::pin(async move { Ok(running.await??) })

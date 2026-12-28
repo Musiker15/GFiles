@@ -83,7 +83,7 @@ encoding_rs = "0.8"
 # hardened against crafted headers), AES too. zip-rs's and sevenz-rust2's own Zstandard is C, so
 # Zstandard entries and 7z blocks are decoded with ruzstd, a pure Rust decoder; sevenz-rust2's LZ4 is
 # lz4_flex, pure Rust.
-zip = { version = "9.0.4", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64", "bzip2", "lzma", "xz", "ppmd", "legacy-zip", "aes-crypto"] }
+zip = { version = "9.10.1", default-features = false, features = ["deflate-flate2-zlib-rs", "deflate64", "bzip2", "lzma", "xz", "ppmd", "legacy-zip", "aes-crypto"] }
 sevenz-rust2 = { version = "0.30.0", default-features = false, features = ["bzip2", "ppmd", "deflate", "lz4", "aes256", "compress"] }
 ruzstd = "0.9.1"
 # Compress to tar.zst (with ruzstd's encoder).

@@ -1,6 +1,6 @@
 //! File entries: their attributes, sort orders (natural order), matching and filters.
 
-use crate::archives::{is_browsed_ext, is_on_request_ext};
+use crate::archives::{is_browsed_ext, is_on_request_ext, split_name};
 use crate::location::Location;
 use crate::paths::into_text;
 use serde::{Deserialize, Serialize};
@@ -229,10 +229,11 @@ pub struct InArchive {
     pub read_ms: f64,
 }
 
-/// An archive file (on disk or in another archive) Enter opens like a folder: a zip, a 7z...
+/// An archive file (on disk or in another archive) Enter opens like a folder: a zip, a 7z, the first file of a split
+/// one...
 #[must_use]
 pub fn is_archive_file(e: &FileEntry) -> bool {
-    !e.dir && is_browsed_ext(e.ext())
+    !e.dir && (is_browsed_ext(e.ext()) || split_name(&e.name).is_some())
 }
 
 /// A file that's an archive by another name (a .docx, a .jar...): Enter opens it in its app, "Open as archive"

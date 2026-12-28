@@ -42,7 +42,27 @@ GFiles goes by a file's first bytes, not its name. A renamed zip (`data.bin`), o
 -   **Folder sizes and the disk usage map** come from the archive's own list of entries, at once.
 -   **Live.** An archive that changes on disk while it's open (a download finishing, a backup tool rewriting it) is read again.
 -   **Extract here** (right-click an archive on disk) extracts all of it, with every check below, straight into a new folder next to it named after it (`photos` for `photos.zip` or `photos.tar.gz`, `photos (2)` if that's taken). It shows its progress and can be stopped; stopped or failed, the folder goes. Files that can't be extracted are left out and named.
--   **Compress to → Zip file** (right-click files and folders on disk) writes a zip next to them, named after the first one: Deflate, the files' dates, zip64 only for an entry that needs it, junctions and symlinked folders not followed. Progress and stopping work the same; a file that can't be read is left out and named. `Ctrl+Z` takes back either.
+-   **Compress to** (right-click files and folders on disk) writes a zip, 7z, tar.gz or tar.zst next to them, named after the first one: with the files' dates, zip64 only for a zip's entry that needs it, junctions and symlinked folders not followed. Progress and stopping work the same; a file that can't be read is left out and named. `Ctrl+Z` takes back either. **With options…** also asks for the name, how hard to pack, a password and the size of parts.
+
+## How it's packed
+
+A zip, a 7z and a tar.gz are packed on every core, at a priority below the rest of the PC's work. Files on a hard disk, a USB stick or a network drive are still read one at a time, as those get slower otherwise.
+
+| Format | How the work is shared | **Fast** / **Normal** / **Small** |
+| :--- | :--- | :--- |
+| zip | A file up to 4 MB is packed whole by one thread. A bigger one is cut into blocks of 1 MB that end in a sync flush, so together they are one ordinary Deflate stream | Deflate 1 / 6 / 9 |
+| zip with a password | A file up to 16 MB is packed and encrypted by one thread; bigger ones are packed on one core | the same |
+| 7z | Each file is a block of its own, so that a damaged spot costs one file. Bigger files are cut into chunks of LZMA2 | LZMA2 1 / 6 / 9, with a dictionary of 1 / 8 / 64 MB |
+| tar.gz | The tar is cut into blocks of 1 MB as in a zip, and is one ordinary gzip | Deflate 1 / 6 / 9 |
+| tar.zst | On one core: ruzstd knows one level | one |
+
+A 7z packed hard takes much memory per thread, so there are never more threads than fit into half of what is free.
+
+**Parts.** A zip or a 7z can be split into files of a fixed size, `name.7z.001` and so on, which are the archive's bytes cut up and nothing more, as 7-Zip writes them. There are 9,999 at most. An archive that fits into the first part is an ordinary file. A part never goes over a file that is there, and when packing fails or is stopped, all parts go. Opened from the first part, an archive says which part is missing or hasn't the size of the others. Inside another archive it can't be opened.
+
+**Passwords of a zip.** Programs don't agree on how letters like ä or é in one are read, and 7-Zip opens no zip with such a password. The dialog doesn't take one for a zip. A 7z has no such trouble.
+
+**Unpacking.** A zip, and a 7z with several blocks, is unpacked in shares by several threads. Everything else is unpacked by one, which hands files up to 1 MB to others to write.
 
 ## How it's read
 
@@ -126,7 +146,11 @@ In the grid, a folder of 4 photos inside a zip had its thumbnails 98 ms after op
 -   `codec.rs`: the codecs by their first bytes, the sizes xz, Zstandard and LZ4 files state, Zstandard frames, fused decoders and the CRC32 check.
 -   `tree.rs`: safe names, the folder tree, totals and natural order.
 -   `extract.rs`: temp folders and their cleanup, and writing an entry within its declared size.
--   `compress.rs`: writing a zip (Compress to → Zip file).
+-   `compress.rs`: Compress to: the archive's file or parts, and writing a tar.
+-   `packing.rs` and `parallel.rs`: how many threads pack, and packing on them with the results taken in order.
+-   `pack_zip.rs`, `pack_sevenz.rs` and `deflate.rs`: a zip's and a 7z's entries, and a Deflate stream made of blocks.
+-   `parts.rs`: split archives: writing the parts, and reading them as one file.
+-   `unpack.rs`: extracting a selection, on as many threads as the archive and the drives allow.
 -   `add.rs` and `add/sevenz.rs`: adding files to a zip or 7z: the entries already there copied as they are stored, the new ones packed as Compress packs them, and the archive's marks merged with theirs.
 -   `tests.rs` and `fixtures/` (made with 7-Zip 26.04: encrypted zips and 7z files, a solid 7z and a zip with non-ASCII names, a zip with names in the OEM code page): listings, nesting, previews, staging, zip slip, bombs, encrypted, damaged and real-world archives; tars in every codec (written in the tests), their links, single compressed files, Extract here, stream bombs and Stop; 7z files in Zstandard (alone, after BCJ, after Delta) and LZ4, written by sevenz-rust2 in the tests (with the C Zstandard library, which only the tests build); cabinets with 300 files in an MSZIP folder and a stored one (written by the cab crate in the tests), a damaged block, Quantum; installer packages written with the msi crate (standard folders, "." folders, a loop in the parents, embedded, external and missing cabinets, loose files of the wrong size or missing, a merge module, a patch, one found by its bytes). `cargo test --release -- --ignored --nocapture lists_50000` times a 50,000-entry zip.
 -   The RAR fixtures are from [libarchive](https://github.com/libarchive/libarchive)'s tests (BSD 2-clause; made with WinRAR), uudecoded: `rar4.rar` (`test_read_format_rar`), `rar4-encrypted.rar` and `rar4-encrypted-names.rar` (`…rar4_encrypted`, `…rar4_encrypted_filenames`), `rar5.rar` (`…rar5_compressed`), `rar5-solid.rar` (`…rar5_multiple_files_solid`), `rar5-encrypted.rar` and `rar5-encrypted-names.rar`, `rar5-hardlink.rar`, and `rar4-volumes.part1.rar` to `part3` (`test_rar_multivolume_single_file`). The tests check their files against what 7-Zip extracts from them.

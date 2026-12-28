@@ -254,7 +254,7 @@ fn nothing_the_old_menus_had_for_these_kinds_is_lost() {
         "do:compress:zip",
         "do:compress:7z",
         "do:compress:tar-zst",
-        "do:compress-with-password",
+        "do:compress-with-options",
         "do:reveal-in-file-explorer",
         "do:previous-versions",
         "do:batch-rename-folder",

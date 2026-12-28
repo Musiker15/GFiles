@@ -530,11 +530,11 @@ static TABLE: &[Row] = &[
     action!("RefreshItems", "Refresh", RefreshCw, glint::Refresh, always),
     own!(
         "CompressIntoArchive",
-        "Compress with a password…",
-        FileLock,
+        "Compress with options…",
+        SlidersHorizontal,
         Does::Menu(|now| {
             let paths = texts(now.all(on_disk).filter(|_| now.folder.is_some())?);
-            Some(MenuEvent::CompressWithPassword { paths })
+            Some(MenuEvent::CompressWithOptions { paths })
         })
     ),
     own!(

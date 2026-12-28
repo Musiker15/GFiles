@@ -414,11 +414,19 @@ impl Source for FakeDisk {
                     return Err(archive_failure(format!("Can't find “{path}”")));
                 }
             }
-            let archive =
-                make_numbered(&mut state, &request.folder, &request.name, NewItem::File).map_err(archive_failure)?;
+            // A split archive is always of two parts here.
+            let names = match request.packing.part {
+                Some(_) => vec![format!("{}.001", request.name), format!("{}.002", request.name)],
+                None => vec![request.name],
+            };
+            let mut paths = Vec::new();
+            for name in names {
+                let made = make_numbered(&mut state, &request.folder, &name, NewItem::File).map_err(archive_failure)?;
+                paths.push(into_text(made));
+            }
             Ok(Staged {
                 folder: request.folder,
-                paths: vec![into_text(archive)],
+                paths,
                 skipped,
                 bytes: 1,
             })

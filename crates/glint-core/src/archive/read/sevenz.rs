@@ -2,17 +2,17 @@
 //! Glint can decode it, and the entries of a block read through in order.
 
 use super::super::codec::{Crc32Checked, Fused, Zstd};
+use super::super::parts::ArchiveFile;
 use super::super::stream;
 use super::super::tree::{ENCRYPTED, Item, UNREADABLE};
 use super::super::{Bomb, Damage, Failure, Unreadable};
-use super::{BlockInfo, ItemIndex, MAX_7Z_HEADER, MAX_ENTRIES, SevenZSource, Source};
+use super::{BlockInfo, ItemIndex, MAX_7Z_HEADER, MAX_ENTRIES, SevenZSource, Share, Source};
 use glint_model::num::usize_from_u64;
 use lzma_rust2::filter::bcj::BcjReader;
 use lzma_rust2::filter::delta::DeltaReader;
 use sevenz_rust2::{Archive as SevenZ, ArchiveEntry, Block, BlockDecoder, EncoderMethod, Password};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
-use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
 
@@ -73,6 +73,16 @@ fn sevenz_method_name(id: &[u8]) -> String {
     }
 }
 
+/// The most memory decoding `block` takes, about. A dictionary is never bigger than what is unpacked with it, but `PPMd`'s
+/// memory is whatever the block says.
+fn decoding_memory(block: &Block) -> u64 {
+    let ppmd = block
+        .coders
+        .iter()
+        .any(|coder| coder.encoder_method_id() == EncoderMethod::ID_PPMD);
+    block.get_unpack_size().min(4 << 30).max(if ppmd { 1 << 30 } else { 0 })
+}
+
 /// What each block of a 7z archive holds, and whether Glint can decode it.
 fn block_infos(archive: &SevenZ) -> Vec<BlockInfo> {
     let offsets = archive.stream_map.pack_stream_offsets();
@@ -110,6 +120,7 @@ fn block_infos(archive: &SevenZ) -> Vec<BlockInfo> {
                 encrypted,
                 problem,
                 here,
+                memory: decoding_memory(block),
             }
         })
         .collect()
@@ -150,7 +161,7 @@ fn places(files: &[ArchiveEntry], file_block: &[Option<usize>]) -> Vec<Option<(u
 /// When it isn't a readable 7z, has more than `MAX_ENTRIES` entries, or needs a password it wasn't given, or was given
 /// wrong.
 pub(super) fn open_7z(path: &Path, password: Option<&str>) -> Result<(Source, Vec<Item>), Failure> {
-    let mut reader = BufReader::new(File::open(path)?);
+    let mut reader = BufReader::new(ArchiveFile::open(path)?);
     let encrypted_list = check_7z_header(&mut reader, password.is_some())?;
     reader.seek(SeekFrom::Start(0))?;
     let archive = SevenZ::read(&mut reader, &password.map_or_else(Password::empty, Password::from)).map_err(|e| {
@@ -206,7 +217,7 @@ pub(super) fn open_7z(path: &Path, password: Option<&str>) -> Result<(Source, Ve
             archive,
             place,
             blocks,
-            password: password.map(str::to_string),
+            password: password.map(Password::from),
         })),
         items,
     ))
@@ -466,7 +477,7 @@ impl SevenZSource {
     ) -> Vec<(ItemIndex, Failure)> {
         let mut failed = Vec::new();
         let by_block = self.by_block(items, each, &mut failed);
-        let mut source = match File::open(file) {
+        let mut source = match ArchiveFile::open(file) {
             Ok(f) => BufReader::with_capacity(256 << 10, f),
             Err(e) => {
                 let failure = Failure::from(e);
@@ -474,7 +485,7 @@ impl SevenZSource {
                 return failed;
             }
         };
-        let password = self.password.as_deref().map_or_else(Password::empty, Password::from);
+        let password = self.password.clone().unwrap_or_else(Password::empty);
         let mut stopped = false;
         for (block, mut wanted) in by_block {
             if stopped {
@@ -487,6 +498,32 @@ impl SevenZSource {
             stopped = stop;
         }
         failed
+    }
+
+    /// `items` as they have to be read: those of one block together, and each empty file by itself.
+    pub(super) fn runs(&self, items: &[ItemIndex]) -> Vec<Share> {
+        let mut by_block: BTreeMap<usize, Share> = BTreeMap::new();
+        let mut runs = Vec::new();
+        for &item in items {
+            let Some((block, before)) = self.place.get(item).copied().flatten() else {
+                runs.push(Share {
+                    items: vec![item],
+                    cost: 0,
+                    memory: 0,
+                });
+                continue;
+            };
+            let size = self.archive.files.get(item).map_or(0, |entry| entry.size);
+            let run = by_block.entry(block).or_insert_with(|| Share {
+                items: Vec::new(),
+                cost: 0,
+                memory: self.blocks.get(block).map_or(0, |block| block.memory),
+            });
+            run.items.push(item);
+            run.cost = run.cost.max(before.saturating_add(size));
+        }
+        runs.extend(by_block.into_values());
+        runs
     }
 
     /// `items` by the block each is in. An item whose block can't be read goes to `failed` at once, and an empty file
@@ -521,7 +558,7 @@ impl SevenZSource {
         &self,
         block: usize,
         wanted: &[ItemIndex],
-        source: &mut BufReader<File>,
+        source: &mut BufReader<ArchiveFile>,
         password: &Password,
         each: &mut dyn FnMut(ItemIndex, &mut dyn Read) -> bool,
         skipped: &mut dyn FnMut(u64) -> bool,

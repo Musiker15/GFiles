@@ -76,7 +76,7 @@ impl Optional {
             Run::Ask(event) => match event {
                 MenuEvent::OpenInNewWindow { .. } => Some(Self::NewWindow),
                 MenuEvent::ChooseSendTo { .. } => Some(Self::CopyTo),
-                MenuEvent::Compress { .. } | MenuEvent::CompressWithPassword { .. } => Some(Self::Compress),
+                MenuEvent::Compress { .. } | MenuEvent::CompressWithOptions { .. } => Some(Self::Compress),
                 MenuEvent::EditTags { .. }
                 | MenuEvent::SetLabel { .. }
                 | MenuEvent::EditComment { .. }

@@ -6,14 +6,17 @@
 
 mod sevenz;
 
-use super::compress::{Error as CompressError, zip_items, zip_marks};
+use super::compress::{Error as CompressError, zip_marks};
 use super::extract::read_failure;
 use super::pack::{Counted, Item, Tally, check_read, items_of, marks_entries, marks_entry, marks_lines};
+use super::pack_zip::zip_items;
+use super::packing::Pace;
 use super::read::{Format, MAX_ENTRIES, zip_failure, zip_name};
 use super::tree::clean_path;
 use super::{Damage, Failure, Skipped, is_inside, locate};
 use crate::fsx::{self, Transient};
 use crate::said;
+use glint_model::archives::{PackLevel, split_name};
 use glint_model::english;
 use glint_model::marks::BESIDE_NAME;
 use glint_model::marks::lines::{BESIDE_MAX_BYTES, Beside, Line, read_beside};
@@ -39,6 +42,9 @@ pub enum Error {
     /// An entry of the archive, or a 7z's list of files, is password-protected, which the new archive couldn't keep.
     #[error("{}", said(english!("Files can't be added to a password-protected archive"), &[]))]
     Encrypted,
+    /// The archive is split into parts. A new one would be written over the first of them.
+    #[error("{}", said(english!("Files can't be added to an archive in parts"), &[]))]
+    Split,
     /// The archive file is read-only.
     #[error("{}", said(english!("The archive is read-only"), &[]))]
     ReadOnly,
@@ -159,17 +165,20 @@ pub(super) fn add_to(
     Ok((bytes, skipped))
 }
 
-/// Refuses an archive inside another one or read-only, and a path to add that is the archive, holds it, or is inside
+/// Refuses an archive inside another one, in parts or read-only, and a path to add that is the archive, holds it, or is inside
 /// an archive.
 ///
 /// # Errors
 ///
-/// [`fsx::Error::ReadOnlyArchive`] for an archive inside another or a path inside another archive, [`Error::ReadOnly`],
-/// [`Error::Itself`], or a failure to find the archive.
+/// [`fsx::Error::ReadOnlyArchive`] for an archive inside another or a path inside another archive, [`Error::Split`],
+/// [`Error::ReadOnly`], [`Error::Itself`], or a failure to find the archive.
 fn refuse(paths: &[PathBuf], archive: &Path) -> Result<(), super::Error> {
     // Paths into archives are text.
     if is_inside(&into_text(archive)) {
         return Err(fsx::Error::ReadOnlyArchive.into());
+    }
+    if split_name(&into_text(archive.file_name().unwrap_or_default())).is_some() {
+        return Err(Error::Split.into());
     }
     if fs::metadata(archive).map_err(Failure::from)?.permissions().readonly() {
         return Err(Error::ReadOnly.into());
@@ -526,7 +535,14 @@ fn write_zip<R: Read + Seek>(
     }
     // Closed before the swap, which replaces it.
     drop(original);
-    let written = zip_items(&mut zip, items, None, tally, skipped)?;
+    let written = zip_items(
+        &mut zip,
+        items,
+        None,
+        &Pace::of(items, PackLevel::Normal),
+        tally,
+        skipped,
+    )?;
     check_read(written, items, skipped)?;
     let count = kept.len() + items.iter().filter(|i| i.dir).count() + written + marks.len();
     zip_marks(&mut zip, marks, None)?;
@@ -626,7 +642,7 @@ mod testing {
 mod tests {
     use super::testing::{add, fixture, marks, noise, past_the_caps};
     use super::*;
-    use crate::archive::compress::compress_as;
+    use crate::archive::compress::testing::pack;
     use crate::archive::compress::testing::{lines_of, mark, zip_text};
     use crate::archive::extract::testing::Scratch;
     use crate::archive::pack::zip_time;
@@ -878,7 +894,7 @@ mod tests {
         let new = dir.join("new.txt");
         fs::write(&new, "new").unwrap();
         let tar = dir.join("bundle.tar.zst");
-        compress_as(
+        pack(
             std::slice::from_ref(&new),
             &tar,
             CompressFormat::TarZst,
@@ -903,8 +919,9 @@ mod tests {
 
     #[test]
     fn a_folder_that_went_is_left_out_of_a_zip_and_a_7z_alike() {
-        use crate::archive::compress::{seven_z_items, zip_items};
         use crate::archive::pack::{Tally, items_of};
+        use crate::archive::pack_sevenz::seven_z_items;
+        use crate::archive::packing::Pace;
         use sevenz_rust2::ArchiveWriter;
         use std::io::Cursor;
         use std::sync::atomic::AtomicBool;
@@ -918,13 +935,20 @@ mod tests {
         fs::remove_dir(&folder).unwrap();
         let cancel = AtomicBool::new(false);
         let tally = Tally::new(0, &cancel, &|_: u64, _: u64| {});
+        let pace = Pace::of(&items, PackLevel::Normal);
         let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
         let mut left_out = Vec::new();
-        assert_eq!(zip_items(&mut zip, &items, None, &tally, &mut left_out).unwrap(), 0);
+        assert_eq!(
+            zip_items(&mut zip, &items, None, &pace, &tally, &mut left_out).unwrap(),
+            0
+        );
         assert_eq!(left_out.len(), 1, "the zip reports the folder");
         let mut seven = ArchiveWriter::new(Cursor::new(Vec::new())).unwrap();
         let mut left_out = Vec::new();
-        assert_eq!(seven_z_items(&mut seven, &items, &tally, &mut left_out).unwrap(), 0);
+        assert_eq!(
+            seven_z_items(&mut seven, &items, None, &pace, &tally, &mut left_out).unwrap(),
+            0
+        );
         assert_eq!(left_out.len(), 1, "the 7z reports the folder");
     }
 

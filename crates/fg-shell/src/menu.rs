@@ -207,7 +207,7 @@ impl FilesWindow {
             MenuEvent::Compress { paths, format } => {
                 compress(paths.clone(), *format, cx);
             }
-            MenuEvent::CompressWithPassword { paths } => compress_with_password(paths.clone(), window, cx),
+            MenuEvent::CompressWithOptions { paths } => compress_with_options(paths.clone(), window, cx),
             // Opening, showing, searching, Recent.
             MenuEvent::OpenWithItsApp { path, extract_first } => {
                 Self::open_item(path, *extract_first, explorer::OpenHow::Default, cx);
@@ -415,25 +415,19 @@ impl FilesWindow {
     }
 }
 
-/// Compress to: a .zip, .7z or .tar.zst beside the items.
+/// Compress to: an archive of a format beside the items.
 fn compress(paths: Vec<String>, format: explorer::CompressFormat, cx: &mut App) {
     explorer(cx, |e, cx| e.compress(paths, format, None, cx).detach());
 }
 
-/// Compress with a password: the password (a .7z by default; a .zip keeps its names readable), then the archive
-/// beside the items.
-fn compress_with_password(paths: Vec<String>, window: &mut Window, cx: &mut App) {
-    dialogs::password::ask_compress_password(
-        window,
-        cx,
-        &explorer::Subject::of(&paths),
-        explorer::CompressFormat::SevenZ,
-        move |format, password, _, cx| {
-            let password = (!password.is_empty()).then_some(password);
-            let paths = paths.clone();
-            explorer(cx, |e, cx| e.compress(paths, format, password, cx).detach());
-        },
-    );
+/// Compress with options: how it is to be packed, then the archive beside the items.
+fn compress_with_options(paths: Vec<String>, window: &mut Window, cx: &mut App) {
+    let name = explorer::explorer(cx).read(cx).archive_name(&paths);
+    let what = explorer::Subject::of(&paths);
+    dialogs::compress::ask_compress(window, cx, &what, &name, move |packing, name, _, cx| {
+        let paths = paths.clone();
+        explorer(cx, |e, cx| e.compress_with(paths, packing, Some(name), cx).detach());
+    });
 }
 
 /// A kind of the New menu by its extension (".txt"), or a plain new file when Windows doesn't list it.

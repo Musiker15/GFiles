@@ -6,7 +6,7 @@
 //! listings off the UI thread too.
 
 use super::actions_types::{Measured, PinState, QuarterTurn};
-use super::archive_types::{CompressFormat, ExtractTo, OpenHow, ProgressSink, StagePurpose, Staged};
+use super::archive_types::{ExtractTo, OpenHow, Packing, ProgressSink, StagePurpose, Staged};
 use super::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -231,7 +231,6 @@ pub struct CompressRequest {
     pub folder: String,
     /// The archive's name with its extension; numbered by core if it's taken.
     pub name: String,
-    pub format: CompressFormat,
-    /// A zip's or a 7z's password (AES-256; a 7z's file names too).
-    pub password: Option<String>,
+    /// How it is packed: the format, how hard, the password and the size of its parts.
+    pub packing: Packing,
 }

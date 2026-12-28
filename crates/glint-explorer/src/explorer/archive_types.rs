@@ -6,7 +6,7 @@
 //! item's `“{name}”` for one item and one with `{what}`, `plural(count, "item")` ("3 items"), for several. A name is
 //! the last part of a path.
 
-pub use glint_model::archives::CompressFormat;
+pub use glint_model::archives::{CompressFormat, Packing};
 use std::path::PathBuf;
 
 /// Core's own types for what a staging, a compression or an extraction made, what it skipped, how far it has come,

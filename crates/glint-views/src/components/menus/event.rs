@@ -125,8 +125,8 @@ pub enum MenuEvent {
     EditQuickNames,
     /// "Compress to" a format.
     Compress { paths: Vec<String>, format: CompressFormat },
-    /// "Compress to > With a password…".
-    CompressWithPassword { paths: Vec<String> },
+    /// "Compress to > With options…": its name, how hard it is packed, a password, parts.
+    CompressWithOptions { paths: Vec<String> },
     /// "Set as desktop background".
     SetWallpaper { path: PathBuf },
     /// "Set as Glint's wallpaper": these pictures, and no others, behind Glint's own window.

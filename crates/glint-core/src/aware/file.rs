@@ -6,6 +6,7 @@
 
 use super::{Media, Origin, Signer, Text};
 use crate::sign::State;
+use glint_model::archives::unpacked_name;
 use glint_model::aware::{Sums, SumsWant};
 use glint_model::num::usize_from_u64;
 use glint_model::paths::into_text;
@@ -93,12 +94,17 @@ pub fn sums(path: &Path, want: SumsWant, most: u64, stop: &AtomicBool) -> Option
 /// path with no name or no folder to look in.
 #[must_use]
 pub fn extracted(path: &Path) -> Option<Option<String>> {
-    let (parent, stem) = (path.parent()?, Path::new(path.file_stem()?));
-    let stem = match stem.extension() {
-        Some(tar) if tar.eq_ignore_ascii_case("tar") => stem.file_stem().map_or(stem, Path::new),
-        _ => stem,
+    let (parent, name) = (path.parent()?, path.file_name()?);
+    let folder = if let Some(name) = name.to_str() {
+        parent.join(unpacked_name(name))
+    } else {
+        // Not text, so nothing may be made of it: only its endings go.
+        let stem = Path::new(path.file_stem()?);
+        parent.join(match stem.extension() {
+            Some(tar) if tar.eq_ignore_ascii_case("tar") => stem.file_stem().map_or(stem, Path::new),
+            _ => stem,
+        })
     };
-    let folder = parent.join(stem);
     // The window opens the folder by its path as text.
     Some(folder.is_dir().then(|| into_text(folder)))
 }
@@ -690,12 +696,18 @@ startxref
     fn a_tar_archive_is_named_without_its_tar_as_extract_here_names_it() {
         let dir = Scratch::new();
         let tgz = dir.write("src.tar.gz", b"x");
+        let split = dir.write("src.7z.001", b"x");
         let bare = dir.write(".tar", b"x");
         assert_eq!(extracted(&tgz), Some(None));
         let _ = std::fs::create_dir_all(dir.0.join("src"));
         assert_eq!(
             extracted(&tgz),
             Some(Some(dir.0.join("src").to_string_lossy().into_owned()))
+        );
+        assert_eq!(
+            extracted(&split),
+            extracted(&tgz),
+            "nor is a split one named with its ending"
         );
         assert_eq!(
             extracted(&bare),

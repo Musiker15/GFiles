@@ -6,15 +6,17 @@ mod sevenz;
 use super::cab::{self, Cabinet};
 use super::codec::{Codec, Crc32Checked, Fused, Zstd};
 use super::msi::{self, MsiSource};
+use super::parts::ArchiveFile;
 use super::rar::{self, RarSource};
 use super::stream::{self, Kind, Scan, StreamSource};
 use super::tree::{ENCRYPTED, Item, UNREADABLE};
 use super::{Bomb, Damage, Failure, Unreadable};
+use glint_model::archives::split_name;
 use glint_model::calendar::days_from_civil;
 use glint_model::num::usize_from_u64;
 use glint_model::paths::into_text;
 use sevenz::open_7z;
-use sevenz_rust2::Archive as SevenZ;
+use sevenz_rust2::{Archive as SevenZ, Password};
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
@@ -102,6 +104,9 @@ impl Format {
     #[must_use]
     pub fn claimed(name: &str) -> Option<(Format, Claim)> {
         let (stem, ext) = name.rsplit_once('.').filter(|(stem, _)| !stem.is_empty())?;
+        if let Some(archive) = split_name(name) {
+            return Format::claimed(archive);
+        }
         let is = |e: &str| ext.eq_ignore_ascii_case(e);
         let tarred = stem.len() > 4
             && stem
@@ -232,8 +237,9 @@ pub(super) struct SevenZSource {
     place: Vec<Option<(usize, u64)>>,
     /// Each block's unpacked and packed sizes, and what keeps it from being read (a method).
     blocks: Vec<BlockInfo>,
-    /// What encrypted blocks are decrypted with.
-    password: Option<String>,
+    /// What encrypted blocks are decrypted with. It keeps the key it makes for them, which takes long on purpose, so
+    /// each read gets a clone, which shares that.
+    password: Option<Password>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -245,6 +251,18 @@ struct BlockInfo {
     problem: Option<Failure>,
     /// Decoded by Glint itself rather than by sevenz-rust2 (`decoded_here`).
     here: bool,
+    /// The most memory decoding it takes, about.
+    memory: u64,
+}
+
+/// What can be read of an archive on a thread of its own, without what is in the others.
+pub(super) struct Share {
+    /// Its entries, for [`Source::read_each`].
+    pub(super) items: Vec<ItemIndex>,
+    /// The bytes that are decompressed for them.
+    cost: u64,
+    /// The most memory that takes, about.
+    pub(super) memory: u64,
 }
 
 /// One entry to read: its index in the archive.
@@ -409,6 +427,44 @@ impl Source {
         }
     }
 
+    /// `items` in shares that can be read at the same time, each of several small entries or one big one. None when the
+    /// archive is read best from its start to its end, by one thread.
+    pub(super) fn shares(&self, items: &[ItemIndex]) -> Option<Vec<Share>> {
+        /// A share is full at this many bytes to decompress...
+        const BYTES: u64 = 8 << 20;
+        /// ...or this many entries.
+        const ENTRIES: usize = 64;
+        // What has to be read in one go, in the order it is stored.
+        let runs: Vec<Share> = match self {
+            Source::Zip(z) => {
+                let mut order = items.to_vec();
+                order.sort_by_key(|&i| z.start_of(i));
+                order
+                    .into_iter()
+                    .map(|i| Share {
+                        items: vec![i],
+                        cost: z.meta.entry(i).map_or(0, |e| e.size()),
+                        memory: 0,
+                    })
+                    .collect()
+            }
+            Source::SevenZ(s) => s.runs(items),
+            _ => return None,
+        };
+        let mut shares: Vec<Share> = Vec::new();
+        for run in runs {
+            match shares.last_mut() {
+                Some(share) if share.cost + run.cost <= BYTES && share.items.len() < ENTRIES => {
+                    share.items.extend(run.items);
+                    share.cost += run.cost;
+                    share.memory = share.memory.max(run.memory);
+                }
+                _ => shares.push(run),
+            }
+        }
+        Some(shares)
+    }
+
     /// Streams the entries in `items` out of the archive file at `file`, in the order cheapest to
     /// read (by position in a zip, block by block in a 7z, where everything before an entry in its
     /// block has to be read through). `each` gets each one's reader, which yields its bytes and
@@ -437,7 +493,7 @@ impl Source {
 /// memory: the zip crate reads the directory a few bytes at a time with a seek between, which makes
 /// 50,000 entries take 150 ms straight from the file, and 13 ms this way.
 struct ZipTail {
-    file: File,
+    file: ArchiveFile,
     len: u64,
     start: u64,
     tail: Vec<u8>,
@@ -451,8 +507,8 @@ impl ZipTail {
     ///
     /// When `path` can't be opened or read.
     fn open(path: &Path) -> io::Result<ZipTail> {
-        let mut file = File::open(path)?;
-        let len = file.metadata()?.len();
+        let mut file = ArchiveFile::open(path)?;
+        let len = file.len();
         // The end-of-directory record sits in the last 64 KiB (plus its own 22 bytes); with a ZIP64
         // record before it, the directory's size is in that one.
         let probe = len.min((64 << 10) + 22 + 20 + 56 + 4096);
@@ -762,6 +818,11 @@ fn local_offset_ms(t: zip::DateTime) -> i64 {
 }
 
 impl ZipSource {
+    /// Where `item` begins in the file.
+    fn start_of(&self, item: ItemIndex) -> u64 {
+        self.meta.entry(item).map_or(0, |e| e.get_metadata().header_start)
+    }
+
     fn problem(&self, item: ItemIndex) -> Option<Failure> {
         if self.overlapping {
             return Some(Failure::Bomb(Bomb::Overlapping));
@@ -781,7 +842,7 @@ impl ZipSource {
         each: &mut dyn FnMut(ItemIndex, &mut dyn Read) -> bool,
     ) -> Vec<(ItemIndex, Failure)> {
         let mut failed = Vec::new();
-        let reader = match File::open(file) {
+        let reader = match ArchiveFile::open(file) {
             Ok(f) => BufReader::with_capacity(256 << 10, f),
             Err(e) => {
                 let failure = Failure::from(e);
@@ -790,14 +851,14 @@ impl ZipSource {
         };
         #[expect(unsafe_code, reason = "zip's constructor that reuses metadata read before")]
         // SAFETY: `self.meta` was parsed from the archive file at `file`, and is used again only while that file is
-        // the one it was read from, as far as its size and date tell: `open::opened` compares them before handing the
-        // archive out, and a temp copy is never written to again. The window between that check and this open is
-        // assumed to hold no change that keeps both size and date; the zip reader makes that same assumption when it
-        // reuses metadata.
+        // the one it was read from, as far as its size and date tell (those of each part, for a split one):
+        // `open::opened` compares them before handing the archive out, and a temp copy is never written to again. The
+        // window between that check and this open is assumed to hold no change that keeps both size and date; the zip
+        // reader makes that same assumption when it reuses metadata.
         let mut zip = unsafe { ZipArchive::unsafe_new_with_metadata(reader, self.meta.clone()) };
         // In the order they're stored, so the file is read front to back.
         let mut order: Vec<ItemIndex> = items.to_vec();
-        order.sort_by_key(|&i| self.meta.entry(i).map_or(0, |e| e.get_metadata().header_start));
+        order.sort_by_key(|&i| self.start_of(i));
         let mut stopped = false;
         for item in order {
             if stopped {

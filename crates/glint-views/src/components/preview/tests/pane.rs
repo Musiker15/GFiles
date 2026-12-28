@@ -213,7 +213,7 @@ fn a_folder_in_the_selection_leaves_compare_out_and_zip_packs_the_items(cx: &mut
     env.click("preview-zip");
     env.until("the zip was asked for", |env| !env.disk.compressions().is_empty());
     let (request, _) = env.disk.compressions().remove(0);
-    assert_eq!(request.format, CompressFormat::Zip);
+    assert_eq!(request.packing.format, CompressFormat::Zip);
     assert_eq!(request.paths.len(), 2);
 }
 
