@@ -5,15 +5,18 @@
 //! Undo recycles it. A search shown in the tab ends first: the new item belongs to the folder.
 
 use super::change_archive::ArchiveWhat;
-use super::model::Explorer;
+use super::model::{Explorer, Seen};
 use super::ops::notify_failed;
 use super::ops_types::{Failing, NewItem, NewKind, OpNotice};
+use super::shift::why;
 use super::types::{ExplorerEvent, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
+use glint_core::shift::{Folder, Shift};
 use glint_model::location::Location;
+use glint_model::merged;
 use glint_model::paths::{base_name, into_text};
 use gpui_kit::{Context, Task};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -27,6 +30,15 @@ enum Naming {
     InPlace,
     /// It is named already, as New's quick folders are.
     Given,
+}
+
+/// The folder that new ones go to, whatever is shown by the time they are made.
+#[derive(Clone, Debug)]
+pub struct PlaceForNew {
+    tab: TabId,
+    folder: Location,
+    /// What the tab showed then.
+    seen: Option<Seen>,
 }
 
 impl Explorer {
@@ -134,6 +146,64 @@ impl Explorer {
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
     pub fn new_folder_named(&mut self, name: &str, cx: &mut Context<Self>) -> Task<()> {
         self.make_item(name, NewItem::Folder, Naming::Given, cx)
+    }
+
+    /// Where new folders go if they are asked for now. Says why not when nothing can be made in what is shown.
+    pub fn place_for_new(&mut self, cx: &mut Context<Self>) -> Option<PlaceForNew> {
+        let (tab, folder) = self.new_item_folder(cx)?;
+        let seen = self.seen(tab);
+        Some(PlaceForNew { tab, folder, seen })
+    }
+
+    /// Makes `folders` in `place`, each a path below it and after the one it is in, all or none. One that is there
+    /// already stays as it is. One step of Undo takes away those that were made, as far as nothing is in them. Resolves
+    /// how many were made, or why none was.
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub fn new_folders(
+        &mut self,
+        place: PlaceForNew,
+        folders: &[PathBuf],
+        cx: &mut Context<Self>,
+    ) -> Task<Result<usize, String>> {
+        let PlaceForNew { tab, folder, seen } = place;
+        // In a library they go where a new folder does.
+        let root = merged::target(&folder.to_path_buf());
+        let first: Vec<PathBuf> = folders
+            .iter()
+            .filter(|path| path.components().count() == 1)
+            .map(|path| root.join(path))
+            .collect();
+        let shift = Shift {
+            make: folders.iter().map(|path| Folder::new(root.join(path))).collect(),
+            ..Shift::default()
+        };
+        let making = self.source.shift(shift);
+        cx.spawn(async move |this, cx| {
+            let mut done = making.await.map_err(|error| error.to_string())?;
+            if !done.failed.is_empty() {
+                let left = done.failed.len();
+                let (path, error) = done.failed.swap_remove(0);
+                return Err(why(&path, &error, left));
+            }
+            let made = done.back.remove.len();
+            let navigation = this
+                .update(cx, |this, cx| {
+                    if made > 0 {
+                        this.remember_undo(UndoWhat::NewFolders(made), UndoAction::Shift(done.back), cx);
+                    }
+                    // A person who moved on keeps their place and the search they started since.
+                    if !this.still_shows(tab, seen) {
+                        return Task::ready(false);
+                    }
+                    this.end_search(tab, cx);
+                    this.show_in(tab, folder, Some(first), cx)
+                })
+                .ok();
+            if let Some(navigation) = navigation {
+                navigation.await;
+            }
+            Ok(made)
+        })
     }
 
     /// Creates `name`, a folder or an empty file, in the open folder, numbered like File Explorer when the name is

@@ -9,7 +9,9 @@ use super::{
 };
 use crate::i18n::Separator;
 use crate::kit::label_and_value;
+use crate::kit::prelude::{IconName, icon};
 use glint_model::num::usize_from_u64;
+use std::rc::Rc;
 
 /// The date's title: the full date and time ("Deleted …" in the Recycle Bin).
 pub(super) fn full_date_title(modified: i64, recycled: bool) -> SharedString {
@@ -111,14 +113,57 @@ pub(super) fn header_count(count: usize, size: Option<u64>) -> String {
     i18n::join(&parts, Separator::Dot)
 }
 
-/// A group's header line: its name, how many items it has and their size. `pressed` hears the left button go down on
-/// it.
+/// What a press on a group's header is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::components) enum HeadPart {
+    /// The arrow that closes and opens the group.
+    Arrow,
+    /// Anywhere else on it.
+    Rest,
+}
+
+/// A group's header line: its name, how many items it has and their size. Where groups can be `closed` it begins with
+/// the arrow for that. `pressed` hears a button go down on it.
 pub(in crate::components) fn group_header(
     header: &GroupHeader,
     index: usize,
+    closed: Option<bool>,
     t: &Tokens,
-    pressed: impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static,
+    pressed: impl Fn(HeadPart, &MouseDownEvent, &mut Window, &mut App) + 'static,
 ) -> AnyElement {
+    let pressed = Rc::new(pressed);
+    let on = |part: HeadPart| {
+        let pressed = pressed.clone();
+        move |event: &MouseDownEvent, window: &mut Window, cx: &mut App| pressed(part, event, window, cx)
+    };
+    let arrow = closed.map(|closed| {
+        let sign = match (closed, i18n::is_rtl()) {
+            (false, _) => IconName::ChevronDown,
+            (true, false) => IconName::ChevronRight,
+            (true, true) => IconName::ChevronLeft,
+        };
+        let says = if closed {
+            t!("Expand group")
+        } else {
+            t!("Collapse group")
+        };
+        div()
+            .id(("file-group-arrow", index))
+            .role(Role::Button)
+            .aria_label(says)
+            .aria_expanded(!closed)
+            .flex_none()
+            .flex()
+            .items_center()
+            .justify_center()
+            .size(space(4.))
+            .rounded_sm()
+            .text_color(t.muted_foreground)
+            .hover(|arrow| arrow.bg(t.accent))
+            .on_mouse_down(MouseButton::Left, on(HeadPart::Arrow))
+            .child(icon(sign).size_3p5())
+            .test_support()
+    });
     let counted = header_count(header.count, (header.size > 0).then_some(header.size));
     // Named groups, so a screen reader hears which kind the rows after one belong to.
     row_start()
@@ -143,7 +188,13 @@ pub(in crate::components) fn group_header(
         .border_b_1()
         .border_color(t.border.opacity(0.7))
         .text_size(theme::size::XS)
-        .on_mouse_down(MouseButton::Left, pressed)
+        .on_mouse_down(MouseButton::Left, on(HeadPart::Rest))
+        .when(closed.is_some(), |line| {
+            line.on_mouse_down(MouseButton::Right, on(HeadPart::Rest))
+                // The menu behind it opens when the button is let go.
+                .on_mouse_up(MouseButton::Right, |_, _, cx| cx.stop_propagation())
+        })
+        .children(arrow)
         .child(
             div()
                 .min_w_0()

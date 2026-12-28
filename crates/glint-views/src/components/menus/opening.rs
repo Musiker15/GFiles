@@ -333,7 +333,7 @@ impl MenuHost {
                     arranged: Arranged::of(tab, cx),
                 },
                 title,
-                tab.rows.len(),
+                tab.rows.count(),
             )
         };
         let mut ctx = self.folder_ctx(&folder, cx);
@@ -362,6 +362,38 @@ impl MenuHost {
                 label,
                 targets: Vec::new(),
                 folder: follow,
+            },
+            window,
+            cx,
+        );
+    }
+
+    /// The menu of the head of group `group` in pane `pane`.
+    pub fn open_group_menu(
+        &mut self,
+        pane: usize,
+        group: usize,
+        at: Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(explorer) = try_explorer(cx) else { return };
+        let nodes = {
+            let Some(rows) = explorer.read(cx).pane_tab(pane).map(|tab| &tab.rows) else {
+                return;
+            };
+            let Some(name) = rows.group_called(group) else { return };
+            crate::components::arrange::head_rows(name, rows.is_closed(group))
+        };
+        let label = t!("Group menu");
+        self.show(
+            Shown {
+                nodes,
+                at,
+                pane,
+                label,
+                targets: Vec::new(),
+                folder: None,
             },
             window,
             cx,

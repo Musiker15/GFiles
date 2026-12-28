@@ -19238,6 +19238,130 @@ msgstr "Windows kann dieses Laufwerk nicht auswerfen"
 msgid "The file there was changed meanwhile, so it wasn't replaced"
 msgstr "Die Datei dort wurde inzwischen geändert und deshalb nicht ersetzt"
 
+#: crates/fg-*
+msgid "Undid the creation of {n} folder"
+msgstr "Anlegen von {n} Ordner rückgängig gemacht"
+
+#: crates/fg-*
+msgid "Undid the creation of {n} folders"
+msgstr "Anlegen von {n} Ordnern rückgängig gemacht"
+
+#: crates/fg-*
+msgid "Couldn't undo the creation of {n} folder"
+msgstr "Anlegen von {n} Ordner konnte nicht rückgängig gemacht werden"
+
+#: crates/fg-*
+msgid "Couldn't undo the creation of {n} folders"
+msgstr "Anlegen von {n} Ordnern konnte nicht rückgängig gemacht werden"
+
+#: crates/fg-*
+msgid "Undoing the creation of {n} folder…"
+msgstr "Anlegen von {n} Ordner wird rückgängig gemacht…"
+
+#: crates/fg-*
+msgid "Undoing the creation of {n} folders…"
+msgstr "Anlegen von {n} Ordnern wird rückgängig gemacht…"
+
+#: crates/fg-*
+msgid "Undo the creation of {n} folder"
+msgstr "Anlegen von {n} Ordner rückgängig machen"
+
+#: crates/fg-*
+msgid "Undo the creation of {n} folders"
+msgstr "Anlegen von {n} Ordnern rückgängig machen"
+
+#: crates/fg-*
+msgid "Makes {n} folder"
+msgstr "Legt {n} Ordner an"
+
+#: crates/fg-*
+msgid "Makes {n} folders"
+msgstr "Legt {n} Ordner an"
+
+#: crates/fg-*
+msgid "{n} folder was there already"
+msgstr "{n} Ordner war schon da"
+
+#: crates/fg-*
+msgid "{n} folders were there already"
+msgstr "{n} Ordner waren schon da"
+
+#: crates/fg-*
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+#: crates/fg-*
+msgid "New folders from a list…"
+msgstr "Neue Ordner aus einer Liste…"
+
+#: crates/fg-*
+msgid "New folders from a list"
+msgstr "Neue Ordner aus einer Liste"
+
+#: crates/fg-*
+msgid "2026\\January"
+msgstr "2026\\Januar"
+
+#: crates/fg-*
+msgid "Line {line}: only folders below the one shown can be made"
+msgstr "Zeile {line}: Es gehen nur Ordner unterhalb des angezeigten"
+
+#: crates/fg-*
+msgid "Line {line}: {reason}"
+msgstr "Zeile {line}: {reason}"
+
+#: crates/fg-*
+msgid "One folder for each line. A \\ makes a folder in a folder."
+msgstr "Ein Ordner je Zeile. Mit \\ entsteht ein Ordner im Ordner."
+
+#: crates/fg-*
+msgid "Names of the folders"
+msgstr "Namen der Ordner"
+
+#: crates/fg-*
+msgid "New folders"
+msgstr "Neue Ordner"
+
+#: crates/fg-*
+msgid "Collapse group"
+msgstr "Gruppe zuklappen"
+
+#: crates/fg-*
+msgid "Expand group"
+msgstr "Gruppe aufklappen"
+
+#: crates/fg-*
+msgid "Collapse all groups"
+msgstr "Alle Gruppen zuklappen"
+
+#: crates/fg-*
+msgid "Expand all groups"
+msgstr "Alle Gruppen aufklappen"
+
+#: crates/fg-*
+msgid "Group menu"
+msgstr "Gruppenmenü"
+
+#: crates/fg-*
+msgid "Search tabs…"
+msgstr "Tabs durchsuchen…"
+
+#: crates/fg-*
+msgid "Search tabs"
+msgstr "Tabs durchsuchen"
+
+#: crates/fg-*
+msgid "Name or path"
+msgstr "Name oder Pfad"
+
+#: crates/fg-*
+msgid "No tab matches"
+msgstr "Kein passender Tab"
+
+#: crates/fg-*
+msgid "Folders with something in them stay."
+msgstr "Ordner, in denen etwas liegt, bleiben."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

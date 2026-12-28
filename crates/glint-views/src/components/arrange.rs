@@ -4,7 +4,7 @@
 //! menus and its palette have a few keys and groups each, and neither files first nor groups the other way round. Here
 //! the button of an app's bar, the menu of the folder, the menu of the list's header and the palette offer the same.
 
-use super::menus::{Entry, Node, Run};
+use super::menus::{Entry, Node, Run, Task};
 use super::row_facts;
 use crate::explorer::{Explorer, Tab};
 use crate::kit::prelude::*;
@@ -33,6 +33,8 @@ pub enum Arrange {
     Unit(DateUnit),
     /// The next longest stretch, and after the shortest the longest again.
     NextUnit,
+    /// Every group closed, or open.
+    CloseGroups(bool),
 }
 
 impl Arrange {
@@ -56,6 +58,7 @@ impl Arrange {
             Self::GroupsDescending(desc) => e.set_group_desc(desc, cx),
             Self::Unit(unit) => e.set_group_unit(unit, cx),
             Self::NextUnit => e.set_group_unit(group.unit.next(), cx),
+            Self::CloseGroups(close) => e.close_groups(close, cx),
         }
     }
 }
@@ -366,6 +369,20 @@ impl Arranged {
             ),
             (
                 grouped,
+                "group-close-all",
+                t!("Collapse all groups"),
+                I::ChevronsDownUp,
+                Arrange::CloseGroups(true),
+            ),
+            (
+                grouped,
+                "group-open-all",
+                t!("Expand all groups"),
+                I::ChevronsUpDown,
+                Arrange::CloseGroups(false),
+            ),
+            (
+                grouped,
                 "group-turn",
                 t!("Groups the other way round"),
                 I::ArrowUpDown,
@@ -405,6 +422,27 @@ impl Arranged {
             .map(|(_, id, label, icon, run)| (id.to_string(), label, icon, run, false))
             .collect()
     }
+}
+
+/// The menu of the head of the group called `name`, which is `closed` or open.
+#[must_use]
+pub fn head_rows(name: &str, closed: bool) -> Vec<Node> {
+    use IconName as I;
+    let row = |label, icon, how| Entry::task(label, icon, Task::Arrange(how)).node();
+    let this = |label, icon| {
+        let name = name.to_owned();
+        Entry::task(label, icon, Task::CloseGroup { name, close: !closed }).node()
+    };
+    vec![
+        if closed {
+            this(t!("Expand group"), I::ChevronDown)
+        } else {
+            this(t!("Collapse group"), I::ChevronRight)
+        },
+        Node::Separator,
+        row(t!("Collapse all groups"), I::ChevronsDownUp, Arrange::CloseGroups(true)),
+        row(t!("Expand all groups"), I::ChevronsUpDown, Arrange::CloseGroups(false)),
+    ]
 }
 
 /// A row that is ticked when `on`.

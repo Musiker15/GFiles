@@ -542,6 +542,97 @@ impl Explorer {
         })
     }
 
+    /// Copies what is selected beside itself, with the names Windows gives copies ("notes - Copy.txt"), and selects the
+    /// copies. Where the items are in several folders, as in a tree, each copy is beside its own, with a step of Undo for
+    /// each folder. A place whose files can't be changed says so instead.
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub fn duplicate(&mut self, cx: &mut Context<Self>) -> Task<()> {
+        let tab = self.active_tab_id();
+        if self.recycle_bin_of(Some(tab)) {
+            Self::recycled_notice(cx);
+            return Task::ready(());
+        }
+        if self.archive_of(Some(tab)).is_some() {
+            self.not_in_archive_notice(tab, cx);
+            return Task::ready(());
+        }
+        if self.closed_of(Some(tab)) {
+            self.closed_notice(Some(tab), cx);
+            return Task::ready(());
+        }
+        let paths = self.tabs.get(&tab).map(super::Tab::selected_paths).unwrap_or_default();
+        if Self::shared_notice(sharing(&paths), cx) {
+            return Task::ready(());
+        }
+        // In a search a folder can be selected together with something in it, which its copy has already.
+        let all: HashSet<&Path> = paths.iter().map(PathBuf::as_path).collect();
+        let is_in_another = |path: &Path| path.ancestors().skip(1).any(|above| all.contains(above));
+        let outermost: Vec<PathBuf> = paths.iter().filter(|path| !is_in_another(path)).cloned().collect();
+        let mut folders: Vec<(PathBuf, Vec<PathBuf>)> = Vec::new();
+        for path in outermost {
+            // A drive has nothing beside it.
+            let Some(folder) = path.parent().map(Path::to_path_buf) else {
+                continue;
+            };
+            match folders.iter_mut().find(|(there, _)| same_item(there, &folder)) {
+                Some((_, items)) => items.push(path),
+                None => folders.push((folder, vec![path])),
+            }
+        }
+        let seen = self.seen(tab);
+        cx.spawn(async move |this, cx| {
+            let mut copies = Vec::new();
+            for (folder, sources) in folders {
+                let count = sources.len();
+                let before = this.update(cx, |this, _| this.next_undo().map(|(id, _)| id));
+                let (op, working) = copy_or_move(JobKind::Copy, sources, folder.clone());
+                let outcome = run_op_busy(&this, cx, op, working).await;
+                // Windows names the copies, and the step that takes them back knows how.
+                let made = this.update(cx, |this, cx| {
+                    let last = this.ops.undo.last();
+                    let step = last.filter(|step| before.is_ok_and(|before| before != Some(step.id)))?;
+                    let UndoAction::Recycle(made) = &step.action else {
+                        return None;
+                    };
+                    let (made, undo) = (made.clone(), step.id);
+                    // They are no results of a search, which would show nothing of them.
+                    if this.tabs.get(&tab).is_some_and(|tab| tab.find.is_some()) {
+                        cx.emit(ExplorerEvent::Operation(OpNotice::Copied {
+                            count: made.len(),
+                            dest: folder,
+                            undo: Some(undo),
+                        }));
+                    }
+                    Some(made)
+                });
+                copies.extend(made.ok().flatten().unwrap_or_default());
+                match outcome {
+                    Ok(true) => {}
+                    Ok(false) => break,
+                    Err(error) => {
+                        let kind = JobKind::Copy;
+                        notify_failed(&this, cx, Failing::CopyOrMove { kind, count }, error);
+                        break;
+                    }
+                }
+            }
+            if copies.is_empty() {
+                return;
+            }
+            let reading = this.update(cx, |this, cx| {
+                // In a search the selection stays.
+                let shown = this.tabs.get(&tab).filter(|tab| tab.find.is_none());
+                match shown.map(|tab| tab.location.clone()) {
+                    Some(folder) if this.still_shows(tab, seen) => this.show_in(tab, folder, Some(copies), cx),
+                    _ => Task::ready(false),
+                }
+            });
+            if let Ok(reading) = reading {
+                reading.await;
+            }
+        })
+    }
+
     /// Copies files already extracted from an archive into `target` (the other pane's folder), and shows them there:
     /// the second half of [`ArchiveJob::CopyTo`]. [`Explorer::run_archive_job`] removes the staged copies afterwards.
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]

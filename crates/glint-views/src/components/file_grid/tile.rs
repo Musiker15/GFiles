@@ -8,7 +8,7 @@ use crate::art::Print;
 use crate::components::check_box::check_box;
 use crate::components::file_list::diff;
 use crate::components::file_list::gone::Painted;
-use crate::components::file_list::group_header;
+use crate::components::file_list::{HeadPart, group_header};
 use crate::components::menus::tooltip_under;
 use crate::components::row_facts::{Media, RowFacts, Want as FactsWant};
 use crate::dialogs::tags::{tag_color, tag_dots};
@@ -113,8 +113,8 @@ pub(super) struct Frame {
     pub on_box: Handler<usize>,
     pub on_right_up: Handler<(usize, MouseUpEvent)>,
     pub on_hover: Handler<(usize, bool)>,
-    /// The left button went down on a group's head.
-    pub on_head: Handler<(usize, MouseDownEvent)>,
+    /// A button went down on a group's head.
+    pub on_head: Handler<(usize, HeadPart, MouseDownEvent)>,
     /// The rename box, drawn in place of the name of the item it is for.
     pub rename: Option<super::rename::RenameView>,
     /// What the folders read ahead hold (the one under the pointer, the one the keyboard is on): their tiles say it.
@@ -262,8 +262,9 @@ pub(super) fn drawn(
 fn head(frame: &Frame, group: usize) -> Option<Div> {
     let header = super::pane::heads(&frame.rows)?.headers.get(group)?;
     let on_head = frame.on_head.clone();
-    let line = group_header(header, group, &frame.tokens, move |event, window, cx| {
-        on_head(&(group, event.clone()), window, cx);
+    let closed = Some(frame.rows.is_closed(group));
+    let line = group_header(header, group, closed, &frame.tokens, move |part, event, window, cx| {
+        on_head(&(group, part, event.clone()), window, cx);
     });
     Some(div().overflow_hidden().child(line))
 }

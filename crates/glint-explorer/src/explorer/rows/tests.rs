@@ -113,6 +113,51 @@ fn the_default_view_is_the_listing_itself_with_no_order_built() {
 }
 
 #[test]
+fn a_closed_group_keeps_its_head_and_shows_none_of_its_items() {
+    let more = [file("pic.jpg", 5, 50), file("pic2.jpg", 6, 60)];
+    let entries: Arc<[FileEntry]> = listing().iter().cloned().chain(more).collect();
+    let spec = |closed: &[&str]| RowSpec {
+        group: Grouping {
+            by: GroupBy::Kind,
+            ..Grouping::default()
+        },
+        closed: Arc::new(closed.iter().map(ToString::to_string).collect()),
+        ..RowSpec::default()
+    };
+    let open = build_rows(&entries, &spec(&[]), 0);
+    let heads = |rows: &Rows| rows.groups().expect("groups").headers.clone();
+    let labels: Vec<String> = heads(&open).into_iter().map(|head| head.label).collect();
+    assert_eq!(labels.len(), 3, "{labels:?}");
+    let all = names(&open);
+    let rows = build_rows(&entries, &spec(&[&labels[1]]), 0);
+    let (first, away) = (heads(&open)[1].first, heads(&open)[1].count);
+    let mut left = all.clone();
+    left.drain(first..first + away);
+    assert_eq!(names(&rows), left);
+    assert_eq!([rows.len(), rows.count()], [7 - away, 7]);
+    assert_eq!([0, 1, 2].map(|group| rows.is_closed(group)), [false, true, false]);
+    let every: Vec<String> = rows.all().iter().map(|entry| entry.name.clone()).collect();
+    assert_eq!(every, all, "in the order they come back in");
+    assert_eq!(heads(&rows)[1].count, away, "the head still counts them");
+    // Each line leads to its row, each row to its line, and the closed head has the next one right under it.
+    let layout = rows.groups().expect("groups");
+    for (row, &line) in layout.line_of.iter().enumerate() {
+        assert_eq!(rows.line(usize::try_from(line).unwrap()), Line::Row(row));
+    }
+    assert_eq!(rows.line_count(), rows.len() + 3);
+    let heads_at: Vec<usize> = (0..rows.line_count())
+        .filter(|&line| matches!(rows.line(line), Line::Header(..)))
+        .collect();
+    assert_eq!(heads_at[2], heads_at[1] + 1);
+    // With all of them closed there is no row, and still something to show. A name no group has does nothing.
+    let every: Vec<&str> = labels.iter().map(String::as_str).chain(["gone"]).collect();
+    let none = build_rows(&entries, &spec(&every), 0);
+    assert_eq!([none.len(), none.count(), none.line_count()], [0, 7, 3]);
+    let around = none.closed_around(&HashSet::from(["C:\\x\\src".into()]));
+    assert_eq!(around.into_iter().collect::<Vec<_>>(), labels[..1]);
+}
+
+#[test]
 fn hidden_items_are_left_out_and_counted() {
     let rows = build_rows(&listing(), &RowSpec::default(), 0);
     assert_eq!(names(&rows), ["docs", "src", "a2.txt", "a10.txt", "zed.md"]);

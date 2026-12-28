@@ -619,6 +619,10 @@ impl Explorer {
         if let Some(wanted) = options.select.as_ref().filter(|_| selected.is_empty() && same) {
             self.update_tab(id, |tab| tab.await_in_tree(wanted.clone()));
         }
+        // The folder it came from on the way up, too.
+        if !selected.is_empty() {
+            self.update_tab(id, |tab| tab.wanted.clone_from(&selected));
+        }
         if options.select.is_some() && !selected.is_empty() {
             self.flash_paths(selected, cx);
         }

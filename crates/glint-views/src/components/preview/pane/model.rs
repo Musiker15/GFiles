@@ -55,7 +55,7 @@ impl Summary {
                 // The summary names the folder as text.
                 .map_or_else(|| tab.location.text(), |find| find.scope.text())
                 .into_owned(),
-            items: tab.rows.len(),
+            items: tab.rows.count(),
             counted: tab.is_counted(),
             total: scan.total.or(sized),
             no_access: tab.is_closed() && !find,

@@ -215,7 +215,8 @@ impl Explorer {
                 entries.iter().map(|entry| (entry.path.as_os_str(), entry)).collect();
             let mut all: Vec<FileEntry> = tab
                 .rows
-                .iter()
+                .all()
+                .into_iter()
                 .filter_map(|row| left.remove(row.path.as_os_str()).cloned())
                 .collect();
             all.extend(

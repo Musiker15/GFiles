@@ -7,6 +7,7 @@ use super::{
     Window, ahead, cards, empty, handler, lego, names, px, settle, size, state, theme, tile,
 };
 use crate::components::check_box;
+use crate::components::file_list::HeadPart;
 use crate::components::file_list::calm::LeftOut;
 use crate::components::file_list::row_height;
 use crate::explorer::{GroupLayout, Rows};
@@ -82,9 +83,9 @@ impl FileGrid {
                     error: find.error.clone(),
                     skipped: find.skipped.clone(),
                 };
-                empty::Empty::of_search(&run, tab.rows.is_empty(), state::settings(cx).show_hidden)
+                empty::Empty::of_search(&run, tab.rows.count() == 0, state::settings(cx).show_hidden)
             }
-            None => (tab.rows.is_empty() && tab.listing.is_some()).then(|| {
+            None => (tab.rows.count() == 0 && tab.listing.is_some()).then(|| {
                 let listed = tab.entries().len();
                 left_out.unwrap_or_else(|| {
                     empty::Empty::of(&tab.filter, recycled, listed, scope.in_archive, diff_same, place)
@@ -498,9 +499,12 @@ impl FileGrid {
             on_hover: handler(cx, |this, (i, hovered): &(usize, bool), window, cx| {
                 this.tile_hover(*i, *hovered, window, cx);
             }),
-            on_head: handler(cx, |this, (group, event): &(usize, MouseDownEvent), window, cx| {
-                this.head_down(*group, event, window, cx);
-            }),
+            on_head: handler(
+                cx,
+                |this, (group, part, event): &(usize, HeadPart, MouseDownEvent), window, cx| {
+                    this.head_down(*group, *part, event, window, cx);
+                },
+            ),
             rename: self.rename_view(cx),
         })
     }

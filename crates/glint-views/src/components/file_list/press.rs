@@ -1,5 +1,6 @@
 //! A press on a row or on the empty part and what it opens or selects, and resting the pointer on a row.
 
+use super::HeadPart;
 use super::{FileList, FileListEvent};
 use crate::components::clicks::{self, SELECTS_AFTER, Spot};
 use crate::explorer::OpenHow;
@@ -215,11 +216,12 @@ impl FileList {
         }
     }
 
-    /// The left button went down on a group's header: where every layout is offered, that selects the group (with Ctrl
-    /// too). Elsewhere a header is an empty part of the list.
+    /// A button went down on a group's header: where every layout is offered, the left one selects the group (with Ctrl
+    /// too), or closes and opens it on its arrow, and the right one opens its menu. Elsewhere a header is an empty part of the list.
     pub(super) fn head_down(
         &mut self,
         group: usize,
+        part: HeadPart,
         event: &MouseDownEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -229,6 +231,9 @@ impl FileList {
         }
         cx.stop_propagation();
         self.take_focus(window, cx);
+        if super::press_on_head(self.pane, group, part, event, window, cx) {
+            return;
+        }
         let add = event.modifiers.control || event.modifiers.platform;
         let pane = self.pane;
         self.explorer.update(cx, |explorer, cx| {

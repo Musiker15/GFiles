@@ -43,7 +43,7 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
     let files = |kinds: &[&str]| some && chosen.iter().all(|entry| !entry.dir && kinds.contains(&entry.ext()));
     let one = chosen.len() == 1;
     match action {
-        A::Shortcut => some,
+        A::Shortcut | A::Duplicate => some,
         A::FolderWithSelection => shown.folder && some,
         A::Protect => some && one && chosen.iter().all(|entry| entry.dir),
         A::Stream => some && chosen.iter().all(|entry| !entry.dir),
@@ -73,7 +73,7 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
         A::LockScreen => one && files(PICTURES),
         A::Slideshow => !one && files(PICTURES),
         A::Notepad => files(SCRIPTS),
-        A::NewItem | A::NewShortcut | A::NewLocked | A::TerminalAsAdmin => shown.folder,
+        A::NewItem | A::NewFolders | A::NewShortcut | A::NewLocked | A::TerminalAsAdmin => shown.folder,
         A::GitFetch | A::GitPull | A::GitPush | A::GitSync | A::GitNewBranch => shown.git == Place::Inside,
         A::OpenInEditor => shown.folder && shown.editor,
         A::OpenRepoInEditor => shown.editor && shown.git == Place::Inside,
@@ -117,8 +117,14 @@ mod tests {
     fn each_action_fits_what_files_has_it_for() {
         use FileAction as A;
         let always = [A::OpenLog, A::OpenLogFolder, A::OpenSettingsFile];
-        let folder_shown = [A::NewItem, A::NewShortcut, A::NewLocked, A::TerminalAsAdmin];
-        let any_file = [A::Shortcut, A::FolderWithSelection, A::Stream];
+        let folder_shown = [
+            A::NewItem,
+            A::NewFolders,
+            A::NewShortcut,
+            A::NewLocked,
+            A::TerminalAsAdmin,
+        ];
+        let any_file = [A::Shortcut, A::Duplicate, A::FolderWithSelection, A::Stream];
         for (names, own) in [
             (vec!["a.txt"], vec![A::Convert]),
             (vec!["a.docx", "b.xlsx"], vec![A::Convert]),
@@ -147,6 +153,7 @@ mod tests {
             &folder_shown,
             &[
                 A::Shortcut,
+                A::Duplicate,
                 A::FolderWithSelection,
                 A::Flatten,
                 A::PinToStart,

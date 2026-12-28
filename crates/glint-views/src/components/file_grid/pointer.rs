@@ -6,6 +6,7 @@ use super::{
     MARQUEE_TICK, Marquee, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Path, PathBuf, PinchEvent,
     Pixels, Point, Press, ScrollEvent, ViewMode, Window, is_archive_file, is_archived, is_recycled, scrub,
 };
+use crate::components::file_list::{HeadPart, press_on_head};
 
 use crate::components::clicks::{self, SELECTS_AFTER, Spot};
 use crate::kit::prelude::App;
@@ -224,10 +225,12 @@ impl FileGrid {
         self.sync_busy();
     }
 
-    /// The left button went down on a group's head: that selects the group (with Ctrl too).
+    /// A button went down on a group's head: the left one selects the group (with Ctrl too), or closes and opens it on its
+    /// arrow, and the right one opens its menu.
     pub(super) fn head_down(
         &mut self,
         group: usize,
+        part: HeadPart,
         event: &MouseDownEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -235,6 +238,9 @@ impl FileGrid {
         cx.stop_propagation();
         window.focus(&self.focus, cx);
         self.activate_pane(cx);
+        if press_on_head(self.pane, group, part, event, window, cx) {
+            return;
+        }
         let Some((rows, _)) = self.snapshot(cx) else {
             return;
         };

@@ -103,6 +103,7 @@ mod basket;
 mod change_archive;
 mod choose;
 mod clipboard;
+mod closed;
 mod compare;
 mod core_source;
 mod create;
@@ -155,6 +156,8 @@ mod change_archive_tests;
 #[cfg(test)]
 mod choose_tests;
 #[cfg(test)]
+mod closed_tests;
+#[cfg(test)]
 mod compare_tests;
 #[cfg(test)]
 mod core_source_tests;
@@ -201,6 +204,7 @@ pub use choose::Choosing;
 pub use compare::Comparison;
 pub use core_source::CoreSource;
 pub(crate) use core_source::known_folders;
+pub use create::PlaceForNew;
 pub use find_types::{FindEngine, FindNotice, Wider};
 #[cfg(any(test, feature = "test-support"))]
 pub use find_types::{Found, SearchIndex};

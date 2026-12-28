@@ -11,6 +11,7 @@ use fg_views::settings;
 use fg_views::sidebar::Ask;
 use fg_views::sort_menu::Pick;
 use fg_views::tab_bar;
+use fg_views::tab_search;
 use fg_views::{choices, closing};
 use glint_core::shell::Deleting;
 use glint_explorer::explorer::{self, ClipboardMode, Explorer, NewItem, Tab};
@@ -315,6 +316,7 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         }))
         .on_action(cx.listener(|_, _: &keys::LockFolders, window, cx| locked::lock_all(window, cx)))
         .on_action(cx.listener(|_, _: &keys::NewProfile, window, cx| profiles::manage(true, window, cx)))
+        .on_action(cx.listener(|_, _: &keys::SearchTabs, window, cx| tab_search::open(window, cx)))
         .on_action(cx.listener(|_, _: &keys::ManageProfiles, window, cx| profiles::manage(false, window, cx)))
         .on_action(cx.listener(|_, _: &keys::ManageExtensions, window, cx| extensions::manage(window, cx)))
         .on_action(cx.listener(|_, _: &keys::FormatDrive, window, cx| drives::format_shown(window, cx)))

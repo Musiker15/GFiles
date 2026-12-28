@@ -17,6 +17,7 @@ use glint_model::entries::{CloudState, FileEntry, InArchive, attr, cloud_state, 
 use glint_model::file_types::{kind_of, push_type_label, type_label};
 use glint_model::format::{format_date_shared, format_day_shared, format_full_date, format_size, plural};
 use glint_model::groups::GroupHeader;
+use glint_model::habits::habits;
 use glint_model::marks::{Label, Marks, comment_brief, shown};
 use glint_model::num::{nearest_f32, nearest_f64, saturating_u32};
 use glint_model::paths::{into_text, parent_path, shown_name};
@@ -39,7 +40,7 @@ use marks::{comment_cell, label_cell, note_mark, tags_cell};
 pub(in crate::components) use marks::{mark_names, row_marks};
 use more::{Props, describe_more, more_cell};
 pub(super) use more::{is_more, text_of};
-pub(in crate::components) use values::group_header;
+pub(in crate::components) use values::{HeadPart, group_header};
 use values::{date_cell, full_date_title, header_count, hit_parts, said_cell, size_cell, taken_cell, text_cell};
 
 /// The height of a line, 1.875 rem (30 px at the usual size): a 28 px highlight with a pixel of air above and
@@ -215,8 +216,15 @@ impl FileList {
                 None => group_header(
                     header,
                     index,
+                    habits().all_layouts.then(|| frame.rows.is_closed(index)),
                     t,
-                    cx.listener(move |this, event, window, cx| this.head_down(index, event, window, cx)),
+                    {
+                        let list = cx.weak_entity();
+                        move |part, event, window, cx| {
+                            list.update(cx, |this, cx| this.head_down(index, part, event, window, cx))
+                                .ok();
+                        }
+                    },
                 ),
             },
             Line::Hit(at) => Self::hit_element(frame, t, line, at, cx),

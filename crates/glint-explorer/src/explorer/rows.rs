@@ -19,7 +19,7 @@ use glint_model::entries::{
 use glint_model::groups::{GroupBy, GroupHeader, GroupedOrder, Grouping, SizeOf as GroupSizeOf, group_order_marked};
 use glint_model::natural::NameKeys;
 use glint_model::props::{PropId, PropValue};
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering as AtomicOrdering};
@@ -225,6 +225,8 @@ pub struct RowSpec {
     pub media: Option<RowFileMedia>,
     /// What each file says for the properties that the sort and the grouping go by, once every row's is read.
     pub props: Option<RowFileProps>,
+    /// The groups that are closed, by their names: their heads are shown, their items aren't.
+    pub closed: Arc<BTreeSet<String>>,
     /// What is in the open folders of a tree, which has no groups.
     pub tree: Option<Arc<RowTree>>,
 }
@@ -249,6 +251,7 @@ impl Default for RowSpec {
             marked: None,
             media: None,
             props: None,
+            closed: Arc::default(),
             tree: None,
         }
     }
@@ -288,6 +291,14 @@ pub struct GroupLayout {
     pub hit_lines: Vec<HitLine>,
     /// Set when the headers are a search's two parts rather than a grouping.
     pub sections: Option<Sections>,
+    /// The items of each closed group, as indices into the entries, by header; none for an open one. Empty when no group
+    /// is closed.
+    pub(super) put_away: Vec<Arc<[u32]>>,
+}
+
+/// What a group is known by while others come and go: its label, or what tells it from another of the same label.
+pub(super) fn group_name(header: &GroupHeader) -> &str {
+    header.hint.as_deref().unwrap_or(&header.label)
 }
 
 /// What is on one line of the list.
@@ -448,11 +459,91 @@ impl Rows {
         let Some(order) = &self.order else {
             return self.entries.get(i);
         };
-        let at = *order.get(i)? as usize;
+        self.entry_at(*order.get(i)?)
+    }
+
+    /// The entry at `at` of the entries.
+    fn entry_at(&self, at: u32) -> Option<&FileEntry> {
+        let at = at as usize;
         // Past the listing's end is what an open folder of a tree holds.
         self.entries
             .get(at)
             .or_else(|| self.levels.as_ref()?.extra.get(at.checked_sub(self.entries.len())?))
+    }
+
+    /// The items of the closed group `group`; none when it is open.
+    fn put_away(&self, group: usize) -> impl Iterator<Item = &FileEntry> + '_ {
+        let away = self.groups.as_ref().and_then(|groups| groups.put_away.get(group));
+        away.into_iter()
+            .flat_map(|away| away.iter())
+            .filter_map(|&at| self.entry_at(at))
+    }
+
+    /// Whether the group under header `group` is closed: its head counts its items, and none of them is a row.
+    #[must_use]
+    pub fn is_closed(&self, group: usize) -> bool {
+        let away = self.groups.as_ref().and_then(|groups| groups.put_away.get(group));
+        away.is_some_and(|away| !away.is_empty())
+    }
+
+    /// Whether any group is closed.
+    #[must_use]
+    pub fn has_closed(&self) -> bool {
+        self.groups.as_ref().is_some_and(|groups| !groups.put_away.is_empty())
+    }
+
+    /// The items in closed groups.
+    pub(super) fn in_closed(&self) -> impl Iterator<Item = &FileEntry> + '_ {
+        let groups = self.groups.as_ref().map_or(0, |groups| groups.put_away.len());
+        (0..groups).flat_map(|group| self.put_away(group))
+    }
+
+    /// The name of the group under header `group`.
+    #[must_use]
+    pub fn group_called(&self, group: usize) -> Option<&str> {
+        self.groups.as_ref()?.headers.get(group).map(group_name)
+    }
+
+    /// How many items there are, those in closed groups too.
+    #[must_use]
+    pub fn count(&self) -> usize {
+        let away = self.groups.iter().flat_map(|groups| &groups.put_away);
+        self.len() + away.map(|away| away.len()).sum::<usize>()
+    }
+
+    /// Every item in its order, those in closed groups where they were.
+    #[must_use]
+    pub fn all(&self) -> Vec<&FileEntry> {
+        match &self.groups {
+            Some(groups) if !groups.put_away.is_empty() => (0..groups.headers.len())
+                .flat_map(|group| self.of_group(group))
+                .collect(),
+            _ => self.iter().collect(),
+        }
+    }
+
+    /// The items of the group under header `group`, whether it is closed or open.
+    pub(super) fn of_group(&self, group: usize) -> Vec<&FileEntry> {
+        if self.is_closed(group) {
+            return self.put_away(group).collect();
+        }
+        let header = self.groups.as_ref().and_then(|groups| groups.headers.get(group));
+        header.map_or_else(Vec::new, |header| {
+            let rows = header.first..header.first + header.count;
+            rows.filter_map(|row| self.get(row)).collect()
+        })
+    }
+
+    /// The names of the closed groups that hold any of `paths`.
+    pub(super) fn closed_around(&self, paths: &HashSet<PathBuf>) -> BTreeSet<String> {
+        if paths.is_empty() || !self.has_closed() {
+            return BTreeSet::new();
+        }
+        let headers = self.groups.iter().flat_map(|groups| groups.headers.iter().enumerate());
+        headers
+            .filter(|(group, _)| self.put_away(*group).any(|entry| paths.contains(&entry.path)))
+            .map(|(_, header)| group_name(header).to_owned())
+            .collect()
     }
 
     /// How many open folders of a tree row `i` is in: 0 for what is in the folder itself.
@@ -786,17 +877,26 @@ fn grouped<'s>(sorted: &Rows, spec: &'s RowSpec, now: i64, mark_reads: Option<Ma
             None => u32::try_from(at).unwrap_or(u32::MAX),
         }
     };
-    let order: Arc<[u32]> = picked.into_iter().map(in_entries).collect();
+    let mut order: Vec<u32> = picked.into_iter().map(in_entries).collect();
+    let mut layout = GroupLayout {
+        headers,
+        lines,
+        line_of,
+        hit_lines: Vec::new(),
+        sections: None,
+        put_away: Vec::new(),
+    };
+    if layout
+        .headers
+        .iter()
+        .any(|header| spec.closed.contains(group_name(header)))
+    {
+        order = close(&order, &mut layout, &spec.closed);
+    }
     Rows {
         entries: sorted.entries.clone(),
-        order: Some(order),
-        groups: Some(Arc::new(GroupLayout {
-            headers,
-            lines,
-            line_of,
-            hit_lines: Vec::new(),
-            sections: None,
-        })),
+        order: Some(Arc::from(order)),
+        groups: Some(Arc::new(layout)),
         inside: None,
         levels: None,
         hidden: sorted.hidden,
@@ -804,6 +904,31 @@ fn grouped<'s>(sorted: &Rows, spec: &'s RowSpec, now: i64, mark_reads: Option<Ma
         found: Hint::default(),
         id: new_id(),
     }
+}
+
+/// Takes the items of the groups named in `closed` out of `order`, and their lines out of `layout`. What is left of the
+/// order comes back.
+fn close(order: &[u32], layout: &mut GroupLayout, closed: &BTreeSet<String>) -> Vec<u32> {
+    let number = |at: usize| i32::try_from(at).unwrap_or(i32::MAX);
+    let mut left = Vec::with_capacity(order.len());
+    layout.lines.clear();
+    layout.line_of.clear();
+    for (group, header) in layout.headers.iter_mut().enumerate() {
+        let items = order.get(header.first..header.first + header.count).unwrap_or_default();
+        header.first = left.len();
+        layout.lines.push(-1 - number(group));
+        if closed.contains(group_name(header)) {
+            layout.put_away.push(Arc::from(items));
+            continue;
+        }
+        layout.put_away.push(Arc::default());
+        for &item in items {
+            layout.line_of.push(number(layout.lines.len()));
+            layout.lines.push(number(left.len()));
+            left.push(item);
+        }
+    }
+    left
 }
 
 /// The entries that stay in a narrowed list.
@@ -985,6 +1110,7 @@ fn with_hits(rows: Rows, inside: &RowInside) -> Rows {
             line_of,
             hit_lines,
             sections,
+            put_away: rows.groups.map_or_else(Vec::new, |groups| groups.put_away.clone()),
         })),
         inside: Some(row_hits),
         ..placed

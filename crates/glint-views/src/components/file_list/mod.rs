@@ -29,7 +29,7 @@ mod tests;
 mod thumbs;
 mod typeahead;
 
-pub(in crate::components) use cells::group_header;
+pub(in crate::components) use cells::{HeadPart, group_header};
 pub use cells::{ROW_HEIGHT, drop_path, drop_path_in, row_height, set_row_height, set_selection_pill};
 pub use rename::{
     BOX_CONTEXT as RENAME_CONTEXT, INVALID_NAME_CHARS, RenameNext, RenamePrevious,
@@ -123,6 +123,36 @@ pub enum FileListEvent {
 }
 
 impl EventEmitter<FileListEvent> for FileList {}
+
+/// Does what a press on a head of pane `pane` is for, unless it is to select the group: the arrow closes it or opens it,
+/// any press on the head of a closed one opens it, and the right button opens the head's menu.
+pub(in crate::components) fn press_on_head(
+    pane: usize,
+    group: usize,
+    part: HeadPart,
+    event: &MouseDownEvent,
+    window: &mut Window,
+    cx: &mut App,
+) -> bool {
+    if event.button == MouseButton::Right {
+        if let Some(host) = super::menus::host(cx) {
+            host.update(cx, |menus, cx| {
+                menus.open_group_menu(pane, group, event.position, window, cx);
+            });
+        }
+        return true;
+    }
+    let explorer = explorer::explorer(cx);
+    let closed = explorer
+        .read(cx)
+        .pane_tab(pane)
+        .is_some_and(|tab| tab.rows.is_closed(group));
+    if part == HeadPart::Rest && !closed {
+        return false;
+    }
+    explorer.update(cx, |explorer, cx| explorer.close_group(group, !closed, cx));
+    true
+}
 
 /// The selection was dragged out of the window, and it is in an archive: extract it first (the archive part's work),
 /// then drag the copies out offering only a copy ([`Offer::CopyOnly`](crate::platform::dragdrop::Offer)). Items on
@@ -497,6 +527,8 @@ struct Shown {
     scrolled_to: Option<usize>,
     /// The item in it.
     scrolled_path: Option<PathBuf>,
+    /// How many items closed groups had then.
+    put_away: usize,
 }
 
 /// The details view of one pane. Create it with [`FileList::new`].
@@ -1040,9 +1072,11 @@ impl FileList {
         // Scrolls the focused row into view when it moves; on the frame the scroll was restored, it stays where it was
         // left.
         let restoring = std::mem::take(&mut self.restoring);
+        let put_away = view.rows.count() - view.rows.len();
         if self.shown.scrolled_to != focus_index {
-            // A folder that opens in a tree pushes the rows below it down: nobody went anywhere.
-            let pushed = view.tree.is_some() && self.shown.scrolled_path.as_deref() == focus_path;
+            // A folder that opens in a tree pushes the rows below it down, and so does a group: nobody went anywhere.
+            let moves_rows = view.tree.is_some() || self.shown.put_away != put_away;
+            let pushed = moves_rows && self.shown.scrolled_path.as_deref() == focus_path;
             if !restoring
                 && !pushed
                 && let Some(index) = focus_index
@@ -1053,6 +1087,7 @@ impl FileList {
             self.shown.scrolled_to = focus_index;
             self.shown.scrolled_path = focus_index.and(focus_path).map(Path::to_path_buf);
         }
+        self.shown.put_away = put_away;
 
         // Where the list is scrolled is kept per tab and place.
         let top = -f32::from(self.scroll.0.borrow().base_handle.offset().y);

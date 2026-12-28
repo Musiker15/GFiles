@@ -41,6 +41,7 @@ mod extensions;
 mod file_actions;
 mod from_files;
 mod git;
+mod groups;
 mod info;
 mod integration;
 mod keys;

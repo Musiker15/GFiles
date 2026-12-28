@@ -470,6 +470,10 @@ pub struct Tab {
     pub(super) results_columns: Option<Vec<ColumnId>>,
     /// The columns the list shows, in order (resolved like [`Tab::sort`]).
     pub columns: Vec<ColumnId>,
+    /// The groups closed in it, for each folder or search it showed. They are open again in another tab.
+    pub(super) closed: Vec<super::closed::ClosedIn>,
+    /// What is to be seen once its rows are there: a closed group around any of it opens.
+    pub(super) wanted: Vec<PathBuf>,
     /// What kind of folder this looks like (pictures, music, Downloads…), which decides its default columns.
     pub kind: FolderKind,
     /// The listing sorted, narrowed and grouped: what the file list draws.
@@ -569,6 +573,8 @@ impl Tab {
             media: None,
             props: None,
             rows_spec: None,
+            closed: Vec::new(),
+            wanted: Vec::new(),
             rows_for: None,
             rows_place: String::new(),
             rows_coming: None,
@@ -668,7 +674,7 @@ impl Tab {
             Some(find) => !find.running,
             None => !matches!(self.load, LoadState::Idle | LoadState::Loading | LoadState::Failed(_)),
         };
-        known || !self.rows.is_empty()
+        known || self.rows.count() > 0
     }
 
     /// Whether Windows keeps the folder closed to this account.
