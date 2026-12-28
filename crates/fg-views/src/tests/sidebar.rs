@@ -6,10 +6,10 @@ use crate::sidebar::model::Section;
 use crate::sidebar::{FilesSidebar, FilesSidebarEvent, id_of, key_of, key_of_library, set_width, width};
 use crate::sources::{CloudFolder, LibraryPlace};
 use crate::testing::{Asked, FakeSources, choose, drive, frame, on_explorer, open};
-use glint_core::fsx::DriveKind;
+use glint_core::fsx::{Drive, DriveKind};
 use glint_explorer::core_bridge::{self, CoreEvent};
-use glint_explorer::explorer::explorer;
 use glint_explorer::explorer::fake::{FakeDisk, folder};
+use glint_explorer::explorer::{self, explorer};
 use glint_explorer::{persistence, state};
 use glint_kit::kit::prelude::*;
 use glint_model::location::Location;
@@ -742,4 +742,54 @@ fn a_connection_is_asked_for_until_it_is_there_and_its_drive_is_shown_once(cx: &
     click(&mut visual, connection());
     let shown = visual.update(|_, cx| explorer(cx).read(cx).current_location().clone());
     assert!(shown.same(&Location::parse("Z:\\")), "{shown:?}");
+}
+
+/// The button that ejects the drive at `path`, in the section of the drives.
+fn eject_button(path: &str) -> ElementId {
+    id_of("fg-eject", &key_of(Section::Drives, &Location::parse(path)))
+}
+
+#[gpui_kit::test]
+fn a_drive_that_can_be_ejected_has_a_button_that_does_it_and_opens_nothing(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let disk = disk();
+    let usb = Drive {
+        usb: true,
+        ..drive("E:\\", "Backup", DriveKind::Fixed)
+    };
+    disk.set_drives(vec![
+        drive("C:\\", "System", DriveKind::Fixed),
+        drive("D:\\", "Stick", DriveKind::Removable),
+        usb,
+        drive("Z:\\", "Share", DriveKind::Network),
+    ]);
+    disk.folder("E:\\", vec![]);
+    let mut visual = sidebar(cx, &disk, false, false);
+    let there = ["C:\\", "D:\\", "E:\\", "Z:\\"].map(|path| {
+        visual.update(|window, cx| {
+            window.render_frame(cx);
+            window.try_find(eject_button(path)).is_some()
+        })
+    });
+    assert_eq!(there, [false, true, true, false]);
+
+    on_explorer(&mut visual, |e, cx| {
+        e.navigate(Location::parse("E:\\"), explorer::NavOptions::default(), cx);
+    });
+    let shown = |visual: &mut VisualTestContext| {
+        visual.update(|_, cx| explorer(cx).read(cx).active_tab().unwrap().location.clone())
+    };
+    assert_eq!(shown(&mut visual), Location::parse("E:\\"));
+    visual.update(|window, cx| window.click(eject_button("E:\\"), cx));
+    frame(&mut visual);
+    assert_eq!(disk.ejected(), ["E:\\"]);
+    assert!(shown(&mut visual).is_this_pc());
+    // Beside the tab on the stick, the button of another drive leaves it where it is.
+    on_explorer(&mut visual, |e, cx| {
+        e.navigate(Location::parse("C:\\Users"), explorer::NavOptions::default(), cx);
+    });
+    visual.update(|window, cx| window.click(eject_button("D:\\"), cx));
+    frame(&mut visual);
+    assert_eq!(disk.ejected(), ["E:\\", "D:\\"]);
+    assert_eq!(shown(&mut visual), Location::parse("C:\\Users"));
 }

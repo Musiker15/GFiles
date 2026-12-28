@@ -494,3 +494,21 @@ fn a_page_whose_widgets_have_nothing_to_show_says_so(cx: &mut TestAppContext) {
     let (mut visual, _, _) = page_on(cx, used());
     assert!(!glint::has_id(&mut visual, "fg-home-choose"));
 }
+
+#[gpui_kit::test]
+fn only_a_drive_that_can_be_ejected_has_the_button_for_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let disk = disk();
+    let mut visual = home(cx, &disk, false, false);
+    let button = |path: &str| id_of("fg-eject", &format!("home/{path}"));
+    let there = ["C:\\", "D:\\"].map(|path| {
+        visual.update(|window, cx| {
+            window.render_frame(cx);
+            window.try_find(button(path)).is_some()
+        })
+    });
+    assert_eq!(there, [false, true]);
+    click(&mut visual, button("D:\\"));
+    assert_eq!(disk.ejected(), ["D:\\"]);
+    assert_eq!(shown(&mut visual), "", "the drive wasn't opened");
+}

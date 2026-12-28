@@ -1,5 +1,5 @@
-//! Formatting a drive and cleaning it up, from its menu and the palette. Windows does both, in windows of its own, and
-//! asks before it does anything.
+//! Ejecting a drive from its menu, and formatting it and cleaning it up from there and the palette. Windows does those
+//! two, in windows of its own, and asks before it does anything.
 
 use crate::keys;
 use glint_core::fsx::{Drive, DriveKind};
@@ -18,6 +18,8 @@ impl Global for Formats {}
 /// What the rows in a drive's menu ask for.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Wish {
+    /// This drive ejected.
+    Eject(Drive),
     /// The drive with this root formatted.
     Format(PathBuf),
     CleanUp,
@@ -25,7 +27,7 @@ enum Wish {
     Copy(PathBuf),
 }
 
-/// Puts both into the menus of drives.
+/// Puts them into the menus of drives.
 pub(crate) fn init(cx: &mut App) {
     cx.set_global(Formats(crate::properties::format_window));
     menus::also_for_places(cx, PlaceRows { rows, chose });
@@ -53,7 +55,7 @@ fn can_be_formatted(drive: &Drive) -> bool {
     can_be_cleaned(drive) && !fg_properties::has_windows(Path::new(&drive.path))
 }
 
-/// The rows in the menu of `place`: "Copy" for a folder (`Actions/Sidebar/CopyItemAction.cs`), and two for a drive.
+/// The rows in the menu of `place`: "Copy" for a folder (`Actions/Sidebar/CopyItemAction.cs`), and up to three for a drive.
 fn rows(place: &Location, cx: &App) -> Vec<Node> {
     let root = place.to_path_buf();
     let drives = explorer::explorer(cx).read(cx).drives().clone();
@@ -63,14 +65,20 @@ fn rows(place: &Location, cx: &App) -> Vec<Node> {
     };
     let format = || Entry::pick(t!("Format the drive…"), IconName::HardDrive, Wish::Format(root.clone())).node();
     let clean = || Entry::pick(t!("Clean up the drive"), IconName::BrushCleaning, Wish::CleanUp).node();
-    [can_be_formatted(drive).then(format), can_be_cleaned(drive).then(clean)]
-        .into_iter()
-        .flatten()
-        .collect()
+    let eject = || Entry::pick(t!("Eject"), IconName::Unplug, Wish::Eject(drive.clone())).node();
+    [
+        drive.is_ejectable().then(eject),
+        can_be_formatted(drive).then(format),
+        can_be_cleaned(drive).then(clean),
+    ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 fn chose(run: &Run, window: &mut Window, cx: &mut App) {
     match run.picked::<Wish>() {
+        Some(Wish::Eject(drive)) => fg_views::eject::eject(drive, window, cx),
         Some(Wish::Format(root)) => format(root.clone(), window, cx),
         Some(Wish::CleanUp) => clean_up(cx),
         Some(Wish::Copy(folder)) => {

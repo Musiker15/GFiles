@@ -63,6 +63,7 @@ pub(crate) fn drive(path: &str, label: &str, kind: glint_core::fsx::DriveKind) -
         fs: "NTFS".into(),
         total: 1000 << 30,
         free: 400 << 30,
+        usb: false,
     }
 }
 

@@ -13,6 +13,7 @@ pub mod command_bar;
 pub mod commands;
 pub mod connections;
 mod drops;
+pub mod eject;
 pub mod filter_bar;
 pub mod home;
 pub mod hop;
