@@ -12,11 +12,11 @@ This file is made by [cargo-about](https://github.com/EmbarkStudios/cargo-about)
 | Unicode License v3 | 25 |
 | ISC License | 23 |
 | zlib License | 4 |
+| Creative Commons Zero v1.0 Universal | 3 |
 | MIT No Attribution | 3 |
 | BSD Zero Clause License | 2 |
-| Creative Commons Zero v1.0 Universal | 2 |
+| Boost Software License 1.0 | 2 |
 | BSD 2-Clause "Simplified" License | 1 |
-| Boost Software License 1.0 | 1 |
 | Mozilla Public License 2.0 | 1 |
 | bzip2 and libbzip2 License v1.0.6 | 1 |
 
@@ -4874,7 +4874,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ## Boost Software License 1.0
 
-[ryu 1.0.23](https://github.com/dtolnay/ryu)
+[ryu 1.0.23](https://github.com/dtolnay/ryu), [xxhash-rust 0.8.21](https://github.com/DoumanAsh/xxhash-rust)
 
 ````text
 Boost Software License - Version 1.0 - August 17th, 2003
@@ -4905,7 +4905,7 @@ DEALINGS IN THE SOFTWARE.
 
 ## Creative Commons Zero v1.0 Universal
 
-[notify 8.2.2](https://github.com/notify-rs/notify.git)
+[notify 8.2.2](https://github.com/notify-rs/notify.git), [notify 9.0.1](https://github.com/notify-rs/notify.git)
 
 ````text
 Creative Commons CC0 1.0 Universal
