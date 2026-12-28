@@ -30,6 +30,7 @@ pub(super) fn state_text(state: JobState) -> SharedString {
         JobState::Paused => t!("Paused"),
         JobState::Asking => t!("Asks you"),
         JobState::WithWindows => t!("Windows is doing it"),
+        JobState::Interrupted => t!("Interrupted"),
         JobState::Done => t!("Done"),
         JobState::Cancelled => t!("Cancelled"),
         JobState::Failed => t!("Failed"),
@@ -227,7 +228,8 @@ impl Reached {
             | JobState::Checking
             | JobState::Paused
             | JobState::Asking
-            | JobState::WithWindows => Reached::Going,
+            | JobState::WithWindows
+            | JobState::Interrupted => Reached::Going,
             JobState::Done => Reached::Done,
             JobState::Cancelled => Reached::Stopped,
             JobState::Failed => Reached::Failed,
@@ -253,7 +255,7 @@ pub fn job_from(job: &JobView) -> String {
 /// and total.
 #[must_use]
 pub fn taskbar(jobs: &[JobView]) -> (ProgressState, u64, u64) {
-    let running: Vec<&JobView> = jobs.iter().filter(|j| !finished(j)).collect();
+    let running: Vec<&JobView> = jobs.iter().filter(|j| j.state.under_way()).collect();
     let total: u64 = running.iter().map(|j| j.bytes).sum();
     let done: u64 = running.iter().map(|j| j.bytes_done).sum();
     let state = if running.is_empty() {

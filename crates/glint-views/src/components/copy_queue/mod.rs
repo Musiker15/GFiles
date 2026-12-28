@@ -44,6 +44,10 @@ pub enum Command {
     },
     /// Has Windows' copy engine try again what a finished job couldn't copy.
     Retry(u64),
+    /// Has a job go on that was cut off when the app was ended.
+    Continue(u64),
+    /// Gives such a job up. What it copied stays.
+    Discard(u64),
     /// Takes the finished jobs off the list.
     Clear,
 }
@@ -86,6 +90,8 @@ impl Service for CoreService {
                 Command::Cancel(id) => q::queue_cancel(id),
                 Command::Answer { id, answer, all } => q::queue_answer(id, answer, all),
                 Command::Retry(id) => q::queue_retry(id),
+                Command::Continue(id) => q::queue_continue(id).await,
+                Command::Discard(id) => q::queue_discard(id).await,
                 Command::Clear => {
                     q::queue_clear();
                     Ok(())
@@ -224,10 +230,16 @@ impl CopyQueue {
         &self.jobs
     }
 
-    /// Whether a queued copy or move hasn't finished yet.
+    /// Whether a queued copy or move hasn't finished yet. One that was cut off runs no more.
     #[must_use]
     pub fn running(&self) -> bool {
-        self.jobs.iter().any(|job| !finished(job))
+        self.jobs.iter().any(|job| job.state.under_way())
+    }
+
+    /// Whether all that runs can go on at the next start when the app is ended now.
+    #[must_use]
+    pub fn can_go_on(&self) -> bool {
+        self.jobs.iter().all(|job| !job.state.under_way() || job.can_go_on)
     }
 
     /// The panel hangs from `top` instead of standing over the status bar, and there is no pill: the app shows
@@ -243,7 +255,7 @@ impl CopyQueue {
         if self.jobs.is_empty() {
             return None;
         }
-        let running: Vec<&JobView> = self.jobs.iter().filter(|j| !finished(j)).collect();
+        let running: Vec<&JobView> = self.jobs.iter().filter(|j| j.state.under_way()).collect();
         Some(Progress::of(&running))
     }
 
@@ -611,8 +623,11 @@ impl CopyQueue {
 
         let words = Self::job_words(id, &title, &status, &t, cx);
 
+        let interrupted = job.state == JobState::Interrupted;
         // What Windows' engine does is stopped in its own window.
-        let buttons = (!over && job.state != JobState::WithWindows).then(|| Self::job_buttons(job, key, cx));
+        let buttons =
+            (job.state.under_way() && job.state != JobState::WithWindows).then(|| Self::job_buttons(job, key, cx));
+        let choice = interrupted.then(|| Self::interrupted(job, key, &t, cx));
 
         let done_mark = (over && job.state == JobState::Done && job.errors.is_empty()).then(|| {
             icon(IconName::CircleCheck)
@@ -664,8 +679,54 @@ impl CopyQueue {
             .child(head)
             .children(bar)
             .children(current)
+            .children(choice)
             .children(question)
             .children(errors)
+    }
+
+    /// What can be done with a job that was cut off, and why it couldn't go on when it was told to.
+    fn interrupted(job: &JobView, key: usize, t: &theme::Tokens, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let id = job.id;
+        let words = job.trouble.clone().map_or_else(
+            || t!("It was cut off when the app ended. What is copied already isn't copied again."),
+            SharedString::from,
+        );
+        col()
+            .id(("copy-queue-interrupted", key))
+            .role(Role::Group)
+            .aria_label(words.clone())
+            .test_support()
+            .gap(space(1.5))
+            .text_size(theme::size::XS)
+            .child(
+                div()
+                    .text_color(if job.trouble.is_some() {
+                        t.warning
+                    } else {
+                        t.muted_foreground
+                    })
+                    .child(words),
+            )
+            .child(
+                row_start()
+                    .flex_wrap()
+                    .gap(space(1.5))
+                    .child(
+                        Button::new(("copy-queue-continue", key))
+                            .small()
+                            .primary()
+                            .label(t!("Continue"))
+                            .on_click(cx.listener(move |this, _, _, _| this.send(Command::Continue(id)))),
+                    )
+                    .child(
+                        Button::new(("copy-queue-discard", key))
+                            .small()
+                            .outline()
+                            .label(t!("Discard"))
+                            .tooltip(t!("What's copied stays, a file half-copied goes"))
+                            .on_click(cx.listener(move |this, _, _, _| this.send(Command::Discard(id)))),
+                    ),
+            )
     }
 
     /// The question of a name that is taken: Replace it, Replace if newer, Skip it, Keep both, and "for the rest too".

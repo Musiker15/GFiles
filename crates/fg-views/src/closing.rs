@@ -63,6 +63,15 @@ fn copies(cx: &App) -> bool {
             .is_some_and(|queue| queue.read(cx).running())
 }
 
+/// Whether all that runs are copies that can go on at the next start.
+fn can_go_on(cx: &App) -> bool {
+    explorer::explorer(cx).read(cx).busy_count() == 0
+        && cx
+            .try_global::<Queue>()
+            .and_then(|queue| queue.0.upgrade())
+            .is_some_and(|queue| queue.read(cx).can_go_on())
+}
+
 /// Does `then` as soon as nothing runs that it would stop. Nobody is asked: there may be nobody.
 pub fn once_idle(cx: &mut App, then: impl FnOnce(&mut App) + 'static) {
     if !working(cx) {
@@ -93,7 +102,9 @@ pub fn may_close_or(window: &mut Window, cx: &mut App, yes: impl Fn(&mut Window,
         window,
         cx,
         t!("Close the window?"),
-        if copies(cx) {
+        if copies(cx) && can_go_on(cx) && !sends(cx) && !has_open(cx) {
+            t!("Files are still being copied or moved. That stops now, and can go on when GFiles starts again.")
+        } else if copies(cx) {
             t!("A copy, a move or a delete is still running, and closing the window stops it where it is.")
         } else if has_open(cx) {
             t!(

@@ -522,6 +522,9 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
         tell.try_send(()).ok();
     }
     notices::settings_trouble(cx);
+    if let Some(folder) = copy_logs() {
+        glint_core::queue::queue_keep_logs(folder);
+    }
     let targets = match secondary::current() {
         Some(second) => vec![LaunchTarget {
             path: tab_bar::place_of_start(&second.folder),
@@ -572,6 +575,7 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
                 background::start(cx, false);
             }
             launches::hear(cx);
+            go_on_with_copies(cx);
             // Other programs' Open and Save dialogs, where the settings want them here.
             file_dialog::serve(cx);
             quick::open_first(cx);
@@ -582,6 +586,22 @@ fn reachable(appeared: Receiver<()>, tray: bool, hwnd: Option<Hwnd>, cx: &mut Ap
         });
     })
     .detach();
+}
+
+/// Where the queue writes down how far its copies are.
+fn copy_logs() -> Option<PathBuf> {
+    Some(glint_core::host::PathResolver.app_local_data_dir().ok()?.join("copies"))
+}
+
+/// Shows the copies that were cut off when GFiles ended the last time. Only the GFiles that has the icon does, so that
+/// two don't show the same ones.
+fn go_on_with_copies(cx: &App) {
+    if let Some(folder) = copy_logs() {
+        let app = cx.global::<core_bridge::Core>().app.clone();
+        drop(glint_core::host::async_runtime::spawn(
+            glint_core::queue::queue_restore(app, folder),
+        ));
+    }
 }
 
 /// Puts the window, hidden as yet, where it was last time, or a secondary one where the first said.

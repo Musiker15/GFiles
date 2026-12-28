@@ -152,6 +152,10 @@ pub(super) fn run_by_windows(job: &Job, op: FileOp, left: Vec<Uncarried>) {
 /// Has the engine do `op` for `job`: how the job ends, and the items that were done, by the paths they had.
 fn by_engine(job: &Job, op: FileOp, mut left: Vec<Uncarried>) -> (JobState, HashSet<PathBuf>) {
     let kind = job.view().kind;
+    // What Windows does can't be gone on with.
+    if let Some(log) = &job.log {
+        log.end();
+    }
     job.set(|v| {
         v.state = JobState::WithWindows;
         v.current = None;

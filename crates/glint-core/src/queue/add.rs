@@ -69,8 +69,10 @@ fn add(app: AppHandle, kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf, orig
         state: JobState::Waiting,
         ..Default::default()
     };
+    let log = super::resume::log_for(kind, (view.verify, view.taken_over), &sources, &dest);
     // Its drives are asked what they are before the queue is held.
-    let job = Job::new(view, sources, dest);
+    let mut job = Job::new(view, sources, dest);
+    job.log = log;
     let id = {
         let mut q = queue();
         q.app = Some(app);

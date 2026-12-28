@@ -176,6 +176,41 @@ pub fn volume_guid(root: &Path) -> io::Result<String> {
         .to_string())
 }
 
+/// What tells the volume that a file or folder is on from others.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct VolumeOf {
+    /// Its serial number, which it gets when it is formatted.
+    pub serial: u32,
+    /// The name of its file system, such as `NTFS`.
+    pub file_system: OsString,
+}
+
+/// The volume that the open file or folder `file` is on, wherever its path leads.
+///
+/// # Errors
+///
+/// When Windows can't ask the volume.
+pub fn volume_of(file: &impl AsHandle) -> io::Result<VolumeOf> {
+    let mut serial = 0;
+    let mut file_system = [0u16; 261];
+    // SAFETY: the handle is open while `file` is borrowed, which lasts through the call, `serial` is a local the call
+    // writes, and the buffer goes as a slice, with its length.
+    unsafe {
+        GetVolumeInformationByHandleW(
+            HANDLE(file.as_handle().as_raw_handle()),
+            None,
+            Some(&raw mut serial),
+            None,
+            None,
+            Some(&mut file_system),
+        )
+    }?;
+    Ok(VolumeOf {
+        serial,
+        file_system: OsString::from_wide(until_zero(&file_system)),
+    })
+}
+
 /// Whether the volume that the open file or folder `file` is on keeps named streams, as NTFS does.
 ///
 /// # Errors
@@ -473,6 +508,7 @@ pub fn attach_disc_image(path: &Path) -> Result<(), CallError> {
 mod tests {
     use super::*;
     use windows::Win32::Foundation::ERROR_FILE_NOT_FOUND;
+    use windows::Win32::Storage::FileSystem::FILE_FLAG_BACKUP_SEMANTICS;
 
     #[test]
     fn letters_are_read_from_their_bits() {
@@ -540,6 +576,21 @@ mod tests {
             (error.call(), error.code()),
             ("OpenVirtualDisk", ERROR_FILE_NOT_FOUND.to_hresult())
         );
+    }
+
+    #[test]
+    fn an_open_folder_says_which_volume_it_is_on() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let system = format!("{}\\", std::env::var("SystemDrive").unwrap());
+        let folder = std::fs::OpenOptions::new()
+            .access_mode(0)
+            .custom_flags(FILE_FLAG_BACKUP_SEMANTICS.0)
+            .open(&system)
+            .unwrap();
+        let root = Path::new(&system);
+        let volume = volume_of(&folder).unwrap();
+        assert_eq!(volume.serial, volume_serial(root).unwrap());
+        assert_eq!(volume.file_system, volume_names(root).unwrap().file_system);
     }
 
     #[test]

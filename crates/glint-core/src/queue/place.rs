@@ -16,6 +16,11 @@ use std::time::{Duration, Instant};
 /// What ends the name of a copy that isn't whole yet.
 const ENDING: &str = "copying";
 
+/// Whether `path` is named as a copy that isn't whole yet.
+pub(super) fn is_rest(path: &Path) -> bool {
+    path.extension().is_some_and(|ending| ending == ENDING)
+}
+
 /// A copy made beside its place, deleted when it is dropped before it took that.
 pub(super) struct Beside {
     at: PathBuf,

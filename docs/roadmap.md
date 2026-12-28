@@ -87,10 +87,10 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - Delete, rename, make folders and paste inside zip, 7z and tar files.
 - Archives in parts, a choice of how hard to pack, and tar.gz.
 
-**6c, drives**
+**6c, drives** ✅ ([checklist](stage-6c-check.md))
 
 - Copying goes on where it stopped after a crash or a restart.
-- USB hard disks can be ejected while GFiles shows them. ✅ ([checklist](stage-6c-check.md))
+- USB hard disks can be ejected while GFiles shows them.
 
 **6d, small things**
 

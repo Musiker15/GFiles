@@ -853,7 +853,9 @@ impl Shown {
             system_name: [0; 16],
             more: [0; 6],
         };
-        for (unit, place) in "GFiles".encode_utf16().zip(&mut volume.system_name) {
+        // By this name the copy queue knows that nothing of this drive may be written down.
+        let name = glint_core::queue::LOCKED_FILE_SYSTEM;
+        for (unit, place) in name.encode_utf16().zip(&mut volume.system_name) {
             *place = unit;
         }
         let mut system = null_mut();

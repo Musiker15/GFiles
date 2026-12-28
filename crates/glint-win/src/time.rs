@@ -2,7 +2,7 @@
 
 use crate::error::{CallError, Named};
 use windows::Win32::Foundation::{FILETIME, SYSTEMTIME};
-use windows::Win32::System::SystemInformation::GetSystemTimeAsFileTime;
+use windows::Win32::System::SystemInformation::{GetSystemTimeAsFileTime, GetTickCount64};
 use windows::Win32::System::Time::{
     FileTimeToSystemTime, SystemTimeToFileTime, SystemTimeToTzSpecificLocalTime, TzSpecificLocalTimeToSystemTime,
 };
@@ -26,6 +26,15 @@ pub enum TimeError {
 pub fn now() -> u64 {
     // SAFETY: the call takes nothing and gives the time by value.
     ticks(unsafe { GetSystemTimeAsFileTime() })
+}
+
+/// When Windows was started, in milliseconds since 1970. It moves with the clock when that is set, by some ms on most
+/// days.
+#[must_use]
+pub fn booted_ms() -> i64 {
+    // SAFETY: the call takes nothing and gives a number.
+    let up = unsafe { GetTickCount64() };
+    unix_ms_saturating(now()).saturating_sub_unsigned(up)
 }
 
 /// A `FILETIME`'s count of 100 ns ticks since 1601.
@@ -174,6 +183,15 @@ mod tests {
         // Over 2^63 ticks, which FileTimeToSystemTime refuses.
         let error = local_time(1_000_000_000_000_000);
         assert!(matches!(error, Err(TimeError::Call(_))), "{error:?}");
+    }
+
+    #[test]
+    fn windows_was_started_at_one_time_before_now() {
+        let first = booted_ms();
+        std::thread::sleep(std::time::Duration::from_millis(60));
+        let second = booted_ms();
+        assert!((first - second).abs() < 1_000, "{first} {second}");
+        assert!(second > 0 && second < unix_ms(now()).unwrap());
     }
 
     #[test]

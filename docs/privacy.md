@@ -31,6 +31,9 @@ These services have privacy policies of their own, for example
   connection are there, not encrypted, until you disconnect or GFiles starts the next time.
 - Of a [folder with a password](locked-folders.md) GFiles keeps neither the password nor the names in it. What Windows and
   other programs can keep of an open one is on its page.
+- While GFiles copies or moves files itself, it writes down in `%LOCALAPPDATA%\dev.musiker15.gfiles\copies` which ones
+  and how far it is, so that it can go on after a crash. The file goes with the end of the copy. Nothing is written down of
+  copies from or to a folder with a password.
 - With [instant search](instant-search.md) turned on, a Windows service keeps an index of the names, sizes and dates of the
   files on your drives. It doesn't read what is in them, and answers only your account and administrators.
 - When something in GFiles crashes, it writes the time, the message and the place in the code to `panics.log` in its data
