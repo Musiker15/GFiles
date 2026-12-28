@@ -91,6 +91,8 @@ Checked:
   every other file is the same as before.
 - The same with archives that 7-Zip had encrypted, a 7z with hidden names and a zip with the old encryption among them.
   Afterwards every file in them is still encrypted, and a wrong password opens none.
+- On the screen: a new folder with its name typed, the question before deleting, and both menus. 7-Zip then saw in the zip
+  what the window showed.
 
 On purpose:
 

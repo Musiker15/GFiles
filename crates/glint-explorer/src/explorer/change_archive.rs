@@ -6,7 +6,7 @@
 //! is. Names that are taken are asked about ([`Request::TakenInArchive`]), and so is a password that wasn't given
 //! ([`Request::ArchivePassword`]).
 //!
-//! Only a zip, a 7z or a tar that is a file of its own on disk can be changed ([`InArchive::changeable`]). In others,
+//! Only a zip, a 7z or a tar that is a file of its own on disk can be changed ([`changeable`](glint_model::entries::InArchive::changeable)). In others,
 //! [`Notice::ReadOnly`] says so.
 
 use super::actions_types::Request;
