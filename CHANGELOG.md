@@ -18,6 +18,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   Big files get their name only once they are whole.
 - What couldn't be copied can be tried again with Windows, which asks for the rights it needs.
 - **Settings → Files and folders → Speed limit** holds copies back, so that your network stays usable.
+- **USB hard disks can be ejected** while GFiles shows them. Until now an open tab or instant search kept them from it.
+  Drives that can be ejected have a button for it in the sidebar and on the home page, and **Eject** in their menu. Tabs on
+  the drive go to **This PC**. While GFiles copies from or to a drive, it isn't ejected.
 - **Packing is several times faster.** Zip, 7z and tar.gz archives are packed on all cores, and archives with many small
   files are unpacked by several threads.
 - **Compress with options…** asks for the archive's name, how hard to pack, a password and the size of its parts. It takes

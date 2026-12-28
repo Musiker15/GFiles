@@ -19195,6 +19195,14 @@ msgstr "In dieser Datei steckt mehr als das Archiv, das Sie sehen. Das ginge bei
 msgid "Another program changed the archive meanwhile, so it was left as it was"
 msgstr "Ein anderes Programm hat das Archiv inzwischen geändert, deshalb blieb es unverändert"
 
+#: crates/fg-*
+msgid "Eject"
+msgstr "Auswerfen"
+
+#: crates/fg-*
+msgid "Files are still being copied from or to this drive. Eject it once they are done, or cancel the copy."
+msgstr "Von diesem oder auf dieses Laufwerk wird noch kopiert. Werfen Sie es aus, wenn das fertig ist, oder brechen Sie das Kopieren ab."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."
