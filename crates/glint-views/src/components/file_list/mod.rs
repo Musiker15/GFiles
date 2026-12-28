@@ -182,11 +182,26 @@ struct Resize {
 /// A press on a row of a selection of several: they stay selected until the button is released, so all of them can be
 /// dragged; released without a drag, the row alone is selected.
 struct Press {
+    /// The button that went down: the left one or the right one.
+    button: MouseButton,
+    /// The menu that opens when the right button is let go without a drag.
+    menu: Option<Menu>,
     narrow_to: Option<PathBuf>,
     /// The item, where one click opens it: it opens when the button is let go.
     opens: Option<FileEntry>,
     /// Where the button went down, in window pixels: moving 6 px from here with it held is a drag.
     at: Point<Pixels>,
+}
+
+/// The menu that the right button asks for.
+struct Menu {
+    /// The item it is for; none for the folder's own.
+    target: Option<PathBuf>,
+    /// Shift was held.
+    shift: bool,
+    /// Nothing can be dragged from there (beside the items, in the Recycle Bin): however far the pointer goes, the menu
+    /// opens.
+    only: bool,
 }
 
 /// Where a track of the row is and how wide.

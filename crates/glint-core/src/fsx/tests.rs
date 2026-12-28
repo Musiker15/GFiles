@@ -777,9 +777,14 @@ fn a_drive_whose_lookup_is_still_out_is_not_asked_again() {
             }
         }
     };
+    // Windows knows without its server that it is a share.
+    let silent = |letter| {
+        assert_eq!(letter, 'Z', "C answered");
+        DriveKind::Network
+    };
     for _ in 0..3 {
-        let drives = ask_each(&['C', 'Z'], &ASKED, info.clone());
-        assert_eq!(drives[1].kind, DriveKind::Unknown);
+        let drives = ask_each(&['C', 'Z'], &ASKED, info.clone(), silent);
+        assert_eq!(drives[1].kind, DriveKind::Network);
     }
     assert_eq!(asks.load(SeqCst), 1, "asked once while its answer is out");
 
@@ -792,7 +797,7 @@ fn a_drive_whose_lookup_is_still_out_is_not_asked_again() {
         );
         std::thread::sleep(Duration::from_millis(5));
     }
-    ask_each(&['C', 'Z'], &ASKED, info);
+    ask_each(&['C', 'Z'], &ASKED, info, |_| DriveKind::Unknown);
     assert_eq!(asks.load(SeqCst), 2, "and again once it has answered");
 }
 

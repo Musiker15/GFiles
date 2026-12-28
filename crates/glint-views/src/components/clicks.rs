@@ -83,6 +83,8 @@ pub(crate) struct Pointed {
     pub(crate) selecting: Option<Task<()>>,
     /// The item both waits are for.
     over: Option<PathBuf>,
+    /// In the grid: the right button went down and nothing was dragged with it. Let go, it opens a menu.
+    pub(crate) menu_waits: bool,
 }
 
 impl Pointed {

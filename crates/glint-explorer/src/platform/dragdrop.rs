@@ -222,8 +222,13 @@ pub fn effect_for(drag: &Drag, from: Option<&str>, place: &DropPlace) -> DropEff
         .unwrap_or_default()
 }
 
-/// [`effect_for`] with no key held: what the source asks for, else what the drives say. With the right button File
-/// Explorer asks with a menu, which Glint doesn't have, so there it copies: that loses nothing.
+/// What the source of `drag` lets a drop do.
+pub fn allowed(drag: &Drag) -> impl Iterator<Item = DropEffect> {
+    let all = [DropEffect::Copy, DropEffect::Move, DropEffect::Link];
+    all.into_iter().filter(|effect| drag.allowed.contains(effect.to_win()))
+}
+
+/// [`effect_for`] with no key held: what the source asks for, else what the drives say.
 fn plain_effect(drag: &Drag, from: Option<&str>, place: &DropPlace) -> DropEffect {
     let asked = [DropEffect::Copy, DropEffect::Move, DropEffect::Link]
         .into_iter()
@@ -231,7 +236,7 @@ fn plain_effect(drag: &Drag, from: Option<&str>, place: &DropPlace) -> DropEffec
     asked.unwrap_or_else(|| {
         let on_one_drive = matches!(place, DropPlace::Folder { drive }
             if from.is_some_and(|from| from.eq_ignore_ascii_case(drive)));
-        if on_one_drive && !drag.right_button {
+        if on_one_drive {
             DropEffect::Move
         } else {
             DropEffect::Copy
@@ -466,6 +471,11 @@ impl DropHandler for Handler {
             });
             self.done();
         }
+        // The right button's drop is asked about after this returns, so nothing has been moved yet. A source that is
+        // told of a move deletes its files.
+        if drag.right_button && effect == DropEffect::Move {
+            return Effects::NONE;
+        }
         effect.to_win()
     }
 }
@@ -679,13 +689,13 @@ mod tests {
     }
 
     #[test]
-    fn a_drag_with_the_right_button_copies_until_a_key_says_otherwise() {
+    fn the_right_button_shows_what_the_left_one_would_do() {
         let right = |keys| Drag {
             right_button: true,
             ..holding(keys)
         };
-        assert_eq!(dropped_on("C:", right(PLAIN)), DropEffect::Copy);
-        assert_eq!(dropped_on("C:", right(SHIFT)), DropEffect::Move);
+        assert_eq!(dropped_on("C:", right(PLAIN)), DropEffect::Move);
+        assert_eq!(dropped_on("D:", right(PLAIN)), DropEffect::Copy);
     }
 
     #[test]
@@ -861,6 +871,26 @@ mod tests {
         assert_eq!(told, &last);
         // The drag ended, so the answer is forgotten.
         assert_eq!(answers.get(), Answer::Unknown);
+    }
+
+    /// The person hasn't said yet what happens, and a source that hears of a move deletes its files.
+    #[test]
+    fn a_source_never_hears_of_a_move_by_the_right_button() {
+        let window = test_window();
+        let (handler, events, answers) = handler(window.handle());
+        let files = vec![PathBuf::from(r"C:\Docs\report.txt")];
+        let right = |keys| Drag {
+            right_button: true,
+            ..drag(20, keys)
+        };
+        for keys in [PLAIN, SHIFT] {
+            let _ = handler.enter(files.clone(), right(keys));
+            answers.set(into(folder_on("C:")));
+            assert_eq!(handler.over(right(keys)).effect, Effects::MOVE);
+            assert_eq!(handler.dropped(files.clone(), right(keys)), Effects::NONE, "{keys:?}");
+            let heard: Vec<DropEvent> = std::iter::from_fn(|| events.try_recv().ok()).collect();
+            assert!(matches!(heard.last(), Some(DropEvent::Drop { .. })), "{keys:?}");
+        }
     }
 
     #[test]

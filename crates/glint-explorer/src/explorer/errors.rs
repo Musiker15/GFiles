@@ -232,6 +232,9 @@ pub enum ResolveError {
     Cancelled,
     #[error(transparent)]
     Disk(fsx::Error),
+    /// The program of that name didn't start.
+    #[error("{0}")]
+    Start(String),
     /// The call on core's runtime gave no answer.
     #[error(transparent)]
     Task(#[from] JoinError),

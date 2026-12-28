@@ -99,9 +99,25 @@ impl AddressBar {
         }
     }
 
-    /// Opens what was typed; the box closes when a folder opened.
+    /// Opens what was typed, or starts the program of that name; the box closes when either worked. Enter pressed again
+    /// meanwhile, or held, asks for nothing more: a program would start twice.
     pub(super) fn go(&mut self, typed: &str, window: &mut Window, cx: &mut Context<Self>) {
-        let opening = self.explorer.update(cx, |explorer, cx| explorer.go_to(typed, cx));
+        if self.going.as_deref() == Some(typed) {
+            return;
+        }
+        self.going = Some(typed.to_string());
+        let opening = self
+            .explorer
+            .update(cx, |explorer, cx| explorer.go_to_or_start(typed, cx));
+        let (typed, bar) = (typed.to_string(), cx.weak_entity());
+        let opening = cx.spawn(async move |_, cx| {
+            let opened = opening.await;
+            bar.update(cx, |bar, _| {
+                bar.going.take_if(|going| *going == typed);
+            })
+            .ok();
+            opened
+        });
         Self::close_once_open(opening, window, cx);
     }
 
@@ -115,7 +131,9 @@ impl AddressBar {
     /// closes when it opened.
     pub(super) fn choose(&mut self, item: &Suggestion, window: &mut Window, cx: &mut Context<Self>) {
         if item.look == Look::Copied {
-            self.go(&item.location.text(), window, cx);
+            let copied = item.location.text().into_owned();
+            let opening = self.explorer.update(cx, |explorer, cx| explorer.go_to(&copied, cx));
+            Self::close_once_open(opening, window, cx);
             return;
         }
         let options = match &item.file {

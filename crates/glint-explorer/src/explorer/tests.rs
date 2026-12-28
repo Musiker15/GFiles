@@ -1660,6 +1660,49 @@ fn typed_locations_open_places_folders_and_files(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn a_name_alone_opens_what_the_folder_has_or_starts_a_program_there(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    for program in ["cmd", "code", "docs"] {
+        h.disk.add_program(program);
+    }
+    h.disk.on_resolve("C:\\a\\docs", "C:\\a\\docs", true);
+    h.disk.on_resolve("C:\\a\\code .", "C:\\a\\code", true);
+    h.disk.folder("C:\\a\\docs", vec![]);
+    let go_to = |h: &Harness, cx: &mut TestAppContext, text: &str| {
+        let task = h.explorer.update(cx, |e, cx| e.go_to_or_start(text, cx));
+        cx.foreground_executor().block_test(task)
+    };
+    // No folder is shown yet that a program could work in.
+    assert!(!go_to(&h, cx, "cmd"));
+    assert!(h.go(cx, "C:\\a"));
+    assert!(go_to(&h, cx, " cmd "));
+    // Windows takes this for the folder `code`, which a person who types the dot doesn't mean.
+    assert!(go_to(&h, cx, "code ."));
+    let here = PathBuf::from("C:\\a");
+    assert_eq!(
+        h.disk.started(),
+        [("cmd".into(), here.clone()), ("code .".into(), here)]
+    );
+    assert_eq!(h.path(cx), "C:\\a", "the tab stays");
+    // What is there is looked at rather than started, and a path never starts anything.
+    for path in ["C:\\a\\cmd", ".\\cmd", "~cmd", "%cmd%", "x\\cmd"] {
+        assert!(!go_to(&h, cx, path), "{path}");
+    }
+    assert!(go_to(&h, cx, "docs"));
+    assert_eq!(h.path(cx), "C:\\a\\docs");
+    assert_eq!(h.disk.started().len(), 2);
+    // What a document or the clipboard names only leads somewhere.
+    let going = h.explorer.update(cx, |e, cx| e.go_to("cmd", cx));
+    assert!(!cx.foreground_executor().block_test(going));
+    assert_eq!(h.disk.started().len(), 2);
+    // Neither is one: the message names the folder shown.
+    assert!(!go_to(&h, cx, "none"));
+    assert!(matches!(h.notices().last(), Some(Notice::Message(m)) if m.contains("C:\\a\\docs\\none")));
+}
+
+#[gpui_kit::test]
 fn the_copied_path_opens_as_if_it_were_typed_and_anything_else_copied_does_nothing(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);

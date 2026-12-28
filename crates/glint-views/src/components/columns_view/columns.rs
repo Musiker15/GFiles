@@ -3,9 +3,10 @@
 use super::{
     AnyElement, App, ClickEvent, ColumnsView, Context, Div, DragMoveEvent, DropOver, ExternalPaths, FileEntry,
     FluentBuilder as _, FontWeight, IconName, InteractiveElement as _, IntoElement as _, KeyDownEvent, MouseButton,
-    MouseDownEvent, NEXT_WIDTH, PARENT_WIDTH, ParentElement as _, Path, Range, Role, ScrollableElement as _,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _, Which, Window, calm,
-    col, div, format_count, i18n, icon, into_text, isolate, rems, row_start, same_item, space, t, theme, uniform_list,
+    MouseDownEvent, MouseUpEvent, NEXT_WIDTH, PARENT_WIDTH, ParentElement as _, Path, Range, Role,
+    ScrollableElement as _, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _,
+    Which, Window, calm, col, div, format_count, i18n, icon, into_text, isolate, rems, row_start, same_item, space, t,
+    theme, uniform_list,
 };
 use crate::components::file_grid::thumbnail;
 use crate::components::file_list::cells::drawn_names;
@@ -13,6 +14,20 @@ use crate::components::menus::tooltip_under;
 use glint_model::file_types::{is_marked_folder, kind_of};
 use glint_model::habits::habits;
 use gpui_kit::px;
+
+/// The arrow at the end of a folder's row.
+fn way_in() -> AnyElement {
+    let arrow = if i18n::is_rtl() {
+        IconName::ChevronLeft
+    } else {
+        IconName::ChevronRight
+    };
+    icon(arrow)
+        .size(rems(0.875))
+        .opacity(0.5)
+        .flex_none()
+        .into_any_element()
+}
 
 impl ColumnsView {
     /// The rows `range` of a side column.
@@ -46,7 +61,6 @@ impl ColumnsView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let side = Self::picture(cx);
-        let rtl = i18n::is_rtl();
         let current = which == Which::Parent
             && self
                 .tab_location
@@ -108,12 +122,19 @@ impl ColumnsView {
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, _, _| {
-                    this.row_pressed(which, index, event.position);
+                    this.row_pressed(which, index, event);
                 }),
             )
             .on_mouse_down(
                 MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                cx.listener(move |this, event: &MouseDownEvent, _, _| {
+                    this.row_pressed(which, index, event);
+                }),
+            )
+            // As in File Explorer: moved with the button down, it is a drag.
+            .on_mouse_up(
+                MouseButton::Right,
+                cx.listener(move |this, event: &MouseUpEvent, window, cx| {
                     this.row_menu(which, index, event.position, window, cx);
                 }),
             )
@@ -128,18 +149,7 @@ impl ColumnsView {
             }))
             .child(glyph)
             .child(div().min_w_0().flex_1().truncate().child(shown))
-            .when(entry.dir, |row| {
-                row.child(
-                    icon(if rtl {
-                        IconName::ChevronLeft
-                    } else {
-                        IconName::ChevronRight
-                    })
-                    .size(rems(0.875))
-                    .opacity(0.5)
-                    .flex_none(),
-                )
-            })
+            .when(entry.dir, |row| row.child(way_in()))
             .into_any_element()
     }
 
@@ -187,9 +197,10 @@ impl ColumnsView {
             .on_key_down(
                 cx.listener(move |this, event: &KeyDownEvent, window, cx| this.on_key(which, event, window, cx)),
             )
-            .on_mouse_down(
+            .on_mouse_down(MouseButton::Right, cx.listener(|this, _, _, _| this.menu_waits = true))
+            .on_mouse_up(
                 MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                cx.listener(move |this, event: &MouseUpEvent, window, cx| {
                     this.column_menu(which, event.position, window, cx);
                 }),
             )

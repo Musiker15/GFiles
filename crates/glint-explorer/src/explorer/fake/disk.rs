@@ -166,6 +166,14 @@ impl FakeDisk {
         gate
     }
 
+    /// Holds the next shares that get a letter back until the returned sender sends (or is dropped).
+    #[must_use]
+    pub fn hold_mapping(&self) -> async_channel::Sender<()> {
+        let (gate, wait) = async_channel::bounded(1);
+        self.state.borrow_mut().map_gate = Some(wait);
+        gate
+    }
+
     /// Sets the known folders that reading them answers.
     pub fn set_known(&self, known: Vec<KnownFolder>) {
         self.state.borrow_mut().known = known;
@@ -179,6 +187,17 @@ impl FakeDisk {
             Resolved::File(PathBuf::from(path))
         };
         self.state.borrow_mut().resolves.insert(text.to_string(), found);
+    }
+
+    /// Puts a program called `name` on the PATH.
+    pub fn add_program(&self, name: &str) {
+        self.state.borrow_mut().programs.insert(name.to_string());
+    }
+
+    /// Every line that started a program, with the folder it started in.
+    #[must_use]
+    pub fn started(&self) -> Vec<(String, PathBuf)> {
+        self.state.borrow().started.clone()
     }
 
     /// Makes opening `path` succeed. `folder` is the folder it turns out to be (a shortcut's target), or `None` when

@@ -7,6 +7,8 @@ mod cost;
 pub use cost::{ConnectionCost, CostPlan, connection_cost};
 
 use crate::text::{until_zero, wide};
+use crate::volumes::DriveLetters;
+use crate::window::Hwnd;
 use glint_num::size_u32;
 use std::ffi::OsString;
 use std::io;
@@ -16,8 +18,8 @@ use windows::Win32::Foundation::{ERROR_MORE_DATA, WIN32_ERROR};
 use windows::Win32::NetworkManagement::IpHelper::SendARP;
 use windows::Win32::NetworkManagement::NetManagement::{MAX_PREFERRED_LENGTH, NERR_Success, NetApiBufferFree};
 use windows::Win32::NetworkManagement::WNet::{
-    CONNECT_TEMPORARY, NET_CONNECT_FLAGS, NETRESOURCEW, RESOURCETYPE_DISK, WNetAddConnection2W, WNetCancelConnection2W,
-    WNetGetConnectionW,
+    CONNECT_INTERACTIVE, CONNECT_PROMPT, CONNECT_TEMPORARY, CONNECT_UPDATE_PROFILE, NET_CONNECT_FLAGS, NETRESOURCEW,
+    RESOURCETYPE_DISK, WNetAddConnection2W, WNetAddConnection3W, WNetCancelConnection2W, WNetGetConnectionW,
 };
 use windows::Win32::Storage::FileSystem::{NetShareEnum, SHARE_INFO_1, STYPE_DISKTREE, STYPE_MASK, STYPE_SPECIAL};
 use windows::core::{PCWSTR, PWSTR};
@@ -173,6 +175,87 @@ pub fn disconnect(place: &str) -> io::Result<()> {
     win32_result(status)
 }
 
+/// A share that gets a drive letter.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Mapping {
+    /// The letter, from A to Z.
+    pub letter: char,
+    /// The share, as `\\server\share`.
+    pub share: String,
+    /// Windows connects it again whenever this account signs in.
+    pub remembered: bool,
+    /// Windows asks for a name and a password in any case, and not only where this account's don't do.
+    pub other_account: bool,
+}
+
+/// Maps a share to a drive letter. Where a name and a password are needed, Windows asks for them itself, in a window over
+/// `owner`: they never come through here.
+///
+/// # Errors
+///
+/// When Windows doesn't connect it. The error's code is the one `WNetAddConnection3W` gave, `ERROR_CANCELLED` when the
+/// person closed Windows' question.
+pub fn map_drive(owner: Option<Hwnd>, mapping: &Mapping) -> io::Result<()> {
+    let (local, remote) = (wide(format!("{}:", mapping.letter)), wide(&mapping.share));
+    let resource = NETRESOURCEW {
+        dwType: RESOURCETYPE_DISK,
+        lpLocalName: PWSTR(local.as_ptr().cast_mut()),
+        lpRemoteName: PWSTR(remote.as_ptr().cast_mut()),
+        ..Default::default()
+    };
+    // SAFETY: the strings end in a zero and outlive the call, and the structure is read only during it.
+    let status = unsafe {
+        WNetAddConnection3W(
+            owner.map(Hwnd::get),
+            &raw const resource,
+            PCWSTR::null(),
+            PCWSTR::null(),
+            flags(mapping),
+        )
+    };
+    win32_result(status)
+}
+
+fn flags(mapping: &Mapping) -> NET_CONNECT_FLAGS {
+    let kept = if mapping.remembered {
+        CONNECT_UPDATE_PROFILE
+    } else {
+        CONNECT_TEMPORARY
+    };
+    let asks = if mapping.other_account {
+        CONNECT_INTERACTIVE | CONNECT_PROMPT
+    } else {
+        CONNECT_INTERACTIVE
+    };
+    kept | asks
+}
+
+/// Takes the drive letter off a share, for good: Windows doesn't connect it again at the next sign-in either. Never by
+/// force.
+///
+/// # Errors
+///
+/// When the letter has no share, or something on it is open (`ERROR_OPEN_FILES`, `ERROR_DEVICE_IN_USE`). The error's
+/// code is the one `WNetCancelConnection2W` gave.
+pub fn unmap_drive(letter: char) -> io::Result<()> {
+    let local = wide(format!("{letter}:"));
+    // SAFETY: the name ends in a zero and outlives the call.
+    let status = unsafe { WNetCancelConnection2W(PCWSTR(local.as_ptr()), CONNECT_UPDATE_PROFILE, false) };
+    win32_result(status)
+}
+
+/// The letters a share can get, the last first, as File Explorer offers them: neither in use, nor kept for a share that
+/// isn't connected now. A and B, once for floppy disks, aren't among them.
+#[must_use]
+pub fn free_letters() -> Vec<char> {
+    let used = DriveLetters::now();
+    let kept = |letter: char| crate::registry::exists(&format!(r"Network\{letter}"));
+    ('C'..='Z')
+        .rev()
+        .filter(|&letter| !used.contains(letter) && !kept(letter))
+        .collect()
+}
+
 /// The address of the network card that answers for `ip` on this PC's network, by ARP. `None` when the address it gives
 /// is shorter than six bytes, or all zeros.
 ///
@@ -278,6 +361,41 @@ mod tests {
         assert!(refused.raw_os_error().is_some(), "{refused:?}");
         let left = disconnect(share).expect_err("not signed in");
         assert_eq!(left.raw_os_error(), Some(ERROR_NOT_CONNECTED.0.cast_signed()));
+    }
+
+    #[test]
+    fn a_letter_is_free_until_something_has_it() {
+        let free = free_letters();
+        let used = DriveLetters::now();
+        assert!(free.iter().all(|&letter| !used.contains(letter)), "{free:?}");
+        assert!(free.is_sorted_by(|a, b| a > b), "the last first: {free:?}");
+        assert!(!free.contains(&'A') && !free.contains(&'B'));
+    }
+
+    #[test]
+    fn windows_asks_for_the_account_and_keeps_only_what_it_is_told_to() {
+        let mapping = |remembered, other_account| Mapping {
+            letter: 'Z',
+            share: r"\\nas\files".into(),
+            remembered,
+            other_account,
+        };
+        assert_eq!(flags(&mapping(false, false)), CONNECT_TEMPORARY | CONNECT_INTERACTIVE);
+        assert_eq!(
+            flags(&mapping(true, false)),
+            CONNECT_UPDATE_PROFILE | CONNECT_INTERACTIVE
+        );
+        assert_eq!(
+            flags(&mapping(true, true)),
+            CONNECT_UPDATE_PROFILE | CONNECT_INTERACTIVE | CONNECT_PROMPT
+        );
+    }
+
+    #[test]
+    fn a_letter_without_a_share_cant_be_taken_off() {
+        let Some(&letter) = free_letters().first() else { return };
+        let error = unmap_drive(letter).expect_err("nothing is mapped to it");
+        assert_eq!(error.raw_os_error(), Some(ERROR_NOT_CONNECTED.0.cast_signed()));
     }
 
     #[test]

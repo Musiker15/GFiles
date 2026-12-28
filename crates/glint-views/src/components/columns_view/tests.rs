@@ -911,3 +911,24 @@ fn the_inspector_shows_the_thumbnail_and_what_the_menus_head_says(cx: &mut TestA
     let held = rig.view.read_with(&rig.visual, |v, _| v.thumb_of.clone());
     assert_eq!(held, None);
 }
+
+#[gpui_kit::test]
+fn the_right_button_drags_an_item_of_a_column_out_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = setup(cx, false);
+    let host = menus_for(&mut rig);
+    let index = rig.index_of(Which::Parent, "ملاحظات.txt");
+    crate::components::file_list::pointer::STARTED.with(|s| s.borrow_mut().clear());
+    rig.visual.update(|window, cx| {
+        window.render_frame(cx);
+        let from = window.find(row_id(Which::Parent, index)).bounds().center();
+        let to = from + point(px(12.), px(0.));
+        window.pointer_down(from, MouseButton::Right, cx);
+        window.pointer_move(to, Some(MouseButton::Right), cx);
+        window.pointer_up(to, MouseButton::Right, cx);
+    });
+    settle(&mut rig.visual);
+    let started = crate::components::file_list::pointer::STARTED.with(|s| s.borrow().clone());
+    assert_eq!(started, [(vec![PathBuf::from(NOTES_IN_ME)], Offer::Any)]);
+    assert!(!host.read_with(&rig.visual, |h, _| h.is_open()), "it was a drag");
+}

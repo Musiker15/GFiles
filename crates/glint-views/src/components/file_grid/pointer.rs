@@ -56,6 +56,15 @@ impl FileGrid {
                     self.explorer
                         .update(cx, |explorer, cx| explorer.select_only(Some(entry.path.as_path()), cx));
                 }
+                // It may drag the selection. Let go on the spot, it opens the menu.
+                self.pointed.menu_waits = true;
+                self.press = Some(Press {
+                    at: event.position,
+                    button: MouseButton::Right,
+                    narrow_to: None,
+                    opens: None,
+                });
+                self.sync_busy();
             }
             MouseButton::Left => {
                 let spot = self.spot(Some(&entry.path), cx);
@@ -86,6 +95,7 @@ impl FileGrid {
                 let one_click = clicks::one_click_opens(&entry, explorer);
                 self.press = Some(Press {
                     at: event.position,
+                    button: MouseButton::Left,
                     narrow_to: keep.then(|| entry.path.clone()),
                     opens: clicks::opens_when_let_go(&entry, event, explorer).then(|| entry.clone()),
                 });
@@ -116,6 +126,9 @@ impl FileGrid {
 
     /// The button went up on tile `index`: a right-click asks for the menu.
     pub(super) fn tile_context_menu(&mut self, index: usize, event: &MouseUpEvent, cx: &mut Context<Self>) {
+        if !std::mem::take(&mut self.pointed.menu_waits) {
+            return;
+        }
         let Some((rows, _)) = self.snapshot(cx) else {
             return;
         };
@@ -185,6 +198,7 @@ impl FileGrid {
         if event.button == MouseButton::Middle {
             self.middle_down(None, event.position, window, cx);
         }
+        self.pointed.menu_waits = event.button == MouseButton::Right;
         if event.button != MouseButton::Left {
             return;
         }
@@ -352,7 +366,7 @@ impl FileGrid {
             self.sync_busy();
             return;
         };
-        if event.pressed_button != Some(MouseButton::Left) {
+        if event.pressed_button != Some(press.button) {
             self.press = None;
             self.sync_busy();
             return;
@@ -365,6 +379,7 @@ impl FileGrid {
             return;
         }
         self.press = None;
+        self.pointed.menu_waits = false;
         self.pointed.last_press.forget();
         self.sync_busy();
         let Some((rows, selection)) = self.snapshot(cx) else {
@@ -390,6 +405,9 @@ impl FileGrid {
     /// A button went up anywhere: a press on a multi-selection that wasn't a drag narrows to its item, and a
     /// marquee ends. A press that opens its item does so now.
     pub(super) fn pointer_released(&mut self, event: &MouseUpEvent, cx: &mut Context<Self>) {
+        if event.button == MouseButton::Right && self.press.take_if(|press| press.button == event.button).is_some() {
+            self.sync_busy();
+        }
         if event.button != MouseButton::Left {
             return;
         }

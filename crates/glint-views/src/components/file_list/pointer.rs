@@ -6,7 +6,7 @@
 //! ([`FileList::tracking`] says so), so the drag follows the pointer wherever it goes in the window, and the button
 //! going up anywhere ends it.
 
-use super::{DragFromArchive, FileList, FileListEvent, Press, row_height};
+use super::{DragFromArchive, FileList, FileListEvent, Menu, Press, row_height};
 use crate::components::autoscroll::{self, Autoscroll, Autoscrolls};
 use crate::explorer::Rows;
 use crate::keep::Keep;
@@ -110,8 +110,9 @@ impl Tracker {
             }
         });
         window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
-            if phase == DispatchPhase::Capture && tracking.get() && event.button == MouseButton::Left {
-                this.update(cx, |this, cx| this.pointer_released(window, cx)).ok();
+            if phase == DispatchPhase::Capture && tracking.get() {
+                this.update(cx, |this, cx| this.pointer_released(event, window, cx))
+                    .ok();
             }
         });
     }
@@ -199,13 +200,38 @@ impl FileList {
 
     /// A press on an item may turn into a drag: remembered with where it began (`press.current`).
     pub(super) fn begin_press(&mut self, narrow_to: Option<PathBuf>, opens: Option<FileEntry>, at: Point<Pixels>) {
-        self.press = Some(Press { narrow_to, opens, at });
+        self.press = Some(Press {
+            button: MouseButton::Left,
+            menu: None,
+            narrow_to,
+            opens,
+            at,
+        });
+        self.tracking.set(true);
+    }
+
+    /// The right button went down on `item`, or on the empty part: it drags the selection, or opens the menu
+    /// when it is let go, as in File Explorer.
+    pub(super) fn begin_right_press(&mut self, item: Option<&FileEntry>, event: &MouseDownEvent) {
+        let menu = Menu {
+            target: item.map(|entry| entry.path.clone()),
+            shift: event.modifiers.shift && item.is_some(),
+            only: item.is_none_or(is_recycled),
+        };
+        self.press = Some(Press {
+            button: MouseButton::Right,
+            menu: Some(menu),
+            narrow_to: None,
+            opens: None,
+            at: event.position,
+        });
         self.tracking.set(true);
     }
 
     /// The pointer moved while a press or a marquee is tracked.
     pub(super) fn pointer_moved(&mut self, event: &MouseMoveEvent, window: &mut Window, cx: &mut Context<Self>) {
-        if event.pressed_button != Some(MouseButton::Left) {
+        let button = self.press.as_ref().map_or(MouseButton::Left, |press| press.button);
+        if event.pressed_button != Some(button) {
             // The button went up where this window didn't hear it (outside it, or while a menu had the mouse).
             self.press = None;
             self.marquee = None;
@@ -226,7 +252,7 @@ impl FileList {
             f32::from(event.position.x - press.at.x),
             f32::from(event.position.y - press.at.y),
         );
-        if dx.hypot(dy) >= DRAG_AFTER {
+        if dx.hypot(dy) >= DRAG_AFTER && !press.menu.as_ref().is_some_and(|menu| menu.only) {
             self.press = None;
             self.pointed.last_press.forget();
             self.stop_tracking_if_idle();
@@ -234,8 +260,22 @@ impl FileList {
         }
     }
 
-    /// The left button went up: a marquee ends, a press kept on one item of a selection narrows to it.
-    pub(super) fn pointer_released(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    /// `button` went up: a marquee ends, a press kept on one item of a selection narrows to it, and one of the right
+    /// button opens its menu.
+    pub(super) fn pointer_released(&mut self, event: &MouseUpEvent, window: &mut Window, cx: &mut Context<Self>) {
+        if event.button == MouseButton::Right {
+            if let Some(press) = self.press.take_if(|press| press.button == MouseButton::Right) {
+                self.stop_tracking_if_idle();
+                if let Some(Menu { target, shift, .. }) = press.menu {
+                    let at = Some(event.position);
+                    cx.emit(FileListEvent::ContextMenu { target, at, shift });
+                }
+            }
+            return;
+        }
+        if event.button != MouseButton::Left {
+            return;
+        }
         if let Some(marquee) = &self.marquee {
             if marquee.drawn {
                 self.pointed.last_press.forget();

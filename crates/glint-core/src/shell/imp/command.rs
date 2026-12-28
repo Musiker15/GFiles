@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 /// The extensions of what starts by its name alone, in the order a prompt tries them.
-const RUNNABLE: [&str; 4] = ["com", "exe", "bat", "cmd"];
+pub(super) const RUNNABLE: [&str; 4] = ["com", "exe", "bat", "cmd"];
 
 /// The longest command line Windows takes, in UTF-16 units.
 const LONGEST_LINE: usize = 32_767;
@@ -45,7 +45,7 @@ pub(crate) fn run_custom_command(command: &CustomCommand, targets: &[Target]) ->
 /// The program `name` is at a prompt: the one at that path, or for a name alone the first in `path`, the folders on the
 /// PATH. Either can leave its extension out, as `code` does for VS Code's `code.cmd`. A path that isn't whole names
 /// none: it would be looked for wherever Glint was started.
-fn find_program(name: &str, path: &[PathBuf]) -> Option<PathBuf> {
+pub(super) fn find_program(name: &str, path: &[PathBuf]) -> Option<PathBuf> {
     // Command Prompt takes a `/` in its own path for the start of a switch.
     let name = name.replace('/', r"\");
     let written = Path::new(&name);

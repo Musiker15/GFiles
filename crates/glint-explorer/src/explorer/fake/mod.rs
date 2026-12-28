@@ -12,6 +12,7 @@ use glint_core::queue::Origin;
 use glint_core::shell::Mover;
 use glint_model::entries::{FileEntry, InArchive, RawEntry, Sort, SortKey, attr, sort_entries, with_details};
 use glint_model::paths::into_text;
+use glint_win::network::Mapping;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::ffi::OsString;
@@ -135,6 +136,12 @@ struct State {
     drives_gate: Option<async_channel::Receiver<()>>,
     known: Vec<KnownFolder>,
     resolves: HashMap<String, Resolved>,
+    /// The programs there are by name, and the lines that started one, each with its folder.
+    programs: HashSet<String>,
+    /// The shares that were to get a letter, and the drives that were to lose theirs.
+    mapped: Vec<Mapping>,
+    unmapped: Vec<String>,
+    started: Vec<(String, PathBuf)>,
     opens: HashMap<PathBuf, Option<PathBuf>>,
     watched: Vec<Vec<PathBuf>>,
     effects: Vec<Effect>,
@@ -164,6 +171,8 @@ struct State {
     clipboard_fail: Option<String>,
     /// File operations wait here until released (slow work).
     op_gate: Option<async_channel::Receiver<()>>,
+    /// Connecting a share waits here until released, as for a server that is slow to answer.
+    map_gate: Option<async_channel::Receiver<()>>,
     /// Every search started, in order.
     finds: Vec<FindCall>,
     /// The lanes asked to end, in order.

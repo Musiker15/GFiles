@@ -76,6 +76,8 @@ type Resting = Option<Task<()>>;
 struct Press {
     which: Which,
     index: usize,
+    /// The button that went down: the left one or the right one.
+    button: MouseButton,
     at: Point<Pixels>,
 }
 
@@ -171,6 +173,8 @@ pub struct ColumnsView {
     showing: (bool, LeftOut),
     /// A press on a row that may become a drag out of the window.
     press: Option<Press>,
+    /// The right button went down on a column and nothing was dragged with it: let go, it opens a menu.
+    menu_waits: bool,
     /// Whether a press is under way: the window-level listeners painted each frame do nothing otherwise.
     tracking: Rc<Cell<bool>>,
     /// The middle button's scrolling of a column, while it is on.
@@ -236,6 +240,7 @@ impl ColumnsView {
             focused: None,
             showing: (state::settings(cx).show_hidden, LeftOut::now()),
             press: None,
+            menu_waits: false,
             tracking: Rc::new(Cell::new(false)),
             autoscroll: None,
             drop_over: None,
@@ -586,6 +591,9 @@ impl ColumnsView {
     /// tab's rows don't hold.
     fn row_menu(&mut self, which: Which, index: usize, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         cx.stop_propagation();
+        if !std::mem::take(&mut self.menu_waits) {
+            return;
+        }
         let side = self.side_mut(which);
         side.cursor = index;
         side.focus.focus(window, cx);
@@ -604,6 +612,9 @@ impl ColumnsView {
     /// The right button on the empty part of a column: the menu of the folder it lists.
     fn column_menu(&mut self, which: Which, at: Point<Pixels>, window: &mut Window, cx: &mut Context<Self>) {
         cx.stop_propagation();
+        if !std::mem::take(&mut self.menu_waits) {
+            return;
+        }
         let Some(folder) = self.side(which).location.clone().filter(Location::is_folder_path) else {
             return;
         };
@@ -701,7 +712,10 @@ impl Render for ColumnsView {
                 });
                 let (released, pressing) = (view.clone(), tracking);
                 window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
-                    if phase == DispatchPhase::Capture && pressing.get() && event.button == MouseButton::Left {
+                    if phase == DispatchPhase::Capture
+                        && pressing.get()
+                        && matches!(event.button, MouseButton::Left | MouseButton::Right)
+                    {
                         released.update(cx, |this, _| this.pointer_released()).ok();
                     }
                 });

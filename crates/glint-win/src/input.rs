@@ -3,14 +3,11 @@
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, GetKeyState, VIRTUAL_KEY, VK_CONTROL, VK_LBUTTON, VK_LWIN, VK_MENU, VK_RBUTTON, VK_RWIN, VK_SHIFT,
 };
-use windows::Win32::UI::WindowsAndMessaging::{GetSystemMetrics, SM_SWAPBUTTON};
 
-/// Whether the primary mouse button is down now: the right one when the buttons are swapped, else the left one.
+/// Whether the left or the right mouse button is down now, whichever of them is the primary one.
 #[must_use]
-pub fn primary_button_down() -> bool {
-    // SAFETY: a number only.
-    let swapped = unsafe { GetSystemMetrics(SM_SWAPBUTTON) } != 0;
-    key_held(if swapped { VK_RBUTTON } else { VK_LBUTTON })
+pub fn left_or_right_button_down() -> bool {
+    key_held(VK_LBUTTON) || key_held(VK_RBUTTON)
 }
 
 /// Whether Shift was down as of the latest keyboard message this thread read, rather than now.

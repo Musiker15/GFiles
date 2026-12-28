@@ -74,8 +74,8 @@ pub(super) fn text_width(text: &str, size: Rems, weight: FontWeight, window: &Wi
 }
 
 /// A row's words and the key at its end, if it has one.
-fn words_and_key(label: &str, key: Option<&str>, window: &Window) -> Pixels {
-    let words = text_width(label, theme::size::SM, FontWeight::NORMAL, window);
+fn words_and_key(label: &str, weight: FontWeight, key: Option<&str>, window: &Window) -> Pixels {
+    let words = text_width(label, theme::size::SM, weight, window);
     let key = key
         .map(|key| pixels(ROW_GAP + END_MARGIN, window) + text_width(key, theme::size::XS, FontWeight::NORMAL, window));
     words + key.unwrap_or_default()
@@ -91,13 +91,20 @@ pub(super) fn entry_width(entry: &Entry, window: &Window) -> Pixels {
     } else {
         0.
     };
-    pixels(2. * ROW_PAD + indent + mark + arrow, window) + words_and_key(&entry.label, entry.hint.as_deref(), window)
+    let weight = if entry.usual {
+        FontWeight::SEMIBOLD
+    } else {
+        FontWeight::NORMAL
+    };
+    let words = words_and_key(&entry.label, weight, entry.hint.as_deref(), window);
+    pixels(2. * ROW_PAD + indent + mark + arrow, window) + words
 }
 
 /// How wide the row of a submenu is when its name isn't cut.
 pub(super) fn submenu_width(label: &str, has_icon: bool, window: &Window) -> Pixels {
     let mark = if has_icon { ICON + ROW_GAP } else { 0. };
-    pixels(2. * ROW_PAD + mark + ROW_GAP + END_MARGIN + ICON, window) + words_and_key(label, None, window)
+    pixels(2. * ROW_PAD + mark + ROW_GAP + END_MARGIN + ICON, window)
+        + words_and_key(label, FontWeight::NORMAL, None, window)
 }
 
 /// How wide `node` is when nothing in it is cut. The head and the labels' dots take what there is.

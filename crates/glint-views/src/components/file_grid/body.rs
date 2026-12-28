@@ -95,10 +95,12 @@ impl FileGrid {
                     .on_mouse_down(MouseButton::Middle, cx.listener(FileGrid::background_down))
                     .on_mouse_up(
                         MouseButton::Right,
-                        cx.listener(|_, event: &MouseUpEvent, _, cx| {
-                            cx.emit(FileGridEvent::BackgroundContextMenu {
-                                position: event.position,
-                            });
+                        cx.listener(|this, event: &MouseUpEvent, _, cx| {
+                            if std::mem::take(&mut this.pointed.menu_waits) {
+                                cx.emit(FileGridEvent::BackgroundContextMenu {
+                                    position: event.position,
+                                });
+                            }
                         }),
                     )
                     .child(list),

@@ -440,6 +440,13 @@ static TABLE: &[Row] = &[
         connects
     ),
     action!(
+        "MapNetworkDrive",
+        "Map network drive…",
+        HardDrive,
+        keys::MapNetworkDrive,
+        always
+    ),
+    action!(
         "LockFolders",
         "Lock all folders with a password",
         Lock,

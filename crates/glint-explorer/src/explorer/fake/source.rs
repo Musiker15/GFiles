@@ -35,6 +35,7 @@ use glint_model::covers::{Covers, covers};
 use glint_model::entries::FileEntry;
 use glint_model::location::Location;
 use glint_model::paths::{RECYCLE_BIN, into_text, parent_path};
+use glint_win::network::Mapping;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use windows::Win32::Foundation::E_FAIL;
@@ -123,6 +124,16 @@ impl Source for FakeDisk {
             .cloned();
         let text = text.to_string();
         Box::pin(async move { found.ok_or_else(|| glint_core::fsx::Error::NotFound(text).into()) })
+    }
+
+    fn start_typed(&self, line: &str, folder: &Path) -> Fut<Result<bool, String>> {
+        let mut state = self.state.borrow_mut();
+        let name = line.split_whitespace().next().unwrap_or_default();
+        let there = state.programs.contains(name);
+        if there {
+            state.started.push((line.to_string(), folder.to_path_buf()));
+        }
+        Box::pin(async move { Ok(there) })
     }
 
     fn open_item(&self, path: &Path) -> Fut<Result<Option<PathBuf>, OpenError>> {
@@ -333,6 +344,26 @@ impl Source for FakeDisk {
             state.borrow_mut().ejected.push(path);
             Ok(())
         })
+    }
+
+    fn map_drive(&self, mapping: Mapping) -> Fut<Result<bool, EjectError>> {
+        let mut state = self.state.borrow_mut();
+        state.mapped.push(mapping);
+        let answer = state.fail.take();
+        let gate = state.map_gate.clone();
+        Box::pin(async move {
+            if let Some(gate) = gate {
+                let _ = gate.recv().await;
+            }
+            answer.map_or(Ok(true), |why| Err(EjectError::Shell(core_error(why))))
+        })
+    }
+
+    fn unmap_drive(&self, path: &str) -> Fut<Result<(), EjectError>> {
+        let mut state = self.state.borrow_mut();
+        state.unmapped.push(path.to_string());
+        let answer = state.fail.take();
+        Box::pin(async move { answer.map_or(Ok(()), |why| Err(EjectError::Shell(core_error(why)))) })
     }
 
     fn stage(

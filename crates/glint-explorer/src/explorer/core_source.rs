@@ -30,6 +30,7 @@ use glint_model::entries::natural_compare;
 use glint_model::location::Location;
 use glint_model::merged;
 use glint_model::paths::into_text;
+use glint_win::network::Mapping;
 use glint_win::text::exact_path;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -258,6 +259,15 @@ impl Source for CoreSource {
         })
     }
 
+    fn start_typed(&self, line: &str, folder: &Path) -> Fut<Result<bool, String>> {
+        let starting = glint_core::shell::start_typed(line.to_string(), folder.to_path_buf());
+        let running = async_runtime::spawn(starting);
+        Box::pin(async move {
+            let started = running.await.map_err(|error| error.to_string())?;
+            started.map_err(|error| error.to_string())
+        })
+    }
+
     fn open_item(&self, path: &Path) -> Fut<Result<Option<PathBuf>, OpenError>> {
         let Some(window) = self.window() else {
             return Box::pin(async { Err(OpenError::NoWindow) });
@@ -421,6 +431,22 @@ impl Source for CoreSource {
             return Box::pin(async { Err(EjectError::NoWindow) });
         };
         let running = async_runtime::spawn(glint_core::shell::eject_drive(window, path.into()));
+        Box::pin(async move { Ok(running.await??) })
+    }
+
+    fn map_drive(&self, mapping: Mapping) -> Fut<Result<bool, EjectError>> {
+        let Some(window) = self.window() else {
+            return Box::pin(async { Err(EjectError::NoWindow) });
+        };
+        let running = async_runtime::spawn(glint_core::shell::map_drive(window, mapping));
+        Box::pin(async move { Ok(running.await??) })
+    }
+
+    fn unmap_drive(&self, path: &str) -> Fut<Result<(), EjectError>> {
+        let Some(window) = self.window() else {
+            return Box::pin(async { Err(EjectError::NoWindow) });
+        };
+        let running = async_runtime::spawn(glint_core::shell::unmap_drive(window, path.into()));
         Box::pin(async move { Ok(running.await??) })
     }
 

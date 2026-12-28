@@ -1,6 +1,7 @@
 //! Files dragged into the window, over its parts and out of it, and tabs dragged along their bar. A drag from outside is
 //! handed over as Windows does it: the files come over the window, the pointer moves, they are let go.
 
+use super::menu::{choose, opened};
 use super::pairs::{act, bar, beside, folders, pair_of, two_folders};
 use super::*;
 use fg_views::sidebar::id_of;
@@ -9,6 +10,8 @@ use glint_explorer::explorer::{ArchiveChange, TabId};
 use glint_explorer::platform::dragdrop::{Answer, DropAnswers, DropEffect, DropEvent, DropPlace};
 use glint_views::drops;
 use glint_views::testing::{drag_for, plain_drag};
+use glint_win::shell::drag::DropEffect as Effects;
+use glint_win::window::drop::Drag;
 use gpui_kit::Modifiers;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -43,6 +46,18 @@ impl Dragging {
 
     pub(super) fn taken(&self) -> bool {
         matches!(self.answers.get(), Answer::Accept(_))
+    }
+
+    /// Lets them go with the right button, from a source that allows `allowed`.
+    fn drop_right(self, visual: &mut VisualTestContext, at: Point<Pixels>, allowed: Effects) {
+        let drag = Drag {
+            right_button: true,
+            allowed,
+            ..plain_drag()
+        };
+        let (paths, x, y) = (self.paths.clone(), f32::from(at.x), f32::from(at.y));
+        self.send(visual, DropEvent::Drop { paths, x, y, drag });
+        opened(visual);
     }
 
     /// Lets them go, with the key held that asks for `effect`, or none.
@@ -434,4 +449,63 @@ fn a_drop_into_an_archive_copies_and_says_so(cx: &mut TestAppContext) {
 
 fn folder_of(zip: &str) -> FileEntry {
     folder(zip, "docs")
+}
+
+const ALL: [&str; 3] = ["Copy here", "Move here", "Create shortcut here"];
+
+/// Files of `C:\y` and of `D:` let go with the right button in `C:\x`.
+#[gpui_kit::test]
+fn the_right_button_asks_what_happens_to_the_files(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let from = "C:\\y\\why.txt";
+    // The choice, whether the file is in the new folder and whether it is still in the old one.
+    let choices = [
+        ("Copy here", true, true),
+        ("Move here", true, false),
+        ("Cancel", false, true),
+    ];
+    for (choice, comes, stays) in choices {
+        let disk = two_drives();
+        let mut visual = open(cx, &disk, "C:\\x");
+        let at = below(&mut visual, 0);
+        let dragging = Dragging::over(&mut visual, &[from], at);
+        dragging.drop_right(&mut visual, at, Effects::COPY | Effects::MOVE | Effects::LINK);
+        for row in ALL {
+            assert!(testing::has(&mut visual, row), "{row}");
+        }
+        assert!(disk.exists(from) && !disk.exists("C:\\x\\why.txt"), "nothing yet");
+        choose(&mut visual, choice);
+        assert!(!testing::has(&mut visual, "Move here"), "the menu is closed");
+        let now = (disk.exists("C:\\x\\why.txt"), disk.exists(from));
+        assert_eq!(now, (comes, stays), "{choice}");
+    }
+}
+
+/// Another program's temporary files may only be copied.
+#[gpui_kit::test]
+fn the_right_button_offers_only_what_the_source_allows(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &two_drives(), "C:\\x");
+    let at = below(&mut visual, 0);
+    let dragging = Dragging::over(&mut visual, &["C:\\y\\why.txt"], at);
+    dragging.drop_right(&mut visual, at, Effects::COPY);
+    assert_eq!(ALL.map(|row| testing::has(&mut visual, row)), [true, false, false]);
+    // Esc closes it, and nothing happens later: the next drop with the left button asks nothing.
+    press(&mut visual, "escape");
+    let dragging = Dragging::over(&mut visual, &["D:\\far.txt"], at);
+    dragging.drop(&mut visual, at, None);
+    opened(&mut visual);
+    assert!(!testing::has(&mut visual, "Copy here"));
+}
+
+#[gpui_kit::test]
+fn the_right_button_asks_on_a_sidebar_folder_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = two_drives();
+    let mut visual = open_with_drives(cx, &disk, "C:\\x");
+    let at = place(&mut visual, "row", "D:\\");
+    let dragging = Dragging::over(&mut visual, &["C:\\y\\why.txt"], at);
+    dragging.drop_right(&mut visual, at, Effects::COPY | Effects::MOVE);
+    choose(&mut visual, "Move here");
+    assert!(disk.exists("D:\\why.txt") && !disk.exists("C:\\y\\why.txt"));
 }

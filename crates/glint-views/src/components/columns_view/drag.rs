@@ -2,7 +2,7 @@
 
 use super::{
     Answer, App, Axis, Bounds, ColumnsView, Context, DRAG_AFTER, DragMoveEvent, DropOver, Explorer, ExternalPaths,
-    Location, MouseButton, MouseMoveEvent, Path, PathBuf, Pixels, Point, Press, Under, Which, Window, autoscroll,
+    Location, MouseDownEvent, MouseMoveEvent, Path, PathBuf, Pixels, Point, Press, Under, Which, Window, autoscroll,
     drop_path, droppable, drops, explorer, in_archive_path, is_archive_file, is_archived, is_bin, is_recycled,
     saturating_usize, space, start_drag,
 };
@@ -29,9 +29,15 @@ impl ColumnsView {
         autoscroll::press(self, at, opens, (handle, Axis::Vertical), window, cx);
     }
 
-    /// The left button went down on a row: it may be the start of a drag out of the window.
-    pub(super) fn row_pressed(&mut self, which: Which, index: usize, at: Point<Pixels>) {
-        self.press = Some(Press { which, index, at });
+    /// The left or the right button went down on a row: it may be the start of a drag out of the window.
+    pub(super) fn row_pressed(&mut self, which: Which, index: usize, event: &MouseDownEvent) {
+        let (button, at) = (event.button, event.position);
+        self.press = Some(Press {
+            which,
+            index,
+            button,
+            at,
+        });
         self.tracking.set(true);
     }
 
@@ -43,7 +49,7 @@ impl ColumnsView {
             self.tracking.set(false);
             return;
         };
-        if event.pressed_button != Some(MouseButton::Left) {
+        if event.pressed_button != Some(press.button) {
             self.pointer_released();
             return;
         }
@@ -56,6 +62,7 @@ impl ColumnsView {
         }
         let (which, index) = (press.which, press.index);
         self.pointer_released();
+        self.menu_waits = false;
         let Some(entry) = self.side(which).entry(index) else {
             return;
         };

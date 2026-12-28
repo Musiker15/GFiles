@@ -232,6 +232,32 @@ fn watch_folder(window: &Window, path: &str) -> notify::Result<Option<Entry>> {
     }))
 }
 
+/// Has `take_away` take the drive with this `root` (`Z:\`) away while no watched folder is open on it. Windows tells
+/// nothing of a mapped share, so this does. Where it fails, the folders are watched again a second later.
+///
+/// # Errors
+///
+/// The one of `take_away`.
+pub(crate) fn without<T, E>(
+    watcher: &FolderWatcher,
+    root: &str,
+    take_away: impl FnOnce() -> Result<T, E>,
+) -> Result<T, E> {
+    let on_it: Vec<Arc<Folder>> = {
+        let all = watcher.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let folders = all.folders.values().map(|entry| &entry.folder);
+        folders
+            .filter(|folder| root_of(&folder.path).as_deref() == Some(root))
+            .cloned()
+            .collect()
+    };
+    let tell = |removal| on_it.iter().for_each(|folder| folder.heard(removal));
+    tell(Removal::Asked);
+    let taken = take_away();
+    tell(if taken.is_ok() { Removal::Gone } else { Removal::Refused });
+    taken
+}
+
 /// Whether `path` is on a USB stick or memory card.
 fn removable(path: &str) -> bool {
     root_of(path).is_some_and(|root| drive_type(Path::new(&root)) == DriveType::Removable)

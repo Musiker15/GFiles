@@ -51,7 +51,7 @@ pub(crate) fn eject_drive(owner: isize, path: &Path) -> Result<(), Error> {
 }
 
 /// The letter of the drive `path` is on, as a capital. None for a path that doesn't start with one.
-fn letter_of(path: &Path) -> Option<u8> {
+pub(super) fn letter_of(path: &Path) -> Option<u8> {
     let path = path.as_os_str().as_encoded_bytes();
     path.first()
         .filter(|letter| letter.is_ascii_alphabetic() && path.get(1) == Some(&b':'))

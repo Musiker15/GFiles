@@ -92,14 +92,14 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - Copying goes on where it stopped after a crash or a restart.
 - USB hard disks can be ejected while GFiles shows them.
 
-**6d, small things**
+**6d, small things** ✅ ([checklist](stage-6d-check.md))
 
 - Duplicate with one key, a menu after dragging with the right button, and folders made from a list of names.
 - All groups opened or closed at once.
 - A search for open tabs, and the folder above in the name of tabs that are called the same.
 - Programs started from the address bar, such as `cmd` or `code .`.
 - Network drives connected and disconnected in GFiles.
-- Photos opens a picture together with the others of its folder, so that you can go to the next one there.
+- Still open: Photos opens a picture together with the others of its folder, so that you can go to the next one there.
 
 **6e, views and tabs**
 

@@ -6,8 +6,10 @@ mod command;
 mod copy_engine;
 pub(super) mod drag;
 mod drives;
+mod mapped;
 mod open;
 pub(super) mod pictures;
+mod typed;
 
 use super::Error;
 pub(super) use clipboard::{
@@ -21,10 +23,12 @@ pub(super) use drives::{eject_drive, mount_disk_image, mounts_by_default};
 use glint_win::com::Sta;
 use glint_win::shell::{ContextMenu, ShellItems};
 use glint_win::window::Hwnd;
+pub(super) use mapped::{map_drive, unmap_drive};
 pub(super) use open::{open_item, open_terminal, open_with, run_as_admin, show_properties, windows_share};
 pub(super) use pictures::{rotate_image, set_desktop_wallpaper};
 use std::ffi::CStr;
 use std::path::PathBuf;
+pub(super) use typed::start_typed;
 
 /// Runs `f` on a fresh single-threaded COM apartment, which the shell's dialogs need.
 ///
