@@ -887,6 +887,14 @@ fn what_takes_a_while_is_the_queues_and_shows_only_then(cx: &mut TestAppContext)
     assert_eq!(opened(), 1);
     Harness::queue_says(cx, vec![job(1, JobState::Done, 0), job(2, JobState::Asking, now)]);
     assert_eq!(opened(), 2);
+    // One that was cut off when the app ended is shown, whoever sent it there.
+    let cut_off = JobView {
+        taken_over: false,
+        ..job(5, JobState::Interrupted, 0)
+    };
+    Harness::queue_says(cx, vec![cut_off.clone()]);
+    Harness::queue_says(cx, vec![cut_off]);
+    assert_eq!(opened(), 3);
 }
 
 /// A moved item whose marks stayed behind is counted apart from the items that didn't move, and those come first.

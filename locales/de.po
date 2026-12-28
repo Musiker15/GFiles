@@ -19203,6 +19203,34 @@ msgstr "Auswerfen"
 msgid "Files are still being copied from or to this drive. Eject it once they are done, or cancel the copy."
 msgstr "Von diesem oder auf dieses Laufwerk wird noch kopiert. Werfen Sie es aus, wenn das fertig ist, oder brechen Sie das Kopieren ab."
 
+#: crates/fg-*
+msgid "Interrupted"
+msgstr "Unterbrochen"
+
+#: crates/fg-*
+msgid "It was cut off when the app ended. What is copied already isn't copied again."
+msgstr "Das wurde unterbrochen, als das Programm beendet wurde. Was schon kopiert ist, wird nicht noch einmal kopiert."
+
+#: crates/fg-*
+msgid "What's copied stays, a file half-copied goes"
+msgstr "Was kopiert ist, bleibt. Eine halb kopierte Datei wird gelöscht"
+
+#: crates/fg-*
+msgid "Files are still being copied or moved. That stops now, and can go on when GFiles starts again."
+msgstr "Es werden noch Dateien kopiert oder verschoben. Das wird jetzt unterbrochen und kann beim nächsten Start von GFiles weitergehen."
+
+#: crates/fg-*
+msgid "“{path}” isn't there. Connect its drive, then continue."
+msgstr "„{path}“ ist nicht da. Schließen Sie das Laufwerk an und setzen Sie dann fort."
+
+#: crates/fg-*
+msgid "Another drive is at “{path}” now. Connect the one the copy began on, then continue."
+msgstr "Unter „{path}“ ist jetzt ein anderes Laufwerk. Schließen Sie das an, auf dem die Kopie begonnen hat, und setzen Sie dann fort."
+
+#: crates/fg-*
+msgid "Its copy was changed since, so both stay as they are"
+msgstr "Die Kopie wurde inzwischen geändert, deshalb bleiben beide, wie sie sind"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

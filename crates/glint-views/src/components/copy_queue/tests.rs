@@ -267,6 +267,7 @@ fn each_state_has_its_words() {
         (JobState::Paused, "Paused"),
         (JobState::Asking, "Asks you"),
         (JobState::WithWindows, "Windows is doing it"),
+        (JobState::Interrupted, "Interrupted"),
         (JobState::Done, "Done"),
         (JobState::Cancelled, "Cancelled"),
         (JobState::Failed, "Failed"),
@@ -569,6 +570,48 @@ fn a_taken_name_asks_and_the_answer_goes_to_core_with_for_the_rest(cx: &mut Test
     assert_eq!(sent(&log)[2], newer);
     // Pausing a job that asks isn't offered.
     assert!(!has(&mut visual, "Resume"));
+}
+
+/// A job that was cut off waits for a word: it counts as neither running nor finished.
+#[gpui_kit::test]
+fn a_job_that_was_cut_off_goes_on_or_is_given_up(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, queue, log) = open(cx, Fake::default());
+    visual.update(|_, cx| queue.update(cx, CopyQueue::show));
+    let mut cut_off = job(3, JobState::Interrupted);
+    tell(&mut visual, std::slice::from_ref(&cut_off));
+    settle(&mut visual, |cx| has(cx, "Continue") && has(cx, "Discard"));
+    assert!(!has(&mut visual, "Pause") && !has(&mut visual, "Cancel") && !has(&mut visual, "Clear finished"));
+    assert!(!visual.update(|_, cx| queue.read(cx).running()));
+    assert_eq!(taskbar(std::slice::from_ref(&cut_off)).0, ProgressState::None);
+    click(&mut visual, ("copy-queue-continue", 3usize));
+    click(&mut visual, ("copy-queue-discard", 3usize));
+    settle(&mut visual, |_| sent(&log).len() == 2);
+    assert_eq!(sent(&log), [Command::Continue(3), Command::Discard(3)]);
+    // Why it couldn't go on takes the place of what is said at first, and both buttons stay.
+    cut_off.trouble = Some("The drive isn't there".into());
+    tell(&mut visual, &[cut_off]);
+    settle(&mut visual, |cx| has(cx, "The drive isn't there"));
+    assert!(has(&mut visual, "Continue") && has(&mut visual, "Discard"));
+}
+
+#[gpui_kit::test]
+fn only_jobs_that_are_written_down_can_go_on_later(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, queue, _log) = open(cx, Fake::default());
+    let kept = |id, can_go_on| JobView {
+        can_go_on,
+        ..job(id, JobState::Copying)
+    };
+    for (jobs, can) in [
+        (vec![kept(1, true), kept(2, true)], true),
+        (vec![kept(1, true), kept(2, false)], false),
+        (vec![kept(1, true), job(2, JobState::Done)], true),
+    ] {
+        tell(&mut visual, &jobs);
+        visual.run_until_parked();
+        assert_eq!(visual.update(|_, cx| queue.read(cx).can_go_on()), can);
+    }
 }
 
 /// What couldn't be copied is tried again with Windows. Its engine has a window of its own to pause and stop it in.

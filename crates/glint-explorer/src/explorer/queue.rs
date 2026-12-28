@@ -63,11 +63,14 @@ pub(super) enum Asker {
 /// opens only for a copy that takes a while.
 const SHOWN_AFTER: i64 = 1_000;
 
-/// Whether the panel is to open for `job`, one that Glint sent to the queue itself: it takes a while, or asks.
+/// Whether the panel is to open for `job`: it was cut off, or Glint sent it to the queue itself and it takes a while or
+/// asks.
 fn needs_the_panel(job: &JobView, now: i64) -> bool {
     let at_work = matches!(job.state, JobState::Planning | JobState::Copying | JobState::Checking);
-    job.taken_over
-        && (job.state == JobState::Asking || at_work && job.started.is_some_and(|started| now - started >= SHOWN_AFTER))
+    job.state == JobState::Interrupted
+        || job.taken_over
+            && (job.state == JobState::Asking
+                || at_work && job.started.is_some_and(|started| now - started >= SHOWN_AFTER))
 }
 
 impl Explorer {

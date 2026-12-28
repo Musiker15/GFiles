@@ -1,6 +1,7 @@
 //! What a job does before it copies. It renames what a move keeps on one drive, lists the files in its items, and
 //! checks that the destination has room for them.
 
+use super::log::Line;
 use super::{Failure, Job, JobState, Made, Step};
 use crate::marks::Transfer;
 use crate::marks::carry::Uncarried;
@@ -81,6 +82,7 @@ pub(super) fn plan(job: &Job, sources: &[PathBuf], dest: &Path, failures: &mut V
                                         from: a,
                                         to: b,
                                         size: e.size,
+                                        modified: e.modified,
                                         item,
                                     });
                                 }
@@ -97,6 +99,7 @@ pub(super) fn plan(job: &Job, sources: &[PathBuf], dest: &Path, failures: &mut V
                 from,
                 to,
                 size: e.size,
+                modified: e.modified,
                 item,
             }),
             None => failures.push(Failure::not_done(
@@ -140,12 +143,17 @@ pub(super) fn move_within_drive(job: &Job, sources: Vec<PathBuf>, dest: &Path) -
                 .filter(|found| found.attrs & REPARSE_POINT == 0)
                 .is_some_and(|found| rights.leave_as_is(&source, found.dir).is_ok_and(|same| !same))
         });
+        job.say(&[Line::Rename {
+            from: (&source).into(),
+            to: (&to).into(),
+        }]);
         // Not MOVEFILE_COPY_ALLOWED: across drives it fails, and the queue copies instead.
         match glint_win::files::move_no_replace(&source, &to) {
             // Where they can't be given, the item goes back, for a copy has them from the start.
             Ok(())
                 if other_rights && inherit(&to).is_err() && glint_win::files::move_no_replace(&to, &source).is_ok() =>
             {
+                job.say(&[Line::Not { from: (&source).into() }]);
                 left.push(source);
             }
             Ok(()) => {
@@ -162,7 +170,10 @@ pub(super) fn move_within_drive(job: &Job, sources: Vec<PathBuf>, dest: &Path) -
                     });
                 });
             }
-            Err(_) => left.push(source),
+            Err(_) => {
+                job.say(&[Line::Not { from: (&source).into() }]);
+                left.push(source);
+            }
         }
     }
     (left, uncarried)

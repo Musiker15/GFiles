@@ -11,9 +11,11 @@ mod by_windows;
 mod copy;
 mod drives;
 mod limit;
+mod log;
 mod names;
 mod place;
 mod plan;
+mod resume;
 mod run;
 mod verify;
 
@@ -24,6 +26,7 @@ pub(crate) use drives::{drives_of, in_turn, slowest};
 pub(crate) use limit::is_limited;
 pub use limit::set_limit;
 pub(crate) use names::{clear_read_only, free_name, is_same, key};
+pub use resume::{LOCKED_FILE_SYSTEM, queue_continue, queue_discard, queue_keep_logs, queue_restore};
 
 use crate::host::async_runtime::JoinError;
 use crate::host::{AppHandle, Event};
@@ -34,6 +37,7 @@ use glint_model::english;
 use glint_model::format::now_ms;
 use glint_model::paths::into_text;
 use glint_win::power::Awake;
+use log::{Before, Line, Log};
 use run::run;
 use std::collections::VecDeque;
 use std::io;
@@ -63,6 +67,12 @@ pub enum Error {
     /// A share would be moved, or something put beside it, which only its server does. Holds the server.
     #[error("{}", crate::fsx::only_on_server(.0))]
     OnlyOnServer(String),
+    /// A drive that a job was cut off on isn't there.
+    #[error("{}", crate::said(english!("“{path}” isn't there. Connect its drive, then continue."), &[("path", .0.as_str())]))]
+    DriveGone(String),
+    /// Another drive has the letter that a job was cut off on.
+    #[error("{}", crate::said(english!("Another drive is at “{path}” now. Connect the one the copy began on, then continue."), &[("path", .0.as_str())]))]
+    OtherDrive(String),
     /// The id names no job, or the job was cleared from the list.
     #[error("{}", crate::said(english!("That job isn't in the queue any more"), &[]))]
     NoJob,
@@ -208,6 +218,8 @@ pub enum JobState {
     Asking,
     /// Windows' copy engine is doing it, and says how far it is in its own window.
     WithWindows,
+    /// GFiles was ended while it was at work or waited, and it goes on when it is told to ([`queue_continue`]).
+    Interrupted,
     /// Finished. Items that failed, or went without their marks, are in `errors`.
     Done,
     /// Stopped by the user before it finished.
@@ -221,6 +233,12 @@ impl JobState {
     #[must_use]
     pub fn finished(self) -> bool {
         matches!(self, JobState::Done | JobState::Cancelled | JobState::Failed)
+    }
+
+    /// Whether it is on its way to its end: it neither has ended nor was cut off.
+    #[must_use]
+    pub fn under_way(self) -> bool {
+        !self.finished() && self != JobState::Interrupted
     }
 
     /// At work, neither waiting for its turn nor for the user.
@@ -275,6 +293,10 @@ pub struct JobView {
     pub conflict: Option<String>,
     /// The items made, for Undo.
     pub made: Vec<Made>,
+    /// Whether it goes on at the next start if GFiles is ended now ([`queue_restore`]).
+    pub can_go_on: bool,
+    /// Why a job that was cut off couldn't go on when it was told to.
+    pub trouble: Option<String>,
 }
 
 impl JobView {
@@ -286,7 +308,7 @@ impl JobView {
 }
 
 /// What to do with a name that's taken.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Answer {
     Replace,
     /// Replace it if the file that comes was changed later, else skip.
@@ -338,6 +360,10 @@ struct Job {
     always: Mutex<Option<Answer>>,
     /// Woken by every change to `control`.
     wake: Condvar,
+    /// What it writes down, so that it can go on after GFiles was ended.
+    log: Option<Log>,
+    /// How far it had got when it was cut off, until it goes on.
+    before: Mutex<Option<Before>>,
 }
 
 impl Job {
@@ -355,6 +381,15 @@ impl Job {
             interrupted: AtomicBool::new(false),
             always: Mutex::new(None),
             wake: Condvar::new(),
+            log: None,
+            before: Mutex::default(),
+        }
+    }
+
+    /// Writes `lines` into its log, if it has one.
+    fn say(&self, lines: &[Line]) {
+        if let Some(log) = &self.log {
+            log.say(lines);
         }
     }
 
@@ -529,11 +564,11 @@ impl Queue {
         ready
     }
 
-    /// Whether a job that hasn't ended is on `drive`.
+    /// Whether a job that is at work or waits for its turn is on `drive`.
     fn is_at(&self, drive: &Drive) -> bool {
         self.jobs
             .iter()
-            .any(|job| !job.view().state.finished() && job.drives.iter().any(|other| other.id == drive.id))
+            .any(|job| job.view().state.under_way() && job.drives.iter().any(|other| other.id == drive.id))
     }
 }
 
@@ -635,6 +670,8 @@ fn told(job: &Job) -> JobView {
         again: view.again,
         conflict: view.conflict.clone(),
         made,
+        can_go_on: job.log.as_ref().is_some_and(Log::is_kept),
+        trouble: view.trouble.clone(),
     }
 }
 
@@ -706,6 +743,9 @@ pub fn queue_cancel(id: u64) -> Result<(), Error> {
     };
     if waiting {
         job.give_up_retry();
+        if let Some(log) = &job.log {
+            log.end();
+        }
         job.set(|v| {
             v.state = JobState::Cancelled;
             v.finished = Some(now_ms());
@@ -730,20 +770,18 @@ pub fn queue_cancel(id: u64) -> Result<(), Error> {
 /// When there is no job with that id.
 pub fn queue_answer(id: u64, answer: &str, all: bool) -> Result<(), Error> {
     let job = job(id)?;
-    let answer = match answer {
-        "replace" => Answer::Replace,
-        "newer" => Answer::Newer,
-        "skip" => Answer::Skip,
-        _ => Answer::Both,
-    };
+    let answer = Answer::of(answer).unwrap_or(Answer::Both);
     if all {
+        job.say(&[Line::Always {
+            answer: answer.name().into(),
+        }]);
         *job.always.lock().unwrap_or_else(PoisonError::into_inner) = Some(answer);
     }
     job.steer(|control| control.answer = Some(answer));
     Ok(())
 }
 
-/// Whether a job that hasn't ended is on the disk of the drive `root`.
+/// Whether a job that is at work or waits for its turn is on the disk of the drive `root`.
 pub(crate) fn is_at(root: &Path) -> bool {
     let drive = Drive::of(root);
     queue().is_at(&drive)
@@ -794,10 +832,15 @@ struct Step {
     from: PathBuf,
     to: PathBuf,
     size: u64,
+    /// When it was changed, as the listing says.
+    modified: i64,
     item: usize,
 }
 
 fn finish(job: &Job, state: JobState) {
+    if let Some(log) = &job.log {
+        log.end();
+    }
     job.set(|v| {
         v.state = state;
         v.current = None;

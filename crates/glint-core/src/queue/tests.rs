@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicU64;
 
 mod losses;
+mod resumed;
 
 fn quiet() -> Job {
     Job::new(JobView::default(), Vec::new(), PathBuf::new())
