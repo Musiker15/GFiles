@@ -111,8 +111,12 @@ async fn run(folder: &Location, window: AnyWindowHandle, cx: &mut AsyncApp) -> R
     }
     show_as(ViewMode::List, cx).await;
     settings(window, cx).await?;
-    // Glint has neither, so they come last and change nothing the two are compared by.
-    for (view, step) in [(ViewMode::Names, "list scroll"), (ViewMode::Cards, "cards scroll")] {
+    // Glint has none of them, so they come last and change nothing the two are compared by.
+    for (view, step) in [
+        (ViewMode::Names, "list scroll"),
+        (ViewMode::Cards, "cards scroll"),
+        (ViewMode::Photos, "photos scroll"),
+    ] {
         show_as(view, cx).await;
         scroll(step, GRID_NOTCHES, window, cx).await?;
     }

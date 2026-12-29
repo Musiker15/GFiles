@@ -16,6 +16,7 @@ use glint_kit::kit::fitted;
 use glint_kit::kit::prelude::*;
 use glint_kit::stage;
 use glint_model::entries::FileEntry;
+use glint_model::store::ViewMode;
 use glint_views::components::columns_view::ColumnsView;
 use glint_views::components::compare_bar::CompareBar;
 use glint_views::components::disk_usage::DiskUsage;
@@ -102,6 +103,8 @@ pub(crate) struct PaneViews {
     showing: Option<Showing>,
     /// Where the zoom asked the next view to be: at the item it was over.
     anchor: Option<stage::Anchor>,
+    /// Which view the zoom went out of to the list, and in which tab and folder: it goes back into that one.
+    zoomed_out: Option<(TabId, String, ViewMode)>,
     subscriptions: Vec<Subscription>,
 }
 
@@ -148,6 +151,7 @@ impl PaneViews {
             git: cx.new(GitLine::new),
             showing: None,
             anchor: None,
+            zoomed_out: None,
             subscriptions,
         }
     }
@@ -155,6 +159,18 @@ impl PaneViews {
     /// Asks the view the zoom goes on to for `anchor`.
     pub(crate) fn zoom_to(&mut self, anchor: Option<stage::Anchor>) {
         self.anchor = anchor;
+    }
+
+    /// The zoom goes from `view` to the list, in `tab` at the place `key`.
+    pub(crate) fn zooms_out(&mut self, tab: TabId, key: String, view: ViewMode) {
+        self.zoomed_out = Some((tab, key, view));
+    }
+
+    /// The view the zoom goes back into from the list in `tab` at the place `key`: the one it came out of there, or the grid.
+    pub(crate) fn zooms_in(&mut self, tab: TabId, key: &str) -> ViewMode {
+        let left = self.zoomed_out.take();
+        left.filter(|(of, there, _)| *of == tab && there == key)
+            .map_or(ViewMode::Grid, |(.., view)| view)
     }
 
     /// Makes `shown`'s view, the first time it is wanted.

@@ -649,6 +649,7 @@ static TABLE: &[Row] = &[
     action!("LayoutList", "List", Columns2, glint::NamesView, a_list),
     action!("LayoutCards", "Cards", LayoutList, glint::CardsView, a_list),
     action!("LayoutGrid", "Grid", LayoutGrid, glint::GridView, a_list),
+    action!("LayoutPhotos", "Photos", Images, glint::PhotosView, a_list),
     action!("LayoutColumns", "Columns", Columns3, glint::ColumnsView, a_list),
     action!("LayoutTree", "Tree", ListTree, glint::TreeView, a_list),
     action!("LayoutAdaptive", "Adaptive", Sparkles, LayoutAdaptive, a_list),

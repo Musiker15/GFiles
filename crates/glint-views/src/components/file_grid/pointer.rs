@@ -4,7 +4,7 @@
 use super::{
     Arc, Context, DRAG_AFTER, FileEntry, FileGrid, FileGridEvent, Flow, Instant, MARQUEE_AFTER, MARQUEE_EDGE,
     MARQUEE_TICK, Marquee, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Path, PathBuf, PinchEvent,
-    Pixels, Point, Press, ScrollEvent, ViewMode, Window, is_archive_file, is_archived, is_recycled, scrub,
+    Pixels, Point, Press, ScrollEvent, Window, is_archive_file, is_archived, is_recycled, scrub,
 };
 use crate::components::file_list::{HeadPart, press_on_head};
 
@@ -165,9 +165,10 @@ impl FileGrid {
                 })
             });
         }
-        if scrub::scrubbable(entry) && self.layout == ViewMode::Grid {
+        if scrub::scrubbable(entry) && self.layout.zooms() {
             if hovered {
-                let thumb = self.thumb;
+                let photo = self.plan.as_ref().and_then(|plan| plan.square(index));
+                let thumb = photo.unwrap_or(self.thumb);
                 self.scrub.enter(entry, thumb, window.scale_factor(), cx);
                 cx.notify();
             } else if self.scrub.leave(&path) {
@@ -456,7 +457,7 @@ impl FileGrid {
     /// This pane's tiles `steps` sizes bigger (smaller below zero), or medium again for 0. The other pane's stay. Names
     /// and cards have sizes the app keeps, so there the key goes on to it.
     pub(super) fn zoom_tiles(&mut self, steps: i64, cx: &mut Context<Self>) {
-        if self.layout != ViewMode::Grid {
+        if !self.layout.zooms() {
             cx.propagate();
             return;
         }
@@ -474,7 +475,7 @@ impl FileGrid {
     /// ([`FileGridEvent::Limit`]).
     fn zoom_by(&mut self, delta: f32, at: Point<Pixels>, cx: &mut Context<Self>) {
         // Tiles move to other rows as they zoom, which would make the rename box anew. Names have no zoom.
-        if self.is_renaming() || self.layout != ViewMode::Grid {
+        if self.is_renaming() || !self.layout.zooms() {
             return;
         }
         let turn = self.wheel.turn(delta, Instant::now());

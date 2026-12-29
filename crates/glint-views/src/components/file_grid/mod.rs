@@ -20,6 +20,7 @@ mod item;
 mod keys;
 mod names;
 mod pane;
+mod photos;
 mod picture_size;
 mod pointer;
 mod rename;
@@ -54,7 +55,7 @@ use glint_model::entries::{FileEntry, Sort, SortKey, is_archive_file, is_archive
 use glint_model::grid::{GridLayout, GridRoom, GridTile, Point as ContentPoint};
 use glint_model::num::saturating_usize;
 use glint_model::store::ViewMode;
-use glint_model::tiles::{Cell as TileCell, Flow, Plan, Slot};
+use glint_model::tiles::{Cell as TileCell, Flow, Held, Plan, Slot};
 use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -322,6 +323,10 @@ pub struct FileGrid {
     scroll_ahead: ahead::ScrollAhead,
     /// The thumbnail size drawn last, logical pixels.
     thumb: f32,
+    /// What photos are laid out by.
+    photos: photos::Photos,
+    /// How far along the rows of photos the arrow keys go up and down, from the item that they came to last.
+    aside: Option<(PathBuf, f32)>,
     /// The size thumbnails are asked for at.
     picture_size: picture_size::PictureSize,
     /// The room for the tiles, as the explorer was last told.
@@ -415,6 +420,8 @@ impl FileGrid {
             scrub: scrub::ScrubSlot::default(),
             rename: None,
             thumb: 0.,
+            photos: photos::Photos::default(),
+            aside: None,
             picture_size: picture_size::PictureSize::default(),
             room: None,
             sort_bar: ScrollHandle::new(),
@@ -546,6 +553,7 @@ impl FileGrid {
         self.covers.update(cx, |covers, _| covers.pause());
         self.scroll_ahead.release(&self.thumbs, cx);
         self.shown.set(0);
+        self.photos.pause();
         self.drawn = None;
         self.settle.tiles = None;
         self.stop_pointer();
@@ -608,7 +616,12 @@ impl FileGrid {
 
     /// Whether the tiles lie in the same lines as in the last frame, however many there are.
     fn same_layout(&self, m: &Measured) -> bool {
-        let flow = self.plan.as_ref().map(|plan| plan.flow());
+        let Some(was) = &self.plan else { return false };
+        // Each photo has a place of its own.
+        if was.has_photos() || m.plan.has_photos() {
+            return Rc::ptr_eq(was, &m.plan);
+        }
+        let flow = Some(was.flow());
         flow == Some(m.plan.flow()) && self.layout_now() == m.layout
     }
 
@@ -739,6 +752,8 @@ struct Measured {
     layout: GridLayout,
     /// Where each tile lies.
     plan: Rc<Plan>,
+    /// What stays where it is in the view, where photos are laid out otherwise than they were last.
+    held: Option<Held>,
     /// See [`View::edge`].
     edge: f32,
     /// How long the view is along the way the tiles scroll: 0 before it is known.
@@ -778,10 +793,11 @@ impl FileGrid {
         if let Some(empty::Empty::Recent { off }) = &mut pane.empty {
             *off = crate::components::file_list::asks::recent_is_off(cx);
         }
-        let measured = self.measure(&pane, wide, window, cx);
+        let mut measured = self.measure(&pane, wide, window, cx);
         self.settle_tiles(&pane, &measured, window, cx);
         self.keep_scroll(&pane, &measured, cx);
         self.follow_focus(&pane, &measured);
+        self.look_again(&pane, &mut measured, cx);
         self.track_scroll(&pane, &measured, cx);
 
         // Files dragged over the grid light the folder tile they would go into, or the whole grid; a drag that has

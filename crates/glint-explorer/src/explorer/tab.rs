@@ -537,7 +537,7 @@ impl Tab {
     pub(super) fn heads_by(&self) -> Grouping {
         match self.view {
             ViewMode::List => self.group,
-            ViewMode::Grid | ViewMode::Names | ViewMode::Cards if habits().all_layouts => self.group,
+            view if view.tiled() && habits().all_layouts => self.group,
             _ => Grouping::default(),
         }
     }

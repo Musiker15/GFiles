@@ -7,7 +7,13 @@ use super::*;
 use glint_model::groups::GroupBy;
 use glint_model::store::ViewMode;
 
-const LAYOUTS: [ViewMode; 4] = [ViewMode::List, ViewMode::Grid, ViewMode::Names, ViewMode::Cards];
+const LAYOUTS: [ViewMode; 5] = [
+    ViewMode::List,
+    ViewMode::Grid,
+    ViewMode::Names,
+    ViewMode::Cards,
+    ViewMode::Photos,
+];
 
 /// `C:\x` grouped by kind: a folder, two texts and a picture.
 fn grouped(cx: &mut TestAppContext) -> VisualTestContext {

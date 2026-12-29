@@ -372,21 +372,29 @@ impl FilesWindow {
         .detach();
     }
 
-    /// The zoom in pane `pane` goes from the list to the smallest tiles, or from those back to the list, with
+    /// The zoom in pane `pane` goes from the list to the smallest tiles (or photos, if it came from there), or from those back to the list, with
     /// `anchor` where it was (`Workspace::zoom_view`).
     fn zoom_view(&mut self, pane: usize, to_grid: bool, anchor: Option<Anchor>, cx: &mut Context<Self>) {
-        let tab = glint_explorer::explorer::explorer(cx).read(cx).pane_tab_id(pane);
-        if let Some(views) = self.panes.get_mut(&pane) {
-            views.zoom_to(anchor);
-        }
+        let place = glint_explorer::explorer::explorer(cx).read(cx).pane_tab(pane);
+        let Some((tab, key, view)) = place.map(|tab| (tab.id, tab.view_key(), tab.view)) else {
+            return;
+        };
+        let Some(views) = self.panes.get_mut(&pane) else {
+            return;
+        };
+        views.zoom_to(anchor);
+        let to = if to_grid {
+            views.zooms_in(tab, &key)
+        } else {
+            views.zooms_out(tab, key, view);
+            ViewMode::List
+        };
         explorer(cx, |e, cx| {
             if to_grid {
-                // The grid begins where the list leaves off: a notch back is the list again.
+                // The tiles begin where the list leaves off: a notch back is the list again.
                 e.set_tile_size(TileSize::Small, Some(tab), cx);
-                e.set_view(ViewMode::Grid, Some(tab), cx);
-            } else {
-                e.set_view(ViewMode::List, Some(tab), cx);
             }
+            e.set_view(to, Some(tab), cx);
         });
     }
 

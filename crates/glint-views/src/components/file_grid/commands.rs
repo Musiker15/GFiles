@@ -29,11 +29,17 @@ impl FileGrid {
                 return;
             };
             let at = Self::focus_index(&rows, &selection);
-            if let Some(to) = view.plan.step(step, at, view.screen()) {
+            let aside = self
+                .aside
+                .take()
+                .filter(|(path, _)| Some(path.as_path()) == selection.focus());
+            let aside = aside.map(|(_, aside)| aside);
+            if let Some((to, aside)) = view.plan.step_aside(step, at, view.screen(), aside) {
                 cx.stop_propagation();
                 let Some(path) = rows.get(to).map(|entry| entry.path.clone()) else {
                     return;
                 };
+                self.aside = aside.map(|aside| (path.clone(), aside));
                 // Arrows select; with Shift they extend from the anchor; with Ctrl they only move the cursor.
                 if modifiers.shift {
                     self.explorer

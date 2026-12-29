@@ -122,6 +122,16 @@ impl Scroll {
         }
     }
 
+    /// Goes on by `by` with tiles that were laid out anew under the view. What is left of a wheel's glide goes along,
+    /// where [`Self::set`] ends it.
+    pub(super) fn shift(&self, by: f32) {
+        self.handle.shift(match self.flow.get() {
+            Flow::Across => point(px(0.), px(-by)),
+            Flow::Down if self.from_end.get().is_some() => point(px(by), px(0.)),
+            Flow::Down => point(px(-by), px(0.)),
+        });
+    }
+
     /// Scrolls to `along`, which the next frame keeps inside the content.
     pub(super) fn set(&self, along: f32) {
         let along = along.max(0.);

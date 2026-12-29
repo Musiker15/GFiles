@@ -211,6 +211,44 @@ fn choosing_the_layout_it_has_already_keeps_it(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn adaptive_shows_pictures_and_videos_as_photos_when_asked(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let kinds = [(PHOTOS, "jpg"), (B, "mp4"), (C, "mp3")];
+    let (r, _) = rig_of(cx, FirstLayout::Adaptive, &kinds);
+    set_habits(Habits {
+        adaptive_photos: true,
+        ..habits()
+    });
+    assert_eq!(r.opened(cx, PHOTOS), ViewMode::Photos);
+    assert!(r.explorer.read_with(cx, |e, cx| e.follows_the_folder(None, cx)));
+    assert_eq!(r.opened(cx, B), ViewMode::Photos);
+    // Songs are told apart by their covers, which are square.
+    assert_eq!(r.opened(cx, C), ViewMode::Grid);
+    assert_eq!(r.opened(cx, A), ViewMode::List);
+    // A folder's own choice counts more.
+    r.go(cx, PHOTOS);
+    r.choose(cx, ViewMode::Grid);
+    r.go(cx, A);
+    assert_eq!(r.back(cx), ViewMode::Grid);
+    // As before without the setting.
+    set_habits(Habits {
+        adaptive_photos: false,
+        ..habits()
+    });
+    assert_eq!(r.opened(cx, B), ViewMode::Grid);
+}
+
+#[gpui_kit::test]
+fn photos_are_a_layout_a_folder_keeps(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, _) = rig_of(cx, FirstLayout::Details, &[(PHOTOS, "jpg")]);
+    r.go(cx, PHOTOS);
+    r.choose(cx, ViewMode::Photos);
+    assert_eq!(r.opened(cx, A), ViewMode::List);
+    assert_eq!(r.back(cx), ViewMode::Photos);
+}
+
+#[gpui_kit::test]
 fn a_tab_that_comes_back_on_pictures_is_a_grid(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let (r, _) = rig_of(cx, FirstLayout::Adaptive, &[(PHOTOS, "jpg")]);
@@ -774,4 +812,25 @@ fn the_results_of_a_search_keep_their_further_sorts(cx: &mut TestAppContext) {
     assert!(r.task(cx, Explorer::go_back));
     assert!(r.run_of(cx).is_some(), "the results are back");
     assert_eq!(sorts_of(&r, cx), (sort, then));
+}
+
+#[gpui_kit::test]
+fn a_size_for_tiles_leaves_photos_as_they_are(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    r.go(cx, A);
+    for (from, to) in [
+        (ViewMode::Photos, ViewMode::Photos),
+        (ViewMode::Grid, ViewMode::Grid),
+        (ViewMode::List, ViewMode::Grid),
+    ] {
+        r.run(cx, |e, cx| {
+            e.set_view(from, None, cx);
+            e.set_tile_size(TileSize::Small, None, cx);
+            e.show_tiles(TileSize::Large, cx);
+        });
+        let now = r.read(cx, |e| e.active_tab().expect("a tab").view);
+        assert_eq!(now, to, "from {from:?}");
+        assert_eq!(cx.update(|cx| r.explorer.read(cx).tile_size(None, cx)), TileSize::Large);
+    }
 }
