@@ -6,9 +6,9 @@
 //! Only what the engine would do without a question is done here. The rest is left to it, and so is what File
 //! Explorer's Home lists: the engine takes that off the list, where a rename would leave a pin that leads nowhere.
 
-use super::{in_bin, make_info, record_of};
+use super::{in_bin, make_info, read_info, record_of};
 use crate::fsx::{self, Entry};
-use crate::shell::{Back, Done, in_sta};
+use crate::shell::{Back, Done, in_sta, only_leaves_bin};
 use glint_model::entries::attr::{CLOUD, OFFLINE, RECALL_ON_DATA_ACCESS, RECALL_ON_OPEN, REPARSE_POINT};
 use glint_model::num::usize_from_u64;
 use glint_model::paths::{into_text, path_key, same_path};
@@ -131,7 +131,8 @@ pub(crate) fn rename_back(items: Vec<Back>) -> (Vec<Done>, Vec<Back>) {
     let mut done = Vec::new();
     for item in ours {
         let to = item.place();
-        if move_no_replace(&item.path, &to).is_err() {
+        // Where it was it has the rights that it had.
+        if !(was_in(&item) || only_leaves_bin(&item)) || move_no_replace(&item.path, &to).is_err() {
             left.push(item);
             continue;
         }
@@ -148,6 +149,13 @@ pub(crate) fn rename_back(items: Vec<Back>) -> (Vec<Done>, Vec<Back>) {
         recycle_bin::update_icon();
     }
     (done, left)
+}
+
+/// Whether `item` was deleted from the folder that it goes to, as its record says.
+fn was_in(item: &Back) -> bool {
+    let record = record_of(&item.path).and_then(|record| fs::read(record).ok());
+    let from = record.and_then(|record| read_info(&record));
+    from.is_some_and(|(_, _, from)| from.parent().is_some_and(|folder| key(folder) == key(&item.folder)))
 }
 
 /// Whether the user's Recycle Bin on the drive of the file at `path`, of `size` bytes, takes it as it is. `false` where
@@ -461,6 +469,32 @@ mod tests {
         fs::remove_file(&taken).unwrap();
         assert_eq!(rename_back(left).0.len(), 1);
         assert_eq!(fs::read(&taken).unwrap().len(), 1);
+    }
+
+    /// Bug: a file that was put in another folder kept the rights that it had in its old one.
+    #[test]
+    fn what_goes_to_another_folder_is_renamed_there_only_with_the_rights_it_has() {
+        let scratch = Scratch::new("elsewhere");
+        let files = [scratch.file("plain", 1), scratch.file("read by guests", 1)];
+        scratch.file(r"album\song", 1);
+        scratch.file(r"b\other", 1);
+        scratch.file(r"guests\other", 1);
+        let shared = std::process::Command::new("icacls")
+            .arg(scratch.0.join("guests"))
+            .args(["/grant", "*S-1-5-32-546:(OI)(CI)R"])
+            .output()
+            .unwrap();
+        assert!(shared.status.success(), "{shared:?}");
+        let album = scratch.0.join("album");
+        let mut items = back(scratch.recycle(&[&files[0], &files[1], &album], 10));
+        for (item, folder) in items.iter_mut().zip(["b", "guests", "b"]) {
+            item.folder = scratch.0.join(folder);
+        }
+        let (done, left) = rename_back(items);
+        let to: Vec<&Path> = done.iter().filter_map(|done| done.to.as_deref()).collect();
+        assert_eq!(to, [scratch.0.join(r"b\plain")]);
+        let left: Vec<&OsStr> = left.iter().map(|item| item.name.as_os_str()).collect();
+        assert_eq!(left, ["read by guests", "album"], "the engine sees to their rights");
     }
 
     #[test]

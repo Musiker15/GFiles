@@ -41,7 +41,7 @@ pub use hand_over::is_for_queue;
 pub use imp::drag::set_count_color;
 pub use imp::in_sta;
 pub(crate) use imp::{in_front, shell_item};
-pub(crate) use move_by_rename::ELSEWHERE;
+pub(crate) use move_by_rename::{ELSEWHERE, only_leaves_bin};
 pub use restore::Taken;
 
 pub(crate) fn owner(window: &Window) -> isize {

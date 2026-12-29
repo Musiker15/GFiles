@@ -10,10 +10,11 @@ use super::model::Explorer;
 use super::ops::{ask_taken, listed_by, notify_failed, run_op_busy};
 use super::ops_types::{Ask, Failing, FileOp, MoveItem, OpNotice, PurgeAsk, RecycleAsk, Taken, Working, Yes};
 use super::types::ExplorerEvent;
+use glint_core::fsx::in_remote_folder;
 use glint_core::recycle::has_no_bin;
 use glint_model::entries::{FileEntry, child_path, is_recycled};
 use glint_model::merged;
-use glint_model::paths::{into_text, volume_of};
+use glint_model::paths::{into_text, is_bins_folder, volume_of};
 use gpui_kit::{AppContext as _, AsyncApp, Context, Task, WeakEntity};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -22,6 +23,10 @@ use std::path::{Path, PathBuf};
 /// Where the Recycle Bin that it is in is on the same one, there is one for it.
 pub(super) fn has_no_way_back(path: &Path, folder: &Path) -> bool {
     let (path, folder) = (into_text(path), into_text(folder));
+    // What is in a folder with a password, or in one that a server is shown in, isn't on the drive that its path names.
+    if in_remote_folder(&folder) {
+        return true;
+    }
     !volume_of(&path).eq_ignore_ascii_case(volume_of(&folder)) && has_no_bin(&folder)
 }
 
@@ -103,6 +108,10 @@ impl Explorer {
     /// the names they had, and selects them where a tab on screen shows it. Whether they came, or are asked about.
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
     pub(super) fn restore_into(&mut self, paths: Vec<PathBuf>, dest: &Path, cx: &mut Context<Self>) -> Task<bool> {
+        if is_bins_folder(dest) {
+            Self::recycled_notice(cx);
+            return Task::ready(false);
+        }
         let ground = self.ground(dest);
         if ground != Ground::Disk || Self::kept_notice(listed_by(dest), cx) {
             if matches!(ground, Ground::Inside(_)) {
@@ -140,16 +149,17 @@ impl Explorer {
                 items,
                 taken: Taken::Ask,
             };
-            let came = match run_op_busy(&this, cx, op, Working::Restoring(count)).await {
-                Ok(done) => done,
-                Err(error) => match ask_taken(&this, cx, error) {
-                    Ok(()) => true,
-                    Err(error) => {
-                        notify_failed(&this, cx, Failing::Restore, error);
-                        false
-                    }
-                },
-            };
+            match run_op_busy(&this, cx, op, Working::Restoring(count)).await {
+                Ok(true) => {}
+                Ok(false) => return false,
+                // What has one of the names there isn't what came, so nothing is selected.
+                Err(error) => {
+                    let asked = ask_taken(&this, cx, error);
+                    return asked
+                        .map_err(|error| notify_failed(&this, cx, Failing::Restore, error))
+                        .is_ok();
+                }
+            }
             let shown = this.update(cx, |this, cx| {
                 this.showing(&dest)
                     .and_then(|tab| this.show_again(tab, &dest, select, cx))
@@ -157,7 +167,7 @@ impl Explorer {
             if let Ok(Some(navigation)) = shown {
                 navigation.await;
             }
-            came
+            true
         })
     }
 

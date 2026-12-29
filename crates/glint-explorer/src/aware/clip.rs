@@ -6,9 +6,11 @@
 use super::{Aware, try_shared};
 use crate::core_bridge;
 use crate::kit::prelude::*;
+use glint_core::fsx::on_other_computer;
 use glint_core::{recycle, shell};
 use glint_model::aware::{Clip, ClipboardMode};
 use glint_model::paths::{base_name, into_text, is_in_recycle_bin, parent_path};
+use std::path::PathBuf;
 use std::time::Duration;
 
 /// How often the count is looked at.
@@ -85,9 +87,9 @@ pub(super) fn read(cx: &mut App) -> Task<Clip> {
         if let Ok(Some(files)) = &files
             && files.paths.iter().any(|path| is_in_recycle_bin(path))
         {
-            let names = core_bridge::call(recycle::names_before(files.paths.clone())).await;
+            let names = core_bridge::call(recycle::names_before(to_name(&files.paths))).await;
             let names: Vec<String> = names.unwrap_or_default().into_iter().map(into_text).collect();
-            return files_clip(&names, files.mode).map_or(Clip::Empty, unplaced);
+            return restorable(files.paths.len(), files.mode, names);
         }
         if let Ok(Some(files)) = files
             && let paths = files.paths.into_iter().map(into_text).collect::<Vec<_>>()
@@ -100,12 +102,24 @@ pub(super) fn read(cx: &mut App) -> Task<Clip> {
     })
 }
 
-/// `clip` without the folder that its files are from.
-fn unplaced(mut clip: Clip) -> Clip {
-    if let Clip::Files { from, .. } = &mut clip {
-        *from = None;
+/// Those of `paths`, items of the Recycle Bin, that are looked at for their names. Any program can say that there are some,
+/// and no server is asked only as it says so.
+pub(super) fn to_name(paths: &[PathBuf]) -> Vec<PathBuf> {
+    let here = |path: &&PathBuf| !on_other_computer(&into_text(path));
+    paths.iter().take(NAMES).filter(here).cloned().collect()
+}
+
+/// `count` items cut in the Recycle Bin, the first of which had these `names`.
+pub(super) fn restorable(count: usize, mode: ClipboardMode, names: Vec<String>) -> Clip {
+    if names.is_empty() {
+        return Clip::Empty;
     }
-    clip
+    Clip::Files {
+        count,
+        mode,
+        from: None,
+        names,
+    }
 }
 
 /// Files copied or cut: how many, the first names, and the folder they all share. None when there are none.

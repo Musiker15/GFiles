@@ -61,7 +61,7 @@ impl Explorer {
             return Task::ready(());
         }
         // They can be cut, for a paste in Glint ([`Explorer::restore_into`]).
-        if mode == ClipboardMode::Copy && self.recycle_bin_of(None) {
+        if mode == ClipboardMode::Copy && (self.recycle_bin_of(None) || recycled(&paths)) {
             Self::recycled_notice(cx);
             return Task::ready(());
         }

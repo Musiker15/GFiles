@@ -768,6 +768,11 @@ impl Explorer {
             if is_bin(&dest) {
                 return Task::ready(());
             }
+            // They can only be restored: a copy or a link would have the name that Windows keeps them under.
+            if action != DropAction::Move {
+                Self::recycled_notice(cx);
+                return Task::ready(());
+            }
             return cx.spawn(async move |this, cx| {
                 if let Ok(restoring) = this.update(cx, |this, cx| this.restore_into(paths, &dest, cx)) {
                     restoring.await;

@@ -40,8 +40,15 @@ pub fn is_in_recycle_bin(path: &Path) -> bool {
             .get(..2)
             .is_some_and(|start| start.eq_ignore_ascii_case("$R"))
     };
+    path.file_name().is_some_and(kept) && path.parent().is_some_and(is_bins_folder)
+}
+
+/// Whether `path` is the folder that Windows keeps a drive's Recycle Bin in, or in it: what is put there by its path is in no
+/// Recycle Bin that lists it.
+#[must_use]
+pub fn is_bins_folder(path: &Path) -> bool {
     let bin = |part: Component<'_>| part.as_os_str().eq_ignore_ascii_case("$recycle.bin");
-    path.file_name().is_some_and(kept) && path.parent().is_some_and(|folder| folder.components().any(bin))
+    path.components().any(bin)
 }
 
 /// Whether `path` is the Recycle Bin (any case).
@@ -856,6 +863,9 @@ mod tests {
         let is = |path: &str| is_in_recycle_bin(Path::new(path));
         assert!(is(r"C:\$Recycle.Bin\S-1-5-21\$RAB12CD.txt"));
         assert!(is(r"\\nas\docs\$RECYCLE.BIN\$rFOLDER"));
+        let kept_in = |path: &str| is_bins_folder(Path::new(path));
+        assert!(kept_in(r"C:\$recycle.bin") && kept_in(r"C:\$Recycle.Bin\S-1-5-21\notes"));
+        assert!(!kept_in(r"C:\Docs\$Recycle.Bin notes"));
         for other in [
             r"C:\$Recycle.Bin\S-1-5-21\$IAB12CD.txt",
             r"C:\$Recycle.Bin",

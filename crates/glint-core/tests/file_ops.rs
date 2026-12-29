@@ -549,6 +549,36 @@ fn restored_items_are_recycled_again_and_come_back_again() {
     }
 }
 
+/// Bug: a file that was put in another folder kept the rights that it had in its old one.
+#[test]
+fn what_is_restored_into_another_folder_gets_the_rights_that_folder_gives() {
+    let folder = Folder::new("restore-elsewhere");
+    let (note, album) = (folder.file("note.txt", "a note"), folder.path("album"));
+    folder.file(r"album\song.txt", "a song");
+    let shared = folder.folder("shared");
+    let icacls = |args: &[&str]| {
+        let run = std::process::Command::new("icacls")
+            .args(args)
+            .output()
+            .expect("icacls runs");
+        assert!(run.status.success(), "{run:?}");
+        String::from_utf8_lossy(&run.stdout).into_owned()
+    };
+    // Guests may read what is in the folder.
+    icacls(&[&shared, "/grant", "*S-1-5-32-546:(OI)(CI)R"]);
+    let recycled = done(delete(&[&note, &album]));
+    let mut items = undo(&recycled);
+    for item in &mut items {
+        item.folder = PathBuf::from(&shared);
+    }
+    done(restore(items));
+    for name in [r"shared\note.txt", r"shared\album\song.txt"] {
+        let rights = icacls(&[&folder.path(name)]);
+        assert!(rights.contains("(I)(R)"), "{rights}");
+    }
+    assert_eq!(folder.records(), Vec::<PathBuf>::new());
+}
+
 /// A folder that comes back goes into one of its name that was made meanwhile, and so does one inside it. What came
 /// back is told one by one, so recycling that again leaves what was there, and it can come back once more.
 #[test]
