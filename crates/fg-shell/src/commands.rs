@@ -455,6 +455,7 @@ static TABLE: &[Row] = &[
     ),
     file!("NewLockedFolder", NewLocked),
     file!("ProtectFolder", Protect),
+    file!("FolderRules", Rules),
     action!("NewProfile", "New profile…", User, keys::NewProfile, has_profiles),
     action!(
         "ManageProfiles",

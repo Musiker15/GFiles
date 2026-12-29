@@ -239,7 +239,9 @@ impl Explorer {
             None => Arc::new(CoreRunner),
         };
         cx.spawn(async move |this, cx| {
-            // One after the other; the first to fail stops the rest.
+            // One after the other; the first to fail stops the rest. What rules did with one file has nothing to do with
+            // the next, so there the rest goes on.
+            let goes_on = matches!(what, UndoWhat::Rules(_));
             let mut result = Ok(());
             // The answer to what is asked about a taken name says how that ends.
             let mut asks = false;
@@ -339,8 +341,10 @@ impl Explorer {
                     });
                 }
                 if failed {
-                    result = done;
-                    break;
+                    result = result.and(done);
+                    if !goes_on {
+                        break;
+                    }
                 }
             }
             this.update(cx, |this, cx| {

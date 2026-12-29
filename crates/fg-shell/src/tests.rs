@@ -54,6 +54,7 @@ mod pdf;
 mod profiles;
 mod properties;
 mod quick;
+mod rules;
 mod session;
 mod settings;
 mod shelf;

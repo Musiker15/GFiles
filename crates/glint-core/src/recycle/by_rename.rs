@@ -150,6 +150,20 @@ pub(crate) fn rename_back(items: Vec<Back>) -> (Vec<Done>, Vec<Back>) {
     (done, left)
 }
 
+/// Whether the user's Recycle Bin on the drive of the file at `path`, of `size` bytes, takes it as it is. `false` where
+/// Windows would ask, or delete it for good.
+#[must_use]
+pub fn is_taken(path: &Path, size: u64) -> bool {
+    fits(path, size, &Bin::on)
+}
+
+/// [`is_taken`], with what gives the bin on a drive.
+fn fits(path: &Path, size: u64, bin: &dyn Fn(&Path) -> Option<Bin>) -> bool {
+    root_of(path)
+        .and_then(|root| bin(&root))
+        .is_some_and(|bin| size <= bin.room)
+}
+
 /// The root of the drive that the item at `path` is on, such as `C:\`. `None` for one that a rename can't move or
 /// recycle, or Windows couldn't restore: on a share, in a Recycle Bin already, or with a path Windows doesn't take as
 /// it is.
@@ -191,7 +205,8 @@ fn weigh(path: &Path, found: Entry, until: Instant) -> Option<u64> {
 
 /// Whether the item at `path` is a web page or the folder of one's files, such as `page.htm` and `page_files`. Windows
 /// connects the two, and moves or recycles both when it is asked for either.
-pub(crate) fn is_connected(path: &Path, dir: bool) -> bool {
+#[must_use]
+pub fn is_connected(path: &Path, dir: bool) -> bool {
     const PAGES: [&str; 2] = ["htm", "html"];
     if !dir {
         return is_one_of(path, &PAGES);
@@ -460,6 +475,21 @@ mod tests {
         // A folder's size is everything in it.
         let record = record_of(recycled.done[1].to.as_deref().unwrap()).unwrap();
         assert_eq!(read_info(&fs::read(record).unwrap()).unwrap().0, 4);
+    }
+
+    #[test]
+    fn a_bin_takes_what_fits_and_nothing_where_there_is_none() {
+        let bin = |_: &Path| {
+            Some(Bin {
+                folder: PathBuf::new(),
+                room: 5,
+            })
+        };
+        let file = Path::new(r"C:\a\b.txt");
+        assert!(fits(file, 5, &bin) && !fits(file, 6, &bin));
+        assert!(!fits(file, 1, &|_| None));
+        assert!(!fits(Path::new(r"\\nas\share\b.txt"), 1, &bin));
+        assert!(!is_taken(file, u64::MAX));
     }
 
     #[test]

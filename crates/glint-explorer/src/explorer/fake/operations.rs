@@ -655,8 +655,18 @@ pub(super) fn shifted(state: &mut State, shift: &Shift) -> Shifted {
     }
     for (from, to) in &shift.moves {
         let dest = to.parent().unwrap_or(to);
+        // A name alone brings nothing to another drive.
+        if from.components().next() != to.components().next() {
+            done.failed
+                .push((from.clone(), std::io::ErrorKind::CrossesDevices.into()));
+            continue;
+        }
         match entry_of(state, from) {
-            Some(entry) if !taken(state, dest, own_name(&entry)) => {
+            // As Windows says it: no folder comes to be by a move.
+            Some(_) if !state.folders.contains_key(&key(dest)) => {
+                done.failed.push((from.clone(), std::io::ErrorKind::NotFound.into()));
+            }
+            Some(entry) if !taken(state, dest, to.file_name().unwrap_or_default()) => {
                 copy_tree(state, &entry, dest, to.file_name().unwrap_or_default());
                 remove_tree(state, from);
                 done.back.moves.push((to.clone(), from.clone()));

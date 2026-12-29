@@ -96,6 +96,10 @@ const WORDS: &[(&str, &str)] = &[
         "menu-protect",
         "protect with a password context menu right-click encrypt lock folder",
     ),
+    (
+        "menu-rules",
+        "rules context menu right-click folder tidy sort automatically",
+    ),
     ("toolbar", "show toolbar command bar buttons hide"),
     ("status-bar", "show status bar bottom items count hide"),
     (
