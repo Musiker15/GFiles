@@ -542,7 +542,7 @@ fn files_without_a_path_go_into_folders_and_nowhere_else(cx: &mut TestAppContext
     assert!(disk.exists("C:\\y\\photo.jpg"));
 
     act(&mut visual, |e, cx| {
-        e.new_tab(Some(Location::Place(glint_model::location::Place::RecycleBin)), cx)
+        e.new_tab(Some(Location::Place(glint_model::location::Place::RecycleBin)), cx);
     });
     let bin = bar(&mut visual)[2];
     let bin = tab_at(&mut visual, bin).center();
