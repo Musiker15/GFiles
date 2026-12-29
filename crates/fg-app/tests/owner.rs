@@ -20,7 +20,9 @@ impl Drop for Own {
 /// The code GFiles ends with, started to set an owner. One that shows a window doesn't end.
 fn ends_with(item: &str, path: &Path) -> Option<i32> {
     let me = rights(path).expect("read").owner.expect("it has one");
-    let mut started = Command::new(env!("CARGO_BIN_EXE_GFiles"))
+    // cargo-nextest says where the program is when the tests were built on another machine.
+    let program = std::env::var_os("NEXTEST_BIN_EXE_GFiles").unwrap_or_else(|| env!("CARGO_BIN_EXE_GFiles").into());
+    let mut started = Command::new(program)
         .args(["--set-owner", me.as_str(), item])
         .arg(path)
         .spawn()
