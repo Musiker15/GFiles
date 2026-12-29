@@ -3,6 +3,7 @@
 use super::testing::{Folder, answered, shown_by, used, wait};
 use super::*;
 use crate::dialogs::{FileType, Pick};
+use crate::window::Show;
 use std::path::{Path, PathBuf};
 use windows::Win32::UI::Shell::{FileSaveDialog, IFileDialog, IFileDialogCustomize};
 use windows::core::{Interface as _, h};
@@ -71,6 +72,50 @@ fn a_save_dialog_is_read_and_answered() {
         }
     });
     assert_eq!(saved, [folder.0.join("one.txt")]);
+}
+
+/// Right after a dialog has come, Windows hides its parts for a moment and lays them out again. The box for the name is the
+/// first that is back.
+#[test]
+fn a_dialog_that_is_laid_out_again_is_read_whole() {
+    let read_again = |dialog: FileDialog| {
+        let around_name = dialog.name.parent().and_then(Hwnd::parent);
+        let mut others = Vec::new();
+        dialog.window.each_child(|child| {
+            if child.class_name() == SINK && Some(child) != around_name && child.is_visible() {
+                others.push(child);
+            }
+            ControlFlow::Continue(())
+        });
+        assert_ne!(others, [], "it has more than the name's box");
+        for part in &others {
+            part.show(Show::Hidden);
+        }
+        let read = FileDialog::at(dialog.window);
+        for part in &others {
+            part.show(Show::Behind);
+        }
+        assert_eq!(read, Some(dialog));
+        dialog.cancel().unwrap();
+    };
+    let folder = Folder::new("again");
+    let pick = Pick::Save {
+        file_name: OsStr::new("report.txt"),
+        types: TYPES,
+        default_extension: Some("txt"),
+    };
+    answered(pick, &folder.0, |dialog| {
+        let dialog = wait("all of it", || {
+            FileDialog::at(dialog.window).filter(|whole| whole.kinds.is_some())
+        });
+        read_again(dialog);
+    });
+    used(with_controls, |dialog| {
+        let dialog = wait("all of it", || {
+            FileDialog::at(dialog.window).filter(|whole| whole.has_controls)
+        });
+        read_again(dialog);
+    });
 }
 
 #[test]
@@ -202,6 +247,8 @@ fn the_controls_of_a_program_are_read_and_used() {
             let groups = dialog.controls().unwrap();
             Some(groups).filter(|groups| groups.len() == 7)
         });
+        // Its own list isn't taken for that of the kinds of file.
+        assert_eq!(dialog.kinds().unwrap(), [""; 0]);
         assert_eq!(groups[0].name, "Encoding:");
         assert!(groups[1..].iter().all(|group| group.name.is_empty()), "{groups:?}");
         let controls: Vec<&Control> = groups.iter().flat_map(|group| &group.controls).collect();

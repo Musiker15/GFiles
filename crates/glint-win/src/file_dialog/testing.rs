@@ -8,6 +8,7 @@ use crate::window::each_top_level;
 use std::ops::ControlFlow;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant};
 use windows::Win32::UI::WindowsAndMessaging::{IDCANCEL, IDOK};
 
@@ -62,13 +63,19 @@ impl Drop for Folder {
     }
 }
 
+/// Held while a test's dialog is up. Windows keeps one store for the names of controls that all dialogs of a process share
+/// (`CPropMgr` in oleacc.dll). With several opening and closing at once, a dialog could find it freed as it closed, which
+/// ended the whole test program with 0xc000041d.
+static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
+
 /// Has `program` show a dialog on a desktop that nobody sees, and `user` use it from another thread. Gives what
-/// `program` does.
+/// `program` does. One is up at a time.
 ///
 /// # Panics
 ///
 /// When no dialog comes, or either of the two panics.
 pub fn used<T: Send>(program: impl FnOnce() -> T + Send, user: impl FnOnce(FileDialog) + Send) -> T {
+    let _alone = ONE_AT_A_TIME.lock().unwrap_or_else(PoisonError::into_inner);
     std::thread::scope(|threads| {
         let program = threads.spawn(|| {
             let unseen = leave_the_screen();
@@ -100,17 +107,27 @@ pub fn used<T: Send>(program: impl FnOnce() -> T + Send, user: impl FnOnce(FileD
     })
 }
 
-/// Closes `dialog` without an answer, and first what it says in a box in front of it, which keeps it from closing.
+/// How long a window has to go once its button is pressed, before the button is pressed again.
+const GOES_WITHIN: Duration = Duration::from_millis(500);
+
+/// Closes `dialog` without an answer, and first what it says in a box in front of it. Its Cancel isn't pressed behind a
+/// box: that ends the dialog while the box still belongs to it.
 fn close(dialog: &FileDialog) {
     let since = Instant::now();
     while dialog.window().is_window() && since.elapsed() < SOON {
         // These fail only for a window that has gone. A box that only says something may have no Cancel.
-        if let Some(said) = dialog.question() {
+        let pressed = if let Some(said) = dialog.question() {
             let _ = press_button(said.window(), IDCANCEL.0);
             let _ = press_button(said.window(), IDOK.0);
+            said.window()
+        } else {
+            let _ = dialog.cancel();
+            dialog.window()
+        };
+        let pressed_at = Instant::now();
+        while pressed.is_window() && pressed_at.elapsed() < GOES_WITHIN {
+            std::thread::sleep(Duration::from_millis(10));
         }
-        let _ = dialog.cancel();
-        std::thread::sleep(Duration::from_millis(10));
     }
 }
 

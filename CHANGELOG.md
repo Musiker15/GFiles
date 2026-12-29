@@ -14,6 +14,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   the adaptive layout uses it for folders of pictures and videos (**Settings → Layout**).
 - When GFiles answers another program's Open or Save dialog, it waits up to four seconds for that program. On a slow PC,
   GFiles gave up too early.
+- When that dialog has a message up, such as "File not found", cancelling in GFiles no longer closes the dialog behind it.
+  You see both and decide there.
+- GFiles always offers the types of file of the other program's dialog. Now and then the list was missing.
 
 ## 0.3.0
 

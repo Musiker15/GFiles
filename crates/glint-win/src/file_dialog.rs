@@ -126,9 +126,11 @@ impl FileDialog {
             .iter()
             .filter(|part| part.class == "Edit" && part.window.is_visible())
             .find_map(|part| Some((name_box_of(window, part)?, part.window)))?;
+        // Seen or not: right after a dialog has come, Windows hides its parts for a moment, lays them out again and shows
+        // one after the other. What wasn't back yet as the name's box was would be missed for good.
         let sinks: Vec<Hwnd> = parts
             .iter()
-            .filter(|part| part.class == SINK && part.window.is_visible())
+            .filter(|part| part.class == SINK)
             .map(|part| part.window)
             .collect();
         let mut own = sinks.len();
@@ -144,7 +146,7 @@ impl FileDialog {
                     .copied()
                     .skip_while(|&sink| Some(sink) != around_name)
                     .skip(1);
-                let kinds = after.next().and_then(|sink| sink.first_child_of_class("ComboBox"));
+                let kinds = after.find_map(|sink| sink.first_child_of_class("ComboBox"));
                 own = after.count();
                 kinds
             }
@@ -332,12 +334,16 @@ impl FileDialog {
         press_button(self.window, IDOK.0)
     }
 
-    /// Presses its Cancel.
+    /// Presses its Cancel, unless a box is in front of it ([`Self::question`]): that would end the dialog while its program
+    /// is still in the box, and the program returns into a dialog that has gone.
     ///
     /// # Errors
     ///
     /// When the dialog has gone, or Windows won't send the press.
     pub fn cancel(&self) -> Result<(), CallError> {
+        if self.question().is_some() {
+            return Ok(());
+        }
         press_button(self.window, IDCANCEL.0)
     }
 

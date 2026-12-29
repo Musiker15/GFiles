@@ -530,6 +530,8 @@ fn straightens_alpha() {
 /// What only a password opens leaves no picture in Windows' thumbnail cache, which is on the disk.
 #[test]
 fn a_thumbnail_of_a_password_protected_file_is_not_in_windows_cache() {
+    // Held so that this run's folder stays: it goes once no test is under way.
+    let _scratch = extract::testing::Scratch::new("protected-thumbnail");
     win::init_thread(false);
     let folder = extract::new_folder(Extraction::Protected).unwrap();
     let picture = folder.join("a.png");
