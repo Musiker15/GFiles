@@ -142,7 +142,11 @@ impl Rig {
 
     fn settle(&mut self) {
         for _ in 0..4 {
-            self.visual.run_until_parked();
+            // `git` is asked on other threads.
+            let round = |visual: &mut VisualTestContext| visual.run_until_parked();
+            testing::until(&mut self.visual, "git has answered", round, |_| {
+                !crate::git::under_way::any()
+            });
             self.visual.executor().advance_clock(Duration::from_millis(300));
             frame(&mut self.visual);
         }

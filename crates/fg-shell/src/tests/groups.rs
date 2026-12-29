@@ -88,6 +88,10 @@ fn all_groups_close_and_open_from_the_menu_and_the_palette(cx: &mut TestAppConte
         act(&mut visual, |e, cx| e.set_view(view, None, cx));
         frame(&mut visual);
         let menu = |visual: &mut VisualTestContext| {
+            // The shapes of the pictures are read on another thread, and Photos is laid out anew with them.
+            testing::settle(visual, "the head is drawn", |visual| {
+                testing::has_id(visual, ("file-group", 0usize))
+            });
             let at = testing::by_id(visual, ("file-group", 0usize)).bounds().center();
             right_click(visual, at);
         };

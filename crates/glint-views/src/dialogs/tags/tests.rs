@@ -818,7 +818,11 @@ impl Rig {
         let paths = strings(paths);
         self.visual.update(|window, cx| set_marks(window, cx, paths, change));
         let changed = self.changed.clone();
-        settle(&mut self.visual, |_| changed.borrow().len() >= times);
+        // Without the test clock, on which a notice would close by itself.
+        let round = |visual: &mut VisualTestContext| visual.run_until_parked();
+        testing::until(&mut self.visual, "the marks are set", round, |_| {
+            changed.borrow().len() >= times
+        });
     }
 
     fn next(&mut self) -> Option<(UndoId, UndoWhat)> {

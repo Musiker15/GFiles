@@ -334,7 +334,14 @@ pub(super) fn off_the_window<T: Send + 'static>(
     cx: &App,
 ) -> Task<Option<T>> {
     let working = glint_core::host::async_runtime::spawn_blocking(work);
-    cx.background_spawn(async move { core_bridge::call(working).await.ok() })
+    #[cfg(test)]
+    let waiting = under_way::Waiting::new();
+    cx.background_spawn(async move {
+        let answer = core_bridge::call(working).await.ok();
+        #[cfg(test)]
+        drop(waiting);
+        answer
+    })
 }
 
 /// The repository of the folder the active tab shows.
@@ -346,4 +353,31 @@ pub(crate) fn active(cx: &App) -> Option<&Shown> {
 /// The repository itself of the folder the active tab shows.
 pub(crate) fn active_repo(cx: &App) -> Option<Repo> {
     active(cx).map(|shown| shown.look.repo.clone())
+}
+
+/// How much work [`off_the_window`] has under way, for tests that have to wait for it.
+#[cfg(test)]
+pub(crate) mod under_way {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    static WORK: AtomicUsize = AtomicUsize::new(0);
+
+    pub(super) struct Waiting;
+
+    impl Waiting {
+        pub(super) fn new() -> Self {
+            WORK.fetch_add(1, Ordering::SeqCst);
+            Self
+        }
+    }
+
+    impl Drop for Waiting {
+        fn drop(&mut self) {
+            WORK.fetch_sub(1, Ordering::SeqCst);
+        }
+    }
+
+    pub(crate) fn any() -> bool {
+        WORK.load(Ordering::SeqCst) > 0
+    }
 }
