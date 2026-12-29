@@ -141,6 +141,8 @@ pub trait Source {
     /// [`stage`](Source::stage) does with those of an archive.
     fn stage_promised(&self, promise: Promise, lane: &str, progress: ProgressSink)
     -> Fut<Result<Staged, ArchiveError>>;
+    /// Lets go of the files that were dropped without a path, as they can't go where they were dropped.
+    fn forget_dropped(&self);
     /// Compress to: files and folders on disk into a new archive next to them. The archive is `paths[0]` of the answer,
     /// numbered like Explorer's if its name is taken.
     fn compress(

@@ -871,6 +871,18 @@ fn files_that_have_no_path_are_fetched_and_pasted_like_any_others(cx: &mut TestA
     );
 }
 
+/// The copy queue takes files by their paths, and these have none.
+#[gpui_kit::test]
+fn files_that_have_no_path_are_pasted_where_the_copy_queue_was_asked_for(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\b"));
+    h.disk.promise_files(&["photo.png"]);
+    h.task(cx, |e, cx| e.paste_queued(None, cx));
+    assert_eq!(h.names(cx), ["b1.txt", "photo.png"]);
+    assert_eq!(h.disk.queued(), []);
+}
+
 /// A picture out of a web page, or an attachment out of a mail.
 #[gpui_kit::test]
 fn files_that_have_no_path_are_dropped_like_any_others(cx: &mut TestAppContext) {

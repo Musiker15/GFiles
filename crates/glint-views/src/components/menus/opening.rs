@@ -13,7 +13,7 @@ use crate::explorer::DropAction;
 use crate::explorer::{same_item, try_explorer};
 use crate::kit::prelude::*;
 use crate::{aware, persistence, state, t};
-use glint_model::aware::Kind;
+use glint_model::aware::{Clip, Kind};
 use glint_model::entries::{FileEntry, InArchive};
 use glint_model::location::Location;
 use std::path::{Path, PathBuf};
@@ -636,8 +636,11 @@ impl MenuHost {
             data: self.data.clone(),
             ..FolderCtx::default()
         };
-        ctx.files_on_clipboard = aware::try_shared(cx)
-            .is_some_and(|aware| matches!(aware.read(cx).clip(), glint_model::aware::Clip::Files { .. }));
+        if let Some(aware) = aware::try_shared(cx) {
+            let clip = aware.read(cx).clip();
+            ctx.files_on_clipboard = matches!(clip, Clip::Files { .. });
+            ctx.files_to_come = matches!(clip, Clip::Promised);
+        }
         ctx.beside = try_explorer(cx).map(|e| e.read(cx).active_pane());
         // What Undo would take back, said in the menu's Undo.
         ctx.data.undo = try_explorer(cx).and_then(|e| e.read(cx).next_undo().map(|(_, what)| what.clone()));

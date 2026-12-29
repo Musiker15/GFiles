@@ -13,14 +13,17 @@ use glint_win::clipboard::{Later, Promised, has_promised_files};
 use glint_win::{CallError, com, time};
 use std::ffi::OsStr;
 use std::path::Path;
-use std::sync::atomic::AtomicBool;
-use std::sync::{Mutex, PoisonError};
-use std::time::Duration;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{RecvTimeoutError, SendError};
+use std::sync::{Arc, Mutex, PoisonError, mpsc};
+use std::time::{Duration, Instant};
 use std::{fs, io, thread};
 
 /// How often the clipboard is tried while another program has it open, and the wait before the next try.
 const TRIES: usize = 10;
 const WAIT: Duration = Duration::from_millis(50);
+/// How long a stop waits for the other program, which may hang.
+const PATIENCE: Duration = Duration::from_secs(1);
 
 /// What was dropped on a window last, until [`dropped_stage`] takes it.
 static DROPPED: Mutex<Option<Dropped>> = Mutex::new(None);
@@ -46,10 +49,8 @@ pub fn receive(promised: &Promised) {
         || Dropped::Written(staged(promised, &AtomicBool::new(false), &Channel::new(|_| Ok(())))),
         Dropped::ToCome,
     );
-    if let Some(Dropped::Written(Ok(earlier))) = put_dropped(Some(dropped)) {
-        // Nobody came for them.
-        extract::remove_tree(Path::new(&earlier.folder));
-    }
+    // Nobody came for those before.
+    discard(put_dropped(Some(dropped)));
 }
 
 /// Writes the files that were dropped last ([`receive`]) into a new staging folder, as [`clipboard_stage`] does with those on
@@ -58,9 +59,25 @@ pub fn receive(promised: &Promised) {
 /// # Errors
 ///
 /// The same as [`clipboard_stage`]'s.
-pub async fn dropped_stage(lane: String, on_progress: Channel<StageProgress>) -> Result<Staged, Error> {
+pub fn dropped_stage(
+    lane: String,
+    on_progress: Channel<StageProgress>,
+) -> impl Future<Output = Result<Staged, Error>> + Send {
+    // Taken at once, and not when the future runs: another drop can come before that.
     let dropped = put_dropped(None);
-    in_lane(lane, move |cancel| Ok(written(dropped, cancel, &on_progress)?)).await
+    in_lane(lane, move |cancel| Ok(written(dropped, cancel, &on_progress)?))
+}
+
+/// Lets go of the files that were dropped last ([`receive`]), as they can't go where they were dropped.
+pub fn forget_dropped() {
+    discard(put_dropped(None));
+}
+
+/// Removes what was written of `dropped`. Its program is told that nobody reads it any more.
+fn discard(dropped: Option<Dropped>) {
+    if let Some(Dropped::Written(Ok(staged))) = dropped {
+        extract::remove_tree(Path::new(&staged.folder));
+    }
 }
 
 /// The files of `dropped`, written now if they aren't yet.
@@ -76,10 +93,13 @@ fn written(
     match dropped {
         None => Err(Failure::NotFound),
         Some(Dropped::Written(staged)) => staged,
-        Some(Dropped::ToCome(files)) => with_ole(|| {
-            let promised = files.here().map_err(|error| refused(&error))?;
-            staged(&promised, cancel, progress)
-        }),
+        Some(Dropped::ToCome(files)) => {
+            let progress = progress.clone();
+            with_ole(cancel, move |stop| {
+                let promised = files.here().map_err(|error| refused(&error))?;
+                staged(&promised, stop, &progress)
+            })
+        }
     }
 }
 
@@ -97,23 +117,48 @@ pub fn clipboard_promises() -> bool {
 ///
 /// When there are none, nothing could be had, they don't fit on the drive, or the tab cancels.
 pub async fn clipboard_stage(lane: String, on_progress: Channel<StageProgress>) -> Result<Staged, Error> {
-    in_lane(lane, move |cancel| Ok(with_ole(|| stage(cancel, &on_progress))?)).await
+    in_lane(lane, move |cancel| {
+        Ok(with_ole(cancel, move |stop| stage(stop, &on_progress))?)
+    })
+    .await
 }
 
 /// Does `work` on a thread that has OLE. It changes a thread for good, so the thread isn't one of the pool's.
 ///
+/// `work` hears of a stop by the flag it is given. The other program may hang meanwhile, and OLE goes on waiting for it even
+/// when its call is cancelled. The thread is then left behind, and cleans up when the program has ended.
+///
 /// # Errors
 ///
 /// `work`'s, or why the thread has no OLE.
-fn with_ole(work: impl FnOnce() -> Result<Staged, Failure> + Send) -> Result<Staged, Failure> {
-    let done = thread::scope(|scope| {
-        let working = scope.spawn(|| {
-            com::ole().map_err(|error| refused(&error))?;
-            work()
-        });
-        working.join()
+fn with_ole(
+    cancel: &AtomicBool,
+    work: impl FnOnce(&AtomicBool) -> Result<Staged, Failure> + Send + 'static,
+) -> Result<Staged, Failure> {
+    let (tell, done) = mpsc::channel();
+    let stop = Arc::new(AtomicBool::new(cancel.load(Ordering::Relaxed)));
+    let stopped = Arc::clone(&stop);
+    thread::spawn(move || {
+        let ready = com::ole().map_err(|error| refused(&error));
+        if let Err(SendError(Ok(staged))) = tell.send(ready.and_then(|()| work(&stopped))) {
+            // Nobody waits for them any more.
+            extract::remove_tree(Path::new(&staged.folder));
+        }
     });
-    done.unwrap_or(Err(Failure::Damaged(Damage::Senseless)))
+    let mut since: Option<Instant> = None;
+    loop {
+        match done.recv_timeout(WAIT) {
+            Ok(done) => return done,
+            Err(RecvTimeoutError::Disconnected) => return Err(Failure::Damaged(Damage::Senseless)),
+            Err(RecvTimeoutError::Timeout) => {}
+        }
+        if cancel.load(Ordering::Relaxed) {
+            stop.store(true, Ordering::Relaxed);
+            if since.get_or_insert_with(Instant::now).elapsed() > PATIENCE {
+                return Err(Failure::Cancelled);
+            }
+        }
+    }
 }
 
 /// What [`clipboard_stage`] does, on a thread with OLE.
@@ -125,12 +170,14 @@ fn stage(cancel: &AtomicBool, progress: &Channel<StageProgress>) -> Result<Stage
     let mut tries = 1;
     let promised = loop {
         match Promised::on_clipboard() {
-            Err(_) if tries < TRIES => {
-                tries += 1;
-                thread::sleep(WAIT);
-            }
+            _ if cancel.load(Ordering::Relaxed) => return Err(Failure::Cancelled),
+            // It says that it has some, and its list couldn't be had.
+            Ok(promised) if tries < TRIES && promised.files().is_empty() && has_promised_files() => {}
+            Err(_) if tries < TRIES => {}
             read => break read.map_err(|error| refused(&error))?,
         }
+        tries += 1;
+        thread::sleep(WAIT);
     };
     staged(&promised, cancel, progress)
 }
@@ -176,7 +223,12 @@ fn write_all(
     let mark = promised.zone().map(DownloadMark::of_zone);
     let (mut skipped, mut why) = (Vec::new(), None);
     for (at, file) in files.iter().enumerate() {
-        match write(promised, at, folder, mark.as_ref(), &on) {
+        let written = write(promised, at, folder, mark.as_ref(), &on);
+        // Folders and what can't be had count no bytes, which is when `on` would say so.
+        if cancel.load(Ordering::Relaxed) {
+            return Err(Failure::Cancelled);
+        }
+        match written {
             Ok(()) => {}
             Err(Failure::Cancelled) => return Err(Failure::Cancelled),
             Err(failure) => {
@@ -217,14 +269,15 @@ fn write(
     let Some(file) = promised.files().get(at) else {
         return Ok(());
     };
-    let path = clean_path(&into_text(&file.path));
+    let said = into_text(&file.path);
+    let path = clean_path(&said);
     let path: Vec<&str> = path.iter().map(String::as_str).collect();
+    let Some((name, above)) = path.split_last() else {
+        return Err(Failure::Damaged(Damage::UnsafeName(said)));
+    };
     if file.dir {
         return Ok(fs::create_dir_all(extract::inside(folder, &path)?)?);
     }
-    let Some((name, above)) = path.split_last() else {
-        return Ok(());
-    };
     let above = extract::inside(folder, above)?;
     fs::create_dir_all(&above)?;
     let mut bytes = promised.open(at).map_err(|error| refused(&error))?;
@@ -242,9 +295,11 @@ fn write(
 mod tests {
     use super::*;
     use crate::archive::extract::testing::Scratch;
-    use glint_win::clipboard::testing::{promise, promised, promised_from, with_own_clipboard};
+    use glint_win::clipboard::testing::{HANGS, NOTHING, promise, promised, promised_from, with_own_clipboard};
     use std::cell::RefCell;
-    use std::sync::{Arc, Mutex};
+
+    /// Held by the tests that drop files, as there is one place for them.
+    static DROPPING: Mutex<()> = Mutex::new(());
 
     /// What is below `folder`, each path with what is in it, `None` for a folder.
     fn below(folder: &Path) -> Vec<(String, Option<String>)> {
@@ -302,7 +357,12 @@ mod tests {
                     file("out.txt", "four"),
                 ]
             );
-            assert_eq!((staged.paths.len(), staged.skipped.len()), (5, 0));
+            let left_out: Vec<&str> = staged.skipped.iter().map(|file| file.path.as_str()).collect();
+            assert_eq!(
+                (staged.paths.len(), left_out),
+                (5, vec![".."]),
+                "it names nothing, which is said"
+            );
             assert_eq!(staged.bytes, 22, "of all that are listed");
             assert_eq!(
                 heard.lock().expect("no panic").first(),
@@ -327,6 +387,7 @@ mod tests {
     #[test]
     fn dropped_files_are_written_in_the_drop_or_after_it_as_their_program_says() {
         com::ole().expect("OLE on this thread");
+        let _alone = DROPPING.lock().unwrap_or_else(PoisonError::into_inner);
         let _scratch = Scratch::new("dropped");
         let here = |goes_on: bool| {
             let (promised, told) = promised(&[("Trip", None), ("Trip\\a.txt", Some(b"one"))], goes_on);
@@ -361,6 +422,73 @@ mod tests {
             written(None, &AtomicBool::new(false), &Channel::new(|_| Ok(()))),
             Err(Failure::NotFound)
         ));
+    }
+
+    #[test]
+    fn what_cannot_be_had_is_named_and_the_rest_is_written() {
+        com::ole().expect("OLE on this thread");
+        let _scratch = Scratch::new("partly");
+        let (promised, _) = promised(&[("a.txt", Some(NOTHING)), ("b.txt", Some(b"two"))], false);
+        let staged = staged(&promised, &AtomicBool::new(false), &Channel::new(|_| Ok(()))).expect("the rest");
+        assert_eq!(
+            below(Path::new(&staged.folder)),
+            [("b.txt".to_owned(), Some("two".to_owned()))]
+        );
+        assert_eq!(staged.skipped.len(), 1);
+        assert_eq!(staged.skipped[0].path, "a.txt");
+        assert_ne!(staged.skipped[0].reason, "");
+    }
+
+    #[test]
+    fn a_stop_is_heard_where_no_bytes_come() {
+        com::ole().expect("OLE on this thread");
+        let _scratch = Scratch::new("stopped");
+        let (folders, _) = promised(&[("a", None), ("b", None)], false);
+        let stopped = staged(&folders, &AtomicBool::new(true), &Channel::new(|_| Ok(())));
+        assert!(matches!(stopped, Err(Failure::Cancelled)), "{stopped:?}");
+    }
+
+    #[test]
+    fn a_stop_does_not_wait_for_a_program_that_hangs() {
+        let test = "archive::promised::tests::a_stop_does_not_wait_for_a_program_that_hangs";
+        with_own_clipboard(test, || {
+            let _scratch = Scratch::new("hangs");
+            promise(&[("a.txt", Some(HANGS)), ("b.txt", Some(b"two"))]);
+            let (started, cancel) = (Instant::now(), AtomicBool::new(false));
+            let stopped = thread::scope(|scope| {
+                scope.spawn(|| {
+                    thread::sleep(Duration::from_millis(300));
+                    cancel.store(true, Ordering::Relaxed);
+                });
+                with_ole(&cancel, |stop| stage(stop, &Channel::new(|_| Ok(()))))
+            });
+            assert!(matches!(stopped, Err(Failure::Cancelled)), "{stopped:?}");
+            assert!(started.elapsed() < Duration::from_secs(15), "{:?}", started.elapsed());
+        });
+    }
+
+    #[test]
+    fn files_that_go_nowhere_are_let_go_of() {
+        com::ole().expect("OLE on this thread");
+        let _alone = DROPPING.lock().unwrap_or_else(PoisonError::into_inner);
+        let _scratch = Scratch::new("nowhere");
+        let files: [(&str, Option<&[u8]>); 1] = [("b.txt", Some(b"two"))];
+        let (waits, _) = promised(&files, false);
+        receive(&waits);
+        let dropped = put_dropped(None);
+        let Some(Dropped::Written(Ok(staged))) = &dropped else {
+            panic!("they are written in the drop");
+        };
+        let folder = staged.folder.clone();
+        put_dropped(dropped);
+        forget_dropped();
+        assert!(!Path::new(&folder).exists());
+
+        let (goes_on, told) = promised(&files, true);
+        receive(&goes_on);
+        assert_eq!(told.take(), ["start"]);
+        forget_dropped();
+        assert_eq!(told.take(), ["end"]);
     }
 
     #[test]

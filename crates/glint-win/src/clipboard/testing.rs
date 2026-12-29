@@ -31,6 +31,12 @@ use windows::Win32::UI::Shell::{
 };
 use windows::core::{BOOL, HRESULT, Owned, Ref, implement, w};
 
+/// What is in a file that a promising program fails to hand over, though it says that it did.
+pub const NOTHING: &[u8] = b"nothing at all";
+
+/// What is in a file that a promising program takes its time to hand over.
+pub const HANGS: &[u8] = b"in a while";
+
 /// Set for the process that a test runs in on its own.
 const ALONE: &str = "GLINT_TEST_CLIPBOARD";
 
@@ -268,6 +274,12 @@ impl IDataObject_Impl for Promising_Impl {
         let Some((_, Some(bytes))) = self.files.get(at) else {
             return Err(DV_E_LINDEX.into());
         };
+        if bytes == NOTHING {
+            return Ok(STGMEDIUM::default());
+        }
+        if bytes == HANGS {
+            std::thread::sleep(std::time::Duration::from_secs(30));
+        }
         if at % 2 == 0 {
             return block(&[bytes, &b"room to spare"[..]].concat());
         }

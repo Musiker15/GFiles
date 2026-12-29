@@ -864,6 +864,18 @@ fn shown_folder() -> FolderCtx {
 }
 
 #[test]
+fn files_that_have_yet_to_be_made_can_be_pasted_and_not_linked() {
+    let _guard = english();
+    let to_come = FolderCtx {
+        files_to_come: true,
+        ..shown_folder()
+    };
+    let menu = folder_menu(&Location::from_path("C:\\x"), true, &to_come);
+    assert_eq!(find(&menu, "Paste").map(|entry| entry.disabled), Some(false));
+    assert!(find(&menu, "Paste as link").is_none());
+}
+
+#[test]
 fn paste_as_link_is_offered_only_while_files_are_on_the_clipboard() {
     let _guard = english();
     let without = folder_menu(&Location::from_path("C:\\x"), true, &shown_folder());
