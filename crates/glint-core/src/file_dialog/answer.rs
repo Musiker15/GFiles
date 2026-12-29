@@ -15,6 +15,9 @@ use std::time::{Duration, Instant};
 
 /// How long a dialog has to close or to ask something, once its button is pressed, before it is taken to stay.
 const SETTLED_WITHIN: Duration = Duration::from_millis(1500);
+/// How long it has once it was given a file: it closes then, or looks for the file and says what is wrong with it. Here
+/// that took it from one second to more than three.
+const ANSWERS_WITHIN: Duration = Duration::from_secs(4);
 /// How long it has when a file of the name is there, so it asks or closes for certain: on a busy PC it can take longer
 /// than [`SETTLED_WITHIN`] to ask.
 const ASKS_WITHIN: Duration = Duration::from_secs(8);
@@ -131,23 +134,28 @@ impl Dialog for FileDialog {
                     quoted.push("\"");
                     name = quoted;
                 }
-                enter(self, &name, taken.is_some())
+                let within = if taken.is_some() { ASKS_WITHIN } else { ANSWERS_WITHIN };
+                enter(self, &name, taken.is_some(), within)
             }
-            Answer::Address(address) => enter(self, OsStr::new(address), false),
+            Answer::Address(address) => enter(self, OsStr::new(address), false, SETTLED_WITHIN),
         }
     }
 
     fn replace(&self, yes: bool) -> Result<Outcome, CallError> {
         glint_win::com::mta();
         let Some(question) = self.question() else {
-            return Ok(outcome(self, false));
+            return Ok(outcome(self, false, SETTLED_WITHIN));
         };
         question.answer(yes)?;
         let since = Instant::now();
         while question.window().is_window() && since.elapsed() < SETTLED_WITHIN {
             std::thread::sleep(LOOK_EVERY);
         }
-        Ok(if yes { outcome(self, false) } else { Outcome::Stays })
+        Ok(if yes {
+            outcome(self, false, SETTLED_WITHIN)
+        } else {
+            Outcome::Stays
+        })
     }
 
     fn heard_out(&self) -> Outcome {
@@ -155,7 +163,7 @@ impl Dialog for FileDialog {
             // A person reads it, so this waits long and needn't be quick.
             std::thread::sleep(Duration::from_millis(50));
         }
-        outcome(self, false)
+        outcome(self, false, SETTLED_WITHIN)
     }
 
     fn choose_kind(&self, index: usize, name: &str) -> Result<String, CallError> {
@@ -192,7 +200,7 @@ impl Dialog for FileDialog {
     fn cancel(&self) {
         // It fails only for a dialog that has gone.
         if FileDialog::cancel(self).is_ok() {
-            outcome(self, false);
+            outcome(self, false, SETTLED_WITHIN);
         }
     }
 
@@ -249,15 +257,15 @@ fn renamed(dialog: &FileDialog, name: &str) -> Result<String, CallError> {
 }
 
 /// Types `name` into the dialog's box and presses its button. `taken` says that a file of that name is there, so the
-/// dialog may ask whether to replace it.
+/// dialog may ask whether to replace it. It is taken to stay when nothing is seen of it `within` that time.
 ///
 /// # Errors
 ///
 /// When the dialog has gone, or its program doesn't answer.
-fn enter(dialog: &FileDialog, name: &OsStr, taken: bool) -> Result<Outcome, CallError> {
+fn enter(dialog: &FileDialog, name: &OsStr, taken: bool, within: Duration) -> Result<Outcome, CallError> {
     dialog.set_name(name)?;
     dialog.accept()?;
-    Ok(outcome(dialog, taken))
+    Ok(outcome(dialog, taken, within))
 }
 
 /// Gives the dialog the files to open.
@@ -277,19 +285,19 @@ fn open(dialog: &FileDialog, files: &[PathBuf]) -> Result<Outcome, CallError> {
             .map(PathBuf::from)
             .collect();
         let names = written(&names);
-        let came = enter(dialog, &names, false)?;
+        let came = enter(dialog, &names, false, SETTLED_WITHIN)?;
         if came != Outcome::Stays || dialog.name()? != names {
             return Ok(came);
         }
         if shows(dialog, folder) {
             // It missed the press ([`enter_moved`]).
             dialog.accept()?;
-            return Ok(outcome(dialog, false));
+            return Ok(outcome(dialog, false, SETTLED_WITHIN));
         }
         // Taken to a folder from one inside it, a dialog selects that one a moment later. A press that comes after that
         // opens it, and the names stay in the box, where they mean nothing. The whole paths do from any folder.
     }
-    enter(dialog, &written(files), false)
+    enter(dialog, &written(files), false, ANSWERS_WITHIN)
 }
 
 /// [`enter`] in a folder that the dialog was taken to. A dialog that misses the press leaves the name in its box, as
@@ -299,12 +307,12 @@ fn open(dialog: &FileDialog, files: &[PathBuf]) -> Result<Outcome, CallError> {
 ///
 /// When the dialog has gone, or its program doesn't answer.
 fn enter_moved(dialog: &FileDialog, name: &OsStr) -> Result<Outcome, CallError> {
-    let came = enter(dialog, name, false)?;
+    let came = enter(dialog, name, false, SETTLED_WITHIN)?;
     if came != Outcome::Stays || dialog.name()? != name {
         return Ok(came);
     }
     dialog.accept()?;
-    Ok(outcome(dialog, false))
+    Ok(outcome(dialog, false, SETTLED_WITHIN))
 }
 
 /// Gives a folder dialog its answer. It goes to the folder first: with no name in its box, the one it shows is its
@@ -348,9 +356,8 @@ fn go_to(dialog: &FileDialog, folder: &Path) -> Result<Option<Outcome>, CallErro
     }
 }
 
-/// Waits for what the dialog does once its button was pressed.
-fn outcome(dialog: &FileDialog, taken: bool) -> Outcome {
-    let within = if taken { ASKS_WITHIN } else { SETTLED_WITHIN };
+/// Waits for what the dialog does once its button was pressed, which it does `within` that time or not at all.
+fn outcome(dialog: &FileDialog, taken: bool, within: Duration) -> Outcome {
     let since = Instant::now();
     loop {
         if let Some(outcome) = now(dialog, taken) {

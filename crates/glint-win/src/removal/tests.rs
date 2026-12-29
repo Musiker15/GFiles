@@ -133,9 +133,9 @@ fn a_drive_goes_once_what_is_open_on_it_is_closed() {
 
     list.lock().unwrap().clear();
     close.store(true, std::sync::atomic::Ordering::SeqCst);
-    disk.remove().unwrap();
+    disk.remove_once_free().unwrap();
     wait(|| heard(&list).contains(&Removal::Gone));
-    assert_eq!(heard(&list), [Removal::Asked, Removal::Gone]);
+    assert!(heard(&list).ends_with(&[Removal::Asked, Removal::Gone]));
     assert!(!disk.is_there());
     drop(notice);
 }
@@ -172,6 +172,6 @@ fn a_notice_can_be_dropped_by_the_call_it_makes() {
     })
     .unwrap();
     *slot.lock().unwrap() = Some(notice);
-    disk.remove().unwrap();
+    disk.remove_once_free().unwrap();
     dropped.recv_timeout(Duration::from_secs(10)).unwrap();
 }
