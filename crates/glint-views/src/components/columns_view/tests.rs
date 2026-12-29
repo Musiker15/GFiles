@@ -5,12 +5,13 @@
 use super::*;
 use crate::explorer::Explorer;
 use crate::explorer::fake::{FakeDisk, file, folder, hidden, path_with_unit};
-use crate::platform::dragdrop::Offer;
+use crate::platform::dragdrop::{DropAnswers, DropEvent, Offer};
 use crate::testing;
 use glint_model::paths::{THIS_PC, into_text};
 use glint_model::store::StartFolder;
 use gpui_kit::test::{TestQueryExt as _, TestWindowExt};
 use gpui_kit::{Entity, TestAppContext, VisualTestContext};
+use std::time::Duration;
 
 const ME: &str = "C:\\Users\\me";
 const PROJECTS: &str = "C:\\Users\\me\\Projects";
@@ -882,6 +883,42 @@ fn files_dropped_go_into_the_folder_row_under_the_pointer_else_the_columns_folde
 }
 
 #[gpui_kit::test]
+fn files_held_at_the_bottom_of_a_column_scroll_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = setup(cx, false);
+    let many = (0..500).map(|i| folder(SRC, &format!("مجلد {i:03}")));
+    rig.disk.folder(SRC, many.collect());
+    rig.disk.touch(SRC);
+    rig.focus_item(PROJECTS);
+    rig.focus_item(SRC);
+    let list = testing::bounds_of(&mut rig.visual, "columns-next-drop");
+    let (x, y) = (f32::from(list.center().x), f32::from(list.bottom()) - 4.);
+    let answers = DropAnswers::default();
+    let paths = vec![PathBuf::from(r"D:\Elsewhere\a.txt")];
+    let enter = DropEvent::Enter { paths, x, y };
+    rig.visual.update(|window, cx| {
+        drops::dispatch(enter, &answers, window, cx);
+        drops::dispatch(DropEvent::Over { x, y }, &answers, window, cx);
+    });
+    let row_lit = |rig: &Rig| {
+        rig.view.read_with(&rig.visual, |view, _| match view.drop_over {
+            Some(DropOver::Row(Which::Next, row)) => row,
+            _ => 0,
+        })
+    };
+    let before = row_lit(&rig);
+    for _ in 0..10 {
+        testing::frame_after(&mut rig.visual, Duration::from_millis(16));
+        rig.frame();
+    }
+    assert!(
+        row_lit(&rig) > before + 5,
+        "the row lit: {before}, then {}",
+        row_lit(&rig)
+    );
+}
+
+#[gpui_kit::test]
 fn a_drop_above_a_rows_first_pixel_goes_to_the_row_above(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut rig = setup(cx, false);
@@ -1001,4 +1038,24 @@ fn the_right_button_drags_an_item_of_a_column_out_too(cx: &mut TestAppContext) {
     let started = crate::components::file_list::pointer::STARTED.with(|s| s.borrow().clone());
     assert_eq!(started, [(vec![PathBuf::from(NOTES_IN_ME)], Offer::Any)]);
     assert!(!host.read_with(&rig.visual, |h, _| h.is_open()), "it was a drag");
+}
+
+/// What a password opened is off the screen once it is forgotten: here the column that lists the archive beside the tab.
+#[gpui_kit::test]
+fn the_column_of_an_archive_is_read_again_once_its_password_is_forgotten(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut rig = setup(cx, false);
+    rig.disk.folder(SRC, vec![file(SRC, "secret.txt", 1, 1)]);
+    settle(&mut rig.visual);
+    rig.focus_item(SRC);
+    assert_eq!(rig.names(Which::Next), ["secret.txt"]);
+    rig.disk.folder(SRC, vec![]);
+    let locked = |archive: &str| ExplorerEvent::Locked(vec![archive.into()]);
+    rig.explorer
+        .update(&mut rig.visual, |_, cx| cx.emit(locked("C:\\other.7z")));
+    settle(&mut rig.visual);
+    assert_eq!(rig.names(Which::Next), ["secret.txt"], "another archive's");
+    rig.explorer.update(&mut rig.visual, |_, cx| cx.emit(locked(SRC)));
+    settle(&mut rig.visual);
+    assert_eq!(rig.names(Which::Next), Vec::<String>::new());
 }

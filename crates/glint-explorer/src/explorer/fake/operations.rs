@@ -431,7 +431,9 @@ fn beside(state: &State, folder: &Path, entry: &FileEntry) -> OsString {
 pub(super) fn delete(state: &mut State, paths: &[PathBuf], how: Deleting) -> Result<Vec<ItemResult>, DiskError> {
     let (mut items, mut too_big) = (Vec::new(), Vec::new());
     for from in paths {
-        let entry = entry_of(state, from).ok_or_else(|| DiskError::Missing(from.clone()))?;
+        let Some(entry) = entry_of(state, from) else {
+            return Err(stopped(items, DiskError::Missing(from.clone())));
+        };
         if how == Deleting::ForGood {
             remove_tree(state, from);
             items.push(ItemResult {

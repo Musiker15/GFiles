@@ -219,14 +219,9 @@ fn compress_names_the_archive_after_the_first_item_in_the_format_asked_and_passe
             cx,
         )
     });
-    // A folder keeps the dots in its name; an empty password is no password; a tar takes none.
+    // A folder keeps the dots in its name.
     h.task(cx, |e, cx| {
-        e.compress(
-            vec!["C:\\a\\v1.2".into()],
-            CompressFormat::TarZst,
-            Some(String::new()),
-            cx,
-        )
+        e.compress(vec!["C:\\a\\v1.2".into()], CompressFormat::TarZst, None, cx)
     });
     let calls = h.disk.compressions();
     assert_eq!(calls[0].0.name, "تقرير.7z");
@@ -325,7 +320,7 @@ fn compress_inside_an_archive_or_a_closed_folder_says_why_and_asks_nothing(cx: &
     // Nothing at all does nothing.
     h.task(cx, |e, cx| e.compress(Vec::new(), CompressFormat::Zip, None, cx));
     assert_eq!(h.notices().len(), 2);
-    assert_eq!(h.disk.compressions(), []);
+    assert!(h.disk.compressions().is_empty());
     assert_eq!(h.said(), []);
 }
 
@@ -433,7 +428,7 @@ fn pack_archive_adds_to_the_archive_in_a_lane_of_its_own_and_selects_it_with_no_
         [(paths, PathBuf::from(ARCHIVE), "tab1.1".to_string())]
     );
     assert_eq!(h.disk.archive_names(ARCHIVE), ["readme.txt", "one.txt", "sub"]);
-    assert_eq!(h.disk.compressions(), []);
+    assert!(h.disk.compressions().is_empty());
     assert_eq!(h.names(cx), before, "no archive is made beside it");
     assert_eq!(h.selected(cx), [ARCHIVE]);
     assert_eq!(h.read(cx, |e| e.active_tab().and_then(|t| t.renaming.clone())), None);

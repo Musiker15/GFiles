@@ -13,7 +13,8 @@ workspace = true
 [features]
 # For the tests of the crates above: a previewer and a menu of the shell's that they play (`preview::stage`,
 # `shell::menu_stage`), and a clipboard and a screen that aren't the user's (`clipboard::testing`,
-# `desktop::leave_the_screen`), which take a window station and a desktop. The app is built without them.
+# `desktop::leave_the_screen`), which take a window station and a desktop, and a search of all the memory of the process
+# (`memory::testing`). The app is built without them.
 test-support = ["windows/Win32_System_StationsAndDesktops"]
 
 [dependencies]

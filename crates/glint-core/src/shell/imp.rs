@@ -8,6 +8,7 @@ pub(super) mod drag;
 mod drives;
 mod mapped;
 mod open;
+mod photos;
 pub(super) mod pictures;
 mod typed;
 

@@ -7332,6 +7332,16 @@ msgstr "{n} aynı dosya"
 msgid "{n} identical files"
 msgstr "{n} aynı dosya"
 
+#. about a file such as "invoice.pdf.exe", which runs a program though its name looks like a document's or a picture's. "{ending}" is "PDF" or "JPG".
+#: crates/glint-views/src/components/menus/head.rs
+msgid "A program, not {ending}"
+msgstr "{ending} değil, program"
+
+#. "{ending}" is ".exe".
+#: crates/glint-views/src/components/menus/head.rs
+msgid "Its name ends in {ending}: opening it runs it"
+msgstr "Adı {ending} ile bitiyor: açınca çalışır"
+
 #: crates/glint-views/src/components/menus/head.rs
 msgid "Online only"
 msgstr "Yalnızca çevrimiçi"
@@ -14951,8 +14961,12 @@ msgid "Make a copy that plays"
 msgstr "Oynatılabilen bir kopya oluştur"
 
 #: crates/glint-views/src/dialogs/password.rs
-msgid "Its password stays in memory until Glint closes."
-msgstr "Parolası, Glint kapanana kadar bellekte kalır."
+msgid ""
+"The password is forgotten when Glint's window closes, when the PC sleeps, "
+"and after 15 minutes without use."
+msgstr ""
+"Parola; Glint penceresi kapandığında, bilgisayar uyku moduna geçtiğinde ve "
+"15 dakika boyunca kullanılmadığında unutulur."
 
 #: crates/glint-views/src/dialogs/password.rs
 msgid "“{name}” is password-protected"
@@ -14971,6 +14985,10 @@ msgid "The password again"
 msgstr "Parolayı doğrula"
 
 #: crates/glint-views/src/dialogs/password.rs
+msgid "The two aren't the same."
+msgstr "İkisi aynı değil."
+
+#: crates/glint-views/src/dialogs/password.rs
 msgid "Compress with a password"
 msgstr "Parolayle sıkıştır"
 
@@ -14981,10 +14999,6 @@ msgid ""
 msgstr ""
 "AES-256. Glint parolayı saklamaz: parola olmadan arşivdeki hiçbir şey "
 "okunamaz."
-
-#: crates/glint-views/src/dialogs/password.rs
-msgid "The two aren't the same."
-msgstr "İkisi aynı değil."
 
 #: crates/glint-views/src/dialogs/password.rs
 msgid "Compress"

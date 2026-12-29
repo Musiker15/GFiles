@@ -49,6 +49,7 @@ pub(super) fn start_again(job: &Job) {
         v.errors
             .retain(|failure| !tried.contains(&(failure.path.clone(), failure.error.clone())));
         v.made.clear();
+        v.went.clear();
         v.stayed = false;
         v.again = 0;
     });
@@ -190,6 +191,9 @@ fn by_engine(job: &Job, op: FileOp, mut left: Vec<Uncarried>) -> (JobState, Hash
     });
     let failed = error.is_some();
     job.set(|v| {
+        if kind == JobKind::Move {
+            v.went.extend(made.clone());
+        }
         v.made.extend(made);
         v.errors
             .extend(error.map(|error| Failure::not_done(v.dest.clone(), error.to_string())));

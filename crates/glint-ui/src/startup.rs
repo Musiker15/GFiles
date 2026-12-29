@@ -352,6 +352,8 @@ fn start_after_first_folder(
             if services.contains(&Service::DialogJump) {
                 glint_core::dialogs::listen();
             }
+            // Out of sight for a while, this process's memory rests: a secondary window's too.
+            glint_kit::rest::start(|| true, cx);
         });
     })
     .detach();

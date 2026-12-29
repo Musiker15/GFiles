@@ -9,6 +9,7 @@ use crate::archive::{Failure, Unreadable, archive_unlock, archive_wants_password
 use crate::host::async_runtime::block_on;
 use crate::host::ipc::Channel;
 use glint_model::archives::{CompressFormat, Packing};
+use glint_win::security::secret::Secret;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -148,8 +149,8 @@ fn what_is_packed_behind_a_password_opens_with_it_alone() {
         let refused = extract_beside(path, &AtomicBool::new(false), &Channel::new(|_| Ok(())));
         assert!(refused.is_err(), "{path} opens without its password");
         let locked = block_on(archive_wants_password(path.into())).unwrap();
-        assert!(block_on(archive_unlock(locked.clone(), "passwort".into())).is_err());
-        block_on(archive_unlock(locked, "pässwort".into())).unwrap();
+        assert!(block_on(archive_unlock(locked.clone(), Secret::new("passwort").unwrap())).is_err());
+        block_on(archive_unlock(locked, Secret::new("pässwort").unwrap())).unwrap();
         check(&dest, &folder);
     }
 }

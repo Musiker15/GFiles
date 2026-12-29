@@ -393,6 +393,15 @@ impl TestAppContext {
         self.test_platform.read_from_clipboard()
     }
 
+    /// Has the app hear that the computer is about to sleep.
+    pub fn simulate_system_sleep(&self) {
+        let callback = self.test_platform.system_sleep_callback.take();
+        if let Some(mut callback) = callback {
+            callback();
+            *self.test_platform.system_sleep_callback.borrow_mut() = Some(callback);
+        }
+    }
+
     /// Simulates choosing a File in the platform's "Open" dialog.
     pub fn simulate_new_path_selection(
         &self,

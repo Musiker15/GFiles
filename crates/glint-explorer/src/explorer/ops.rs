@@ -19,6 +19,7 @@ use super::ops_types::{
     OpNotice, OtherPane, Performed, PurgeAsk, RecycleAsk, Working, Yes,
 };
 use super::queue::Asker;
+use super::tab::Selection;
 use super::types::{ExplorerEvent, NavOptions, Notice, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
 use glint_core::marks::carry::Uncarried;
@@ -31,7 +32,6 @@ use glint_model::merged;
 use glint_model::paths::{base_name, into_text, is_recycle_bin, name_there, server_alone, share_root};
 use gpui_kit::{App, AppContext as _, AsyncApp, Context, Task, WeakEntity};
 use std::collections::HashSet;
-use std::ffi::OsStr;
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -225,9 +225,8 @@ pub(super) async fn run_op(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, op: F
         Ok(performed) => performed,
         Err(error) => {
             // What was copied before the failure is still said, and can be undone.
-            if let Some(performed) = done_before(&error) {
-                this.update(cx, |this, cx| this.after_file_op(&op, &performed, cx)).ok();
-            }
+            let performed = done_before(&error);
+            this.update(cx, |this, cx| this.after_file_op(&op, &performed, cx)).ok();
             return Err(error);
         }
     };
@@ -236,13 +235,14 @@ pub(super) async fn run_op(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, op: F
     Ok(completed)
 }
 
-/// What a file operation did before it stopped partway, as its error carries it: shown and undone as what a
+/// What a file operation did before it stopped partway, as far as its error says so: shown and undone as what a
 /// cancelled one did.
-pub(super) fn done_before(error: &FileOpError) -> Option<Performed> {
-    let FileOpError::Shell(glint_core::shell::Error::Incomplete { done, .. }) = error else {
-        return None;
+pub(super) fn done_before(error: &FileOpError) -> Performed {
+    let done = match error {
+        FileOpError::Shell(glint_core::shell::Error::Incomplete { done, .. }) => done.as_slice(),
+        _ => &[],
     };
-    Some(Performed {
+    Performed {
         completed: false,
         items: done
             .iter()
@@ -252,7 +252,7 @@ pub(super) fn done_before(error: &FileOpError) -> Option<Performed> {
             })
             .collect(),
         uncarried: Vec::new(),
-    })
+    }
 }
 
 /// What takes back what `op` did, for doing again what Ctrl+Z took back. `None` where it did nothing, or something for
@@ -407,6 +407,7 @@ impl Explorer {
                 FileOp::MoveBack { .. } | FileOp::Purge { .. } => {}
             }
         }
+        self.follow(op, performed, cx);
         // What's in the Recycle Bin changed.
         if matches!(
             op,
@@ -603,8 +604,6 @@ impl Explorer {
                 sources,
                 target_tab,
                 target,
-                from_tab: tab_id,
-                reload_after_move: true,
             };
             copy_into(&this, cx, job).await;
         })
@@ -714,15 +713,12 @@ impl Explorer {
         if staged.is_empty() {
             return Task::ready(());
         }
-        let from = self.active_tab_id();
         cx.spawn(async move |this, cx| {
             let job = CopyInto {
                 kind: JobKind::Copy,
                 sources: staged,
                 target_tab,
                 target,
-                from_tab: from,
-                reload_after_move: false,
             };
             copy_into(&this, cx, job).await;
         })
@@ -882,19 +878,20 @@ impl Explorer {
         if Self::shared_notice(sharing(&paths), cx) {
             return Task::ready(());
         }
+        let count = paths.len();
         let op = FileOp::Delete {
-            paths: paths.clone(),
+            paths,
             how,
             confirm: recycle_confirmation(cx),
         };
-        self.delete_shown(tab, paths, op, next, cx)
+        self.delete_shown(tab, count, op, next, cx)
     }
 
-    /// Deletes `paths`, which `tab` shows, with `op`, then selects `next` like Explorer does.
+    /// Deletes `count` items, which `tab` shows, with `op`, then selects `next` like Explorer does.
     pub(super) fn delete_shown(
         &mut self,
         tab: TabId,
-        paths: Vec<PathBuf>,
+        count: usize,
         op: FileOp,
         next: Option<PathBuf>,
         cx: &mut Context<Self>,
@@ -902,71 +899,44 @@ impl Explorer {
         // What the tab shows now: a completion that lands after the person moved on isn't shown there.
         let seen = self.seen(tab);
         cx.spawn(async move |this, cx| {
-            let stayed = match run_op_busy(&this, cx, op, Working::Deleting(paths.len())).await {
-                Ok(true) => Some(Vec::new()),
-                Ok(false) => None,
-                Err(error) => match ask_too_big(&this, cx, error, Some(tab), next.clone()) {
-                    Ok(too_big) => Some(too_big),
-                    Err(error) => return notify_failed(&this, cx, Failing::Delete, error),
-                },
-            };
-            let navigation = this
-                .update(cx, |this, cx| {
-                    this.after_delete(tab, seen.clone(), &paths, stayed.as_deref(), next.as_deref(), cx)
-                })
-                .ok()
-                .flatten();
-            if let Some(navigation) = navigation {
-                navigation.await;
+            let done = run_op_busy(&this, cx, op, Working::Deleting(count)).await;
+            match done {
+                Ok(true) => {
+                    let reading = this.update(cx, |this, cx| this.after_delete(tab, seen, next.as_deref(), cx));
+                    if let Ok(Some(reading)) = reading {
+                        reading.await;
+                    }
+                }
+                Ok(false) => {}
+                Err(error) => {
+                    if let Err(error) = ask_too_big(&this, cx, error, Some(tab), next) {
+                        notify_failed(&this, cx, Failing::Delete, error);
+                    }
+                }
             }
         })
     }
 
-    /// The folder is read again with the next item selected; a search's results lose what went instead. `stayed` are
-    /// the items that were too big for the Recycle Bin, and `None` when the person cancelled in Windows' dialog: they
-    /// stay selected.
-    pub(super) fn after_delete(
+    /// All of it went, and [`Explorer::follow`] has taken it out of the lists: `next` is selected, unless the person
+    /// picked another item meanwhile, and the folder is read again. A search's results aren't.
+    fn after_delete(
         &mut self,
         tab: TabId,
         seen: Option<Seen>,
-        paths: &[PathBuf],
-        stayed: Option<&[PathBuf]>,
         next: Option<&Path>,
         cx: &mut Context<Self>,
-    ) -> Option<Task<bool>> {
-        let t = self.tabs.get(&tab)?;
-        let Some(find) = &t.find else {
-            // Without a next item the tab keeps what it has selected, as far as it is still there.
-            let all_went = stayed.is_some_and(<[PathBuf]>::is_empty);
-            let select = next.filter(|_| all_went).map(|next| vec![next.to_path_buf()]);
-            // The person went to another folder (or is on the way to one) while Windows deleted: re-opening the
-            // one left would pull the tab back.
-            if !self.still_shows(tab, seen) {
-                return None;
-            }
-            let location = t.location.clone();
-            return Some(self.show_in(tab, location, select, cx));
-        };
-        let stayed = stayed?;
-        // What is in a folder that stayed is still there too.
-        let went = |path: &&PathBuf| !stayed.iter().any(|stays| path.starts_with(stays));
-        let gone: HashSet<&OsStr> = paths.iter().filter(went).map(|path| path.as_os_str()).collect();
-        let entries: Vec<_> = find
-            .entries
-            .iter()
-            .filter(|e| !gone.contains(e.path.as_os_str()))
-            .cloned()
-            .collect();
-        if entries.len() == find.entries.len() {
-            // Nothing in the results went, so they keep what is selected.
+    ) -> Option<Task<()>> {
+        // The person went to another folder (or is on the way to one) while Windows deleted.
+        if !self.still_shows(tab, seen) {
             return None;
         }
-        let select: Vec<&Path> = match stayed {
-            [] => next.into_iter().collect(),
-            _ => stayed.iter().map(PathBuf::as_path).collect(),
-        };
-        self.set_find_entries(tab, entries, &select, cx);
-        None
+        let t = self.tabs.get(&tab)?;
+        let searched = t.find.is_some();
+        // One that the filter hides may be selected still, and the next command would work on it.
+        if let Some(next) = next.filter(|_| t.selected_paths().is_empty()) {
+            self.apply_selection(tab, Selection::only(next), cx);
+        }
+        (!searched).then(|| self.reload(Some(tab), cx))
     }
 
     /// Replaces a search's results and selects `select` in them.
@@ -982,7 +952,7 @@ impl Explorer {
                 find.entries = entries.into();
             }
             let first = select.first().map(|path| path.to_path_buf());
-            t.selection = super::tab::Selection {
+            t.selection = Selection {
                 paths: std::sync::Arc::new(select.iter().copied().collect()),
                 anchor: first.clone(),
                 focus: first,
@@ -1002,21 +972,15 @@ struct CopyInto {
     /// The tab that shows `target`.
     target_tab: TabId,
     target: PathBuf,
-    /// The tab the items come from: read again after a move, when `reload_after_move`.
-    from_tab: TabId,
-    reload_after_move: bool,
 }
 
-/// Copies or moves the items of `job` into its target, shown in its target tab, and reads the folder the items left
-/// again after a move. The common half of [`Explorer::copy_to_other_pane`] and [`Explorer::copy_staged`].
+/// Copies or moves the items of `job` into its target, shown in its target tab. The common half of [`Explorer::copy_to_other_pane`] and [`Explorer::copy_staged`].
 async fn copy_into(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, job: CopyInto) {
     let CopyInto {
         kind,
         sources,
         target_tab,
         target,
-        from_tab: tab,
-        reload_after_move,
     } = job;
     let count = sources.len();
     let select: Vec<PathBuf> = sources
@@ -1035,14 +999,6 @@ async fn copy_into(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, job: CopyInto
                 .ok();
             if let Some(navigation) = navigation {
                 navigation.await;
-            }
-            if kind == JobKind::Move && reload_after_move {
-                this.update(cx, |this, cx| {
-                    if this.tabs.get(&tab).is_some_and(|t| t.find.is_none()) {
-                        this.reload(Some(tab), cx).detach();
-                    }
-                })
-                .ok();
             }
         }
         Err(error) => notify_failed(this, cx, Failing::CopyOrMove { kind, count }, error),
@@ -1106,7 +1062,7 @@ fn is_shown_in(folder: &Path, shown: &Path) -> bool {
 }
 
 /// Asks whether the items that were too big for the Recycle Bin go for good ([`Ask::TooBig`]), when that is why an
-/// operation failed, and gives them. Yes deletes them and selects `next` in `tab`, or in the active one.
+/// operation failed. Yes deletes them and selects `next` in `tab`, or in the active one.
 ///
 /// # Errors
 ///
@@ -1117,7 +1073,7 @@ pub(super) fn ask_too_big(
     error: FileOpError,
     tab: Option<TabId>,
     next: Option<PathBuf>,
-) -> Result<Vec<PathBuf>, FileOpError> {
+) -> Result<(), FileOpError> {
     let FileOpError::Shell(why) = &error else {
         return Err(error);
     };
@@ -1131,12 +1087,12 @@ pub(super) fn ask_too_big(
                 .iter()
                 .map(|path| base_name(&into_text(path)).to_owned())
                 .collect(),
-            paths: paths.clone(),
+            paths,
             next,
         })));
     })
     .ok();
-    Ok(paths)
+    Ok(())
 }
 
 /// Asks what to do with the items whose names are taken where they go back to ([`Ask::Taken`]), when that is why an

@@ -44,6 +44,17 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Map network drive…** and **Disconnect**, in the sidebar's **Network** section, in a drive's menu and in `Ctrl+K`.
 - `Ctrl+Shift+A` searches the open tabs. Tabs of the same name now say which folder they are in, and resting on a tab
   shows its whole path.
+- **Hold files over a folder or a tab** and it opens, so that you can drop them deeper inside. Held near the edge, they
+  scroll the list.
+- **Tabs, pins and Back follow a folder** that you rename or move in GFiles.
+- What you delete is gone from every tab, pane and search at once, and comes back there with Undo.
+- **The arrow keys in Photos** go through the whole folder when you open a picture from GFiles, as they do from File
+  Explorer.
+- The right-click menu warns of **programs that look like a document**, such as `invoice.pdf.exe`.
+- **Passwords of archives** are encrypted while GFiles keeps them. It forgets them when you close its window, when the PC
+  goes to sleep, and after 15 minutes without use.
+- Thumbnails show up faster. GFiles takes less memory while you don't see its window.
+- Icons of files and folders are sharp on screens set to 125 or 150 %.
 - **Moves can no longer take the wrong file.** Moving `report.` also deleted a `report` beside it, and a link or junction
   that was moved to another drive lost what it points at. Links now stay where they are, and GFiles says so.
 - **Undo gives back what it took and no more.** When a folder had been copied, moved or restored into one of the same name,

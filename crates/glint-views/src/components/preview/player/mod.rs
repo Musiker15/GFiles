@@ -32,6 +32,7 @@ use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::{i18n, t};
 use engine::{across, next_speed};
+use glint_core::archive::PasswordsInUse;
 use glint_model::entries::{FileEntry, is_archived};
 use glint_model::errors::WithSources;
 use glint_model::paths::into_text;
@@ -153,6 +154,8 @@ pub struct PlayerView {
     loaded: bool,
     position: f64,
     playback: Playback,
+    /// While a file in an archive plays: Glint doesn't forget the password that opened it.
+    in_use: Option<PasswordsInUse>,
     waiting: bool,
     volume: Volume,
     rate: f64,
@@ -206,6 +209,7 @@ impl PlayerView {
             loaded: false,
             position: 0.,
             playback: Playback::Paused,
+            in_use: None,
             waiting: false,
             volume: Volume {
                 level: 1.,
@@ -429,6 +433,7 @@ impl PlayerView {
         self.loaded = false;
         self.position = 0.;
         self.playback = Playback::Paused;
+        self.in_use = None;
         self.waiting = false;
         self.asked = (0, 0);
         self.volume = Volume {
@@ -475,6 +480,10 @@ impl PlayerView {
                 }
             }
             Event::Failed(error) => self.failed(&error, window, cx),
+        }
+        let uses = self.playback == Playback::Playing && is_archived(&self.entry);
+        if uses != self.in_use.is_some() {
+            self.in_use = uses.then(|| PasswordsInUse::of(&into_text(self.entry.path.clone())));
         }
     }
 

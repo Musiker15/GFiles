@@ -20,6 +20,7 @@ gpui-kit = "=0.9.1"
 glint-model = { path = "../glint-model" }
 glint-core = { path = "../glint-core" }
 glint-kit = { path = "../glint-kit" }
+glint-win = { path = "../glint-win" }
 glint-explorer = { path = "../glint-explorer" }
 glint-views = { path = "../glint-views" }
 fg-shell = { path = "../fg-shell" }

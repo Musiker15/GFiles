@@ -4,6 +4,7 @@ use super::fake::*;
 use super::tab::Selection;
 use super::*;
 use glint_model::entries::{Sort, SortKey};
+use glint_model::location::Location;
 use gpui_kit::{Entity, TestAppContext};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -404,4 +405,67 @@ fn a_copy_that_fails_stops_duplicating_and_leaves_no_step_of_undo(cx: &mut TestA
     let failed = |event: &ExplorerEvent| matches!(event, ExplorerEvent::Operation(OpNotice::Failed { .. }));
     assert_eq!(r.events().iter().filter(|event| failed(event)).count(), 1);
     assert!(r.next_undo(cx).is_none());
+}
+
+/// A folder that GFiles gives another name stays open, with those open in it, and is open on the way back too.
+#[gpui_kit::test]
+fn an_open_folder_that_gets_another_name_stays_open(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    r.toggle(cx, DOCS);
+    r.toggle(cx, OLD);
+    assert_eq!(
+        r.tree(cx),
+        ["docs", ".old", "..deep.txt", ".a.txt", ".b.txt", "pics", "z.txt"]
+    );
+    assert!(r.task(cx, |e, cx| {
+        e.begin_rename(Some(Path::new(DOCS)), cx);
+        e.commit_rename("notes", cx)
+    }));
+    let renamed = ["notes", ".old", "..deep.txt", ".a.txt", ".b.txt", "pics", "z.txt"];
+    assert_eq!(r.tree(cx), renamed);
+    assert!(r.go(cx, "C:\\"));
+    assert!(r.go(cx, TOP));
+    assert_eq!(r.tree(cx), renamed);
+}
+
+/// So does one in a tab that isn't on screen.
+#[gpui_kit::test]
+fn a_tree_behind_another_tab_follows_a_rename_too(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    r.toggle(cx, DOCS);
+    r.toggle(cx, OLD);
+    let hidden = r.read(cx, Explorer::active_tab_id);
+    r.run(cx, |e, cx| e.new_tab(Some(Location::parse(TOP)), cx));
+    assert_ne!(r.read(cx, Explorer::active_tab_id), hidden);
+    assert!(r.task(cx, |e, cx| {
+        e.begin_rename(Some(Path::new(DOCS)), cx);
+        e.commit_rename("notes", cx)
+    }));
+    r.run(cx, |e, cx| e.activate_tab(hidden, cx));
+    assert_eq!(
+        r.tree(cx),
+        ["notes", ".old", "..deep.txt", ".a.txt", ".b.txt", "pics", "z.txt"]
+    );
+}
+
+/// What is deleted further down leaves the tree before the folder it was in is read again.
+#[gpui_kit::test]
+fn what_is_deleted_in_an_open_folder_leaves_the_tree_at_once(cx: &mut TestAppContext) {
+    let r = rig(cx);
+    r.toggle(cx, DOCS);
+    r.toggle(cx, OLD);
+    let gates = [TOP, DOCS, OLD].map(|folder| r.disk.hold(folder));
+    let delete = |cx: &mut TestAppContext, path: &str| {
+        r.run(cx, |e, cx| {
+            e.delete_paths(vec![path.into()], Deleting::ToRecycleBin, None, cx)
+                .detach();
+        });
+    };
+    delete(cx, "C:\\t\\docs\\a.txt");
+    assert_eq!(r.tree(cx), ["docs", ".old", "..deep.txt", ".b.txt", "pics", "z.txt"]);
+    delete(cx, OLD);
+    assert_eq!(r.tree(cx), ["docs", ".b.txt", "pics", "z.txt"]);
+    drop(gates);
+    cx.run_until_parked();
+    assert_eq!(r.tree(cx), ["docs", ".b.txt", "pics", "z.txt"]);
 }

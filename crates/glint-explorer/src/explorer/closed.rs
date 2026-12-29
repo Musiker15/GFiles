@@ -3,10 +3,11 @@
 
 use super::Explorer;
 use super::rows::group_name;
-use super::tab::{PathSet, Selection, Tab};
+use super::tab::{PathSet, Selection, Tab, folder_key};
 use super::types::TabId;
 use glint_kit::kit::prelude::*;
 use glint_model::groups::{DateUnit, GroupBy, Grouping};
+use glint_model::location::{Location, Moves};
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -21,6 +22,14 @@ pub(super) struct ClosedIn {
     unit: DateUnit,
     /// Their [`group_name`]s.
     names: Arc<BTreeSet<String>>,
+}
+
+impl ClosedIn {
+    pub(super) fn follow(&mut self, moves: &Moves) {
+        if let Some(there) = self.place.strip_prefix("dir:").and_then(|folder| moves.text(folder)) {
+            self.place = folder_key(&Location::from_path(there));
+        }
+    }
 }
 
 impl Tab {

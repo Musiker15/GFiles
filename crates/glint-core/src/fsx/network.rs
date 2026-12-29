@@ -31,6 +31,10 @@ impl Folders {
         *self.0.write().unwrap_or_else(PoisonError::into_inner) = folders.collect();
     }
 
+    fn any(&self) -> bool {
+        !self.0.read().unwrap_or_else(PoisonError::into_inner).is_empty()
+    }
+
     /// Whether `path` is one of them, or in one.
     fn have(&self, path: &str) -> bool {
         let folders = self.0.read().unwrap_or_else(PoisonError::into_inner);
@@ -58,6 +62,12 @@ pub fn set_remote_folders(folders: &[String]) {
 /// Says that what is in `folders` is encrypted on the disk: an app shows it there.
 pub fn set_locked_folders(folders: &[String]) {
     LOCKED.set(folders);
+}
+
+/// Whether a folder of [`set_locked_folders`] is open now.
+#[must_use]
+pub fn any_locked_folder() -> bool {
+    LOCKED.any()
 }
 
 /// Whether `path` is one of the folders of [`set_locked_folders`], or in one. Nothing about what is there may be kept

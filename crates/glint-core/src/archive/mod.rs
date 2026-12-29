@@ -40,6 +40,8 @@ mod pack_zip;
 mod packing;
 mod parallel;
 mod parts;
+mod passwords;
+pub use passwords::{Forgotten, PasswordsInUse, forget_passwords};
 pub(crate) mod rar;
 mod read;
 mod search;
@@ -63,6 +65,7 @@ use crate::{fsx, said};
 use glint_model::english;
 use glint_model::format::{format_count, format_size, plural_sentence};
 use glint_model::num::usize_from_u64;
+use passwords::Kept;
 pub use read::Format;
 use read::Source;
 use std::collections::HashMap;
@@ -583,6 +586,8 @@ pub struct Opened {
     /// The archive file on disk everything comes from, and its size and date when this was read.
     outer: String,
     stamp: (u64, i64),
+    /// Whether it's a file in another archive that only a password opens.
+    protected: bool,
     /// Where its bytes are: the archive file itself, or a temp copy of an archive in another one.
     file: PathBuf,
     format: Format,
@@ -607,6 +612,11 @@ impl fmt::Debug for Opened {
 }
 
 impl Opened {
+    /// Whether only a password opens the entry `item`: this archive's, or that of an archive around it.
+    fn is_protected(&self, item: read::ItemIndex) -> bool {
+        self.protected || self.source.encrypted(item)
+    }
+
     /// The file nodes of `block`, in tree order: what the archive-wide scan finds, in the order it
     /// finds it, worked out once for the whole archive.
     fn block_members(&self, block: usize) -> &[u32] {
@@ -633,13 +643,33 @@ impl Opened {
 /// (false, its index).
 type Unit = (String, (bool, usize));
 
+/// A temp copy of a file in an archive.
+struct Copied {
+    file: PathBuf,
+    /// Whether only a password opens the file it's of.
+    protected: bool,
+    /// Whether it was opened in another program, which may still have it open.
+    given: bool,
+    /// Whether it's an archive, to be opened like a folder.
+    nested: bool,
+}
+
+impl Copied {
+    /// Whether it goes as soon as its archive's password is forgotten, and not only when the app closes.
+    fn goes_when_locked(&self) -> bool {
+        self.protected && !self.given
+    }
+}
+
 #[derive(Default)]
 struct State {
     /// Archives read, least recently used first.
     opened: Vec<Arc<Opened>>,
     /// Single entries extracted for previews, thumbnails and opening, by archive, entry and stamp.
-    copies: HashMap<String, PathBuf>,
+    copies: HashMap<String, Copied>,
     copy_order: Vec<String>,
+    /// Copies that aren't in `copies` any more and go with their archive's password, by the same keys.
+    astray: Vec<(String, Copied)>,
     /// A lock for each 7z block (or zip entry) being extracted for previews and thumbnails.
     reading: HashMap<Unit, Arc<Mutex<()>>>,
     /// Running copies out of archives, by the tab that started each, to stop them.
@@ -653,10 +683,30 @@ struct State {
     /// One read of each archive at a time: the listing, the preview and folder sizes asking at once
     /// share it.
     loading: HashMap<String, Arc<Mutex<()>>>,
-    /// The password given for each archive (lowercase path, as the UI writes it), while the app runs.
+    /// The password given for each archive (lowercase path, as the UI writes it), until `forget_passwords` forgets it.
     /// Known limit: one password is kept per archive. An entry under another password asks again, and that one replaces
     /// it.
-    passwords: HashMap<String, String>,
+    passwords: HashMap<String, Arc<Kept>>,
+}
+
+impl State {
+    /// Drops the archive at `key` (lowercase), and archives in it, from memory: they're read again, with the password
+    /// they have then.
+    fn drop_archive(&mut self, key: &str) {
+        let inside = format!("{key}\\");
+        self.opened.retain(|o| {
+            let path = o.path.to_lowercase();
+            path != key && !path.starts_with(&inside)
+        });
+    }
+
+    /// The passwords kept for the archive `key` (lowercase) and for those that it is in, by their keys.
+    fn passwords_over(&self, key: &str) -> Vec<(String, Arc<Kept>)> {
+        let over = self.passwords.iter().filter(|(archive, _)| open::under(key, archive));
+        let mut over: Vec<_> = over.map(|(archive, kept)| (archive.clone(), kept.clone())).collect();
+        over.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+        over
+    }
 }
 
 /// Shared by listings, previews, thumbnails and searches, which reach an archive by its path alone.

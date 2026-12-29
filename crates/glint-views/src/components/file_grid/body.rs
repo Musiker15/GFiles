@@ -3,8 +3,9 @@
 use super::{
     AnyElement, App, Axis, Context, DispatchPhase, FileGrid, FileGridEvent, Flow, HitboxBehavior, InteractiveElement,
     IntoElement, Measured, MouseButton, MouseMoveEvent, MouseUpEvent, ParentElement, PathBuf, PinchEvent, Pixels,
-    Point, Rc, Role, Scroll, ScrollEvent, ScrollableElement, Size, Slot, SortScope, StatefulInteractiveElement, Styled,
-    TestSupportExt, Window, autoscroll, canvas, div, empty, fitted, pane, px, settle, size, t, theme, tile,
+    Point, Rc, Role, Scroll, ScrollEvent, ScrollHandle, ScrollableElement, Size, Slot, SortScope,
+    StatefulInteractiveElement, Styled, TestSupportExt, Window, autoscroll, canvas, div, empty, fitted, pane, px,
+    settle, size, t, theme, tile,
 };
 use crate::components::file_list::gone;
 use crate::i18n;
@@ -143,12 +144,16 @@ impl FileGrid {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
+        autoscroll::press(self, at, opens, self.scrolls(), window, cx);
+    }
+
+    /// What scrolls the tiles, and which way.
+    pub(super) fn scrolls(&self) -> (ScrollHandle, Axis) {
         let axis = match pane::flow_of(self.layout) {
             Flow::Across => Axis::Vertical,
             Flow::Down => Axis::Horizontal,
         };
-        let handle = self.scroll.handle.clone();
-        autoscroll::press(self, at, opens, (handle, axis), window, cx);
+        (self.scroll.handle.clone(), axis)
     }
 
     /// The marquee being dragged, as a rectangle over the body (clipped to it): from where it started in the

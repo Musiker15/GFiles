@@ -6,13 +6,14 @@
 
 use super::actions_types::SizeRun;
 use super::model::Explorer;
+use super::moved::path_along;
 use super::nav::failure_notice;
 use super::rows::{RowSizes, RowTree};
 use super::source::Fut;
 use super::tab::{PathSet, Selection, Tab};
 use super::types::{ExplorerEvent, ListError, ListKind, Listed, TabId, ViewMode};
 use glint_model::entries::{FileEntry, is_recycled};
-use glint_model::location::Location;
+use glint_model::location::{Location, Moves};
 use glint_model::paths::into_text;
 use gpui_kit::Context;
 use std::cell::RefCell;
@@ -96,6 +97,68 @@ impl Remembered {
             self.places.remove(&oldest);
         }
     }
+}
+
+impl Remembered {
+    /// Takes the places, and what was open in them, along.
+    pub(super) fn follow(&mut self, moves: &Moves) {
+        self.places = std::mem::take(&mut self.places)
+            .into_iter()
+            .map(|(place, (turn, mut open))| {
+                for path in &mut open {
+                    path_along(path, moves);
+                }
+                (place_along(place, moves), (turn, open))
+            })
+            .collect();
+    }
+}
+
+impl Tree {
+    /// Takes the open folders along. Whether any has another path, which is to be read there.
+    pub(super) fn follow(&mut self, moves: &Moves) -> bool {
+        self.place = place_along(std::mem::take(&mut self.place), moves);
+        let went = self.open.keys().any(|path| moves.path(path).is_some());
+        if went {
+            self.open = std::mem::take(&mut self.open)
+                .into_iter()
+                .map(|(path, branch)| match moves.path(&path) {
+                    Some(there) => (there, Branch::default()),
+                    None => (path, branch),
+                })
+                .collect();
+            self.rows = None;
+        }
+        went
+    }
+}
+
+impl Tree {
+    /// Takes the items that `went` out of the open folders, and those of the open folders that went. Whether there were
+    /// any.
+    pub(super) fn take_out(&mut self, went: impl Fn(&Path) -> bool) -> bool {
+        let open = self.open.len();
+        self.open.retain(|path, _| !went(path));
+        let mut any = self.open.len() < open;
+        for branch in self.open.values_mut() {
+            let Some(entries) = &mut branch.entries else { continue };
+            if entries.iter().any(|entry| went(&entry.path)) {
+                *entries = entries.iter().filter(|entry| !went(&entry.path)).cloned().collect();
+                any = true;
+            }
+        }
+        if any {
+            self.rows = None;
+        }
+        any
+    }
+}
+
+/// The key of the place `place` was, where it is now.
+fn place_along(place: String, moves: &Moves) -> String {
+    moves
+        .text(&place)
+        .map_or(place, |there| Location::from_path(there).fold_key())
 }
 
 /// Whether `entry` can be opened in place: a folder that isn't in the Recycle Bin.

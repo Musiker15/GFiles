@@ -16,6 +16,7 @@ use glint_model::groups::Grouping;
 use glint_model::habits::habits;
 use glint_model::location::Location;
 use glint_model::store::Settings;
+use gpui_kit::Task;
 use std::collections::HashSet;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -314,6 +315,15 @@ impl Selection {
         }
     }
 
+    /// A selection of just `path`, with the anchor and the focus on it.
+    pub(super) fn only(path: &Path) -> Self {
+        Selection {
+            paths: Arc::new(std::iter::once(path).collect()),
+            anchor: Some(path.to_path_buf()),
+            focus: Some(path.to_path_buf()),
+        }
+    }
+
     /// How many paths are selected.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -361,6 +371,11 @@ impl Selection {
     }
 }
 
+/// What a tab that shows the folder `location` is scrolled by ([`Tab::folder_key`]).
+pub(super) fn folder_key(location: &Location) -> String {
+    format!("dir:{}", location.map_key())
+}
+
 /// Where a tab's list was scrolled, for the folder or search shown then.
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct ScrollMemo {
@@ -403,6 +418,9 @@ pub(super) struct NavState {
     pub reload_waiting: bool,
     /// The step the newest navigation takes, if it takes one, until it lands or fails.
     pub step: Option<Step>,
+    /// The newest navigation is the quiet read after an operation, which selects what that did, until it lands or
+    /// fails. `loading` isn't set for it, and what it selects is lost if another read takes its place.
+    pub selecting: bool,
 }
 
 impl NavState {
@@ -410,6 +428,7 @@ impl NavState {
     /// number of the navigation that begins.
     pub(super) fn overtake(&mut self) -> u64 {
         self.step = None;
+        self.selecting = false;
         self.seq += 1;
         self.seq
     }
@@ -497,6 +516,8 @@ pub struct Tab {
     /// is no longer the newest.
     pub(super) rows_seq: Arc<std::sync::atomic::AtomicU64>,
     pub(super) scroll: Option<ScrollMemo>,
+    /// The newest pass over a long list for what an operation took or brought back (`gone.rs`). The next waits for it.
+    pub(super) changing: Option<Task<()>>,
     /// The folders open in the tree.
     pub(super) tree: super::tree::Tree,
     /// Where the newest navigation stands.
@@ -580,6 +601,7 @@ impl Tab {
             rows_coming: None,
             rows_seq: Arc::default(),
             scroll: None,
+            changing: None,
             tree: super::tree::Tree::default(),
             nav: NavState::default(),
             rereading: Rereading::Idle,
@@ -730,7 +752,7 @@ impl Tab {
     /// [`Tab::view_key`] of the folder, whether a search is shown or not. It holds the location as a map key, which
     /// keeps every unit of its path.
     pub(super) fn folder_key(&self) -> String {
-        format!("dir:{}", self.location.map_key())
+        folder_key(&self.location)
     }
 
     /// Whether it shows several folders as one, as a library does.

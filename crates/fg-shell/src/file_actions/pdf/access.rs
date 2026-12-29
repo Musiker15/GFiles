@@ -149,7 +149,7 @@ impl Access {
             Err(error) => match error.what() {
                 Some(what @ (What::Password { .. } | What::Restricted)) => {
                     if self.secret.is_none() {
-                        let secret = cx.new(|cx| InputState::new(window, cx).masked(true));
+                        let secret = password_box("", window, cx);
                         self.typed = Some(
                             cx.subscribe_in(&secret, window, |this, _, event, window, cx| match event {
                                 InputEvent::PressEnter { .. } => this.unlock(window, cx),

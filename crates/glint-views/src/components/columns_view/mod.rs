@@ -18,11 +18,12 @@ use crate::components::file_grid::thumbnail::{self, Thumbnails};
 use crate::components::file_list::calm;
 use crate::components::file_list::drop_path;
 use crate::components::file_list::pointer::{DRAG_AFTER, start_drag};
+use crate::components::held_files::{self, HeldFiles, HoldsFiles};
 use crate::components::menus::head::{Extras, head_of};
 use crate::components::menus::{self, Tone};
 use crate::explorer::{
-    CoreSource, Explorer, Fut, ListError, Listed, NavOptions, Source, Tab, ViewMode, droppable, explorer, is_bin,
-    same_item,
+    CoreSource, Explorer, ExplorerEvent, Fut, ListError, Listed, NavOptions, Source, Tab, ViewMode, droppable,
+    explorer, is_bin, same_item,
 };
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::{Answer, Under};
@@ -181,6 +182,8 @@ pub struct ColumnsView {
     autoscroll: Option<Autoscroll>,
     /// Where files dragged over the columns would land (lit while they are over it).
     drop_over: Option<DropOver>,
+    /// What the files held over a column do.
+    held: HeldFiles,
     /// The pointer resting on a row finds out what isn't known about its item.
     resting: Resting,
     /// The thumbnail service, and the file whose thumbnail the inspector asked it for.
@@ -229,6 +232,11 @@ impl ColumnsView {
             }),
             cx.observe(&explorer, |this, _, cx| this.sync(cx)),
             cx.observe_global::<state::UiState>(ColumnsView::sync),
+            cx.subscribe(&explorer, |this, _, event, cx| {
+                if let ExplorerEvent::Locked(archives) = event {
+                    this.lock(archives, cx);
+                }
+            }),
         ];
         let mut this = ColumnsView {
             pane,
@@ -244,6 +252,7 @@ impl ColumnsView {
             tracking: Rc::new(Cell::new(false)),
             autoscroll: None,
             drop_over: None,
+            held: HeldFiles::default(),
             resting: None,
             thumbs,
             thumb_of: None,
@@ -509,6 +518,20 @@ impl ColumnsView {
         .detach();
     }
 
+    /// The passwords of `archives` are forgotten: a column that lists one of them, or something in it, is read again.
+    fn lock(&mut self, archives: &[String], cx: &mut Context<Self>) {
+        for which in [Which::Parent, Which::Next] {
+            let folder = self.side(which).location.clone();
+            if folder
+                .as_ref()
+                .is_some_and(|folder| archives.iter().any(|archive| folder.is_in(archive)))
+            {
+                self.load(which, folder, cx);
+                cx.notify();
+            }
+        }
+    }
+
     /// A listing arrived (unless a newer one was asked for meanwhile).
     fn loaded(&mut self, which: Which, seq: u64, entries: Arc<[FileEntry]>, cx: &mut Context<Self>) {
         let showing = self.showing;
@@ -746,5 +769,11 @@ impl Render for ColumnsView {
 impl Autoscrolls for ColumnsView {
     fn autoscroll(&mut self) -> &mut Option<Autoscroll> {
         &mut self.autoscroll
+    }
+}
+
+impl HoldsFiles for ColumnsView {
+    fn held(&mut self) -> &mut HeldFiles {
+        &mut self.held
     }
 }

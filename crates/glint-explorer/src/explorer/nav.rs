@@ -64,6 +64,14 @@ pub(super) enum Landed {
     Superseded,
 }
 
+/// A folder on its way into a tab ([`Explorer::opening`]).
+#[derive(Clone, Copy, Debug)]
+pub struct Opening {
+    tab: TabId,
+    /// The number of the navigation ([`NavState::seq`](super::tab::NavState::seq)).
+    seq: u64,
+}
+
 /// What happens next to a failed navigation, decided by its kind and message (see `navigate`).
 pub(super) fn failure_notice(
     kind: ListKind,
@@ -274,6 +282,7 @@ impl Explorer {
             return Task::ready(Landed::Superseded);
         };
         let seq = tab.nav.overtake();
+        tab.nav.selecting = options.quiet && options.select.is_some();
         let started = Instant::now();
         if !options.quiet {
             if tab.ready || !target.same(&tab.location) {
@@ -391,6 +400,33 @@ impl Explorer {
         self.navigate_task(target, options, cx).detach();
     }
 
+    /// The folder that is on its way into tab `id`, to stop it with [`Explorer::stop_opening`].
+    #[must_use]
+    pub fn opening(&self, id: TabId) -> Option<Opening> {
+        let tab = self.tabs.get(&id).filter(|tab| tab.loading)?;
+        Some(Opening {
+            tab: id,
+            seq: tab.nav.seq,
+        })
+    }
+
+    /// The tab stays in the folder it shows: the one on its way doesn't open. False when that is there already, couldn't
+    /// be read, or the tab has gone elsewhere since.
+    pub fn stop_opening(&mut self, opening: Opening, cx: &mut Context<Self>) -> bool {
+        let Opening { tab: id, seq } = opening;
+        if self.tabs.get(&id).is_none_or(|t| t.nav.seq != seq || !t.loading) {
+            return false;
+        }
+        self.update_tab(id, |t| {
+            t.nav.overtake();
+            t.loading = false;
+        });
+        self.tab_changed(id, cx);
+        // What changed there meanwhile is read now.
+        self.reload_if_waiting(id, true, cx);
+        true
+    }
+
     /// The listing is in (or failed): applies it to the tab, if this is still the newest navigation.
     fn finish_navigation(
         &mut self,
@@ -438,6 +474,7 @@ impl Explorer {
         self.update_tab(id, |t| {
             t.loading = false;
             t.nav.step = None;
+            t.nav.selecting = false;
             if !t.ready {
                 // A stopped read is no failure, so a tab with no folder yet goes back to having none.
                 t.load = match failure.kind {
@@ -583,6 +620,7 @@ impl Explorer {
             tab.load = load;
             tab.loading = false;
             tab.nav.step = None;
+            tab.nav.selecting = false;
             tab.selection = selection;
             if !same {
                 tab.filter.clear();

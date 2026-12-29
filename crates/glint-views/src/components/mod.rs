@@ -19,6 +19,7 @@ pub mod file_grid;
 pub mod file_list;
 pub mod frequent_folders;
 pub mod gallery_months;
+pub(crate) mod held_files;
 pub mod hop;
 pub mod marked;
 pub mod menus;

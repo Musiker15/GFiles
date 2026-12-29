@@ -17,7 +17,7 @@ use super::types::{Drive, KnownFolder, KnownId, ListError, Listed};
 use crate::core_bridge;
 use crate::unheard::{Unheard, unheard};
 use glint_core::access::Access;
-use glint_core::archive::ExtractPurpose;
+use glint_core::archive::{ExtractPurpose, Forgotten};
 use glint_core::host::async_runtime::{self, JoinError};
 use glint_core::host::ipc::Channel;
 use glint_core::host::{AppHandle, Manager as _, Window};
@@ -32,9 +32,11 @@ use glint_model::merged;
 use glint_model::paths::into_text;
 use glint_win::network::Mapping;
 use glint_win::text::exact_path;
+use std::collections::HashMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 /// [`Source`] backed by glint-core.
 pub struct CoreSource {
@@ -541,6 +543,14 @@ impl Source for CoreSource {
         Box::pin(async move { running.await? })
     }
 
+    fn forget_passwords(&self, shown: &[String], unused: Duration) -> Forgotten {
+        glint_core::archive::forget_passwords(shown, unused)
+    }
+
+    fn idle(&self) -> Duration {
+        glint_win::input::idle()
+    }
+
     fn extract_to(
         &self,
         path: &Path,
@@ -609,8 +619,14 @@ impl Source for CoreSource {
 
     fn missing(&self, paths: Vec<PathBuf>) -> Fut<Vec<PathBuf>> {
         let running = async_runtime::spawn_blocking(move || {
-            let gone = |path: &PathBuf| {
+            // Whether each drive or share answers. What is on one that doesn't may still be there.
+            let mut answers: HashMap<PathBuf, bool> = HashMap::new();
+            let mut gone = |path: &PathBuf| {
                 std::fs::symlink_metadata(exact_path(path)).is_err_and(|e| e.kind() == std::io::ErrorKind::NotFound)
+                    && path.ancestors().last().is_some_and(|root| {
+                        let root = answers.entry(root.to_path_buf());
+                        *root.or_insert_with_key(|root| root.metadata().is_ok())
+                    })
             };
             paths.into_iter().filter(|path| gone(path)).collect::<Vec<_>>()
         });

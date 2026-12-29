@@ -13,14 +13,16 @@ use super::cells::drop_path_in;
 use super::lego;
 use super::pointer::layout_rows;
 use super::{FileList, FileListEvent, row_height};
+use crate::components::held_files::{self, HeldFiles, HoldsFiles};
 use crate::drops;
-use crate::explorer::{Explorer, droppable, is_bin};
+use crate::explorer::{Explorer, Tab, droppable, is_bin};
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::Answer;
-use glint_model::entries::InArchive;
+use glint_model::entries::{FileEntry, InArchive};
 use glint_model::file_lego::LegoRecipe;
 use glint_model::location::Location;
 use glint_model::num::saturating_usize;
+use gpui_kit::Axis;
 use std::path::{Path, PathBuf};
 
 /// Where on the list a drop would land.
@@ -44,21 +46,32 @@ impl lego::Host for FileList {
     }
 }
 
+impl HoldsFiles for FileList {
+    fn held(&mut self) -> &mut HeldFiles {
+        &mut self.held
+    }
+}
+
 impl FileList {
-    fn entry_at(&self, at: Point<Pixels>, window: &Window, cx: &App) -> Option<glint_model::entries::FileEntry> {
-        let tab = self.explorer.read(cx).pane_tab(self.pane)?;
+    /// The row at `at`, by its place among the rows, and its item.
+    fn row_under<'a>(&self, at: Point<Pixels>, window: &Window, tab: &'a Tab) -> Option<(usize, &'a FileEntry)> {
         let area = self.area.get();
         if !area.contains(&at) {
             return None;
         }
         let height = f32::from(row_height().to_pixels(window.rem_size()));
         let line = (f32::from(at.y - area.origin.y) + self.scroll_top()) / height;
-        let row = if line >= 0. {
-            layout_rows::row_of_line(&tab.rows, saturating_usize(line))
-        } else {
-            None
-        };
-        row.and_then(|i| tab.rows.get(i)).cloned()
+        // A negative line is above the first row (the scroll's overshoot).
+        let row = (line >= 0.).then(|| layout_rows::row_of_line(&tab.rows, saturating_usize(line)))??;
+        Some((row, tab.rows.get(row)?))
+    }
+
+    /// The item whose row files dragged to `at` are over. None where a folder has just opened under them.
+    fn entry_at<'a>(&self, at: Point<Pixels>, window: &Window, cx: &'a App) -> Option<&'a FileEntry> {
+        let tab = self.explorer.read(cx).pane_tab(self.pane)?;
+        self.row_under(at, window, tab)
+            .map(|(_, entry)| entry)
+            .filter(|_| !drops::opened_here(self.pane, cx))
     }
 
     /// Where a drop of `dragged` at `at` (window pixels) would go: the place on the list, and the folder
@@ -71,26 +84,15 @@ impl FileList {
         cx: &App,
     ) -> Option<(DropAt, PathBuf)> {
         let tab = self.explorer.read(cx).pane_tab(self.pane)?;
-        let area = self.area.get();
         // A folder row under the pointer takes them; any other row (a file, a folder nothing can be dropped
         // into) is the folder it is in: the one shown, or one open in a tree.
-        let folder_row = area
-            .contains(&at)
-            .then(|| {
-                let height = f32::from(row_height().to_pixels(window.rem_size()));
-                let line = (f32::from(at.y - area.origin.y) + self.scroll_top()) / height;
-                // A negative line is above the first row (the scroll's overshoot).
-                let row = if line >= 0. {
-                    layout_rows::row_of_line(&tab.rows, saturating_usize(line))
-                } else {
-                    None
-                };
-                let row = row?;
-                let entry = tab.rows.get(row)?;
+        let folder_row = self
+            .row_under(at, window, tab)
+            .filter(|_| !drops::opened_here(self.pane, cx))
+            .and_then(|(row, entry)| {
                 let around = entry.path.parent().filter(|_| tab.rows.depth(row) > 0);
                 drop_path_in(entry, tab).or(around)
-            })
-            .flatten();
+            });
         let (place, dest) = if let Some(folder) = folder_row {
             (DropAt::Row(folder.to_path_buf()), folder.to_path_buf())
         } else {
@@ -130,14 +132,19 @@ impl FileList {
     ) {
         if !drops::are_over(event, cx) {
             self.lego_hover = None;
+            held_files::gone(self, cx);
             if self.drop_at.take().is_some() {
                 cx.notify();
             }
             return;
         }
 
-        let dragged = drops::dragged(event);
-        let hovered_file = self.entry_at(event.event.position, window, cx).filter(|e| !e.dir);
+        let (at, dragged) = (event.event.position, drops::dragged(event));
+        let handle = self.scroll.0.borrow().base_handle.clone();
+        let scrolls = !drops::opened_here(self.pane, cx)
+            && held_files::scroll(self, at, self.area.get(), (handle, Axis::Vertical), window, cx);
+        // The files that go by under the pointer aren't what it rests on.
+        let hovered_file = self.entry_at(at, window, cx).filter(|e| !e.dir && !scrolls).cloned();
 
         let active_lego = lego::under(self, hovered_file, dragged, cx);
 
@@ -151,7 +158,7 @@ impl FileList {
             return;
         }
 
-        let found = self.drop_dest(event.event.position, dragged, window, cx);
+        let found = self.drop_dest(at, dragged, window, cx);
         if let Some((_, dest)) = &found {
             drops::answer(
                 cx,
@@ -159,6 +166,11 @@ impl FileList {
             );
         }
         let place = found.map(|(place, _)| place);
+        let folder = match &place {
+            Some(DropAt::Row(folder)) if !scrolls => Some(folder.as_path()),
+            _ => None,
+        };
+        held_files::wait(self, dragged, folder, self.pane, window, cx);
         if self.drop_at != place {
             self.drop_at = place;
             cx.notify();
@@ -173,11 +185,12 @@ impl FileList {
             _ => None,
         };
         self.lego_hover = None;
+        held_files::gone(self, cx);
         cx.notify();
         let paths = dropped.paths();
         let at = window.mouse_position();
         if let Some((lego_path, _)) = lego
-            && let Some(entry) = self.entry_at(at, window, cx)
+            && let Some(entry) = self.entry_at(at, window, cx).cloned()
             && entry.path.as_os_str().eq_ignore_ascii_case(&lego_path)
             && let Some(fresh) = lego::recipe(paths, &entry)
         {

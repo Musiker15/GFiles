@@ -32,4 +32,4 @@ pub use known_folder::{KnownFolder, known_folder};
 pub use notify::associations_changed;
 pub use properties::{Properties, PropertyKey, Shown, ShownOrder};
 pub use shortcut::Shortcut;
-pub use thumbnail_cache::{Thumbnail, ThumbnailCache};
+pub use thumbnail_cache::{Making, Thumbnail, ThumbnailCache};

@@ -110,6 +110,38 @@ fn a_wheel_scrolls_a_plan_that_runs_down_sideways(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn files_held_at_the_far_edge_scroll_a_plan_that_runs_down_sideways(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = env(cx, &disk(600), plain());
+    let files = Dragging::new(&[r"C:\other\ملف.txt"]);
+    for rtl in [false, true] {
+        testing::set_rtl(rtl);
+        run(&mut env, Flow::Down);
+        let (body, _) = drawn(&mut env, 0);
+        let foot = point(body.center().x, body.bottom() - px(4.));
+        let far = if rtl {
+            body.left() + px(4.)
+        } else {
+            body.right() - px(4.)
+        };
+        let after = |env: &mut Env, at: Point<Pixels>| {
+            files.over(env, at, true);
+            for _ in 0..10 {
+                testing::frame_after(&mut env.visual, Duration::from_millis(16));
+                env.frame();
+            }
+            along(env)
+        };
+        assert!(after(&mut env, foot).abs() < 0.5, "it doesn't go down");
+        let gone = after(&mut env, point(far, body.center().y));
+        assert!(gone > 100., "{gone}");
+        files.drop_at(&mut env, body.center(), DropEffect::Copy);
+        env.grid.update(&mut env.visual, |grid, _| grid.set_scroll_top(0.));
+    }
+    testing::set_rtl(false);
+}
+
+#[gpui_kit::test]
 fn the_place_is_kept_when_the_window_narrows(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut env = env(cx, &disk(600), plain());

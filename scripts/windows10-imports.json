@@ -178,7 +178,9 @@
             "CertGetNameStringW",
             "CertOpenStore",
             "CertSetCertificateContextProperty",
-            "CertVerifyCertificateChainPolicy"
+            "CertVerifyCertificateChainPolicy",
+            "CryptProtectMemory",
+            "CryptUnprotectMemory"
         ],
         "cryptui.dll": [
             "CryptUIDlgViewContext"
@@ -383,6 +385,7 @@
             "GetSystemTimeAsFileTime",
             "GetSystemTimePreciseAsFileTime",
             "GetTempPathW",
+            "GetTickCount",
             "GetTickCount64",
             "GetTimeFormatEx",
             "GetTimeZoneInformation",
@@ -492,6 +495,7 @@
             "SetInformationJobObject",
             "SetLastError",
             "SetNamedPipeHandleState",
+            "SetProcessWorkingSetSize",
             "SetStdHandle",
             "SetThreadErrorMode",
             "SetThreadExecutionState",
@@ -523,6 +527,7 @@
             "UpdateProcThreadAttribute",
             "VirtualAlloc",
             "VirtualFree",
+            "VirtualLock",
             "VirtualProtect",
             "VirtualQuery",
             "VirtualUnlock",
@@ -635,6 +640,7 @@
             "SHChangeNotify",
             "SHCreateItemFromIDList",
             "SHCreateItemFromParsingName",
+            "SHCreateItemFromRelativeName",
             "SHCreateShellItemArrayFromIDLists",
             "SHDoDragDrop",
             "SHEmptyRecycleBinW",
@@ -722,6 +728,7 @@
             "GetKeyboardLayout",
             "GetKeyboardLayoutNameW",
             "GetKeyboardState",
+            "GetLastInputInfo",
             "GetMenuItemCount",
             "GetMenuState",
             "GetMessageW",

@@ -23,7 +23,7 @@ use glint_model::english;
 use glint_model::format::now_ms;
 use glint_model::marks::BESIDE_NAME;
 use glint_model::num::nearest_f64;
-use glint_model::paths::{into_text, name_there};
+use glint_model::paths::{base_name, into_text, name_there};
 use glint_win::files::ExposedPlaceholders;
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -160,7 +160,11 @@ fn take_up(job: &Job, before: &Before, sources: &[PathBuf]) -> Vec<PathBuf> {
             crate::fsx::tidy(glint_win::security::inheritance::inherit(to).map_err(io::Error::other));
         }
         renamed.push((was.clone(), is.clone()));
-        job.set(|v| v.made.push(Made { from: was, to: is }));
+        let made = Made { from: was, to: is };
+        job.set(|v| {
+            v.went.push(made.clone());
+            v.made.push(made);
+        });
         gone.insert(from.as_path());
     }
     if before.renaming {
@@ -1095,6 +1099,7 @@ impl Work<'_> {
                     job.set(|v| {
                         v.errors.push(Failure::not_done(into_text(&self.dest), said(why, &[])));
                     });
+                    self.tell_gone(&gone);
                     files.append(&mut gone);
                     break 'sources;
                 };
@@ -1121,6 +1126,7 @@ impl Work<'_> {
             // One of whose files none went stays as it was, with the empty folders in it: it was copied, not moved.
             let is_going = !gone.is_empty() || !has_files;
             if !exact::is_dir(source) {
+                self.tell_gone(&gone);
                 files.append(&mut gone);
                 continue;
             }
@@ -1132,10 +1138,26 @@ impl Work<'_> {
                 if came {
                     folders.extend(emptied.iter().map(into_text));
                 }
+                let root = item_root(&self.dest, source);
+                if exact::symlink_metadata(source).is_err() {
+                    // It stands for all that was in it, but for what has another name there.
+                    gone.retain(|(from, to)| base_name(from) != base_name(to));
+                    gone.push((into_text(source), into_text(&root)));
+                }
+                self.tell_gone(&gone);
             }
         }
         copies.keep_left(carry_files(&files, Transfer::Move));
         take_lines(folders);
+    }
+
+    /// Says in the job's view what a move took away, each with where it is now.
+    fn tell_gone(&self, gone: &[(String, String)]) {
+        let went = gone.iter().map(|(from, to)| Made {
+            from: from.clone(),
+            to: to.clone(),
+        });
+        self.job.set(|v| v.went.extend(went));
     }
 }
 

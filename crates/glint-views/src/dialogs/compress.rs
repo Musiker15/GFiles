@@ -58,12 +58,8 @@ impl CompressDialog {
         cx: &mut Context<Self>,
     ) -> Self {
         let name = cx.new(|cx| InputState::new(window, cx).default_value(name.to_owned()));
-        let password = cx.new(|cx| InputState::new(window, cx).masked(true).placeholder(t!("Password")));
-        let again = cx.new(|cx| {
-            InputState::new(window, cx)
-                .masked(true)
-                .placeholder(t!("The password again"))
-        });
+        let password = password_box(t!("Password"), window, cx);
+        let again = password_box(t!("The password again"), window, cx);
         let own = cx.new(|cx| InputState::new(window, cx).default_value("700"));
         let subscriptions = [&name, &password, &again, &own]
             .map(|input| {

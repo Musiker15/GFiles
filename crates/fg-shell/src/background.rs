@@ -6,6 +6,7 @@ use crate::{NAME, answering, compact, notices, quick};
 use async_channel::Sender;
 use fg_views::closing;
 use fg_views::properties::when_saved;
+use glint_explorer::explorer::{Explorer, explorer};
 use glint_explorer::platform::tray::{self, StartupError};
 use glint_explorer::platform::{launch, secondary, window_state};
 use glint_explorer::{core_bridge, persistence, state};
@@ -58,6 +59,8 @@ pub(crate) fn close_or_hide(window: &mut Window, cx: &mut App, hide: impl FnOnce
     if !tray::keep_running() {
         return closing::may_close(window, cx);
     }
+    // It can stay hidden for days.
+    explorer(cx).update(cx, Explorer::forget_passwords);
     hide(cx);
     tell_once(cx, crate::stays());
     false

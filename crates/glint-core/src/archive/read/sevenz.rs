@@ -3,6 +3,7 @@
 
 use super::super::codec::{Crc32Checked, Fused, Zstd};
 use super::super::parts::ArchiveFile;
+use super::super::passwords::Kept;
 use super::super::stream;
 use super::super::tree::{ENCRYPTED, Item, UNREADABLE};
 use super::super::{Bomb, Damage, Failure, Unreadable};
@@ -15,6 +16,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::{self, BufReader, Read, Seek, SeekFrom};
 use std::path::Path;
+use std::sync::Arc;
 
 /// The 7z methods this build can decompress (and filters it can undo).
 fn sevenz_supported(id: &[u8]) -> bool {
@@ -160,11 +162,18 @@ fn places(files: &[ArchiveEntry], file_block: &[Option<usize>]) -> Vec<Option<(u
 ///
 /// When it isn't a readable 7z, has more than `MAX_ENTRIES` entries, or needs a password it wasn't given, or was given
 /// wrong.
-pub(super) fn open_7z(path: &Path, password: Option<&str>) -> Result<(Source, Vec<Item>), Failure> {
+pub(super) fn open_7z(path: &Path, password: Option<&Arc<Kept>>) -> Result<(Source, Vec<Item>), Failure> {
     let mut reader = BufReader::new(ArchiveFile::open(path)?);
     let encrypted_list = check_7z_header(&mut reader, password.is_some())?;
     reader.seek(SeekFrom::Start(0))?;
-    let archive = SevenZ::read(&mut reader, &password.map_or_else(Password::empty, Password::from)).map_err(|e| {
+    let used = password.filter(|_| encrypted_list);
+    let keyed = used.map(Kept::keyed).transpose()?;
+    let no_password = Password::empty();
+    let archive = SevenZ::read(
+        &mut reader,
+        keyed.as_ref().map_or(&no_password, |keyed| keyed.password()),
+    )
+    .map_err(|e| {
         // A wrong password unpacks the list of entries to noise, which fails however it fails.
         if encrypted_list {
             Failure::WrongPassword(String::new())
@@ -217,7 +226,7 @@ pub(super) fn open_7z(path: &Path, password: Option<&str>) -> Result<(Source, Ve
             archive,
             place,
             blocks,
-            password: password.map(Password::from),
+            password: password.cloned(),
         })),
         items,
     ))
@@ -477,15 +486,19 @@ impl SevenZSource {
     ) -> Vec<(ItemIndex, Failure)> {
         let mut failed = Vec::new();
         let by_block = self.by_block(items, each, &mut failed);
-        let mut source = match ArchiveFile::open(file) {
-            Ok(f) => BufReader::with_capacity(256 << 10, f),
-            Err(e) => {
-                let failure = Failure::from(e);
+        let encrypted = |block: &usize| self.blocks.get(*block).is_some_and(|b| b.encrypted);
+        let used = self.password.as_ref().filter(|_| by_block.keys().any(encrypted));
+        let opened = used.map(Kept::keyed).transpose();
+        let (keyed, mut source) = match opened.and_then(|keyed| Ok((keyed, ArchiveFile::open(file)?))) {
+            Ok((keyed, file)) => (keyed, BufReader::with_capacity(256 << 10, file)),
+            Err(failure) => {
                 failed.extend(by_block.into_values().flatten().map(|i| (i, failure.clone())));
                 return failed;
             }
         };
-        let password = self.password.clone().unwrap_or_else(Password::empty);
+        let password = keyed
+            .as_ref()
+            .map_or_else(Password::empty, |keyed| keyed.password().clone());
         let mut stopped = false;
         for (block, mut wanted) in by_block {
             if stopped {

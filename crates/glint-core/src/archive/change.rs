@@ -13,6 +13,7 @@ use super::compress::Error as CompressError;
 use super::extract::read_failure;
 use super::pack::{Item, items_of, left_out, marks_entry, marks_lines};
 use super::pack_sevenz::passing_to;
+use super::passwords::Kept;
 use super::read::{Claim, Format, Source};
 use super::stream::Scan;
 use super::tree::{self, ENCRYPTED, clean_name, clean_path};
@@ -24,6 +25,7 @@ use glint_model::paths::into_text;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 use turn::Turn;
@@ -631,7 +633,7 @@ pub(super) struct Open {
     pub(super) entries: Vec<tree::Item>,
     pub(super) format: Format,
     /// What its files are encrypted with, for the new ones to be too. None when none is.
-    pub(super) password: Option<String>,
+    pub(super) password: Option<Arc<Kept>>,
     /// A 7z whose names are encrypted too.
     pub(super) names_hidden: bool,
 }
@@ -644,7 +646,7 @@ pub(super) struct Open {
 fn read_list(
     archive: &Path,
     format: Format,
-    password: Option<&str>,
+    password: Option<&Arc<Kept>>,
     cancel: &AtomicBool,
 ) -> Result<(Source, Vec<tree::Item>, Format), Failure> {
     let scan = Scan::new(0);
@@ -667,7 +669,7 @@ fn open(archive: &Path, cancel: &AtomicBool) -> Result<Open, super::Error> {
         return Err(Error::Unsupported(format_of(archive)?).into());
     };
     let password = state().passwords.get(&path.to_lowercase()).cloned();
-    let read = |password: Option<&str>| read_list(archive, format, password, cancel);
+    let read = |password: Option<&Arc<Kept>>| read_list(archive, format, password, cancel);
     let (opened, names_hidden) = match read(None) {
         Err(Failure::EncryptedList(_) | Failure::Encrypted) => match &password {
             Some(password) => (read(Some(password)), true),
@@ -924,7 +926,7 @@ pub(super) fn reads_back(
     cancel: &AtomicBool,
 ) -> Result<(), WriteError> {
     let mismatch = || WriteError::Add(Error::Mismatch);
-    let password = opened.password.as_deref();
+    let password = opened.password.as_ref();
     let read = read_list(path, opened.format, password, cancel);
     if cancel.load(Ordering::Relaxed) {
         return Err(CompressError::Cancelled.into());

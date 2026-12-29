@@ -59,6 +59,7 @@ pub(crate) struct TestPlatform {
     menus: RefCell<Vec<OwnedMenu>>,
     pub(crate) app_lifecycle_callback: RefCell<Option<Box<dyn FnMut(AppLifecyclePhase)>>>,
     pub(crate) memory_warning_callback: RefCell<Option<Box<dyn FnMut()>>>,
+    pub(crate) system_sleep_callback: RefCell<Option<Box<dyn FnMut()>>>,
 }
 
 #[derive(Clone)]
@@ -268,6 +269,7 @@ impl TestPlatform {
             menus: Default::default(),
             app_lifecycle_callback: Default::default(),
             memory_warning_callback: Default::default(),
+            system_sleep_callback: Default::default(),
         })
     }
 
@@ -700,7 +702,9 @@ impl Platform for TestPlatform {
         unimplemented!()
     }
 
-    fn on_system_sleep(&self, _callback: Box<dyn FnMut()>) {}
+    fn on_system_sleep(&self, callback: Box<dyn FnMut()>) {
+        *self.system_sleep_callback.borrow_mut() = Some(callback);
+    }
 
     fn on_system_wake(&self, _callback: Box<dyn FnMut()>) {}
 

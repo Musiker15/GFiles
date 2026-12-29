@@ -353,3 +353,23 @@ fn the_app_stays_if_no_other_one_starts(cx: &mut TestAppContext) {
     frame(&mut visual);
     assert_eq!(testing::notices(&mut visual), 1);
 }
+
+/// Bug: with the app in the notification area, the password of an archive stayed in memory for days.
+#[gpui_kit::test]
+fn a_hidden_window_keeps_no_password(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _runs_on = RunsOn::new();
+    let disk = disk();
+    let mut visual = open(cx, &disk, "C:\\x");
+    visual.update(|_, cx| explorer::explorer(cx).update(cx, Explorer::password_given));
+    assert_eq!(close(&mut visual), (false, 1));
+    let every_one = (Vec::new(), Duration::ZERO);
+    assert_eq!(disk.forgettings(), [every_one], "whatever is on screen");
+}
+
+/// What Windows takes back can go to the pagefile, and so could a password that is being typed or used.
+#[test]
+fn the_memory_does_not_rest_while_a_password_is_in_it() {
+    let _password = glint_win::memory::Wiping::start();
+    assert!(!crate::may_rest());
+}

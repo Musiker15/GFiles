@@ -24,11 +24,11 @@ use glint_explorer::explorer::TabId;
 use glint_explorer::platform::dragdrop::{self, DropTarget};
 use glint_explorer::{core_bridge, explorer, state};
 use glint_kit::kit::prelude::*;
-use glint_kit::{i18n, theme};
+use glint_kit::{art, i18n, theme};
 use glint_views::components::copy_queue::{CopyQueue, CopyQueueEvent};
 use glint_views::components::hop::HopOverlay;
 use glint_views::components::menus::MenuHost;
-use glint_views::components::preview::PreviewPane;
+use glint_views::components::preview::{PreviewPane, picture};
 use glint_views::components::wallpaper;
 use glint_views::components::{disk_usage, time_machine};
 use glint_views::drops;
@@ -480,6 +480,11 @@ impl FilesWindow {
 impl Render for FilesWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         look::follow(self, cx);
+        // Drawings are made for the pixels of the screen the window is on, and those that nothing shows any more leave
+        // the memory (`Workspace::render`).
+        art::set_scale(window.scale_factor());
+        picture::release_retired(window);
+        release_images(window, art::take_evicted());
         let p = palette(cx);
         let tokens = theme::tokens(cx);
         let foreground = tokens.foreground;

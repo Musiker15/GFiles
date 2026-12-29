@@ -205,7 +205,10 @@ pub(super) fn move_within_drive(job: &Job, sources: Vec<PathBuf>, dest: &Path) -
             to: into_text(to),
         };
         moved.push((made.from.clone(), made.to.clone()));
-        job.set(|v| v.made.push(made));
+        job.set(|v| {
+            v.went.push(made.clone());
+            v.made.push(made);
+        });
     }
     uncarried.extend(carry(&moved, Transfer::Move));
     (left, uncarried)

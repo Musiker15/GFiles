@@ -42,8 +42,9 @@ impl Explorer {
         // The tab is on its way to a folder. Reading the one it is leaving again would be the newer navigation
         // of the two, and the folder asked for would never open: a change on disk in the moment after Enter
         // took the tab back. The read waits for the navigation instead: `finish_navigation` does it if the tab
-        // still shows this folder then.
-        if t.loading {
+        // still shows this folder then. It waits for the read after an operation too, which selects what that did:
+        // the operation is a change on disk itself, often told of before the folder is read.
+        if t.loading || t.nav.selecting {
             t.nav.reload_waiting = true;
             return Task::ready(());
         }
@@ -201,18 +202,10 @@ impl Explorer {
 
     /// Sends the tabs showing `folder` or a folder in it to This PC: a Windows share's connection was removed.
     pub fn leave_place(&mut self, folder: &str, cx: &mut Context<Self>) {
-        let top = folder.trim_end_matches('\\').to_lowercase();
-        if top.is_empty() {
-            return;
-        }
         let leaving: Vec<TabId> = self
             .tabs
             .values()
-            .filter(|t| {
-                // The share comes as text, so the tab's location is compared as text.
-                let path = t.location.text().to_lowercase();
-                path == top || path.strip_prefix(&top).is_some_and(|rest| rest.starts_with('\\'))
-            })
+            .filter(|t| t.location.is_in(folder))
             .map(|t| t.id)
             .collect();
         for tab in leaving {

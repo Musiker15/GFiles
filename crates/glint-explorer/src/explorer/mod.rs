@@ -73,6 +73,7 @@
 //! | `requested.rs` | folders a later launch hands over |
 //! | `archive_types.rs` | archives' types: [`CompressFormat`], [`Staged`], [`Doing`], [`ArchiveNotice`]… |
 //! | `archive.rs` | compress, extract here, copy out, drag out, open from an archive, mount, previous versions |
+//! | `passwords.rs` | the passwords of archives: when Glint forgets them, and what is on screen then |
 //! | `ops_types.rs` | file operations' types: [`FileOp`], [`OpNotice`], [`Ask`], [`Failing`]… |
 //! | `ops.rs` | copy, move, delete, drops, the busy toast |
 //! | `ops_state.rs` | the file operations' state in the [`Explorer`] |
@@ -111,17 +112,22 @@ mod errors;
 mod find;
 mod find_types;
 mod freeze;
+mod gone;
+#[cfg(test)]
+mod gone_tests;
 mod history;
 mod in_comments;
 mod inside;
 mod memory;
 mod model;
 mod mosaic;
+mod moved;
 mod nav;
 mod open;
 mod ops;
 mod ops_state;
 mod ops_types;
+mod passwords;
 mod queue;
 mod recycle;
 mod rename;
@@ -179,7 +185,11 @@ mod inside_tests;
 #[cfg(test)]
 mod mosaic_tests;
 #[cfg(test)]
+mod moved_tests;
+#[cfg(test)]
 mod ops_tests;
+#[cfg(test)]
+mod passwords_tests;
 #[cfg(test)]
 mod sets_tests;
 #[cfg(test)]
@@ -213,11 +223,12 @@ pub use history::Visit;
 pub use memory::Memory;
 pub use model::Explorer;
 pub use model::let_go;
-pub use nav::Refresh;
 pub use nav::same_item;
+pub use nav::{Opening, Refresh};
 pub use open::{OPENED_UNASKED, is_disk_image};
 pub use ops::{droppable, is_bin};
 pub use ops_types::*;
+pub use passwords::KEPT_FOR;
 pub use rename::AfterRename;
 pub use rows::{GroupLayout, HitLine, Line, RowFileMarks, RowFileMedia, RowFileProps, Rows, SaidProps};
 pub use rows::{RowSpec, RowTree, build_rows};

@@ -13,10 +13,12 @@
 // No console window in release builds on Windows (the debug build keeps one for its logs).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+use glint_win::memory::WipingHeap;
+
 /// Microsoft's mimalloc for every allocation: faster for the many small strings that listing and sorting make and free
-/// (measured with `Glint.exe bench`).
+/// (measured with `Glint.exe bench`). What is freed while a password is typed or used goes back wiped.
 #[global_allocator]
-static ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
+static HEAP: WipingHeap<mimalloc::MiMalloc> = WipingHeap(mimalloc::MiMalloc);
 
 fn main() {
     glint_core::startup::mark("main");

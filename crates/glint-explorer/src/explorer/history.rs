@@ -31,8 +31,6 @@ use glint_model::entries::{FileEntry, Sort};
 use glint_model::groups::Grouping;
 use glint_model::location::Location;
 use gpui_kit::{Context, Task};
-use std::collections::HashSet;
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -160,7 +158,7 @@ pub(super) fn restored_selection(was: &Selection, entries: &[FileEntry]) -> Sele
 
 /// The path to ask about on disk when a place fails to open: a folder of a drive or a share, not one in an archive or
 /// on a remote connection, nor a place of Glint's own.
-fn checkable(location: &Location) -> Option<&Path> {
+pub(super) fn checkable(location: &Location) -> Option<&Path> {
     match location {
         Location::Disk(path) => Some(path),
         Location::Archive { .. } | Location::Place(_) => None,
@@ -559,7 +557,6 @@ impl Explorer {
         let Some(find) = self.tabs.get(&id).and_then(|t| t.find.as_ref()) else {
             return;
         };
-        let run = find.id;
         let paths: Vec<PathBuf> = find
             .entries
             .iter()
@@ -572,49 +569,7 @@ impl Explorer {
         let asking = self.source.missing(paths);
         cx.spawn(async move |this, cx| {
             let gone = asking.await;
-            if gone.is_empty() {
-                return;
-            }
-            this.update(cx, |this, cx| {
-                let gone: HashSet<&OsStr> = gone.iter().map(|path| path.as_os_str()).collect();
-                let still = this
-                    .tabs
-                    .get(&id)
-                    .and_then(|t| t.find.as_ref())
-                    .is_some_and(|find| find.id == run);
-                if !still {
-                    return;
-                }
-                this.update_tab(id, |t| {
-                    if let Some(find) = &mut t.find {
-                        let kept: Vec<FileEntry> = find
-                            .entries
-                            .iter()
-                            .filter(|entry| !gone.contains(entry.path.as_os_str()))
-                            .cloned()
-                            .collect();
-                        find.entries = kept.into();
-                    }
-                    if t.selection.iter().any(|path| gone.contains(path.as_os_str())) {
-                        let was = &t.selection;
-                        let left: Vec<&Path> = was.iter().filter(|p| !gone.contains(p.as_os_str())).collect();
-                        let keep =
-                            |path: Option<&Path>| path.filter(|p| !gone.contains(p.as_os_str())).map(Path::to_path_buf);
-                        let focus = keep(was.focus()).or_else(|| left.last().map(|p| p.to_path_buf()));
-                        let anchor = keep(was.anchor()).or_else(|| focus.clone());
-                        let now = Selection {
-                            paths: Arc::new(left.into_iter().collect()),
-                            anchor,
-                            focus,
-                        };
-                        t.selection = now;
-                    }
-                });
-                this.rebuild_rows(id, cx);
-                cx.emit(ExplorerEvent::SelectionChanged(id));
-                this.tab_changed(id, cx);
-            })
-            .ok();
+            this.update(cx, |this, cx| this.drop_gone(&gone, cx)).ok();
         })
         .detach();
     }

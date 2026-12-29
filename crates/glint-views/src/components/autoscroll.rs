@@ -151,16 +151,21 @@ fn step<V: Autoscrolls>(view: &mut V, window: &mut Window, cx: &mut Context<V>) 
 
 /// Scrolls `handle` by `dy` pixels along `axis` (down or to the right above zero), no further than its content goes.
 /// False when it was already as far as it goes.
-fn scroll_by(handle: &ScrollHandle, axis: Axis, dy: f32) -> bool {
+pub(crate) fn scroll_by(handle: &ScrollHandle, axis: Axis, dy: f32) -> bool {
+    let offset = scrolled(handle, axis, dy);
+    if let Some(offset) = offset {
+        handle.set_offset(offset);
+    }
+    offset.is_some()
+}
+
+/// The offset of `handle` once it is scrolled by `dy` pixels along `axis`. None when it is already as far as it goes.
+pub(crate) fn scrolled(handle: &ScrollHandle, axis: Axis, dy: f32) -> Option<Point<Pixels>> {
     let most = f32::from(handle.max_offset().along(axis)).max(0.);
     let offset = handle.offset();
     let top = -f32::from(offset.along(axis));
     let next = (top + dy).clamp(0., most);
-    if (next - top).abs() < 0.01 {
-        return false;
-    }
-    handle.set_offset(offset.apply_along(axis, |_| px(-next)));
-    true
+    ((next - top).abs() >= 0.01).then(|| offset.apply_along(axis, |_| px(-next)))
 }
 
 /// The scrolling is over.

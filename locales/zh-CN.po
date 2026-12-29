@@ -7032,6 +7032,16 @@ msgstr "{n} 个相同文件"
 msgid "{n} identical files"
 msgstr "{n} 个相同文件"
 
+#. about a file such as "invoice.pdf.exe", which runs a program though its name looks like a document's or a picture's. "{ending}" is "PDF" or "JPG".
+#: crates/glint-views/src/components/menus/head.rs
+msgid "A program, not {ending}"
+msgstr "是程序，不是 {ending}"
+
+#. "{ending}" is ".exe".
+#: crates/glint-views/src/components/menus/head.rs
+msgid "Its name ends in {ending}: opening it runs it"
+msgstr "名称以 {ending} 结尾：打开就会运行"
+
 #: crates/glint-views/src/components/menus/head.rs
 msgid "Online only"
 msgstr "仅联机"
@@ -14379,8 +14389,10 @@ msgid "Make a copy that plays"
 msgstr "制作可播放的副本"
 
 #: crates/glint-views/src/dialogs/password.rs
-msgid "Its password stays in memory until Glint closes."
-msgstr "其密码保留在内存中，直到 Glint 关闭。"
+msgid ""
+"The password is forgotten when Glint's window closes, when the PC sleeps, "
+"and after 15 minutes without use."
+msgstr "当 Glint 窗口关闭、电脑进入睡眠状态，或密码 15 分钟未被使用时，Glint 会忘记该密码。"
 
 #: crates/glint-views/src/dialogs/password.rs
 msgid "“{name}” is password-protected"
@@ -14399,6 +14411,10 @@ msgid "The password again"
 msgstr "再次输入密码"
 
 #: crates/glint-views/src/dialogs/password.rs
+msgid "The two aren't the same."
+msgstr "两者不相同。"
+
+#: crates/glint-views/src/dialogs/password.rs
 msgid "Compress with a password"
 msgstr "带密码压缩"
 
@@ -14407,10 +14423,6 @@ msgid ""
 "AES-256. Glint doesn't keep the password: without it, nothing in the archive "
 "can be read."
 msgstr "AES-256。Glint 不保留密码：没有它，压缩包中的任何内容都无法读取。"
-
-#: crates/glint-views/src/dialogs/password.rs
-msgid "The two aren't the same."
-msgstr "两者不相同。"
 
 #: crates/glint-views/src/dialogs/password.rs
 msgid "Compress"

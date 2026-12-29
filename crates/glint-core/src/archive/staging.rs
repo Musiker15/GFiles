@@ -16,6 +16,7 @@ use crate::host::async_runtime::spawn_blocking;
 use crate::host::ipc::Channel;
 use glint_model::archives::{LEAST_PART, Packing, unpacked_name};
 use glint_model::paths::into_text;
+use glint_win::memory::Wiping;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -122,9 +123,12 @@ pub async fn archive_compress(
     folder: String,
     name: String,
     lane: String,
-    mut packing: Packing,
+    packing: Packing,
     on_progress: Channel<StageProgress>,
 ) -> Result<Staged, Error> {
+    // The password in `packing` is let go of before this is, and wiped then.
+    let wiping = Wiping::start();
+    let mut packing = packing;
     if is_read_only(&folder) || paths.iter().any(|p| is_inside(p)) {
         return Err(fsx::Error::ReadOnlyArchive.into());
     }
@@ -136,6 +140,7 @@ pub async fn archive_compress(
         .filter(|_| packing.format.can_be_split())
         .map(|part| part.max(LEAST_PART));
     in_lane(lane, move |cancel| {
+        let (_wiping, packing) = (wiping, packing);
         let zip = if packing.part.is_some() {
             parts::free_base(Path::new(&folder), &name)?
         } else {

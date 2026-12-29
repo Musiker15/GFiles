@@ -8,6 +8,7 @@ use super::super::extract::read_failure;
 use super::super::pack::{Counted, Tally, check_read};
 use super::super::pack_sevenz::{encryption, methods, passing_on, seven_z_items, solid};
 use super::super::packing::Pace;
+use super::super::passwords::Kept;
 use super::super::{Damage, Error as ArchiveError, Failure, Skipped};
 use super::{Error, Stamp, WriteError, rewrite_by};
 use glint_model::archives::PackLevel;
@@ -207,7 +208,8 @@ impl<'a> Original<'a> {
 /// end, nothing could be read, the tab cancels, or an entry that was copied isn't what it was.
 fn write_7z(file: &mut File, original: &Original, tally: &Tally, skipped: &mut Vec<Skipped>) -> Result<(), WriteError> {
     let (opened, plan) = (original.opened, original.plan);
-    let encryption = encryption(opened.password.as_deref());
+    let password = opened.password.as_ref().map(Kept::read).transpose()?;
+    let encryption = encryption(password.as_deref());
     let mut writer = ArchiveWriter::new(BufWriter::with_capacity(1 << 20, &mut *file)).map_err(CompressError::from)?;
     writer.set_content_methods(methods(encryption.as_ref(), Lzma2Options::from_level(6)));
     // As it was: whoever could read the names without the password still can, and nobody else.
@@ -338,7 +340,8 @@ fn repack<W: Write + Seek>(
         })
         .collect();
     let bytes = listed.iter().map(|entry| entry.size).sum();
-    let encryption = encryption(original.opened.password.as_deref());
+    let password = original.opened.password.as_ref().map(Kept::read).transpose()?;
+    let encryption = encryption(password.as_deref());
     let (sender, pieces) = sync_channel::<Piece>(16);
     let cancel = tally.cancel();
     let result = std::thread::scope(|scope| {
@@ -409,12 +412,10 @@ fn repack<W: Write + Seek>(
 /// [`Error::Mismatch`] when it doesn't, or the error that seeking `file` hits.
 fn kept_as_they_were(file: &mut File, original: &Original, kept: &[usize]) -> Result<(), WriteError> {
     file.seek(SeekFrom::Start(0))?;
-    let password = original
-        .opened
-        .password
-        .as_deref()
-        .map_or_else(Password::empty, Password::from);
-    let copy = SevenZ::read(&mut BufReader::new(file), &password).map_err(|_| WriteError::Add(Error::Mismatch))?;
+    let keyed = original.opened.password.as_ref().map(Kept::keyed).transpose()?;
+    let no_password = Password::empty();
+    let password = keyed.as_ref().map_or(&no_password, |keyed| keyed.password());
+    let copy = SevenZ::read(&mut BufReader::new(file), password).map_err(|_| WriteError::Add(Error::Mismatch))?;
     let same = copy.files.len() >= kept.len()
         && kept.iter().zip(&copy.files).all(|(&i, entry)| {
             original.archive.files.get(i).is_some_and(|was| {
