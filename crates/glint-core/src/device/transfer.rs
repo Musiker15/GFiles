@@ -468,6 +468,9 @@ fn moved(owner: isize, items: &[Going], flags: Flags) -> Result<Performed, Error
         performed.completed &= arrived.first() == Some(&item.from);
         leaving.extend(arrived);
     }
+    // The Shelf can hold a folder and something in it: Windows would look for the second when it is gone with the first.
+    leaving.sort_unstable();
+    leaving.dedup_by(|path, before| path.starts_with(before));
     let gone = deleted(owner, &leaving, Flags::NO_CONFIRMATION);
     match (gone, first_short) {
         (Ok(_), None) => Ok(performed),

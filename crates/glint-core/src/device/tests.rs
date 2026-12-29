@@ -499,3 +499,17 @@ fn what_cannot_be_told_from_another_is_copied_and_stays() {
     );
     assert_eq!(phone.list(""), ["a.jpg"]);
 }
+
+/// Bug: Windows said that the second one couldn't be found.
+#[test]
+fn a_folder_moves_along_with_what_was_chosen_in_it() {
+    let phone = Phone::with("Nested", &["trip\\1.jpg", "trip\\2.jpg", "trip 2\\3.jpg"]);
+    done(FileOp::Move {
+        sources: ["trip", "trip\\1.jpg", "trip 2"].map(|path| phone.at(path)).into(),
+        dest: phone.disk.clone(),
+    });
+    assert_eq!(phone.list(""), Vec::<String>::new());
+    for file in ["trip\\1.jpg", "trip\\2.jpg", "1.jpg", "trip 2\\3.jpg"] {
+        assert!(phone.disk.join(file).exists(), "{file}");
+    }
+}
