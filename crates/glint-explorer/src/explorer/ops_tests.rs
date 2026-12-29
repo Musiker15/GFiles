@@ -3303,9 +3303,11 @@ fn a_taken_name_is_asked_about_when_an_item_leaves_the_recycle_bin(cx: &mut Test
     let h = harness(cx);
     h.disk.folder("C:\\b", vec![file("C:\\b", "one.txt", 7, 7)]);
     let kept = h.recycle(cx, &["C:\\a\\one.txt"]);
+    assert!(h.go(cx, "C:\\b"));
     h.task(cx, |_, cx| {
         Explorer::drop_files(kept.clone(), Path::new("C:\\b"), DropAction::Move, cx)
     });
+    assert_eq!(h.selected(cx), [""; 0], "the one that is there isn't what came");
     let items = h.taken().pop().expect("the question was asked");
     assert_eq!(items[0].folder, Path::new("C:\\b"));
     assert_eq!(h.disk.bin_names(), ["one.txt"], "it waits there");
@@ -3341,6 +3343,30 @@ fn an_item_leaves_the_recycle_bin_for_a_place_without_one_only_after_a_question(
     assert_eq!(h.next_undo(cx), before, "nothing that would delete it");
 }
 
+/// Bug: a folder with a password, or one that a server is shown in, was taken for one of the drive that its path names. It
+/// has no Recycle Bin.
+#[gpui_kit::test]
+fn a_locked_folder_on_the_same_drive_has_no_recycle_bin_either(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.folder("C:\\with a password", Vec::new());
+    let kept = h.recycle(cx, &["C:\\a\\one.txt"]);
+    let before = h.next_undo(cx);
+    glint_core::fsx::set_locked_folders(&["C:\\with a password".into()]);
+    h.run(cx, |_, cx| {
+        Explorer::drop_files(kept, Path::new("C:\\with a password"), DropAction::Move, cx).detach();
+    });
+    let asked = h.no_way_back();
+    if let Some(asked) = &asked {
+        asked.yes.say();
+    }
+    cx.run_until_parked();
+    glint_core::fsx::set_locked_folders(&[]);
+    assert!(asked.is_some());
+    assert!(h.disk.exists("C:\\with a password\\one.txt"));
+    assert_eq!(h.next_undo(cx), before);
+}
+
 #[gpui_kit::test]
 fn recycled_items_go_nowhere_that_would_name_them_as_windows_does(cx: &mut TestAppContext) {
     let _guard = testing::lock();
@@ -3348,6 +3374,9 @@ fn recycled_items_go_nowhere_that_would_name_them_as_windows_does(cx: &mut TestA
     let zip = "C:\\a\\pack.zip";
     h.disk.archive_folder(zip, zip, Vec::new());
     let kept = h.recycle(cx, &["C:\\a\\one.txt"]);
+    h.task(cx, |e, cx| e.copy_to_clipboard(kept.clone(), ClipboardMode::Cut, cx));
+    let cut = h.disk.clipboard();
+    assert!(cut.is_some());
     let done = h.disk.ops().len();
     assert!(h.go(cx, zip), "an archive takes files while a tab shows it");
     // The Recycle Bin itself, and an archive.
@@ -3357,11 +3386,22 @@ fn recycled_items_go_nowhere_that_would_name_them_as_windows_does(cx: &mut TestA
         });
     }
     assert!(!droppable(&kept[0], Path::new(glint_model::paths::RECYCLE_BIN)));
-    h.task(cx, |e, cx| e.copy_to_clipboard(kept.clone(), ClipboardMode::Cut, cx));
     h.task(cx, |e, cx| e.paste(Some(Path::new(zip)), cx));
     h.task(cx, |e, cx| e.paste_as_links(Some(Path::new("C:\\b")), cx));
+    // Neither can their copies, nor what the folder is that Windows keeps them in.
+    h.task(cx, |_, cx| {
+        Explorer::drop_files(kept.clone(), Path::new("C:\\b"), DropAction::Copy, cx)
+    });
+    h.task(cx, |_, cx| {
+        Explorer::drop_files(kept.clone(), Path::new("C:\\$Recycle.Bin\\S"), DropAction::Move, cx)
+    });
+    assert!(h.go(cx, "C:\\b"));
+    h.task(cx, |e, cx| e.copy_to_clipboard(kept.clone(), ClipboardMode::Copy, cx));
+    assert_eq!(h.disk.clipboard(), cut);
     assert_eq!((h.disk.ops().len(), h.disk.archive_changes().len()), (done, 0));
     assert_eq!(h.disk.linked(), []);
+    let said = h.notices().into_iter().filter(|said| *said == Notice::InRecycleBin);
+    assert_eq!(said.count(), 6, "each time but on the Recycle Bin itself");
     assert_eq!(h.disk.bin_names(), ["one.txt"]);
     // One that has gone from there since.
     h.task(cx, |_, cx| {

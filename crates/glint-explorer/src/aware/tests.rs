@@ -12,6 +12,7 @@ use glint_model::entries::attr;
 use glint_model::location::Location;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::cell::{Cell, RefCell};
+use std::path::PathBuf;
 
 /// One call of the fake probe.
 struct Call {
@@ -1451,4 +1452,27 @@ fn a_count_that_was_not_done_when_its_look_stopped_is_asked_again_at_once() {
         Some(2),
         "what was counted shows until the new count passes it"
     );
+}
+
+/// Any program can put paths on the clipboard, and their servers would be asked while nobody pastes.
+#[test]
+fn recycled_items_on_the_clipboard_have_their_old_names_and_no_folder() {
+    let local = |n: usize| PathBuf::from(format!("C:\\$Recycle.Bin\\S\\$R{n}.txt"));
+    let mut paths: Vec<PathBuf> = (0..9).map(local).collect();
+    paths.insert(1, "\\\\nas\\docs\\$Recycle.Bin\\$Rfar.txt".into());
+    assert_eq!(clip::to_name(&paths), (0..4).map(local).collect::<Vec<_>>());
+
+    let names = vec!["one.txt".to_owned()];
+    let clip = clip::restorable(9, ClipboardMode::Cut, names.clone());
+    let Clip::Files {
+        count,
+        from,
+        names: said,
+        ..
+    } = clip
+    else {
+        panic!("{clip:?}")
+    };
+    assert_eq!((count, from, said), (9, None, names));
+    assert_eq!(clip::restorable(9, ClipboardMode::Cut, Vec::new()), Clip::Empty);
 }

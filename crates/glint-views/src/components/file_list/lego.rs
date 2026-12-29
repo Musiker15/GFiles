@@ -101,8 +101,12 @@ pub(crate) fn accept(name: String, recipe: &LegoRecipe, cx: &App) {
     );
 }
 
-/// The File Lego recipe for dropping `dragged` on `entry`, if there is one.
+/// The File Lego recipe for dropping `dragged` on `entry`, if there is one. Items of the Recycle Bin have none: they are
+/// only restored.
 pub(crate) fn recipe(dragged: &[PathBuf], entry: &FileEntry) -> Option<LegoRecipe> {
+    if drops::are_recycled(dragged) {
+        return None;
+    }
     classify_drop(dragged, &entry.path, entry.dir)
 }
 
@@ -312,6 +316,15 @@ pub(crate) fn row_overlay(badge: AnyElement) -> impl IntoElement {
 mod tests {
     use super::*;
     use glint_model::file_lego::classify_drop;
+
+    /// Bug: a text file dragged out of the Recycle Bin was compared with the one it rested on, or packed under the name
+    /// that Windows keeps it under, and what it was dropped for was refused.
+    #[test]
+    fn items_of_the_recycle_bin_are_combined_with_nothing() {
+        let entry = crate::explorer::fake::file(r"C:\a", "bundle.zip", 1, 1);
+        assert!(recipe(&[r"C:\a\notes.txt".into()], &entry).is_some());
+        assert!(recipe(&[r"C:\$Recycle.Bin\S\$RAB12CD.txt".into()], &entry).is_none());
+    }
 
     #[test]
     fn the_pill_names_what_a_pack_fills_and_says_the_summary_otherwise() {

@@ -109,6 +109,21 @@ pub(super) fn plain_folder(folder: &Path) -> bool {
     fsx::stat(folder).is_some_and(|found| found.dir && found.attrs & (ELSEWHERE | ENCRYPTED) == 0)
 }
 
+/// Whether Windows would do no more than rename `item`, a file in the Recycle Bin, to put it in another folder than the one it
+/// was deleted from: there it could need other rights.
+pub(crate) fn only_leaves_bin(item: &Back) -> bool {
+    let plain =
+        fsx::stat(&item.path).is_some_and(|found| !found.dir && found.attrs & (ELSEWHERE | ENCRYPTED | SYSTEM) == 0);
+    let to = item.place();
+    plain
+        && !is_connected(&to, false)
+        && root_of(&to).is_some_and(|root| volumes::drive_type(&root) == DriveType::Fixed)
+        && plain_folder(&item.folder)
+        && FolderRights::of(&item.folder)
+            .and_then(|rights| rights.leave_as_is(&item.path, false))
+            .unwrap_or(false)
+}
+
 /// Whether Windows would do no more than rename the file at `path` to `to`, in the plain folder that gives `rights`.
 ///
 /// It would ask about a system file and about a name that is taken, and moves a web page and the folder of its files
