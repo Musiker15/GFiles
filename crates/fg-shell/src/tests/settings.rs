@@ -102,6 +102,24 @@ fn going_somewhere_makes_it_an_ordinary_tab(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn keys_work_after_a_frame_while_the_folder_behind_the_settings_is_read(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    open_settings(&mut visual);
+    visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| {
+            e.navigate(Location::parse("C:\\x"), NavOptions::default(), cx);
+        });
+    });
+    visual.update(TestWindowExt::render_frame);
+    assert_eq!(shown(&mut visual), "", "it isn't there yet");
+    frame(&mut visual);
+    assert_eq!(shown(&mut visual), "C:\\x");
+    press(&mut visual, "ctrl-a");
+    assert_eq!(read(&mut visual, Explorer::selected_paths).len(), 3);
+}
+
+#[gpui_kit::test]
 fn file_commands_have_nothing_to_act_on(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");

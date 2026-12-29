@@ -23,6 +23,7 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - When that dialog has a message up, such as "File not found", cancelling in GFiles no longer closes the dialog behind it.
   You see both and decide there.
 - GFiles always offers the types of file of the other program's dialog. Now and then the list was missing.
+- Keys work again when you go from the settings to a folder. Sometimes none did until you clicked somewhere.
 
 ## 0.3.0
 
