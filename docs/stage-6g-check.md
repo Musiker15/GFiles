@@ -26,6 +26,8 @@ The other program chooses the names, so they are treated like the names in an ar
 - The files are marked as from the internet, so Windows warns before one is opened. When the program says where they are
   from, that counts instead.
 - Files from a Remote Desktop and from a ZIP in File Explorer are marked only when the program says so.
+- An archive has no place for the mark, so files dropped into one don't keep it.
+- A name that names nothing, such as `..`, is reported, and the rest comes.
 
 ### Dragging out and in
 

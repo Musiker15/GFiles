@@ -6,11 +6,12 @@ use crate::error::{CallError, Named};
 use crate::process::image_path;
 use crate::window::Hwnd;
 use crate::window::drop::{global_block, in_memory, number, read};
+use std::collections::HashSet;
 use std::ffi::OsString;
 use std::io::{self, Cursor, Read};
-use std::os::windows::ffi::OsStringExt;
-use std::path::PathBuf;
-use windows::Win32::Foundation::S_OK;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
+use std::path::{Path, PathBuf};
+use windows::Win32::Foundation::{DV_E_TYMED, E_OUTOFMEMORY, HGLOBAL, S_OK};
 use windows::Win32::Storage::FileSystem::FILE_ATTRIBUTE_DIRECTORY;
 use windows::Win32::System::Com::StructuredStorage::{
     CreateILockBytesOnHGlobal, GetHGlobalFromILockBytes, IStorage, StgCreateDocfileOnILockBytes,
@@ -20,9 +21,10 @@ use windows::Win32::System::Com::{
     STGM_SHARE_EXCLUSIVE, STGMEDIUM, STREAM_SEEK_SET, TYMED_HGLOBAL, TYMED_ISTORAGE, TYMED_ISTREAM,
 };
 use windows::Win32::System::DataExchange::GetClipboardOwner;
+use windows::Win32::System::Memory::GlobalSize;
 use windows::Win32::System::Ole::{DROPEFFECT_COPY, OleGetClipboard, ReleaseStgMedium};
 use windows::Win32::UI::Shell::{FD_ATTRIBUTES, FD_FILESIZE, FD_WRITESTIME, IDataObjectAsyncCapability};
-use windows::core::{AgileReference, Interface as _};
+use windows::core::{AgileReference, Error, Interface as _};
 
 /// The name of the format that lists the files (`CFSTR_FILEDESCRIPTORW`).
 pub const PROMISED: &str = "FileGroupDescriptorW";
@@ -76,6 +78,26 @@ impl PromisedFile {
     }
 }
 
+/// The first name in `path` that a file or folder can have, written with characters that Windows allows, and whether there
+/// is more after it. `None` when it names nothing.
+fn on_top(path: &Path) -> Option<(PathBuf, bool)> {
+    let units: Vec<u16> = path.as_os_str().encode_wide().collect();
+    let is_one_of = |unit: u16, any: &str| any.encode_utf16().any(|other| other == unit);
+    let mut names = units.split(|&unit| is_one_of(unit, "/\\")).filter_map(|name| {
+        let end = name.iter().rposition(|&unit| !is_one_of(unit, ". "))?;
+        let allowed = |&unit: &u16| {
+            if unit < 0x20 || is_one_of(unit, "<>:\"|?*") {
+                0x5F
+            } else {
+                unit
+            }
+        };
+        Some(name.get(..=end)?.iter().map(allowed).collect::<Vec<u16>>())
+    });
+    let first = PathBuf::from(OsString::from_wide(&names.next()?));
+    Some((first, names.next().is_some()))
+}
+
 /// The files in `list` (`FILEGROUPDESCRIPTORW`): how many there are, then an entry for each.
 fn listed(list: &[u8]) -> Vec<PromisedFile> {
     let Some((count, entries)) = list.split_first_chunk() else {
@@ -88,7 +110,7 @@ fn listed(list: &[u8]) -> Vec<PromisedFile> {
 /// Whether `window` is of a program that brings a Remote Desktop's clipboard over.
 fn is_remote_desktop(window: Hwnd) -> bool {
     let program = image_path(window.process_id());
-    let name = program.as_deref().and_then(std::path::Path::file_name);
+    let name = program.as_deref().and_then(Path::file_name);
     name.is_some_and(|name| REMOTE_DESKTOP.iter().any(|remote| name.eq_ignore_ascii_case(remote)))
 }
 
@@ -144,10 +166,15 @@ impl Promised {
         &self.files
     }
 
-    /// Their names, without what is in the folders among them.
+    /// What they come to in the folder that they go to, by name: the files, and each folder once, whether the list has it or
+    /// only what is in it. Never a path, whatever the program says: a drag of them would be taken for one of what is there.
     pub(crate) fn names(&self) -> Vec<PathBuf> {
-        let on_top = |file: &&PromisedFile| file.path.components().count() == 1;
-        self.files.iter().filter(on_top).map(|file| file.path.clone()).collect()
+        let mut folders = HashSet::new();
+        let name = |file: &PromisedFile| {
+            let (name, inside) = on_top(&file.path)?;
+            (!(inside || file.dir) || folders.insert(name.clone())).then_some(name)
+        };
+        self.files.iter().filter_map(name).collect()
     }
 
     /// The zone that Windows is to warn of when one of the files is opened. `None` when it needn't.
@@ -187,7 +214,7 @@ impl Promised {
     ///
     /// # Errors
     ///
-    /// When the program doesn't hand it over, as when it has quit since.
+    /// When the program doesn't hand it over, as when it has quit since, or says that it does and has nothing.
     pub fn open(&self, at: usize) -> Result<Box<dyn Read>, CallError> {
         let id = Format::registered(CONTENTS)?.0;
         let format = FORMATETC {
@@ -210,10 +237,11 @@ impl Promised {
             }
             None => match medium.storage() {
                 Some(storage) => saved(&storage)?,
-                // SAFETY: a live block of the medium, which is released only after the copy.
-                None => global_block(&medium.0)
-                    .and_then(|block| unsafe { copy_of(block) })
-                    .unwrap_or_default(),
+                None => match global_block(&medium.0) {
+                    // SAFETY: a live block of the medium, which is released only after the copy.
+                    Some(block) => unsafe { all_of(block) }?,
+                    None => return Err(Error::from(DV_E_TYMED)).named("IDataObject::GetData"),
+                },
             },
         };
         // A block can be larger than what is in it.
@@ -311,6 +339,26 @@ impl Read for Streamed {
     }
 }
 
+/// All the bytes of a memory block, which can be none.
+///
+/// # Errors
+///
+/// When Windows won't lock one that has some.
+///
+/// # Safety
+///
+/// `block` must be a live memory block that nothing frees while this runs.
+unsafe fn all_of(block: HGLOBAL) -> Result<Vec<u8>, CallError> {
+    // SAFETY: the caller vouches for the block.
+    let (bytes, size) = unsafe { (copy_of(block), GlobalSize(block)) };
+    match bytes {
+        Some(bytes) => Ok(bytes),
+        // Windows locks no block without room.
+        None if size == 0 => Ok(Vec::new()),
+        None => Err(Error::from(E_OUTOFMEMORY)).named("GlobalLock"),
+    }
+}
+
 /// `storage`, which is what Outlook makes of a message, as the bytes of a file.
 ///
 /// # Errors
@@ -327,16 +375,16 @@ fn saved(storage: &IStorage) -> Result<Vec<u8>, CallError> {
         file.Commit(STGC_DEFAULT.0.cast_unsigned()).named("IStorage::Commit")?;
         let how = STATFLAG_NONAME.0.cast_unsigned();
         memory.Stat(&raw mut stat, how).named("ILockBytes::Stat")?;
-        copy_of(GetHGlobalFromILockBytes(&memory).named("GetHGlobalFromILockBytes")?)
+        all_of(GetHGlobalFromILockBytes(&memory).named("GetHGlobalFromILockBytes")?)
     };
-    let mut bytes = block.unwrap_or_default();
+    let mut bytes = block?;
     bytes.truncate(usize::try_from(stat.cbSize).unwrap_or(usize::MAX));
     Ok(bytes)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::super::testing::{promise, promised, promised_from, with_own_clipboard};
+    use super::super::testing::{NOTHING, promise, promised, promised_from, with_own_clipboard};
     use super::*;
     use windows::Win32::System::Com::STGM;
     use windows::core::w;
@@ -455,6 +503,48 @@ mod tests {
             "the mark of a compound file"
         );
         assert!(bytes.windows(12).any(|text| text == b"Trip to Rome"));
+    }
+
+    /// One that looks like the path of a share would have GFiles look there while it only hovers.
+    #[test]
+    fn a_name_in_a_drag_is_never_a_path() {
+        crate::com::ole().expect("OLE on this thread");
+        let names = |files: &[(&str, Option<&[u8]>)]| promised(files, false).0.names();
+        let one: Option<&[u8]> = Some(b"one");
+        let odd = names(&[
+            (r"\\?\UNC\server\share", one),
+            (r"\\?\C:", one),
+            (r"\\server\share", one),
+            (r"C:\Trip\a.txt", one),
+            ("..\\..\\out.txt", one),
+            ("d:", one),
+            ("..", one),
+        ]);
+        assert_eq!(odd, ["_", "server", "C_", "out.txt", "d_"].map(PathBuf::from));
+        assert!(odd.iter().all(|name| name.is_relative()));
+        // A folder that only what is in it speaks of, and two files of one name.
+        let trip = names(&[
+            ("Trip/a.txt", one),
+            ("Trip\\b.txt", one),
+            ("Trip", None),
+            ("a", one),
+            ("a", one),
+        ]);
+        assert_eq!(trip, ["Trip", "a", "a"].map(PathBuf::from));
+    }
+
+    #[test]
+    fn a_program_that_hands_over_nothing_is_not_taken_for_an_empty_file() {
+        crate::com::ole().expect("OLE on this thread");
+        let files: &[(&str, Option<&[u8]>)] = &[("a.txt", Some(NOTHING)), ("b.txt", Some(b"")), ("c.txt", Some(b""))];
+        let (promised, _) = promised(files, false);
+        assert!(promised.open(0).is_err());
+        for empty in [1, 2] {
+            let mut bytes = Vec::new();
+            let mut file = promised.open(empty).expect("an empty file");
+            file.read_to_end(&mut bytes).expect("its bytes");
+            assert_eq!(bytes, b"");
+        }
     }
 
     /// Windows warns of what is from the internet, and most programs don't say that it is.

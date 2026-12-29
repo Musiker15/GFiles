@@ -236,10 +236,17 @@ impl Explorer {
                 Err(error) => return notify_failed(&this, cx, Failing::ReadClipboard, error),
             };
             let Some(files) = files.filter(|f| !f.paths.is_empty()) else {
-                this.update(cx, |_, cx| {
+                // The queue has nothing to do for files that their program has yet to make: they come once, by a paste.
+                let pasting = this.update(cx, |this, cx| {
+                    if this.source.clipboard_promises() {
+                        return Some(this.paste(Some(&dest), cx));
+                    }
                     cx.emit(ExplorerEvent::Operation(OpNotice::NoFilesOnClipboard));
-                })
-                .ok();
+                    None
+                });
+                if let Ok(Some(pasting)) = pasting {
+                    pasting.await;
+                }
                 return;
             };
             let kind = match files.mode {

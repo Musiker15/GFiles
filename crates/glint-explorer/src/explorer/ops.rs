@@ -860,19 +860,22 @@ impl Explorer {
     /// [`Explorer::drop_files`] with files that have no path yet. They are written into a folder of Glint's own, and copied
     /// into `dest` from there like any others.
     fn fetch_dropped(dest: PathBuf, cx: &mut Context<Self>) -> Task<()> {
-        if is_bin(&dest) {
-            return Task::ready(());
-        }
         cx.spawn(async move |this, cx| {
-            let ground = this.read_with(cx, |this, _| this.ground(&dest));
-            match ground {
-                Ok(Ground::Disk) => {}
-                Ok(Ground::Inside(archive)) => return put_fetched(&this, cx, Promise::Dropped, archive, dest).await,
-                Ok(ground @ Ground::ReadOnly) => {
-                    this.update(cx, |_, cx| refused(&ground, cx)).ok();
-                    return;
+            let ground = this.update(cx, |this, cx| {
+                let ground = this.ground(&dest);
+                let refuses = ground == Ground::ReadOnly;
+                if refuses || is_bin(&dest) {
+                    this.source.forget_dropped();
                 }
-                Err(_) => return,
+                if refuses {
+                    refused(&ground, cx);
+                }
+                ground
+            });
+            match ground {
+                Ok(Ground::Disk) if !is_bin(&dest) => {}
+                Ok(Ground::Inside(archive)) => return put_fetched(&this, cx, Promise::Dropped, archive, dest).await,
+                _ => return,
             }
             let Ok(staged) = fetching(&this, cx, Promise::Dropped).await else {
                 return;

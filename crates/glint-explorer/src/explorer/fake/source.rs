@@ -455,6 +455,10 @@ impl Source for FakeDisk {
         !self.state.borrow().promised.is_empty()
     }
 
+    fn forget_dropped(&self) {
+        self.state.borrow_mut().promised.clear();
+    }
+
     fn stage_promised(&self, _: Promise, lane: &str, progress: ProgressSink) -> Fut<Result<Staged, ArchiveError>> {
         let state = self.state.clone();
         let lane = lane.to_string();

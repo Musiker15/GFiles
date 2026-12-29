@@ -33,10 +33,11 @@ use glint_win::window::drop::{Description, Drag, DropHandler, DropIcon, DropTarg
 use glint_win::window::{Hwnd, Point};
 use gpui_kit::{App, Window};
 use std::borrow::BorrowMut;
-use std::cell::{Cell, RefCell};
+use std::cell::{BorrowMutError, Cell, RefCell};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::Duration;
 
 /// What a drop does.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -359,6 +360,9 @@ pub fn register(
     })
 }
 
+/// The wait before the UI is told again while GPUI is busy.
+const AGAIN: Duration = Duration::from_millis(50);
+
 /// Has `hear` hear the `events` in `window`, in order: all that wait whenever the returned function is called, or from a
 /// GPUI task once GPUI is no longer busy.
 fn listen(
@@ -371,19 +375,28 @@ fn listen(
     let hear = Rc::new(move |event, window: &mut Window, cx: &mut App| hear(event, &answers, window, cx));
     let now = window.to_async(cx);
     let (waiting, later) = (events.clone(), hear.clone());
+    let held = Rc::new(Cell::new(false));
+    let held_by_task = held.clone();
     window
         .spawn(cx, async move |cx| {
             while let Ok(event) = waiting.recv().await {
-                if cx.update(|window, cx| later(event, window, cx)).is_err() {
-                    break;
+                // What comes after it stays behind it.
+                held_by_task.set(true);
+                while let Err(error) = cx.update(|window, cx| later(event.clone(), window, cx)) {
+                    // Busy, as with a dialog of Windows' own that a view opened, or without the window for good.
+                    if !error.is::<BorrowMutError>() {
+                        // A drop that nothing hears any more isn't one for the next drag to make.
+                        waiting.close();
+                        return;
+                    }
+                    cx.background_executor().timer(AGAIN).await;
                 }
+                held_by_task.set(false);
             }
-            // A drop that nothing hears any more isn't one for the next drag to make.
-            waiting.close();
         })
         .detach();
     Box::new(move || {
-        while !events.is_empty() {
+        while !held.get() && !events.is_empty() {
             let heard = now.clone().update(|window, cx| {
                 if let Ok(event) = events.try_recv() {
                     hear(event, window, cx);
@@ -423,6 +436,8 @@ struct Handler {
     from: RefCell<Option<String>>,
     /// Where the UI was last told the pointer is.
     sent: Cell<Option<(i32, i32)>>,
+    /// Whether the files of a drop are being read. That can let another drag come over the window, which has to wait.
+    receiving: Cell<bool>,
 }
 
 impl Handler {
@@ -437,6 +452,7 @@ impl Handler {
             carried: Cell::default(),
             from: RefCell::new(None),
             sent: Cell::new(None),
+            receiving: Cell::new(false),
         }
     }
 
@@ -457,6 +473,14 @@ impl Handler {
         Reply {
             effect: effect.to_win(),
             description: description(effect, into.as_ref()),
+        }
+    }
+
+    /// What OLE is told where nothing can be dropped.
+    fn refusal() -> Reply {
+        Reply {
+            effect: Effects::NONE,
+            description: description(DropEffect::None, None),
         }
     }
 
@@ -506,6 +530,9 @@ impl Handler {
 
 impl DropHandler for Handler {
     fn enter(&self, files: Vec<PathBuf>, drag: Drag) -> Reply {
+        if self.receiving.get() {
+            return Self::refusal();
+        }
         // The UI says anew what is under the pointer.
         self.done();
         self.carried.set(if files.is_empty() {
@@ -525,6 +552,9 @@ impl DropHandler for Handler {
     }
 
     fn over(&self, drag: Drag) -> Reply {
+        if self.receiving.get() {
+            return Self::refusal();
+        }
         if self.carried.get() != Carried::Nothing {
             let (x, y, physical) = self.point(drag.at);
             if self.sent.get() != Some(physical) {
@@ -536,6 +566,9 @@ impl DropHandler for Handler {
     }
 
     fn leave(&self) {
+        if self.receiving.get() {
+            return;
+        }
         if self.carried.get() != Carried::Nothing {
             self.tell(DropEvent::Leave);
         }
@@ -543,6 +576,9 @@ impl DropHandler for Handler {
     }
 
     fn dropped(&self, files: Vec<PathBuf>, promised: Option<Promised>, drag: Drag) -> Effects {
+        if self.receiving.get() {
+            return Effects::NONE;
+        }
         let (effect, _) = self.effect(drag);
         if effect == DropEffect::None {
             self.leave();
@@ -550,7 +586,9 @@ impl DropHandler for Handler {
             // As a window of File Explorer does. A drag that began in this one may have left it behind another.
             self.window.bring_to_front();
             if let Some(promised) = promised {
+                self.receiving.set(true);
                 glint_core::archive::receive(&promised);
+                self.receiving.set(false);
             }
             let (x, y, _) = self.point(drag.at);
             self.tell(DropEvent::Drop {
@@ -1045,6 +1083,29 @@ mod tests {
         let _ = handler.enter(files, drag(20, PLAIN));
         visual.run_until_parked();
         assert_eq!(heard.take(), ["drop", "enter"]);
+    }
+
+    /// Reading the files of a drop from their program lets others call in, a second drag among them.
+    #[test]
+    fn a_drag_that_comes_while_a_drop_is_read_changes_nothing_of_it() {
+        let window = test_window();
+        let (handler, events, answers) = handler(window.handle());
+        handler.enter(vec![PathBuf::from("photo.jpg")], drag(20, PLAIN));
+        answers.set(into(folder_on("C:")));
+        assert!(matches!(events.try_recv(), Ok(DropEvent::Enter { .. })));
+        handler.receiving.set(true);
+        let other = vec![PathBuf::from(r"C:\Docs\report.txt")];
+        assert_eq!(handler.enter(other.clone(), drag(30, PLAIN)).effect, Effects::NONE);
+        assert_eq!(handler.over(drag(40, PLAIN)).effect, Effects::NONE);
+        assert_eq!(handler.dropped(other, None, drag(40, PLAIN)), Effects::NONE);
+        handler.leave();
+        assert!(events.is_empty());
+        handler.receiving.set(false);
+        assert_eq!(
+            handler.effect(drag(20, PLAIN)).0,
+            DropEffect::Copy,
+            "the first is as it was"
+        );
     }
 
     #[test]

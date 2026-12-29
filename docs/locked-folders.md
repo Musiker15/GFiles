@@ -30,6 +30,8 @@ It doesn't protect an open folder from programs that run in your account, and ot
 
 GFiles itself keeps nothing of an open folder: no names in its history, searches, tabs or recent files, and no previews or tags. Only what you save yourself stays with its name, such as a folder you pin. For the same reason it doesn't open files that are in an archive there, as that takes a copy outside. Extract the archive in the folder instead.
 
+Files without a path, such as an attachment dragged out of Outlook, are first written to the temporary folder of your account and copied into the open folder from there. That copy is deleted but not wiped.
+
 Deleting in an open folder is final, as it has no Recycle Bin.
 
 ## The encryption

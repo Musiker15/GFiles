@@ -602,6 +602,10 @@ impl Source for CoreSource {
         Box::pin(async move { Ok(running.await??) })
     }
 
+    fn forget_dropped(&self) {
+        glint_core::archive::forget_dropped();
+    }
+
     fn is_staged(&self, path: &Path) -> bool {
         glint_core::archive::is_staged(path)
     }
