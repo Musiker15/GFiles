@@ -838,9 +838,14 @@ pub(super) fn build_rows_while(
     with_lines(grouped(&sorted, spec, now, mark_reads), spec)
 }
 
-/// Whether the rows are in the order the engine sent the listing in.
-fn order_is_the_listings(spec: &RowSpec) -> bool {
-    spec.presorted && spec.folders == Folders::First && spec.sort.key == SortKey::Name && !spec.sort.desc
+/// Whether the rows are in the order the engine sent the listing in. Two can have one name, in the Recycle Bin, and the
+/// engine doesn't know the sorts behind the first.
+pub(super) fn order_is_the_listings(spec: &RowSpec) -> bool {
+    spec.presorted
+        && spec.folders == Folders::First
+        && spec.sort.key == SortKey::Name
+        && !spec.sort.desc
+        && spec.then.is_empty()
 }
 
 /// `rows` with the lines found inside files under their rows, when the search found any.

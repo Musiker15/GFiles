@@ -37,15 +37,22 @@ fn is_locked(folder: &Location) -> bool {
 
 /// Has the home page for each tab of `pane` that is in one, so that the others keep their numbers.
 fn clean(pane: &mut SessionPane) {
+    // What someone calls a tab may say as much as the name of its folder, or of one beside that.
+    let mut nameless = Vec::new();
     for (at, path) in pane.paths.iter_mut().enumerate().filter(|(_, path)| is_locked(path)) {
         *path = Location::default();
-        // What someone calls the folder may say as much as its own name.
+        nameless.push(at);
+    }
+    for set in pane.sets.iter_mut().flatten() {
+        if set.set.folders.paths.iter().any(is_locked) {
+            nameless.push(set.tab);
+        }
+        clean(&mut set.set.folders);
+    }
+    for at in nameless {
         if let Some(name) = pane.names.as_mut().and_then(|names| names.get_mut(at)) {
             *name = None;
         }
-    }
-    for set in pane.sets.iter_mut().flatten() {
-        clean(&mut set.set.folders);
     }
 }
 
@@ -76,6 +83,7 @@ mod tests {
             ..SessionPane::default()
         };
         let set = SessionSet {
+            tab: 1,
             set: FolderSet {
                 folders: pane(&[&outside, &inside]),
                 ..FolderSet::default()
@@ -87,7 +95,7 @@ mod tests {
             session: Some(Session {
                 panes: vec![SessionPane {
                     sets: Some(vec![set]),
-                    ..pane(&[&inside, &outside])
+                    ..pane(&[&inside, &outside, &outside])
                 }],
                 ..Session::default()
             }),
@@ -103,13 +111,15 @@ mod tests {
         assert_eq!((kept.visits.len(), kept.folder_views.len()), (1, 1));
         let home = Location::default();
         let session = kept.session.expect("a session");
-        assert_eq!(session.panes[0].paths, [home.clone(), outside.clone()]);
+        assert_eq!(session.panes[0].paths, [home.clone(), outside.clone(), outside.clone()]);
         assert_eq!(
-            (session.panes[0].name_of(0), session.panes[0].name_of(1)),
+            (session.panes[0].name_of(0), session.panes[0].name_of(2)),
             (None, Some(&*outside.text()))
         );
         let sets = session.panes[0].sets.as_ref().expect("a set");
         assert_eq!(sets[0].set.folders.paths, [outside, home]);
+        // Its second pane is in one, which the name can be about.
+        assert_eq!(session.panes[0].name_of(1), None);
         glint_core::fsx::set_locked_folders(&[]);
     }
 }

@@ -261,3 +261,116 @@ fn a_session_with_wrong_numbers_opens(cx: &mut TestAppContext) {
         assert_eq!(started.name_of(cx, 'a'), None);
     }
 }
+
+impl Harness {
+    /// The names that are written down, tab by tab.
+    fn written(&self, cx: &TestAppContext) -> Vec<Option<String>> {
+        let session = self.read(cx, Explorer::session_now);
+        (0..session.panes[0].paths.len())
+            .map(|at| session.panes[0].name_of(at).map(str::to_owned))
+            .collect()
+    }
+
+    fn leave(&self, cx: &mut TestAppContext, folder: &str) {
+        self.run(cx, |e, cx| e.leave_place(folder, cx));
+    }
+}
+
+/// What is said in a folder with a password stays there: not only while the tab is in it.
+#[gpui_kit::test]
+fn a_name_given_in_a_folder_with_a_password_is_never_written_down(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx, 3);
+    glint_core::fsx::set_locked_folders(&["C:\\c".into()]);
+    h.name(cx, 'c', "Secret");
+    h.name(cx, 'b', "Work");
+    assert_eq!(h.name_of(cx, 'c').as_deref(), Some("Secret"), "the tab shows it");
+    assert_eq!(h.written(cx), [None, Some("Work".into()), None]);
+    let id = h.tab(cx, 'c');
+    h.run(cx, |e, cx| e.activate_tab(id, cx));
+    assert!(h.task(cx, |e, cx| {
+        e.navigate_task(Location::parse("C:\\d"), NavOptions::default(), cx)
+    }));
+    assert_eq!(h.name_of(cx, 'd').as_deref(), Some("Secret"), "it goes along");
+    assert_eq!(h.written(cx), [None, Some("Work".into()), None]);
+    // Closed and open again.
+    h.run(cx, |e, cx| e.close_tab(Some(id), cx));
+    h.run(cx, Explorer::reopen_closed_tab);
+    assert_eq!(h.written(cx).iter().flatten().collect::<Vec<_>>(), ["Work"]);
+    // Another one, given outside, is one like any other.
+    h.name(cx, 'd', "Open");
+    assert!(h.written(cx).contains(&Some("Open".into())));
+    glint_core::fsx::set_locked_folders(&[]);
+}
+
+#[gpui_kit::test]
+fn a_folder_that_is_locked_takes_the_names_given_there_along(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx, 3);
+    glint_core::fsx::set_locked_folders(&["C:\\c".into()]);
+    h.name(cx, 'c', "Secret");
+    // One that is closed comes back without it.
+    let closed = h.tab(cx, 'c');
+    h.run(cx, |e, cx| e.close_tab(Some(closed), cx));
+    h.leave(cx, "C:\\c");
+    h.run(cx, Explorer::reopen_closed_tab);
+    assert_eq!(h.name_of(cx, 'c'), None);
+    h.name(cx, 'c', "Secret");
+    h.name(cx, 'b', "Work");
+    let (inside, other) = (h.tab(cx, 'c'), h.tab(cx, 'b'));
+    h.leave(cx, "C:\\c");
+    assert_eq!(h.read(cx, |e| e.given_name(inside).map(str::to_owned)), None);
+    h.leave(cx, "C:\\b");
+    let kept = h.read(cx, |e| e.given_name(other).map(str::to_owned));
+    assert_eq!(kept.as_deref(), Some("Work"), "a share that is gone takes none");
+    glint_core::fsx::set_locked_folders(&[]);
+    // One that gets a password now takes all that were given in it.
+    h.run(cx, |e, cx| e.forget_names_in("C:\\a", cx));
+    h.name(cx, 'a', "Before");
+    h.open(cx, 'b');
+    h.name(cx, 'b', "Work");
+    let closed = h.tab(cx, 'b');
+    h.run(cx, |e, cx| e.close_tab(Some(closed), cx));
+    h.run(cx, |e, cx| e.forget_names_in("C:\\a", cx));
+    h.run(cx, |e, cx| e.forget_names_in("C:\\b", cx));
+    assert_eq!(h.name_of(cx, 'a'), None);
+    h.run(cx, Explorer::reopen_closed_tab);
+    assert_eq!(h.name_of(cx, 'b'), None);
+}
+
+#[gpui_kit::test]
+fn a_tab_with_a_locked_folder_beside_it_keeps_its_name_to_itself(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx, 1);
+    glint_core::fsx::set_locked_folders(&["C:\\c".into()]);
+    h.name(cx, 'a', "Work");
+    assert_eq!(h.written(cx), [Some("Work".into())]);
+    h.run(cx, |e, cx| {
+        e.tile_folder(Location::parse("C:\\c"), &Spot::Edge(Side::End), cx);
+    });
+    assert_eq!(h.written(cx), [None], "not while that folder is beside it");
+    h.name(cx, 'a', "Secret");
+    assert_eq!(h.name_of(cx, 'a').as_deref(), Some("Secret"));
+    assert_eq!(h.written(cx), [None]);
+    glint_core::fsx::set_locked_folders(&[]);
+}
+
+/// Glint keeps two lists where it shows two panes. GFiles has one, which takes the pinned tabs of both.
+#[gpui_kit::test]
+fn the_pinned_tabs_of_a_second_list_come_back_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx, 3);
+    h.pin(cx, 'b', true);
+    h.name(cx, 'b', "Work");
+    let mut session = h.read(cx, Explorer::session_now);
+    let mut second = session.panes[0].clone();
+    second.paths[0] = Location::parse("C:\\d");
+    second.names = Some(vec![Some("Rest".into())]);
+    session.panes.truncate(1);
+    session.panes.push(second);
+    let both = started(cx, session.clone(), false, &["C:\\e"]);
+    assert_eq!(both.listed(cx), "BD[e]");
+    assert_eq!(both.name_of(cx, 'd').as_deref(), Some("Rest"));
+    session.panes[0].pinned = 0;
+    assert_eq!(started(cx, session, false, &["C:\\e"]).listed(cx), "D[e]");
+}

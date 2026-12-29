@@ -931,3 +931,35 @@ fn what_is_alike_goes_by_the_sorts_behind() {
     mixed.reverse();
     assert_eq!(listed(mixed, false, kind, &[big]), "b.png d.png c.txt a.txt e.txt");
 }
+
+/// The engine's own order is by name, but not of what has one name, as in the Recycle Bin.
+#[test]
+fn names_that_repeat_go_by_the_sorts_behind_too() {
+    let entries: Arc<[FileEntry]> = vec![file("a.txt", 1, 1), file("a.txt", 3, 3), file("b.txt", 2, 2)].into();
+    let sort = |key, desc| Sort { key, desc };
+    for desc in [false, true] {
+        let spec = RowSpec {
+            sort: sort(SortKey::Name, desc),
+            then: Then::new([sort(SortKey::Modified, true)]),
+            presorted: true,
+            ..RowSpec::default()
+        };
+        let rows = build_rows(&entries, &spec, 0);
+        let sizes: Vec<u64> = rows.iter().map(|entry| entry.size).collect();
+        assert_eq!(sizes, if desc { [2, 3, 1] } else { [3, 1, 2] });
+    }
+}
+
+/// What the files say is read for the sorts behind the first as well.
+#[test]
+fn the_sorts_behind_are_read_for_too() {
+    let sort = |key| Sort { key, desc: true };
+    let (kind, none) = (sort(SortKey::Type), Grouping::default());
+    for key in glint_model::columns::MEDIA_SORTS {
+        assert!(reads_media(kind, Then::new([sort(key)]), none), "{key:?}");
+        assert!(reads_media(kind, Then::new([sort(SortKey::Size), sort(key)]), none));
+    }
+    let id = PropId::new("System.Author").expect("a name");
+    let property = Then::new([sort(SortKey::Property(id))]);
+    assert_eq!(reads_props(kind, property, none), [id]);
+}

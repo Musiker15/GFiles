@@ -593,3 +593,44 @@ fn a_dragged_tab_stays_on_its_side_of_the_pinned_ones() {
     assert_eq!([0, 1, 2, 4].map(|gap| gap_for(gap, true, 2)), [0, 1, 2, 2]);
     assert_eq!([0, 1, 2, 4].map(|gap| gap_for(gap, false, 2)), [2, 2, 2, 4]);
 }
+
+fn click_at(visual: &mut VisualTestContext, at: gpui_kit::Point<gpui_kit::Pixels>, count: usize) {
+    visual.simulate_event(gpui_kit::MouseDownEvent {
+        position: at,
+        modifiers: gpui_kit::Modifiers::default(),
+        button: MouseButton::Left,
+        click_count: count,
+        first_mouse: false,
+    });
+    visual.simulate_event(gpui_kit::MouseUpEvent {
+        position: at,
+        modifiers: gpui_kit::Modifiers::default(),
+        button: MouseButton::Left,
+        click_count: count,
+    });
+    frame(visual);
+}
+
+/// The new tab comes under the pointer, and the second click is on it.
+#[gpui_kit::test]
+fn two_quick_clicks_on_the_plus_name_no_tab(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = three_folders(cx);
+    let before = tab_ids(&mut visual);
+    let at = glint::by_id(&mut visual, "fg-new-tab").bounds().center();
+    click_at(&mut visual, at, 1);
+    let ids = tab_ids(&mut visual);
+    assert_eq!(ids.len(), before.len() + 1);
+    let under = *ids.last().expect("tabs");
+    assert!(glint::by_id(&mut visual, tab_id(under)).bounds().contains(&at));
+    click_at(&mut visual, at, 2);
+    assert!(!glint::has_id(&mut visual, "fg-name-tab"));
+    // The tab before it was clicked once, a moment ago.
+    let other = glint::by_id(&mut visual, tab_id(ids[0])).bounds().center();
+    click_at(&mut visual, other, 1);
+    click_at(&mut visual, at, 2);
+    assert!(!glint::has_id(&mut visual, "fg-name-tab"));
+    click_at(&mut visual, at, 1);
+    click_at(&mut visual, at, 2);
+    assert!(glint::has_id(&mut visual, "fg-name-tab"));
+}

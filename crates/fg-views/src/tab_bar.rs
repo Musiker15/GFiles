@@ -69,6 +69,8 @@ pub struct TabBar {
     gap: Option<usize>,
     /// The tab that is dragged.
     dragged: Option<TabId>,
+    /// The tab clicked last. A tab that opens under the pointer gets the second click of two alone.
+    clicked: Option<TabId>,
     /// The menu of a tab, or that of the button for tab actions.
     menu: Option<OpenMenu>,
     /// In place of the tabs, in a window that answers a program's dialog: it has one.
@@ -301,6 +303,7 @@ impl TabBar {
             held: Held::default(),
             gap: None,
             dragged: None,
+            clicked: None,
             menu: None,
             lead: None,
             actions: Rc::default(),
@@ -678,12 +681,13 @@ impl TabBar {
             }))
             // The keyboard stays in the files; only the Tab key brings it here.
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-            .on_click(move |event, window, cx| {
+            .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
                 Self::show(id, cx);
-                if event.click_count() == 2 {
+                let before = this.clicked.replace(id);
+                if event.click_count() == 2 && before == Some(id) {
                     kept_tabs::ask_name(Some(id), window, cx);
                 }
-            })
+            }))
             .on_mouse_up(MouseButton::Middle, move |_, window, cx| {
                 kept_tabs::close_unless_pinned(Some(id), window, cx);
             })
