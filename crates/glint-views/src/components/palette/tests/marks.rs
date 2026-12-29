@@ -188,7 +188,6 @@ fn open_over(w: &mut World, inputs: Inputs, labels: &[String]) {
         window.open_dialog(cx, move |dialog, _window, _cx| dialog.p_0().child(view.clone()));
     });
     w.cx.run_until_parked();
-    // What came back from the background (the tools) listed the commands again, without the labels.
     w.give_labels(labels);
 }
 
@@ -198,6 +197,8 @@ impl World {
         let palette = self.palette();
         self.cx.update(|_, cx| {
             palette.update(cx, |p, cx| {
+                // The tools come from another thread, at any time, and list the commands again with these.
+                p.labels = labels.to_vec();
                 p.all = commands::all_with(&p.inputs, labels);
                 p.typed(cx);
             });

@@ -25,25 +25,25 @@ concurrency:
 jobs:
   analyze:
     name: CodeQL (${{ matrix.language }})
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
       contents: read
       security-events: write
+    env:
+      # Most of the code is only there for Windows. Linux reads it as well when it is told, and is faster at it.
+      CODEQL_EXTRACTOR_RUST_OPTION_CARGO_TARGET: x86_64-pc-windows-msvc
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - language: actions
-            os: ubuntu-latest
-          - language: javascript-typescript
-            os: ubuntu-latest
-          # On Windows, as most of the code is only there for it.
-          - language: rust
-            os: windows-latest
+        language: [actions, javascript-typescript, rust]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install the standard library for Windows
+        if: matrix.language == 'rust'
+        run: rustup target add x86_64-pc-windows-msvc
 
       - name: Start CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7

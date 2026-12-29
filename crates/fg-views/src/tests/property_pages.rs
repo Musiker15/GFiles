@@ -319,6 +319,10 @@ fn clear(visual: &mut VisualTestContext) {
         glint::click(visual, id_of("fg-properties-fold", part));
         frame(visual);
     }
+    // Only once it is known that the file can be written to, which another thread finds out.
+    glint::settle(visual, "they can be cleared", |visual| {
+        glint::has_id(visual, "fg-properties-clear")
+    });
     glint::click(visual, "fg-properties-clear");
     glint::click(visual, "confirm-ok");
 }
