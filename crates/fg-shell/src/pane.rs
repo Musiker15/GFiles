@@ -305,9 +305,14 @@ impl PaneViews {
         handle.is_some_and(|handle| handle.contains_focused(window, cx))
     }
 
-    /// Gives the keyboard to the view shown. False when there is none.
+    /// Gives the keyboard to the view shown. False when there is none, or when another is about to be: until
+    /// [`Self::follow`] has it, the window keeps the keyboard for it.
     pub(crate) fn focus(&self, window: &mut Window, cx: &mut App) -> bool {
-        let shown = match View::of(self.pane, cx) {
+        let now = View::of(self.pane, cx);
+        if now != self.showing.as_ref().map(|showing| showing.shown) {
+            return false;
+        }
+        let shown = match now {
             Some(View::Settings) => {
                 let Some(view) = settings::drawn(cx) else { return false };
                 view.update(cx, |view, cx| view.focus(window, cx));

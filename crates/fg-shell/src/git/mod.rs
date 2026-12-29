@@ -15,9 +15,9 @@ use backend::Act;
 #[cfg(test)]
 pub(crate) use backend::{Act, Backend, Look};
 pub(crate) use editors::ask_version;
-#[cfg(test)]
-pub(crate) use hub::init_with;
 pub(crate) use hub::{Hub, Shown, active, hub, there_is};
+#[cfg(test)]
+pub(crate) use hub::{init_with, under_way};
 pub(crate) use status::GitLine;
 
 use fg_git::{Branch, Changes, Error, Moved, Repo, Underway};

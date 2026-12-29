@@ -76,6 +76,9 @@ cargo test -p fg-theme -p fg-import -p fg-properties -p fg-views -p fg-shell -p 
 If you touched a `glint-*` crate, run its tests as well. On a Windows that isn't set to English, some of them fail
 because they expect `1,204` where Windows writes `1.204`. CI runs on an English Windows, where they pass.
 
+CI runs the window tests with [cargo-nextest](https://nexte.st), which gives each test a process of its own. So a test
+must not count on another one having run before it. `cargo nextest run -p fg-shell` does the same here, and is faster.
+
 ### Tests
 
 Every new feature and every fix of a bug must come with tests in the automated test suite, in the same pull request. The

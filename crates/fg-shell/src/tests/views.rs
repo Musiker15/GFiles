@@ -35,6 +35,8 @@ fn zoom(visual: &mut VisualTestContext, id: (&'static str, usize), lines: f32) {
 }
 
 fn wheel(visual: &mut VisualTestContext, id: (&'static str, usize), lines: f32, modifiers: Modifiers) {
+    // How large the pictures are is read on another thread, and moves the tiles.
+    testing::settle(visual, "it is drawn", |visual| testing::has_id(visual, id));
     visual.update(|window, cx| {
         window.render_frame(cx);
         let at = window.find(id).bounds().center();

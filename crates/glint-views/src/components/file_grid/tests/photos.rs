@@ -510,6 +510,8 @@ fn a_video_says_how_long_it_is(cx: &mut TestAppContext) {
         thumbs.answers.borrow_mut().insert(format!("C:\\x\\{name}"), frame);
     }
     let mut env = wall(cx, &disk, says, thumbs);
+    // What the files say of themselves is read on another thread.
+    env.settle(|env| testing::has_id(&mut env.visual, ("file-grid-length", 0usize)));
     let has_length = [0usize, 1].map(|i| testing::has_id(&mut env.visual, ("file-grid-length", i)));
     assert_eq!(has_length, [true, false]);
 }

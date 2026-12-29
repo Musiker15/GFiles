@@ -143,9 +143,17 @@ How much of the code the tests run is on the page of the Coverage workflow's run
 
 In `crates/glint/binaries/pinned.json`, set the tool's `version`, the `url` of the `x86_64-pc-windows-msvc` archive in its official GitHub release, `archiveSha256` (the digest GitHub shows for that asset) and `member` (the program's path inside the archive). Run `node scripts/fetch-tools.mjs --pin`: it downloads the archive, verifies it against `archiveSha256`, and writes the program's own digest to `sha256`. Then update the version in `THIRD_PARTY_LICENSES.md`, and run `npm run check-imports -- crates/glint/binaries/<tool>-x86_64-pc-windows-msvc.exe` to see whether the new build imports anything Windows 10 might not have ([why](#calling-a-windows-function)).
 
+### What CI runs when
+
+[ci.yml](../.github/workflows/ci.yml) says at its top what each job does. For a pull request:
+
+- One that changes only texts skips the long jobs. GitHub counts a skipped job as passed.
+- Three machines share the window tests. `window tests` is the check that a merge needs, and it passes when all three did.
+- The installer is built without the optimization across crates, which saves about a quarter of an hour. After the merge, `installer as released` builds it on `main` as a release has it.
+
 ## Calling a Windows function
 
-Windows refuses to start a program that imports a DLL or function it doesn't have, so GFiles may import only what Windows 10 1809 has in every edition. CI checks `GFiles.exe`, the instant search service and the bundled tools for that on pull requests (`scripts/lib/windows-imports.mjs`), and `npm run check-imports` does it here after a release build. Before using a function from the `windows` crate, check its Microsoft Learn page's Minimum supported client. One from Windows 11 (or later than Windows 10 1809) is looked up at run time with `GetProcAddress`, as `crates/glint-win/src/files/ring.rs` does, and Media Foundation's functions go through `crates/glint-win/src/media.rs` (Windows' N editions have none). A new import that Windows 10 does have goes into `scripts/windows10-imports.json` with `npm run check-imports -- target/ui/release/GFiles.exe --update`.
+Windows refuses to start a program that imports a DLL or function it doesn't have, so GFiles may import only what Windows 10 1809 has in every edition. CI checks `GFiles.exe`, the instant search service and the bundled tools for that (`scripts/lib/windows-imports.mjs`), on pull requests without the optimization across crates, so there can be more imports than in a release, and `npm run check-imports` does it here after a release build. Before using a function from the `windows` crate, check its Microsoft Learn page's Minimum supported client. One from Windows 11 (or later than Windows 10 1809) is looked up at run time with `GetProcAddress`, as `crates/glint-win/src/files/ring.rs` does, and Media Foundation's functions go through `crates/glint-win/src/media.rs` (Windows' N editions have none). A new import that Windows 10 does have goes into `scripts/windows10-imports.json` with `npm run check-imports -- target/ui/release/GFiles.exe --update`.
 
 ## Releases
 

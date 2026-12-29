@@ -1,0 +1,14 @@
+# The window tests of ci.yml run with cargo-nextest: every test in a process of its own, as many at once as there are
+# processors. Under `cargo test` they take turns, because GPUI has one set of globals for each process.
+
+[profile.ci]
+fail-fast = false
+status-level = "fail"
+final-status-level = "slow"
+# One that hangs is ended and named, instead of the whole run after an hour.
+slow-timeout = { period = "60s", terminate-after = 5 }
+
+# It asks Windows whether the same program runs once more, and every other test of its crate is just that.
+[[profile.default.overrides]]
+filter = "package(glint-updater) and test(=installer::tests::a_process_is_matched_by_the_program_it_runs)"
+threads-required = "num-test-threads"
