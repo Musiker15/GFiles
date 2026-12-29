@@ -3,14 +3,24 @@
 //! File Explorer copies a path as its address bar shows it, or in quotes ("Copy as path"). Pure:
 //! `glint_core::fsx::peek_path` finds out whether anything is there.
 
-/// The path that `text` is, without the quotes, white space and invisible marks around it: one that starts at a drive
-/// (`C:\Users`) or at another computer (`\\nas\films`). None for any other text, and for several paths.
+use crate::paths::{DEVICES, is_device_path};
+
+/// The path that `text` is ([`bare`]): one that starts at a drive (`C:\Users`), at another computer (`\\nas\films`) or at
+/// a phone, as Glint writes it (`shell:Devices\Pixel 8\DCIM`). None for any other text, and for several paths.
 #[must_use]
 pub fn copied_path(text: &str) -> Option<&str> {
-    let path = text.trim_matches(|c: char| c == '"' || c.is_whitespace() || is_direction_mark(c));
-    let below = below_drive(path).or_else(|| below_server(path))?;
+    let path = bare(text);
+    let below = below_drive(path)
+        .or_else(|| below_server(path))
+        .or_else(|| below_devices(path))?;
     let in_no_name = |c: char| c.is_control() || matches!(c, '<' | '>' | ':' | '"' | '|' | '?' | '*');
     (!below.contains(in_no_name)).then_some(path)
+}
+
+/// `text` without the quotes, white space and invisible marks that a copied path can have around it.
+#[must_use]
+pub fn bare(text: &str) -> &str {
+    text.trim_matches(|c: char| c == '"' || c.is_whitespace() || is_direction_mark(c))
 }
 
 /// A mark that only says which way text runs. Windows puts one before a path copied from the Security page of a file's
@@ -24,6 +34,11 @@ fn below_drive(path: &str) -> Option<&str> {
     path.strip_prefix(|c: char| c.is_ascii_alphabetic())?
         .strip_prefix(':')
         .filter(|below| below.starts_with(['\\', '/']))
+}
+
+/// What follows what the path of every phone begins with ([`DEVICES`]).
+fn below_devices(path: &str) -> Option<&str> {
+    path.get(DEVICES.len()..).filter(|_| is_device_path(path))
 }
 
 /// What follows the server of `\\nas\films`: nothing, or a share's name and on. Text from code looks much like it, so a
@@ -58,6 +73,8 @@ mod tests {
             ("\u{202A}C:\\Users\\me\\notes.txt", r"C:\Users\me\notes.txt"),
             // Other programs: forward slashes, and a line break after it.
             ("c:/work/glint\r\n", "c:/work/glint"),
+            // Glint, of a phone.
+            (r"shell:Devices\Pixel 8\DCIM", r"shell:Devices\Pixel 8\DCIM"),
         ] {
             assert_eq!(copied_path(text), Some(path), "{text:?}");
         }

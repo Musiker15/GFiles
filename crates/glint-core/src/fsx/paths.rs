@@ -87,7 +87,8 @@ pub async fn resolve_path(path: String) -> Result<Resolved, Error> {
 /// only copied must not make it. One on a phone is too, which may take long to answer.
 pub async fn peek_path(path: String) -> Option<String> {
     spawn_blocking(move || {
-        let path = normalize(&path).ok()?;
+        let on_device = crate::device::from_explorer(&path);
+        let path = on_device.unwrap_or_else(|| normalize(&path)).ok()?;
         if on_other_computer(&path) || is_device_path(&path) {
             return Some(path);
         }
@@ -100,12 +101,16 @@ pub async fn peek_path(path: String) -> Option<String> {
     .ok()?
 }
 
-/// [`normalize`], or [`normalize_exact`] when that is another path and something is there.
+/// [`normalize`], or [`normalize_exact`] when that is another path and something is there. What File Explorer writes for
+/// something on a phone (`This PC\Pixel 8\DCIM`) is its path there.
 ///
 /// # Errors
 ///
-/// As [`normalize`].
+/// As [`normalize`], and when no phone has it ([`Error::NotFound`]).
 pub fn as_there(input: &str) -> Result<String, Error> {
+    if let Some(on_device) = crate::device::from_explorer(input) {
+        return on_device;
+    }
     let typed = normalize(input)?;
     let exact = normalize_exact(input)?;
     let there = exact != typed && crate::remote::smb::asleep(&exact).is_none() && stat(Path::new(&exact)).is_some();

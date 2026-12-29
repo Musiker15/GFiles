@@ -2,12 +2,13 @@
 
 use super::super::{Clip, ClipboardFiles, ClipboardMode, Error};
 use super::in_sta;
+use glint_model::aware::path::bare;
 use glint_model::aware::{self, copied_hash, copied_path};
 use glint_model::paths::is_in_recycle_bin;
 use glint_win::CallError;
 use glint_win::clipboard::{self, Clipboard, Format, PROMISED, RECYCLED, ReadError};
 use glint_win::shell::ShellItems;
-use glint_win::shell::device::is_on_device;
+use glint_win::shell::device::{self, is_on_device};
 use glint_win::shell::drag::DropEffect;
 use std::path::PathBuf;
 use windows::Win32::Foundation::CLIPBRD_E_CANT_OPEN;
@@ -182,7 +183,8 @@ pub(crate) fn kind_of(has: impl Fn(Format) -> bool, text: Option<&str>) -> aware
     } else if Format::registered("PNG").is_ok_and(&has) {
         aware::Clip::Picture
     } else if let Some(text) = text.filter(|text| !text.trim().is_empty()) {
-        match copied_path(text) {
+        let from_explorer = || Some(bare(text)).filter(|text| device::is_from_explorer(text));
+        match copied_path(text).or_else(from_explorer) {
             Some(path) => aware::Clip::Path(path.to_string()),
             None => aware::Clip::Text(copied_hash(text)),
         }
