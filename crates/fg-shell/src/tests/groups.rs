@@ -43,6 +43,14 @@ fn heads(visual: &mut VisualTestContext) -> usize {
         .count()
 }
 
+/// Shows the folder as `view`. The shapes of the pictures are read on another thread, and Photos is laid out anew with
+/// them.
+fn show(visual: &mut VisualTestContext, view: ViewMode) {
+    act(visual, |e, cx| e.set_view(view, None, cx));
+    testing::settle(visual, "the heads are drawn", |visual| heads(visual) == 3);
+    frame(visual);
+}
+
 /// The group of the texts.
 fn texts(visual: &mut VisualTestContext) -> usize {
     read(visual, |e| {
@@ -58,8 +66,7 @@ fn the_arrow_of_a_head_closes_its_group_and_opens_it(cx: &mut TestAppContext) {
     let mut visual = grouped(cx);
     let group = texts(&mut visual);
     for view in LAYOUTS {
-        act(&mut visual, |e, cx| e.set_view(view, None, cx));
-        frame(&mut visual);
+        show(&mut visual, view);
         testing::click(&mut visual, ("file-group", group));
         assert_eq!(selected(&mut visual), 2, "{view:?}: the head selects the group");
         testing::click(&mut visual, ("file-group-arrow", group));
@@ -85,13 +92,8 @@ fn all_groups_close_and_open_from_the_menu_and_the_palette(cx: &mut TestAppConte
     let _guard = testing::lock();
     let mut visual = grouped(cx);
     for view in LAYOUTS {
-        act(&mut visual, |e, cx| e.set_view(view, None, cx));
-        frame(&mut visual);
+        show(&mut visual, view);
         let menu = |visual: &mut VisualTestContext| {
-            // The shapes of the pictures are read on another thread, and Photos is laid out anew with them.
-            testing::settle(visual, "the head is drawn", |visual| {
-                testing::has_id(visual, ("file-group", 0usize))
-            });
             let at = testing::by_id(visual, ("file-group", 0usize)).bounds().center();
             right_click(visual, at);
         };
