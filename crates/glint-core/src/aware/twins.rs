@@ -160,7 +160,7 @@ fn same_size(path: &Path, size: u64) -> Option<Vec<PathBuf>> {
 
 /// The attributes of a file whose bytes aren't on this disk: a read would download it (offline, recall on
 /// open, recall on data access).
-const NOT_ON_DISK: u32 = 0x0000_1000 | 0x0004_0000 | 0x0040_0000;
+pub(crate) const NOT_ON_DISK: u32 = 0x0000_1000 | 0x0004_0000 | 0x0040_0000;
 
 /// The files among the index's hits other than the one at `path`, which a search by its size finds too, and
 /// which are on the disk already: reading a cloud placeholder would download it.
@@ -170,14 +170,15 @@ fn others(hits: Vec<HitOf<PathBuf>>, path: &Path) -> impl Iterator<Item = PathBu
         .map(|hit| hit.path)
 }
 
-enum Sampled {
+pub(crate) enum Sampled {
     /// The first and last 4 KB, boxed: candidates' samples are collected into a Vec.
     Sample(Box<[u8; 8192]>),
     Unreadable,
     Stopped,
 }
 
-fn sample_edges(path: &Path, size: u64, stop: &AtomicBool) -> Sampled {
+/// Reads the first and the last 4 KB of a file of `size` bytes, which is longer than that.
+pub(crate) fn sample_edges(path: &Path, size: u64, stop: &AtomicBool) -> Sampled {
     use std::io::{Seek, SeekFrom};
     if stop.load(Ordering::Relaxed) {
         return Sampled::Stopped;
@@ -205,7 +206,7 @@ fn sample_edges(path: &Path, size: u64, stop: &AtomicBool) -> Sampled {
 }
 
 /// How reading a file for its hash ended.
-enum Hashed {
+pub(crate) enum Hashed {
     Hash(blake3::Hash),
     /// It can't be read, or is not `size` bytes long any more: not a twin.
     Unreadable,
@@ -214,7 +215,7 @@ enum Hashed {
 }
 
 /// BLAKE3 of the file, read in 1 MB pieces with a reused thread-local buffer and `stop` checked between pieces.
-fn hash_file(path: &Path, size: u64, stop: &AtomicBool) -> Hashed {
+pub(crate) fn hash_file(path: &Path, size: u64, stop: &AtomicBool) -> Hashed {
     use std::cell::RefCell;
     const BUF_LEN: usize = 1024 * 1024;
     thread_local! {

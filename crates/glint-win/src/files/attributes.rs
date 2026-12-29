@@ -7,9 +7,9 @@ use std::os::windows::io::{AsHandle, AsRawHandle};
 use std::path::Path;
 use windows::Win32::Foundation::{FILETIME, HANDLE};
 use windows::Win32::Storage::FileSystem::{
-    BY_HANDLE_FILE_INFORMATION, FILE_FLAGS_AND_ATTRIBUTES, GetFileAttributesExW, GetFileAttributesW,
-    GetFileExInfoStandard, GetFileInformationByHandle, GetFileTime, INVALID_FILE_ATTRIBUTES, SetFileAttributesW,
-    SetFileTime, WIN32_FILE_ATTRIBUTE_DATA,
+    BY_HANDLE_FILE_INFORMATION, FILE_BASIC_INFO, FILE_FLAGS_AND_ATTRIBUTES, FileBasicInfo, GetFileAttributesExW,
+    GetFileAttributesW, GetFileExInfoStandard, GetFileInformationByHandle, GetFileInformationByHandleEx, GetFileTime,
+    INVALID_FILE_ATTRIBUTES, SetFileAttributesW, SetFileTime, WIN32_FILE_ATTRIBUTE_DATA,
 };
 use windows::core::PCWSTR;
 
@@ -97,6 +97,43 @@ pub fn identity(file: &impl AsHandle) -> io::Result<Identity> {
     Ok(Identity {
         volume_serial: info.dwVolumeSerialNumber,
         file_index: (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
+    })
+}
+
+/// What tells a file from every other one, and from what it was before.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Stamp {
+    /// Which file it is.
+    pub identity: Identity,
+    /// When anything of it last changed, in 100 ns ticks since 1601: its content, its attributes or its name. Programs that
+    /// put a file's date back leave this one. 0 when the file system doesn't say.
+    pub changed: i64,
+    /// How many names it has: more than 1 when it has hard links. Deleting one of several frees nothing.
+    pub names: u32,
+}
+
+/// The stamp of the open file `file`.
+///
+/// # Errors
+///
+/// When Windows can't read it, as when the handle wasn't opened with the right to read attributes.
+pub fn stamp(file: &impl AsHandle) -> io::Result<Stamp> {
+    let handle = HANDLE(file.as_handle().as_raw_handle());
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    // SAFETY: the handle is open while `file` is borrowed, which lasts through the call; `info` is a local the call
+    // fills.
+    unsafe { GetFileInformationByHandle(handle, &raw mut info) }?;
+    let mut basic = FILE_BASIC_INFO::default();
+    let size = u32::try_from(size_of::<FILE_BASIC_INFO>()).unwrap_or_default();
+    // SAFETY: as above, and `size` is that of `basic`, which is what `FileBasicInfo` fills.
+    unsafe { GetFileInformationByHandleEx(handle, FileBasicInfo, (&raw mut basic).cast(), size) }?;
+    Ok(Stamp {
+        identity: Identity {
+            volume_serial: info.dwVolumeSerialNumber,
+            file_index: (u64::from(info.nFileIndexHigh) << 32) | u64::from(info.nFileIndexLow),
+        },
+        changed: basic.ChangeTime,
+        names: info.nNumberOfLinks,
     })
 }
 

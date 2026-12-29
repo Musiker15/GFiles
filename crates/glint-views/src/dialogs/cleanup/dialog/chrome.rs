@@ -462,6 +462,7 @@ impl CleanupDialog {
         }
         let chosen_count = foot.chosen;
         let chosen_bytes = foot.chosen_bytes;
+        let before = snap.kind.before_helpers().map(|word| div().flex_none().child(word));
         let helpers = snap.kind.helpers().iter().enumerate().map(|(i, &helper)| {
             Button::new(("cleanup-helper", i))
                 .ghost()
@@ -499,9 +500,11 @@ impl CleanupDialog {
         Some(
             row_start()
                 .items_center()
+                // In a narrow window Recycle goes below the others.
+                .flex_wrap()
                 .gap(space(2.))
                 .child(
-                    align_row(1.5).flex_none().children(helpers).child(
+                    align_row(1.5).flex_wrap().children(before).children(helpers).child(
                         Button::new("cleanup-none")
                             .ghost()
                             .small()
@@ -513,8 +516,7 @@ impl CleanupDialog {
                             })),
                     ),
                 )
-                .child(div().flex_1())
-                .child(main),
+                .child(row_start().flex_grow(1.).justify_end().child(main)),
         )
     }
 

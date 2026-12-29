@@ -19565,6 +19565,74 @@ msgstr "Bilder und Videos im adaptiven Layout als Fotos anzeigen"
 msgid "Side by side, each whole and in its own shape. Off, they are shown as a grid."
 msgstr "Nebeneinander, jedes ganz und in seiner eigenen Form. Ausgeschaltet erscheinen sie als Raster."
 
+#: crates/fg-*
+msgid "Duplicate files"
+msgstr "Doppelte Dateien"
+
+#: crates/fg-*
+msgid "Files with the same content, whatever their names. One of each always stays. Hidden folders, programs' own folders and files that are only online are left out."
+msgstr "Dateien mit gleichem Inhalt, egal wie sie heißen. Eine davon bleibt immer. Versteckte Ordner, Ordner von Programmen und Dateien, die nur online liegen, sind nicht dabei."
+
+#: crates/fg-*
+msgid "{size} in duplicates"
+msgstr "{size} in doppelten Dateien"
+
+#: crates/fg-*
+msgid "No duplicate files here"
+msgstr "Hier gibt es keine doppelten Dateien"
+
+#: crates/fg-*
+msgid "Choose all of each group but the oldest file"
+msgstr "Wählt aus jeder Gruppe alle Dateien bis auf die älteste"
+
+#: crates/fg-*
+msgid "Choose all of each group but the newest file"
+msgstr "Wählt aus jeder Gruppe alle Dateien bis auf die neueste"
+
+#: crates/fg-*
+msgid "Choose all of each group but the file with the shortest path"
+msgstr "Wählt aus jeder Gruppe alle Dateien bis auf die mit dem kürzesten Pfad"
+
+#: crates/fg-*
+msgid "{size} to free"
+msgstr "{size} werden frei"
+
+#: crates/fg-*
+msgid "Comparing contents…"
+msgstr "Inhalte werden verglichen…"
+
+#: crates/fg-*
+msgid "One of the identical files always stays."
+msgstr "Eine der gleichen Dateien bleibt immer."
+
+#: crates/fg-*
+msgid "{n} file stays: one of its group has changed since the search."
+msgstr "{n} Datei bleibt: In ihrer Gruppe hat sich seit der Suche etwas geändert."
+
+#: crates/fg-*
+msgid "{n} files stay: one of their group has changed since the search."
+msgstr "{n} Dateien bleiben: In ihrer Gruppe hat sich seit der Suche etwas geändert."
+
+#: crates/fg-*
+msgid "GFiles doesn't compare files in folders with a password or on a server."
+msgstr "In Ordnern mit Kennwort und auf Servern vergleicht GFiles keine Dateien."
+
+#: crates/fg-*
+msgid "Keep:"
+msgstr "Behalten:"
+
+#: crates/fg-*
+msgid "Oldest"
+msgstr "Älteste"
+
+#: crates/fg-*
+msgid "Newest"
+msgstr "Neueste"
+
+#: crates/fg-*
+msgid "Shortest path"
+msgstr "Kürzester Pfad"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

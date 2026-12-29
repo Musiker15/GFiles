@@ -3,6 +3,7 @@ use super::big::find_big;
 use super::empty::{below, find_empty};
 use super::junk::{Candidate, Marker, RULES, keep_junk, last_changed, names, resolve_sizes};
 use super::leftovers::{LEFTOVERS, find_leftovers, held, held_flags, leftover};
+use super::same::find_same;
 use super::*;
 use glint_model::num::nearest_f64;
 use std::collections::{HashMap, HashSet};
@@ -10,8 +11,24 @@ use std::fs;
 use std::path::PathBuf;
 use std::time::SystemTime;
 
+mod same;
+
 /// A fresh folder for a test, removed with what's in it when it's dropped.
 struct Scratch(PathBuf);
+
+/// Makes the folder `link` lead to `target`.
+fn junction(link: &Path, target: &Path) {
+    let linked = std::process::Command::new("cmd")
+        .args(["/C", "mklink", "/J"])
+        .args([link, target])
+        .output()
+        .unwrap();
+    assert!(
+        linked.status.success(),
+        "mklink /J: {}",
+        String::from_utf8_lossy(&linked.stderr)
+    );
+}
 
 impl Scratch {
     fn new(name: &str) -> Scratch {
@@ -91,19 +108,7 @@ fn tells_junk_from_folders_that_only_share_its_name() {
     dir.mk("game/ProjectSettings");
     // A worktree whose node_modules is a junction to the main checkout's.
     dir.put("worktree/package.json", 1);
-    let linked = std::process::Command::new("cmd")
-        .arg("/C")
-        .arg("mklink")
-        .arg("/J")
-        .arg(dir.0.join("worktree\\node_modules"))
-        .arg(dir.0.join("web\\node_modules"))
-        .output()
-        .unwrap();
-    assert!(
-        linked.status.success(),
-        "mklink /J: {}",
-        String::from_utf8_lossy(&linked.stderr)
-    );
+    junction(&dir.0.join("worktree\\node_modules"), &dir.0.join("web\\node_modules"));
     let found = |path: &str| Candidate {
         path: dir.0.join(path).to_string_lossy().into_owned(),
         size: None,
@@ -261,7 +266,13 @@ fn a_stopped_scan_is_cancelled() {
     let run = Run::default();
     run.stop.store(true, Ordering::Relaxed);
     let dir = Scratch::new("stopped");
-    for mode in [Mode::Junk, Mode::Empty, Mode::Temporary, Mode::Big { at_least: 1 }] {
+    for mode in [
+        Mode::Junk,
+        Mode::Empty,
+        Mode::Temporary,
+        Mode::Big { at_least: 1 },
+        Mode::Same,
+    ] {
         let stopped = scan(
             &dir.root(),
             mode,
@@ -805,7 +816,13 @@ fn a_stopped_scan_with_progress_is_cancelled_and_never_done() {
     let run = Run::default();
     run.stop.store(true, Ordering::Relaxed);
     let dir = Scratch::new("stopped-progress");
-    for mode in [Mode::Junk, Mode::Empty, Mode::Temporary, Mode::Big { at_least: 1 }] {
+    for mode in [
+        Mode::Junk,
+        Mode::Empty,
+        Mode::Temporary,
+        Mode::Big { at_least: 1 },
+        Mode::Same,
+    ] {
         let (sender, receiver) = std::sync::mpsc::channel();
         let stopped = scan(
             &dir.root(),

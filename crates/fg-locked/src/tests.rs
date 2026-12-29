@@ -79,6 +79,12 @@ fn whole(content: &Content) -> Vec<u8> {
     out
 }
 
+/// Both copies of the key are alike: Clean up's search for duplicates goes by these names to leave them alone.
+#[test]
+fn clean_up_knows_a_locked_folder_by_its_files() {
+    assert_eq!(glint_core::cleanup::LOCKED_FOLDERS_HOLD, [HEADER, COPY]);
+}
+
 #[test]
 fn only_the_password_or_the_recovery_key_opens_it() {
     let scratch = Scratch::new();
