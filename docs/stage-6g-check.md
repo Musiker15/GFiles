@@ -45,7 +45,26 @@ The other program chooses the names, so they are treated like the names in an ar
 - **Copy** still says that it doesn't work there, and what does. File Explorer and other programs don't take a drag, and
   they have nothing to paste.
 
-## 3. Still to try
+## 3. Phones, cameras and players
+
+- Plug a phone in. It shows in the sidebar, on the home page and in This PC, and goes away again when you unplug it. A tab
+  that shows it goes to This PC then.
+- A locked phone shows "Nothing to show yet" and what to do on it. Once it is unlocked and allows file transfer, its
+  storages come by themselves.
+- Its folders open with thumbnails, previews and all views.
+- Copy, paste and drag from the phone to a folder and back. Rename, and make a folder.
+- Moving within the phone copies first, checks the copy and then deletes the original.
+- Deleting always asks, with `Delete` and `Shift+Delete`, whatever the settings say. `Ctrl+Z` can't bring it back.
+- What needs a file on a disk isn't offered there: search, tags, folder sizes, packing, comparing, rules, Clean up, folders
+  with a password, the terminal, Git, new files, and pinning to the sidebar.
+- **Open** and **Open with…** give the app a copy, so what you change in it doesn't go back to the phone.
+- `This PC\Pixel 8\DCIM`, as File Explorer writes it, opens in the address bar.
+
+## 4. Still to try
+
+- An Android phone and an iPhone, locked and unlocked: list a big photo folder, copy it to the PC, and unplug the phone
+  halfway through a copy.
+- Move a folder with subfolders within an Android phone, and count what is in it before and after.
 
 - Outlook, the classic and the new one: an attachment, several at once, a whole mail.
 - Edge, Chrome and Firefox: a picture and a link.

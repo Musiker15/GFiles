@@ -443,8 +443,9 @@ impl Facts<'_> {
             strip.push(undo_entry(c));
         }
         strip.push(copy_path_entry(folder));
-        // A Windows share's connection is in the sidebar already: its top has no pin.
-        if c.remote.is_none() {
+        // A Windows share's connection is in the sidebar already: its top has no pin. Neither has a folder on a phone, which
+        // Quick access doesn't take.
+        if c.remote.is_none() && (pinned || !self.place.is_on_device()) {
             strip.push(pin_entry(pinned, self.place));
         }
         if current {

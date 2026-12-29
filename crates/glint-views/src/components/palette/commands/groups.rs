@@ -729,7 +729,7 @@ pub(super) fn edit_commands(inputs: &Inputs, in_folder: bool, writable: bool, pu
     use IconName as I;
     let pinned = inputs.pinned.contains(&inputs.path);
     push(
-        in_folder,
+        in_folder && (pinned || !inputs.path.is_on_device()),
         Command::change(
             "pin",
             if pinned {

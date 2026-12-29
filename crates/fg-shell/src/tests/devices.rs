@@ -4,6 +4,7 @@ use super::pairs::act;
 use super::*;
 use crate::commands::fitting;
 use glint_core::fsx::{Drive, DriveKind};
+use glint_explorer::explorer::NewKind;
 use glint_model::entries::{FileEntry, attr};
 use glint_model::paths::into_text;
 use glint_views::components::menus::{self, MenuEvent};
@@ -58,7 +59,7 @@ fn a_phone_is_beside_the_drives_and_opens_like_a_folder(cx: &mut TestAppContext)
     testing::press_at(&mut visual, phone.bounds().center(), 1);
     frame(&mut visual);
     assert_eq!(read(&mut visual, |e| e.current_location().text().into_owned()), PHONE);
-    assert!(testing::has(&mut visual, "Storage"));
+    assert!(testing::has_id(&mut visual, ("file-row", 0)));
 }
 
 /// Whatever needs a file on a disk finds none on a phone: it isn't offered there, instead of failing.
@@ -94,6 +95,7 @@ fn on_a_phone_only_what_works_there_is_offered(cx: &mut TestAppContext) {
         "SetAsLockscreenBackground",
         "ShareItem",
         "RestoreRecycleBin",
+        "PinFolderToSidebar",
     ];
     let with = |visual: &mut VisualTestContext, name: Option<&str>, wanted: &[&str]| {
         if let Some(name) = name {
@@ -134,4 +136,30 @@ fn open_with_takes_a_copy_of_a_file_on_a_phone(cx: &mut TestAppContext) {
     frame(&mut visual);
     assert_eq!(disk.extracted_files(), [into_text(path.clone())]);
     assert!(disk.opened().iter().all(|(opened, _)| *opened != path));
+}
+
+/// The kinds of files that programs make are in the menu New of the command bar where a new file can be made.
+#[gpui_kit::test]
+fn the_new_menu_offers_no_files_on_a_phone(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, disk) = with_a_phone(cx, "C:\\x");
+    disk.set_new_kinds(vec![NewKind {
+        ext: ".rtf".into(),
+        name: "Rich Text Document".into(),
+        icon: None,
+        by_app: false,
+    }]);
+    act(&mut visual, |e, cx| {
+        e.new_kinds(cx);
+    });
+    for (path, offered) in [("C:\\x", true), (DCIM, false)] {
+        act(&mut visual, |e, cx| {
+            e.navigate(Location::parse(path), NavOptions::default(), cx);
+        });
+        testing::click(&mut visual, "fg-tool-NewItem");
+        frame(&mut visual);
+        assert!(testing::has(&mut visual, "New folder"), "{path}");
+        assert_eq!(testing::has(&mut visual, "Rich Text Document"), offered, "{path}");
+        press(&mut visual, "escape");
+    }
 }

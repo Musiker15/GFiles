@@ -1727,6 +1727,18 @@ fn a_name_alone_opens_what_the_folder_has_or_starts_a_program_there(cx: &mut Tes
     assert!(go_to(&h, cx, "docs"));
     assert_eq!(h.path(cx), "C:\\a\\docs");
     assert_eq!(h.disk.started().len(), 2);
+    // Bug: File Explorer's path of a phone's folder was looked for in the folder shown, and then as the program "This".
+    let photos = r"shell:Devices\Pixel 8\Internal\DCIM";
+    h.disk.folder(photos, vec![]);
+    h.disk.add_program("This");
+    for typed in [r"This PC\Pixel 8\Internal\DCIM", r#""This PC\Pixel 8\Internal\DCIM""#] {
+        assert!(h.go(cx, "C:\\a\\docs"));
+        h.disk.on_resolve(typed, photos, true);
+        assert!(go_to(&h, cx, typed), "{typed}");
+        assert_eq!(h.path(cx), photos);
+    }
+    assert!(h.go(cx, "C:\\a\\docs"));
+    assert_eq!(h.disk.started().len(), 2);
     // What a document or the clipboard names only leads somewhere.
     let going = h.explorer.update(cx, |e, cx| e.go_to("cmd", cx));
     assert!(!cx.foreground_executor().block_test(going));

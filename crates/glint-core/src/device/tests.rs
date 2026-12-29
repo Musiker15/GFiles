@@ -7,6 +7,7 @@ use crate::fsx::ListKind;
 use crate::host::async_runtime::block_on;
 use crate::shell::{Back, Confirmation, Deleting, Error, FileOp, Performed};
 use glint_model::paths::into_text;
+use glint_win::shell::copy_engine::Flags;
 use glint_win::shell::device::stage::StagedDevice;
 use std::fs;
 
@@ -272,11 +273,24 @@ fn an_item_is_made_renamed_and_deleted_there() {
     );
     assert_eq!(went(&done(rename("A.txt"))), [phone.at("A.txt")]);
 
-    let gone = done(FileOp::Delete {
+    let gone = done(FileOp::Purge {
         paths: vec![phone.at("A.txt"), phone.at("New")],
-        how: Deleting::ForGood,
-        confirm: Confirmation::Skip,
     });
     assert_eq!(gone.items.len(), 2);
     assert_eq!(phone.list(""), ["New (2)", "b.txt", "New (3)"]);
+}
+
+/// Bug: Shift+Delete on a phone deleted without a question where Settings don't ask before the Recycle Bin.
+#[test]
+fn deleting_on_a_phone_always_asks() {
+    for how in [Deleting::ToRecycleBin, Deleting::ForGood] {
+        for confirm in [Confirmation::Ask, Confirmation::Skip] {
+            let delete = FileOp::Delete {
+                paths: vec![r"shell:Devices\Pixel 8\Storage\a.jpg".into()],
+                how,
+                confirm,
+            };
+            assert_eq!(transfer::unasked(&delete), Flags::NONE, "{delete:?}");
+        }
+    }
 }

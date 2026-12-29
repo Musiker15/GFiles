@@ -284,8 +284,13 @@ fn this_in_the_other_pane(_: &mut Window, cx: &mut App) {
     });
 }
 
+/// The folder to pin: none on a phone, which Quick access doesn't take.
+fn pinnable(now: &Now) -> Option<Location> {
+    now.a_folder().filter(|folder| !folder.is_on_device())
+}
+
 fn toggle_pin(window: &mut Window, cx: &mut App) {
-    if let Some(folder) = Now::read(false, cx).a_folder() {
+    if let Some(folder) = pinnable(&Now::read(false, cx)) {
         pins::toggle(&folder, window, cx);
     }
 }
@@ -1094,7 +1099,7 @@ static TABLE: &[Row] = &[
         "PinFolderToSidebar",
         "Pin the folder to the sidebar, or unpin it",
         Pin,
-        Does::Do(|now| now.a_folder().is_some(), toggle_pin)
+        Does::Do(|now| pinnable(now).is_some(), toggle_pin)
     ),
     file!("PinToStart", PinToStart),
     action!(

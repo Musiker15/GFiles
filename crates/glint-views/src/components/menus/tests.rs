@@ -800,6 +800,7 @@ fn a_phones_storages_open_and_copy_and_are_its_own() {
         assert_eq!(find(&menu, on).map(|e| e.disabled), Some(false), "{on}");
     }
     assert_eq!(labels(&menu).last().map(String::as_str), Some("Storages of Pixel 8"));
+    assert!(find(&menu, "Pin to sidebar").is_none());
 
     let menu = folder_menu(&Location::parse(phone), true, &shown_folder());
     for off in ["Paste", "New folder"] {
@@ -808,7 +809,7 @@ fn a_phones_storages_open_and_copy_and_are_its_own() {
     }
     assert_eq!(labels(&menu).last().map(String::as_str), Some("Storages of Pixel 8"));
 
-    // In a storage there is all that a folder takes but what an app makes, and no tool for it.
+    // In a storage there is all that a folder takes but what an app makes, and no tool for it. Quick access doesn't take it.
     let menu = folder_menu(&Location::parse(ON_PHONE), true, &shown_folder());
     for on in ["Paste", "New folder", "Properties"] {
         assert_eq!(find(&menu, on).map(|e| e.disabled), Some(false), "{on}");
@@ -816,7 +817,7 @@ fn a_phones_storages_open_and_copy_and_are_its_own() {
     assert_eq!(
         labels(&menu),
         [
-            "[Paste|Undo|Copy path|Pin to sidebar|Refresh]",
+            "[Paste|Undo|Copy path|Refresh]",
             "New folder",
             "Select all",
             "-",

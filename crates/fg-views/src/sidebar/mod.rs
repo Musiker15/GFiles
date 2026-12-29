@@ -1068,11 +1068,11 @@ impl FilesSidebar {
         self.held.enter(row.key(), takes, OPENS_ROW, opens, cx);
     }
 
-    /// The folders being dragged that aren't pinned yet.
+    /// The folders being dragged that can be pinned and aren't yet. Quick access takes none of a phone.
     fn to_pin(&self, cx: &App) -> Vec<Location> {
         let folders = glint_views::drops::folders(cx).iter().map(Location::from_path);
         folders
-            .filter(|folder| !self.pinned.iter().any(|pin| pin.same(folder)))
+            .filter(|folder| !folder.is_on_device() && !self.pinned.iter().any(|pin| pin.same(folder)))
             .collect()
     }
 

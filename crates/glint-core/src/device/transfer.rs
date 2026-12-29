@@ -11,7 +11,7 @@ use super::turns::{For, turns};
 use crate::archive::clean_name;
 use crate::archive::extract::{self, Extraction};
 use crate::fsx::{self, lowercase};
-use crate::shell::{Back, Confirmation, Deleting, Done, Error, FileOp, Performed, in_front, in_sta};
+use crate::shell::{Back, Done, Error, FileOp, Performed, in_front, in_sta};
 use glint_model::paths::{into_text, is_device_path, name_there, volume_of};
 use glint_win::CallError;
 use glint_win::shell::ShellItem;
@@ -69,6 +69,16 @@ impl From<Back> for Going {
     }
 }
 
+/// What Windows leaves out when it does the delete `op`. A device has no Recycle Bin, so it asks before each, whatever
+/// Settings say. Only what was asked about is purged.
+pub(super) fn unasked(op: &FileOp) -> Flags {
+    if matches!(op, FileOp::Purge { .. }) {
+        Flags::NO_CONFIRMATION
+    } else {
+        Flags::NONE
+    }
+}
+
 /// Whether `path` is on a device.
 fn is_there(path: &Path) -> bool {
     is_device_path(&into_text(path))
@@ -86,6 +96,7 @@ fn key(path: &Path) -> OsString {
 /// When an item isn't there, a name is taken, there is no room on this PC for what only passes through it, or Windows'
 /// copy engine fails. What was done before that is in the error.
 pub(crate) fn file_op(owner: isize, op: FileOp) -> Result<Performed, Error> {
+    let unasked = unasked(&op);
     in_sta(move || match op {
         FileOp::Copy { sources, dest } => {
             // Pasted where they came from, they get names of their own, as on a disk.
@@ -109,12 +120,7 @@ pub(crate) fn file_op(owner: isize, op: FileOp) -> Result<Performed, Error> {
         FileOp::MoveBack { items } | FileOp::Restore { items, .. } => {
             moved(owner, &items.into_iter().map(Going::from).collect::<Vec<_>>())
         }
-        FileOp::Delete { paths, how, confirm } => {
-            // A device has no Recycle Bin, so Windows asks, unless Glint did.
-            let asked = (how, confirm) == (Deleting::ForGood, Confirmation::Skip);
-            deleted(owner, &paths, if asked { Flags::NO_CONFIRMATION } else { Flags::NONE })
-        }
-        FileOp::Purge { paths } => deleted(owner, &paths, Flags::NO_CONFIRMATION),
+        FileOp::Delete { paths, .. } | FileOp::Purge { paths } => deleted(owner, &paths, unasked),
         FileOp::Rename { path, name } => renamed(owner, path, &name),
     })?
 }

@@ -207,6 +207,7 @@ fn on_a_phone_files_and_folders_are_handled_and_no_tool_is_offered() {
         assert!(offered(id), "{id}");
     }
     let tools = [
+        "pin",
         "new-file",
         "batch-rename",
         "paste-queued",

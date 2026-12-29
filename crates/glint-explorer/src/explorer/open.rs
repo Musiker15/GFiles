@@ -13,11 +13,13 @@ use super::types::{ExplorerEvent, Handoff, LoadState, NavOptions, NoAccess, Noti
 use crate::aware;
 use glint_core::access::Access;
 use glint_model::aware::Clip;
+use glint_model::aware::path::bare;
 use glint_model::entries::{FileEntry, InArchive, is_archive_file, is_closed, is_off_disk, is_recycled};
 use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::merged;
 use glint_model::paths::{Keeper, device_name, into_text, is_gallery, is_recent, is_recycle_bin, is_shadow_path};
+use glint_win::shell::device::is_from_explorer;
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
@@ -31,8 +33,12 @@ pub fn is_disk_image(entry: &FileEntry) -> bool {
     !entry.dir && !is_off_disk(entry) && !is_recycled(entry) && ["iso", "img", "vhd", "vhdx"].contains(&entry.ext())
 }
 
-/// Whether `typed` begins with a name, and not with a path: it can be a line that starts a program.
+/// Whether `typed` begins with a name, and not with a path: it can be a line that starts a program. File Explorer's path of
+/// something on a phone (`This PC\Pixel 8\DCIM`) is none, though it begins with a word.
 fn is_line(typed: &str) -> bool {
+    if is_from_explorer(bare(typed)) {
+        return false;
+    }
     let first = typed
         .trim_start_matches('"')
         .split(['"', ' ', '\t'])

@@ -7,7 +7,7 @@ use crate::components::menus::{CloudPin, CompressFormat, MenuEvent, custom, quic
 use crate::explorer::{JobKind, QuarterTurn, is_disk_image};
 use crate::kit::prelude::*;
 use crate::{drops, notices, t};
-use glint_model::entries::{FileEntry, is_archive_file, is_online_only, is_recycled};
+use glint_model::entries::{FileEntry, is_archive_file, is_on_device, is_online_only, is_recycled};
 use glint_model::format::plural_sentence;
 use glint_model::location::Location;
 use glint_model::paths::{is_gallery, is_recent, is_recycle_bin};
@@ -65,7 +65,8 @@ impl Facts<'_> {
                 MenuEvent::Share { paths: paths.clone() },
             ));
         }
-        if let Some(e) = one.filter(|e| e.dir) {
+        // Quick access doesn't take a folder on a phone.
+        if let Some(e) = one.filter(|e| e.dir && (pinned || !is_on_device(e))) {
             strip.push(
                 Entry::task(
                     if pinned {
