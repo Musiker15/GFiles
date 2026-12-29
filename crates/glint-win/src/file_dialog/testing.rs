@@ -100,17 +100,27 @@ pub fn used<T: Send>(program: impl FnOnce() -> T + Send, user: impl FnOnce(FileD
     })
 }
 
-/// Closes `dialog` without an answer, and first what it says in a box in front of it, which keeps it from closing.
+/// How long a window has to go once its button is pressed, before the button is pressed again.
+const GOES_WITHIN: Duration = Duration::from_millis(500);
+
+/// Closes `dialog` without an answer, and first what it says in a box in front of it. Its Cancel isn't pressed behind a
+/// box: that ends the dialog while the box still belongs to it.
 fn close(dialog: &FileDialog) {
     let since = Instant::now();
     while dialog.window().is_window() && since.elapsed() < SOON {
         // These fail only for a window that has gone. A box that only says something may have no Cancel.
-        if let Some(said) = dialog.question() {
+        let pressed = if let Some(said) = dialog.question() {
             let _ = press_button(said.window(), IDCANCEL.0);
             let _ = press_button(said.window(), IDOK.0);
+            said.window()
+        } else {
+            let _ = dialog.cancel();
+            dialog.window()
+        };
+        let pressed_at = Instant::now();
+        while pressed.is_window() && pressed_at.elapsed() < GOES_WITHIN {
+            std::thread::sleep(Duration::from_millis(10));
         }
-        let _ = dialog.cancel();
-        std::thread::sleep(Duration::from_millis(10));
     }
 }
 

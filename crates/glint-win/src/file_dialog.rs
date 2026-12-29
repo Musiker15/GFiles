@@ -332,12 +332,16 @@ impl FileDialog {
         press_button(self.window, IDOK.0)
     }
 
-    /// Presses its Cancel.
+    /// Presses its Cancel, unless a box is in front of it ([`Self::question`]): that would end the dialog while its program
+    /// is still in the box, and the program returns into a dialog that has gone.
     ///
     /// # Errors
     ///
     /// When the dialog has gone, or Windows won't send the press.
     pub fn cancel(&self) -> Result<(), CallError> {
+        if self.question().is_some() {
+            return Ok(());
+        }
         press_button(self.window, IDCANCEL.0)
     }
 

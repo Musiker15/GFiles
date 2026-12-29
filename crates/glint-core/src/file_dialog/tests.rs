@@ -212,6 +212,29 @@ fn what_the_dialog_says_itself_stays_on_the_screen() {
     });
 }
 
+/// A press on Cancel behind the box would close the dialog under it, and the program returns from the box into a dialog
+/// that has gone.
+#[test]
+fn a_dialog_that_says_something_is_not_cancelled_behind_its_box() {
+    let at = Folder::new("behind");
+    let pick = Pick::Files {
+        multiple: false,
+        types: &[],
+    };
+    answered(pick, &at.0, |dialog| {
+        let gone = Answer::Files(vec![at.0.join("gone.txt")]);
+        assert_eq!(dialog.give(&gone).unwrap(), Outcome::Says);
+        let question = dialog.question().expect("a box in front of the dialog");
+        Dialog::cancel(&dialog);
+        assert!(question.window().is_window(), "the box stays");
+        assert!(dialog.window().is_window(), "and the dialog under it");
+        glint_win::message::post_enter(question.window()).unwrap();
+        assert_eq!(dialog.heard_out(), Outcome::Stays);
+        Dialog::cancel(&dialog);
+        wait("the dialog's end", || (!dialog.window().is_window()).then_some(()));
+    });
+}
+
 /// Starts a program that runs `script`, in place of the Glint whose window stands in for a dialog.
 ///
 /// # Errors
