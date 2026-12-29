@@ -122,9 +122,11 @@ jobs:
       - name: Run the tests
         env:
           LLVM_PROFILE_FILE_NAME: part-${{ matrix.part }}-%4m.profraw
-        run: >-
-          cargo llvm-cov nextest --no-report --ignore-run-fail --archive-file tests.tar.zst --workspace-remap .
-          --profile ci --partition slice:${{ matrix.part }}/3
+        shell: bash
+        run: |
+          mkdir -p target/ui/llvm-cov-target
+          cargo llvm-cov nextest --no-report --ignore-run-fail --archive-file tests.tar.zst --extract-overwrite \
+            --workspace-remap . --profile ci --partition slice:${{ matrix.part }}/3
 
       - name: Hand the counts on
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
