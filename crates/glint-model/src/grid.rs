@@ -81,7 +81,7 @@ impl TileSize {
     }
 
     /// The square its thumbnail fits in, in rem, as `TILE_SIZES` has it.
-    fn rem(self) -> f32 {
+    pub(crate) fn rem(self) -> f32 {
         TILE_SIZES[tile_index(self.as_str())].rem
     }
 }
@@ -179,6 +179,8 @@ pub struct GridRoom {
     pub scale: f32,
     /// Whether a name stands under every picture.
     pub names: bool,
+    /// Whether the pictures stand side by side in their own shapes ([`wall`](crate::wall)).
+    pub photos: bool,
 }
 
 /// A grid's tiles, as they fill the room there is.
@@ -197,20 +199,45 @@ impl GridRoom {
         self.rem * 0.5
     }
 
-    /// Tiles of `size` in this room. As many go to a row as bring their pictures nearest to that size, and the pictures
-    /// then fill the row: they grow or shrink a little, so that all that is empty between them is their margins, the
-    /// same at every size. One never grows past what is in view at once with its name, or past the largest thumbnail.
-    #[must_use]
-    pub fn fit(&self, size: TileSize) -> GridFit {
-        // Beside a picture: its tile's margins, border and padding.
+    /// What a tile has beside its picture, and above and under it, in pixels.
+    fn around(&self) -> (f32, f32) {
+        // Its margins, border and padding.
         let beside = self.rem * 1.5;
-        // Above and under it: the same, with two lines for the name and one for the size, or without names as much
-        // under it as above it.
+        // The same, with two lines for the name and one for the size, or without names as much under it as above it.
         let above_and_under = if self.names {
             self.rem * 4.25
         } else {
             self.rem * 1.25 + 2.0
         };
+        (beside, above_and_under)
+    }
+
+    /// A tile `width` by `height`, for what stands among photos and is none: a folder, or a file with an icon.
+    #[must_use]
+    pub fn tile_in(&self, width: f32, height: f32) -> GridTile {
+        let (beside, above_and_under) = self.around();
+        GridTile {
+            width,
+            height,
+            thumb: whole_step((width - beside).min(height - above_and_under), self.scale),
+        }
+    }
+
+    /// Whether tiles of two sizes look the same here.
+    fn alike(&self, one: TileSize, other: TileSize) -> bool {
+        if self.photos {
+            self.wall(one).looks_like(&self.wall(other))
+        } else {
+            self.fit(one) == self.fit(other)
+        }
+    }
+
+    /// Tiles of `size` in this room. As many go to a row as bring their pictures nearest to that size, and the pictures
+    /// then fill the row: they grow or shrink a little, so that all that is empty between them is their margins, the
+    /// same at every size. One never grows past what is in view at once with its name, or past the largest thumbnail.
+    #[must_use]
+    pub fn fit(&self, size: TileSize) -> GridFit {
+        let (beside, above_and_under) = self.around();
         let in_view = self.height.map_or(f32::MAX, |height| height - above_and_under);
         let most = in_view.min(nearest_f32(LARGEST_THUMB) / self.scale).max(self.rem);
         let row = (self.width - 2.0 * self.pad()).max(0.0);
@@ -233,12 +260,11 @@ impl GridRoom {
     pub fn zoom(&self, size: TileSize, steps: i64) -> TileSize {
         let mut at = size;
         for _ in 0..steps.unsigned_abs() {
-            let shown = self.fit(at);
             let next = |from: TileSize| {
                 let to = zoom_tiles(from.as_str(), steps.signum());
                 (to != from).then_some(to)
             };
-            let Some(seen) = std::iter::successors(next(at), |to| next(*to)).find(|to| self.fit(*to) != shown) else {
+            let Some(seen) = std::iter::successors(next(at), |to| next(*to)).find(|to| !self.alike(at, *to)) else {
                 break;
             };
             at = seen;
@@ -624,6 +650,7 @@ mod tests {
             rem: 16.0,
             scale: 1.0,
             names: true,
+            photos: false,
         }
     }
 
@@ -700,6 +727,7 @@ mod tests {
         let named = room(1216.0).fit(TileSize::Medium);
         let bare = GridRoom {
             names: false,
+            photos: false,
             ..room(1216.0)
         }
         .fit(TileSize::Medium);

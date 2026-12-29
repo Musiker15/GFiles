@@ -57,6 +57,8 @@ pub enum LayoutChoice {
     Cards,
     /// Tiles.
     Grid,
+    /// Pictures and videos side by side, each in its own shape.
+    Photos,
     /// The list between the folder above and the one selected.
     Columns,
     /// Rows with columns, where folders open in place.
@@ -69,11 +71,12 @@ pub enum LayoutChoice {
 
 impl LayoutChoice {
     /// In the order the flyout has them.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Details,
         Self::List,
         Self::Cards,
         Self::Grid,
+        Self::Photos,
         Self::Columns,
         Self::Tree,
         Self::Adaptive,
@@ -102,6 +105,7 @@ impl LayoutChoice {
             Some(ViewMode::Names) => Self::List,
             Some(ViewMode::Cards) => Self::Cards,
             Some(ViewMode::Grid) => Self::Grid,
+            Some(ViewMode::Photos) => Self::Photos,
             Some(ViewMode::Columns) => Self::Columns,
             Some(ViewMode::Tree) => Self::Tree,
             _ => Self::Details,
@@ -115,6 +119,7 @@ impl LayoutChoice {
             Self::List => choose_view(ViewMode::Names, cx),
             Self::Cards => choose_view(ViewMode::Cards, cx),
             Self::Grid => choose_view(ViewMode::Grid, cx),
+            Self::Photos => choose_view(ViewMode::Photos, cx),
             Self::Columns => choose_view(ViewMode::Columns, cx),
             Self::Tree => choose_view(ViewMode::Tree, cx),
             Self::Adaptive => suit_the_folder(cx),
@@ -138,6 +143,7 @@ impl LayoutChoice {
             Self::List => IconName::List,
             Self::Cards => IconName::LayoutList,
             Self::Grid => IconName::LayoutGrid,
+            Self::Photos => IconName::Images,
             Self::Columns => IconName::Columns3,
             Self::Tree => IconName::ListTree,
             Self::Adaptive => IconName::WandSparkles,
@@ -151,6 +157,7 @@ impl LayoutChoice {
             Self::List => t!("List"),
             Self::Cards => t!("Cards"),
             Self::Grid => t!("Grid"),
+            Self::Photos => t!("Photos"),
             Self::Columns => t!("Columns"),
             Self::Tree => t!("Tree"),
             Self::Adaptive => t!("Adaptive"),
@@ -168,6 +175,7 @@ impl LayoutChoice {
             Self::List => keyed("List ({0})", &[&actions::NamesView]),
             Self::Cards => keyed("Cards ({0})", &[&actions::CardsView]),
             Self::Grid => keyed("Grid ({0})", &[&actions::GridView]),
+            Self::Photos => keyed("Photos ({0})", &[&actions::PhotosView]),
             Self::Columns => keyed("Columns ({0})", &[&actions::ColumnsView]),
             Self::Tree => keyed("Tree ({0})", &[&actions::TreeView]),
             Self::DiskMap => keyed("Disk usage ({0})", &[&actions::DiskUsage]),
@@ -180,6 +188,7 @@ impl LayoutChoice {
             Self::List => "fg-layout-list",
             Self::Cards => "fg-layout-cards",
             Self::Grid => "fg-layout-grid",
+            Self::Photos => "fg-layout-photos",
             Self::Columns => "fg-layout-columns",
             Self::Tree => "fg-layout-tree",
             Self::Adaptive => "fg-layout-adaptive",
@@ -279,7 +288,7 @@ fn size_of(cx: &App) -> Option<(usize, usize)> {
         }
         LayoutChoice::List => Some((grid::names_size() - 1, NAMES_SIZES)),
         LayoutChoice::Cards => Some((grid::cards_size() - 1, CARDS_SIZES)),
-        LayoutChoice::Grid => {
+        LayoutChoice::Grid | LayoutChoice::Photos => {
             let size = explorer::explorer(cx).read(cx).tile_size(None, cx);
             let at = TILE_SIZES.iter().position(|spec| spec.size == size);
             Some((at.unwrap_or_default(), TILE_SIZES.len()))
@@ -296,7 +305,7 @@ fn set_size(to: usize, cx: &mut App) {
         return;
     }
     match LayoutChoice::shown(cx) {
-        LayoutChoice::Grid => {
+        LayoutChoice::Grid | LayoutChoice::Photos => {
             let size = TILE_SIZES[to].size;
             explorer::explorer(cx).update(cx, |e, cx| e.set_tile_size(size, None, cx));
         }
@@ -304,7 +313,7 @@ fn set_size(to: usize, cx: &mut App) {
         LayoutChoice::Cards => grid::set_cards_size(to + 1),
         _ => set_row_size(cx, to + 1),
     }
-    // Only the grid's is a setting of Glint's, so nobody hears of the others.
+    // Only the tiles' is a setting of Glint's, so nobody hears of the others.
     cx.refresh_windows();
 }
 
@@ -317,7 +326,7 @@ pub fn resize(steps: i64, cx: &mut App) {
         return;
     }
     let shown = LayoutChoice::shown(cx);
-    if shown == LayoutChoice::Grid {
+    if matches!(shown, LayoutChoice::Grid | LayoutChoice::Photos) {
         // It passes over the sizes that come to the same tiles in the room there is.
         explorer::explorer(cx).update(cx, |e, cx| e.zoom_grid(steps, None, cx));
         return;

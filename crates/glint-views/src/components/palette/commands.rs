@@ -574,7 +574,7 @@ pub fn actions_with(inputs: &Inputs, labels: &[String]) -> Vec<Command> {
     // The Recycle Bin is a place, not a folder: what's done to folders isn't done to it.
     let (bin, in_folder, writable) = (place.bin, place.in_folder, place.writable());
     let can_grid = in_folder || bin || inputs.listing.finding;
-    let grid = can_grid && inputs.view.mode == ViewMode::Grid;
+    let grid = can_grid && inputs.view.mode.zooms();
     let mut out: Vec<Command> = Vec::new();
     let mut push = |condition: bool, command: Command| {
         let action = matches!(&command.run, Run::Action(make) if actions::is_left_out(make().name()));
@@ -591,6 +591,7 @@ pub fn actions_with(inputs: &Inputs, labels: &[String]) -> Vec<Command> {
         (true, ViewMode::Columns) => Shape::Columns,
         (true, ViewMode::Names) => Shape::Names,
         (true, ViewMode::Cards) => Shape::Cards,
+        (true, ViewMode::Photos) => Shape::Photos,
         (true, ViewMode::Tree) => Shape::Tree,
     };
     find_and_view(inputs, &place, shape, &mut push);

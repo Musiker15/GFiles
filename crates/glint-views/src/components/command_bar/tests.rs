@@ -873,6 +873,7 @@ fn a_size_that_would_look_the_same_is_no_larger_tiles(cx: &mut TestAppContext) {
             rem: 16.,
             scale: 1.,
             names: true,
+            photos: false,
         };
         e.set_grid_room(0, room);
         e.set_tile_size(TileSize::XLarge, None, cx);

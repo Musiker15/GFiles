@@ -22,17 +22,20 @@ pub enum ViewMode {
     Cards,
     /// Rows as in the list, where a folder opens in place: what is in it comes under its row.
     Tree,
+    /// Pictures and videos side by side, each whole and in its own shape.
+    Photos,
 }
 
 impl ViewMode {
     /// All of them.
-    pub const ALL: [Self; 6] = [
+    pub const ALL: [Self; 7] = [
         Self::List,
         Self::Grid,
         Self::Columns,
         Self::Names,
         Self::Cards,
         Self::Tree,
+        Self::Photos,
     ];
 
     /// The word it is kept as.
@@ -45,13 +48,20 @@ impl ViewMode {
             Self::Names => "names",
             Self::Cards => "cards",
             Self::Tree => "tree",
+            Self::Photos => "photos",
         }
+    }
+
+    /// Whether its tiles have a size of their own in each tab, which Ctrl and the wheel change.
+    #[must_use]
+    pub const fn zooms(self) -> bool {
+        matches!(self, Self::Grid | Self::Photos)
     }
 
     /// Whether the items are tiles, and not rows.
     #[must_use]
     pub const fn tiled(self) -> bool {
-        matches!(self, Self::Grid | Self::Names | Self::Cards)
+        matches!(self, Self::Grid | Self::Names | Self::Cards | Self::Photos)
     }
 }
 

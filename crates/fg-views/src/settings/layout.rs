@@ -47,6 +47,20 @@ fn columns(cx: &App) -> Row {
         .sign(IconName::Columns3)
 }
 
+/// Whether the adaptive layout has photos for folders of pictures and videos.
+fn adaptive_photos(cx: &App) -> Row {
+    rows::habit(
+        "adaptive-photos",
+        t!("Show pictures and videos as photos in the adaptive layout"),
+        |h| &mut h.adaptive_photos,
+        cx,
+    )
+    .hint(t!(
+        "Side by side, each whole and in its own shape. Off, they are shown as a grid."
+    ))
+    .sign(IconName::Images)
+}
+
 /// The layout of folders without one of their own; there are such only while each can have one.
 fn first_layout(cx: &App) -> Row {
     let own = state::settings(cx).folder.per_folder_views;
@@ -157,6 +171,7 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
         ))
         .sign(IconName::LayoutGrid),
         first_layout(cx),
+        adaptive_photos(cx),
         rows::choice(
             "sort",
             t!("Sort by"),

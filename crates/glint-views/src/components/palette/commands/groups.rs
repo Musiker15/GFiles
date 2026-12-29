@@ -33,6 +33,8 @@ pub(super) enum Shape {
     Names,
     /// As cards.
     Cards,
+    /// As photos.
+    Photos,
     /// As a tree.
     Tree,
 }
@@ -143,6 +145,12 @@ fn layouts(shape: Shape, push: &mut impl FnMut(bool, Command)) {
         all && other(Shape::Cards),
         Command::action("view-cards", t!("Show as cards"), I::LayoutList, || {
             Box::new(actions::CardsView)
+        }),
+    );
+    push(
+        all && other(Shape::Photos),
+        Command::action("view-photos", t!("Show as photos, side by side"), I::Images, || {
+            Box::new(actions::PhotosView)
         }),
     );
     push(

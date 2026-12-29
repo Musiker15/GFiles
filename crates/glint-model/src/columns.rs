@@ -654,6 +654,12 @@ impl FolderKind {
     pub fn suits_tiles(self) -> bool {
         matches!(self, Self::Pictures | Self::Videos | Self::Music)
     }
+
+    /// Whether what is in it has shapes of its own to stand side by side in: photos and videos.
+    #[must_use]
+    pub fn suits_photos(self) -> bool {
+        matches!(self, Self::Pictures | Self::Videos)
+    }
 }
 
 /// Places that decide a folder's kind by where they are (the `place` argument of `folder_kind`).

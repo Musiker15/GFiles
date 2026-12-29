@@ -11,7 +11,7 @@ use crate::components::file_list::HeadPart;
 use crate::components::file_list::calm::LeftOut;
 use crate::components::file_list::row_height;
 use crate::explorer::{GroupLayout, Rows};
-use glint_model::grid::{cards_size, names_size};
+use glint_model::grid::{TileSize, cards_size, names_size};
 use glint_model::habits::habits;
 use glint_model::paths::RelativeTo;
 
@@ -196,6 +196,7 @@ impl FileGrid {
             rem,
             scale: window.scale_factor(),
             names: pane.names,
+            photos: pane.layout == ViewMode::Photos,
         };
         self.layout = pane.layout;
         let (tile, square, inset) = match pane.layout {
@@ -206,6 +207,13 @@ impl FileGrid {
             ViewMode::Cards => {
                 let tile = cards::measures(cards_size(), rem);
                 (tile, tile.thumb, cards::INSET * rem / 16.)
+            }
+            ViewMode::Photos => {
+                let wall = room.wall(pane.tile_size);
+                let usual = wall.usual();
+                self.cue_zoom(pane, usual.height, |size| room.wall(size).usual().height, window);
+                let tile = room.tile_in(usual.height, usual.height);
+                (tile, tile.thumb, wall.inset())
             }
             _ => {
                 let tile = self.zoomed_tile(pane, room, window);
@@ -225,11 +233,12 @@ impl FileGrid {
             width: tile.width,
             height: tile.height,
         };
-        let firsts: Vec<usize> = heads(&pane.rows)
-            .map(|groups| groups.headers.iter().map(|head| head.first).collect())
-            .unwrap_or_default();
-        let head = f32::from(row_height().to_pixels(px(rem)));
-        let plan = Plan::new(flow, cell, space, room.pad(), head, pane.rows.len(), &firsts);
+        let band = f32::from(row_height().to_pixels(px(rem)));
+        let (plan, held) = if room.photos {
+            self.lay_photos(pane, &room, (band, screen), cx)
+        } else {
+            (Self::even_plan(pane, (flow, cell), space, (room.pad(), band)), None)
+        };
         Measured {
             width,
             body_height,
@@ -243,29 +252,50 @@ impl FileGrid {
                 cols: plan.per_line(),
                 row_height: plan.line_size(),
             },
-            plan: Rc::new(plan),
+            plan,
+            held,
             edge,
             screen,
         }
     }
 
+    /// Tiles that are all alike, in a `space` as wide and as tall as that, `pad` in from either side, under heads as tall
+    /// as `head`.
+    fn even_plan(
+        pane: &PaneView,
+        (flow, cell): (Flow, TileCell),
+        space: (f32, f32),
+        (pad, head): (f32, f32),
+    ) -> Rc<Plan> {
+        let firsts: Vec<usize> = heads(&pane.rows)
+            .map(|groups| groups.headers.iter().map(|head| head.first).collect())
+            .unwrap_or_default();
+        Rc::new(Plan::new(flow, cell, space, pad, head, pane.rows.len(), &firsts))
+    }
+
     /// A tile of the grid as it fills `room`. Another size than the one drawn last, in the same folder: the tiles zoom
     /// to it about the pointer (the old size grows, or shrinks, into the new one) instead of jumping.
     fn zoomed_tile(&mut self, pane: &PaneView, room: GridRoom, window: &Window) -> GridTile {
-        let fit = room.fit(pane.tile_size);
+        let tile = room.fit(pane.tile_size).tile;
+        self.cue_zoom(pane, tile.width, |size| room.fit(size).tile.width, window);
+        tile
+    }
+
+    /// The tiles are `side` large now. Where another size was drawn last in this place, of which `side_of` says how large its
+    /// tiles are here, they zoom to it.
+    fn cue_zoom(&mut self, pane: &PaneView, side: f32, side_of: impl Fn(TileSize) -> f32, window: &Window) {
         let same_place = self.placed_for.as_ref() == Some(&(pane.tab_id, pane.grid_key()));
         let drawn = self.zoomed_to.replace(pane.tile_size).filter(|_| same_place);
-        if let Some(was) = drawn.map(|size| room.fit(size)).filter(|was| *was != fit) {
+        if let Some(was) = drawn.map(side_of).filter(|was| (was - side).abs() > 0.01) {
             self.zooms += 1;
             self.zoom_cue = Some(crate::stage::Cue {
                 serial: self.zooms,
                 plan: crate::stage::Plan::Resize {
-                    ratio: fit.tile.width / was.tile.width.max(1.),
+                    ratio: side / was.max(1.),
                     pivot: Some(window.mouse_position()),
                 },
             });
         }
-        fit.tile
     }
 
     /// Scroll position: restored for a folder just opened; kept (around the focused tile) when the layout changes
@@ -294,6 +324,7 @@ impl FileGrid {
             self.scrolled_to = turned.and_then(|_| pane.selection.focus()).map(Path::to_path_buf);
             self.shown.set(0);
             self.set_scroll_top(match turned {
+                _ if m.held.is_some() => m.held.map_or(0., |held| m.plan.top_with(held, m.screen)),
                 Some(along) => along,
                 None if pane.saved > 0.0 => m.wanted_top(m.plan.top(pane.saved)),
                 None => 0.0,
@@ -305,6 +336,8 @@ impl FileGrid {
                 thumbs.forget_lane(&pane.lane, cx);
                 thumbs.time(&pane.lane, &scope_key, cx);
             });
+        } else if let Some(held) = m.held {
+            self.hold_photos(held, m);
         } else if let Some(was) = self.plan.clone().filter(|_| !self.same_layout(m)) {
             // Looking the focused item up is a scan of the rows, so it is done only when it is needed.
             let focus_row = Self::focus_index(&pane.rows, &pane.selection);
@@ -322,7 +355,7 @@ impl FileGrid {
     }
 
     /// Whether this is the folder that was drawn last, in whichever layout.
-    fn showed(&self, pane: &PaneView) -> bool {
+    pub(super) fn showed(&self, pane: &PaneView) -> bool {
         self.placed_for.as_ref().is_some_and(|(tab, key)| {
             let place = key.rsplit_once(':').map(|(place, _)| place);
             *tab == pane.tab_id && place == Some(pane.view_key.as_str())
@@ -385,6 +418,7 @@ impl FileGrid {
                     screen: m.screen,
                     square: m.square,
                     scale: m.room.scale,
+                    room: &m.room,
                 },
                 cx,
             );
@@ -397,7 +431,7 @@ impl FileGrid {
                 explorer.save_scroll(pane.tab_id, &pane.grid_key(), place);
             });
         }
-        if !m.guessed && pane.layout == ViewMode::Grid && self.room.replace(m.room) != Some(m.room) {
+        if !m.guessed && pane.layout.zooms() && self.room.replace(m.room) != Some(m.room) {
             self.explorer
                 .update(cx, |explorer, _| explorer.set_grid_room(self.pane, m.room));
         }
@@ -467,9 +501,12 @@ impl FileGrid {
                 .map(|hover| (hover.path.clone(), hover.turn)),
             layout: pane.layout,
             tile: m.tile,
+            room: m.room,
+            inset: m.inset,
             square: m.square,
             names: pane.names,
             plan: m.plan.clone(),
+            shapes: m.plan.has_photos().then(|| self.photos.shapes()),
             edge: m.edge,
             beyond: (!m.guessed).then_some(if tall { 1 } else { 2 }),
             place: pane.scope,
@@ -481,8 +518,7 @@ impl FileGrid {
             scale: m.room.scale,
             tokens: tokens.clone(),
             thumbs: self.thumbs.clone(),
-            covers: (pane.layout == ViewMode::Grid && state::settings(cx).grid.folder_pictures)
-                .then(|| self.covers.clone()),
+            covers: (pane.layout.zooms() && state::settings(cx).grid.folder_pictures).then(|| self.covers.clone()),
             facts: self.facts.clone(),
             facts_key: pane.view_key,
             asked: self.asked.clone(),

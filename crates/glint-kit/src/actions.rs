@@ -61,10 +61,11 @@ mod commands {
             MovePreview,
             GridView,
             ListView,
-            // Three more views, for an app that offers them.
+            // Four more views, for an app that offers them.
             NamesView,
             CardsView,
             TreeView,
+            PhotosView,
             FlatView,
             AddToBasket,
             ToggleBasket,

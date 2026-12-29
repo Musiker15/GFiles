@@ -101,6 +101,25 @@ fn ctrl_shift_3_shows_the_cards(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn ctrl_shift_o_shows_the_photos(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    press(&mut visual, "ctrl-shift-o");
+    let view = read(&mut visual, |e| e.active_tab().expect("a tab").view);
+    assert_eq!(view, ViewMode::Photos);
+    assert!(testing::has_id(&mut visual, ("file-grid-tile", 0usize)));
+    press(&mut visual, "home");
+    press(&mut visual, "right");
+    assert_eq!(chosen(&mut visual), ["alpha.txt"], "the photos have the keyboard");
+    // They have the grid's sizes.
+    let before = sizes(&mut visual).3;
+    press(&mut visual, "ctrl-=");
+    assert_ne!(sizes(&mut visual).3, before);
+    press(&mut visual, "ctrl-0");
+    assert_eq!(sizes(&mut visual).3, TileSize::Medium);
+}
+
+#[gpui_kit::test]
 fn the_keyboard_follows_the_view(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");
@@ -226,6 +245,7 @@ fn the_groups_go_from_layout_to_layout(cx: &mut TestAppContext) {
         ("ctrl-shift-2", true),
         ("ctrl-shift-3", true),
         ("ctrl-shift-4", true),
+        ("ctrl-shift-o", true),
         ("ctrl-shift-5", false),
     ] {
         press(&mut visual, key);

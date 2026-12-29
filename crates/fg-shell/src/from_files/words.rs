@@ -85,6 +85,7 @@ fn habit(key: &str) -> SharedString {
         "follow_new_tab" => t!("Always switch to a newly opened tab"),
         "select_left_folder" => t!("Select the previous folder when going up"),
         "mark_names" => t!("Show the names of labels and tags after the item's name"),
+        "adaptive_photos" => t!("Show pictures and videos as photos in the adaptive layout"),
         _ => key.to_string().into(),
     }
 }

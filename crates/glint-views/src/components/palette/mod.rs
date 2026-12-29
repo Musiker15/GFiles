@@ -647,7 +647,10 @@ fn apply(change: commands::Change, window: &mut Window, cx: &mut App) {
         C::Tiles(size) => {
             explorer(cx).update(cx, |e, cx| {
                 e.set_tile_size(size, None, cx);
-                e.set_view(glint_model::store::ViewMode::Grid, None, cx);
+                // Photos have the same sizes.
+                if !e.active_tab().is_some_and(|tab| tab.view.zooms()) {
+                    e.set_view(glint_model::store::ViewMode::Grid, None, cx);
+                }
             });
         }
         C::Theme(theme) => state::update(cx, |settings| settings.theme = theme),

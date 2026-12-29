@@ -299,7 +299,13 @@ fn columns_have_no_groups(cx: &mut TestAppContext) {
     });
     r.go(cx, A);
     r.group(cx, GroupBy::Kind);
-    for view in [ViewMode::Grid, ViewMode::Names, ViewMode::Cards, ViewMode::List] {
+    for view in [
+        ViewMode::Grid,
+        ViewMode::Names,
+        ViewMode::Cards,
+        ViewMode::Photos,
+        ViewMode::List,
+    ] {
         assert_eq!(heads(&r, cx, view), 1, "{view:?}");
     }
     assert_eq!(heads(&r, cx, ViewMode::Columns), 0);

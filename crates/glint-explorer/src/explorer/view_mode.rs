@@ -56,7 +56,9 @@ impl Usual {
         self.columns = view == ViewMode::Columns;
         match view {
             ViewMode::List => self.rest = ViewMode::List,
-            ViewMode::Grid | ViewMode::Names | ViewMode::Cards | ViewMode::Tree if !kept => self.rest = view,
+            ViewMode::Grid | ViewMode::Names | ViewMode::Cards | ViewMode::Photos | ViewMode::Tree if !kept => {
+                self.rest = view;
+            }
             _ => {}
         }
     }
@@ -196,6 +198,7 @@ impl Explorer {
     fn first_view(&self, tab: &Tab) -> Option<ViewMode> {
         Some(match self.first_layout(tab) {
             FirstLayout::AsLeft => return None,
+            FirstLayout::Adaptive if habits().adaptive_photos && tab.opened_as.suits_photos() => ViewMode::Photos,
             FirstLayout::Adaptive if tab.opened_as.suits_tiles() => ViewMode::Grid,
             // Columns are for walking about, which a program's dialog has none of.
             FirstLayout::Columns if self.choosing().is_none() => ViewMode::Columns,
