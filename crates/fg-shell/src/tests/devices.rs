@@ -59,7 +59,7 @@ fn a_phone_is_beside_the_drives_and_opens_like_a_folder(cx: &mut TestAppContext)
     testing::press_at(&mut visual, phone.bounds().center(), 1);
     frame(&mut visual);
     assert_eq!(read(&mut visual, |e| e.current_location().text().into_owned()), PHONE);
-    assert!(testing::has_id(&mut visual, ("file-row", 0)));
+    assert!(testing::has_id(&mut visual, ("file-row", 0_usize)));
 }
 
 /// Whatever needs a file on a disk finds none on a phone: it isn't offered there, instead of failing.

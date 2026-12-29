@@ -1,5 +1,5 @@
 use super::*;
-use crate::explorer::fake::file;
+use crate::explorer::fake::{FakeDisk, file};
 use crate::testing::pictures::gzip;
 use crate::testing::{self, Host, Scratch};
 use std::cell::RefCell;
@@ -106,6 +106,7 @@ fn settle(cx: &mut VisualTestContext, done: impl FnMut(&mut VisualTestContext) -
 
 fn service(cx: &mut TestAppContext, fake: &Rc<Fake>) -> (VisualTestContext, Entity<Thumbnails>) {
     cx.update(testing::init);
+    cx.update(|cx| explorer::init_with(cx, FakeDisk::new().source()));
     let (visual, _) = testing::open_window(cx, |_, cx| cx.new(|_| Host));
     let source: Rc<dyn ThumbSource> = Rc::new(fake.clone());
     let service = cx.update(|cx| init_with(cx, source));

@@ -757,7 +757,7 @@ pub(super) fn edit_commands(inputs: &Inputs, in_folder: bool, writable: bool, pu
         }),
     );
     push(
-        writable && !inputs.listing.finding && !inputs.closed.shut,
+        writable && !inputs.path.is_on_device() && !inputs.listing.finding && !inputs.closed.shut,
         Command::action(
             "batch-rename",
             // What `Explorer::batch_rename` opens with: the selection when it is several items, else the folder's.

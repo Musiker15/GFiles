@@ -193,7 +193,7 @@ fn target_with_mode(arg: &str, cwd: &Path, force_select: bool) -> Goes {
         clippy::disallowed_methods,
         reason = "a launch request is still text, so a working folder whose name isn't valid Unicode is lost here"
     )]
-    let text = if Path::new(arg).is_absolute() || arg.starts_with(['~', '%']) {
+    let text = if on_device || Path::new(arg).is_absolute() || arg.starts_with(['~', '%']) {
         arg.to_string()
     } else {
         cwd.join(arg).to_string_lossy().into_owned()

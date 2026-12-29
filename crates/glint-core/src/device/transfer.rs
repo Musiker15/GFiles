@@ -11,7 +11,7 @@ use super::turns::{For, turns};
 use crate::archive::clean_name;
 use crate::archive::extract::{self, Extraction};
 use crate::fsx::{self, lowercase};
-use crate::shell::{Back, Done, Error, FileOp, Performed, in_front, in_sta};
+use crate::shell::{Back, Done, Error, FileOp, Performed, Taken, forget_gone, in_front, in_sta};
 use glint_model::paths::{into_text, is_device_path, name_there, volume_of};
 use glint_win::CallError;
 use glint_win::shell::ShellItem;
@@ -115,11 +115,13 @@ pub(crate) fn file_op(owner: isize, op: FileOp) -> Result<Performed, Error> {
         }
         FileOp::Move { mut sources, dest } => {
             sources.retain(|source| source.parent().is_none_or(|folder| key(folder) != key(&dest)));
-            moved(owner, &Going::into(sources, &dest))
+            moved(owner, &Going::into(sources, &dest), Flags::NONE)
         }
-        FileOp::MoveBack { items } | FileOp::Restore { items, .. } => {
-            moved(owner, &items.into_iter().map(Going::from).collect::<Vec<_>>())
+        FileOp::MoveBack { items } => {
+            let items: Vec<Going> = items.into_iter().map(Going::from).collect();
+            moved(owner, &items, Flags::NONE)
         }
+        FileOp::Restore { items, taken } => restored(owner, items, taken),
         FileOp::Delete { paths, .. } | FileOp::Purge { paths } => deleted(owner, &paths, unasked),
         FileOp::Rename { path, name } => renamed(owner, path, &name),
     })?
@@ -304,8 +306,8 @@ fn note_folders(path: PathBuf, found: &mut HashSet<OsString>) {
 /// # Errors
 ///
 /// The same as [`copied`]'s, or when an original can't be deleted.
-fn moved(owner: isize, items: &[Going]) -> Result<Performed, Error> {
-    let went = copied(owner, items, Flags::NONE)?;
+fn moved(owner: isize, items: &[Going], flags: Flags) -> Result<Performed, Error> {
+    let went = copied(owner, items, flags)?;
     let copies = went.by_original();
     let mut leaving = Vec::new();
     let mut performed = went.performed(items);
@@ -318,6 +320,35 @@ fn moved(owner: isize, items: &[Going]) -> Result<Performed, Error> {
         Ok(_) => Ok(performed),
         Err(error) => Err(Error::incomplete(performed.items, error)),
     }
+}
+
+/// Brings `items` from the Recycle Bin onto a device.
+///
+/// # Errors
+///
+/// [`Error::Taken`] with the items whose names are taken, when they are to be asked about, and else the same as
+/// [`moved`]'s, with what is done.
+fn restored(owner: isize, items: Vec<Back>, taken: Taken) -> Result<Performed, Error> {
+    let (flags, (held, items)) = match taken {
+        // Windows would ask by the names that they have in the Recycle Bin.
+        Taken::Ask => (Flags::NONE, items.into_iter().partition(is_taken)),
+        Taken::Replace => (Flags::NO_CONFIRMATION, (Vec::new(), items)),
+        Taken::KeepBoth => (Flags::RENAME_ON_COLLISION, (Vec::new(), items)),
+    };
+    let recycled: Vec<PathBuf> = items.iter().map(|item: &Back| item.path.clone()).collect();
+    let moved = moved(owner, &items.into_iter().map(Going::from).collect::<Vec<_>>(), flags);
+    // Some may have gone before one couldn't.
+    forget_gone(&recycled);
+    let performed = moved?;
+    if held.is_empty() || !performed.completed {
+        return Ok(performed);
+    }
+    Err(Error::incomplete(performed.items, Error::Taken(held)))
+}
+
+/// Whether something else has the place that `item` goes to. A folder goes into one of its name.
+fn is_taken(item: &Back) -> bool {
+    device::item(&item.place()).is_ok_and(|there| !there.is_folder || !item.path.is_dir())
 }
 
 /// What can be deleted of the item at `top`, now that `copies` were made: the item, when all that is in it arrived with it,

@@ -395,6 +395,15 @@ fn forget_recycled(recycled: &Path) {
     }
 }
 
+/// Forgets what the Recycle Bin has noted of those of `recycled` that are gone from there.
+pub(crate) fn forget_gone(recycled: &[PathBuf]) {
+    let exists = |path: &Path| std::fs::symlink_metadata(path).is_ok();
+    for gone in recycled.iter().filter(|path| !exists(path)) {
+        forget_recycled(gone);
+    }
+    recycle_bin::update_icon();
+}
+
 /// The items restored or purged whose Recycle Bin records to forget: those that are gone from there. A skipped one
 /// isn't, nor is a folder that went into another one but for a skipped file in it, and without its record what is left
 /// can't be restored.

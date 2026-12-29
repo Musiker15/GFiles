@@ -5,7 +5,7 @@ use crate::archive::extract::testing::Scratch;
 use crate::archive::{ExtractPurpose, Failure};
 use crate::fsx::ListKind;
 use crate::host::async_runtime::block_on;
-use crate::shell::{Back, Confirmation, Deleting, Error, FileOp, Performed};
+use crate::shell::{Back, Confirmation, Deleting, Error, FileOp, Performed, Taken};
 use glint_model::paths::into_text;
 use glint_win::shell::copy_engine::Flags;
 use glint_win::shell::device::stage::StagedDevice;
@@ -293,4 +293,66 @@ fn deleting_on_a_phone_always_asks() {
             assert_eq!(transfer::unasked(&delete), Flags::NONE, "{delete:?}");
         }
     }
+}
+
+/// Bug: the Recycle Bin kept its record of an item that was dragged from there onto a phone.
+#[test]
+fn what_goes_from_the_recycle_bin_to_a_phone_leaves_no_record_there() {
+    let phone = Phone::with("Restored", &["here.txt"]);
+    let bin = phone.disk.join("$Recycle.Bin\\S-1");
+    fs::create_dir_all(&bin).unwrap();
+    let (item, record) = (bin.join("$RAB12CD.txt"), bin.join("$IAB12CD.txt"));
+    fs::write(&item, "kept").unwrap();
+    fs::write(&record, "where it was").unwrap();
+    let other = bin.join("$IZZ99ZZ.txt");
+    fs::write(&other, "of another").unwrap();
+    let restored = done(FileOp::Restore {
+        items: vec![Back {
+            path: item.clone(),
+            folder: phone.at(""),
+            name: "notes.txt".into(),
+        }],
+        taken: Taken::Ask,
+    });
+    assert_eq!(restored.items.len(), 1);
+    assert_eq!(fs::read(phone.storage.join("notes.txt")).unwrap(), b"kept");
+    assert!(!item.exists() && !record.exists(), "nothing of it is left");
+    assert!(other.exists());
+}
+
+/// The app asks about a name that is taken, as it does on a disk: Windows would name the item as the Recycle Bin does.
+#[test]
+fn a_name_that_is_taken_on_the_phone_is_asked_about_when_an_item_leaves_the_recycle_bin() {
+    let phone = Phone::with("Taken", &["notes.txt"]);
+    let bin = phone.disk.join("$Recycle.Bin\\S-1");
+    fs::create_dir_all(&bin).unwrap();
+    let recycled = |id: &str, name: &str| {
+        let path = bin.join(format!("$R{id}.txt"));
+        fs::write(&path, id).unwrap();
+        Back {
+            path,
+            folder: phone.at(""),
+            name: name.into(),
+        }
+    };
+    let restore = |items: Vec<Back>, taken| file_op(0, FileOp::Restore { items, taken });
+    let (held, free) = (recycled("AAAAAA", "notes.txt"), recycled("BBBBBB", "free.txt"));
+    let asked = restore(vec![held.clone(), free], Taken::Ask);
+    let Err(Error::Incomplete { done, error }) = asked else {
+        panic!("{asked:?}");
+    };
+    assert_eq!(done.len(), 1);
+    assert!(
+        matches!(&*error, Error::Taken(items) if items.len() == 1 && items[0].path == held.path),
+        "{error:?}"
+    );
+    assert!(held.path.exists());
+    assert_eq!(phone.list(""), ["free.txt", "notes.txt"]);
+
+    restore(vec![held], Taken::KeepBoth).unwrap();
+    assert_eq!(phone.list("").len(), 3);
+    assert_eq!(fs::read(phone.storage.join("notes.txt")).unwrap(), b"notes.txt");
+    restore(vec![recycled("CCCCCC", "notes.txt")], Taken::Replace).unwrap();
+    assert_eq!(phone.list("").len(), 3);
+    assert_eq!(fs::read(phone.storage.join("notes.txt")).unwrap(), b"CCCCCC");
 }
