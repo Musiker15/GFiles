@@ -4,7 +4,7 @@ use super::*;
 use glint_model::groups::GroupBy;
 use glint_model::habits::{Habits, habits, set_habits};
 
-const TILED: [ViewMode; 3] = [ViewMode::Grid, ViewMode::Names, ViewMode::Cards];
+const TILED: [ViewMode; 4] = [ViewMode::Grid, ViewMode::Names, ViewMode::Cards, ViewMode::Photos];
 
 /// Every layout offered, and the items grouped by their kind.
 fn grouped(cx: &mut TestAppContext, more: usize) -> Env {

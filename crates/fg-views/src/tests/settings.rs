@@ -361,6 +361,7 @@ fn cases(page: SettingsPage) -> Vec<Case> {
                 "Adaptive",
                 "Grid",
             ),
+            habit!("adaptive-photos", adaptive_photos, "false", "true"),
             turns!("one-layout", folder.per_folder_views, "true", "false"),
             (
                 "sort",

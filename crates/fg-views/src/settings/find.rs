@@ -132,6 +132,10 @@ const WORDS: &[(&str, &str)] = &[
         "first-layout",
         "default layout adaptive automatic new folders view details list cards grid columns",
     ),
+    (
+        "adaptive-photos",
+        "show pictures and videos as photos in the adaptive layout gallery images wall thumbnails",
+    ),
     ("sort", "sort by order name date size type"),
     ("descending", "sort in descending order reverse ascending"),
     (

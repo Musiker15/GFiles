@@ -4,12 +4,17 @@
 //! A [`Plan`] is made once for some rows and a room. After that every question costs a search among the groups at
 //! most, never a walk over the items: a folder can have a hundred thousand of them.
 //!
+//! Photos stand side by side in their own shapes instead, each group a [`Wall`]: there every line has a height of its own
+//! and as many tiles as fill it.
+//!
 //! A line is a row of tiles, or a column where they fill columns. "Along" is a distance in the direction the tiles
 //! scroll, from the start of the content.
 
 use crate::grid::{Move, Point};
-use crate::num::{nearest_f32, saturating_usize};
+use crate::num::{nearest_f32, nearest_f64, saturating_usize};
+use crate::wall::{Shape, Wall, WallRoom};
 use std::ops::Range;
+use std::sync::Arc;
 
 /// How the tiles follow each other.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,6 +56,23 @@ struct Group {
     line: usize,
 }
 
+/// The photos of a group.
+#[derive(Debug, Clone, PartialEq)]
+struct Photos {
+    /// Where the group begins along the way, its head included.
+    start: f32,
+    wall: Arc<Wall>,
+}
+
+/// What stays where it is in the view while the tiles are laid out anew.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Held {
+    /// The line that an item is in, by its middle: how far into the view that is.
+    Middle(usize, f32),
+    /// The place at the front of the view ([`Plan::place`]).
+    Front(f32),
+}
+
 /// Where every tile lies.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Plan {
@@ -69,6 +91,8 @@ pub struct Plan {
     lines: usize,
     /// At least one, which has no head when nothing is grouped.
     groups: Vec<Group>,
+    /// The photos of each group; none where all tiles have the size of the cell.
+    photos: Vec<Photos>,
 }
 
 /// A size that can be divided by.
@@ -124,7 +148,94 @@ impl Plan {
             count,
             lines,
             groups,
+            photos: Vec::new(),
         }
+    }
+
+    /// Photos in `shapes`, side by side in rows as `room` has them, `pad` in from either side, with `groups` and `head` as
+    /// [`new`](Self::new) has them. A group begins a new row at the item that `splits` has for it, counted from its first.
+    /// What is as it was in `before` is taken from it.
+    #[must_use]
+    pub fn of_photos(
+        shapes: &[Shape],
+        room: WallRoom,
+        pad: f32,
+        head: f32,
+        (groups, splits): (&[usize], &[usize]),
+        before: Option<&Self>,
+    ) -> Self {
+        let count = shapes.len();
+        let head = if groups.is_empty() { 0.0 } else { head.max(0.0) };
+        let firsts = if groups.is_empty() { &[0][..] } else { groups };
+        let ends = firsts.iter().skip(1).copied().chain([count]);
+        let (mut lines, mut start) = (0, 0.0);
+        let mut plan = Self {
+            flow: Flow::Across,
+            cell: room.usual(),
+            across: room.width(),
+            pad,
+            head,
+            per: room.usual_in_a_row(),
+            count,
+            lines: 0,
+            groups: Vec::with_capacity(firsts.len()),
+            photos: Vec::with_capacity(firsts.len()),
+        };
+        for (nth, (&first, end)) in firsts.iter().zip(ends).enumerate() {
+            let was = before.and_then(|before| before.photos.get(nth)).map(|was| &*was.wall);
+            let own = shapes.get(first..end).unwrap_or_default();
+            let wall = Wall::of(own, splits.get(nth).copied().unwrap_or(0), room, was);
+            plan.groups.push(Group { first, line: lines });
+            lines += wall.rows();
+            let next = start + nearest_f64(head) + nearest_f64(wall.height());
+            plan.photos.push(Photos {
+                start: nearest_f32(start),
+                wall: Arc::new(wall),
+            });
+            start = next;
+        }
+        plan.lines = lines;
+        plan
+    }
+
+    /// How many tiles there are.
+    #[must_use]
+    pub fn count(&self) -> usize {
+        self.count
+    }
+
+    /// Whether they are photos, each in its own shape.
+    #[must_use]
+    pub fn has_photos(&self) -> bool {
+        !self.photos.is_empty()
+    }
+
+    /// The square to ask for the picture of the photo `item` at. None where all tiles are alike.
+    #[must_use]
+    pub fn square(&self, item: usize) -> Option<f32> {
+        let group = self.group_of(item);
+        let wall = &self.photos.get(group)?.wall;
+        let cell = wall.cell(item.checked_sub(self.groups[group].first)?)?;
+        Some(wall.room().square(&cell))
+    }
+
+    /// The items that move when the shape of one in `items` becomes known: those laid out together with it.
+    #[must_use]
+    pub fn laid_with(&self, items: Range<usize>) -> Range<usize> {
+        let Some(last) = items
+            .end
+            .checked_sub(1)
+            .filter(|_| self.has_photos() && !items.is_empty())
+        else {
+            return items;
+        };
+        let around = |item: usize| {
+            let group = self.group_of(item);
+            let first = self.groups[group].first;
+            let with = self.photos[group].wall.laid_with(item - first..item - first + 1);
+            first + with.start..first + with.end
+        };
+        around(items.start).start..around(last).end
     }
 
     /// Which way the tiles run.
@@ -133,13 +244,13 @@ impl Plan {
         self.flow
     }
 
-    /// The room one tile takes.
+    /// The room one tile takes, or one with a photo of the usual shape.
     #[must_use]
     pub fn cell(&self) -> Cell {
         self.cell
     }
 
-    /// Tiles to a line: one at the least.
+    /// Tiles to a line: one at the least. Of photos, as many as go to one that has only usual ones.
     #[must_use]
     pub fn per_line(&self) -> usize {
         self.per
@@ -151,7 +262,7 @@ impl Plan {
         self.lines
     }
 
-    /// How thick a line is along the way the tiles scroll.
+    /// How thick a line is along the way the tiles scroll. Those of photos are about as thick as this.
     #[must_use]
     pub fn line_size(&self) -> f32 {
         match self.flow {
@@ -163,6 +274,9 @@ impl Plan {
     /// How long the content is along the way it scrolls.
     #[must_use]
     pub fn length(&self) -> f32 {
+        if let Some(last) = self.photos.last() {
+            return last.start + self.head + last.wall.height();
+        }
         let lines = nearest_f32(self.lines) * self.line_size();
         match self.flow {
             Flow::Across => lines + nearest_f32(self.groups.len()) * self.head,
@@ -192,8 +306,16 @@ impl Plan {
 
     /// The line `item` is in, and where in it.
     fn line_and_place(&self, item: usize) -> (usize, usize) {
-        let group = self.groups[self.group_of(item)];
+        let nth = self.group_of(item);
+        let group = self.groups[nth];
         let within = item.saturating_sub(group.first);
+        if let Some(photos) = self.photos.get(nth) {
+            let (row, first) = photos
+                .wall
+                .line_of(within)
+                .map_or((0, 0), |row| (row.number, row.items.start));
+            return (group.line + row, within - first);
+        }
         (group.line + within / self.per, within % self.per)
     }
 
@@ -201,12 +323,24 @@ impl Plan {
     fn items_in(&self, line: usize) -> Range<usize> {
         let group = self.group_at_line(line);
         let items = self.items(group);
+        if let Some(row) = self.row(group, line) {
+            return items.start + row.items.start..items.start + row.items.end;
+        }
         let first = items.start + (line - self.groups[group].line.min(line)) * self.per;
         first.min(items.end)..(first + self.per).min(items.end)
     }
 
+    /// The row of photos that is `line`, which is in `group`.
+    fn row(&self, group: usize, line: usize) -> Option<crate::wall::Line> {
+        let first = self.groups[group].line;
+        self.photos.get(group)?.wall.line(line.checked_sub(first)?)
+    }
+
     /// Where a group begins along the way, its head included.
     fn group_start(&self, group: usize) -> f32 {
+        if let Some(photos) = self.photos.get(group) {
+            return photos.start;
+        }
         let lines = nearest_f32(self.groups[group].line) * self.line_size();
         match self.flow {
             Flow::Across => lines + nearest_f32(group) * self.head,
@@ -225,8 +359,17 @@ impl Plan {
     /// Where the tiles of `line` begin along the way.
     fn line_start(&self, line: usize) -> f32 {
         let group = self.group_at_line(line);
+        if let Some(row) = self.row(group, line) {
+            return self.group_start(group) + self.head + nearest_f32(row.top);
+        }
         let within = nearest_f32(line - self.groups[group].line.min(line));
         self.group_start(group) + self.head_along() + within * self.line_size()
+    }
+
+    /// How thick `line` is along the way.
+    fn thickness(&self, line: usize) -> f32 {
+        self.row(self.group_at_line(line), line)
+            .map_or_else(|| self.line_size(), |row| row.height)
     }
 
     /// From where to where `line` reaches along the way, with the head over it if it is the first of its group.
@@ -240,7 +383,7 @@ impl Plan {
         } else {
             start - head
         };
-        (begins, start + self.line_size())
+        (begins, start + self.thickness(line))
     }
 
     /// The last group that begins at `along` or before it, or the first.
@@ -262,6 +405,11 @@ impl Plan {
     fn line_at(&self, along: f32) -> usize {
         let low = self.group_before(along);
         let first = self.groups[low].line;
+        if let Some(photos) = self.photos.get(low) {
+            // In the head, or in a closed group: the line under it.
+            let within = photos.wall.row_at(along - photos.start - self.head).unwrap_or(0);
+            return (first + within).min(self.lines.saturating_sub(1));
+        }
         let end = self.groups.get(low + 1).map_or(self.lines, |next| next.line);
         let within = (along - self.group_start(low) - self.head_along()) / self.line_size();
         let line = first.saturating_add(saturating_usize(within.floor().max(0.0)));
@@ -271,6 +419,25 @@ impl Plan {
     /// Where `item` lies.
     #[must_use]
     pub fn slot(&self, item: usize) -> Slot {
+        let group = self.group_of(item);
+        if let Some(photos) = self.photos.get(group) {
+            let cell = photos.wall.cell(item.saturating_sub(self.groups[group].first));
+            let from = photos.start + self.head;
+            return cell.map_or(
+                Slot {
+                    x: self.pad,
+                    y: from,
+                    width: 1.0,
+                    height: 1.0,
+                },
+                |cell| Slot {
+                    x: self.pad + cell.along,
+                    y: from + nearest_f32(cell.top),
+                    width: cell.width,
+                    height: cell.height,
+                },
+            );
+        }
         let (line, place) = self.line_and_place(item);
         let (along, place) = (self.line_start(line), nearest_f32(place));
         let (x, y) = match self.flow {
@@ -321,9 +488,22 @@ impl Plan {
         }
     }
 
+    /// Where a point is on the wall of `group`.
+    fn on_wall(&self, group: usize, point: Point) -> Point {
+        Point {
+            x: point.x - self.pad,
+            y: point.y - self.photos[group].start - self.head,
+        }
+    }
+
     /// The item under a point, if there is one: heads and what is beside the tiles are none.
     #[must_use]
     pub fn at(&self, point: Point) -> Option<usize> {
+        if self.has_photos() {
+            let group = self.group_before(point.y);
+            let within = self.photos[group].wall.at(self.on_wall(group, point))?;
+            return Some(self.groups[group].first + within);
+        }
         let along = match self.flow {
             Flow::Across => point.y,
             Flow::Down => point.x,
@@ -349,6 +529,31 @@ impl Plan {
     pub fn hits(&self, a: Point, b: Point) -> Vec<usize> {
         let (left, right) = (a.x.min(b.x), a.x.max(b.x));
         let (top, bottom) = (a.y.min(b.y), a.y.max(b.y));
+        if self.has_photos() {
+            // Beside the rows, what is at their ends counts; past that there is nothing.
+            let (first, end) = (self.pad, self.pad + self.across - 1.0);
+            if self.count == 0 || left > self.across + 2.0 * self.pad {
+                return Vec::new();
+            }
+            let (from, to) = (
+                Point {
+                    x: left.min(end),
+                    y: top,
+                },
+                Point {
+                    x: right.max(first),
+                    y: bottom,
+                },
+            );
+            let groups = self.group_before(top)..=self.group_before(bottom);
+            let hits = groups.flat_map(|group| {
+                let on_wall = self.photos[group]
+                    .wall
+                    .hits(self.on_wall(group, from), self.on_wall(group, to));
+                on_wall.into_iter().map(move |item| self.groups[group].first + item)
+            });
+            return hits.collect();
+        }
         let last = nearest_f32(self.per - 1);
         let (from, to, first, end) = match self.flow {
             Flow::Across => {
@@ -422,6 +627,14 @@ impl Plan {
     #[must_use]
     pub fn step(&self, step: Move, at: Option<usize>, screen: f32) -> Option<usize> {
         let last = self.count.checked_sub(1)?;
+        if self.has_photos() && matches!(step, Move::Up | Move::Down | Move::PageUp | Move::PageDown) {
+            let page_from_none = at.is_none() && step != Move::PageDown;
+            return if page_from_none {
+                Some(0)
+            } else {
+                Some(self.step_aside(step, at, screen, None)?.0)
+            };
+        }
         // One line less than the screen holds, so that one of them stays in view.
         let page = saturating_usize((screen / self.line_size()).floor())
             .saturating_sub(1)
@@ -479,6 +692,61 @@ impl Plan {
         Some(to.min(last))
     }
 
+    /// [`step`](Self::step), and how far along the rows of photos the cursor stays while it goes on up or down: `aside`, or
+    /// the middle of what it leaves, so that it comes back to where it was. None where that doesn't matter.
+    #[must_use]
+    pub fn step_aside(
+        &self,
+        step: Move,
+        at: Option<usize>,
+        screen: f32,
+        aside: Option<f32>,
+    ) -> Option<(usize, Option<f32>)> {
+        let last = self.count.checked_sub(1)?;
+        let at = at.map(|at| at.min(last));
+        let on = at.map_or(0, |at| self.line_and_place(at).0);
+        let vertical = matches!(step, Move::Up | Move::Down | Move::PageUp | Move::PageDown);
+        if !self.has_photos() || at.is_none() && step != Move::PageDown || !vertical {
+            return Some((self.step(step, at, screen)?, None));
+        }
+        let from = self.line_start(on);
+        // How far a page goes: until the line it began in is at the other end of the view.
+        let paged = (screen - self.thickness(on)).max(1.0);
+        let to = match step {
+            Move::Up => on.checked_sub(1),
+            Move::Down => Some(on + 1).filter(|to| *to < self.lines),
+            Move::PageUp if on == 0 => return Some((0, None)),
+            Move::PageDown if on + 1 >= self.lines => return Some((last, None)),
+            Move::PageUp => {
+                let to = self.line_at(from - paged);
+                let whole = self.line_start(to) >= from - paged;
+                Some(if whole { to } else { to + 1 }.min(on - 1))
+            }
+            _ => {
+                let end = from + self.thickness(on) + paged;
+                let to = self.line_at(end);
+                let whole = self.extent(to).1 <= end + 0.01;
+                Some(if whole { to } else { to.saturating_sub(1) }.max(on + 1))
+            }
+        };
+        let Some(at) = at else {
+            return Some((self.items_in(to.unwrap_or(0)).end.saturating_sub(1), None));
+        };
+        let slot = self.slot(at);
+        let aside = aside.unwrap_or(slot.x + slot.width / 2.0);
+        let to = to.map_or(at, |to| {
+            let mut items = self.items_in(to);
+            let end = items.end.saturating_sub(1);
+            items
+                .find(|item| {
+                    let slot = self.slot(*item);
+                    aside < slot.x + slot.width
+                })
+                .unwrap_or(end)
+        });
+        Some((to, Some(aside)))
+    }
+
     /// One item to a row: nothing stands beside another.
     fn is_list(&self) -> bool {
         self.flow == Flow::Across && self.per == 1
@@ -499,7 +767,8 @@ impl Plan {
     /// How far to scroll for `place` ([`Self::place`]) to be at the front.
     #[must_use]
     pub fn top(&self, place: f32) -> f32 {
-        if self.count == 0 {
+        // The very front is before the heads of closed groups too, which come before the first item.
+        if self.count == 0 || place <= 0.0 {
             return 0.0;
         }
         let first = place.floor();
@@ -507,26 +776,61 @@ impl Plan {
         start + (place - first) * (end - start)
     }
 
+    /// What is to stay where it is when the tiles are laid out anew, in a view scrolled to `along` on a `screen` that long:
+    /// item `keep` (the focused one) if any of it is on screen, otherwise what is at the front.
+    #[must_use]
+    pub fn held(&self, along: f32, screen: f32, keep: Option<usize>) -> Held {
+        let shown = keep.filter(|&kept| kept < self.count).and_then(|kept| {
+            let line = self.line_and_place(kept).0;
+            let (at, thick) = (self.line_start(line) - along, self.thickness(line));
+            (at < screen && at + thick > 0.0).then_some(Held::Middle(kept, at + thick / 2.0))
+        });
+        shown.unwrap_or_else(|| Held::Front(self.place(along)))
+    }
+
+    /// What is to stay where it is while the shapes of photos become known, as [`held`](Self::held): `keep` only if its whole
+    /// line is on screen, for one half out of the view is on its way out of it.
+    #[must_use]
+    pub fn held_whole(&self, along: f32, screen: f32, keep: Option<usize>) -> Held {
+        let is_whole = |&kept: &usize| {
+            let line = self.line_and_place(kept).0;
+            let at = self.line_start(line) - along;
+            at >= 0.0 && at + self.thickness(line) <= screen
+        };
+        let keep = keep.filter(|&kept| kept < self.count).filter(is_whole);
+        self.held(along, screen, keep)
+    }
+
+    /// Where `along` is in `now`, which takes the place of this plan: at the same item.
+    #[must_use]
+    pub fn moved(&self, now: &Plan, along: f32) -> f32 {
+        let place = self.place(along);
+        along + now.top(place) - self.top(place)
+    }
+
+    /// Where to scroll for `held` to be where it was on a `screen` that long, as far as the whole of its line fits and the
+    /// ends let it.
+    #[must_use]
+    pub fn top_with(&self, held: Held, screen: f32) -> f32 {
+        let next = match held {
+            Held::Middle(kept, middle) if kept < self.count => {
+                let line = self.line_and_place(kept).0;
+                let thick = self.thickness(line);
+                let at = (middle - thick / 2.0).max(0.0).min((screen - thick).max(0.0));
+                self.line_start(line) - at
+            }
+            Held::Middle(..) => 0.0,
+            Held::Front(place) => self.top(place),
+        };
+        next.min(self.length() - screen).max(0.0)
+    }
+
     /// Where to scroll as this plan takes the place of `was`, which was scrolled to `along` on a `screen` that long:
     /// item `keep` (the focused one) stays about where it was if any of it was on screen, whole if it fits. Otherwise
     /// what was at the front stays there.
     #[must_use]
     pub fn keep(&self, was: &Plan, along: f32, screen: f32, keep: Option<usize>) -> f32 {
-        let (before, now) = (was.line_size(), self.line_size());
-        // The kept item, and how far into the view its line was, when any of it was on screen.
-        let shown = keep.filter(|&kept| kept < was.count).and_then(|kept| {
-            let at = was.line_start(was.line_and_place(kept).0) - along;
-            (at < screen && at + before > 0.0).then_some((kept, at))
-        });
-        let next = match shown {
-            Some((kept, at)) if kept < self.count => {
-                // Its middle stays put, as far as the whole item then fits.
-                let at = (at + (before - now) / 2.0).max(0.0).min((screen - now).max(0.0));
-                self.line_start(self.line_and_place(kept).0) - at
-            }
-            _ => self.top(was.place(along)),
-        };
-        next.min(self.length() - screen).max(0.0)
+        self.top_with(was.held(along, screen, keep.filter(|&kept| kept < self.count)), screen)
     }
 }
 
@@ -857,5 +1161,161 @@ mod tests {
         assert_eq!(plan.hits(pt(20.0, 40.0), pt(320.0, 50.0)), [0, 2, 4, 6]);
         assert_eq!(plan.hits(pt(20.0, 5.0), pt(320.0, 25.0)), [0; 0]);
         assert_eq!(plan.hits(pt(20.0, 132.0), pt(320.0, 139.0)), [0; 0]);
+    }
+
+    /// A room for photos `width` wide and 800 high.
+    fn wall_room(width: f32) -> WallRoom {
+        let room = crate::grid::GridRoom {
+            width,
+            height: Some(800.0),
+            rem: 16.0,
+            scale: 1.0,
+            names: false,
+            photos: true,
+        };
+        room.wall(crate::grid::TileSize::Medium)
+    }
+
+    /// Photos that lie, stand and are square by turns.
+    fn shapes(count: usize) -> Vec<Shape> {
+        let sizes = [(3.0, 2.0), (2.0, 3.0), (4.0, 3.0), (16.0, 9.0), (1.0, 1.0)];
+        let nth = |item: usize| sizes[item * item % sizes.len()];
+        (0..count)
+            .filter_map(|item| Shape::of(nth(item).0, nth(item).1))
+            .collect()
+    }
+
+    /// `count` photos, the groups beginning at `firsts`.
+    fn photos(count: usize, firsts: &[usize]) -> Plan {
+        Plan::of_photos(&shapes(count), wall_room(1000.0), 8.0, 30.0, (firsts, &[]), None)
+    }
+
+    #[test]
+    fn photos_lie_in_their_groups_one_under_the_other() {
+        // The second group is closed.
+        for firsts in [&[][..], &[0, 40, 40, 47]] {
+            let plan = photos(100, firsts);
+            let mut end = 0.0;
+            for line in 0..plan.lines() {
+                let (from, to) = plan.extent(line);
+                assert!(
+                    (from - end).abs() < 0.1 || firsts.len() == 4 && (from - end - 30.0).abs() < 0.1,
+                    "{line}"
+                );
+                end = to;
+                let mut x = plan.pad;
+                for item in plan.items_in(line) {
+                    let slot = plan.slot(item);
+                    assert!((slot.x - x).abs() < 0.01 && slot.width > 20.0, "{item}");
+                    x += slot.width;
+                    let middle = Point {
+                        x: slot.x + slot.width / 2.0,
+                        y: slot.y + slot.height / 2.0,
+                    };
+                    assert_eq!(plan.at(middle), Some(item));
+                    assert_eq!(plan.hits(middle, middle), [item]);
+                    assert_eq!(plan.line_and_place(item).0, line);
+                }
+                assert!(x < 1000.0, "{x}");
+            }
+            assert!((end - plan.length()).abs() < 0.1);
+            assert_eq!(plan.seen(0.0, plan.length()), 0..100);
+            let all = plan.hits(Point { x: 0.0, y: 0.0 }, Point { x: 990.0, y: 1e6 });
+            assert_eq!(all, (0..100).collect::<Vec<_>>());
+            assert_eq!(plan.heads_seen(0.0, plan.length()), 0..firsts.len());
+        }
+        let plan = photos(100, &[0, 40, 40, 47]);
+        let under_head = Point {
+            x: 50.0,
+            y: plan.head(3).y + 5.0,
+        };
+        assert_eq!(plan.at(under_head), None);
+        assert!(
+            (plan.head(2).y - plan.head(1).y - 30.0).abs() < 0.1,
+            "nothing is under a closed one"
+        );
+        let none = photos(0, &[]);
+        assert_eq!((none.at(under_head), none.seen(0.0, 500.0)), (None, 0..0));
+        assert_eq!(none.step(Move::Down, None, 500.0), None);
+        assert_eq!(none.hits(under_head, under_head), Vec::<usize>::new());
+    }
+
+    #[test]
+    fn up_and_down_among_photos_come_back_to_where_they_began() {
+        let plan = photos(300, &[0, 100, 100, 110]);
+        let start = plan.items_in(3).start + 1;
+        let (mut at, mut aside) = (start, None);
+        for step in std::iter::repeat_n(Move::Down, 30).chain(std::iter::repeat_n(Move::Up, 30)) {
+            let on = plan.line_and_place(at).0;
+            (at, aside) = plan.step_aside(step, Some(at), 600.0, aside).expect("a step");
+            assert_eq!(
+                plan.line_and_place(at).0,
+                if step == Move::Down { on + 1 } else { on - 1 }
+            );
+        }
+        assert_eq!(at, start);
+        let go = |step, at| plan.step(step, at, 600.0);
+        assert_eq!(
+            (go(Move::Next, Some(299)), go(Move::Previous, Some(0))),
+            (Some(299), Some(0))
+        );
+        assert_eq!((go(Move::Up, Some(0)), go(Move::Down, Some(299))), (Some(0), Some(299)));
+        assert_eq!((go(Move::Home, Some(50)), go(Move::End, None)), (Some(0), Some(299)));
+        assert_eq!((go(Move::Down, None), go(Move::PageUp, Some(2))), (Some(0), Some(0)));
+        assert_eq!(go(Move::PageDown, Some(299)), Some(299));
+        for from in [4, 11, 20] {
+            let to = plan
+                .line_and_place(go(Move::PageDown, Some(plan.items_in(from).start)).expect("a page"))
+                .0;
+            assert!(
+                to > from + 1 && plan.extent(to).1 <= plan.line_start(from) + 600.1,
+                "{from} {to}"
+            );
+            // From the furthest row up a page down comes to the same one.
+            let up = go(Move::PageUp, Some(plan.items_in(to).start)).expect("a page");
+            assert!(plan.line_and_place(up).0 <= from + 1);
+            let again = go(Move::PageDown, Some(up)).expect("a page");
+            assert_eq!(plan.line_and_place(again).0, to, "{from}");
+        }
+        // Down from none to the last one in view, never past the end.
+        let first_page = go(Move::PageDown, None).expect("a page");
+        assert!(plan.line_of(first_page).1 <= 600.1);
+        assert_eq!(photos(3, &[]).step(Move::PageDown, None, 600.0), Some(2));
+    }
+
+    #[test]
+    fn what_is_held_stays_while_photos_get_their_shapes() {
+        let room = wall_room(1000.0);
+        let mut known = vec![Shape::USUAL; 300];
+        let lay =
+            |known: &[Shape], before: Option<&Plan>| Plan::of_photos(known, room, 8.0, 30.0, (&[0, 120], &[]), before);
+        let before = lay(&known, None);
+        let along = before.line_of(200).0 + 7.0;
+        let (front, focused) = (before.held(along, 600.0, None), before.held(along, 600.0, Some(210)));
+        assert_eq!(front, Held::Front(before.place(along)));
+        for (item, shape) in shapes(130).into_iter().enumerate() {
+            known[item] = shape;
+        }
+        let now = lay(&known, Some(&before));
+        assert!((now.length() - before.length()).abs() > 1.0);
+        // Those after the ones that changed lie among each other as before.
+        let along_now = now.top_with(front, 600.0);
+        assert!((now.slot(200).y - along_now - (before.slot(200).y - along)).abs() < 0.5);
+        let along_now = now.top_with(focused, 600.0);
+        assert!((now.slot(210).y - along_now - (before.slot(210).y - along)).abs() < 0.5);
+        // Only what is laid out with one moves by its shape, within its group.
+        let with = before.laid_with(130..131);
+        assert!(with.contains(&130) && with.start >= 120 && with.len() < 60, "{with:?}");
+        assert_eq!(before.laid_with(5..5), 5..5);
+    }
+
+    #[test]
+    fn a_group_begins_a_row_where_its_files_do() {
+        let mut known = vec![Shape::SQUARE; 3];
+        known.extend(shapes(20));
+        let plan = Plan::of_photos(&known, wall_room(1000.0), 8.0, 30.0, (&[0, 10], &[3, 0]), None);
+        assert_eq!(plan.items_in(0), 0..3);
+        assert!(plan.square(4).is_some_and(|side| side > 50.0));
+        assert_eq!(rows(5, 50, &[]).square(4), None);
     }
 }

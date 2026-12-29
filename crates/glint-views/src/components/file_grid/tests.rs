@@ -196,6 +196,7 @@ mod groups;
 mod lines;
 mod marks;
 mod names;
+mod photos;
 mod plan;
 mod settling;
 

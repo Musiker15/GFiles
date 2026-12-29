@@ -62,6 +62,7 @@ pub mod text;
 pub mod tiles;
 pub mod time_machine;
 pub mod usage;
+pub mod wall;
 pub mod wallpaper;
 
 pub use location::{Location, Place};

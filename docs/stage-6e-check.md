@@ -1,6 +1,6 @@
 # Stage 6e: views and tabs
 
-The parts in Glint's crates are [patches 179 to 181](glint-patches.md).
+The parts in Glint's crates are [patches 179 to 183](glint-patches.md).
 
 ## 1. Pinned tabs
 
@@ -46,7 +46,26 @@ The parts in Glint's crates are [patches 179 to 181](glint-patches.md).
 - With all levels alike, the names decide.
 - Folders stay before the files, or wherever you put them.
 
-## 4. Still to try
+## 4. Photos
+
+**Layout → Photos** (`Ctrl+Shift+O`) puts pictures and videos side by side, each in its own shape. It comes from Glint 1.1.
+
+- The rows are filled from edge to edge. Only the last one can end early.
+- The shape comes from the file, or from its thumbnail. They are read as the folder is shown, so photos can still move a
+  little then. The one you look at stays where it is.
+- Folders, and files that have only an icon, are square tiles with their name. Folders and files don't share a row.
+- Groups work as in the other layouts, with titles that stay in view and can be closed.
+- `Ctrl` and the wheel change the size, which is the same as the grid's. One notch past the smallest is the
+  details, and a notch back the photos again.
+- **Settings → Layout → Show pictures and videos as photos in the adaptive layout** is off at first. Folders of music stay
+  a grid.
+- Older versions of GFiles show such a folder as details.
+
+## 5. Still to try
+
+- A folder with a few thousand photos from a camera, on a hard disk and on a network drive.
+- Photos that are only online in OneDrive: they are never read for
+  their shape, and stand there as square icons until Windows has a thumbnail.
 
 - A window with many pinned tabs on a small screen.
 - Pinned tabs with a screen reader: each says "Pinned".

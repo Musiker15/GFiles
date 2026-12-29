@@ -202,6 +202,8 @@ pub(crate) static FILES: &[Binding] = &[
     ),
     // Files has no tree. Shift+7 types a slash on a German keyboard, and Ctrl+/ shows the sheet of all keys.
     bind!("ctrl-shift-8", "Workspace", glint::TreeView, "Tree"),
+    // Nor has it photos. Windows can keep Ctrl+Shift+0 for changing the keyboard's language.
+    bind!("ctrl-shift-o", "Workspace", glint::PhotosView, "Photos"),
     // Display/LayoutAction.cs, LayoutIncreaseSizeAction and LayoutDecreaseSizeAction. In every layout, not only the grid.
     bind!("ctrl-+", "Workspace", glint::GridLarger, "Larger items"),
     bind!("ctrl-=", "Workspace", glint::GridLarger, "Larger items"),

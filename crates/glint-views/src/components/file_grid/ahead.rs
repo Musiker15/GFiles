@@ -10,6 +10,7 @@
 use super::thumbnail::{Thumbnails, Want, is_eligible};
 use crate::explorer::Rows;
 use crate::kit::prelude::*;
+use glint_model::grid::GridRoom;
 use glint_model::tiles::Plan;
 use std::hash::{Hash, Hasher};
 
@@ -35,6 +36,8 @@ pub(super) struct Scrolled<'a> {
     /// The square a thumbnail fits in, in logical pixels, and the window's device pixels per logical pixel.
     pub square: f32,
     pub scale: f32,
+    /// The room there is for the tiles: among photos, each has a square of its own in it.
+    pub room: &'a GridRoom,
 }
 
 /// Which way the grid scrolls, and what was asked for ahead of it.
@@ -65,6 +68,7 @@ impl ScrollAhead {
             screen,
             square,
             scale,
+            room,
         } = at;
         let moved = top - self.top;
         self.top = top;
@@ -120,8 +124,11 @@ impl ScrollAhead {
             Box::new(ahead.rev())
         };
         let wants: Vec<Want> = nearest_first
-            .filter_map(|i| rows.get(i))
-            .filter_map(|entry| Want::for_entry(entry, square, scale))
+            .filter_map(|i| rows.get(i).map(|entry| (i, entry)))
+            .filter_map(|(i, entry)| {
+                let own = super::photos::square_of(plan, room, i, entry);
+                Want::for_entry(entry, own.unwrap_or(square), scale)
+            })
             .take(MAX_AHEAD)
             .collect();
         if !wants.is_empty() {

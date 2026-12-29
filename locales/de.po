@@ -19545,6 +19545,26 @@ msgstr "Ebene {number}"
 msgid "Shift+click: sort by it as well"
 msgstr "Umschalt+Klick: zusätzlich danach sortieren"
 
+#: crates/fg-*
+msgid "Photos"
+msgstr "Fotos"
+
+#: crates/fg-*
+msgid "Photos ({0})"
+msgstr "Fotos ({0})"
+
+#: crates/fg-*
+msgid "Show as photos, side by side"
+msgstr "Als Fotos nebeneinander anzeigen"
+
+#: crates/fg-*
+msgid "Show pictures and videos as photos in the adaptive layout"
+msgstr "Bilder und Videos im adaptiven Layout als Fotos anzeigen"
+
+#: crates/fg-*
+msgid "Side by side, each whole and in its own shape. Off, they are shown as a grid."
+msgstr "Nebeneinander, jedes ganz und in seiner eigenen Form. Ausgeschaltet erscheinen sie als Raster."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

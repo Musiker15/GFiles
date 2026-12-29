@@ -755,7 +755,7 @@ fn view_menu(look: &Look) -> Node {
         entry.icon = None;
         Some(Node::Item(entry))
     };
-    let grid = look.view == ViewMode::Grid;
+    let tiles = look.view.zooms();
     let views = if habits().all_layouts {
         // The list with columns is the details here, and the names have its name.
         vec![
@@ -763,6 +763,7 @@ fn view_menu(look: &Look) -> Node {
             (t!("List"), Command::NamesView, ViewMode::Names),
             (t!("Cards"), Command::CardsView, ViewMode::Cards),
             (t!("Grid"), Command::GridView, ViewMode::Grid),
+            (t!("Photos"), Command::PhotosView, ViewMode::Photos),
             (t!("Columns"), Command::ColumnsView, ViewMode::Columns),
             (t!("Tree"), Command::TreeView, ViewMode::Tree),
         ]
@@ -777,8 +778,8 @@ fn view_menu(look: &Look) -> Node {
         .into_iter()
         .map(|(label, command, view)| choice(label, command, look.view == view))
         .collect();
-    // Tile sizes are for the grid.
-    if grid {
+    // Tile sizes are for the grid and the photos.
+    if tiles {
         items.push(Some(Node::Heading(t!("Tile size"))));
         items.push(Some(Node::Item(Entry::command(
             t!("Larger tiles"),

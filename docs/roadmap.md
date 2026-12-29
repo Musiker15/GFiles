@@ -103,7 +103,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 
 **6e, views and tabs**
 
-- A photo layout with pictures in their own shape.
+- A photo layout with pictures in their own shape. ✅
 - Sorting by several columns. ✅ ([checklist](stage-6e-check.md))
 - Tabs that can be pinned and named. ✅
 
