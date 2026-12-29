@@ -14,7 +14,7 @@ use crate::kit::prelude::*;
 use crate::platform::pickers;
 use crate::{i18n, state, t, theme};
 use glint_model::file_types::is_picture_or_video;
-use glint_model::format::now_ms;
+use glint_model::format::{now_ms, plural_sentence};
 use glint_model::location::Location;
 use glint_model::paths::base_name;
 use gpui_kit::UniformListScrollHandle;
@@ -45,6 +45,9 @@ const MIN_WIDTH: f32 = 520.;
 
 /// Identifies the notice that says what was recycled, so a second one replaces the first.
 struct RecycledToast;
+
+/// Identifies the notice about identical files that stay.
+struct StaysToast;
 
 /// The answer as the results show it: narrowed by the search box, grouped, in the sort's order, and with the
 /// folded groups' rows left out. Made again only when the answer, the text, the order or a fold changes, never per
@@ -299,6 +302,20 @@ impl CleanupDialog {
                 let message = recycled_message(*kind, *count, *size, *stayed);
                 window.push_notification(Notification::success(message).id::<RecycledToast>(), cx);
             }
+            CleanupEvent::OneStays => window.push_notification(
+                Notification::info(t!("One of the identical files always stays.")).id::<StaysToast>(),
+                cx,
+            ),
+            CleanupEvent::Changed { count } => window.push_notification(
+                Notification::warning(plural_sentence(
+                    *count,
+                    "{n} file stays: one of its group has changed since the search.",
+                    "{n} files stay: one of their group has changed since the search.",
+                    &[],
+                ))
+                .id::<StaysToast>(),
+                cx,
+            ),
         }
     }
 
@@ -506,6 +523,7 @@ impl CleanupDialog {
                 }
             }
             Some(Line::Group(g)) => {
+                let most = shown.groups.get(g).map_or(0, |group| group.most);
                 let paths: Vec<String> = shown
                     .groups
                     .get(g)
@@ -518,7 +536,7 @@ impl CleanupDialog {
                             .collect()
                     })
                     .unwrap_or_default();
-                let all = !paths.is_empty() && paths.iter().all(|path| chosen.contains(path));
+                let all = most > 0 && paths.iter().filter(|path| chosen.contains(*path)).count() >= most;
                 self.model.update(cx, |model, cx| model.toggle(&paths, !all, cx));
             }
             None => {}
@@ -531,15 +549,17 @@ impl CleanupDialog {
         let Some(shown) = self.shown.as_ref().map(|shown| shown.ready.clone()) else {
             return;
         };
-        let items: Vec<Item> = shown
+        let listed: HashSet<usize> = shown
             .groups
             .iter()
-            .flat_map(|group| group.items.iter().filter_map(|&ix| shown.scan.items.get(ix)))
-            .cloned()
+            .flat_map(|group| group.items.iter().copied())
             .collect();
+        // Picked of all that was found, so that the oldest of identical files is the oldest of all of them.
+        let items: &[Item] = &shown.scan.items;
         let paths: Vec<String> = helper
-            .pick(&items, now_ms())
+            .pick(items, now_ms())
             .into_iter()
+            .filter(|ix| listed.contains(ix))
             .filter_map(|ix| items.get(ix))
             .map(|item| item.path.clone())
             .collect();
@@ -656,12 +676,8 @@ impl CleanupDialog {
             }
             Some(Line::Group(g)) => {
                 let all = shown.ready.groups.get(g).is_some_and(|group| {
-                    !group.items.is_empty()
-                        && group
-                            .items
-                            .iter()
-                            .filter_map(|&item| shown.ready.scan.items.get(item))
-                            .all(|item| chosen.contains(&item.path))
+                    let of_group = group.items.iter().filter_map(|&item| shown.ready.scan.items.get(item));
+                    group.most > 0 && of_group.filter(|item| chosen.contains(&item.path)).count() >= group.most
                 });
                 vec![
                     Entry::pick(

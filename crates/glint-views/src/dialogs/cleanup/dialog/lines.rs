@@ -63,12 +63,12 @@ impl CleanupDialog {
         }
         let mark = if chosen == 0 {
             Mark::Off
-        } else if chosen == group.items.len() {
+        } else if chosen >= group.most {
             Mark::All
         } else {
             Mark::Some
         };
-        let (named, parts) = group_facts(group, chosen, chosen_size, frame.kind.folders(), t);
+        let (named, parts) = group_facts(group, chosen, chosen_size, frame.kind, t);
         row_start()
             .id(("cleanup-line", ix))
             .role(Role::CheckBox)
@@ -121,7 +121,7 @@ impl CleanupDialog {
         } else {
             t!("Fold {section}", section = group.title.clone())
         };
-        let turn = SharedString::from(format!("cleanup-turn-{}", group.title));
+        let turn = SharedString::from(format!("cleanup-turn-{}", group.key));
         let (hover, strong) = (t.accent, t.foreground);
         let tip = say.clone();
         div()
@@ -541,18 +541,23 @@ fn group_facts(
     group: &Group,
     chosen: usize,
     chosen_size: u64,
-    folders: bool,
+    kind: Kind,
     t: &theme::Tokens,
 ) -> (SharedString, Vec<AnyElement>) {
     let title = group.title.clone();
-    let count = plural(group.items.len(), if folders { "folder" } else { "file" });
+    let count = plural(group.items.len(), if kind.folders() { "folder" } else { "file" });
+    let size = if kind == Kind::Same {
+        t!("{size} to free", size = format_size(group.size))
+    } else {
+        format_size(group.size).into()
+    };
     let mut words: Vec<SharedString> = vec![title.clone()];
     if let Some(subtitle) = &group.subtitle {
         words.push(subtitle.clone());
     }
     words.push(count.clone().into());
     if group.size > 0 {
-        words.push(format_size(group.size).into());
+        words.push(size.clone());
     }
     if chosen > 0 {
         words.push(t!("{n} chosen", n = format_count(chosen)));
@@ -592,7 +597,7 @@ fn group_facts(
                 .flex_none()
                 .text_color(t.warning)
                 .font_weight(FontWeight::MEDIUM)
-                .child(format_size(group.size))
+                .child(size)
                 .into_any_element(),
         );
     }

@@ -109,7 +109,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 
 **6f, tidying up**
 
-- Find files with the same content under a folder.
+- Find files with the same content under a folder. ✅ ([checklist](stage-6f-check.md))
 - Rules that sort a folder by name, kind, size or age, with a preview and Undo.
 
 **6g, dragging**
@@ -181,7 +181,7 @@ and several preview windows at once.
 | 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
 | 5a to 5f | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles and extensions | done |
 | 5g | Tools for PDFs, as an option ([check](stage-5g-check.md)) | done |
-| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | 6a to 6d done, 6e in the works |
+| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | 6a to 6e done, 6f in the works |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 

@@ -720,6 +720,7 @@ fn cleanup_scan() -> cleanup::Scan {
         size,
         date,
         kind: kind.to_string(),
+        ..glint_core::cleanup::Found::default()
     };
     let items = vec![
         found("C:\\Work\\app\\target", 5 << 30, 1_700_000_000_000, "Rust builds"),
@@ -739,6 +740,7 @@ fn cleanup_scan() -> cleanup::Scan {
         elapsed: 12.0,
         more: 0,
         held: 0,
+        spare: 0,
     }
 }
 
@@ -948,6 +950,7 @@ fn cleanup_sweep(cx: &mut TestAppContext, language: Language, rtl: bool) {
         }),
         cancel: Arc::new(|_| {}),
         missing: Arc::new(|_| Box::pin(async { Ok(Vec::new()) })),
+        spare: Arc::new(|_| Box::pin(async { Ok(Vec::new()) })),
     };
     visual.update(|window, cx| {
         cleanup::open_with(window, cx, &Location::parse("C:\\Work"), Some(Kind::Junk), source);
@@ -999,6 +1002,7 @@ fn held_cleanup_source(scan: cleanup::Scan) -> (cleanup::Source, async_channel::
         }),
         cancel: Arc::new(|_| {}),
         missing: Arc::new(|_| Box::pin(async { Ok(Vec::new()) })),
+        spare: Arc::new(|_| Box::pin(async { Ok(Vec::new()) })),
     };
     (source, release)
 }

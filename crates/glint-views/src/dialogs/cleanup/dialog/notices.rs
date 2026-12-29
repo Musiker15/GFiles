@@ -288,6 +288,7 @@ fn skeleton_rows(t: &theme::Tokens) -> impl IntoElement {
 fn phase_words(phase: Option<Phase>, folder: &str) -> SharedString {
     match phase {
         Some(Phase::Sizing) => t!("Measuring sizes…"),
+        Some(Phase::Comparing) => t!("Comparing contents…"),
         Some(Phase::Done) => t!("Finishing…"),
         None | Some(Phase::Searching) => t!("Looking below “{folder}”…", folder = folder),
     }

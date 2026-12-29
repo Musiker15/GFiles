@@ -12,6 +12,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   first.
 - **Photos**, a new layout (`Ctrl+Shift+O`): pictures and videos side by side, each whole and in its own shape. If you like,
   the adaptive layout uses it for folders of pictures and videos (**Settings → Layout**).
+- **Clean up** finds **duplicate files**: files with the same content below a folder, whatever their names. One click chooses
+  all but the oldest, the newest or the one with the shortest path. One of each always stays, and GFiles looks at it again
+  right before the others go to the Recycle Bin.
 - When GFiles answers another program's Open or Save dialog, it waits up to four seconds for that program. On a slow PC,
   GFiles gave up too early.
 - When that dialog has a message up, such as "File not found", cancelling in GFiles no longer closes the dialog behind it.

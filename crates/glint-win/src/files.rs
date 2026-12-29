@@ -12,7 +12,9 @@ pub mod ring;
 mod scan;
 mod streams;
 
-pub use attributes::{Dates, Identity, Metadata, attributes, dates, identity, metadata, set_attributes, set_dates};
+pub use attributes::{
+    Dates, Identity, Metadata, Stamp, attributes, dates, identity, metadata, set_attributes, set_dates, stamp,
+};
 pub use copy::{copy, copy_new, copy_new_reporting, move_no_replace, move_replacing, replace};
 pub use junction::make_junction;
 pub use placeholders::{ExposedPlaceholders, PlaceholderState, placeholder_state, unregister_sync_root};

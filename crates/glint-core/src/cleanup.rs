@@ -4,6 +4,7 @@
 //! - Empty folders: nothing in them, down through their subfolders, but more empty folders.
 //! - Temporary files: what programs leave behind, less what a program still has open.
 //! - Big files: everything over a size.
+//! - Duplicate files: files with the same content, of which one always stays.
 //!
 //! Found from the instant search index where it answers, otherwise with fd (and sized with pdu). Windows' own folder,
 //! the Recycle Bin and System Volume Information are left out. Nothing is removed here: the UI recycles what's chosen,
@@ -13,6 +14,7 @@ mod big;
 mod empty;
 mod junk;
 mod leftovers;
+mod same;
 mod search;
 
 use crate::fsx::ms_since;
@@ -20,9 +22,12 @@ use crate::host::async_runtime::{JoinError, spawn_blocking};
 use crate::proc::{Missing, Slot};
 use big::find_big;
 use empty::find_empty;
+use glint_win::files::Stamp;
 use junk::find_junk;
 pub(crate) use junk::is_junk_folder;
 use leftovers::find_leftovers;
+use same::find_same;
+pub use same::{LOCKED_FOLDERS_HOLD, Spare, still_spare};
 use serde::Serialize;
 use std::cmp::Reverse;
 use std::collections::{HashMap, HashSet};
@@ -49,6 +54,13 @@ pub enum Error {
     /// fd started without a stdout pipe to read.
     #[error("Failed to open fd's output")]
     FdOutput,
+    /// The folder is one an app shows here: what is in it lies encrypted on the disk, or on another computer. It has no
+    /// Recycle Bin, and comparing would read all of it.
+    #[error("Files with a password or on a server aren't compared")]
+    OnlyShown,
+    /// The threads that compare couldn't be started.
+    #[error("Failed to start comparing: {0}")]
+    StartComparing(#[from] rayon::ThreadPoolBuildError),
     /// Sizing what was found failed.
     #[error(transparent)]
     Sizes(#[from] crate::sizes::Error),
@@ -71,6 +83,8 @@ pub enum Mode {
         /// The smallest size in bytes that counts as big.
         at_least: u64,
     },
+    /// Files with the same content.
+    Same,
 }
 
 /// What a scan is asked besides its root and mode.
@@ -110,8 +124,16 @@ pub struct Found {
     /// When it last changed (developer junk: when its project did, see `last_changed`); 0 when
     /// that couldn't be told.
     pub date: i64,
-    /// What it is: "Rust builds", "Office owner files"…; empty for empty folders and big files.
+    /// What it is: "Rust builds", "Office owner files"…; empty for empty folders and big files. Of duplicate files, what
+    /// those with the same content share, and no other.
     pub kind: String,
+    /// When it was made on this disk, which tells a copy from its original where both have the original's `date`. Only
+    /// for duplicate files; 0 for the others, and when it couldn't be told.
+    #[serde(default)]
+    pub made: i64,
+    /// Which file it was when it was read. Only for duplicate files, for the look right before one of them goes.
+    #[serde(skip)]
+    pub stamp: Option<Stamp>,
 }
 
 impl Found {
@@ -121,6 +143,8 @@ impl Found {
             size,
             date,
             kind: kind.to_string(),
+            made: 0,
+            stamp: None,
         }
     }
 }
@@ -289,9 +313,12 @@ fn off_limits_lower(lower: &str) -> bool {
 }
 
 fn ms_of(meta: &Metadata) -> i64 {
-    meta.modified()
-        .ok()
-        .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+    unix_ms(meta.modified().ok())
+}
+
+/// `time` in Unix milliseconds, 0 when it isn't known.
+fn unix_ms(time: Option<SystemTime>) -> i64 {
+    time.and_then(|t| t.duration_since(UNIX_EPOCH).ok())
         .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX))
 }
 
@@ -356,6 +383,8 @@ pub enum Phase {
     Searching,
     /// Measuring or checking what was found: sizes and dates, empty folders, files a program holds.
     Sizing,
+    /// Reading what was found, to see which files are alike.
+    Comparing,
     /// The report is ready: the last message of a scan that ends well.
     Done,
 }
@@ -463,7 +492,7 @@ impl Reporter {
 ///
 /// # Errors
 ///
-/// Any error from that search: see [`find_junk`], [`find_empty`], [`find_leftovers`] and [`find_big`].
+/// Any error from that search: see [`find_junk`], [`find_empty`], [`find_leftovers`], [`find_big`] and [`find_same`].
 fn scan(
     root: &str,
     mode: Mode,
@@ -477,6 +506,7 @@ fn scan(
         Mode::Empty => find_empty(root, options, run, use_index, progress),
         Mode::Temporary => find_leftovers(root, options, run, use_index, progress),
         Mode::Big { at_least } => find_big(root, at_least.max(1), options, run, use_index, progress),
+        Mode::Same => find_same(root, options, run, use_index, progress),
     }
 }
 

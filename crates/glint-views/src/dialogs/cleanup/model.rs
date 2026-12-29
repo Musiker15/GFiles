@@ -1,6 +1,6 @@
 //! The model entity that scans, keeps the answers and recycles, with its events.
 
-use super::rules::{Ignored, Kind, Options, Ready, Request, Scan, Source};
+use super::rules::{Ignored, Kind, Options, Ready, Request, Scan, Source, one_stays, spares};
 use super::{Item, LANE};
 use crate::core_bridge::{self, CallError};
 use crate::explorer::{self, Confirmation, Deleting, Explorer, FileOp};
@@ -41,6 +41,10 @@ pub enum CleanupEvent {
         size: u64,
         stayed: usize,
     },
+    /// The last one of a group of identical files was to be chosen too, which it can't.
+    OneStays,
+    /// This many identical files stay, because one of their group has changed since it was found.
+    Changed { count: usize },
 }
 
 /// Clean up's state: the folder, the kind shown, what each kind found and what is chosen of it.
@@ -283,6 +287,7 @@ impl Cleanup {
                     }
                 }
                 this.outcomes.insert(kind, outcome);
+                this.leave_one(kind, &HashSet::new());
                 cx.notify();
             })
             .ok();
@@ -432,11 +437,23 @@ impl Cleanup {
         scan
     }
 
+    /// Of identical files one always stays: takes it out of what is chosen of `kind` where all of a group are, rather
+    /// one that wasn't chosen `before`.
+    fn leave_one(&mut self, kind: Kind, before: &HashSet<String>) {
+        if kind != Kind::Same {
+            return;
+        }
+        if let (Some(Outcome::Ready(ready)), Some(chosen)) = (self.outcomes.get(&kind), self.chosen.get_mut(&kind)) {
+            one_stays(&ready.scan.items, Rc::make_mut(chosen), before);
+        }
+    }
+
     /// Chooses or unchooses these paths of the current kind (`toggle`). Not while a recycle runs.
     pub fn toggle(&mut self, paths: &[String], on: bool, cx: &mut Context<Self>) {
         if self.busy {
             return;
         }
+        let before = self.chosen();
         let chosen = Rc::make_mut(self.chosen.entry(self.kind).or_default());
         for path in paths {
             if on {
@@ -444,6 +461,10 @@ impl Cleanup {
             } else {
                 chosen.remove(path);
             }
+        }
+        self.leave_one(self.kind, &before);
+        if on && self.kind == Kind::Same && self.chosen() == before {
+            cx.emit(CleanupEvent::OneStays);
         }
         cx.notify();
     }
@@ -455,6 +476,7 @@ impl Cleanup {
             return;
         }
         self.chosen.insert(self.kind, Rc::new(paths.into_iter().collect()));
+        self.leave_one(self.kind, &HashSet::new());
         cx.notify();
     }
 
@@ -518,6 +540,7 @@ impl Cleanup {
         if let Some(chosen) = self.chosen.get_mut(&at) {
             Rc::make_mut(chosen).retain(|path| !gone.contains(path));
         }
+        self.leave_one(at, &HashSet::new());
         if let Some(explorer) = explorer::try_explorer(cx) {
             explorer.update(cx, |explorer, cx| explorer.reload(None, cx).detach());
         }
@@ -562,6 +585,7 @@ impl Cleanup {
                     Rc::make_mut(chosen).retain(|path| paths.contains(path.as_str()));
                 }
                 this.outcomes.insert(kind, Outcome::Ready(ready));
+                this.leave_one(kind, &HashSet::new());
                 cx.notify();
             })
             .ok();
@@ -574,12 +598,55 @@ impl Cleanup {
     /// the explorer's, and `Recycled` says what went for the dialog's notice. What went leaves the list; what a
     /// cancelled dialog left stays, and the kind is looked at again quietly so what was below a removed folder goes
     /// too.
+    ///
+    /// Of identical files only those go of which one that stays is there, as it was found.
     pub fn recycle(&mut self, cx: &mut Context<Self>) {
         let going: Vec<String> = self.chosen_items().into_iter().map(|item| item.path).collect();
-        let at = self.kind;
         if going.is_empty() || self.busy {
             return;
         }
+        if self.kind != Kind::Same {
+            self.recycle_these(going, cx);
+            return;
+        }
+        let groups = match self.outcomes.get(&self.kind) {
+            Some(Outcome::Ready(ready)) => spares(&ready.scan.items, &self.chosen()),
+            _ => return,
+        };
+        self.busy = true;
+        cx.notify();
+        let spare = self.source.spare.clone();
+        cx.spawn(async move |this, cx| {
+            let may = core_bridge::call(spare(groups)).await;
+            this.update(cx, |this, cx| {
+                this.busy = false;
+                match may {
+                    Ok(may) => {
+                        let changed = going.len().saturating_sub(may.len());
+                        if changed > 0 {
+                            cx.emit(CleanupEvent::Changed { count: changed });
+                        }
+                        if may.is_empty() {
+                            this.rescan_quietly(Kind::Same, None, cx);
+                        } else {
+                            this.recycle_these(may, cx);
+                        }
+                    }
+                    Err(error) => cx.emit(CleanupEvent::RecycleFailed {
+                        folders: false,
+                        reason: error.to_string().into(),
+                    }),
+                }
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+    }
+
+    /// Moves `going`, which are of the kind shown, to the Recycle Bin.
+    fn recycle_these(&mut self, going: Vec<String>, cx: &mut Context<Self>) {
+        let at = self.kind;
         let Some(explorer) = explorer::try_explorer(cx) else {
             return;
         };

@@ -5,7 +5,7 @@ use crate::core_bridge::CallError;
 use crate::kit::prelude::*;
 use crate::{i18n, t};
 use async_channel::Sender;
-use glint_core::cleanup::{Mode, Progress, Report, ScanOptions};
+use glint_core::cleanup::{Error, Mode, Progress, Report, ScanOptions, Spare};
 use glint_core::host::async_runtime::{JoinError, spawn_blocking};
 use glint_model::entries::{FileEntry, RawEntry, with_details};
 use glint_model::file_types::kind_of;
@@ -27,6 +27,9 @@ pub(super) type Fut<T, E> = Pin<Box<dyn Future<Output = Result<T, E>> + Send>>;
 /// Which of the paths given are gone now. Only a task that panicked or was stopped gives no answer.
 pub(super) type Missing = Arc<dyn Fn(Vec<String>) -> Fut<Vec<String>, JoinError> + Send + Sync>;
 
+/// Which of the identical files that are to go may go now.
+pub(super) type StillSpare = Arc<dyn Fn(Vec<Spare>) -> Fut<Vec<String>, JoinError> + Send + Sync>;
+
 /// What a scan found (glint-core's `Report`, which isn't `Clone`).
 #[derive(Clone, Debug, Default)]
 pub struct Scan {
@@ -42,6 +45,8 @@ pub struct Scan {
     pub more: usize,
     /// Temporary files left out because a program has them open.
     pub held: usize,
+    /// Of identical files, what is freed when one of each group stays (`Ready::new` counts it).
+    pub spare: u64,
 }
 
 impl From<Report> for Scan {
@@ -53,6 +58,7 @@ impl From<Report> for Scan {
             elapsed: report.elapsed,
             more: report.more,
             held: report.held,
+            spare: 0,
         }
     }
 }
@@ -123,6 +129,8 @@ pub struct Source {
     pub cancel: Arc<dyn Fn(String) + Send + Sync>,
     /// Which of these paths are gone now.
     pub missing: Missing,
+    /// Which of these identical files may go: only while one that stays is there as it was found.
+    pub spare: StillSpare,
 }
 
 /// The paths kept out of every look, shared between the dialog (which adds and removes them) and the source it looks
@@ -220,13 +228,19 @@ pub(super) fn core_source(ignored: Ignored) -> Source {
                 glint_core::cleanup::cleanup_scan_with_progress(root, request.mode, options, lane, sender)
                     .await
                     .map(Scan::from)
-                    .map_err(CallError::new)
+                    .map_err(|error| match error {
+                        Error::OnlyShown => CallError::Failed(
+                            t!("GFiles doesn't compare files in folders with a password or on a server.").to_string(),
+                        ),
+                        error => CallError::new(error),
+                    })
             })
         }),
         cancel: Arc::new(|lane| glint_core::cleanup::cancel_cleanup(&lane)),
         // Reading a drive that went away can take long (a share that dropped waits for Windows' timeout): it runs
         // on a thread that may block, never the runtime's.
         missing: Arc::new(|paths| Box::pin(spawn_blocking(move || gone_paths(paths)))),
+        spare: Arc::new(|groups| Box::pin(glint_core::cleanup::still_spare(groups))),
     }
 }
 
@@ -275,11 +289,13 @@ pub enum Kind {
     Temporary,
     /// The biggest files.
     Big,
+    /// Files with the same content, of which one stays.
+    Same,
 }
 
 impl Kind {
     /// Every kind, in the list's order.
-    pub const ALL: [Kind; 4] = [Kind::Junk, Kind::Empty, Kind::Temporary, Kind::Big];
+    pub const ALL: [Kind; 5] = [Kind::Junk, Kind::Empty, Kind::Temporary, Kind::Big, Kind::Same];
 
     /// Its name in Settings ("Junk", "Big"…).
     #[must_use]
@@ -289,6 +305,7 @@ impl Kind {
             Kind::Empty => "Empty",
             Kind::Temporary => "Temporary",
             Kind::Big => "Big",
+            Kind::Same => "Same",
         }
     }
 
@@ -317,6 +334,7 @@ impl Kind {
             Kind::Empty => t!("Empty folders"),
             Kind::Temporary => t!("Temporary files"),
             Kind::Big => t!("Big files"),
+            Kind::Same => t!("Duplicate files"),
         }
     }
 
@@ -328,6 +346,7 @@ impl Kind {
             Kind::Empty => IconName::FolderX,
             Kind::Temporary => IconName::Hourglass,
             Kind::Big => IconName::FileBox,
+            Kind::Same => IconName::Copy,
         }
     }
 
@@ -347,6 +366,9 @@ impl Kind {
             Kind::Big => t!(
                 "The biggest files, outside hidden folders and AppData (where programs keep theirs). Recycle only what you know."
             ),
+            Kind::Same => t!(
+                "Files with the same content, whatever their names. One of each always stays. Hidden folders, programs' own folders and files that are only online are left out."
+            ),
         }
     }
 
@@ -359,7 +381,7 @@ impl Kind {
             match self {
                 Kind::Junk => "folder",
                 Kind::Empty => "empty folder",
-                Kind::Temporary | Kind::Big => "file",
+                Kind::Temporary | Kind::Big | Kind::Same => "file",
             },
         )
     }
@@ -379,6 +401,12 @@ impl Kind {
         matches!(self, Kind::Junk | Kind::Empty)
     }
 
+    /// The word before its quick ways to choose, where they name what stays.
+    #[must_use]
+    pub fn before_helpers(self) -> Option<SharedString> {
+        (self == Kind::Same).then(|| t!("Keep:"))
+    }
+
     /// The quick ways to choose that it offers (`helpers`).
     #[must_use]
     pub fn helpers(self) -> &'static [Helper] {
@@ -387,6 +415,7 @@ impl Kind {
             Kind::Empty => &[Helper::All],
             Kind::Temporary => &[Helper::All, Helper::OlderThanWeek],
             Kind::Big => &[Helper::All, Helper::UnchangedForAYear],
+            Kind::Same => &[Helper::KeepOldest, Helper::KeepNewest, Helper::KeepShortestPath],
         }
     }
 
@@ -398,6 +427,7 @@ impl Kind {
             Kind::Empty => plural(scan.items.len(), "empty folder").into(),
             Kind::Temporary => t!("{size} left behind", size = format_size(scan.total)),
             Kind::Big => t!("{size} in big files", size = format_size(scan.total)),
+            Kind::Same => t!("{size} in duplicates", size = format_size(scan.spare)),
         }
     }
 
@@ -409,6 +439,7 @@ impl Kind {
             Kind::Empty => t!("No empty folders here"),
             Kind::Temporary => t!("Nothing left behind here"),
             Kind::Big => t!("No files of {size} or more here", size = format_size(options.at_least)),
+            Kind::Same => t!("No duplicate files here"),
         }
     }
 }
@@ -424,6 +455,12 @@ pub enum Helper {
     OlderThanWeek,
     /// Only files that have not changed in a year.
     UnchangedForAYear,
+    /// Of identical files all but the oldest.
+    KeepOldest,
+    /// Of identical files all but the newest.
+    KeepNewest,
+    /// Of identical files all but the one with the shortest path.
+    KeepShortestPath,
 }
 
 impl Helper {
@@ -434,6 +471,9 @@ impl Helper {
             Helper::ProjectsUntouched30 => t!("Select untouched for 30 days"),
             Helper::OlderThanWeek => t!("Select older than a week"),
             Helper::UnchangedForAYear => t!("Select unchanged for a year"),
+            Helper::KeepOldest => t!("Oldest"),
+            Helper::KeepNewest => t!("Newest"),
+            Helper::KeepShortestPath => t!("Shortest path"),
         }
     }
 
@@ -446,6 +486,9 @@ impl Helper {
             }
             Helper::OlderThanWeek => t!("Only what hasn't changed in a week"),
             Helper::UnchangedForAYear => t!("Only files that haven't changed in a year"),
+            Helper::KeepOldest => t!("Choose all of each group but the oldest file"),
+            Helper::KeepNewest => t!("Choose all of each group but the newest file"),
+            Helper::KeepShortestPath => t!("Choose all of each group but the file with the shortest path"),
         }
     }
 
@@ -456,7 +499,119 @@ impl Helper {
             Helper::ProjectsUntouched30 => unchanged_for(items, now, 30),
             Helper::OlderThanWeek => unchanged_for(items, now, 7),
             Helper::UnchangedForAYear => unchanged_for(items, now, 365),
+            Helper::KeepOldest => all_but(items, oldest_first),
+            Helper::KeepNewest => all_but(items, |a, b| {
+                (b.date, b.made)
+                    .cmp(&(a.date, a.made))
+                    .then_with(|| shortest_first(a, b))
+            }),
+            Helper::KeepShortestPath => all_but(items, |a, b| shortest_first(a, b).then_with(|| oldest_first(a, b))),
         }
+    }
+}
+
+/// Of two identical files the older before the other. A copy often has its original's date, and then the one made here
+/// first counts, then the one with the shorter path.
+fn oldest_first(a: &Item, b: &Item) -> Ordering {
+    // An unknown date says nothing for a file.
+    let known = |date: i64| if date > 0 { date } else { i64::MAX };
+    (known(a.date), known(a.made))
+        .cmp(&(known(b.date), known(b.made)))
+        .then_with(|| shortest_first(a, b))
+        .then_with(|| a.path.cmp(&b.path))
+}
+
+/// The file with the shorter path before the other.
+fn shortest_first(a: &Item, b: &Item) -> Ordering {
+    a.path.chars().count().cmp(&b.path.chars().count())
+}
+
+/// The indices of `items` by their content, in the order each content first appears.
+fn by_content(items: &[Item]) -> Vec<Vec<usize>> {
+    let mut groups: Vec<Vec<usize>> = Vec::new();
+    let mut at: HashMap<&str, usize> = HashMap::new();
+    for (ix, item) in items.iter().enumerate() {
+        let slot = *at.entry(&item.kind).or_insert_with(|| {
+            groups.push(Vec::new());
+            groups.len() - 1
+        });
+        if let Some(group) = groups.get_mut(slot) {
+            group.push(ix);
+        }
+    }
+    groups
+}
+
+/// Of each group of identical files all but the one that `order` puts first.
+fn all_but(items: &[Item], order: impl Fn(&Item, &Item) -> Ordering) -> Vec<usize> {
+    let mut picked = Vec::new();
+    for group in by_content(items) {
+        let stays = group
+            .iter()
+            .copied()
+            .filter_map(|ix| Some((ix, items.get(ix)?)))
+            .min_by(|(_, a), (_, b)| order(a, b))
+            .map(|(ix, _)| ix);
+        picked.extend(group.into_iter().filter(|&ix| Some(ix) != stays));
+    }
+    picked.sort_unstable();
+    picked
+}
+
+/// Takes one of every group of identical files out of `chosen` that has all of them: the oldest of those that weren't
+/// in `before`, or else the oldest. `items` are all that were found.
+pub(super) fn one_stays(items: &[Item], chosen: &mut HashSet<String>, before: &HashSet<String>) {
+    for group in by_content(items) {
+        let group: Vec<&Item> = group.into_iter().filter_map(|ix| items.get(ix)).collect();
+        if group.iter().all(|item| chosen.contains(&item.path)) {
+            let stays = group
+                .into_iter()
+                .min_by(|a, b| {
+                    let was = |item: &Item| before.contains(&item.path);
+                    was(a).cmp(&was(b)).then_with(|| oldest_first(a, b))
+                })
+                .map(|item| &item.path);
+            if let Some(stays) = stays {
+                chosen.remove(stays);
+            }
+        }
+    }
+}
+
+/// The groups of identical files that have a chosen one, each with what goes and what stays of it.
+pub(super) fn spares(items: &[Item], chosen: &HashSet<String>) -> Vec<Spare> {
+    by_content(items)
+        .into_iter()
+        .map(|group| {
+            let (going, staying) = group
+                .into_iter()
+                .filter_map(|ix| items.get(ix).cloned())
+                .partition(|item| chosen.contains(&item.path));
+            Spare { going, staying }
+        })
+        .filter(|group| !group.going.is_empty())
+        .collect()
+}
+
+/// What is freed when one of each group of identical files stays.
+fn spare_size(items: &[Item]) -> u64 {
+    let of_group = |group: Vec<usize>| {
+        let sizes = group.iter().filter_map(|&ix| items.get(ix)).map(|item| item.size);
+        sizes.skip(1).sum::<u64>()
+    };
+    by_content(items).into_iter().map(of_group).sum()
+}
+
+/// Leaves out what has no double any more: it was recycled, or it is ignored now.
+fn only_doubles(scan: &mut Scan) {
+    let mut count: HashMap<String, usize> = HashMap::new();
+    for item in &scan.items {
+        *count.entry(item.kind.clone()).or_default() += 1;
+    }
+    let before = scan.items.len();
+    scan.items.retain(|item| count.get(&item.kind).is_some_and(|&n| n > 1));
+    if scan.items.len() != before {
+        scan.total = scan.items.iter().map(|item| item.size).sum();
     }
 }
 
@@ -521,6 +676,7 @@ pub(super) fn request_for(kind: Kind, options: Options) -> Mode {
         Kind::Big => Mode::Big {
             at_least: options.at_least,
         },
+        Kind::Same => Mode::Same,
     }
 }
 
@@ -551,7 +707,9 @@ pub(super) fn in_root(root: &str, path: &str) -> String {
 /// The summary line under the results (`summary`), for the kind's own report.
 pub(super) fn summary(kind: Kind, scan: &Scan) -> String {
     let mut parts = vec![kind.count(scan.items.len() + scan.more)];
-    if !kind.folders() || kind == Kind::Junk {
+    if kind == Kind::Same {
+        parts.push(t!("{size} to free", size = format_size(scan.spare)).to_string());
+    } else if !kind.folders() || kind == Kind::Junk {
         parts.push(format_size(scan.total));
     }
     parts.push(
@@ -770,8 +928,30 @@ pub struct Group {
     pub subtitle: Option<SharedString>,
     /// Indices into the scan's items.
     pub items: Vec<usize>,
-    /// What they take up.
+    /// How many of them can be chosen: one less than there are when they are all of a group of identical files.
+    pub most: usize,
+    /// What they take up; of identical files, what choosing the most of them frees.
     pub size: u64,
+}
+
+/// How many of a heading's `shown` rows can be chosen, when the heading has `all` rows without a search.
+fn most_of(kind: Kind, shown: usize, all: usize) -> usize {
+    // One that the search hides isn't chosen, so that one stays.
+    if kind == Kind::Same && shown == all {
+        shown.saturating_sub(1)
+    } else {
+        shown
+    }
+}
+
+/// What the first `most` of `members` take up. Fewer than all are only of identical files, which are of one size.
+fn size_of(items: &[Item], members: &[usize], most: usize) -> u64 {
+    members
+        .iter()
+        .take(most)
+        .filter_map(|&ix| items.get(ix))
+        .map(|item| item.size)
+        .sum()
 }
 
 /// A group's key: the kind and what the group is within it, so the same label in another kind is another group.
@@ -861,21 +1041,20 @@ fn ecosystem_groups(kind: Kind, items: &[Item]) -> Vec<Group> {
     let mut groups: Vec<Group> = order
         .into_iter()
         .map(|(key, ours, members)| {
-            let title = match ours {
-                Some(ours) => i18n::translate(ours),
-                None => core_group_title(&key),
+            let title = match (ours, members.first().and_then(|&ix| items.get(ix))) {
+                (Some(ours), _) => i18n::translate(ours),
+                // What identical files share is their content, which has no name of its own.
+                (None, Some(first)) if kind == Kind::Same => SharedString::from(base_name(&first.path).to_owned()),
+                (None, _) => core_group_title(&key),
             };
-            let size = members
-                .iter()
-                .filter_map(|&ix| items.get(ix))
-                .map(|item| item.size)
-                .sum();
+            let most = most_of(kind, members.len(), members.len());
             Group {
                 key: fold_key(kind, &key),
                 title,
                 subtitle: None,
+                size: size_of(items, &members, most),
                 items: members,
-                size,
+                most,
             }
         })
         .collect();
@@ -910,17 +1089,13 @@ fn project_groups(items: &[Item]) -> Vec<Group> {
             } else {
                 SharedString::from(name.to_owned())
             };
-            let size = members
-                .iter()
-                .filter_map(|&ix| items.get(ix))
-                .map(|item| item.size)
-                .sum();
             Group {
                 key: fold_key(Kind::Junk, &format!("project:{key}")),
                 title,
                 subtitle: ecosystems_of(items, &members),
+                size: size_of(items, &members, members.len()),
+                most: members.len(),
                 items: members,
-                size,
             }
         })
         .collect();
@@ -963,7 +1138,11 @@ pub struct Ready {
 }
 
 impl Ready {
-    pub(super) fn new(kind: Kind, scan: Scan) -> Self {
+    pub(super) fn new(kind: Kind, mut scan: Scan) -> Self {
+        if kind == Kind::Same {
+            only_doubles(&mut scan);
+            scan.spare = spare_size(&scan.items);
+        }
         let groups = groups_of(kind, &scan.items);
         let mut lines = Vec::with_capacity(scan.items.len() + groups.len());
         for (g, group) in groups.iter().enumerate() {
@@ -1013,11 +1192,7 @@ impl Ready {
                     return None;
                 }
                 members.sort_by(|&a, &b| sort.items(items.get(a), items.get(b)));
-                let size = members
-                    .iter()
-                    .filter_map(|&ix| items.get(ix))
-                    .map(|item| item.size)
-                    .sum();
+                let most = most_of(self.kind, members.len(), group.items.len());
                 Some(Group {
                     key: group.key.clone(),
                     title: group.title.clone(),
@@ -1027,8 +1202,9 @@ impl Ready {
                     } else {
                         group.subtitle.clone()
                     },
+                    size: size_of(items, &members, most),
                     items: members,
-                    size,
+                    most,
                 })
             })
             .collect();
@@ -1075,6 +1251,7 @@ mod tests {
             size,
             date,
             kind: kind.into(),
+            ..Item::default()
         }
     }
 
@@ -1422,5 +1599,38 @@ mod tests {
         let missing = core_source(Ignored::default()).missing;
         let gone = block_on(missing(vec![there, not_there.clone()]));
         assert_eq!(gone.ok(), Some(vec![not_there]));
+    }
+
+    /// The dialog asks the disk itself which of the identical files may go, not only its own list.
+    #[test]
+    fn a_file_whose_double_is_gone_may_not_go() {
+        let scratch = testing::Scratch::new("cleanup-spare");
+        let file = |name: &str| {
+            let path = scratch.join(name);
+            std::fs::write(&path, b"the same").expect("the test's file is written");
+            let open = std::fs::File::open(&path).expect("it opens");
+            let written = open.metadata().and_then(|meta| meta.modified()).expect("it has a date");
+            let date = written.duration_since(std::time::UNIX_EPOCH).expect("after 1970");
+            Item {
+                stamp: glint_win::files::stamp(&open).ok(),
+                ..found(
+                    &into_text(path),
+                    8,
+                    i64::try_from(date.as_millis()).expect("it fits"),
+                    "one",
+                )
+            }
+        };
+        let (going, staying) = (file("a.txt"), file("b.txt"));
+        let spare = core_source(Ignored::default()).spare;
+        let group = || {
+            vec![glint_core::cleanup::Spare {
+                going: vec![going.clone()],
+                staying: vec![staying.clone()],
+            }]
+        };
+        assert_eq!(block_on(spare(group())).ok(), Some(vec![going.path.clone()]));
+        std::fs::remove_file(&staying.path).expect("it goes");
+        assert_eq!(block_on(spare(group())).ok(), Some(Vec::new()));
     }
 }

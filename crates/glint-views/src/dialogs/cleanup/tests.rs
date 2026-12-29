@@ -15,7 +15,7 @@ use crate::kit::prelude::*;
 use crate::platform::pickers;
 use crate::state;
 use crate::testing::{self, Host, bounds_of, by_id, click, has, has_id, role_of};
-use glint_core::cleanup::{Mode, Phase, Progress};
+use glint_core::cleanup::{Mode, Phase, Progress, Spare};
 use glint_model::file_types::kind_of;
 use glint_model::format::{format_date, format_size};
 use glint_model::i18n::{Language, speaking};
@@ -26,6 +26,8 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+
+mod same;
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
@@ -40,6 +42,7 @@ fn item(path: &str, size: u64, date: i64, kind: &str) -> Item {
         size,
         date,
         kind: kind.into(),
+        ..Item::default()
     }
 }
 
@@ -76,6 +79,7 @@ fn kind_of_mode(mode: Mode) -> Kind {
         Mode::Empty => Kind::Empty,
         Mode::Temporary => Kind::Temporary,
         Mode::Big { .. } => Kind::Big,
+        Mode::Same => Kind::Same,
     }
 }
 
@@ -91,6 +95,12 @@ struct Fake {
     gone: Mutex<Vec<String>>,
     /// When set, checking what is gone fails with this.
     missing_fails: Mutex<Option<String>>,
+    /// The groups of identical files that were asked about before a recycle.
+    spares: Mutex<Vec<Spare>>,
+    /// What may go of them; everything when not set.
+    may_go: Mutex<Option<Vec<String>>>,
+    /// When set, the look before a recycle waits for a word here: `false` fails it.
+    spare_waits: Mutex<Option<async_channel::Receiver<bool>>>,
     /// What a scan says of its progress before it answers, in order.
     says: Mutex<HashMap<Kind, Vec<Progress>>>,
     /// Where the scans under way report: a test sends more after the fact, as a slow scan would.
@@ -139,7 +149,7 @@ fn progress(phase: Phase, files: usize, folders: usize, bytes: u64) -> Progress 
 }
 
 fn source(fake: &Arc<Fake>) -> Source {
-    let (scan, cancel, missing) = (fake.clone(), fake.clone(), fake.clone());
+    let (scan, cancel, missing, spare) = (fake.clone(), fake.clone(), fake.clone(), fake.clone());
     Source {
         scan: Arc::new(move |root, request, lane, progress| {
             lock(&scan.scans).push((root, request.mode, lane, request.limit));
@@ -197,6 +207,26 @@ fn source(fake: &Arc<Fake>) -> Source {
                     return Err(glint_core::host::async_runtime::JoinError::Panicked(reason));
                 }
                 Ok(paths.into_iter().filter(|p| gone.contains(p)).collect())
+            })
+        }),
+        spare: Arc::new(move |groups| {
+            let all = || {
+                groups
+                    .iter()
+                    .flat_map(|group| &group.going)
+                    .map(|item| item.path.clone())
+                    .collect()
+            };
+            let may = lock(&spare.may_go).clone().unwrap_or_else(all);
+            *lock(&spare.spares) = groups;
+            let waits = lock(&spare.spare_waits).clone();
+            Box::pin(async move {
+                match waits {
+                    Some(word) if word.recv().await != Ok(true) => Err(
+                        glint_core::host::async_runtime::JoinError::Panicked("the look stopped".into()),
+                    ),
+                    _ => Ok(may),
+                }
             })
         }),
     }
@@ -306,7 +336,13 @@ fn the_sections_list_every_kind_once() {
     let labels: Vec<String> = Kind::ALL.iter().map(|k| k.label().to_string()).collect();
     assert_eq!(
         labels,
-        ["Developer junk", "Empty folders", "Temporary files", "Big files"]
+        [
+            "Developer junk",
+            "Empty folders",
+            "Temporary files",
+            "Big files",
+            "Duplicate files"
+        ]
     );
 }
 
