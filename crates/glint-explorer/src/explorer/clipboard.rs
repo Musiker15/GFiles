@@ -18,7 +18,7 @@ use super::types::{ExplorerEvent, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
 use glint_core::fsx::{Unreported, unreported};
 use glint_model::entries::child_path;
-use glint_model::paths::{base_name, into_text, is_folder_path, name_there};
+use glint_model::paths::{base_name, into_text, is_folder_path, is_in_recycle_bin, name_there};
 use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -60,7 +60,8 @@ impl Explorer {
         if mode == ClipboardMode::Cut && Self::shared_notice(sharing(&paths), cx) {
             return Task::ready(());
         }
-        if self.recycle_bin_of(None) {
+        // They can be cut, for a paste in Glint ([`Explorer::restore_into`]).
+        if mode == ClipboardMode::Copy && self.recycle_bin_of(None) {
             Self::recycled_notice(cx);
             return Task::ready(());
         }
@@ -169,6 +170,10 @@ impl Explorer {
             }
             let putting = this.update(cx, |this, cx| {
                 if let Some(files) = files {
+                    if recycled(&files.paths) {
+                        Self::recycled_notice(cx);
+                        return Task::ready(false);
+                    }
                     return this.put_into(archive, dest, files.paths, cx);
                 }
                 cx.emit(ExplorerEvent::Operation(OpNotice::NoFilesOnClipboard));
@@ -242,8 +247,9 @@ impl Explorer {
                 ClipboardMode::Copy => JobKind::Copy,
             };
             let is_staged = |this: &Self| files.paths.iter().any(|path| this.source.is_staged(path));
-            // What came out of an archive may go before the queue is done with it.
-            if this.read_with(cx, |this, _| is_staged(this)).unwrap_or(false) {
+            // What came out of an archive may go before the queue is done with it, and the queue brings nothing back from the
+            // Recycle Bin.
+            if recycled(&files.paths) || this.read_with(cx, |this, _| is_staged(this)).unwrap_or(false) {
                 if let Ok(pasting) = this.update(cx, |this, cx| this.paste(Some(&dest), cx)) {
                     pasting.await;
                 }
@@ -282,6 +288,10 @@ impl Explorer {
                 .ok();
                 return;
             };
+            if recycled(&files.paths) {
+                this.update(cx, |_, cx| Self::recycled_notice(cx)).ok();
+                return;
+            }
             let links = link_into(&this, cx, files.paths, &dest, |_| Failing::Link).await;
             if links.is_empty() {
                 return;
@@ -297,9 +307,23 @@ impl Explorer {
     }
 }
 
+/// Whether `paths` are of items in the Recycle Bin, which only a paste into a folder of a disk takes.
+fn recycled(paths: &[PathBuf]) -> bool {
+    paths.iter().any(|path| is_in_recycle_bin(path))
+}
+
 /// Copies `files`, or moves them when they were cut, into `dest`, and selects them there while `tab` still shows it.
 async fn paste_files(this: &WeakEntity<Explorer>, cx: &mut AsyncApp, files: ClipboardFiles, dest: PathBuf, tab: TabId) {
     let ClipboardFiles { paths: sources, mode } = files;
+    if recycled(&sources) {
+        let restoring = this.update(cx, |this, cx| this.restore_into(sources, &dest, cx));
+        if let Ok(restoring) = restoring
+            && restoring.await
+        {
+            forget_cut(this, cx).await;
+        }
+        return;
+    }
     let count = sources.len();
     let names = sources.iter().map(|path| name_there(path).unwrap_or_default());
     let select: Vec<PathBuf> = names.map(|name| child_path(&dest, name)).collect();

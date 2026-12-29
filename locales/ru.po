@@ -18224,6 +18224,14 @@ msgstr "Не удалось скопировать перетащенные фа
 msgid "{files} couldn't be copied"
 msgstr "Не удалось скопировать: {files}"
 
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once “{name}” is there, Ctrl+Z can't put it back."
+msgstr "В выбранном месте нет корзины. Когда «{name}» окажется там, Ctrl+Z не сможет вернуть всё обратно."
+
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once {what} are there, Ctrl+Z can't put them back."
+msgstr "В выбранном месте нет корзины. Когда выбранное ({what}) окажется там, Ctrl+Z не сможет вернуть всё обратно."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

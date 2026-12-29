@@ -6,9 +6,9 @@
 use super::{Aware, try_shared};
 use crate::core_bridge;
 use crate::kit::prelude::*;
-use glint_core::shell;
+use glint_core::{recycle, shell};
 use glint_model::aware::{Clip, ClipboardMode};
-use glint_model::paths::{base_name, parent_path};
+use glint_model::paths::{base_name, into_text, is_in_recycle_bin, parent_path};
 use std::time::Duration;
 
 /// How often the count is looked at.
@@ -81,12 +81,16 @@ pub(super) fn read(cx: &mut App) -> Task<Clip> {
     cx.background_spawn(async move {
         let files = core_bridge::call(shell::clipboard_get_files(main.clone())).await;
         // Paste's tooltip shows these files by name, with the folder they came from.
+        // Those of the Recycle Bin by the names they had. That they are there says nothing of a folder they came from.
+        if let Ok(Some(files)) = &files
+            && files.paths.iter().any(|path| is_in_recycle_bin(path))
+        {
+            let names = core_bridge::call(recycle::names_before(files.paths.clone())).await;
+            let names: Vec<String> = names.unwrap_or_default().into_iter().map(into_text).collect();
+            return files_clip(&names, files.mode).map_or(Clip::Empty, unplaced);
+        }
         if let Ok(Some(files)) = files
-            && let paths = files
-                .paths
-                .into_iter()
-                .map(glint_model::paths::into_text)
-                .collect::<Vec<_>>()
+            && let paths = files.paths.into_iter().map(into_text).collect::<Vec<_>>()
             && let Some(clip) = files_clip(&paths, files.mode)
         {
             return clip;
@@ -94,6 +98,14 @@ pub(super) fn read(cx: &mut App) -> Task<Clip> {
         // One that stays busy is taken for empty, which Paste says nothing of.
         core_bridge::call(shell::clipboard_kind(main)).await.unwrap_or_default()
     })
+}
+
+/// `clip` without the folder that its files are from.
+fn unplaced(mut clip: Clip) -> Clip {
+    if let Clip::Files { from, .. } = &mut clip {
+        *from = None;
+    }
+    clip
 }
 
 /// Files copied or cut: how many, the first names, and the folder they all share. None when there are none.

@@ -3,6 +3,7 @@
 
 use super::super::{DragOutcome, Error};
 use glint_model::num::{nearest_f32, saturating_u8};
+use glint_model::paths::is_in_recycle_bin;
 use glint_win::input;
 use glint_win::shell::drag::{DataObject, DragPicture, DropEffect};
 use glint_win::shell::{PictureKind, ShellItem, ShellItems};
@@ -30,7 +31,13 @@ pub(crate) fn start_drag(owner: isize, paths: &[PathBuf], allowed: DropEffect) -
         return Ok(DragOutcome::Released);
     }
     // The shell's data object carries every format Explorer offers (file list, shell IDs…).
-    let data = DataObject::of(&ShellItems::from_paths(paths)?)?;
+    // Not so for the Recycle Bin's: a place that knows no more than their paths would name them as Windows does there.
+    let recycled = paths.iter().any(|path| is_in_recycle_bin(path));
+    let (data, allowed) = if recycled {
+        (DataObject::of_recycled(paths)?, DropEffect::MOVE)
+    } else {
+        (DataObject::of(&ShellItems::from_paths(paths)?)?, allowed)
+    };
     if let Some(picture) = paths.first().and_then(|first| drag_picture(first, paths.len())) {
         data.show_picture(&picture);
     }

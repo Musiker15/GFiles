@@ -78,12 +78,11 @@ impl Harness {
     /// The undo offered by the newest notice that offers one.
     fn last_undo(&self) -> Option<UndoId> {
         self.said().into_iter().rev().find_map(|n| match n {
-            OpNotice::Copied { undo, .. } => undo,
+            OpNotice::Copied { undo, .. } | OpNotice::Restored { undo, .. } => undo,
             OpNotice::Moved { undo, .. }
             | OpNotice::Synced { undo, .. }
             | OpNotice::Renamed { undo, .. }
-            | OpNotice::Recycled { undo, .. }
-            | OpNotice::Restored { undo, .. } => Some(undo),
+            | OpNotice::Recycled { undo, .. } => Some(undo),
             _ => None,
         })
     }
@@ -3233,4 +3232,152 @@ fn nothing_is_duplicated_in_the_recycle_bin(cx: &mut TestAppContext) {
     h.task(cx, Explorer::duplicate);
     assert!(h.events().len() > said, "it says why");
     assert_eq!(names(cx).len(), 1);
+}
+
+impl Harness {
+    /// Deletes `paths` into the Recycle Bin and gives their paths there, in the order that it lists them.
+    fn recycle(&self, cx: &mut TestAppContext, paths: &[&str]) -> Vec<PathBuf> {
+        let paths = paths.iter().map(PathBuf::from).collect();
+        self.task(cx, |e, cx| e.delete_paths(paths, Deleting::ToRecycleBin, None, cx));
+        assert!(self.go(cx, glint_model::paths::RECYCLE_BIN));
+        self.read(cx, |e| {
+            let entries = e.active_tab().expect("tab").entries();
+            entries.iter().map(|entry| entry.path.clone()).collect()
+        })
+    }
+
+    fn no_way_back(&self) -> Option<RecycleAsk> {
+        self.events().into_iter().find_map(|event| match event {
+            ExplorerEvent::Ask(Ask::NoWayBack(going)) => Some(going),
+            _ => None,
+        })
+    }
+}
+
+#[gpui_kit::test]
+fn what_is_dragged_out_of_the_recycle_bin_is_restored_where_it_is_dropped(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    let kept = h.recycle(cx, &["C:\\a\\one.txt", "C:\\a\\sub"]);
+    assert_eq!(kept.len(), 2);
+    h.task(cx, |_, cx| {
+        Explorer::drop_files(kept.clone(), Path::new("C:\\b"), DropAction::Move, cx)
+    });
+    assert!(h.disk.exists("C:\\b\\one.txt") && h.disk.exists("C:\\b\\sub\\deep.txt"));
+    assert_eq!(h.disk.bin_names(), [""; 0]);
+    assert!(!h.disk.exists("C:\\a\\one.txt"));
+
+    // They go back to the Recycle Bin, not to where they were deleted from before.
+    assert_eq!(h.next_undo(cx).map(|(_, what)| what), Some(UndoWhat::Restore(2)));
+    h.task(cx, |e, cx| e.undo(None, cx));
+    assert!(!h.disk.exists("C:\\b\\one.txt") && !h.disk.exists("C:\\a\\one.txt"));
+    assert_eq!(h.disk.bin_names(), ["sub", "one.txt"]);
+}
+
+#[gpui_kit::test]
+fn what_is_cut_in_the_recycle_bin_is_restored_where_it_is_pasted(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    for queued in [false, true] {
+        let h = harness(cx);
+        let kept = h.recycle(cx, &["C:\\a\\one.txt"]);
+        h.task(cx, |e, cx| e.copy_to_clipboard(kept.clone(), ClipboardMode::Cut, cx));
+        assert_eq!(h.notices(), []);
+        assert!(h.go(cx, "C:\\b"));
+        h.task(cx, |e, cx| {
+            if queued {
+                e.paste_queued(None, cx)
+            } else {
+                e.paste(None, cx)
+            }
+        });
+        assert!(h.disk.exists("C:\\b\\one.txt"), "{queued}");
+        assert_eq!(h.selected(cx), ["one.txt"]);
+        assert_eq!(h.disk.bin_names(), [""; 0]);
+        assert_eq!(h.disk.clipboard(), None, "a second paste would find nothing");
+    }
+}
+
+#[gpui_kit::test]
+fn a_taken_name_is_asked_about_when_an_item_leaves_the_recycle_bin(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.folder("C:\\b", vec![file("C:\\b", "one.txt", 7, 7)]);
+    let kept = h.recycle(cx, &["C:\\a\\one.txt"]);
+    h.task(cx, |_, cx| {
+        Explorer::drop_files(kept.clone(), Path::new("C:\\b"), DropAction::Move, cx)
+    });
+    let items = h.taken().pop().expect("the question was asked");
+    assert_eq!(items[0].folder, Path::new("C:\\b"));
+    assert_eq!(h.disk.bin_names(), ["one.txt"], "it waits there");
+    h.task(cx, |_, cx| Explorer::restore_items(items, Taken::KeepBoth, cx));
+    assert!(h.disk.exists("C:\\b\\one.txt") && h.disk.exists("C:\\b\\one (2).txt"));
+}
+
+/// Taken back, it would be deleted for good on a share or a stick.
+#[gpui_kit::test]
+fn an_item_leaves_the_recycle_bin_for_a_place_without_one_only_after_a_question(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    h.disk.folder("\\\\nas\\a", Vec::new());
+    let kept = h.recycle(cx, &["C:\\a\\one.txt"]);
+    let before = h.next_undo(cx);
+    let go = |cx: &mut TestAppContext| {
+        h.events.borrow_mut().clear();
+        h.run(cx, |_, cx| {
+            Explorer::drop_files(kept.clone(), Path::new("\\\\nas\\a"), DropAction::Move, cx).detach();
+        });
+        h.no_way_back().expect("it is said")
+    };
+    let question = go(cx);
+    assert_eq!((question.name.as_str(), question.count), ("one.txt", 1));
+    drop(question);
+    h.events.borrow_mut().clear();
+    cx.run_until_parked();
+    assert_eq!(h.disk.bin_names(), ["one.txt"], "the answer was no");
+
+    go(cx).yes.say();
+    cx.run_until_parked();
+    assert!(h.disk.exists("\\\\nas\\a\\one.txt"));
+    assert_eq!(h.next_undo(cx), before, "nothing that would delete it");
+}
+
+#[gpui_kit::test]
+fn recycled_items_go_nowhere_that_would_name_them_as_windows_does(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    let zip = "C:\\a\\pack.zip";
+    h.disk.archive_folder(zip, zip, Vec::new());
+    let kept = h.recycle(cx, &["C:\\a\\one.txt"]);
+    let done = h.disk.ops().len();
+    assert!(h.go(cx, zip), "an archive takes files while a tab shows it");
+    // The Recycle Bin itself, and an archive.
+    for dest in [glint_model::paths::RECYCLE_BIN, zip] {
+        h.task(cx, |_, cx| {
+            Explorer::drop_files(kept.clone(), Path::new(dest), DropAction::Move, cx)
+        });
+    }
+    assert!(!droppable(&kept[0], Path::new(glint_model::paths::RECYCLE_BIN)));
+    h.task(cx, |e, cx| e.copy_to_clipboard(kept.clone(), ClipboardMode::Cut, cx));
+    h.task(cx, |e, cx| e.paste(Some(Path::new(zip)), cx));
+    h.task(cx, |e, cx| e.paste_as_links(Some(Path::new("C:\\b")), cx));
+    assert_eq!((h.disk.ops().len(), h.disk.archive_changes().len()), (done, 0));
+    assert_eq!(h.disk.linked(), []);
+    assert_eq!(h.disk.bin_names(), ["one.txt"]);
+    // One that has gone from there since.
+    h.task(cx, |_, cx| {
+        Explorer::drop_files(
+            vec!["C:\\$Recycle.Bin\\$Rgone.txt".into()],
+            Path::new("C:\\b"),
+            DropAction::Move,
+            cx,
+        )
+    });
+    assert_eq!(h.disk.ops().len(), done);
+    assert!(matches!(
+        h.said().last(),
+        Some(OpNotice::Failed {
+            what: Failing::Restore,
+            ..
+        })
+    ));
 }

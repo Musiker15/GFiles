@@ -16157,3 +16157,11 @@ msgstr ""
 #: crates/glint-views/src/notices.rs
 msgid "{files} couldn't be copied"
 msgstr ""
+
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once “{name}” is there, Ctrl+Z can't put it back."
+msgstr ""
+
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once {what} are there, Ctrl+Z can't put them back."
+msgstr ""

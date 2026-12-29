@@ -552,3 +552,35 @@ fn files_without_a_path_go_into_folders_and_nowhere_else(cx: &mut TestAppContext
         assert!(!Dragging::over(&mut visual, &["photo.jpg"], at).taken(), "{what}");
     }
 }
+
+#[gpui_kit::test]
+fn an_item_of_the_recycle_bin_is_dropped_on_a_folder_and_not_on_the_shelf(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = two_drives();
+    let mut visual = open_with_drives(cx, &disk, "C:\\x");
+    press(&mut visual, "end");
+    press(&mut visual, "delete");
+    act(&mut visual, |e, cx| {
+        let bin = Location::Place(glint_model::location::Place::RecycleBin);
+        e.navigate(bin, NavOptions::default(), cx);
+    });
+    let kept = read(&mut visual, |e| {
+        let entries = e.active_tab().expect("the tab").entries();
+        glint_model::paths::into_text(&entries[0].path)
+    });
+    press(&mut visual, "alt-b");
+    let own = bar(&mut visual)[0];
+    let own = tab_at(&mut visual, own).center();
+    let shelf = testing::by_id(&mut visual, "fg-shelf").bounds().center();
+    for (at, what) in [(own, "the Recycle Bin"), (shelf, "the Shelf")] {
+        assert!(!Dragging::over(&mut visual, &[&kept], at).taken(), "{what}");
+    }
+    let side = place(&mut visual, "side", "D:\\");
+    let dragging = Dragging::over(&mut visual, &[&kept], side);
+    assert!(dragging.taken());
+    // Whatever button and key it is let go with.
+    dragging.drop_right(&mut visual, side, Effects::MOVE | Effects::COPY);
+    visual.run_until_parked();
+    assert!(disk.exists("D:\\beta.md"));
+    assert_eq!(disk.bin_names(), [""; 0]);
+}

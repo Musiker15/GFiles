@@ -10,7 +10,7 @@ use glint_model::marks::shown;
 use glint_model::paths::into_text;
 use std::path::Path;
 
-/// In the Recycle Bin: back where it was deleted from, a look at it, or gone for good.
+/// In the Recycle Bin: back where it was deleted from, or cut for another folder, a look at it, or gone for good.
 pub(super) fn recycled_menu(targets: &[FileEntry]) -> Vec<Option<Node>> {
     let one: Option<&FileEntry> = match targets {
         [only] => Some(only),
@@ -39,6 +39,7 @@ pub(super) fn recycled_menu(targets: &[FileEntry]) -> Vec<Option<Node>> {
             )
             .node(),
         ),
+        Some(Entry::command(t!("Cut"), IconName::Scissors, Command::Cut).node()),
         one.map(|_| Entry::command(t!("Quick Look"), IconName::Eye, Command::QuickLook))
             .map(Entry::node),
         one.and_then(|e| e.origin.clone()).map(|origin| {

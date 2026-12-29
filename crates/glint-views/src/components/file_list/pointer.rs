@@ -303,7 +303,7 @@ impl FileList {
 
     /// The selection is dragged out of the window, into File Explorer, the desktop, a mail (or the other pane).
     /// Items in an archive are extracted first, which is the archive part's: the list only says so. Items in
-    /// the Recycle Bin can't be dragged (they would land named as Windows keeps them there: Restore instead).
+    /// the Recycle Bin only go to a folder in Glint, which restores them there (`glint_core::shell::start_drag`).
     fn drag_out(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some((id, rows, selection)) = self
             .explorer
@@ -314,7 +314,7 @@ impl FileList {
             return;
         };
         let chosen = rows.chosen(&selection);
-        if chosen.is_empty() || chosen.iter().any(|entry| is_recycled(entry)) {
+        if chosen.is_empty() {
             return;
         }
         if chosen.iter().any(|entry| is_archived(entry)) {

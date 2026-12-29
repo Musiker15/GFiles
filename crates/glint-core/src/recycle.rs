@@ -114,6 +114,22 @@ fn item(recycled: &Path) -> Option<(Entry, PathBuf)> {
     Some((entry, original.parent()?.to_path_buf()))
 }
 
+/// The names that the items at `paths` in the Recycle Bin had before.
+///
+/// # Errors
+///
+/// When one of them isn't there any more or has no readable `$I` record, and when the task fails.
+pub async fn names_before(paths: Vec<PathBuf>) -> Result<Vec<OsString>, shell::Error> {
+    spawn_blocking(move || {
+        let name = |path: &PathBuf| {
+            let there = in_bin(path).then(|| item(path)).flatten();
+            Ok(there.ok_or(shell::Error::NotFound)?.0.name)
+        };
+        paths.iter().map(name).collect()
+    })
+    .await?
+}
+
 /// The Recycle Bin as a listing: each item at its own path, with its name and the folder it was deleted from,
 /// sorted as a folder's listing is.
 ///
@@ -357,5 +373,23 @@ mod tests {
     fn its_place_is_file_explorers() {
         assert!(is_place("shell:RecycleBinFolder") && is_place("SHELL:recyclebinfolder"));
         assert!(!is_place(r"C:\$Recycle.Bin") && !is_place("shell:Desktop"));
+    }
+
+    #[test]
+    fn items_are_named_as_they_were_and_only_those_of_a_recycle_bin() {
+        let scratch = std::env::temp_dir().join(format!("glint-recycle-names-{}", std::process::id()));
+        let bin = scratch.join("$Recycle.Bin");
+        std::fs::create_dir_all(&bin).unwrap();
+        for folder in [&scratch, &bin] {
+            std::fs::write(folder.join("$RAB12CD.txt"), "hello").unwrap();
+            let record = info(2, 5, 133_617_168_000_000_000, r"C:\Users\me\Desktop\notes.txt");
+            std::fs::write(folder.join("$IAB12CD.txt"), record).unwrap();
+        }
+        let named = |paths: &[PathBuf]| crate::host::async_runtime::block_on(names_before(paths.to_vec()));
+        let there = bin.join("$RAB12CD.txt");
+        assert_eq!(named(std::slice::from_ref(&there)).unwrap(), ["notes.txt"]);
+        assert!(named(&[there, bin.join("$RGONE.txt")]).is_err(), "all or none");
+        assert!(named(&[scratch.join("$RAB12CD.txt")]).is_err(), "this one is no item");
+        let _ = std::fs::remove_dir_all(&scratch);
     }
 }

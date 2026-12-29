@@ -16830,6 +16830,14 @@ msgstr "Bırakılan dosyalar kopyalanamadı"
 msgid "{files} couldn't be copied"
 msgstr "{files} kopyalanamadı"
 
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once “{name}” is there, Ctrl+Z can't put it back."
+msgstr "Seçtiğiniz yerde Geri Dönüşüm Kutusu yok. “{name}” oraya gittikten sonra Ctrl+Z onu geri alamaz."
+
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once {what} are there, Ctrl+Z can't put them back."
+msgstr "Seçtiğiniz yerde Geri Dönüşüm Kutusu yok. {what} oraya gittikten sonra Ctrl+Z onları geri alamaz."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

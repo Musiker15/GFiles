@@ -32,6 +32,18 @@ pub const THIS_PC: &str = "";
 /// The Recycle Bin, by File Explorer's name for it: a place, not a folder, whose items each have a path
 /// of their own (recycle.rs).
 pub const RECYCLE_BIN: &str = "shell:RecycleBinFolder";
+/// Whether `path` is that of an item in a drive's Recycle Bin, by the name that Windows keeps it under there (`$RXXXXXX`).
+#[must_use]
+pub fn is_in_recycle_bin(path: &Path) -> bool {
+    let kept = |name: &OsStr| {
+        into_text(name)
+            .get(..2)
+            .is_some_and(|start| start.eq_ignore_ascii_case("$R"))
+    };
+    let bin = |part: Component<'_>| part.as_os_str().eq_ignore_ascii_case("$recycle.bin");
+    path.file_name().is_some_and(kept) && path.parent().is_some_and(|folder| folder.components().any(bin))
+}
+
 /// Whether `path` is the Recycle Bin (any case).
 #[must_use]
 pub fn is_recycle_bin(path: &str) -> bool {
@@ -745,6 +757,22 @@ mod tests {
 
     fn strings(items: &[&str]) -> Vec<String> {
         items.iter().map(ToString::to_string).collect()
+    }
+
+    #[test]
+    fn an_item_of_the_recycle_bin_is_told_by_its_folder_and_its_name() {
+        let is = |path: &str| is_in_recycle_bin(Path::new(path));
+        assert!(is(r"C:\$Recycle.Bin\S-1-5-21\$RAB12CD.txt"));
+        assert!(is(r"\\nas\docs\$RECYCLE.BIN\$rFOLDER"));
+        for other in [
+            r"C:\$Recycle.Bin\S-1-5-21\$IAB12CD.txt",
+            r"C:\$Recycle.Bin",
+            r"C:\Docs\$RAB12CD.txt",
+            r"C:\Docs\report.txt",
+            "",
+        ] {
+            assert!(!is(other), "{other}");
+        }
     }
 
     #[test]

@@ -21,6 +21,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Drag attachments out of Outlook and pictures out of a browser** straight into a folder, onto a tab, into the sidebar or
   into an archive. `Ctrl+V` takes attachments you copied too, and files from a Remote Desktop window or from a ZIP that is
   open in File Explorer. Windows warns you before you open what came from the internet this way.
+- **Take items out of the Recycle Bin to any folder**: drag them there, or cut and paste them. They get their old names back,
+  and `Ctrl+Z` puts them back in the Recycle Bin.
 - Files that you let go right after they reach a folder land in it. Before, such a quick drop could do nothing.
 - When you drag files out of a GFiles window that lies behind another one, GFiles no longer jumps in front of the window
   that you want to drop them on.

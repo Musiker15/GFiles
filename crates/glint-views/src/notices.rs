@@ -117,7 +117,10 @@ pub fn show(notice: &OpNotice, window: &mut Window, cx: &mut App) {
         }
         OpNotice::Restored { count, undo } => {
             let message = t!("Restored {what}", what = items(*count));
-            undo_offer(message, *undo)
+            match undo {
+                Some(undo) => undo_offer(message, *undo),
+                None => Notification::success(message),
+            }
         }
         OpNotice::Tidied { count, undo } => {
             let what = plural(*count, "file");
@@ -279,6 +282,7 @@ pub fn ask(question: &Ask, window: &mut Window, cx: &mut App) {
         Ask::TooBig(purge) => (t!("Too big for the Recycle Bin"), purge),
         Ask::Taken(items) => return ask_taken(items, window, cx),
         Ask::Recycle(going) => return ask_recycle(going, window, cx),
+        Ask::NoWayBack(going) => return ask_no_way_back(going, window, cx),
     };
     let message = match purge.names.as_slice() {
         [one] => t!("Delete “{name}” for good? It can't be restored afterwards.", name = one),
@@ -315,6 +319,30 @@ fn ask_recycle(going: &RecycleAsk, window: &mut Window, cx: &mut App) {
         t!("Move to the Recycle Bin"),
         message,
         t!("Move"),
+        dialogs::Question::Plain,
+        move |_, _| yes.say(),
+    );
+}
+
+/// Asks whether items leave the Recycle Bin for a place that has none, as Ctrl+Z can't put them back from there.
+fn ask_no_way_back(going: &RecycleAsk, window: &mut Window, cx: &mut App) {
+    let message = match going.count {
+        1 => t!(
+            "The place you chose has no Recycle Bin. Once “{name}” is there, Ctrl+Z can't put it back.",
+            name = going.name
+        ),
+        count => t!(
+            "The place you chose has no Recycle Bin. Once {what} are there, Ctrl+Z can't put them back.",
+            what = items(count)
+        ),
+    };
+    let yes = going.yes.clone();
+    dialogs::confirm(
+        window,
+        cx,
+        t!("Restore"),
+        message,
+        t!("Restore"),
         dialogs::Question::Plain,
         move |_, _| yes.say(),
     );

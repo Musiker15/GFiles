@@ -1,17 +1,20 @@
 //! Dragging the shell's items out of a window, with a picture under the pointer.
 
 use super::ShellItems;
+use crate::clipboard::{RECYCLED, files_block};
 use crate::error::{CallError, Named};
 use crate::gdi::Surface;
 use crate::window::Hwnd;
+use crate::window::drop::put;
 use std::ops::BitOr;
+use std::path::PathBuf;
 use windows::Win32::Foundation::{COLORREF, POINT, SIZE};
 use windows::Win32::System::Com::{IBindCtx, IDataObject};
 use windows::Win32::System::Ole::{
     DROPEFFECT, DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_MOVE, DROPEFFECT_NONE, IDropSource,
 };
 use windows::Win32::UI::Shell::{
-    BHID_DataObject, DSH_ALLOWDROPDESCRIPTIONTEXT, IDragSourceHelper2, SHDRAGIMAGE, SHDoDragDrop,
+    BHID_DataObject, DSH_ALLOWDROPDESCRIPTIONTEXT, IDragSourceHelper2, SHCreateDataObject, SHDRAGIMAGE, SHDoDragDrop,
 };
 use windows::core::{GUID, create_instance};
 
@@ -87,6 +90,24 @@ impl DataObject {
         unsafe { items.get().BindToHandler(None::<&IBindCtx>, &BHID_DataObject) }
             .map(Self)
             .named("IShellItemArray::BindToHandler")
+    }
+
+    /// The data of items of the Recycle Bin, by their `paths` there, for this app alone ([`RECYCLED`]).
+    ///
+    /// # Errors
+    ///
+    /// When the shell can't make the object that holds it.
+    pub fn of_recycled(paths: &[PathBuf]) -> Result<Self, CallError> {
+        // SAFETY: no items, and no data object to ask for what the new one doesn't hold.
+        let data = unsafe { SHCreateDataObject::<_, IDataObject>(None, None, None) }.named("SHCreateDataObject")?;
+        put(&data, RECYCLED, &files_block(paths));
+        Ok(Self(data))
+    }
+
+    /// The object itself, for a test to look into.
+    #[cfg(test)]
+    pub(crate) fn object(&self) -> &IDataObject {
+        &self.0
     }
 
     /// Has the shell's drag-and-drop helper show `picture` under the pointer while the data is dragged, with the

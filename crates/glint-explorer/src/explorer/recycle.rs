@@ -5,13 +5,50 @@
 //! with one whose name is taken there is asked ([`Ask::Taken`]). Deleting for good is asked first ([`Ask::Purge`]);
 //! emptying the bin is asked by Windows itself.
 
+use super::change_archive::{Ground, refused};
 use super::model::Explorer;
-use super::ops::{ask_taken, notify_failed, run_op_busy};
-use super::ops_types::{Ask, Failing, FileOp, MoveItem, OpNotice, PurgeAsk, Taken, Working};
+use super::ops::{ask_taken, listed_server, notify_failed, run_op_busy};
+use super::ops_types::{Ask, Failing, FileOp, MoveItem, OpNotice, PurgeAsk, RecycleAsk, Taken, Working, Yes};
 use super::types::ExplorerEvent;
-use glint_model::entries::{FileEntry, is_recycled};
-use gpui_kit::{Context, Task};
-use std::path::Path;
+use glint_core::recycle::has_no_bin;
+use glint_model::entries::{FileEntry, child_path, is_recycled};
+use glint_model::merged;
+use glint_model::paths::{into_text, volume_of};
+use gpui_kit::{AppContext as _, AsyncApp, Context, Task, WeakEntity};
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+
+/// Whether an item at `path` in the Recycle Bin can't be put back into one once it is in `folder`, as on a stick or a share.
+/// Where the Recycle Bin that it is in is on the same one, there is one for it.
+pub(super) fn has_no_way_back(path: &Path, folder: &Path) -> bool {
+    let (path, folder) = (into_text(path), into_text(folder));
+    !volume_of(&path).eq_ignore_ascii_case(volume_of(&folder)) && has_no_bin(&folder)
+}
+
+/// Whether the items at `paths` that were called `names` may leave the Recycle Bin for `dest`: asks where they can't come back into
+/// one from there ([`Ask::NoWayBack`]).
+async fn may_leave(
+    this: &WeakEntity<Explorer>,
+    cx: &mut AsyncApp,
+    paths: &[PathBuf],
+    names: &[OsString],
+    dest: &Path,
+) -> bool {
+    let Some(first) = names.first() else {
+        return false;
+    };
+    let (name, count) = (into_text(first), names.len());
+    let (paths, dest) = (paths.to_vec(), dest.to_path_buf());
+    // Telling what a drive is can wait for the drive.
+    let gone = cx.background_spawn(async move { paths.iter().any(|path| has_no_way_back(path, &dest)) });
+    if !gone.await {
+        return true;
+    }
+    let (yes, heard) = Yes::new();
+    let question = Ask::NoWayBack(RecycleAsk { name, count, yes });
+    this.update(cx, |_, cx| cx.emit(ExplorerEvent::Ask(question))).ok();
+    heard.recv().await.is_ok()
+}
 
 impl Explorer {
     /// Re-reads the Recycle Bin in the tabs on screen that show it: nothing watches it, so after what's done here
@@ -59,6 +96,68 @@ impl Explorer {
             {
                 notify_failed(&this, cx, Failing::Restore, error);
             }
+        })
+    }
+
+    /// Brings the items at `paths` in the Recycle Bin back into `dest` instead of the folder they were deleted from, under
+    /// the names they had, and selects them where a tab on screen shows it. Whether they came, or are asked about.
+    #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
+    pub(super) fn restore_into(&mut self, paths: Vec<PathBuf>, dest: &Path, cx: &mut Context<Self>) -> Task<bool> {
+        let ground = self.ground(dest);
+        if ground != Ground::Disk || Self::shared_notice(listed_server(dest), cx) {
+            if matches!(ground, Ground::Inside(_)) {
+                Self::recycled_notice(cx);
+            } else {
+                refused(&ground, cx);
+            }
+            return Task::ready(false);
+        }
+        let dest = merged::target(dest);
+        let naming = self.source.names_before(paths.clone());
+        cx.spawn(async move |this, cx| {
+            let names = match naming.await {
+                Ok(names) => names,
+                Err(error) => {
+                    notify_failed(&this, cx, Failing::Restore, error);
+                    return false;
+                }
+            };
+            if !may_leave(&this, cx, &paths, &names, &dest).await {
+                return false;
+            }
+            let select = names.iter().map(|name| child_path(&dest, name)).collect();
+            let items: Vec<MoveItem> = paths
+                .into_iter()
+                .zip(names)
+                .map(|(path, name)| MoveItem {
+                    path,
+                    folder: dest.clone(),
+                    name,
+                })
+                .collect();
+            let count = items.len();
+            let op = FileOp::Restore {
+                items,
+                taken: Taken::Ask,
+            };
+            let came = match run_op_busy(&this, cx, op, Working::Restoring(count)).await {
+                Ok(done) => done,
+                Err(error) => match ask_taken(&this, cx, error) {
+                    Ok(()) => true,
+                    Err(error) => {
+                        notify_failed(&this, cx, Failing::Restore, error);
+                        false
+                    }
+                },
+            };
+            let shown = this.update(cx, |this, cx| {
+                this.showing(&dest)
+                    .and_then(|tab| this.show_again(tab, &dest, select, cx))
+            });
+            if let Ok(Some(navigation)) = shown {
+                navigation.await;
+            }
+            came
         })
     }
 

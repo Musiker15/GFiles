@@ -9,7 +9,7 @@
 )]
 
 use super::{Hwnd, Point};
-use crate::clipboard::{Format, Promised, copy_of, dropped, global_copy};
+use crate::clipboard::{Format, Promised, RECYCLED, copy_of, dropped, global_copy, listed};
 use crate::com::OnThread;
 use crate::error::{CallError, Named};
 use crate::shell::drag::DropEffect;
@@ -362,7 +362,10 @@ fn keys_of(state: MODIFIERKEYS_FLAGS) -> Keys {
 
 /// The files that `data` carries: by their paths, or by their names and with what makes them when they have none yet.
 fn carried(data: &IDataObject) -> (Vec<PathBuf>, Option<Promised>) {
-    let paths = files(data);
+    let mut paths = files(data);
+    if paths.is_empty() {
+        paths = read(data, RECYCLED).map_or_else(Vec::new, |block| listed(&block));
+    }
     if !paths.is_empty() {
         return (paths, None);
     }
@@ -439,7 +442,7 @@ pub(crate) fn in_memory(format: u16) -> FORMATETC {
 }
 
 /// Hands `data` `bytes` in the format registered as `name`. The data object keeps the memory once it takes it.
-fn put(data: &IDataObject, name: &str, bytes: &[u8]) {
+pub(crate) fn put(data: &IDataObject, name: &str, bytes: &[u8]) {
     // Registered formats are numbered 0xC000 to 0xFFFF.
     let Some(id) = Format::registered(name)
         .ok()
@@ -1007,5 +1010,19 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    /// Another program would take them by the names that Windows keeps them under in the Recycle Bin.
+    #[test]
+    fn what_is_dragged_out_of_the_recycle_bin_is_known_here_alone() {
+        crate::com::ole().expect("OLE on this thread");
+        let paths = vec![PathBuf::from(r"C:\$Recycle.Bin\S-1\$RABC.txt")];
+        let data = crate::shell::drag::DataObject::of_recycled(&paths).expect("a data object");
+        let data = data.object();
+        assert_eq!(files(data), [""; 0].map(PathBuf::from), "no files for others");
+        assert!(read(data, crate::clipboard::PROMISED).is_none());
+        let (found, promised) = carried(data);
+        assert_eq!(found, paths);
+        assert!(promised.is_none());
     }
 }

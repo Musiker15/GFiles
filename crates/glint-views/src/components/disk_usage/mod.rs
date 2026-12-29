@@ -17,7 +17,7 @@ mod words;
 #[cfg(test)]
 mod tests;
 
-use crate::explorer::{Explorer, NavOptions, Tab, TabId, droppable, explorer, is_bin};
+use crate::explorer::{Explorer, NavOptions, Tab, TabId, droppable, explorer};
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::{Answer, Under};
 use crate::{drops, i18n, t};
@@ -599,7 +599,7 @@ impl DiskUsage {
             return None;
         }
         let dest = tab.location.to_path_buf();
-        let nothing = !dragged.is_empty() && !is_bin(&dest) && !dragged.iter().any(|path| droppable(path, &dest));
+        let nothing = !dragged.is_empty() && !dragged.iter().any(|path| droppable(path, &dest));
         (!nothing).then_some(dest)
     }
 

@@ -240,9 +240,9 @@ impl Shelf {
     }
 
     /// Whether any of the dragged `files` isn't here yet. The Shelf keeps where a file is, so it can't have one that has yet
-    /// to be made.
+    /// to be made, nor one of the Recycle Bin, which is there only until it is restored.
     fn takes(&self, files: &[PathBuf]) -> bool {
-        if are_promised(files) {
+        if are_promised(files) || glint_views::drops::are_recycled(files) {
             return false;
         }
         // A few are looked up. With a thousand of them some will be new, and what is here already isn't added twice.

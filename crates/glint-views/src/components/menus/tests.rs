@@ -760,6 +760,7 @@ fn in_the_recycle_bin_items_go_back_or_for_good() {
         labels(&menu),
         [
             "Restore",
+            "Cut",
             "Quick Look",
             "Open the folder it was deleted from",
             "-",
@@ -785,7 +786,14 @@ fn in_the_recycle_bin_items_go_back_or_for_good() {
     let menu = item_menu(&[gone, other], &ctx());
     assert_eq!(
         labels(&menu),
-        ["Restore 2 items", "-", "Copy original paths", "-", "Delete for good"]
+        [
+            "Restore 2 items",
+            "Cut",
+            "-",
+            "Copy original paths",
+            "-",
+            "Delete for good"
+        ]
     );
 }
 

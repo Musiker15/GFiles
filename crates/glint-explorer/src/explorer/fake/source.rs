@@ -39,6 +39,7 @@ use glint_model::entries::FileEntry;
 use glint_model::location::Location;
 use glint_model::paths::{RECYCLE_BIN, into_text, parent_path};
 use glint_win::network::Mapping;
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -280,6 +281,18 @@ impl Source for FakeDisk {
             }
             Ok(report)
         })
+    }
+
+    fn names_before(&self, paths: Vec<PathBuf>) -> Fut<Result<Vec<OsString>, FileOpError>> {
+        let state = self.state.borrow();
+        let bin = state.folders.get(&key(RECYCLE_BIN));
+        let name = |path: &PathBuf| {
+            let there = bin.and_then(|bin| bin.entries.iter().find(|entry| same_item(&entry.path, path)));
+            let there = there.map(|entry| OsString::from(&entry.name));
+            there.ok_or_else(|| FileOpError::Shell(core_error("It isn't there any more")))
+        };
+        let names = paths.iter().map(name).collect();
+        Box::pin(async move { names })
     }
 
     fn recycle_empty(&self) -> Fut<Result<bool, FileOpError>> {

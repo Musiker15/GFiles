@@ -2311,7 +2311,9 @@ fn the_items_being_dragged_are_dimmed_only_while_the_drag_lasts(cx: &mut TestApp
 }
 
 #[gpui_kit::test]
-fn items_in_an_archive_are_extracted_first_and_those_in_the_recycle_bin_cannot_be_dragged(cx: &mut TestAppContext) {
+fn items_in_an_archive_are_extracted_first_and_those_in_the_recycle_bin_are_dragged_as_they_are(
+    cx: &mut TestAppContext,
+) {
     let _guard = testing::lock();
     let disk = FakeDisk::new();
     let mut inside = file("C:\\x\\pack.zip", "readme.txt", 10, 0);
@@ -2351,7 +2353,11 @@ fn items_in_an_archive_are_extracted_first_and_those_in_the_recycle_bin_cannot_b
     ui.down(start);
     ui.drag_to(point(start.x + px(20.), start.y));
     ui.up(start);
-    assert_eq!(started(), Vec::<(Vec<PathBuf>, Offer)>::new());
+    assert_eq!(
+        started(),
+        [(vec![PathBuf::from("C:\\$Recycle.Bin\\old.txt")], Offer::Any)],
+        "what they are is for the drag to say"
+    );
 }
 
 impl Ui {
