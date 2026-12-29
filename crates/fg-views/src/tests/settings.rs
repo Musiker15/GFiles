@@ -261,6 +261,7 @@ fn general_cases() -> Vec<Case> {
         shows!("menu-create-stream", "create-stream", menu_left_out),
         hides!("menu-convert", "convert", menu_left_out),
         hides!("menu-protect", "protect", menu_left_out),
+        hides!("menu-rules", "rules", menu_left_out),
     ]
 }
 

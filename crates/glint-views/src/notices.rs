@@ -119,6 +119,10 @@ pub fn show(notice: &OpNotice, window: &mut Window, cx: &mut App) {
             let message = t!("Restored {what}", what = items(*count));
             undo_offer(message, *undo)
         }
+        OpNotice::Tidied { count, undo } => {
+            let what = plural(*count, "file");
+            undo_offer(t!("Tidied {what} by your rules", what = what), *undo)
+        }
         OpNotice::Undid { what } => Notification::success(undo::undid(what)).id::<UndoneToast>(),
         OpNotice::UndoFailed { what, message } => Notification::error(message.clone())
             .title(undo::failed(what))

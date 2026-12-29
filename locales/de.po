@@ -19633,6 +19633,282 @@ msgstr "Neueste"
 msgid "Shortest path"
 msgstr "Kürzester Pfad"
 
+#: crates/fg-*
+msgid "Rules…"
+msgstr "Regeln…"
+
+#: crates/fg-*
+msgid "Rules for “{name}”"
+msgstr "Regeln für „{name}“"
+
+#: crates/fg-*
+msgid "Part of the name, or a pattern such as {example}"
+msgstr "Teil des Namens oder ein Muster wie {example}"
+
+#: crates/fg-*
+msgid "Type how many megabytes, as a whole number"
+msgstr "Geben Sie die Megabyte als ganze Zahl ein"
+
+#: crates/fg-*
+msgid "Type how many days, as a whole number"
+msgstr "Geben Sie die Tage als ganze Zahl ein"
+
+#: crates/fg-*
+msgid "Say which files it is for. A name of {all} is for all of them."
+msgstr "Geben Sie an, für welche Dateien die Regel gilt. Mit {all} als Name gilt sie für alle."
+
+#: crates/fg-*
+msgid "Rules put nothing into the folders of Windows and of programs."
+msgstr "In die Ordner von Windows und von Programmen legen Regeln nichts."
+
+#: crates/fg-*
+msgid "Choose the folder they go to"
+msgstr "Wählen Sie den Ordner, in den die Dateien kommen"
+
+#: crates/fg-*
+msgid "This pattern makes no name that Windows takes"
+msgstr "Aus diesem Muster wird kein Name, den Windows annimmt"
+
+#: crates/fg-*
+msgid "Where the files go"
+msgstr "Wohin die Dateien kommen"
+
+#: crates/fg-*
+msgid "Edit"
+msgstr "Bearbeiten"
+
+#: crates/fg-*
+msgid "A rule says which files it is for and what becomes of them, for example: all PDFs go to Documents."
+msgstr "Eine Regel sagt, für welche Dateien sie gilt und was mit ihnen geschieht, zum Beispiel: Alle PDFs kommen in den Ordner „Dokumente“."
+
+#: crates/fg-*
+msgid "A file goes by the first rule that fits."
+msgstr "Für jede Datei gilt die erste Regel, die passt."
+
+#: crates/fg-*
+msgid "Also for the files in subfolders"
+msgstr "Auch für die Dateien in Unterordnern"
+
+#: crates/fg-*
+msgid "Run by themselves"
+msgstr "Von selbst ausführen"
+
+#: crates/fg-*
+msgid "Then they are for every file that is in the folder or comes into it, once it has stayed the same for 30 seconds and no program has it open. They run while GFiles does, but not while this window is open."
+msgstr "Dann gelten sie für jede Datei, die im Ordner liegt oder dazukommt, sobald sie sich 30 Sekunden lang nicht geändert hat und kein Programm sie geöffnet hat. Sie laufen, solange GFiles läuft, aber nicht, während dieses Fenster offen ist."
+
+#: crates/fg-*
+msgid "Add rule…"
+msgstr "Regel hinzufügen…"
+
+#: crates/fg-*
+msgid "Larger than"
+msgstr "Größer als"
+
+#: crates/fg-*
+msgid "Smaller than"
+msgstr "Kleiner als"
+
+#: crates/fg-*
+msgid "Older than"
+msgstr "Älter als"
+
+#: crates/fg-*
+msgid "Not older than"
+msgstr "Nicht älter als"
+
+#: crates/fg-*
+msgid "What becomes of them"
+msgstr "Was mit ihnen geschieht"
+
+#: crates/fg-*
+msgid "Move to a folder"
+msgstr "In einen Ordner verschieben"
+
+#: crates/fg-*
+msgid "File extensions"
+msgstr "Dateiendungen"
+
+#: crates/fg-*
+msgid "MB"
+msgstr "MB"
+
+#: crates/fg-*
+msgid "days"
+msgstr "Tage"
+
+#: crates/fg-*
+msgid "No folder chosen yet"
+msgstr "Noch kein Ordner gewählt"
+
+#: crates/fg-*
+msgid "{name} is the name it has, {date} the day it was changed, {taken} the day a photo was taken and {n} a number. All others of Batch rename work, too, but {label} and {tags}. A file whose name looks like that already keeps it."
+msgstr "{name} ist der bisherige Name, {date} der Tag der letzten Änderung, {taken} der Aufnahmetag eines Fotos und {n} eine Nummer. Alle anderen Platzhalter der Stapelumbenennung gehen auch, nur {label} und {tags} nicht. Eine Datei, deren Name schon so aussieht, behält ihn."
+
+#: crates/fg-*
+msgid "Pattern of the name"
+msgstr "Muster für den Namen"
+
+#: crates/fg-*
+msgid "Windows can't read the folder: {reason}"
+msgstr "Windows kann den Ordner nicht lesen: {reason}"
+
+#: crates/fg-*
+msgid "No file here fits a rule that has something to do."
+msgstr "Für keine Datei hier hat eine Regel etwas zu tun."
+
+#: crates/fg-*
+msgid "Nothing has happened yet. Untick what is to stay as it is."
+msgstr "Es ist noch nichts geschehen. Entfernen Sie das Häkchen bei allem, was bleiben soll, wie es ist."
+
+#: crates/fg-*
+msgid "Tidy {what}"
+msgstr "{what} aufräumen"
+
+#: crates/fg-*
+msgid "They changed after the preview."
+msgstr "Sie haben sich nach der Vorschau geändert."
+
+#: crates/fg-*
+msgid "Left as they were: {what}"
+msgstr "Unverändert geblieben: {what}"
+
+#: crates/fg-*
+msgid "Couldn't read the rules"
+msgstr "Die Regeln konnten nicht gelesen werden"
+
+#: crates/fg-*
+msgid "Tidied {what} by your rules"
+msgstr "{what} nach Ihren Regeln aufgeräumt"
+
+#: crates/fg-*
+msgid "A whole drive can't have rules. Choose a folder on it."
+msgstr "Für ein ganzes Laufwerk gibt es keine Regeln. Wählen Sie einen Ordner darauf."
+
+#: crates/fg-*
+msgid "The folders of Windows and of programs can't have rules."
+msgstr "Für die Ordner von Windows und von Programmen gibt es keine Regeln."
+
+#: crates/fg-*
+msgid "The folder of an account can't have rules. Choose one in it, such as Downloads."
+msgstr "Für den Ordner eines Benutzerkontos gibt es keine Regeln. Wählen Sie einen darin, etwa „Downloads“."
+
+#: crates/fg-*
+msgid "A folder with a password can't have rules."
+msgstr "Für einen Ordner mit Kennwort gibt es keine Regeln."
+
+#: crates/fg-*
+msgid "Name: {name}"
+msgstr "Name: {name}"
+
+#: crates/fg-*
+msgid "Extension: {extensions}"
+msgstr "Dateiendung: {extensions}"
+
+#: crates/fg-*
+msgid "Larger than {size} MB"
+msgstr "Größer als {size} MB"
+
+#: crates/fg-*
+msgid "Smaller than {size} MB"
+msgstr "Kleiner als {size} MB"
+
+#: crates/fg-*
+msgid "Older than {n} day"
+msgstr "Älter als {n} Tag"
+
+#: crates/fg-*
+msgid "Older than {n} days"
+msgstr "Älter als {n} Tage"
+
+#: crates/fg-*
+msgid "Not older than {n} day"
+msgstr "Nicht älter als {n} Tag"
+
+#: crates/fg-*
+msgid "Not older than {n} days"
+msgstr "Nicht älter als {n} Tage"
+
+#: crates/fg-*
+msgid "Move to {folder}"
+msgstr "Verschieben nach {folder}"
+
+#: crates/fg-*
+msgid "Rename to {pattern}"
+msgstr "Umbenennen in {pattern}"
+
+#: crates/fg-*
+msgid "Stays: the folder isn't there"
+msgstr "Bleibt: Der Ordner ist nicht da"
+
+#: crates/fg-*
+msgid "Stays: the pattern makes no name that Windows takes"
+msgstr "Bleibt: Aus dem Muster wird kein Name, den Windows annimmt"
+
+#: crates/fg-*
+msgid "Undid the tidying of {n} file"
+msgstr "Aufräumen nach Regeln rückgängig gemacht: {n} Datei"
+
+#: crates/fg-*
+msgid "Undid the tidying of {n} files"
+msgstr "Aufräumen nach Regeln rückgängig gemacht: {n} Dateien"
+
+#: crates/fg-*
+msgid "Couldn't undo the tidying of {n} file"
+msgstr "Aufräumen nach Regeln konnte nicht rückgängig gemacht werden: {n} Datei"
+
+#: crates/fg-*
+msgid "Couldn't undo the tidying of {n} files"
+msgstr "Aufräumen nach Regeln konnte nicht rückgängig gemacht werden: {n} Dateien"
+
+#: crates/fg-*
+msgid "Undoing the tidying of {n} file…"
+msgstr "Aufräumen nach Regeln wird rückgängig gemacht: {n} Datei…"
+
+#: crates/fg-*
+msgid "Undoing the tidying of {n} files…"
+msgstr "Aufräumen nach Regeln wird rückgängig gemacht: {n} Dateien…"
+
+#: crates/fg-*
+msgid "Undo the tidying of {n} file"
+msgstr "Aufräumen nach Regeln rückgängig machen: {n} Datei"
+
+#: crates/fg-*
+msgid "Undo the tidying of {n} files"
+msgstr "Aufräumen nach Regeln rückgängig machen: {n} Dateien"
+
+#: crates/fg-*
+msgid "Stays: rules put nothing into that folder"
+msgstr "Bleibt: In diesen Ordner legen Regeln nichts"
+
+#: crates/fg-*
+msgid "Stays: Windows has no place for it there"
+msgstr "Bleibt: Windows hat dort keinen Platz dafür"
+
+#: crates/fg-*
+msgid "Rules put nothing into folders with a password."
+msgstr "In Ordner mit Kennwort legen Regeln nichts."
+
+#: crates/fg-*
+msgid "{token} can't be used here"
+msgstr "{token} geht hier nicht"
+
+#: crates/fg-*
+msgid "A newer GFiles made them."
+msgstr "Ein neueres GFiles hat sie angelegt."
+
+#: crates/fg-*
+msgid "Another window changed these rules. Here they are as they are now."
+msgstr "Ein anderes Fenster hat diese Regeln geändert. Hier ist der jetzige Stand."
+
+#: crates/fg-*
+msgid "Stays: the file lacks something the pattern asks for"
+msgstr "Bleibt: Der Datei fehlt etwas, was das Muster verlangt"
+
+#: crates/fg-*
+msgid "Stays: the Recycle Bin doesn't take it"
+msgstr "Bleibt: Der Papierkorb nimmt sie nicht"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

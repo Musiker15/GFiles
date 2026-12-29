@@ -500,7 +500,14 @@ fn the_menu_has_a_row_for_each_until_it_is_switched_off(cx: &mut TestAppContext)
     rig.select(&["sub"]);
     assert_eq!(
         labels(&mut rig),
-        [usual[0], usual[1], usual[2], "Protect with a password…", "Pin to Start"]
+        [
+            usual[0],
+            usual[1],
+            usual[2],
+            "Protect with a password…",
+            "Rules…",
+            "Pin to Start"
+        ]
     );
     for (key, row) in [
         ("create-shortcut", "Create shortcut"),
@@ -508,6 +515,7 @@ fn the_menu_has_a_row_for_each_until_it_is_switched_off(cx: &mut TestAppContext)
         ("folder-with-selection", "Create folder with selection"),
         ("pin-to-start", "Pin to Start"),
         ("protect", "Protect with a password…"),
+        ("rules", "Rules…"),
     ] {
         rig.visual.update(|_, cx| {
             choices::change(cx, |choices| {

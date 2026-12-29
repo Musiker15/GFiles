@@ -39,6 +39,7 @@ pub(crate) fn switch(action: FileAction) -> Option<&'static str> {
         FileAction::Stream => "create-stream",
         FileAction::Convert => "convert",
         FileAction::Protect => "protect",
+        FileAction::Rules => "rules",
         FileAction::Duplicate => "duplicate",
         _ => return None,
     };
@@ -92,6 +93,7 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
             A::Shortcut,
             A::Flatten,
             A::Protect,
+            A::Rules,
         ]),
         more,
     }
@@ -147,11 +149,17 @@ fn extracts(shown: Shown, items: &[&FileEntry]) -> Vec<Node> {
 
 /// The rows for the folder shown.
 fn folder(cx: &App) -> Vec<Node> {
-    if has_rows(cx) {
-        extensions::rows(&[], cx)
-    } else {
-        Vec::new()
+    if !has_rows(cx) {
+        return Vec::new();
     }
+    let rules = FileAction::Rules;
+    let wanted = switch(rules).is_none_or(|key| !choices(cx).menu_left_out.contains(key));
+    let mut rows = Vec::new();
+    if wanted && rules::fits(rules, shown(cx), &[]) {
+        rows.push(row(rules));
+    }
+    rows.extend(extensions::rows(&[], cx));
+    rows
 }
 
 fn new(cx: &App) -> Vec<Node> {

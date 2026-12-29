@@ -277,6 +277,11 @@ fn refused(wanted: bool, error: &StartupError, cx: &mut App) {
     }
 }
 
+/// Whether the window is out of sight while the app runs on.
+pub(crate) fn is_hidden() -> bool {
+    MAIN.get().is_some_and(|hwnd| !hwnd.is_visible())
+}
+
 /// Whether this process has an icon at all: the first window's has, unless it is measured.
 pub(crate) fn has_icon(cx: &App) -> bool {
     crate::keeps(cx) && !secondary::is_secondary()

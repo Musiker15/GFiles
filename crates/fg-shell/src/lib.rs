@@ -41,6 +41,7 @@ mod properties;
 mod quick;
 mod remembered;
 mod restore_guard;
+mod rules;
 mod settings_tab;
 mod shelf;
 mod status_line;
@@ -546,6 +547,7 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
             if let Some(dir) = state_folder() {
                 cx.update(|cx| got_there(dir, cx));
             }
+            cx.update(rules::start);
             window
                 .update(cx, |_, window, cx| {
                     from_files::offer(tray, window, cx, Arc::new(from_files::Pc));

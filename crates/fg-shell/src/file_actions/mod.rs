@@ -87,6 +87,7 @@ file_actions! {
     Duplicate, DuplicateItems, "Duplicate", CopyPlus;
     NewLocked, NewLockedFolder, "New folder with a password…", FolderLock;
     Protect, ProtectFolder, "Protect with a password…", FolderLock;
+    Rules, FolderRules, "Rules…", ListChecks;
     Shortcut, CreateShortcut, "Create shortcut", Link;
     FolderWithSelection, FolderWithSelection, "Create folder with selection", FolderPlus;
     Stream, CreateStream, "Create alternate data stream…", Layers;
@@ -200,6 +201,11 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
             return locked::ask_for_new(folder(cx).unwrap_or_default(), window, cx);
         }
         FileAction::Protect => return locked::ask_to_protect(first, window, cx),
+        FileAction::Rules => {
+            // Without anything selected they are the shown folder's.
+            let of = paths.into_iter().next().or_else(|| folder(cx)).unwrap_or_default();
+            return crate::rules::open(of, window, cx);
+        }
         FileAction::Stream => return new_stream::open(paths, window, cx),
         FileAction::Convert => return convert::open(paths, window, cx),
         FileAction::PdfCombine => return pdf::combine(paths, window, cx),

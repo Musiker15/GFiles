@@ -67,6 +67,13 @@ pub fn undid(what: &UndoWhat) -> SharedString {
         UndoWhat::BatchRename(n) => {
             plural_sentence(*n, "Undid the rename of {n} item", "Undid the rename of {n} items", &[]).into()
         }
+        UndoWhat::Rules(n) => plural_sentence(
+            *n,
+            "Undid the tidying of {n} file",
+            "Undid the tidying of {n} files",
+            &[],
+        )
+        .into(),
         UndoWhat::Label(n) => {
             plural_sentence(*n, "Undid the label of {n} item", "Undid the label of {n} items", &[]).into()
         }
@@ -167,6 +174,13 @@ pub fn failed(what: &UndoWhat) -> SharedString {
             &[],
         )
         .into(),
+        UndoWhat::Rules(n) => plural_sentence(
+            *n,
+            "Couldn't undo the tidying of {n} file",
+            "Couldn't undo the tidying of {n} files",
+            &[],
+        )
+        .into(),
         UndoWhat::Label(n) => plural_sentence(
             *n,
             "Couldn't undo the label of {n} item",
@@ -219,6 +233,7 @@ pub fn step(what: &UndoWhat) -> SharedString {
         UndoWhat::BatchRename(n) => (t!("Rename"), items(n)),
         UndoWhat::Convert(n) => (t!("Convert"), items(n)),
         UndoWhat::ConvertToUtf8(n) => (t!("Convert to UTF-8"), items(n)),
+        UndoWhat::Rules(n) => (t!("Rules"), items(n)),
         UndoWhat::Label(n) => (t!("Label"), items(n)),
         UndoWhat::Tags(n) => (t!("Tags"), items(n)),
         UndoWhat::Comment(n) => (t!("Comment"), items(n)),
@@ -314,6 +329,13 @@ pub fn undoing(what: &UndoWhat) -> SharedString {
             &[],
         )
         .into(),
+        UndoWhat::Rules(n) => plural_sentence(
+            *n,
+            "Undoing the tidying of {n} file…",
+            "Undoing the tidying of {n} files…",
+            &[],
+        )
+        .into(),
         UndoWhat::Label(n) => plural_sentence(
             *n,
             "Undoing the label of {n} item…",
@@ -404,6 +426,9 @@ pub fn command(what: &UndoWhat) -> SharedString {
         UndoWhat::BatchRename(n) => {
             plural_sentence(*n, "Undo the rename of {n} item", "Undo the rename of {n} items", &[]).into()
         }
+        UndoWhat::Rules(n) => {
+            plural_sentence(*n, "Undo the tidying of {n} file", "Undo the tidying of {n} files", &[]).into()
+        }
         UndoWhat::Label(n) => {
             plural_sentence(*n, "Undo the label of {n} item", "Undo the label of {n} items", &[]).into()
         }
@@ -449,6 +474,7 @@ mod tests {
             (UndoWhat::Convert(2), "conversion of 2 files"),
             (UndoWhat::ConvertToUtf8(2), "conversion of 2 files to UTF-8"),
             (UndoWhat::BatchRename(5), "rename of 5 items"),
+            (UndoWhat::Rules(2), "tidying of 2 files"),
             (UndoWhat::Label(2), "label of 2 items"),
             (UndoWhat::Tags(1), "tags of 1 item"),
             (UndoWhat::Comment(3), "comment of 3 items"),

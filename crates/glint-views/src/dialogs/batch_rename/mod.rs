@@ -12,5 +12,5 @@ pub mod quick;
 mod tests;
 
 pub use dialog::{BatchRenameDialog, open, open_with};
-pub use engine::Item;
+pub use engine::{Item, Media, lacks_details, name_by, strange_token, wants_details};
 pub use model::{BatchRename, Source, SourceError, core_source, gather};

@@ -32,6 +32,7 @@ fg-extensions = { path = "../fg-extensions" }
 fg-locked = { path = "../fg-locked" }
 fg-pdf = { path = "../fg-pdf" }
 fg-remote = { path = "../fg-remote" }
+fg-rules = { path = "../fg-rules" }
 zeroize = "1.9"
 async-channel = "2"
 # A page of a PDF as it is drawn. GPUI has it already.

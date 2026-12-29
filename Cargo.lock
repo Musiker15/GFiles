@@ -2609,6 +2609,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-rules"
+version = "0.27.0"
+dependencies = [
+ "glint-core",
+ "glint-model",
+ "glint-win",
+ "regex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "fg-shell"
 version = "0.3.0"
 dependencies = [
@@ -2622,6 +2634,7 @@ dependencies = [
  "fg-pdf",
  "fg-properties",
  "fg-remote",
+ "fg-rules",
  "fg-theme",
  "fg-views",
  "glint-core",
