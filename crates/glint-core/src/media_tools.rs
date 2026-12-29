@@ -530,6 +530,8 @@ mod tests {
 
     #[test]
     fn a_copy_of_a_password_protected_file_goes_with_it() {
+        // Held so that this run's folder stays: it goes once no test is under way.
+        let _scratch = extract::testing::Scratch::new("protected-copies");
         let folder = extract::new_folder(Extraction::Protected).unwrap();
         assert!(copies_of(&folder.join("film.mkv")).starts_with(&folder));
         let open = extract::new_folder(Extraction::Open).unwrap();
