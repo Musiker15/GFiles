@@ -1665,3 +1665,39 @@ fn by_example_diffs_arabic_and_hebrew_names_through_text_runs(cx: &mut TestAppCo
 }
 
 mod quick;
+
+#[test]
+fn one_name_can_be_made_without_the_dialog() {
+    use super::engine::{Item, Media, lacks_details, name_by, strange_token};
+    let item = Item {
+        path: "C:\\x\\a.JPG".into(),
+        name: "a.JPG".into(),
+        dir: false,
+        modified: 0,
+    };
+    let name = |pattern: &str, details: Option<&Media>| name_by(&item, pattern, 7, details, 0);
+    assert_eq!(name("{nn} {name}", None).as_deref(), Some("07 a.JPG"));
+    let song = Media {
+        artist: Some("Somebody".into()),
+        ..Media::default()
+    };
+    assert_eq!(name("{artist}", Some(&song)).as_deref(), Some("Somebody.JPG"));
+    assert_eq!(name("a/b", None), None, "Windows takes no such name");
+    // Marks aren't read here, and what is no token would stay in the name.
+    for (pattern, strange) in [("{label} {name}", "{label}"), ("{date} {year} {name}", "{year}")] {
+        assert_eq!(strange_token(pattern).as_deref(), Some(strange));
+        assert_eq!(name(pattern, None), None);
+    }
+    for fine in ["{date:yyyy} {name}", "{taken} {nnn}", "plain", "{ open"] {
+        assert_eq!(strange_token(fine), None, "{fine}");
+    }
+    assert!(!lacks_details("{artist} {name}", Some(&song)) && !lacks_details("{name} {n}", None));
+    let blank = Media {
+        title: Some(" ".into()),
+        ..song.clone()
+    };
+    for lacking in [Some(&song), Some(&blank), None] {
+        assert!(lacks_details("{title}", lacking));
+    }
+    assert!(lacks_details("{taken:yyyy} {name}", Some(&song)) && lacks_details("{track}", Some(&song)));
+}

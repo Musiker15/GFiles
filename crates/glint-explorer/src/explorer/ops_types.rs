@@ -317,6 +317,13 @@ pub enum OpNotice {
         /// The step that recycles them again.
         undo: UndoId,
     },
+    /// The same, `Tidied {what} by your rules`.
+    Tidied {
+        /// How many files were moved, renamed or recycled.
+        count: usize,
+        /// The step that takes all of it back.
+        undo: UndoId,
+    },
     /// Takes away the toast that offered Undo, which has done its job.
     DismissUndo,
     /// Success, id "undone": `Undid the move of 3 items`, worded from what the step was.

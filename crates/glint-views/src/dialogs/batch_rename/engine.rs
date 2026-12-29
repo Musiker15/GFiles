@@ -171,9 +171,28 @@ pub(super) type MarkText = HashMap<String, (String, String)>;
 const DETAIL_TOKENS: [&str; 6] = ["{taken}", "{camera}", "{artist}", "{album}", "{title}", "{track}"];
 
 /// Whether a pattern asks for something read from inside the files (`DETAILS.test(pattern)`).
-pub(super) fn wants_details(pattern: &str) -> bool {
+#[must_use]
+pub fn wants_details(pattern: &str) -> bool {
     // `{taken}` also comes with a format: `{taken:yyyyMMdd}`.
     pattern.contains("{taken:") || DETAIL_TOKENS.iter().any(|token| pattern.contains(token))
+}
+
+/// Whether `pattern` asks for something that `details` don't say. Batch rename puts nothing in for it, or the date of the
+/// last change for `{taken}`, and shows that before.
+#[must_use]
+pub fn lacks_details(pattern: &str, details: Option<&Media>) -> bool {
+    let has = |text: Option<&String>| text.is_some_and(|text| !trim(text).is_empty());
+    let says = |token: &str| match token {
+        "{taken}" => details.is_some_and(|media| media.taken.is_some()),
+        "{camera}" => has(details.and_then(|media| media.camera.as_ref())),
+        "{artist}" => has(details.and_then(|media| media.artist.as_ref())),
+        "{album}" => has(details.and_then(|media| media.album.as_ref())),
+        "{title}" => has(details.and_then(|media| media.title.as_ref())),
+        "{track}" => details.is_some_and(|media| media.track.is_some()),
+        _ => true,
+    };
+    let is_asked = |token: &str| pattern.contains(token) || (token == "{taken}" && pattern.contains("{taken:"));
+    DETAIL_TOKENS.iter().any(|token| is_asked(token) && !says(token))
 }
 
 /// What a token stands for, as its tooltip says.
@@ -726,4 +745,46 @@ pub(super) fn simulate(
         changed_count,
         conflict_count,
     }
+}
+
+/// The first `{…}` of `pattern` that [`name_by`] puts nothing in for: no token, or one for marks, which it doesn't read.
+/// In the dialog such a one stays in the name, for all to see.
+#[must_use]
+pub fn strange_token(pattern: &str) -> Option<String> {
+    let mut rest = pattern;
+    while let Some((token, after)) = rest.split_once('{').and_then(|(_, after)| after.split_once('}')) {
+        let whole = format!("{{{token}}}");
+        let moment = matches!(token.split_once(':'), Some(("date" | "now" | "taken", _)));
+        if wants_marks(&whole) || !(moment || TOKENS.contains(&whole.as_str())) {
+            return Some(whole);
+        }
+        rest = after;
+    }
+    None
+}
+
+/// What `pattern` makes of the name of `item` alone, where `{n}` is `number`, `{now}` is `now` (Unix milliseconds) and
+/// `details` are what a photo or a song says of itself. `None` where Windows takes no such name, and for a pattern with
+/// a token that [`strange_token`] finds.
+#[must_use]
+pub fn name_by(item: &Item, pattern: &str, number: i64, details: Option<&Media>, now: i64) -> Option<String> {
+    if strange_token(pattern).is_some() {
+        return None;
+    }
+    let rules = Rules {
+        pattern: pattern.into(),
+        start: number,
+        ..Rules::default()
+    };
+    let media = HashMap::from([(item.path.clone(), details.cloned())]);
+    let made = simulate(
+        std::slice::from_ref(item),
+        &HashSet::new(),
+        &rules,
+        Some(&media),
+        None,
+        now,
+    );
+    let row = made.rows.into_iter().next()?;
+    row.conflict.is_none().then_some(row.new_name)
 }

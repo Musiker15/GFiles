@@ -50,6 +50,8 @@ pub enum UndoWhat {
     Convert(usize),
     /// A batch rename of this many items.
     BatchRename(usize),
+    /// What GFiles' rules did with this many files.
+    Rules(usize),
     /// A change to the label of this many items.
     Label(usize),
     /// A change to the tags of this many items.

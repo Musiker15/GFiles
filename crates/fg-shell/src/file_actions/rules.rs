@@ -43,9 +43,11 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
     let files = |kinds: &[&str]| some && chosen.iter().all(|entry| !entry.dir && kinds.contains(&entry.ext()));
     let one = chosen.len() == 1;
     match action {
+        A::Rules | A::PinToStart if chosen.is_empty() => shown.folder,
         A::Shortcut | A::Duplicate => some,
         A::FolderWithSelection => shown.folder && some,
         A::Protect => some && one && chosen.iter().all(|entry| entry.dir),
+        A::Rules => real && one && chosen.iter().all(|entry| entry.dir),
         A::Stream => some && chosen.iter().all(|entry| !entry.dir),
         A::Flatten => some && one && chosen.iter().all(|entry| entry.dir),
         A::ExtractFiles | A::ExtractHere | A::ExtractSmart | A::ExtractToFolder => {
@@ -58,7 +60,6 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
         A::PdfCombine => shown.pdf && !one && files(&["pdf"]),
         A::PdfSmaller => shown.pdf && files(&["pdf"]),
         A::PdfPages | A::PdfLock | A::PdfUnlock => shown.pdf && one && files(&["pdf"]),
-        A::PinToStart if chosen.is_empty() => shown.folder,
         A::PinToStart => {
             some && chosen
                 .iter()
@@ -158,14 +159,18 @@ mod tests {
                 A::Flatten,
                 A::PinToStart,
                 A::Protect,
+                A::Rules,
             ],
         ]
         .concat();
         wanted.sort();
         assert_eq!(fitting(FOLDER, &[folder("C:\\x", "sub")]), wanted);
-        let mut wanted = [&always[..], &folder_shown, &[A::PinToStart]].concat();
+        let mut wanted = [&always[..], &folder_shown, &[A::PinToStart, A::Rules]].concat();
         wanted.sort();
         assert_eq!(fitting(FOLDER, &[]), wanted, "with nothing selected");
+        assert!(!fitting(Shown::default(), &[]).contains(&A::Rules), "without a folder");
+        let two = [folder("C:\\x", "sub"), folder("C:\\x", "other")];
+        assert!(!fitting(FOLDER, &two).contains(&A::Rules), "one folder at a time");
     }
 
     #[test]
