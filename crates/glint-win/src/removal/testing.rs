@@ -102,6 +102,24 @@ impl TestDisk {
         checked(unsafe { CM_Query_And_Remove_SubTreeW(device, Some(&raw mut veto), Some(&mut by), 1) })
     }
 
+    /// [`Self::remove`], tried again while another program has something open: Windows' virus scanner reads what was just
+    /// written.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::remove`], once it has been busy for 20 seconds.
+    pub fn remove_once_free(&self) -> io::Result<()> {
+        let until = Instant::now() + Duration::from_secs(20);
+        loop {
+            match self.remove() {
+                Err(busy) if busy.kind() == io::ErrorKind::ResourceBusy && Instant::now() < until => {
+                    std::thread::sleep(Duration::from_millis(250));
+                }
+                done => return done,
+            }
+        }
+    }
+
     /// Takes the volume for itself and gives it back, as a program that checks it does.
     ///
     /// # Errors

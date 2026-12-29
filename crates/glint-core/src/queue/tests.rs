@@ -1303,7 +1303,7 @@ fn a_drive_is_kept_in_the_pc_while_a_copy_is_at_it() {
     assert_eq!(kept.len(), 1);
     assert_eq!(disk.remove().unwrap_err().kind(), io::ErrorKind::ResourceBusy);
     drop(kept);
-    disk.remove().unwrap();
+    disk.remove_once_free().unwrap();
 }
 
 #[test]

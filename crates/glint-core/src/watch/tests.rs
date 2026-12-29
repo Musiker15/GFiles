@@ -248,7 +248,7 @@ fn a_drive_whose_folders_are_watched_can_be_ejected() {
     std::fs::write(Path::new(&folders[1]).join("new.txt"), "").unwrap();
     assert!(matches!(told.recv_timeout(PATIENCE), Ok(Event::DirChanged(path)) if path == folders[1]));
 
-    disk.remove().unwrap();
+    disk.remove_once_free().unwrap();
     assert!(!disk.is_there());
     let gone = std::iter::from_fn(|| told.recv_timeout(PATIENCE).ok()).find_map(|event| match event {
         Event::DriveGone { root, ejected } => Some((root, ejected)),
