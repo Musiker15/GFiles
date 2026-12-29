@@ -141,7 +141,7 @@ $shown = Get-Shown | Select-Object -First 1
 if ($shown) {
     Assert 'it runs in the package' ([Native]::Family((Get-Process -Id $shown.ProcessId).Handle) -eq $family)
 }
-Assert 'its settings are kept' (Wait-Until { @('Packages\' + $family + '\LocalCache\Roaming', '..\Roaming') | Where-Object { Test-Path (Join-Path $env:LOCALAPPDATA "$_\dev.musiker15.gfiles") } })
+Assert 'its settings are kept' (Wait-Until { "$cache\Roaming", $env:APPDATA | Where-Object { Test-Path (Join-Path $_ 'dev.musiker15.gfiles') } })
 if ($script:failed) { Get-Running | ForEach-Object { Write-Host "  runs: $($_.CommandLine)" } }
 Invoke-Inside 'reg.exe' 'delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v "GFiles Win+E" /f'
 Assert 'the helper ends once it is turned off' (Wait-Until { @(Get-Running '*--win-e-helper*').Count -eq 0 })
