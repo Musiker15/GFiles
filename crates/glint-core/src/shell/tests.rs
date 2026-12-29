@@ -221,6 +221,12 @@ fn files_put_on_the_clipboard_are_there_for_every_thread_until_it_is_cleared() {
                 mode: ClipboardMode::Cut,
             };
             assert_eq!(imp::clipboard_files().unwrap(), Some(cut));
+            // Another program can use the format too, and what it names there isn't moved.
+            let mut clipboard = glint_win::clipboard::Clipboard::open().unwrap();
+            clipboard.empty().unwrap();
+            clipboard.put_recycled(&paths).unwrap();
+            drop(clipboard);
+            assert_eq!(imp::clipboard_files().unwrap(), None);
             imp::clear_clipboard().unwrap();
             assert_eq!(imp::clipboard_files().unwrap(), None);
         },
