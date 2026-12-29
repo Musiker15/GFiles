@@ -89,6 +89,10 @@ pub struct WindowsWindowState {
     pub force_render_pending: Cell<bool>,
 
     pub click_state: ClickState,
+    /// Glint: the left button went down where files are dragged from (`WindowControlArea::DragOut`) and
+    /// left the window behind another one. It comes to the front when the button is let go, unless
+    /// something else has taken the mouse by then, as a drag of files does.
+    pub front_on_release: Cell<bool>,
     pub current_cursor: Cell<Option<HCURSOR>>,
     /// Shared with [`WindowsPlatformState::cursor_visible`].
     pub cursor_visible: Arc<AtomicBool>,
@@ -206,6 +210,7 @@ impl WindowsWindowState {
             renderer: RefCell::new(renderer),
             force_render_pending: Cell::new(false),
             click_state,
+            front_on_release: Cell::new(false),
             current_cursor: Cell::new(current_cursor),
             cursor_visible,
             nc_button_pressed: Cell::new(nc_button_pressed),

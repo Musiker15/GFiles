@@ -105,7 +105,7 @@ impl Unpacking<'_> {
     fn write(&self, item: ItemIndex, job: &Job, reader: &mut dyn Read) -> bool {
         let n = self.archive.tree.node(job.node);
         let entry = Entry {
-            size: n.size,
+            size: Some(n.size),
             modified: n.modified,
             mark: self.mark.as_ref(),
             read_only: false,

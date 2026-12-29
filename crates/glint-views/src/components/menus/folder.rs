@@ -97,6 +97,8 @@ pub struct FolderCtx {
     pub data: MenuData,
     /// Files or folders are on the clipboard: Paste as link is offered.
     pub files_on_clipboard: bool,
+    /// Whether there are files on it that their program has yet to make: they can be pasted, and not linked.
+    pub files_to_come: bool,
     /// Where in the sidebar the menu was opened on it, if it was there.
     pub seat: SidebarSeat,
     /// The pane that the folder can be opened beside, in the same tab: the active one.
@@ -507,7 +509,7 @@ impl Facts<'_> {
                 )
             }),
             new_menu,
-            when(current && c.files_on_clipboard, || {
+            when(current && (c.files_on_clipboard || c.files_to_come), || {
                 Node::Item(
                     Entry::command(t!("Paste"), IconName::ClipboardPaste, Command::Paste)
                         .disabled_because(why_no_paste.is_some(), why_no_paste.as_ref()),

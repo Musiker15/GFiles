@@ -509,3 +509,46 @@ fn the_right_button_asks_on_a_sidebar_folder_too(cx: &mut TestAppContext) {
     choose(&mut visual, "Move here");
     assert!(disk.exists("D:\\why.txt") && !disk.exists("C:\\y\\why.txt"));
 }
+
+/// A picture of a web page, or an attachment of a mail: another program makes the file once it is let go here.
+#[gpui_kit::test]
+fn files_without_a_path_go_into_folders_and_nowhere_else(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = two_drives();
+    disk.promise_files(&["photo.jpg"]);
+    let mut visual = open_with_drives(cx, &disk, "");
+    let tile = place(&mut visual, "tile", "D:\\");
+    let side = place(&mut visual, "side", "C:\\");
+    for (count, (at, made)) in [(tile, "D:\\photo.jpg"), (side, "C:\\photo.jpg")]
+        .into_iter()
+        .enumerate()
+    {
+        let dragging = Dragging::over(&mut visual, &["photo.jpg"], at);
+        assert!(dragging.taken(), "{made}");
+        // Nobody can move what isn't there yet.
+        dragging.drop(&mut visual, at, Some(DropEffect::Move));
+        visual.run_until_parked();
+        assert!(disk.exists(made), "{made}");
+        assert_eq!(disk.unstaged().len(), count + 1, "{made}");
+    }
+
+    act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\y")), cx));
+    let tab = bar(&mut visual)[1];
+    let tab = tab_at(&mut visual, tab).center();
+    let dragging = Dragging::over(&mut visual, &["photo.jpg"], tab);
+    assert!(dragging.taken());
+    dragging.drop(&mut visual, tab, None);
+    visual.run_until_parked();
+    assert!(disk.exists("C:\\y\\photo.jpg"));
+
+    act(&mut visual, |e, cx| {
+        e.new_tab(Some(Location::Place(glint_model::location::Place::RecycleBin)), cx);
+    });
+    let bin = bar(&mut visual)[2];
+    let bin = tab_at(&mut visual, bin).center();
+    press(&mut visual, "alt-b");
+    let shelf = testing::by_id(&mut visual, "fg-shelf").bounds().center();
+    for (at, what) in [(bin, "the Recycle Bin"), (shelf, "the Shelf")] {
+        assert!(!Dragging::over(&mut visual, &["photo.jpg"], at).taken(), "{what}");
+    }
+}

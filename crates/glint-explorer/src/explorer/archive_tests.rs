@@ -823,6 +823,105 @@ fn what_is_copied_out_of_an_archive_does_not_wait_in_the_copy_queue(cx: &mut Tes
     }
 }
 
+/// Attachments copied in Outlook, or what was copied in a Remote Desktop window.
+#[gpui_kit::test]
+fn files_that_have_no_path_are_fetched_and_pasted_like_any_others(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    cx.update(|cx| crate::state::update(cx, |s| s.file_ops.copy_queue = true));
+    assert!(h.go(cx, "C:\\b"));
+    h.disk.promise_files(&["تقرير.pdf", "late.zip", "b1.eml"]);
+    h.disk.set_paste_file(Some("Pasted text.txt"));
+    h.disk
+        .skip_in_archive("late.zip", "The network name is no longer available.");
+    let gate = h.disk.hold_stages();
+    let pasting = h.explorer.update(cx, |e, cx| e.paste(None, cx));
+    cx.executor().advance_clock(Duration::from_millis(500));
+    cx.run_until_parked();
+    let doing = Doing::Fetching(Promise::Copied);
+    assert!(doing.stoppable());
+    assert!(matches!(h.said().last(), Some(ArchiveNotice::Shown { doing: said, .. }) if *said == doing));
+    drop(gate);
+    cx.foreground_executor().block_test(pasting);
+
+    assert_eq!(h.names(cx), ["b1.eml", "b1.txt", "تقرير.pdf"]);
+    assert_eq!(h.selected(cx), ["C:\\b\\تقرير.pdf", "C:\\b\\b1.eml"]);
+    assert!(h.said().contains(&ArchiveNotice::Skipped {
+        count: 1,
+        names: vec!["late.zip".into()],
+        more: 0,
+        reason: "The network name is no longer available.".into(),
+        verb: SkippedVerb::Pasted,
+    }));
+    assert_eq!(h.disk.unstaged().len(), 1, "nothing is left of the way they took");
+    assert_eq!(h.disk.queued(), []);
+    // One step takes them all back.
+    h.task(cx, |e, cx| e.undo(None, cx));
+    assert_eq!(h.names(cx), ["b1.txt"]);
+
+    // Stopped, it leaves nothing and says nothing.
+    let said = h.said().len();
+    h.disk.stop_archive_next();
+    h.task(cx, |e, cx| e.paste(None, cx));
+    assert_eq!(h.names(cx), ["b1.txt"]);
+    assert!(
+        !h.said()[said..]
+            .iter()
+            .any(|n| matches!(n, ArchiveNotice::Failed { .. }))
+    );
+}
+
+/// The copy queue takes files by their paths, and these have none.
+#[gpui_kit::test]
+fn files_that_have_no_path_are_pasted_where_the_copy_queue_was_asked_for(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\b"));
+    h.disk.promise_files(&["photo.png"]);
+    h.task(cx, |e, cx| e.paste_queued(None, cx));
+    assert_eq!(h.names(cx), ["b1.txt", "photo.png"]);
+    assert_eq!(h.disk.queued(), []);
+}
+
+/// A picture out of a web page, or an attachment out of a mail.
+#[gpui_kit::test]
+fn files_that_have_no_path_are_dropped_like_any_others(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    cx.update(|cx| crate::state::update(cx, |s| s.file_ops.copy_queue = true));
+    assert!(h.go(cx, "C:\\b"));
+    h.disk.promise_files(&["صورة.png", "late.zip"]);
+    h.disk
+        .skip_in_archive("late.zip", "The network name is no longer available.");
+    let drop_here = |cx: &mut TestAppContext| {
+        let names = ["صورة.png", "late.zip"].map(PathBuf::from).to_vec();
+        h.task(cx, |_, cx| {
+            Explorer::drop_files(names, Path::new("C:\\b"), DropAction::Fetch, cx)
+        });
+    };
+    drop_here(cx);
+    assert_eq!(h.names(cx), ["b1.txt", "صورة.png"]);
+    assert_eq!(h.selected(cx), ["C:\\b\\صورة.png"]);
+    assert!(h.said().contains(&ArchiveNotice::Skipped {
+        count: 1,
+        names: vec!["late.zip".into()],
+        more: 0,
+        reason: "The network name is no longer available.".into(),
+        verb: SkippedVerb::Copied,
+    }));
+    assert_eq!(h.disk.unstaged().len(), 1, "nothing is left of the way it took");
+    assert_eq!(h.disk.queued(), []);
+    h.task(cx, |e, cx| e.undo(None, cx));
+    assert_eq!(h.names(cx), ["b1.txt"]);
+
+    h.disk.fail_archive_next("The program has quit");
+    drop_here(cx);
+    assert_eq!(h.names(cx), ["b1.txt"]);
+    assert!(h.said().iter().any(
+        |said| matches!(said, ArchiveNotice::Failed { what: ArchiveFailure::Drop, message, .. } if message == "The program has quit")
+    ));
+}
+
 #[gpui_kit::test]
 fn a_folder_in_an_archive_is_copied_out_with_what_is_in_it(cx: &mut TestAppContext) {
     let _guard = testing::lock();

@@ -3,6 +3,7 @@
 use super::fake::*;
 use super::*;
 use crate::testing;
+use glint_model::paths::into_text;
 use gpui_kit::{Entity, TestAppContext};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -491,4 +492,90 @@ fn the_other_pane_takes_nothing_into_an_archive_that_is_searched(cx: &mut TestAp
     h.task(cx, |e, cx| e.copy_to_other_pane(JobKind::Copy, Some(of), cx));
     assert_eq!(h.changes(), []);
     drop(searching);
+}
+
+/// Attachments of a mail: a copy of them is made first, which goes into the archive and then away.
+#[gpui_kit::test]
+fn files_without_a_path_go_into_an_archive_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, ZIP));
+    h.disk.promise_files(&["letter.pdf"]);
+    let named = paths(&["letter.pdf"]);
+    h.task(cx, |_, cx| {
+        Explorer::drop_files(named, Path::new(ZIP), DropAction::Fetch, cx)
+    });
+    h.task(cx, |e, cx| e.paste(Some(&inside("docs")), cx));
+
+    let changes = h.changes();
+    let [
+        ArchiveChange::Put {
+            paths: dropped,
+            folder: top,
+            ..
+        },
+        ArchiveChange::Put {
+            paths: pasted,
+            folder: docs,
+            ..
+        },
+    ] = &changes[..]
+    else {
+        panic!("{changes:?}");
+    };
+    assert_eq!((top.as_str(), docs.as_str()), ("", "docs"));
+    let staged = h.disk.unstaged();
+    assert_eq!(staged.len(), 2, "nothing is left of the way they took");
+    assert_eq!(dropped, &[staged[0].join("letter.pdf")]);
+    assert_eq!(pasted, &[staged[1].join("letter.pdf")]);
+}
+
+/// The answer comes later, and the copy has to be there for it.
+#[gpui_kit::test]
+fn files_without_a_path_are_kept_while_an_archive_asks_about_their_names(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, ZIP));
+    h.disk.promise_files(&["inner.txt"]);
+    let named = paths(&["inner.txt"]);
+    h.task(cx, |_, cx| {
+        Explorer::drop_files(named, Path::new(ZIP), DropAction::Fetch, cx)
+    });
+    let asked = h.requests();
+    let [Request::TakenInArchive { edit, names }] = &asked[..] else {
+        panic!("{asked:?}");
+    };
+    assert_eq!(
+        (names.as_slice(), h.changes().len()),
+        (&["inner.txt".to_owned()][..], 0)
+    );
+    assert_eq!(h.disk.unstaged(), [] as [PathBuf; 0]);
+
+    let edit = edit.clone();
+    assert!(h.task(cx, |_, cx| Explorer::put_in_archive(
+        edit,
+        TakenInArchive::ReplaceOlder,
+        cx
+    )));
+    let changes = h.changes();
+    assert!(
+        matches!(&changes[..], [ArchiveChange::Put { paths, .. }] if h.disk.exists(&into_text(paths[0].clone()))),
+        "{changes:?}"
+    );
+}
+
+#[gpui_kit::test]
+fn files_without_a_path_are_not_asked_for_where_they_cannot_go(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, RAR));
+    h.disk.promise_files(&["letter.pdf"]);
+    for dest in [RAR, "shell:RecycleBinFolder"] {
+        let named = paths(&["letter.pdf"]);
+        h.task(cx, |_, cx| {
+            Explorer::drop_files(named, Path::new(dest), DropAction::Fetch, cx)
+        });
+    }
+    assert_eq!((h.changes(), h.disk.ops().len()), (Vec::new(), 0));
+    assert_eq!(h.disk.unstaged(), [] as [PathBuf; 0]);
 }

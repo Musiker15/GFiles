@@ -215,26 +215,14 @@ impl FilesWindow {
 
     /// Tells Windows that the window takes files, once for each window. What is dragged over it goes to the views as
     /// GPUI's own drops (`Workspace::take_drops`).
-    fn take_drops(window: &mut Window, cx: &mut Context<Self>) -> Option<DropTarget> {
-        let target = match dragdrop::register(core_bridge::hwnd_of(window)?) {
-            Ok(target) => target,
+    fn take_drops(window: &Window, cx: &App) -> Option<DropTarget> {
+        match dragdrop::register(core_bridge::hwnd_of(window)?, drops::dispatch, window, cx) {
+            Ok(target) => Some(target),
             Err(error) => {
                 glint_core::crash::note(format_args!("the window won't take dropped files: {error}"));
-                return None;
+                None
             }
-        };
-        let (events, answers) = (target.events.clone(), target.answers.clone());
-        // Outside any entity's update: the views hear of it from here.
-        cx.spawn_in(window, async move |_, cx| {
-            while let Ok(event) = events.recv().await {
-                let told = cx.update(|window, cx| drops::dispatch(event, &answers, window, cx));
-                if told.is_err() {
-                    break;
-                }
-            }
-        })
-        .detach();
-        Some(target)
+        }
     }
 
     /// Whether the active pane shows the home page.

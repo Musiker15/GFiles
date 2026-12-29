@@ -77,6 +77,8 @@ fn what_is_selected_on_it_is_dragged_out(cx: &mut TestAppContext) {
     let mut visual = open(cx, &disk(), "C:\\x");
     press(&mut visual, "alt-b");
     put(&mut visual, &["alpha.txt", "beta.md", "docs"]);
+    let first = item(&mut visual, 0);
+    assert!(testing::drags_out(&mut visual, first));
     STARTED.with(|started| started.borrow_mut().clear());
     let none = Modifiers::default();
     let (first, last) = (item(&mut visual, 0), item(&mut visual, 2));

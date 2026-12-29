@@ -16904,6 +16904,33 @@ msgstr "Se quitó “{name}” de Recientes"
 msgid "Took {what} out of Recent"
 msgstr "Quitado de Recientes: {what}"
 
+#. files that were copied in Outlook or in a Remote Desktop window. How many isn't known.
+#: crates/glint-views/src/components/command_bar/paste.rs
+msgid "Paste files"
+msgstr "Pegar archivos"
+
+#. files that were copied in Outlook or in a Remote Desktop window, before they are pasted.
+#: crates/glint-views/src/notices.rs
+msgid "Getting the copied files"
+msgstr "Obteniendo los archivos copiados"
+
+#: crates/glint-views/src/notices.rs
+msgid "{files} couldn't be pasted"
+msgstr "No se pudo pegar: {files}"
+
+#. a picture that was dragged out of a web page, or a mail's attachments, before they are copied.
+#: crates/glint-views/src/notices.rs
+msgid "Getting the dropped files"
+msgstr "Obteniendo los archivos soltados"
+
+#: crates/glint-views/src/notices.rs
+msgid "Couldn't copy the dropped files"
+msgstr "No se pudieron copiar los archivos soltados"
+
+#: crates/glint-views/src/notices.rs
+msgid "{files} couldn't be copied"
+msgstr "No se pudo copiar: {files}"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

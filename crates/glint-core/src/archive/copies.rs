@@ -174,7 +174,7 @@ pub(super) fn copy_of(archive: &Arc<Opened>, node: u32, purpose: Purpose) -> Res
             };
             let n = archive.tree.node(*w);
             let entry = extract::Entry {
-                size: n.size,
+                size: Some(n.size),
                 modified: n.modified,
                 mark: mark.as_ref(),
                 read_only: true,

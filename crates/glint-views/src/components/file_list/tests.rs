@@ -2270,6 +2270,9 @@ fn a_press_on_the_selection_that_moves_six_pixels_drags_it_out_of_the_window(cx:
     ui.click(1);
     ui.click_with(2, shift());
     let start = ui.row_at(1).center();
+    assert!(testing::drags_out(&mut ui.visual, start));
+    let below = point(start.x, ui.row_at(3).bottom() + px(20.));
+    assert!(!testing::drags_out(&mut ui.visual, below), "no file is there");
     ui.down(start);
     // Less than the threshold is not a drag.
     ui.drag_to(point(start.x + px(3.), start.y + px(3.)));

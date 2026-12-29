@@ -10,7 +10,7 @@ pub use crate::components::file_list::pointer::{Dragging, start_drag};
 use crate::components::menus;
 use crate::explorer::{DropAction, Opening, explorer, try_explorer};
 use crate::platform::dragdrop::{
-    Answer, DropAnswers, DropEffect, DropEvent, DropPlace, Under, allowed, drive_of_all, effect_for,
+    Answer, DropAnswers, DropEffect, DropEvent, DropPlace, Under, allowed, are_promised, drive_of_all, effect_for,
 };
 use crate::t;
 use glint_model::location::Location;
@@ -110,7 +110,7 @@ fn look_for_folders(files: &[PathBuf], cx: &mut App) {
         serial,
         ..FolderDrag::default()
     });
-    if files.is_empty() || files.len() > MOST_FOLDERS {
+    if files.is_empty() || files.len() > MOST_FOLDERS || are_promised(files) {
         return;
     }
     let files = files.to_vec();
@@ -145,6 +145,9 @@ fn forget_folders(cx: &mut App) {
 /// outside a drop, and where the right button dropped them on a folder of a disk: then a menu asks, and does it.
 pub fn action(files: &[PathBuf], dest: &Path, cx: &App) -> Option<DropAction> {
     let drag = cx.try_global::<Drops>()?.dropped?;
+    if are_promised(files) {
+        return Some(DropAction::Fetch);
+    }
     let place = place_of(dest, cx);
     let usual = action_of(effect_for(&drag, drive_of_all(files).as_deref(), &place))?;
     if !drag.right_button || !matches!(place, DropPlace::Folder { .. }) {
@@ -184,9 +187,9 @@ fn ask(at: Point<Pixels>, window: &mut Window, cx: &mut App) {
 }
 
 /// What a drop at the pointer would do, from the view under it. Call it from `on_drag_move` when the pointer is inside
-/// your element (`event.bounds.contains(&event.event.position)`: GPUI calls every listener on each move). The next
-/// answer to Windows uses it: the cursor and the drag picture's words follow. Nothing answering means no drop there:
-/// each move starts refused.
+/// your element (`event.bounds.contains(&event.event.position)`: GPUI calls every listener on each move). Windows is told
+/// of it at once: the cursor and the drag picture's words follow, and a drop goes nowhere if it was refused. Nothing
+/// answering means no drop there: each move starts refused.
 pub fn answer(cx: &App, answer: Answer) {
     if let Some(drops) = cx.try_global::<Drops>() {
         drops.answers.set(answer);
@@ -563,5 +566,7 @@ mod tests {
             actions,
             [DropAction::Copy, DropAction::Move, DropAction::Link].map(Some)
         );
+        let named = [PathBuf::from("photo.jpg")];
+        assert_eq!(cx.update(|cx| action(&named, into, cx)), Some(DropAction::Fetch));
     }
 }

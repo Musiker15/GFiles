@@ -23,7 +23,7 @@ use glint_model::marks::{Label, Marks, comment_brief, shown};
 use glint_model::num::{nearest_f32, nearest_f64, saturating_u32};
 use glint_model::paths::{into_text, parent_path, shown_name};
 use glint_model::props::PropId;
-use gpui_kit::{HighlightStyle, StyledText};
+use gpui_kit::{HighlightStyle, StyledText, WindowControlArea};
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -311,6 +311,7 @@ impl FileList {
                 MouseButton::Right,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| this.row_down(row, event, window, cx)),
             )
+            .window_control_area(WindowControlArea::DragOut)
             .test_support()
             .into_any_element()
     }
@@ -759,6 +760,7 @@ impl FileList {
         let RowCtx { entry, i, .. } = *row;
         let folder = entry.dir.then(|| entry.path.clone());
         let line = line
+            .window_control_area(WindowControlArea::DragOut)
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(move |this, event: &MouseDownEvent, window, cx| this.row_down(i, event, window, cx)),

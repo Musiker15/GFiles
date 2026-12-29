@@ -12,8 +12,8 @@ use glint_model::store::{Backdrop, InterfaceSize, Settings};
 use gpui_kit::base::Root;
 use gpui_kit::test::{TestQueryExt as _, TestWindowExt};
 use gpui_kit::{
-    App, Bounds, Entity, FocusHandle, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point, Render, TestAppContext,
-    VisualTestContext, Window, WindowBounds, WindowOptions, px, size,
+    App, Bounds, Entity, FocusHandle, Modifiers, MouseButton, MouseDownEvent, MouseUpEvent, Pixels, Point, Render,
+    TestAppContext, VisualTestContext, Window, WindowBounds, WindowControlArea, WindowOptions, px, size,
 };
 use std::cell::Cell;
 use std::rc::Rc;
@@ -161,6 +161,13 @@ pub fn press_at(cx: &mut VisualTestContext, position: Point<Pixels>, click_count
         click_count,
         ..MouseUpEvent::default()
     });
+}
+
+/// Whether files can be dragged out of the window from `at`: a press there leaves a window that is behind another one
+/// where it is until the button is let go.
+pub fn drags_out(cx: &mut VisualTestContext, at: Point<Pixels>) -> bool {
+    cx.simulate_mouse_move(at, None, Modifiers::none());
+    cx.update(|window, _| window.window_control_at_mouse() == Some(WindowControlArea::DragOut))
 }
 
 /// Renders a frame, presses the key, then lets the app settle.

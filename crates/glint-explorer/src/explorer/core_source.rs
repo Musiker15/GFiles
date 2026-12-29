@@ -1,7 +1,9 @@
 //! [`CoreSource`] is the [`Source`] the app uses, which runs each call through glint-core on core's runtime.
 
 use super::actions_types::{Measured, PinState, QuarterTurn};
-use super::archive_types::{ArchiveChange, ExtractTo, OpenHow, ProgressSink, StageProgress, StagePurpose, Staged};
+use super::archive_types::{
+    ArchiveChange, ExtractTo, OpenHow, ProgressSink, Promise, StageProgress, StagePurpose, Staged,
+};
 use super::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -575,6 +577,28 @@ impl Source for CoreSource {
 
     fn cancel_stage(&self, lane: &str) {
         glint_core::archive::cancel_archive_stage(lane);
+    }
+
+    fn clipboard_promises(&self) -> bool {
+        glint_core::archive::clipboard_promises()
+    }
+
+    fn stage_promised(
+        &self,
+        promise: Promise,
+        lane: &str,
+        progress: ProgressSink,
+    ) -> Fut<Result<Staged, ArchiveError>> {
+        let (lane, channel) = (lane.to_string(), progress_channel(progress));
+        let running = match promise {
+            Promise::Copied => async_runtime::spawn(glint_core::archive::clipboard_stage(lane, channel)),
+            Promise::Dropped => async_runtime::spawn(glint_core::archive::dropped_stage(lane, channel)),
+        };
+        Box::pin(async move { Ok(running.await??) })
+    }
+
+    fn forget_dropped(&self) {
+        glint_core::archive::forget_dropped();
     }
 
     fn is_staged(&self, path: &Path) -> bool {
