@@ -3,6 +3,7 @@
 
 use super::super::{DragOutcome, Error};
 use glint_model::num::{nearest_f32, saturating_u8};
+use glint_model::paths::is_in_recycle_bin;
 use glint_win::input;
 use glint_win::shell::drag::{DataObject, DragPicture, DropEffect};
 use glint_win::shell::{PictureKind, ShellItem, ShellItems};
@@ -29,8 +30,7 @@ pub(crate) fn start_drag(owner: isize, paths: &[PathBuf], allowed: DropEffect) -
     if !input::left_or_right_button_down() {
         return Ok(DragOutcome::Released);
     }
-    // The shell's data object carries every format Explorer offers (file list, shell IDs…).
-    let data = DataObject::of(&ShellItems::from_paths(paths)?)?;
+    let (data, allowed) = data_of(paths, allowed)?;
     if let Some(picture) = paths.first().and_then(|first| drag_picture(first, paths.len())) {
         data.show_picture(&picture);
     }
@@ -44,6 +44,20 @@ pub(crate) fn start_drag(owner: isize, paths: &[PathBuf], allowed: DropEffect) -
     } else {
         DragOutcome::NoEffect
     })
+}
+
+/// What a drag of the items at `paths` hands over, and what may be done with it of what is `allowed`.
+///
+/// # Errors
+///
+/// When the shell items or the drag data can't be made.
+fn data_of(paths: &[PathBuf], allowed: DropEffect) -> Result<(DataObject, DropEffect), Error> {
+    // The shell's data object carries every format Explorer offers (file list, shell IDs…).
+    // Not so for the Recycle Bin's: a place that knows no more than their paths would name them as Windows does there.
+    if paths.iter().any(|path| is_in_recycle_bin(path)) {
+        return Ok((DataObject::of_recycled(paths)?, DropEffect::MOVE));
+    }
+    Ok((DataObject::of(&ShellItems::from_paths(paths)?)?, allowed))
 }
 
 /// A Windows 11-style translucent drag preview card, 96 pixels square: the first item's cached thumbnail or icon, a
@@ -261,5 +275,24 @@ fn digit_glyph(ch: char) -> [u8; 7] {
         '9' => [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100],
         '+' => [0b00000, 0b00100, 0b00100, 0b11111, 0b00100, 0b00100, 0b00000],
         _ => [0; 7],
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::shell::in_sta;
+
+    /// Another program would name a recycled item as Windows does in the Recycle Bin, and a copy of it would stay so.
+    #[test]
+    fn what_is_dragged_out_of_the_recycle_bin_can_only_be_moved() {
+        let allowed = |path: PathBuf| {
+            let all = DropEffect::MOVE | DropEffect::COPY;
+            let effect = in_sta(move || data_of(&[path], all).map(|(_, allowed)| allowed));
+            effect.expect("a thread for the shell").expect("data to drag") == all
+        };
+        // It needn't be there to be told by its path.
+        assert!(!allowed(r"C:\$Recycle.Bin\S-1-5-21\$RAB12CD.txt".into()));
+        assert!(allowed(std::env::current_exe().expect("this program")));
     }
 }

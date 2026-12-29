@@ -138,6 +138,11 @@ fn some_to_change(now: &Now, _: &App) -> bool {
     !now.chosen.is_empty() && !now.facts.access.read_only
 }
 
+/// Something is selected and can be cut: what can be changed, and what is in the Recycle Bin.
+fn some_to_cut(now: &Now, cx: &App) -> bool {
+    some_to_change(now, cx) || !now.chosen.is_empty() && now.facts.access.bin
+}
+
 /// Something is selected and can be deleted, in an archive too. In the Recycle Bin, read-only otherwise, that is for good,
 /// and allowed.
 fn some_to_delete(now: &Now, _: &App) -> bool {
@@ -365,7 +370,7 @@ static TABLE: &[Row] = &[
     file!("CreateShortcut", Shortcut),
     file!("CreateShortcutFromDialog", NewShortcut),
     file!("CreateAlternateDataStream", Stream),
-    action!("CutItem", "Cut", Scissors, glint::Cut, some_to_change),
+    action!("CutItem", "Cut", Scissors, glint::Cut, some_to_cut),
     action!("CopyItem", "Copy", Copy, glint::Copy, some),
     action!("CopyItemPath", "Copy path", ClipboardCopy, glint::CopyPath, a_list),
     action!(

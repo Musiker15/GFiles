@@ -3,8 +3,8 @@
 use super::{
     Answer, App, Axis, Bounds, ColumnsView, Context, DRAG_AFTER, DragMoveEvent, DropOver, Explorer, ExternalPaths,
     Location, MouseDownEvent, MouseMoveEvent, Path, PathBuf, Pixels, Point, Press, Under, Which, Window, autoscroll,
-    drop_path, droppable, drops, explorer, held_files, in_archive_path, is_archive_file, is_archived, is_bin,
-    is_recycled, saturating_usize, space, start_drag,
+    drop_path, droppable, drops, explorer, held_files, in_archive_path, is_archive_file, is_archived, is_recycled,
+    saturating_usize, space, start_drag,
 };
 use crate::platform::dragdrop::{self, Offer};
 
@@ -66,7 +66,7 @@ impl ColumnsView {
         let Some(entry) = self.side(which).entry(index) else {
             return;
         };
-        if is_archived(entry) || is_recycled(entry) {
+        if is_archived(entry) {
             return;
         }
         let ended = start_drag(cx, vec![entry.path.clone()], Offer::Any);
@@ -128,7 +128,7 @@ impl ColumnsView {
             return None;
         }
         // Where they all are already, or into one of them: nothing to do there.
-        if !is_bin(&dest) && !dragged.iter().any(|path| droppable(path, &dest)) {
+        if !dragged.iter().any(|path| droppable(path, &dest)) {
             return None;
         }
         Some((place, dest))

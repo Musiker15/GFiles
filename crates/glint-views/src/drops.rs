@@ -14,6 +14,7 @@ use crate::platform::dragdrop::{
 };
 use crate::t;
 use glint_model::location::Location;
+use glint_model::paths::is_in_recycle_bin;
 use glint_win::window::drop::Drag;
 use gpui_kit::{
     App, AppContext as _, Bounds, Context, DragMoveEvent, ExternalPaths, FileDropEvent, Global, Hsla, Pixels,
@@ -102,6 +103,12 @@ pub fn are_over(event: &DragMoveEvent<ExternalPaths>, cx: &App) -> bool {
     event.bounds.contains(&at) && !covered.is_some_and(|bounds| bounds.contains(&at))
 }
 
+/// Whether `files` are dragged out of the Recycle Bin.
+#[must_use]
+pub fn are_recycled(files: &[PathBuf]) -> bool {
+    files.iter().any(|file| is_in_recycle_bin(file))
+}
+
 /// A drag of `files` has come over a window: whether they are folders is found out off the UI thread, as a share that is
 /// asleep can take its time to say.
 fn look_for_folders(files: &[PathBuf], cx: &mut App) {
@@ -110,7 +117,7 @@ fn look_for_folders(files: &[PathBuf], cx: &mut App) {
         serial,
         ..FolderDrag::default()
     });
-    if files.is_empty() || files.len() > MOST_FOLDERS || are_promised(files) {
+    if files.is_empty() || files.len() > MOST_FOLDERS || are_promised(files) || are_recycled(files) {
         return;
     }
     let files = files.to_vec();
@@ -147,6 +154,10 @@ pub fn action(files: &[PathBuf], dest: &Path, cx: &App) -> Option<DropAction> {
     let drag = cx.try_global::<Drops>()?.dropped?;
     if are_promised(files) {
         return Some(DropAction::Fetch);
+    }
+    // There is nothing to choose for them.
+    if are_recycled(files) {
+        return Some(DropAction::Move);
     }
     let place = place_of(dest, cx);
     let usual = action_of(effect_for(&drag, drive_of_all(files).as_deref(), &place))?;

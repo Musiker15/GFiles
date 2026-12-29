@@ -4,7 +4,7 @@ use super::{DropOver, FileGrid, FileGridEvent};
 use crate::components::file_list::{drop_path_in, lego};
 use crate::components::held_files::{self, HeldFiles, HoldsFiles};
 use crate::drops;
-use crate::explorer::{Explorer, droppable, is_bin};
+use crate::explorer::{Explorer, droppable};
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::{Answer, Under};
 use glint_model::entries::{FileEntry, InArchive};
@@ -64,7 +64,7 @@ impl FileGrid {
             None => return None,
         };
         // Where they all are already, or into one of them: nothing to do there.
-        let nothing = !dragged.is_empty() && !is_bin(&dest) && !dragged.iter().any(|path| droppable(path, &dest));
+        let nothing = !dragged.is_empty() && !dragged.iter().any(|path| droppable(path, &dest));
         (!nothing).then_some((dest, over))
     }
 

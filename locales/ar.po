@@ -19309,6 +19309,14 @@ msgstr "تعذر نسخ الملفات التي أُفلتت"
 msgid "{files} couldn't be copied"
 msgstr "تعذر نسخ {files}"
 
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once “{name}” is there, Ctrl+Z can't put it back."
+msgstr "المكان الذي اخترته ليس فيه سلة محذوفات. بعد نقل «{name}» إليه لن يستطيع Ctrl+Z إرجاعه."
+
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once {what} are there, Ctrl+Z can't put them back."
+msgstr "المكان الذي اخترته ليس فيه سلة محذوفات. بعد نقل {what} إليه لن يستطيع Ctrl+Z إرجاعها."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

@@ -15,7 +15,7 @@ use super::pointer::layout_rows;
 use super::{FileList, FileListEvent, row_height};
 use crate::components::held_files::{self, HeldFiles, HoldsFiles};
 use crate::drops;
-use crate::explorer::{Explorer, Tab, droppable, is_bin};
+use crate::explorer::{Explorer, Tab, droppable};
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::Answer;
 use glint_model::entries::{FileEntry, InArchive};
@@ -110,7 +110,7 @@ impl FileList {
             (DropAt::Folder, tab.location.to_path_buf())
         };
         // Where they all are already, or into one of them: nothing to do there.
-        if !is_bin(&dest) && !dragged.iter().any(|path| droppable(path, &dest)) {
+        if !dragged.iter().any(|path| droppable(path, &dest)) {
             return None;
         }
         Some((place, dest))

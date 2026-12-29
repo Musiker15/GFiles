@@ -6,9 +6,11 @@
 use super::{Aware, try_shared};
 use crate::core_bridge;
 use crate::kit::prelude::*;
-use glint_core::shell;
+use glint_core::fsx::on_other_computer;
+use glint_core::{recycle, shell};
 use glint_model::aware::{Clip, ClipboardMode};
-use glint_model::paths::{base_name, parent_path};
+use glint_model::paths::{base_name, into_text, is_in_recycle_bin, parent_path};
+use std::path::PathBuf;
 use std::time::Duration;
 
 /// How often the count is looked at.
@@ -81,12 +83,16 @@ pub(super) fn read(cx: &mut App) -> Task<Clip> {
     cx.background_spawn(async move {
         let files = core_bridge::call(shell::clipboard_get_files(main.clone())).await;
         // Paste's tooltip shows these files by name, with the folder they came from.
+        // Those of the Recycle Bin by the names they had. That they are there says nothing of a folder they came from.
+        if let Ok(Some(files)) = &files
+            && files.paths.iter().any(|path| is_in_recycle_bin(path))
+        {
+            let names = core_bridge::call(recycle::names_before(to_name(&files.paths))).await;
+            let names: Vec<String> = names.unwrap_or_default().into_iter().map(into_text).collect();
+            return restorable(files.paths.len(), files.mode, names);
+        }
         if let Ok(Some(files)) = files
-            && let paths = files
-                .paths
-                .into_iter()
-                .map(glint_model::paths::into_text)
-                .collect::<Vec<_>>()
+            && let paths = files.paths.into_iter().map(into_text).collect::<Vec<_>>()
             && let Some(clip) = files_clip(&paths, files.mode)
         {
             return clip;
@@ -94,6 +100,26 @@ pub(super) fn read(cx: &mut App) -> Task<Clip> {
         // One that stays busy is taken for empty, which Paste says nothing of.
         core_bridge::call(shell::clipboard_kind(main)).await.unwrap_or_default()
     })
+}
+
+/// Those of `paths`, items of the Recycle Bin, that are looked at for their names. Any program can say that there are some,
+/// and no server is asked only as it says so.
+pub(super) fn to_name(paths: &[PathBuf]) -> Vec<PathBuf> {
+    let here = |path: &&PathBuf| !on_other_computer(&into_text(path));
+    paths.iter().take(NAMES).filter(here).cloned().collect()
+}
+
+/// `count` items cut in the Recycle Bin, the first of which had these `names`.
+pub(super) fn restorable(count: usize, mode: ClipboardMode, names: Vec<String>) -> Clip {
+    if names.is_empty() {
+        return Clip::Empty;
+    }
+    Clip::Files {
+        count,
+        mode,
+        from: None,
+        names,
+    }
 }
 
 /// Files copied or cut: how many, the first names, and the folder they all share. None when there are none.

@@ -316,8 +316,8 @@ pub enum OpNotice {
     Restored {
         /// How many items were restored.
         count: usize,
-        /// The step that recycles them again.
-        undo: UndoId,
+        /// The step that recycles them again. `None` where there is no Recycle Bin for them.
+        undo: Option<UndoId>,
     },
     /// The same, `Tidied {what} by your rules`.
     Tidied {
@@ -444,6 +444,9 @@ pub enum Ask {
     /// `Move {what} to the Recycle Bin?` Title `Move to the Recycle Bin`, buttons `Move` and `Cancel`. `what` is as
     /// for [`Ask::Purge`]. What asked waits for the answer: on yes call [`Yes::say`], and dropping it is no.
     Recycle(RecycleAsk),
+    /// `This drive has no Recycle Bin, so Ctrl+Z can't put {it|them} back. …` for items of the Recycle Bin that are to go
+    /// there. Title `Restore`, buttons `Restore` and `Cancel`, answered as [`Ask::Recycle`].
+    NoWayBack(RecycleAsk),
 }
 
 /// Items to move to the Recycle Bin, once asked.

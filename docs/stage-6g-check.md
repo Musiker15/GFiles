@@ -35,10 +35,21 @@ The other program chooses the names, so they are treated like the names in an ar
 - A GFiles window that lies behind another one stays there while you drag files out of it. A click without a drag brings it
   to the front.
 
-## 2. Still to try
+## 2. Out of the Recycle Bin
+
+- Drag an item onto a folder: in the sidebar, on a tab, in the address bar, on the home page, or in the other half of a
+  split window. Or cut it and paste it. It is there under its old name.
+- `Ctrl+Z` puts it back in the Recycle Bin, not in the folder it was deleted from.
+- A taken name brings the same question as **Restore**.
+- A stick or a network drive has no Recycle Bin, so GFiles asks first.
+- **Copy** still says that it doesn't work there, and what does. File Explorer and other programs don't take a drag, and
+  they have nothing to paste.
+
+## 3. Still to try
 
 - Outlook, the classic and the new one: an attachment, several at once, a whole mail.
 - Edge, Chrome and Firefox: a picture and a link.
 - Remote Desktop: a big file and a folder, copied there and pasted here, and **Stop** halfway.
 - A ZIP in File Explorer: copy a folder in it and paste it.
+- An item out of the Recycle Bin onto the desktop, into File Explorer and into a mail: none of them takes it.
 - Drag files out of a GFiles window that lies half behind another one, with the mouse and with a pen.

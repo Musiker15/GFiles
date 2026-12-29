@@ -2,14 +2,16 @@
 
 use super::super::{Clip, ClipboardFiles, ClipboardMode, Error};
 use glint_model::aware::{self, copied_hash, copied_path};
-use glint_win::clipboard::{Clipboard, Format, PROMISED, ReadError};
+use glint_model::paths::is_in_recycle_bin;
+use glint_win::clipboard::{Clipboard, Format, PROMISED, RECYCLED, ReadError};
 use std::path::PathBuf;
 use windows::Win32::System::Ole::{DROPEFFECT_COPY, DROPEFFECT_LINK, DROPEFFECT_MOVE};
 
 /// The format Explorer reads to tell cut (move) from copy.
 const PREFERRED_DROP_EFFECT: &str = "Preferred DropEffect";
 
-/// Puts the files `paths` on the clipboard, copied or cut as `mode` says, the way Explorer does.
+/// Puts the files `paths` on the clipboard, copied or cut as `mode` says, the way Explorer does. Items of the Recycle Bin
+/// are put there for Glint alone.
 ///
 /// # Errors
 ///
@@ -22,6 +24,9 @@ pub(crate) fn set_clipboard_files(paths: &[PathBuf], mode: ClipboardMode) -> Res
     let drop_effect = Format::registered(PREFERRED_DROP_EFFECT);
     let mut clipboard = Clipboard::open()?;
     clipboard.empty()?;
+    if paths.iter().any(|path| is_in_recycle_bin(path)) {
+        return Ok(clipboard.put_recycled(paths)?);
+    }
     clipboard.put_files(paths)?;
     clipboard.put(drop_effect?, &effect.to_le_bytes())?;
     Ok(())
@@ -33,11 +38,19 @@ pub(crate) fn set_clipboard_files(paths: &[PathBuf], mode: ClipboardMode) -> Res
 ///
 /// When the clipboard is busy or can't be read.
 pub(crate) fn clipboard_files() -> Result<Option<ClipboardFiles>, Error> {
-    if !Format::FILES.is_available() {
+    if Format::FILES.is_available() {
+        return read_clipboard_files(&Clipboard::open()?).map(Some);
+    }
+    if !Format::registered(RECYCLED).is_ok_and(Format::is_available) {
         return Ok(None);
     }
-    let clipboard = Clipboard::open()?;
-    read_clipboard_files(&clipboard).map(Some)
+    // Another program can use the name too.
+    let mut paths = Clipboard::open()?.recycled().unwrap_or_default();
+    paths.retain(|path| is_in_recycle_bin(path));
+    Ok((!paths.is_empty()).then_some(ClipboardFiles {
+        paths,
+        mode: ClipboardMode::Cut,
+    }))
 }
 
 /// The files on the clipboard, copied or cut; none when it holds none. Unlike [`clipboard_files`], this opens the

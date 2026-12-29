@@ -19936,6 +19936,18 @@ msgstr "Kopieren der abgelegten Dateien fehlgeschlagen"
 msgid "{files} couldn't be copied"
 msgstr "{files} konnten nicht kopiert werden"
 
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once “{name}” is there, Ctrl+Z can't put it back."
+msgstr "Am gewählten Ziel gibt es keinen Papierkorb. Sobald „{name}“ dort ist, kann Strg+Z das nicht mehr rückgängig machen."
+
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once {what} are there, Ctrl+Z can't put them back."
+msgstr "Am gewählten Ziel gibt es keinen Papierkorb. Sobald {what} dort sind, kann Strg+Z das nicht mehr rückgängig machen."
+
+#: crates/fg-*
+msgid "Restore it to the folder it was deleted from, or cut it or drag it to another folder in GFiles."
+msgstr "Stellen Sie es im ursprünglichen Ordner wieder her, oder schneiden Sie es aus oder ziehen Sie es in einen anderen Ordner in GFiles."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

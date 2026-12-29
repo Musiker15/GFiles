@@ -20,7 +20,9 @@ fn folder(location: &Location, files: &[PathBuf], cx: &App) -> Option<PathBuf> {
     let folder = location.to_path_buf();
     let takes = match location {
         // What has yet to be made can't be deleted.
-        Location::Place(place) => *place == Place::RecycleBin && !are_promised(files),
+        Location::Place(place) => {
+            *place == Place::RecycleBin && !are_promised(files) && files.iter().any(|file| droppable(file, &folder))
+        }
         Location::Archive { .. } => {
             explorer(cx).read(cx).is_in_changeable_archive(&folder) && files.iter().any(|file| droppable(file, &folder))
         }

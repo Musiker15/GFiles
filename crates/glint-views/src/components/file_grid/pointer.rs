@@ -387,8 +387,7 @@ impl FileGrid {
             return;
         };
         let chosen: Vec<&FileEntry> = rows.iter().filter(|entry| selection.contains(&entry.path)).collect();
-        // Out of the Recycle Bin, an item would land named as Windows keeps it there: Restore it instead.
-        if chosen.is_empty() || chosen.iter().any(|entry| is_recycled(entry)) {
+        if chosen.is_empty() {
             return;
         }
         let paths: Vec<PathBuf> = chosen.iter().map(|entry| entry.path.clone()).collect();

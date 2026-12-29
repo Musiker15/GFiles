@@ -20,6 +20,7 @@ use super::ops_types::{
     OpNotice, OtherPane, Performed, PurgeAsk, RecycleAsk, Working, Yes,
 };
 use super::queue::Asker;
+use super::recycle::has_no_way_back;
 use super::tab::Selection;
 use super::types::{ExplorerEvent, NavOptions, Notice, TabId};
 use super::undo_types::{UndoAction, UndoWhat};
@@ -30,7 +31,9 @@ use glint_model::entries::child_path;
 use glint_model::format::plural_sentence;
 use glint_model::location::Location;
 use glint_model::merged;
-use glint_model::paths::{base_name, into_text, is_recycle_bin, name_there, server_alone, share_root};
+use glint_model::paths::{
+    base_name, into_text, is_in_recycle_bin, is_recycle_bin, name_there, server_alone, share_root,
+};
 use gpui_kit::{App, AppContext as _, AsyncApp, Context, Task, WeakEntity};
 use std::collections::HashSet;
 use std::fmt::Display;
@@ -430,7 +433,9 @@ impl Explorer {
             cx.emit(ExplorerEvent::Operation(OpNotice::Recycled { count: gone, undo }));
             return;
         }
-        let undo = self.remember_undo(UndoWhat::Restore(count), action, cx);
+        // Taken back, they would be deleted for good there.
+        let stay = asked.iter().any(|item| has_no_way_back(&item.path, &item.folder));
+        let undo = (!stay).then(|| self.remember_undo(UndoWhat::Restore(count), action, cx));
         cx.emit(ExplorerEvent::Operation(OpNotice::Restored { count, undo }));
     }
 
@@ -734,6 +739,21 @@ impl Explorer {
         let dest = dest.to_path_buf();
         if action == DropAction::Fetch {
             return Self::fetch_dropped(dest, cx);
+        }
+        if paths.iter().any(|path| is_in_recycle_bin(path)) {
+            if is_bin(&dest) {
+                return Task::ready(());
+            }
+            // They can only be restored: a copy or a link would have the name that Windows keeps them under.
+            if action != DropAction::Move {
+                Self::recycled_notice(cx);
+                return Task::ready(());
+            }
+            return cx.spawn(async move |this, cx| {
+                if let Ok(restoring) = this.update(cx, |this, cx| this.restore_into(paths, &dest, cx)) {
+                    restoring.await;
+                }
+            });
         }
         if is_bin(&dest) {
             let count = paths.len();
@@ -1067,7 +1087,9 @@ fn copy_or_move(kind: JobKind, sources: Vec<PathBuf>, dest: PathBuf) -> (FileOp,
 /// `dest` nor a folder above it, and `dest` is no server's list of shares.
 #[must_use]
 pub fn droppable(path: &Path, dest: &Path) -> bool {
-    listed_server(dest).is_none()
+    let there_already = is_bin(dest) && is_in_recycle_bin(path);
+    !there_already
+        && listed_server(dest).is_none()
         && !in_folder(path, dest)
         && !merged::target(dest).ancestors().any(|above| same_item(above, path))
 }

@@ -81,7 +81,7 @@ fn notification(notice: &Notice) -> Option<Notification> {
             })
         }
         Notice::InRecycleBin => Notification::info(t!(
-            "Restore an item to use it again: it goes back to the folder it was deleted from."
+            "Restore it to the folder it was deleted from, or cut it or drag it to another folder in GFiles."
         ))
         .title(t!("In the Recycle Bin")),
         Notice::ReadOnly => Notification::info(t!(

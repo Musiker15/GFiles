@@ -26,6 +26,7 @@ use glint_core::shift::{Shift, Shifted};
 use glint_model::covers::Covers;
 use glint_model::location::Location;
 use glint_win::network::Mapping;
+use std::ffi::OsString;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -106,6 +107,8 @@ pub trait Source {
     /// Paste as link: links to `sources` made in `dest` (junctions, hardlinks, shortcuts), what was made and what
     /// couldn't be (`glint_core::links::paste_as_links`). It fails only when core's task gave no answer.
     fn paste_as_links(&self, sources: Vec<PathBuf>, dest: PathBuf) -> Fut<Result<links::Report, JoinError>>;
+    /// The names that the items at `paths` in the Recycle Bin had before (`glint_core::recycle::names_before`).
+    fn names_before(&self, paths: Vec<PathBuf>) -> Fut<Result<Vec<OsString>, FileOpError>>;
     /// Empties the Recycle Bin, every drive's, without asking: whether it's empty now (false when it was cancelled).
     fn recycle_empty(&self) -> Fut<Result<bool, FileOpError>>;
     /// A folder or empty file in `parent`, numbered like Explorer when the name is taken: its path.

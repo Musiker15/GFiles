@@ -16207,6 +16207,14 @@ msgstr "无法复制拖放的文件"
 msgid "{files} couldn't be copied"
 msgstr "无法复制 {files}"
 
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once “{name}” is there, Ctrl+Z can't put it back."
+msgstr "所选位置没有回收站。“{name}”移到那里后，Ctrl+Z 无法将其放回。"
+
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once {what} are there, Ctrl+Z can't put them back."
+msgstr "所选位置没有回收站。{what}移到那里后，Ctrl+Z 无法将其放回。"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

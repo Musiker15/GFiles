@@ -23,7 +23,7 @@ use crate::components::menus::head::{Extras, head_of};
 use crate::components::menus::{self, Tone};
 use crate::explorer::{
     CoreSource, Explorer, ExplorerEvent, Fut, ListError, Listed, NavOptions, Source, Tab, ViewMode, droppable,
-    explorer, is_bin, same_item,
+    explorer, same_item,
 };
 use crate::kit::prelude::*;
 use crate::platform::dragdrop::{Answer, Under};

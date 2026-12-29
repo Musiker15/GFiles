@@ -17682,6 +17682,14 @@ msgstr "Nie udało się skopiować upuszczonych plików"
 msgid "{files} couldn't be copied"
 msgstr "Nie udało się skopiować: {files}"
 
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once “{name}” is there, Ctrl+Z can't put it back."
+msgstr "Wybrane miejsce nie ma Kosza. Gdy „{name}” się tam znajdzie, Ctrl+Z nie przywróci poprzedniego stanu."
+
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once {what} are there, Ctrl+Z can't put them back."
+msgstr "Wybrane miejsce nie ma Kosza. Gdy znajdą się tam wybrane elementy ({what}), Ctrl+Z nie przywróci poprzedniego stanu."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

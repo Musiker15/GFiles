@@ -16931,6 +16931,14 @@ msgstr "No se pudieron copiar los archivos soltados"
 msgid "{files} couldn't be copied"
 msgstr "No se pudo copiar: {files}"
 
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once “{name}” is there, Ctrl+Z can't put it back."
+msgstr "El lugar elegido no tiene papelera de reciclaje. Cuando «{name}» esté allí, Ctrl+Z no podrá devolverlo."
+
+#: crates/glint-views/src/notices.rs
+msgid "The place you chose has no Recycle Bin. Once {what} are there, Ctrl+Z can't put them back."
+msgstr "El lugar elegido no tiene papelera de reciclaje. Cuando {what} estén allí, Ctrl+Z no podrá devolverlos."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

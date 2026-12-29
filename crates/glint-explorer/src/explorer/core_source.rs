@@ -398,6 +398,11 @@ impl Source for CoreSource {
         Box::pin(async move { running.await? })
     }
 
+    fn names_before(&self, paths: Vec<PathBuf>) -> Fut<Result<Vec<OsString>, FileOpError>> {
+        let running = async_runtime::spawn(glint_core::recycle::names_before(paths));
+        Box::pin(async move { Ok(running.await??) })
+    }
+
     fn recycle_empty(&self) -> Fut<Result<bool, FileOpError>> {
         let Some(window) = self.window() else {
             return Box::pin(async { Err(FileOpError::NoWindow) });

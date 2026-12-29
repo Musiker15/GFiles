@@ -644,6 +644,7 @@
             "IsUserAnAdmin",
             "SHAddToRecentDocs",
             "SHChangeNotify",
+            "SHCreateDataObject",
             "SHCreateItemFromIDList",
             "SHCreateItemFromParsingName",
             "SHCreateItemFromRelativeName",

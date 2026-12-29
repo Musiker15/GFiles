@@ -25,6 +25,10 @@ pub use promised::{Later, PROMISED, Promised, PromisedFile, has_promised_files};
 #[cfg(any(test, feature = "test-support"))]
 pub mod testing;
 
+/// The name of the app's own format for items of the Recycle Bin, laid out as `CF_HDROP` is. Other programs don't know it:
+/// they would take the items by the names that Windows keeps them under there.
+pub const RECYCLED: &str = "GFiles Recycled Items";
+
 /// The class of the window that a [`Clipboard`] is open for.
 const CLASS: &str = "GlintClipboard";
 
@@ -177,6 +181,24 @@ impl Clipboard {
         self.put(Format::FILES, &files_block(paths))
     }
 
+    /// Puts items of the Recycle Bin on the clipboard, by their `paths` there, for this app alone ([`RECYCLED`]).
+    ///
+    /// # Errors
+    ///
+    /// When the memory for them can't be had, or the clipboard won't take them.
+    pub fn put_recycled(&mut self, paths: &[PathBuf]) -> Result<(), PutError> {
+        self.put(Format::registered(RECYCLED)?, &files_block(paths))
+    }
+
+    /// The items of the Recycle Bin on the clipboard ([`put_recycled`](Self::put_recycled)).
+    ///
+    /// # Errors
+    ///
+    /// When the clipboard has none, or Windows won't lock their memory block.
+    pub fn recycled(&self) -> Result<Vec<PathBuf>, ReadError> {
+        self.bytes(Format::registered(RECYCLED)?).map(|block| listed(&block))
+    }
+
     /// A copy of the data in `format`, all of its memory block.
     ///
     /// # Errors
@@ -302,6 +324,23 @@ pub(crate) fn files_block(paths: &[PathBuf]) -> Vec<u8> {
     }
     block.extend([0, 0]);
     block
+}
+
+/// The paths in a copy of what [`files_block`] makes. None when it is something else.
+pub(crate) fn listed(block: &[u8]) -> Vec<PathBuf> {
+    let header = files_block(&[]);
+    let header = &header[..size_of::<DROPFILES>()];
+    let Some(paths) = block.strip_prefix(header) else {
+        return Vec::new();
+    };
+    let units: Vec<u16> = paths
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|&pair| u16::from_le_bytes(pair))
+        .collect();
+    let paths = units.split(|&unit| unit == 0).take_while(|path| !path.is_empty());
+    paths.map(|path| PathBuf::from(OsString::from_wide(path))).collect()
 }
 
 /// The paths in a `CF_HDROP` block, with every unit of their names.
@@ -431,5 +470,17 @@ mod tests {
         let first = Format::registered("Preferred DropEffect").expect("a registered format");
         assert_eq!(Format::registered("Preferred DropEffect").ok(), Some(first));
         assert!(first.0 >= 0xC000, "registered formats are numbered from 0xC000");
+    }
+
+    #[test]
+    fn a_list_of_recycled_items_is_read_whole_and_nothing_else_is() {
+        let paths = [r"C:\$Recycle.Bin\S-1\$RABC.txt", r"D:\$RECYCLE.BIN\S-1\$RDEF"].map(PathBuf::from);
+        let block = files_block(&paths);
+        assert_eq!(listed(&block), paths);
+        // The clipboard's block can be larger than what was put into it.
+        assert_eq!(listed(&[block.clone(), vec![0; 7]].concat()), paths);
+        assert_eq!(listed(&files_block(&[])), [""; 0].map(PathBuf::from));
+        assert_eq!(listed(&block[4..]), [""; 0].map(PathBuf::from), "no header");
+        assert_eq!(listed(&block[..9]), [""; 0].map(PathBuf::from));
     }
 }
