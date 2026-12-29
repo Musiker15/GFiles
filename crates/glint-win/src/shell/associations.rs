@@ -39,6 +39,8 @@ pub fn app_name(assoc: &OsStr) -> Option<String> {
 /// menu says. The program is read for it, so this isn't work for a thread that draws.
 #[must_use]
 pub fn program_title(program: &Path) -> Option<String> {
+    // Without COM, Windows only knows the names it has looked up before.
+    crate::com::mta();
     named(
         ASSOCF_INIT_BYEXENAME,
         ASSOCSTR_FRIENDLYAPPNAME,
