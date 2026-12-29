@@ -14,11 +14,13 @@ mod typed;
 
 use super::Error;
 pub(super) use clipboard::{
-    clear_clipboard, clipboard_content, clipboard_files, clipboard_kind, clipboard_paths, set_clipboard_files,
+    clear_clipboard, clipboard_content, clipboard_files, clipboard_files_on_devices, clipboard_kind, clipboard_paths,
+    set_clipboard_files,
 };
 pub(super) use cloud::set_cloud_pin;
 pub(super) use command::run_custom_command;
 pub(super) use copy_engine::{file_op, is_the_path, loose_name, parent_is};
+pub(crate) use copy_engine::{forget_gone, in_front, item as shell_item};
 pub(super) use drag::start_drag;
 pub(super) use drives::{eject_drive, mount_disk_image, mounts_by_default};
 use glint_win::com::Sta;

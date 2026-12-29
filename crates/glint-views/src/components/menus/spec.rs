@@ -12,6 +12,7 @@ use super::event::MenuEvent;
 use crate::actions;
 use crate::i18n;
 use crate::kit::prelude::*;
+use crate::t;
 use glint_model::file_types::Kind;
 use glint_model::location::Location;
 use glint_model::mosaic::Arrangement;
@@ -58,6 +59,17 @@ impl Node {
             disabled: false,
             items: items.into_iter().flatten().collect(),
         }
+    }
+
+    /// The rows of a menu that are wanted least, under More. One that is alone there stands in its place.
+    #[must_use]
+    pub fn more(items: Vec<Option<Node>>) -> Option<Node> {
+        let mut items = visible_items(items.into_iter().flatten().collect());
+        if items.len() == 1 {
+            return items.pop();
+        }
+        let items = items.into_iter().map(Some).collect();
+        Some(Node::menu(t!("More"), IconName::Ellipsis, items))
     }
 }
 

@@ -1727,6 +1727,18 @@ fn a_name_alone_opens_what_the_folder_has_or_starts_a_program_there(cx: &mut Tes
     assert!(go_to(&h, cx, "docs"));
     assert_eq!(h.path(cx), "C:\\a\\docs");
     assert_eq!(h.disk.started().len(), 2);
+    // Bug: File Explorer's path of a phone's folder was looked for in the folder shown, and then as the program "This".
+    let photos = r"shell:Devices\Pixel 8\Internal\DCIM";
+    h.disk.folder(photos, vec![]);
+    h.disk.add_program("This");
+    for typed in [r"This PC\Pixel 8\Internal\DCIM", r#""This PC\Pixel 8\Internal\DCIM""#] {
+        assert!(h.go(cx, "C:\\a\\docs"));
+        h.disk.on_resolve(typed, photos, true);
+        assert!(go_to(&h, cx, typed), "{typed}");
+        assert_eq!(h.path(cx), photos);
+    }
+    assert!(h.go(cx, "C:\\a\\docs"));
+    assert_eq!(h.disk.started().len(), 2);
     // What a document or the clipboard names only leads somewhere.
     let going = h.explorer.update(cx, |e, cx| e.go_to("cmd", cx));
     assert!(!cx.foreground_executor().block_test(going));
@@ -2299,6 +2311,117 @@ fn start_runs_once_and_removing_a_share_sends_its_tabs_to_this_pc(cx: &mut TestA
     h.run(cx, |e, cx| e.leave_place("\\\\NAS\\Films", cx));
     assert_eq!(h.path(cx), "");
     assert!(h.disk.listed().len() > reads);
+}
+
+/// Reads the drives again, and finds those at `paths`.
+fn plug_in(h: &Harness, cx: &mut TestAppContext, paths: &[&str]) {
+    h.disk.set_drives(drives_at(paths));
+    h.run(cx, |e, cx| e.refresh_drives(cx).detach());
+}
+
+fn drives_at(paths: &[&str]) -> Vec<Drive> {
+    let drive = |path: &&str| Drive {
+        path: (*path).to_string(),
+        label: String::new(),
+        kind: if path.starts_with("\\\\wsl") {
+            DriveKind::Wsl
+        } else {
+            DriveKind::Removable
+        },
+        fs: "exFAT".into(),
+        total: 100,
+        free: 50,
+        usb: false,
+    };
+    paths.iter().map(drive).collect()
+}
+
+/// Bug: a tab went on showing the files of a USB stick that was pulled out.
+#[gpui_kit::test]
+fn a_tab_on_screen_leaves_a_drive_that_went_and_back_leads_to_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    h.disk.folder("E:\\", vec![folder("E:\\", "photos")]);
+    h.disk.folder("E:\\photos", vec![]);
+    plug_in(&h, cx, &["C:\\", "E:\\"]);
+    assert!(h.go(cx, "E:\\photos"));
+    h.run(cx, |e, cx| e.open_in_new_tab(Location::parse("E:\\"), cx));
+    h.run(cx, Explorer::toggle_dual);
+    assert!(h.go(cx, "C:\\a"));
+    plug_in(&h, cx, &["C:\\"]);
+    assert_eq!(h.tab_paths(cx, 0), ["", "E:\\"], "the tab out of sight stays");
+    assert_eq!(h.tab_paths(cx, 1), ["C:\\a"]);
+    plug_in(&h, cx, &["C:\\", "E:\\"]);
+    h.run(cx, |e, cx| e.focus_pane(0, cx));
+    h.run(cx, |e, cx| e.go_back(cx).detach());
+    assert_eq!(h.path(cx), "E:\\photos");
+}
+
+#[gpui_kit::test]
+fn a_tab_stays_when_no_drive_of_its_own_went(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    let linux = "\\\\wsl.localhost\\Ubuntu";
+    h.disk.folder(linux, vec![]);
+    plug_in(&h, cx, &["C:\\", linux]);
+    assert!(h.go(cx, linux));
+    h.events.borrow_mut().clear();
+    // A stick comes. A Linux distribution isn't plugged in, and says nothing when it goes.
+    plug_in(&h, cx, &["C:\\", "E:\\"]);
+    assert_eq!(h.path(cx), linux);
+    assert_eq!(h.read(cx, |e| e.drives().len()), 2);
+    assert_eq!(h.events(), [ExplorerEvent::DrivesChanged]);
+    // No drive at all: Windows couldn't tell.
+    assert!(h.go(cx, "C:\\a"));
+    plug_in(&h, cx, &[]);
+    assert_eq!(h.path(cx), "C:\\a");
+}
+
+#[gpui_kit::test]
+fn a_list_of_the_drives_that_was_held_up_doesnt_replace_a_newer_one(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    let stick = h.disk.hold_drives();
+    h.run(cx, |e, cx| e.refresh_drives(cx).detach());
+    cx.executor().advance_clock(Duration::from_millis(250));
+    let without = h.disk.hold_drives();
+    h.run(cx, |e, cx| e.refresh_drives(cx).detach());
+    h.disk.set_drives(drives_at(&["C:\\"]));
+    drop(without);
+    cx.run_until_parked();
+    h.disk.set_drives(drives_at(&["C:\\", "E:\\"]));
+    drop(stick);
+    cx.run_until_parked();
+    assert_eq!(h.read(cx, |e| e.drives().len()), 1);
+}
+
+/// Bug: such a drive had no name until the drives were listed for another reason, and then the free space it had before.
+#[gpui_kit::test]
+fn a_drive_that_is_slow_to_answer_is_shown_as_it_says_once_it_has(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    let late = h.disk.late_drives();
+    plug_in(&h, cx, &["C:\\", "E:\\"]);
+    let answers = |cx: &mut TestAppContext, label: &str| {
+        h.event_log().borrow_mut().clear();
+        let mut stick = drives_at(&["E:\\"]).remove(0);
+        stick.label = label.into();
+        late.try_send(Late::Drive(stick)).unwrap();
+        cx.run_until_parked();
+        let names = |e: &Explorer| e.drives().iter().map(|drive| drive.label.clone()).collect::<Vec<_>>();
+        (h.read(cx, names), h.events())
+    };
+    let named = vec![String::new(), "Photos".to_owned()];
+    assert_eq!(
+        answers(cx, "Photos"),
+        (named.clone(), vec![ExplorerEvent::DrivesChanged])
+    );
+    assert_eq!(answers(cx, "Photos"), (named, vec![]), "it says nothing new");
+    // It was taken out before it had answered.
+    plug_in(&h, cx, &["C:\\"]);
+    assert_eq!(answers(cx, "Photos"), (vec![String::new()], vec![]));
 }
 
 #[gpui_kit::test]

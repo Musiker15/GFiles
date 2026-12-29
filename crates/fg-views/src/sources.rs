@@ -187,7 +187,7 @@ impl Sources for PcSources {
         let pin = match place {
             Location::Disk(path) => Pin::Folder(path.clone()),
             Location::Place(Place::RecycleBin) => Pin::RecycleBin,
-            Location::Place(_) | Location::Archive { .. } => {
+            Location::Place(_) | Location::Archive { .. } | Location::Device(_) => {
                 return Box::pin(std::future::ready(Err(place.text().into_owned())));
             }
         };

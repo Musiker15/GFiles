@@ -6,6 +6,7 @@ use crate::kit::prelude::*;
 use crate::t;
 use crate::theme::{self, Tokens};
 use glint_model::entries;
+use glint_model::paths::Keeper;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -93,6 +94,31 @@ impl LeftOut {
             .test_support()
             .into_any_element()
     }
+}
+
+/// Whether `tab` shows a phone that lists no storage: it is locked, or shares its files with no PC yet.
+pub(crate) fn is_silent_device(tab: TabId, cx: &App) -> bool {
+    let explorer = crate::explorer::explorer(cx).read(cx);
+    let keeper = explorer.tab(tab).and_then(Tab::keeper);
+    matches!(keeper, Some(Keeper::Device(_)))
+}
+
+/// The message for a phone that lists nothing ([`is_silent_device`]), in the view's own `centered` frame.
+pub(crate) fn silent_device(centered: Stateful<Div>, t: &Tokens) -> AnyElement {
+    let words = t!("Nothing to show yet");
+    // For translators: “File transfer” is a choice that Android offers for the USB connection, and “Allow” is the button of
+    // an iPhone that asks whether the PC may see its photos.
+    let advice = t!(
+        "If this is a phone, unlock it and choose “File transfer” or “Allow” on it. What is on it then shows here by itself."
+    );
+    centered
+        .role(Role::Status)
+        .aria_label(words.clone())
+        .child(faded(t, IconName::Smartphone))
+        .child(title(t, words))
+        .child(div().text_size(theme::size::XS).max_w(rems(28.)).child(advice))
+        .test_support()
+        .into_any_element()
 }
 
 /// How long a "Loading…" waits before it shows at all, and how long it then takes to fade in: a folder that opens in

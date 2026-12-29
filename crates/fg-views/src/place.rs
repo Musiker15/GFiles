@@ -76,7 +76,9 @@ pub fn glyph(explorer: &Explorer, location: &Location) -> Glyph {
             Some(drive) => Glyph::Drive(drive.kind),
             None => explorer.known_id_of(path).map_or(Glyph::Folder, Glyph::Known),
         },
-        Location::Archive { .. } => Glyph::Folder,
+        // One that was unplugged is no drive any more.
+        Location::Device(_) if location.is_root() => Glyph::Drive(DriveKind::Device),
+        Location::Archive { .. } | Location::Device(_) => Glyph::Folder,
     }
 }
 

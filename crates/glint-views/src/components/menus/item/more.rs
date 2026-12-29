@@ -2,7 +2,7 @@
 
 use super::{
     Command, Entry, Facts, IconName, MenuEvent, Node, Task, can_backdrop, closed_note, is_archive_file, is_browsable,
-    is_recycled, marks_menu, on_a_drive, open_in_menu, path_text, quick, read_only_note, separator, shared_note,
+    is_recycled, keeper_note, marks_menu, on_a_drive, open_in_menu, path_text, quick, read_only_note, separator,
     shell_menu_fits, t,
 };
 use crate::components::menus::{NoCleanup, why_not_clean_up};
@@ -158,18 +158,19 @@ impl Facts<'_> {
             targets,
             one,
             ref paths,
-            fixed,
             kept,
             folder_one,
             ..
         } = *self;
-        if let Some(e) = one.filter(|_| !fixed && !c.data.openers.is_empty()) {
+        let in_reach = self.in_reach();
+        let changes = !kept && in_reach;
+        if let Some(e) = one.filter(|_| in_reach && !c.data.openers.is_empty()) {
             more.push(Some(open_in_menu(&e.path, &c.data)));
         }
-        if !kept {
+        if changes {
             more.push(Some(marks_menu(paths, &c.data)));
         }
-        if one.is_some() && !c.find && !kept {
+        if one.is_some() && !c.find && changes {
             more.push(Some(
                 Entry::ask(
                     t!("Rename items in this folder…"),
@@ -180,10 +181,10 @@ impl Facts<'_> {
                 .node(),
             ));
         }
-        if one.is_some() && !kept {
+        if one.is_some() && changes {
             more.push(quick::rename_as_menu(targets, &c.data));
         }
-        if let Some(e) = folder_one.filter(|_| !fixed) {
+        if let Some(e) = folder_one.filter(|_| in_reach) {
             more.push(Some(
                 Entry::ask(
                     t!("Search here"),
@@ -198,7 +199,7 @@ impl Facts<'_> {
             t!("Inspect & check"),
             IconName::ScanSearch,
             vec![
-                one.filter(|e| !e.dir && !fixed).map(|e| {
+                one.filter(|e| !e.dir && in_reach).map(|e| {
                     Entry::ask(
                         t!("File X-Ray"),
                         IconName::FingerprintPattern,
@@ -207,7 +208,7 @@ impl Facts<'_> {
                     .node()
                 }),
                 // A checksum file (`.sha256`, `.sha512`, `.b3sum`): the files it lists are checked against it.
-                one.filter(|e| !e.dir && !fixed && glint_core::checksums::is_sums_file(&e.name))
+                one.filter(|e| !e.dir && in_reach && glint_core::checksums::is_sums_file(&e.name))
                     .map(|e| {
                         Entry::ask(
                             t!("Check files in this folder"),
@@ -216,7 +217,7 @@ impl Facts<'_> {
                         )
                         .node()
                     }),
-                folder_one.filter(|_| !fixed).map(|e| {
+                folder_one.filter(|_| in_reach).map(|e| {
                     Entry::ask(
                         t!("Recent changes"),
                         IconName::FileClock,
@@ -251,7 +252,7 @@ impl Facts<'_> {
             one,
             ref archived,
             closed,
-            server,
+            keeper,
             ..
         } = *self;
         if (one.is_some() || c.properties_together) && archived.is_none() {
@@ -277,8 +278,8 @@ impl Facts<'_> {
         if closed {
             m.push(Some(closed_note()));
         }
-        if let Some(server) = server {
-            m.push(Some(shared_note(server)));
+        if let Some(keeper) = keeper {
+            m.push(Some(keeper_note(keeper)));
         }
     }
 }

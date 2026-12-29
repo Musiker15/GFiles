@@ -9,7 +9,7 @@ use crate::choices::{self, choices};
 use crate::settings;
 use fg_import::WindowLook;
 use fg_theme::palette;
-use glint_explorer::explorer::{self, Tab};
+use glint_explorer::explorer;
 use glint_explorer::platform::file_dialog;
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
@@ -240,7 +240,7 @@ pub fn toggle_adaptive(cx: &mut App) {
     }
 }
 
-/// Whether the active tab can show a map or Time Machine: a folder on a drive or a share, and no search in it.
+/// Whether the active tab can show a map or Time Machine: a folder on a drive or a share, not on a phone, and no search in it.
 #[must_use]
 pub fn can_map(cx: &App) -> bool {
     // A window that answers a program's dialog shows the files to choose from.
@@ -250,7 +250,7 @@ pub fn can_map(cx: &App) -> bool {
     explorer::explorer(cx)
         .read(cx)
         .active_tab()
-        .is_some_and(Tab::shows_a_folder)
+        .is_some_and(|tab| tab.shows_a_folder() && !tab.location.is_on_device())
 }
 
 /// The disk map, or back to the files (`Workspace::toggle_disk_usage`).

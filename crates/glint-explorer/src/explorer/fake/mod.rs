@@ -7,7 +7,7 @@ use super::archive_types::{ArchiveChange, ExtractTo, OpenHow, StagePurpose};
 use super::find_types::{FindOptions, Found, SearchIndex};
 use super::ops_types::{ClipboardFiles, FileOp, JobKind, NewKind};
 use super::source::{CompressRequest, Effect, Resolved};
-use super::types::{Drive, KnownFolder, ListKind};
+use super::types::{Drive, KnownFolder, Late, ListKind};
 use glint_core::archive::Forgotten;
 use glint_core::queue::Origin;
 use glint_core::shell::Mover;
@@ -136,6 +136,7 @@ struct State {
     drives: Vec<Drive>,
     /// Reading the drives waits here until released.
     drives_gate: Option<async_channel::Receiver<()>>,
+    late_drives: Option<async_channel::Receiver<Late>>,
     known: Vec<KnownFolder>,
     resolves: HashMap<String, Resolved>,
     /// The programs there are by name, and the lines that started one, each with its folder.

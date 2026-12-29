@@ -59,7 +59,7 @@ pub(crate) use dropdown::Dropdown;
 pub use event::{CloudPin, CompressFormat, MenuEvent};
 pub use folder::{Connection, FolderCtx, FolderView, SidebarSeat, folder_menu};
 pub use item::{ItemCtx, item_menu, shell_menu_fits};
-pub use kinds::{can_backdrop, can_rotate, can_wallpaper, on_disk};
+pub use kinds::{can_backdrop, can_rotate, can_wallpaper, in_shell, on_disk};
 pub use left_out::{Optional, leave_out};
 pub(in crate::components) use of_the_app::chose;
 pub use of_the_app::{ItemRows, ListRows, PlaceRows, also_for_lists, also_for_places};
@@ -293,7 +293,7 @@ const RECYCLE_BIN: &str = "$recycle.bin";
 pub fn is_disk_folder(place: &Location) -> bool {
     match place {
         Location::Disk(path) => !path.as_os_str().is_empty() && path.is_absolute(),
-        Location::Archive { .. } | Location::Place(_) => false,
+        Location::Archive { .. } | Location::Device(_) | Location::Place(_) => false,
     }
 }
 

@@ -2,7 +2,7 @@
 
 use super::{BIN_STORE, FakeDisk, Folder, empty_folder, key};
 use crate::explorer::source::{Effect, Resolved, Source};
-use crate::explorer::types::{Drive, KnownFolder, ListKind};
+use crate::explorer::types::{Drive, KnownFolder, Late, ListKind};
 use glint_model::entries::{FileEntry, Sort, SortKey, sort_entries};
 use glint_model::location::Location;
 use glint_model::paths::RECYCLE_BIN;
@@ -172,6 +172,14 @@ impl FakeDisk {
         let (gate, wait) = async_channel::bounded(1);
         self.state.borrow_mut().map_gate = Some(wait);
         gate
+    }
+
+    /// What is sent comes after the drives were read.
+    #[must_use]
+    pub fn late_drives(&self) -> async_channel::Sender<Late> {
+        let (sender, late) = async_channel::unbounded();
+        self.state.borrow_mut().late_drives = Some(late);
+        sender
     }
 
     /// Sets the known folders that reading them answers.

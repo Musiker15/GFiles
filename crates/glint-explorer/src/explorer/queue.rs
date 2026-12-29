@@ -123,7 +123,11 @@ impl Explorer {
                     .filter_map(|m| MoveItem::back(Path::new(&m.from), PathBuf::from(&m.to)))
                     .collect();
                 let undo = self.push_undo(UndoWhat::Move(count), UndoAction::MoveBack(items), cx);
-                cx.emit(ExplorerEvent::Operation(OpNotice::Moved { count, dest, undo }));
+                cx.emit(ExplorerEvent::Operation(OpNotice::Moved {
+                    count,
+                    dest,
+                    undo: Some(undo),
+                }));
             } else {
                 let made = job.made.iter().map(|m| PathBuf::from(&m.to)).collect();
                 let undo = self.remember_undo(UndoWhat::Copy(count), UndoAction::Recycle(made), cx);

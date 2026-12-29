@@ -139,6 +139,12 @@ impl Tool {
 
 /// The rows of the menu of `group`, with the kinds of files Windows can make after the new things.
 fn group_rows(group: &Group, can: &[bool], cx: &mut App) -> Vec<Node> {
+    // A phone takes a new folder, but no program leaves a new file there.
+    let makes_files = group.name == NEW
+        && group
+            .commands()
+            .zip(can)
+            .any(|(new, can)| new.code == "CreateFile" && *can);
     let commands = group.commands();
     let mut rows: Vec<Node> = commands
         .zip(can)
@@ -148,7 +154,7 @@ fn group_rows(group: &Group, can: &[bool], cx: &mut App) -> Vec<Node> {
             row.disabled(!can).node()
         })
         .collect();
-    if group.name == NEW && can.contains(&true) {
+    if makes_files {
         let kinds = explorer::explorer(cx).update(cx, explorer::Explorer::new_kinds);
         // A text file is among the commands already.
         let mut kinds = kinds

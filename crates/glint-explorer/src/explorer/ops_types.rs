@@ -7,6 +7,7 @@
 
 use super::types::TabId;
 use super::undo_types::{UndoId, UndoWhat};
+use glint_win::shell::device::is_on_device;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -132,6 +133,36 @@ pub enum FileOp {
         /// The items to copy, each with the folder and name its copy gets.
         items: Vec<MoveItem>,
     },
+}
+
+impl FileOp {
+    /// The items it is asked to do something with.
+    pub(super) fn asked(&self) -> Vec<&Path> {
+        match self {
+            FileOp::Copy { sources: paths, .. }
+            | FileOp::Move { sources: paths, .. }
+            | FileOp::Delete { paths, .. }
+            | FileOp::Purge { paths } => paths.iter().map(PathBuf::as_path).collect(),
+            FileOp::Rename { path, .. } => vec![path],
+            FileOp::MoveBack { items } | FileOp::Restore { items, .. } | FileOp::CopyInto { items, .. } => {
+                items.iter().map(|item| item.path.as_path()).collect()
+            }
+        }
+    }
+
+    /// Whether it changes what is on a phone, a camera or a player.
+    pub(super) fn changes_a_device(&self) -> bool {
+        let (takes, into) = match self {
+            FileOp::Copy { dest, .. } => (false, is_on_device(dest)),
+            FileOp::Move { dest, .. } => (true, is_on_device(dest)),
+            FileOp::CopyInto { items, .. } => (false, items.iter().any(|item| is_on_device(&item.folder))),
+            FileOp::MoveBack { items } | FileOp::Restore { items, .. } => {
+                (true, items.iter().any(|item| is_on_device(&item.folder)))
+            }
+            FileOp::Delete { .. } | FileOp::Purge { .. } | FileOp::Rename { .. } => (true, false),
+        };
+        into || takes && self.asked().into_iter().any(is_on_device)
+    }
 }
 
 /// What became of one item asked for (`Performed.items`).
@@ -295,8 +326,8 @@ pub enum OpNotice {
         count: usize,
         /// The folder they went into.
         dest: PathBuf,
-        /// The step that moves them back.
-        undo: UndoId,
+        /// The step that moves them back. None when they came from a phone or went to one.
+        undo: Option<UndoId>,
     },
     /// The same, `Renamed to “{name of to}”`.
     Renamed {

@@ -1,5 +1,5 @@
 #![expect(clippy::disallowed_methods, reason = "tests check their own paths as text")]
-use super::drives::ask_each;
+use super::drives::{Asked, Late, WAITS, ask_each, devices};
 use super::listing::{link_target, read_listing};
 use super::lossy::resolve;
 use super::network::shares;
@@ -14,7 +14,6 @@ use glint_win::volumes::{DriveType, drive_type};
 use std::cmp::Ordering;
 use std::ffi::OsStr;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
-use std::sync::atomic::AtomicU32;
 
 fn names(list: &[&str]) -> Vec<String> {
     let mut entries: Vec<Entry> = list
@@ -767,23 +766,109 @@ fn an_archive_that_couldnt_be_read_says_what_its_listing_calls_for() {
     assert!(!Error::NoFolder.wants_password());
 }
 
+/// Bug: a drive that was slow to answer once, such as a disk that had to start first, had no name and no size until the
+/// drives were listed for another reason.
 #[test]
-fn a_drive_whose_lookup_is_still_out_is_not_asked_again() {
-    use std::sync::atomic::{AtomicUsize, Ordering::SeqCst};
+fn a_drive_whose_lookup_is_still_out_is_not_asked_again_and_is_told_of_once_it_answers() {
+    use std::sync::atomic::{AtomicU64, Ordering::SeqCst};
     use std::sync::{Arc, Mutex, mpsc};
     use std::time::Duration;
-    // Static, as `ask_each` wants a count that outlives the drives' threads.
-    static ASKED: AtomicU32 = AtomicU32::new(0);
+    const SOON: Duration = Duration::from_secs(30);
+    // Static, as `ask_each` wants what outlives the drives' threads.
+    static ASKED: Asked<char, Drive> = Asked::new();
 
-    let asks = Arc::new(AtomicUsize::new(0));
+    let asks = Arc::new(AtomicU64::new(0));
     let (let_go, held) = mpsc::channel::<()>();
     let held = Arc::new(Mutex::new(held));
-    let info = {
-        let asks = asks.clone();
-        move |letter: char| {
+    let info = move |&letter: &char, so_far: &dyn Fn(&Drive)| {
+        let mut drive = Drive {
+            path: format!("{letter}:\\"),
+            label: String::new(),
+            kind: DriveKind::Fixed,
+            fs: String::new(),
+            total: 1,
+            free: 0,
+            usb: false,
+        };
+        // Its free space says which question of Z's this is. Its answer waits until the test lets go.
+        if letter == 'Z' {
+            so_far(&drive);
+            drive.free = asks.fetch_add(1, SeqCst) + 1;
+            let _ = held.lock().unwrap().recv();
+        }
+        drive
+    };
+    let (tell, told) = mpsc::channel();
+    let late = move |drive: Drive| tell.send(drive.free).unwrap();
+    let list = |letters: &[char]| {
+        let drives = ask_each(letters, &ASKED, info.clone(), &late, WAITS);
+        let known = |at: usize| Some(drives.get(at)?.as_ref().expect("what the drive said"));
+        assert_eq!(known(0).map(|drive| drive.kind), Some(DriveKind::Fixed));
+        known(1).map(|drive| (drive.kind, drive.free))
+    };
+    let both = ['C', 'Z'];
+    // What kind of drive it is is known before its disk has started.
+    assert_eq!(list(&both), Some((DriveKind::Fixed, 0)));
+    let asked = Instant::now();
+    assert_eq!(list(&both), Some((DriveKind::Fixed, 0)));
+    assert!(
+        asked.elapsed() < Duration::from_millis(500),
+        "nobody waits for it twice"
+    );
+
+    let_go.send(()).unwrap();
+    // Both lists went out without it, and it was asked once.
+    assert_eq!((told.recv_timeout(SOON), told.recv_timeout(SOON)), (Ok(1), Ok(1)));
+    // Slow again. It is known by now, and what changed since is told all the same.
+    assert_eq!(list(&both), Some((DriveKind::Fixed, 1)));
+    let_go.send(()).unwrap();
+    assert_eq!(told.recv_timeout(SOON), Ok(2));
+
+    // It is taken out before it has answered, and another drive gets its letter: the answer isn't that one's.
+    assert_eq!(list(&both), Some((DriveKind::Fixed, 2)));
+    assert_eq!(list(&['C']), None);
+    assert_eq!(list(&both), Some((DriveKind::Fixed, 0)));
+    let_go.send(()).unwrap();
+    let_go.send(()).unwrap();
+    assert_eq!(told.recv_timeout(SOON), Ok(4));
+    assert_eq!(told.try_recv(), Err(mpsc::TryRecvError::Empty));
+}
+
+/// Bug (issue #141): only what has a drive letter was looked for, which a phone hasn't.
+#[test]
+fn a_phone_is_among_the_drives() {
+    use glint_win::shell::device::stage::StagedDevice;
+    let folder = Scratch::new("phone among the drives");
+    let _phone = StagedDevice::plug_in("Pixel 8", folder.path());
+    let (tell, told) = std::sync::mpsc::channel();
+    let found = devices(&move |late: Late| tell.send(late).unwrap());
+    // Other tests plug in their own. What Windows is slow to find comes later.
+    let come = std::iter::from_fn(|| told.recv_timeout(std::time::Duration::from_secs(30)).ok());
+    let come = come.flat_map(|late| match late {
+        Late::Drive(drive) => vec![drive],
+        Late::Devices(devices) => devices,
+    });
+    let phone = found.into_iter().chain(come).find(|drive| drive.label == "Pixel 8");
+    let phone = phone.map(|drive| (drive.path, drive.kind));
+    assert_eq!(phone, Some((r"shell:Devices\Pixel 8".to_owned(), DriveKind::Device)));
+}
+
+/// Bug: Glint lists the drives when it starts and again when it then shows This PC. The second list had each drive that the
+/// first was still asking without its name and size, and it is the one that stays.
+#[test]
+fn a_list_waits_for_the_drives_that_another_one_is_asking() {
+    use std::sync::{Arc, Mutex, mpsc};
+
+    // Tried again where the PC was so busy that the time a list waits was over before the drive answered.
+    for _ in 0..20 {
+        let asked: &'static Asked<char, Drive> = Box::leak(Box::new(Asked::new()));
+        let (tell, told) = mpsc::channel();
+        let (let_go, held) = mpsc::channel::<()>();
+        let held = Arc::new(Mutex::new(held));
+        let info = move |&letter: &char, _: &dyn Fn(&Drive)| {
+            tell.send(letter).unwrap();
+            // Z answers when the test lets it go.
             if letter == 'Z' {
-                asks.fetch_add(1, SeqCst);
-                // Z doesn't answer until the test lets go.
                 let _ = held.lock().unwrap().recv();
             }
             Drive {
@@ -791,34 +876,64 @@ fn a_drive_whose_lookup_is_still_out_is_not_asked_again() {
                 label: String::new(),
                 kind: DriveKind::Fixed,
                 fs: String::new(),
-                total: 1,
-                free: 1,
+                total: 0,
+                free: 0,
                 usb: false,
             }
+        };
+        let list = |letters: &'static [char]| {
+            let info = info.clone();
+            std::thread::spawn(move || ask_each(letters, asked, info, &|_| {}, WAITS))
+        };
+        let began = Instant::now();
+        let first = list(&['Z']);
+        assert_eq!(told.recv(), Ok('Z'));
+        let second = list(&['Y', 'Z']);
+        assert_eq!(told.recv(), Ok('Y'));
+        let_go.send(()).unwrap();
+        let known = |list: Vec<Option<Drive>>| list.iter().all(Option::is_some);
+        let both = (known(first.join().unwrap()), known(second.join().unwrap()));
+        if began.elapsed() < WAITS {
+            assert_eq!(both, (true, true));
+            return;
         }
-    };
-    // Windows knows without its server that it is a share.
-    let silent = |letter| {
-        assert_eq!(letter, 'Z', "C answered");
-        DriveKind::Network
-    };
-    for _ in 0..3 {
-        let drives = ask_each(&['C', 'Z'], &ASKED, info.clone(), silent);
-        assert_eq!(drives[1].kind, DriveKind::Network);
     }
-    assert_eq!(asks.load(SeqCst), 1, "asked once while its answer is out");
+    panic!("the PC was too busy to tell");
+}
 
-    drop(let_go);
-    let waiting = Instant::now();
-    while ASKED.load(SeqCst) != 0 {
-        assert!(
-            waiting.elapsed() < Duration::from_secs(30),
-            "its thread ends once it answers"
-        );
-        std::thread::sleep(Duration::from_millis(5));
-    }
-    ask_each(&['C', 'Z'], &ASKED, info, |_| DriveKind::Unknown);
-    assert_eq!(asks.load(SeqCst), 2, "and again once it has answered");
+/// A phone is plugged in while Windows is still looking for those that were there before.
+#[test]
+fn a_list_that_wants_the_phones_while_they_are_looked_for_has_them_looked_for_again() {
+    use std::sync::{Arc, Mutex, mpsc};
+    use std::time::Duration;
+
+    let asked: &'static Asked<(), usize> = Box::leak(Box::new(Asked::again_for_each()));
+    let (looks, looking) = mpsc::channel();
+    let (go_on, held) = mpsc::channel::<usize>();
+    let held = Arc::new(Mutex::new(held));
+    let look = move |(): &(), _: &dyn Fn(&usize)| {
+        looks.send(()).unwrap();
+        held.lock().unwrap().recv().unwrap()
+    };
+    let (tell, told) = mpsc::channel();
+    let list = || {
+        let (tell, look) = (tell.clone(), look.clone());
+        ask_each(
+            &[()],
+            asked,
+            look,
+            &move |found| tell.send(found).unwrap(),
+            Duration::ZERO,
+        )
+    };
+    assert_eq!(list(), [None]);
+    looking.recv().unwrap();
+    assert_eq!(list(), [None]);
+    // The first look has none of them, and the one that begins now has the new one.
+    go_on.send(0).unwrap();
+    looking.recv().unwrap();
+    go_on.send(1).unwrap();
+    assert_eq!([told.recv(), told.recv()], [Ok(1), Ok(1)]);
 }
 
 /// Glint's words for a file or folder it couldn't find, read or name are in the interface's language. Windows' words

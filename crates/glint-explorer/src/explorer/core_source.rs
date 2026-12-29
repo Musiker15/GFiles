@@ -14,8 +14,8 @@ use super::inside::{InsideEngine, InsideRequest};
 use super::ops_types::{
     ClipboardFiles, ClipboardMode, FileOp, ItemResult, JobKind, MoveItem, NewItem, NewKind, Performed,
 };
-use super::source::{CompressRequest, Effect, Fut, Resolved, Source};
-use super::types::{Drive, KnownFolder, KnownId, ListError, Listed};
+use super::source::{CompressRequest, DriveList, Effect, Fut, Resolved, Source};
+use super::types::{KnownFolder, KnownId, ListError, Listed};
 use crate::core_bridge;
 use crate::unheard::{Unheard, unheard};
 use glint_core::access::Access;
@@ -217,18 +217,21 @@ impl Source for CoreSource {
         Box::pin(async move { running.await.ok().flatten() })
     }
 
-    fn drives(&self) -> Fut<Result<Vec<Drive>, JoinError>> {
+    fn drives(&self) -> Fut<Result<DriveList, JoinError>> {
         let app = self.app.clone();
         let window = self.window();
+        let (sender, late) = async_channel::unbounded();
+        // Nobody listens any more once there is a newer list.
+        let answered = move |late| unheard(sender.try_send(late), Unheard::Left);
         let running = async_runtime::spawn(async move {
-            let drives = glint_core::fsx::list_drives().await?;
+            let drives = glint_core::fsx::list_drives(answered).await?;
             if let Some(window) = window {
-                let list = |which: fn(&Drive) -> bool| {
+                let list = |which: fn(&glint_core::fsx::Drive) -> bool| {
                     let drives = drives.iter().filter(|drive| which(drive));
                     drives.map(|drive| drive.path.clone()).collect()
                 };
                 let (roots, silent) = (
-                    list(Drive::is_ejectable),
+                    list(glint_core::fsx::Drive::is_ejectable),
                     list(|drive| drive.kind == glint_core::fsx::DriveKind::Unknown),
                 );
                 // Beside it: a drive that has to wake up for it doesn't hold up the list.
@@ -240,9 +243,12 @@ impl Source for CoreSource {
                     }
                 });
             }
-            Ok(drives)
+            Ok::<_, JoinError>(drives)
         });
-        Box::pin(async move { running.await? })
+        Box::pin(async move {
+            let drives = running.await??;
+            Ok(DriveList { drives, late })
+        })
     }
 
     fn known_folders(&self) -> Fut<Vec<KnownFolder>> {

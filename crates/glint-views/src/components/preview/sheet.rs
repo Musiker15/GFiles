@@ -13,13 +13,13 @@ use super::foot::foot;
 use super::on_core::{self, TaskError};
 use super::previewer::{Copyable, Previewer};
 use super::sources::{ArchiveError, sources};
-use super::states::{Waiting, middle};
+use super::states::{Waiting, copied_first, middle};
 use super::table::{Table, bar, bar_end};
 use super::trouble::{Told, Trouble, cant_show};
 use crate::kit::prelude::*;
 use crate::{t, theme};
 use glint_core::sheet::{self, SheetPreview as Sheet};
-use glint_model::entries::{FileEntry, is_archived};
+use glint_model::entries::FileEntry;
 use gpui_kit::Task;
 use std::future::Future;
 use std::mem::take;
@@ -126,11 +126,7 @@ impl SheetPreview {
 
     /// What shows until a sheet was read for the first time.
     fn waiting(entry: &FileEntry, cx: &mut Context<Self>) -> Load {
-        let what = if is_archived(entry) {
-            t!("Extracting from the archive…")
-        } else {
-            t!("Reading the table…")
-        };
+        let what = copied_first(entry).unwrap_or_else(|| t!("Reading the table…"));
         Load::Waiting(cx.new(|cx| Waiting::new(entry, Some(what), cx)))
     }
 

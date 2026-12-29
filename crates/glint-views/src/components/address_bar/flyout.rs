@@ -171,7 +171,7 @@ impl AddressBar {
             Location::Place(Place::RecycleBin) => Look::RecycleBin,
             Location::Place(Place::Recent) => Look::Recent,
             Location::Place(Place::Gallery) => Look::Gallery,
-            Location::Disk(_) | Location::Archive { .. } => {
+            Location::Disk(_) | Location::Device(_) | Location::Archive { .. } => {
                 if let Some(drive) = explorer::drive_at(&self.seen.drives, location) {
                     Look::Drive(drive.kind)
                 } else if let Some(known) = self

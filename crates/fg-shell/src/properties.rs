@@ -391,6 +391,7 @@ mod tests {
             r"\\nas\",
             "::{645FF040-5081-101B-9F08-00AA002F954E}",
             "shell:Libraries",
+            r"shell:Devices\Pixel 8\Storage\DCIM\photo.jpg",
             r"C:\x\a.zip\in\b.txt",
             "a.txt",
         ] {

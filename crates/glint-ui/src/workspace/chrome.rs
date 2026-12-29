@@ -49,7 +49,7 @@ impl Workspace {
             Location::Place(Place::RecycleBin) => theme::Place::RecycleBin,
             Location::Place(Place::Recent) => theme::Place::Recent,
             Location::Place(Place::Gallery) => theme::Place::Gallery,
-            Location::Disk(_) | Location::Archive { .. } => {
+            Location::Disk(_) | Location::Device(_) | Location::Archive { .. } => {
                 match self.known_place.of(&tab.location, explorer.known_folders()) {
                     Some(id) => theme::Place::Known(id),
                     None => return accent,

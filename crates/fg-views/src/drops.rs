@@ -5,6 +5,7 @@ use glint_explorer::explorer::{Explorer, droppable, explorer};
 use glint_explorer::platform::dragdrop::{Answer, are_promised};
 use glint_kit::kit::prelude::*;
 use glint_model::location::{Location, Place};
+use glint_model::paths::{into_text, is_device_path};
 use glint_views::drops;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -24,9 +25,13 @@ fn folder(location: &Location, files: &[PathBuf], cx: &App) -> Option<PathBuf> {
             *place == Place::RecycleBin && !are_promised(files) && files.iter().any(|file| droppable(file, &folder))
         }
         Location::Archive { .. } => {
-            explorer(cx).read(cx).is_in_changeable_archive(&folder) && files.iter().any(|file| droppable(file, &folder))
+            // What is on a phone has no path to pack it by.
+            let can_come = !files.iter().any(|file| is_device_path(&into_text(file)));
+            can_come
+                && explorer(cx).read(cx).is_in_changeable_archive(&folder)
+                && files.iter().any(|file| droppable(file, &folder))
         }
-        Location::Disk(_) => files.iter().any(|file| droppable(file, &folder)),
+        Location::Disk(_) | Location::Device(_) => files.iter().any(|file| droppable(file, &folder)),
     };
     (takes && !files.is_empty()).then_some(folder)
 }

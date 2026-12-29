@@ -52,7 +52,8 @@ struct DriveTile {
     kind: DriveKind,
     ejectable: bool,
     title: SharedString,
-    /// The free space and size as text, or the path for a WSL distribution, or the file system, or "Not ready".
+    /// The free space and size as text, or the path for a WSL distribution, or what a phone is, or the file system, or "Not
+    /// ready".
     subtitle: SharedString,
     /// The file system, shown as a badge (not for WSL).
     fs: String,
@@ -64,9 +65,10 @@ struct DriveTile {
 
 impl DriveTile {
     fn new(drive: &Drive, focus: FocusHandle) -> Self {
-        let wsl = drive.kind == DriveKind::Wsl;
-        let subtitle: SharedString = if wsl {
+        let subtitle: SharedString = if drive.kind == DriveKind::Wsl {
             drive.path.clone().into()
+        } else if drive.kind == DriveKind::Device {
+            portable_device()
         } else {
             let sized = free_of(drive.total, drive.free);
             if !sized.is_empty() {
@@ -91,6 +93,13 @@ impl DriveTile {
             focus,
         }
     }
+}
+
+/// What a phone, a camera or a player is called where a drive says how much room it has: Windows tells that of each of its
+/// storages alone.
+pub(crate) fn portable_device() -> SharedString {
+    // For translators: a phone, a camera or a music player that is plugged in.
+    t!("Portable device")
 }
 
 /// This PC's view of the explorer. One per pane: the pane shows This PC while its tab is This PC.
@@ -680,6 +689,7 @@ fn default_label(kind: DriveKind) -> SharedString {
         DriveKind::Network => t!("Network Drive"),
         DriveKind::Cdrom => t!("DVD Drive"),
         DriveKind::Ram => t!("RAM Disk"),
+        DriveKind::Device => portable_device(),
         DriveKind::Wsl => t!("Linux"),
         DriveKind::Unknown => t!("Drive"),
     }
@@ -689,6 +699,10 @@ fn default_label(kind: DriveKind) -> SharedString {
 /// explorer's own `drive_name` is English; this is the same shape in the user's language.
 #[must_use]
 pub fn drive_title(drive: &Drive) -> String {
+    if drive.kind == DriveKind::Device {
+        // It has no letter, and its path says no more than its name.
+        return drive.label.clone();
+    }
     let label = if drive.label.is_empty() {
         default_label(drive.kind).to_string()
     } else {

@@ -20,14 +20,14 @@ mod worker;
 use super::previewer::Previewer as _;
 use super::room::Room;
 use super::sources::{ArchiveError, Ask, sources};
-use super::states::Waiting;
+use super::states::{Waiting, copied_first};
 use super::toolbar::ZoomCommand;
 use super::trouble::Trouble;
 use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::t;
 use copy::Copying;
-use glint_model::entries::{FileEntry, is_archived};
+use glint_model::entries::{FileEntry, is_off_disk};
 use glint_model::page_text::Area;
 use glint_win::security::secret::Secret;
 use gpui_kit::{Bounds, FocusHandle, Focusable, KeyDownEvent, RenderImage, ScrollEvent, Task, point, size};
@@ -248,7 +248,7 @@ pub struct PdfView {
 impl PdfView {
     /// The pages of the PDF `entry`, drawn by Windows. Opening starts at once, off the UI thread.
     pub fn new(entry: FileEntry, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let extract = is_archived(&entry).then(|| sources(cx).extract);
+        let extract = is_off_disk(&entry).then(|| sources(cx).extract);
         Self::with_engine(entry, Arc::new(WindowsPdf), Arc::new(CoreText), extract, window, cx)
     }
 
@@ -259,8 +259,8 @@ impl PdfView {
         self
     }
 
-    /// [`PdfView::new`] over `engine` and the text from `source` (tests pass fakes); `extract` copies a file out of an
-    /// archive.
+    /// [`PdfView::new`] over `engine` and the text from `source` (tests pass fakes); `extract` copies a file that is in an
+    /// archive or on a phone.
     pub fn with_engine(
         entry: FileEntry,
         engine: Arc<dyn PdfEngine>,
@@ -269,8 +269,7 @@ impl PdfView {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
-        let extracting = extract.as_ref().map(|_| t!("Extracting from the archive…"));
-        let waiting = cx.new(|cx| Waiting::new(&entry, extracting, cx));
+        let waiting = cx.new(|cx| Waiting::new(&entry, copied_first(&entry), cx));
         let go_to = cx.new(|cx| InputState::new(window, cx).placeholder(t!("Page")));
         let subscriptions = vec![
             cx.subscribe_in(&go_to, window, |this, _, event: &InputEvent, window, cx| {

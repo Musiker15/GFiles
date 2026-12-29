@@ -30,7 +30,7 @@ use glint_model::paths::into_text;
 use glint_model::store::ViewMode;
 use glint_views::components::arrange::{Arrange, Arranged};
 use glint_views::components::command_bar::Facts;
-use glint_views::components::menus::{self, MenuEvent, can_backdrop, can_rotate, can_wallpaper, on_disk};
+use glint_views::components::menus::{self, MenuEvent, can_backdrop, can_rotate, can_wallpaper, in_shell, on_disk};
 use glint_views::components::palette;
 use glint_views::components::sidebar::pins;
 use glint_views::notices;
@@ -64,7 +64,7 @@ enum Does {
 /// What is shown and selected.
 struct Now<'a> {
     facts: Facts,
-    /// The folder, where there is one to make something in.
+    /// The folder on a disk, where there is one to make something in.
     folder: Option<PathBuf>,
     chosen: Vec<&'a FileEntry>,
     /// For the actions on files.
@@ -85,7 +85,7 @@ impl<'a> Now<'a> {
         let tab = explorer.active_tab();
         Self {
             folder: tab
-                .filter(|_| facts.can_make() && !facts.access.read_only)
+                .filter(|_| facts.can_make() && !facts.access.read_only && !facts.on_device())
                 .map(|tab| tab.location.to_path_buf()),
             chosen: tab.map(|tab| tab.rows.chosen(&tab.selection)).unwrap_or_default(),
             shown: file_actions::shown(cx),
@@ -114,8 +114,9 @@ impl<'a> Now<'a> {
     /// The folder selected, or the one shown where nothing is.
     fn a_folder(&self) -> Option<Location> {
         match self.chosen.as_slice() {
+            [] if self.facts.on_device() => Some(self.facts.location.clone()),
             [] => self.folder.as_deref().map(Location::from_path),
-            [one] if one.dir && on_disk(one) => Some(Location::from_path(&one.path)),
+            [one] if one.dir && in_shell(one) => Some(Location::from_path(&one.path)),
             _ => None,
         }
     }
@@ -136,6 +137,11 @@ fn some(now: &Now, _: &App) -> bool {
 /// Something is selected and can be changed.
 fn some_to_change(now: &Now, _: &App) -> bool {
     !now.chosen.is_empty() && !now.facts.access.read_only
+}
+
+/// Something is selected that can have a label, tags or a comment: nothing on a phone keeps them.
+fn some_to_mark(now: &Now, cx: &App) -> bool {
+    some_to_change(now, cx) && !now.facts.on_device()
 }
 
 /// Something is selected and can be cut: what can be changed, and what is in the Recycle Bin.
@@ -163,7 +169,7 @@ fn takes_files(now: &Now, _: &App) -> bool {
 fn selection_takes_files(now: &Now, cx: &App) -> bool {
     match now.chosen.as_slice() {
         [] => takes_files(now, cx),
-        [one] => one.dir && (on_disk(one) || (is_archived(one) && now.facts.changeable)),
+        [one] => one.dir && (in_shell(one) || (is_archived(one) && now.facts.changeable)),
         _ => false,
     }
 }
@@ -178,6 +184,13 @@ fn a_list(now: &Now, _: &App) -> bool {
 
 fn two_panes(_: &Now, cx: &App) -> bool {
     explorer::explorer(cx).read(cx).is_split()
+}
+
+/// Two panes that can be compared: neither shows a phone.
+fn two_to_compare(now: &Now, cx: &App) -> bool {
+    let explorer = explorer::explorer(cx).read(cx);
+    let mut shown = explorer.visible_tabs().into_iter().filter_map(|tab| explorer.tab(tab));
+    two_panes(now, cx) && !shown.any(|tab| tab.location.is_on_device())
 }
 
 /// Whether tabs are to the left of the one shown, or to its right.
@@ -245,7 +258,7 @@ fn full_bin(now: &Now) -> bool {
 
 /// What the Shelf holds can come to the folder shown.
 fn from_shelf(now: &Now, _: &App) -> bool {
-    now.on_shelf && now.folder.is_some()
+    now.on_shelf && now.facts.can_make() && !now.facts.access.read_only
 }
 
 fn restore_all(_: &mut Window, cx: &mut App) {
@@ -283,8 +296,13 @@ fn this_in_the_other_pane(_: &mut Window, cx: &mut App) {
     });
 }
 
+/// The folder to pin: none on a phone, which Quick access doesn't take.
+fn pinnable(now: &Now) -> Option<Location> {
+    now.a_folder().filter(|folder| !folder.is_on_device())
+}
+
 fn toggle_pin(window: &mut Window, cx: &mut App) {
-    if let Some(folder) = Now::read(false, cx).a_folder() {
+    if let Some(folder) = pinnable(&Now::read(false, cx)) {
         pins::toggle(&folder, window, cx);
     }
 }
@@ -1093,16 +1111,10 @@ static TABLE: &[Row] = &[
         "PinFolderToSidebar",
         "Pin the folder to the sidebar, or unpin it",
         Pin,
-        Does::Do(|now| now.a_folder().is_some(), toggle_pin)
+        Does::Do(|now| pinnable(now).is_some(), toggle_pin)
     ),
     file!("PinToStart", PinToStart),
-    action!(
-        "RemoveTags",
-        "Take the label off",
-        Tag,
-        glint::ClearLabel,
-        some_to_change
-    ),
+    action!("RemoveTags", "Take the label off", Tag, glint::ClearLabel, some_to_mark),
     // Git
     file!("GitClone", GitClone),
     file!("GitInit", GitInit),
@@ -1118,13 +1130,13 @@ static TABLE: &[Row] = &[
         keys::GitNewBranch,
         |_, cx| { file_actions::can(keys::GitNewBranch.name(), cx).unwrap_or(false) }
     ),
-    action!("EditTags", "Edit tags…", Tags, glint::EditTags, some_to_change),
+    action!("EditTags", "Edit tags…", Tags, glint::EditTags, some_to_mark),
     action!(
         "EditComment",
         "Edit comment…",
         MessageSquare,
         glint::EditComment,
-        some_to_change
+        some_to_mark
     ),
     action!("AddToBasket", "Add to the Shelf", Inbox, glint::AddToBasket, some),
     action!("GoToFolderAlias", "Go to a folder alias", Link, keys::TypeAlias, always),
@@ -1167,7 +1179,7 @@ static TABLE: &[Row] = &[
         "Compare the panes",
         GitCompare,
         glint::ComparePanes,
-        two_panes
+        two_to_compare
     ),
     action!(
         "SwapPanes",
@@ -1245,6 +1257,14 @@ fn can(code: &str, now: &Now, cx: &App) -> bool {
         Does::Menu(event) => event(now).is_some(),
         Does::Do(when, _) => when(now),
     }
+}
+
+/// The commands that can do something now.
+#[cfg(test)]
+pub(crate) fn fitting(cx: &App) -> Vec<&'static str> {
+    let now = Now::read(true, cx);
+    let codes = TABLE.iter().map(|row| row.command.code);
+    codes.filter(|code| can(code, &now, cx)).collect()
 }
 
 /// Does the command kept under `code`, one that has no action of its own, if it can.

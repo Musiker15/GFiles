@@ -193,6 +193,7 @@ pub(super) fn view(empty: &Empty, tab: TabId, cx: &App) -> impl IntoElement {
                     .on_click(|_, _, cx| state::update(cx, |settings| settings.show_hidden = true))
             }))
             .into_any_element(),
+        Empty::Folder { .. } if calm::is_silent_device(tab, cx) => calm::silent_device(centered, t),
         Empty::Folder { archive } => folder_empty(centered, t, *archive, cx),
     }
 }

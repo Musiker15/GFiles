@@ -155,6 +155,7 @@ impl Glyph {
                         nearly_full,
                     },
                     DriveKind::Removable => Emblem::Removable { nearly_full },
+                    DriveKind::Device => Emblem::Phone { nearly_full },
                     DriveKind::Network => Emblem::Network,
                     DriveKind::Cdrom => Emblem::Disc,
                     DriveKind::Wsl => Emblem::Wsl,
@@ -272,6 +273,13 @@ pub(crate) fn glyph_at(explorer: &Explorer, location: &Location) -> Glyph {
         Location::Place(Place::RecycleBin) => Glyph::RecycleBin,
         Location::Place(Place::Recent) => Glyph::Recent,
         Location::Place(Place::Gallery) => Glyph::Gallery,
+        Location::Device(_) if !location.is_root() => Glyph::Folder,
+        // One that was unplugged is no drive any more.
+        Location::Device(_) => Glyph::Drive {
+            kind: DriveKind::Device,
+            letter: None,
+            nearly_full: false,
+        },
         _ => {
             if let Some(known) = explorer
                 .known_folders()

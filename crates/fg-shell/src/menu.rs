@@ -58,19 +58,19 @@ impl FilesWindow {
             .cloned()
     }
 
-    /// A file inside an archive, extracted first, then opened `how`.
+    /// A file inside an archive or on a phone, copied out first, then opened `how`.
     fn open_archived(path: &Path, how: explorer::OpenHow, cx: &mut App) {
         if let Some(entry) = Self::entry_of(path, cx) {
             explorer(cx, |_, cx| Explorer::open_archived_with(&entry, how, cx).detach());
         }
     }
 
-    /// Whether the active tab shows a folder in an archive (opening a file there extracts a copy first).
-    fn in_an_archive(cx: &App) -> bool {
+    /// Whether the active tab shows a folder in an archive or on a phone (opening a file there makes a copy first).
+    fn opens_copies(cx: &App) -> bool {
         explorer::explorer(cx)
             .read(cx)
             .active_tab()
-            .is_some_and(|tab| tab.archive().is_some())
+            .is_some_and(|tab| tab.archive().is_some() || tab.location.is_on_device())
     }
 
     /// Opens the Time Machine on `folder` in the active tab.
@@ -132,7 +132,7 @@ impl FilesWindow {
         });
     }
 
-    /// Opens `path` the way `how` says, extracted first when `extract_first` (it is inside an archive).
+    /// Opens `path` the way `how` says, a copy of it when `extract_first` (it is inside an archive or on a phone).
     fn open_item(path: &Path, extract_first: bool, how: explorer::OpenHow, cx: &mut Context<Self>) {
         if extract_first {
             Self::open_archived(path, how, cx);
@@ -141,9 +141,9 @@ impl FilesWindow {
         }
     }
 
-    /// Opens `path` with the app the person picks, extracting it first from an archive.
+    /// Opens `path` with the app the person picks: a copy of it from an archive or a phone.
     fn open_with_picker(path: &Path, cx: &mut Context<Self>) {
-        if Self::in_an_archive(cx) {
+        if Self::opens_copies(cx) {
             Self::open_archived(path, explorer::OpenHow::Picker, cx);
         } else {
             Self::open_on_disk(path, &explorer::OpenHow::Picker, cx);

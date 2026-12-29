@@ -9,8 +9,8 @@ use glint_kit::i18n::{self, Separator};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::location::Location;
-use glint_model::paths::into_text;
-use glint_views::notices::{name_of, on_server_only};
+use glint_model::paths::{Keeper, into_text};
+use glint_views::notices::{kept_by, list_of, name_of, not_on};
 
 /// "Windows keeps it closed": one at a time.
 struct ClosedToast;
@@ -92,8 +92,10 @@ fn notification(notice: &Notice) -> Option<Notification> {
             "In an archive you can add files, make folders, delete, and rename one item at a time. For anything else, copy it out first."
         ))
         .title(t!("Not possible inside an archive")),
-        Notice::SharedBy { server } => {
-            Notification::info(on_server_only(server)).title(t!("Shared by {server}", server = server))
+        Notice::SharedBy { server } => only_there(Keeper::Server(server)),
+        Notice::StoragesOf { device } => only_there(Keeper::Device(device)),
+        Notice::NotOnDevice { device } => {
+            Notification::info(t!("Copy the items to this PC first.")).title(not_on(device))
         }
         Notice::CouldNotOpenFile { path, message } => {
             Notification::error(message.clone()).title(t!("Couldn't open “{name}”", name = name_of(path)))
@@ -103,6 +105,11 @@ fn notification(notice: &Notice) -> Option<Notification> {
         }
         Notice::Message(text) => Notification::info(text.clone()),
     })
+}
+
+/// Who alone changes the folders of a list, a server's shares or a phone's storages.
+fn only_there(keeper: Keeper<'_>) -> Notification {
+    Notification::info(kept_by(keeper)).title(list_of(keeper))
 }
 
 /// Says `note` in the app's window.

@@ -6,7 +6,8 @@ use super::{FileList, Frame, InsideInfo, Track};
 use crate::components::check_box::check_box;
 use crate::components::file_grid::thumbnail::thumbnail_square;
 use crate::components::held_files::spring_bar;
-use crate::components::menus::{on_disk, tooltip_under};
+use crate::components::menus::kinds::in_shell;
+use crate::components::menus::tooltip_under;
 use crate::components::row_facts::{Media, MediaCells, media_cells};
 use crate::dialogs::tags::{tag_color, tag_dots};
 use crate::explorer::{HitLine, Line, Tab};
@@ -124,7 +125,7 @@ pub(super) fn size_words(entry: &FileEntry, size: Option<u64>, measuring: bool) 
 /// closed, nor one in the Recycle Bin. The drag part uses it to answer a drop over a row.
 #[must_use]
 pub fn drop_path(entry: &FileEntry) -> Option<&Path> {
-    (entry.dir && on_disk(entry)).then_some(entry.path.as_path())
+    (entry.dir && in_shell(entry)).then_some(entry.path.as_path())
 }
 
 /// [`drop_path`] for a row of `tab`: in an archive that can be changed, its folders take files too.

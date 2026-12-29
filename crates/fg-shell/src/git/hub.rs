@@ -3,6 +3,7 @@
 
 use super::backend::{Backend, Look, OnPc};
 use super::{columns, editors};
+use crate::file_actions::is_on_disk;
 use fg_git::{Branch, Error, Head, Progress, Repo};
 use fg_views::choices::choices;
 use glint_explorer::core_bridge;
@@ -148,7 +149,7 @@ impl Hub {
         let mut folders = Vec::new();
         for pane in 0..explorer.panes().len() {
             let Some(tab) = explorer.pane_tab(pane) else { continue };
-            let real = tab.shows_a_folder() && tab.archive().is_none() && !tab.is_closed() && !tab.is_recycle_bin();
+            let real = is_on_disk(tab);
             // A search stays in its folder, and so does the status line.
             if real && !tab.is_this_pc() {
                 let folder = tab.location.to_path_buf();

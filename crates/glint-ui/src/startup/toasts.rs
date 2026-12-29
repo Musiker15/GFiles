@@ -11,6 +11,7 @@ use crate::explorer::ReadingNote;
 use crate::i18n::Separator;
 use crate::notices;
 use glint_model::location::Location;
+use glint_model::paths::Keeper;
 
 /// Says what the explorer has to say in the main window: a notification, or for an archive whose list of files
 /// is encrypted the password question, then the folder again.
@@ -105,8 +106,11 @@ pub(super) fn notice_for(notice: &explorer::Notice) -> Option<Notification> {
             "In an archive you can add files, make folders, delete, and rename one item at a time. For anything else, copy it out first."
         ))
         .title(t!("Not possible inside an archive")),
-        Notice::SharedBy { server } => {
-            Notification::info(notices::on_server_only(server)).title(t!("Shared by {server}", server = server))
+        Notice::SharedBy { server } => only_there(Keeper::Server(server)),
+        Notice::StoragesOf { device } => only_there(Keeper::Device(device)),
+        // For translators: the items are on a phone, a camera or a player that is plugged in.
+        Notice::NotOnDevice { device } => {
+            Notification::info(t!("Copy the items to this PC first.")).title(notices::not_on(device))
         }
         Notice::CouldNotOpenFile { path, message } => {
             Notification::error(message.clone()).title(t!("Couldn't open “{name}”", name = name_of(path)))
@@ -116,6 +120,11 @@ pub(super) fn notice_for(notice: &explorer::Notice) -> Option<Notification> {
         }
         Notice::Message(text) => Notification::info(text.clone()),
     })
+}
+
+/// Who alone changes the folders of a list, a server's shares or a phone's storages.
+fn only_there(keeper: Keeper<'_>) -> Notification {
+    Notification::info(notices::kept_by(keeper)).title(notices::list_of(keeper))
 }
 
 /// What the closed-folder notice says: why Windows keeps it shut, and, when it can help, how to open it.

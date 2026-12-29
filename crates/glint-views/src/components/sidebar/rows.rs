@@ -5,6 +5,7 @@
 //! tested without a window, and the view rebuilds the list only when an input changed and keeps the rows that did not.
 
 use super::tree::{Kids, Tree};
+use crate::components::this_pc::portable_device;
 use crate::explorer::{Drive, DriveKind, KnownFolder, KnownId, drive_name};
 use glint_model::file_dialog::Offered;
 use glint_model::location::{self, Location};
@@ -797,9 +798,12 @@ fn section_of(kind: DriveKind) -> SidebarSection {
     match kind {
         DriveKind::Network => SidebarSection::Network,
         DriveKind::Wsl => SidebarSection::Linux,
-        DriveKind::Fixed | DriveKind::Removable | DriveKind::Cdrom | DriveKind::Ram | DriveKind::Unknown => {
-            SidebarSection::ThisPc
-        }
+        DriveKind::Fixed
+        | DriveKind::Removable
+        | DriveKind::Device
+        | DriveKind::Cdrom
+        | DriveKind::Ram
+        | DriveKind::Unknown => SidebarSection::ThisPc,
     }
 }
 
@@ -809,6 +813,13 @@ fn push_drive(rows: &mut Vec<Row>, i: &Inputs, d: &Drive) {
     let place = Location::parse(&d.path);
     let name = drive_name(d);
     let free = crate::kit::free_of(d.total, d.free);
+    let detail = if d.kind == DriveKind::Device {
+        portable_device()
+    } else if free.is_empty() {
+        d.path.clone().into()
+    } else {
+        free
+    };
     let tree = if d.kind == DriveKind::Wsl {
         None
     } else {
@@ -819,7 +830,7 @@ fn push_drive(rows: &mut Vec<Row>, i: &Inputs, d: &Drive) {
         label: Label::Plain(name.clone().into()),
         location: place.clone(),
         active: i.here(&place),
-        detail: if free.is_empty() { d.path.clone().into() } else { free },
+        detail,
         tree,
         capacity: (d.total != 0).then_some((d.total, d.free)),
         eject: d.is_ejectable().then_some(name),
@@ -1236,6 +1247,23 @@ mod tests {
         bare.saved.clear();
         let text = describe(&bare.rows("", true));
         assert!(!text.contains(&"# Pinned".to_string()) && !text.contains(&"# Searches".to_string()));
+    }
+
+    #[test]
+    fn a_phone_is_among_the_drives_and_says_what_it_is() {
+        let mut world = World::new();
+        let phone = r"shell:Devices\Pixel 8";
+        world.drives.push(drive(phone, "Pixel 8", DriveKind::Device, 0, 0));
+        let rows = world.rows(phone, true);
+        let words = describe(&rows);
+        let at = words.iter().position(|row| row == "Pixel 8").unwrap();
+        assert_eq!((&*words[at - 1], &*words[at + 1]), ("Photos (E:)", "Recycle Bin"));
+        let Row::Place(place) = &rows[at] else {
+            panic!("{:?}", rows[at])
+        };
+        assert!(place.active && place.detail == "Portable device");
+        // It is no folder on a disk, whose folders the tree reads.
+        assert!(place.tree.is_none() && place.eject.is_none());
     }
 
     #[test]

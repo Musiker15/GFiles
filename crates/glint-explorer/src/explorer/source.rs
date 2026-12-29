@@ -15,7 +15,7 @@ use super::errors::{
 use super::find_types::{FindOptions, Found, SearchIndex};
 use super::inside::{InsideEngine, InsideRequest};
 use super::ops_types::{ClipboardFiles, ClipboardMode, FileOp, JobKind, NewItem, NewKind, Performed};
-use super::types::{Drive, KnownFolder, ListError, Listed};
+use super::types::{Drive, KnownFolder, Late, ListError, Listed};
 use glint_core::access::Access;
 use glint_core::archive::Forgotten;
 use glint_core::host::async_runtime::JoinError;
@@ -56,14 +56,23 @@ pub enum Effect {
     BenchFirstFolder,
 }
 
+/// The drives, phones and WSL distributions, as [`Source::drives`] reads them.
+#[derive(Debug)]
+pub struct DriveList {
+    /// All of them. One that is slow to answer is there as it was known before, or without its name and size.
+    pub drives: Vec<Drive>,
+    /// What wasn't quick enough for the list.
+    pub late: async_channel::Receiver<Late>,
+}
+
 /// Everything the explorer reads from or tells to the outside world.
 pub trait Source {
     /// A folder (or archive, remote, Recycle Bin, Recent, Gallery) listed and decoded. Never called for This PC.
     fn list(&self, location: &Location) -> Fut<Result<Listed, ListError>>;
     /// The folder's own last-write time in ms: a prefetched listing is good while it's the same.
     fn stamp(&self, location: &Location) -> Fut<Option<f64>>;
-    /// The drives and WSL distributions. It fails only when core's task gave no answer.
-    fn drives(&self) -> Fut<Result<Vec<Drive>, JoinError>>;
+    /// The drives, phones and WSL distributions. It fails only when core's task gave no answer.
+    fn drives(&self) -> Fut<Result<DriveList, JoinError>>;
     /// Home, Desktop, Documents… with their paths (the ones this PC has).
     fn known_folders(&self) -> Fut<Vec<KnownFolder>>;
     /// Checks a typed location, given with the spaces typed around it: a name on the disk may end in one.

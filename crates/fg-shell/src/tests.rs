@@ -35,6 +35,7 @@ mod archives;
 mod background;
 mod commands;
 mod connections;
+mod devices;
 mod drives;
 mod drops;
 mod extensions;

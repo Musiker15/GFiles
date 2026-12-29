@@ -17,7 +17,7 @@ use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::{clipboard, t, theme};
 use glint_model::cut::Cut;
-use glint_model::entries::{FileEntry, is_archived};
+use glint_model::entries::{FileEntry, is_off_disk};
 use glint_model::file_types::DataFormat;
 use glint_model::json_tree::{JsonValue, PAGE, initially_open};
 use glint_model::paths::into_text;
@@ -197,10 +197,10 @@ impl DataTree {
         let path = into_text(self.entry.path.clone());
         let (format, filter) = (self.format, self.filter.clone());
         let source = self.source.clone();
-        let archived = is_archived(&self.entry);
+        let off_disk = is_off_disk(&self.entry);
         self.task.hold(cx.spawn(async move |this, cx| {
             let result = on_core::try_run(async move {
-                let path = if archived { (source.copy)(path).await? } else { path };
+                let path = if off_disk { (source.copy)(path).await? } else { path };
                 (source.query)(path, format, filter).await
             })
             .await;

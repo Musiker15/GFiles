@@ -116,6 +116,23 @@ fn draws_the_tabs_named_with_roles_and_marks_the_shown_one(cx: &mut TestAppConte
 }
 
 #[gpui_kit::test]
+fn a_tab_on_a_phone_has_a_phones_picture_and_one_on_a_folder_in_it_a_folders(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut cx, _) = open(cx, false);
+    let glyph = |cx: &mut VisualTestContext, path: &str| {
+        let place = Location::parse(path);
+        ex(cx).read_with(cx, |e, _| glyph_at(e, &place))
+    };
+    let phone = glyph(&mut cx, r"shell:Devices\Pixel 8");
+    let kind = DriveKind::Device;
+    assert!(
+        matches!(phone, Glyph::Drive { kind: shown, letter: None, .. } if shown == kind),
+        "{phone:?}"
+    );
+    assert_eq!(glyph(&mut cx, r"shell:Devices\Pixel 8\Storage\DCIM"), Glyph::Folder);
+}
+
+#[gpui_kit::test]
 fn clicking_shows_a_tab_the_x_and_a_middle_click_close_it_and_plus_adds_one(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let (mut cx, _) = open(cx, false);

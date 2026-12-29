@@ -7,7 +7,7 @@
 
 use super::change_archive::{Ground, refused};
 use super::model::Explorer;
-use super::ops::{ask_taken, listed_server, notify_failed, run_op_busy};
+use super::ops::{ask_taken, listed_by, notify_failed, run_op_busy};
 use super::ops_types::{Ask, Failing, FileOp, MoveItem, OpNotice, PurgeAsk, RecycleAsk, Taken, Working, Yes};
 use super::types::ExplorerEvent;
 use glint_core::fsx::in_remote_folder;
@@ -113,7 +113,7 @@ impl Explorer {
             return Task::ready(false);
         }
         let ground = self.ground(dest);
-        if ground != Ground::Disk || Self::shared_notice(listed_server(dest), cx) {
+        if ground != Ground::Disk || Self::kept_notice(listed_by(dest), cx) {
             if matches!(ground, Ground::Inside(_)) {
                 Self::recycled_notice(cx);
             } else {
