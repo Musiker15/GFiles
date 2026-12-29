@@ -10,7 +10,8 @@ use glint_views::components::menus::on_disk;
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 #[expect(clippy::struct_excessive_bools, reason = "each is a fact of its own")]
 pub(crate) struct Shown {
-    /// A folder on a disk that things can be made in: no archive, no Recycle Bin, no results, and Windows lets us in.
+    /// A folder on a disk that things can be made in: no archive, no phone, no Recycle Bin, no results, and Windows lets us
+    /// in.
     pub folder: bool,
     /// Something of GFiles' own, where nothing is a file: the home page, the settings.
     pub nothing: bool,
@@ -37,7 +38,7 @@ const SCRIPTS: &[&str] = &["bat", "cmd", "ahk", "ps1", "vbs", "reg", "inf"];
 /// Whether `action` can do something with what is `chosen`, or where nothing is, with the folder `shown`.
 pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> bool {
     use FileAction as A;
-    // In an archive, in the Recycle Bin and in a closed folder nothing of this is a file that Windows could take.
+    // In an archive, on a phone, in the Recycle Bin and in a closed folder nothing of this is a file that Windows could take.
     let real = chosen.iter().all(|entry| on_disk(entry));
     let some = !chosen.is_empty() && real;
     let files = |kinds: &[&str]| some && chosen.iter().all(|entry| !entry.dir && kinds.contains(&entry.ext()));
@@ -195,7 +196,7 @@ mod tests {
     fn where_nothing_can_change_only_the_apps_own_are_left() {
         use FileAction as A;
         let own = [A::OpenLog, A::OpenLogFolder, A::OpenSettingsFile];
-        for flag in [attr::RECYCLED, attr::IN_ARCHIVE, attr::CLOSED] {
+        for flag in [attr::RECYCLED, attr::IN_ARCHIVE, attr::CLOSED, attr::ON_DEVICE] {
             for name in ["a.exe", "a.ttf", "a.ps1", "a.jpg", "a.mp3"] {
                 let mut entry = named(name);
                 entry.attrs |= flag;

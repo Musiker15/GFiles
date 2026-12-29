@@ -30,7 +30,7 @@ use glint_model::paths::into_text;
 use glint_model::store::ViewMode;
 use glint_views::components::arrange::{Arrange, Arranged};
 use glint_views::components::command_bar::Facts;
-use glint_views::components::menus::{self, MenuEvent, can_backdrop, can_rotate, can_wallpaper, on_disk};
+use glint_views::components::menus::{self, MenuEvent, can_backdrop, can_rotate, can_wallpaper, in_shell, on_disk};
 use glint_views::components::palette;
 use glint_views::components::sidebar::pins;
 use glint_views::notices;
@@ -64,7 +64,7 @@ enum Does {
 /// What is shown and selected.
 struct Now<'a> {
     facts: Facts,
-    /// The folder, where there is one to make something in.
+    /// The folder on a disk, where there is one to make something in.
     folder: Option<PathBuf>,
     chosen: Vec<&'a FileEntry>,
     /// For the actions on files.
@@ -85,7 +85,7 @@ impl<'a> Now<'a> {
         let tab = explorer.active_tab();
         Self {
             folder: tab
-                .filter(|_| facts.can_make() && !facts.access.read_only)
+                .filter(|_| facts.can_make() && !facts.access.read_only && !facts.on_device())
                 .map(|tab| tab.location.to_path_buf()),
             chosen: tab.map(|tab| tab.rows.chosen(&tab.selection)).unwrap_or_default(),
             shown: file_actions::shown(cx),
@@ -114,8 +114,9 @@ impl<'a> Now<'a> {
     /// The folder selected, or the one shown where nothing is.
     fn a_folder(&self) -> Option<Location> {
         match self.chosen.as_slice() {
+            [] if self.facts.on_device() => Some(self.facts.location.clone()),
             [] => self.folder.as_deref().map(Location::from_path),
-            [one] if one.dir && on_disk(one) => Some(Location::from_path(&one.path)),
+            [one] if one.dir && in_shell(one) => Some(Location::from_path(&one.path)),
             _ => None,
         }
     }
@@ -163,7 +164,7 @@ fn takes_files(now: &Now, _: &App) -> bool {
 fn selection_takes_files(now: &Now, cx: &App) -> bool {
     match now.chosen.as_slice() {
         [] => takes_files(now, cx),
-        [one] => one.dir && (on_disk(one) || (is_archived(one) && now.facts.changeable)),
+        [one] => one.dir && (in_shell(one) || (is_archived(one) && now.facts.changeable)),
         _ => false,
     }
 }
@@ -245,7 +246,7 @@ fn full_bin(now: &Now) -> bool {
 
 /// What the Shelf holds can come to the folder shown.
 fn from_shelf(now: &Now, _: &App) -> bool {
-    now.on_shelf && now.folder.is_some()
+    now.on_shelf && now.facts.can_make() && !now.facts.access.read_only
 }
 
 fn restore_all(_: &mut Window, cx: &mut App) {
@@ -1245,6 +1246,14 @@ fn can(code: &str, now: &Now, cx: &App) -> bool {
         Does::Menu(event) => event(now).is_some(),
         Does::Do(when, _) => when(now),
     }
+}
+
+/// The commands that can do something now.
+#[cfg(test)]
+pub(crate) fn fitting(cx: &App) -> Vec<&'static str> {
+    let now = Now::read(true, cx);
+    let codes = TABLE.iter().map(|row| row.command.code);
+    codes.filter(|code| can(code, &now, cx)).collect()
 }
 
 /// Does the command kept under `code`, one that has no action of its own, if it can.

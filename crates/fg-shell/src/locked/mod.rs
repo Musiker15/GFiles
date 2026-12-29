@@ -7,6 +7,7 @@ mod protect;
 pub(crate) mod unlock;
 
 use crate::actions::explorer;
+use crate::file_actions::is_on_disk;
 use fg_actions::free_name;
 use fg_locked::{Cost, Error, Tree};
 use fg_views::locked::{self as sidebar, Ask};
@@ -159,8 +160,7 @@ fn show(cx: &mut App) {
 fn shown_locked(cx: &App) -> Option<(TabId, PathBuf)> {
     let explorer = glint_explorer::explorer::explorer(cx).read(cx);
     let tab = explorer.active_tab()?;
-    let is_folder = tab.shows_a_folder() && tab.archive().is_none() && !tab.is_closed();
-    if !is_folder || tab.rows.count() > MOST_IN_ONE {
+    if !is_on_disk(tab) || tab.rows.count() > MOST_IN_ONE {
         return None;
     }
     // Its group can be closed.

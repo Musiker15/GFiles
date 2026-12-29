@@ -20,7 +20,7 @@ use crate::window::FilesWindow;
 use extract::Where;
 use fg_actions::{Failure, Plan};
 use glint_core::shift::{Folder, Shift};
-use glint_explorer::explorer::{self, NavOptions, OPENED_UNASKED, UndoAction, UndoWhat};
+use glint_explorer::explorer::{self, NavOptions, OPENED_UNASKED, Tab, UndoAction, UndoWhat};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_model::english;
@@ -127,11 +127,18 @@ file_actions! {
     OpenSettingsFile, OpenSettingsFile, "Edit the settings file", FileCog;
 }
 
+/// Whether `tab` shows a folder that tools and programs can work in: none in an archive or on a phone, no results, and one
+/// that Windows lets us in.
+pub(crate) fn is_on_disk(tab: &Tab) -> bool {
+    let is_there = tab.archive().is_none() && !tab.is_closed() && !tab.is_recycle_bin() && !tab.location.is_on_device();
+    tab.shows_a_folder() && is_there
+}
+
 /// What the active tab shows, for the rules.
 pub(crate) fn shown(cx: &App) -> Shown {
     let explorer = explorer::explorer(cx).read(cx);
     explorer.active_tab().map_or_else(Shown::default, |tab| {
-        let folder = tab.shows_a_folder() && tab.archive().is_none() && !tab.is_closed() && !tab.is_recycle_bin();
+        let folder = is_on_disk(tab);
         Shown {
             folder,
             nothing: tab.is_this_pc(),

@@ -173,6 +173,12 @@ fn target_with_mode(arg: &str, cwd: &Path, force_select: bool) -> Goes {
     // File Explorer passes a drive as "C:\" in quotes, which the command line reads as C:" since a
     // backslash before a quote escapes it.
     let arg = arg.trim_matches('"');
+    if is_device_path(arg) {
+        return Goes::Here(Target {
+            path: arg.to_owned(),
+            select: None,
+        });
+    }
     if let Some(virtual_target) = resolve_virtual_location(arg) {
         return Goes::Here(virtual_target);
     }

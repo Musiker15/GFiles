@@ -28,7 +28,8 @@ pub fn on_disk(e: &FileEntry) -> bool {
 }
 
 /// Where Windows' shell copies, moves and deletes it, and has a menu for it: on disk, or on a phone.
-pub(crate) fn in_shell(e: &FileEntry) -> bool {
+#[must_use]
+pub fn in_shell(e: &FileEntry) -> bool {
     on_disk(e) || is_on_device(e)
 }
 
