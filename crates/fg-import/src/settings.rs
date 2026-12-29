@@ -7,7 +7,7 @@ use crate::layouts::{date_unit, folders, group_by, in_order, of_id, sort_key};
 use crate::toolbar::{Toolbar, first_toolbar, read_toolbar};
 use glint_model::aliases::{Alias, bare, can_be_called};
 use glint_model::columns::ColumnId;
-use glint_model::entries::{Folders, Sort};
+use glint_model::entries::{Folders, Sort, Then};
 use glint_model::grid::{CARDS_DEFAULT, CARDS_SIZES, NAMES_DEFAULT, NAMES_SIZES, TILE_SIZES, TileSize};
 use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::habits::{Dates, FirstLayout, Habits, SWITCHES, Sizes};
@@ -447,7 +447,10 @@ impl Change {
             Set::Hidden(shown) => settings.show_hidden = *shown,
             Set::ConfirmDelete(asks) => settings.file_ops.confirm_delete = *asks,
             Set::Thumbnails(shown) => settings.preview.list_thumbnails = *shown,
-            Set::Sort(sort) => settings.sort = *sort,
+            Set::Sort(sort) => {
+                settings.sort = *sort;
+                settings.then = Then::default();
+            }
             Set::Place(folders) => settings.set_folders(*folders),
             Set::GroupBy(by) => settings.group_by = *by,
             Set::GroupUnit(unit) => settings.group_unit = *unit,

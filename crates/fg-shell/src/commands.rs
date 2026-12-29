@@ -899,6 +899,8 @@ static TABLE: &[Row] = &[
         keys::DuplicateTab,
         always
     ),
+    action!("TogglePinTab", "Pin or unpin the tab", Pin, keys::TogglePinTab, always),
+    action!("RenameTab", "Rename the tab…", PenLine, keys::RenameTab, always),
     action!("SearchTabs", "Search tabs…", Search, keys::SearchTabs, always),
     action!("CloseSelectedTab", "Close the tab", X, glint::CloseTab, always),
     action!(

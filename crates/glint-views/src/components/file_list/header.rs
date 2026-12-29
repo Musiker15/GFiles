@@ -10,7 +10,7 @@ use crate::kit::prelude::*;
 use crate::theme::{self, Tokens};
 use crate::{i18n, state, t};
 use glint_model::columns::{ColumnId, DESCENDING, FolderKind, offered};
-use glint_model::entries::{Sort, SortKey};
+use glint_model::entries::{Sort, SortKey, Then};
 use glint_model::groups::{GROUP_BYS, GroupBy};
 use glint_model::habits::habits;
 use glint_model::num::nearest_f32;
@@ -30,7 +30,7 @@ impl FileList {
     /// The header row: the Name button, where each item is (in a list of items from many folders), and a
     /// button for each column, in the widths the rows use.
     pub(super) fn header_row(&self, frame: &Frame, view: &TabView, t: &Tokens, cx: &mut Context<Self>) -> AnyElement {
-        let sort = view.sort;
+        let sort = (view.sort, view.then);
         let held = self.resizing.as_ref().map(|resize| resize.after);
         let mut cells: Vec<AnyElement> = Vec::new();
         // The column that ends where the next one starts.
@@ -114,19 +114,33 @@ impl FileList {
             .into_any_element()
     }
 
-    /// A header cell: a button that sorts by `key`, with the arrow when it is the sort.
-    fn sort_cell(key: SortKey, label: &SharedString, sort: Sort, t: &Tokens, cx: &mut Context<Self>) -> Stateful<Div> {
-        let active = sort.key == key;
-        let arrow = if sort.desc {
+    /// A header cell: a button that sorts by `key`, with the arrow when the list goes by it, and its place where that is by
+    /// several.
+    fn sort_cell(
+        key: SortKey,
+        label: &SharedString,
+        (sort, then): (Sort, Then),
+        t: &Tokens,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let place = then.place_of(sort, key);
+        let active = place.is_some();
+        let arrow = if place.is_some_and(|(_, sort)| sort.desc) {
             IconName::ChevronDown
         } else {
             IconName::ChevronUp
+        };
+        let number = place.filter(|_| !then.is_empty()).map(|(at, _)| at);
+        let what = t!("Sort by {name}", name = label.to_lowercase());
+        let says = match number {
+            Some(at) => format!("{what}, {}", t!("level {number}", number = at)).into(),
+            None => what.clone(),
         };
         row_start()
             .id(SharedString::from(format!("file-list-sort-{key:?}")))
             .role(Role::Button)
             .aria_label(label.clone())
-            .aria_description(t!("Sort by {name}", name = label.to_lowercase()))
+            .aria_description(says)
             .relative()
             .h_full()
             .gap(space(1.))
@@ -134,12 +148,15 @@ impl FileList {
             .hover(|style| style.text_color(t.foreground))
             .when(active, |this| this.text_color(t.foreground))
             .tooltip({
-                let tip = t!("Sort by {name}", name = label.to_lowercase());
+                let tip: SharedString = format!("{what}\n{}", t!("Shift+click: sort by it as well")).into();
                 move |window, cx| tooltip(tip.clone(), window, cx)
             })
-            .on_click(cx.listener(move |this, _, _, cx| this.sort_by(key, cx)))
+            .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
+                this.sort_by(key, event.modifiers().shift, cx);
+            }))
             .child(div().min_w_0().truncate().child(isolate(label.clone())))
             .when(active, |this| this.child(icon(arrow).size(rems(0.875)).flex_none()))
+            .children(number.map(|at| div().flex_none().child(SharedString::from(at.to_string()))))
     }
 
     /// The edge between a column and the one `before` it, or the name: dragged, it gives one the room of the other, and
@@ -293,24 +310,26 @@ impl FileList {
     }
 
     /// A click on a header button: the first click sorts by it (the biggest, longest or newest first where that is what
-    /// is wanted), the next turns the order round.
-    pub(super) fn sort_by(&mut self, key: SortKey, cx: &mut Context<Self>) {
+    /// is wanted), the next turns the order round. With Shift (`also`) the sorts there are stay ([`Then::pressed`]).
+    pub(super) fn sort_by(&mut self, key: SortKey, also: bool, cx: &mut Context<Self>) {
         let pane = self.pane;
-        let Some(current) = self.explorer.read(cx).pane_tab(pane).map(|tab| tab.sort) else {
+        let Some((current, then)) = self.explorer.read(cx).pane_tab(pane).map(|tab| (tab.sort, tab.then)) else {
             return;
         };
-        let next = Sort {
-            key,
-            desc: if current.key == key {
+        let (next, then) = if also {
+            then.pressed(current, key)
+        } else {
+            let desc = if current.key == key {
                 !current.desc
             } else {
                 DESCENDING.contains(&key)
-            },
+            };
+            (Sort { key, desc }, Then::default())
         };
         self.explorer.update(cx, |explorer, cx| {
             // Sorting acts on the pane the keyboard is in: a click on this header makes it that pane.
             explorer.focus_pane(pane, cx);
-            explorer.set_sort(next, cx);
+            explorer.set_sorts(next, then, cx);
         });
     }
 
@@ -431,7 +450,7 @@ impl FileList {
             }
             HeaderPick::Sort { key, column } => {
                 if data.sort.key != key {
-                    self.sort_by(key, cx);
+                    self.sort_by(key, false, cx);
                 }
                 // Sorted by a column that isn't shown: it shows.
                 if let Some(id) = column.filter(|id| !data.fixed && !data.columns.contains(id)) {

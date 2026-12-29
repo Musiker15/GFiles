@@ -37,8 +37,12 @@ fn is_locked(folder: &Location) -> bool {
 
 /// Has the home page for each tab of `pane` that is in one, so that the others keep their numbers.
 fn clean(pane: &mut SessionPane) {
-    for path in pane.paths.iter_mut().filter(|path| is_locked(path)) {
+    for (at, path) in pane.paths.iter_mut().enumerate().filter(|(_, path)| is_locked(path)) {
         *path = Location::default();
+        // What someone calls the folder may say as much as its own name.
+        if let Some(name) = pane.names.as_mut().and_then(|names| names.get_mut(at)) {
+            *name = None;
+        }
     }
     for set in pane.sets.iter_mut().flatten() {
         clean(&mut set.set.folders);
@@ -68,6 +72,7 @@ mod tests {
         let outside = Location::parse(r"C:\fg-remembered\Safer");
         let pane = |paths: &[&Location]| SessionPane {
             paths: paths.iter().map(|path| (*path).clone()).collect(),
+            names: Some(paths.iter().map(|path| Some(path.text().into_owned())).collect()),
             ..SessionPane::default()
         };
         let set = SessionSet {
@@ -99,6 +104,10 @@ mod tests {
         let home = Location::default();
         let session = kept.session.expect("a session");
         assert_eq!(session.panes[0].paths, [home.clone(), outside.clone()]);
+        assert_eq!(
+            (session.panes[0].name_of(0), session.panes[0].name_of(1)),
+            (None, Some(&*outside.text()))
+        );
         let sets = session.panes[0].sets.as_ref().expect("a set");
         assert_eq!(sets[0].set.folders.paths, [outside, home]);
         glint_core::fsx::set_locked_folders(&[]);

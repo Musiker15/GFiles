@@ -1,6 +1,6 @@
 use super::*;
 use crate::custom::CustomCommand;
-use crate::entries::{Folders, SortKey};
+use crate::entries::{Folders, SortKey, Then};
 use crate::grid::TileSize;
 use crate::groups::{DateUnit, GroupBy, Grouping};
 use crate::paths::KnownId;
@@ -421,6 +421,7 @@ fn optional_fields_round_trip_and_stay_out_when_unset() {
             views: None,
             tiles: None,
             sets: None,
+            ..SessionPane::default()
         }],
     });
     let json = persisted_json(&state).unwrap();
@@ -439,6 +440,7 @@ fn a_tabs_own_tile_size_round_trips_and_stays_out_while_no_tab_has_one() {
         views: Some(vec![ViewMode::Grid, ViewMode::Grid]),
         tiles: Some(vec![None, Some(TileSize::Huge)]),
         sets: None,
+        ..SessionPane::default()
     };
     let json = serde_json::to_string(&pane).unwrap();
     assert!(json.contains(r#""tiles":[null,"huge"]"#), "{json}");
@@ -454,6 +456,21 @@ fn a_tabs_own_tile_size_round_trips_and_stays_out_while_no_tab_has_one() {
 
 /// Clean up's settings came after the file format: a file from before them loads with their defaults, and they are
 /// written only once something differs, so that file stays as it was.
+/// An older version reads the first sort where it was, and a file without the others is one from there.
+#[test]
+fn the_sorts_behind_the_first_are_kept_beside_it() {
+    let by = |key, desc| Sort { key, desc };
+    let mut settings = Settings::default();
+    let written = |settings: &Settings| serde_json::to_value(settings).expect("JSON");
+    assert_eq!(written(&settings).get("sortThen"), None);
+    settings.sort = by(SortKey::Type, false);
+    settings.then = Then::new([by(SortKey::Size, true), by(SortKey::Name, true)]);
+    let json = written(&settings);
+    assert_eq!(json["sort"], serde_json::json!({"key": "type", "desc": false}));
+    let read: Settings = serde_json::from_value(json).expect("settings");
+    assert_eq!((read.sort, read.then), (settings.sort, settings.then));
+}
+
 #[test]
 fn clean_up_settings_load_as_defaults_and_stay_out_of_the_file_while_default() {
     let old = r#"{"state":{"settings":{"theme":"dark","showHidden":true},"pinned":["C:\\Work"]},"version":0}"#;
@@ -699,7 +716,7 @@ fn folder_views_merge_by_lower_case_path_and_forget_the_oldest() {
     s.set_folder_view(
         &place("c:\\PHOTOS"),
         Some(FolderViewPatch {
-            sort: Some(sort),
+            sort: Some((sort, Then::default())),
             ..Default::default()
         }),
         20,
@@ -738,13 +755,18 @@ fn a_folders_grouping_is_kept_beside_its_sort_and_nothing_is_one_too() {
         desc: true,
     };
     set(&mut s, GroupBy::Date, 10);
+    let by_name = Sort {
+        key: SortKey::Name,
+        desc: true,
+    };
     let sorted = FolderViewPatch {
-        sort: Some(sort),
+        sort: Some((sort, Then::new([by_name]))),
         ..Default::default()
     };
     s.set_folder_view(&place("C:\\Downloads"), Some(sorted), 20);
     let kept = |s: &AppState| s.folder_view(&place("c:\\downloads")).cloned().expect("a view");
     assert_eq!((kept(&s).group_by, kept(&s).sort), (Some(GroupBy::Date), Some(sort)));
+    assert_eq!(kept(&s).then, Then::new([by_name]));
     let read = |text: &str| serde_json::from_str::<FolderView>(text).expect("a view");
     let text = serde_json::to_string(&kept(&s)).expect("JSON");
     assert!(text.contains(r#""groupBy":"date""#), "{text}");
@@ -899,6 +921,7 @@ fn layout(paths: &[&str], dual_split: Option<f64>) -> Workspace {
                     views: Some(vec![ViewMode::Grid]),
                     tiles: None,
                     sets: None,
+                    ..SessionPane::default()
                 })
                 .collect(),
         },
@@ -1100,6 +1123,7 @@ fn paths_that_are_not_valid_unicode_are_saved_and_loaded_whole() {
             views: None,
             tiles: None,
             sets: None,
+            ..SessionPane::default()
         }],
     };
     s.session = Some(session.clone());
@@ -1286,4 +1310,42 @@ fn the_unit_is_kept_with_the_folder() {
         (own.group_by, own.group_unit, own.group_desc),
         (Some(GroupBy::Name), Some(DateUnit::Day), Some(false))
     );
+}
+
+#[test]
+fn pinned_tabs_and_names_are_written_only_where_there_are_some() {
+    let place = |path: &str| Location::parse(path);
+    let plain = SessionPane {
+        paths: vec![place("C:\\a"), place("C:\\b"), place("C:\\c")],
+        active: 2,
+        ..SessionPane::default()
+    };
+    let json = serde_json::to_value(&plain).unwrap();
+    assert!(json.get("pinned").is_none() && json.get("names").is_none(), "{json}");
+    assert_eq!(plain.pinned_alone(), None);
+    let set = |tab| SessionSet {
+        tab,
+        ..SessionSet::default()
+    };
+    let pane = SessionPane {
+        views: Some(vec![ViewMode::Grid, ViewMode::List, ViewMode::Cards]),
+        sets: Some(vec![set(0), set(2)]),
+        pinned: 2,
+        names: Some(vec![None, Some("Work".into()), Some("Other".into())]),
+        ..plain
+    };
+    let read: SessionPane = serde_json::from_value(serde_json::to_value(&pane).unwrap()).unwrap();
+    assert_eq!(read, pane);
+    let alone = pane.pinned_alone().expect("two of them");
+    assert_eq!(alone.paths, [place("C:\\a"), place("C:\\b")]);
+    assert_eq!((alone.active, alone.pinned), (0, 2));
+    assert_eq!(alone.views, Some(vec![ViewMode::Grid, ViewMode::List]));
+    assert_eq!(
+        (alone.name_of(0), alone.name_of(1), alone.name_of(2)),
+        (None, Some("Work"), None)
+    );
+    assert_eq!(alone.sets.map(|sets| sets.len()), Some(1));
+    // A number that can't be is no reason to lose the tabs.
+    let odd: SessionPane = serde_json::from_str(r#"{"paths":["C:\\\\a"],"pinned":-1,"names":7}"#).unwrap();
+    assert_eq!((odd.paths.len(), odd.pinned, odd.names), (1, 0, None));
 }

@@ -14,7 +14,7 @@ use super::types::{Hit, Hits};
 use glint_model::columns::ColumnId;
 use glint_model::entries::{
     DiffStatus, EntryTest, FactsOf, FileEntry, Folders, LeftOut, MarkReads, MarksOf, MediaFacts, PropsOf, Reads,
-    SizeOf, Sort, SortKey, TakenOf, by_name, entry_order_by, matcher, matcher_marks, shows,
+    SizeOf, Sort, SortKey, TakenOf, Then, by_name, entry_order_by, matcher, matcher_marks, shows,
 };
 use glint_model::groups::{GroupBy, GroupHeader, GroupedOrder, Grouping, SizeOf as GroupSizeOf, group_order_marked};
 use glint_model::natural::NameKeys;
@@ -195,6 +195,8 @@ impl PartialEq for RowInside {
 pub struct RowSpec {
     /// The sort key and its direction.
     pub sort: Sort,
+    /// What the rows go by where that finds two alike.
+    pub then: Then,
     /// Where the folders stand among the files.
     pub folders: Folders,
     /// Settings → Files → Show hidden items.
@@ -238,6 +240,7 @@ impl Default for RowSpec {
                 key: SortKey::Name,
                 desc: false,
             },
+            then: Then::default(),
             folders: Folders::First,
             show_hidden: false,
             left_out: LeftOut::default(),
@@ -713,16 +716,19 @@ impl Rows {
 
 /// Whether a filter, a sort or a grouping reads the entries' marks (`tag:`… in the box, a sort by label, tags or
 /// comment, Group by Label): only then are the marks read and handed to the rows.
-pub(super) fn reads_marks(filter: &str, sort: Sort, group: Grouping) -> bool {
+pub(super) fn reads_marks(filter: &str, sort: Sort, then: Then, group: Grouping) -> bool {
+    let by_mark = |sort: Sort| glint_model::columns::MARK_SORTS.contains(&sort.key);
     group.by.reads_marks()
-        || glint_model::columns::MARK_SORTS.contains(&sort.key)
+        || by_mark(sort)
+        || then.iter().any(by_mark)
         || glint_model::entries::has_marks_filter(filter)
 }
 
 /// Whether a sort or a grouping goes by what files say of themselves (date taken, dimensions, duration, artist, album):
 /// only then is every row's read and handed to the rows.
-pub(super) fn reads_media(sort: Sort, group: Grouping) -> bool {
-    group.by.reads_media() || glint_model::columns::MEDIA_SORTS.contains(&sort.key)
+pub(super) fn reads_media(sort: Sort, then: Then, group: Grouping) -> bool {
+    let by_media = |sort: Sort| glint_model::columns::MEDIA_SORTS.contains(&sort.key);
+    group.by.reads_media() || by_media(sort) || then.iter().any(by_media)
 }
 
 /// An entry's marks out of the map handed in (by its path); one not in it has none known.
@@ -731,10 +737,12 @@ fn marks_reader(map: &HashMap<PathBuf, glint_model::marks::Marks>) -> Box<MarksO
 }
 
 /// The properties that a sort and a grouping go by: only then is every row's value read and handed to the rows.
-pub(super) fn reads_props(sort: Sort, group: Grouping) -> Vec<PropId> {
+pub(super) fn reads_props(sort: Sort, then: Then, group: Grouping) -> Vec<PropId> {
     let mut ids = Vec::new();
-    if let SortKey::Property(id) = sort.key {
-        ids.push(id);
+    for sort in std::iter::once(sort).chain(then.iter()) {
+        if let SortKey::Property(id) = sort.key {
+            ids.push(id);
+        }
     }
     if let GroupBy::Column(ColumnId::Property(id)) = group.by
         && !ids.contains(&id)
@@ -1002,13 +1010,17 @@ fn sort_order<'s>(
         index: u32,
         start: usize,
     }
+    fn entry_in<'a>(slot: &'a Slot<'_>) -> &'a FileEntry {
+        slot.entry
+    }
     let mut slots: Vec<Slot> = order
         .iter()
         .filter_map(|&index| entries.get(index as usize).map(|entry| (index, entry)))
         .enumerate()
         .map(|(start, (index, entry))| Slot { entry, index, start })
         .collect();
-    let by_names = !spec.presorted || spec.sort.key == SortKey::Name;
+    let by_name_too = spec.then.iter().any(|sort| sort.key == SortKey::Name);
+    let by_names = !spec.presorted || spec.sort.key == SortKey::Name || by_name_too;
     let keys = if by_names {
         NameKeys::new(slots.iter().map(|slot| slot.entry.lower.as_str()))
     } else {
@@ -1034,15 +1046,32 @@ fn sort_order<'s>(
         marks,
         props: props_of.as_ref().map(|f| -> &PropsOf { f }),
     };
-    let compare = entry_order_by(
-        spec.sort,
-        spec.folders,
-        spec.presorted,
-        reads,
-        |slot: &Slot| slot.entry,
-        name_order,
-    );
-    slots.sort_by(compare);
+    if spec.then.is_empty() {
+        slots.sort_by(entry_order_by(
+            spec.sort,
+            spec.folders,
+            spec.presorted,
+            reads,
+            entry_in,
+            name_order,
+        ));
+    } else {
+        // Each on its own says when two are alike: only behind the last one do the names decide.
+        let sorts = std::iter::once(spec.sort).chain(spec.then.iter());
+        let orders: Vec<_> = sorts
+            .map(|sort| entry_order_by(sort, spec.folders, true, reads, entry_in, &name_order))
+            .collect();
+        slots.sort_by(|a, b| {
+            let first = orders.iter().map(|order| order(a, b)).find(|order| order.is_ne());
+            first.unwrap_or_else(|| {
+                if spec.presorted {
+                    std::cmp::Ordering::Equal
+                } else {
+                    name_order(a, b)
+                }
+            })
+        });
+    }
     *order = slots.iter().map(|slot| slot.index).collect();
 }
 

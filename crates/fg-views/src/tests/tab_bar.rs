@@ -470,3 +470,126 @@ fn a_new_tab_has_two_panes_where_that_is_wanted(cx: &mut TestAppContext) {
     assert_eq!(panes(&mut visual).0.len(), 1);
     visual.update(|_, cx| crate::choices::change(cx, |choices| choices.two_panes = false));
 }
+
+fn pin(visual: &mut VisualTestContext, id: u32) {
+    on_explorer(visual, move |e, cx| e.pin_tab(explorer::TabId(id), true, cx));
+    frame(visual);
+}
+
+fn middle_click(visual: &mut VisualTestContext, id: u32) {
+    let at = glint::by_id(visual, tab_id(id)).bounds().center();
+    visual.simulate_mouse_down(at, MouseButton::Middle, gpui_kit::Modifiers::default());
+    visual.simulate_mouse_up(at, MouseButton::Middle, gpui_kit::Modifiers::default());
+    frame(visual);
+}
+
+#[gpui_kit::test]
+fn a_pinned_tab_is_closed_by_its_menu_alone(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, ids) = five(cx, false);
+    from_menu(&mut visual, 2, "Pin tab");
+    let mut now = vec![ids[2], ids[0], ids[1], ids[3], ids[4]];
+    assert_eq!(tab_ids(&mut visual), now, "it goes to the start");
+    let wide = |visual: &mut VisualTestContext, id| glint::by_id(visual, tab_id(id)).bounds().size.width;
+    let (pinned, other) = (wide(&mut visual, ids[2]), wide(&mut visual, ids[0]));
+    assert!(pinned < px(50.) && other > px(90.), "{pinned:?} {other:?}");
+    let close = |id: u32| ("fg-tab-close", usize::try_from(id).unwrap_or_default());
+    assert!(!glint::has_id(&mut visual, close(ids[2])), "no button to close it");
+    assert!(glint::has_id(&mut visual, close(ids[0])));
+
+    middle_click(&mut visual, ids[2]);
+    visual.update(|window, cx| crate::kept_tabs::close_unless_pinned(Some(explorer::TabId(ids[2])), window, cx));
+    frame(&mut visual);
+    assert_eq!(tab_ids(&mut visual), now);
+    middle_click(&mut visual, ids[3]);
+    now.remove(3);
+    assert_eq!(tab_ids(&mut visual), now, "the others go as before");
+    // The one shown, which Ctrl+W closes.
+    on_explorer(&mut visual, |e, cx| e.select_tab(1, cx));
+    visual.update(|window, cx| crate::kept_tabs::close_unless_pinned(None, window, cx));
+    frame(&mut visual);
+    assert_eq!(tab_ids(&mut visual), now);
+    // The other tabs' buttons have that name too.
+    visual.update(|window, cx| crate::tab_menu::Pick::Close(explorer::TabId(ids[2])).run(window, cx));
+    frame(&mut visual);
+    now.remove(0);
+    assert_eq!(tab_ids(&mut visual), now);
+}
+
+#[gpui_kit::test]
+fn closing_what_is_beside_a_tab_leaves_the_pinned_ones(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    for (row, left) in [
+        ("Close tabs to the left", vec![0, 3, 4]),
+        ("Close tabs to the right", vec![0, 1, 2, 3]),
+        ("Close other tabs", vec![0, 3]),
+    ] {
+        let (mut visual, ids) = five(cx, false);
+        pin(&mut visual, ids[0]);
+        from_menu(&mut visual, 3, row);
+        let wanted: Vec<u32> = left.into_iter().map(|at: usize| ids[at]).collect();
+        assert_eq!(tab_ids(&mut visual), wanted, "{row}");
+    }
+}
+
+#[gpui_kit::test]
+fn a_pinned_tab_gets_no_window_of_its_own(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, ids) = five(cx, false);
+    let started = starts(cx, true);
+    pin(&mut visual, ids[0]);
+    let id = explorer::TabId(ids[0]);
+    visual.update(|window, cx| crate::tab_bar::new_window(id, None, window, cx));
+    frame(&mut visual);
+    assert_eq!((started.lock().unwrap().len(), tab_ids(&mut visual)), (0, ids));
+}
+
+#[gpui_kit::test]
+fn a_double_click_names_a_tab(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut visual = three_folders(cx);
+    let ids = tab_ids(&mut visual);
+    let twice = |visual: &mut VisualTestContext| {
+        let at = glint::by_id(visual, tab_id(ids[0])).bounds().center();
+        for count in [1, 2] {
+            visual.simulate_event(gpui_kit::MouseDownEvent {
+                position: at,
+                modifiers: gpui_kit::Modifiers::default(),
+                button: MouseButton::Left,
+                click_count: count,
+                first_mouse: false,
+            });
+            visual.simulate_event(gpui_kit::MouseUpEvent {
+                position: at,
+                modifiers: gpui_kit::Modifiers::default(),
+                button: MouseButton::Left,
+                click_count: count,
+            });
+            frame(visual);
+        }
+    };
+    twice(&mut visual);
+    assert!(glint::has_id(&mut visual, "fg-name-tab"));
+    visual.simulate_input("Work");
+    visual.simulate_keystrokes("enter");
+    frame(&mut visual);
+    assert!(!glint::has_id(&mut visual, "fg-name-tab"));
+    // The other tab of that folder's name needs no word behind it any more.
+    assert_eq!(labels(&mut visual), ["Work", "src", "doc"]);
+    pin(&mut visual, ids[0]);
+    let wide = glint::by_id(&mut visual, tab_id(ids[0])).bounds().size.width;
+    assert!(wide > px(45.) && wide <= px(140.), "the name is drawn: {wide:?}");
+    let views = visual.update(|_, cx| TabBar::views(cx));
+    assert_eq!((&*views[0].name, &*views[0].path), ("Work", "C:\\a\\src"));
+    twice(&mut visual);
+    visual.simulate_keystrokes("backspace enter");
+    frame(&mut visual);
+    assert_eq!(labels(&mut visual), ["src \u{b7} a", "src \u{b7} b", "doc"]);
+}
+
+#[test]
+fn a_dragged_tab_stays_on_its_side_of_the_pinned_ones() {
+    use crate::tab_bar::gap_for;
+    assert_eq!([0, 1, 2, 4].map(|gap| gap_for(gap, true, 2)), [0, 1, 2, 2]);
+    assert_eq!([0, 1, 2, 4].map(|gap| gap_for(gap, false, 2)), [2, 2, 2, 4]);
+}

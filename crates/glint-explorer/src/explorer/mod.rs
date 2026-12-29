@@ -118,6 +118,7 @@ mod gone_tests;
 mod history;
 mod in_comments;
 mod inside;
+mod kept_tabs;
 mod memory;
 mod model;
 mod mosaic;
@@ -182,6 +183,8 @@ mod group_tests;
 mod history_tests;
 #[cfg(test)]
 mod inside_tests;
+#[cfg(test)]
+mod kept_tabs_tests;
 #[cfg(test)]
 mod mosaic_tests;
 #[cfg(test)]

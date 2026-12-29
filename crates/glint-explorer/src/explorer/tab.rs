@@ -10,7 +10,7 @@ use super::rows::{RowFileMarks, RowFileMedia, RowFileProps, RowSpec, Rows};
 use super::types::{FindRun, Listed, LoadState, NoAccess, TabId, ViewMode};
 use super::view_mode::Usual;
 use glint_model::columns::{ColumnId, FolderKind};
-use glint_model::entries::{FileEntry, Folders, Sort, SortKey};
+use glint_model::entries::{FileEntry, Folders, Sort, SortKey, Then};
 use glint_model::grid::TileSize;
 use glint_model::groups::Grouping;
 use glint_model::habits::habits;
@@ -474,6 +474,8 @@ pub struct Tab {
     pub tiles: Option<TileSize>,
     /// The sort in force here: the folder's own, else its kind's, else Settings' (resolved, not stored).
     pub sort: Sort,
+    /// What it goes by where that finds two items alike.
+    pub then: Then,
     /// Where its folders stand among the files (resolved like [`Tab::sort`]).
     pub folders: Folders,
     /// Group by in force (the list only): the folder's own, else Settings' (resolved like [`Tab::sort`]).
@@ -483,7 +485,7 @@ pub struct Tab {
     pub(super) results_group: Option<Grouping>,
     /// The sort chosen for its search's results, if one was, where an app offers every column. The next search begins
     /// without it.
-    pub(super) results_sort: Option<Sort>,
+    pub(super) results_sort: Option<(Sort, Then)>,
     /// The columns chosen for its search's results, if any were, where an app offers every column. The next search begins
     /// without them.
     pub(super) results_columns: Option<Vec<ColumnId>>,
@@ -527,7 +529,7 @@ pub struct Tab {
 }
 
 /// The sort, where the folders stand and the grouping of a tab.
-pub type RowsOrder = (Sort, Folders, Grouping);
+pub type RowsOrder = (Sort, Then, Folders, Grouping);
 
 impl Tab {
     /// What its rows stand under heads by, as it shows them: the list always, the tiles where every layout is offered,
@@ -542,7 +544,7 @@ impl Tab {
 
     /// What the places of its rows go by: when it is another one, they aren't the same list with a few rows changed.
     pub fn order(&self) -> RowsOrder {
-        (self.sort, self.folders, self.group)
+        (self.sort, self.then, self.folders, self.group)
     }
 
     /// Whether it shows a real folder: not This PC, the Recycle Bin, Recent, a server's list of shares, or a search's
@@ -585,6 +587,7 @@ impl Tab {
             folders: Folders::First,
             group: Grouping::default(),
             results_group: None,
+            then: Then::default(),
             results_sort: None,
             results_columns: None,
             columns: Vec::new(),

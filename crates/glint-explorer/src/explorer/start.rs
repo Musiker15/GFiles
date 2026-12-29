@@ -108,12 +108,18 @@ impl Explorer {
         let prefs = Prefs::read(cx);
         let home = self.home_folder();
         let session = self.memory.session().cloned();
-        let restored = match session {
+        let restored = match &session {
             Some(session) if prefs.restore_tabs || self.startup.tabs == TabsBack::Always => {
-                self.restore_session(&session)
+                self.restore_session(session)
             }
             _ => false,
         };
+        if !restored
+            && self.choosing.is_none()
+            && let Some(session) = &session
+        {
+            self.bring_pinned_back(session);
+        }
         let start = if restored {
             let last = self.place_outside_tabs(launch, true);
             self.show_on_start(last);
@@ -214,6 +220,7 @@ impl Explorer {
         self.lists = (0..panes.len()).collect();
         self.panes = panes;
         self.sets = sets;
+        self.take_given(session);
         self.visited.clear();
         self.dual_view = DualView {
             shown: session.dual && self.lists.len() == 2,

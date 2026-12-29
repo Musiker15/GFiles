@@ -148,7 +148,7 @@ impl Memory {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use glint_model::entries::{Sort, SortKey};
+    use glint_model::entries::{Sort, SortKey, Then};
     use glint_model::store::ViewMode;
     use std::ffi::OsString;
     use std::os::windows::ffi::OsStringExt;
@@ -172,7 +172,7 @@ mod tests {
         memory.set_folder_view(
             &Location::parse("C:\\Photos"),
             Some(FolderViewPatch {
-                sort: Some(sort),
+                sort: Some((sort, Then::default())),
                 ..Default::default()
             }),
             5,

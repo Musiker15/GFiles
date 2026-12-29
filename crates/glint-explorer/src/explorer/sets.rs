@@ -383,6 +383,9 @@ impl Explorer {
         let Some(list) = self.list_with(old) else {
             return;
         };
+        if let Some(given) = self.given.remove(&old) {
+            self.given.insert(new, given);
+        }
         let to = self.pane_showing(new);
         let Some(pane) = self.panes.get_mut(list) else {
             return;
