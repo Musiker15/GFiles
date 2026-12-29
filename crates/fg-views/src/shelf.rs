@@ -10,7 +10,7 @@ use glint_explorer::platform::dragdrop::{self, Answer, DropPlace, Offer, Under, 
 use glint_kit::art;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
-use glint_model::entries::FileEntry;
+use glint_model::entries::{FileEntry, is_on_device};
 use glint_model::file_types::kind_of;
 use glint_model::format::format_count;
 use glint_model::paths::{base_name, into_text, parent_path};
@@ -284,7 +284,12 @@ impl Shelf {
     /// What can be done with all of it.
     fn rows_for_all(&self) -> Vec<Node> {
         let row = |label, sign, event| Entry::pick(label, sign, Wish::All(event));
-        let file = |path: &String| self.entries.get(path).is_some_and(|entry| !entry.dir);
+        let file = |path: &String| {
+            self.entries
+                .get(path)
+                .is_some_and(|entry| !entry.dir && !is_on_device(entry))
+        };
+        let on_device = self.entries.values().any(is_on_device);
         let pair = match self.paths.as_slice() {
             [left, right] if file(left) && file(right) => Some((left.clone(), right.clone())),
             _ => None,
@@ -297,14 +302,19 @@ impl Shelf {
             )
             .node(),
             row(t!("Move everything here"), IconName::FolderInput, MenuEvent::BasketMove).node(),
-            row(t!("Compress everything"), IconName::Package, MenuEvent::BasketZip).node(),
-            row(
-                t!("Rename everything together…"),
-                IconName::PenLine,
-                MenuEvent::BasketRename,
-            )
-            .node(),
         ];
+        // They need a path on a disk.
+        if !on_device {
+            rows.extend([
+                row(t!("Compress everything"), IconName::Package, MenuEvent::BasketZip).node(),
+                row(
+                    t!("Rename everything together…"),
+                    IconName::PenLine,
+                    MenuEvent::BasketRename,
+                )
+                .node(),
+            ]);
+        }
         if let Some((left, right)) = pair {
             let compare = MenuEvent::Compare { left, right };
             rows.push(row(t!("Compare the two"), IconName::GitCompare, compare).node());

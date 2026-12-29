@@ -14,7 +14,7 @@
 use crate::explorer::tags::{Backend, Tags, TagsChanged, has_tag, hub};
 use crate::explorer::{self, UndoAction, UndoId, UndoWhat};
 use crate::kit::prelude::*;
-use crate::{core_bridge, t, theme};
+use crate::{core_bridge, marking, t, theme};
 use glint_core::host::async_runtime::JoinError;
 use glint_model::format::{plural, plural_sentence};
 use glint_model::marks::{Change, Marks, NotMarked, Outcome};
@@ -291,6 +291,9 @@ pub fn change_marks(
     told: Told,
     done: impl FnOnce(bool, &mut Window, &mut App) + 'static,
 ) {
+    if marking::is_refused(&paths, cx) {
+        return done(false, window, cx);
+    }
     let tags = hub(cx);
     let backend = tags.read(cx).backend();
     let call = backend.set_marks(paths.clone(), change.clone());

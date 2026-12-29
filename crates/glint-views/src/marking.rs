@@ -8,7 +8,7 @@
 use crate::components::row_facts;
 use crate::dialogs::tags::Told;
 use crate::dialogs::{comment, tags};
-use crate::explorer;
+use crate::explorer::{self, Explorer};
 use crate::kit::prelude::*;
 use crate::{clipboard, state, t};
 use glint_model::marks::{Change, Label, Marks, clip_marks, clip_text, label_of, shown};
@@ -19,6 +19,11 @@ fn selection(cx: &App) -> Vec<String> {
     explorer::try_explorer(cx)
         .map(|explorer| explorer.read(cx).selected_paths().into_iter().map(into_text).collect())
         .unwrap_or_default()
+}
+
+/// Whether one of `paths` is on a phone, where nothing keeps a mark. It is said then.
+pub(crate) fn is_refused(paths: &[String], cx: &mut App) -> bool {
+    explorer::try_explorer(cx).is_some_and(|explorer| explorer.update(cx, |_, cx| Explorer::device_notice(paths, cx)))
 }
 
 /// The labels of this PC.
@@ -60,7 +65,7 @@ pub fn clear_label(window: &mut Window, cx: &mut App) {
 /// `Alt+T`: Edit tags… for the selection.
 pub fn edit_tags(window: &mut Window, cx: &mut App) {
     let paths = selection(cx);
-    if !paths.is_empty() {
+    if !paths.is_empty() && !is_refused(&paths, cx) {
         tags::open(window, cx, paths);
     }
 }
@@ -68,7 +73,7 @@ pub fn edit_tags(window: &mut Window, cx: &mut App) {
 /// `Alt+N`: Edit comment… for the selection.
 pub fn edit_comment(window: &mut Window, cx: &mut App) {
     let paths = selection(cx);
-    if !paths.is_empty() {
+    if !paths.is_empty() && !is_refused(&paths, cx) {
         comment::open(window, cx, paths);
     }
 }
@@ -176,13 +181,15 @@ pub fn clear_marks(paths: Vec<String>, window: &mut Window, cx: &mut App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::explorer::NavOptions;
     use crate::explorer::fake::{FakeDisk, file, folder};
     use crate::explorer::tags::{Backend, Fut, init_with};
+    use crate::explorer::{ExplorerEvent, NavOptions, Notice};
     use crate::testing::{self, Host};
     use glint_model::location::Location;
     use glint_model::marks::{Home, NotMarked, Outcome, default_labels};
+    use std::cell::Cell;
     use std::collections::HashMap;
+    use std::rc::Rc;
     use std::sync::{Arc, Mutex};
 
     const DIR: &str = "C:\\a";
@@ -276,7 +283,7 @@ mod tests {
 
     struct Rig {
         visual: VisualTestContext,
-        _disk: FakeDisk,
+        disk: FakeDisk,
     }
 
     /// A window on `fake`, with an explorer on a fake disk showing C:\a (or none) and the labels Glint starts with.
@@ -306,7 +313,7 @@ mod tests {
             cx.run_until_parked();
         }
         let visual = testing::open_window(cx, |_, cx| cx.new(|_| Host)).0;
-        Rig { visual, _disk: disk }
+        Rig { visual, disk }
     }
 
     impl Rig {
@@ -371,6 +378,38 @@ mod tests {
         rig.read_until(&[A, B, C], with_label("Red"));
         rig.press(|w, cx| label_selection(0, w, cx));
         assert_eq!(fake.asked()[1], (strings(&[A, B, C]), Change::Label(None)));
+    }
+
+    /// Bug: the keys asked a phone to keep marks, which nothing does there.
+    #[gpui_kit::test]
+    fn nothing_on_a_phone_is_marked_and_it_is_said(cx: &mut TestAppContext) {
+        let _guard = testing::lock();
+        let fake = Fake::with(&[]);
+        let mut rig = rig(cx, &fake, true);
+        let storage = r"shell:Devices\Pixel 8\Storage";
+        rig.disk.folder(storage, vec![file(storage, "a.jpg", 1, 1)]);
+        let explorer = rig.visual.update(|_, cx| explorer::explorer(cx));
+        explorer.update(&mut rig.visual, |e, cx| {
+            e.navigate(Location::from_path(storage), NavOptions::default(), cx);
+        });
+        rig.visual.run_until_parked();
+        rig.select(&[&format!("{storage}\\a.jpg")]);
+        let told = Rc::new(Cell::new(0));
+        let counted = told.clone();
+        let _telling = rig.visual.update(|_, cx| {
+            cx.subscribe(&explorer, move |_, event, _| {
+                let is_it = matches!(event, ExplorerEvent::Notice(Notice::NotOnDevice { .. }));
+                counted.set(counted.get() + usize::from(is_it));
+            })
+        });
+        let ways: [fn(&mut Window, &mut App); 4] =
+            [|w, cx| label_selection(0, w, cx), clear_label, edit_tags, edit_comment];
+        for (n, way) in ways.into_iter().enumerate() {
+            rig.press(way);
+            assert_eq!(told.get(), n + 1, "it is said once");
+        }
+        assert_eq!(fake.asked(), []);
+        assert!(!rig.visual.update(WindowExt::has_active_dialog));
     }
 
     #[gpui_kit::test]

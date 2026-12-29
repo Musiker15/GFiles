@@ -10,7 +10,7 @@ use crate::marks::carry::{Uncarried, carry, given, taken};
 use crate::queue::rename_into;
 use crate::recycle::{Recycled, by_rename};
 use crate::{archive, fsx};
-use glint_model::paths::{into_text, is_device_path};
+use glint_model::paths::into_text;
 use glint_win::security::inheritance::FolderRights;
 use glint_win::text::{exact_path, is_misread};
 use std::collections::HashSet;
@@ -156,6 +156,17 @@ pub struct Performed {
     pub uncarried: Vec<Uncarried>,
 }
 
+impl Performed {
+    /// That of an operation with no items.
+    fn nothing() -> Self {
+        Self {
+            completed: true,
+            items: Vec::new(),
+            uncarried: Vec::new(),
+        }
+    }
+}
+
 /// What Glint did of an operation itself.
 #[derive(Debug, Default)]
 pub(super) struct Begun {
@@ -248,27 +259,50 @@ pub async fn file_op(window: Window, op: FileOp, mover: Mover) -> Result<Perform
             return Err(fsx::Error::OnlyOnServer(server.to_owned()).into());
         }
         let _freed = crate::host::previews::release(&leaving);
-        if touched.iter().any(|path| is_device_path(path)) {
-            return crate::device::file_op(owner, op);
-        }
-        match op {
-            FileOp::Delete {
-                paths,
-                how: Deleting::ToRecycleBin,
-                confirm: Confirmation::Skip,
-            } => {
-                let Recycled { done, too_big, left } = by_rename(paths);
-                let performed = recycle_rest(owner, done, left)?;
-                if too_big.is_empty() || !performed.completed {
-                    return Ok(performed);
-                }
-                Err(Error::incomplete(performed.items, Error::TooBig(too_big)))
+        let (on_device, on_disk) = crate::device::by_place(op);
+        let Some(on_device) = on_device else {
+            return on_disk.map_or_else(|| Ok(Performed::nothing()), |op| on_disks(owner, op, mover));
+        };
+        let mut performed = crate::device::file_op(owner, on_device)?;
+        // A no to Windows' question about what is on the phone stops the rest too.
+        let Some(on_disk) = on_disk.filter(|_| performed.completed) else {
+            return Ok(performed);
+        };
+        match on_disks(owner, on_disk, mover) {
+            Ok(rest) => {
+                performed.completed = rest.completed;
+                performed.items.extend(rest.items);
+                performed.uncarried.extend(rest.uncarried);
+                Ok(performed)
             }
-            FileOp::Restore { items, taken } => restore(owner, items, taken),
-            op => transfer(owner, op, mover),
+            Err(error) => Err(Error::incomplete(performed.items, error)),
         }
     })
     .await?
+}
+
+/// Does `op`, which has nothing to do with a device.
+///
+/// # Errors
+///
+/// The same as [`file_op`]'s.
+fn on_disks(owner: isize, op: FileOp, mover: Mover) -> Result<Performed, Error> {
+    match op {
+        FileOp::Delete {
+            paths,
+            how: Deleting::ToRecycleBin,
+            confirm: Confirmation::Skip,
+        } => {
+            let Recycled { done, too_big, left } = by_rename(paths);
+            let performed = recycle_rest(owner, done, left)?;
+            if too_big.is_empty() || !performed.completed {
+                return Ok(performed);
+            }
+            Err(Error::incomplete(performed.items, Error::TooBig(too_big)))
+        }
+        FileOp::Restore { items, taken } => restore(owner, items, taken),
+        op => transfer(owner, op, mover),
+    }
 }
 
 /// Renames the item at `path` to `to` when Windows' copy engine can't: it drops the dots and spaces that end a name, and

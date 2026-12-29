@@ -7,7 +7,7 @@
 
 use super::model::Explorer;
 use super::nav::same_item;
-use super::ops::{CopyInto, copy_into, notify_failed, queues};
+use super::ops::{CopyInto, copy_into, keeper_of, notify_failed, queues};
 use super::ops_types::{Failing, JobKind, OpNotice};
 use super::queue::{Asker, queue_take};
 use super::types::ExplorerEvent;
@@ -140,6 +140,10 @@ impl Explorer {
             }
             // The basket holds its items as text.
             let sources: Vec<PathBuf> = items.into_iter().map(PathBuf::from).collect();
+            let is_kept = |cx: &mut Context<Self>| Self::kept_notice(keeper_of(&sources), cx);
+            if kind == JobKind::Move && this.update(cx, |_, cx| is_kept(cx)).unwrap_or(true) {
+                return;
+            }
             if !queues(&sources, &dest) {
                 let there = sources
                     .iter()
@@ -174,7 +178,7 @@ impl Explorer {
             pruning.await;
             this.update(cx, |this, cx| {
                 let items = this.ops.basket.clone();
-                if !items.is_empty() {
+                if !items.is_empty() && !Self::device_notice(&items, cx) {
                     cx.emit(ExplorerEvent::BatchRename(items));
                 }
             })

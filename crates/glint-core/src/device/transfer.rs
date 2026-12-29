@@ -12,18 +12,20 @@ use crate::archive::clean_name;
 use crate::archive::extract::{self, Extraction};
 use crate::fsx::{self, lowercase};
 use crate::shell::{Back, Done, Error, FileOp, Performed, Taken, forget_gone, in_front, in_sta};
-use glint_model::paths::{into_text, is_device_path, name_there, volume_of};
+use glint_model::paths::{Keeper, into_text, is_device_path, name_there, volume_of};
 use glint_win::CallError;
 use glint_win::shell::ShellItem;
 use glint_win::shell::copy_engine::{CopyEngine, Flags};
-use glint_win::shell::device;
+use glint_win::shell::device::{self, DeviceItem};
 use glint_win::text::exact_path;
 use glint_win::window::Hwnd;
+use std::cell::RefCell;
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, HashSet};
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::{Path, PathBuf};
+use windows::Win32::Foundation::ERROR_ACCESS_DENIED;
 
 /// An item to copy, and where its copy goes.
 struct Going {
@@ -69,6 +71,21 @@ impl From<Back> for Going {
     }
 }
 
+/// The device or the storage of one that `op` would take away. The views don't offer it: all that is on the device would go.
+fn takes_storage(op: &FileOp) -> Option<&Path> {
+    let leaving: Vec<&Path> = match op {
+        FileOp::Move { sources: paths, .. } | FileOp::Delete { paths, .. } | FileOp::Purge { paths } => {
+            paths.iter().map(PathBuf::as_path).collect()
+        }
+        FileOp::MoveBack { items } | FileOp::Restore { items, .. } => {
+            items.iter().map(|item| item.path.as_path()).collect()
+        }
+        FileOp::Copy { .. } | FileOp::CopyInto { .. } | FileOp::Rename { .. } => Vec::new(),
+    };
+    let is_storage = |path: &Path| is_there(path) && Keeper::of_item(&into_text(path)).is_some();
+    leaving.into_iter().find(|path| is_storage(path))
+}
+
 /// What Windows leaves out when it does the delete `op`. A device has no Recycle Bin, so it asks before each, whatever
 /// Settings say. Only what was asked about is purged.
 pub(super) fn unasked(op: &FileOp) -> Flags {
@@ -84,6 +101,44 @@ fn is_there(path: &Path) -> bool {
     is_device_path(&into_text(path))
 }
 
+/// `op` in two: what is on a phone, a camera or a player or goes to one, and the rest, which can be recycled and moved by a
+/// rename as ever. The Shelf holds items of both.
+pub(crate) fn by_place(op: FileOp) -> (Option<FileOp>, Option<FileOp>) {
+    let parts = |paths: Vec<PathBuf>, op: &dyn Fn(Vec<PathBuf>) -> FileOp| {
+        let (there, here): (Vec<_>, Vec<_>) = paths.into_iter().partition(|path| is_there(path));
+        let op = |paths: Vec<PathBuf>| (!paths.is_empty()).then(|| op(paths));
+        (op(there), op(here))
+    };
+    let is_all_there = match op {
+        FileOp::Copy { sources, dest } if !is_there(&dest) => {
+            return parts(sources, &|sources| FileOp::Copy {
+                sources,
+                dest: dest.clone(),
+            });
+        }
+        FileOp::Move { sources, dest } if !is_there(&dest) => {
+            return parts(sources, &|sources| FileOp::Move {
+                sources,
+                dest: dest.clone(),
+            });
+        }
+        FileOp::Delete { paths, how, confirm } => {
+            return parts(paths, &|paths| FileOp::Delete { paths, how, confirm });
+        }
+        FileOp::Purge { paths } => return parts(paths, &|paths| FileOp::Purge { paths }),
+        FileOp::Copy { .. } | FileOp::Move { .. } => true,
+        FileOp::Rename { ref path, .. } => is_there(path),
+        FileOp::MoveBack { ref items } | FileOp::Restore { ref items, .. } | FileOp::CopyInto { ref items } => {
+            items.iter().any(|item| is_there(&item.path) || is_there(&item.folder))
+        }
+    };
+    if is_all_there {
+        (Some(op), None)
+    } else {
+        (None, Some(op))
+    }
+}
+
 /// What a path is found by, in any case.
 fn key(path: &Path) -> OsString {
     lowercase(path.as_os_str())
@@ -96,6 +151,12 @@ fn key(path: &Path) -> OsString {
 /// When an item isn't there, a name is taken, there is no room on this PC for what only passes through it, or Windows'
 /// copy engine fails. What was done before that is in the error.
 pub(crate) fn file_op(owner: isize, op: FileOp) -> Result<Performed, Error> {
+    if let Some(storage) = takes_storage(&op) {
+        return Err(Error::Item {
+            path: into_text(storage),
+            error: windows::core::Error::from_hresult(ERROR_ACCESS_DENIED.to_hresult()).into(),
+        });
+    }
     let unasked = unasked(&op);
     in_sta(move || match op {
         FileOp::Copy { sources, dest } => {
@@ -135,6 +196,8 @@ struct Went {
     done: Vec<(PathBuf, PathBuf)>,
     /// The folders on this PC that a folder went into, by their [`key`].
     were_there: HashSet<OsString>,
+    /// Items asked for that a device has under one name, by their [`key`]: which of them arrived isn't known.
+    unsure: HashSet<OsString>,
 }
 
 impl Went {
@@ -182,6 +245,7 @@ fn copied(owner: isize, items: &[Going], flags: Flags) -> Result<Went, Error> {
         let back = back?;
         went.completed = back.completed;
         went.done.extend(back.done);
+        went.unsure.extend(back.unsure);
     }
     Ok(went)
 }
@@ -208,6 +272,7 @@ fn by_way_of(halfway: &Path, owner: isize, items: &[&Going], flags: Flags) -> Re
         completed: false,
         done: Vec::new(),
         were_there: HashSet::new(),
+        unsure: here.unsure.clone(),
     };
     if here.completed {
         let arrived = here.by_original();
@@ -219,7 +284,10 @@ fn by_way_of(halfway: &Path, owner: isize, items: &[&Going], flags: Flags) -> Re
             })
         });
         let going: Vec<Going> = going.collect();
-        there = copy(owner, &going.iter().collect::<Vec<_>>(), flags)?;
+        there = Went {
+            unsure: there.unsure,
+            ..copy(owner, &going.iter().collect::<Vec<_>>(), flags)?
+        };
         let copies: HashMap<OsString, PathBuf> = there.done.iter().map(|(from, to)| (key(from), to.clone())).collect();
         let all_the_way = |(from, here): (PathBuf, PathBuf)| Some((from, copies.get(&key(&here))?.clone()));
         there.done = here.done.into_iter().filter_map(all_the_way).collect();
@@ -237,6 +305,7 @@ fn copy(owner: isize, items: &[&Going], flags: Flags) -> Result<Went, Error> {
         completed: true,
         done: Vec::new(),
         were_there: HashSet::new(),
+        unsure: HashSet::new(),
     };
     if items.is_empty() {
         return Ok(went);
@@ -251,8 +320,10 @@ fn copy(owner: isize, items: &[&Going], flags: Flags) -> Result<Went, Error> {
             Entry::Vacant(folder) => folder.insert(shell_item(&item.folder)?),
         };
         let from = shell_item(&item.from)?;
-        if let Some(path) = from.path() {
-            asked_as.insert(key(&path), item.from.as_path());
+        if let Some(path) = from.path()
+            && let Some(twin) = asked_as.insert(key(&path), item.from.as_path())
+        {
+            went.unsure.extend([key(twin), key(&item.from)]);
         }
         let name = item.name();
         if !is_there(&item.folder) && flags != Flags::RENAME_ON_COLLISION {
@@ -301,24 +372,107 @@ fn note_folders(path: PathBuf, found: &mut HashSet<OsString>) {
     }
 }
 
-/// Copies `items`, and deletes the originals of all that arrived.
+/// Takes out of `copies`, each an item and its copy, those that are shorter than the item or aren't there: an operation that
+/// says it succeeded isn't proof enough to delete the original. A longer one is fine, as a phone can convert a photo on the
+/// way. Returns the name of the first of them.
+pub(super) fn cut_short(copies: &mut Vec<(PathBuf, PathBuf)>) -> Option<String> {
+    let mut sizes = Sizes::default();
+    for path in copies.iter().flat_map(|(from, to)| [from, to]) {
+        sizes.note(path);
+    }
+    let is_short = |(from, to): &&(PathBuf, PathBuf)| match (sizes.of(from), sizes.of(to)) {
+        // A device doesn't always say how big a file is.
+        (Some(Size::Bytes(original)), Some(Size::Bytes(copy))) => copy < original,
+        (_, Some(_)) => false,
+        (_, None) => true,
+    };
+    let short: HashSet<PathBuf> = copies.iter().filter(is_short).map(|(from, _)| from.clone()).collect();
+    let first = copies.iter().find(|(from, _)| short.contains(from));
+    let first = first.and_then(|(from, _)| Some(into_text(from.file_name()?)));
+    copies.retain(|(from, _)| !short.contains(from));
+    first
+}
+
+/// How big an item is.
+#[derive(Clone, Copy)]
+enum Size {
+    Bytes(u64),
+    /// It is a folder, or a device doesn't say.
+    Unknown,
+}
+
+/// How big files are, on a disk and on devices.
+#[derive(Default)]
+struct Sizes {
+    /// How many files are to be looked up in each folder of a device. One that has many of them is listed once.
+    wanted: HashMap<PathBuf, usize>,
+    listed: RefCell<HashMap<PathBuf, HashMap<OsString, Size>>>,
+}
+
+impl Sizes {
+    /// So many at least, and the folder is listed.
+    const MANY: usize = 5;
+
+    fn note(&mut self, path: &Path) {
+        if let Some(folder) = path.parent().filter(|_| is_there(path)) {
+            *self.wanted.entry(folder.to_owned()).or_default() += 1;
+        }
+    }
+
+    /// The size of the file at `path`. None when nothing is there.
+    fn of(&self, path: &Path) -> Option<Size> {
+        if !is_there(path) {
+            let found = exact_path(path).symlink_metadata().ok()?;
+            return Some(if found.is_dir() {
+                Size::Unknown
+            } else {
+                Size::Bytes(found.len())
+            });
+        }
+        let size = |item: &DeviceItem| match item.size {
+            0 => Size::Unknown,
+            _ if item.is_folder => Size::Unknown,
+            size => Size::Bytes(size),
+        };
+        let folder = path.parent()?;
+        if self.wanted.get(folder).is_some_and(|wanted| *wanted >= Self::MANY) {
+            let mut listed = self.listed.borrow_mut();
+            let items = listed.entry(folder.to_owned()).or_insert_with(|| {
+                let items = device::list(folder).unwrap_or_default();
+                items.iter().map(|item| (lowercase(&item.name), size(item))).collect()
+            });
+            if let Some(size) = path.file_name().and_then(|name| items.get(&lowercase(name))) {
+                return Some(*size);
+            }
+        }
+        device::item(path).ok().map(|item| size(&item))
+    }
+}
+
+/// Copies `items`, looks at the copies, and deletes the originals of all that arrived whole.
 ///
 /// # Errors
 ///
-/// The same as [`copied`]'s, or when an original can't be deleted.
+/// The same as [`copied`]'s, when a copy isn't complete ([`Error::CutShort`]), or when an original can't be deleted.
 fn moved(owner: isize, items: &[Going], flags: Flags) -> Result<Performed, Error> {
-    let went = copied(owner, items, flags)?;
+    let mut went = copied(owner, items, flags)?;
+    let first_short = cut_short(&mut went.done);
     let copies = went.by_original();
     let mut leaving = Vec::new();
     let mut performed = went.performed(items);
     for item in items {
-        let arrived = arrived(&item.from, &copies);
+        let mut arrived = arrived(&item.from, &copies);
+        if went.unsure.contains(&key(&item.from)) {
+            arrived.clear();
+        }
         performed.completed &= arrived.first() == Some(&item.from);
         leaving.extend(arrived);
     }
-    match deleted(owner, &leaving, Flags::NO_CONFIRMATION) {
-        Ok(_) => Ok(performed),
-        Err(error) => Err(Error::incomplete(performed.items, error)),
+    let gone = deleted(owner, &leaving, Flags::NO_CONFIRMATION);
+    match (gone, first_short) {
+        (Ok(_), None) => Ok(performed),
+        (Ok(_), Some(name)) => Err(Error::incomplete(performed.items, Error::CutShort(name))),
+        (Err(error), _) => Err(Error::incomplete(performed.items, error)),
     }
 }
 

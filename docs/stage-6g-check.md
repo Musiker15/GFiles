@@ -65,6 +65,11 @@ The other program chooses the names, so they are treated like the names in an ar
 - An Android phone and an iPhone, locked and unlocked: list a big photo folder, copy it to the PC, and unplug the phone
   halfway through a copy.
 - Move a folder with subfolders within an Android phone, and count what is in it before and after.
+- Move a few photos from the PC to the phone and back. The originals go once the copies are whole; a message that a copy
+  differs from its original, though it doesn't, would mean that the phone gives wrong sizes.
+- Put a file of the PC and a photo of the phone on the Shelf, select both and delete them. Windows asks about the photo, and
+  the file is in the Recycle Bin.
+- Scroll through a folder with photos on the PC while a big copy to the phone runs: the thumbnails come as ever.
 
 - Outlook, the classic and the new one: an attachment, several at once, a whole mail.
 - Edge, Chrome and Firefox: a picture and a link.

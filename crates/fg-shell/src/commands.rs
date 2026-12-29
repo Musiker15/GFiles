@@ -139,6 +139,11 @@ fn some_to_change(now: &Now, _: &App) -> bool {
     !now.chosen.is_empty() && !now.facts.access.read_only
 }
 
+/// Something is selected that can have a label, tags or a comment: nothing on a phone keeps them.
+fn some_to_mark(now: &Now, cx: &App) -> bool {
+    some_to_change(now, cx) && !now.facts.on_device()
+}
+
 /// Something is selected and can be cut: what can be changed, and what is in the Recycle Bin.
 fn some_to_cut(now: &Now, cx: &App) -> bool {
     some_to_change(now, cx) || !now.chosen.is_empty() && now.facts.access.bin
@@ -179,6 +184,13 @@ fn a_list(now: &Now, _: &App) -> bool {
 
 fn two_panes(_: &Now, cx: &App) -> bool {
     explorer::explorer(cx).read(cx).is_split()
+}
+
+/// Two panes that can be compared: neither shows a phone.
+fn two_to_compare(now: &Now, cx: &App) -> bool {
+    let explorer = explorer::explorer(cx).read(cx);
+    let mut shown = explorer.visible_tabs().into_iter().filter_map(|tab| explorer.tab(tab));
+    two_panes(now, cx) && !shown.any(|tab| tab.location.is_on_device())
 }
 
 /// Whether tabs are to the left of the one shown, or to its right.
@@ -1102,13 +1114,7 @@ static TABLE: &[Row] = &[
         Does::Do(|now| pinnable(now).is_some(), toggle_pin)
     ),
     file!("PinToStart", PinToStart),
-    action!(
-        "RemoveTags",
-        "Take the label off",
-        Tag,
-        glint::ClearLabel,
-        some_to_change
-    ),
+    action!("RemoveTags", "Take the label off", Tag, glint::ClearLabel, some_to_mark),
     // Git
     file!("GitClone", GitClone),
     file!("GitInit", GitInit),
@@ -1124,13 +1130,13 @@ static TABLE: &[Row] = &[
         keys::GitNewBranch,
         |_, cx| { file_actions::can(keys::GitNewBranch.name(), cx).unwrap_or(false) }
     ),
-    action!("EditTags", "Edit tags…", Tags, glint::EditTags, some_to_change),
+    action!("EditTags", "Edit tags…", Tags, glint::EditTags, some_to_mark),
     action!(
         "EditComment",
         "Edit comment…",
         MessageSquare,
         glint::EditComment,
-        some_to_change
+        some_to_mark
     ),
     action!("AddToBasket", "Add to the Shelf", Inbox, glint::AddToBasket, some),
     action!("GoToFolderAlias", "Go to a folder alias", Link, keys::TypeAlias, always),
@@ -1173,7 +1179,7 @@ static TABLE: &[Row] = &[
         "Compare the panes",
         GitCompare,
         glint::ComparePanes,
-        two_panes
+        two_to_compare
     ),
     action!(
         "SwapPanes",

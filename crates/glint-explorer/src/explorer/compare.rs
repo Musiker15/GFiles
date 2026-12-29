@@ -387,6 +387,11 @@ impl Explorer {
         if self.keeps_to_one_tab(None, cx) {
             return;
         }
+        let shown = self.visible_tabs().into_iter().filter_map(|tab| self.tabs.get(&tab));
+        let shown: Vec<PathBuf> = shown.map(|tab| tab.location.to_path_buf()).collect();
+        if !self.dual_view.compare && Self::device_notice(&shown, cx) {
+            return;
+        }
         if !self.is_split() {
             self.toggle_dual(cx);
         }

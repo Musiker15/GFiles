@@ -315,3 +315,69 @@ fn a_file_on_a_phone_opens_as_a_copy_of_it(cx: &mut TestAppContext) {
     h.task(cx, |e, cx| e.open_entry(&zip, cx));
     assert_eq!(h.path(cx), DCIM);
 }
+
+/// Bug: a storage dragged onto the Recycle Bin or into a folder was deleted with all that was on it.
+#[gpui_kit::test]
+fn a_storage_stays_on_its_phone_whoever_drags_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = with_a_phone(cx);
+    assert!(h.go(cx, "C:\\b"));
+    heard(&h);
+    for (dest, action) in [
+        (glint_model::paths::RECYCLE_BIN, DropAction::Move),
+        (glint_model::paths::RECYCLE_BIN, DropAction::Copy),
+        ("C:\\b", DropAction::Move),
+    ] {
+        h.task(cx, |_, cx| {
+            Explorer::drop_files(paths(&[ONE, STORAGE]), Path::new(dest), action, cx)
+        });
+        assert_eq!(heard(&h), (storages(), vec![]), "{dest}");
+    }
+    h.run(cx, |e, cx| e.add_to_basket(names(&[STORAGE]), cx));
+    heard(&h);
+    h.task(cx, |e, cx| e.basket_to_here(JobKind::Move, cx));
+    assert_eq!(heard(&h), (storages(), vec![]), "the Shelf");
+    assert_eq!(h.disk.ops(), []);
+    assert!(h.disk.exists(ONE));
+}
+
+/// Bug: they went to the packer by the path that a phone's file has in Glint only.
+#[gpui_kit::test]
+fn what_is_on_a_phone_goes_into_no_archive(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = with_a_phone(cx);
+    let zip = "C:\\a\\pack.zip";
+    h.disk.archive_folder(zip, zip, vec![file(zip, "inner.txt", 1, 1)]);
+    assert!(h.go(cx, zip));
+    heard(&h);
+    h.task(cx, |_, cx| {
+        Explorer::drop_files(paths(&[ONE, PHOTO]), Path::new(zip), DropAction::Copy, cx)
+    });
+    assert_eq!(heard(&h), (not_there(), vec![]), "dropped");
+    h.disk.set_clipboard(&[PHOTO], ClipboardMode::Copy);
+    h.task(cx, |e, cx| e.paste(None, cx));
+    assert_eq!(heard(&h), (not_there(), vec![]), "pasted");
+    assert_eq!(h.disk.archive_changes().len(), 0);
+}
+
+#[gpui_kit::test]
+fn what_is_on_a_phone_is_neither_renamed_together_nor_compared(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = with_a_phone(cx);
+    assert!(h.go(cx, DCIM));
+    h.run(cx, |e, cx| e.add_to_basket(names(&[ONE, PHOTO]), cx));
+    heard(&h);
+    h.task(cx, Explorer::basket_batch_rename);
+    assert_eq!(heard(&h), (not_there(), vec![]));
+    let asked = |event: &ExplorerEvent| matches!(event, ExplorerEvent::BatchRename(_));
+    assert!(!h.events().iter().any(asked));
+    h.run(cx, Explorer::toggle_compare_panes);
+    assert_eq!(heard(&h).0, not_there());
+    assert!(!h.read(cx, |e| e.is_split() || e.dual_view.compare));
+    // One that was begun can be ended there.
+    assert!(h.go(cx, "C:\\a"));
+    h.run(cx, Explorer::toggle_compare_panes);
+    assert!(h.go(cx, DCIM));
+    h.run(cx, Explorer::toggle_compare_panes);
+    assert!(h.read(cx, |e| !e.dual_view.compare));
+}

@@ -196,6 +196,9 @@ pub enum Error {
     /// Another item in the folder has the name that one was to be renamed to.
     #[error("{}", said(english!("“{name}” is there already."), &[("name", .0.as_str())]))]
     NameTaken(String),
+    /// The copy of this item, which was to be moved, is shorter than the item, so that one stays.
+    #[error("{0}: {why}", why = said(english!("It differs from its original after copying: the copy is kept, to look at"), &[]))]
+    CutShort(String),
     /// An operation on several items stopped after some were done. What was done is kept.
     #[error("{error}")]
     Incomplete {

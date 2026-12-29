@@ -241,6 +241,10 @@ impl Explorer {
         paths: Vec<PathBuf>,
         cx: &mut Context<Self>,
     ) -> Task<bool> {
+        // What is packed is read by its path, and nothing on a phone has one.
+        if Self::device_notice(&paths, cx) {
+            return Task::ready(false);
+        }
         let around = paths.iter().any(|path| !droppable(path, &dest));
         let what = ArchiveWhat::Put {
             paths,

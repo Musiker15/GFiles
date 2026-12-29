@@ -96,6 +96,10 @@ fn on_a_phone_only_what_works_there_is_offered(cx: &mut TestAppContext) {
         "ShareItem",
         "RestoreRecycleBin",
         "PinFolderToSidebar",
+        "RemoveTags",
+        "EditTags",
+        "EditComment",
+        "ComparePanes",
     ];
     let with = |visual: &mut VisualTestContext, name: Option<&str>, wanted: &[&str]| {
         if let Some(name) = name {
@@ -160,6 +164,45 @@ fn the_new_menu_offers_no_files_on_a_phone(cx: &mut TestAppContext) {
         frame(&mut visual);
         assert!(testing::has(&mut visual, "New folder"), "{path}");
         assert_eq!(testing::has(&mut visual, "Rich Text Document"), offered, "{path}");
+        press(&mut visual, "escape");
+    }
+}
+
+#[gpui_kit::test]
+fn panes_are_compared_unless_one_shows_a_phone(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, _disk) = with_a_phone(cx, "C:\\x");
+    act(&mut visual, Explorer::toggle_dual);
+    let offered = |visual: &mut VisualTestContext| visual.update(|_, cx| fitting(cx).contains(&"ComparePanes"));
+    assert!(offered(&mut visual));
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse(DCIM), NavOptions::default(), cx);
+    });
+    assert!(!offered(&mut visual));
+}
+
+/// What needs a path on a disk isn't offered for a Shelf that holds something of a phone.
+#[gpui_kit::test]
+fn the_shelf_offers_for_a_phone_what_works_there(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut visual, _disk) = with_a_phone(cx, "C:\\x");
+    let photo = format!("{DCIM}\\photo.jpg");
+    press(&mut visual, "alt-b");
+    for (held, offered) in [
+        (["C:\\x\\alpha.txt", "C:\\x\\beta.md"], true),
+        (["C:\\x\\alpha.txt", &photo], false),
+    ] {
+        act(&mut visual, Explorer::empty_basket);
+        act(&mut visual, |e, cx| {
+            e.add_to_basket(held.map(String::from).to_vec(), cx);
+        });
+        frame(&mut visual);
+        testing::click(&mut visual, "fg-shelf-more");
+        frame(&mut visual);
+        assert!(testing::has(&mut visual, "Copy everything here"));
+        for row in ["Rename everything together…", "Compress everything", "Compare the two"] {
+            assert_eq!(testing::has(&mut visual, row), offered, "{row}");
+        }
         press(&mut visual, "escape");
     }
 }

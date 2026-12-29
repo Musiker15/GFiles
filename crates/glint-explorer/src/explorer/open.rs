@@ -106,7 +106,7 @@ impl Explorer {
 
     /// Says that what was asked for can't be done on a phone, when one of `paths` is on one. Whether it said so, for the
     /// caller to leave it.
-    pub(super) fn device_notice(paths: &[impl AsRef<Path>], cx: &mut Context<Self>) -> bool {
+    pub fn device_notice(paths: &[impl AsRef<Path>], cx: &mut Context<Self>) -> bool {
         let device = paths
             .iter()
             .find_map(|path| path.as_ref().to_str().and_then(device_name));

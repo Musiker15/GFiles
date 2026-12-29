@@ -54,7 +54,8 @@ impl Device {
     fn hold(&'static self, what_for: For) -> Option<Turn> {
         let mut held = self.held();
         if what_for == For::Thumbnail {
-            let is_taken = |held: &mut Held| held.by.is_some_and(|by| by != For::Copy) || held.waiting > 0;
+            // Not even behind those who wait for the copy: it can take minutes, and PC folders need these threads too.
+            let is_taken = |held: &mut Held| held.by != Some(For::Copy) && (held.by.is_some() || held.waiting > 0);
             held = self
                 .free
                 .wait_while(held, is_taken)
@@ -105,7 +106,16 @@ mod tests {
         assert_eq!(copy.as_ref().map(Vec::len), Some(1), "the disk isn't held");
         assert!(hold(photo, For::Thumbnail).is_none());
         assert!(hold(other, For::Thumbnail).is_some(), "each device by itself");
+        // Bug: with somebody waiting for the copy to end, a thumbnail waited too, and held one of a few threads.
+        let (tell, told) = channel();
+        let waits = std::thread::spawn(move || drop(hold(photo, For::Preview)));
+        while Device::of(name_of(photo).expect("it is on a device")).held().waiting == 0 {
+            std::thread::yield_now();
+        }
+        std::thread::spawn(move || tell.send(hold(photo, For::Thumbnail).is_none()));
+        assert_eq!(told.recv_timeout(Duration::from_secs(10)), Ok(true));
         drop(copy);
+        waits.join().expect("the preview had its turn");
 
         let preview = hold(photo, For::Preview);
         let (tell, told) = channel();

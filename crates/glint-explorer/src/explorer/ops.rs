@@ -779,6 +779,10 @@ impl Explorer {
                 }
             });
         }
+        // The storages of a phone stay, whoever drags them where.
+        if (is_bin(&dest) || action == DropAction::Move) && Self::kept_notice(keeper_of(&paths), cx) {
+            return Task::ready(());
+        }
         if is_bin(&dest) {
             let count = paths.len();
             let confirm = recycle_confirmation(cx);

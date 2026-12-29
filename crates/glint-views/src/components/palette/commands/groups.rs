@@ -519,7 +519,7 @@ pub(super) fn pane_commands(inputs: &Inputs, in_folder: bool, place: &Place, pus
         );
     }
     push(
-        true,
+        !inputs.path.is_on_device() && !inputs.other_pane.as_ref().is_some_and(Location::is_on_device),
         Command::action(
             "compare-panes",
             t!("Compare panes: highlight differences between both panes"),

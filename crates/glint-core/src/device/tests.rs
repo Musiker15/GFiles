@@ -356,3 +356,146 @@ fn a_name_that_is_taken_on_the_phone_is_asked_about_when_an_item_leaves_the_recy
     assert_eq!(phone.list("").len(), 3);
     assert_eq!(fs::read(phone.storage.join("notes.txt")).unwrap(), b"CCCCCC");
 }
+
+/// Bug: the Shelf holds items of a phone and of the PC, and the PC's were deleted for good along with the phone's.
+#[test]
+fn what_is_not_on_the_phone_is_done_as_ever() {
+    let (there, here) = (r"shell:Devices\Pixel 8\Storage\a.jpg", r"C:\a\b.txt");
+    let both = || vec![PathBuf::from(there), PathBuf::from(here)];
+    let sources = |op: Option<FileOp>| match op {
+        None => vec![],
+        Some(
+            FileOp::Copy { sources: paths, .. }
+            | FileOp::Move { sources: paths, .. }
+            | FileOp::Delete { paths, .. }
+            | FileOp::Purge { paths },
+        ) => paths,
+        Some(op) => panic!("{op:?}"),
+    };
+    let (how, confirm) = (Deleting::ToRecycleBin, Confirmation::Skip);
+    for op in [
+        FileOp::Delete {
+            paths: both(),
+            how,
+            confirm,
+        },
+        FileOp::Purge { paths: both() },
+        FileOp::Copy {
+            sources: both(),
+            dest: r"C:\b".into(),
+        },
+        FileOp::Move {
+            sources: both(),
+            dest: r"C:\b".into(),
+        },
+    ] {
+        let (on_device, on_disk) = by_place(op);
+        assert_eq!(sources(on_device), [Path::new(there)]);
+        assert_eq!(sources(on_disk), [Path::new(here)]);
+    }
+    let (on_device, on_disk) = by_place(FileOp::Move {
+        sources: both(),
+        dest: r"shell:Devices\Pixel 8\Storage".into(),
+    });
+    assert!(on_disk.is_none(), "it all goes to the phone");
+    assert_eq!(sources(on_device), both());
+    let (on_device, on_disk) = by_place(FileOp::Purge {
+        paths: vec![here.into()],
+    });
+    assert!(on_device.is_none());
+    assert_eq!(sources(on_disk), [Path::new(here)]);
+}
+
+/// Bug: the whole storage of a phone could be dragged into a folder, and was deleted then.
+#[test]
+fn a_storage_is_never_taken_away() {
+    let phone = Phone::with("Whole", &["a.jpg"]);
+    let storage = phone.device.path().join("Internal");
+    for op in [
+        FileOp::Purge {
+            paths: vec![storage.clone()],
+        },
+        FileOp::Move {
+            sources: vec![phone.at("a.jpg"), storage],
+            dest: phone.disk.clone(),
+        },
+    ] {
+        let refused = file_op(0, op);
+        assert!(matches!(&refused, Err(Error::Item { .. })), "{refused:?}");
+    }
+    assert_eq!(phone.list(""), ["a.jpg"]);
+}
+
+/// Bug: the original was deleted when Windows said that it was copied, whatever had arrived.
+#[test]
+fn a_copy_that_is_short_or_missing_keeps_its_original() {
+    let names: Vec<String> = (0..6).map(|n| format!("many\\{n}.jpg")).collect();
+    let files: Vec<&str> = names.iter().map(String::as_str).chain(["empty.jpg"]).collect();
+    let phone = Phone::with("Short", &files);
+    fs::write(phone.storage.join("empty.jpg"), "").unwrap();
+    let on_disk = |name: &str, holds: &str| {
+        let path = phone.disk.join(name);
+        fs::write(&path, holds).unwrap();
+        path
+    };
+    // Each has the five bytes of its name in it.
+    let whole = on_disk("whole.jpg", "12345");
+    let (longer, short) = (on_disk("longer.jpg", "123456"), on_disk("short.jpg", "1234"));
+    let missing = phone.disk.join("missing.jpg");
+    let sorted_out = |mut copies: Vec<(PathBuf, PathBuf)>| {
+        in_sta(move || {
+            let first = transfer::cut_short(&mut copies);
+            let whole: Vec<PathBuf> = copies.into_iter().map(|(from, _)| from).collect();
+            (first, whole)
+        })
+        .unwrap()
+    };
+    let many = |n: usize| phone.at(&names[n]);
+    let (folder, empty) = (phone.at("many"), phone.at("empty.jpg"));
+    let copies = vec![
+        (many(0), whole.clone()),
+        (many(1), longer),
+        (many(2), short.clone()),
+        (many(3), missing),
+        (many(4), whole.clone()),
+        (folder.clone(), phone.disk.clone()),
+        // The phone doesn't say how big it is.
+        (empty.clone(), short.clone()),
+    ];
+    let (first, left) = sorted_out(copies);
+    assert_eq!(first.as_deref(), Some("2.jpg"));
+    assert_eq!(left, [many(0), many(1), many(4), folder, empty]);
+    // The other way, with files looked up one by one.
+    let long = on_disk("long.jpg", "1234567");
+    let copies = vec![
+        (whole.clone(), many(0)),
+        (short, phone.at("many\\none.jpg")),
+        (long, many(1)),
+    ];
+    let (first, left) = sorted_out(copies);
+    assert_eq!((first.as_deref(), left), (Some("short.jpg"), vec![whole]));
+}
+
+/// A device can have two items of one name in a folder, and Windows then says of both that they went by the same path.
+#[test]
+fn what_cannot_be_told_from_another_is_copied_and_stays() {
+    let phone = Phone::with("Twins", &["a.jpg", "b.jpg"]);
+    let going = |from: &str, to: &str| Back {
+        path: phone.at(from),
+        folder: phone.disk.clone(),
+        name: to.into(),
+    };
+    let items = vec![
+        going("a.jpg", "1.jpg"),
+        going("a.jpg", "2.jpg"),
+        going("b.jpg", "3.jpg"),
+    ];
+    let moved = file_op(0, FileOp::MoveBack { items }).unwrap();
+    assert!(!moved.completed);
+    assert!(
+        ["1.jpg", "2.jpg", "3.jpg"]
+            .iter()
+            .all(|name| phone.disk.join(name).exists())
+    );
+    assert_eq!(phone.list(""), ["a.jpg"]);
+}

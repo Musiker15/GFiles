@@ -23,7 +23,7 @@ use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
-pub(crate) use transfer::file_op;
+pub(crate) use transfer::{by_place, file_op};
 use turns::{For, turns};
 use windows::Win32::Foundation::{ERROR_FILE_NOT_FOUND, WIN32_ERROR};
 use windows::Win32::Storage::FileSystem::{
