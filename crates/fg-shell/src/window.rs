@@ -214,8 +214,8 @@ impl FilesWindow {
         }
     }
 
-    /// Has the window hear of drives that come and go, and tells Windows that it takes files, once for each window. What is dragged over it goes to the views as
-    /// GPUI's own drops (`Workspace::take_drops`).
+    /// Has the window hear of drives that come and go, and tells Windows that it takes files, once for each window. What
+    /// is dragged over it goes to the views as GPUI's own drops (`Workspace::take_drops`).
     fn hear_windows(window: &Window, cx: &mut App) -> Option<DropTarget> {
         let hwnd = core_bridge::hwnd_of(window)?;
         drive_events::follow(hwnd, &explorer::explorer(cx), cx);

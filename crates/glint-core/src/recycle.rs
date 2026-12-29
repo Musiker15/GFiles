@@ -32,7 +32,8 @@ pub fn is_place(path: &str) -> bool {
     path.eq_ignore_ascii_case(PLACE)
 }
 
-/// Whether Windows keeps no Recycle Bin for the item at `path`: it is on a share, a stick or a phone. Deleting it there is for good.
+/// Whether Windows keeps no Recycle Bin for the item at `path`: it is on a share, a stick or a phone. Deleting it
+/// there is for good.
 #[must_use]
 pub fn has_no_bin(path: &str) -> bool {
     is_device_path(path)

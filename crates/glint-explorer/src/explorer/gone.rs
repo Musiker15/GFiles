@@ -118,8 +118,9 @@ pub(super) fn entries_of(tab: &mut Tab, found: bool) -> Option<&mut Arc<[FileEnt
 }
 
 impl Explorer {
-    /// The lists follow what `op` did, as `performed` says. When it was cancelled, or failed partway, that doesn't say what became of everything, and a folder that was moved into
-    /// one of its name is still there if a file in it was skipped: what may have gone is looked for on disk.
+    /// The lists follow what `op` did, as `performed` says. When it was cancelled, or failed partway, that doesn't say
+    /// what became of everything, and a folder that was moved into one of its name is still there if a file in it was
+    /// skipped: what may have gone is looked for on disk.
     pub(super) fn follow(&mut self, op: &FileOp, performed: &Performed, cx: &mut Context<Self>) {
         let mut change = Change::of(op, performed);
         if !performed.completed {
