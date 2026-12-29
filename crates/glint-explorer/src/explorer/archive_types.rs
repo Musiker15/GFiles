@@ -78,6 +78,8 @@ pub enum Doing {
     /// `Extracting “{name}” from the archive`, or `Extracting {what} from the archive` for several (copying out of an
     /// archive: the other pane, the clipboard, a drag).
     ExtractingFromArchive(Subject),
+    /// `Getting the copied files`, or `Getting the dropped files` (files that another program makes only now).
+    Fetching(Promise),
     /// `Extracting “{name}”` (a file in an archive, to open it). No Stop, no progress.
     ExtractingFile(String),
     /// `Converting “{name}”`, or `Converting {what}` for several (an app's own work, `Explorer::run_work`).
@@ -103,6 +105,7 @@ impl Doing {
                 | Doing::ExtractingFromArchive(_)
                 | Doing::Converting(_)
                 | Doing::Own(_)
+                | Doing::Fetching(_)
         )
     }
 
@@ -113,6 +116,15 @@ impl Doing {
     }
 }
 
+/// Where another program offers files that have no path, as it makes them once they are asked for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Promise {
+    /// On the clipboard: attachments copied in Outlook, what was copied in a Remote Desktop window.
+    Copied,
+    /// In the drop just made on a window: a picture out of a web page, an attachment out of a mail.
+    Dropped,
+}
+
 /// What "couldn't be {verb}" says about the files core left out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SkippedVerb {
@@ -120,6 +132,10 @@ pub enum SkippedVerb {
     Added,
     /// `extracted`.
     Extracted,
+    /// `pasted`.
+    Pasted,
+    /// `copied` (dropped files).
+    Copied,
 }
 
 /// What failed, for the title of the error notice that says why.
@@ -138,6 +154,10 @@ pub enum ArchiveFailure {
     ChangeArchive(String),
     /// `Couldn't extract “{name}”`, or `Couldn't extract {what}` for several.
     Extract(Subject),
+    /// `Couldn't paste`
+    Paste,
+    /// `Couldn't copy the dropped files`
+    Drop,
     /// `Couldn't drag these items`
     Drag,
     /// `Couldn't mount “{name}”`

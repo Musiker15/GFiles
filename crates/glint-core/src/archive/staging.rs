@@ -21,7 +21,7 @@ use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// A file that couldn't be had (password-protected, damaged…), with the reason.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -82,7 +82,7 @@ pub async fn archive_stage(
 /// # Errors
 ///
 /// Any error from `work`, or when its task fails.
-async fn in_lane<T: Send + 'static>(
+pub(super) async fn in_lane<T: Send + 'static>(
     lane: String,
     work: impl FnOnce(&AtomicBool) -> Result<T, Error> + Send + 'static,
 ) -> Result<T, Error> {
@@ -619,6 +619,31 @@ fn drop_unextractable(jobs: &mut Vec<Job>, missed: &mut Vec<(String, Failure)>) 
             Ok(()) => true,
         }
     });
+}
+
+/// Tells `progress` how far a staging of `total` bytes is, a few times a second, or nothing when the total isn't known. What
+/// it gives back takes each piece as it is written, and says whether to go on: not once `cancel` is set.
+pub(super) fn counted<'a>(
+    total: u64,
+    cancel: &'a AtomicBool,
+    progress: &'a Channel<StageProgress>,
+) -> impl Fn(u64) -> bool + 'a {
+    let done = std::cell::Cell::new(0u64);
+    let last = std::cell::Cell::new(Instant::now());
+    let tell = move |done| {
+        if total > 0 {
+            let _ = progress.send(StageProgress { done, total });
+        }
+    };
+    tell(0);
+    move |n| {
+        done.set(done.get() + n);
+        if last.get().elapsed() >= Duration::from_millis(100) {
+            last.set(Instant::now());
+            tell(done.get());
+        }
+        !cancel.load(Ordering::Relaxed)
+    }
 }
 
 /// Extracts `paths` into `folder`, each by its own name, or by `named` (one path only: Extract here's

@@ -42,6 +42,8 @@ mod parallel;
 mod parts;
 mod passwords;
 pub use passwords::{Forgotten, PasswordsInUse, forget_passwords};
+mod promised;
+pub use promised::{clipboard_promises, clipboard_stage, dropped_stage, receive};
 pub(crate) mod rar;
 mod read;
 mod search;

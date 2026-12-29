@@ -2,7 +2,7 @@
 //! columns and the address bar are Glint's and answer for themselves (`glint_views::drops`).
 
 use glint_explorer::explorer::{Explorer, droppable, explorer};
-use glint_explorer::platform::dragdrop::Answer;
+use glint_explorer::platform::dragdrop::{Answer, are_promised};
 use glint_kit::kit::prelude::*;
 use glint_model::location::{Location, Place};
 use glint_views::drops;
@@ -19,7 +19,8 @@ pub(crate) const OPENS_TAB: Duration = Duration::from_millis(1300);
 fn folder(location: &Location, files: &[PathBuf], cx: &App) -> Option<PathBuf> {
     let folder = location.to_path_buf();
     let takes = match location {
-        Location::Place(place) => *place == Place::RecycleBin,
+        // What has yet to be made can't be deleted.
+        Location::Place(place) => *place == Place::RecycleBin && !are_promised(files),
         Location::Archive { .. } => {
             explorer(cx).read(cx).is_in_changeable_archive(&folder) && files.iter().any(|file| droppable(file, &folder))
         }

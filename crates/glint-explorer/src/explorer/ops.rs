@@ -8,9 +8,10 @@
 //! resolves when all that is done; detach it to let it run (dropping it stops waiting, not Windows).
 
 use super::actions_types::Request;
-use super::archive_types::Subject;
+use super::archive::{fetching, unstage};
+use super::archive_types::{Promise, Subject};
 use super::change_archive::{ArchiveWhat, Ground, refused};
-use super::clipboard::link_into;
+use super::clipboard::{link_into, put_fetched};
 use super::errors::FileOpError;
 use super::model::{Explorer, Prefs, Seen};
 use super::nav::same_item;
@@ -731,6 +732,9 @@ impl Explorer {
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
     pub fn drop_files(paths: Vec<PathBuf>, dest: &Path, action: DropAction, cx: &mut Context<Self>) -> Task<()> {
         let dest = dest.to_path_buf();
+        if action == DropAction::Fetch {
+            return Self::fetch_dropped(dest, cx);
+        }
         if is_bin(&dest) {
             let count = paths.len();
             let confirm = recycle_confirmation(cx);
@@ -777,7 +781,7 @@ impl Explorer {
         // Into a library is into one of its folders.
         let dest = merged::target(dest);
         let kind = match action {
-            DropAction::Copy => JobKind::Copy,
+            DropAction::Copy | DropAction::Fetch => JobKind::Copy,
             DropAction::Move => JobKind::Move,
             DropAction::Link => return Self::link_dropped(sources, dest, cx),
         };
@@ -834,6 +838,39 @@ impl Explorer {
                 .flatten();
             if let Some(navigation) = shown {
                 navigation.await;
+            }
+        })
+    }
+
+    /// [`Explorer::drop_files`] with files that have no path yet. They are written into a folder of Glint's own, and copied
+    /// into `dest` from there like any others.
+    fn fetch_dropped(dest: PathBuf, cx: &mut Context<Self>) -> Task<()> {
+        if is_bin(&dest) {
+            return Task::ready(());
+        }
+        cx.spawn(async move |this, cx| {
+            let ground = this.read_with(cx, |this, _| this.ground(&dest));
+            match ground {
+                Ok(Ground::Disk) => {}
+                Ok(Ground::Inside(archive)) => return put_fetched(&this, cx, Promise::Dropped, archive, dest).await,
+                Ok(ground @ Ground::ReadOnly) => {
+                    this.update(cx, |_, cx| refused(&ground, cx)).ok();
+                    return;
+                }
+                Err(_) => return,
+            }
+            let Ok(staged) = fetching(&this, cx, Promise::Dropped).await else {
+                return;
+            };
+            // The staged copies are named as text.
+            let paths = staged.paths.iter().map(PathBuf::from).collect();
+            let copying = this.update(cx, |this, cx| {
+                let copying = Self::drop_files(paths, &dest, DropAction::Copy, cx);
+                (this.source.clone(), copying)
+            });
+            if let Ok((source, copying)) = copying {
+                copying.await;
+                unstage(&*source, &staged.folder).await;
             }
         })
     }

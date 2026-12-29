@@ -6,7 +6,7 @@ use crate::drops;
 use crate::sidebar::asks_for_menu;
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, ClipboardMode, Explorer};
-use glint_explorer::platform::dragdrop::{self, Answer, DropPlace, Offer, Under};
+use glint_explorer::platform::dragdrop::{self, Answer, DropPlace, Offer, Under, are_promised};
 use glint_kit::art;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
@@ -238,8 +238,12 @@ impl Shelf {
             .detach();
     }
 
-    /// Whether any of the dragged `files` isn't here yet.
+    /// Whether any of the dragged `files` isn't here yet. The Shelf keeps where a file is, so it can't have one that has yet
+    /// to be made.
     fn takes(&self, files: &[PathBuf]) -> bool {
+        if are_promised(files) {
+            return false;
+        }
         // A few are looked up. With a thousand of them some will be new, and what is here already isn't added twice.
         files.len() > 100
             || files.iter().any(|file| {

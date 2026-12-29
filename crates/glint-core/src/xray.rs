@@ -26,7 +26,7 @@ const MARK: &str = "Zone.Identifier";
 const LONGEST_MARK: u64 = 16 * 1024;
 
 /// The zone of the internet.
-const INTERNET: u32 = 3;
+pub(crate) const INTERNET: u32 = 3;
 
 /// An NTFS alternate data stream of a file.
 #[derive(Clone, Debug)]
@@ -265,7 +265,7 @@ impl DownloadMark {
     }
 
     /// A mark that says only `zone`.
-    fn of_zone(zone: u32) -> Self {
+    pub(crate) fn of_zone(zone: u32) -> Self {
         Self(format!("[ZoneTransfer]\r\nZoneId={zone}\r\n").into_bytes())
     }
 

@@ -6,7 +6,7 @@
 //! listings off the UI thread too.
 
 use super::actions_types::{Measured, PinState, QuarterTurn};
-use super::archive_types::{ArchiveChange, ExtractTo, OpenHow, Packing, ProgressSink, StagePurpose, Staged};
+use super::archive_types::{ArchiveChange, ExtractTo, OpenHow, Packing, ProgressSink, Promise, StagePurpose, Staged};
 use super::errors::{
     AccessError, ArchiveError, ClipboardError, CreateError, EjectError, FileOpError, FindError, InsideError,
     MountError, NewMenuError, OpenError, OpenWithError, QueueError, ResolveError, RevealError, ShellError, SizesError,
@@ -134,6 +134,13 @@ pub trait Source {
         lane: &str,
         progress: ProgressSink,
     ) -> Fut<Result<Staged, ArchiveError>>;
+    /// Whether another program has files on the clipboard that have no path, and that it makes once they are asked for:
+    /// attachments copied in Outlook, what was copied in a Remote Desktop window.
+    fn clipboard_promises(&self) -> bool;
+    /// Writes the files that another program offers without a path into a new staging folder, as
+    /// [`stage`](Source::stage) does with those of an archive.
+    fn stage_promised(&self, promise: Promise, lane: &str, progress: ProgressSink)
+    -> Fut<Result<Staged, ArchiveError>>;
     /// Compress to: files and folders on disk into a new archive next to them. The archive is `paths[0]` of the answer,
     /// numbered like Explorer's if its name is taken.
     fn compress(

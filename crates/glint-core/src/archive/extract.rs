@@ -312,8 +312,8 @@ pub(crate) fn check_space(dir: &Path, bytes: u64) -> Result<(), Failure> {
 /// What [`write_entry`] makes of an entry's bytes.
 #[derive(Clone, Copy, Debug, Default)]
 pub(crate) struct Entry<'a> {
-    /// The size the archive gives it.
-    pub(crate) size: u64,
+    /// The size the archive gives it. What is in no archive has none.
+    pub(crate) size: Option<u64>,
     /// Its date, in milliseconds since 1970, or 0 when it has none.
     pub(crate) modified: i64,
     /// The mark on the archive, which each file out of it gets too.
@@ -357,7 +357,7 @@ pub(crate) fn write_entry(
                 Err(e) => return Err(read_failure(e)),
             };
             written += n as u64;
-            if written > entry.size {
+            if entry.size.is_some_and(|size| written > size) {
                 return Err(Failure::Bomb(Bomb::MoreThanSaid));
             }
             #[expect(clippy::indexing_slicing, reason = "a read gives at most `buf.len()` bytes")]
@@ -366,11 +366,8 @@ pub(crate) fn write_entry(
                 return Err(Failure::Cancelled);
             }
         }
-        if written != entry.size {
-            return Err(Failure::Damaged(Damage::EndsAfter {
-                written,
-                declared: entry.size,
-            }));
+        if let Some(declared) = entry.size.filter(|&size| written != size) {
+            return Err(Failure::Damaged(Damage::EndsAfter { written, declared }));
         }
         if entry.modified > 0
             && let Err(error) =
@@ -541,7 +538,7 @@ mod tests {
         let dest = dir.join("sub").join("a.txt");
         let mut seen = 0;
         let entry = Entry {
-            size: 5,
+            size: Some(5),
             modified: 1_700_000_000_000,
             read_only: true,
             ..Entry::default()
@@ -564,7 +561,7 @@ mod tests {
         // More than declared: a bomb's trick. Fewer: damaged. Either way nothing's left behind.
         let more = dir.join("more.bin");
         let of_four = Entry {
-            size: 4,
+            size: Some(4),
             ..Entry::default()
         };
         assert!(matches!(
