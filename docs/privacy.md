@@ -26,6 +26,7 @@ These services have privacy policies of their own, for example
 
 - Settings, tags, open tabs and lately used folders are in `%APPDATA%\dev.musiker15.gfiles` and
   `%LOCALAPPDATA%\dev.musiker15.gfiles`. The [portable GFiles](portable.md) has them in its own folder.
+  The copy from the Microsoft Store has them in the folder Windows keeps for it, and they go when you uninstall it.
 - Passwords of Windows shares are in Windows' Credential Manager. Those of connections to servers and clouds are in an
   encrypted file in GFiles' data folder, and Credential Manager has its key. Copies of files you opened through such a
   connection are there, not encrypted, until you disconnect or GFiles starts the next time.

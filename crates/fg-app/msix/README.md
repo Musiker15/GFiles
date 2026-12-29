@@ -4,7 +4,7 @@ GFiles as an MSIX package. The Store signs it, so it needs no certificate of our
 made like [Glint's](../../glint/msix/README.md), which is in the Store already.
 
 > [!NOTE]
-> GFiles isn't in the Store yet. Partner Center has the name and the identity, and the first submission comes next.
+> GFiles isn't in the Store yet. Microsoft is still checking the first submission.
 
 ## Build it
 
@@ -35,40 +35,49 @@ both carry the same programs. CI installs a test package on every pull request a
   reason.
 - **Start with Windows** is a startup task too (`GlintTray`, the name Glint's code has for it). Once Windows' **Startup
   apps** has turned one off, only they can turn it on again.
-- **Settings and tags** are where the setup's copy has them, `dev.musiker15.gfiles` in `%APPDATA%` and `%LOCALAPPDATA%`.
-  Someone who changes from one copy to the other keeps everything, and uninstalling leaves these folders.
+- **Settings and tags** are in the folder of the package, and go with it when it is uninstalled. On a PC where the setup's
+  copy has made its folders (`dev.musiker15.gfiles` in `%APPDATA%` and `%LOCALAPPDATA%`), both copies use those.
+- **New files directly in `%APPDATA%` or `%LOCALAPPDATA%`** are only there for GFiles. [More about that](#appdata)
+- **Fonts and compatibility settings** that it sets for one person don't reach Windows, as they are in the registry.
 - It needs Windows 10 2004 or later. The setup's copy starts with 1809.
 
-## The two capabilities
+## The capability
 
-Both are restricted: Partner Center asks for a reason on **Submission options**, and Microsoft decides.
+The package has one that is restricted: `runFullTrust`, as GFiles is a desktop program and not a UWP app. Partner Center asks
+for the reason on **Submission options**:
 
-- **`runFullTrust`.** GFiles is a desktop program, not a UWP app.
-- **`unvirtualizedResources`.** Without it Windows puts every new file under `AppData` into a folder of the package that no
-  other program sees, and deletes it with the app. In a file manager that would be data loss: someone copies a file into
-  `%APPDATA%`, and it is neither where they put it nor there after uninstalling. Files, a file manager in the Store, has the
-  same capability for the same reason. On Windows 11 the manifest also names two registry keys, for fonts that are installed
-  for one person and for a program's compatibility settings. Everything else in the registry stays the package's, so nothing
-  is left behind when it goes.
+> GFiles is a Win32 desktop program written in Rust, not a UWP app. It is a file manager: it lists, copies, moves and deletes
+> files in the folders the person opens, and uses the Windows shell for the right-click menu and the Recycle Bin.
 
-What to write there:
+It had `unvirtualizedResources` as well, which would have turned off what the next section describes. Microsoft refused it
+twice in December 2026 (policy 10.6.3). [Its page](https://learn.microsoft.com/windows/apps/package-and-deploy/app-capability-declarations)
+says that it is for certain games, so don't ask for it again without something new to say.
 
-> GFiles is a file manager. People use it to copy, create and edit files in any folder they may write to, including
-> AppData. With file system virtualization on, those files would be redirected to a private location, invisible to the
-> programs they are meant for, and removed when GFiles is uninstalled. The two registry keys are used only when a person
-> installs a font for themselves or changes a program's compatibility settings in the Properties window. Files Community's
-> "Files" uses the capability for the same purpose.
+## AppData
 
-If Microsoft says no, take out the capability, the two elements under `Properties` and their namespaces, and give the
-package a data folder of its own, as Glint has.
+Windows gives a packaged app a private layer over `%APPDATA%` and `%LOCALAPPDATA%`. This is what it does, measured on Windows
+Server 2022 and 2025 with GFiles 0.3.0:
+
+| What GFiles does | Where it ends up |
+| :--- | :--- |
+| Makes, copies or moves something directly into `%APPDATA%` or `%LOCALAPPDATA%` | in the package's folder, `%LOCALAPPDATA%\Packages\<family>\LocalCache`: other programs don't see it, and it goes when GFiles is uninstalled |
+| The same in a folder in there that exists already | in that folder, for everyone |
+| Changes, renames or deletes what is there | there, for everyone |
+| Anything in `LocalLow` or `%TEMP%` | there, for everyone |
+
+The programs that GFiles starts run outside the package, with the real folders and the real registry. The description in
+`listing.json` says so to whoever installs it, and CI checks it on every pull request.
 
 ## The first submission
 
 It is made by hand on [Partner Center](https://partner.microsoft.com/dashboard), as the API can only copy an earlier one:
 
 1. Run the **Store** workflow with the released version. Its artifact is the package to upload.
-2. Fill in the rest: the reasons above, free, the category *Utilities & tools → File managers*, the age rating, the words and
+2. Fill in the rest: the reason above, free, the category *Utilities & tools → File managers*, the age rating, the words and
    pictures of `listing.json`, and `https://github.com/Musiker15/GFiles/blob/main/docs/privacy.md` as the privacy policy.
+
+The words mustn't send anyone to a copy from elsewhere, not even by naming the setup program: Microsoft refuses that
+(policy 10.1.5).
 
 ## Later versions
 
