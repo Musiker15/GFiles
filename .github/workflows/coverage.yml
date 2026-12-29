@@ -3,6 +3,8 @@ name: Coverage
 # How much of the code the tests run, on every pull request and once a week. The numbers are on the run's page, and the
 # full report, line by line, is kept with the run for two weeks.
 #
+# The tests are built once, run on three machines, and what those counted is put together at the end.
+#
 # It is there to look at and isn't required for a merge. A test that fails here doesn't fail it either: ci.yml has the
 # same tests, and the code is slower with the counters in it.
 
@@ -21,31 +23,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  coverage:
-    name: code coverage
+  build:
+    name: coverage build
     runs-on: windows-latest
-    timeout-minutes: 120
+    timeout-minutes: 60
     steps:
-      - name: Checkout repository
+      - &checkout
+        name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Node.js
+      - &node
+        name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
 
-      - name: Download rg and fd
+      - &tools
+        name: Download rg and fd
         run: node scripts/fetch-tools.mjs
 
-      # No cache: the repository's 10 GB are full with those of ci.yml, and this one would push them out.
-      - name: Install Rust stable
+      # No cache: the repository's 10 GB are for ci.yml.
+      - &rust
+        name: Install Rust stable
         uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
         with:
           toolchain: stable
           components: llvm-tools
 
       # The program of its own release, pinned by its SHA-256 digest.
-      - name: Install cargo-llvm-cov
+      - &llvm-cov
+        name: Install cargo-llvm-cov
         shell: pwsh
         env:
           VERSION: "0.9.4"
@@ -60,9 +67,96 @@ jobs:
           Expand-Archive "$folder\llvm-cov.zip" $folder
           Add-Content $env:GITHUB_PATH $folder
 
-      # --ignore-run-fail runs all tests, also after one that fails.
-      - name: Run the tests with counters
-        run: cargo llvm-cov --workspace --locked --ignore-run-fail --no-report
+      - &nextest
+        name: Install cargo-nextest
+        shell: pwsh
+        env:
+          VERSION: "0.9.154"
+          SHA256: 5e12f72b603894c6e0a2b2b8c4421e1a3009633ff6ef49be8c85be61f43a9e83
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $folder = New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\nextest" -Force
+          $name = "cargo-nextest-$env:VERSION"
+          Invoke-WebRequest "https://github.com/nextest-rs/nextest/releases/download/$name/$name-x86_64-pc-windows-msvc.zip" -OutFile "$folder\nextest.zip" -MaximumRetryCount 3 -RetryIntervalSec 5
+          $got = (Get-FileHash "$folder\nextest.zip" -Algorithm SHA256).Hash
+          if ($got -ne $env:SHA256) { throw "cargo-nextest has SHA-256 $got, expected $env:SHA256" }
+          Expand-Archive "$folder\nextest.zip" $folder
+          Add-Content $env:GITHUB_PATH $folder
+
+      - name: Build the tests with counters
+        run: cargo llvm-cov nextest-archive --workspace --locked --archive-file tests.tar.zst
+
+      - name: Hand the tests on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-tests
+          path: tests.tar.zst
+          compression-level: 0
+          retention-days: 1
+
+  parts:
+    name: coverage tests ${{ matrix.part }} of 3
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
+    steps:
+      - *checkout
+      - *node
+      - *tools
+      - *rust
+      - *llvm-cov
+      - *nextest
+
+      - &take
+        name: Take the tests
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-tests
+
+      # --ignore-run-fail runs all tests, also after one that fails. Each test is a process of its own, and with %4m they
+      # add to four files for each program instead of writing thousands.
+      - name: Run the tests
+        env:
+          LLVM_PROFILE_FILE_NAME: part-${{ matrix.part }}-%4m.profraw
+        # Not in Git Bash: what it starts may read what an account may not, and tests ask for just that.
+        shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          New-Item -ItemType Directory -Path target/ui/llvm-cov-target -Force | Out-Null
+          # A debug build reads the icons from the sources of their package.
+          cargo fetch --locked --target x86_64-pc-windows-msvc
+          cargo llvm-cov nextest --no-report --ignore-run-fail --archive-file tests.tar.zst --extract-overwrite --workspace-remap . --profile ci --partition slice:${{ matrix.part }}/3
+
+      - name: Hand the counts on
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-counts-${{ matrix.part }}
+          path: target/ui/llvm-cov-target/part-*.profraw
+          if-no-files-found: error
+          retention-days: 1
+
+  coverage:
+    name: code coverage
+    needs: parts
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - *checkout
+      - *node
+      - *rust
+      - *llvm-cov
+      - *take
+
+      - name: Take the counts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: coverage-counts-*
+          path: target/ui/llvm-cov-target
+          merge-multiple: true
 
       # Files with nothing but tests would count as fully covered. A process that a test ends leaves broken counts, and
       # --failure-mode all leaves those out.
@@ -70,9 +164,10 @@ jobs:
         shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
+          tar -xf tests.tar.zst -C target/ui/llvm-cov-target
           $tests = '[\\/](tests|tests_\w+)\.rs$'
-          cargo llvm-cov report --failure-mode all --ignore-filename-regex $tests --json --summary-only --output-path coverage.json
-          cargo llvm-cov report --failure-mode all --ignore-filename-regex $tests --html --output-dir coverage
+          cargo llvm-cov report --nextest-archive-file tests.tar.zst --failure-mode all --ignore-filename-regex $tests --json --summary-only --output-path coverage.json
+          cargo llvm-cov report --nextest-archive-file tests.tar.zst --failure-mode all --ignore-filename-regex $tests --html --output-dir coverage
           node scripts/coverage-summary.mjs coverage.json | Add-Content $env:GITHUB_STEP_SUMMARY
 
       - name: Keep the report with the run

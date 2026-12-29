@@ -198,6 +198,7 @@ merged, everything on this list has to be carried forward.
 | 187 | glint-core | `recycle.rs`, `recycle/by_rename.rs` (`is_taken`, `is_connected` is public) | It can be asked whether the Recycle Bin takes a file without a question, and whether a folder belongs to a saved web page | Rules that run by themselves must not have Windows ask, or delete for good | not yet |
 | 188 | glint-views | `dialogs/batch_rename/{engine,mod}.rs` (`name_by`, `strange_token`, `lacks_details`) | A single name can be made by a pattern without the dialog, and a placeholder that doesn't exist or that a file has nothing for is found | Rules rename by the same patterns | not yet |
 | 189 | glint-views | `components/file_grid/tests/photos.rs`, `components/palette/tests/marks.rs`, `dialogs/tags/tests.rs` | Three tests wait for what other threads bring, and one of them without the test clock | They failed now and then when each test got a process of its own and others ran beside it | not yet |
+| 190 | glint-win | `shell/associations.rs` (`program_title`), `file_dialog/tests.rs` | A program's name is found on every thread, and the test of a dialog that is laid out again waits while Windows hides all of it | Both failed when coverage ran each test in a process of its own on a new PC. Without COM, Windows only knows the names it has looked up before | not yet |
 
 `locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
 `i18n.mjs update` would rewrite every source reference in the file.

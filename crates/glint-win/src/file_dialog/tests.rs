@@ -88,14 +88,18 @@ fn a_dialog_that_is_laid_out_again_is_read_whole() {
             ControlFlow::Continue(())
         });
         assert_ne!(others, [], "it has more than the name's box");
-        for part in &others {
-            part.show(Show::Hidden);
-        }
-        let read = FileDialog::at(dialog.window);
-        for part in &others {
-            part.show(Show::Behind);
-        }
-        assert_eq!(read, Some(dialog));
+        // Windows may just be hiding all of them itself, the name's box too. No dialog is read then.
+        let read = wait("the name's box", || {
+            for part in &others {
+                part.show(Show::Hidden);
+            }
+            let read = FileDialog::at(dialog.window);
+            for part in &others {
+                part.show(Show::Behind);
+            }
+            read
+        });
+        assert_eq!(read, dialog);
         dialog.cancel().unwrap();
     };
     let folder = Folder::new("again");
