@@ -22,6 +22,7 @@ use fg_views::split::{SEAM, panes};
 use fg_views::tab_bar::{self, TabBar};
 use glint_explorer::explorer::TabId;
 use glint_explorer::platform::dragdrop::{self, DropTarget};
+use glint_explorer::platform::drive_events;
 use glint_explorer::{core_bridge, explorer, state};
 use glint_kit::kit::prelude::*;
 use glint_kit::{art, i18n, theme};
@@ -208,15 +209,17 @@ impl FilesWindow {
             answers,
             fitting: false,
             active_tab: None,
-            _drop_target: Self::take_drops(window, cx),
+            _drop_target: Self::hear_windows(window, cx),
             _subscriptions: subscriptions,
         }
     }
 
-    /// Tells Windows that the window takes files, once for each window. What is dragged over it goes to the views as
+    /// Has the window hear of drives that come and go, and tells Windows that it takes files, once for each window. What is dragged over it goes to the views as
     /// GPUI's own drops (`Workspace::take_drops`).
-    fn take_drops(window: &Window, cx: &App) -> Option<DropTarget> {
-        match dragdrop::register(core_bridge::hwnd_of(window)?, drops::dispatch, window, cx) {
+    fn hear_windows(window: &Window, cx: &mut App) -> Option<DropTarget> {
+        let hwnd = core_bridge::hwnd_of(window)?;
+        drive_events::follow(hwnd, &explorer::explorer(cx), cx);
+        match dragdrop::register(hwnd, drops::dispatch, window, cx) {
             Ok(target) => Some(target),
             Err(error) => {
                 glint_core::crash::note(format_args!("the window won't take dropped files: {error}"));

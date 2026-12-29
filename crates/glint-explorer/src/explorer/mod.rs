@@ -237,7 +237,7 @@ pub use rename::AfterRename;
 pub use rows::{GroupLayout, HitLine, Line, RowFileMarks, RowFileMedia, RowFileProps, Rows, SaidProps};
 pub use rows::{RowSpec, RowTree, build_rows};
 pub use sets::TabSet;
-pub use source::{Fut, Source};
+pub use source::{DriveList, Fut, Source};
 pub use tab::{RowsOrder, Selection, Tab};
 pub use tidy::{Tidied, Tidy};
 pub use tree::can_branch;

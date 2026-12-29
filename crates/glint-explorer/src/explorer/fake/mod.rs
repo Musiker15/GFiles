@@ -136,6 +136,7 @@ struct State {
     drives: Vec<Drive>,
     /// Reading the drives waits here until released.
     drives_gate: Option<async_channel::Receiver<()>>,
+    late_drives: Option<async_channel::Receiver<Drive>>,
     known: Vec<KnownFolder>,
     resolves: HashMap<String, Resolved>,
     /// The programs there are by name, and the lines that started one, each with its folder.
