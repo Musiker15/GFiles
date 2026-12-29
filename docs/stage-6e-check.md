@@ -10,7 +10,9 @@ The parts in Glint's crates are [patches 179 to 181](glint-patches.md).
   closes them.
 - Pinned tabs are dragged among themselves, the others among themselves. A pinned tab can't be pulled out into another
   window.
-- They come back at every start, also when GFiles is set to begin with the home page or with pages of your choice.
+- They come back at every start, also when GFiles is set to begin with the home page or with pages of your choice. After
+  two starts that failed no tab is opened, pinned ones included, and the window says where they are kept.
+- Only the tabs of the window that was closed last are saved, as before. A tab pinned in another one goes with it.
 - A workspace brings back the pinned tabs it was saved with.
 - `Ctrl+K` has **Pin or unpin the tab**. It has no key of its own, but you can give it one in the settings.
 
@@ -21,7 +23,8 @@ The parts in Glint's crates are [patches 179 to 181](glint-patches.md).
 - The name stays when the tab goes to another folder. Resting on the tab shows the path.
 - An empty name takes it back.
 - `Ctrl+Shift+A` finds a tab by its name and by its path.
-- The name of a tab that is in a folder with a password is not written to disk.
+- A name given in a folder with a password, or with one in the other pane, is not written to disk. It stays when the tab
+  goes elsewhere and is gone once the folder is locked.
 - A tab that is pulled out into a new window is called by its folder again.
 
 ## 3. Sorting by several columns

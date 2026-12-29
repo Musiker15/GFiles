@@ -2,7 +2,7 @@ use super::ALL;
 use crate::colors::{Area, Colored, Coloring, Colors, Material, Theme as OwnTheme};
 use crate::settings::{Change, Choices, Group, Mapped, Set, WindowLook, map};
 use glint_model::columns::ColumnId;
-use glint_model::entries::{Folders, Sort, SortKey};
+use glint_model::entries::{Folders, Sort, SortKey, Then};
 use glint_model::grid::TileSize;
 use glint_model::groups::{DateUnit, GroupBy};
 use glint_model::habits::{Dates, FirstLayout, SWITCHES, Sizes};
@@ -112,7 +112,7 @@ fn mapped(changed: &Value) -> Mapped {
 }
 
 fn sort(key: SortKey, desc: bool) -> Set {
-    Set::Sort(Sort { key, desc })
+    Set::Sort(Sort { key, desc }, Then::default())
 }
 
 #[test]
@@ -963,4 +963,32 @@ fn the_first_aliases_come_back_with_undo() {
         look.choices.aliases, None,
         "not an empty list, which would be somebody's choice"
     );
+}
+
+/// Files sorts by one column, and what else a list went by here comes back with an import that is undone.
+#[test]
+fn the_further_sorts_come_back_with_an_import_that_is_undone() {
+    let (mut settings, mut look) = like_files();
+    let by = |key| Sort { key, desc: true };
+    settings.sort = by(SortKey::Type);
+    settings.then = Then::new([by(SortKey::Modified)]);
+    let before = settings.clone();
+    let changes = map(&files(&json!({ "DefaultSortOption": 3 })), &settings, &look, ALL).changes;
+    let change = changes
+        .into_iter()
+        .find(|change| matches!(change.set, Set::Sort(..)))
+        .expect("the sort");
+    let was = change.set.now(&settings, &look);
+    change.apply(&mut settings, &mut look);
+    assert_eq!(
+        (settings.sort.key == SortKey::Type, settings.then),
+        (false, Then::default())
+    );
+    let mut since = settings.clone();
+    change.take_back(was.as_ref(), &mut settings, &mut look);
+    assert_eq!((settings.sort, settings.then), (before.sort, before.then));
+    // Chosen since: that stays.
+    since.then = Then::new([by(SortKey::Size)]);
+    change.take_back(was.as_ref(), &mut since, &mut look);
+    assert_eq!(since.then, Then::new([by(SortKey::Size)]));
 }

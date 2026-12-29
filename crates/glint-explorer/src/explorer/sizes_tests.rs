@@ -6,7 +6,7 @@ use super::actions_tests::{Harness, harness};
 use super::fake::*;
 use super::*;
 use crate::testing;
-use glint_model::entries::{Sort, SortKey};
+use glint_model::entries::{Sort, SortKey, Then};
 use glint_model::groups::GroupBy;
 use glint_model::location::Location;
 use gpui_kit::TestAppContext;
@@ -334,4 +334,23 @@ fn a_run_that_was_replaced_by_a_newer_one_does_not_undo_it(cx: &mut TestAppConte
     cx.run_until_parked();
     h.read(cx, |e| assert!(!e.is_sizing()));
     assert_eq!(h.said(), []);
+}
+
+#[gpui_kit::test]
+fn folders_go_by_their_measured_size_as_a_second_sort_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx);
+    assert!(h.go(cx, "C:\\a"));
+    let sort = |key, desc| Sort { key, desc };
+    h.run(cx, |e, cx| {
+        let then = Then::new([sort(SortKey::Size, true)]);
+        e.set_sorts(sort(SortKey::Type, false), then, cx);
+    });
+    h.run(cx, Explorer::calc_sizes);
+    assert_eq!(h.names(cx)[..3], ["big", "sub", "تقارير"]);
+    h.run(cx, |e, cx| {
+        let then = Then::new([sort(SortKey::Size, false)]);
+        e.set_sorts(sort(SortKey::Type, false), then, cx);
+    });
+    assert_eq!(h.names(cx)[..3], ["تقارير", "sub", "big"]);
 }

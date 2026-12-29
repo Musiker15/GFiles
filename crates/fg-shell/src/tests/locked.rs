@@ -290,11 +290,23 @@ fn the_original_goes_only_when_someone_says_so_and_nothing_in_it_is_new(cx: &mut
     assert!(letters.join("one.txt").exists() && letters.join("two.txt").exists());
 
     protect(&mut rig);
+    // What a tab there is called may say what is in the folder.
+    rig.disk.folder(letters.to_str().expect("text"), vec![]);
+    let named = rig.visual.update(|_, cx| {
+        explorer::explorer(cx).update(cx, |e, cx| {
+            e.new_tab(Some(Location::from_path(letters.clone())), cx);
+            e.name_tab(e.active_tab_id(), "Secret", cx);
+            e.active_tab_id()
+        })
+    });
     // The notice from before lies over the button in this small window.
     rig.visual.update(WindowExt::clear_notifications);
     testing::settle_notifications(&mut rig.visual);
     testing::click(&mut rig.visual, "fg-protect-delete");
     rig.until("the locked one has its name", |_| is_locked(&letters));
+    rig.visual.update(|_, cx| {
+        assert_eq!(explorer::explorer(cx).read(cx).given_name(named), None);
+    });
     assert!(!letters.join("one.txt").exists());
     let tree = Tree::open(&letters, PASSWORD).expect("it opens");
     let out = rig.root.join("out");

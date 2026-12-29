@@ -255,3 +255,30 @@ fn everything_opens_in_the_one_tab(cx: &mut TestAppContext) {
     });
     assert_eq!(h.chosen(), [] as [Vec<PathBuf>; 0]);
 }
+
+/// Its one tab goes when the dialog is answered.
+#[gpui_kit::test]
+fn no_tab_is_pinned_there_and_none_comes_back(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let h = harness(cx, files("*.jpg"));
+    let (id, mut session) = h.read(cx, |e| (e.active_tab_id(), e.session_now()));
+    h.run(cx, |e, cx| e.pin_tab(id, true, cx));
+    assert!(!h.read(cx, |e| e.is_pinned(id)));
+    session.panes[0].pinned = 1;
+    cx.update(|cx| crate::state::update(cx, |s| s.startup.restore_tabs = false));
+    let task = h.explorer.update(cx, |e, cx| {
+        let app = glint_model::store::AppState {
+            session: Some(session),
+            ..Default::default()
+        };
+        e.set_memory(super::memory::Memory::from_app_state(app), cx);
+        let there = LaunchTarget {
+            path: Location::parse("C:\\a\\sub.txt"),
+            select: None,
+        };
+        e.init_explorer(vec![there], cx)
+    });
+    cx.foreground_executor().block_test(task);
+    cx.run_until_parked();
+    assert_eq!(h.read(cx, |e| e.panes()[e.lists()[0]].tabs.len()), 1);
+}

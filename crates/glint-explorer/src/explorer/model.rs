@@ -15,7 +15,9 @@ use super::memory::Memory;
 use super::mosaic::side_by_side;
 use super::ops_state::OpsState;
 use super::passwords::Forgetting;
-use super::rows::{RowFileMarks, RowFileMedia, RowFileProps, RowSpec, Rows, build_rows, build_rows_while};
+use super::rows::{
+    RowFileMarks, RowFileMedia, RowFileProps, RowSpec, Rows, build_rows, build_rows_while, order_is_the_listings,
+};
 use super::sets::TabSet;
 use super::source::Source;
 use super::tab::Tab;
@@ -1259,11 +1261,7 @@ const KIND_SAMPLE: usize = 8_192;
 /// A spec the engine's own order already satisfies and that cuts nothing out: building it is O(n) at most,
 /// and so never worth a background thread.
 fn is_plain(spec: &RowSpec) -> bool {
-    use glint_model::entries::SortKey;
-    spec.presorted
-        && spec.folders == Folders::First
-        && spec.sort.key == SortKey::Name
-        && !spec.sort.desc
+    order_is_the_listings(spec)
         && spec.filter.trim().is_empty()
         && spec.group.by == GroupBy::None
         && spec.choosing.is_none()

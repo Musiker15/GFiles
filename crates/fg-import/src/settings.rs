@@ -218,8 +218,8 @@ pub enum Set {
     ConfirmDelete(bool),
     /// Whether lists show pictures of the files.
     Thumbnails(bool),
-    /// How a folder is sorted.
-    Sort(Sort),
+    /// How a folder is sorted, and by what else, which Files hasn't.
+    Sort(Sort, Then),
     /// Where folders stand among the files.
     Place(Folders),
     /// How a folder is grouped.
@@ -345,7 +345,7 @@ impl Set {
             Self::Hidden(_) => Self::Hidden(settings.show_hidden),
             Self::ConfirmDelete(_) => Self::ConfirmDelete(settings.file_ops.confirm_delete),
             Self::Thumbnails(_) => Self::Thumbnails(settings.preview.list_thumbnails),
-            Self::Sort(_) => Self::Sort(settings.sort),
+            Self::Sort(..) => Self::Sort(settings.sort, settings.then),
             Self::Place(_) => Self::Place(settings.folders()),
             Self::GroupBy(_) => Self::GroupBy(settings.group_by),
             Self::GroupUnit(_) => Self::GroupUnit(settings.group_unit),
@@ -447,9 +447,9 @@ impl Change {
             Set::Hidden(shown) => settings.show_hidden = *shown,
             Set::ConfirmDelete(asks) => settings.file_ops.confirm_delete = *asks,
             Set::Thumbnails(shown) => settings.preview.list_thumbnails = *shown,
-            Set::Sort(sort) => {
+            Set::Sort(sort, then) => {
                 settings.sort = *sort;
-                settings.then = Then::default();
+                settings.then = *then;
             }
             Set::Place(folders) => settings.set_folders(*folders),
             Set::GroupBy(by) => settings.group_by = *by,
@@ -936,7 +936,16 @@ impl Reader<'_> {
             _ => sort_key(option, named.as_str().unwrap_or_default()),
         });
         let desc = self.descending("DefaultDirectorySortDirection");
-        let sort = key.zip(desc).map(|(key, desc)| Set::Sort(Sort { key, desc }));
+        let sort = key.zip(desc).map(|(key, desc)| {
+            let sort = Sort { key, desc };
+            // A list that goes by it already goes on by the ones behind it.
+            let then = if sort == self.now.sort {
+                self.now.then
+            } else {
+                Then::default()
+            };
+            Set::Sort(sort, then)
+        });
         self.set(Group::Layout, sort);
 
         let among = self.flag("DefaultSortDirectoriesAlongsideFiles");
