@@ -67,7 +67,7 @@ fn an_indexed_drive_can_be_ejected_and_its_index_is_saved_first() {
     drop(open);
     let before = fs::read_dir(&data).unwrap().count();
     folder("last");
-    disk.remove().unwrap();
+    disk.remove_once_free().unwrap();
     assert!(!disk.is_there());
     assert!(
         wait(|| engine.slots.read().unwrap().is_empty()),
