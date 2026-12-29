@@ -108,10 +108,12 @@ impl Explorer {
             })
         });
         let sets: Vec<SessionSet> = sets.collect();
-        SessionPane {
+        let mut saved = SessionPane {
             sets: (!sets.is_empty()).then_some(sets),
             ..self.saved_tabs(&pane.tabs, pane.active)
-        }
+        };
+        self.save_given(pane, &mut saved);
+        saved
     }
 
     /// `set` as it is saved, its folders in reading order: each where its tab is now, or for a pin (`at_home`) where it was
@@ -242,7 +244,7 @@ impl Explorer {
                     .collect(),
             ),
             tiles: tiles.iter().any(Option::is_some).then_some(tiles),
-            sets: None,
+            ..SessionPane::default()
         }
     }
 }

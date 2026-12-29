@@ -1907,6 +1907,7 @@ fn start_restores_last_times_tabs_and_panes_and_opens_the_shown_ones(cx: &mut Te
                 views: Some(vec![ViewMode::List, ViewMode::Grid, ViewMode::Columns]),
                 tiles: Some(vec![None, Some(TileSize::Huge)]),
                 sets: None,
+                ..SessionPane::default()
             },
             SessionPane {
                 paths: vec![Location::from_path("C:\\c")],
@@ -1914,6 +1915,7 @@ fn start_restores_last_times_tabs_and_panes_and_opens_the_shown_ones(cx: &mut Te
                 views: None,
                 tiles: None,
                 sets: None,
+                ..SessionPane::default()
             },
         ],
     };

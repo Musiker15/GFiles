@@ -200,8 +200,10 @@ impl Explorer {
         .detach();
     }
 
-    /// Sends the tabs showing `folder` or a folder in it to This PC: a Windows share's connection was removed.
+    /// Sends the tabs showing `folder` or a folder in it to This PC: a Windows share's connection was removed, or a folder
+    /// with a password is locked. The names that tabs were given in that one go.
     pub fn leave_place(&mut self, folder: &str, cx: &mut Context<Self>) {
+        self.forget_secrets_of(folder, cx);
         let leaving: Vec<TabId> = self
             .tabs
             .values()

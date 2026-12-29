@@ -19497,6 +19497,54 @@ msgstr "Nicht gefunden: Sie warten"
 msgid "The original isn't there any more, so only its copy is left"
 msgstr "Das Original ist nicht mehr da, es gibt also nur noch die Kopie"
 
+#: crates/fg-*
+msgid "Pin tab"
+msgstr "Tab anheften"
+
+#: crates/fg-*
+msgid "Unpin tab"
+msgstr "Tab lösen"
+
+#: crates/fg-*
+msgid "Rename tab…"
+msgstr "Tab umbenennen…"
+
+#: crates/fg-*
+msgid "Rename tab"
+msgstr "Tab umbenennen"
+
+#: crates/fg-*
+msgid "This tab is pinned"
+msgstr "Dieser Tab ist angeheftet"
+
+#: crates/fg-*
+msgid "Its right-click menu closes it."
+msgstr "Schließen können Sie ihn über sein Rechtsklick-Menü."
+
+#: crates/fg-*
+msgid "The folder's name"
+msgstr "Name des Ordners"
+
+#: crates/fg-*
+msgid "Up to {count} characters. Leave it empty to call the tab by its folder again."
+msgstr "Bis zu {count} Zeichen. Bleibt das Feld leer, heißt der Tab wieder wie sein Ordner."
+
+#: crates/fg-*
+msgid "Pin or unpin the tab"
+msgstr "Tab anheften oder lösen"
+
+#: crates/fg-*
+msgid "Rename the tab…"
+msgstr "Tab umbenennen…"
+
+#: crates/fg-*
+msgid "level {number}"
+msgstr "Ebene {number}"
+
+#: crates/fg-*
+msgid "Shift+click: sort by it as well"
+msgstr "Umschalt+Klick: zusätzlich danach sortieren"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

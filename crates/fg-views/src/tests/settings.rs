@@ -907,3 +907,21 @@ fn the_keys_of_quick_search_are_pressed(cx: &mut TestAppContext) {
     visual.update(|_, cx| assert_eq!(key(cx).as_deref(), Some("Ctrl+Shift+J")));
     assert!(!glint::has_id(&mut visual, "fg-quick-keys"), "that was all");
 }
+
+/// It names one column, so the list goes by that one alone.
+#[gpui_kit::test]
+fn a_sort_chosen_there_is_the_only_one(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    show(&mut visual, &view, SettingsPage::Layout);
+    let sort = |key| glint_model::entries::Sort { key, desc: true };
+    visual.update(|_, cx| {
+        state::update(cx, |s| {
+            s.then = glint_model::entries::Then::new([sort(glint_model::entries::SortKey::Modified)]);
+        });
+    });
+    choose(&mut visual, "sort", 1);
+    let settings = visual.update(|_, cx| state::settings(cx).clone());
+    assert_ne!(settings.sort.key, glint_model::entries::SortKey::Name);
+    assert!(settings.then.is_empty());
+}

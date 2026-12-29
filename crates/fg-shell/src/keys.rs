@@ -33,6 +33,8 @@ mod commands {
             GitPush,
             GitSync,
             DuplicateTab,
+            TogglePinTab,
+            RenameTab,
             SearchTabs,
             CloseAllTabs,
             CloseOtherTabs,
@@ -150,6 +152,8 @@ static WITHOUT_KEYS: LazyLock<Vec<glint::Offered>> = LazyLock::new(|| {
 });
 
 static SOME: &[glint::Offered] = &[
+    (|| Box::new(TogglePinTab), english!("Pin or unpin the tab")),
+    (|| Box::new(RenameTab), english!("Rename the tab…")),
     (|| Box::new(CloseOtherTabs), english!("Close the other tabs")),
     // Global/GoToFolderAliasAction.cs. Files has the key that types an @, which many keyboards need two hands for.
     (|| Box::new(TypeAlias), english!("Go to a folder alias")),

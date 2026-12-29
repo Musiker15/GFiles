@@ -17,6 +17,7 @@ pub mod eject;
 pub mod filter_bar;
 pub mod home;
 pub mod hop;
+pub mod kept_tabs;
 pub mod keys;
 pub mod layout_menu;
 pub mod locked;

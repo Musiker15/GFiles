@@ -152,7 +152,11 @@ fn replace(
     window: &mut Window,
     cx: &mut App,
 ) {
-    explorer(cx, |e, cx| e.leave_place(&into_text(&old), cx));
+    explorer(cx, |e, cx| {
+        let old = into_text(&old);
+        e.forget_names_in(&old, cx);
+        e.leave_place(&old, cx);
+    });
     let doing = t!("Deleting “{name}”", name = name_of(&old));
     let deleting = run(
         &doing,

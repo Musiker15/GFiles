@@ -232,6 +232,7 @@ fn expected() -> AppState {
                 haptics: false,
                 follow_xyplorer: true,
             },
+            ..Settings::default()
         },
         mode: Mode::Text,
         pinned: locations(&[
@@ -273,6 +274,7 @@ fn expected() -> AppState {
                     views: Some(vec![ViewMode::Grid, ViewMode::List, ViewMode::Columns]),
                     tiles: None,
                     sets: None,
+                    ..SessionPane::default()
                 },
                 SessionPane {
                     paths: locations(&["shell:RecycleBinFolder", r"\\nas\photos\2024", r"D:\Projects"]),
@@ -280,6 +282,7 @@ fn expected() -> AppState {
                     views: Some(vec![ViewMode::List, ViewMode::Grid, ViewMode::List]),
                     tiles: None,
                     sets: None,
+                    ..SessionPane::default()
                 },
             ],
         }),
@@ -297,6 +300,7 @@ fn expected() -> AppState {
                         views: Some(vec![ViewMode::Grid, ViewMode::List]),
                         tiles: None,
                         sets: None,
+                        ..SessionPane::default()
                     },
                     SessionPane {
                         paths: locations(&[r"\\nas\photos\2024", r"D:\Camera\backup.7z"]),
@@ -304,6 +308,7 @@ fn expected() -> AppState {
                         views: Some(vec![ViewMode::Grid, ViewMode::Grid]),
                         tiles: None,
                         sets: None,
+                        ..SessionPane::default()
                     },
                 ],
             },
@@ -371,6 +376,7 @@ fn expected() -> AppState {
                     view: Some(ViewMode::List),
                     adaptive: false,
                     at: 1_765_100_000_000,
+                    ..FolderView::default()
                 },
             ),
             (
@@ -385,6 +391,7 @@ fn expected() -> AppState {
                     view: Some(ViewMode::Grid),
                     adaptive: false,
                     at: 1_765_050_000_000,
+                    ..FolderView::default()
                 },
             ),
             (
@@ -402,6 +409,7 @@ fn expected() -> AppState {
                     view: None,
                     adaptive: false,
                     at: 1_764_990_000_000,
+                    ..FolderView::default()
                 },
             ),
         ]),

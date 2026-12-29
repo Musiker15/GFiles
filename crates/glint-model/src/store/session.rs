@@ -83,6 +83,17 @@ pub struct SessionPane {
     /// The tabs that stand for several folders. Left out when none does.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sets: Option<Vec<SessionSet>>,
+    /// How many of the tabs are pinned: that many of the first. Left out when none is.
+    #[serde(skip_serializing_if = "is_none_of_them")]
+    pub pinned: usize,
+    /// The name that each tab was given, none for one called by its folder. Left out when every tab is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub names: Option<Vec<Option<String>>>,
+}
+
+#[expect(clippy::trivially_copy_pass_by_ref, reason = "serde gives a reference")]
+fn is_none_of_them(count: &usize) -> bool {
+    *count == 0
 }
 
 /// Several folders tiled in one tab: which they are, how each is shown, and where each is.
@@ -144,6 +155,35 @@ impl SessionPane {
     #[must_use]
     pub fn tiles_of(&self, index: usize) -> Option<TileSize> {
         self.tiles.as_ref()?.get(index).copied().flatten()
+    }
+
+    /// The name the tab at `index` was given, if it was.
+    #[must_use]
+    pub fn name_of(&self, index: usize) -> Option<&str> {
+        self.names.as_ref()?.get(index)?.as_deref()
+    }
+
+    /// The pinned tabs without the others. None where there are none.
+    #[must_use]
+    pub fn pinned_alone(&self) -> Option<Self> {
+        let count = self.pinned.min(self.paths.len());
+        let first = |all: &Vec<Option<String>>| all.iter().take(count).cloned().collect();
+        let sets = self.sets.iter().flatten().filter(|set| set.tab < count);
+        (count > 0).then(|| Self {
+            paths: self.paths.iter().take(count).cloned().collect(),
+            active: 0,
+            views: self
+                .views
+                .as_ref()
+                .map(|views| views.iter().take(count).copied().collect()),
+            tiles: self
+                .tiles
+                .as_ref()
+                .map(|tiles| tiles.iter().take(count).copied().collect()),
+            sets: Some(sets.cloned().collect()),
+            pinned: count,
+            names: self.names.as_ref().map(first),
+        })
     }
 }
 
@@ -242,6 +282,8 @@ lenient_deserialize!(SessionPane {
     "views" => views,
     "tiles" => tiles,
     "sets" => sets,
+    "pinned" => pinned,
+    "names" => names,
 });
 lenient_deserialize!(FolderSet { "folders" => folders, "mosaic" => mosaic });
 lenient_deserialize!(SessionSet { "tab" => tab, "own" => own, "set" => set, "pin" => pin });

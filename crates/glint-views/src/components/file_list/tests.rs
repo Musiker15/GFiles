@@ -7,7 +7,7 @@ use crate::explorer::{Choosing, ClipboardMode, ExplorerEvent, NavOptions, OpenHo
 use crate::testing::allocations::allocations_of;
 use crate::testing::{self, under};
 use glint_model::columns::ColumnId;
-use glint_model::entries::{RawEntry, SortKey, attr, with_details};
+use glint_model::entries::{RawEntry, Sort, SortKey, attr, with_details};
 use glint_model::file_dialog::FileKind;
 use glint_model::groups::GroupBy;
 use glint_model::num::nearest_f64;
@@ -248,6 +248,61 @@ fn the_header_has_a_button_per_column_that_sorts(cx: &mut TestAppContext) {
     ui.frame();
     let sort = ui.explorer.read_with(&ui.visual, |e, _| e.active_tab().map(|t| t.sort));
     assert_eq!(sort.map(|s| (s.key, s.desc)), Some((SortKey::Name, false)));
+}
+
+#[gpui_kit::test]
+fn a_click_with_shift_sorts_by_one_more_column(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut ui = open(cx, &small_disk(), "C:\\x");
+    let shift = Modifiers::shift();
+    let press = |ui: &mut Ui, key: &str, held: Modifiers| {
+        let at = ui.visual.update(|window, cx| {
+            window.render_frame(cx);
+            window.find(format!("file-list-sort-{key}")).bounds().center()
+        });
+        ui.visual.simulate_click(at, held);
+        ui.frame();
+    };
+    let sorts = |ui: &Ui| {
+        let all = ui.explorer.read_with(&ui.visual, |e, _| {
+            let tab = e.active_tab().expect("a tab");
+            std::iter::once(tab.sort).chain(tab.then.iter()).collect::<Vec<_>>()
+        });
+        all.into_iter().map(|sort| (sort.key, sort.desc)).collect::<Vec<_>>()
+    };
+    press(&mut ui, "Type", Modifiers::default());
+    press(&mut ui, "Size", shift);
+    assert_eq!(sorts(&ui), [(SortKey::Type, false), (SortKey::Size, true)]);
+    let says = |ui: &mut Ui, key: &str| {
+        ui.visual.update(|window, _| {
+            let head = window.find(format!("file-list-sort-{key}"));
+            head.description().unwrap_or_default().to_owned()
+        })
+    };
+    assert_eq!(says(&mut ui, "Type"), "Sort by type, level 1");
+    assert_eq!(says(&mut ui, "Size"), "Sort by size, level 2");
+    assert_eq!(says(&mut ui, "Name"), "Sort by name");
+    press(&mut ui, "Size", shift);
+    assert_eq!(sorts(&ui), [(SortKey::Type, false), (SortKey::Size, false)]);
+    // Turned round by a menu, the ones behind stay; by another column they go.
+    ui.explorer.update(&mut ui.visual, |e, cx| {
+        let sort = Sort {
+            key: SortKey::Type,
+            desc: true,
+        };
+        e.set_sort(sort, cx);
+    });
+    ui.frame();
+    assert_eq!(sorts(&ui), [(SortKey::Type, true), (SortKey::Size, false)]);
+    press(&mut ui, "Size", shift);
+    assert_eq!(sorts(&ui), [(SortKey::Type, true)]);
+    press(&mut ui, "Size", shift);
+    press(&mut ui, "Type", Modifiers::default());
+    assert_eq!(
+        sorts(&ui),
+        [(SortKey::Type, false)],
+        "a plain click is by that column alone"
+    );
 }
 
 #[gpui_kit::test]
