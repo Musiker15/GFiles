@@ -12,3 +12,10 @@ slow-timeout = { period = "60s", terminate-after = 5 }
 [[profile.default.overrides]]
 filter = "package(glint-updater) and test(=installer::tests::a_process_is_matched_by_the_program_it_runs)"
 threads-required = "num-test-threads"
+
+# coverage.yml builds the tests on one machine and runs them on others. Some start an example of their crate.
+[[profile.default.archive.include]]
+path = "debug/examples"
+relative-to = "target"
+depth = 1
+on-missing = "error"
