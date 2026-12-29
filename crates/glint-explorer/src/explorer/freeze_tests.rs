@@ -395,6 +395,7 @@ fn a_workspace_that_closes_a_frozen_tab_ends_its_freeze(cx: &mut TestAppContext)
                 views: None,
                 tiles: None,
                 sets: None,
+                ..glint_model::store::SessionPane::default()
             }],
         },
         dual_split: None,

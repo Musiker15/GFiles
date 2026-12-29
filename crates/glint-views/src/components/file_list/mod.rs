@@ -58,7 +58,7 @@ use crate::theme::{self, Tokens};
 use crate::{state, t};
 use glint_core::props;
 use glint_model::columns::{ColumnId, FolderKind, GridTrack, belongs};
-use glint_model::entries::{FileEntry, Sort, SortKey};
+use glint_model::entries::{FileEntry, Sort, SortKey, Then};
 use glint_model::groups::GroupBy;
 use glint_model::habits::habits;
 use glint_model::location::Location;
@@ -253,6 +253,7 @@ pub(crate) struct TabView {
     pub selection: Selection,
     pub columns: Vec<ColumnId>,
     pub sort: Sort,
+    pub then: Then,
     pub group: GroupBy,
     pub order: RowsOrder,
     pub kind: FolderKind,
@@ -914,6 +915,7 @@ impl FileList {
             selection: tab.selection.clone(),
             columns: tab.columns.clone(),
             sort: tab.sort,
+            then: tab.then,
             group: tab.group.by,
             order: tab.order(),
             kind: tab.kind,
@@ -1405,8 +1407,9 @@ impl FileList {
         cx: &mut Context<Self>,
     ) -> Rc<Frame> {
         let property = |id: &ColumnId| matches!(id, ColumnId::Property(_));
-        let by_property =
-            matches!(view.sort.key, SortKey::Property(_)) || matches!(view.group, GroupBy::Column(id) if property(&id));
+        let by_property = matches!(view.sort.key, SortKey::Property(_))
+            || view.then.iter().any(|sort| matches!(sort.key, SortKey::Property(_)))
+            || matches!(view.group, GroupBy::Column(id) if property(&id));
         if by_property || view.columns.iter().any(property) {
             self.facts.update(cx, RowFacts::ask_catalog);
         }

@@ -27,7 +27,7 @@ use super::nav::{Landed, failure_notice, same_item};
 use super::tab::{PathSet, ScrollMemo, Selection, Step, Tab};
 use super::types::{ExplorerEvent, FindRun, NavOptions, Notice, TabId, ViewMode};
 use glint_model::columns::ColumnId;
-use glint_model::entries::{FileEntry, Sort};
+use glint_model::entries::{FileEntry, Sort, Then};
 use glint_model::groups::Grouping;
 use glint_model::location::Location;
 use gpui_kit::{Context, Task};
@@ -84,7 +84,7 @@ pub struct SearchVisit {
     /// The grouping chosen for the results, if one was ([`Tab::results_group`]).
     pub(super) group: Option<Grouping>,
     /// The sort chosen for them, likewise ([`Tab::results_sort`]).
-    pub(super) sort: Option<Sort>,
+    pub(super) sort: Option<(Sort, Then)>,
     /// The columns chosen for them, likewise ([`Tab::results_columns`]).
     pub(super) columns: Option<Vec<ColumnId>>,
     /// The results as they were left, brought back at once; `None` once the search is too far back to keep them

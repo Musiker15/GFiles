@@ -506,13 +506,19 @@ fn a_filter_a_sort_or_a_group_by_a_mark_reads_marks_and_nothing_else_does() {
         key: SortKey::Name,
         desc: false,
     };
-    assert!(reads_marks("x label:red", by_name, GroupBy::None.into()));
+    assert!(reads_marks(
+        "x label:red",
+        by_name,
+        Then::default(),
+        GroupBy::None.into()
+    ));
     assert!(reads_marks(
         "",
         Sort {
             key: SortKey::Tags,
             desc: false
         },
+        Then::default(),
         GroupBy::None.into()
     ));
     assert!(reads_marks(
@@ -521,18 +527,31 @@ fn a_filter_a_sort_or_a_group_by_a_mark_reads_marks_and_nothing_else_does() {
             key: SortKey::Label,
             desc: true
         },
+        Then::default(),
         GroupBy::None.into()
     ));
-    assert!(reads_marks("", by_name, GroupBy::Label.into()));
-    assert!(!reads_marks("x ext:pdf", by_name, GroupBy::None.into()));
+    assert!(reads_marks("", by_name, Then::default(), GroupBy::Label.into()));
+    assert!(!reads_marks(
+        "x ext:pdf",
+        by_name,
+        Then::default(),
+        GroupBy::None.into()
+    ));
     assert!(!reads_marks(
         "",
         Sort {
             key: SortKey::Size,
             desc: false
         },
+        Then::default(),
         GroupBy::Kind.into()
     ));
+    // Behind the first sort as well.
+    let label = Sort {
+        key: SortKey::Label,
+        desc: false,
+    };
+    assert!(reads_marks("", by_name, Then::new([label]), GroupBy::None.into()));
 }
 
 /// A folder, three photos and a text file: each photo's date taken, pixels and artist put them in another order
@@ -618,12 +637,15 @@ fn specs_with_the_very_same_media_map_are_equal_and_only_the_media_sorts_read_on
     );
     let sort = |key| Sort { key, desc: true };
     for key in glint_model::columns::MEDIA_SORTS {
-        assert!(reads_media(sort(key), Grouping::default()), "{key:?}");
+        assert!(reads_media(sort(key), Then::default(), Grouping::default()), "{key:?}");
     }
     let by_artist = GroupBy::of(ColumnId::Artist).expect("a grouping");
-    assert!(reads_media(sort(SortKey::Name), by_artist.into()));
+    assert!(reads_media(sort(SortKey::Name), Then::default(), by_artist.into()));
     for key in [SortKey::Name, SortKey::Modified, SortKey::Size, SortKey::Label] {
-        assert!(!reads_media(sort(key), GroupBy::Label.into()), "{key:?}");
+        assert!(
+            !reads_media(sort(key), Then::default(), GroupBy::Label.into()),
+            "{key:?}"
+        );
     }
 }
 
@@ -865,4 +887,79 @@ fn dot_files_and_system_files_are_left_out_and_counted() {
     assert_eq!((names(&rows), rows.hidden), (vec!["secret".into(), "z.txt".into()], 2));
     spec.show_hidden = false;
     assert_eq!(names(&build_rows(&entries, &spec, 0)), ["z.txt"]);
+}
+
+/// Which of two alike comes first is said by the sorts behind the first one, each its own way round, and by the names
+/// behind them all.
+#[test]
+fn what_is_alike_goes_by_the_sorts_behind() {
+    let listed = |entries: Vec<FileEntry>, presorted: bool, first: (SortKey, bool), then: &[(SortKey, bool)]| {
+        let sort = |&(key, desc): &(SortKey, bool)| Sort { key, desc };
+        let spec = RowSpec {
+            sort: sort(&first),
+            then: Then::new(then.iter().map(sort)),
+            presorted,
+            ..RowSpec::default()
+        };
+        names(&build_rows(&entries.into(), &spec, 0)).join(" ")
+    };
+    // As the engine lists them: by name.
+    let all = || {
+        vec![
+            file("a.txt", 5, 1),
+            file("b.png", 5, 2),
+            file("c.txt", 9, 2),
+            file("d.png", 5, 1),
+            file("e.txt", 5, 3),
+        ]
+    };
+    let kind = (SortKey::Type, false);
+    let (big, new) = ((SortKey::Size, true), (SortKey::Modified, true));
+    assert_eq!(listed(all(), true, kind, &[]), "b.png d.png a.txt c.txt e.txt");
+    assert_eq!(listed(all(), true, kind, &[big]), "b.png d.png c.txt a.txt e.txt");
+    assert_eq!(listed(all(), true, kind, &[big, new]), "b.png d.png c.txt e.txt a.txt");
+    assert_eq!(
+        listed(all(), true, kind, &[(SortKey::Name, true)]),
+        "d.png b.png e.txt c.txt a.txt"
+    );
+    assert_eq!(
+        listed(all(), true, (SortKey::Type, true), &[(SortKey::Size, false)]),
+        "a.txt e.txt c.txt b.png d.png"
+    );
+    // A search's results come in any order.
+    let mut mixed = all();
+    mixed.reverse();
+    assert_eq!(listed(mixed, false, kind, &[big]), "b.png d.png c.txt a.txt e.txt");
+}
+
+/// The engine's own order is by name, but not of what has one name, as in the Recycle Bin.
+#[test]
+fn names_that_repeat_go_by_the_sorts_behind_too() {
+    let entries: Arc<[FileEntry]> = vec![file("a.txt", 1, 1), file("a.txt", 3, 3), file("b.txt", 2, 2)].into();
+    let sort = |key, desc| Sort { key, desc };
+    for desc in [false, true] {
+        let spec = RowSpec {
+            sort: sort(SortKey::Name, desc),
+            then: Then::new([sort(SortKey::Modified, true)]),
+            presorted: true,
+            ..RowSpec::default()
+        };
+        let rows = build_rows(&entries, &spec, 0);
+        let sizes: Vec<u64> = rows.iter().map(|entry| entry.size).collect();
+        assert_eq!(sizes, if desc { [2, 3, 1] } else { [3, 1, 2] });
+    }
+}
+
+/// What the files say is read for the sorts behind the first as well.
+#[test]
+fn the_sorts_behind_are_read_for_too() {
+    let sort = |key| Sort { key, desc: true };
+    let (kind, none) = (sort(SortKey::Type), Grouping::default());
+    for key in glint_model::columns::MEDIA_SORTS {
+        assert!(reads_media(kind, Then::new([sort(key)]), none), "{key:?}");
+        assert!(reads_media(kind, Then::new([sort(SortKey::Size), sort(key)]), none));
+    }
+    let id = PropId::new("System.Author").expect("a name");
+    let property = Then::new([sort(SortKey::Property(id))]);
+    assert_eq!(reads_props(kind, property, none), [id]);
 }

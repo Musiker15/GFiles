@@ -52,7 +52,7 @@ pub const MAX_FOLDER_VIEWS: usize = 500;
 pub const MAX_VISITS: usize = 300;
 
 use crate::columns::{ColumnId, read_own_columns};
-use crate::entries::{Folders, Sort};
+use crate::entries::{Folders, Sort, Then};
 use crate::file_dialog::DialogMemory;
 use crate::groups::{DateUnit, GroupBy};
 use crate::location::Location;
@@ -70,6 +70,9 @@ pub struct FolderView {
     /// The sort. `None` means the folder uses `Settings::sort`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sort: Option<Sort>,
+    /// What it goes by where that sort finds two items alike.
+    #[serde(skip_serializing_if = "Then::is_empty")]
+    pub then: Then,
     /// What the list is grouped by, `GroupBy::None` for no headers. `None` means the folder uses `Settings::group_by`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub group_by: Option<GroupBy>,
@@ -97,8 +100,8 @@ pub struct FolderView {
 pub struct FolderViewPatch {
     /// The columns to set, or `None` to leave the folder's as they are.
     pub columns: Option<Vec<ColumnId>>,
-    /// The sort to set, or `None` to leave the folder's as it is.
-    pub sort: Option<Sort>,
+    /// The sort to set, with the ones behind it, or `None` to leave the folder's as it is.
+    pub sort: Option<(Sort, Then)>,
     /// The grouping to set, or `None` to leave the folder's as it is.
     pub group_by: Option<GroupBy>,
     /// How long a stretch each group by a date is, or `None` to leave that as it is.
@@ -213,6 +216,7 @@ impl Default for AppState {
 lenient_deserialize!(FolderView {
     "columns" => columns with read_own_columns,
     "sort" => sort,
+    "then" => then,
     "groupBy" => group_by,
     "groupUnit" => group_unit,
     "groupDesc" => group_desc,
@@ -543,8 +547,9 @@ impl AppState {
                 if change.columns.is_some() {
                     next.columns = change.columns;
                 }
-                if change.sort.is_some() {
-                    next.sort = change.sort;
+                if let Some((sort, then)) = change.sort {
+                    next.sort = Some(sort);
+                    next.then = then;
                 }
                 if change.group_by.is_some() {
                     next.group_by = change.group_by;

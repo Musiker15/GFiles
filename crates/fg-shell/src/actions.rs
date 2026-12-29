@@ -8,6 +8,7 @@ use crate::{
     compare, connections, drives, extensions, file_actions, keys, locked, network_drive, pairs, profiles, settings_tab,
 };
 use fg_views::choose_columns;
+use fg_views::kept_tabs;
 use fg_views::layout_menu::{LayoutAdaptive, can_map, choose_view, resize, toggle_adaptive, toggle_disk_usage};
 use fg_views::settings;
 use fg_views::sidebar::Ask;
@@ -68,7 +69,7 @@ fn tabs(root: Root, cx: &mut Context<FilesWindow>) -> Root {
         // A window that answers a program's dialog has one tab, and closing it closes the dialog.
         .on_action(cx.listener(|this, _: &actions::CloseTab, window, cx| {
             if !this.cancel_dialog(cx) {
-                tab_bar::close(None, window, cx);
+                kept_tabs::close_unless_pinned(None, window, cx);
             }
         }))
         .on_action(cx.listener(|this, _: &FocusName, window, cx| {
@@ -305,6 +306,8 @@ fn of_files(root: Root, cx: &mut Context<FilesWindow>) -> Root {
             }
         }))
         .on_action(cx.listener(|_, _: &keys::PasteIntoSelection, _, cx| paste_into_selection(cx)))
+        .on_action(cx.listener(|_, _: &keys::TogglePinTab, _, cx| kept_tabs::toggle_pin(cx)))
+        .on_action(cx.listener(|_, _: &keys::RenameTab, window, cx| kept_tabs::ask_name(None, window, cx)))
         .on_action(cx.listener(|_, _: &keys::DuplicateTab, _, cx| {
             explorer(cx, |e, cx| e.duplicate_tab(e.lead_of(e.active_tab_id()), cx));
         }))

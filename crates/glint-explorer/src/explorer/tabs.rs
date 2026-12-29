@@ -265,6 +265,7 @@ impl Explorer {
         let set = set.unwrap_or_else(|| TabSet::of(id));
         let tabs = set.laid.panes();
         let closed: Vec<(TabId, Option<Tab>)> = tabs.iter().map(|&tab| (tab, self.tabs.remove(&tab))).collect();
+        let given = self.given.remove(&id).unwrap_or_default();
         let folders: Vec<ClosedFolder> = closed
             .iter()
             .filter_map(|(_, tab)| tab.as_ref().map(ClosedFolder::of))
@@ -277,6 +278,7 @@ impl Explorer {
                 own: number(id),
                 active: number(set.active),
                 pin: set.pin,
+                given,
                 was: Was::Listed { list, index },
             });
         }
@@ -373,7 +375,7 @@ impl Explorer {
         }
     }
 
-    /// Closes every tab of `id`'s list but `id`.
+    /// Closes every tab of `id`'s list but `id` and the pinned ones.
     pub fn close_other_tabs(&mut self, id: TabId, cx: &mut Context<Self>) {
         let lead = self.lead_of(id);
         let Some(list) = self.list_with(lead) else {
@@ -384,7 +386,13 @@ impl Explorer {
         let others: Vec<TabId> = self
             .panes
             .get(list)
-            .map(|p| p.tabs.iter().copied().filter(|&t| t != lead).collect())
+            .map(|p| {
+                p.tabs
+                    .iter()
+                    .copied()
+                    .filter(|&t| t != lead && !self.is_pinned(t))
+                    .collect()
+            })
             .unwrap_or_default();
         for other in others {
             self.close_tab(Some(other), cx);
@@ -423,6 +431,7 @@ impl Explorer {
             None => p.tabs.iter().position(|&t| t == p.active).map_or(0, |i| i + 1),
         };
         p.tabs.insert(at, own);
+        self.given.insert(own, closed.given);
         for (folder, &id) in closed.folders.iter().zip(&ids) {
             self.tabs.insert(id, folder.tab(id));
             self.closed_as(folder.id, id);

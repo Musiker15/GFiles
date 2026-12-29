@@ -72,6 +72,35 @@ fn the_palette_opens_and_runs_a_command(cx: &mut TestAppContext) {
     assert!(!testing::has_id(&mut visual, "fg-sidebar"));
 }
 
+/// The keys that close a tab are easily pressed by mistake.
+#[gpui_kit::test]
+fn a_pinned_tab_stays_whatever_key_closes_tabs(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let first = read(&mut visual, Explorer::active_tab_id);
+    choose_in_palette(&mut visual, "Pin or unpin the tab");
+    assert!(read(&mut visual, |e| e.is_pinned(first)));
+    choose_in_palette(&mut visual, "New tab");
+    press(&mut visual, "ctrl-w");
+    assert_eq!(
+        read(&mut visual, Explorer::active_tab_id),
+        first,
+        "the new one is closed"
+    );
+    for keys in ["ctrl-w", "ctrl-f4"] {
+        press(&mut visual, keys);
+        assert!(read(&mut visual, |e| e.tab(first).is_some()), "{keys}");
+    }
+    choose_in_palette(&mut visual, "Pin or unpin the tab");
+    choose_in_palette(&mut visual, "New tab");
+    act(&mut visual, |e, cx| e.activate_tab(first, cx));
+    press(&mut visual, "ctrl-w");
+    assert!(
+        read(&mut visual, |e| e.tab(first).is_none()),
+        "one like the others again"
+    );
+}
+
 /// A switch hid something that is selected. What isn't seen isn't moved.
 #[gpui_kit::test]
 fn the_palette_leaves_alone_what_is_hidden(cx: &mut TestAppContext) {

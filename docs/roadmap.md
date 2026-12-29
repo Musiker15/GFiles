@@ -104,8 +104,8 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 **6e, views and tabs**
 
 - A photo layout with pictures in their own shape.
-- Sorting by several columns.
-- Tabs that can be pinned and named.
+- Sorting by several columns. ✅ ([checklist](stage-6e-check.md))
+- Tabs that can be pinned and named. ✅
 
 **6f, tidying up**
 
@@ -122,6 +122,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - Quick search finds programs, Windows' settings and the browser's bookmarks too, and it calculates.
 - Previews of mails and SQLite databases first, then of more formats.
 - Instant search without an administrator, for the portable GFiles.
+- Start OneDrive from the sidebar when it is off, as File Explorer does.
 
 **6i, platform**
 
@@ -180,7 +181,7 @@ and several preview windows at once.
 | 4 | The first release: setup program, portable zip, updater, winget and Scoop, code signing, private vulnerability reporting, pictures of GFiles in `screenshots/` ([check](stage-4-check.md), [what has to be done](#before-the-first-release)) | done, but for signing and winget |
 | 5a to 5f | What neither Files nor Glint has: a tree layout, converting files, cloud and SFTP connections, folders with a password, profiles and extensions | done |
 | 5g | Tools for PDFs, as an option ([check](stage-5g-check.md)) | done |
-| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | 6a to 6d done, 6e next |
+| 6 | Faster copying and packing, work inside archives, duplicates, rules for folders, more views, previews and languages, ARM ([list](#stage-6-faster-copying-and-more)) | 6a to 6d done, 6e in the works |
 
 Speed comes first throughout. A stage may make GFiles at most 10 % slower than Glint, measured with `scripts/compare.ps1`.
 

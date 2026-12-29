@@ -7,7 +7,7 @@ use glint_explorer::state;
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
 use glint_model::columns::{ColumnId, offered, switched};
-use glint_model::entries::{Folders, SortKey};
+use glint_model::entries::{Folders, SortKey, Then};
 use glint_model::groups::{DateUnit, GroupBy};
 use glint_views::components::row_facts::column_name;
 
@@ -163,7 +163,10 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
             &settings.sort.key,
             sorts(settings.sort.key, cx),
             |key, cx| {
-                state::update(cx, |settings| settings.sort.key = key);
+                state::update(cx, |settings| {
+                    settings.sort.key = key;
+                    settings.then = Then::default();
+                });
             },
         )
         .sign(IconName::ArrowDownAZ),

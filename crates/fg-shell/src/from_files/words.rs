@@ -114,7 +114,7 @@ pub(crate) fn name(set: &Set) -> SharedString {
         Set::Hidden(_) => t!("Show hidden items"),
         Set::ConfirmDelete(_) => t!("Ask before moving to the Recycle Bin"),
         Set::Thumbnails(_) => t!("Thumbnails in the list"),
-        Set::Sort(_) => t!("Sort by"),
+        Set::Sort(..) => t!("Sort by"),
         Set::Place(_) => t!("Order of files and folders"),
         Set::GroupBy(_) => t!("Group by"),
         Set::GroupUnit(_) => t!("Group dates by"),
@@ -246,7 +246,7 @@ pub(crate) fn value(set: &Set) -> SharedString {
             let name = first_layouts().into_iter().find(|(own, _)| own == layout);
             name.map(|(_, name)| name).unwrap_or_default()
         }
-        Set::Sort(sort) => sorted_by(*sort),
+        Set::Sort(sort, _) => sorted_by(*sort),
         Set::GroupBy(by) => {
             let option = GROUP_BYS.iter().find(|option| option.by == *by);
             match by {

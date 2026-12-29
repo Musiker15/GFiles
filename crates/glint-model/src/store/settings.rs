@@ -4,7 +4,7 @@ use super::saved_paths::PathOut;
 use super::{PathsOut, read_paths};
 use crate::columns::{ColumnId, read_columns};
 use crate::custom::{CustomCommand, read_commands};
-use crate::entries::{Folders, Sort, SortKey};
+use crate::entries::{Folders, Sort, SortKey, Then};
 use crate::file_dialog::FileDialogSettings;
 use crate::grid::TileSize;
 use crate::groups::{DateUnit, GroupBy, Grouping};
@@ -346,6 +346,8 @@ pub struct Settings {
     pub tile_size: TileSize,
     /// The sort of a folder that has no view of its own, by name ascending by default.
     pub sort: Sort,
+    /// What such a folder goes by where that sort finds two items alike.
+    pub then: Then,
     // Find files (fd)
     /// Whether find-files searches leave out what `.gitignore` files list, off by default.
     pub find_respect_ignore: bool,
@@ -698,6 +700,7 @@ impl Default for Settings {
                 key: SortKey::Name,
                 desc: false,
             },
+            then: Then::default(),
             find_respect_ignore: false,
             find_max_results: Some(50000),
             find_exclusions: strings(&["node_modules", ".git"]),
@@ -915,6 +918,7 @@ impl Serialize for Settings {
         out.serialize_field("confirmDelete", &self.file_ops.confirm_delete)?;
         write_chosen(&mut out, "cleanup", &self.cleanup)?;
         out.serialize_field("sort", &self.sort)?;
+        write_chosen(&mut out, "sortThen", &self.then)?;
         out.serialize_field("findRespectIgnore", &self.find_respect_ignore)?;
         out.serialize_field("findMaxResults", &self.find_max_results)?;
         out.serialize_field("findExclusions", &self.find_exclusions)?;
@@ -1022,6 +1026,7 @@ lenient_deserialize!(Settings {
     "confirmDelete" => file_ops.confirm_delete,
     "cleanup" => cleanup,
     "sort" => sort,
+    "sortThen" => then,
     "findRespectIgnore" => find_respect_ignore,
     "findMaxResults" => find_max_results,
     "findExclusions" => find_exclusions,

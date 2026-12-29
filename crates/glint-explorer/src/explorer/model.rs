@@ -10,11 +10,14 @@ use super::choose::Choosing;
 use super::compare::CompareState;
 use super::find::Searching;
 use super::freeze::Freezes;
+use super::kept_tabs::Given;
 use super::memory::Memory;
 use super::mosaic::side_by_side;
 use super::ops_state::OpsState;
 use super::passwords::Forgetting;
-use super::rows::{RowFileMarks, RowFileMedia, RowFileProps, RowSpec, Rows, build_rows, build_rows_while};
+use super::rows::{
+    RowFileMarks, RowFileMedia, RowFileProps, RowSpec, Rows, build_rows, build_rows_while, order_is_the_listings,
+};
 use super::sets::TabSet;
 use super::source::Source;
 use super::tab::Tab;
@@ -23,7 +26,7 @@ use crate::core_bridge::{self, CoreEvent};
 use crate::state::UiState;
 use glint_core::shell::Mover;
 use glint_model::columns::{BIN_COLUMNS, ColumnId, FolderKind, FolderPlace, RESULTS_COLUMNS, folder_kind_of, in_order};
-use glint_model::entries::{FileEntry, Folders, Sort};
+use glint_model::entries::{FileEntry, Folders, Sort, Then};
 use glint_model::format::now_ms;
 use glint_model::grid::{GridRoom, TileSize};
 use glint_model::groups::{GroupBy, Grouping};
@@ -91,6 +94,8 @@ pub(super) struct ClosedTab {
     pub active: usize,
     /// The pinned set that it was.
     pub pin: Option<String>,
+    /// What the tab was given.
+    pub given: Given,
     pub was: Was,
 }
 
@@ -112,6 +117,7 @@ impl ClosedTab {
             own: 0,
             active: 0,
             pin: None,
+            given: Given::default(),
             was,
         }
     }
@@ -145,6 +151,7 @@ pub(super) struct ListPrefs {
     pub per_folder_views: bool,
     pub grouping: Grouping,
     pub sort: Sort,
+    pub then: Then,
 }
 
 /// How searches by name go about it.
@@ -185,6 +192,7 @@ impl Prefs {
                 per_folder_views: settings.folder.per_folder_views,
                 grouping: settings.grouping(),
                 sort: settings.sort,
+                then: settings.then,
             },
             list_columns: settings.list_columns.clone(),
             restore_tabs: settings.startup.restore_tabs,
@@ -285,6 +293,8 @@ pub struct Explorer {
     pub(super) lists: Vec<usize>,
     /// The tabs that stand for several folders, with those folders (`sets.rs`).
     pub(super) sets: HashMap<TabId, TabSet>,
+    /// What tabs of the lists were given: a pin, a name (`kept_tabs.rs`). Most have nothing.
+    pub(super) given: HashMap<TabId, Given>,
     pub(super) active_pane: usize,
     /// The panes on screen that had the keyboard, the last one last.
     pub(super) visited: Vec<usize>,
@@ -377,6 +387,7 @@ impl Explorer {
             }],
             lists: vec![0],
             sets: HashMap::new(),
+            given: HashMap::new(),
             active_pane: 0,
             visited: vec![0],
             dual_view: DualView::default(),
@@ -672,6 +683,7 @@ impl Explorer {
     /// Tells everyone a tab changed, and saves what should be saved. Every mutation ends here.
     pub(super) fn changed(&mut self, cx: &mut Context<Self>) {
         let _span = crate::perf::span("explorer changed");
+        self.keep_pinned_first();
         self.save_session(cx);
         self.hint_startup(cx);
         self.report_folder();
@@ -685,20 +697,30 @@ impl Explorer {
         self.changed(cx);
     }
 
-    /// Sorts the active tab's list by `sort` (a click on a column header). With Settings → "Each folder keeps
-    /// its own view" the folder keeps it; otherwise every folder sorts so.
+    /// Sorts the active tab's list by `sort`. By the column it was sorted by before, only the other way round, it goes on
+    /// by the ones behind it too ([`set_sorts`](Self::set_sorts)).
     pub fn set_sort(&mut self, sort: Sort, cx: &mut Context<Self>) {
+        let then = self
+            .active_tab()
+            .filter(|tab| tab.sort.key == sort.key)
+            .map(|tab| tab.then);
+        self.set_sorts(sort, then.unwrap_or_default(), cx);
+    }
+
+    /// Sorts the active tab's list by `sort`, and by `then` where that finds two items alike (a click on a column header).
+    /// With Settings → "Each folder keeps its own view" the folder keeps it; otherwise every folder sorts so.
+    pub fn set_sorts(&mut self, sort: Sort, then: Then, cx: &mut Context<Self>) {
         let id = self.active_tab_id();
         // Asking for an order is asking for the list sorted: the freeze ends (and the list sorts once).
         self.set_frozen(Some(id), false, cx);
         let own = FolderViewPatch {
-            sort: Some(sort),
+            sort: Some((sort, then)),
             ..Default::default()
         };
         // By its path or a property a search's results can be sorted, and few other folders.
         let results = habits().all_columns && self.tabs.get(&id).is_some_and(|tab| tab.find.is_some());
         if results {
-            self.update_tab(id, |tab| tab.results_sort = Some(sort));
+            self.update_tab(id, |tab| tab.results_sort = Some((sort, then)));
         }
         if results || self.keep_in_folder(id, own, cx) {
             self.refresh_views(cx);
@@ -707,7 +729,10 @@ impl Explorer {
             cx.notify();
         } else {
             // `state::update` notifies `UiState` observers (`on_settings_changed` → `refresh_views`).
-            crate::state::update(cx, |settings| settings.sort = sort);
+            crate::state::update(cx, |settings| {
+                settings.sort = sort;
+                settings.then = then;
+            });
         }
     }
 
@@ -884,11 +909,13 @@ impl Explorer {
             };
             in_order(&chosen)
         };
-        let sort = (!find && per_folder)
-            .then(|| own.and_then(|v| v.sort).or_else(|| tab.kind.def().sort))
+        let own_sort = own.and_then(|v| Some((v.sort?, v.then)));
+        let (sort, then) = (!find && per_folder)
+            .then(|| own_sort.or_else(|| Some((tab.kind.def().sort?, Then::default()))))
             .flatten()
             .or_else(|| tab.results_sort.filter(|_| find && habits().all_columns))
-            .unwrap_or(prefs.list.sort);
+            .unwrap_or((prefs.list.sort, prefs.list.then));
+        let then = then.behind(sort);
         // A search's results are grouped as the folder is, until a grouping is chosen for them.
         let shared = prefs.list.grouping;
         let own_group = kept.map(|v| Grouping {
@@ -905,9 +932,11 @@ impl Explorer {
             .filter(|_| per_folder)
             .and_then(|view| view.folders)
             .unwrap_or(prefs.list.folders);
-        let changed = tab.sort != sort || tab.folders != folders || tab.group != group || tab.columns != columns;
+        let sorted_so = (tab.sort, tab.then) == (sort, then);
+        let changed = !sorted_so || tab.folders != folders || tab.group != group || tab.columns != columns;
         self.update_tab(id, |t| {
             t.sort = sort;
+            t.then = then;
             t.folders = folders;
             t.group = group;
             t.columns = columns;
@@ -950,28 +979,30 @@ impl Explorer {
         self.freezes.holds(tab.id) && tab.find.is_none()
     }
 
-    /// The sort and the grouping a tab's rows follow: a frozen tab's rows keep the listing's order, and not every view
+    /// The sorts and the grouping a tab's rows follow: a frozen tab's rows keep the listing's order, and not every view
     /// has headers ([`Tab::heads_by`]).
-    fn rows_order(&self, tab: &Tab) -> (Sort, Grouping) {
+    fn rows_order(&self, tab: &Tab) -> (Sort, Then, Grouping) {
         let group = tab.heads_by();
-        let sort = if self.held(tab) {
-            Sort {
+        let (sort, then) = if self.held(tab) {
+            let by_name = Sort {
                 key: glint_model::entries::SortKey::Name,
                 desc: false,
-            }
+            };
+            (by_name, Then::default())
         } else {
-            tab.sort
+            (tab.sort, tab.then)
         };
-        (sort, group)
+        (sort, then, group)
     }
 
     /// The row spec for a tab under the current settings.
     fn row_spec(&self, id: TabId, prefs: &Prefs) -> Option<RowSpec> {
         let tab = self.tabs.get(&id)?;
         let held = self.held(tab);
-        let (sort, group) = self.rows_order(tab);
+        let (sort, then, group) = self.rows_order(tab);
         Some(RowSpec {
             sort,
+            then,
             folders: if held { Folders::First } else { tab.folders },
             show_hidden: prefs.list.show_hidden,
             left_out: glint_model::entries::LeftOut::now(),
@@ -998,11 +1029,14 @@ impl Explorer {
             marked: tab
                 .marked
                 .clone()
-                .filter(|_| super::rows::reads_marks(&tab.filter, sort, group)),
-            media: tab.media.clone().filter(|_| super::rows::reads_media(sort, group)),
+                .filter(|_| super::rows::reads_marks(&tab.filter, sort, then, group)),
+            media: tab
+                .media
+                .clone()
+                .filter(|_| super::rows::reads_media(sort, then, group)),
             // What was read for another property says nothing for this one.
             props: tab.props.clone().filter(|props| {
-                let ids = super::rows::reads_props(sort, group);
+                let ids = super::rows::reads_props(sort, then, group);
                 !ids.is_empty() && props.cover(&ids)
             }),
             closed: tab.closed_groups(),
@@ -1014,8 +1048,8 @@ impl Explorer {
     #[must_use]
     pub fn wants_row_marks(&self, id: TabId) -> bool {
         self.tabs.get(&id).is_some_and(|tab| {
-            let (sort, group) = self.rows_order(tab);
-            super::rows::reads_marks(&tab.filter, sort, group)
+            let (sort, then, group) = self.rows_order(tab);
+            super::rows::reads_marks(&tab.filter, sort, then, group)
         })
     }
 
@@ -1024,10 +1058,12 @@ impl Explorer {
     #[must_use]
     pub fn wants_row_media(&self, id: TabId) -> bool {
         self.tabs.get(&id).is_some_and(|tab| {
-            let (sort, group) = self.rows_order(tab);
-            let dated =
-                sort.key == glint_model::entries::SortKey::Taken && tab.location.is_gallery() && tab.find.is_none();
-            group.by.reads_media() || super::rows::reads_media(sort, group) && !dated
+            let (sort, then, group) = self.rows_order(tab);
+            let dated = |sort: Sort| {
+                sort.key == glint_model::entries::SortKey::Taken && tab.location.is_gallery() && tab.find.is_none()
+            };
+            let reads = |sort| super::rows::reads_media(sort, Then::default(), Grouping::default()) && !dated(sort);
+            group.by.reads_media() || reads(sort) || then.iter().any(reads)
         })
     }
 
@@ -1035,8 +1071,8 @@ impl Explorer {
     #[must_use]
     pub fn wants_row_props(&self, id: TabId) -> Vec<PropId> {
         self.tabs.get(&id).map_or_else(Vec::new, |tab| {
-            let (sort, group) = self.rows_order(tab);
-            super::rows::reads_props(sort, group)
+            let (sort, then, group) = self.rows_order(tab);
+            super::rows::reads_props(sort, then, group)
         })
     }
 
@@ -1225,11 +1261,7 @@ const KIND_SAMPLE: usize = 8_192;
 /// A spec the engine's own order already satisfies and that cuts nothing out: building it is O(n) at most,
 /// and so never worth a background thread.
 fn is_plain(spec: &RowSpec) -> bool {
-    use glint_model::entries::SortKey;
-    spec.presorted
-        && spec.folders == Folders::First
-        && spec.sort.key == SortKey::Name
-        && !spec.sort.desc
+    order_is_the_listings(spec)
         && spec.filter.trim().is_empty()
         && spec.group.by == GroupBy::None
         && spec.choosing.is_none()

@@ -1,8 +1,8 @@
 //! The menus of the tab bar: what can be done with a tab, and with the window's tabs and panes (Files' button for tab
 //! actions, `UserControls/TabBar/TabBar.xaml:97-230`).
 
-use crate::commands;
 use crate::tab_bar::{can_leave, close, close_beside, in_bar, new_window};
+use crate::{commands, kept_tabs};
 use glint_explorer::explorer::{self, Explorer, TabId};
 use glint_kit::kit::prelude::*;
 use glint_kit::{i18n, t};
@@ -13,6 +13,10 @@ use glint_views::components::menus::{Entry, Node};
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Pick {
     Duplicate(TabId),
+    /// The tab stands first and stays (`true`), or is one like the others again.
+    Keep(TabId, bool),
+    /// Asks for its name.
+    Name(TabId),
     /// The tab goes into a window of its own.
     Window(TabId),
     Close(TabId),
@@ -35,6 +39,8 @@ impl Pick {
         let explorer = explorer::explorer(cx);
         match self {
             Self::Duplicate(id) => explorer.update(cx, |e, cx| e.duplicate_tab(id, cx)),
+            Self::Keep(id, pinned) => explorer.update(cx, |e, cx| e.pin_tab(id, pinned, cx)),
+            Self::Name(id) => kept_tabs::ask_name(Some(id), window, cx),
             Self::Window(id) => new_window(id, None, window, cx),
             Self::Close(id) => close(Some(id), window, cx),
             Self::Others(id) => explorer.update(cx, |e, cx| e.close_other_tabs(id, cx)),
@@ -71,12 +77,21 @@ pub(crate) fn of_tab(id: TabId, cx: &App) -> Vec<Node> {
     let e: &Explorer = explorer::explorer(cx).read(cx);
     let tabs = in_bar(e).map(|(tabs, _)| tabs.to_vec()).unwrap_or_default();
     let at = tabs.iter().position(|tab| *tab == id).unwrap_or(0);
-    let (more, before, after) = (tabs.len() > 1, at > 0, at + 1 < tabs.len());
+    let closes = |tabs: &[TabId]| tabs.iter().any(|&tab| !e.is_pinned(tab));
+    let (before, after) = (closes(&tabs[..at]), tabs.get(at + 1..).is_some_and(closes));
+    let more = before || after;
     let row = |label: SharedString, sign: IconName, pick: Pick, can: bool| {
         Entry::pick(label, sign, pick).disabled(!can).node()
     };
     let mut rows: Vec<Node> = command("NewTab", cx).into_iter().collect();
     rows.push(row(t!("Duplicate tab"), IconName::CopyPlus, Pick::Duplicate(id), true));
+    let pinned = e.is_pinned(id);
+    rows.push(if pinned {
+        row(t!("Unpin tab"), IconName::PinOff, Pick::Keep(id, false), true)
+    } else {
+        row(t!("Pin tab"), IconName::Pin, Pick::Keep(id, true), true)
+    });
+    rows.push(row(t!("Rename tab…"), IconName::PenLine, Pick::Name(id), true));
     rows.push(row(
         t!("Move tab to a new window"),
         IconName::AppWindow,

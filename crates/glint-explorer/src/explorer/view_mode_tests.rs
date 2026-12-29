@@ -5,7 +5,7 @@ use super::fake::*;
 use super::*;
 use crate::testing;
 use glint_model::columns::{ColumnId, FolderKind};
-use glint_model::entries::Folders;
+use glint_model::entries::{Folders, Sort, SortKey, Then};
 use glint_model::grid::TileSize;
 use glint_model::habits::{FirstLayout, Habits, habits, set_habits};
 use glint_model::location::Location;
@@ -65,6 +65,7 @@ fn rig_restored(cx: &mut TestAppContext, tabs: &[(&str, ViewMode)]) -> Rig {
             views: Some(tabs.iter().map(|(_, view)| *view).collect()),
             tiles: None,
             sets: None,
+            ..SessionPane::default()
         }],
     };
     r.run(cx, |e, cx| {
@@ -724,4 +725,53 @@ fn views_that_come_with_an_import_show_at_once_and_go_with_its_undo(cx: &mut Tes
     assert_eq!(shown(cx), (ViewMode::List, Some(Folders::First)));
     r.go(cx, B);
     assert_eq!(shown(cx), (ViewMode::List, Some(Folders::First)));
+}
+
+/// A list by type and by date, the newest first.
+fn two_sorts() -> (Sort, Then) {
+    let sort = |key, desc| Sort { key, desc };
+    let then = Then::new([sort(SortKey::Modified, true)]);
+    (sort(SortKey::Type, false), then)
+}
+
+fn sorts_of(r: &Rig, cx: &TestAppContext) -> (Sort, Then) {
+    r.read(cx, |e| {
+        let tab = e.active_tab().expect("a tab");
+        (tab.sort, tab.then)
+    })
+}
+
+#[gpui_kit::test]
+fn all_folders_share_the_further_sorts_too(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    per_folder(cx, false);
+    r.go(cx, A);
+    let (sort, then) = two_sorts();
+    r.run(cx, |e, cx| e.set_sorts(sort, then, cx));
+    cx.run_until_parked();
+    assert_eq!(cx.update(|cx| crate::state::settings(cx).then), then, "it is a setting");
+    r.go(cx, B);
+    assert_eq!(sorts_of(&r, cx), (sort, then));
+    per_folder(cx, true);
+}
+
+#[gpui_kit::test]
+fn the_results_of_a_search_keep_their_further_sorts(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (r, _) = rig_of(cx, FirstLayout::Details, &[(PHOTOS, "jpg")]);
+    set_habits(Habits {
+        all_columns: true,
+        ..habits()
+    });
+    r.go(cx, PHOTOS);
+    r.find(cx, "one");
+    let (sort, then) = two_sorts();
+    r.run(cx, |e, cx| e.set_sorts(sort, then, cx));
+    assert_eq!(sorts_of(&r, cx), (sort, then));
+    r.go(cx, A);
+    assert_ne!(sorts_of(&r, cx), (sort, then));
+    assert!(r.task(cx, Explorer::go_back));
+    assert!(r.run_of(cx).is_some(), "the results are back");
+    assert_eq!(sorts_of(&r, cx), (sort, then));
 }

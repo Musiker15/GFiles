@@ -90,7 +90,8 @@ impl Explorer {
     /// The sizes the rows of `tab` are ordered or grouped by: only while the sort or the grouping is by size,
     /// and not for search results.
     pub(super) fn row_sizes(&self, tab: &Tab) -> Option<RowSizes> {
-        let by_size = tab.sort.key == SortKey::Size || tab.heads_by().by == GroupBy::Size;
+        let sorts = std::iter::once(tab.sort).chain(tab.then.iter());
+        let by_size = sorts.into_iter().any(|sort| sort.key == SortKey::Size) || tab.heads_by().by == GroupBy::Size;
         if tab.find.is_some() || !by_size {
             return None;
         }

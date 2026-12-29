@@ -1341,6 +1341,7 @@ fn with_session() -> AppState {
             views: None,
             tiles: None,
             sets: None,
+            ..glint_model::store::SessionPane::default()
         }],
     });
     state

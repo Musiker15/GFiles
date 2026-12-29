@@ -6,7 +6,7 @@ use crate::choices::{Chosen, choices};
 use crate::drops::{self, Held, OPENS_TAB};
 use crate::sidebar::asks_for_menu;
 use crate::split::fits;
-use crate::{closing, place, profiles, settings, tab_menu, tab_names, tab_search};
+use crate::{closing, kept_tabs, place, profiles, settings, tab_menu, tab_names, tab_search};
 use fg_theme::{FilesPalette, palette};
 use glint_explorer::explorer::{self, Explorer, Tab, TabId};
 use glint_explorer::persistence;
@@ -31,6 +31,9 @@ pub const HEIGHT: Pixels = px(42.);
 const TAB_LEAST: Pixels = px(100.);
 /// `TabViewItemMaxWidth`: as wide as a tab gets, and is while there is room.
 const TAB_MOST: Pixels = px(240.);
+/// A pinned tab is its picture alone, or with the name it was given up to this wide.
+const PINNED: Pixels = px(40.);
+const PINNED_NAMED_MOST: Pixels = px(140.);
 /// `OverlayCornerRadius`, at the top corners only (`Styles/TabBarStyles.xaml:65, 144`).
 const TAB_RADIUS: Pixels = px(8.);
 /// `TabViewItemHeaderIconSize`, and the room after it (`TabViewItemHeaderIconMargin`).
@@ -66,6 +69,8 @@ pub struct TabBar {
     gap: Option<usize>,
     /// The tab that is dragged.
     dragged: Option<TabId>,
+    /// The tab clicked last. A tab that opens under the pointer gets the second click of two alone.
+    clicked: Option<TabId>,
     /// The menu of a tab, or that of the button for tab actions.
     menu: Option<OpenMenu>,
     /// In place of the tabs, in a window that answers a program's dialog: it has one.
@@ -75,6 +80,15 @@ pub struct TabBar {
     /// Where the button with the profile is.
     profile: Rc<Cell<Bounds<Pixels>>>,
     _subscriptions: [Subscription; 2],
+}
+
+/// Whether a tab is pinned, and what of it a pinned one shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Pinned {
+    No,
+    Icon,
+    /// With the name that a person gave it.
+    IconAndName,
 }
 
 /// What one tab shows.
@@ -89,6 +103,7 @@ pub(crate) struct TabView {
     pub(crate) path: SharedString,
     pub(crate) glyph: place::Glyph,
     pub(crate) active: bool,
+    pinned: Pinned,
     /// Whether a line stands between it and the next one.
     separated: bool,
 }
@@ -151,6 +166,12 @@ fn gap_at(x: Pixels, tabs: &[Bounds<Pixels>], rtl: bool) -> usize {
     tabs.iter().position(before).unwrap_or(tabs.len())
 }
 
+/// Where a tab may go among others of which the first `pinned` are pinned, let go in `gap`: a pinned one stays among
+/// those, and any other behind them.
+pub(crate) fn gap_for(gap: usize, is_pinned: bool, pinned: usize) -> usize {
+    if is_pinned { gap.min(pinned) } else { gap.max(pinned) }
+}
+
 /// The number of the pane with the window's tabs: the other one of a tab that has two is only a folder of it.
 #[must_use]
 pub fn list_pane(explorer: &Explorer) -> usize {
@@ -189,18 +210,15 @@ pub fn open_new(explorer: &mut Explorer, cx: &mut Context<Explorer>) {
     }
 }
 
-/// Closes the tabs `before` the tab `id`, or the one shown, or those after it.
+/// Closes the tabs `before` the tab `id`, or the one shown, or those after it. The pinned ones stay.
 pub fn close_beside(id: Option<TabId>, before: bool, explorer: &mut Explorer, cx: &mut Context<Explorer>) {
     let Some((tabs, active)) = in_bar(explorer) else { return };
     let id = id.unwrap_or(active);
     let Some(at) = tabs.iter().position(|tab| *tab == id) else {
         return;
     };
-    let gone = if before {
-        tabs[..at].to_vec()
-    } else {
-        tabs[at + 1..].to_vec()
-    };
+    let gone = if before { &tabs[..at] } else { &tabs[at + 1..] };
+    let gone: Vec<TabId> = gone.iter().copied().filter(|&tab| !explorer.is_pinned(tab)).collect();
     // Shown first, so that closing the others never brings up one that is about to go.
     if gone.contains(&active) {
         explorer.activate_tab(id, cx);
@@ -233,12 +251,12 @@ pub fn place_of_start(folder: &Location) -> Location {
 }
 
 /// Whether the tab `id` can go into a window of its own, which is given one folder or place: the last one stays, and so
-/// does what would be lost, which is a search, the settings and all but one of several panes.
+/// does what would be lost, which is a search, the settings, all but one of several panes and a pin.
 pub(crate) fn can_leave(id: TabId, cx: &App) -> bool {
     let e = explorer::explorer(cx).read(cx);
     let alone = in_bar(e).is_none_or(|(tabs, _)| tabs.len() < 2);
     let whole = |tab: &Tab| tab.find.is_none() && !settings::shows(tab, cx);
-    !alone && e.set_of(id).is_none() && e.tab(id).is_some_and(whole)
+    !alone && !e.is_pinned(id) && e.set_of(id).is_none() && e.tab(id).is_some_and(whole)
 }
 
 /// The tab `id` gets a window of its own, with its corner at `at` in this one or in the middle, and is closed here once
@@ -285,6 +303,7 @@ impl TabBar {
             held: Held::default(),
             gap: None,
             dragged: None,
+            clicked: None,
             menu: None,
             lead: None,
             actions: Rc::default(),
@@ -318,7 +337,16 @@ impl TabBar {
                 let kept = persistence::pinned_sets(cx).iter().find(|kept| Some(&kept.id) == pin);
                 let given = kept.and_then(|kept| kept.name.clone());
                 let names = folders.iter().map(|tab| place::tab_name(explorer, tab, cx));
-                let name = given.map_or_else(|| names.collect::<Vec<_>>().join(" | ").into(), SharedString::from);
+                let own = explorer.given_name(id).map(str::to_owned);
+                let by_person = own.is_some();
+                let pinned = match (explorer.is_pinned(id), by_person) {
+                    (false, _) => Pinned::No,
+                    (true, false) => Pinned::Icon,
+                    (true, true) => Pinned::IconAndName,
+                };
+                let name = own
+                    .or(given)
+                    .map_or_else(|| names.collect::<Vec<_>>().join(" | ").into(), SharedString::from);
                 let paths = folders.iter().map(|tab| {
                     if tab.location.is_folder_path() && !settings::shows(tab, cx) {
                         tab.location.text().into_owned()
@@ -327,9 +355,10 @@ impl TabBar {
                     }
                 });
                 let path = paths.collect::<Vec<_>>().join(" | ").into();
-                // A tab with two panes says where both are already, and the settings are nowhere.
+                // A tab with two panes says where both are already, one with a name was told apart by whoever gave it, and
+                // the settings are nowhere.
                 alone.push(match &folders[..] {
-                    [tab] if !settings::shows(tab, cx) => (name.to_string(), tab.location.clone()),
+                    [tab] if !by_person && !settings::shows(tab, cx) => (name.to_string(), tab.location.clone()),
                     _ => (format!("{name}|{}", id.0), Location::Place(Place::ThisPc)),
                 });
                 Some(TabView {
@@ -340,6 +369,7 @@ impl TabBar {
                     path,
                     glyph: place::tab_glyph(explorer, folders.first()?, cx),
                     active: id == front,
+                    pinned,
                     separated: false,
                 })
             })
@@ -415,6 +445,8 @@ impl TabBar {
             // Those are where the tabs lie unscrolled.
             gap_at(at.x - self.scroll.offset().x, &bounds, glint_kit::i18n::is_rtl())
         });
+        let pinned = tabs.iter().filter(|&&tab| explorer.is_pinned(tab)).count();
+        let gap = gap.map(|gap| gap_for(gap, explorer.is_pinned(dragged), pinned));
         let gap = gap.filter(|&gap| here.is_some_and(|here| gap != here && gap != here + 1));
         if self.gap != gap {
             self.gap = gap;
@@ -576,6 +608,7 @@ impl TabBar {
             .role(Role::Tab)
             .aria_label(view.said())
             .aria_selected(view.active)
+            .when(view.pinned != Pinned::No, |tab| tab.aria_description(t!("Pinned")))
             // Enter and Space press it as a click does.
             .tab_index(0)
             .border_1()
@@ -584,12 +617,16 @@ impl TabBar {
             .tooltip(move |window, cx| tooltip(path.clone(), window, cx))
             .test_support()
             .relative()
-            .flex_initial()
-            .w(TAB_MOST)
-            .min_w(TAB_LEAST)
             .h(TAB_HEIGHT)
+            .map(|tab| match view.pinned {
+                Pinned::No => tab.flex_initial().w(TAB_MOST).min_w(TAB_LEAST),
+                Pinned::Icon => tab.flex_none().w(PINNED).justify_center(),
+                Pinned::IconAndName => tab.flex_none().max_w(PINNED_NAMED_MOST),
+            })
             .map(|tab| {
-                if glint_kit::i18n::is_rtl() {
+                if view.pinned != Pinned::No {
+                    tab.px(px(8.))
+                } else if glint_kit::i18n::is_rtl() {
                     tab.pr(px(8.)).pl(px(4.))
                 } else {
                     tab.pl(px(8.)).pr(px(4.))
@@ -607,8 +644,13 @@ impl TabBar {
                 }
             })
             .child(div().flex_none().child(place::picture(view.glyph, PICTURE, cx)))
-            .child(div().flex_1().min_w_0().mx(PICTURE_GAP).truncate().child(view.words(p)))
-            .child(Self::close_button(view, p))
+            .when(view.pinned == Pinned::No, |tab| {
+                tab.child(div().flex_1().min_w_0().mx(PICTURE_GAP).truncate().child(view.words(p)))
+                    .child(Self::close_button(view, p))
+            })
+            .when(view.pinned == Pinned::IconAndName, |tab| {
+                tab.gap(px(6.)).child(div().min_w_0().truncate().child(view.words(p)))
+            })
             .when(view.separated, |tab| {
                 let separator = div()
                     .absolute()
@@ -639,8 +681,16 @@ impl TabBar {
             }))
             // The keyboard stays in the files; only the Tab key brings it here.
             .on_mouse_down(MouseButton::Left, |_, window, _| window.prevent_default())
-            .on_click(move |_, _, cx| Self::show(id, cx))
-            .on_mouse_up(MouseButton::Middle, move |_, window, cx| close(Some(id), window, cx))
+            .on_click(cx.listener(move |this, event: &ClickEvent, window, cx| {
+                Self::show(id, cx);
+                let before = this.clicked.replace(id);
+                if event.click_count() == 2 && before == Some(id) {
+                    kept_tabs::ask_name(Some(id), window, cx);
+                }
+            }))
+            .on_mouse_up(MouseButton::Middle, move |_, window, cx| {
+                kept_tabs::close_unless_pinned(Some(id), window, cx);
+            })
             .map(|tab| Self::with_menu(tab, id, at, view.name.clone(), cx))
             .into_any_element()
     }

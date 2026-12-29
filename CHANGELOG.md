@@ -2,6 +2,20 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
+## Next version
+
+- **Pin a tab** in its right-click menu. It stands on the left, only as wide as its icon, stays when you close tabs by key
+  or middle button, and is there again at every start.
+- **Give a tab a name** with a double-click on it or **Rename tab…** in its menu. It keeps the name when it goes to another
+  folder.
+- **Sort by up to three columns**: `Shift`+click on the header of the second and the third. The headers show which comes
+  first.
+- When GFiles answers another program's Open or Save dialog, it waits up to four seconds for that program. On a slow PC,
+  GFiles gave up too early.
+- When that dialog has a message up, such as "File not found", cancelling in GFiles no longer closes the dialog behind it.
+  You see both and decide there.
+- GFiles shows the type of file that the program had chosen, also on a busy PC. Now and then it was the first in the list.
+
 ## 0.3.0
 
 Copying and packing are much faster in this version, and GFiles picks up a copy again after a crash. It can also change
