@@ -634,6 +634,7 @@
         ],
         "shell32.dll": [
             "DragQueryFileW",
+            "ILClone",
             "ILCombine",
             "ILCreateFromPathW",
             "ILFindLastID",
