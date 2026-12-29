@@ -31,7 +31,10 @@ Windows keeps what a packaged app writes to the registry to itself, so File Expl
 copy. *Open in GFiles* and opening folders by default are greyed out there; the setup's copy has them. Win+E works through
 the helper alone: **Settings → Advanced → Win+E opens GFiles** starts it, and a startup task of the package starts it at each
 sign-in. It takes the key with the same hook, on every Windows. If Windows' **Startup apps** has turned the task off, turn it
-on there again. [More about the package](../crates/fg-app/msix/README.md)
+on there again.
+
+What it newly makes directly in `%APPDATA%` or `%LOCALAPPDATA%` Windows keeps to it as well, and removes with it. In the folders
+that are in there already, files go where you put them. [More about the package](../crates/fg-app/msix/README.md#appdata)
 
 ## The command line
 

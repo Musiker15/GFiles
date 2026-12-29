@@ -76,14 +76,21 @@ if (-not $env:RUNNER_TEMP) { $work = Join-Path $env:TEMP 'gfiles-msix' }
 New-Item -ItemType Directory $work -Force | Out-Null
 
 Write-Host "`nWhere its files go"
+# README.md beside the manifest and the description in the Store say this to people.
+$cache = Join-Path $env:LOCALAPPDATA "Packages\$family\LocalCache"
+$folder = Join-Path $env:APPDATA 'gfiles-msix-test'
+New-Item -ItemType Directory $folder -Force | Out-Null
+Set-Content (Join-Path $folder 'old.txt') 'before'
+$temp = Join-Path $env:TEMP 'gfiles-msix-test.txt'
 $new = Join-Path $env:APPDATA 'gfiles-msix-test.txt'
-$folder = Join-Path $env:LOCALAPPDATA 'gfiles-msix-test'
-Invoke-Inside 'cmd.exe' "/c echo there> `"$new`" & mkdir `"$folder`""
-Assert 'a new file in AppData is there for everyone' (Wait-Until { Test-Path -LiteralPath $new })
-Assert 'and so is a new folder' (Wait-Until { Test-Path -LiteralPath $folder })
-$private = Join-Path $env:LOCALAPPDATA "Packages\$family\LocalCache\Roaming\gfiles-msix-test.txt"
-Assert 'nothing is in the folder of the package instead' (-not (Test-Path -LiteralPath $private))
-Remove-Item -LiteralPath $new, $folder -ErrorAction SilentlyContinue
+Invoke-Inside 'cmd.exe' "/c echo there> `"$folder\new.txt`" & mkdir `"$folder\new`" & echo after> `"$folder\old.txt`" & echo there> `"$temp`" & echo there> `"$new`""
+Assert 'a new file directly in AppData is in the folder of the package' (Wait-Until { Test-Path -LiteralPath (Join-Path $cache 'Roaming\gfiles-msix-test.txt') })
+Assert 'and only there' (-not (Test-Path -LiteralPath $new))
+Assert 'one in a folder there is for everyone' (Test-Path -LiteralPath (Join-Path $folder 'new.txt'))
+Assert 'so is a new folder' (Test-Path -LiteralPath (Join-Path $folder 'new'))
+Assert 'and what it changes' ((Get-Content (Join-Path $folder 'old.txt')) -like 'after*')
+Assert 'and a file for other programs in the temp folder' (Test-Path -LiteralPath $temp)
+Remove-Item -LiteralPath $folder, $temp -Recurse -ErrorAction SilentlyContinue
 Invoke-Inside 'reg.exe' 'add HKCU\Software\GFilesMsixTest /v In /d package /f'
 Start-Sleep 2
 Assert 'what it writes to the registry stays its own' (-not (Test-Path 'HKCU:\Software\GFilesMsixTest'))
@@ -134,7 +141,7 @@ $shown = Get-Shown | Select-Object -First 1
 if ($shown) {
     Assert 'it runs in the package' ([Native]::Family((Get-Process -Id $shown.ProcessId).Handle) -eq $family)
 }
-Assert 'its settings are where the setup has them' (Wait-Until { Test-Path (Join-Path $env:APPDATA 'dev.musiker15.gfiles') })
+Assert 'its settings are kept' (Wait-Until { "$cache\Roaming", $env:APPDATA | Where-Object { Test-Path (Join-Path $_ 'dev.musiker15.gfiles') } })
 if ($script:failed) { Get-Running | ForEach-Object { Write-Host "  runs: $($_.CommandLine)" } }
 Invoke-Inside 'reg.exe' 'delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v "GFiles Win+E" /f'
 Assert 'the helper ends once it is turned off' (Wait-Until { @(Get-Running '*--win-e-helper*').Count -eq 0 })
@@ -143,6 +150,7 @@ Write-Host "`nTaking it off"
 Get-Running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 node (Join-Path $root 'scripts/msix.mjs') --untry
 Assert 'the package is gone' (-not (Get-AppxPackage -Name GFiles.Test))
+Assert 'and what Windows kept for it' (Wait-Until { -not (Test-Path -LiteralPath $cache) })
 Assert 'and nothing of it starts with Windows' (-not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').PSObject.Properties['GFiles Win+E'])
 
 if ($script:failed) { Write-Host "`n$script:failed failed"; exit 1 }
