@@ -3,7 +3,6 @@
 use super::*;
 use glint_model::file_dialog::{Answer, Asks, FileKind, Label, Refused, SaveAs, Typed, Wants};
 use glint_win::dialogs::{FileType, Pick};
-use glint_win::file_dialog::FileDialog;
 use glint_win::file_dialog::testing::{Folder, answered, shown_by, wait};
 use std::ffi::OsStr;
 use std::os::windows::process::CommandExt as _;
@@ -62,28 +61,6 @@ fn what_a_program_asks_for_is_read_from_its_dialog() {
         dialog.cancel().unwrap();
     });
     assert!(Asked::read(Hwnd::from_raw(0)).is_none());
-}
-
-/// Windows puts the kinds in their list first and chooses one of them after that.
-#[test]
-fn the_kind_is_read_once_one_is_chosen() {
-    let at = Folder::new("choosing");
-    answered(save("report.txt"), &at.0, |dialog| {
-        shown_by(&dialog)("report.txt");
-        wait("its kind", || dialog.kind().ok().flatten());
-        // No line of the list, as before the first is chosen.
-        let _ = FileDialog::choose_kind(&dialog, usize::MAX);
-        assert_eq!(dialog.kind().unwrap(), None);
-        let asked = std::thread::scope(|threads| {
-            threads.spawn(|| {
-                std::thread::sleep(Duration::from_millis(150));
-                FileDialog::choose_kind(&dialog, 1).unwrap();
-            });
-            Asked::read(dialog.window()).expect("the dialog is laid out")
-        });
-        assert_eq!(asked.kind, Some(1));
-        dialog.cancel().unwrap();
-    });
 }
 
 /// Where to save: at `path`, where `taken` is there already.
@@ -168,7 +145,6 @@ fn a_kind_gives_the_name_to_save_under_its_extension() {
     let at = Folder::new("kind");
     let saved = answered(save("report.txt"), &at.0, |dialog| {
         let shown = shown_by(&dialog);
-        wait("its kind", || dialog.kind().ok().flatten());
         let name = |index, name: &str| Dialog::choose_kind(&dialog, index, name).unwrap();
         assert_eq!(name(1, "my own.txt"), shown("my own.png"));
         assert_eq!(name(0, "my own.png"), shown("my own.txt"));

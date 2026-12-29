@@ -20,9 +20,6 @@ const ANSWERS_WITHIN: Duration = Duration::from_secs(2);
 /// How long it has to show its folder, once it is laid out.
 const IN_FOLDER_WITHIN: Duration = Duration::from_millis(250);
 
-/// How long it has to choose one of its kinds of file, once they are in their list.
-const KIND_WITHIN: Duration = Duration::from_millis(500);
-
 /// What a program asks for in a dialog of Windows'.
 #[derive(Clone)]
 pub struct Asked {
@@ -76,9 +73,7 @@ impl Asked {
         let since = Instant::now();
         let name = answer(&dialog, since, FileDialog::name).unwrap_or_default();
         let kinds = answer(&dialog, since, FileDialog::kinds).unwrap_or_default();
-        // Windows fills the list first and chooses a line of it after that.
-        let limit = if kinds.is_empty() { Duration::ZERO } else { KIND_WITHIN };
-        let kind = wait(limit, || answer(&dialog, since, FileDialog::kind).flatten());
+        let kind = answer(&dialog, since, FileDialog::kind).flatten();
         let program = asking_program(window);
         Some(Self {
             dialog: Arc::new(dialog),

@@ -16,7 +16,7 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   GFiles gave up too early.
 - When that dialog has a message up, such as "File not found", cancelling in GFiles no longer closes the dialog behind it.
   You see both and decide there.
-- GFiles shows the type of file that the program had chosen, also on a busy PC. Now and then it was the first in the list.
+- GFiles always offers the types of file of the other program's dialog. Now and then the list was missing.
 
 ## 0.3.0
 

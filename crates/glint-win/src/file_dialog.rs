@@ -126,9 +126,11 @@ impl FileDialog {
             .iter()
             .filter(|part| part.class == "Edit" && part.window.is_visible())
             .find_map(|part| Some((name_box_of(window, part)?, part.window)))?;
+        // Seen or not: right after a dialog has come, Windows hides its parts for a moment, lays them out again and shows
+        // one after the other. What wasn't back yet as the name's box was would be missed for good.
         let sinks: Vec<Hwnd> = parts
             .iter()
-            .filter(|part| part.class == SINK && part.window.is_visible())
+            .filter(|part| part.class == SINK)
             .map(|part| part.window)
             .collect();
         let mut own = sinks.len();
@@ -144,7 +146,7 @@ impl FileDialog {
                     .copied()
                     .skip_while(|&sink| Some(sink) != around_name)
                     .skip(1);
-                let kinds = after.next().and_then(|sink| sink.first_child_of_class("ComboBox"));
+                let kinds = after.find_map(|sink| sink.first_child_of_class("ComboBox"));
                 own = after.count();
                 kinds
             }
