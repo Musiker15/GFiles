@@ -265,13 +265,7 @@ impl MenuHost {
             Task::CloseGroup { name, close } => Self::close_group(explorer, &name, close, cx),
             Task::TileSize(size) => {
                 if let Some(explorer) = explorer {
-                    explorer.update(cx, |e, cx| {
-                        e.set_tile_size(size, None, cx);
-                        // Photos have the same sizes.
-                        if !e.active_tab().is_some_and(|tab| tab.view.zooms()) {
-                            e.set_view(glint_model::store::ViewMode::Grid, None, cx);
-                        }
-                    });
+                    explorer.update(cx, |e, cx| e.show_tiles(size, cx));
                 }
             }
             Task::OpenInFileExplorer(folder) => {

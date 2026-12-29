@@ -329,6 +329,8 @@ impl FileGrid {
                 None if pane.saved > 0.0 => m.wanted_top(m.plan.top(pane.saved)),
                 None => 0.0,
             });
+            // What was held in the folder before says nothing of this one.
+            self.photos.held = None;
             self.saved_place = Some(pane.saved);
             let (thumbs, scope_key) = (self.thumbs.clone(), pane.grid_key());
             // The tab's folder changed: what it waited for is dropped, and the burst is timed from here.
@@ -337,6 +339,9 @@ impl FileGrid {
                 thumbs.time(&pane.lane, &scope_key, cx);
             });
         } else if let Some(held) = m.held {
+            if self.drawn.as_ref().is_some_and(|old| old.same_lists(&pane.rows)) {
+                self.move_marquee(&m.plan);
+            }
             self.hold_photos(held, m);
         } else if let Some(was) = self.plan.clone().filter(|_| !self.same_layout(m)) {
             // Looking the focused item up is a scan of the rows, so it is done only when it is needed.

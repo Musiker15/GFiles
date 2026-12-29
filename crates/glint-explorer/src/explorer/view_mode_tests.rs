@@ -813,3 +813,24 @@ fn the_results_of_a_search_keep_their_further_sorts(cx: &mut TestAppContext) {
     assert!(r.run_of(cx).is_some(), "the results are back");
     assert_eq!(sorts_of(&r, cx), (sort, then));
 }
+
+#[gpui_kit::test]
+fn a_size_for_tiles_leaves_photos_as_they_are(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let r = rig(cx);
+    r.go(cx, A);
+    for (from, to) in [
+        (ViewMode::Photos, ViewMode::Photos),
+        (ViewMode::Grid, ViewMode::Grid),
+        (ViewMode::List, ViewMode::Grid),
+    ] {
+        r.run(cx, |e, cx| {
+            e.set_view(from, None, cx);
+            e.set_tile_size(TileSize::Small, None, cx);
+            e.show_tiles(TileSize::Large, cx);
+        });
+        let now = r.read(cx, |e| e.active_tab().expect("a tab").view);
+        assert_eq!(now, to, "from {from:?}");
+        assert_eq!(cx.update(|cx| r.explorer.read(cx).tile_size(None, cx)), TileSize::Large);
+    }
+}

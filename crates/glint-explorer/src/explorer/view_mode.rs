@@ -19,6 +19,7 @@ use super::model::{Explorer, Prefs};
 use super::tab::Tab;
 use super::types::{ExplorerEvent, TabId, ViewMode};
 use glint_model::format::now_ms;
+use glint_model::grid::TileSize;
 use glint_model::habits::{FirstLayout, habits};
 use glint_model::location::Location;
 use glint_model::store::FolderViewPatch;
@@ -70,6 +71,14 @@ pub(super) fn views_per_folder(cx: &App) -> bool {
 }
 
 impl Explorer {
+    /// Shows the active tab's items as tiles of `size`: as the photos they are, which have the same sizes, or as a grid.
+    pub fn show_tiles(&mut self, size: TileSize, cx: &mut Context<Self>) {
+        self.set_tile_size(size, None, cx);
+        if !self.active_tab().is_some_and(|tab| tab.view.zooms()) {
+            self.set_view(ViewMode::Grid, None, cx);
+        }
+    }
+
     /// Shows a tab's items (the active tab's by default) as a list, as tiles or in columns: from now on in the folder
     /// it is in, in the results it shows, or in all of the tab, as the module's notes say.
     pub fn set_view(&mut self, view: ViewMode, tab: Option<TabId>, cx: &mut Context<Self>) {

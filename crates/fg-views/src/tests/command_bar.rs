@@ -531,6 +531,34 @@ fn the_flyout_says_what_of_names_shows(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn the_slider_sets_the_size_of_the_grid_and_of_the_photos(cx: &mut TestAppContext) {
+    use glint_model::grid::TileSize;
+    let _guard = glint::lock();
+    let (mut visual, _) = window(cx);
+    for layout in [LayoutChoice::Grid, LayoutChoice::Photos] {
+        visual.update(|_, cx| layout.choose(cx));
+        frame(&mut visual);
+        click(&mut visual, "fg-layout");
+        let slider = glint::bounds_of(&mut visual, "fg-layout-size");
+        let ends = [
+            (slider.right() - px(2.), TileSize::Gigantic),
+            (slider.left() + px(2.), TileSize::Small),
+        ];
+        for (x, wanted) in ends {
+            glint::press_at(&mut visual, point(x, slider.center().y), 1);
+            let size = visual.update(|_, cx| explorer::explorer(cx).read(cx).tile_size(None, cx));
+            assert_eq!(size, wanted, "{layout:?}");
+        }
+        glint::press(&mut visual, "escape");
+        assert_eq!(
+            visual.update(|_, cx| LayoutChoice::shown(cx)),
+            layout,
+            "it stays the layout"
+        );
+    }
+}
+
+#[gpui_kit::test]
 fn the_slider_moves_with_the_arrow_keys(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let (mut visual, _) = window(cx);

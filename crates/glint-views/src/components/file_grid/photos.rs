@@ -62,7 +62,7 @@ pub(super) struct Photos {
     plan: Option<Rc<Plan>>,
     /// What stays where it is, and where the view was for that. As long as the view is there nothing drifts, however often
     /// they are laid out anew.
-    held: Option<(Held, f32)>,
+    pub(super) held: Option<(Held, f32)>,
     /// Where the view was when shapes were looked up for it last, and the items they were looked up of.
     looked: f32,
     near: Range<usize>,
@@ -186,15 +186,17 @@ fn shape_of(
     said: MediaState<'_>,
     thumbs: &Thumbnails,
 ) -> Option<(Shape, Sure)> {
+    let says = || {
+        let MediaState::Said(facts) = said else { return None };
+        Shape::of(nearest_f32(facts.width?), nearest_f32(facts.height?))
+    };
     match thumbs.look(entry, square, scale) {
-        Look::Picture(drawn) | Look::StandIn(drawn) if !drawn.icon => {
-            Some((Shape::of(drawn.width, drawn.height)?, Sure::Seen))
+        Look::Picture(drawn) if !drawn.icon => Some((Shape::of(drawn.width, drawn.height)?, Sure::Seen)),
+        // It can be of the file as it was before it was edited.
+        Look::StandIn(drawn) if !drawn.icon => {
+            Some((says().or_else(|| Shape::of(drawn.width, drawn.height))?, Sure::Said))
         }
-        Look::Icon if !thumbs.has_none(entry, square, scale) => {
-            let MediaState::Said(facts) = said else { return None };
-            let (width, height) = (nearest_f32(facts.width?), nearest_f32(facts.height?));
-            Some((Shape::of(width, height)?, Sure::Said))
-        }
+        Look::Icon if !thumbs.has_none(entry, square, scale) => Some((says()?, Sure::Said)),
         _ => Some((Shape::SQUARE, Sure::Plain)),
     }
 }
@@ -272,8 +274,11 @@ impl FileGrid {
         screen: f32,
         cx: &mut Context<Self>,
     ) -> Rc<Plan> {
+        // As they are laid out now the view is where it is: the wheel, the bar and a marquee take it on from there.
+        let is_there = self.is_placed(pane) && self.plan.as_ref().is_some_and(|was| Rc::ptr_eq(was, &plan));
+        let mut there = is_there.then(|| self.scroll_top());
         loop {
-            let top = plan.top_with(held, screen);
+            let top = there.take().unwrap_or_else(|| plan.top_with(held, screen));
             self.photos.looked = top;
             // What is laid out with them too: they would all move by one's shape.
             let near = plan.laid_with(plan.seen(top - screen, top + screen * 2.));
@@ -333,8 +338,9 @@ impl FileGrid {
         }
         let held = m
             .plan
-            .held(top, m.screen, Self::focus_index(&pane.rows, &pane.selection));
+            .held_whole(top, m.screen, Self::focus_index(&pane.rows, &pane.selection));
         m.plan = self.learn_around(m.plan.clone(), (pane, &m.room), held, m.screen, cx);
+        self.move_marquee(&m.plan);
         self.plan = Some(m.plan.clone());
         self.hold_photos(held, m);
     }
@@ -365,7 +371,11 @@ impl FileGrid {
         }
         // In another layout what one saw stays in view, wherever the keyboard is.
         let view = if is_placed { screen } else { self.scroll.screen() };
-        let held = was.held(top, view, Self::focus_index(old, &pane.selection));
+        let focus = Self::focus_index(old, &pane.selection);
+        if is_same && is_placed && self.photos.room == *room {
+            return was.held_whole(top, view, focus);
+        }
+        let held = was.held(top, view, focus);
         if is_same {
             return held;
         }
@@ -382,7 +392,14 @@ impl FileGrid {
                 now(item).map(|now| Held::Front(nearest_f32(now) + place - place.floor()))
             }
         };
-        found.unwrap_or(held)
+        found.unwrap_or_else(|| Held::Front(was.place(top)))
+    }
+
+    /// The photos are about to be laid out as in `now`: a marquee under way stays begun at the photo it began at.
+    pub(super) fn move_marquee(&mut self, now: &Plan) {
+        if let (Some(was), Some(marquee)) = (&self.plan, &mut self.marquee) {
+            marquee.start.y = was.moved(now, marquee.start.y);
+        }
     }
 
     /// The photos of `m` are laid out anew: the view goes to where what is held is where it was. A wheel's glide goes on

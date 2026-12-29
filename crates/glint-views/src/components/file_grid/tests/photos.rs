@@ -535,3 +535,249 @@ fn the_box_that_renames_an_upright_photo_is_wide_enough_and_stays_in_the_view(cx
         env.press("escape");
     }
 }
+
+/// The selected photo leaves the view as any other does, and isn't held in it.
+#[gpui_kit::test]
+fn the_wheel_goes_past_a_selected_photo(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = wall_of(cx, 600);
+    env.click(4);
+    for (key, lines) in [("home", -3.), ("end", 3.)] {
+        env.press(key);
+        env.settled();
+        for notch in 0..12 {
+            let (first, over) = env.at_the_top();
+            env.wheel(lines, Modifiers::default());
+            env.settled();
+            let (start, end) = env.plan().line_of(first);
+            let gone = env.scrolled() - (start + over * (end - start));
+            assert!(
+                (gone.abs() - 100.).abs() < 25. && (gone > 0.) == (lines < 0.),
+                "notch {notch} from {key}: {gone}"
+            );
+        }
+    }
+}
+
+/// The selected one is held where it is, but one that is half out of the view isn't pulled back into it.
+#[gpui_kit::test]
+fn a_selected_photo_on_its_way_out_is_not_pulled_back_by_new_shapes(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = wall_of(cx, 900);
+    // Far down, where nothing was read yet.
+    env.scroll_to_pixel(9_000.);
+    let (body, tiles) = (env.body(), env.tiles());
+    let (seen, _) = *tiles.iter().find(|(_, tile)| tile.top() > body.top()).expect("a tile");
+    env.click(seen);
+    let (start, end) = env.plan().line_of(seen);
+    env.scroll_to_pixel(start + (end - start) * 0.5);
+    let laid = |env: &Env| env.grid.read_with(&env.visual, |grid, _| grid.photos.laid());
+    let (before, (first, over)) = (laid(&env), env.at_the_top());
+    env.settled();
+    assert!(laid(&env) > before, "their shapes came in");
+    let tile = env.tile(first);
+    let now = (env.body().top() - tile.top()) / tile.size.height;
+    assert!((now - over).abs() < 0.05, "photo {first}: {over}, now {now}");
+}
+
+#[gpui_kit::test]
+fn the_wheel_goes_little_by_little_over_the_heads_of_closed_groups(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let others = ["a.txt", "b.pdf", "c.zip", "d.mp3"].map(|name| file("C:\\x", name, 9, 1));
+    let photos = (0..200).map(|n| file("C:\\x", &name(n), 2_000, 1));
+    disk.folder("C:\\x", others.into_iter().chain(photos).collect());
+    let mut env = grouped(wall(cx, &disk, that_say_so(200), pictures(200)));
+    // The photos come after the others then.
+    env.explorer.update(&mut env.visual, |e, cx| e.set_group_desc(true, cx));
+    env.settled();
+    let photos_at = env.explorer.read_with(&env.visual, |e, _| {
+        let rows = &e.pane_tab(0).expect("a tab").rows;
+        let heads = &rows.groups().expect("groups").headers;
+        heads.iter().map(|head| head.count).position(|count| count > 9)
+    });
+    let photos_at = photos_at.expect("the photos' group");
+    assert!(photos_at > 1, "{photos_at}");
+    env.explorer.update(&mut env.visual, |e, cx| {
+        for group in 0..photos_at {
+            e.close_group(group, true, cx);
+        }
+    });
+    env.settled();
+    for notch in 1..=6u8 {
+        env.wheel(-0.3, Modifiers::default());
+        env.settled();
+        let wanted = f32::from(notch) * 10.;
+        assert!((env.scrolled() - wanted).abs() < 1., "{} of {wanted}", env.scrolled());
+    }
+}
+
+/// `C:\x` with two folders and `count` photos, grouped by kind.
+fn grouped_wall(cx: &mut TestAppContext, count: usize) -> Env {
+    let disk = FakeDisk::new();
+    let folders = ["a", "b"].map(|name| folder("C:\\x", name));
+    let photos = (0..count).map(|n| file("C:\\x", &name(n), 2_000, 1));
+    disk.folder("C:\\x", folders.into_iter().chain(photos).collect());
+    disk.folder("C:\\y", vec![file("C:\\y", "one.jpg", 1, 1)]);
+    grouped(wall(cx, &disk, that_say_so(count), pictures(count)))
+}
+
+/// The photos of `env`, grouped by kind.
+fn grouped(mut env: Env) -> Env {
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        all_layouts: true,
+        ..glint_model::habits::habits()
+    });
+    env.explorer.update(&mut env.visual, |e, cx| {
+        e.set_group(glint_model::groups::GroupBy::Kind, cx);
+    });
+    env.settled();
+    env
+}
+
+#[gpui_kit::test]
+fn the_head_of_a_closed_first_group_stays_in_reach(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = grouped_wall(cx, 300);
+    let head_is_seen = |env: &mut Env| {
+        let body = env.body();
+        let head = env
+            .visual
+            .update(|window, _| Some(window.try_find(("file-group", 0usize))?.bounds()));
+        head.is_some_and(|head| head.top() >= body.top() - px(1.))
+    };
+    assert!(head_is_seen(&mut env));
+    env.explorer.update(&mut env.visual, |e, cx| e.close_group(0, true, cx));
+    env.settled();
+    assert!(head_is_seen(&mut env), "closed, at {}", env.scrolled());
+    env.scroll_to_pixel(900.);
+    env.settled();
+    env.scroll_to_pixel(0.);
+    env.settled();
+    assert!(head_is_seen(&mut env), "gone back to, at {}", env.scrolled());
+    env.go("C:\\y");
+    env.go("C:\\x");
+    env.settled();
+    assert!(head_is_seen(&mut env), "opened again, at {}", env.scrolled());
+}
+
+/// What a marquee began beside stays its end, though the photos over it turn out higher or lower.
+#[gpui_kit::test]
+fn a_marquee_drawn_upwards_selects_nothing_below_its_start(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = wall_of(cx, 900);
+    env.scroll_to_pixel(9_000.);
+    env.settled();
+    let (body, tiles) = (env.body(), env.tiles());
+    let rows = rows_of(&tiles);
+    let begun = rows
+        .iter()
+        .rfind(|row| row[0].1.center().y < body.bottom() - px(60.))
+        .expect("a row");
+    let last = begun[begun.len() - 1].0;
+    let from = point(body.left() + px(4.), begun[0].1.center().y);
+    let to = point(body.right() - px(30.), body.top() + px(4.));
+    env.visual.update(|window, cx| {
+        window.pointer_down(from, MouseButton::Left, cx);
+        window.pointer_move(to, Some(MouseButton::Left), cx);
+    });
+    let before = env.scrolled();
+    for _ in 0..40 {
+        env.visual.executor().advance_clock(Duration::from_millis(40));
+        env.visual.run_until_parked();
+        env.frame();
+    }
+    env.visual
+        .update(|window, cx| window.pointer_up(to, MouseButton::Left, cx));
+    assert!(env.scrolled() < before - 600., "from {before} to {}", env.scrolled());
+    let mut chosen = env.selected();
+    chosen.sort();
+    let lowest = chosen.last().expect("photos are selected");
+    assert!(*lowest >= name(begun[0].0), "{lowest} of {begun:?}");
+    assert!(*lowest <= name(last), "{lowest} is under {}", name(last));
+}
+
+#[gpui_kit::test]
+fn a_filter_that_hides_the_focused_photo_leaves_the_view_far_down(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = wall_of(cx, 600);
+    env.click(0);
+    env.press("end");
+    env.settled();
+    assert_eq!(env.focused(), 599);
+    env.explorer
+        .update(&mut env.visual, |e, cx| e.set_filter("p02", None, cx));
+    env.settled();
+    let plan = env.plan();
+    assert_eq!(plan.count(), 100);
+    let most = plan.length() - f32::from(env.body().size.height);
+    assert!(env.scrolled() > most - 200., "{} of {most}", env.scrolled());
+}
+
+/// `C:\x` of `disk` is read again.
+fn read_again(env: &mut Env) {
+    env.explorer
+        .update(&mut env.visual, |e, cx| e.reload(None, cx).detach());
+    env.settled();
+}
+
+#[gpui_kit::test]
+fn the_selected_photo_stays_where_it_is_as_others_come(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = photos(600);
+    let mut env = wall(cx, &disk, that_say_so(600), pictures(600));
+    env.scroll_to_pixel(6_000.);
+    env.settled();
+    let (body, tiles) = (env.body(), env.tiles());
+    let (seen, _) = *tiles
+        .iter()
+        .find(|(_, tile)| tile.top() > body.top() + px(100.))
+        .expect("a tile");
+    env.click(seen);
+    env.settled();
+    let before = env.tile(seen).center().y;
+    let more = (0..40).map(|n| file("C:\\x", &format!("a{n:02}.jpg"), 2_000, 1));
+    let all = (0..600).map(|n| file("C:\\x", &name(n), 2_000, 1));
+    disk.folder("C:\\x", more.chain(all).collect());
+    read_again(&mut env);
+    assert_eq!(env.focused(), seen);
+    let after = env.tile(seen + 40).center().y;
+    assert!((before - after).abs() < px(60.), "from {before} to {after}");
+}
+
+#[gpui_kit::test]
+fn an_edited_picture_takes_its_new_shape(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = photos(3);
+    let thumbs = plain();
+    let shaped = |width, height| answer(width, height, [9, 9, 9, 255], true, Origin::Made);
+    let path = "C:\\x\\p0000.jpg";
+    thumbs.answers.borrow_mut().insert(path.into(), shaped(80, 120));
+    let mut env = wall(cx, &disk, Media::with(vec![]), thumbs.clone());
+    assert!(ratio_of(&env.tile(0)) < 1.);
+    // Turned on its side by another program.
+    thumbs.answers.borrow_mut().insert(path.into(), shaped(120, 80));
+    let others = (1..3).map(|n| file("C:\\x", &name(n), 2_000, 1));
+    disk.folder(
+        "C:\\x",
+        [file("C:\\x", &name(0), 2_100, 7)].into_iter().chain(others).collect(),
+    );
+    read_again(&mut env);
+    let ratio = ratio_of(&env.tile(0));
+    assert!((ratio - 1.5).abs() < 0.03, "{ratio}");
+}
+
+#[gpui_kit::test]
+fn a_photo_shows_that_it_is_selected_and_its_check_box(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut env = wall_of(cx, 6);
+    glint_model::habits::set_habits(glint_model::habits::Habits {
+        check_boxes: true,
+        ..glint_model::habits::habits()
+    });
+    env.click(2);
+    env.frame();
+    let rings = [1usize, 2].map(|i| testing::has_id(&mut env.visual, ("file-grid-ring", i)));
+    assert_eq!(rings, [false, true]);
+    assert!(testing::has_id(&mut env.visual, ("file-grid-check", 2usize)));
+}

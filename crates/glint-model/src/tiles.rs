@@ -767,7 +767,8 @@ impl Plan {
     /// How far to scroll for `place` ([`Self::place`]) to be at the front.
     #[must_use]
     pub fn top(&self, place: f32) -> f32 {
-        if self.count == 0 {
+        // The very front is before the heads of closed groups too, which come before the first item.
+        if self.count == 0 || place <= 0.0 {
             return 0.0;
         }
         let first = place.floor();
@@ -785,6 +786,26 @@ impl Plan {
             (at < screen && at + thick > 0.0).then_some(Held::Middle(kept, at + thick / 2.0))
         });
         shown.unwrap_or_else(|| Held::Front(self.place(along)))
+    }
+
+    /// What is to stay where it is while the shapes of photos become known, as [`held`](Self::held): `keep` only if its whole
+    /// line is on screen, for one half out of the view is on its way out of it.
+    #[must_use]
+    pub fn held_whole(&self, along: f32, screen: f32, keep: Option<usize>) -> Held {
+        let is_whole = |&kept: &usize| {
+            let line = self.line_and_place(kept).0;
+            let at = self.line_start(line) - along;
+            at >= 0.0 && at + self.thickness(line) <= screen
+        };
+        let keep = keep.filter(|&kept| kept < self.count).filter(is_whole);
+        self.held(along, screen, keep)
+    }
+
+    /// Where `along` is in `now`, which takes the place of this plan: at the same item.
+    #[must_use]
+    pub fn moved(&self, now: &Plan, along: f32) -> f32 {
+        let place = self.place(along);
+        along + now.top(place) - self.top(place)
     }
 
     /// Where to scroll for `held` to be where it was on a `screen` that long, as far as the whole of its line fits and the

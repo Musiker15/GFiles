@@ -173,6 +173,35 @@ fn the_zoom_goes_from_the_list_to_the_tiles_and_back_at_the_same_item(cx: &mut T
     assert!(testing::has_id(&mut visual, ("file-row", 1usize)), "still in view");
 }
 
+/// A notch too far out of the photos is the list, and a notch back the photos again, not the grid. In another folder the
+/// tiles are the grid's.
+#[gpui_kit::test]
+fn the_zoom_goes_back_to_the_photos_it_came_from(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    for dir in ["C:\\x", "C:\\y"] {
+        let names = (0..9).map(|n| format!("{n}.jpg"));
+        disk.folder(dir, names.map(|name| file(dir, &name, 1, 0)).collect());
+    }
+    let mut visual = open(cx, &disk, "C:\\x");
+    let mode = |visual: &mut VisualTestContext| read(visual, |e| e.active_tab().expect("a tab").view);
+    act(&mut visual, |e, cx| {
+        e.set_tile_size(TileSize::Small, None, cx);
+        e.set_view(ViewMode::Photos, None, cx);
+    });
+    zoom(&mut visual, ("file-grid-tile", 1), -3.);
+    assert_eq!(mode(&mut visual), ViewMode::List);
+    zoom(&mut visual, ("file-row", 1), 3.);
+    assert_eq!(mode(&mut visual), ViewMode::Photos);
+    zoom(&mut visual, ("file-grid-tile", 1), -3.);
+    act(&mut visual, |e, cx| {
+        e.navigate(Location::parse("C:\\y"), NavOptions::default(), cx);
+    });
+    act(&mut visual, |e, cx| e.set_view(ViewMode::List, None, cx));
+    zoom(&mut visual, ("file-row", 1), 3.);
+    assert_eq!(mode(&mut visual), ViewMode::Grid);
+}
+
 /// Counts what it is asked for, and answers nothing.
 #[derive(Clone, Default)]
 struct Counting {
