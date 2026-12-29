@@ -158,7 +158,8 @@
         "combase.dll": [
             "CoCreateFreeThreadedMarshaler",
             "CoIncrementMTAUsage",
-            "CoTaskMemFree"
+            "CoTaskMemFree",
+            "RoGetAgileReference"
         ],
         "comctl32.dll": [
             "DefSubclassProc",
@@ -645,6 +646,7 @@
             "IsUserAnAdmin",
             "SHAddToRecentDocs",
             "SHChangeNotify",
+            "SHCreateDataObject",
             "SHCreateItemFromIDList",
             "SHCreateItemFromParsingName",
             "SHCreateItemFromRelativeName",
@@ -724,6 +726,7 @@
             "GetClientRect",
             "GetClipboardData",
             "GetClipboardFormatNameW",
+            "GetClipboardOwner",
             "GetClipboardSequenceNumber",
             "GetCursorPos",
             "GetDlgCtrlID",
