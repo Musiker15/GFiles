@@ -46,8 +46,10 @@ both carry the same programs. CI installs a test package on every pull request a
 The package has one that is restricted: `runFullTrust`, as GFiles is a desktop program and not a UWP app. Partner Center asks
 for the reason on **Submission options**:
 
-> GFiles is a Win32 desktop program written in Rust, not a UWP app. It is a file manager: it lists, copies, moves and deletes
-> files in the folders the person opens, and uses the Windows shell for the right-click menu and the Recycle Bin.
+> GFiles is a desktop file manager, a native Win32 program written in Rust, not a UWP app. It needs full trust to work with
+> files as File Explorer does: list, copy, move, rename and delete them in any folder the person may open, use the Recycle
+> Bin and Undo, show Windows' own right-click menu and Properties window, and start other programs with a file. It runs with
+> the rights of the person who started it.
 
 It had `unvirtualizedResources` as well, which would have turned off what the next section describes. Microsoft refused it
 twice in December 2026 (policy 10.6.3). [Its page](https://learn.microsoft.com/windows/apps/package-and-deploy/app-capability-declarations)
