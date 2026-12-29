@@ -171,7 +171,9 @@ impl Explorer {
             .tabs
             .get(&tab)
             // No one folder has the size of a library.
-            .filter(|t| t.location.is_folder_path() && t.server().is_none() && !t.is_merged())
+            .filter(|t| {
+                t.location.is_folder_path() && t.keeper().is_none() && !t.location.is_on_device() && !t.is_merged()
+            })
             .map(|t| t.location.clone())
         else {
             return;

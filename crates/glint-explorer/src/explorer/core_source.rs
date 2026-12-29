@@ -222,7 +222,7 @@ impl Source for CoreSource {
         let window = self.window();
         let (sender, late) = async_channel::unbounded();
         // Nobody listens any more once there is a newer list.
-        let answered = move |drive| unheard(sender.try_send(drive), Unheard::Left);
+        let answered = move |late| unheard(sender.try_send(late), Unheard::Left);
         let running = async_runtime::spawn(async move {
             let drives = glint_core::fsx::list_drives(answered).await?;
             if let Some(window) = window {

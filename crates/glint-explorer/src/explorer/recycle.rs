@@ -7,7 +7,7 @@
 
 use super::change_archive::{Ground, refused};
 use super::model::Explorer;
-use super::ops::{ask_taken, listed_server, notify_failed, run_op_busy};
+use super::ops::{ask_taken, listed_by, notify_failed, run_op_busy};
 use super::ops_types::{Ask, Failing, FileOp, MoveItem, OpNotice, PurgeAsk, RecycleAsk, Taken, Working, Yes};
 use super::types::ExplorerEvent;
 use glint_core::recycle::has_no_bin;
@@ -104,7 +104,7 @@ impl Explorer {
     #[must_use = "dropping the task stops waiting for it; `.detach()` it to let it run"]
     pub(super) fn restore_into(&mut self, paths: Vec<PathBuf>, dest: &Path, cx: &mut Context<Self>) -> Task<bool> {
         let ground = self.ground(dest);
-        if ground != Ground::Disk || Self::shared_notice(listed_server(dest), cx) {
+        if ground != Ground::Disk || Self::kept_notice(listed_by(dest), cx) {
             if matches!(ground, Ground::Inside(_)) {
                 Self::recycled_notice(cx);
             } else {

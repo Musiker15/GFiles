@@ -11,11 +11,11 @@ use super::unpack::{Job, extract_jobs, work_of};
 use super::{
     Error, Failure, Format, StageProgress, add, compress, extract, guarded, is_inside, is_read_only, parts, state,
 };
-use crate::fsx;
 use crate::host::async_runtime::spawn_blocking;
 use crate::host::ipc::Channel;
+use crate::{device, fsx};
 use glint_model::archives::{LEAST_PART, Packing, unpacked_name};
-use glint_model::paths::into_text;
+use glint_model::paths::{into_text, is_device_path};
 use glint_win::memory::Wiping;
 use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
@@ -60,13 +60,14 @@ pub struct Staged {
 }
 
 /// Extracts files and folders from archives into a new staging folder, keeping their folders, for Windows' file engine
-/// to copy from, for the other pane or for other apps as `purpose` says. Reports progress, and stops when the tab
-/// `lane` cancels. Files that can't be extracted (encrypted, damaged…) are left out and reported, and it fails when
-/// nothing could be.
+/// to copy from, for the other pane or for other apps as `purpose` says. Files on a phone are copied there: only Windows
+/// reports that, and can be told to stop it. Reports progress, and stops when the tab `lane` cancels. Files that can't be
+/// extracted (encrypted, damaged…) are left out and reported, and it fails when nothing could be.
 ///
 /// # Errors
 ///
-/// When a path isn't in an archive, the files don't fit on the drive, nothing could be extracted, or the tab cancels.
+/// When a path is neither in an archive nor on a phone, the files don't fit on the drive, nothing could be extracted, or
+/// the tab cancels.
 pub async fn archive_stage(
     paths: Vec<String>,
     purpose: StagePurpose,
@@ -514,7 +515,8 @@ fn move_numbered(folder: &Path, item: &Path) -> Result<PathBuf, Error> {
 ///
 /// # Errors
 ///
-/// When a path isn't in an archive, the files don't fit on the drive, nothing could be extracted, or `cancel` is set.
+/// When a path is neither in an archive nor on a phone, the files don't fit on the drive, nothing could be extracted, or
+/// `cancel` is set.
 pub(super) fn stage(
     paths: &[String],
     purpose: StagePurpose,
@@ -533,7 +535,11 @@ pub(super) fn stage(
         }
     };
     let result = guarded(|| {
-        let staged = stage_into(&folder, paths, None, cancel, progress)?;
+        let staged = if paths.iter().any(|path| is_device_path(path)) {
+            device::stage(paths, &folder)?
+        } else {
+            stage_into(&folder, paths, None, cancel, progress)?
+        };
         if purpose == StagePurpose::Program {
             for copy in &staged.paths {
                 extract::make_read_only(Path::new(copy))?;

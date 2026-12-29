@@ -13,13 +13,15 @@ use crate::core_bridge::CallError;
 use crate::explorer::{self, ExplorerEvent};
 use crate::kit::prelude::*;
 use crate::theme;
-use glint_model::entries::{FileEntry, is_archived, is_locked, is_online_only};
+use glint_model::entries::{FileEntry, is_locked, is_off_disk, is_online_only};
 use glint_model::file_types::{Kind, folder_icons, has_own_icon, is_marked_folder, is_postscript};
 use glint_model::grid::{icon_size, thumb_step};
 use glint_model::num::{nearest_f32, saturating_i32};
+use glint_win::shell::device::is_on_device;
 use std::collections::{HashMap, HashSet};
 use std::future::Future;
 use std::hash::{Hash, Hasher};
+use std::path::Path;
 use std::pin::Pin;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -257,22 +259,22 @@ fn as_of(entry: &FileEntry) -> i64 {
 }
 
 /// The path that `entry`'s pictures are asked for and kept by, if it can have any. The service takes paths as text,
-/// so an item whose path isn't Unicode keeps its icon. So does a program in an archive: all of it would be unpacked for
-/// the icon.
+/// so an item whose path isn't Unicode keeps its icon. So does a program in an archive or on a phone: all of it would be
+/// copied out for the icon.
 fn picture_path(entry: &FileEntry) -> Option<&str> {
-    if (entry.dir && !is_marked_folder(entry)) || is_locked(entry) || (is_archived(entry) && has_own_icon(entry)) {
+    if (entry.dir && !is_marked_folder(entry)) || is_locked(entry) || (is_off_disk(entry) && has_own_icon(entry)) {
         return None;
     }
     entry.path.to_str()
 }
 
-/// Whether the service draws this file itself: an SVG of up to 4 MB, not inside an archive. A cloud file that isn't on
-/// this PC is not drawn (reading it would download it): it asks Windows' cache like any other file.
+/// Whether the service draws this file itself: an SVG of up to 4 MB, not inside an archive nor on a phone. A cloud file
+/// that isn't on this PC is not drawn (reading it would download it): it asks Windows' cache like any other file.
 #[must_use]
 pub fn is_vector(entry: &FileEntry) -> bool {
     is_eligible(entry)
         && matches!(entry.ext(), "svg" | "svgz")
-        && !is_archived(entry)
+        && !is_off_disk(entry)
         && !is_online_only(entry)
         && entry.size <= MAX_SVG
 }
@@ -408,6 +410,8 @@ pub struct Thumbnails {
     showing: HashMap<Key, u32>,
     viewers: HashMap<EntityId, Shown>,
     wanted: HashMap<Key, Request>,
+    /// What a phone gave no answer for that lasts, of what the views show: it does nothing else while it is copied from.
+    unanswered: HashMap<Key, Want>,
     /// SVGs being drawn here (they are not asked of the source, so they are not in `wanted`).
     drawing: HashSet<Key>,
     seq: u32,
@@ -466,11 +470,14 @@ impl Thumbnails {
     pub fn new(source: Rc<dyn ThumbSource>, cx: &mut Context<Self>) -> Self {
         let mut subscriptions = Vec::new();
         if let Some(explorer) = explorer::try_explorer(cx) {
-            subscriptions.push(cx.subscribe(&explorer, |this, _, event: &ExplorerEvent, cx| {
-                if let ExplorerEvent::TabClosed { tab, .. } = event {
-                    this.forget_lane(&tab.to_string(), cx);
-                }
-            }));
+            subscriptions.push(
+                cx.subscribe(&explorer, |this, _, event: &ExplorerEvent, cx| match event {
+                    ExplorerEvent::TabClosed { tab, .. } => this.forget_lane(&tab.to_string(), cx),
+                    // A phone may have the thumbnails now that it didn't give while it was copied from.
+                    ExplorerEvent::ListAgain => this.ask_devices_again(cx),
+                    _ => {}
+                }),
+            );
         }
         Thumbnails {
             source,
@@ -481,6 +488,7 @@ impl Thumbnails {
             showing: HashMap::new(),
             viewers: HashMap::new(),
             wanted: HashMap::new(),
+            unanswered: HashMap::new(),
             drawing: HashSet::new(),
             seq: 0,
             runs: HashMap::new(),
@@ -623,6 +631,15 @@ impl Thumbnails {
         cx.notify();
     }
 
+    /// Asks again for what a phone gave no answer for, of what the views show.
+    fn ask_devices_again(&mut self, cx: &mut Context<Self>) {
+        for (key, want) in std::mem::take(&mut self.unanswered) {
+            if let Some(lane) = self.lane_showing(&key) {
+                self.ask(key, &want, &lane, 0, cx);
+            }
+        }
+    }
+
     /// Asks again for the EPS files that had no picture: at once for those a view shows, and for the others when one
     /// shows them next.
     fn ask_for_undrawn(&mut self, cx: &mut Context<Self>) {
@@ -645,6 +662,7 @@ impl Thumbnails {
             *n = n.saturating_sub(1);
             if *n == 0 {
                 self.showing.remove(key);
+                self.unanswered.remove(key);
                 // Shown until now: it is the last to make room, and stays for a while yet (`let_go_unshown`).
                 self.held.touch(key);
             }
@@ -758,8 +776,13 @@ impl Thumbnails {
                 }
                 // A file with no thumbnail yet (online-only, or its handler timed out) is asked again next time
                 // it is shown.
-                if !self.held.contains(&key) && (image.is_some() || header.lasting) {
-                    let want = request.map(|request| request.want);
+                let want = request.map(|request| request.want);
+                if self.held.contains(&key) {
+                    // Another size's request, or a drawing, was quicker.
+                } else if image.is_none() && !header.lasting {
+                    let want = want.filter(|_| self.showing.contains_key(&key) && is_on_device(Path::new(&key.path)));
+                    self.unanswered.extend(want.map(|want| (key.clone(), want)));
+                } else {
                     let undrawn = want.filter(|want| image.is_none() && want.eps);
                     self.hold(key, image, header.shows, square, undrawn);
                 }

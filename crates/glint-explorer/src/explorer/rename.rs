@@ -8,7 +8,7 @@ use super::actions_types::Request;
 use super::change_archive::ArchiveWhat;
 use super::model::{Explorer, Seen};
 use super::nav::same_item;
-use super::ops::{notify_failed, run_op, sharing};
+use super::ops::{keeper_of, notify_failed, run_op};
 use super::ops_types::{Failing, FileOp, OpNotice, RenameStep};
 use super::tab::Selection;
 use super::types::{ExplorerEvent, TabId};
@@ -71,8 +71,8 @@ impl Explorer {
 
     /// F2 (or Rename in a menu): puts `path` (by default the focused item, else the first selected, of those the list
     /// shows) in the rename box and selects only it. Several items selected and no `path` given open the batch rename instead
-    /// ([`ExplorerEvent::BatchRename`]). Archives, closed folders, the Recycle Bin and a server's shares say they can't be
-    /// changed.
+    /// ([`ExplorerEvent::BatchRename`]). Archives, closed folders, the Recycle Bin, a server's shares and a phone's
+    /// storages say they can't be changed.
     pub fn begin_rename(&mut self, path: Option<&Path>, cx: &mut Context<Self>) {
         let id = self.active_tab_id();
         let Some(tab) = self.tabs.get(&id) else {
@@ -104,7 +104,7 @@ impl Explorer {
             if chosen.len() > 1 {
                 if archived {
                     self.not_in_archive_notice(id, cx);
-                } else if !Self::shared_notice(sharing(&chosen), cx) {
+                } else if !Self::kept_notice(keeper_of(&chosen), cx) && !Self::device_notice(&chosen, cx) {
                     cx.emit(ExplorerEvent::BatchRename(chosen));
                 }
                 return;
@@ -125,7 +125,7 @@ impl Explorer {
                     .map(Path::to_path_buf)
             });
         if let Some(target) = target
-            && !Self::shared_notice(sharing(&[&target]), cx)
+            && !Self::kept_notice(keeper_of(&[&target]), cx)
         {
             self.start_renaming(id, &target, cx);
         }

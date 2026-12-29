@@ -85,7 +85,7 @@ pub struct KnownFolder {
 }
 
 /// A drive (or WSL distribution) and what kind of volume it is, as core's `list_drives` reports them.
-pub use glint_core::fsx::{Drive, DriveKind};
+pub use glint_core::fsx::{Drive, DriveKind, Late};
 
 /// What a drive with no label is called, in English.
 fn default_label(kind: DriveKind) -> &'static str {
@@ -95,15 +95,20 @@ fn default_label(kind: DriveKind) -> &'static str {
         DriveKind::Network => "Network Drive",
         DriveKind::Cdrom => "DVD Drive",
         DriveKind::Ram => "RAM Disk",
+        DriveKind::Device => "Phone",
         DriveKind::Wsl => "Linux",
         DriveKind::Unknown => "Drive",
     }
 }
 
-/// "Local Disk (C:)", like Explorer, or "Ubuntu (WSL)" for WSL2 distributions. English: the view translates the default
+/// "Local Disk (C:)", like Explorer, "Ubuntu (WSL)" for WSL2 distributions, or a phone's name alone. English: the view translates the default
 /// labels.
 #[must_use]
 pub fn drive_name(drive: &Drive) -> String {
+    if drive.kind == DriveKind::Device {
+        // It has no letter, and its path says no more than its name.
+        return drive.label.clone();
+    }
     let label = if drive.label.is_empty() {
         default_label(drive.kind)
     } else {
@@ -132,6 +137,7 @@ pub fn tab_name(location: &Location, drives: &[Drive]) -> String {
         Location::Place(Place::RecycleBin) => return crate::t!("Recycle Bin").to_string(),
         Location::Place(Place::Recent) => return crate::t!("Recent").to_string(),
         Location::Place(Place::Gallery) => return crate::t!("Gallery").to_string(),
+        Location::Device(_) => return location.base_name().into_owned(),
         Location::Disk(_) | Location::Archive { .. } => {}
     }
     // The rules for shadow copies are text, and a root no drive has is named by its path.
@@ -471,6 +477,16 @@ pub enum Notice {
         /// The server, as its address names it.
         server: String,
     },
+    /// Only what is in the storages of a phone can be changed.
+    StoragesOf {
+        /// The phone, camera or player, by its name.
+        device: String,
+    },
+    /// `Not possible on {device}`: what a disk takes and a phone doesn't, such as a link or an archive.
+    NotOnDevice {
+        /// The phone, camera or player, by its name.
+        device: String,
+    },
     /// `Couldn't open “{name}”` for a file that wouldn't open.
     CouldNotOpenFile {
         /// The file that wouldn't open.
@@ -630,4 +646,6 @@ pub enum ExplorerEvent {
         /// The folder whose sizes changed.
         path: PathBuf,
     },
+    /// A file operation is done. Windows tells of what changed too, but later, and on a phone not at all.
+    ListAgain,
 }

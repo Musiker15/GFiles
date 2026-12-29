@@ -11,8 +11,10 @@ use super::tab::{PathSet, Step};
 use super::types::{
     Engine, ExplorerEvent, FindRun, ListError, ListKind, Listed, LoadState, Loaded, NavOptions, NoAccess, Notice, TabId,
 };
+use glint_core::remote::smb::Trouble;
 use glint_model::habits::habits;
 use glint_model::location::Location;
+use glint_model::paths::Keeper;
 use gpui_kit::{Context, Task};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -141,7 +143,7 @@ struct Arrival {
     selected: Vec<PathBuf>,
     restored_run: Option<FindRun>,
     rerun: Option<(String, Location)>,
-    asleep: bool,
+    awaited: Option<Awaited>,
     /// A search of the folder left was ended, and whether it was still running.
     dropped_find: Option<bool>,
     left: Option<super::history::Visit>,
@@ -203,6 +205,26 @@ fn arrival_load(no_access: Option<NoAccess>, listing: Option<&Listed>) -> LoadSt
             read_ms: 0.0,
             engine: Engine::ThisPc,
         }),
+    }
+}
+
+/// What a tab with nothing to show waits for, to be read again once it is there.
+#[derive(Clone, Copy)]
+enum Awaited {
+    /// A server that doesn't answer.
+    Server,
+    /// What is on a phone, which shows nothing of it as long as it is locked.
+    Device,
+}
+
+impl Awaited {
+    /// What `location` waits for, read as `listing` or kept closed as `no_access` says.
+    fn by(location: &Location, listing: Option<&Listed>, no_access: Option<NoAccess>) -> Option<Self> {
+        if let Some(Trouble::Asleep { .. }) = no_access.and_then(|closed| closed.share) {
+            return Some(Self::Server);
+        }
+        let is_bare = listing.is_some_and(|listed| listed.entries.is_empty());
+        (is_bare && matches!(location.keeper(), Some(Keeper::Device(_)))).then_some(Self::Device)
     }
 }
 
@@ -552,8 +574,7 @@ impl Explorer {
             Some(known) if same && closed.share.is_none() && known.share.is_none() => *known,
             _ => closed,
         });
-        let asleep =
-            no_access.is_some_and(|n| matches!(n.share, Some(glint_core::remote::smb::Trouble::Asleep { .. })));
+        let awaited = Awaited::by(&location, listing.as_ref(), no_access);
         // A place brought back shows its search's results, if they were kept (else the search runs again once it is
         // back), and what was selected there, as far as it is still there.
         let (restored_run, rerun) = restore.map(Self::restored_run).unwrap_or_default();
@@ -580,7 +601,7 @@ impl Explorer {
             selected,
             restored_run,
             rerun,
-            asleep,
+            awaited,
             dropped_find,
             left,
             // Timed from the click to the list on screen; a tab out of sight is timed when it's shown.
@@ -606,7 +627,7 @@ impl Explorer {
             selected,
             restored_run,
             rerun,
-            asleep,
+            awaited,
             dropped_find,
             left,
             visible,
@@ -651,8 +672,10 @@ impl Explorer {
             self.stop_find_job(id, was_running);
             cx.emit(ExplorerEvent::FindDropped { tab: id, was_running });
         }
-        if asleep {
-            Self::watch_server(id, location.clone(), cx);
+        match awaited {
+            Some(Awaited::Server) => Self::watch_server(id, location.clone(), cx),
+            Some(Awaited::Device) => Self::watch_device(id, location.clone(), cx),
+            None => {}
         }
         if let Some(wanted) = options.select.as_ref().filter(|_| selected.is_empty() && same) {
             self.update_tab(id, |tab| tab.await_in_tree(wanted.clone()));

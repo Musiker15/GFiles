@@ -104,9 +104,8 @@ impl DataObject {
         Ok(Self(data))
     }
 
-    /// The object itself, for a test to look into.
-    #[cfg(test)]
-    pub(crate) fn object(&self) -> &IDataObject {
+    /// The data as windows-rs takes it.
+    pub(crate) fn get(&self) -> &IDataObject {
         &self.0
     }
 

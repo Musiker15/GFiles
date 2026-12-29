@@ -55,7 +55,11 @@ impl Explorer {
                 let count = done.back.moves.len();
                 if count > 0 {
                     let undo = this.remember_undo(UndoWhat::Move(count), UndoAction::Shift(done.back), cx);
-                    cx.emit(ExplorerEvent::Operation(OpNotice::Moved { count, dest, undo }));
+                    cx.emit(ExplorerEvent::Operation(OpNotice::Moved {
+                        count,
+                        dest,
+                        undo: Some(undo),
+                    }));
                     this.reload(None, cx).detach();
                 }
                 if let Some(said) = marks_left(&done.uncarried) {

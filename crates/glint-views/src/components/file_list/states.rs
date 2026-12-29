@@ -275,6 +275,9 @@ impl FileList {
                 .test_support()
                 .into_any_element();
         }
+        if super::calm::is_silent_device(view.id, cx) {
+            return super::calm::silent_device(centered(t, "file-list-silent-device"), t);
+        }
         let text = if view.archive == Archive::Root {
             t!("This archive is empty")
         } else {

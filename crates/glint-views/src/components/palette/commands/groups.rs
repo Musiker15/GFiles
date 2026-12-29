@@ -6,7 +6,7 @@ use super::{Change, Closed, Command, Inputs, Kind, Listing, Run, WorkspaceDo, sh
 use crate::actions;
 use crate::components::arrange::Arranged;
 use crate::components::menus::MenuEvent;
-use crate::components::menus::kinds::{can_rotate, on_a_drive, shared_by};
+use crate::components::menus::kinds::{can_rotate, kept_by, on_a_drive};
 use crate::explorer::{QuarterTurn, is_disk_image};
 use crate::kit::prelude::*;
 use crate::{i18n, notices, t};
@@ -43,8 +43,8 @@ pub(super) enum Shape {
 pub(super) fn find_and_view(inputs: &Inputs, place: &Place, shape: Shape, push: &mut impl FnMut(bool, Command)) {
     use IconName as I;
     let bin = place.bin;
-    // What is measured or gone through is a folder on a disk, not a server's list of shares.
-    let on_disk = place.in_folder && !inputs.listing.finding && !place.shares.listed;
+    // What is measured or gone through is a folder on a disk, not a server's list of shares, nor a phone's.
+    let on_disk = place.in_folder && !inputs.listing.finding && !place.shares.listed && !inputs.path.is_on_device();
     if let Some(tab) = inputs.tab {
         push(
             inputs.closed.can_get_access,
@@ -691,7 +691,7 @@ fn item_commands(inputs: &Inputs, place: &Place, push: &mut impl FnMut(bool, Com
     }
     if let [one] = inputs.chosen_entries.as_slice() {
         push(
-            is_disk_image(one) && !inputs.listing.in_archive && !place.closed_items,
+            is_disk_image(one) && inputs.is_on_disk() && !place.closed_items,
             menu(
                 "mount",
                 t!("Mount"),
@@ -700,10 +700,7 @@ fn item_commands(inputs: &Inputs, place: &Place, push: &mut impl FnMut(bool, Com
             ),
         );
         push(
-            !one.dir
-                && !inputs.listing.in_archive
-                && !place.closed_items
-                && glint_core::checksums::is_sums_file(&one.name),
+            !one.dir && inputs.is_on_disk() && !place.closed_items && glint_core::checksums::is_sums_file(&one.name),
             menu(
                 "check-sums",
                 t!("Check files in this folder"),
@@ -782,7 +779,7 @@ pub(super) fn edit_commands(inputs: &Inputs, in_folder: bool, writable: bool, pu
         }),
     );
     push(
-        writable && !inputs.listing.finding && !inputs.closed.shut,
+        writable && !inputs.path.is_on_device() && !inputs.listing.finding && !inputs.closed.shut,
         menu(
             "new-file",
             t!("New text document"),
@@ -792,7 +789,7 @@ pub(super) fn edit_commands(inputs: &Inputs, in_folder: bool, writable: bool, pu
     );
     for (ext, name) in &inputs.new_kinds {
         push(
-            writable && !inputs.listing.finding && !inputs.closed.shut,
+            writable && !inputs.path.is_on_device() && !inputs.listing.finding && !inputs.closed.shut,
             menu(
                 &format!("new-{ext}"),
                 t!("New {kind}", kind = name),
@@ -802,7 +799,7 @@ pub(super) fn edit_commands(inputs: &Inputs, in_folder: bool, writable: bool, pu
         );
     }
     push(
-        writable && !inputs.listing.finding && !inputs.closed.shut,
+        writable && !inputs.path.is_on_device() && !inputs.listing.finding && !inputs.closed.shut,
         Command::new(
             "paste-queued",
             t!("Paste with the copy queue: pause, resume, and each copy checked"),
@@ -901,7 +898,11 @@ pub(super) fn basket_and_properties(
     use IconName as I;
     basket_rows(inputs, writable, place, push);
     push(
-        writable && !inputs.listing.finding && !inputs.closed.shut && inputs.files_on_clipboard,
+        writable
+            && !inputs.listing.finding
+            && !inputs.closed.shut
+            && inputs.files_on_clipboard
+            && !inputs.path.is_on_device(),
         Command::new(
             "paste-as-link",
             t!("Paste as link: a junction, hardlink or shortcut to what was copied"),
@@ -1113,7 +1114,7 @@ pub(super) struct Place {
     pub(super) in_folder: bool,
     /// Something in the selection is in a closed folder.
     pub(super) closed_items: bool,
-    /// Whether the folder, or the selection, is a server's to change.
+    /// Whether the folder, or the selection, is a server's to change, or a phone's.
     pub(super) shares: Shares,
     /// What the tab lists.
     pub(super) listing: Listing,
@@ -1130,8 +1131,8 @@ impl Place {
             in_folder: inputs.path.is_folder_path(),
             closed_items: inputs.chosen_entries.iter().any(is_closed),
             shares: Shares {
-                listed: inputs.path.server().is_some(),
-                chosen: inputs.chosen_entries.iter().any(|e| shared_by(e).is_some()),
+                listed: inputs.path.keeper().is_some(),
+                chosen: inputs.chosen_entries.iter().any(|e| kept_by(e).is_some()),
             },
             listing: inputs.listing,
             closed: inputs.closed,
@@ -1139,7 +1140,8 @@ impl Place {
         }
     }
 
-    /// A folder where things can be made and changed: on disk, not inside an archive, nor a server's list of shares.
+    /// A folder where things can be made and changed: not inside an archive, nor a server's list of shares or a phone's of
+    /// its storages.
     pub(super) fn writable(&self) -> bool {
         self.in_folder && !self.listing.in_archive && !self.shares.listed
     }

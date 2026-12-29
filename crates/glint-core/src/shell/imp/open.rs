@@ -7,6 +7,7 @@ use crate::remote::smb;
 use glint_model::custom::for_terminal;
 use glint_model::cut::after_prefix;
 use glint_model::paths::into_text;
+use glint_win::shell::device::is_on_device;
 use glint_win::shell::{Shortcut, open};
 use glint_win::window::Hwnd;
 use std::os::windows::process::CommandExt;
@@ -23,6 +24,10 @@ use windows::Win32::Foundation::{
 ///
 /// Why the share that `path` is on can't be opened, or `Error::NoProperties` when Windows can't show the dialog.
 pub(crate) fn show_properties(owner: isize, path: &Path) -> Result<(), Error> {
+    if is_on_device(path) {
+        // Windows' extension for devices has a dialog of its own.
+        return context_verb(owner, &[path.to_path_buf()], c"properties", false);
+    }
     // A share is told by its path's text.
     let moved = smb::find(&into_text(path))?.map(PathBuf::from);
     if open::properties(Some(Hwnd::from_raw(owner)), moved.as_deref().unwrap_or(path)) {

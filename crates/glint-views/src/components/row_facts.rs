@@ -20,7 +20,7 @@ use glint_core::host::async_runtime::{self, JoinError};
 use glint_core::media::{Medium, has_version, medium_of};
 use glint_core::props::{Known, Said};
 use glint_model::columns::clock_time;
-use glint_model::entries::{FileEntry, MediaFacts, is_archived, is_recycled};
+use glint_model::entries::{FileEntry, MediaFacts, is_off_disk, is_recycled};
 use glint_model::format::{format_date, format_full_date};
 use glint_model::marks::Marks;
 use glint_model::props::PropId;
@@ -90,14 +90,14 @@ pub fn can_be_taken(entry: &FileEntry) -> bool {
 
 /// Programs and libraries whose files are here, not only in the cloud.
 fn can_have_version(entry: &FileEntry) -> bool {
-    readable(entry) && !is_archived(entry) && has_version(entry.ext())
+    readable(entry) && !is_off_disk(entry) && has_version(entry.ext())
 }
 
-/// Whether the files behind `entry` can be asked for their tags: not an item inside an archive, not one in the
-/// Recycle Bin (its path is not where the file is).
+/// Whether the files behind `entry` can be asked for their tags: not an item inside an archive or on a phone, not one in
+/// the Recycle Bin (its path is not where the file is).
 #[must_use]
 pub fn on_this_disk(entry: &FileEntry) -> bool {
-    !is_archived(entry) && !is_recycled(entry)
+    !is_off_disk(entry) && !is_recycled(entry)
 }
 
 /// Whether `path` is on another computer (a share, `\\server\share\…`, or a mapped network drive). A row there

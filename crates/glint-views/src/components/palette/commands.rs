@@ -558,6 +558,13 @@ pub fn folders(inputs: &Inputs) -> Vec<Command> {
     out
 }
 
+impl Inputs {
+    /// Whether tools and other programs reach what the tab lists by its path: it isn't in an archive, nor on a phone.
+    pub(super) fn is_on_disk(&self) -> bool {
+        !self.listing.in_archive && !self.path.is_on_device()
+    }
+}
+
 /// [`actions_with`] without labels.
 #[cfg(test)]
 #[must_use]

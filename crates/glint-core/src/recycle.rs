@@ -7,7 +7,7 @@
 use crate::fsx::{self, Entry};
 use crate::host::async_runtime::spawn_blocking;
 use crate::shell;
-use glint_model::paths::into_text;
+use glint_model::paths::{into_text, is_device_path};
 use glint_win::volumes::{DriveType, drive_type};
 use std::ffi::OsString;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
@@ -32,10 +32,11 @@ pub fn is_place(path: &str) -> bool {
     path.eq_ignore_ascii_case(PLACE)
 }
 
-/// Whether Windows keeps no Recycle Bin for the item at `path`: it is on a share or a stick. Deleting it there is for good.
+/// Whether Windows keeps no Recycle Bin for the item at `path`: it is on a share, a stick or a phone. Deleting it there is for good.
 #[must_use]
 pub fn has_no_bin(path: &str) -> bool {
-    fsx::on_other_computer(path)
+    is_device_path(path)
+        || fsx::on_other_computer(path)
         || path
             .get(..3)
             .is_some_and(|root| drive_type(Path::new(root)) == DriveType::Removable)

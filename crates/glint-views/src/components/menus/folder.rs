@@ -4,11 +4,11 @@
 //! change it is greyed out, as it is in a folder Windows keeps this account out of ([`FolderView::no_access`]),
 //! where Get access comes first and what needs to read the folder goes, unless the index listed it
 //! ([`FolderView::from_index`]). A server's list of shares is no folder on a disk: what needs one goes, and only the
-//! server adds to it.
+//! server adds to it. So is a phone, whose storages are its own, and what is on it.
 
 use super::data::MenuData;
 use super::event::MenuEvent;
-use super::item::{archive_is_fixed, closed_note, not_in_archive, open_in_menu, read_only_note, shared_note};
+use super::item::{archive_is_fixed, closed_note, keeper_note, not_in_archive, open_in_menu, read_only_note};
 use super::kinds::on_a_drive;
 use super::spec::{Command, Entry, Node, Run, Task, separator, visible_items, when};
 use super::{NoCleanup, custom, quick, why_not_clean_up};
@@ -22,7 +22,7 @@ use glint_model::grid::{TILE_SIZES, TileSize};
 use glint_model::groups::{GROUP_BYS, GroupBy};
 use glint_model::habits::habits;
 use glint_model::location::Location;
-use glint_model::paths::is_folder_path;
+use glint_model::paths::{Keeper, is_folder_path};
 use glint_model::sidebar::{SidebarPart, SidebarSection};
 use glint_model::store::ViewMode;
 use std::path::{Path, PathBuf};
@@ -140,8 +140,8 @@ struct Facts<'a> {
     /// Windows keeps this account out of the folder (the open one).
     shut: Option<Shut>,
     in_archive: bool,
-    /// The server whose shared folders it lists.
-    server: Option<&'a str>,
+    /// Who alone changes the list of folders that it is: the server that shares them, or the phone whose storages they are.
+    keeper: Option<Keeper<'a>>,
 }
 
 /// What is known of a folder Windows keeps this account out of.
@@ -180,7 +180,7 @@ impl<'a> Facts<'a> {
             archive,
             shut,
             in_archive,
-            server: place.server(),
+            keeper: place.keeper(),
         }
     }
 
@@ -200,10 +200,10 @@ impl<'a> Facts<'a> {
         self.shut.is_some_and(|shut| shut.can_get)
     }
 
-    /// The folder can be read as one on a disk: it isn't in an archive or a server's list of shares, and Windows lets
-    /// the account in.
+    /// The folder can be read as one on a disk: it isn't in an archive, on a phone or a server's list of shares,
+    /// and Windows lets the account in.
     fn reads(&self) -> bool {
-        !self.in_archive && !self.is_shut() && self.server.is_none()
+        !self.in_archive && !self.is_shut() && !self.place.is_on_device() && self.keeper.is_none()
     }
 
     /// Whether the folder open in the pane is in an archive that can be changed.
@@ -221,7 +221,8 @@ impl<'a> Facts<'a> {
     }
 
     /// Why nothing is put in the folder: the first cause that holds (inside an archive, a folder Windows keeps closed,
-    /// a server's list of shares, a search's results shown). None when it takes what is put in it.
+    /// a server's list of shares or a phone's of its storages, a search's results shown). None when it takes what is put in
+    /// it.
     fn why_not(&self) -> Option<SharedString> {
         if self.changeable() {
             Some(not_in_archive())
@@ -232,8 +233,8 @@ impl<'a> Facts<'a> {
             Some(t!("Open the archive to change what is in it"))
         } else if self.is_shut() {
             Some(why_shut())
-        } else if let Some(server) = self.server {
-            Some(notices::on_server_only(server))
+        } else if let Some(keeper) = self.keeper {
+            Some(notices::kept_by(keeper))
         } else if self.find {
             Some(why_find())
         } else {
@@ -289,8 +290,7 @@ pub fn folder_menu(place: &Location, current: bool, c: &FolderCtx) -> Vec<Node> 
     }
     f.place_rows(&mut m);
 
-    let more = f.more_rows();
-    m.push(Some(Node::menu(t!("More"), IconName::Ellipsis, more)));
+    m.push(Node::more(f.more_rows()));
     m.push(Some(separator()));
     f.end_rows(&mut m);
     visible_items(m.into_iter().flatten().collect())
@@ -465,7 +465,8 @@ impl Facts<'_> {
         } = *self;
         let (pinned, unlisted, can_get) = (self.pinned(), self.unlisted(), self.can_get());
         let (why_not, why_no_paste) = (self.why_not(), self.why_no_paste());
-        let new_menu = when(current, || Node::Menu {
+        // A phone takes an empty folder, and no file that an app makes.
+        let new_menu = when(current && !place.is_on_device(), || Node::Menu {
             label: t!("New"),
             icon: Some(IconName::FilePlus),
             disabled: why_not.is_some(),
@@ -528,7 +529,7 @@ impl Facts<'_> {
             current,
             c,
             find,
-            server,
+            keeper,
             ..
         } = *self;
         let (unlisted, reads) = (self.unlisted(), self.reads());
@@ -556,7 +557,8 @@ impl Facts<'_> {
                 },
             ))
         }));
-        m.push(when(current && server.is_none(), || {
+        let has_sizes = current && keeper.is_none() && !place.is_on_device();
+        m.push(when(has_sizes, || {
             let why = if unlisted { why_shut() } else { why_find() };
             Node::Item(
                 Entry::ask(t!("Folder sizes"), IconName::HardDrive, MenuEvent::FolderSizes)
@@ -597,6 +599,8 @@ impl Facts<'_> {
             ..
         } = *self;
         let (reads, why_not) = (self.reads(), self.why_not());
+        // Neither the queue nor a link reaches a phone.
+        let is_there = !place.is_on_device();
         let mut more: Vec<Option<Node>> = vec![
             Some(
                 match &archive {
@@ -623,7 +627,7 @@ impl Facts<'_> {
             open_in_menu(Path::new(&*place.os_text()), &c.data)
         }));
         more.push(Some(separator()));
-        more.push(when(current, || {
+        more.push(when(current && is_there, || {
             Node::Item(
                 Entry::ask(
                     t!("Paste with the copy queue"),
@@ -635,7 +639,7 @@ impl Facts<'_> {
                 .disabled_because(why_not.is_some(), why_not.as_ref()),
             )
         }));
-        more.push(when(c.files_on_clipboard, || {
+        more.push(when(c.files_on_clipboard && is_there, || {
             Node::Item(
                 Entry::ask(
                     t!("Paste as link"),
@@ -708,10 +712,11 @@ impl Facts<'_> {
             current,
             view,
             ref archive,
-            server,
+            keeper,
             ..
         } = *self;
-        m.push(when(server.is_none(), || {
+        let is_server = matches!(keeper, Some(Keeper::Server(_)));
+        m.push(when(!is_server, || {
             if let Some(archive) = archive {
                 Entry::task(
                     t!("Archive properties"),
@@ -735,7 +740,7 @@ impl Facts<'_> {
         }));
         let from_index = view.is_some_and(|v| v.from_index);
         let fixed = archive.is_some() && !self.changeable();
-        if fixed || from_index || server.is_some() {
+        if fixed || from_index || keeper.is_some() {
             m.push(Some(separator()));
         }
         if fixed {
@@ -744,8 +749,8 @@ impl Facts<'_> {
         if from_index {
             m.push(Some(closed_note()));
         }
-        if let Some(server) = server {
-            m.push(Some(shared_note(server)));
+        if let Some(keeper) = keeper {
+            m.push(Some(keeper_note(keeper)));
         }
     }
 }

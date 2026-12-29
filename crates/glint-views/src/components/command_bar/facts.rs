@@ -11,7 +11,7 @@ use glint_model::entries::{FileEntry, InArchive};
 use glint_model::grid::TileSize;
 use glint_model::location::Location;
 use glint_model::merged;
-use glint_model::paths::into_text;
+use glint_model::paths::{Keeper, into_text};
 use glint_model::store::{Settings, ViewMode};
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -104,8 +104,6 @@ pub struct Facts {
     pub changeable: bool,
     /// At the top of an archive on disk, which can be extracted whole: the archive's file.
     pub whole_archive: Option<PathBuf>,
-    /// In the list of the folders a server shares, which it alone changes: the server.
-    pub server: Option<String>,
     /// How many items are selected.
     pub selected: usize,
     /// The two files Ctrl+M would compare.
@@ -133,7 +131,6 @@ impl Facts {
             access: Access::default(),
             changeable: false,
             whole_archive: None,
-            server: None,
             selected: 0,
             pair: None,
             panes: Panes::default(),
@@ -153,7 +150,7 @@ impl Facts {
         let archive = tab.archive();
         let bin = tab.is_recycle_bin() && tab.find.is_none();
         let closed = tab.is_closed();
-        let server = tab.server().filter(|_| tab.find.is_none() && !closed);
+        let is_kept = tab.keeper().is_some() && tab.find.is_none();
         Facts {
             tab: Some(tab.id),
             location: tab.location.clone(),
@@ -169,7 +166,7 @@ impl Facts {
             },
             view: tab.view,
             access: Access {
-                read_only: archive.is_some() || closed || bin || server.is_some(),
+                read_only: archive.is_some() || closed || bin || is_kept,
                 closed,
                 bin,
             },
@@ -178,7 +175,6 @@ impl Facts {
             whole_archive: archive
                 .filter(|a| tab.location.same(&a.path) && a.path.same(&Location::from_path(&a.outer)))
                 .map(|a| a.outer.clone()),
-            server: server.map(str::to_owned),
             selected: tab.selection.len(),
             pair: compare_pair(explorer),
             panes: Panes {
@@ -196,9 +192,23 @@ impl Facts {
         }
     }
 
-    /// A folder you may read and change: not a read-only place, not a search's results.
+    /// Who alone changes the list of folders shown: the server that shares them, or the phone whose storages they are.
+    #[must_use]
+    pub fn keeper(&self) -> Option<Keeper<'_>> {
+        self.location
+            .keeper()
+            .filter(|_| !self.shows.find && !self.access.closed)
+    }
+
+    /// What is shown is on a phone, where no tool reaches it.
+    #[must_use]
+    pub fn on_device(&self) -> bool {
+        self.location.is_on_device() && !self.shows.find
+    }
+
+    /// A folder on a disk that you may read and change: not a read-only place, not on a phone, not a search's results.
     fn writable_folder(&self) -> bool {
-        self.folder.in_folder && !self.access.read_only && !self.shows.find
+        self.folder.in_folder && !self.access.read_only && !self.on_device() && !self.shows.find
     }
 
     /// Nothing can be pasted here, no folder made, and nothing deleted.

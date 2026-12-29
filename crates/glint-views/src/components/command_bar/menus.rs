@@ -7,7 +7,9 @@
 
 use super::facts::{Facts, Fold, Pair};
 use crate::actions::bindings;
-use crate::components::menus::{Command, Entry, MenuEvent, NoCleanup, Node, Run, Task, key_text, why_not_clean_up};
+use crate::components::menus::{
+    Command, Entry, MenuEvent, NoCleanup, Node, Run, Task, key_text, on_disk, why_not_clean_up,
+};
 use crate::explorer::NewKind;
 use crate::kit::prelude::*;
 use crate::{i18n, t};
@@ -405,10 +407,10 @@ pub(super) fn tools_menu(f: &Facts, selected: &[FileEntry], fold: Fold, sizing: 
     // The menus' events carry paths as text.
     let paths: Vec<String> = selected.iter().map(|e| into_text(e.path.clone())).collect();
     let file = match selected {
-        [one] if !one.dir => Some(into_text(one.path.clone())),
+        [one] if !one.dir && on_disk(one) => Some(into_text(one.path.clone())),
         _ => None,
     };
-    let (in_folder, read_only) = (f.folder.in_folder, f.access.read_only);
+    let (in_folder, read_only) = (f.folder.in_folder && !f.on_device(), f.access.read_only);
     // The window's events name the folder as text.
     let folder = f.location.text().into_owned();
     // A row that can't apply here is left out, not greyed.
@@ -459,7 +461,7 @@ pub(super) fn tools_menu(f: &Facts, selected: &[FileEntry], fold: Fold, sizing: 
         ));
     }
     // Windows' Share takes files, not folders.
-    if !f.access.bin && !selected.is_empty() && selected.iter().all(|e| !e.dir) {
+    if !f.access.bin && !selected.is_empty() && selected.iter().all(|e| !e.dir && on_disk(e)) {
         nodes.push(Node::Heading(t!("Share")));
         nodes.push(Node::Item(Entry::ask(
             t!("Share the selection…"),

@@ -3,7 +3,7 @@
 //! `grid_tracks` gives a row's layout as data (a name track, an optional "where" track, then one track per column) for
 //! each width of the list.
 
-use crate::entries::{FileEntry, Sort, SortKey};
+use crate::entries::{FileEntry, Sort, SortKey, is_off_disk};
 use crate::file_types::{TYPE_GROUPS, type_group};
 use crate::habits::habits;
 use crate::num::nearest_f64;
@@ -682,7 +682,8 @@ pub fn folder_kind(entries: &[FileEntry], place: Option<FolderPlace>) -> FolderK
 }
 
 /// `folder_kind` of any run of entries: all of a folder's, or an even sample of a big one's (the shares decide,
-/// and a sample has the same shares).
+/// and a sample has the same shares). What is in an archive or on a phone makes no kind of its own, as what the columns
+/// of one show is read from files on a disk alone.
 pub fn folder_kind_of<'a>(entries: impl IntoIterator<Item = &'a FileEntry>, place: Option<FolderPlace>) -> FolderKind {
     if let Some(place) = place {
         return match place {
@@ -694,7 +695,7 @@ pub fn folder_kind_of<'a>(entries: impl IntoIterator<Item = &'a FileEntry>, plac
     let mut files = 0usize;
     let (mut pictures, mut videos, mut music) = (0usize, 0usize, 0usize);
     for e in entries {
-        if e.dir {
+        if e.dir || is_off_disk(e) {
             continue;
         }
         files += 1;
@@ -804,7 +805,7 @@ pub fn clock_time(seconds: f64) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::entries::{RawEntry, with_details};
+    use crate::entries::{RawEntry, attr, with_details};
     use crate::props::PropId;
 
     /// `named(...)` of the check file: files of size 1 in `D:/music`.
@@ -877,6 +878,19 @@ mod tests {
             folder_kind(&named(&["a.jpg"]), Some(FolderPlace::Recent)),
             FolderKind::Recent
         );
+    }
+
+    /// The columns of a folder of photos would stay empty there: when a photo was taken is read from its file.
+    #[test]
+    fn what_is_on_a_phone_or_in_an_archive_makes_no_kind_of_its_own() {
+        for mark in [attr::ON_DEVICE, attr::IN_ARCHIVE] {
+            let mut photos = named(&["a.jpg", "b.jpg", "c.jpg", "d.jpg", "e.jpg"]);
+            assert_eq!(folder_kind(&photos, None), FolderKind::Pictures);
+            for photo in &mut photos {
+                photo.attrs |= mark;
+            }
+            assert_eq!(folder_kind(&photos, None), FolderKind::General);
+        }
     }
 
     #[test]

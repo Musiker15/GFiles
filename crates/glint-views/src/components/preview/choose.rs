@@ -7,7 +7,7 @@ use super::of_the_app;
 use super::player::Kind as PlayerKind;
 use crate::t;
 use glint_core::doctext;
-use glint_model::entries::{FileEntry, is_archive_file, is_archived, is_closed, is_locked, is_online_only};
+use glint_model::entries::{FileEntry, is_archive_file, is_closed, is_locked, is_off_disk, is_online_only};
 use glint_model::file_types::{
     DELIMITED, DataFormat, JSON_LINES, PreviewKind, WORKBOOKS, data_format, is_known_type, is_markdown, kind_of,
 };
@@ -52,7 +52,7 @@ pub enum Body {
     Locked,
     /// An archive: what is in it, and Open like a folder.
     Archive,
-    /// A picture, drawn here (from a temp copy when it is in an archive).
+    /// A picture, drawn here (from a temp copy when it is in an archive or on a phone, as all that needs one below).
     Picture,
     /// Text and code: the start of the file, highlighted (`preview::text`). A file whose start isn't text goes
     /// to Windows' previewer, or its bytes.
@@ -78,8 +78,8 @@ pub enum Body {
     Shell,
     /// What the app that embeds the preview makes of it, as Markdown ([`of_the_app::show_for`]).
     App,
-    /// In an archive, and of a type only Windows' own previewers show, which can't look in there.
-    InArchive,
+    /// In an archive or on a phone, and of a type only Windows' own previewers show, which can't look in there.
+    OutOfReach,
 }
 
 /// Whether the file's contents can be looked at (`readable`).
@@ -92,9 +92,9 @@ fn one_of(entry: &FileEntry, list: &[&str]) -> bool {
     !entry.dir && list.contains(&entry.ext())
 }
 
-/// A file that the app shows itself. It can't look into an archive.
+/// A file that the app shows itself. It can't look into an archive, nor on a phone.
 fn is_the_apps(entry: &FileEntry) -> bool {
-    of_the_app::shows(entry.ext()) && readable(entry) && !is_archived(entry)
+    of_the_app::shows(entry.ext()) && readable(entry) && !is_off_disk(entry)
 }
 
 /// Markdown that has a rendered view (a readable file).
@@ -166,8 +166,8 @@ pub fn views(entry: &FileEntry) -> Vec<ViewChoice> {
         };
         views.push(read);
         // Offered whether or not Windows has a previewer for it: without one, the view says so. None of them looks
-        // inside an archive.
-        if !is_archived(entry) {
+        // inside an archive or at a phone.
+        if !is_off_disk(entry) {
             views.push(choice(View::Source, t!("Previewer"), of_windows));
         }
     } else {
@@ -201,7 +201,7 @@ pub fn choose(entry: &FileEntry, view: View) -> Body {
 
 /// [`choose`] among Glint's own.
 pub(super) fn built_in(entry: &FileEntry, view: View) -> Body {
-    let archived = is_archived(entry);
+    let off_disk = is_off_disk(entry);
     let readable = readable(entry);
     let source = view == View::Source;
     if view == View::Hex && readable {
@@ -222,8 +222,8 @@ pub(super) fn built_in(entry: &FileEntry, view: View) -> Body {
     if is_archive_file(entry) {
         return Body::Archive;
     }
-    // In an archive, pictures, video, sound, PDFs, workbooks and documents are shown from a temp copy; text is read
-    // straight out of it.
+    // In an archive and on a phone, pictures, video, sound, PDFs, workbooks and documents are shown from a temp copy; text
+    // is read straight out of it.
     match kind_of(entry).preview {
         Some(PreviewKind::Image) => return Body::Picture,
         // The player, with the waveform (VideoPreview, AudioPreview).
@@ -235,10 +235,10 @@ pub(super) fn built_in(entry: &FileEntry, view: View) -> Body {
     }
     if is_sheet(entry) {
         // A workbook's Previewer view is Windows' own, over its icon.
-        return if source && !archived { Body::Shell } else { Body::Sheet };
+        return if source && !off_disk { Body::Shell } else { Body::Sheet };
     }
     if is_document(entry) {
-        return if source && !archived {
+        return if source && !off_disk {
             Body::Shell
         } else {
             Body::Document
@@ -263,10 +263,7 @@ pub(super) fn built_in(entry: &FileEntry, view: View) -> Body {
         return Body::Text;
     }
     // Word's old documents, fonts…: Windows' own previewer, where there's one.
-    if !archived {
-        return Body::Shell;
-    }
-    Body::InArchive
+    if off_disk { Body::OutOfReach } else { Body::Shell }
 }
 
 #[cfg(test)]
@@ -362,7 +359,7 @@ mod tests {
         assert_eq!(choose(&inside("a.png"), View::File), Body::Picture);
         assert_eq!(choose(&inside("a.txt"), View::File), Body::Text);
         assert_eq!(choose(&inside("a.md"), View::File), Body::Markdown);
-        assert_eq!(choose(&inside("a.doc"), View::File), Body::InArchive);
+        assert_eq!(choose(&inside("a.doc"), View::File), Body::OutOfReach);
         // Video, sound, PDFs, workbooks and documents are played, drawn or read from a copy the view extracts itself.
         assert_eq!(choose(&inside("a.mp4"), View::File), Body::Player(PlayerKind::Video));
         assert_eq!(choose(&inside("a.pdf"), View::File), Body::Pdf);
@@ -372,6 +369,13 @@ mod tests {
         // Office's previewers aren't offered there, and not given when one was chosen for the file before.
         assert_eq!(choose(&inside("a.xlsx"), View::Source), Body::Sheet);
         assert_eq!(choose(&inside("a.docx"), View::Source), Body::Document);
+        // It is the same for what is on a phone.
+        for name in ["a.png", "a.txt", "a.doc", "a.mp4", "a.pdf", "a.xlsx", "a.docx"] {
+            let on_phone = marked(name, attr::ON_DEVICE);
+            for view in [View::File, View::Source] {
+                assert_eq!(choose(&on_phone, view), choose(&inside(name), view), "{name}");
+            }
+        }
     }
 
     #[test]
@@ -581,7 +585,7 @@ mod tests {
             ("a.csv", "Table: Table, Text: Text, Hex: Hex"),
             ("a.jsonl", "Table: Table, Tree: Tree(Json), Text: Text, Hex: Hex"),
             ("a.xlsx", "Table: Sheet, Hex: Hex"),
-            ("a.doc", "File: InArchive, Hex: Hex"),
+            ("a.doc", "File: OutOfReach, Hex: Hex"),
             ("a.docx", "Text: Document, Hex: Hex"),
         ] {
             assert_eq!(route(&marked(name, attr::IN_ARCHIVE)), expected, "{name} in an archive");

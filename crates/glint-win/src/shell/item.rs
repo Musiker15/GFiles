@@ -1,16 +1,18 @@
 //! Items in the shell's namespace, their names and their pictures.
 
-use crate::com::CoTaskString;
+use crate::com::{CoTaskString, read_stream};
 use crate::error::{CallError, Named};
 use crate::gdi::Bitmap;
+use crate::shell::device;
 use crate::shell::id_list::IdList;
 use std::ffi::{OsStr, OsString};
+use std::io::{self, Read};
 use std::ops::BitOr;
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::SIZE;
-use windows::Win32::System::Com::IBindCtx;
+use windows::Win32::System::Com::{IBindCtx, IStream};
 use windows::Win32::UI::Shell::{
-    BHID_EnumItems, IEnumShellItems, IShellItem, IShellItemImageFactory, SHCreateItemFromIDList,
+    BHID_EnumItems, BHID_Stream, IEnumShellItems, IShellItem, IShellItemImageFactory, SHCreateItemFromIDList,
     SHCreateItemFromParsingName, SHCreateItemFromRelativeName, SIGDN, SIGDN_FILESYSPATH, SIGDN_NORMALDISPLAY, SIIGBF,
     SIIGBF_ICONONLY, SIIGBF_INCACHEONLY, SIIGBF_THUMBNAILONLY,
 };
@@ -21,12 +23,15 @@ use windows::core::{HSTRING, Interface as _};
 pub struct ShellItem(IShellItem);
 
 impl ShellItem {
-    /// The item at `path`.
+    /// The item at `path`, which may be on a phone or a camera ([`super::device`]).
     ///
     /// # Errors
     ///
     /// When Windows can't make an item of the path, as when nothing is there.
     pub fn from_path(path: &Path) -> Result<Self, CallError> {
+        if device::is_on_device(path) {
+            return device::item_at(path);
+        }
         // SAFETY: the path lives until the call returns, and no bind context is passed.
         unsafe { SHCreateItemFromParsingName(&HSTRING::from(path), None::<&IBindCtx>) }
             .map(Self)
@@ -59,11 +64,29 @@ impl ShellItem {
             .named("SHCreateItemFromIDList")
     }
 
+    /// What is in the item, a file, from its start.
+    ///
+    /// # Errors
+    ///
+    /// When the item can't be read, as a folder can't.
+    pub fn contents(&self) -> Result<Contents, CallError> {
+        // SAFETY: a method of the item, with no bind context and the handler's ID by reference.
+        unsafe { self.0.BindToHandler(None::<&IBindCtx>, &BHID_Stream) }
+            .map(Contents)
+            .named("IShellItem::BindToHandler")
+    }
+
     /// The item's path in the file system, with each folder's long name even when the item was made from a path with
     /// 8.3 names. `None` for an item outside the file system.
     #[must_use]
     pub fn file_system_path(&self) -> Option<PathBuf> {
         display_name(&self.0, SIGDN_FILESYSPATH).map(PathBuf::from)
+    }
+
+    /// The item's path in the file system, or on a phone or a camera, as [`super::copy_engine::Done`] has it.
+    #[must_use]
+    pub fn path(&self) -> Option<PathBuf> {
+        device::path_of(&self.0).or_else(|| self.file_system_path())
     }
 
     /// What File Explorer calls the item, in Windows' language, such as Documents.
@@ -90,6 +113,16 @@ impl ShellItem {
     /// The item as windows-rs takes it.
     pub(crate) fn get(&self) -> &IShellItem {
         &self.0
+    }
+}
+
+/// What is in a file, read through the shell, which gives it for a file outside the file system too.
+#[derive(Debug)]
+pub struct Contents(IStream);
+
+impl Read for Contents {
+    fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
+        read_stream(&self.0, buf)
     }
 }
 
@@ -124,6 +157,22 @@ pub(crate) fn display_name(item: &IShellItem, kind: SIGDN) -> Option<OsString> {
     Some(name.to_os_string())
 }
 
+/// The path that `item` has in the file system, if it has one.
+pub(crate) fn path_of(item: &IShellItem) -> Option<PathBuf> {
+    display_name(item, SIGDN_FILESYSPATH).map(PathBuf::from)
+}
+
+/// The items in `folder`, as the shell lists them.
+///
+/// # Errors
+///
+/// When the shell can't list the folder.
+pub(crate) fn items_in(folder: &IShellItem) -> Result<Vec<IShellItem>, CallError> {
+    let mut items = Vec::new();
+    each_in(folder, |item| items.push(item.clone()))?;
+    Ok(items)
+}
+
 /// The path of each item in `folder`, as the shell lists them. An item without a path in the file system is left out.
 ///
 /// # Errors
@@ -132,7 +181,7 @@ pub(crate) fn display_name(item: &IShellItem, kind: SIGDN) -> Option<OsString> {
 pub(crate) fn paths_in(folder: &IShellItem) -> Result<Vec<PathBuf>, CallError> {
     let mut paths = Vec::new();
     each_in(folder, |item| {
-        paths.extend(display_name(item, SIGDN_FILESYSPATH).map(PathBuf::from));
+        paths.extend(path_of(item));
     })?;
     Ok(paths)
 }

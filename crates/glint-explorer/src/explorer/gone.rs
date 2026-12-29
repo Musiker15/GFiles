@@ -9,7 +9,7 @@ use super::model::{Explorer, ROWS_IN_BACKGROUND, let_go};
 use super::nav::same_item;
 use super::ops_types::{FileOp, ItemResult, Performed};
 use super::tab::{PathSet, Selection, Tab};
-use super::types::TabId;
+use super::types::{ExplorerEvent, TabId};
 use glint_model::entries::FileEntry;
 use glint_model::entries::child_path;
 use glint_model::location::Location;
@@ -18,6 +18,11 @@ use gpui_kit::{AppContext as _, Context};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::time::Duration;
+
+/// How long after an operation on a phone the tabs that show it are read again: by then, the read that selects what the
+/// operation did has begun.
+const READ_BY_THEN: Duration = Duration::from_millis(250);
 
 /// Some items, each with everything in it.
 #[derive(Default)]
@@ -123,6 +128,36 @@ impl Explorer {
             self.follow_merged(sources, dest, performed, cx);
         }
         self.change_lists(change, cx);
+        self.read_devices_again(op, cx);
+        cx.emit(ExplorerEvent::ListAgain);
+    }
+
+    /// The tabs on screen that show a folder of a phone are read again once `op` was on one: Windows doesn't tell what
+    /// changes there. One that is being read by then anyway, for what `op` did to be selected in it, isn't.
+    fn read_devices_again(&self, op: &FileOp, cx: &mut Context<Self>) {
+        if !op.changes_a_device() {
+            return;
+        }
+        let on_device = |id| {
+            let tab = self.tabs.get(&id)?;
+            (tab.location.is_on_device() && tab.find.is_none()).then_some((id, tab.nav.seq))
+        };
+        let shown: Vec<(TabId, u64)> = self.visible_tabs().into_iter().filter_map(on_device).collect();
+        if shown.is_empty() {
+            return;
+        }
+        cx.spawn(async move |this, cx| {
+            cx.background_executor().timer(READ_BY_THEN).await;
+            this.update(cx, |this, cx| {
+                for (id, seq) in shown {
+                    if this.tabs.get(&id).is_some_and(|tab| tab.nav.seq == seq) {
+                        this.reload(Some(id), cx).detach();
+                    }
+                }
+            })
+            .ok();
+        })
+        .detach();
     }
 
     /// Of a folder that was moved into one of its name in `dest`, Windows tells only what was in it. When nothing is left
@@ -193,7 +228,7 @@ impl Explorer {
                 continue;
             };
             let (has, read) = match &tab.location {
-                Location::Disk(folder) => {
+                Location::Disk(folder) | Location::Device(folder) => {
                     let has = folders.iter().any(|at| same_item(at, folder));
                     (has, has)
                 }

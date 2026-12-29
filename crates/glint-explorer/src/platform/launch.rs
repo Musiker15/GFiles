@@ -11,7 +11,7 @@ use crate::platform::shell_window;
 use crate::unheard::{Unheard, unheard};
 use glint_core::{archive, fsx};
 use glint_model::cut::after_prefix;
-use glint_model::paths::percent_decode;
+use glint_model::paths::{is_device_path, percent_decode};
 use glint_win::com::Sta;
 use glint_win::message::{self, AppMessage, Poster, Procedure, Window as MessageWindow};
 use glint_win::shell::{self, KnownFolder};
@@ -594,10 +594,11 @@ fn stand_in_for(
     if hold.is_zero() || !glint_core::verbs::folders_open_here() {
         return Vec::new();
     }
+    let on_disk = |path: &str| is_folder_path(path) && !in_archive_path(path) && !is_device_path(path);
     request
         .open
         .iter()
-        .filter(|t| t.select.is_none() && is_folder_path(&t.path) && !in_archive_path(&t.path))
+        .filter(|t| t.select.is_none() && on_disk(&t.path))
         .filter_map(|target| {
             let folder = target.path.clone();
             let send = send.clone();

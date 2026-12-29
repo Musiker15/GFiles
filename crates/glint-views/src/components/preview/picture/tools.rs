@@ -9,7 +9,7 @@ use crate::components::preview::previewer::Previewer as _;
 use crate::components::preview::toolbar::{ZoomCommand, tool_button, zoom_level};
 use crate::kit::prelude::*;
 use crate::{t, theme};
-use glint_model::entries::is_archived;
+use glint_model::entries::is_off_disk;
 use glint_model::file_types::{is_photoshop, is_postscript};
 use gpui_kit::{AvailableSpace, size};
 
@@ -118,7 +118,7 @@ impl PictureView {
         }
         tools.push(Tool::Colors);
         // Windows reads the file for it, and reads none of Photoshop's and no EPS drawing.
-        if !is_archived(&self.entry) && !is_photoshop(&self.entry) && !is_postscript(&self.entry) {
+        if !is_off_disk(&self.entry) && !is_photoshop(&self.entry) && !is_postscript(&self.entry) {
             tools.push(Tool::CopyText);
         }
         if self.can_be_wallpaper() {

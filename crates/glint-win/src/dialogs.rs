@@ -3,7 +3,7 @@
 
 use crate::com::Sta;
 use crate::error::{CallError, Named};
-use crate::shell::{ShellItem, display_name};
+use crate::shell::{ShellItem, path_of};
 use crate::window::Hwnd;
 use std::ffi::OsStr;
 use std::ops::ControlFlow;
@@ -12,8 +12,7 @@ use windows::Win32::Foundation::ERROR_CANCELLED;
 use windows::Win32::UI::Shell::Common::COMDLG_FILTERSPEC;
 use windows::Win32::UI::Shell::{
     FILEOPENDIALOGOPTIONS, FOS_ALLOWMULTISELECT, FOS_FILEMUSTEXIST, FOS_FORCEFILESYSTEM, FOS_OVERWRITEPROMPT,
-    FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog, IFileDialog, IFileOpenDialog, IShellItem,
-    SIGDN_FILESYSPATH,
+    FOS_PATHMUSTEXIST, FOS_PICKFOLDERS, FileOpenDialog, FileSaveDialog, IFileDialog, IFileOpenDialog,
 };
 use windows::core::{HSTRING, Interface as _, PCWSTR, create_instance};
 
@@ -246,11 +245,6 @@ impl Prepared {
         }
         Ok(chosen)
     }
-}
-
-/// An item's file system path. `None` for an item that has none.
-fn path_of(item: &IShellItem) -> Option<PathBuf> {
-    display_name(item, SIGDN_FILESYSPATH).map(PathBuf::from)
 }
 
 /// The window class of dialog boxes, which Open and Save As dialogs are.

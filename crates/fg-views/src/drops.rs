@@ -26,7 +26,7 @@ fn folder(location: &Location, files: &[PathBuf], cx: &App) -> Option<PathBuf> {
         Location::Archive { .. } => {
             explorer(cx).read(cx).is_in_changeable_archive(&folder) && files.iter().any(|file| droppable(file, &folder))
         }
-        Location::Disk(_) => files.iter().any(|file| droppable(file, &folder)),
+        Location::Disk(_) | Location::Device(_) => files.iter().any(|file| droppable(file, &folder)),
     };
     (takes && !files.is_empty()).then_some(folder)
 }

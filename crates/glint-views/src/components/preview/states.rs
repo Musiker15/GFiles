@@ -2,7 +2,7 @@
 
 use crate::kit::prelude::*;
 use crate::{t, theme};
-use glint_model::entries::FileEntry;
+use glint_model::entries::{FileEntry, is_archived, is_on_device};
 use glint_model::file_types::{Kind, kind_of, type_label};
 use std::time::Duration;
 
@@ -159,11 +159,25 @@ pub fn before_waiting(entry: &FileEntry, cx: &App) -> Middle {
     loading(kind_of(entry), entry.name.clone().into(), None, false, cx)
 }
 
+/// What is done before `entry` can be read, for one that has to be copied to this PC's disk first: from an archive or a
+/// phone.
+#[must_use]
+pub fn copied_first(entry: &FileEntry) -> Option<SharedString> {
+    if is_archived(entry) {
+        Some(t!("Extracting from the archive…"))
+    } else if is_on_device(entry) {
+        // For translators: the device is a phone, a camera or a player that is plugged in.
+        Some(t!("Copying from the device…"))
+    } else {
+        None
+    }
+}
+
 /// A file still being read: its kind and its name at once, and a spinner once it takes a moment.
 pub struct Waiting {
     kind: &'static Kind,
     name: SharedString,
-    /// What is being done, when it is more than reading the file ("Extracting from the archive…").
+    /// What is being done, when it is more than reading the file ([`copied_first`]).
     what: Option<SharedString>,
     late: bool,
     _later: Task<()>,

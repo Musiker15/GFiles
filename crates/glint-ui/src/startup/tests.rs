@@ -253,6 +253,16 @@ fn a_change_that_only_a_server_can_make_is_told(cx: &mut TestAppContext) {
 }
 
 #[gpui_kit::test]
+fn what_a_phone_does_not_do_is_told(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut w = world(cx);
+    let device = || "Pixel 8".to_owned();
+    w.say(&Notice::StoragesOf { device: device() });
+    w.say(&Notice::NotOnDevice { device: device() });
+    assert_eq!(w.notifications(), 2);
+}
+
+#[gpui_kit::test]
 fn an_archive_with_a_password_is_asked_for_in_a_dialog_not_told_in_a_notice(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut w = world(cx);

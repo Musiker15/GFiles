@@ -78,11 +78,10 @@ impl Harness {
     /// The undo offered by the newest notice that offers one.
     fn last_undo(&self) -> Option<UndoId> {
         self.said().into_iter().rev().find_map(|n| match n {
-            OpNotice::Copied { undo, .. } | OpNotice::Restored { undo, .. } => undo,
-            OpNotice::Moved { undo, .. }
-            | OpNotice::Synced { undo, .. }
-            | OpNotice::Renamed { undo, .. }
-            | OpNotice::Recycled { undo, .. } => Some(undo),
+            OpNotice::Copied { undo, .. } | OpNotice::Moved { undo, .. } | OpNotice::Restored { undo, .. } => undo,
+            OpNotice::Synced { undo, .. } | OpNotice::Renamed { undo, .. } | OpNotice::Recycled { undo, .. } => {
+                Some(undo)
+            }
             _ => None,
         })
     }

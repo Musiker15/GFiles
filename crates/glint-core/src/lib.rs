@@ -20,6 +20,7 @@ pub mod cleanup;
 pub mod compare;
 pub mod crash;
 pub mod data_lens;
+mod device;
 pub mod dialogs;
 pub mod doctext;
 pub mod file_dialog;

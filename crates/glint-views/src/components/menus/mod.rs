@@ -293,7 +293,7 @@ const RECYCLE_BIN: &str = "$recycle.bin";
 pub fn is_disk_folder(place: &Location) -> bool {
     match place {
         Location::Disk(path) => !path.as_os_str().is_empty() && path.is_absolute(),
-        Location::Archive { .. } | Location::Place(_) => false,
+        Location::Archive { .. } | Location::Device(_) | Location::Place(_) => false,
     }
 }
 
