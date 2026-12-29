@@ -16180,6 +16180,33 @@ msgstr "已将“{name}”从“最近”移除"
 msgid "Took {what} out of Recent"
 msgstr "已将 {what} 从“最近”移除"
 
+#. files that were copied in Outlook or in a Remote Desktop window. How many isn't known.
+#: crates/glint-views/src/components/command_bar/paste.rs
+msgid "Paste files"
+msgstr "粘贴文件"
+
+#. files that were copied in Outlook or in a Remote Desktop window, before they are pasted.
+#: crates/glint-views/src/notices.rs
+msgid "Getting the copied files"
+msgstr "正在获取复制的文件"
+
+#: crates/glint-views/src/notices.rs
+msgid "{files} couldn't be pasted"
+msgstr "无法粘贴 {files}"
+
+#. a picture that was dragged out of a web page, or a mail's attachments, before they are copied.
+#: crates/glint-views/src/notices.rs
+msgid "Getting the dropped files"
+msgstr "正在获取拖放的文件"
+
+#: crates/glint-views/src/notices.rs
+msgid "Couldn't copy the dropped files"
+msgstr "无法复制拖放的文件"
+
+#: crates/glint-views/src/notices.rs
+msgid "{files} couldn't be copied"
+msgstr "无法复制 {files}"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

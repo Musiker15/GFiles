@@ -533,7 +533,8 @@ fn files_without_a_path_go_into_folders_and_nowhere_else(cx: &mut TestAppContext
     }
 
     act(&mut visual, |e, cx| e.new_tab(Some(Location::parse("C:\\y")), cx));
-    let tab = tab_at(&mut visual, bar(&mut visual)[1]).center();
+    let tab = bar(&mut visual)[1];
+    let tab = tab_at(&mut visual, tab).center();
     let dragging = Dragging::over(&mut visual, &["photo.jpg"], tab);
     assert!(dragging.taken());
     dragging.drop(&mut visual, tab, None);
@@ -541,9 +542,10 @@ fn files_without_a_path_go_into_folders_and_nowhere_else(cx: &mut TestAppContext
     assert!(disk.exists("C:\\y\\photo.jpg"));
 
     act(&mut visual, |e, cx| {
-        e.new_tab(Some(Location::Place(Place::RecycleBin)), cx)
+        e.new_tab(Some(Location::Place(glint_model::location::Place::RecycleBin)), cx)
     });
-    let bin = tab_at(&mut visual, bar(&mut visual)[2]).center();
+    let bin = bar(&mut visual)[2];
+    let bin = tab_at(&mut visual, bin).center();
     press(&mut visual, "alt-b");
     let shelf = testing::by_id(&mut visual, "fg-shelf").bounds().center();
     for (at, what) in [(bin, "the Recycle Bin"), (shelf, "the Shelf")] {

@@ -18,6 +18,12 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Rules for a folder** (**Rules…** in its right-click menu): files of a certain name, kind, size or age go to another
   folder, get a new name or go to the Recycle Bin. A preview shows what would happen, and one `Ctrl+Z` takes it all back. If
   you like, the rules run by themselves, for example in Downloads.
+- **Drag attachments out of Outlook and pictures out of a browser** straight into a folder, onto a tab, into the sidebar or
+  into an archive. `Ctrl+V` takes attachments you copied too, and files from a Remote Desktop window or from a ZIP that is
+  open in File Explorer. Windows warns you before you open what came from the internet this way.
+- Files that you let go right after they reach a folder land in it. Before, such a quick drop could do nothing.
+- When you drag files out of a GFiles window that lies behind another one, GFiles no longer jumps in front of the window
+  that you want to drop them on.
 - When GFiles answers another program's Open or Save dialog, it waits up to four seconds for that program. On a slow PC,
   GFiles gave up too early.
 - When that dialog has a message up, such as "File not found", cancelling in GFiles no longer closes the dialog behind it.

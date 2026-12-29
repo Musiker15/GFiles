@@ -16,6 +16,7 @@ use glint_model::format::format_count;
 use glint_model::paths::{base_name, into_text, parent_path};
 use glint_views::components::menus::{Entry, MenuEvent, MenuViewEvent, Node, OpenMenu, Opens};
 use glint_views::components::wallpaper;
+use gpui_kit::WindowControlArea;
 use gpui_kit::component::tooltip::Tooltip;
 use std::cell::Cell;
 use std::collections::{HashMap, HashSet};
@@ -444,6 +445,7 @@ impl Shelf {
             .when(focused && at == self.chosen.at, |row| {
                 row.border_1().border_color(p.accent).aria_active_descendant()
             })
+            .window_control_area(WindowControlArea::DragOut)
             .tooltip(move |window, cx| Tooltip::new(tip.clone()).build(window, cx))
             .on_mouse_down(
                 MouseButton::Left,

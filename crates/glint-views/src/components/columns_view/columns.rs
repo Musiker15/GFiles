@@ -5,8 +5,8 @@ use super::{
     FluentBuilder as _, FontWeight, IconName, InteractiveElement as _, IntoElement as _, KeyDownEvent, MouseButton,
     MouseDownEvent, MouseUpEvent, NEXT_WIDTH, PARENT_WIDTH, ParentElement as _, Path, Range, Role,
     ScrollableElement as _, SharedString, Stateful, StatefulInteractiveElement as _, Styled as _, TestSupportExt as _,
-    Which, Window, calm, col, div, format_count, i18n, icon, into_text, isolate, rems, row_start, same_item, space, t,
-    theme, uniform_list,
+    Which, Window, WindowControlArea, calm, col, div, format_count, i18n, icon, into_text, isolate, rems, row_start,
+    same_item, space, t, theme, uniform_list,
 };
 use crate::components::file_grid::thumbnail;
 use crate::components::file_list::cells::drawn_names;
@@ -125,6 +125,7 @@ impl ColumnsView {
                     this.row_pressed(which, index, event);
                 }),
             )
+            .window_control_area(WindowControlArea::DragOut)
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(move |this, event: &MouseDownEvent, _, _| {

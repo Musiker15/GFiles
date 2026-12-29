@@ -1,0 +1,42 @@
+# Stage 6g: dragging
+
+The parts in Glint's crates are listed in [the patches](glint-patches.md) from 191 on.
+
+## 1. Files without a path
+
+An attachment in a mail or a picture in a web page isn't a file on the disk yet. Its program makes one when you let go of it
+or paste it.
+
+- Drag it onto a folder: in the list, the tiles or the columns, in the sidebar, on the home page, on a tab or in the
+  address bar. An archive that GFiles can change takes it too. The Recycle Bin and the Shelf don't.
+- **Ctrl+V** and **Paste files** do the same with what was copied: attachments, files in a Remote Desktop window, or files
+  in a ZIP that File Explorer shows.
+- It is always a copy, whatever key or button you use.
+- A notice shows the progress when it takes a moment, with **Stop**. A few programs, older ones above all, don't let go of
+  the drag until all is written.
+- If a name is taken, the usual question comes. `Ctrl+Z` takes the copy back.
+- What can't be had is named with the reason, and the rest comes anyway.
+
+### What GFiles doesn't trust
+
+The other program chooses the names, so they are treated like the names in an archive.
+
+- A name can't lead out of the folder or to another drive. Characters that Windows doesn't allow are replaced.
+- Two attachments with the same name both come, the second one with a number.
+- The files are marked as from the internet, so Windows warns before one is opened. When the program says where they are
+  from, that counts instead.
+- Files from a Remote Desktop and from a ZIP in File Explorer are marked only when the program says so.
+
+### Dragging out and in
+
+- Files that you let go right after they reach a folder land in it.
+- A GFiles window that lies behind another one stays there while you drag files out of it. A click without a drag brings it
+  to the front.
+
+## 2. Still to try
+
+- Outlook, the classic and the new one: an attachment, several at once, a whole mail.
+- Edge, Chrome and Firefox: a picture and a link.
+- Remote Desktop: a big file and a folder, copied there and pasted here, and **Stop** halfway.
+- A ZIP in File Explorer: copy a folder in it and paste it.
+- Drag files out of a GFiles window that lies half behind another one, with the mouse and with a pen.

@@ -114,8 +114,9 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 
 **6g, dragging**
 
-- Drop attachments from Outlook and pictures from a browser into a folder.
+- Drop attachments from Outlook and pictures from a browser into a folder. ✅ ([checklist](stage-6g-check.md))
 - Drag items out of the Recycle Bin to another place.
+- Phones and cameras in the sidebar and in This PC, with copying in both directions.
 
 **6h, search and preview**
 
