@@ -17768,6 +17768,18 @@ msgstr "„{name}” jest dostępny tylko online"
 msgid "The program that brings it to this PC isn't running."
 msgstr "Program, który pobiera go na ten komputer, nie jest uruchomiony."
 
+#: crates/glint-views/src/components/quick_search/mod.rs
+msgid "Couldn't copy it"
+msgstr "Nie udało się skopiować"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "copy"
+msgstr "kopiuj"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "as administrator"
+msgstr "jako administrator"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

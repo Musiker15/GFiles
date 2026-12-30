@@ -173,6 +173,26 @@ fn folder_cases() -> Vec<Case> {
     ]
 }
 
+fn search_cases() -> Vec<Case> {
+    macro_rules! finds {
+        ($row:literal, $field:ident, $before:literal, $after:literal) => {
+            (
+                $row,
+                Do::Turn,
+                |cx| choices(cx).$field.to_string(),
+                $before,
+                $after,
+            )
+        };
+    }
+    vec![
+        finds!("quick-programs", quick_programs, "true", "false"),
+        finds!("quick-settings", quick_settings, "true", "false"),
+        finds!("quick-bookmarks", quick_bookmarks, "false", "true"),
+        finds!("quick-sums", quick_sums, "true", "false"),
+    ]
+}
+
 fn general_cases() -> Vec<Case> {
     vec![
         (
@@ -426,6 +446,7 @@ fn cases(page: SettingsPage) -> Vec<Case> {
             turns!("windows-previewers", preview.windows_previewers, "true", "false"),
         ],
         SettingsPage::Folders => folder_cases(),
+        SettingsPage::Search => search_cases(),
         _ => Vec::new(),
     }
 }
@@ -450,6 +471,7 @@ fn every_row_changes_its_setting_and_shows_it(cx: &mut TestAppContext) {
             SettingsPage::General => &["widgets", "sections", "context-menu"],
             SettingsPage::Layout => &["columns"],
             SettingsPage::Folders => &["one-click", "aliases"],
+            SettingsPage::Search => &["quick-finds"],
             _ => &[],
         };
         for card in folds {

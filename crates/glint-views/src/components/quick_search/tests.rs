@@ -13,12 +13,15 @@ use gpui_kit::test::{TestQueryExt as _, TestWindowExt};
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::cell::RefCell;
 
+mod offers;
+
 /// What the view asked of its source.
 #[derive(Default)]
 struct Log {
     asked: Vec<(Vec<String>, String, Options)>,
     cancelled: usize,
     opened: Vec<PathBuf>,
+    elevated: Vec<PathBuf>,
     jumped: Vec<String>,
     dragged: Vec<Vec<PathBuf>>,
 }
@@ -130,6 +133,12 @@ impl Source for FakeSource {
     fn open(&self, path: PathBuf) -> Fut<Result<Option<PathBuf>, SourceError>> {
         self.log.borrow_mut().opened.push(path);
         let answer = self.open_answer.clone();
+        Box::pin(async move { answer })
+    }
+
+    fn open_elevated(&self, path: PathBuf) -> Fut<Result<(), SourceError>> {
+        self.log.borrow_mut().elevated.push(path);
+        let answer = self.open_answer.clone().map(drop);
         Box::pin(async move { answer })
     }
 

@@ -19,7 +19,7 @@ use windows::core::{BSTR, GUID, HSTRING};
 
 /// A property, by its set and its number in the set.
 #[derive(Clone, Copy, Debug)]
-pub struct PropertyKey(PROPERTYKEY);
+pub struct PropertyKey(pub(super) PROPERTYKEY);
 
 impl PropertyKey {
     /// A photo's orientation, from its EXIF data (`System.Photo.Orientation`).

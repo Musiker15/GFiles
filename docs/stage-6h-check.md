@@ -72,3 +72,48 @@ stopped or started for them.
 - Quit OneDrive, look at the sidebar and the folder, start it from there.
 - The same with an account signed out, and with a personal and a company account together.
 - Open a file that is only online while OneDrive is off.
+
+## 3. Quick search
+
+Quick search lists more than files, in this order: the result of a sum, then up to three programs, three settings and three
+bookmarks, then the files. What you start more often from here comes first in its group, unless another one is called exactly
+what you typed. Over the Open or Save dialog of another program it finds only files and folders, as before.
+
+- **Programs**: those of the Start menu with their icons, those of the Microsoft Store too. A program is also found by the name
+  of its file (`winword`) and by the English name its maker gives it (`calculator`). `Enter` starts it, `Ctrl+Shift+Enter` as
+  administrator, and `Alt+Enter` shows its file in GFiles. Of the Store's apps only some can run as administrator, and the line
+  below the list says for which that key is there. It works for a program among the files too.
+- **Windows settings**: 67 pages of the Settings app, by name and by other words, and the tasks of the Control Panel, which
+  Windows names in its own language.
+- **Bookmarks** of Edge, Chrome, Brave, Vivaldi and Firefox, by name or server. They are off until you switch them on. GFiles
+  then reads the files that hold the bookmarks, no passwords, cookies or history, and keeps them in memory only. It opens
+  nothing but addresses that begin with `http://` or `https://`. Firefox writes a change into a file beside its bookmarks first,
+  which GFiles doesn't read: a new bookmark is found once Firefox has moved it over, at the latest when it is closed.
+- **Sums**: `12*4.5`, `15% of 80`, `100+10%`, `3 GB in MB`, `70 inch in cm`. Decimals are written as on your PC. A result with an
+  ≈ is rounded. `Enter` copies it. A percentage is one of what is before it when it is added or taken off (`1000-10%-10%` is 810),
+  and a hundredth of the number otherwise (`200/5%` is 4000). `mb` and `gb` are bytes, however you write them. There are no currencies, as that would need rates from the internet.
+
+**Settings → Search → Quick search also finds** has a switch for each of the four.
+
+How often you start a program or a setting from quick search is kept in `started.json` with GFiles' other data. Bookmarks and sums
+aren't in it. The lists of Windows are read a few seconds after the start, if quick search has a key, and again when it opens and
+they are older than a minute.
+
+Text that filters files (`ext:pdf`), a path, or a single letter finds files only. A text that looks like a date (`2026-12-30`) isn't a
+sum.
+
+The highlighted row stays with what it shows when something else is found later, so `Enter` never starts another program than the
+one you see.
+
+### Checked
+
+The tests ask Windows for its real lists, but start nothing from them. The window is tested with a made-up PC: the order, the keys,
+the switches, what is kept and what isn't. Reading a database is tested while another program holds it open, and nothing is
+left beside it.
+
+### Still to try
+
+- Start a program, a Store app, a page of Settings and a task of the Control Panel.
+- `Ctrl+Shift+Enter` on a program, with **Yes** and with **No**.
+- Bookmarks of your own browser, with the browser open and closed.
+- A scaled screen: whether the icons are sharp.
