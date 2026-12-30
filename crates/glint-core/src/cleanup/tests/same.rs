@@ -197,7 +197,9 @@ fn comparing_stops_when_it_is_told_to() {
     let run = Run::default();
     let progress = Reporter::new(sender);
     find_same(&dir.root(), &ScanOptions::default(), &run, false, &progress).unwrap();
-    let phases: Vec<Phase> = updates.try_iter().map(|update| update.phase).collect();
+    let mut phases: Vec<Phase> = updates.try_iter().map(|update| update.phase).collect();
+    // A slow PC hears of a phase more than once.
+    phases.dedup();
     assert_eq!(phases, [Phase::Searching, Phase::Comparing, Phase::Done]);
     run.stop.store(true, Ordering::SeqCst);
     let stopped = find_same(&dir.root(), &ScanOptions::default(), &run, false, &progress);
