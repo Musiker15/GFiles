@@ -3992,6 +3992,13 @@ msgstr ""
 "olduğu yerde durur."
 
 #: crates/fg-shell/src/updates.rs
+msgid ""
+"Changes to a database aren't saved yet. Installing the update loses them."
+msgstr ""
+"Bir veritabanındaki değişiklikler henüz kaydedilmedi. Güncelleme yüklenirse "
+"kaybolurlar."
+
+#: crates/fg-shell/src/updates.rs
 msgid "Install the update now?"
 msgstr "Güncelleme şimdi yüklensin mi?"
 
@@ -4064,6 +4071,12 @@ msgstr "Varsayılanları geri yükle"
 #: crates/fg-views/src/closing.rs
 msgid "Close the window?"
 msgstr "Pencere kapatılsın mı?"
+
+#: crates/fg-views/src/closing.rs
+msgid "Changes to a database aren't saved yet. Closing the window loses them."
+msgstr ""
+"Bir veritabanındaki değişiklikler henüz kaydedilmedi. Pencere kapatılırsa "
+"kaybolurlar."
 
 #: crates/fg-views/src/closing.rs
 msgid ""
@@ -4279,8 +4292,52 @@ msgid "Hide rows with this value"
 msgstr "Bu değere sahip satırları gizle"
 
 #: crates/fg-views/src/database/grid.rs
+msgid "Edit cell"
+msgstr "Hücreyi düzenle"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to NULL"
+msgstr "NULL yap"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to an empty text"
+msgstr "Boş metin yap"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Duplicate rows"
+msgstr "Satırları çoğalt"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Delete rows"
+msgstr "Satırları sil"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Take back the changes to these rows"
+msgstr "Bu satırlardaki değişiklikleri geri al"
+
+#: crates/fg-views/src/database/grid.rs
 msgid "Not read yet"
 msgstr "Henüz okunmadı"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Automatic"
+msgstr "Otomatik"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, changed"
+msgstr "{row}, değiştirildi"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, new"
+msgstr "{row}, yeni"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, to be deleted"
+msgstr "{row}, silinecek"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{value}, changed"
+msgstr "{value}, değiştirildi"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
@@ -4314,6 +4371,27 @@ msgstr "Veritabanı hasarlı."
 msgid "The drive is full."
 msgstr "Sürücü dolu."
 
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "Couldn't duplicate the rows"
+msgstr "Satırlar çoğaltılamadı"
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid ""
+"What was copied has more columns than there are from here on. The rest was "
+"left out."
+msgstr ""
+"Kopyalananda buradan sonraki sütunlardan daha fazla sütun var. Geri kalanı "
+"atlandı."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "That is too much at once. Up to {n} cells can be changed in one step."
+msgstr ""
+"Bu tek seferde çok fazla. Bir adımda en çok {n} hücre değiştirilebilir."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "a new row"
+msgstr "yeni bir satır"
+
 #: crates/fg-views/src/database/rows.rs
 msgid "Rows {first} to {last} of {count}"
 msgstr "{count} satırdan {first} ile {last} arası"
@@ -4333,6 +4411,165 @@ msgstr "Sonraki satırlar"
 #: crates/fg-views/src/database/rows.rs
 msgid "Columns that aren't shown: {n}"
 msgstr "Gösterilmeyen sütunlar: {n}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"The database is in a folder with a password. A copy to go back to would be "
+"outside of it, where anyone at this PC could read it, so GFiles makes none."
+msgstr ""
+"Veritabanı parolalı bir klasörde. Geri dönmek için oluşturulacak kopya "
+"klasörün dışında olurdu ve bu bilgisayardaki herkes onu okuyabilirdi. Bu "
+"yüzden GFiles kopya oluşturmaz."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and save"
+msgstr "Kopya oluştur ve kaydet"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy of the database first?"
+msgstr "Önce veritabanının bir kopyası oluşturulsun mu?"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Before it is written to for the first time, GFiles makes a copy that leads "
+"back. This one takes {size}, and the copy is deleted after 7 days."
+msgstr ""
+"GFiles ilk kez yazmadan önce geri dönmeyi sağlayan bir kopya oluşturur. Bu "
+"{size} yer kaplar ve kopya 7 gün sonra silinir."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved: {why}"
+msgstr "Hiçbir şey kaydedilmedi: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. The database doesn't take the row {row} of {table}: {why}"
+msgstr ""
+"Hiçbir şey kaydedilmedi. Veritabanı {table} tablosunun {row} satırını kabul "
+"etmiyor: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has changed how {table} is built. Discard "
+"the changes to go on with it."
+msgstr ""
+"Hiçbir şey kaydedilmedi. Başka bir program {table} tablosunun yapısını "
+"değiştirdi. Devam etmek için değişikliklerden vazgeçin."
+
+#: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was saved: {why}"
+msgstr ""
+"Veritabanının kopyası oluşturulamadı, bu yüzden hiçbir şey kaydedilmedi: "
+"{why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved. Another program has the database locked."
+msgstr "Hiçbir şey kaydedilmedi. Başka bir program veritabanını kilitlemiş."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has the database locked. These have it "
+"open: {names}"
+msgstr ""
+"Hiçbir şey kaydedilmedi. Başka bir program veritabanını kilitlemiş. Şunlarda "
+"açık: {names}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy?"
+msgstr "Kopya olmadan kaydedilsin mi?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "And {n} more"
+msgstr "Ve {n} tane daha"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Keep theirs"
+msgstr "Onlarınkini koru"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Write mine"
+msgstr "Benimkini yaz"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Another program has changed the same rows"
+msgstr "Başka bir program aynı satırları değiştirdi"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved yet."
+msgstr "Henüz hiçbir şey kaydedilmedi."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Discard the changes?"
+msgstr "Değişikliklerden vazgeçilsin mi?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} is forgotten, and that can't be undone."
+msgstr "Yapılan değişiklikler ({rows}) atılır ve bu geri alınamaz."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put the database back?"
+msgstr "Veritabanı geri yüklensin mi?"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"It becomes what it was before you saved for the first time in this window. "
+"What other programs have written since is lost too."
+msgstr ""
+"Bu pencerede ilk kez kaydetmenizden önceki hâline döner. Diğer programların "
+"o zamandan beri yazdıkları da kaybolur."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back"
+msgstr "Geri yükle"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database was put back"
+msgstr "Veritabanı geri yüklendi"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database wasn't put back: {why}"
+msgstr "Veritabanı geri yüklenmedi: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save the changes?"
+msgstr "Değişiklikler kaydedilsin mi?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} isn't saved yet."
+msgstr "Yapılan değişiklikler ({rows}) henüz kaydedilmedi."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Don't save"
+msgstr "Kaydetme"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Add row"
+msgstr "Satır ekle"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back what was there before you saved"
+msgstr "İlk kaydetmeden önceki duruma dön"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save ({n})"
+msgstr "Kaydet ({n})"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy"
+msgstr "Kopya olmadan kaydet"
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was deleted."
+msgstr "{table}, satır {row}: silindi."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was changed, and is to be deleted here."
+msgstr "{table}, satır {row}: değiştirildi ve burada silinecek."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}, {column}: theirs is “{theirs}”, yours is “{mine}”."
+msgstr ""
+"{table}, satır {row}, {column}: onlarınki “{theirs}”, sizinki “{mine}”."
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."

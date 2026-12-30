@@ -4118,6 +4118,13 @@ msgstr ""
 "его."
 
 #: crates/fg-shell/src/updates.rs
+msgid ""
+"Changes to a database aren't saved yet. Installing the update loses them."
+msgstr ""
+"Изменения в базе данных ещё не сохранены. При установке обновления они будут "
+"потеряны."
+
+#: crates/fg-shell/src/updates.rs
 msgid "Install the update now?"
 msgstr "Установить обновление сейчас?"
 
@@ -4190,6 +4197,12 @@ msgstr "Восстановить значения по умолчанию"
 #: crates/fg-views/src/closing.rs
 msgid "Close the window?"
 msgstr "Закрыть окно?"
+
+#: crates/fg-views/src/closing.rs
+msgid "Changes to a database aren't saved yet. Closing the window loses them."
+msgstr ""
+"Изменения в базе данных ещё не сохранены. При закрытии окна они будут "
+"потеряны."
 
 #: crates/fg-views/src/closing.rs
 msgid ""
@@ -4404,8 +4417,52 @@ msgid "Hide rows with this value"
 msgstr "Скрыть строки с этим значением"
 
 #: crates/fg-views/src/database/grid.rs
+msgid "Edit cell"
+msgstr "Изменить ячейку"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to NULL"
+msgstr "Установить NULL"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to an empty text"
+msgstr "Сделать пустым текстом"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Duplicate rows"
+msgstr "Дублировать строки"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Delete rows"
+msgstr "Удалить строки"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Take back the changes to these rows"
+msgstr "Отменить изменения в этих строках"
+
+#: crates/fg-views/src/database/grid.rs
 msgid "Not read yet"
 msgstr "Ещё не прочитано"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Automatic"
+msgstr "Автоматически"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, changed"
+msgstr "{row}, изменена"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, new"
+msgstr "{row}, новая"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, to be deleted"
+msgstr "{row}, будет удалена"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{value}, changed"
+msgstr "{value}, изменено"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
@@ -4439,6 +4496,26 @@ msgstr "База данных повреждена."
 msgid "The drive is full."
 msgstr "Диск заполнен."
 
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "Couldn't duplicate the rows"
+msgstr "Не удалось дублировать строки"
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid ""
+"What was copied has more columns than there are from here on. The rest was "
+"left out."
+msgstr ""
+"В скопированном больше столбцов, чем есть начиная с этого места. Остальное "
+"пропущено."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "That is too much at once. Up to {n} cells can be changed in one step."
+msgstr "Слишком много за один раз. За один шаг можно изменить до {n} ячеек."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "a new row"
+msgstr "новая строка"
+
 #: crates/fg-views/src/database/rows.rs
 msgid "Rows {first} to {last} of {count}"
 msgstr "Строки с {first} по {last} из {count}"
@@ -4458,6 +4535,162 @@ msgstr "Следующие строки"
 #: crates/fg-views/src/database/rows.rs
 msgid "Columns that aren't shown: {n}"
 msgstr "Непоказанные столбцы: {n}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"The database is in a folder with a password. A copy to go back to would be "
+"outside of it, where anyone at this PC could read it, so GFiles makes none."
+msgstr ""
+"База данных находится в папке с паролем. Копия для возврата лежала бы вне "
+"её, где её мог бы прочитать любой на этом компьютере, поэтому GFiles её не "
+"создаёт."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and save"
+msgstr "Создать копию и сохранить"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy of the database first?"
+msgstr "Сначала создать копию базы данных?"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Before it is written to for the first time, GFiles makes a copy that leads "
+"back. This one takes {size}, and the copy is deleted after 7 days."
+msgstr ""
+"Перед первой записью GFiles создаёт копию, чтобы можно было вернуться. Она "
+"займёт {size} и будет удалена через 7 дней."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved: {why}"
+msgstr "Ничего не сохранено: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. The database doesn't take the row {row} of {table}: {why}"
+msgstr ""
+"Ничего не сохранено. База данных не принимает строку {row} из {table}: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has changed how {table} is built. Discard "
+"the changes to go on with it."
+msgstr ""
+"Ничего не сохранено. Другая программа изменила структуру {table}. Отмените "
+"изменения, чтобы продолжить."
+
+#: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was saved: {why}"
+msgstr ""
+"Не удалось создать копию базы данных, поэтому ничего не сохранено: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved. Another program has the database locked."
+msgstr "Ничего не сохранено. База данных заблокирована другой программой."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has the database locked. These have it "
+"open: {names}"
+msgstr ""
+"Ничего не сохранено. База данных заблокирована другой программой. Она "
+"открыта в: {names}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy?"
+msgstr "Сохранить без копии?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "And {n} more"
+msgstr "И ещё {n}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Keep theirs"
+msgstr "Оставить чужие"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Write mine"
+msgstr "Записать мои"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Another program has changed the same rows"
+msgstr "Другая программа изменила те же строки"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved yet."
+msgstr "Пока ничего не сохранено."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Discard the changes?"
+msgstr "Отменить изменения?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} is forgotten, and that can't be undone."
+msgstr "Изменения ({rows}) будут отброшены, и это нельзя отменить."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put the database back?"
+msgstr "Вернуть базу данных?"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"It becomes what it was before you saved for the first time in this window. "
+"What other programs have written since is lost too."
+msgstr ""
+"Она станет такой, какой была до первого сохранения в этом окне. То, что с "
+"тех пор записали другие программы, тоже будет потеряно."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back"
+msgstr "Вернуть"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database was put back"
+msgstr "База данных возвращена"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database wasn't put back: {why}"
+msgstr "База данных не возвращена: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save the changes?"
+msgstr "Сохранить изменения?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} isn't saved yet."
+msgstr "Изменения ({rows}) ещё не сохранены."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Don't save"
+msgstr "Не сохранять"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Add row"
+msgstr "Добавить строку"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back what was there before you saved"
+msgstr "Вернуться к состоянию до первого сохранения"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save ({n})"
+msgstr "Сохранить ({n})"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy"
+msgstr "Сохранить без копии"
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was deleted."
+msgstr "{table}, строка {row}: удалена."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was changed, and is to be deleted here."
+msgstr "{table}, строка {row}: изменена, а здесь должна быть удалена."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}, {column}: theirs is “{theirs}”, yours is “{mine}”."
+msgstr "{table}, строка {row}, {column}: там «{theirs}», у вас «{mine}»."
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."

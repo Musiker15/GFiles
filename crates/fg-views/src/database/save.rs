@@ -5,7 +5,8 @@ use super::grid::bytes;
 use super::rows::Rows;
 use super::why;
 use super::window::{DatabaseWindow, Opened, State};
-use fg_database::{Conflict, How, Kind, NotWritten, Refused, RowId, text_of};
+use crate::locked;
+use fg_database::{Conflict, How, Kind, NotWritten, RowId, text_of};
 use fg_theme::FilesPalette;
 use glint_kit::kit::prelude::*;
 use glint_kit::{t, theme};
@@ -127,6 +128,12 @@ impl DatabaseWindow {
         }
         let copy = if open.saving.copy.is_some() || open.saving.is_without_copy {
             None
+        } else if is_in_locked_folder(&path, cx) {
+            let reason = t!(
+                "The database is in a folder with a password. A copy to go back to would be outside of it, where anyone at this PC could read it, so GFiles makes none."
+            );
+            Self::ask_without_copy(reason, wants, window, cx);
+            return;
         } else {
             let size = size_of(&path);
             if size > LARGE && !open.saving.is_asked {
@@ -264,7 +271,13 @@ impl DatabaseWindow {
                 ),
                 cx,
             ),
-            NotWritten::NoCopy(refused) => Self::ask_without_copy(&refused, wants, window, cx),
+            NotWritten::NoCopy(refused) => {
+                let reason = t!(
+                    "No copy of the database could be made, so nothing was saved: {why}",
+                    why = why(&refused)
+                );
+                Self::ask_without_copy(reason, wants, window, cx);
+            },
             NotWritten::Conflicts(conflicts) => self.ask_about_conflicts(&conflicts, wants, window, cx),
         }
     }
@@ -311,16 +324,14 @@ impl DatabaseWindow {
         .detach();
     }
 
-    fn ask_without_copy(refused: &Refused, wants: Wants, window: &mut Window, cx: &mut Context<Self>) {
+    /// Asks whether it is to be saved without a copy, for which there is a reason.
+    fn ask_without_copy(reason: SharedString, wants: Wants, window: &mut Window, cx: &mut Context<Self>) {
         let this = cx.weak_entity();
         dialogs::choose(
             window,
             cx,
             t!("Save without a copy?"),
-            t!(
-                "No copy of the database could be made, so nothing was saved: {why}",
-                why = why(refused)
-            ),
+            reason,
             vec![Choice::leave("fg-database-copy-cancel", t!("Cancel"))],
             without_copy(this, wants),
             Question::Danger,
@@ -373,7 +384,7 @@ impl DatabaseWindow {
             window,
             cx,
             t!("Another program has changed the same rows"),
-            t!("Nothing was saved yet.\n\n{rows}", rows = lines.join("\n")),
+            format!("{}\n\n{}", t!("Nothing was saved yet."), lines.join("\n")).into(),
             vec![Choice::leave("fg-database-conflict-cancel", t!("Cancel")), theirs],
             mine,
             Question::Danger,
@@ -632,6 +643,20 @@ fn short(value: &fg_database::Value) -> String {
         Some((at, _)) => format!("{}…", text.get(..at).unwrap_or_default()),
         None => text,
     }
+}
+
+/// Whether the database at `path` is in a folder with a password, which is open now.
+fn is_in_locked_folder(path: &Path, cx: &App) -> bool {
+    locked::open(cx).iter().any(|open| {
+        let place = open.place.to_path_buf();
+        let mut parts = path.components();
+        !place.as_os_str().is_empty()
+            && place.components().all(|part| {
+                parts
+                    .next()
+                    .is_some_and(|of| of.as_os_str().eq_ignore_ascii_case(part.as_os_str()))
+            })
+    })
 }
 
 /// How large the database at `path` is, with what is in its log.

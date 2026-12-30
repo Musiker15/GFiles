@@ -4001,6 +4001,11 @@ msgstr ""
 "נמצאות."
 
 #: crates/fg-shell/src/updates.rs
+msgid ""
+"Changes to a database aren't saved yet. Installing the update loses them."
+msgstr "יש שינויים במסד נתונים שעדיין לא נשמרו. התקנת העדכון תגרום לאובדנם."
+
+#: crates/fg-shell/src/updates.rs
 msgid "Install the update now?"
 msgstr "להתקין את העדכון עכשיו?"
 
@@ -4073,6 +4078,10 @@ msgstr "שחזר ברירות מחדל"
 #: crates/fg-views/src/closing.rs
 msgid "Close the window?"
 msgstr "לסגור את החלון?"
+
+#: crates/fg-views/src/closing.rs
+msgid "Changes to a database aren't saved yet. Closing the window loses them."
+msgstr "יש שינויים במסד נתונים שעדיין לא נשמרו. סגירת החלון תגרום לאובדנם."
 
 #: crates/fg-views/src/closing.rs
 msgid ""
@@ -4286,8 +4295,52 @@ msgid "Hide rows with this value"
 msgstr "הסתרת שורות עם ערך זה"
 
 #: crates/fg-views/src/database/grid.rs
+msgid "Edit cell"
+msgstr "עריכת התא"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to NULL"
+msgstr "הגדרה כ-NULL"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to an empty text"
+msgstr "הגדרה כטקסט ריק"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Duplicate rows"
+msgstr "שכפול השורות"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Delete rows"
+msgstr "מחיקת השורות"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Take back the changes to these rows"
+msgstr "ביטול השינויים בשורות האלה"
+
+#: crates/fg-views/src/database/grid.rs
 msgid "Not read yet"
 msgstr "עדיין לא נקרא"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Automatic"
+msgstr "אוטומטי"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, changed"
+msgstr "{row}, השתנתה"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, new"
+msgstr "{row}, חדשה"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, to be deleted"
+msgstr "{row}, תימחק"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{value}, changed"
+msgstr "{value}, השתנה"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
@@ -4321,6 +4374,24 @@ msgstr "מסד הנתונים פגום."
 msgid "The drive is full."
 msgstr "הכונן מלא."
 
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "Couldn't duplicate the rows"
+msgstr "לא ניתן היה לשכפל את השורות"
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid ""
+"What was copied has more columns than there are from here on. The rest was "
+"left out."
+msgstr "במה שהועתק יש יותר עמודות משיש מכאן והלאה. השאר הושמט."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "That is too much at once. Up to {n} cells can be changed in one step."
+msgstr "זה יותר מדי בבת אחת. אפשר לשנות עד {n} תאים בצעד אחד."
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "a new row"
+msgstr "שורה חדשה"
+
 #: crates/fg-views/src/database/rows.rs
 msgid "Rows {first} to {last} of {count}"
 msgstr "שורות {first} עד {last} מתוך {count}"
@@ -4340,6 +4411,157 @@ msgstr "השורות הבאות"
 #: crates/fg-views/src/database/rows.rs
 msgid "Columns that aren't shown: {n}"
 msgstr "עמודות שאינן מוצגות: {n}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"The database is in a folder with a password. A copy to go back to would be "
+"outside of it, where anyone at this PC could read it, so GFiles makes none."
+msgstr ""
+"מסד הנתונים נמצא בתיקייה עם סיסמה. עותק לחזרה אחורה היה נמצא מחוצה לה, במקום "
+"שבו כל אחד במחשב הזה יכול לקרוא אותו, ולכן GFiles לא יוצר עותק."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and save"
+msgstr "יצירת עותק ושמירה"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy of the database first?"
+msgstr "ליצור קודם עותק של מסד הנתונים?"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Before it is written to for the first time, GFiles makes a copy that leads "
+"back. This one takes {size}, and the copy is deleted after 7 days."
+msgstr ""
+"לפני הכתיבה הראשונה GFiles יוצר עותק שמאפשר לחזור אחורה. העותק הזה תופס "
+"{size}, והוא נמחק אחרי 7 ימים."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved: {why}"
+msgstr "לא נשמר דבר: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. The database doesn't take the row {row} of {table}: {why}"
+msgstr "לא נשמר דבר. מסד הנתונים לא מקבל את השורה {row} של {table}: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has changed how {table} is built. Discard "
+"the changes to go on with it."
+msgstr ""
+"לא נשמר דבר. תוכנית אחרת שינתה את המבנה של {table}. יש לבטל את השינויים כדי "
+"להמשיך."
+
+#: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was saved: {why}"
+msgstr "לא ניתן היה ליצור עותק של מסד הנתונים, ולכן לא נשמר דבר: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved. Another program has the database locked."
+msgstr "לא נשמר דבר. תוכנית אחרת נועלת את מסד הנתונים."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has the database locked. These have it "
+"open: {names}"
+msgstr "לא נשמר דבר. תוכנית אחרת נועלת את מסד הנתונים. הוא פתוח ב: {names}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy?"
+msgstr "לשמור בלי עותק?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "And {n} more"
+msgstr "ועוד {n}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Keep theirs"
+msgstr "שמירת השינויים שלהם"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Write mine"
+msgstr "כתיבת השינויים שלי"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Another program has changed the same rows"
+msgstr "תוכנית אחרת שינתה את אותן שורות"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved yet."
+msgstr "עדיין לא נשמר דבר."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Discard the changes?"
+msgstr "לבטל את השינויים?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} is forgotten, and that can't be undone."
+msgstr "מה שהשתנה ({rows}) יימחק, ואי אפשר לבטל זאת."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put the database back?"
+msgstr "לשחזר את מסד הנתונים?"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"It becomes what it was before you saved for the first time in this window. "
+"What other programs have written since is lost too."
+msgstr ""
+"הוא יחזור למצבו לפני השמירה הראשונה בחלון הזה. גם מה שתוכניות אחרות כתבו מאז "
+"יאבד."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back"
+msgstr "שחזור"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database was put back"
+msgstr "מסד הנתונים שוחזר"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database wasn't put back: {why}"
+msgstr "מסד הנתונים לא שוחזר: {why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save the changes?"
+msgstr "לשמור את השינויים?"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} isn't saved yet."
+msgstr "מה שהשתנה ({rows}) עדיין לא נשמר."
+
+#: crates/fg-views/src/database/save.rs
+msgid "Don't save"
+msgstr "לא לשמור"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Add row"
+msgstr "הוספת שורה"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back what was there before you saved"
+msgstr "חזרה למצב שלפני השמירה הראשונה"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save ({n})"
+msgstr "שמירה ({n})"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy"
+msgstr "שמירה בלי עותק"
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was deleted."
+msgstr "{table}, שורה {row}: נמחקה."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was changed, and is to be deleted here."
+msgstr "{table}, שורה {row}: השתנתה, וכאן היא אמורה להימחק."
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}, {column}: theirs is “{theirs}”, yours is “{mine}”."
+msgstr "{table}, שורה {row}, {column}: אצלם ”{theirs}“, אצלך ”{mine}“."
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."

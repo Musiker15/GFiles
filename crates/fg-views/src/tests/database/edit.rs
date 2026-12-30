@@ -2,6 +2,8 @@
 
 use super::*;
 use crate::database::has_unsaved;
+use crate::locked;
+use glint_model::location::Location;
 use gpui_kit::test::TestWindowExt;
 
 const PEOPLE: &[&str] = &[
@@ -260,7 +262,7 @@ fn rows_are_added_doubled_and_deleted(cx: &mut TestAppContext) {
     it.press("f2");
     it.type_in("Neu");
     it.press("enter");
-    it.shows(&[BEFORE[0], BEFORE[1], BEFORE[2], "Set by the database|Neu|NULL|'none'"]);
+    it.shows(&[BEFORE[0], BEFORE[1], BEFORE[2], "Automatic|Neu|NULL|'none'"]);
     let menu = |it: &mut Opened, cell: &str, wish: &str| {
         let at = glint::element(&mut it.visual, cell).expect(cell).bounds().center();
         it.visual
@@ -293,15 +295,10 @@ fn what_is_pasted_fills_cells_and_new_rows(cx: &mut TestAppContext) {
         frame(&mut it.visual);
     };
     paste(&mut it, "B\t\tn\tleft out\r\nC\t7\t\r\n");
-    it.shows(&[BEFORE[0], BEFORE[1], "3|B|NULL|n", "Set by the database|C|7|NULL"]);
+    it.shows(&[BEFORE[0], BEFORE[1], "3|B|NULL|n", "Automatic|C|7|NULL"]);
     it.select((0, 2), (1, 2));
     paste(&mut it, "9");
-    it.shows(&[
-        "1|Meier|9|x",
-        "2|Schulz|9|y",
-        "3|B|NULL|n",
-        "Set by the database|C|7|NULL",
-    ]);
+    it.shows(&["1|Meier|9|x", "2|Schulz|9|y", "3|B|NULL|n", "Automatic|C|7|NULL"]);
     // What is copied has the changes.
     it.select((1, 1), (3, 2));
     it.visual
@@ -400,6 +397,31 @@ fn the_state_before_the_first_save_comes_back(cx: &mut TestAppContext) {
     glint::click_label(&mut it.visual, "Put back");
     it.becomes(&["1|Meier|30|x", "2|Schulz||y", "3|Abel|50|z"]);
     it.shows(BEFORE);
+}
+
+#[gpui_kit::test]
+fn no_copy_leaves_a_folder_with_a_password(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    let place = it.folder.path().to_str().expect("a name").to_uppercase();
+    let open = locked::Open {
+        folder: "C:\\encrypted".into(),
+        name: "Mine".into(),
+        place: Location::from_path(place),
+    };
+    it.visual.update(|_, cx| locked::show(vec![open], cx));
+    it.write((0, 1), "Mine");
+    it.press("ctrl-s");
+    glint::click(&mut it.visual, "fg-database-copy-cancel");
+    assert_eq!(it.there()[0], "1|Meier|30|x");
+    it.press("ctrl-s");
+    glint::click(&mut it.visual, "fg-database-without-copy");
+    it.becomes(&["1|Mine|30|x", "2|Schulz||y", "3|Abel|50|z"]);
+    // It asks only once.
+    it.write((1, 1), "Too");
+    it.press("ctrl-s");
+    it.becomes(&["1|Mine|30|x", "2|Too||y", "3|Abel|50|z"]);
+    assert!(!it.copies.exists());
 }
 
 #[gpui_kit::test]

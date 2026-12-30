@@ -3819,6 +3819,11 @@ msgid ""
 msgstr "复制、移动或删除仍在进行，安装更新会使其停在当前位置。"
 
 #: crates/fg-shell/src/updates.rs
+msgid ""
+"Changes to a database aren't saved yet. Installing the update loses them."
+msgstr "数据库的更改尚未保存。安装更新会丢失这些更改。"
+
+#: crates/fg-shell/src/updates.rs
 msgid "Install the update now?"
 msgstr "现在安装更新？"
 
@@ -3891,6 +3896,10 @@ msgstr "恢复默认值"
 #: crates/fg-views/src/closing.rs
 msgid "Close the window?"
 msgstr "关闭窗口？"
+
+#: crates/fg-views/src/closing.rs
+msgid "Changes to a database aren't saved yet. Closing the window loses them."
+msgstr "数据库的更改尚未保存。关闭窗口会丢失这些更改。"
 
 #: crates/fg-views/src/closing.rs
 msgid ""
@@ -4096,8 +4105,52 @@ msgid "Hide rows with this value"
 msgstr "隐藏具有此值的行"
 
 #: crates/fg-views/src/database/grid.rs
+msgid "Edit cell"
+msgstr "编辑单元格"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to NULL"
+msgstr "设为 NULL"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Set to an empty text"
+msgstr "设为空文本"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Duplicate rows"
+msgstr "复制为新行"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Delete rows"
+msgstr "删除行"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Take back the changes to these rows"
+msgstr "撤销对这些行的更改"
+
+#: crates/fg-views/src/database/grid.rs
 msgid "Not read yet"
 msgstr "尚未读取"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Automatic"
+msgstr "自动"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, changed"
+msgstr "{row}，已更改"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, new"
+msgstr "{row}，新增"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{row}, to be deleted"
+msgstr "{row}，将删除"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "{value}, changed"
+msgstr "{value}，已更改"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."
@@ -4131,6 +4184,24 @@ msgstr "数据库已损坏。"
 msgid "The drive is full."
 msgstr "驱动器已满。"
 
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "Couldn't duplicate the rows"
+msgstr "无法复制这些行"
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid ""
+"What was copied has more columns than there are from here on. The rest was "
+"left out."
+msgstr "复制的内容的列数多于从此处开始的列数。其余部分已忽略。"
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "That is too much at once. Up to {n} cells can be changed in one step."
+msgstr "一次处理的内容过多。一步最多可更改 {n} 个单元格。"
+
+#: crates/fg-views/src/database/rows/edit.rs
+msgid "a new row"
+msgstr "新行"
+
 #: crates/fg-views/src/database/rows.rs
 msgid "Rows {first} to {last} of {count}"
 msgstr "第 {first} 到 {last} 行，共 {count} 行"
@@ -4150,6 +4221,149 @@ msgstr "后面的行"
 #: crates/fg-views/src/database/rows.rs
 msgid "Columns that aren't shown: {n}"
 msgstr "未显示的列：{n}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"The database is in a folder with a password. A copy to go back to would be "
+"outside of it, where anyone at this PC could read it, so GFiles makes none."
+msgstr "该数据库位于带密码的文件夹中。用于恢复的副本会位于该文件夹之外，此电脑上的任何人都可以读取，因此 GFiles 不会创建副本。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy and save"
+msgstr "创建副本并保存"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Make a copy of the database first?"
+msgstr "是否先创建数据库的副本？"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Before it is written to for the first time, GFiles makes a copy that leads "
+"back. This one takes {size}, and the copy is deleted after 7 days."
+msgstr "首次写入之前，GFiles 会创建一个可用于恢复的副本。此副本占用 {size}，并会在 7 天后删除。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved: {why}"
+msgstr "未保存任何内容：{why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. The database doesn't take the row {row} of {table}: {why}"
+msgstr "未保存任何内容。数据库不接受 {table} 的行 {row}：{why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has changed how {table} is built. Discard "
+"the changes to go on with it."
+msgstr "未保存任何内容。另一个程序更改了 {table} 的结构。请放弃更改后再继续。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "No copy of the database could be made, so nothing was saved: {why}"
+msgstr "无法创建数据库的副本，因此未保存任何内容：{why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved. Another program has the database locked."
+msgstr "未保存任何内容。另一个程序锁定了数据库。"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"Nothing was saved. Another program has the database locked. These have it "
+"open: {names}"
+msgstr "未保存任何内容。另一个程序锁定了数据库。以下程序打开了它：{names}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy?"
+msgstr "是否不创建副本直接保存？"
+
+#: crates/fg-views/src/database/save.rs
+msgid "And {n} more"
+msgstr "还有 {n} 个"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Keep theirs"
+msgstr "保留对方的"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Write mine"
+msgstr "写入我的"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Another program has changed the same rows"
+msgstr "另一个程序更改了相同的行"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved yet."
+msgstr "尚未保存任何内容。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Discard the changes?"
+msgstr "是否放弃更改？"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} is forgotten, and that can't be undone."
+msgstr "所做的更改（{rows}）将被放弃，且无法撤销。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put the database back?"
+msgstr "是否恢复数据库？"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"It becomes what it was before you saved for the first time in this window. "
+"What other programs have written since is lost too."
+msgstr "它将恢复到您在此窗口中首次保存之前的状态。其他程序此后写入的内容也会丢失。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back"
+msgstr "恢复"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database was put back"
+msgstr "数据库已恢复"
+
+#: crates/fg-views/src/database/save.rs
+msgid "The database wasn't put back: {why}"
+msgstr "数据库未恢复：{why}"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save the changes?"
+msgstr "是否保存更改？"
+
+#: crates/fg-views/src/database/save.rs
+msgid "What was changed in {rows} isn't saved yet."
+msgstr "所做的更改（{rows}）尚未保存。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Don't save"
+msgstr "不保存"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Add row"
+msgstr "添加行"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Put back what was there before you saved"
+msgstr "恢复到首次保存之前的状态"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save ({n})"
+msgstr "保存 ({n})"
+
+#: crates/fg-views/src/database/save.rs
+msgid "Save without a copy"
+msgstr "不创建副本直接保存"
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was deleted."
+msgstr "{table}，行 {row}：已被删除。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}: it was changed, and is to be deleted here."
+msgstr "{table}，行 {row}：已被更改，而此处要将其删除。"
+
+#: crates/fg-views/src/database/save.rs
+msgid "{table}, row {row}, {column}: theirs is “{theirs}”, yours is “{mine}”."
+msgstr "{table}，行 {row}，{column}：对方的是“{theirs}”，您的是“{mine}”。"
 
 #: crates/fg-views/src/database/window.rs
 msgid "There are no tables in it."

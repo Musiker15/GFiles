@@ -6,7 +6,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 
 - **A window for SQLite databases**: **Edit database** in the right-click menu, or the pencil in the preview. It shows every row
   of every table, however many there are, sorts and filters them, and has all that is in a cell beside them: long texts, JSON
-  laid out, pictures.
+  laid out, pictures. Cells and rows can be changed, added and deleted, also by pasting from a spreadsheet. `Ctrl+S` writes all of
+  it at once or nothing, never over what another program has changed meanwhile, and there is a copy to go back to.
 
 ## 0.5.0
 

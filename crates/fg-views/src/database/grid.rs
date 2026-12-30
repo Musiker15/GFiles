@@ -420,7 +420,7 @@ impl Grid {
     fn by_itself(&self, column: usize) -> SharedString {
         let of = &self.table.columns[column];
         match &of.default {
-            _ if of.is_generated || self.table.number_column() == Some(column) => t!("Set by the database"),
+            _ if of.is_generated || self.table.number_column() == Some(column) => t!("Automatic"),
             Some(default) => default.clone().into(),
             None => "NULL".into(),
         }
@@ -654,6 +654,7 @@ fn edit_box(editing: &Editing, column: &str, cx: &Context<TableState<Grid>>) -> 
     div()
         .key_context("DatabaseCell")
         .w_full()
+        .font_family(theme::mono_font(cx))
         // The cell under it takes presses to select and to edit it.
         .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
         .on_action(cx.listener(move |_, _: &EditNext, _, cx| next(cx)))
