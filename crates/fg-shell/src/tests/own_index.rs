@@ -51,7 +51,7 @@ fn the_index_runs_while_the_settings_want_it(cx: &mut TestAppContext) {
     assert_eq!(*asked.lock().unwrap(), [OFF], "what an earlier run left goes");
     // Another setting has nothing to do with it.
     TestAppContext::update(&visual, |cx| {
-        choices::change(cx, |choices| choices.shelf = !choices.shelf)
+        choices::change(cx, |choices| choices.shelf = !choices.shelf);
     });
     visual.run_until_parked();
     assert_eq!(asked.lock().unwrap().len(), 1);
@@ -96,7 +96,7 @@ fn the_index_makes_way_for_the_service_and_takes_over_from_it(cx: &mut TestAppCo
     let is_there = Arc::new(AtomicBool::new(false));
     let answers = |visual: &mut VisualTestContext, service: bool| {
         is_there.store(service, Ordering::SeqCst);
-        let model = TestAppContext::update(visual, |cx| index::shared_model(cx));
+        let model = TestAppContext::update(visual, index::shared_model);
         TestAppContext::update(visual, |cx| model.update(cx, IndexModel::refresh));
         testing::settle(visual, "the answer", |cx| {
             let own = model.read_with(cx, |model, _| model.info().map(|index| index.own));
