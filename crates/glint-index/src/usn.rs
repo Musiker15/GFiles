@@ -24,9 +24,11 @@ pub const REASON_RENAME_NEW_NAME: u32 = 0x0000_2000;
 pub const REASON_HARD_LINK_CHANGE: u32 = 0x0001_0000;
 /// The last handle to the file was closed, which ends a series of changes (`USN_REASON_CLOSE`).
 pub const REASON_CLOSE: u32 = 0x8000_0000;
+/// The file's permissions changed (`USN_REASON_SECURITY_CHANGE`).
+pub const REASON_SECURITY_CHANGE: u32 = 0x0000_0800;
 
 /// Changes that add or remove a name in a folder, and so change the folder too.
-const NAME_CHANGES: u32 =
+pub(crate) const NAME_CHANGES: u32 =
     REASON_FILE_CREATE | REASON_FILE_DELETE | REASON_RENAME_OLD_NAME | REASON_RENAME_NEW_NAME | REASON_HARD_LINK_CHANGE;
 
 /// One change journal record, from a `USN_RECORD_V2` or `USN_RECORD_V3`.

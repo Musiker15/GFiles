@@ -43,6 +43,28 @@ pub(crate) fn sddl(allowed: &[String]) -> String {
     sddl
 }
 
+/// The DACL for the pipe of an account's own index: full control for the account `sid`, whose process also makes the
+/// pipe's instances, and nothing for anyone else.
+pub(crate) fn sddl_own(sid: &str) -> String {
+    format!("D:P(A;;GA;;;{sid})")
+}
+
+/// Whether an index of the account's own can't answer `request`: it holds no marks and no history, it doesn't see
+/// into folders the account may not open, and there is no service to claim or update.
+fn is_beyond_own(request: &Request) -> bool {
+    match request {
+        Request::Status | Request::Search { .. } | Request::Sizes { .. } | Request::Usage { .. } => false,
+        Request::List { .. }
+        | Request::History(_)
+        | Request::Claim
+        | Request::Tags
+        | Request::Marks { .. }
+        | Request::MarksIn { .. }
+        | Request::Snapshots
+        | Request::Update { .. } => true,
+    }
+}
+
 /// Reads and writes a pipe handle as a byte stream.
 pub(crate) struct PipeIo<'a>(pub &'a Handle);
 
@@ -874,6 +896,11 @@ fn answer_connection(
         };
         let mut close_after = false;
         let result = match request {
+            beyond if engine.is_own() && is_beyond_own(&beyond) => {
+                // What follows an update isn't read.
+                close_after = matches!(beyond, Request::Update { .. });
+                proto::write_message(&mut io, &Message::error(&"This index doesn't know that"))
+            }
             Request::Status => proto::write_message(&mut io, &Message::Status(engine.status())),
             Request::Search { search, wtf8 } => {
                 let gone = ClientGone::new(&pipe);

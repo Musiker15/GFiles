@@ -8,8 +8,9 @@ use windows::Win32::Storage::FileSystem::ReadFile;
 use windows::Win32::System::IO::{CancelIoEx, DeviceIoControl, OVERLAPPED};
 use windows::Win32::System::Ioctl::{
     CREATE_USN_JOURNAL_DATA, FSCTL_CREATE_USN_JOURNAL, FSCTL_GET_NTFS_FILE_RECORD, FSCTL_GET_NTFS_VOLUME_DATA,
-    FSCTL_QUERY_USN_JOURNAL, FSCTL_READ_FILE_USN_DATA, FSCTL_READ_USN_JOURNAL, NTFS_FILE_RECORD_INPUT_BUFFER,
-    NTFS_VOLUME_DATA_BUFFER, READ_FILE_USN_DATA, READ_USN_JOURNAL_DATA_V1, USN_JOURNAL_DATA_V0,
+    FSCTL_QUERY_USN_JOURNAL, FSCTL_READ_FILE_USN_DATA, FSCTL_READ_UNPRIVILEGED_USN_JOURNAL, FSCTL_READ_USN_JOURNAL,
+    NTFS_FILE_RECORD_INPUT_BUFFER, NTFS_VOLUME_DATA_BUFFER, READ_FILE_USN_DATA, READ_USN_JOURNAL_DATA_V1,
+    USN_JOURNAL_DATA_V0,
 };
 
 /// Reads into `buf` from byte `offset` of `file`: how many bytes it read. On a volume opened without buffering,
@@ -164,6 +165,21 @@ pub(crate) fn read_usn_journal(
 ) -> io::Result<usize> {
     // SAFETY: the code reads only `ask`, a structure of integers, and writes only to `out`.
     unsafe { control(volume, FSCTL_READ_USN_JOURNAL, Some(ask), out) }
+}
+
+/// [`read_usn_journal`] on a handle an ordinary account may have, such as on the volume's root folder. Its records
+/// leave out the names.
+///
+/// # Errors
+///
+/// As [`read_usn_journal`].
+pub(crate) fn read_usn_journal_unprivileged(
+    volume: &SyncHandle,
+    ask: &READ_USN_JOURNAL_DATA_V1,
+    out: &mut [u8],
+) -> io::Result<usize> {
+    // SAFETY: the code reads only `ask`, a structure of integers, and writes only to `out`.
+    unsafe { control(volume, FSCTL_READ_UNPRIVILEGED_USN_JOURNAL, Some(ask), out) }
 }
 
 /// Reads the change journal record the file system keeps for `file` into `out`, in a version `ask` allows: how many

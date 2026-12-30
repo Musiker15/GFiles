@@ -128,9 +128,9 @@ impl Upkeep {
 
 /// What reading one journal page did.
 #[derive(Default)]
-struct Applied {
+pub(super) struct Applied {
     /// How many journal records the page held.
-    records: usize,
+    pub(super) records: usize,
     /// The cursor before a page the read couldn't move past, which was skipped to the journal's end.
     skipped: Option<i64>,
 }
@@ -326,7 +326,12 @@ impl Engine {
         let Some(_hold) = slot.drive.hold() else {
             return Ok(());
         };
-        let volume = Volume::open(slot.letter).map_err(|e| retry("can't open the drive", &e))?;
+        let volume = if self.is_own() {
+            Volume::open_own(slot.letter)
+        } else {
+            Volume::open(slot.letter)
+        }
+        .map_err(|e| retry("can't open the drive", &e))?;
         let journal = self.open_journal(&volume, slot.letter)?;
         let path = self.snapshot_path(&volume, slot.letter);
         self.load_history(slot, volume.serial, &path.with_extension("hist"));
@@ -347,7 +352,8 @@ impl Engine {
         } else {
             journal.next_usn
         };
-        if !self.catch_up_history(&volume, slot, &journal, stands_at, &mut page)? {
+        // An ordinary account reads the journal without names, which leaves nothing to keep a history of.
+        if !self.is_own() && !self.catch_up_history(&volume, slot, &journal, stands_at, &mut page)? {
             // What it hasn't read yet comes first the next time.
             return Ok(());
         }
@@ -356,7 +362,7 @@ impl Engine {
         };
         self.mark_ready(slot, source, ms(started));
 
-        let marked = Self::mark_day(slot);
+        let marked = self.mark_day(slot);
         if source == VolumeSource::Scan {
             // A skipped page leaves the index ahead of what was read, so the snapshot keeps the
             // cursor before it and a restart reads the skipped changes again.
@@ -425,6 +431,9 @@ impl Engine {
             *slot.history.lock().unwrap_or_else(PoisonError::into_inner) = History::default();
             *slot.tree.write().unwrap_or_else(PoisonError::into_inner) = Tree::default();
         }
+        if self.is_own() {
+            return;
+        }
         match history::load(history_path) {
             Ok(saved) => *slot.history.lock().unwrap_or_else(PoisonError::into_inner) = saved,
             Err(e) if history_path.exists() => self.log.line(&format!("{}: history unusable ({e})", slot.letter)),
@@ -449,7 +458,7 @@ impl Engine {
     ) -> Result<Option<Start>, Restart> {
         // The growth record carries over a new read of the disk as far as it can, from the last index
         // or from a snapshot the journal no longer reaches.
-        let (saved, mut growth) = if rescan {
+        let (saved, mut growth) = if rescan || !self.keeps() {
             (None, Growth::default())
         } else {
             self.load(slot.letter, path, volume, journal)
@@ -507,7 +516,12 @@ impl Engine {
         *slot.tree.write().unwrap_or_else(PoisonError::into_inner) = tree;
         // The whole journal is replayed, but only recent changes are reread.
         Ok(Some(Start {
-            cursor: journal.first_usn,
+            // Without a history to keep, what was there before the read began isn't needed.
+            cursor: if self.is_own() {
+                journal.next_usn
+            } else {
+                journal.first_usn
+            },
             since: Some(since),
             source: VolumeSource::Scan,
         }))
@@ -659,7 +673,7 @@ impl Engine {
                 continue;
             }
             if local_day(now_ms()) != up.today {
-                up.dirty |= Self::mark_day(slot);
+                up.dirty |= self.mark_day(slot);
                 up.today = local_day(now_ms());
             }
             if up.dirty && up.saved_at.elapsed() > SAVE_EVERY {
@@ -748,7 +762,11 @@ impl Engine {
     }
 
     /// Takes today's growth mark unless one exists. True if it took one.
-    fn mark_day(slot: &Slot) -> bool {
+    fn mark_day(&self, slot: &Slot) -> bool {
+        if self.is_own() {
+            // Kept for as long as the app runs, an index has no yesterday to compare with.
+            return false;
+        }
         let now = now_ms();
         let mut tree = slot.tree.write().unwrap_or_else(PoisonError::into_inner);
         if tree.growth.last().is_some_and(|m| local_day(m.at) == local_day(now)) {
@@ -765,6 +783,9 @@ impl Engine {
             fn drop(&mut self) {
                 self.0.store(false, Ordering::Release);
             }
+        }
+        if !self.keeps() {
+            return;
         }
         let started = Instant::now();
         // Numbers made since the last batch of changes, as when the journal was read for history, and that the index
@@ -786,6 +807,9 @@ impl Engine {
         };
         drop(saving);
         self.put_in_place(slot.letter, path, written, &marks_bytes, started);
+        if self.is_own() {
+            return;
+        }
         let hist_bytes = {
             let history = slot.history.lock().unwrap_or_else(PoisonError::into_inner);
             history::encode(&history, (&meta).into())
@@ -967,7 +991,7 @@ impl Engine {
     ///
     /// `Rescan` when the journal no longer reaches back to `cursor` or a page can't be read past outside
     /// the replay after a scan, and `Retry` when it can't be read.
-    fn apply(
+    pub(super) fn apply(
         &self,
         volume: &Volume,
         slot: &Slot,
@@ -1032,7 +1056,10 @@ impl Engine {
             // It isn't the record: the drive was pulled out. Moving on would lose these changes.
             return Err(retry("can't read the drive any more", &e));
         }
-        let states = tree::parents_first(states);
+        let states = volume.settle_own(
+            tree::parents_first(states),
+            &slot.tree.read().unwrap_or_else(PoisonError::into_inner),
+        );
         if let Some((number, e)) = unreadable
             && slot.unreadable_due(UNREADABLE_EVERY)
         {

@@ -26,6 +26,10 @@ glint-index: instant file name search and folder sizes for Glint
   grant SID PATH              give a user read access to a folder and what's in it, as File
                               Explorer's Continue button does (Glint's Get access)
   run [--volume C:]...        run in this console instead of as a service (administrator)
+  own PIPE [--keep DIR] [--echo]
+                              for an app without the service: an index with this account's rights
+                              alone, on a pipe of its own, until its input ends; --keep: saved in
+                              DIR for the next time; --echo: what it does, in this console
   status                      what the running service has indexed
   search QUERY [--in PATH]... [--max N] [--hidden] [--fuzzy] [--repeat N] [--print | --long]
   sizes PATH [--count]        folder sizes from the running service; --count: with how many files
@@ -124,6 +128,7 @@ pub fn main() -> i32 {
             }
         },
         Some("run") => run(rest),
+        Some("own") if rest.first().is_some_and(|p| !p.starts_with("--")) => own(rest, raw_rest),
         Some("status") => match client::status() {
             Ok(status) => {
                 println!("{}", serde_json::to_string_pretty(&status).unwrap_or_default());
@@ -180,7 +185,7 @@ pub fn main() -> i32 {
 fn refused_argument(raw: &[OsString]) -> Option<&OsStr> {
     let keeps_paths = matches!(
         raw.first().and_then(|command| command.to_str()),
-        Some("grant" | "verify-update" | "update")
+        Some("grant" | "own" | "verify-update" | "update")
     );
     if keeps_paths {
         return None;
@@ -346,6 +351,28 @@ fn run(args: &[String]) -> i32 {
     }
 }
 
+/// Runs an index of this account's own. The app holds the other end of its input: however the app ends, that closes.
+fn own(args: &[String], raw: &[OsString]) -> i32 {
+    let keep = raw
+        .iter()
+        .position(|a| a == "--keep")
+        .and_then(|at| raw.get(at + 1))
+        .map(PathBuf::from);
+    let stop = Arc::new(Stop::default());
+    let stopping = stop.clone();
+    std::thread::spawn(move || {
+        let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+        stopping.set();
+    });
+    match service::run_own(&stop, &args[0], keep, args.iter().any(|a| a == "--echo")) {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("{e}");
+            1
+        }
+    }
+}
+
 fn median_p95(mut times: Vec<f64>) -> (f64, f64) {
     times.sort_by(f64::total_cmp);
     (times[times.len() / 2], times[(times.len() * 95).div_ceil(100) - 1])
@@ -355,7 +382,7 @@ fn median_p95(mut times: Vec<f64>) -> (f64, f64) {
 fn search(args: &[String]) -> i32 {
     let mut roots = values(args, "--in");
     if roots.is_empty() {
-        roots = crate::volume::fixed_indexed_drives(&[])
+        roots = crate::volume::fixed_indexed_drives(&[], false)
             .iter()
             .map(|l| format!(r"{l}:\"))
             .collect();

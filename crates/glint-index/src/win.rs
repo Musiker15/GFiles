@@ -18,13 +18,14 @@ pub(crate) use backup::BackupReader;
 pub(crate) use files::Oplock;
 pub(crate) use files::{
     ByReference, DRIVE_REMOTE, drive_is_real, drive_type, file_attributes, file_information, fixed_drives,
-    local_file_time, open_by_id, open_by_reference, open_in, volume_information, volume_mount_paths, volume_names,
+    local_file_time, names_of, open_by_id, open_by_reference, open_in, volume_information, volume_mount_paths,
+    volume_names,
 };
 pub(crate) use handle::Handle;
 #[cfg(test)]
 pub(crate) use pipes::TestPipe;
 pub(crate) use pipes::{pipe_available, wait_for_pipe};
-pub(crate) use process::{cancel_synchronous_io, high_qos, on_console_control, open_current_thread};
+pub(crate) use process::{cancel_synchronous_io, high_qos, in_background, on_console_control, open_current_thread};
 #[cfg(test)]
 pub(crate) use process::{process_cpu_time, set_process_affinity, set_process_eco};
 pub(crate) use registry::{Key, data_dir, windows_version};
@@ -37,7 +38,7 @@ pub(crate) use shadow::{Vss, object_directory};
 pub(crate) use shell::{ElevateError, known_folder, run_elevated};
 pub(crate) use volumes::{
     cancel_io, create_usn_journal, ntfs_file_record, ntfs_volume_data, query_usn_journal, read_at, read_file_usn_data,
-    read_usn_journal,
+    read_usn_journal, read_usn_journal_unprivileged,
 };
 
 use std::borrow::Borrow;

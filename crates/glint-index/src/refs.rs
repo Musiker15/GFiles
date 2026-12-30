@@ -34,6 +34,9 @@ use windows::Win32::System::Ioctl::READ_FILE_USN_DATA;
 
 const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
+/// The bit of a reparse tag that says that the item stands for another one, as links and junctions do
+/// (`IsReparseTagNameSurrogate`).
+const NAME_SURROGATE: u32 = 0x2000_0000;
 
 /// The sequence number of a record's file references when its number is first made.
 const FIRST_SEQ: u16 = 1;
@@ -314,7 +317,7 @@ impl Ids {
 /// # Errors
 ///
 /// When Windows can't give the folder's file id, or its answer is too short to hold one.
-fn id_of(folder: &Handle) -> io::Result<u128> {
+pub(crate) fn id_of(folder: &Handle) -> io::Result<u128> {
     let mut info = AlignedBuf::new(size_of::<FILE_ID_INFO>());
     win::file_information(folder, FileIdInfo, &mut info).map_err(os_error)?;
     // `FILE_ID_INFO` holds the volume's serial number, in 8 bytes, and then the id.
@@ -329,7 +332,7 @@ fn id_of(folder: &Handle) -> io::Result<u128> {
 /// # Errors
 ///
 /// Any error from opening it, such as a folder that isn't there.
-fn open_dir(path: &str) -> io::Result<Handle> {
+pub(crate) fn open_dir(path: &str) -> io::Result<Handle> {
     fs::OpenOptions::new()
         .access_mode((FILE_LIST_DIRECTORY | SYNCHRONIZE).0)
         .custom_flags((FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT).0)
@@ -352,12 +355,12 @@ fn open_dir_by_id(volume: &Handle, id: u128) -> io::Result<Handle> {
 
 /// One entry of a folder, as the walk finds it.
 pub(crate) struct Found {
-    parent: u128,
-    id: u128,
-    name: Wtf8Buf,
-    attrs: u32,
-    size: u64,
-    modified: i64,
+    pub(crate) parent: u128,
+    pub(crate) id: u128,
+    pub(crate) name: Wtf8Buf,
+    pub(crate) attrs: u32,
+    pub(crate) size: u64,
+    pub(crate) modified: i64,
 }
 
 /// Lists the folder with id `id` on the volume of `volume`. The ids of its subfolders go to `subfolders`.
@@ -365,7 +368,7 @@ pub(crate) struct Found {
 /// # Errors
 ///
 /// Any error from opening the folder or reading its entries, other than that there are no more.
-fn list(volume: &Handle, id: u128, out: &mut Vec<Found>, subfolders: &mut Vec<u128>) -> io::Result<()> {
+pub(crate) fn list(volume: &Handle, id: u128, out: &mut Vec<Found>, subfolders: &mut Vec<u128>) -> io::Result<()> {
     list_open(&open_dir_by_id(volume, id)?, id, out, subfolders)
 }
 
@@ -375,7 +378,7 @@ fn list(volume: &Handle, id: u128, out: &mut Vec<Found>, subfolders: &mut Vec<u1
 ///
 /// Any error from reading its entries, other than that there are no more (or, when it lists none at all, from reading
 /// its id).
-fn list_open(folder: &Handle, id: u128, out: &mut Vec<Found>, subfolders: &mut Vec<u128>) -> io::Result<()> {
+pub(crate) fn list_open(folder: &Handle, id: u128, out: &mut Vec<Found>, subfolders: &mut Vec<u128>) -> io::Result<()> {
     let mut buf = AlignedBuf::new(64 << 10);
     let mut class = FileIdExtdDirectoryRestartInfo;
     loop {
@@ -403,12 +406,13 @@ pub(crate) fn entries(raw: &[u8], parent: u128, out: &mut Vec<Found>, subfolders
     let mut at = 0usize;
     // An entry Windows cut short ends the buffer: what came before it is kept.
     while let Some(entry) = raw.get(at..) {
-        let (Some(next), Some(modified), Some(size), Some(attrs), Some(name_len), Some(id)) = (
+        let (Some(next), Some(modified), Some(size), Some(attrs), Some(name_len), Some(tag), Some(id)) = (
             le::u32_at(entry, 0),
             le::i64_at(entry, 24),
             le::i64_at(entry, 40),
             le::u32_at(entry, 56),
             le::u32_at(entry, 60),
+            le::u32_at(entry, 68),
             le::u128_at(entry, 72),
         ) else {
             break;
@@ -420,7 +424,8 @@ pub(crate) fn entries(raw: &[u8], parent: u128, out: &mut Vec<Found>, subfolders
         let name: Wtf8Buf = name.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
         if name != "." && name != ".." {
             let dir = attrs & FILE_ATTRIBUTE_DIRECTORY != 0;
-            if dir && attrs & FILE_ATTRIBUTE_REPARSE_POINT == 0 {
+            // A link's folder is somewhere else. One of a cloud's (OneDrive) has a tag as well, and its files in it.
+            if dir && (attrs & FILE_ATTRIBUTE_REPARSE_POINT == 0 || tag & NAME_SURROGATE == 0) {
                 subfolders.push(id);
             }
             out.push(Found {
@@ -472,6 +477,82 @@ impl Queue {
     }
 }
 
+/// Lists every folder reachable from `first` on `threads` threads, and hands each folder's entries to `take` on this
+/// thread until it returns false. Every folder is opened by its id through `volume`, an open handle on its root folder
+/// `root`, and listed once. `begin` runs at the start of each thread. A folder that can't be listed, because it is in
+/// use, gone or not this account's to read, is left out as fd leaves it out, and counted, so a search over the drive
+/// isn't said to be whole. Returns how many, and none when `take` stopped it.
+pub(crate) fn each_folder(
+    volume: &Handle,
+    root: u128,
+    first: Vec<u128>,
+    threads: usize,
+    begin: &(dyn Fn() + Sync),
+    list: &(impl Fn(&Handle, u128, &mut Vec<Found>, &mut Vec<u128>) -> io::Result<()> + Sync),
+    take: &mut dyn FnMut(Vec<Found>) -> bool,
+) -> Option<u64> {
+    // Folders wait in one queue for the threads. Each thread sends its results to the collector here.
+    let mut queue = Queue {
+        folders: VecDeque::new(),
+        queued: HashSet::from([root]),
+        busy: 0,
+        stopped: false,
+    };
+    queue.add(first);
+    let queue = Mutex::new(queue);
+    let wake = Condvar::new();
+    let unlisted = AtomicU64::new(0);
+    let mut interrupted = false;
+    std::thread::scope(|scope| {
+        let (tx, rx) = mpsc::channel::<Vec<Found>>();
+        for _ in 0..threads {
+            let (tx, queue, wake, unlisted) = (tx.clone(), &queue, &wake, &unlisted);
+            scope.spawn(move || {
+                begin();
+                loop {
+                    let id = {
+                        let mut q = queue.lock().unwrap_or_else(PoisonError::into_inner);
+                        loop {
+                            if q.stopped {
+                                return;
+                            }
+                            if let Some(next) = q.folders.pop_front() {
+                                q.busy += 1;
+                                break next;
+                            }
+                            if q.busy == 0 {
+                                q.stopped = true;
+                                wake.notify_all();
+                                return;
+                            }
+                            q = wake.wait(q).unwrap_or_else(PoisonError::into_inner);
+                        }
+                    };
+                    let (mut out, mut subfolders) = (Vec::new(), Vec::new());
+                    if list(volume, id, &mut out, &mut subfolders).is_err() {
+                        unlisted.fetch_add(1, Ordering::Relaxed);
+                    }
+                    let _ = tx.send(out);
+                    let mut q = queue.lock().unwrap_or_else(PoisonError::into_inner);
+                    q.add(subfolders);
+                    q.busy -= 1;
+                    wake.notify_all();
+                }
+            });
+        }
+        drop(tx);
+        for batch in rx {
+            if !interrupted && !take(batch) {
+                interrupted = true;
+                let mut q = queue.lock().unwrap_or_else(PoisonError::into_inner);
+                q.stopped = true;
+                wake.notify_all();
+            }
+        }
+    });
+    (!interrupted).then(|| unlisted.into_inner())
+}
+
 /// Reads everything below the folder `root_path` (a drive's root; in tests, a folder) into an index, as `scan`.
 ///
 /// # Errors
@@ -501,74 +582,16 @@ fn walk_listing(
     let root = id_of(&volume)?;
     let (mut all, mut first) = (Vec::new(), Vec::new());
     list_open(&volume, root, &mut all, &mut first)?;
-    // Folders wait in one queue for the threads. Each thread sends its results to the collector here.
-    let mut queue = Queue {
-        folders: VecDeque::new(),
-        queued: HashSet::from([root]),
-        busy: 0,
-        stopped: false,
-    };
-    queue.add(first);
-    let queue = Mutex::new(queue);
-    let wake = Condvar::new();
-    let found = AtomicU64::new(all.len() as u64);
-    let unlisted = AtomicU64::new(0);
-    let interrupted = std::sync::atomic::AtomicBool::new(false);
     let threads = std::thread::available_parallelism().map_or(4, |n| n.get().clamp(2, 8));
-    std::thread::scope(|scope| {
-        let (tx, rx) = mpsc::channel::<Vec<Found>>();
-        for _ in 0..threads {
-            let (tx, queue, wake, found, unlisted, volume, list) =
-                (tx.clone(), &queue, &wake, &found, &unlisted, &volume, &list);
-            scope.spawn(move || {
-                loop {
-                    let id = {
-                        let mut q = queue.lock().unwrap_or_else(PoisonError::into_inner);
-                        loop {
-                            if q.stopped {
-                                return;
-                            }
-                            if let Some(next) = q.folders.pop_front() {
-                                q.busy += 1;
-                                break next;
-                            }
-                            if q.busy == 0 {
-                                q.stopped = true;
-                                wake.notify_all();
-                                return;
-                            }
-                            q = wake.wait(q).unwrap_or_else(PoisonError::into_inner);
-                        }
-                    };
-                    let (mut out, mut subfolders) = (Vec::new(), Vec::new());
-                    // A folder that can't be listed, because it is in use or gone, is left out as fd leaves it out,
-                    // and counted, so a search over the drive isn't said to be whole.
-                    if list(volume, id, &mut out, &mut subfolders).is_err() {
-                        unlisted.fetch_add(1, Ordering::Relaxed);
-                    }
-                    found.fetch_add(out.len() as u64, Ordering::Relaxed);
-                    let _ = tx.send(out);
-                    let mut q = queue.lock().unwrap_or_else(PoisonError::into_inner);
-                    q.add(subfolders);
-                    q.busy -= 1;
-                    wake.notify_all();
-                }
-            });
-        }
-        drop(tx);
-        for batch in rx {
-            all.extend(batch);
-            if !interrupted.load(Ordering::Relaxed) && !progress(found.load(Ordering::Relaxed), 0) {
-                interrupted.store(true, Ordering::Relaxed);
-                let mut q = queue.lock().unwrap_or_else(PoisonError::into_inner);
-                q.stopped = true;
-                wake.notify_all();
-            }
-        }
+    let mut found = all.len() as u64;
+    let walked = each_folder(&volume, root, first, threads, &|| {}, &list, &mut |batch| {
+        found += batch.len() as u64;
+        all.extend(batch);
+        progress(found, 0)
     });
-    if interrupted.load(Ordering::Relaxed) {
+    let Some(unlisted) = walked else {
         return Err(io::Error::new(io::ErrorKind::Interrupted, "stopped"));
-    }
+    };
     let mut ids = Ids::with_root(root);
     for f in &all {
         ids.number(f.id);
@@ -587,7 +610,7 @@ fn walk_listing(
     // The index holds every number made here.
     ids.made.clear();
     let mut tree = builder.finish();
-    tree.left_out = unlisted.into_inner();
+    tree.left_out = unlisted;
     Ok((tree, ids))
 }
 
@@ -694,6 +717,11 @@ pub(crate) fn record_state(volume: &Handle, ids: &mut Ids, number: u32) -> io::R
     state_with(volume, ids, number, place_of)
 }
 
+/// Whether opening a file by its id failed because there is no such file any more.
+pub(crate) fn is_gone(e: &windows::core::Error) -> bool {
+    matches!(e.code().0.cast_unsigned() & 0xFFFF, 2 | 3 | 87 | 1168)
+}
+
 /// [`record_state`], asking `read_place` for a file's name and folder when the journal's can't be used.
 ///
 /// # Errors
@@ -710,7 +738,7 @@ fn state_with(
     let file = match opened {
         Ok(file) => file,
         // Deleted or never present, so it leaves the index.
-        Err(e) if matches!(e.code().0.cast_unsigned() & 0xFFFF, 2 | 3 | 87 | 1168) => return Ok(None),
+        Err(e) if is_gone(&e) => return Ok(None),
         Err(e) => return Err(os_error(e)),
     };
     let metadata = file.metadata()?;

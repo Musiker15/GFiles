@@ -28,6 +28,8 @@ mod stop;
 mod tests;
 #[cfg(test)]
 mod tests_leave;
+#[cfg(test)]
+mod tests_own;
 mod watch;
 
 pub(crate) use log::Log;
@@ -199,6 +201,16 @@ impl Drop for RequestGuard<'_> {
     }
 }
 
+/// What the index may do on this PC.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Rights {
+    /// Those of the service: it reads whole volumes and keeps its files in its data folder.
+    Service,
+    /// Those of the account that runs the app, for a copy of it without the service (own.rs). It leaves no trace on the
+    /// PC but, with `keep`, the last index in the data folder it is given.
+    Own { keep: bool },
+}
+
 pub(crate) struct Engine {
     data: PathBuf,
     /// Index only these drives (for testing from a console). All fixed NTFS drives when `None`.
@@ -209,18 +221,43 @@ pub(crate) struct Engine {
     /// Interactive requests now running. The hourly recount and compaction wait until it is zero, because they
     /// hold the tree's write lock. The count is only advisory, so `Relaxed` is enough.
     active_requests: std::sync::atomic::AtomicUsize,
+    rights: Rights,
     pub log: Log,
 }
 
 impl Engine {
+    /// Whether it reads the drives with nothing but the account's rights ([`Rights::Own`]).
+    pub(crate) fn is_own(&self) -> bool {
+        self.rights != Rights::Service
+    }
+
+    /// Whether it keeps what it read for its next start.
+    fn keeps(&self) -> bool {
+        self.rights != Rights::Own { keep: false }
+    }
+
     fn begin_request(&self) -> RequestGuard<'_> {
         self.active_requests.fetch_add(1, Ordering::Relaxed);
         RequestGuard(&self.active_requests)
     }
 
     pub(crate) fn start(data: PathBuf, only: Option<Vec<char>>, echo: bool) -> Arc<Engine> {
-        let made = fs::create_dir_all(&data);
-        let log = Log::open(&data.join("service.log"), echo);
+        Engine::start_with(data, only, echo, Rights::Service)
+    }
+
+    /// [`start`](Self::start) with the `rights` the index has. An index of the account's own keeps no log, and nothing
+    /// in `data` unless it is told to.
+    pub(crate) fn start_with(data: PathBuf, only: Option<Vec<char>>, echo: bool, rights: Rights) -> Arc<Engine> {
+        let keeps = rights != Rights::Own { keep: false };
+        let made = if keeps { fs::create_dir_all(&data) } else { Ok(()) };
+        let log = if rights == Rights::Service {
+            Log::open(&data.join("service.log"), echo)
+        } else {
+            Log {
+                file: Mutex::new(None),
+                echo,
+            }
+        };
         if let Err(e) = made {
             log.line(&format!("couldn't create {}: {e}", data.display()));
         }
@@ -231,6 +268,7 @@ impl Engine {
             stop: Stop::default(),
             workers: Mutex::default(),
             active_requests: std::sync::atomic::AtomicUsize::new(0),
+            rights,
             log,
         });
         engine.log.line(&format!(
@@ -254,7 +292,7 @@ impl Engine {
         // Marks a record doesn't show are read through the file system, on a thread no search waits for.
         // It is not in `workers`, so `stop` doesn't join it. Another program can hold an oplock and keep an
         // open waiting indefinitely, and the service must still stop.
-        if FAR_READS {
+        if FAR_READS && !engine.is_own() {
             let far = engine.clone();
             thread::spawn(move || {
                 while !far.stop.is_set() {
@@ -329,6 +367,7 @@ impl Engine {
             stop: Stop::default(),
             workers: Mutex::default(),
             active_requests: std::sync::atomic::AtomicUsize::new(0),
+            rights: Rights::Service,
             log,
         })
     }
@@ -364,7 +403,7 @@ impl Engine {
             let slots = self.slots.read().unwrap_or_else(PoisonError::into_inner);
             slots.iter().map(|slot| slot.letter).collect()
         };
-        let drives = volume::fixed_indexed_drives(&known);
+        let drives = volume::fixed_indexed_drives(&known, self.is_own());
         // The threads of drives that are gone have ended.
         self.workers
             .lock()

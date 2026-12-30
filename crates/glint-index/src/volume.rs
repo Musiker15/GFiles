@@ -8,6 +8,7 @@
 
 use crate::le;
 use crate::num;
+use crate::own::{self, Own};
 use crate::record::{self, Geometry, Parsed, Run};
 use crate::refs;
 use crate::snapshot::Meta;
@@ -18,7 +19,9 @@ use std::io;
 use std::path::Path;
 use std::sync::{PoisonError, mpsc};
 use windows::Win32::Foundation::{GENERIC_READ, GENERIC_WRITE};
-use windows::Win32::Storage::FileSystem::FILE_FLAG_NO_BUFFERING;
+use windows::Win32::Storage::FileSystem::{
+    FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_NO_BUFFERING, FILE_LIST_DIRECTORY, SYNCHRONIZE,
+};
 use windows::Win32::System::Ioctl::{CREATE_USN_JOURNAL_DATA, READ_USN_JOURNAL_DATA_V1};
 
 /// Bytes per sequential read of the $MFT.
@@ -55,16 +58,18 @@ pub(crate) struct Volume {
     mft_valid: u64,
     /// A ReFS volume's record numbers for its 128-bit file ids (refs.rs); None on NTFS.
     refs: Option<std::sync::Mutex<refs::Ids>>,
+    /// The drive is read with the rights of the account alone, and `handle` is its root folder's (own.rs).
+    own: Option<Own>,
 }
 
 /// Local fixed drives the index reads, by letter: NTFS, and ReFS (Dev Drives). Those `but` for are left out and not
-/// asked.
-pub(crate) fn fixed_indexed_drives(but: &[char]) -> Vec<char> {
+/// asked. An `own` index reads NTFS only.
+pub(crate) fn fixed_indexed_drives(but: &[char], own: bool) -> Vec<char> {
     win::fixed_drives()
         .filter(|letter| !but.contains(letter))
         .filter(|letter| {
             win::volume_information(&format!(r"{letter}:\"))
-                .is_ok_and(|(_, file_system)| matches!(file_system.as_str(), "NTFS" | "ReFS"))
+                .is_ok_and(|(_, file_system)| file_system == "NTFS" || (file_system == "ReFS" && !own))
         })
         .collect()
 }
@@ -76,6 +81,19 @@ pub(crate) fn fixed_indexed_drives(but: &[char]) -> Vec<char> {
 /// Any error from opening `\\.\X:`, such as `PermissionDenied` when the caller isn't an administrator.
 fn open_volume(letter: char, access: u32, flags: u32) -> io::Result<SyncHandle> {
     SyncHandle::open(format!(r"\\.\{letter}:"), access, flags)
+}
+
+/// Opens the root folder of a drive to list it, which also stands for the drive in what an ordinary account may ask.
+///
+/// # Errors
+///
+/// Any error from opening the folder.
+fn open_root(letter: char) -> io::Result<SyncHandle> {
+    SyncHandle::open(
+        format!(r"\\?\{letter}:\"),
+        (FILE_LIST_DIRECTORY | SYNCHRONIZE).0,
+        FILE_FLAG_BACKUP_SEMANTICS.0,
+    )
 }
 
 impl Volume {
@@ -108,6 +126,7 @@ impl Volume {
                     serial: u64::from(serial),
                     mft_valid: 0,
                     refs: Some(std::sync::Mutex::new(refs::Ids::default())),
+                    own: None,
                 });
             }
         };
@@ -128,7 +147,47 @@ impl Volume {
             serial: data.VolumeSerialNumber.cast_unsigned(),
             mft_valid: data.MftValidDataLength.cast_unsigned(),
             refs: None,
+            own: None,
         })
+    }
+
+    /// Opens an NTFS drive as an ordinary account may: by its root folder, which the change journal can be read
+    /// through as well.
+    ///
+    /// # Errors
+    ///
+    /// Any error from opening the root folder or asking for the volume's data, as for a drive that isn't NTFS.
+    pub(crate) fn open_own(letter: char) -> io::Result<Volume> {
+        let handle = open_root(letter)?;
+        let data = win::ntfs_volume_data(&handle)?;
+        Ok(Volume {
+            handle,
+            letter,
+            geometry: Geometry {
+                bytes_per_sector: data.BytesPerSector,
+                bytes_per_cluster: data.BytesPerCluster,
+                record_size: data.BytesPerFileRecordSegment,
+                mft_lcn: data.MftStartLcn.cast_unsigned(),
+                total_sectors: data.NumberSectors.cast_unsigned(),
+            },
+            serial: data.VolumeSerialNumber.cast_unsigned(),
+            mft_valid: data.MftValidDataLength.cast_unsigned(),
+            refs: None,
+            own: Some(Own::default()),
+        })
+    }
+
+    /// `states` as they go into `tree`. Only a drive read without its volume has something to change there
+    /// ([`Own::settle`]).
+    pub(crate) fn settle_own(
+        &self,
+        states: Vec<(u32, Option<RecordState>)>,
+        tree: &Tree,
+    ) -> Vec<(u32, Option<RecordState>)> {
+        match &self.own {
+            Some(own) => own.settle(&self.handle, states, tree),
+            None => states,
+        }
     }
 
     /// Whether it's a ReFS volume (read by refs.rs).
@@ -355,6 +414,10 @@ impl Volume {
             *ids.lock().unwrap_or_else(PoisonError::into_inner) = found;
             return Ok(tree);
         }
+        if self.own.is_some() {
+            let records = self.mft_valid / u64::from(self.geometry.record_size.max(1));
+            return own::scan(&self.handle, num::usize_from_u64(records), progress);
+        }
         let (layout, size) = self.mft_layout()?;
         let record_size = u64::from(self.geometry.record_size);
         let record_len = num::usize_from_u64(record_size);
@@ -462,6 +525,9 @@ impl Volume {
                 &mut ids.lock().unwrap_or_else(PoisonError::into_inner),
                 number,
             );
+        }
+        if let Some(own) = &self.own {
+            return own.state(&self.handle, number);
         }
         let Some(mut bytes) = self.file_record(u64::from(number))? else {
             return Ok(None);
@@ -576,6 +642,9 @@ impl Volume {
     ///
     /// Any error from opening the volume with write access or turning the journal on.
     pub(crate) fn create_journal(&self) -> io::Result<()> {
+        if self.own.is_some() {
+            return Err(io::Error::other("only an administrator can do that"));
+        }
         let handle = open_volume(self.letter, GENERIC_READ.0 | GENERIC_WRITE.0, 0)?;
         let input = CREATE_USN_JOURNAL_DATA {
             MaximumSize: 32 << 20,
@@ -591,8 +660,13 @@ impl Volume {
     ///
     /// Any error from opening the volume a second time.
     pub(crate) fn waiter(&self) -> io::Result<Waiter> {
-        let handle = open_volume(self.letter, GENERIC_READ.0, 0)?;
-        Ok(Waiter { handle })
+        let own = self.own.is_some();
+        let handle = if own {
+            open_root(self.letter)?
+        } else {
+            open_volume(self.letter, GENERIC_READ.0, 0)?
+        };
+        Ok(Waiter { handle, own })
     }
 
     /// Reads journal records from `start` into `buf`; returns the bytes filled (the next USN, then
@@ -613,15 +687,19 @@ impl Volume {
             MinMajorVersion: 2,
             MaxMajorVersion: 3,
         };
-        let len = win::read_usn_journal(&self.handle, &input, buf).map_err(|e| match e.raw_os_error() {
-            Some(
-                ERROR_JOURNAL_ENTRY_DELETED
-                | ERROR_JOURNAL_DELETE_IN_PROGRESS
-                | ERROR_JOURNAL_NOT_ACTIVE
-                | ERROR_INVALID_PARAMETER,
-            ) => JournalError::Lost,
-            _ => JournalError::Io(e),
-        })?;
+        let len =
+            read_journal_with(&self.handle, self.own.is_some(), &input, buf).map_err(|e| match e.raw_os_error() {
+                Some(
+                    ERROR_JOURNAL_ENTRY_DELETED
+                    | ERROR_JOURNAL_DELETE_IN_PROGRESS
+                    | ERROR_JOURNAL_NOT_ACTIVE
+                    | ERROR_INVALID_PARAMETER,
+                ) => JournalError::Lost,
+                _ => JournalError::Io(e),
+            })?;
+        if let Some(own) = &self.own {
+            own.remember(buf.get(..len).unwrap_or_default());
+        }
         // ReFS writes 128-bit ids (USN_RECORD_V3): the index reads them as its own record numbers.
         Ok(match &self.refs {
             Some(ids) => refs::translate_page(buf, len, &mut ids.lock().unwrap_or_else(PoisonError::into_inner)),
@@ -630,10 +708,30 @@ impl Volume {
     }
 }
 
+/// Reads the change journal as `ask` says, through the volume, or through its root folder for an `own` index.
+///
+/// # Errors
+///
+/// Any error from reading it.
+fn read_journal_with(
+    handle: &SyncHandle,
+    own: bool,
+    ask: &READ_USN_JOURNAL_DATA_V1,
+    buf: &mut [u8],
+) -> io::Result<usize> {
+    if own {
+        win::read_usn_journal_unprivileged(handle, ask, buf)
+    } else {
+        win::read_usn_journal(handle, ask, buf)
+    }
+}
+
 /// A volume handle that waits for the journal to have news and can be told from another thread to stop
 /// waiting.
 pub(crate) struct Waiter {
     handle: SyncHandle,
+    /// The handle is the root folder's.
+    own: bool,
 }
 
 impl Waiter {
@@ -657,7 +755,7 @@ impl Waiter {
             MinMajorVersion: 2,
             MaxMajorVersion: 3,
         };
-        win::read_usn_journal(&self.handle, &input, buf)
+        read_journal_with(&self.handle, self.own, &input, buf)
     }
 
     /// Ends a `wait` in progress on another thread (its call fails with `ERROR_OPERATION_ABORTED`). One that
@@ -808,6 +906,7 @@ impl Volume {
             serial: 0,
             mft_valid: 0,
             refs: None,
+            own: None,
         }
     }
 }
@@ -835,6 +934,7 @@ mod tests {
             serial: 0,
             mft_valid: 0,
             refs: None,
+            own: None,
         };
         let result = work(&volume);
         drop(volume);
@@ -861,6 +961,7 @@ mod tests {
             serial: 0,
             mft_valid: 0,
             refs: Some(std::sync::Mutex::new(refs::Ids::with_root(1))),
+            own: None,
         };
         let ids = path.with_extension("ids");
         let meta = Meta {

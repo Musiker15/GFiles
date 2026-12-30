@@ -1,7 +1,8 @@
 //! Files, folders and drives.
 
 use super::{AlignedBuf, Handle, SyncHandle, os_error, wide};
-use crate::num;
+use crate::wtf8::Wtf8Buf;
+use crate::{le, num};
 use std::ffi::OsStr;
 use std::io;
 use std::os::windows::ffi::OsStrExt;
@@ -9,11 +10,12 @@ use std::path::Path;
 use windows::Wdk::Foundation::OBJECT_ATTRIBUTES;
 use windows::Wdk::Storage::FileSystem::{
     FILE_COMPLETE_IF_OPLOCKED, FILE_OPEN, FILE_OPEN_BY_FILE_ID, FILE_OPEN_FOR_BACKUP_INTENT, FILE_OPEN_NO_RECALL,
-    FILE_OPEN_REPARSE_POINT, FILE_SYNCHRONOUS_IO_NONALERT, NtCreateFile,
+    FILE_OPEN_REPARSE_POINT, FILE_SYNCHRONOUS_IO_NONALERT, FileHardLinkInformation, NtCreateFile,
+    NtQueryInformationFile,
 };
 use windows::Win32::Foundation::{
-    FILETIME, HANDLE, MAX_PATH, OBJ_CASE_INSENSITIVE, OBJECT_ATTRIBUTE_FLAGS, STATUS_NAME_TOO_LONG,
-    STATUS_OPLOCK_BREAK_IN_PROGRESS, UNICODE_STRING,
+    FILETIME, HANDLE, MAX_PATH, OBJ_CASE_INSENSITIVE, OBJECT_ATTRIBUTE_FLAGS, STATUS_BUFFER_OVERFLOW,
+    STATUS_NAME_TOO_LONG, STATUS_OPLOCK_BREAK_IN_PROGRESS, UNICODE_STRING,
 };
 use windows::Win32::Storage::FileSystem::{
     ExtendedFileIdType, FILE_ACCESS_RIGHTS, FILE_FLAG_BACKUP_SEMANTICS, FILE_FLAG_OPEN_REPARSE_POINT,
@@ -82,6 +84,66 @@ pub(crate) fn open_by_id(volume: &Handle, id: u128, access: u32) -> windows::cor
     }?;
     // SAFETY: `OpenFileById` just opened this handle, which nothing else owns or closes.
     Ok(SyncHandle(unsafe { Handle::from_raw(file) }))
+}
+
+/// Every name of an open file on NTFS: the reference of the folder it is in, and the name there. A name for old
+/// programs (`PROGRA~1`) isn't one of them.
+///
+/// # Errors
+///
+/// Any error from `NtQueryInformationFile`.
+pub(crate) fn names_of(file: &Handle) -> io::Result<Vec<(u64, Wtf8Buf)>> {
+    // A file can have 1024 names of 255 characters. Most have one.
+    for len in [4 << 10, 64 << 10, 1 << 20] {
+        let mut buf = AlignedBuf::new(len);
+        let mut status_block = IO_STATUS_BLOCK::default();
+        // SAFETY: `file` is an open handle, `status_block` is a local, and `buf` is passed with its length. It is
+        // aligned for every class.
+        let status = unsafe {
+            NtQueryInformationFile(
+                file.raw(),
+                &raw mut status_block,
+                buf.as_mut_ptr().cast(),
+                u32::try_from(buf.len()).unwrap_or(u32::MAX),
+                FileHardLinkInformation,
+            )
+        };
+        if status != STATUS_BUFFER_OVERFLOW {
+            status.ok().map_err(os_error)?;
+            return Ok(names_in(&buf));
+        }
+    }
+    Err(io::Error::other("the file has more names than a file can have"))
+}
+
+/// The names in the bytes `FileHardLinkInformation` wrote: each folder's reference and the name in it.
+fn names_in(bytes: &[u8]) -> Vec<(u64, Wtf8Buf)> {
+    /// Where an entry's name starts: after the next entry's offset, 4 bytes nothing uses, the folder's id and the
+    /// name's length.
+    const NAME: usize = 20;
+    let count = le::u32_at(bytes, 4).unwrap_or(0);
+    let mut names = Vec::new();
+    let mut at = 8usize;
+    for _ in 0..count {
+        let Some(entry) = bytes.get(at..) else { break };
+        let (Some(next), Some(folder), Some(len)) = (le::u32_at(entry, 0), le::u64_at(entry, 8), le::u32_at(entry, 16))
+        else {
+            break;
+        };
+        // The length counts the name's UTF-16 units.
+        let Some(name) = entry.get(NAME..NAME.saturating_add((len as usize).saturating_mul(2))) else {
+            break;
+        };
+        names.push((
+            folder,
+            name.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect(),
+        ));
+        if next == 0 {
+            break;
+        }
+        at += next as usize;
+    }
+    names
 }
 
 /// Opens the entry `name` of `folder` to read its attributes, as itself (a link isn't followed).
@@ -446,6 +508,41 @@ impl Drop for Oplock {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The bytes of `FileHardLinkInformation` for `names`, each a folder's reference and a name.
+    fn links(names: &[(u64, &str)]) -> Vec<u8> {
+        let mut bytes = vec![0; 8];
+        bytes[4..8].copy_from_slice(&u32::try_from(names.len()).unwrap().to_le_bytes());
+        for (i, (folder, name)) in names.iter().enumerate() {
+            let units: Vec<u16> = name.encode_utf16().collect();
+            let len = (20 + 2 * units.len() + 7) & !7;
+            let mut entry = vec![0; len];
+            let next = if i + 1 == names.len() {
+                0
+            } else {
+                u32::try_from(len).unwrap()
+            };
+            entry[0..4].copy_from_slice(&next.to_le_bytes());
+            entry[8..16].copy_from_slice(&folder.to_le_bytes());
+            entry[16..20].copy_from_slice(&u32::try_from(units.len()).unwrap().to_le_bytes());
+            for (i, unit) in units.iter().enumerate() {
+                entry[20 + 2 * i..22 + 2 * i].copy_from_slice(&unit.to_le_bytes());
+            }
+            bytes.extend(entry);
+        }
+        bytes
+    }
+
+    #[test]
+    fn the_names_of_a_file_are_read_and_damaged_ones_left_out() {
+        let two = links(&[(7, "a.txt"), (8, "the same ü.txt")]);
+        assert_eq!(names_in(&two), [(7, "a.txt".into()), (8, "the same ü.txt".into())]);
+        assert_eq!(names_in(&two[..40]), [(7, "a.txt".into())]);
+        assert_eq!(names_in(&[]), []);
+        let mut long = links(&[(7, "a.txt")]);
+        long[24..28].copy_from_slice(&u32::MAX.to_le_bytes());
+        assert_eq!(names_in(&long), []);
+    }
     use std::os::windows::fs::OpenOptionsExt;
     use windows::Win32::Foundation::STATUS_OBJECT_NAME_NOT_FOUND;
     use windows::Win32::Storage::FileSystem::FILE_LIST_DIRECTORY;

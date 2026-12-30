@@ -141,6 +141,7 @@ impl Engine {
         Status {
             version: crate::VERSION.into(),
             volumes,
+            own: self.is_own(),
         }
     }
 

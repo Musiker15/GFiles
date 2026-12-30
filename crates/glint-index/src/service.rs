@@ -1,11 +1,12 @@
 //! Running as a Windows service: the control dispatcher, reporting state to the service manager,
 //! and the run loop shared with `glint-index run` in a console.
 
-use crate::engine::{Engine, Stop};
+use crate::engine::{Engine, Rights, Stop};
 use crate::update::Updater;
 use crate::win::{self, os_error, wide};
 use crate::{Names, pipe, store};
 use std::io;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use windows::Win32::Foundation::{ERROR_CALL_NOT_IMPLEMENTED, NO_ERROR};
@@ -152,6 +153,33 @@ pub(crate) fn run(
         }
     };
     ready();
+    stop.wait();
+    server.stop();
+    engine.stop();
+    Ok(())
+}
+
+/// Runs an index of this account's own until `stop` is set, for a copy of the app without the service: it answers on
+/// `pipe`, which only this account may use, and reads the drives with nothing but its rights ([`Rights::Own`]). With
+/// `keep`, a folder, the index is saved there for the next time.
+///
+/// # Errors
+///
+/// When the account can't be told, or the pipe can't be served.
+pub(crate) fn run_own(stop: &Stop, pipe: &str, keep: Option<PathBuf>, echo: bool) -> io::Result<()> {
+    let _ = rayon::ThreadPoolBuilder::new()
+        .start_handler(|_| win::high_qos())
+        .build_global();
+    let sddl = pipe::sddl_own(&win::current_user_sid()?);
+    let rights = Rights::Own { keep: keep.is_some() };
+    let engine = Engine::start_with(keep.unwrap_or_default(), None, echo, rights);
+    let server = match pipe::serve_on(pipe, engine.clone(), &sddl, None) {
+        Ok(server) => server,
+        Err(e) => {
+            engine.stop();
+            return Err(e.into());
+        }
+    };
     stop.wait();
     server.stop();
     engine.stop();
