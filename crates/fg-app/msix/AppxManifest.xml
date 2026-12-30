@@ -5,11 +5,12 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
   xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
   xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap uap3 uap10 desktop desktop4 rescap">
+  IgnorableNamespaces="uap uap3 uap5 uap10 desktop desktop4 rescap">
   <Identity Name="{{name}}" Publisher="{{publisher}}" Version="{{version}}" ProcessorArchitecture="x64" />
   <Properties>
     <DisplayName>{{displayName}}</DisplayName>
@@ -48,14 +49,14 @@
       </Extensions>
     </Application>
     <!-- `gfiles` in a terminal. It is no app of its own in the Start menu. -->
-    <Application Id="Command" Executable="bin\gfiles.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="Command" Executable="bin\gfiles.exe" EntryPoint="Windows.FullTrustApplication" desktop4:Subsystem="console" desktop4:SupportsMultipleInstances="true">
       <uap:VisualElements DisplayName="{{shortName}} (gfiles)" Description="GFiles in the terminal" BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png" Square44x44Logo="Assets\Square44x44Logo.png" AppListEntry="none" />
       <Extensions>
-        <uap3:Extension Category="windows.appExecutionAlias" Executable="bin\gfiles.exe" EntryPoint="Windows.FullTrustApplication">
-          <uap3:AppExecutionAlias desktop4:Subsystem="console">
-            <desktop:ExecutionAlias Alias="gfiles.exe" />
-          </uap3:AppExecutionAlias>
-        </uap3:Extension>
+        <uap5:Extension Category="windows.appExecutionAlias" Executable="bin\gfiles.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:AppExecutionAlias desktop4:Subsystem="console">
+            <uap5:ExecutionAlias Alias="gfiles.exe" />
+          </uap5:AppExecutionAlias>
+        </uap5:Extension>
       </Extensions>
     </Application>
   </Applications>

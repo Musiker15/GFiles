@@ -49,13 +49,14 @@ pub(crate) fn has(key: &str, folder: &Path) -> bool {
 ///
 /// # Errors
 ///
-/// When the registry refuses, or the `PATH` is no text.
+/// When the registry refuses, also to say what the `PATH` is now, or that is no text.
 pub(crate) fn keep(key: &str, folder: &Path, on: bool) -> io::Result<bool> {
+    // One that can't be read is left alone below.
     if has(key, folder) == on {
         return Ok(false);
     }
     // With variables such as `%USERPROFILE%` in it, or not: that stays as it is.
-    let (kind, path) = match registry::get(key, PATH) {
+    let (kind, path) = match registry::read(key, PATH)? {
         None => (REG_EXPAND_SZ, Vec::new()),
         Some(value) => {
             let text = text(&value).ok_or_else(|| io::Error::other("the PATH of this account is no text"))?;

@@ -28,19 +28,27 @@ pub enum Answer {
     Not(String),
 }
 
-/// A path in Windows' own characters, which needn't be valid Unicode.
+/// A path. One that isn't valid Unicode goes in Windows' own characters.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Name(Vec<u16>);
+#[serde(untagged)]
+pub enum Name {
+    Text(String),
+    Units(Vec<u16>),
+}
 
 impl From<&Path> for Name {
     fn from(path: &Path) -> Self {
-        Self(path.as_os_str().encode_wide().collect())
+        let units = || Self::Units(path.as_os_str().encode_wide().collect());
+        path.to_str().map_or_else(units, |text| Self::Text(text.into()))
     }
 }
 
 impl From<&Name> for PathBuf {
     fn from(name: &Name) -> Self {
-        OsString::from_wide(&name.0).into()
+        match name {
+            Name::Text(text) => text.into(),
+            Name::Units(units) => OsString::from_wide(units).into(),
+        }
     }
 }
 

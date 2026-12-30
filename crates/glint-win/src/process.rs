@@ -7,16 +7,14 @@ use crate::sync::wait;
 use crate::text::{until_zero, wide};
 use glint_num::size_u32;
 use std::ffi::{OsStr, OsString};
-use std::os::windows::ffi::OsStringExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::os::windows::io::{AsHandle, AsRawHandle, BorrowedHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use windows::Win32::Foundation::{
     ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, ERROR_NO_MORE_FILES, ERROR_SUCCESS, FILETIME, HANDLE,
-    HANDLE_FLAG_INHERIT, HANDLE_FLAGS, SetHandleInformation,
 };
 use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
-use windows::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
@@ -26,7 +24,7 @@ use windows::Win32::System::SystemInformation::GetSystemTimePreciseAsFileTime;
 use windows::Win32::System::Threading::{
     CREATE_UNICODE_ENVIRONMENT, CreateProcessW, GetCurrentProcess, GetProcessTimes, OpenProcess, PROCESS_INFORMATION,
     PROCESS_NAME_WIN32, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, QueryFullProcessImageNameW,
-    STARTUPINFOW, SetProcessWorkingSetSize,
+    STARTF_USESTDHANDLES, STARTUPINFOW, STARTUPINFOW_FLAGS, SetProcessWorkingSetSize,
 };
 use windows::Win32::UI::Shell::IsUserAnAdmin;
 use windows::core::{HSTRING, PCWSTR, PWSTR};
@@ -40,20 +38,6 @@ pub use crate::system_information::windows_build;
 pub fn is_admin() -> bool {
     // SAFETY: no arguments.
     unsafe { IsUserAnAdmin() }.as_bool()
-}
-
-/// Keeps this process's standard handles from the programs it starts from now on. One that lives longer would otherwise
-/// hold them open, and whoever reads this process's output would wait for the end of that one.
-pub fn keep_output() {
-    for which in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
-        // SAFETY: a number only.
-        if let Ok(handle) = unsafe { GetStdHandle(which) }
-            && !handle.is_invalid()
-        {
-            // SAFETY: a standard handle of this process, which nothing here closes. One that is closed makes the call fail.
-            let _ = unsafe { SetHandleInformation(handle, HANDLE_FLAG_INHERIT.0, HANDLE_FLAGS(0)) };
-        }
-    }
 }
 
 /// The family name (`Name_PublisherId`) of the MSIX package this process runs from. `None` when it runs from none.
@@ -264,9 +248,64 @@ pub fn rest_memory() {
 ///
 /// When Windows can't start it.
 pub fn start_in(command: &OsStr, folder: &Path) -> Result<(), CallError> {
+    start_line(command, folder, STARTUPINFOW_FLAGS::default()).map(|_| ())
+}
+
+/// Starts `program` with `args` in the folder `folder`, and gives its id without waiting for it. Nothing that is open here
+/// goes along. `std::process::Command` hands on every handle that can be inherited, also one that this process has from
+/// whoever started it. A program that lives longer would keep it open, and whoever reads this process's output would wait
+/// for the end of that one.
+///
+/// # Errors
+///
+/// When Windows can't start it.
+pub fn start_alone(program: &Path, args: &[OsString], folder: &Path) -> Result<u32, CallError> {
+    let mut line = quoted(program.as_os_str());
+    for arg in args {
+        line.push(" ");
+        line.push(quoted(arg));
+    }
+    // With no handles named, a program for the console is handed this process's own ones, inherited or not.
+    start_line(&line, folder, STARTF_USESTDHANDLES)
+}
+
+/// `arg` as one argument of a command line, quoted so the C runtime's rules, which Rust's `args` follow, read it back
+/// unchanged. Backslashes before a quote, or before the closing quote, are doubled ("C:\"). It reads UTF-16 units,
+/// so a name that isn't valid Unicode stays whole.
+#[must_use]
+pub fn quoted(arg: &OsStr) -> OsString {
+    let (backslash, quote_mark) = (u16::from(b'\\'), u16::from(b'"'));
+    let mut out = vec![quote_mark];
+    let mut backslashes = 0;
+    for unit in arg.encode_wide() {
+        if unit == backslash {
+            backslashes += 1;
+            continue;
+        }
+        let escaped = if unit == quote_mark {
+            backslashes * 2 + 1
+        } else {
+            backslashes
+        };
+        out.extend(std::iter::repeat_n(backslash, escaped));
+        out.push(unit);
+        backslashes = 0;
+    }
+    out.extend(std::iter::repeat_n(backslash, backslashes * 2));
+    out.push(quote_mark);
+    OsString::from_wide(&out)
+}
+
+/// Starts the command line `command` in `folder`, with `flags` for how, and gives the id of the process.
+///
+/// # Errors
+///
+/// When Windows can't start it.
+fn start_line(command: &OsStr, folder: &Path, flags: STARTUPINFOW_FLAGS) -> Result<u32, CallError> {
     let mut line = wide(command);
     let startup = STARTUPINFOW {
         cb: size_u32::<STARTUPINFOW>(),
+        dwFlags: flags,
         ..Default::default()
     };
     let mut process = PROCESS_INFORMATION::default();
@@ -296,7 +335,7 @@ pub fn start_in(command: &OsStr, folder: &Path) -> Result<(), CallError> {
             OwnedHandle::from_raw_handle(process.hProcess.0),
         )
     };
-    Ok(())
+    Ok(process.dwProcessId)
 }
 
 /// Why a process couldn't be opened.
@@ -349,6 +388,19 @@ mod tests {
     use super::*;
     use std::process::{Command, Stdio};
     use std::sync::{Mutex, PoisonError};
+
+    #[test]
+    fn quotes_arguments_as_the_runtime_reads_them() {
+        let text = |arg: &str| quoted(OsStr::new(arg));
+        assert_eq!(text(r"C:\PerfLogs"), r#""C:\PerfLogs""#);
+        assert_eq!(text(r"C:\"), r#""C:\\""#);
+        assert_eq!(text(r"C:\My Folder\sub\"), r#""C:\My Folder\sub\\""#);
+        assert_eq!(text(r#"a\"b"#), r#""a\\\"b""#);
+        // "C:\a\u{D800}\", with an unpaired surrogate, which stays as it is.
+        let arg = OsString::from_wide(&[0x43, 0x3A, 0x5C, 0x61, 0xD800, 0x5C]);
+        let units: Vec<u16> = quoted(&arg).encode_wide().collect();
+        assert_eq!(units, [0x22, 0x43, 0x3A, 0x5C, 0x61, 0xD800, 0x5C, 0x5C, 0x22]);
+    }
 
     /// Held by the tests that make a big block and count memory: each would count the other's.
     static BIG_BLOCK: Mutex<()> = Mutex::new(());
@@ -504,6 +556,27 @@ mod tests {
             first > Duration::ZERO && then >= first + Duration::from_millis(15),
             "{first:?} then {then:?}"
         );
+    }
+
+    #[test]
+    fn a_program_that_is_started_alone_gets_its_arguments() {
+        let folder = std::env::temp_dir().join(format!("glint win alone {}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("the folder is made");
+        let script = folder.join("say it.cmd");
+        std::fs::write(&script, "@echo %~2>\"%~1\"").expect("the script is written");
+        let written = folder.join("what it says.txt");
+        let args = [written.clone().into(), "a b".into()];
+        let id = start_alone(&script, &args, &folder).expect("the script starts");
+        assert_ne!(id, 0);
+        let says = || std::fs::read_to_string(&written).is_ok_and(|text| text.trim() == "a b");
+        let deadline = std::time::Instant::now() + Duration::from_secs(30);
+        while !says() && std::time::Instant::now() < deadline {
+            std::thread::sleep(Duration::from_millis(50));
+        }
+        let said = says();
+        let _ = std::fs::remove_dir_all(&folder);
+        assert!(said, "it wrote its last argument to the file");
+        assert!(start_alone(Path::new("glint-no-such-program.exe"), &[], &std::env::temp_dir()).is_err());
     }
 
     #[test]
