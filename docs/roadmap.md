@@ -136,8 +136,13 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 
 **6j, SQLite editor**
 
-- Edit SQLite databases, not only look at them: change cells, add and delete rows, run your own SQL, and change tables and
-  their columns. Nothing is written until you save, and a database that another program has open is left alone.
+- Edit SQLite databases, not only look at them, in a window of their own: every row instead of the first 1,000, cells and
+  rows to change, your own SQL, and tables, columns and indexes to change.
+- What you change in the rows is written when you save, all of it or nothing. Before the first change, GFiles makes a copy of
+  the database to go back to.
+- A database that another program has open can be changed too. GFiles waits for that program's locks, and doesn't write over a
+  row that the program has changed in the meantime.
+- New databases, and tables from and to CSV.
 
 **6k, from a look at other file managers**
 
