@@ -221,12 +221,38 @@ fn reads_bytes_from_winget_progress_bars() {
     assert_eq!(bytes_of("Successfully verified installer hash"), None);
 }
 
+/// The search tools beside the app are the ones that Settings puts back, for both processors.
+#[test]
+fn the_bundled_tools_are_pinned_alike() {
+    let pinned: serde_json::Value = serde_json::from_str(include_str!("../../../glint/binaries/pinned.json")).unwrap();
+    for tool in TOOLS.iter().filter(|tool| tool.bundled) {
+        let there = &pinned["tools"][tool.exe];
+        let arm64 = tool.arm64.as_ref().expect("the setup for ARM has one of its own");
+        for (target, release) in [
+            ("x86_64-pc-windows-msvc", &tool.x64),
+            ("aarch64-pc-windows-msvc", arm64),
+        ] {
+            assert_eq!(there["version"], release.version, "{} for {target}", tool.id);
+            assert_eq!(there[target]["url"], release.url, "{} for {target}", tool.id);
+            assert_eq!(
+                there[target]["archiveSha256"], release.sha256,
+                "{} for {target}",
+                tool.id
+            );
+            assert_eq!(there[target]["member"], release.member, "{} for {target}", tool.id);
+        }
+    }
+}
+
 /// Every tool installs on a PC without winget too: from a release on GitHub, pinned by its SHA-256,
 /// whose program (and what it needs beside it) Glint knows how to take out.
 #[test]
 fn every_tool_installs_without_winget() {
-    for tool in TOOLS {
-        let release = &tool.release;
+    let releases = TOOLS.iter().flat_map(|tool| {
+        let both = std::iter::once(&tool.x64).chain(&tool.arm64);
+        both.map(move |release| (tool, release))
+    });
+    for (tool, release) in releases {
         let github = release.url.starts_with("https://github.com/") && release.url.contains("/releases/download/");
         assert!(github, "{}'s release is on GitHub", tool.id);
         assert!(

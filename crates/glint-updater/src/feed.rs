@@ -17,14 +17,18 @@ const ARM64: &[&str] = &[
     "windows-x86_64",
 ];
 
-/// Those for this PC, whatever this copy was made for: one for x64 becomes one for ARM with its next update.
+/// Those for this PC and this copy.
 pub(super) fn targets() -> &'static [&'static str] {
+    let made_for_arm = cfg!(target_arch = "aarch64");
     // Where Windows can't say, this copy runs, so what it was made for does.
-    if is_arm64().unwrap_or(cfg!(target_arch = "aarch64")) {
-        ARM64
-    } else {
-        X64
-    }
+    let on_arm = is_arm64().unwrap_or(made_for_arm);
+    targets_of(made_for_arm, on_arm, publisher().had_one_for_arm)
+}
+
+/// Those for a copy that was made for an ARM processor or not, on a PC with one or not. One for x64 becomes one for ARM
+/// with its next update, unless there `had` been one for ARM already: someone went back then, and stays.
+fn targets_of(made_for_arm: bool, on_arm: bool, had: fn() -> bool) -> &'static [&'static str] {
+    if made_for_arm || (on_arm && !had()) { ARM64 } else { X64 }
 }
 
 /// A version as a release or its tag writes it: semver's, with or without a `v` in front. Its build part (`+…`)

@@ -38,7 +38,7 @@ pub(super) async fn download(
     stop: &AtomicBool,
     progress: &Channel<Progress>,
 ) -> Result<(), Error> {
-    let release = &tool.release;
+    let release = tool.release();
     let temp = fetch(release.url, release.sha256, tool.id, tool.name, stop, progress).await?;
     let _ = progress.send(Progress {
         stage: Stage::Unpacking,

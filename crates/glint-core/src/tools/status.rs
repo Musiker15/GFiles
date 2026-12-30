@@ -46,7 +46,7 @@ pub(super) const VERSION_FILE: &str = "glint-version.txt";
 
 pub(super) fn status(tool: &'static Tool) -> ToolStatus {
     let found = proc::locate(tool.exe);
-    let pinned = tool.release.version;
+    let pinned = tool.release().version;
     let origin = found.as_ref().map(|(_, origin)| *origin);
     let downloaded = matches!(found, Some((_, Origin::Downloaded)));
     let version = found.as_ref().and_then(|(path, origin)| {

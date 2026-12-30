@@ -164,6 +164,23 @@ FunctionEnd
 
 ; ---- What the setup and the uninstaller both do ----
 
+; Waits until Windows lets a program that has just ended be written, for five seconds at most. A PC with an ARM processor
+; keeps one that it translates for a moment.
+!macro WaitUntilFree PATH
+  ${For} $0 1 20
+    ${IfNot} ${FileExists} "${PATH}"
+      ${ExitFor}
+    ${EndIf}
+    ClearErrors
+    FileOpen $1 "${PATH}" a
+    ${IfNot} ${Errors}
+      FileClose $1
+      ${ExitFor}
+    ${EndIf}
+    Sleep 250
+  ${Next}
+!macroend
+
 !macro Shared UN
   Function ${UN}SkipIfPassive
     ${IfThen} $PassiveMode = 1 ${|} Abort ${|}
@@ -231,6 +248,11 @@ FunctionEnd
       ${EndIf}
       !insertmacro RestartManager_EndSession $R0
     ${EndIf}
+    !insertmacro WaitUntilFree "$INSTDIR\rg.exe"
+    !insertmacro WaitUntilFree "$INSTDIR\fd.exe"
+    !insertmacro WaitUntilFree "$INSTDIR\glint-index.exe"
+    !insertmacro WaitUntilFree "$INSTDIR\bin\gfiles.exe"
+    ClearErrors
   FunctionEnd
 !macroend
 !insertmacro Shared ""
@@ -298,6 +320,17 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; Deletes a program that has just ended. On a PC with an ARM processor Windows keeps one that it translates for a moment.
+!macro DeleteEnded PATH
+  ${For} $1 1 40
+    Delete "${PATH}"
+    ${IfNot} ${FileExists} "${PATH}"
+      ${ExitFor}
+    ${EndIf}
+    Sleep 250
+  ${Next}
+!macroend
+
 ; The program from before, if a setup that broke off left it: what has the program's name then may be half of one.
 Function PutBack
   ${If} ${FileExists} "$INSTDIR\${NAME}.exe.old"
@@ -321,7 +354,7 @@ Section "${NAME}" SecInstall
       Abort "$(notMoved)"
     ${EndIf}
     ; It runs from there, so these are left.
-    Delete "$Previous\uninstall.exe"
+    !insertmacro DeleteEnded "$Previous\uninstall.exe"
     RMDir "$Previous"
   ${EndIf}
   SetOutPath "$INSTDIR"
@@ -366,7 +399,15 @@ Section "${NAME}" SecInstall
     MessageBox MB_OK|MB_ICONSTOP "$(notWritten)" /SD IDOK
     Abort "$(notWritten)"
   ${EndIf}
-  Delete "$INSTDIR\${NAME}.exe.old"
+  !insertmacro DeleteEnded "$INSTDIR\${NAME}.exe.old"
+
+  !ifdef FOR_ARM
+    ; Someone who goes back to the one for x64 keeps it: its updater looks for this (fg_shell's updates.rs).
+    CreateDirectory "$LOCALAPPDATA\${BUNDLEID}"
+    FileOpen $0 "$LOCALAPPDATA\${BUNDLEID}\had-arm" w
+    FileClose $0
+    ClearErrors
+  !endif
 
   WriteRegStr HKCU "${APPKEY}" "" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${NAME}"

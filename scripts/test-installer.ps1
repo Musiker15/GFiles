@@ -10,12 +10,17 @@ CI runs it on its own machine for each pull request (.github/workflows/ci.yml). 
 .PARAMETER Setup
 The setup program (scripts/gpui-installer.mjs makes it).
 
+.PARAMETER Before
+A setup for x64, for a PC with an ARM processor. Then this looks at one thing only: that one is installed, -Setup is its
+update, and the one for x64 goes over it again.
+
 .PARAMETER OnThisPC
 Runs it even though this isn't CI.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Setup,
+    [string]$Before,
     [switch]$OnThisPC
 )
 
@@ -45,6 +50,8 @@ function Get-Value([string]$Key, [string]$Name) {
     if ($item) { $item.GetValue($Name) }
 }
 function Get-Running { @(Get-Process -Name GFiles -ErrorAction SilentlyContinue) }
+# What is in a folder that should be gone.
+function Get-Left([string]$Folder) { (Get-ChildItem -LiteralPath $Folder -Recurse -Force -Name -ErrorAction SilentlyContinue) -join ', ' }
 # Waits until it is so, for half a minute at most.
 function Wait-Until([scriptblock]$So) {
     foreach ($i in 1..120) {
@@ -53,13 +60,16 @@ function Wait-Until([scriptblock]$So) {
     }
     $false
 }
-function Install([string]$Arguments) {
-    Write-Host "`nsetup $Arguments"
-    # Not with -Wait, which waits for the helper too that the setup starts again. Its code is only kept for who has a handle.
-    $done = Start-Process -FilePath $Setup -ArgumentList $Arguments -PassThru
+# Its exit code, or null if it still runs after two minutes. Not with -Wait, which waits for the helper too that the setup
+# starts again. The code is only kept for who has a handle.
+function Get-ExitCode([string]$Program, [string]$Arguments) {
+    $done = Start-Process -FilePath $Program -ArgumentList $Arguments -PassThru
     $null = $done.Handle
-    $ended = $done.WaitForExit(120000)
-    Assert 'the setup ends with 0' ($ended -and $done.ExitCode -eq 0)
+    if ($done.WaitForExit(120000)) { $done.ExitCode }
+}
+function Install([string]$Arguments, [string]$Program = $Setup) {
+    Write-Host "`n$(Split-Path $Program -Leaf) $Arguments"
+    Assert 'the setup ends with 0' ((Get-ExitCode $Program $Arguments) -eq 0)
 }
 function Assert-Installed([string]$Folder) {
     $there = @(Get-ChildItem -LiteralPath $Folder -Force -ErrorAction SilentlyContinue | ForEach-Object Name | Sort-Object)
@@ -76,7 +86,7 @@ function Assert-Installed([string]$Folder) {
 function Uninstall([string]$Folder) {
     Write-Host "`nuninstall /S"
     # It copies itself away and goes on from there, so this one ends at once.
-    Start-Process -FilePath (Join-Path $Folder 'uninstall.exe') -ArgumentList '/S' -Wait
+    Assert 'the uninstaller ends with 0' ((Get-ExitCode (Join-Path $Folder 'uninstall.exe') '/S') -eq 0)
     Assert 'the folder is gone' (Wait-Until { -not (Test-Path -LiteralPath $Folder) })
     Assert 'nothing runs any more' (Wait-Until { -not (Get-Running) })
     Assert 'Windows lists it no more' (Wait-Until { -not (Test-Path -LiteralPath $Uninstall) })
@@ -85,6 +95,37 @@ function Uninstall([string]$Folder) {
 }
 
 if ((Test-Path -LiteralPath $Uninstall) -or (Test-Path -LiteralPath $Default)) { throw 'GFiles is installed here already.' }
+
+if ($Before) {
+    # The processor that a program was made for, from its header.
+    function Get-Machine([string]$Name) {
+        $bytes = [IO.File]::ReadAllBytes((Join-Path $Default $Name))
+        '{0:x4}' -f [BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 0x3c) + 4)
+    }
+    $Before = (Resolve-Path -LiteralPath $Before).Path
+    $mark = Join-Path $env:LOCALAPPDATA 'dev.musiker15.gfiles\had-arm'
+    Install '/S' $Before
+    Assert 'it is the one for x64' ((Get-Machine 'GFiles.exe') -eq '8664')
+    Assert 'none for ARM has been here' (-not (Test-Path -LiteralPath $mark))
+    # A search that still runs when the update comes. It waits for something to search in.
+    $search = [Diagnostics.ProcessStartInfo]::new((Join-Path $Default 'rg.exe'), 'x -')
+    $search.UseShellExecute = $false
+    $search.RedirectStandardInput = $true
+    $search = [Diagnostics.Process]::Start($search)
+    Install '/S /UPDATE'
+    Assert-Installed $Default
+    foreach ($name in $Files -like '*.exe' -ne 'uninstall.exe') { Assert "$name is made for ARM" ((Get-Machine $name) -eq 'aa64') }
+    Assert 'the command for the terminal is too' ((Get-Machine 'bin\gfiles.exe') -eq 'aa64')
+    Assert 'the search was ended' $search.WaitForExit(5000)
+    Assert 'it says that it has been here' (Test-Path -LiteralPath $mark)
+    Install '/S' $Before
+    Assert 'the one for x64 is back' ((Get-Machine 'GFiles.exe') -eq '8664' -and (Get-Machine 'rg.exe') -eq '8664')
+    Assert 'and can tell that there was one for ARM' (Test-Path -LiteralPath $mark)
+    Uninstall $Default
+    if ($script:failed) { throw "$($script:failed) of these don't hold." }
+    Write-Host "`nAll of it holds."
+    return
+}
 
 Install '/S'
 Assert-Installed $Default
@@ -150,14 +191,14 @@ Assert 'without a shortcut' (-not (Test-Path -LiteralPath $Link))
 # And back: the copy there goes, so that there is one.
 Install "/S /D=$Default"
 Assert-Installed $Default
-Assert 'the one before is gone' (-not (Test-Path -LiteralPath $other))
+Assert "the one before is gone: $(Get-Left $other)" (-not (Test-Path -LiteralPath $other))
 Install "/S /NS /D=$other"
 Assert-Installed $other
-Assert 'there is one again' (-not (Test-Path -LiteralPath $Default))
+Assert "there is one again: $(Get-Left $Default)" (-not (Test-Path -LiteralPath $Default))
 Set-Content -LiteralPath (Join-Path $other 'mine.txt') -Value 'mine'
 Install '/S /UPDATE'
 Assert 'it went to the same folder' ((Get-Value $App '') -eq $other -and -not (Test-Path -LiteralPath $Default))
-Start-Process -FilePath (Join-Path $other 'uninstall.exe') -ArgumentList '/S' -Wait
+Assert 'the uninstaller ends with 0' ((Get-ExitCode (Join-Path $other 'uninstall.exe') '/S') -eq 0)
 Assert 'what someone put there stays, alone' (Wait-Until { (@(Get-ChildItem -LiteralPath $other -Force).Name -join ',') -eq 'mine.txt' })
 
 if ($script:failed) {

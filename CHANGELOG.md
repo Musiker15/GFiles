@@ -11,8 +11,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   JSON for scripts. **Settings → Advanced** switches it on, and [a page of its own](docs/command-line.md) says what it can do.
 - **GFiles for PCs with an ARM processor** (Windows 11), as a setup, a portable zip and through Scoop, winget and the Microsoft
   Store. It runs without Windows' translation, and can show the menus and previews of programs made for ARM. If you have
-  GFiles on such a PC already, it changes over by itself with the update after this one and keeps your settings. So far it
-  has only been tested on GitHub's machines.
+  GFiles on such a PC already, it changes over by itself with the update after this one and keeps your settings. Programs that
+  add entries to the right-click menu only for x64 aren't in it any more then. To go back, install the setup for x64: GFiles
+  stays with it. So far the version for ARM has only been tested on GitHub's machines.
 - **Four more languages**: French, Italian, Portuguese (Brazil) and Hebrew. What GFiles adds to Glint used to be only in English
   and German. It is now in all twelve, and the setup speaks French and Italian too. Many of these texts are first drafts:
   [tell us what sounds wrong](docs/translating.md).

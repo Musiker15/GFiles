@@ -30,6 +30,7 @@ pub(crate) const GFILES: Publisher = Publisher {
     public_key: PUBLIC_KEY,
     scoop: "gfiles",
     installed_by_setup: by_setup,
+    had_one_for_arm,
     // The first version already wrote down which one ran.
     greets_without_a_mark: false,
     in_background: win_e::is_running_helper,
@@ -77,6 +78,15 @@ pub(crate) fn may_install_on_quit(cx: &App) -> bool {
 /// the next version itself.
 fn by_setup() -> bool {
     std::env::current_exe().is_ok_and(|exe| has_uninstaller(&exe))
+}
+
+/// The file that the setup for ARM leaves in the app's data folder. installer.nsi has the same name.
+const HAD_ARM: &str = "had-arm";
+
+/// Whether the setup for ARM has been here. A copy for x64 that finds this is there because someone went back to it.
+fn had_one_for_arm() -> bool {
+    let data = glint_core::host::PathResolver.shared_local_data_dir();
+    data.is_ok_and(|data| data.join(HAD_ARM).exists())
 }
 
 /// Whether the setup program's uninstaller is beside `exe`.

@@ -48,7 +48,8 @@ With `--bundle GFiles_<version>.intoto.jsonl` it reads the record from that file
 Each is built and packed on a machine of its own kind, `windows-latest` and `windows-11-arm`, and each is built twice. Both
 write a `latest.json`, and `scripts/merge-feeds.mjs` makes one of them. An installed copy takes the setup for the processor of
 its PC from it. So a GFiles for x64 on an ARM PC becomes the one for ARM with an update. Copies up to 0.4.0 only know the setup
-for x64, and get there with the update after that.
+for x64, and get there with the update after that. The setup for ARM leaves the file `had-arm` in GFiles' folder under
+`%LOCALAPPDATA%`. A copy for x64 that finds it was put there on purpose, and stays x64.
 Scoop goes on with the kind it installed first, so there it takes uninstalling and installing again.
 
 The scripts work for the PC they run on. `GFILES_ARCH=arm64` has those that only pack do it for ARM.

@@ -74,6 +74,7 @@ const partnerCenter = `https://partner.microsoft.com/dashboard/products/${store.
 const given = args.flatMap((arg, i) => (args[i - 1] === "--msix" ? [resolve(arg)] : []));
 const [msixFile, ...others] = Object.keys(ARCHITECTURES).map((arch) => join(resolve(option("--out") ?? join(root, "release", `v${version}`)), `${APP}_${version}_${arch}.msix`));
 const packages = [];
+if (!given.length) for (const file of others) if (!existsSync(file)) console.log(`! There is no ${basename(file)}, so PCs of that kind keep the version they have.`);
 for (const file of given.length ? given : [msixFile, ...others.filter(existsSync)]) {
     if (!existsSync(file)) {
         if (sends) fail(`No package at ${file}: npm run msix makes it.`);
