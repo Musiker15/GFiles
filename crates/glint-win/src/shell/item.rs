@@ -7,7 +7,7 @@ use crate::shell::device;
 use crate::shell::id_list::IdList;
 use std::ffi::{OsStr, OsString};
 use std::io::{self, Read};
-use std::ops::BitOr;
+use std::ops::{BitOr, ControlFlow};
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::SIZE;
 use windows::Win32::System::Com::{IBindCtx, IStream};
@@ -93,6 +93,29 @@ impl ShellItem {
     #[must_use]
     pub fn name(&self) -> Option<OsString> {
         display_name(&self.0, SIGDN_NORMALDISPLAY)
+    }
+
+    /// The item that this one is in. `None` for the desktop, which is in none.
+    pub(crate) fn parent(&self) -> Option<Self> {
+        // SAFETY: a method of a live item, which gives another.
+        unsafe { self.0.GetParent() }.ok().map(Self)
+    }
+
+    /// What the first `most` items in this one are called, as the shell lists them, each with its path in the file
+    /// system if it has one. None when the shell can't list it.
+    pub(crate) fn listed(&self, most: usize) -> Vec<(OsString, Option<PathBuf>)> {
+        let mut items = Vec::new();
+        let listed = each_until(&self.0, |item| {
+            if let Some(name) = display_name(item, SIGDN_NORMALDISPLAY) {
+                items.push((name, path_of(item)));
+            }
+            if items.len() < most {
+                ControlFlow::Continue(())
+            } else {
+                ControlFlow::Break(())
+            }
+        });
+        listed.map(|()| items).unwrap_or_default()
     }
 
     /// A picture of the item, at most `size` pixels on each side.
@@ -192,6 +215,18 @@ pub(crate) fn paths_in(folder: &IShellItem) -> Result<Vec<PathBuf>, CallError> {
 ///
 /// When the shell can't list the folder.
 pub(crate) fn each_in(folder: &IShellItem, mut visit: impl FnMut(&IShellItem)) -> Result<(), CallError> {
+    each_until(folder, |item| {
+        visit(item);
+        ControlFlow::Continue(())
+    })
+}
+
+/// [`each_in`], until `visit` breaks it off.
+///
+/// # Errors
+///
+/// When the shell can't list the folder.
+fn each_until(folder: &IShellItem, mut visit: impl FnMut(&IShellItem) -> ControlFlow<()>) -> Result<(), CallError> {
     // SAFETY: a method of the item, with no bind context and the handler's ID by reference.
     let items: IEnumShellItems =
         unsafe { folder.BindToHandler(None::<&IBindCtx>, &BHID_EnumItems) }.named("IShellItem::BindToHandler")?;
@@ -203,7 +238,15 @@ pub(crate) fn each_in(folder: &IShellItem, mut visit: impl FnMut(&IShellItem)) -
         if fetched == 0 {
             return Ok(());
         }
-        batch.iter().take(fetched as usize).flatten().for_each(&mut visit);
+        if batch
+            .iter()
+            .take(fetched as usize)
+            .flatten()
+            .try_for_each(&mut visit)
+            .is_break()
+        {
+            return Ok(());
+        }
     }
 }
 
