@@ -125,7 +125,10 @@ if ($Before) {
     Install '/S' $Before
     Assert 'the one for x64 is back' ((Get-Machine 'GFiles.exe') -eq '8664' -and (Get-Machine 'rg.exe') -eq '8664')
     Assert 'and can tell that there was one for ARM' (Test-Path -LiteralPath $mark)
-    Uninstall $Default
+    Assert 'the uninstaller ends with 0' ((Get-ExitCode (Join-Path $Default 'uninstall.exe') '/S') -eq 0)
+    Assert 'Windows lists it no more' (Wait-Until { -not (Test-Path -LiteralPath $Uninstall) })
+    # The setups up to 0.4.0 don't know the command for the terminal, so they leave it.
+    Assert 'nothing is left but that command' (Wait-Until { -not (Get-ChildItem -LiteralPath $Default -Force -ErrorAction SilentlyContinue | Where-Object Name -ne 'bin') })
     if ($script:failed) { throw "$($script:failed) of these don't hold." }
     Write-Host "`nAll of it holds."
     return
