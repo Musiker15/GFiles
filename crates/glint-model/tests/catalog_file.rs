@@ -29,9 +29,20 @@ fn a_catalog_file_stands_in_for_the_built_in_one() {
          msgid \"Not translated yet\"\nmsgstr \"\"\n",
     )
     .unwrap();
+    // The one in the folder beside it goes with it, and has the last word.
+    std::fs::create_dir_all(folder.join("gfiles")).unwrap();
+    std::fs::write(
+        folder.join("gfiles").join("zh-CN.po"),
+        "msgid \"\"\nmsgstr \"Language: zh_CN\\n\"\n\nmsgid \"A text of the app's own\"\nmsgstr \"应用自己的文字\"\n",
+    )
+    .unwrap();
     let read = i18n::use_catalog_file(&file).unwrap();
     assert_eq!(read.language, Language::ZhHans);
-    assert_eq!(read.translated, 1);
+    assert_eq!(read.translated, 2);
+    assert_eq!(
+        i18n::translate(Language::ZhHans, "A text of the app's own"),
+        "应用自己的文字"
+    );
     assert_eq!(
         read.left_out,
         ["line 7: \"Delete {name}?\": the translation lacks {name}"]
@@ -46,7 +57,7 @@ fn a_catalog_file_stands_in_for_the_built_in_one() {
         i18n::translate(Language::ZhHans, "Not translated yet"),
         "Not translated yet"
     );
-    assert_eq!(i18n::translated_count(Language::ZhHans), 1);
+    assert_eq!(i18n::translated_count(Language::ZhHans), 2);
     assert_eq!(
         i18n::translate(Language::En, "A text only this file has"),
         "A text only this file has"

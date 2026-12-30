@@ -138,8 +138,7 @@ const sameVersion = (a, b) => {
  *   screenshots: the ones there go (PendingDelete) and the listed ones come, in order, with their captions.
  *
  * Returns the revised submission (the input is not touched), the lines that say what changes, the files the ZIP
- * must hold as { name, source } and warnings. Throws when the Store already has this version, or the listing
- * names a language the Store's listing doesn't have.
+ * must hold as { name, source } and warnings. Throws when the Store already has this version.
  */
 export function revise(submission, { packages: coming, version, keepPackages = false, listing = {}, withListing = false }) {
     const revised = structuredClone(submission);
@@ -169,7 +168,10 @@ export function revise(submission, { packages: coming, version, keepPackages = f
     for (const [lang, text] of Object.entries(notes)) {
         if (lang === "version") continue;
         const base = listed[lang]?.baseListing;
-        if (!base) throw new Error(`The Store's listing has no "${lang}" (it has ${Object.keys(listed).join(", ") || "none"}): what's new can't be put there.`);
+        if (!base) {
+            warnings.push(`The Store's listing has no "${lang}" yet, so what's new isn't said there.`);
+            continue;
+        }
         if (notes.version !== version) {
             warnings.push(`What's new in the listing file is written for ${notes.version ?? "no version"}, not ${version}: the Store keeps the note it has.`);
             break;
@@ -184,7 +186,11 @@ export function revise(submission, { packages: coming, version, keepPackages = f
         const languages = Object.keys(listing).filter((key) => key !== "whatsNew");
         for (const lang of languages) {
             const base = listed[lang]?.baseListing;
-            if (!base) throw new Error(`The Store's listing has no "${lang}" (it has ${Object.keys(listed).join(", ") || "none"}).`);
+            // The API changes the languages that are there. A new one starts on Partner Center's pages.
+            if (!base) {
+                warnings.push(`The Store's listing has no "${lang}" yet (it has ${Object.keys(listed).join(", ") || "none"}), so that part of the listing file isn't sent: add the language in Partner Center first.`);
+                continue;
+            }
             const l = listing[lang];
             if (typeof l.description === "string" && base.description !== l.description) {
                 base.description = l.description;
