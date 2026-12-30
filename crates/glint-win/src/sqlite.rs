@@ -2,6 +2,12 @@
 //! They are only read: the file is taken as one that nothing changes, so no lock is asked for, no other file is made
 //! beside it, and one that another program has open can be read too. What that program has written to its log
 //! (`-wal`) and not yet to the file itself isn't seen.
+//!
+//! [`Connection`] is for the window that edits one. It shares the file with other programs as `SQLite` means it to be.
+
+mod connection;
+
+pub use connection::{Access, Connection, Interrupter, Kind, Refused, Statement as Prepared};
 
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::fmt::Write as _;
@@ -36,6 +42,17 @@ struct Functions {
     column_bytes: unsafe extern "system" fn(*mut Stmt, c_int) -> c_int,
     progress_handler: unsafe extern "system" fn(*mut Db, c_int, Option<Progress>, *mut c_void),
     interrupt: unsafe extern "system" fn(*mut Db),
+    extended_errcode: unsafe extern "system" fn(*mut Db) -> c_int,
+    busy_timeout: unsafe extern "system" fn(*mut Db, c_int) -> c_int,
+    db_config: unsafe extern "C" fn(*mut Db, c_int, ...) -> c_int,
+    reset: unsafe extern "system" fn(*mut Stmt) -> c_int,
+    stmt_readonly: unsafe extern "system" fn(*mut Stmt) -> c_int,
+    changes: unsafe extern "system" fn(*mut Db) -> c_int,
+    bind_null: unsafe extern "system" fn(*mut Stmt, c_int) -> c_int,
+    bind_int64: unsafe extern "system" fn(*mut Stmt, c_int, i64) -> c_int,
+    bind_double: unsafe extern "system" fn(*mut Stmt, c_int, f64) -> c_int,
+    bind_text: unsafe extern "system" fn(*mut Stmt, c_int, *const c_char, c_int, isize) -> c_int,
+    bind_blob: unsafe extern "system" fn(*mut Stmt, c_int, *const c_void, c_int, isize) -> c_int,
 }
 
 /// Asked again and again while a statement runs, with what was given for it. Anything but zero ends the statement.
@@ -87,6 +104,17 @@ static FUNCTIONS: LazyLock<Option<Functions>> = LazyLock::new(|| {
             column_bytes: found(dll, s!("sqlite3_column_bytes"))?,
             progress_handler: found(dll, s!("sqlite3_progress_handler"))?,
             interrupt: found(dll, s!("sqlite3_interrupt"))?,
+            extended_errcode: found(dll, s!("sqlite3_extended_errcode"))?,
+            busy_timeout: found(dll, s!("sqlite3_busy_timeout"))?,
+            db_config: found(dll, s!("sqlite3_db_config"))?,
+            reset: found(dll, s!("sqlite3_reset"))?,
+            stmt_readonly: found(dll, s!("sqlite3_stmt_readonly"))?,
+            changes: found(dll, s!("sqlite3_changes"))?,
+            bind_null: found(dll, s!("sqlite3_bind_null"))?,
+            bind_int64: found(dll, s!("sqlite3_bind_int64"))?,
+            bind_double: found(dll, s!("sqlite3_bind_double"))?,
+            bind_text: found(dll, s!("sqlite3_bind_text"))?,
+            bind_blob: found(dll, s!("sqlite3_bind_blob"))?,
         })
     }
 });

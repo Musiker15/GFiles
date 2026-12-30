@@ -2551,6 +2551,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "fg-database"
+version = "0.27.0"
+dependencies = [
+ "async-channel",
+ "glint-model",
+ "glint-win",
+ "serde_json",
+]
+
+[[package]]
 name = "fg-extensions"
 version = "0.27.0"
 dependencies = [
@@ -2738,6 +2748,7 @@ version = "0.27.0"
 dependencies = [
  "async-channel",
  "fg-actions",
+ "fg-database",
  "fg-import",
  "fg-properties",
  "fg-theme",

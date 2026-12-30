@@ -1,0 +1,483 @@
+//! The window itself: its title, the tables at the start, and the one shown.
+
+use super::rows::Rows;
+use super::{Host, why};
+use fg_database::{Catalog, Refused, Session, Table, TableKind};
+use fg_theme::{FilesPalette, palette};
+use glint_kit::kit::prelude::*;
+use glint_kit::t;
+use glint_kit::theme::{self, size};
+use glint_model::format::format_count;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::rc::Rc;
+use std::sync::Arc;
+
+/// How wide the list of the tables is.
+const SIDE: Pixels = px(210.);
+const ITEM: Pixels = px(32.);
+
+/// What there is of the database.
+enum State {
+    Opening,
+    Refused(Refused),
+    Open(Box<Opened>),
+}
+
+struct Opened {
+    /// What reads it, and what counts its rows.
+    session: Session,
+    counter: Session,
+    tables: Vec<Arc<Table>>,
+    /// How many rows each table has, by its name, as far as they were counted.
+    counts: HashMap<String, u64>,
+    /// The table shown, by its name.
+    shown: Option<String>,
+    rows: Option<Entity<Rows>>,
+    /// Whether what other programs write may not be seen.
+    is_frozen: bool,
+    /// The number the database had when it was read.
+    version: i64,
+    counting: Task<()>,
+    followed: Option<Subscription>,
+}
+
+/// What a session says of the database once it is open.
+struct Said {
+    catalog: Catalog,
+    is_frozen: bool,
+    version: i64,
+}
+
+/// A database's window.
+pub struct DatabaseWindow {
+    path: PathBuf,
+    host: Rc<dyn Host>,
+    state: State,
+    focus: FocusHandle,
+    opening: Task<()>,
+    checking: Option<Task<()>>,
+    _subscriptions: Vec<Subscription>,
+}
+
+/// Opens the database at `path` twice: to read it, and to count its rows.
+///
+/// # Errors
+///
+/// When it can't be opened or read.
+async fn open(path: PathBuf) -> Result<(Session, Session, Said), Refused> {
+    let session = Session::open(&path).await?;
+    let counter = Session::open(&path).await?;
+    let said = session.ask(|open| said(open)).await?;
+    Ok((session, counter, said))
+}
+
+/// # Errors
+///
+/// When it can't be read.
+fn said(open: &fg_database::Open) -> Result<Said, Refused> {
+    Ok(Said {
+        version: open.version()?,
+        catalog: open.catalog()?,
+        is_frozen: open.is_frozen(),
+    })
+}
+
+impl DatabaseWindow {
+    /// The database at `path`.
+    pub fn new(path: PathBuf, host: Rc<dyn Host>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let focus = cx.focus_handle();
+        let subscriptions = vec![
+            window.observe_window_appearance(|_, cx| theme::on_appearance_changed(cx)),
+            cx.observe_global_in::<theme::GlintTheme>(window, |_, window, cx| {
+                window.set_background_appearance(theme::window_background(cx));
+                cx.notify();
+            }),
+            cx.observe_window_activation(window, |this, window, cx| {
+                if window.is_window_active() {
+                    this.check(window, cx);
+                }
+            }),
+            cx.on_focus_lost(window, |this, window, cx| {
+                if !window.has_active_dialog(cx) {
+                    this.focus.focus(window, cx);
+                }
+            }),
+        ];
+        focus.focus(window, cx);
+        let mut this = Self {
+            path,
+            host,
+            state: State::Opening,
+            focus,
+            opening: Task::ready(()),
+            checking: None,
+            _subscriptions: subscriptions,
+        };
+        this.open(window, cx);
+        this
+    }
+
+    /// Where the database is.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.state = State::Opening;
+        let path = self.path.clone();
+        self.opening = cx.spawn_in(window, async move |this, cx| {
+            let opened = open(path).await;
+            this.update_in(cx, |this, window, cx| {
+                match opened {
+                    Ok((session, counter, said)) => this.opened(session, counter, said, window, cx),
+                    Err(refused) => this.state = State::Refused(refused),
+                }
+                cx.notify();
+            })
+            .ok();
+        });
+        cx.notify();
+    }
+
+    fn opened(&mut self, session: Session, counter: Session, said: Said, window: &mut Window, cx: &mut Context<Self>) {
+        let tables: Vec<Arc<Table>> = said.catalog.tables.into_iter().map(Arc::new).collect();
+        let first = tables.first().map(|table| table.name.clone());
+        self.state = State::Open(Box::new(Opened {
+            session,
+            counter,
+            tables,
+            counts: HashMap::new(),
+            shown: None,
+            rows: None,
+            is_frozen: said.is_frozen,
+            version: said.version,
+            counting: Task::ready(()),
+            followed: None,
+        }));
+        if let Some(first) = first {
+            self.show(&first, window, cx);
+        }
+        self.count(cx);
+    }
+
+    /// Counts the rows of the tables one after the other. Those of views aren't, since that may be as much work as reading them.
+    fn count(&mut self, cx: &mut Context<Self>) {
+        let State::Open(open) = &mut self.state else { return };
+        let (counter, tables) = (open.counter.clone(), open.tables.clone());
+        open.counting = cx.spawn(async move |this, cx| {
+            for table in tables.into_iter().filter(|table| table.kind == TableKind::Table) {
+                let name = table.name.clone();
+                let Ok(count) = counter.ask(move |open| open.count(&table, &[])).await else {
+                    continue;
+                };
+                let told = this.update(cx, |this, cx| {
+                    if let State::Open(open) = &mut this.state {
+                        open.counts.insert(name, count);
+                        cx.notify();
+                    }
+                });
+                if told.is_err() {
+                    return;
+                }
+            }
+        });
+    }
+
+    /// Shows the table called `name`.
+    fn show(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let host = self.host.clone();
+        let State::Open(open) = &mut self.state else { return };
+        let Some(table) = open.tables.iter().find(|table| table.name == name).cloned() else {
+            return;
+        };
+        let (session, counter) = (open.session.clone(), open.counter.clone());
+        let rows = cx.new(|cx| Rows::new(session, counter, table, host, window, cx));
+        open.followed = Some(cx.observe(&rows, |_, _, cx| cx.notify()));
+        open.rows = Some(rows);
+        open.shown = Some(name.to_owned());
+        cx.notify();
+    }
+
+    /// Looks whether another program has changed the database since it was read, and reads it again then.
+    fn check(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let State::Open(open) = &self.state else { return };
+        let answer = open.session.ask(|open| said(open));
+        self.checking = Some(cx.spawn_in(window, async move |this, cx| {
+            let Ok(said) = answer.await else { return };
+            this.update_in(cx, |this, window, cx| this.checked(said, window, cx))
+                .ok();
+        }));
+    }
+
+    fn checked(&mut self, said: Said, window: &mut Window, cx: &mut Context<Self>) {
+        let State::Open(open) = &mut self.state else { return };
+        if open.version == said.version {
+            return;
+        }
+        open.version = said.version;
+        let is_same = open.tables.iter().map(|table| &**table).eq(said.catalog.tables.iter());
+        if is_same {
+            if let Some(rows) = &open.rows {
+                rows.update(cx, |rows, cx| rows.again(window, cx));
+            }
+        } else {
+            open.tables = said.catalog.tables.into_iter().map(Arc::new).collect();
+            let shown = open.shown.take();
+            let there = shown.filter(|name| open.tables.iter().any(|table| table.name == *name));
+            let to = there.or_else(|| open.tables.first().map(|table| table.name.clone()));
+            open.rows = None;
+            if let Some(to) = to {
+                self.show(&to, window, cx);
+            }
+        }
+        self.count(cx);
+        cx.notify();
+    }
+
+    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
+        let Keystroke { modifiers, key, .. } = &event.keystroke;
+        let is_control = modifiers.control && !modifiers.alt && !modifiers.shift;
+        match key.as_str() {
+            "w" if is_control => window.remove_window(),
+            "f" if is_control => {
+                if let State::Open(open) = &self.state
+                    && let Some(rows) = &open.rows
+                {
+                    rows.update(cx, |rows, cx| rows.find(window, cx));
+                }
+            }
+            "f5" => self.check_again(window, cx),
+            "r" if is_control => self.check_again(window, cx),
+            _ => return,
+        }
+        cx.stop_propagation();
+    }
+
+    /// Reads all of it again, whether it was changed or not.
+    fn check_again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let State::Open(open) = &mut self.state {
+            open.version = i64::MIN;
+            self.check(window, cx);
+        } else {
+            self.open(window, cx);
+        }
+    }
+
+    /// The rows shown, for tests.
+    #[cfg(test)]
+    pub(crate) fn rows(&self) -> Option<Entity<Rows>> {
+        match &self.state {
+            State::Open(open) => open.rows.clone(),
+            _ => None,
+        }
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "it is shown, and names no file")]
+    fn name(&self) -> SharedString {
+        let name = self.path.file_name().unwrap_or(self.path.as_os_str());
+        name.to_string_lossy().into_owned().into()
+    }
+
+    fn title(&self, p: &FilesPalette) -> AnyElement {
+        let name = self.name();
+        TitleBar::new()
+            .child(
+                row_start()
+                    .id("fg-database-title")
+                    .role(Role::Heading)
+                    .aria_label(name.clone())
+                    .test_support()
+                    .min_w_0()
+                    .gap(px(8.))
+                    .px(px(8.))
+                    .text_size(size::XS)
+                    .text_color(p.text)
+                    .child(icon(IconName::Database).size(px(14.)).flex_none())
+                    .child(div().min_w_0().truncate().child(isolate(name))),
+            )
+            .into_any_element()
+    }
+
+    /// A table in the list.
+    fn item(open: &Opened, table: &Arc<Table>, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let is_shown = open.shown.as_ref() == Some(&table.name);
+        // What the rows know is newer than what was counted for the list.
+        let known = open
+            .rows
+            .as_ref()
+            .filter(|_| is_shown)
+            .and_then(|rows| rows.read(cx).all());
+        let count = known.or_else(|| open.counts.get(&table.name).copied());
+        let count = count.map(|count| format_count(usize::try_from(count).unwrap_or(usize::MAX)));
+        let name = SharedString::from(table.name.clone());
+        let said = match &count {
+            Some(count) => t!("{name}, {count} rows", name = name.clone(), count = count.clone()),
+            None => name.clone(),
+        };
+        let sign = match table.kind {
+            TableKind::Table => IconName::Table,
+            TableKind::View => IconName::Eye,
+            TableKind::Virtual => IconName::Search,
+        };
+        let (hover, ring) = (p.subtle_secondary, p.accent);
+        let to = table.name.clone();
+        row_start()
+            .id(ElementId::from(format!("fg-database-table:{}", table.name)))
+            .role(Role::Tab)
+            .aria_label(said)
+            .aria_selected(is_shown)
+            .tab_index(0)
+            .test_support()
+            .h(ITEM)
+            .flex_none()
+            .gap(px(8.))
+            .px(px(10.))
+            .rounded(px(4.))
+            .border_1()
+            .border_color(transparent_black())
+            .text_size(size::SM)
+            .text_color(p.text)
+            .when(is_shown, |item| item.bg(p.control))
+            .hover(move |style| style.bg(hover))
+            .focus_visible(move |style| style.border_color(ring))
+            .child(icon(sign).size(px(14.)).flex_none())
+            .child(div().flex_1().min_w_0().text_start().truncate().child(isolate(name)))
+            .children(count.map(|count| {
+                div()
+                    .flex_none()
+                    .text_size(size::XS)
+                    .text_color(p.text_secondary)
+                    .child(count)
+            }))
+            .on_click(cx.listener(move |this, _, window, cx| this.show(&to, window, cx)))
+            .into_any_element()
+    }
+
+    /// The tables, whose arrow keys go from one to the next.
+    fn side(open: &Opened, p: &FilesPalette, cx: &Context<Self>) -> AnyElement {
+        let items = open.tables.iter().map(|table| Self::item(open, table, p, cx));
+        col()
+            .id("fg-database-tables")
+            .role(Role::TabList)
+            .aria_label(t!("Tables"))
+            .test_support()
+            .w(SIDE)
+            .flex_none()
+            .h_full()
+            .p(px(8.))
+            .gap(px(2.))
+            .overflow_y_scroll()
+            .on_key_down(cx.listener(|this, event: &KeyDownEvent, window, cx| {
+                let State::Open(open) = &this.state else { return };
+                let at = open
+                    .tables
+                    .iter()
+                    .position(|table| Some(&table.name) == open.shown.as_ref())
+                    .unwrap_or(0);
+                let to = match event.keystroke.key.as_str() {
+                    "up" => at.checked_sub(1),
+                    "down" => Some(at + 1),
+                    _ => return,
+                };
+                cx.stop_propagation();
+                if let Some(table) = to.and_then(|to| open.tables.get(to)) {
+                    let name = table.name.clone();
+                    this.show(&name, window, cx);
+                }
+            }))
+            .children(items)
+            .into_any_element()
+    }
+
+    /// Something said in the middle of the window, and what can be done about it.
+    fn middle(id: &'static str, says: SharedString, p: &FilesPalette, does: Option<Button>) -> AnyElement {
+        col()
+            .id(id)
+            .role(Role::Status)
+            .aria_label(says.clone())
+            .test_support()
+            .size_full()
+            .items_center()
+            .justify_center()
+            .gap(px(12.))
+            .p(px(24.))
+            .text_color(p.text_secondary)
+            .child(div().text_center().child(says))
+            .children(does)
+            .into_any_element()
+    }
+}
+
+impl Render for DatabaseWindow {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = palette(cx);
+        let body = match &self.state {
+            State::Opening => Self::middle("fg-database-opening", t!("Loading…"), &p, None),
+            State::Refused(refused) => {
+                let again = Button::new("fg-database-open-again")
+                    .label(t!("Try again"))
+                    .on_click(cx.listener(|this, _, window, cx| this.open(window, cx)));
+                Self::middle("fg-database-not-open", why(refused), &p, Some(again))
+            }
+            State::Open(open) => {
+                let shown = match &open.rows {
+                    Some(rows) => rows.clone().into_any_element(),
+                    None => Self::middle("fg-database-empty", t!("There are no tables in it."), &p, None),
+                };
+                let frozen = open.is_frozen.then(|| {
+                    let says =
+                        t!("It is in a place that can't be written to, so changes by other programs may not be seen.");
+                    div()
+                        .id("fg-database-frozen")
+                        .role(Role::Status)
+                        .aria_label(says.clone())
+                        .test_support()
+                        .flex_none()
+                        .px(px(12.))
+                        .py(px(6.))
+                        .text_size(size::XS)
+                        .text_color(p.text_secondary)
+                        .child(says)
+                });
+                row_start()
+                    .size_full()
+                    .items_stretch()
+                    .child(Self::side(open, &p, cx))
+                    .child(
+                        col()
+                            .flex_1()
+                            .min_w_0()
+                            .overflow_hidden()
+                            .bg(p.file_area)
+                            .border_t_1()
+                            .border_color(p.card_stroke)
+                            .map(|card| {
+                                if glint_kit::i18n::is_rtl() {
+                                    card.rounded_tr(px(8.)).border_r_1()
+                                } else {
+                                    card.rounded_tl(px(8.)).border_l_1()
+                                }
+                            })
+                            .children(frozen)
+                            .child(div().flex_1().min_h_0().child(shown)),
+                    )
+                    .into_any_element()
+            }
+        };
+        col()
+            .id("fg-database")
+            .role(Role::Group)
+            .aria_label(self.name())
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::on_key))
+            .relative()
+            .size_full()
+            .bg(theme::window_fill(cx))
+            .text_color(p.text)
+            .child(div().absolute().inset_0().bg(p.window))
+            .child(self.title(&p))
+            .child(div().flex_1().min_h_0().child(body))
+    }
+}
