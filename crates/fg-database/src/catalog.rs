@@ -63,7 +63,7 @@ pub(crate) enum Key {
 pub struct Table {
     pub name: String,
     pub kind: Kind,
-    /// Its columns, the first [`MOST_COLUMNS`] of them.
+    /// Its columns, the first 900 of them.
     pub columns: Vec<Column>,
     /// How many it has.
     pub all_columns: usize,
