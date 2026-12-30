@@ -15,7 +15,7 @@ use windows::Win32::Foundation::HANDLE;
 use windows::Win32::System::IO::DeviceIoControl;
 use windows::Win32::System::Ioctl::{FSCTL_LOCK_VOLUME, FSCTL_UNLOCK_VOLUME};
 
-/// One at a time: two would be given the same letter.
+/// One at a time, as `diskpart` works on one.
 static ONE: Mutex<()> = Mutex::new(());
 
 /// Numbers the disks of this process.
@@ -47,32 +47,37 @@ impl TestDisk {
             return None;
         }
         let one = ONE.lock().unwrap_or_else(PoisonError::into_inner);
-        // Windows may hold on to the file of a disk that was ejected, so none has the name of one before it. It also
-        // gives such a disk its letter back when it finds it once more, so each has a letter and a label of its own.
+        // Windows may hold on to the file of a disk that was ejected, so none has the name of one before it. Such a disk
+        // can also come back and take its letter again. So Windows chooses the letter, and the label says which disk is
+        // this one.
         let number = NEXT.fetch_add(1, Ordering::Relaxed);
         let label = format!("GLINT{}-{number}", std::process::id());
-        let taken = DriveLetters::now();
-        let letters: Vec<char> = ('H'..='W').rev().collect();
-        let from = number as usize % letters.len();
-        let mut free = letters.iter().cycle().skip(from).take(letters.len());
-        let letter = *free.find(|letter| !taken.contains(**letter))?;
         let file = std::env::temp_dir().join(format!("glint-test-disk-{}-{number}.vhdx", std::process::id()));
         let _ = std::fs::remove_file(&file);
-        let disk = Self {
-            letter,
+        let mut disk = Self {
+            letter: '?',
             file,
             _one: one,
         };
         let made = disk.diskpart(&format!(
             "create vdisk file=\"{0}\" maximum=64 type=expandable\r\nselect vdisk file=\"{0}\"\r\nattach vdisk\r\n\
-             create partition primary\r\nformat fs=ntfs quick label={label}\r\nassign letter={letter}\r\n",
+             create partition primary\r\nformat fs=ntfs quick label={label}\r\nassign noerr\r\n",
             disk.file.display()
         ));
         let until = Instant::now() + Duration::from_secs(20);
-        while !volumes::volume_names(&disk.root()).is_ok_and(|names| names.label == label.as_str()) {
-            assert!(Instant::now() < until, "no disk came, or another one did: {made}");
+        disk.letter = loop {
+            let letters = DriveLetters::now();
+            let mut here = ('D'..='Z').filter(|letter| letters.contains(*letter));
+            let is_ours = |letter: &char| {
+                volumes::volume_names(Path::new(&format!("{letter}:\\")))
+                    .is_ok_and(|names| names.label == label.as_str())
+            };
+            if let Some(letter) = here.find(is_ours) {
+                break letter;
+            }
+            assert!(Instant::now() < until, "no disk came: {made}");
             std::thread::sleep(Duration::from_millis(100));
-        }
+        };
         Some(disk)
     }
 
