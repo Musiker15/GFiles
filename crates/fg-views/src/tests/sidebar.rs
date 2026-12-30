@@ -969,6 +969,11 @@ fn an_account_that_is_missing_and_one_that_is_off_dont_wait_for_each_other(cx: &
     let runs = row(Section::Cloud, "C:\\OneDrive - Work");
     assert_eq!(said(&mut visual, runs), "OneDrive - Work");
     assert_eq!(said(&mut visual, missing), "OneDrive, Starting…");
+    // The one that came up isn't waited for any more, and so nothing is said of it.
+    for _ in 0..32 {
+        visual.executor().advance_clock(Duration::from_secs(1));
+        frame(&mut visual);
+    }
     assert_eq!(glint::notices(&mut visual), 0);
 }
 
