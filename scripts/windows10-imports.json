@@ -313,6 +313,7 @@
             "FlsGetValue",
             "FlsSetValue",
             "FlushFileBuffers",
+            "FlushInstructionCache",
             "FlushViewOfFile",
             "FoldStringW",
             "FormatMessageW",

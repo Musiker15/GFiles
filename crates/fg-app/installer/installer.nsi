@@ -403,9 +403,9 @@ Section "${NAME}" SecInstall
 
   !ifdef FOR_ARM
     ; Someone who goes back to the one for x64 keeps it: its updater looks for this (fg_shell's updates.rs).
-    CreateDirectory "$LOCALAPPDATA\${BUNDLEID}"
-    FileOpen $0 "$LOCALAPPDATA\${BUNDLEID}\had-arm" w
-    FileClose $0
+    ; Not with CreateDirectory and FileOpen: 7-Zip, which makes the portable zip and which Scoop takes, would unpack those.
+    System::Call 'kernel32::CreateDirectoryW(w "$LOCALAPPDATA\${BUNDLEID}", p 0)'
+    WriteINIStr "$LOCALAPPDATA\${BUNDLEID}\had-arm" "setup" "version" "${VERSION}"
     ClearErrors
   !endif
 

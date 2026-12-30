@@ -183,7 +183,8 @@ pub struct Tool {
     pub winget: &'static str,
     /// Its own release for a PC with an x64 processor, installed where winget isn't on the PC or can't install it.
     pub x64: Release,
-    /// The one for a PC with an ARM processor. None where the tool has none, and Windows translates the other there.
+    /// The one for a PC with an ARM processor. None where the tool has none that runs on each of them, and Windows
+    /// translates the other there.
     pub arm64: Option<Release>,
     /// What it does in Glint, in English: the catalog's key, which Settings translates where it says it.
     pub used_for: &'static str,
@@ -263,12 +264,8 @@ pub static TOOLS: &[Tool] = &[
             "7edac75ef96b7e9a01ebb251a21ee86ea365a09adcfb865f1ec3346a906153b6",
             "fd-v10.5.2-x86_64-pc-windows-msvc/fd.exe",
         ),
-        arm64: Some(release(
-            "10.5.2",
-            "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-aarch64-pc-windows-msvc.zip",
-            "0ee570ad513e6e1909642dbd79bf7177cf3457652e912c27726582c0f49df86e",
-            "fd-v10.5.2-aarch64-pc-windows-msvc/fd.exe",
-        )),
+        // The one for ARM needs the Visual C++ runtime for ARM, which few PCs have.
+        arm64: None,
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Finding files by name where instant search doesn't"),
     },
@@ -285,12 +282,8 @@ pub static TOOLS: &[Tool] = &[
             "7b6295a9a433ba79978b02ad4b4b27f955423b8eb379927409b9ff4e5156379e",
             "difft.exe",
         ),
-        arm64: Some(release(
-            "0.72.0",
-            "https://github.com/Wilfred/difftastic/releases/download/0.72.0/difft-0.72.0-aarch64-pc-windows-msvc.zip",
-            "d5fc6be7140ac28a26985328b9ae7724962d467e21aa78f7245319573af76cdc",
-            "difft.exe",
-        )),
+        // The one for ARM needs the Visual C++ runtime for ARM, which few PCs have.
+        arm64: None,
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Comparing code by its structure (Compare files): what changed in it, not its layout"),
     },
