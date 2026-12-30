@@ -484,16 +484,24 @@ mod tests {
     fn rows_that_take_too_long_to_count_arent_counted() {
         let folder = Folder::new("long");
         let path = folder.0.join("a.db");
-        let fill = "INSERT INTO t WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 40000)
+        let fill = "INSERT INTO t WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 80000)
             SELECT randomblob(400) FROM n";
         drop(made(&path, &["PRAGMA page_size = 512", "CREATE TABLE t(a)", fill]));
         let database = Database::open(&path).expect("the database");
         let count = "SELECT count(*) FROM t";
         // All of it is one step, in which it isn't asked for the time.
-        let counted = database.read(count, Duration::from_millis(1), |_| ControlFlow::Break(()));
-        assert_eq!(counted, Err(SqliteError::TookTooLong));
+        let took = |within| {
+            let started = Instant::now();
+            let counted = database.read(count, within, |_| ControlFlow::Break(()));
+            (counted.err(), started.elapsed())
+        };
+        let (error, whole) = took(LONG);
+        assert_eq!(error, None);
+        let (error, ended) = took(Duration::from_millis(1));
+        assert_eq!(error, Some(SqliteError::TookTooLong));
+        assert!(ended < whole / 2, "{ended:?} of {whole:?}");
         // What was ended once isn't ended again.
-        assert_eq!(rows(&database, count), [[Value::Integer(40000)]]);
+        assert_eq!(rows(&database, count), [[Value::Integer(80000)]]);
     }
 
     fn names_in(folder: &Path) -> Vec<PathBuf> {
