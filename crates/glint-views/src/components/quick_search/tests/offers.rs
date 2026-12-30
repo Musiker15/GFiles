@@ -185,12 +185,73 @@ fn a_highlighted_file_stays_so_when_there_is_more_to_offer(cx: &mut TestAppConte
     fake.programs.replace(Vec::new());
     set(&mut rig, &fake);
     assert_eq!(active(&mut rig), file);
-    // The first row is still the first one.
+    // The first file too: what comes late isn't started in its place.
     rig.press("up");
     rig.press("up");
+    assert_eq!(active(&mut rig), "report.pdf");
     fake.programs.replace(vec!["Report Writer"]);
     set(&mut rig, &fake);
-    assert_eq!(active(&mut rig), "Report Writer");
+    assert_eq!(active(&mut rig), "report.pdf");
+    rig.press("enter");
+    assert_eq!(fake.started.borrow().len(), 0);
+}
+
+#[gpui_kit::test]
+fn what_is_offered_before_the_files_are_there_is_highlighted_first(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut rig, fake) = with_offers(cx, FakeSource::new());
+    fake.programs.replace(Vec::new());
+    rig.search("report");
+    // Those of the last text are still listed.
+    rig.type_text(".");
+    fake.programs.replace(vec!["Report. Writer"]);
+    set(&mut rig, &fake);
+    rig.wait(150);
+    assert_eq!(active(&mut rig), "Report. Writer");
+}
+
+#[gpui_kit::test]
+fn a_highlighted_program_stays_so_when_others_come_or_a_sum_does(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut rig, fake) = with_offers(cx, FakeSource::new());
+    fake.programs.replace(vec!["1+1 A", "1+1 B"]);
+    rig.type_text("1+1");
+    rig.press("down");
+    assert_eq!(active(&mut rig), "1+1 B");
+    rig.wait(60);
+    assert_eq!(rig.rows(), ["1+1 is 2", "1+1 A", "1+1 B"]);
+    assert_eq!(active(&mut rig), "1+1 B");
+    fake.programs.replace(vec!["1+1 A", "1+1 New", "1+1 B"]);
+    set(&mut rig, &fake);
+    assert_eq!(active(&mut rig), "1+1 B");
+    // Coming up again, the result stays while it is worked out again.
+    for _ in 0..2 {
+        rig.visual
+            .update(|window, cx| rig.view.update(cx, |quick, cx| quick.shown(window, cx)));
+        assert_eq!(rig.rows()[0], "1+1 is 2");
+        rig.wait(60);
+        assert_eq!((rig.rows().len(), active(&mut rig).as_str()), (4, "1+1 B"));
+    }
+}
+
+#[gpui_kit::test]
+fn a_program_among_the_files_runs_as_administrator_and_nothing_else_does(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut source = FakeSource::new();
+    source.corpus.push(file("C:\\Tools\\setup.exe", 10));
+    let (mut rig, _) = with_offers(cx, source);
+    rig.search("notes");
+    rig.press("ctrl-shift-enter");
+    assert_eq!(rig.events(), []);
+    rig.press("ctrl-a");
+    rig.search("setup");
+    assert_eq!(rig.role("Ctrl+Shift+Enter: as administrator"), Some(Role::Group));
+    rig.press("ctrl-shift-enter");
+    assert_eq!(rig.log.borrow().elevated, [PathBuf::from("C:\\Tools\\setup.exe")]);
+    assert_eq!(
+        (rig.log.borrow().opened.len(), rig.events()),
+        (0, vec![QuickSearchEvent::Hide])
+    );
 }
 
 #[gpui_kit::test]

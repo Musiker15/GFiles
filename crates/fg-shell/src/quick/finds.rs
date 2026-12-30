@@ -11,15 +11,15 @@ use fg_quick::started::Started;
 use fg_views::choices::choices;
 use glint_core::host::PathResolver;
 use glint_kit::kit::prelude::*;
-use glint_kit::t;
+use glint_kit::{i18n, t};
 use glint_model::format::{decimal, now_ms};
+use glint_model::i18n::Language;
 use glint_views::components::quick_search::offers::{Offer, OfferEnter, OfferPicture, Offered, Offering};
 use glint_win::CallError;
-use glint_win::shell::{StartList, Startable, icon_of_startable, open, start_startable, startables};
+use glint_win::shell::{StartList, Startable, can_be_elevated, icon_of_startable, open, start_startable, startables};
 use gpui_kit::RenderImage;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
-use std::ffi::OsStr;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
@@ -81,15 +81,22 @@ pub(crate) enum NotStarted {
     Failed(String),
 }
 
-impl From<CallError> for NotStarted {
-    fn from(error: CallError) -> Self {
-        /// `ERROR_CANCELLED`, as an `HRESULT`.
+impl NotStarted {
+    /// What Windows' error `code` says, an `HRESULT`, with its words for it.
+    pub(crate) fn of(code: i32, message: String) -> Self {
+        /// `ERROR_CANCELLED`
         const CANCELLED: u32 = 0x8007_04C7;
-        if error.code().0.cast_unsigned() == CANCELLED {
+        if code.cast_unsigned() == CANCELLED {
             Self::Declined
         } else {
-            Self::Failed(error.message())
+            Self::Failed(message)
         }
+    }
+}
+
+impl From<CallError> for NotStarted {
+    fn from(error: CallError) -> Self {
+        Self::of(error.code().0, error.message())
     }
 }
 
@@ -99,14 +106,16 @@ pub(crate) trait Pc: Send + Sync {
     fn list(&self, list: StartList) -> Vec<Startable>;
     /// The icon of a program.
     fn icon(&self, id: &str) -> Option<Arc<RenderImage>>;
+    /// Whether a program of the Store can be started as an administrator.
+    fn elevates(&self, id: &str) -> bool;
     /// The files with bookmarks.
     fn sources(&self) -> Vec<Source>;
-    /// What is in them.
-    fn bookmarks(&self, sources: &[Source]) -> Vec<Bookmark>;
+    /// What is in them, and which of them could be read.
+    fn bookmarks(&self, sources: &[Source]) -> (Vec<Bookmark>, Vec<Source>);
     /// What was started before.
     fn started(&self) -> Started;
-    /// Keeps that for the next time.
-    fn keep(&self, started: &Started);
+    /// Keeps for the next time that `key` was started at `now`, and gives all that was, by another GFiles too.
+    fn keep(&self, key: &str, now: i64) -> Option<Started>;
     /// Starts it.
     ///
     /// # Errors
@@ -138,6 +147,10 @@ impl Pc for ThisPc {
         Some(Arc::new(RenderImage::new([image::Frame::new(pixels)])))
     }
 
+    fn elevates(&self, id: &str) -> bool {
+        can_be_elevated(StartList::Programs, id).unwrap_or_default()
+    }
+
     fn sources(&self) -> Vec<Source> {
         let folder = |name| {
             std::env::var_os(name)
@@ -150,7 +163,7 @@ impl Pc for ThisPc {
         }
     }
 
-    fn bookmarks(&self, sources: &[Source]) -> Vec<Bookmark> {
+    fn bookmarks(&self, sources: &[Source]) -> (Vec<Bookmark>, Vec<Source>) {
         bookmarks::read(sources)
     }
 
@@ -158,18 +171,18 @@ impl Pc for ThisPc {
         started_file().map(|file| Started::read(&file)).unwrap_or_default()
     }
 
-    fn keep(&self, started: &Started) {
-        if let Some(Err(error)) = started_file().map(|file| started.write(&file)) {
+    fn keep(&self, key: &str, now: i64) -> Option<Started> {
+        let kept = Started::add_in(&started_file()?, key, now);
+        kept.inspect_err(|error| {
             glint_core::crash::note(format_args!("what was started couldn't be kept: {error}"));
-        }
+        })
+        .ok()
     }
 
     fn start(&self, what: &What, elevated: bool) -> Result<(), NotStarted> {
         match what {
             What::Listed(list, id) => start_startable(*list, id, elevated)?,
-            What::Page(address) => open::with_open_verb(OsStr::new(address))?,
-            What::Web(address) if bookmarks::is_web(address) => open::with_open_verb(OsStr::new(address))?,
-            What::Web(_) => {}
+            What::Page(address) | What::Web(address) => open::address(address)?,
         }
         Ok(())
     }
@@ -208,8 +221,8 @@ impl Findable {
             Some(file) => file
                 .extension()
                 .is_some_and(|ending| PROGRAMS.iter().any(|program| ending.eq_ignore_ascii_case(program))),
-            // One of the Store. Others without a file are places of Windows'.
-            None => one.id.contains('!'),
+            // One of the Store is asked for it once it is offered.
+            None => false,
         };
         let also = words_in(one.id.split('!').next().unwrap_or_default(), file.as_deref());
         let about = file.as_deref().map_or_else(|| t!("App"), shown);
@@ -249,8 +262,24 @@ struct Known {
     /// When Windows' lists were read.
     read: Option<Instant>,
     reading: bool,
-    /// The icons of the programs that were offered, by their ids. None for one that isn't there yet, or never.
-    icons: HashMap<String, Option<Arc<RenderImage>>>,
+    /// The language that they were read in.
+    language: Option<Language>,
+    /// More about the programs that were offered, by their ids.
+    seen: HashMap<String, Seen>,
+}
+
+/// What is asked about a program only once it is offered.
+#[derive(Clone, Default)]
+struct Seen {
+    /// None for one that isn't there yet, or never.
+    icon: Option<Arc<RenderImage>>,
+    /// It is one of the Store that can be started as an administrator.
+    elevates: bool,
+}
+
+/// Whether `id` is that of a program of the Store. Others without a file are places of Windows'.
+fn is_of_the_store(id: &str) -> bool {
+    id.contains('!')
 }
 
 /// Finds them.
@@ -295,7 +324,9 @@ impl Finds {
     /// Reads Windows' lists again if they are old.
     fn read_lists(&self, cx: &mut App) {
         let mut known = self.known.borrow_mut();
-        let is_good = known.read.is_some_and(|read| read.elapsed() < GOOD_FOR);
+        // Some of their words are in the language of the app.
+        let language = i18n::language();
+        let is_good = known.read.is_some_and(|read| read.elapsed() < GOOD_FOR) && known.language == Some(language);
         if known.reading || is_good {
             return;
         }
@@ -304,15 +335,17 @@ impl Finds {
         let (pc, known) = (self.pc.clone(), self.known.clone());
         let reading = cx.background_spawn(async move {
             let started = is_first.then(|| pc.started());
-            (pc.list(StartList::Programs), pc.list(StartList::Tasks), started)
+            let programs = programs_of(pc.list(StartList::Programs));
+            (programs, settings_of(pc.list(StartList::Tasks)), started)
         });
         cx.spawn(async move |cx| {
-            let (programs, tasks, started) = reading.await;
+            let (programs, settings, started) = reading.await;
             cx.update(|cx| {
                 {
                     let mut known = known.borrow_mut();
-                    known.programs = programs_of(programs);
-                    known.settings = settings_of(tasks);
+                    known.programs = programs;
+                    known.settings = settings;
+                    known.language = Some(language);
                     if let Some(started) = started {
                         known.started = started;
                     }
@@ -325,19 +358,25 @@ impl Finds {
         .detach();
     }
 
+    fn forget_bookmarks(&self) {
+        let mut known = self.known.borrow_mut();
+        known.bookmarks = Vec::new();
+        known.sources = Vec::new();
+    }
+
     /// Reads the bookmarks again if their files have changed. Without the switch there are none in memory either.
     fn read_bookmarks(&self, cx: &mut App) {
         if !choices(cx).quick_bookmarks {
-            let mut known = self.known.borrow_mut();
-            known.bookmarks = Vec::new();
-            known.sources = Vec::new();
-            return;
+            return self.forget_bookmarks();
         }
         let (pc, known) = (self.pc.clone(), self.known.clone());
         let before = known.borrow().sources.clone();
         let reading = cx.background_spawn(async move {
             let sources = pc.sources();
-            (sources != before).then(|| (pc.bookmarks(&sources), sources))
+            (sources != before).then(|| {
+                let (all, read) = pc.bookmarks(&sources);
+                (all.into_iter().map(Findable::bookmark).collect(), read)
+            })
         });
         cx.spawn(async move |cx| {
             let Some((all, sources)) = reading.await else { return };
@@ -346,7 +385,7 @@ impl Finds {
                 if choices(cx).quick_bookmarks {
                     {
                         let mut known = known.borrow_mut();
-                        known.bookmarks = all.into_iter().map(Findable::bookmark).collect();
+                        known.bookmarks = all;
                         known.sources = sources;
                     }
                     said_again(cx);
@@ -356,16 +395,16 @@ impl Finds {
         .detach();
     }
 
-    /// Reads the icons of `offers` that aren't known.
-    fn read_icons(&self, offers: &[Offer], cx: &mut App) {
+    /// Asks for what isn't known of `offers`.
+    fn see(&self, offers: &[Offer], cx: &mut App) {
         let mut wanted = Vec::new();
         {
             let mut known = self.known.borrow_mut();
             for offer in offers {
                 if let Some(What::Listed(StartList::Programs, id)) = What::of(&offer.key)
-                    && !known.icons.contains_key(&id)
+                    && !known.seen.contains_key(&id)
                 {
-                    known.icons.insert(id.clone(), None);
+                    known.seen.insert(id.clone(), Seen::default());
                     wanted.push(id);
                 }
             }
@@ -375,16 +414,19 @@ impl Finds {
         }
         let (pc, known) = (self.pc.clone(), self.known.clone());
         let reading = cx.background_spawn(async move {
-            let icons = wanted.into_iter().map(|id| (pc.icon(&id), id));
-            icons.collect::<Vec<_>>()
+            let seen = wanted.into_iter().map(|id| {
+                let seen = Seen {
+                    icon: pc.icon(&id),
+                    elevates: is_of_the_store(&id) && pc.elevates(&id),
+                };
+                (id, seen)
+            });
+            seen.collect::<Vec<_>>()
         });
         cx.spawn(async move |cx| {
-            let icons = reading.await;
+            let seen = reading.await;
             cx.update(|cx| {
-                known
-                    .borrow_mut()
-                    .icons
-                    .extend(icons.into_iter().map(|(icon, id)| (id, icon)));
+                known.borrow_mut().seen.extend(seen);
                 said_again(cx);
             });
         })
@@ -417,32 +459,36 @@ fn settings_of(tasks: Vec<Startable>) -> Vec<Findable> {
 /// The best of `all` for `typed`, as they are offered.
 fn offered_of(typed: &Typed, all: &[Findable], kind: &SharedString, known: &Known) -> Vec<Offer> {
     let now = now_ms();
-    best(typed, all, MOST, |one| {
-        (&one.lower, &one.also, known.started.use_of(&one.what.key(), now))
-    })
-    .into_iter()
-    .map(|one| Offer {
-        key: one.what.key().into(),
-        name: one.name.clone(),
-        about: one.about.clone(),
-        kind: kind.clone(),
-        picture: match &one.what {
-            What::Listed(StartList::Programs, id) => match known.icons.get(id) {
-                Some(Some(icon)) => OfferPicture::Image(icon.clone()),
-                _ => OfferPicture::Sign(IconName::AppWindow),
+    let used = |one: &Findable| known.started.use_of(&one.what.key(), now);
+    let best = best(typed, all, MOST, |one| (&one.lower, &one.also), used);
+    let seen = |one: &Findable| match &one.what {
+        What::Listed(StartList::Programs, id) => known.seen.get(id).cloned().unwrap_or_default(),
+        _ => Seen::default(),
+    };
+    best.into_iter()
+        .map(|one| (one, seen(one)))
+        .map(|(one, seen)| Offer {
+            key: one.what.key().into(),
+            name: one.name.clone(),
+            about: one.about.clone(),
+            kind: kind.clone(),
+            picture: match &one.what {
+                What::Listed(StartList::Programs, _) => match seen.icon {
+                    Some(icon) => OfferPicture::Image(icon),
+                    None => OfferPicture::Sign(IconName::AppWindow),
+                },
+                What::Listed(StartList::Tasks, _) | What::Page(_) => OfferPicture::Sign(IconName::Settings),
+                What::Web(_) => OfferPicture::Sign(IconName::Bookmark),
             },
-            What::Listed(StartList::Tasks, _) | What::Page(_) => OfferPicture::Sign(IconName::Settings),
-            What::Web(_) => OfferPicture::Sign(IconName::Bookmark),
-        },
-        enter: OfferEnter::Start,
-        elevates: one.elevates,
-        copy: match &one.what {
-            What::Web(address) => Some(address.into()),
-            _ => one.file.as_deref().map(shown),
-        },
-        file: one.file.clone(),
-    })
-    .collect()
+            enter: OfferEnter::Start,
+            elevates: one.elevates || seen.elevates,
+            copy: match &one.what {
+                What::Web(address) => Some(address.into()),
+                _ => one.file.as_deref().map(shown),
+            },
+            file: one.file.clone(),
+        })
+        .collect()
 }
 
 impl Offering for Finds {
@@ -459,6 +505,9 @@ impl Offering for Finds {
             return Vec::new();
         };
         let chosen = choices(cx);
+        if !chosen.quick_bookmarks {
+            self.forget_bookmarks();
+        }
         let mut offers = Vec::new();
         {
             let known = self.known.borrow();
@@ -472,7 +521,7 @@ impl Offering for Finds {
                 }
             }
         }
-        self.read_icons(&offers, cx);
+        self.see(&offers, cx);
         offers
     }
 
@@ -508,21 +557,25 @@ impl Offering for Finds {
             let one = all.into_iter().flatten().find(|one| one.what == what);
             one.map(|one| one.name.clone()).unwrap_or_default()
         };
+        if matches!(&what, What::Web(address) if !bookmarks::is_web(address)) {
+            return;
+        }
         // Where someone goes on the web isn't written down.
-        let started = (!matches!(what, What::Web(_))).then(|| {
-            let mut known = self.known.borrow_mut();
-            known.started.add(key, now_ms());
-            known.started.clone()
-        });
-        let pc = self.pc.clone();
+        let kept = (!matches!(what, What::Web(_))).then(|| (key.to_owned(), now_ms()));
+        if let Some((key, now)) = &kept {
+            self.known.borrow_mut().started.add(key, *now);
+        }
+        let (pc, known) = (self.pc.clone(), self.known.clone());
         let starting = cx.background_spawn(async move {
-            if let Some(started) = started {
-                pc.keep(&started);
-            }
-            pc.start(&what, elevated)
+            let started = kept.and_then(|(key, now)| pc.keep(&key, now));
+            (pc.start(&what, elevated), started)
         });
         cx.spawn(async move |cx| {
-            if let Err(NotStarted::Failed(why)) = starting.await {
+            let (done, started) = starting.await;
+            if let Some(started) = started {
+                known.borrow_mut().started = started;
+            }
+            if let Err(NotStarted::Failed(why)) = done {
                 let title = t!("Couldn't start “{name}”", name = name);
                 cx.update(|cx| notices::say(Notification::error(why).title(title), cx));
             }

@@ -87,14 +87,17 @@ fn a_save_dialog_is_read_and_answered() {
 fn a_dialog_that_is_laid_out_again_is_read_whole() {
     let read_again = |dialog: FileDialog| {
         let around_name = dialog.name.parent().and_then(Hwnd::parent);
-        let mut others = Vec::new();
-        dialog.window.each_child(|child| {
-            if child.class_name() == SINK && Some(child) != around_name && child.is_visible() {
-                others.push(child);
-            }
-            ControlFlow::Continue(())
+        // It has more than the name's box, but Windows may just be hiding all of it.
+        let others = wait("its other parts", || {
+            let mut others = Vec::new();
+            dialog.window.each_child(|child| {
+                if child.class_name() == SINK && Some(child) != around_name && child.is_visible() {
+                    others.push(child);
+                }
+                ControlFlow::Continue(())
+            });
+            (!others.is_empty()).then_some(others)
         });
-        assert_ne!(others, [], "it has more than the name's box");
         // Windows may just be hiding all of them itself, the name's box too. No dialog is read then.
         let read = wait("the name's box", || {
             for part in &others {

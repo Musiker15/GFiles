@@ -8,6 +8,7 @@
 use super::device::is_on_device;
 use super::id_list::IdList;
 use super::item::ShellItem;
+use crate::com::Sta;
 use crate::error::{CallError, Named};
 use crate::window::Hwnd;
 use glint_num::size_u32;
@@ -88,11 +89,29 @@ pub fn by_default(owner: Option<Hwnd>, path: &Path) -> Result<(), CallError> {
 ///
 /// When Windows can't open it.
 pub fn with_open_verb(place: &OsStr) -> Result<(), CallError> {
+    opened(place, 0)
+}
+
+/// Opens `address`, a page of the web or of the Settings app, and returns once that has started. Windows shows no message of
+/// its own when it can't.
+///
+/// # Errors
+///
+/// When Windows can't open it.
+pub fn address(address: &str) -> Result<(), CallError> {
+    // What opens it may need an apartment.
+    Sta::run(|| opened(OsStr::new(address), SEE_MASK_FLAG_NO_UI))
+}
+
+/// # Errors
+///
+/// When Windows can't open it.
+fn opened(place: &OsStr, mask: u32) -> Result<(), CallError> {
     let file = HSTRING::from(place);
     let mut info = SHELLEXECUTEINFOW {
         cbSize: size_u32::<SHELLEXECUTEINFOW>(),
         // Finished before it returns, since the calling process may end right after.
-        fMask: SEE_MASK_NOASYNC,
+        fMask: SEE_MASK_NOASYNC | mask,
         lpVerb: w!("open"),
         nShow: SW_SHOWNORMAL.0,
         ..Default::default()

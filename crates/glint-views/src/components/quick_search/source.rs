@@ -88,6 +88,9 @@ pub trait Source {
     /// shortcut to a folder, for Glint to open.
     fn open(&self, path: PathBuf) -> Fut<Result<Option<PathBuf>, SourceError>>;
 
+    /// Runs a program as administrator, once the user approves.
+    fn open_elevated(&self, path: PathBuf) -> Fut<Result<(), SourceError>>;
+
     /// Whether Quick Search was summoned over an Open or Save As dialog (`quick_dialog`).
     fn over_dialog(&self) -> bool;
 
@@ -216,6 +219,14 @@ impl Source for CoreSource {
             return Box::pin(async { Err(SourceError::NoWindow) });
         };
         let running = glint_core::host::async_runtime::spawn(glint_core::shell::open_item(window, path));
+        Box::pin(async move { running.await?.map_err(|e| SourceError::Refused(e.to_string())) })
+    }
+
+    fn open_elevated(&self, path: PathBuf) -> Fut<Result<(), SourceError>> {
+        let Some(window) = self.app.window(super::window::LABEL) else {
+            return Box::pin(async { Err(SourceError::NoWindow) });
+        };
+        let running = glint_core::host::async_runtime::spawn(glint_core::shell::run_as_admin(window, path));
         Box::pin(async move { running.await?.map_err(|e| SourceError::Refused(e.to_string())) })
     }
 

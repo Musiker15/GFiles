@@ -34,5 +34,5 @@ pub use known_folder::{KnownFolder, is_known_folder, known_folder};
 pub use notify::associations_changed;
 pub use properties::{Properties, PropertyKey, Shown, ShownOrder};
 pub use shortcut::Shortcut;
-pub use startable::{StartList, Startable, icon_of_startable, start_startable, startables};
+pub use startable::{StartList, Startable, can_be_elevated, icon_of_startable, start_startable, startables};
 pub use thumbnail_cache::{Making, Thumbnail, ThumbnailCache};

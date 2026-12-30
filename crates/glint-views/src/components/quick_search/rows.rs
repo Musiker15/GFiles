@@ -200,6 +200,9 @@ impl QuickSearch {
                 t!("open")
             };
             hint("enter", "Enter", opens);
+            if !self.over_dialog && self.entry_at(self.active_row()).is_some_and(super::is_program) {
+                hint("ctrl-shift-enter", "Ctrl+Shift+Enter", t!("as administrator"));
+            }
             hint("alt-enter", "Alt+Enter", t!("show in Glint"));
             hint("ctrl-c", "Ctrl+C", t!("copy path"));
         }

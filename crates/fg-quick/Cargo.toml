@@ -16,3 +16,7 @@ glint-model = { path = "../glint-model" }
 glint-win = { path = "../glint-win" }
 serde.workspace = true
 serde_json.workspace = true
+
+[dev-dependencies]
+# A database of the test's (`sqlite::testing`).
+glint-win = { path = "../glint-win", features = ["test-support"] }
