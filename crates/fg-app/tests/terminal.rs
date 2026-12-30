@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output};
+use std::process::{Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
 /// A portable copy of GFiles, which has nothing to do with one that is installed. It is ended and deleted at the end.
@@ -28,7 +28,14 @@ impl Portable {
     fn run(&self, args: &[&str]) -> Output {
         let mut command = Command::new(self.0.join("GFiles.exe"));
         command.arg("--cli").args(args).current_dir(self.0.join("files"));
-        command.output().expect("started")
+        // As `gfiles` starts it: a conversion stops when the standard input ends.
+        command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        let mut started = command.spawn().expect("started");
+        let _open = started.stdin.take();
+        started.wait_with_output().expect("ended")
     }
 
     /// The windows that are open, as `state --json` has them.
@@ -100,6 +107,62 @@ fn it_answers_without_a_window() {
     assert_eq!(copy.run(&["--what"]).status.code(), Some(2));
 }
 
+/// What `ran` wrote to its standard error.
+fn error_of(ran: &Output) -> String {
+    String::from_utf8(ran.stderr.clone()).expect("UTF-8")
+}
+
+#[test]
+fn it_converts_a_picture_and_replaces_nothing() {
+    let copy = Portable::new("converts");
+    let files = copy.0.join("files");
+    let picture = include_bytes!("../../../assets/logo/GFiles-256.png");
+    std::fs::write(files.join("logo.png"), picture).expect("a picture");
+    std::fs::write(files.join("broken.png"), "no picture").expect("a file");
+    std::fs::write(files.join("logo.jpg"), "mine").expect("a file");
+    let ran = copy.run(&["convert", "logo.png", "--to", "jpg", "--json"]);
+    assert!(ran.status.success(), "{ran:?}");
+    let says: Value = serde_json::from_slice(&ran.stdout).expect("JSON");
+    let made = PathBuf::from(says["made"][0].as_str().expect("a path"));
+    assert_eq!(made.parent(), Some(&*files), "beside the original");
+    assert!(
+        std::fs::read(&made).expect("made").starts_with(&[0xFF, 0xD8, 0xFF]),
+        "a JPEG"
+    );
+    assert_eq!(std::fs::read(files.join("logo.jpg")).expect("still there"), b"mine");
+    let ran = copy.run(&["convert", "broken.png", "--to", "jpg"]);
+    assert_eq!(ran.status.code(), Some(1), "{ran:?}");
+    assert!(error_of(&ran).contains("broken.png"), "{ran:?}");
+    assert!(copy.windows().is_empty(), "no window for that");
+}
+
+#[test]
+fn a_program_that_gfiles_downloaded_is_used() {
+    let copy = Portable::new("tools");
+    // Any program will do to be found. This one looks for files, and ends at once.
+    let windows = PathBuf::from(std::env::var_os("SystemRoot").expect("Windows' folder"));
+    let folder = copy.0.join("data").join("tools").join("ffmpeg");
+    std::fs::create_dir_all(&folder).expect("a folder");
+    for name in ["ffmpeg.exe", "ffprobe.exe"] {
+        std::fs::copy(windows.join("System32").join("where.exe"), folder.join(name)).expect("a program");
+    }
+    std::fs::write(copy.0.join("files").join("a.wav"), "no sound").expect("a file");
+    let ran = copy.run(&["convert", "a.wav", "--to", "mp3"]);
+    assert_eq!(ran.status.code(), Some(1), "it can't convert it");
+    assert!(!error_of(&ran).contains("isn't on this PC"), "{ran:?}");
+}
+
+#[test]
+fn a_search_says_that_no_window_is_open() {
+    // Where an installed copy has turned the service on, that answers.
+    if std::env::var_os("CI").is_none() {
+        return;
+    }
+    let ran = Portable::new("searches").run(&["search", "one"]);
+    assert_eq!(ran.status.code(), Some(1), "{ran:?}");
+    assert!(error_of(&ran).contains("only while it is open"), "{ran:?}");
+}
+
 #[test]
 fn it_opens_folders_and_selects_files_in_the_window() {
     if std::env::var_os("CI").is_none() {
@@ -131,5 +194,16 @@ fn it_opens_folders_and_selects_files_in_the_window() {
     assert!(shows(&windows[0], &copy.0), "the first one stays");
     copy.wait("the file's folder", |windows| {
         windows.get(1).is_some_and(|second| shows(second, &files))
+    });
+    // A place that has a name goes to the window that runs, which knows where it is.
+    let ran = copy.run(&["open", "--new-window", "shell:Windows"]);
+    assert!(ran.status.success(), "{ran:?}");
+    let named = PathBuf::from(std::env::var_os("SystemRoot").expect("Windows' folder"));
+    copy.wait("the folder with a name", |windows| {
+        let is_it = |tab: &&Value| {
+            let path = tab["path"].as_str().map(str::to_lowercase);
+            path == named.to_str().map(str::to_lowercase)
+        };
+        windows.len() == 3 && windows.iter().any(|window| tabs(window).iter().any(is_it))
     });
 }

@@ -9,6 +9,7 @@
 use super::super::read::zip_name;
 use super::worker::{Ask, Header, Link, Say, Trouble, What, data, say};
 use glint_model::paths::into_text;
+use glint_win::locale::{ansi_code_page, in_code_page, oem_code_page};
 use glint_win::security::secret::{Plain, Secret};
 use rars::read_session::ReadSession;
 use rars::volume_name::{self, VolumeNaming};
@@ -16,19 +17,25 @@ use rars::{
     Archive, ArchiveFamily, ArchiveMember, ArchiveMemberRef, ArchiveReadOptions, ArchiveReader, AttrSource, Error,
     ErrorKind, ExtractionErrorAction, rar15_40, rar50,
 };
-use std::collections::VecDeque;
+use std::collections::{BTreeMap, VecDeque};
 use std::ffi::OsString;
 use std::io::{self, Write};
-use std::os::windows::ffi::OsStringExt;
+use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// The largest dictionary read with, as in WinRAR, which asks before it uses a larger one.
 const MAX_DICTIONARY: u64 = 4 << 30;
-/// The most memory unpacking may take: the largest dictionary, and what it needs beside it.
-const MAX_WORKSPACE: u64 = MAX_DICTIONARY + (256 << 20);
+/// The most memory unpacking may take. The window of what was unpacked last grows with the file, by doubling: from 2 GB to the
+/// largest dictionary it takes both, while the one of the file before may still be there. Only a file that really unpacks to so
+/// much gets there.
+pub(super) const MAX_WORKSPACE: u64 = 2 * MAX_DICTIONARY + MAX_DICTIONARY / 2 + (256 << 20);
 /// The most headers read of a volume: twice the entries Glint lists, each of which may have one more beside it.
 const MAX_HEADERS: usize = 4_000_000;
+/// The latest date passed on, the end of the year 9999, in milliseconds since 1970. An archive can name one that nothing reads.
+const LAST_DATE: i64 = 253_402_300_799_999;
+/// How often reading starts again after an entry that stopped it all, which takes time for every other entry.
+const MAX_STARTS: usize = 1000;
 /// The longest name or link target passed on, in characters (Windows' paths stop well before).
 const MAX_NAME: usize = 32 << 10;
 
@@ -145,15 +152,17 @@ fn read<W: Write + Send + 'static>(
     let mut volumes = Volumes::of(archive);
     let mut set: Vec<Volume> = Vec::new();
     let mut counted = Counted::default();
+    // The entries without data that can be read, and why, unless there is just none.
+    let mut left_out: BTreeMap<usize, Option<Trouble>> = BTreeMap::new();
     // Why the set's volumes ended before the last entry wanted, if they did.
     let mut ended = None;
     while counted.entries <= last || (counted.entries == last + 1 && counted.goes_on) {
         match volumes.next(counted.goes_on) {
             Ok(Some(mut volume)) => {
                 volume.number(&mut counted);
-                volume.keep(|entry| {
-                    entry <= last && !counted.cut.contains(&entry) && (solid || headers.binary_search(&entry).is_ok())
-                });
+                let is_wanted = |entry: usize| entry <= last && (solid || headers.binary_search(&entry).is_ok());
+                left_out.extend(volume.left_out().filter(|&(entry, _)| is_wanted(entry)));
+                volume.keep(is_wanted);
                 set.push(volume);
             }
             Ok(None) => break,
@@ -164,19 +173,46 @@ fn read<W: Write + Send + 'static>(
             }
         }
     }
+    for &(entry, cut) in &counted.cut {
+        let why = match cut {
+            Cut::Before => Trouble::VolumeBefore,
+            Cut::After => Trouble::Damaged("the file goes on in a volume that has another file there".into()),
+        };
+        left_out.insert(entry, Some(why));
+    }
+    // Every entry that was asked for is answered, or whoever asked would take the next one for it.
+    for volume in &mut set {
+        volume.keep(|entry| !left_out.contains_key(&entry));
+    }
     {
-        let mut entries: Vec<usize> = set.iter().flat_map(|volume| volume.entries.iter().copied()).collect();
+        let of_set = set.iter().flat_map(|volume| volume.entries.iter().copied());
         // A file split over volumes has a part in each.
-        entries.dedup();
-        lock(serving).next = entries
+        let mut all: BTreeMap<usize, Holds> = of_set.map(|entry| (entry, Holds::Data)).collect();
+        all.extend(
+            left_out
+                .into_iter()
+                .map(|(entry, why)| (entry, why.map_or(Holds::Nothing, Holds::Unreadable))),
+        );
+        lock(serving).next = all
             .into_iter()
-            .map(|entry| (entry, headers.binary_search(&entry).ok()))
+            .filter(|&(entry, _)| entry <= last)
+            .map(|(entry, holds)| Next {
+                entry,
+                place: headers.binary_search(&entry).ok(),
+                holds,
+            })
             .collect();
     }
+    let password = archive.password_of(&set);
     let salvage = set.iter().any(|volume| volume.damage.is_some());
-    loop {
+    for start in 1.. {
         // Entries served, or that failed, are left out; so are the volumes before the first one left.
-        let Some(first) = lock(serving).next.front().map(|&(entry, _)| entry) else {
+        let first = {
+            let mut serving = lock(serving);
+            serving.answer_left_out()?;
+            serving.next.front().map(|next| next.entry)
+        };
+        let Some(first) = first else {
             return Ok(Say::Done(ended));
         };
         for volume in &mut set {
@@ -187,10 +223,11 @@ fn read<W: Write + Send + 'static>(
         let archives: Vec<Archive> = set.iter().map(|volume| volume.archive.clone()).collect();
         let Err(error) = unpack(
             &archives,
-            archive.options().with_salvage(salvage),
+            Asked::options(password.as_deref()).with_salvage(salvage),
             serving,
             ended.as_ref(),
         ) else {
+            lock(serving).answer_left_out()?;
             return Ok(Say::Done(ended));
         };
         let mut serving = lock(serving);
@@ -201,10 +238,11 @@ fn read<W: Write + Send + 'static>(
         let why = trouble(&error, ended.as_ref());
         serving.end(Some(why.clone()))?;
         // The other entries need only their own data, except in a solid archive.
-        if solid {
+        if solid || start == MAX_STARTS {
             return Ok(Say::Done(Some(why)));
         }
     }
+    Ok(Say::Done(ended))
 }
 
 /// Unpacks every file of `archives`, a set's volumes in order, into `serving`. `ended` is why the set isn't whole.
@@ -255,12 +293,28 @@ enum Now {
     Passed,
 }
 
+/// An entry still to come.
+struct Next {
+    entry: usize,
+    /// Its place in what was asked, when it's wanted. The others of a solid archive are only read through.
+    place: Option<usize>,
+    holds: Holds,
+}
+
+/// What the reader has for an entry.
+enum Holds {
+    Data,
+    /// None, as for a folder.
+    Nothing,
+    /// None, though it should.
+    Unreadable(Trouble),
+}
+
 /// What the archive's data goes to: whoever asked, one entry after another.
 struct Serving<W> {
     out: W,
-    /// The entries still to come, each with its place in what was asked when it's wanted (the others of a solid archive
-    /// are only read through).
-    next: VecDeque<(usize, Option<usize>)>,
+    /// The entries still to come.
+    next: VecDeque<Next>,
     now: Now,
     /// Whoever asked is gone: `out` can't be written to.
     gone: bool,
@@ -276,13 +330,33 @@ impl<W: Write> Serving<W> {
         say(&mut self.out, what).inspect_err(|_| self.gone = true)
     }
 
+    /// Answers for the entries that come next as long as the reader has nothing for them.
+    ///
+    /// # Errors
+    ///
+    /// When `out` can't be written to.
+    fn answer_left_out(&mut self) -> io::Result<()> {
+        while let Some(next) = self.next.pop_front_if(|next| !matches!(next.holds, Holds::Data)) {
+            let why = match next.holds {
+                Holds::Unreadable(why) => Some(why),
+                Holds::Data | Holds::Nothing => None,
+            };
+            if let Some(place) = next.place {
+                self.say(&Say::Begin(place))?;
+                self.say(&Say::End(why))?;
+            }
+        }
+        Ok(())
+    }
+
     /// The next entry's data comes now.
     ///
     /// # Errors
     ///
     /// When `out` can't be written to.
     fn begin(&mut self) -> io::Result<()> {
-        if let Some((_, Some(place))) = self.next.pop_front() {
+        self.answer_left_out()?;
+        if let Some(Next { place: Some(place), .. }) = self.next.pop_front() {
             self.now = Now::Wanted;
             self.say(&Say::Begin(place))
         } else {
@@ -344,8 +418,17 @@ struct Counted {
     entries: usize,
     /// Whether the last one goes on in the next volume.
     goes_on: bool,
-    /// The ones that begin in a volume that isn't there.
-    cut: Vec<usize>,
+    /// The ones of which a part isn't there.
+    cut: Vec<(usize, Cut)>,
+}
+
+/// Which part of an entry isn't there.
+#[derive(Clone, Copy)]
+enum Cut {
+    /// The first one: it begins in a volume before.
+    Before,
+    /// A later one, though the volume with it is there.
+    After,
 }
 
 impl Counted {
@@ -353,8 +436,13 @@ impl Counted {
     fn count(&mut self, part: ArchiveMemberRef<'_>) -> (usize, bool) {
         let begins = !(self.goes_on && part.is_split_before());
         if begins {
+            if self.goes_on
+                && let Some(before) = self.entries.checked_sub(1)
+            {
+                self.cut.push((before, Cut::After));
+            }
             if part.is_split_before() {
-                self.cut.push(self.entries);
+                self.cut.push((self.entries, Cut::Before));
             }
             self.entries += 1;
         }
@@ -376,6 +464,20 @@ impl Volume {
     /// Counts the volume's entries on from `counted`.
     fn number(&mut self, counted: &mut Counted) {
         self.entries = self.archive.member_refs().map(|part| counted.count(part).0).collect();
+    }
+
+    /// The entries without data, folders and links, and what is wrong with them. A link is asked for only when the list
+    /// couldn't tell where it points.
+    fn left_out(&self) -> impl Iterator<Item = (usize, Option<Trouble>)> {
+        self.archive
+            .member_refs()
+            .zip(&self.entries)
+            .filter(|(part, _)| !part.has_payload())
+            .map(|(part, &entry)| {
+                let is_link = part.to_owned().meta.is_redirection;
+                let why = is_link.then(|| Trouble::Damaged("it is a link of an unknown kind, or to nothing".into()));
+                (entry, why)
+            })
     }
 
     /// Leaves out the entries that `wanted` doesn't want, and those without data: folders and links.
@@ -408,6 +510,9 @@ struct Volumes<'a> {
     first: PathBuf,
     /// The first one's place in its set, by its name: the volumes before it may not be here.
     place: usize,
+    password: Option<&'a str>,
+    /// How it's read. The password comes in once the headers want one: with it, every key of the archive's files would be made
+    /// before the first of them is listed, and one that can't be made would keep the whole list back.
     options: ArchiveReadOptions<'a>,
     /// Makes an encrypted set's key only once.
     session: ReadSession<'a>,
@@ -420,9 +525,10 @@ struct Volumes<'a> {
 
 impl<'a> Volumes<'a> {
     fn of(archive: &'a Asked) -> Volumes<'a> {
-        let options = archive.options();
+        let options = Asked::options(None);
         Volumes {
-            place: volume_name::parse(&archive.first)
+            password: archive.password.as_deref(),
+            place: volume_name::parse(&readable(&archive.first))
                 .and_then(|name| name.index)
                 .unwrap_or(0),
             first: archive.first.clone(),
@@ -443,7 +549,14 @@ impl<'a> Volumes<'a> {
         if self.more == Some(false) && !goes_on {
             return Ok(None);
         }
-        let path = self.path();
+        let Some(path) = self.path() else {
+            // The names of the set end here: after `.z99` there is none.
+            return if goes_on {
+                Err(Trouble::NoVolume(into_text(self.first.file_name().unwrap_or_default())))
+            } else {
+                Ok(None)
+            };
+        };
         let (archive, damage) = match self.headers(&path) {
             Ok(headers) => headers,
             // The first one isn't there: Windows says so.
@@ -467,25 +580,37 @@ impl<'a> Volumes<'a> {
     }
 
     /// Where the next volume is: named the set's own way, or, when that isn't there, the other way (some people
-    /// rename their volumes).
-    fn path(&self) -> PathBuf {
+    /// rename their volumes). `None` when no volume can have a name after the last one's.
+    fn path(&self) -> Option<PathBuf> {
         if self.read == 0 {
-            return self.first.clone();
+            return Some(self.first.clone());
         }
         let place = self.place + self.read;
-        let part =
-            volume_name::part_width(&self.first).and_then(|width| volume_name::part_style(&self.first, place, width));
-        let old = volume_name::old_style(&self.first, place);
+        let first = readable(&self.first);
+        let part = volume_name::part_width(&first).and_then(|width| volume_name::part_style(&first, place, width));
+        let old = volume_name::old_style(&first, place);
         let names = match self.naming {
             VolumeNaming::Part => [part, old],
             VolumeNaming::Old => [old, part],
         };
-        let mut names = names.into_iter().flatten();
-        let own = names.next().unwrap_or_else(|| self.first.clone());
+        let mut names = names.into_iter().flatten().map(|name| self.named_like(&first, &name));
+        let own = names.next()?;
         if own.is_file() {
-            return own;
+            return Some(own);
         }
-        names.find(|other| other.is_file()).unwrap_or(own)
+        Some(names.find(|other| other.is_file()).unwrap_or(own))
+    }
+
+    /// The volume that `name` is of, a name made from `first`, the readable form of the first one's. What both begin with
+    /// stands for the same characters of the real one.
+    fn named_like(&self, first: &Path, name: &Path) -> PathBuf {
+        let units = |path: &Path| path.file_name().unwrap_or_default().encode_wide().collect::<Vec<u16>>();
+        let (readable, real, mut name) = (units(first), units(&self.first), units(name));
+        let same = readable.iter().zip(&name).take_while(|(a, b)| a == b).count();
+        if let (Some(real), Some(name)) = (real.get(..same), name.get_mut(..same)) {
+            name.copy_from_slice(real);
+        }
+        self.first.with_file_name(OsString::from_wide(&name))
     }
 
     /// The headers of the volume at `path`. A damaged one is read again for what it still holds, and what's wrong with
@@ -495,7 +620,15 @@ impl<'a> Volumes<'a> {
     ///
     /// When it can't be read, or has nothing left to read.
     fn headers(&mut self, path: &Path) -> rars::Result<(Archive, Option<Trouble>)> {
-        let error = match self.session.read_path(path) {
+        let mut read = self.session.read_path(path);
+        if let (Err(error), Some(password), None) = (&read, self.password, self.options.password)
+            && error.kind() == ErrorKind::PasswordRequired
+        {
+            self.options = Asked::options(Some(password.as_bytes()));
+            self.session = ReadSession::new(self.options);
+            read = self.session.read_path(path);
+        }
+        let error = match read {
             Ok(archive) => return Ok((archive, None)),
             Err(error) => error,
         };
@@ -518,12 +651,47 @@ struct Asked {
 
 impl Asked {
     /// How it's read.
-    fn options(&self) -> ArchiveReadOptions<'_> {
-        ArchiveReadOptions::with_optional_password(self.password.as_deref().map(str::as_bytes))
+    fn options(password: Option<&[u8]>) -> ArchiveReadOptions<'_> {
+        ArchiveReadOptions::with_optional_password(password)
             .with_max_header_count(MAX_HEADERS as u64)
             .with_max_rar50_dictionary_bytes(MAX_DICTIONARY)
             .with_max_reader_workspace_bytes(MAX_WORKSPACE)
     }
+
+    /// The password as the files of `set` were encrypted with. Up to RAR 2 it was one of a program that doesn't know Unicode:
+    /// in Windows' code page, or in that of DOS.
+    fn password_of(&self, set: &[Volume]) -> Option<Vec<u8>> {
+        let password = self.password.as_deref()?;
+        let mut old = set.iter().filter_map(|volume| match &volume.archive {
+            Archive::Rar13(_) => Some(ansi_or_oem(true)),
+            Archive::Rar15To40(archive) => archive.blocks.iter().find_map(|block| match block {
+                rar15_40::Block::File(file) if file.is_encrypted() && file.unp_ver < FIRST_UNICODE => {
+                    Some(ansi_or_oem(file.host_os == DOS))
+                }
+                _ => None,
+            }),
+            _ => None,
+        });
+        let coded = old.next().filter(|_| !password.is_ascii());
+        let coded = coded.and_then(|page| in_code_page(password, page));
+        Some(coded.unwrap_or_else(|| password.as_bytes().to_vec()))
+    }
+}
+
+/// The first version of RAR whose passwords are Unicode.
+const FIRST_UNICODE: u8 = 29;
+/// The system a file of an older RAR was packed on, when that was DOS.
+const DOS: u8 = 0;
+
+/// The code page of an old program's text.
+fn ansi_or_oem(is_dos: bool) -> u32 {
+    if is_dos { oem_code_page() } else { ansi_code_page() }
+}
+
+/// `path` with a replacement character for each unit of its name that isn't valid Unicode, and otherwise as it is: what reads
+/// the names of volumes takes only text.
+fn readable(path: &Path) -> PathBuf {
+    path.with_file_name(into_text(path.file_name().unwrap_or_default()))
 }
 
 /// Whether an entry needs the ones before it. The files' own headers say so too, when the archive's doesn't.
@@ -540,6 +708,9 @@ fn trouble(error: &Error, ended: Option<&Trouble>) -> Trouble {
         ErrorKind::ChecksumMismatch => Trouble::Checksum,
         ErrorKind::ResourceLimit => match cause {
             Error::HeaderCountLimitExceeded { .. } => Trouble::TooMany(MAX_HEADERS),
+            Error::Rar50DictionaryLimitExceeded { required, .. } => {
+                Trouble::Unsupported(format!("RAR ({} GB)", required >> 30))
+            }
             _ => Trouble::NoMemory,
         },
         _ => match (cause, ended) {
@@ -548,6 +719,8 @@ fn trouble(error: &Error, ended: Option<&Trouble>) -> Trouble {
             (Error::CorruptEncryptedData, _) => Trouble::WrongPassword,
             (Error::UnsupportedSignature, _) => Trouble::NotRar,
             (Error::MissingVolume, Some(ended)) => ended.clone(),
+            // A file can bring a program of its own along, which nothing here runs.
+            (Error::Rar3VmProgramRefused, _) => Trouble::Unsupported("RAR 3 (VM)".into()),
             _ => windows_error(cause).map_or_else(|| Trouble::Damaged(cause.to_string()), Trouble::Windows),
         },
     }
@@ -586,6 +759,7 @@ fn header(member: &ArchiveMember) -> Header {
             time.unix_seconds()
                 .saturating_mul(1000)
                 .saturating_add(i64::from(time.nanoseconds() / 1_000_000))
+                .min(LAST_DATE)
         }),
         attrs: match meta.attr_source() {
             AttrSource::Dos => attrs & 0x27,
@@ -612,4 +786,22 @@ fn separated(path: &str, family: ArchiveFamily) -> String {
 /// `text` as far as it's passed on.
 fn text(text: &str) -> String {
     text.chars().take(MAX_NAME).collect()
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    use super::*;
+
+    /// The path of the volume after `read` ones of the set that `first` begins.
+    pub(in super::super) fn next_volume(first: &Path, read: usize) -> Option<PathBuf> {
+        let archive = Asked {
+            first: first.into(),
+            password: None,
+        };
+        let mut volumes = Volumes::of(&archive);
+        volumes.read = read;
+        let is_part = volume_name::part_width(&readable(first)).is_some();
+        volumes.naming = if is_part { VolumeNaming::Part } else { VolumeNaming::Old };
+        volumes.path()
+    }
 }

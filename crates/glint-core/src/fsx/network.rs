@@ -74,7 +74,8 @@ pub fn any_locked_folder() -> bool {
 /// on the disk, no name and no picture.
 #[must_use]
 pub fn in_locked_folder(path: &Path) -> bool {
-    path.to_str().is_some_and(|path| LOCKED.have(path))
+    // The lossy text of a name that isn't valid Unicode still begins with the folder it is in.
+    LOCKED.have(&into_text(path.to_path_buf()))
 }
 
 /// Whether `path` is one of the folders of [`set_remote_folders`], or in one.
@@ -144,6 +145,7 @@ pub(crate) fn shares_at(path: &str, hidden: bool, exclude: &[String]) -> Option<
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::windows::ffi::OsStringExt;
 
     #[test]
     fn a_folder_that_shows_another_computer_counts_as_one_with_all_in_it() {
@@ -155,5 +157,15 @@ mod tests {
         assert!(!in_remote_folder(r"C:\GFiles tests\NAS 2"));
         set_remote_folders(&[]);
         assert!(!in_remote_folder(r"C:\GFiles tests\NAS"));
+    }
+
+    #[test]
+    fn a_name_that_is_no_text_is_in_its_locked_folder_too() {
+        let _alone = SET_BY_TESTS.lock().unwrap_or_else(PoisonError::into_inner);
+        set_locked_folders(&[r"C:\GFiles tests\safe".into()]);
+        let odd = std::ffi::OsString::from_wide(&[0x61, 0xD800]);
+        assert!(in_locked_folder(&Path::new(r"C:\GFiles tests\safe").join(&odd)));
+        assert!(!in_locked_folder(&Path::new(r"C:\GFiles tests").join(&odd)));
+        set_locked_folders(&[]);
     }
 }

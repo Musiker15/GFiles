@@ -10,10 +10,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Stdio};
 use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
-
-/// How long the last of what GFiles.exe wrote is waited for once it has ended.
-const LAST_WORDS: Duration = Duration::from_secs(5);
 
 /// The program in the folder of `own`, or in the one over it when that is `bin`, as it is in every installed copy.
 fn app(own: &Path) -> Option<PathBuf> {
@@ -60,8 +56,10 @@ fn run() -> io::Result<i32> {
     let out = child.stdout.take().map(|out| pass_on(out, io::stdout()));
     let error = child.stderr.take().map(|error| pass_on(error, io::stderr()));
     let status = child.wait()?;
+    // What it wrote last is still on its way, for as long as whoever reads it takes. Nothing that goes on after GFiles.exe has
+    // its end of the pipes.
     for copied in [out, error].into_iter().flatten() {
-        let _ = copied.recv_timeout(LAST_WORDS);
+        let _ = copied.recv();
     }
     drop(stdin);
     Ok(status.code().unwrap_or(1))

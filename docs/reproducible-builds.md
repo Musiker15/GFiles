@@ -49,8 +49,9 @@ Without help, two builds would differ in five things:
   (or `SOURCE_DATE_EPOCH`, if that is set). Icons that `rust-embed` puts into the program came with the time
   they were unpacked on the PC. Its feature `deterministic-timestamps` makes that 0, and `fg-app` switches it on.
 - **Folders.** The names of source files are in the messages of a crash. `--remap-path-prefix` replaces the folders of the
-  PC with `/gfiles`, `/cargo` and `/rust`. C code names its files too, and there `/d1trimfile` leaves the folder out. So your
-  user name isn't in a program you build, either.
+  PC with `/gfiles`, `/cargo` and `/rust`. C code names its files too, and there `/d1trimfile` leaves the folder out. For
+  ARM both flags for C are in the variable `CL`, since some crates take Clang there, which doesn't know them. So your user name
+  isn't in a program you build, either.
 - **Line ends.** `.gitattributes` gives every checkout the same ones, whatever Git is set to.
 - **Versions of crates.** `Cargo.lock` has them all, and `--locked` holds the build to it.
 - **Chance.** For one function LLVM made one of two programs, at random, with the same source and in the same folder. It is

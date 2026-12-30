@@ -123,6 +123,9 @@ impl Copy {
         }
         let mut line = serde_json::to_vec(ask).map_err(io::Error::other)?;
         line.push(b'\n');
+        if u64::try_from(line.len()).is_ok_and(|long| long > LONGEST_ASK) {
+            return Err(Unanswered::TooMuch);
+        }
         let (tell, told) = mpsc::channel();
         // A read of a pipe has no end of its own. The thread ends with the process, or as soon as the window does.
         thread::spawn(move || {
@@ -158,6 +161,9 @@ pub enum Unanswered {
     /// It hangs.
     #[error("it doesn't answer")]
     Late,
+    /// The question is too long.
+    #[error("these are too many files at once")]
+    TooMuch,
     /// Windows' own reason.
     #[error(transparent)]
     Io(#[from] io::Error),
@@ -467,15 +473,38 @@ mod tests {
             serve(&copy, &window, |_| Answer::Done).is_err(),
             "nobody else can have that name now"
         );
-        // To this one, the account that answers is another.
-        let pipe = open(&format!("{PIPES}{}", copy.pipe(&window))).unwrap();
-        assert_eq!(owner(&pipe).unwrap(), copy.account);
+        // Another account's window would be called like this. The pipe is this account's.
+        let theirs = Copy {
+            account: "S-1-5-21-1".into(),
+            ..copy.clone()
+        };
+        let path = format!("{PIPES}{}", theirs.pipe(&window));
+        let _made = instance(&path, &rights(&copy.account, false), true).unwrap();
+        let answer = theirs.ask(&window, &Ask::State);
+        assert!(matches!(answer, Err(Unanswered::Foreign)), "{answer:?}");
     }
 
     #[test]
     fn a_window_that_is_gone_says_so() {
         let gone = copy("gone").ask(&window(1, Whose::First), &Ask::State);
         assert!(matches!(gone, Err(Unanswered::Gone)), "{gone:?}");
+    }
+
+    #[test]
+    fn thousands_of_files_are_asked_for_and_too_many_are_refused() {
+        let copy = copy("many");
+        let window = window(10, Whose::First);
+        serve(&copy, &window, |ask| match ask {
+            Ask::Select(names) => Answer::Not(names.len().to_string()),
+            _ => Answer::Done,
+        })
+        .unwrap();
+        let ask = |many: usize| {
+            let name = crate::Name::from(std::path::Path::new(&format!(r"C:\{}", "ä".repeat(100))));
+            copy.ask(&window, &Ask::Select(vec![name; many]))
+        };
+        assert_eq!(ask(40_000).unwrap(), Answer::Not("40000".into()));
+        assert!(matches!(ask(100_000), Err(Unanswered::TooMuch)));
     }
 
     #[test]

@@ -4,6 +4,7 @@ use crate::actions::explorer;
 use crate::{background, keeps, profiles};
 use fg_cli::pipe::{self, Copy, Found};
 use fg_cli::{Answer, Ask, Home, Name, Pane, Tab, Whose};
+use glint_core::host::PathResolver;
 use glint_core::{fsx, packaged, profile, verbs};
 use glint_explorer::core_bridge;
 use glint_explorer::explorer::{self as explorers, Explorer};
@@ -14,7 +15,7 @@ use glint_model::paths::into_text;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 /// How long a window that has much to do may take to answer.
 const ANSWERS: Duration = Duration::from_secs(9);
@@ -29,6 +30,10 @@ pub fn run_command_line(args: impl Iterator<Item = OsString>) -> Option<i32> {
             return Some(1);
         }
     };
+    // What GFiles downloaded once is there for all profiles.
+    if let Ok(data) = PathResolver.shared_local_data_dir() {
+        glint_core::tools::set_dir(data.join("tools"));
+    }
     let home = Home {
         // The Microsoft Store's copy goes by an alias: what this process starts itself would be the command to Windows and
         // not the app.
@@ -46,7 +51,7 @@ pub(crate) fn serve(window: AnyWindowHandle, cx: &mut App) {
     if !keeps(cx) {
         return;
     }
-    let (sink, asked) = async_channel::unbounded::<(Ask, mpsc::Sender<Answer>)>();
+    let (sink, asked) = async_channel::unbounded::<(Ask, mpsc::Sender<Answer>, Instant)>();
     let this = Found {
         process: std::process::id(),
         profile: profile::id().map(String::from),
@@ -59,7 +64,7 @@ pub(crate) fn serve(window: AnyWindowHandle, cx: &mut App) {
     let served = Copy::of_this_account(launch::copy_name()).and_then(|copy| {
         pipe::serve(&copy, &this, move |ask| {
             let (tell, told) = mpsc::channel();
-            let sent = sink.try_send((ask, tell)).is_ok();
+            let sent = sink.try_send((ask, tell, Instant::now())).is_ok();
             let answer = sent.then(|| told.recv_timeout(ANSWERS).ok()).flatten();
             answer.unwrap_or_else(|| Answer::Not("the window has too much to do".into()))
         })
@@ -70,7 +75,11 @@ pub(crate) fn serve(window: AnyWindowHandle, cx: &mut App) {
         return;
     }
     cx.spawn(async move |cx| {
-        while let Ok((ask, tell)) = asked.recv().await {
+        while let Ok((ask, tell, since)) = asked.recv().await {
+            // Whoever asked was told that nothing came of it.
+            if since.elapsed() >= ANSWERS {
+                continue;
+            }
             let comes_forward = matches!(ask, Ask::Select(_));
             let answer = window.update(cx, |_, window, cx| answer(&ask, window, cx));
             // Whoever asked may be gone.
@@ -91,7 +100,11 @@ pub(crate) fn answer(ask: &Ask, window: &mut Window, cx: &mut App) -> Answer {
         Ask::NewWindows(folders) => {
             let mut folders: Vec<Location> = folders
                 .iter()
-                .map(|folder| Location::from_path(PathBuf::from(folder)))
+                .map(PathBuf::from)
+                .map(|folder| {
+                    let named = folder.to_str().and_then(launch::named_folder);
+                    named.unwrap_or_else(|| Location::from_path(folder))
+                })
                 .collect();
             if folders.is_empty() {
                 folders.push(Location::parse(""));

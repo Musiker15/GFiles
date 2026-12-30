@@ -1,7 +1,7 @@
 //! Detects whether the service is installed and turns it on or off by running its executable elevated.
 
 use crate::install::StepError;
-use crate::{Names, access, store, win};
+use crate::{Names, store, win};
 use std::ffi::{OsStr, OsString};
 use std::io;
 use std::path::Path;
@@ -65,7 +65,7 @@ pub(super) fn install_args(sid: &str, package: Option<&str>) -> OsString {
     if let Some(family) = package.filter(|family| store::split(family).is_some()) {
         args.push(" --package ");
         // Quoted, so nothing in the family reads as another argument.
-        args.push(access::quote(OsStr::new(family)));
+        args.push(glint_win::process::quoted(OsStr::new(family)));
     }
     args
 }

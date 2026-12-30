@@ -14,3 +14,6 @@ workspace = true
 [[bin]]
 name = "gfiles-cli"
 path = "src/main.rs"
+
+[dev-dependencies]
+glint-win = { path = "../glint-win" }

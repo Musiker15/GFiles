@@ -98,7 +98,7 @@ A zip keeps a list of its entries at its end, the central directory, and a 7z ha
     -   Volumes are followed: `photos.part2.rar` opens the set from `photos.part1.rar` (`.r00` from `.rar`), and a file that goes on into a volume that isn't there says so.
     -   Password-protected files show a lock; an archive whose names are encrypted too says so when it's opened.
     -   Hard links and file copies read their target's bytes; symlinks are small files holding where they point.
-    -   Each listing, and each read of one or more files, starts a worker, which ends with it. Before the worker opens the archive it lowers itself to low integrity: Windows lets it read your files but not change them. It can't start other programs, is held to 5 GB of memory, and ends with GFiles. If it crashes, the archive is reported as damaged and GFiles keeps running. GFiles checks what the worker sends as it does any archive's data.
+    -   Each listing, and each read of one or more files, starts a worker, which ends with it. Before the worker opens the archive it lowers itself to low integrity: Windows lets it read your files but not change them. It can't start other programs, is held to 11 GB of memory, and ends with GFiles. If it crashes, the archive is reported as damaged and GFiles keeps running. GFiles checks what the worker sends as it does any archive's data.
     -   The archive's path and password go to the worker through a pipe, never on its command line, which other programs can read. The password is encrypted on its way there.
     -   Starting a worker adds about 35 ms (a debug build on the development PC).
     -   The damaged-archive tests flip and cut RAR 4 and 5 archives byte by byte, as for the others.

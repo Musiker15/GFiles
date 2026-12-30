@@ -81,6 +81,39 @@ fn the_app_stops_when_the_command_is_ended() {
 }
 
 #[test]
+fn what_it_starts_keeps_nobody_waiting() {
+    let installed = Installed::new("lives");
+    let since = Instant::now();
+    // Whoever captures the output reads until everyone who has the other end is gone. The window would be one of them.
+    let ran = installed.command().arg("live").output().expect("started");
+    assert!(ran.status.success(), "{ran:?}");
+    assert!(since.elapsed() < Duration::from_secs(6), "it waited for the window");
+    // That one ends by itself, and the folder can be deleted.
+    while std::fs::remove_file(installed.0.join("GFiles.exe")).is_err() && since.elapsed() < Duration::from_secs(20) {
+        std::thread::sleep(Duration::from_millis(100));
+    }
+}
+
+#[test]
+fn a_reader_who_takes_a_break_gets_everything() {
+    let installed = Installed::new("floods");
+    let mut started = installed
+        .command()
+        .arg("flood")
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .expect("started");
+    // Longer than a program that has ended was waited for once.
+    std::thread::sleep(Duration::from_millis(5500));
+    let mut all = String::new();
+    let mut out = started.stdout.take().expect("a pipe");
+    out.read_to_string(&mut all).expect("read");
+    assert_eq!(all.lines().count(), 20_001);
+    assert!(started.wait().expect("gone").success());
+}
+
+#[test]
 fn without_the_app_it_says_so() {
     let installed = Installed::new("without");
     std::fs::remove_file(installed.0.join("GFiles.exe")).expect("deleted");

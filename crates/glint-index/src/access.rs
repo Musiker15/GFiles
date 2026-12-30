@@ -9,9 +9,9 @@
 
 use crate::client::{ElevatedError, run_elevated};
 use crate::win::{self, Sid};
-use std::ffi::{OsStr, OsString};
+use glint_win::process::quoted;
+use std::ffi::OsString;
 use std::io;
-use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::ERROR_ACCESS_DENIED;
 use windows::Win32::Storage::FileSystem::{
@@ -137,32 +137,6 @@ pub fn grant(path: &Path, sid: &str) -> Result<(), Failure> {
     win::grant_inherited_access(path, &user, READ_AND_EXECUTE).map_err(failure)
 }
 
-/// Quotes one command-line argument so the C runtime's rules, which Rust's `args` follow, read it back
-/// unchanged. Backslashes before a quote, or before the closing quote, are doubled ("C:\"). It reads UTF-16 units,
-/// so a name that isn't valid Unicode stays whole.
-pub(crate) fn quote(arg: &OsStr) -> OsString {
-    let (backslash, quote_mark) = (u16::from(b'\\'), u16::from(b'"'));
-    let mut out = vec![quote_mark];
-    let mut backslashes = 0;
-    for unit in arg.encode_wide() {
-        if unit == backslash {
-            backslashes += 1;
-            continue;
-        }
-        let escaped = if unit == quote_mark {
-            backslashes * 2 + 1
-        } else {
-            backslashes
-        };
-        out.extend(std::iter::repeat_n(backslash, escaped));
-        out.push(unit);
-        backslashes = 0;
-    }
-    out.extend(std::iter::repeat_n(backslash, backslashes * 2));
-    out.push(quote_mark);
-    OsString::from_wide(&out)
-}
-
 /// Gets the user running the app into the folder: as themselves when they may change its
 /// permissions, else elevated with the `bundled` executable (Windows asks for administrator approval
 /// over `owner`).
@@ -184,7 +158,7 @@ pub fn request(
     }
     let exe = bundled()?;
     let mut args = OsString::from(format!("grant {sid} "));
-    args.push(quote(path.as_os_str()));
+    args.push(quoted(path.as_os_str()));
     match run_elevated(&exe, &args, owner) {
         Ok(0) => Ok(()),
         Ok(code) => Err(Failure::from_exit_code(code)),
@@ -197,6 +171,7 @@ pub fn request(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::windows::ffi::OsStringExt;
     use std::process::Command;
 
     #[test]
@@ -211,19 +186,6 @@ mod tests {
                 .cast_unsigned(),
         );
         assert!(matches!(other, Failure::Other(e) if e.raw_os_error() == Some(32)));
-    }
-
-    #[test]
-    fn quotes_arguments_as_the_runtime_reads_them() {
-        let quoted = |arg: &str| quote(OsStr::new(arg));
-        assert_eq!(quoted(r"C:\PerfLogs"), r#""C:\PerfLogs""#);
-        assert_eq!(quoted(r"C:\"), r#""C:\\""#);
-        assert_eq!(quoted(r"C:\My Folder\sub\"), r#""C:\My Folder\sub\\""#);
-        assert_eq!(quoted(r#"a\"b"#), r#""a\\\"b""#);
-        // "C:\a\u{D800}\", with an unpaired surrogate, which stays as it is.
-        let arg = OsString::from_wide(&[0x43, 0x3A, 0x5C, 0x61, 0xD800, 0x5C]);
-        let units: Vec<u16> = quote(&arg).encode_wide().collect();
-        assert_eq!(units, [0x22, 0x43, 0x3A, 0x5C, 0x61, 0xD800, 0x5C, 0x5C, 0x22]);
     }
 
     #[test]

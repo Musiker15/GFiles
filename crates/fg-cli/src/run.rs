@@ -7,9 +7,10 @@ use crate::talk::{Answer, Ask, Name, State, Whose, Window};
 use fg_convert::{Options, Target};
 use glint_core::actions::{Output, Report};
 use glint_index::client;
-use glint_index::proto::{Hit, SearchAnswer, SearchMatching, SearchRequest};
+use glint_index::proto::{Hit, SearchAnswer, SearchMatching, SearchRequest, VolumeState, VolumeStatus};
 use glint_model::collate::compare_base_numeric;
-use glint_model::paths::into_text;
+use glint_model::paths::{into_text, server_alone};
+use std::collections::HashSet;
 use std::ffi::{OsStr, OsString};
 use std::io::{self, Read, Write};
 use std::os::windows::fs::MetadataExt;
@@ -33,6 +34,11 @@ const HIDDEN: u32 = 2;
 const START: Duration = Duration::from_secs(60);
 /// How often it is looked for meanwhile.
 const LOOK: Duration = Duration::from_millis(50);
+
+/// The most tabs that one command opens. They are arguments of a program, which Windows lets have 32,767 characters.
+const MOST_TABS: usize = 100;
+/// The most windows that one command opens. Each is a process of its own.
+const MOST_WINDOWS: usize = 20;
 
 /// The GFiles that this process belongs to.
 #[derive(Clone, Debug)]
@@ -67,6 +73,20 @@ pub(crate) enum Failed {
     Refused(String),
     #[error("Instant search is off. It is turned on in the settings of GFiles, under Search")]
     NoIndex,
+    #[error("GFiles isn't running. This portable copy knows the files on the drives only while it is open")]
+    NoOwnIndex,
+    #[error("Instant search is still reading {0}. Try again in a moment")]
+    StillReading(String),
+    #[error("Instant search has read no drive")]
+    NoDrive,
+    #[error("that would open {many} {what}, and {most} are the most at once")]
+    TooMany {
+        many: usize,
+        what: &'static str,
+        most: usize,
+    },
+    #[error("“{}” has a name that is no valid text, so it can't be opened from here. “gfiles select” can show it", .0.display())]
+    NoText(PathBuf),
     #[error("Instant search was turned on by another account and doesn't answer this one")]
     ForeignIndex,
     #[error("Instant search doesn't cover {0}")]
@@ -90,7 +110,8 @@ impl From<client::Error> for Failed {
 /// Runs the command line `args`, without the program's name and `--cli`. Returns the exit code.
 #[must_use]
 pub fn run(args: impl IntoIterator<Item = OsString>, home: &Home) -> i32 {
-    let (mut out, mut errors) = (io::stdout().lock(), io::stderr().lock());
+    // Not locked for as long as this runs: a thread that converts could want to say something too.
+    let (mut out, mut errors) = (io::stdout(), io::stderr());
     let done = match args::parse(args) {
         Ok(command) => carry_out(command, home, &mut out, &mut errors),
         Err(wrong) => {
@@ -127,7 +148,7 @@ fn carry_out(command: Command, home: &Home, out: &mut dyn Write, errors: &mut dy
             options,
             json,
         } => return convert(&paths, to, options, json, out, errors),
-        Command::Search(search) => find(&search, out, errors)?,
+        Command::Search(search) => find(&search, home, out, errors)?,
     }
     Ok(DONE)
 }
@@ -182,13 +203,27 @@ fn name_of(path: &Path) -> String {
 
 /// Whether `name` is one that `pattern` stands for: `*` is any text, `?` one character.
 fn fits(pattern: &[char], name: &[char]) -> bool {
-    match (pattern, name) {
-        ([], []) => true,
-        (['*', rest @ ..], _) => fits(rest, name) || (!name.is_empty() && fits(pattern, &name[1..])),
-        (['?', rest @ ..], [_, others @ ..]) => fits(rest, others),
-        ([one, rest @ ..], [other, others @ ..]) => one.to_lowercase().eq(other.to_lowercase()) && fits(rest, others),
-        _ => false,
+    let (mut at, mut read) = (0, 0);
+    // Where the last star was, and what of the name comes after the text it stands for. An earlier one never has to stand for
+    // more than it does by then.
+    let mut star = None;
+    while let Some(letter) = name.get(read) {
+        match pattern.get(at) {
+            Some('*') => {
+                star = Some((at + 1, read));
+                at += 1;
+            }
+            Some(one) if *one == '?' || one.to_lowercase().eq(letter.to_lowercase()) => {
+                (at, read) = (at + 1, read + 1);
+            }
+            _ => {
+                let Some((after, from)) = star else { return false };
+                star = Some((after, from + 1));
+                (at, read) = (after, from + 1);
+            }
+        }
     }
+    pattern[at..].iter().all(|left| *left == '*')
 }
 
 /// `typed` as whole paths to what is there. Neither PowerShell nor `cmd` fill in a `*` or `?` for a program, so that is
@@ -205,6 +240,8 @@ fn all_existing(typed: &[PathBuf]) -> Result<Vec<PathBuf>, Failed> {
             all.push(existing(path)?);
             continue;
         }
+        // Windows' own way to say all, also those without a dot.
+        let name = if name == "*.*" { "*" } else { name };
         let pattern: Vec<char> = name.chars().collect();
         let folder = existing(
             path.parent()
@@ -238,14 +275,17 @@ fn all_existing(typed: &[PathBuf]) -> Result<Vec<PathBuf>, Failed> {
     Ok(all)
 }
 
-/// Whether `typed` names a place that is no path, such as `shell:Downloads` or `%TEMP%`: GFiles knows them by their names.
+/// Whether `typed` names a place that is no path to something on a drive, such as `shell:Downloads`, `%TEMP%` or `\\\\nas`:
+/// GFiles knows them by their names.
 fn is_named_place(typed: &Path) -> bool {
     typed.to_str().is_some_and(|text| {
         let begins = |with: &str| {
             text.get(..with.len())
                 .is_some_and(|start| start.eq_ignore_ascii_case(with))
         };
-        text.starts_with(['~', '%']) || ["shell:", "this-pc:", "::{", "file://"].into_iter().any(begins)
+        text.starts_with(['~', '%'])
+            || server_alone(text).is_some()
+            || ["shell:", "this-pc:", "::{", "file://"].into_iter().any(begins)
     })
 }
 
@@ -255,29 +295,44 @@ fn is_named_place(typed: &Path) -> bool {
 ///
 /// When it can't be started.
 fn start(home: &Home, args: &[OsString]) -> Result<(), Failed> {
-    let mut command = std::process::Command::new(&home.exe);
-    command.args(&home.profile_argument).args(args);
-    // It outlives this process, whose folder it would keep from being deleted.
-    if let Some(folder) = home.exe.parent() {
-        command.current_dir(folder);
-    }
-    glint_win::process::keep_output();
-    let started = command
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::null())
-        .stderr(std::process::Stdio::null())
-        .spawn()
-        .map_err(Failed::Start)?;
+    let args: Vec<OsString> = home
+        .profile_argument
+        .iter()
+        .map(OsString::from)
+        .chain(args.iter().cloned())
+        .collect();
+    // It outlives this process, whose folder it would keep from being deleted, and whose output it would keep open.
+    let folder = home.exe.parent().unwrap_or(&home.exe);
+    let started = glint_win::process::start_alone(&home.exe, &args, folder)
+        .map_err(|why| Failed::Start(windows::core::Error::from(why).into()))?;
     // The terminal is in front, so this process may bring a window there and let another one do it.
-    glint_win::window::allow_to_front(started.id());
+    glint_win::window::allow_to_front(started);
     Ok(())
+}
+
+/// Refuses more than `most` of `what`.
+///
+/// # Errors
+///
+/// When there are `many` more.
+fn at_most(many: usize, most: usize, what: &'static str) -> Result<(), Failed> {
+    if many > most {
+        return Err(Failed::TooMany { many, what, most });
+    }
+    Ok(())
+}
+
+/// `places` without those that were there already.
+fn each_once(places: Vec<PathBuf>) -> Vec<PathBuf> {
+    let mut seen = HashSet::new();
+    places.into_iter().filter(|place| seen.insert(place.clone())).collect()
 }
 
 /// Opens `paths` in tabs, or each in a `new_window`.
 ///
 /// # Errors
 ///
-/// When one isn't there, or GFiles doesn't take them.
+/// When one isn't there, they are too many, or GFiles doesn't take them.
 fn open(paths: &[PathBuf], new_window: bool, home: &Home) -> Result<(), Failed> {
     let mut places = Vec::new();
     for path in paths {
@@ -287,11 +342,18 @@ fn open(paths: &[PathBuf], new_window: bool, home: &Home) -> Result<(), Failed> 
             places.extend(all_existing(std::slice::from_ref(path))?);
         }
     }
+    // GFiles reads its arguments as text.
+    if let Some(odd) = places.iter().find(|place| place.to_str().is_none()) {
+        return Err(Failed::NoText(odd.clone()));
+    }
     if !new_window {
+        let places = each_once(places);
+        at_most(places.len(), MOST_TABS, "tabs")?;
         let places: Vec<OsString> = places.into_iter().map(PathBuf::into_os_string).collect();
         return start(home, &places);
     }
-    let places: Vec<PathBuf> = places.iter().map(|place| folder_of(place)).collect();
+    let places = each_once(places.iter().map(|place| folder_of(place)).collect());
+    at_most(places.len(), MOST_WINDOWS, "windows")?;
     let copy = Copy::of_this_account(&home.copy)?;
     let rest = match (first_window(&copy, home)?, places.split_first()) {
         (Some(window), _) => return tell(&copy, &window, &Ask::NewWindows(names(&places))),
@@ -533,10 +595,45 @@ pub(crate) fn write_report(
 ///
 /// # Errors
 ///
-/// When it doesn't answer.
-fn covered() -> Result<Vec<String>, Failed> {
-    let volumes = client::status()?.volumes;
-    Ok(volumes.into_iter().map(|one| format!("{}\\", one.volume)).collect())
+/// When it doesn't answer, or has read none yet.
+fn covered(volumes: &[VolumeStatus], errors: &mut dyn Write) -> Result<Vec<String>, Failed> {
+    let in_state = |state: VolumeState| {
+        let these = volumes.iter().filter(move |one| one.state == state);
+        these.map(|one| format!("{}\\", one.volume)).collect::<Vec<_>>()
+    };
+    let (ready, reading) = (in_state(VolumeState::Ready), in_state(VolumeState::Scanning).join(", "));
+    match (ready.is_empty(), reading.is_empty()) {
+        (true, true) => return Err(Failed::NoDrive),
+        (true, false) => return Err(Failed::StillReading(reading)),
+        (false, false) => writeln!(errors, "gfiles: {}", Failed::StillReading(reading))?,
+        (false, true) => {}
+    }
+    Ok(ready)
+}
+
+/// Whether a window of this copy is open.
+fn is_open(home: &Home) -> bool {
+    let windows = Copy::of_this_account(&home.copy).and_then(|copy| copy.windows());
+    windows.is_ok_and(|windows| !windows.is_empty())
+}
+
+/// Has the search ask the index that a portable copy makes for itself, if one of its windows is open.
+///
+/// # Errors
+///
+/// When Windows doesn't list the pipes.
+fn ask_own_index(home: &Home) -> io::Result<()> {
+    let copy = Copy::of_this_account(&home.copy)?;
+    // The first window of a profile makes it, and any will do.
+    let windows = copy.windows()?;
+    let own = windows
+        .iter()
+        .find(|window| window.profile == home.profile)
+        .or_else(|| windows.first());
+    if let Some(window) = own.filter(|window| window.whose == Whose::First) {
+        glint_core::index::own::of(window.process);
+    }
+    Ok(())
 }
 
 /// Searches, and prints what it finds.
@@ -544,7 +641,7 @@ fn covered() -> Result<Vec<String>, Failed> {
 /// # Errors
 ///
 /// When instant search doesn't answer, or not for one of the folders.
-fn find(search: &Search, out: &mut dyn Write, errors: &mut dyn Write) -> Result<(), Failed> {
+fn find(search: &Search, home: &Home, out: &mut dyn Write, errors: &mut dyn Write) -> Result<(), Failed> {
     let mut roots = Vec::new();
     for folder in &search.folders {
         let path = existing(folder)?;
@@ -553,8 +650,16 @@ fn find(search: &Search, out: &mut dyn Write, errors: &mut dyn Write) -> Result<
         }
         roots.push(into_text(path));
     }
+    let is_portable = glint_core::index::own::can_run();
+    if is_portable {
+        ask_own_index(home)?;
+    }
+    let status = client::status().map_err(|why| match Failed::from(why) {
+        Failed::NoIndex if is_portable && !is_open(home) => Failed::NoOwnIndex,
+        why => why,
+    })?;
     if roots.is_empty() {
-        roots = covered()?;
+        roots = covered(&status.volumes, errors)?;
     }
     let request = SearchRequest {
         query: search.words.clone(),
@@ -659,11 +764,68 @@ mod tests {
     }
 
     #[test]
+    fn a_pattern_with_many_stars_is_tried_in_no_time() {
+        let units = |text: &str| text.chars().collect::<Vec<_>>();
+        let fits = |pattern: &str, name: &str| fits(&units(pattern), &units(name));
+        // Tried by going back at every star, this took longer than anybody waits.
+        assert!(!fits("*a*a*a*a*a*a*a*a*a*a*b", &"a".repeat(250)));
+        assert!(fits("*a*b*", "xxaxxbxx"));
+        assert!(fits("*ab", "aab"), "the star stands for one more");
+        assert!(fits("a?c*", "abc"));
+        assert!(!fits("a?c", "ac"));
+        assert!(!fits("", "a"));
+        assert!(fits("**", ""));
+    }
+
+    #[test]
+    fn too_many_places_are_refused_and_none_is_opened_twice() {
+        let places = ["a", "b", "a"].map(PathBuf::from).to_vec();
+        assert_eq!(each_once(places), ["a", "b"].map(PathBuf::from));
+        assert!(at_most(MOST_WINDOWS, MOST_WINDOWS, "windows").is_ok());
+        let why = at_most(3000, MOST_WINDOWS, "windows").unwrap_err().to_string();
+        assert_eq!(why, "that would open 3000 windows, and 20 are the most at once");
+    }
+
+    #[test]
+    fn only_drives_that_were_read_are_searched() {
+        let drive = |volume: &str, state| VolumeStatus {
+            volume: volume.into(),
+            state,
+            ..VolumeStatus::default()
+        };
+        let ask = |volumes: &[VolumeStatus]| {
+            let mut errors = Vec::new();
+            let roots = covered(volumes, &mut errors).map_err(|why| why.to_string());
+            (roots, String::from_utf8(errors).unwrap())
+        };
+        let (ready, reading) = (drive("C:", VolumeState::Ready), drive("D:", VolumeState::Scanning));
+        assert_eq!(
+            ask(std::slice::from_ref(&ready)),
+            (Ok(vec!["C:\\".into()]), String::new())
+        );
+        let still = "Instant search is still reading D:\\. Try again in a moment";
+        assert_eq!(
+            ask(&[ready, reading.clone()]),
+            (Ok(vec!["C:\\".into()]), format!("gfiles: {still}\n"))
+        );
+        assert_eq!(ask(&[reading]).0, Err(still.into()));
+        assert_eq!(ask(&[]).0, Err("Instant search has read no drive".into()));
+    }
+
+    #[test]
     fn places_with_a_name_go_to_gfiles_as_they_are() {
-        for named in ["shell:Downloads", "SHELL:x", "~\\Music", "%TEMP%", "this-pc:"] {
+        for named in [
+            "shell:Downloads",
+            "SHELL:x",
+            "~\\Music",
+            "%TEMP%",
+            "this-pc:",
+            r"\\nas",
+            r"\\nas\",
+        ] {
             assert!(is_named_place(Path::new(named)), "{named}");
         }
-        for path in ["C:\\x", "shell", "a:b", "ü"] {
+        for path in ["C:\\x", "shell", "a:b", "ü", r"\\nas\films", r"\\?\C:\x"] {
             assert!(!is_named_place(Path::new(path)), "{path}");
         }
     }
