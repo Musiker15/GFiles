@@ -6709,6 +6709,3 @@ msgstr "Всё остальное"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Есть всегда"
-
-#~ msgid "{table}, row {row}: it was deleted."
-#~ msgstr "{table}, строка {row}: удалена."

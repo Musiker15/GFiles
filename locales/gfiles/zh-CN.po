@@ -6263,6 +6263,3 @@ msgstr "其他所有内容"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "始终存在"
-
-#~ msgid "{table}, row {row}: it was deleted."
-#~ msgstr "{table}，行 {row}：已被删除。"

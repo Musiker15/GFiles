@@ -6549,6 +6549,3 @@ msgstr "Diğer her şey"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Her zaman var"
-
-#~ msgid "{table}, row {row}: it was deleted."
-#~ msgstr "{table}, satır {row}: silindi."

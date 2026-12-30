@@ -6579,6 +6579,3 @@ msgstr "Todo lo demás"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Siempre visibles"
-
-#~ msgid "{table}, row {row}: it was deleted."
-#~ msgstr "{table}, fila {row}: se eliminó."

@@ -6523,6 +6523,3 @@ msgstr "כל השאר"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "תמיד"
-
-#~ msgid "{table}, row {row}: it was deleted."
-#~ msgstr "{table}, שורה {row}: נמחקה."

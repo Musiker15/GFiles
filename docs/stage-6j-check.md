@@ -52,11 +52,12 @@ green one, and rows that go are red and struck through. The button to save says 
 - A double-click, `F2` or `Enter` opens a box in the cell. `Enter` takes the text and goes down, `Tab` and `Shift+Tab` go on to the
   next cell and open it, and `Escape` leaves it as it was. A long text, or one with several lines, is changed at the right, and so
   is JSON.
-- What is typed becomes a number in a column for numbers, and where a number was. An empty box makes NULL of a cell in a column for
-  numbers. The decimals can come after a point, or after the sign of your region settings. Everywhere else the menu has **Set to NULL** and **Set to an empty text**, and `Delete` makes NULL of what is selected.
-- **Add row** puts a new row at the end, and what isn't filled in there is what the table gives a row by itself. The menu duplicates and
-  deletes the rows that are selected, and so do `Ctrl+D` and `Ctrl+Delete`. `Delete` alone deletes them when they are selected by
-  their numbers.
+- What is typed becomes a number in a column for numbers, and where a number was. An empty box makes NULL of a cell in a column
+  for numbers. The decimals can come after a point, or after the sign of your region settings. Everywhere else the menu has **Set
+  to NULL** and **Set to an empty text**, and `Delete` makes NULL of what is selected.
+- **Add row** puts a new row at the end, and what isn't filled in there is what the table gives a row by itself. The menu
+  duplicates and deletes the rows that are selected, and so do `Ctrl+D` and `Ctrl+Delete`. `Delete` alone deletes them when they
+  are selected by their numbers.
 - `Ctrl+V` writes what a spreadsheet or another table copied from the selected cell on, and makes new rows of what goes past the
   end. One value goes into every selected cell, and one cell that was copied in GFiles stays one, even with several lines in it.
   Bytes that were copied in GFiles are bytes again.
@@ -92,9 +93,9 @@ Over a database on another computer there is a note that locks can't be relied o
 What is gathered and taken back, keys of every type, and writing with a log and without: all or nothing after each kind of rule
 that is broken, a rule that only shows at the end of the transaction, cells and rows that another connection has changed or
 deleted, another row with the same number, rows that wait for each other, triggers that keep a row or end the transaction, a table
-that was built anew, a lock that goes away and one that stays, and the copy and the way back, also while another program writes all the time. In the window: typing, Tab and Escape, a box that is
-open while the rows are read again, pasting, the menu, long texts, the questions about conflicts and at closing. 22 faults were
-built in, one after the other, and each made a test fail.
+that was built anew, a lock that goes away and one that stays, and the copy and the way back, also while another program writes
+all the time. In the window: typing, Tab and Escape, a box that is open while the rows are read again, pasting, the menu, long
+texts, the questions about conflicts and at closing. 22 faults were built in, one after the other, and each made a test fail.
 
 ### By hand
 
