@@ -81,14 +81,17 @@ what you typed. Over the Open or Save dialog of another program it finds only fi
 
 - **Programs**: those of the Start menu with their icons, those of the Microsoft Store too. A program is also found by the name
   of its file (`winword`) and by the English name its maker gives it (`calculator`). `Enter` starts it, `Ctrl+Shift+Enter` as
-  administrator, and `Alt+Enter` shows its file in GFiles.
+  administrator, and `Alt+Enter` shows its file in GFiles. Of the Store's apps only some can run as administrator, and the line
+  below the list says for which that key is there. It works for a program among the files too.
 - **Windows settings**: 67 pages of the Settings app, by name and by other words, and the tasks of the Control Panel, which
   Windows names in its own language.
 - **Bookmarks** of Edge, Chrome, Brave, Vivaldi and Firefox, by name or server. They are off until you switch them on. GFiles
   then reads the files that hold the bookmarks, no passwords, cookies or history, and keeps them in memory only. It opens
-  nothing but addresses that begin with `http://` or `https://`.
+  nothing but addresses that begin with `http://` or `https://`. Firefox writes a change into a file beside its bookmarks first,
+  which GFiles doesn't read: a new bookmark is found once Firefox has moved it over, at the latest when it is closed.
 - **Sums**: `12*4.5`, `15% of 80`, `100+10%`, `3 GB in MB`, `70 inch in cm`. Decimals are written as on your PC. A result with an
-  ≈ is rounded. `Enter` copies it. There are no currencies, as that would need rates from the internet.
+  ≈ is rounded. `Enter` copies it. A percentage is one of what is before it when it is added or taken off (`1000-10%-10%` is 810),
+  and a hundredth of the number otherwise (`200/5%` is 4000). `mb` and `gb` are bytes, however you write them. There are no currencies, as that would need rates from the internet.
 
 **Settings → Search → Quick search also finds** has a switch for each of the four.
 
@@ -98,6 +101,9 @@ they are older than a minute.
 
 Text that filters files (`ext:pdf`), a path, or a single letter finds files only. A text that looks like a date (`2026-12-30`) isn't a
 sum.
+
+The highlighted row stays with what it shows when something else is found later, so `Enter` never starts another program than the
+one you see.
 
 ### Checked
 

@@ -1,8 +1,9 @@
 //! What Windows lists to be started: the programs of the Start menu, those of the Microsoft Store among them, and the
 //! tasks of the Control Panel. Each has its name in Windows' language.
 
+use super::context_menu::{ContextMenu, MenuItems};
 use super::id_list::IdList;
-use super::item::{ShellItem, display_name, each_in};
+use super::item::{ShellItem, display_name, each_in, each_until};
 use super::properties::PropertyKey;
 use crate::com::Sta;
 use crate::error::{CallError, Named};
@@ -10,6 +11,7 @@ use crate::gdi::Pixels;
 use crate::shell::PictureKind;
 use glint_num::size_u32;
 use std::ffi::OsStr;
+use std::ops::ControlFlow;
 use std::path::Path;
 use windows::Win32::UI::Shell::{
     IShellItem, IShellItem2, SEE_MASK_FLAG_NO_UI, SEE_MASK_INVOKEIDLIST, SEE_MASK_NOASYNC, SHELLEXECUTEINFOW,
@@ -38,6 +40,29 @@ impl StartList {
             Self::Programs => "shell:AppsFolder",
             Self::Tasks => "shell:::{ED7BA470-8E54-465E-825C-99712043E01C}",
         }))
+    }
+
+    /// The one that it knows by `id`.
+    ///
+    /// # Errors
+    ///
+    /// When it isn't there any more.
+    fn item(self, id: &str) -> Result<IShellItem, CallError> {
+        let folder = self.folder()?;
+        let by_name = match folder.child(OsStr::new(id)) {
+            Ok(item) => return Ok(item.get().clone()),
+            Err(error) => error,
+        };
+        // The Control Panel can't find a task by its name, and only lists them.
+        let mut found = None;
+        each_until(folder.get(), |item| {
+            if display_name(item, SIGDN_PARENTRELATIVEPARSING).is_some_and(|name| name == id) {
+                found = Some(item.clone());
+                return ControlFlow::Break(());
+            }
+            ControlFlow::Continue(())
+        })?;
+        found.ok_or(by_name)
     }
 }
 
@@ -107,8 +132,22 @@ fn text_of(item: &IShellItem, key: PropertyKey) -> Option<String> {
 /// When it isn't there any more, or has no icon.
 pub fn icon_of_startable(list: StartList, id: &str, size: u16) -> Result<Option<Pixels>, CallError> {
     Sta::run(|| {
-        let item = list.folder()?.child(OsStr::new(id))?;
+        let item = ShellItem(list.item(id)?);
         Ok(item.picture(size, PictureKind::ICON_ONLY)?.pixels(u32::from(size)))
+    })
+}
+
+/// Whether the one that `list` knows by `id` can be started as an administrator. Not every program of the Store can. It asks
+/// for the menu of it, which can take a while.
+///
+/// # Errors
+///
+/// When it isn't there any more, or has no menu.
+pub fn can_be_elevated(list: StartList, id: &str) -> Result<bool, CallError> {
+    Sta::run(|| {
+        Ok(ContextMenu::of_item(&list.item(id)?)?
+            .fill(MenuItems::NORMAL)?
+            .has("runas"))
     })
 }
 
@@ -120,7 +159,7 @@ pub fn icon_of_startable(list: StartList, id: &str, size: u16) -> Result<Option<
 /// When it isn't there any more, Windows can't start it, or `ERROR_CANCELLED` when an approval was declined.
 pub fn start_startable(list: StartList, id: &str, elevated: bool) -> Result<(), CallError> {
     Sta::run(|| {
-        let ids = IdList::of(list.folder()?.child(OsStr::new(id))?.get())?;
+        let ids = IdList::of(&list.item(id)?)?;
         let mut info = SHELLEXECUTEINFOW {
             cbSize: size_u32::<SHELLEXECUTEINFOW>(),
             // Its default action, finished before it returns.
@@ -165,9 +204,49 @@ mod tests {
         );
     }
 
+    /// Every program of the desktop can. Of the Store's only some, and which those are differs from PC to PC.
+    #[test]
+    fn a_program_of_the_desktop_can_be_elevated_and_a_place_cant() {
+        let programs = startables(StartList::Programs).expect("a list of programs");
+        let is_program = |one: &&Startable| {
+            one.target.as_ref().is_some_and(|target| {
+                Path::new(target)
+                    .extension()
+                    .is_some_and(|ending| ending.eq_ignore_ascii_case("exe"))
+            })
+        };
+        let Some(program) = programs.iter().find(is_program) else {
+            return;
+        };
+        let elevated = can_be_elevated(StartList::Programs, &program.id);
+        assert!(matches!(elevated, Ok(true)), "{elevated:?}");
+        let tasks = startables(StartList::Tasks).expect("a list of tasks");
+        let task = can_be_elevated(StartList::Tasks, &tasks[0].id);
+        assert!(matches!(task, Ok(false)), "{task:?}");
+    }
+
+    /// So it can be started by its id, which happens much later than it was listed.
+    #[test]
+    fn each_is_found_again_by_its_id() {
+        for list in [StartList::Programs, StartList::Tasks] {
+            let all = startables(list).expect("a list");
+            for one in all.iter().step_by(all.len() / 5 + 1) {
+                let found = Sta::run(|| {
+                    let item = list.item(&one.id)?;
+                    IdList::of(&item)?;
+                    Ok::<_, CallError>(display_name(&item, SIGDN_NORMALDISPLAY))
+                });
+                let name = found.expect(&one.id);
+                assert_eq!(name.as_deref(), Some(OsStr::new(&one.name)), "{}", one.id);
+            }
+        }
+    }
+
     #[test]
     fn one_that_is_gone_is_an_error() {
         assert!(start_startable(StartList::Programs, "Glint.No.Such.Program", false).is_err());
         assert!(icon_of_startable(StartList::Programs, "Glint.No.Such.Program", 32).is_err());
+        assert!(can_be_elevated(StartList::Programs, "Glint.No.Such.Program").is_err());
+        assert!(start_startable(StartList::Tasks, "{Glint.No.Such.Task}", false).is_err());
     }
 }

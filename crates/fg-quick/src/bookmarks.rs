@@ -1,6 +1,6 @@
 //! The bookmarks of the browsers on this PC. Only the files that hold them are read, and nothing is written.
 
-use glint_win::sqlite::{Database, Value};
+use glint_win::sqlite::{Database, SqliteError, Value};
 use serde_json::Value as Json;
 use std::collections::HashSet;
 use std::fs;
@@ -29,7 +29,9 @@ const LIKE_CHROME: &[(&str, &str)] = &[
 const FIREFOX: &str = "Mozilla Firefox";
 /// Firefox's profiles, under `%APPDATA%`.
 const PROFILES: &str = r"Mozilla\Firefox\Profiles";
-/// The largest file that is read, and the most bookmarks taken from all of them.
+/// What Chrome and those like it call the files: the bookmarks of the PC, and those of the account signed in to.
+const FILES: [&str; 2] = ["Bookmarks", "AccountBookmarks"];
+/// The largest of these that is read, all of which goes into memory, and the most bookmarks taken from all of them.
 const LARGEST: u64 = 64 << 20;
 const MOST: usize = 50_000;
 /// How long reading Firefox's file may take.
@@ -48,7 +50,8 @@ pub struct Source {
 #[must_use]
 pub fn sources(local: &Path, roaming: &Path) -> Vec<Source> {
     let chrome = LIKE_CHROME.iter().flat_map(|&(browser, data)| {
-        folders_in(&local.join(data)).map(move |profile| (browser, profile.join("Bookmarks")))
+        let profiles = folders_in(&local.join(data));
+        profiles.flat_map(move |profile| FILES.map(|file| (browser, profile.join(file))))
     });
     let firefox = folders_in(&roaming.join(PROFILES)).map(|profile| (FIREFOX, profile.join("places.sqlite")));
     let mut found: Vec<Source> = chrome
@@ -56,7 +59,7 @@ pub fn sources(local: &Path, roaming: &Path) -> Vec<Source> {
         .filter_map(|(browser, file)| {
             let about = fs::metadata(&file)
                 .ok()
-                .filter(|about| about.is_file() && about.len() <= LARGEST)?;
+                .filter(|about| about.is_file() && (browser == FIREFOX || about.len() <= LARGEST))?;
             Some(Source {
                 file,
                 browser,
@@ -73,24 +76,30 @@ fn folders_in(folder: &Path) -> impl Iterator<Item = PathBuf> + use<> {
     entries.map(|entry| entry.path()).filter(|path| path.is_dir())
 }
 
-/// The bookmarks in `sources`. An address that several have is there once.
+/// The bookmarks in `sources`, and those of the files that could be read: the browser may be writing one just now, and it is
+/// to be read another time. An address that several have is there once.
 #[must_use]
-pub fn read(sources: &[Source]) -> Vec<Bookmark> {
+pub fn read(sources: &[Source]) -> (Vec<Bookmark>, Vec<Source>) {
     let mut all = Vec::new();
+    let mut done = Vec::new();
     for source in sources {
-        if source.browser == FIREFOX {
-            of_firefox(&source.file, &mut all);
-        } else if let Some(json) = fs::read(&source.file)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-        {
-            of_chrome(&json, source.browser, &mut all);
-        }
+        let is_read = if source.browser == FIREFOX {
+            of_firefox(&source.file, &mut all).is_ok()
+        } else if let Ok(bytes) = fs::read(&source.file) {
+            // One that isn't what it should be isn't better the next time.
+            if let Ok(json) = serde_json::from_slice(&bytes) {
+                of_chrome(&json, source.browser, &mut all);
+            }
+            true
+        } else {
+            false
+        };
+        done.extend(is_read.then(|| source.clone()));
     }
     let mut seen = HashSet::new();
     all.retain(|one| seen.insert(one.address.clone()));
     all.truncate(MOST);
-    all
+    (all, done)
 }
 
 /// Whether `address` is one of the web's. A bookmark can also be a script, a file or a page of the browser's own.
@@ -132,10 +141,15 @@ fn add(name: &str, address: &str, browser: &'static str, to: &mut Vec<Bookmark>)
     }
 }
 
-/// Those in what Chrome wrote: folders in folders, under `roots`.
+/// Those in what Chrome wrote: folders in folders, under `roots`. Vivaldi has its bin for them there too.
 fn of_chrome(json: &Json, browser: &'static str, to: &mut Vec<Bookmark>) {
     let roots = json.get("roots").and_then(Json::as_object);
-    let mut waiting: Vec<&Json> = roots.into_iter().flat_map(|roots| roots.values()).collect();
+    let mut waiting: Vec<&Json> = roots
+        .into_iter()
+        .flatten()
+        .filter(|(name, _)| *name != "trash")
+        .map(|(_, root)| root)
+        .collect();
     waiting.reverse();
     while let Some(one) = waiting.pop() {
         let text = |key: &str| one.get(key).and_then(Json::as_str).unwrap_or_default();
@@ -148,12 +162,14 @@ fn of_chrome(json: &Json, browser: &'static str, to: &mut Vec<Bookmark>) {
 }
 
 /// Those in Firefox's file, which it may have open. A tag is one there too, without a name.
-fn of_firefox(file: &Path, to: &mut Vec<Bookmark>) {
+///
+/// # Errors
+///
+/// When it can't be read to its end. What was read before that is there.
+fn of_firefox(file: &Path, to: &mut Vec<Bookmark>) -> Result<(), SqliteError> {
     const SQL: &str = "SELECT b.title, p.url FROM moz_bookmarks b JOIN moz_places p ON p.id = b.fk \
                        WHERE b.type = 1 AND b.title IS NOT NULL ORDER BY b.id";
-    let Ok(database) = Database::open(file) else { return };
-    // What was read before it failed counts.
-    let _ = database.read(SQL, WITHIN, |row| {
+    let read = Database::open(file)?.read(SQL, WITHIN, |row| {
         if let [Value::Text(name), Value::Text(address)] = &row[..] {
             add(name, address, FIREFOX, to);
         }
@@ -163,6 +179,7 @@ fn of_firefox(file: &Path, to: &mut Vec<Bookmark>) {
             ControlFlow::Break(())
         }
     });
+    read.map(drop)
 }
 
 #[cfg(test)]
@@ -187,7 +204,8 @@ mod tests {
                     {"type": "url", "name": "", "url": "http://example.org/a"},
                     {"type": "url", "name": "A script", "url": "javascript:alert(1)"},
                     {"type": "url", "name": "A file", "url": "file:///C:/Windows/System32/cmd.exe"}]}]},
-                "other": {"type": "folder", "children": []}, "sync_transaction_version": "1"}}"#,
+                "other": {"type": "folder", "children": []}, "sync_transaction_version": "1",
+                "trash": {"type": "folder", "children": [{"type": "url", "name": "Thrown away", "url": "https://a.example/"}]}}}"#,
         );
         write(
             LIKE_CHROME[2].1,
@@ -199,10 +217,9 @@ mod tests {
         let found = sources(&local, &roaming);
         assert_eq!(found.len(), 3);
         assert_eq!(found, sources(&local, &roaming), "nothing has changed");
-        let read: Vec<(String, String)> = read(&found)
-            .into_iter()
-            .map(|one| (one.name, one.browser.to_owned()))
-            .collect();
+        let (all, done) = read(&found);
+        assert_eq!(done, found, "the broken one isn't tried again until it is written");
+        let read: Vec<(String, String)> = all.into_iter().map(|one| (one.name, one.browser.to_owned())).collect();
         let is = |name: &str, browser: &str| (name.to_owned(), browser.to_owned());
         assert_eq!(
             read,
@@ -212,6 +229,78 @@ mod tests {
                 is("http://example.org/a", "Microsoft Edge")
             ]
         );
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    fn folder(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!("fg-quick-{name}-{}", std::process::id()));
+        fs::create_dir_all(&root).expect("a folder of the test's");
+        root
+    }
+
+    fn names(all: &[Bookmark]) -> Vec<&str> {
+        all.iter().map(|one| one.name.as_str()).collect()
+    }
+
+    #[test]
+    fn those_of_firefox_are_read_while_it_has_them_open() {
+        let root = folder("firefox");
+        let profile = root.join(PROFILES).join("a.default");
+        fs::create_dir_all(&profile).expect("a folder of the test's");
+        let file = profile.join("places.sqlite");
+        let open = glint_win::sqlite::testing::make(
+            &file,
+            &[
+                "CREATE TABLE moz_places(id INTEGER PRIMARY KEY, url TEXT)",
+                "CREATE TABLE moz_bookmarks(id INTEGER PRIMARY KEY, type INTEGER, fk INTEGER, title TEXT)",
+                "INSERT INTO moz_places VALUES (1, 'https://one.example/'), (2, 'https://two.example/'), (3, 'about:config')",
+                // Two bookmarks, a folder, a tag, and a page of its own.
+                "INSERT INTO moz_bookmarks VALUES (1, 1, 1, 'One'), (2, 1, 2, ''), (3, 2, NULL, 'Folder'), \
+                 (4, 1, 1, NULL), (5, 1, 3, 'Settings')",
+                "BEGIN EXCLUSIVE",
+            ],
+        );
+        let found = sources(&root, &root);
+        let (all, done) = read(&found);
+        assert_eq!((names(&all), done), (vec!["One", "https://two.example/"], found));
+        assert_eq!(all[0].browser, FIREFOX);
+        drop(open);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn a_file_that_cant_be_read_now_is_one_for_the_next_time() {
+        use std::os::windows::fs::OpenOptionsExt as _;
+        let root = folder("locked");
+        let profile = root.join(LIKE_CHROME[1].1).join("Default");
+        fs::create_dir_all(&profile).expect("a folder of the test's");
+        let one = |name: &str| {
+            format!(
+                r#"{{"roots": {{"other": {{"children": [{{"type": "url", "name": "{name}", "url": "https://{name}.example"}}]}}}}}}"#
+            )
+        };
+        fs::write(profile.join("Bookmarks"), one("pc")).expect("a file of the test's");
+        fs::write(profile.join("AccountBookmarks"), one("account")).expect("a file of the test's");
+        let found = sources(&root, &root);
+        let held = fs::OpenOptions::new()
+            .read(true)
+            .share_mode(0)
+            .open(profile.join("Bookmarks"));
+        let (all, done) = read(&found);
+        assert_eq!((names(&all), done.len()), (vec!["account"], 1));
+        drop(held);
+        assert_eq!(read(&found).1, found);
+        // One of Chrome's that is too big isn't looked at, one of Firefox's is.
+        let big = |file: &Path| {
+            fs::create_dir_all(file.parent().expect("a folder")).expect("a folder of the test's");
+            fs::File::create(file)
+                .and_then(|file| file.set_len(LARGEST + 1))
+                .expect("a big file");
+        };
+        big(&profile.join("Bookmarks"));
+        big(&root.join(PROFILES).join("a").join("places.sqlite"));
+        let found: Vec<_> = sources(&root, &root).into_iter().map(|one| one.browser).collect();
+        assert_eq!(found, ["Google Chrome", FIREFOX]);
         let _ = fs::remove_dir_all(&root);
     }
 

@@ -111,18 +111,20 @@ pub fn order(a: (Fit, f64, &str), b: (Fit, f64, &str)) -> Ordering {
         .then_with(|| a.2.cmp(b.2))
 }
 
-/// The best `most` of `all` for `typed`. `of` gives each one's name and other words, in lower case, and how much it is used.
+/// The best `most` of `all` for `typed`. `of` gives each one's name and other words, in lower case, and `used` how much one
+/// is used, of those that fit.
 pub fn best<'a, T>(
     typed: &Typed,
     all: &'a [T],
     most: usize,
-    of: impl Fn(&'a T) -> (&'a str, &'a str, f64),
+    of: impl Fn(&'a T) -> (&'a str, &'a str),
+    used: impl Fn(&'a T) -> f64,
 ) -> Vec<&'a T> {
     let mut fits: Vec<(Fit, f64, &str, &T)> = all
         .iter()
         .filter_map(|one| {
-            let (name, also, used) = of(one);
-            Some((typed.fit(name, also)?, used, name, one))
+            let (name, also) = of(one);
+            Some((typed.fit(name, also)?, used(one), name, one))
         })
         .collect();
     fits.sort_by(|a, b| order((a.0, a.1, a.2), (b.0, b.1, b.2)));
@@ -139,7 +141,7 @@ mod tests {
             .iter()
             .map(|&(n, also, used)| (n.to_lowercase(), also, used))
             .collect();
-        best(&typed, &all, 3, |one| (&one.0, one.1, one.2))
+        best(&typed, &all, 3, |one| (&one.0, one.1), |one| one.2)
             .into_iter()
             .map(|one| one.0.clone())
             .collect()

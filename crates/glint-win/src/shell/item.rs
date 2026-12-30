@@ -20,7 +20,7 @@ use windows::core::{HSTRING, Interface as _};
 
 /// An item in the shell's namespace, such as a file, a folder or a drive.
 #[derive(Clone, Debug)]
-pub struct ShellItem(IShellItem);
+pub struct ShellItem(pub(super) IShellItem);
 
 impl ShellItem {
     /// The item at `path`, which may be on a phone or a camera ([`super::device`]).
@@ -226,7 +226,10 @@ pub(crate) fn each_in(folder: &IShellItem, mut visit: impl FnMut(&IShellItem)) -
 /// # Errors
 ///
 /// When the shell can't list the folder.
-fn each_until(folder: &IShellItem, mut visit: impl FnMut(&IShellItem) -> ControlFlow<()>) -> Result<(), CallError> {
+pub(super) fn each_until(
+    folder: &IShellItem,
+    mut visit: impl FnMut(&IShellItem) -> ControlFlow<()>,
+) -> Result<(), CallError> {
     // SAFETY: a method of the item, with no bind context and the handler's ID by reference.
     let items: IEnumShellItems =
         unsafe { folder.BindToHandler(None::<&IBindCtx>, &BHID_EnumItems) }.named("IShellItem::BindToHandler")?;

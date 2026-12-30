@@ -1,6 +1,8 @@
 //! Sums typed into quick search: `12*4,5`, `15% von 80`, `3 GB in MB`. The library works them out; here is what counts as
 //! a sum, and how a language writes one.
 
+mod sum;
+
 use fend_core::{Context, DecimalSeparatorStyle, Interrupt, evaluate_preview_with_interrupt};
 use std::time::{Duration, Instant};
 
@@ -10,6 +12,8 @@ const WITHIN: Duration = Duration::from_millis(250);
 const LONGEST: usize = 200;
 /// How many decimals a result has at most.
 const MOST_DECIMALS: usize = 10;
+/// How many digits one has that begins after them.
+const DIGITS_OF_SMALL: usize = 6;
 
 /// What came of a sum.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -20,48 +24,6 @@ pub struct Result {
     pub rounded: bool,
 }
 
-/// Words that the library knows by another one. Whole words count, in any case.
-const WORDS: &[(&str, &str)] = &[
-    ("von", "of"),
-    ("nach", "to"),
-    ("zu", "to"),
-    ("als", "to"),
-    ("mal", "*"),
-    ("x", "*"),
-    ("plus", "+"),
-    ("minus", "-"),
-    ("prozent", "%"),
-    ("percent", "%"),
-    ("wurzel", "sqrt"),
-    ("zoll", "inch"),
-    ("fuß", "feet"),
-    ("meile", "mile"),
-    ("meilen", "miles"),
-    ("pfund", "pounds"),
-    ("unze", "ounce"),
-    ("unzen", "ounces"),
-    ("sekunde", "second"),
-    ("sekunden", "seconds"),
-    ("minute", "minute"),
-    ("minuten", "minutes"),
-    ("stunde", "hour"),
-    ("stunden", "hours"),
-    ("tag", "day"),
-    ("tage", "days"),
-    ("tagen", "days"),
-    ("woche", "week"),
-    ("wochen", "weeks"),
-    ("monat", "month"),
-    ("monate", "months"),
-    ("jahr", "year"),
-    ("jahre", "years"),
-];
-
-/// What a sum can begin with other than a number.
-const BEGINS: &[&str] = &[
-    "sqrt", "cbrt", "sin", "cos", "tan", "asin", "acos", "atan", "ln", "log", "log2", "abs", "pi",
-];
-
 /// Works out `typed`, where a comma separates the decimals if `comma`, and a point otherwise. `None` for what is no sum, such
 /// as a name or a date, or can't be worked out.
 #[must_use]
@@ -70,11 +32,7 @@ pub fn work_out(typed: &str, comma: bool) -> Option<Result> {
     if typed.len() > LONGEST || is_date(typed) {
         return None;
     }
-    let (sum, said) = in_its_words(typed);
-    let sum = with_percent(&with_points(&sum, comma)?);
-    if !begins_like_one(&sum) || !has_something_to_do(&sum) {
-        return None;
-    }
+    let sum = sum::read(typed, comma)?;
     let mut context = Context::new();
     // It has no exchange rates, and needs none of the rest that would come from elsewhere.
     context.disable_rng();
@@ -82,23 +40,28 @@ pub fn work_out(typed: &str, comma: bool) -> Option<Result> {
         context.set_decimal_separator_style(DecimalSeparatorStyle::Comma);
     }
     let until = Until(Instant::now() + WITHIN);
-    let ask = |sum: &str| {
-        let result = evaluate_preview_with_interrupt(sum, &context, &until);
+    let ask = |asked: &str| {
+        let result = evaluate_preview_with_interrupt(asked, &context, &until);
         let text = result.get_main_result().trim();
         let (text, rounded) = text.strip_prefix("approx. ").map_or((text, false), |text| (text, true));
         let is_one = !text.is_empty() && text.len() <= LONGEST && !text.contains('\n') && !text.contains("approx.");
-        (is_one && text.contains(|c: char| c.is_ascii_digit())).then(|| (text.to_owned(), rounded))
+        let has_digit = text.contains(|c: char| c.is_ascii_digit());
+        (is_one && (has_digit || sum.in_letters)).then(|| (text.to_owned(), rounded))
     };
-    let (mut text, mut rounded) = ask(&sum)?;
+    let (mut text, mut rounded) = ask(&sum.text)?;
     if decimals_in(&text, comma) > MOST_DECIMALS {
-        (text, _) = ask(&format!("({sum}) to {MOST_DECIMALS} dp"))?;
+        (text, _) = ask(&format!("({}) to {MOST_DECIMALS} dp", sum.text))?;
         rounded = true;
     }
+    // So small that nothing is left of it.
+    if rounded && !text.contains(|c| ('1'..='9').contains(&c)) {
+        (text, _) = ask(&format!("({}) to {DIGITS_OF_SMALL} sf", sum.text))?;
+    }
+    if sum.has_own_words {
+        text = sum::in_own_words(&text);
+    }
     let same = |text: &str| text.split_whitespace().collect::<String>().to_lowercase();
-    (same(&text) != same(&sum)).then(|| Result {
-        text: in_own_words(&text, &said),
-        rounded,
-    })
+    (same(&text) != same(typed)).then_some(Result { text, rounded })
 }
 
 /// How many digits come after the first decimal sign in `text`.
@@ -107,67 +70,6 @@ fn decimals_in(text: &str, comma: bool) -> usize {
         .split_once(if comma { ',' } else { '.' })
         .map_or("", |(_, after)| after);
     after.chars().take_while(char::is_ascii_digit).count()
-}
-
-/// `sum` with its numbers as the library reads them where a comma separates the decimals if `comma`: the other sign groups
-/// the digits by three there, and where it can't it is meant as the decimal sign, as in a sum copied from elsewhere. `None` for
-/// what is no number, such as `1.5.2026`.
-fn with_points(sum: &str, comma: bool) -> Option<String> {
-    let (decimal, group) = if comma { (',', '.') } else { ('.', ',') };
-    let mut whole = String::with_capacity(sum.len());
-    let mut rest = sum;
-    while let Some(start) = rest.find(|c: char| c.is_ascii_digit() || c == '.' || c == ',') {
-        let (before, from) = rest.split_at(start);
-        whole.push_str(before);
-        let end = from
-            .find(|c: char| !(c.is_ascii_digit() || c == '.' || c == ','))
-            .unwrap_or(from.len());
-        let (number, after) = from.split_at(end);
-        rest = after;
-        let (front, back) = number.split_once(decimal).map_or((number, None), |(a, b)| (a, Some(b)));
-        if back.is_some_and(|back| back.contains(['.', ','])) {
-            return None;
-        }
-        let groups: Vec<&str> = front.split(group).collect();
-        let is_grouped = groups.first().is_some_and(|first| (1..=3).contains(&first.len()))
-            && groups.iter().skip(1).all(|group| group.len() == 3);
-        match (&groups[..], back) {
-            ([_], _) => whole.push_str(number),
-            _ if is_grouped => {
-                whole.push_str(&groups.concat());
-                if let Some(back) = back {
-                    whole.push(decimal);
-                    whole.push_str(back);
-                }
-            }
-            ([front, back], None) => {
-                whole.push_str(front);
-                whole.push(decimal);
-                whole.push_str(back);
-            }
-            _ => return None,
-        }
-    }
-    whole.push_str(rest);
-    Some(whole)
-}
-
-/// `sum`, whose percent at the end belong to what is before them if they are added or taken off: `100 + 10%` is 110.
-fn with_percent(sum: &str) -> String {
-    let changed = || {
-        let before = sum.trim_end().strip_suffix('%')?.trim_end();
-        let at = before.rfind(['+', '-'])?;
-        let (whole, percent) = before.split_at(at);
-        let sign = percent.chars().next()?;
-        let percent = percent.get(1..)?.trim();
-        let is_number = !percent.is_empty() && percent.chars().all(|c| c.is_ascii_digit() || matches!(c, '.' | ','));
-        let is_whole = whole
-            .trim()
-            .ends_with(|c: char| c.is_alphanumeric() || matches!(c, ')' | '%'))
-            && whole.matches('(').count() == whole.matches(')').count();
-        (is_number && is_whole).then(|| format!("({}) * (1 {sign} {percent}%)", whole.trim()))
-    };
-    changed().unwrap_or_else(|| sum.to_owned())
 }
 
 /// Ends the work once the time is over.
@@ -179,86 +81,28 @@ impl Interrupt for Until {
     }
 }
 
-/// `typed` with the library's words and signs, and each word that was changed: the library's, then the one typed.
-fn in_its_words(typed: &str) -> (String, Vec<(&'static str, String)>) {
-    let mut sum = String::with_capacity(typed.len());
-    let mut said = Vec::new();
-    let mut word = String::new();
-    let mut end = |word: &mut String, sum: &mut String| {
-        let lower = word.to_lowercase();
-        if let Some((_, to)) = WORDS.iter().find(|(from, _)| *from == lower) {
-            sum.push_str(to);
-            said.push((*to, std::mem::take(word)));
-        } else {
-            sum.push_str(word);
-            word.clear();
-        }
-    };
-    for sign in typed.chars() {
-        if sign.is_alphanumeric() && !(word.is_empty() && sign.is_ascii_digit()) {
-            word.push(sign);
-            continue;
-        }
-        end(&mut word, &mut sum);
-        sum.push(match sign {
-            '×' | '·' | '⋅' => '*',
-            '÷' => '/',
-            '−' | '–' => '-',
-            // What a number is grouped with in some languages.
-            '\u{a0}' | '\u{202f}' => ' ',
-            sign => sign,
-        });
-    }
-    end(&mut word, &mut sum);
-    // Without the spaces it is a time.
-    (sum.replace(" : ", " / "), said)
-}
-
-/// A result with the words that were typed for its units.
-fn in_own_words(text: &str, said: &[(&'static str, String)]) -> String {
-    let words = text.split(' ').map(|word| {
-        let own = said.iter().find(|(to, _)| *to == word);
-        own.map_or(word, |(_, typed)| typed)
-    });
-    words.collect::<Vec<_>>().join(" ")
-}
-
-/// Whether `sum` begins as one does: with a number, a sign or a function.
-fn begins_like_one(sum: &str) -> bool {
-    let first = sum.chars().next();
-    if first.is_some_and(|c| c.is_ascii_digit() || matches!(c, '(' | '-' | '+' | '.' | ',' | '√')) {
-        return sum.contains(|c: char| c.is_ascii_digit());
-    }
-    let word: String = sum.chars().take_while(char::is_ascii_alphanumeric).collect();
-    BEGINS.contains(&word.to_lowercase().as_str()) && sum.len() > word.len()
-}
-
-/// Whether there is something to work out: an operator after the first number, a function, or a conversion.
-fn has_something_to_do(sum: &str) -> bool {
-    let after = sum.trim_start_matches(['-', '+', ' ']);
-    after.contains(['+', '-', '*', '/', '^', '%', '√', '!'])
-        || after.starts_with(|c: char| c.is_ascii_alphabetic())
-        || after
-            .split_whitespace()
-            .skip(1)
-            .any(|word| ["to", "in", "as", "of"].contains(&word.to_lowercase().as_str()))
-}
-
-/// Whether `typed` is a date or a name made of numbers, such as `2026-12-30`, `30.12.2026`, `2024-05` or `12/2026`: files are
-/// called that, and nobody wants to know what is left when they are subtracted.
+/// Whether `typed` is a date, such as `2026-12-30`, `30/12/2026`, `2024-05` or `12/2026`: files are called that, and nobody
+/// wants to know what is left when they are subtracted. One with points between is no number anyway.
 fn is_date(typed: &str) -> bool {
-    let parts: Vec<&str> = typed.split(['-', '.', '/', ':']).collect();
-    let numbers = parts.len() > 1
-        && parts
-            .iter()
-            .all(|part| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit()));
-    let has_zero = |part: &&str| part.len() > 1 && part.starts_with('0');
-    let is_year = |part: &&str| part.len() == 4 && (part.starts_with("19") || part.starts_with("20"));
-    numbers
-        && !typed.contains(' ')
-        && (parts.len() > 2
-            || parts.iter().any(is_year)
-            || parts.iter().skip(1).any(|part| has_zero(part) && !typed.contains('.')))
+    ['-', '/'].iter().any(|between| {
+        let parts: Vec<&str> = typed.split(*between).collect();
+        let is_number = |part: &&str| !part.is_empty() && part.chars().all(|c| c.is_ascii_digit());
+        let up_to =
+            |part: &str, most| part.len() <= 2 && part.parse().is_ok_and(|number: u8| (1..=most).contains(&number));
+        let is_year = |part: &str| part.len() == 4 && (part.starts_with("19") || part.starts_with("20"));
+        let is_day =
+            |one: &str, other: &str| up_to(one, 31) && up_to(other, 31) && (up_to(one, 12) || up_to(other, 12));
+        let has_zero = parts.iter().any(|part| part.starts_with('0'));
+        parts.iter().all(is_number)
+            && match parts[..] {
+                [year, month] if is_year(year) => month.len() == 2 && up_to(month, 12),
+                [month, year] if is_year(year) => up_to(month, 12),
+                [one, other] => has_zero && is_day(one, other),
+                [year, one, other] if is_year(year) => is_day(one, other),
+                [one, other, year] => is_day(one, other) && (is_year(year) || has_zero && year.len() == 2),
+                _ => false,
+            }
+    })
 }
 
 #[cfg(test)]
@@ -311,6 +155,130 @@ mod tests {
         ] {
             assert_eq!(english(typed).as_deref(), Some(result), "{typed}");
         }
+    }
+
+    #[test]
+    fn a_quantity_stays_whole_where_it_is_divided_by() {
+        for (typed, result) in [
+            ("100 km / 2 h", "50 km / h"),
+            ("8 l / 100 km", "0,08 l / km"),
+            ("100 km/h * 2 h", "200 km"),
+            ("100 km/h * 30 Minuten in km", "50 km"),
+            ("12 m^2 / 3 m", "4 m"),
+            ("6 m² / 2", "3 m^2"),
+            ("1 h 30 min in min", "90 mins"),
+            ("20/2(2+3)", "50"),
+            ("2^-1", "0,5"),
+            ("2^3^2", "512"),
+            ("-2^2", "-4"),
+            ("3 * -2", "-6"),
+            ("10 % 3", "1"),
+        ] {
+            assert_eq!(german(typed).as_deref(), Some(result), "{typed}");
+        }
+    }
+
+    #[test]
+    fn percent_are_hundredths_and_of_what_is_before_them_when_added() {
+        for (typed, result) in [
+            ("200/5%", "4000"),
+            ("200/(5%)", "4000"),
+            ("1/50%", "2"),
+            ("200*5%", "10"),
+            ("(100+10%)*2", "220"),
+            ("(100+10%)", "110"),
+            ("100+10%+5", "115"),
+            ("1000-10%-10%", "810"),
+            ("100+(10%)", "110"),
+            ("50+50+10%", "110"),
+            ("2*50+10%", "110"),
+            ("100+10%*2", "100,2"),
+            ("1e-5%*1", "0,0000001"),
+            ("15 Prozent von 80", "12"),
+            ("100 km - 10%", "90 km"),
+        ] {
+            assert_eq!(german(typed).as_deref(), Some(result), "{typed}");
+        }
+    }
+
+    #[test]
+    fn a_sign_after_a_zero_is_the_decimal_one() {
+        for (typed, result) in [("0.125*8", "1"), ("0.500*3", "1,5"), ("1.500-200", "1300")] {
+            assert_eq!(german(typed).as_deref(), Some(result), "{typed}");
+        }
+        for (typed, result) in [("0,125*8", "1"), ("0,500*3", "1.5"), ("10,125*8", "81000")] {
+            assert_eq!(english(typed).as_deref(), Some(result), "{typed}");
+        }
+    }
+
+    #[test]
+    fn units_are_what_people_mean_by_them() {
+        for (typed, result) in [
+            ("180 Grad in rad", "3,1415926536 rad"),
+            ("sin(90 Grad)", "1"),
+            ("20 Grad Celsius in Fahrenheit", "68 °F"),
+            ("20 °C in °F", "68 °F"),
+            ("-5 °C in °F", "23 °F"),
+            ("1000 mb in gb", "1 GB"),
+            ("8 mb + 1 mb in MB", "9 MB"),
+            ("2 tb in GB", "2000 GB"),
+            ("1 gib in mib", "1024 MiB"),
+            ("60 Minuten in Stunden", "1 Stunde"),
+            ("Wurzel aus 16", "4"),
+            ("255 in hex", "ff"),
+        ] {
+            assert_eq!(german(typed).as_deref(), Some(result), "{typed}");
+        }
+        for typed in ["3 zu 1", "10-k", "2 Pfund in kg"] {
+            assert_eq!(german(typed), None, "{typed}");
+        }
+    }
+
+    #[test]
+    fn a_small_result_isnt_zero() {
+        for (typed, result) in [
+            ("1 nm in km", "0,000000000001 km"),
+            ("1 byte in TB", "0,000000000001 TB"),
+            ("1/3000000000000", "0,000000000000333333"),
+            ("5-5", "0"),
+            ("sin(pi)", "0"),
+        ] {
+            assert_eq!(german(typed).as_deref(), Some(result), "{typed}");
+        }
+    }
+
+    #[test]
+    fn sums_that_only_look_like_dates_are_worked_out() {
+        for (typed, result) in [
+            ("12.5-2", "10.5"),
+            ("7.5/2.5", "3"),
+            ("119/1.19", "100"),
+            ("2000/4", "500"),
+            ("2000-500", "1500"),
+            ("100/5/2", "10"),
+            ("100-20-30", "50"),
+            ("3x4", "12"),
+            ("1920x1080", "2073600"),
+        ] {
+            assert_eq!(english(typed).as_deref(), Some(result), "{typed}");
+        }
+    }
+
+    #[test]
+    fn what_goes_too_deep_is_no_sum() {
+        for deep in ["(", "-", "√", "2^", "sin ", "1+1%+(", "1+("] {
+            for (times, ends) in [(200 / deep.len(), ""), (99 / deep.len(), ")")] {
+                let typed = format!("{}1+1{}", deep.repeat(times), ends.repeat(times));
+                // On no more room than a thread of the app's has.
+                let small = std::thread::Builder::new().stack_size(1 << 20);
+                let worked = small.spawn(move || {
+                    english(&typed);
+                });
+                worked.expect("a thread").join().expect("no end of the test");
+            }
+        }
+        let long = format!("{}1", "1+1%+".repeat(30));
+        assert!(english(&long).is_none_or(|text| !text.is_empty()));
     }
 
     #[test]

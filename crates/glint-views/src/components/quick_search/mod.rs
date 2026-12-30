@@ -153,6 +153,19 @@ enum How {
     Elevated,
 }
 
+/// What a row has, by which it is found again when there are others before it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Held {
+    /// What the app offers, by its key.
+    Offer(SharedString),
+    File(PathBuf),
+}
+
+/// Whether `entry` is a program that can run as administrator.
+fn is_program(entry: &FileEntry) -> bool {
+    !entry.dir && ["exe", "bat", "cmd", "msi", "com"].contains(&entry.ext())
+}
+
 /// How the searches are going.
 #[derive(Clone, Copy, Default)]
 struct Progress {
@@ -160,6 +173,8 @@ struct Progress {
     busy: bool,
     /// The last search was answered by the index alone: the next one needn't wait for the typing to rest.
     instant: bool,
+    /// The files listed are those of the text in the box, not of the one before.
+    answered: bool,
 }
 
 /// The Quick Search window's content.
@@ -285,9 +300,35 @@ impl QuickSearch {
         self.active.min(self.count().saturating_sub(1))
     }
 
-    /// Asks again what is offered for the text in the box, and whether that is anything. The highlighted file stays so.
+    /// What the highlighted row has. None when nobody chose it, and it is only the first by now: what comes before it is
+    /// highlighted then. Once files are there someone may be about to press Enter on one.
+    fn held(&self) -> Option<Held> {
+        if self.active == 0 && !self.progress.answered {
+            return None;
+        }
+        let row = self.active_row();
+        match self.offers.get(row) {
+            Some(offer) => Some(Held::Offer(offer.key.clone())),
+            None => self.entry_at(row).map(|entry| Held::File(entry.path.clone())),
+        }
+    }
+
+    /// Highlights the row that has `held`. Where that is gone, the row in its place is.
+    fn hold(&mut self, held: Option<Held>) {
+        let row = match held {
+            None => Some(0),
+            Some(Held::Offer(key)) => self.offers.iter().position(|offer| offer.key == key),
+            Some(Held::File(path)) => {
+                let file = self.shown_entries().iter().position(|entry| entry.path == path);
+                file.map(|file| file + self.offers.len())
+            }
+        };
+        self.active = row.unwrap_or_else(|| self.active_row());
+    }
+
+    /// Asks again what is offered for the text in the box, and whether that is anything. What is highlighted stays so.
     fn offer(&mut self, cx: &mut Context<Self>) -> bool {
-        let before = self.offers.len();
+        let (before, held) = (self.offers.len(), self.held());
         // Over a dialog a folder is looked for.
         let offers = match offered(cx) {
             Some(offering) if self.is_typed() && !self.over_dialog => offering.at_once(self.query.trim(), cx),
@@ -295,32 +336,32 @@ impl QuickSearch {
         };
         self.offers.truncate(self.worked_out);
         self.offers.extend(offers);
-        self.keep_active(before);
+        self.hold(held);
         before > 0 || !self.offers.is_empty()
     }
 
-    /// Keeps the highlighted file so when there were `before` offers. The first row stays the first.
-    fn keep_active(&mut self, before: usize) {
-        if self.active >= before && self.active > 0 {
-            self.active = self.active - before + self.offers.len();
-        }
+    /// Puts `sum` in the place of what was worked out before.
+    fn put_sum(&mut self, sum: Option<Offer>) {
+        let held = self.held();
+        let count = usize::from(sum.is_some());
+        self.offers.splice(..self.worked_out, sum);
+        self.worked_out = count;
+        self.hold(held);
     }
 
-    /// Has what was typed worked out, if it can be. What came of the last text is gone at once.
-    fn work_out(&mut self, cx: &mut Context<Self>) {
-        self.offers.drain(..std::mem::take(&mut self.worked_out));
+    /// Has what was typed worked out, if it can be. What came of the text before is gone at once, if it is `another` now.
+    fn work_out(&mut self, another: bool, cx: &mut Context<Self>) {
         self.sum = None;
-        let Some(offering) = offered(cx).filter(|_| self.is_typed() && !self.over_dialog) else {
-            return;
-        };
+        let offering = offered(cx).filter(|_| self.is_typed() && !self.over_dialog);
+        if another || offering.is_none() {
+            self.put_sum(None);
+        }
+        let Some(offering) = offering else { return };
         let working = offering.worked_out(self.query.trim(), cx);
         self.sum = Some(cx.spawn(async move |this, cx| {
-            let Some(sum) = working.await else { return };
+            let sum = working.await;
             this.update(cx, |this, cx| {
-                let before = this.offers.len();
-                this.offers.insert(0, sum);
-                this.worked_out = 1;
-                this.keep_active(before);
+                this.put_sum(sum);
                 cx.notify();
             })
             .ok();
@@ -352,7 +393,7 @@ impl QuickSearch {
             offering.shown(cx);
         }
         // Over a dialog, or no longer over one.
-        self.work_out(cx);
+        self.work_out(false, cx);
         self.offer(cx);
         cx.notify();
     }
@@ -416,7 +457,8 @@ impl QuickSearch {
         self.query = value;
         self.plain = plain_query_with(&self.query, &names);
         self.active = 0;
-        self.work_out(cx);
+        self.progress.answered = false;
+        self.work_out(true, cx);
         self.offer(cx);
         self.search_after_a_pause(cx);
         cx.notify();
@@ -520,6 +562,7 @@ impl QuickSearch {
             Found::Results(results) => {
                 heard.results = true;
                 self.found = results;
+                self.progress.answered = true;
             }
             Found::Error(reason) => {
                 self.ended(heard);
@@ -577,7 +620,12 @@ impl QuickSearch {
         if let Some(offer) = self.offers.get(row).cloned() {
             self.take(&offer, how, window, cx);
         } else if let Some(entry) = self.entry_at(row).cloned() {
-            self.open(entry, how == How::InGlint, cx);
+            match how {
+                // Over a dialog folders are looked for. Nor is there another file that can be started so.
+                How::Elevated if is_program(&entry) && !self.over_dialog => self.open_elevated(entry.path, cx),
+                How::Elevated => {}
+                How::Plainly | How::InGlint => self.open(entry, how == How::InGlint, cx),
+            }
         }
     }
 
@@ -607,6 +655,20 @@ impl QuickSearch {
                 }
             }
         }
+    }
+
+    /// Runs the program at `path` as administrator.
+    fn open_elevated(&mut self, path: PathBuf, cx: &mut Context<Self>) {
+        self.hide(cx);
+        let opening = self.source.open_elevated(path.clone());
+        cx.spawn(async move |this, cx| {
+            // It wouldn't open: show where it is.
+            if let Err(error) = opening.await {
+                glint_core::crash::note(format_args!("Quick Search couldn't run a program: {error}"));
+                this.update(cx, |this, cx| this.reveal(path, false, cx)).ok();
+            }
+        })
+        .detach();
     }
 
     /// Folders open in Glint (or, summoned over an Open or Save As dialog, in that dialog); files with their app,

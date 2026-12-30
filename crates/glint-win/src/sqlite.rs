@@ -19,25 +19,25 @@ type Stmt = c_void;
 
 /// The functions of `winsqlite3.dll`, by their names there without `sqlite3_`.
 struct Functions {
-    open_v2: unsafe extern "C" fn(*const c_char, *mut *mut Db, c_int, *const c_char) -> c_int,
-    close_v2: unsafe extern "C" fn(*mut Db) -> c_int,
-    errmsg: unsafe extern "C" fn(*mut Db) -> *const c_char,
-    prepare_v2: unsafe extern "C" fn(*mut Db, *const c_char, c_int, *mut *mut Stmt, *mut *const c_char) -> c_int,
-    step: unsafe extern "C" fn(*mut Stmt) -> c_int,
-    finalize: unsafe extern "C" fn(*mut Stmt) -> c_int,
-    column_count: unsafe extern "C" fn(*mut Stmt) -> c_int,
-    column_name: unsafe extern "C" fn(*mut Stmt, c_int) -> *const c_char,
-    column_type: unsafe extern "C" fn(*mut Stmt, c_int) -> c_int,
-    column_int64: unsafe extern "C" fn(*mut Stmt, c_int) -> i64,
-    column_double: unsafe extern "C" fn(*mut Stmt, c_int) -> f64,
-    column_text: unsafe extern "C" fn(*mut Stmt, c_int) -> *const u8,
-    column_blob: unsafe extern "C" fn(*mut Stmt, c_int) -> *const c_void,
-    column_bytes: unsafe extern "C" fn(*mut Stmt, c_int) -> c_int,
-    progress_handler: unsafe extern "C" fn(*mut Db, c_int, Option<Progress>, *mut c_void),
+    open_v2: unsafe extern "system" fn(*const c_char, *mut *mut Db, c_int, *const c_char) -> c_int,
+    close_v2: unsafe extern "system" fn(*mut Db) -> c_int,
+    errmsg: unsafe extern "system" fn(*mut Db) -> *const c_char,
+    prepare_v2: unsafe extern "system" fn(*mut Db, *const c_char, c_int, *mut *mut Stmt, *mut *const c_char) -> c_int,
+    step: unsafe extern "system" fn(*mut Stmt) -> c_int,
+    finalize: unsafe extern "system" fn(*mut Stmt) -> c_int,
+    column_count: unsafe extern "system" fn(*mut Stmt) -> c_int,
+    column_name: unsafe extern "system" fn(*mut Stmt, c_int) -> *const c_char,
+    column_type: unsafe extern "system" fn(*mut Stmt, c_int) -> c_int,
+    column_int64: unsafe extern "system" fn(*mut Stmt, c_int) -> i64,
+    column_double: unsafe extern "system" fn(*mut Stmt, c_int) -> f64,
+    column_text: unsafe extern "system" fn(*mut Stmt, c_int) -> *const u8,
+    column_blob: unsafe extern "system" fn(*mut Stmt, c_int) -> *const c_void,
+    column_bytes: unsafe extern "system" fn(*mut Stmt, c_int) -> c_int,
+    progress_handler: unsafe extern "system" fn(*mut Db, c_int, Option<Progress>, *mut c_void),
 }
 
 /// Asked again and again while a statement runs, with what was given for it. Anything but zero ends the statement.
-type Progress = unsafe extern "C" fn(*mut c_void) -> c_int;
+type Progress = unsafe extern "system" fn(*mut c_void) -> c_int;
 
 const OK: c_int = 0;
 const INTERRUPTED: c_int = 9;
@@ -240,7 +240,7 @@ impl<'a> Limit<'a> {
         /// # Safety
         ///
         /// `until` points to an [`Instant`].
-        unsafe extern "C" fn is_over(until: *mut c_void) -> c_int {
+        unsafe extern "system" fn is_over(until: *mut c_void) -> c_int {
             // SAFETY: the caller answers for it.
             c_int::from(Instant::now() > unsafe { *until.cast::<Instant>() })
         }
@@ -318,7 +318,9 @@ fn into_text(bytes: &[u8]) -> String {
 
 /// `path` as `SQLite` is given a file that nothing changes.
 fn uri_of(path: &Path) -> String {
-    let mut uri = String::from("file:///");
+    // One on another PC begins with two slashes of its own, and four are what `SQLite` takes for that.
+    let is_elsewhere = path.as_os_str().as_encoded_bytes().starts_with(br"\\");
+    let mut uri = String::from(if is_elsewhere { "file://" } else { "file:///" });
     for byte in path.as_os_str().as_encoded_bytes() {
         match byte {
             b'\\' => uri.push('/'),
@@ -333,8 +335,31 @@ fn uri_of(path: &Path) -> String {
     uri
 }
 
+/// Databases for tests.
+#[cfg(any(test, feature = "test-support"))]
+pub mod testing {
+    use super::{ControlFlow, Database, Duration, Path};
+
+    /// A database at `path` that is open to be written to, with what each of `sql` makes in it.
+    ///
+    /// # Panics
+    ///
+    /// When `SQLite` can't do it.
+    #[must_use]
+    pub fn make(path: &Path, sql: &[&str]) -> Database {
+        // `SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE`
+        let database = Database::open_as(path.to_str().expect("a path in Unicode"), 0x02 | 0x04).expect("a database");
+        for sql in sql {
+            let done = database.read(sql, Duration::from_secs(30), |_| ControlFlow::Continue(()));
+            done.expect(sql);
+        }
+        database
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use super::testing::make as made;
     use super::*;
     use std::path::PathBuf;
 
@@ -356,16 +381,6 @@ mod tests {
     }
 
     const LONG: Duration = Duration::from_secs(30);
-
-    /// A database at `path` that can be written to, with what `sql` makes in it.
-    fn made(path: &Path, sql: &[&str]) -> Database {
-        // `SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE`
-        let database = Database::open_as(path.to_str().expect("a path in Unicode"), 0x02 | 0x04).expect("a database");
-        for sql in sql {
-            database.read(sql, LONG, |_| ControlFlow::Continue(())).expect(sql);
-        }
-        database
-    }
 
     fn rows(database: &Database, sql: &str) -> Vec<Vec<Value>> {
         let mut rows = Vec::new();
@@ -419,6 +434,15 @@ mod tests {
             .collect();
         names.sort();
         names
+    }
+
+    #[test]
+    fn one_on_another_pc_has_four_slashes() {
+        assert_eq!(uri_of(Path::new(r"C:\a b.db")), "file:///C:/a%20b.db?immutable=1");
+        assert_eq!(
+            uri_of(Path::new(r"\\server\share\a.db")),
+            "file:////server/share/a.db?immutable=1"
+        );
     }
 
     #[test]
