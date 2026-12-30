@@ -159,6 +159,20 @@ pub(crate) fn run(
     Ok(())
 }
 
+/// The name of the folder where the account `sid` keeps what its own index read. An administrator's program (`elevated`)
+/// sees more, so that has another. The copy may be on a stick that goes from PC to PC, so the name doesn't say whose it
+/// is.
+fn folder_of(sid: &str, elevated: bool) -> String {
+    // FNV-1a, which stays the same in every version.
+    let hash = sid
+        .bytes()
+        .chain([u8::from(elevated)])
+        .fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
+            (hash ^ u64::from(byte)).wrapping_mul(0x0100_0000_01b3)
+        });
+    format!("{hash:016x}")
+}
+
 /// Runs an index of this account's own until `stop` is set, for a copy of the app without the service: it answers on
 /// `pipe`, which only this account may use, and reads the drives with nothing but its rights ([`Rights::Own`]). With
 /// `keep`, a folder, the index is saved in one of the account's own in it for the next time, unless `drops` is set by
@@ -177,15 +191,9 @@ pub(crate) fn run_own(
     let _ = rayon::ThreadPoolBuilder::new()
         .start_handler(|_| win::high_qos())
         .build_global();
-    let (account, elevated) = (win::current_user_sid()?, win::is_elevated());
-    let sddl = pipe::sddl_own(&account, elevated);
-    let keep = keep.map(|keep| {
-        keep.join(if elevated {
-            format!("{account}-elevated")
-        } else {
-            account
-        })
-    });
+    let (sid, elevated) = (win::current_user_sid()?, win::is_elevated());
+    let sddl = pipe::sddl_own(&sid, elevated);
+    let keep = keep.map(|keep| keep.join(folder_of(&sid, elevated)));
     let rights = Rights::Own { keep: keep.is_some() };
     let engine = Engine::start_with(keep.unwrap_or_default(), None, echo, rights);
     let server = match pipe::serve_on(pipe, engine.clone(), &sddl, None) {
@@ -334,6 +342,18 @@ mod tests {
             unreadable.line().contains("couldn't read the list"),
             "{}",
             unreadable.line()
+        );
+    }
+
+    #[test]
+    fn each_account_has_a_folder_of_its_own_that_doesnt_say_whose_it_is() {
+        let folder = folder_of("S-1-5-21-1-2-3-1001", false);
+        assert_eq!(folder, "c2051a9441024a5a", "the next start has to find it");
+        assert_ne!(folder, folder_of("S-1-5-21-1-2-3-1002", false));
+        assert_ne!(
+            folder,
+            folder_of("S-1-5-21-1-2-3-1001", true),
+            "an administrator sees more"
         );
     }
 

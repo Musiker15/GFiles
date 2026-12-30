@@ -224,19 +224,28 @@ fn a_file_that_cant_be_opened_is_known_from_its_folder() {
 #[test]
 fn a_folder_that_cant_be_opened_keeps_what_is_in_it() {
     let mut index = Followed::new("denied-folder");
+    // What is made in it is this account's alone. An administrator's files could else be open to all administrators.
+    let me = format!("*{}", win::current_user_sid().unwrap());
+    permit(&index.dir, &["/inheritance:r", "/grant:r", &format!("{me}:(OI)(CI)F")]);
     let folder = index.dir.join("shut");
     fs::create_dir(&folder).unwrap();
     fs::write(folder.join("a.txt"), b"1").unwrap();
     assert_eq!(index.catch_up().len(), 2);
     // Now it can neither be listed nor asked itself. The journal names it as the folder that `b.txt` is in, not where
     // it is, so there is nothing to say about it: it isn't gone.
-    let may_write = format!("*{}:(WD,AD,DC,X,S,RC,WDAC,DE)", win::current_user_sid().unwrap());
+    let may_write = format!("{me}:(WD,AD,DC,X,S,RC,WDAC,DE)");
     permit(&folder, &["/inheritance:r", "/grant:r", &may_write]);
     index.catch_up();
     fs::write(folder.join("b.txt"), b"12").unwrap();
     let seen = index.catch_up();
+    let rights = Command::new("icacls").arg(&folder).output().unwrap().stdout;
     permit(&folder, &["/reset", "/t"]);
-    assert_eq!(seen, map(&[("shut", 0), (r"shut\a.txt", 1)]));
+    assert_eq!(
+        seen,
+        map(&[("shut", 0), (r"shut\a.txt", 1)]),
+        "{}",
+        String::from_utf8_lossy(&rights)
+    );
     let all = map(&[("shut", 0), (r"shut\a.txt", 1), (r"shut\b.txt", 2)]);
     assert_eq!(index.catch_up(), all, "and once it is open again");
 }
@@ -395,9 +404,19 @@ fn a_whole_drive_is_read_followed_and_kept_when_asked() {
     fs::create_dir_all(disk.root().join("old").join("deep")).unwrap();
     let start = |keep| Engine::start_with(data.clone(), Some(vec![disk.letter()]), false, Rights::Own { keep });
 
-    // A disk has no change journal until something turns one on, which this index can't.
+    // Without a change journal it can't follow the drive, nor turn one on. A new disk has none, unless Windows or
+    // another program was faster.
+    let off = Command::new("fsutil")
+        .args(["usn", "deletejournal", "/n", &format!("{}:", disk.letter())])
+        .output()
+        .unwrap();
     let engine = start(false);
-    assert!(wait(|| engine.status().volumes[0].error.is_some()));
+    assert!(
+        wait(|| engine.status().volumes[0].error.is_some()),
+        "{:?}, fsutil: {}",
+        engine.status(),
+        String::from_utf8_lossy(&off.stdout)
+    );
     assert!(!holds(&engine, "old"));
     engine.stop();
     Volume::open(disk.letter()).unwrap().create_journal().unwrap();
@@ -405,19 +424,23 @@ fn a_whole_drive_is_read_followed_and_kept_when_asked() {
     let engine = start(false);
     assert!(wait(|| holds(&engine, r"old\deep")), "{:?}", engine.status());
     fs::create_dir(disk.root().join("new")).unwrap();
-    assert!(wait(|| holds(&engine, "new")));
+    assert!(wait(|| holds(&engine, "new")), "{:?}", engine.status());
     engine.stop();
     assert!(!data.exists(), "nothing is kept unless it is asked for");
 
     let engine = start(true);
-    assert!(wait(|| holds(&engine, "new")));
+    assert!(wait(|| holds(&engine, "new")), "{:?}", engine.status());
     assert_eq!(source(&engine), proto::VolumeSource::Scan);
     fs::create_dir(disk.root().join("last")).unwrap();
-    assert!(wait(|| holds(&engine, "last")));
+    assert!(wait(|| holds(&engine, "last")), "{:?}", engine.status());
     engine.stop();
     fs::rename(disk.root().join("old"), disk.root().join("between")).unwrap();
     let engine = start(true);
-    assert!(wait(|| holds(&engine, r"between\deep") && holds(&engine, "last")));
+    assert!(
+        wait(|| holds(&engine, r"between\deep") && holds(&engine, "last")),
+        "{:?}",
+        engine.status()
+    );
     assert_eq!(source(&engine), proto::VolumeSource::Snapshot);
     assert!(!holds(&engine, "old"));
     engine.stop();
