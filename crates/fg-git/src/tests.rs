@@ -549,6 +549,29 @@ fn a_clone_that_is_stopped_or_fails_leaves_nothing() {
 }
 
 #[test]
+fn a_clone_goes_once_windows_lets_go_of_it() {
+    use std::os::windows::fs::OpenOptionsExt;
+    let dir = Dir::new();
+    let into = dir.0.join("into");
+    std::fs::create_dir(&into).unwrap();
+    std::fs::write(into.join("pack"), "half").unwrap();
+    // Nobody else may delete it while it is open.
+    let held = std::fs::OpenOptions::new()
+        .read(true)
+        .share_mode(0)
+        .open(into.join("pack"))
+        .unwrap();
+    std::thread::scope(|scope| {
+        scope.spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            drop(held);
+        });
+        crate::act::remove(&into);
+    });
+    assert!(!into.exists());
+}
+
+#[test]
 fn addresses_that_name_a_program_or_an_option_are_refused() {
     for good in [
         "https://github.com/me/it",
