@@ -16268,3 +16268,7 @@ msgstr ""
 #: crates/glint-views/src/components/settings/instant.rs
 msgid "This copy reads your NTFS drives itself, with what your account may open, and keeps up with what changes while it runs. What was renamed, moved or deleted, what grew, and tags across whole drives need the service of an installed Glint."
 msgstr ""
+
+#: crates/glint-core/src/index/own.rs
+msgid "The program that reads the drives ended by itself."
+msgstr ""

@@ -12,7 +12,8 @@ use std::ffi::{OsStr, OsString};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Instant;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, Instant};
 
 const USAGE: &str = "\
 glint-index: instant file name search and folder sizes for Glint
@@ -302,7 +303,7 @@ fn send_update(args: &[OsString]) -> i32 {
                 "The service took it ({:.0} ms); waiting for it to come back as {version}…",
                 ms(started)
             );
-            match client::wait_for_version(&version, std::time::Duration::from_secs(120)) {
+            match client::wait_for_version(&version, Duration::from_secs(120)) {
                 Ok(status) => {
                     println!(
                         "Updated: the service runs {} ({:.1} s after it was handed the update).",
@@ -353,18 +354,25 @@ fn run(args: &[String]) -> i32 {
 
 /// Runs an index of this account's own. The app holds the other end of its input: however the app ends, that closes.
 fn own(args: &[String], raw: &[OsString]) -> i32 {
+    /// A drive that doesn't answer any more may not keep the process alive for longer.
+    const ENDS_WITHIN: Duration = Duration::from_secs(90);
     let keep = raw
         .iter()
         .position(|a| a == "--keep")
         .and_then(|at| raw.get(at + 1))
         .map(PathBuf::from);
     let stop = Arc::new(Stop::default());
-    let stopping = stop.clone();
+    let drops = Arc::new(AtomicBool::new(false));
+    let (stopping, dropping) = (stop.clone(), drops.clone());
     std::thread::spawn(move || {
-        let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+        // Anything said before the end says that nothing is to be kept.
+        let said = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+        dropping.store(said.is_ok_and(|said| said > 0), Ordering::SeqCst);
         stopping.set();
+        std::thread::sleep(ENDS_WITHIN);
+        std::process::exit(1);
     });
-    match service::run_own(&stop, &args[0], keep, args.iter().any(|a| a == "--echo")) {
+    match service::run_own(&stop, &drops, &args[0], keep, args.iter().any(|a| a == "--echo")) {
         Ok(()) => 0,
         Err(e) => {
             eprintln!("{e}");

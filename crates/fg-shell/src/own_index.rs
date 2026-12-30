@@ -6,12 +6,15 @@ use glint_core::index::own::{self, Wanted};
 use glint_explorer::core_bridge;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
-use glint_views::components::status_bar::index::{IndexModel, shared_model};
+use glint_views::components::status_bar::index::{IndexModel, IndexState, shared_model};
 
 /// Of a copy that has its own index: what was asked for last, and where a change is asked for.
 struct Asked {
-    last: Wanted,
+    /// Nothing yet, right after the start.
+    last: Option<Wanted>,
     asks: async_channel::Sender<Wanted>,
+    /// Whether the service of an installed copy answered when the index was asked last.
+    service: Option<bool>,
 }
 
 impl Global for Asked {}
@@ -51,13 +54,33 @@ where
         }
     })
     .detach();
-    // Without one that is wanted there is none yet.
+    // It is asked for at the start in any case: what an earlier run couldn't delete goes then.
     cx.set_global(Asked {
-        last: Wanted::default(),
+        last: None,
         asks,
+        service: None,
     });
     ask(cx);
     cx.observe_global::<Chosen>(ask).detach();
+    let model = shared_model(cx);
+    cx.observe(&model, |model, cx| {
+        let Some(service) = model
+            .read(cx)
+            .info()
+            .map(|index| index.state == IndexState::On && !index.own)
+        else {
+            return;
+        };
+        let asked = cx.global_mut::<Asked>();
+        let before = asked.service.replace(service);
+        // The service has come or gone, which takes the place of the own index or leaves the drives to that.
+        if before.is_some_and(|before| before != service)
+            && let Some(wanted) = asked.last.filter(|wanted| wanted.on)
+        {
+            asked.asks.try_send(wanted).ok();
+        }
+    })
+    .detach();
 }
 
 fn ask(cx: &mut App) {
@@ -66,10 +89,10 @@ fn ask(cx: &mut App) {
         on: chosen.own_index,
         keep: chosen.own_index_kept,
     };
-    if cx.global::<Asked>().last == wanted {
+    if cx.global::<Asked>().last == Some(wanted) {
         return;
     }
     let asked = cx.global_mut::<Asked>();
-    asked.last = wanted;
+    asked.last = Some(wanted);
     asked.asks.try_send(wanted).ok();
 }

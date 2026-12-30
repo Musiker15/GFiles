@@ -4,6 +4,8 @@ use super::*;
 use crate::own_index;
 use fg_views::choices;
 use glint_core::index::own::{Error, Wanted};
+use glint_views::components::status_bar::index::{self, Index, IndexModel, IndexState, Source};
+use std::sync::atomic::{AtomicBool, Ordering};
 
 const OFF: Wanted = Wanted { on: false, keep: false };
 const ON: Wanted = Wanted { on: true, keep: false };
@@ -46,19 +48,19 @@ fn the_index_runs_while_the_settings_want_it(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let mut visual = open(cx, &disk(), "C:\\x");
     let asked = follow(&visual, None);
-    assert!(asked.lock().unwrap().is_empty(), "nobody wants it yet");
+    assert_eq!(*asked.lock().unwrap(), [OFF], "what an earlier run left goes");
     // Another setting has nothing to do with it.
     TestAppContext::update(&visual, |cx| {
         choices::change(cx, |choices| choices.shelf = !choices.shelf)
     });
     visual.run_until_parked();
-    assert!(asked.lock().unwrap().is_empty());
+    assert_eq!(asked.lock().unwrap().len(), 1);
     choose(&visual, ON);
     assert_eq!(testing::notices(&mut visual), 0);
     choose(&visual, KEPT);
     assert_eq!(testing::notices(&mut visual), 1, "what went wrong is said");
     choose(&visual, OFF);
-    assert_eq!(*asked.lock().unwrap(), [ON, KEPT, OFF]);
+    assert_eq!(*asked.lock().unwrap(), [OFF, ON, KEPT, OFF]);
 }
 
 #[gpui_kit::test]
@@ -78,11 +80,59 @@ fn of_several_changes_only_the_last_is_made(cx: &mut TestAppContext) {
     choose(&visual, ON);
     choose(&visual, OFF);
     choose(&visual, ON);
-    choose(&visual, OFF);
-    assert_eq!(*asked.lock().unwrap(), [ON], "one at a time");
+    assert_eq!(*asked.lock().unwrap(), [OFF], "one at a time");
     for _ in 0..4 {
         release.try_send(()).unwrap();
     }
     visual.run_until_parked();
-    assert_eq!(*asked.lock().unwrap(), [ON, OFF]);
+    assert_eq!(*asked.lock().unwrap(), [OFF, ON]);
+}
+
+/// The service of an installed copy is started or removed while this one runs.
+#[gpui_kit::test]
+fn the_index_makes_way_for_the_service_and_takes_over_from_it(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let mut visual = open(cx, &disk(), "C:\\x");
+    let is_there = Arc::new(AtomicBool::new(false));
+    let answers = |visual: &mut VisualTestContext, service: bool| {
+        is_there.store(service, Ordering::SeqCst);
+        let model = TestAppContext::update(visual, |cx| index::shared_model(cx));
+        TestAppContext::update(visual, |cx| model.update(cx, IndexModel::refresh));
+        testing::settle(visual, "the answer", |cx| {
+            let own = model.read_with(cx, |model, _| model.info().map(|index| index.own));
+            own == Some(!service)
+        });
+        visual.run_until_parked();
+    };
+    TestAppContext::update(&visual, |cx| {
+        let service = is_there.clone();
+        let status = move || -> index::Fut {
+            let index = Index {
+                state: IndexState::On,
+                version: None,
+                volumes: Vec::new(),
+                error: None,
+                own: !service.load(Ordering::SeqCst),
+            };
+            Box::pin(async move { Ok(index) })
+        };
+        let source = Source {
+            enable: Arc::new(status.clone()),
+            status: Arc::new(status),
+        };
+        index::init_with(cx, source);
+    });
+    choose(&visual, ON);
+    let asked = follow(&visual, None);
+    answers(&mut visual, false);
+    assert_eq!(*asked.lock().unwrap(), [ON]);
+    answers(&mut visual, true);
+    assert_eq!(*asked.lock().unwrap(), [ON, ON]);
+    answers(&mut visual, true);
+    assert_eq!(asked.lock().unwrap().len(), 2, "nothing has changed");
+    answers(&mut visual, false);
+    assert_eq!(asked.lock().unwrap().len(), 3);
+    choose(&visual, OFF);
+    answers(&mut visual, true);
+    assert_eq!(asked.lock().unwrap().len(), 4, "nobody wants it any more");
 }

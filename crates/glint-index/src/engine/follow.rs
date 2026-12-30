@@ -57,6 +57,11 @@ const RETRY_AFTER: Duration = Duration::from_secs(30);
 /// How long a drive that Windows wanted and that stays is left alone before it is opened again.
 const LEFT_ALONE: Duration = Duration::from_secs(1);
 
+/// How long a drive is left alone after it was read `in_vain` times in a row: from 30 seconds to half an hour.
+pub(super) fn pause_after(in_vain: u32) -> Duration {
+    (RETRY_AFTER * 2u32.pow(in_vain.clamp(1, 7) - 1)).min(Duration::from_mins(30))
+}
+
 /// A failed step of `Engine::follow` that did not stop it.
 fn retry(what: &str, e: &io::Error) -> Restart {
     Restart::Retry(format!("{what}: {e}"))
@@ -249,6 +254,8 @@ impl Engine {
     ) {
         let mut rescan = false;
         let mut last_rescan: Option<Instant> = None;
+        // Reads of the whole drive that led to nothing, one after another.
+        let mut in_vain = 0u32;
         let mut panicked = false;
         while !self.leaves(slot) {
             let followed = self
@@ -263,7 +270,15 @@ impl Engine {
                 Ok(()) => return,
                 Err(Restart::Rescan(why)) => {
                     self.log.line(&format!("{}: {why}; reading the MFT again", slot.letter));
-                    slot.ready.store(false, Ordering::SeqCst);
+                    let was_ready = slot.ready.swap(false, Ordering::SeqCst);
+                    in_vain = if was_ready || !rescan { 0 } else { in_vain + 1 };
+                    // A slow drive on which much happens can lose the journal's beginning again while it is read.
+                    if in_vain > 0 {
+                        slot.failed(why);
+                        if self.sleep_on(slot, pause_after(in_vain)) {
+                            return;
+                        }
+                    }
                     // A journal that keeps failing must not cause back-to-back full reads of the disk.
                     if last_rescan.is_some_and(|at| at.elapsed() < Duration::from_secs(60))
                         && self.sleep_on(slot, RETRY_AFTER)
@@ -290,11 +305,7 @@ impl Engine {
                 *tree = Tree::default();
                 tree.growth = growth;
             }
-            {
-                let mut status = slot.status.lock().unwrap_or_else(PoisonError::into_inner);
-                status.state = VolumeState::Error;
-                status.error = Some(why);
-            }
+            slot.failed(why);
             if self.sleep_on(slot, wait) {
                 return;
             }

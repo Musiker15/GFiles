@@ -38,6 +38,9 @@ pub enum Error {
     /// The one before is still saving what it read.
     #[error("{}", said(english!("The index is still being saved. Try again in a moment."), &[]))]
     Busy,
+    /// Its program was started and ended at once.
+    #[error("{}", said(english!("The program that reads the drives ended by itself."), &[]))]
+    Ended,
     /// The program couldn't be started, or what was kept couldn't be deleted.
     #[error(transparent)]
     Io(#[from] io::Error),
@@ -54,7 +57,17 @@ pub fn can_run() -> bool {
 
 /// Whether what answers now is such an index, and not the service.
 pub(crate) fn answers() -> bool {
-    client::own::is_running() && client::status().is_ok_and(|status| status.own)
+    can_run() && client::status().is_ok_and(|status| status.own)
+}
+
+/// Has this process, one of the app's further windows, ask the index that the first one, the process `app`, makes. Only
+/// that one starts and ends it.
+pub fn of(app: u32) {
+    if can_run()
+        && let Ok(program) = bundled()
+    {
+        client::own::of(app, program);
+    }
 }
 
 /// Where a kept index is.
@@ -68,12 +81,13 @@ static ASKED: AtomicU64 = AtomicU64::new(0);
 /// What was done last. Process-wide, as there is one index for all windows.
 static DONE: Mutex<Wanted> = Mutex::new(Wanted { on: false, keep: false });
 
-/// Starts or ends the index as `wanted` says, and deletes what was kept once it isn't to be kept any more. When
-/// several changes come at once, the last one counts. In a copy that isn't portable it does nothing.
+/// Starts or ends the index as `wanted` says, and deletes what was kept once it isn't to be kept any more, also what an
+/// earlier run left. When several changes come at once, the last one counts. Asked again, it starts the index if the
+/// service has gone, and ends it if that is there now. In a copy that isn't portable it does nothing.
 ///
 /// # Errors
 ///
-/// When the program isn't there or can't be started, when the index before is still being saved, and when what it kept
+/// When the program isn't there, can't be started or ends at once, when the index before is still being saved, and when what it kept
 /// can't be deleted.
 pub async fn set(wanted: Wanted) -> Result<(), Error> {
     let Some(folder) = folder() else {
@@ -82,27 +96,32 @@ pub async fn set(wanted: Wanted) -> Result<(), Error> {
     let turn = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
     spawn_blocking(move || {
         let mut done = DONE.lock().unwrap_or_else(PoisonError::into_inner);
-        let is_so = *done == wanted && wanted.on == client::own::is_running() && (wanted.on || !folder.exists());
+        // The service of an installed copy knows more, and is there anyway.
+        let starts = wanted.on && !client::service_answers();
+        let keeps = wanted.on && wanted.keep;
+        let is_so = *done == wanted && starts == client::own::is_running() && (keeps || !folder.exists());
         // What is kept belongs to the one that has the folder, when this copy is open twice.
         let ours = !portable::held_elsewhere();
         if ASKED.load(Ordering::SeqCst) != turn || is_so {
             return Ok(());
         }
-        if !client::own::stop(ENDS_WITHIN) {
+        if !client::own::stop(ENDS_WITHIN, keeps) {
             return Err(Error::Busy);
         }
         done.on = false;
-        if ours && !(wanted.on && wanted.keep) {
+        if ours && !keeps {
             match std::fs::remove_dir_all(&folder) {
                 Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
                 _ => {}
             }
         }
-        // The service of an installed copy knows more, and is there anyway.
-        if wanted.on && client::status().is_err() {
-            client::own::start(&bundled()?, (ours && wanted.keep).then_some(folder.as_path()))?;
+        if starts {
+            client::own::start(&bundled()?, (ours && keeps).then_some(folder.as_path()))?;
             let started = Instant::now();
             while started.elapsed() < ANSWERS_WITHIN && client::status().is_err() {
+                if !client::own::is_running() {
+                    return Err(Error::Ended);
+                }
                 std::thread::sleep(Duration::from_millis(20));
             }
         }
@@ -136,5 +155,12 @@ mod tests {
         block_on(set(off)).unwrap();
         assert!(!kept.exists());
         block_on(set(off)).unwrap();
+        // Another start of this copy has it, and what is kept is that one's.
+        std::fs::create_dir_all(&kept).unwrap();
+        portable::hold_elsewhere(true);
+        let left = block_on(set(off));
+        portable::hold_elsewhere(false);
+        left.unwrap();
+        assert!(kept.exists());
     }
 }

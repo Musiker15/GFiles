@@ -16941,6 +16941,10 @@ msgstr "klasörlerinden"
 msgid "This copy reads your NTFS drives itself, with what your account may open, and keeps up with what changes while it runs. What was renamed, moved or deleted, what grew, and tags across whole drives need the service of an installed Glint."
 msgstr "Bu kopya NTFS sürücülerinizi, hesabınızın açabildiği kadarıyla kendisi okur ve çalıştığı sürece değişiklikleri izler. Yeniden adlandırılan, taşınan veya silinenler, büyüyenler ve tüm sürücülerdeki etiketler için kurulu bir Glint'in hizmeti gerekir."
 
+#: crates/glint-core/src/index/own.rs
+msgid "The program that reads the drives ended by itself."
+msgstr "Sürücüleri okuyan program kendiliğinden kapandı."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

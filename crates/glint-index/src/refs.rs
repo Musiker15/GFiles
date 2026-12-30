@@ -34,10 +34,6 @@ use windows::Win32::System::Ioctl::READ_FILE_USN_DATA;
 
 const FILE_ATTRIBUTE_DIRECTORY: u32 = 0x10;
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x400;
-/// The bit of a reparse tag that says that the item stands for another one, as links and junctions do
-/// (`IsReparseTagNameSurrogate`).
-const NAME_SURROGATE: u32 = 0x2000_0000;
-
 /// The sequence number of a record's file references when its number is first made.
 const FIRST_SEQ: u16 = 1;
 
@@ -400,6 +396,18 @@ pub(crate) fn list_open(folder: &Handle, id: u128, out: &mut Vec<Found>, subfold
 /// name's length in bytes, the 128-bit id at 72, then the name).
 const ENTRY_NAME: usize = 88;
 
+/// Whether what is in a folder with these attributes and this reparse tag is on the drive itself. A link's folder is
+/// somewhere else. One of a cloud's (OneDrive) has a tag as well, and its files in it, unless it was never opened: to
+/// list that would fetch it. Whatever else has a tag may ask a program that makes its content up (Git's, for one).
+fn is_here(attrs: u32, tag: u32) -> bool {
+    /// `IO_REPARSE_TAG_CLOUD`. The third digit counts 16 kinds of them.
+    const CLOUD: u32 = 0x9000_001A;
+    const KINDS: u32 = 0x0000_F000;
+    /// `FILE_ATTRIBUTE_RECALL_ON_OPEN` and `FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS`.
+    const ELSEWHERE: u32 = 0x0004_0000 | 0x0040_0000;
+    attrs & FILE_ATTRIBUTE_REPARSE_POINT == 0 || (tag & !KINDS == CLOUD && attrs & ELSEWHERE == 0)
+}
+
 /// Reads the entries of the folder with id `parent` from one buffer of them into `out`, and the ids of its
 /// subfolders into `subfolders`.
 pub(crate) fn entries(raw: &[u8], parent: u128, out: &mut Vec<Found>, subfolders: &mut Vec<u128>) {
@@ -424,8 +432,7 @@ pub(crate) fn entries(raw: &[u8], parent: u128, out: &mut Vec<Found>, subfolders
         let name: Wtf8Buf = name.as_chunks::<2>().0.iter().map(|c| u16::from_le_bytes(*c)).collect();
         if name != "." && name != ".." {
             let dir = attrs & FILE_ATTRIBUTE_DIRECTORY != 0;
-            // A link's folder is somewhere else. One of a cloud's (OneDrive) has a tag as well, and its files in it.
-            if dir && (attrs & FILE_ATTRIBUTE_REPARSE_POINT == 0 || tag & NAME_SURROGATE == 0) {
+            if dir && is_here(attrs, tag) {
                 subfolders.push(id);
             }
             out.push(Found {

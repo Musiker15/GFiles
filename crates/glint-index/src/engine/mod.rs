@@ -154,6 +154,13 @@ const UNREADABLE_EVERY: Duration = Duration::from_secs(3600);
 const COUNTED_FOR: Duration = Duration::from_secs(2);
 
 impl Slot {
+    /// Has the status say that the drive couldn't be read, and `why`.
+    fn failed(&self, why: String) {
+        let mut status = self.status.lock().unwrap_or_else(PoisonError::into_inner);
+        status.state = VolumeState::Error;
+        status.error = Some(why);
+    }
+
     fn new(letter: char, tree: Tree, ready: bool, status: VolumeStatus) -> Slot {
         Slot {
             letter,
@@ -222,6 +229,8 @@ pub(crate) struct Engine {
     /// hold the tree's write lock. The count is only advisory, so `Relaxed` is enough.
     active_requests: std::sync::atomic::AtomicUsize,
     rights: Rights,
+    /// What it read isn't to be kept after all.
+    forgets: AtomicBool,
     pub log: Log,
 }
 
@@ -233,7 +242,12 @@ impl Engine {
 
     /// Whether it keeps what it read for its next start.
     fn keeps(&self) -> bool {
-        self.rights != Rights::Own { keep: false }
+        self.rights != Rights::Own { keep: false } && !self.forgets.load(Ordering::SeqCst)
+    }
+
+    /// Has it save nothing any more.
+    pub(crate) fn keep_nothing(&self) {
+        self.forgets.store(true, Ordering::SeqCst);
     }
 
     fn begin_request(&self) -> RequestGuard<'_> {
@@ -269,6 +283,7 @@ impl Engine {
             workers: Mutex::default(),
             active_requests: std::sync::atomic::AtomicUsize::new(0),
             rights,
+            forgets: AtomicBool::new(false),
             log,
         });
         engine.log.line(&format!(
@@ -368,6 +383,7 @@ impl Engine {
             workers: Mutex::default(),
             active_requests: std::sync::atomic::AtomicUsize::new(0),
             rights: Rights::Service,
+            forgets: AtomicBool::new(false),
             log,
         })
     }

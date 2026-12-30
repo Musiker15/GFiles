@@ -223,6 +223,12 @@ pub fn hold() -> Hold {
 /// Set once [`hold`] found that another Glint has the folder. Process-wide, as the folder is.
 static ELSEWHERE: AtomicBool = AtomicBool::new(false);
 
+/// Says for a test whether another Glint has this copy's data folder.
+#[cfg(test)]
+pub(crate) fn hold_elsewhere(is_so: bool) {
+    ELSEWHERE.store(is_so, Ordering::Relaxed);
+}
+
 /// Whether another Glint has this copy's data folder ([`Hold::InUse`]). What this run would keep there for its next start
 /// is then left as the other one has it.
 #[must_use]

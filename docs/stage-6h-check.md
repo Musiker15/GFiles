@@ -124,7 +124,9 @@ left beside it.
 [Portable GFiles](portable.md#instant-search-without-the-service) says what it does and what still needs the service.
 
 The process gets the rights of your account and no others. GFiles talks to it over a pipe with a random name that takes your
-account alone, and checks that the process it started is the one that answers.
+account alone, and checks that the process it started is the one that answers. Further windows find the same pipe and check that
+it belongs to this copy's `glint-index.exe`. If the service of an installed copy starts or goes while GFiles runs, the two
+take over from each other.
 
 ### Checked
 
@@ -137,4 +139,6 @@ folders while it reads and after that, close a folder to the account and open it
 - The portable copy on a PC without administrator rights.
 - From a stick: how long the first run takes, and whether the stick can be ejected right after GFiles is closed.
 - **Keep it for the next start**, and the start after that.
+- The portable copy started as an administrator, and by a second account of the PC.
+- A second window: search as you type has to work there too.
 - The portable copy beside an installed one with instant search on: Settings has to show the service's drives.

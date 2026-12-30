@@ -2,6 +2,7 @@
 //! made for the test, and then follows the drive's real change journal.
 
 use super::*;
+use crate::proto::{self, SearchAnswer, SearchMatching, SearchRequest};
 use crate::refs::{id_of, open_dir};
 use crate::tree::{Builder, ROOT, Rec, split_ref};
 use crate::volume::{Journal, Volume};
@@ -317,6 +318,55 @@ fn an_index_of_the_accounts_own_leaves_no_files() {
     crate::remove_test_files(&data);
 }
 
+#[test]
+fn a_search_for_tags_leaves_the_drives_to_who_asks() {
+    let covered = |rights, query: &str| {
+        let engine = Engine::with_trees([('T', Builder::new(0).finish())]);
+        let engine = Engine {
+            rights,
+            ..Arc::into_inner(engine).unwrap()
+        };
+        let request = SearchRequest {
+            query: query.into(),
+            roots: vec![r"T:\".into()],
+            hidden: false,
+            exclude: vec![],
+            max_results: None,
+            matching: SearchMatching::default(),
+            answer: SearchAnswer::default(),
+        };
+        let mut wire = Vec::new();
+        engine.search_until(&request, false, &mut wire, &|| false).unwrap();
+        let mut reader = wire.as_slice();
+        while let Some((_, payload)) = proto::read_frame(&mut reader, proto::MAX_FRAME).unwrap() {
+            if let Ok(proto::Message::Plan { skipped, .. }) = serde_json::from_slice(&payload) {
+                return skipped.is_empty();
+            }
+        }
+        panic!("no plan")
+    };
+    let own = Rights::Own { keep: false };
+    assert!(covered(own, "x") && covered(Rights::Service, "tag:x"));
+    assert!(!covered(own, "tag:x"), "it knows no tags");
+}
+
+#[test]
+fn an_index_that_is_told_to_keep_nothing_saves_nothing() {
+    let engine = Engine {
+        rights: Rights::Own { keep: true },
+        ..Arc::into_inner(Engine::with_trees([])).unwrap()
+    };
+    assert!(engine.keeps());
+    engine.keep_nothing();
+    assert!(!engine.keeps());
+}
+
+#[test]
+fn a_drive_that_is_read_in_vain_is_left_alone_for_longer_and_longer() {
+    let pauses = [1, 2, 3, 7, 100].map(|times| follow::pause_after(times).as_secs());
+    assert_eq!(pauses, [30, 60, 120, 1800, 1800]);
+}
+
 /// Waits until `there` says so, and says whether it did.
 fn wait(there: impl Fn() -> bool) -> bool {
     let until = Instant::now() + Duration::from_secs(60);
@@ -361,14 +411,14 @@ fn a_whole_drive_is_read_followed_and_kept_when_asked() {
 
     let engine = start(true);
     assert!(wait(|| holds(&engine, "new")));
-    assert_eq!(source(&engine), crate::proto::VolumeSource::Scan);
+    assert_eq!(source(&engine), proto::VolumeSource::Scan);
     fs::create_dir(disk.root().join("last")).unwrap();
     assert!(wait(|| holds(&engine, "last")));
     engine.stop();
     fs::rename(disk.root().join("old"), disk.root().join("between")).unwrap();
     let engine = start(true);
     assert!(wait(|| holds(&engine, r"between\deep") && holds(&engine, "last")));
-    assert_eq!(source(&engine), crate::proto::VolumeSource::Snapshot);
+    assert_eq!(source(&engine), proto::VolumeSource::Snapshot);
     assert!(!holds(&engine, "old"));
     engine.stop();
     crate::remove_test_files(&data);

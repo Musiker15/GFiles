@@ -20682,6 +20682,10 @@ msgstr "Für den nächsten Start aufheben"
 msgid "In the folder of this copy, with the names of all files on the drives. Leave it off for a stick that you use on other PCs"
 msgstr "Im Ordner dieser Kopie, mit den Namen aller Dateien auf den Laufwerken. Für einen Stick, den Sie auch an anderen PCs nutzen, besser aus lassen"
 
+#: crates/glint-core/src/index/own.rs
+msgid "The program that reads the drives ended by itself."
+msgstr "Das Programm, das die Laufwerke einliest, hat sich von selbst beendet."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

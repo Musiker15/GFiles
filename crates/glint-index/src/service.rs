@@ -161,16 +161,31 @@ pub(crate) fn run(
 
 /// Runs an index of this account's own until `stop` is set, for a copy of the app without the service: it answers on
 /// `pipe`, which only this account may use, and reads the drives with nothing but its rights ([`Rights::Own`]). With
-/// `keep`, a folder, the index is saved there for the next time.
+/// `keep`, a folder, the index is saved in one of the account's own in it for the next time, unless `drops` is set by
+/// then: another account may see other folders.
 ///
 /// # Errors
 ///
 /// When the account can't be told, or the pipe can't be served.
-pub(crate) fn run_own(stop: &Stop, pipe: &str, keep: Option<PathBuf>, echo: bool) -> io::Result<()> {
+pub(crate) fn run_own(
+    stop: &Stop,
+    drops: &AtomicBool,
+    pipe: &str,
+    keep: Option<PathBuf>,
+    echo: bool,
+) -> io::Result<()> {
     let _ = rayon::ThreadPoolBuilder::new()
         .start_handler(|_| win::high_qos())
         .build_global();
-    let sddl = pipe::sddl_own(&win::current_user_sid()?);
+    let (account, elevated) = (win::current_user_sid()?, win::is_elevated());
+    let sddl = pipe::sddl_own(&account, elevated);
+    let keep = keep.map(|keep| {
+        keep.join(if elevated {
+            format!("{account}-elevated")
+        } else {
+            account
+        })
+    });
     let rights = Rights::Own { keep: keep.is_some() };
     let engine = Engine::start_with(keep.unwrap_or_default(), None, echo, rights);
     let server = match pipe::serve_on(pipe, engine.clone(), &sddl, None) {
@@ -182,6 +197,9 @@ pub(crate) fn run_own(stop: &Stop, pipe: &str, keep: Option<PathBuf>, echo: bool
     };
     stop.wait();
     server.stop();
+    if drops.load(Ordering::SeqCst) {
+        engine.keep_nothing();
+    }
     engine.stop();
     Ok(())
 }

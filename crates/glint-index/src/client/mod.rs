@@ -80,6 +80,12 @@ pub(crate) fn connect() -> Result<Handle, Error> {
     }
 }
 
+/// Whether the service answers this account, and not only an index of the app's own.
+#[must_use]
+pub fn service_answers() -> bool {
+    connect_naming().is_ok()
+}
+
 /// Opens the pipe of the service that runs, and says which names it goes by: the current names are tried first, then
 /// the former ones (a service from before it moved to them, which can then be offered the update that moves it).
 ///

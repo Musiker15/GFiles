@@ -17793,6 +17793,10 @@ msgstr "jego folderów"
 msgid "This copy reads your NTFS drives itself, with what your account may open, and keeps up with what changes while it runs. What was renamed, moved or deleted, what grew, and tags across whole drives need the service of an installed Glint."
 msgstr "Ta kopia sama odczytuje dyski NTFS w zakresie, w jakim Twoje konto może je otwierać, i śledzi zmiany, dopóki działa. Informacje o zmianach nazw, przeniesieniach i usunięciach, o tym, co urosło, oraz tagi na całych dyskach wymagają usługi zainstalowanego programu Glint."
 
+#: crates/glint-core/src/index/own.rs
+msgid "The program that reads the drives ended by itself."
+msgstr "Program odczytujący dyski sam zakończył działanie."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

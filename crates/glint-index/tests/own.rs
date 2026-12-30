@@ -23,7 +23,7 @@ fn waits(is_so: impl Fn() -> bool) -> bool {
 
 #[test]
 fn the_apps_own_index_answers_and_ends_as_it_is_told() {
-    assert!(own::stop(Duration::ZERO), "there is none to begin with");
+    assert!(own::stop(Duration::ZERO, false), "there is none to begin with");
     let missing = Path::new("C:/no such folder/glint-index.exe");
     assert!(own::start(missing, None).is_err());
     assert!(!own::is_running());
@@ -35,7 +35,7 @@ fn the_apps_own_index_answers_and_ends_as_it_is_told() {
     // Where the service runs, that answers in its place.
     assert!(waits(|| client::status().is_ok()));
     assert!(own::is_running());
-    assert!(own::stop(SOON), "it is told to end by its input");
+    assert!(own::stop(SOON, false), "it is told to end by its input");
     assert!(!own::is_running());
     let left = client::status();
     assert!(left.is_err() || left.is_ok_and(|status| !status.own));

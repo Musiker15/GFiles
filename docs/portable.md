@@ -43,9 +43,12 @@ With it you get search as you type, folder sizes and the disk usage map. These s
 
 What it read is in memory only and gone with GFiles, so no file names of other people's PCs end up on your stick. If you use
 the copy on your own PC only, switch on **Keep it for the next start**: the names go into `data\index` then, and the next start
-only reads what changed. Switching it off deletes them.
+only reads what changed. Each account of a PC has its own index there. Switching it off deletes them all, at the latest
+when GFiles starts the next time.
 
-It doesn't read ReFS drives, nor a drive without a change journal, as only an administrator can turn that on. If a folder is
+It doesn't read ReFS drives, nor a drive without a change journal, as only an administrator can turn that on. It leaves out
+folders whose files are made up by another program (as with Git's virtual file system) and folders of a cloud that were never
+opened, since listing them would fetch them. If a folder is
 closed to your account while GFiles runs, search still finds what was in it until the next start.
 
 ## A newer version
