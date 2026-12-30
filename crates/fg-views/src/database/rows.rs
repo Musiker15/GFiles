@@ -347,7 +347,7 @@ impl Rows {
                     .child(says),
             )
             .when(more_columns > 0, |foot| {
-                foot.child(t!("{n} more columns aren't shown", n = format_count(more_columns)))
+                foot.child(t!("Columns that aren't shown: {n}", n = format_count(more_columns)))
             })
             .into_any_element()
     }

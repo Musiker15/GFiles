@@ -16,6 +16,7 @@ mod commands;
 mod compact;
 mod compare;
 mod connections;
+mod database;
 mod drives;
 mod events;
 mod extensions;
@@ -239,6 +240,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     kept::init(cx);
     settings_tab::init(cx);
     properties::init(cx);
+    database::init(cx);
     drives::init(cx);
     connections::init(cx);
     locked::init(cx);

@@ -148,7 +148,7 @@ pub(crate) fn format_window(letter: char, window: &mut Window, cx: &mut App) -> 
 }
 
 /// A window of `size` with its corner at `at`, moved so far that all of it is in `area`.
-fn placed(at: Point<Pixels>, size: Size<Pixels>, area: Bounds<Pixels>) -> Bounds<Pixels> {
+pub(crate) fn placed(at: Point<Pixels>, size: Size<Pixels>, area: Bounds<Pixels>) -> Bounds<Pixels> {
     let last = area.bottom_right() - point(size.width, size.height);
     let origin = point(at.x.min(last.x).max(area.origin.x), at.y.min(last.y).max(area.origin.y));
     Bounds::new(origin, size)

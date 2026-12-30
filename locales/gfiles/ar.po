@@ -520,6 +520,14 @@ msgstr ""
 "ملفات تغيّرت هنا ولم تصل إلى الخادم بعد: {files}. اتصل أولًا دون تغيير أي "
 "شيء حتى لا يُفقد شيء."
 
+#: crates/fg-shell/src/database.rs
+msgid "Edit database"
+msgstr "تحرير قاعدة البيانات"
+
+#: crates/fg-shell/src/database.rs
+msgid "Save as a file"
+msgstr "حفظ كملف"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -4343,6 +4351,205 @@ msgstr "التخطيط: {name}"
 #: crates/fg-views/src/command_bar.rs
 msgid "Info pane ({0})"
 msgstr "جزء المعلومات ({0})"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "The row was deleted."
+msgstr "حُذف الصف."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Couldn't save the file"
+msgstr "تعذّر حفظ الملف"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Select a cell to see all that is in it."
+msgstr "حدّد خلية لعرض كل محتواها."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "NULL: there is no value."
+msgstr "NULL: لا توجد قيمة."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "An empty text"
+msgstr "نص فارغ"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "What is in the cell"
+msgstr "محتوى الخلية"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Binary data, {size}"
+msgstr "بيانات ثنائية، {size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Picture, {size}"
+msgstr "صورة، {size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Save as a file…"
+msgstr "حفظ كملف…"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Lay out the JSON"
+msgstr "عرض JSON منسّقًا"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Show it as it is"
+msgstr "عرض كما هو"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "This is only the beginning. Save it as a file to have all of it."
+msgstr "هذه البداية فقط. احفظه كملف للحصول عليه كاملًا."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Cell"
+msgstr "خلية"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "contains"
+msgstr "يحتوي على"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "doesn't contain"
+msgstr "لا يحتوي على"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is"
+msgstr "يساوي"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't"
+msgstr "لا يساوي"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "begins with"
+msgstr "يبدأ بـ"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "ends with"
+msgstr "ينتهي بـ"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is less than"
+msgstr "أصغر من"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is more than"
+msgstr "أكبر من"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is NULL"
+msgstr "هو NULL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't NULL"
+msgstr "ليس NULL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "condition in SQL"
+msgstr "شرط بلغة SQL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Any column"
+msgstr "أي عمود"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "{column} {test} “{value}”"
+msgstr "{column} {test} «{value}»"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Remove the condition {condition}"
+msgstr "إزالة الشرط {condition}"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Column"
+msgstr "العمود"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Condition"
+msgstr "الشرط"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Add another condition"
+msgstr "إضافة شرط آخر"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Not read yet"
+msgstr "لم يُقرأ بعد"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Copy with the names of the columns"
+msgstr "نسخ مع أسماء الأعمدة"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Show only rows with this value"
+msgstr "إظهار الصفوف التي بها هذه القيمة فقط"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Hide rows with this value"
+msgstr "إخفاء الصفوف التي بها هذه القيمة"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Windows has no SQLite here."
+msgstr "لا يتضمن Windows هنا SQLite."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Another program has the database locked."
+msgstr "قفل برنامج آخر قاعدة البيانات."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "It was stopped."
+msgstr "تم الإيقاف."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database can't be written to."
+msgstr "لا يمكن الكتابة في قاعدة البيانات."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The file can't be opened."
+msgstr "لا يمكن فتح الملف."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "This is no SQLite database, or it is encrypted."
+msgstr "هذه ليست قاعدة بيانات SQLite، أو أنها مشفّرة."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database is damaged."
+msgstr "قاعدة البيانات تالفة."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The drive is full."
+msgstr "محرك الأقراص ممتلئ."
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last} of {count}"
+msgstr "الصفوف من {first} إلى {last} من أصل {count}"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last}"
+msgstr "الصفوف من {first} إلى {last}"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows before"
+msgstr "الصفوف السابقة"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows after"
+msgstr "الصفوف التالية"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Columns that aren't shown: {n}"
+msgstr "أعمدة غير معروضة: {n}"
+
+#: crates/fg-views/src/database/window.rs
+msgid "There are no tables in it."
+msgstr "لا تحتوي على جداول."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is in a place that can't be written to, so changes by other programs may "
+"not be seen."
+msgstr ""
+"توجد في مكان لا يمكن الكتابة فيه، لذا قد لا تظهر تغييرات البرامج الأخرى."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

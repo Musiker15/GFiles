@@ -61,6 +61,7 @@ pub(crate) fn fits(action: FileAction, shown: Shown, chosen: &[&FileEntry]) -> b
         A::PdfCombine => shown.pdf && !one && files(&["pdf"]),
         A::PdfSmaller => shown.pdf && files(&["pdf"]),
         A::PdfPages | A::PdfLock | A::PdfUnlock => shown.pdf && one && files(&["pdf"]),
+        A::Database => one && files(glint_core::doctext::DATABASES),
         A::PinToStart => {
             some && chosen
                 .iter()
@@ -131,6 +132,8 @@ mod tests {
             (vec!["a.txt"], vec![A::Convert]),
             (vec!["a.docx", "b.xlsx"], vec![A::Convert]),
             (vec!["a.unknown"], vec![]),
+            (vec!["a.sqlite"], vec![A::Database]),
+            (vec!["a.sqlite", "b.DB"], vec![]),
             (vec!["a.cer", "b.PFX"], vec![A::InstallCertificate]),
             (vec!["a.ttf"], vec![A::InstallFont]),
             (vec!["a.zip", "b.7z"], EXTRACTS.to_vec()),
@@ -197,7 +200,7 @@ mod tests {
         use FileAction as A;
         let own = [A::OpenLog, A::OpenLogFolder, A::OpenSettingsFile];
         for flag in [attr::RECYCLED, attr::IN_ARCHIVE, attr::CLOSED, attr::ON_DEVICE] {
-            for name in ["a.exe", "a.ttf", "a.ps1", "a.jpg", "a.mp3"] {
+            for name in ["a.exe", "a.ttf", "a.ps1", "a.jpg", "a.mp3", "a.db"] {
                 let mut entry = named(name);
                 entry.attrs |= flag;
                 assert_eq!(fitting(Shown::default(), &[entry]), own, "{name}, {flag:x}");

@@ -71,6 +71,7 @@ mod commands {
             ShrinkPdfs,
             LockPdf,
             UnlockPdf,
+            EditDatabase,
             FlattenFolder,
             PinToStart,
             InstallCertificate,

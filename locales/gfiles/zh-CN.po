@@ -487,6 +487,14 @@ msgid ""
 "anything first, so that nothing is lost."
 msgstr "已在此处更改但尚未传到服务器：{files}。请先不做任何更改地连接一次，以免丢失内容。"
 
+#: crates/fg-shell/src/database.rs
+msgid "Edit database"
+msgstr "编辑数据库"
+
+#: crates/fg-shell/src/database.rs
+msgid "Save as a file"
+msgstr "另存为文件"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -3954,6 +3962,204 @@ msgstr "布局：{name}"
 #: crates/fg-views/src/command_bar.rs
 msgid "Info pane ({0})"
 msgstr "信息窗格（{0}）"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "The row was deleted."
+msgstr "该行已被删除。"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Couldn't save the file"
+msgstr "无法保存文件"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Select a cell to see all that is in it."
+msgstr "选择一个单元格以查看其全部内容。"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "NULL: there is no value."
+msgstr "NULL：没有值。"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "An empty text"
+msgstr "空文本"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "What is in the cell"
+msgstr "单元格内容"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Binary data, {size}"
+msgstr "二进制数据，{size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Picture, {size}"
+msgstr "图片，{size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Save as a file…"
+msgstr "另存为文件…"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Lay out the JSON"
+msgstr "以格式化方式显示 JSON"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Show it as it is"
+msgstr "按原样显示"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "This is only the beginning. Save it as a file to have all of it."
+msgstr "这只是开头。另存为文件即可获得全部内容。"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Cell"
+msgstr "单元格"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "contains"
+msgstr "包含"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "doesn't contain"
+msgstr "不包含"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is"
+msgstr "等于"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't"
+msgstr "不等于"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "begins with"
+msgstr "开头是"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "ends with"
+msgstr "结尾是"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is less than"
+msgstr "小于"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is more than"
+msgstr "大于"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is NULL"
+msgstr "为 NULL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't NULL"
+msgstr "不为 NULL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "condition in SQL"
+msgstr "SQL 条件"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Any column"
+msgstr "任意列"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "{column} {test} “{value}”"
+msgstr "{column} {test} “{value}”"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Remove the condition {condition}"
+msgstr "移除条件 {condition}"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Column"
+msgstr "列"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Condition"
+msgstr "条件"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Add another condition"
+msgstr "添加另一个条件"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Not read yet"
+msgstr "尚未读取"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Copy with the names of the columns"
+msgstr "连同列名一起复制"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Show only rows with this value"
+msgstr "仅显示具有此值的行"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Hide rows with this value"
+msgstr "隐藏具有此值的行"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Windows has no SQLite here."
+msgstr "此 Windows 中没有 SQLite。"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Another program has the database locked."
+msgstr "另一个程序锁定了数据库。"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "It was stopped."
+msgstr "已停止。"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database can't be written to."
+msgstr "无法写入数据库。"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The file can't be opened."
+msgstr "无法打开文件。"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "This is no SQLite database, or it is encrypted."
+msgstr "这不是 SQLite 数据库，或者它已加密。"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database is damaged."
+msgstr "数据库已损坏。"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The drive is full."
+msgstr "驱动器已满。"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last} of {count}"
+msgstr "第 {first} 到 {last} 行，共 {count} 行"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last}"
+msgstr "第 {first} 到 {last} 行"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows before"
+msgstr "前面的行"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows after"
+msgstr "后面的行"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Columns that aren't shown: {n}"
+msgstr "未显示的列：{n}"
+
+#: crates/fg-views/src/database/window.rs
+msgid "There are no tables in it."
+msgstr "其中没有表。"
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is in a place that can't be written to, so changes by other programs may "
+"not be seen."
+msgstr "它位于无法写入的位置，因此可能看不到其他程序所做的更改。"
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

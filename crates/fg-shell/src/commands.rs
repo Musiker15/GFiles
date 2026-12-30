@@ -614,6 +614,7 @@ static TABLE: &[Row] = &[
     file!("ShrinkPdfs", PdfSmaller),
     file!("LockPdf", PdfLock),
     file!("UnlockPdf", PdfUnlock),
+    file!("EditDatabase", Database),
     file!("PlayAll", PlayAll),
     own!(
         "RotateLeft",

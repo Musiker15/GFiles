@@ -168,7 +168,12 @@ impl Filter {
             .map_or_else(|| t!("Any column"), |column| column.name.clone().into());
         let test = name_of(condition.test);
         if condition.test.takes_a_value() {
-            format!("{column} {test} “{}”", condition.value).into()
+            t!(
+                "{column} {test} “{value}”",
+                column = column,
+                test = test,
+                value = condition.value.clone()
+            )
         } else {
             format!("{column} {test}").into()
         }

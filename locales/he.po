@@ -266,8 +266,8 @@ msgstr "{n} קבצים"
 
 #: crates/fg-shell/src/connections/mod.rs
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/rules/dialog.rs
-#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/keys/dialog.rs
-#: crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/filter.rs
+#: crates/fg-views/src/keys/dialog.rs crates/fg-views/src/properties/library.rs
 #: crates/fg-views/src/properties/security.rs
 #: crates/fg-views/src/settings/folders.rs
 #: crates/fg-views/src/settings/general.rs
@@ -287,9 +287,10 @@ msgstr "לא ניתן להסיר את החיבור"
 msgid "Stopped"
 msgstr "הופסק"
 
-#: crates/fg-shell/src/drives.rs crates/fg-views/src/home/menu.rs
-#: crates/fg-views/src/shelf.rs crates/glint-kit/src/actions.rs
-#: crates/glint-kit/src/kit/edit_menu.rs crates/glint-ui/src/about.rs
+#: crates/fg-shell/src/drives.rs crates/fg-views/src/database/grid.rs
+#: crates/fg-views/src/home/menu.rs crates/fg-views/src/shelf.rs
+#: crates/glint-kit/src/actions.rs crates/glint-kit/src/kit/edit_menu.rs
+#: crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/frame/menu.rs
@@ -493,7 +494,8 @@ msgid "Shortcut"
 msgstr "קיצור דרך"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
-#: crates/fg-views/src/choose_columns.rs
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
 #: crates/fg-views/src/properties/customize.rs
 #: crates/fg-views/src/properties/details.rs crates/fg-views/src/sidebar/mod.rs
 #: crates/glint-views/src/components/file_grid/mod.rs
@@ -967,7 +969,7 @@ msgstr "שונה"
 msgid "Renamed"
 msgstr "שונה שם"
 
-#: crates/fg-shell/src/git/columns.rs
+#: crates/fg-shell/src/git/columns.rs crates/fg-views/src/database/grid.rs
 #: crates/glint-views/src/components/preview/details.rs
 #: crates/glint-views/src/components/time_machine/draw.rs
 #: crates/glint-views/src/dialogs/history/list.rs
@@ -1585,6 +1587,81 @@ msgstr "עוד"
 msgid "Commands"
 msgstr "פקודות"
 
+#: crates/fg-views/src/database/cell.rs
+#: crates/glint-views/src/components/pane_bars/mod.rs
+#: crates/glint-views/src/components/preview/marks/draw.rs
+msgid "Saved"
+msgstr "נשמר"
+
+#: crates/fg-views/src/database/filter.rs
+#: crates/glint-views/src/components/preview/table/draw.rs
+#: crates/glint-views/src/components/preview/table.rs
+msgid "Filter rows…"
+msgstr "סנן שורות…"
+
+#: crates/fg-views/src/database/filter.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Filter"
+msgstr "סנן"
+
+#: crates/fg-views/src/database/filter.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Value"
+msgstr "ערך"
+
+#: crates/fg-views/src/database/grid.rs crates/fg-views/src/database/rows.rs
+#: crates/glint-views/src/components/preview/table/grid.rs
+msgid "No rows"
+msgstr "אין שורות"
+
+#: crates/fg-views/src/database/rows.rs
+#: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/preview/previewer.rs
+#: crates/glint-views/src/components/preview/text.rs
+#: crates/glint-views/src/components/preview/trouble.rs
+msgid "Couldn't copy the text"
+msgstr "לא ניתן היה להעתיק את הטקסט"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/preview/table/draw.rs
+msgid "{n} row"
+msgstr "שורה אחת"
+
+#. a count other than one: {n} is the number
+#. and in this language 0, 3, 4…, and the next form if left empty
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/preview/table/draw.rs
+msgid "{n} rows"
+msgstr "{n} שורות"
+
+#. the count is 2: {n} may be left out
+msgctxt "two"
+msgid "{n} rows"
+msgstr "שתי שורות"
+
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/properties/hashes.rs
+#: crates/glint-views/src/components/disk_usage/view.rs
+#: crates/glint-views/src/components/file_grid/empty.rs
+#: crates/glint-views/src/components/file_list/states.rs
+#: crates/glint-views/src/components/preview/marks/draw.rs
+#: crates/glint-views/src/components/preview/pdf/draw.rs
+#: crates/glint-views/src/components/preview/trouble.rs
+#: crates/glint-views/src/dialogs/media_tools.rs
+msgid "Try again"
+msgstr "נסה שוב"
+
+#: crates/fg-views/src/database/rows.rs
+#: crates/glint-views/src/components/preview/table.rs
+msgid "Rows of {name}"
+msgstr "שורות של {name}"
+
+#: crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "Tables"
+msgstr "טבלאות"
+
 #: crates/fg-views/src/eject.rs
 #: crates/glint-views/src/components/sidebar/interact.rs
 #: crates/glint-views/src/components/this_pc/mod.rs
@@ -1754,17 +1831,6 @@ msgstr "מיקום"
 #: crates/glint-views/src/components/preview/data.rs
 msgid "Couldn't copy the value"
 msgstr "לא ניתן היה להעתיק את הערך"
-
-#: crates/fg-views/src/properties/hashes.rs
-#: crates/glint-views/src/components/disk_usage/view.rs
-#: crates/glint-views/src/components/file_grid/empty.rs
-#: crates/glint-views/src/components/file_list/states.rs
-#: crates/glint-views/src/components/preview/marks/draw.rs
-#: crates/glint-views/src/components/preview/pdf/draw.rs
-#: crates/glint-views/src/components/preview/trouble.rs
-#: crates/glint-views/src/dialogs/media_tools.rs
-msgid "Try again"
-msgstr "נסה שוב"
 
 #: crates/fg-views/src/properties/library.rs
 #: crates/fg-views/src/properties/security.rs
@@ -9734,11 +9800,6 @@ msgstr ""
 "לפי בקשה"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
-#: crates/glint-views/src/components/preview/marks/draw.rs
-msgid "Saved"
-msgstr "נשמר"
-
-#: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Take this search out of the sidebar"
 msgstr "הסר חיפוש זה מסרגל הצד"
 
@@ -10068,16 +10129,8 @@ msgid "Copy its jq path"
 msgstr "העתק את נתיב ה-jq שלו"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Value"
-msgstr "ערך"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
 msgid "Copy it as JSON (Ctrl+C)"
 msgstr "העתק כ-JSON (Ctrl+C)"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Filter"
-msgstr "סנן"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "Filter to it"
@@ -10655,13 +10708,6 @@ msgid "{items} opened lately"
 msgstr "{items} שנפתחו לאחרונה"
 
 #: crates/glint-views/src/components/preview/pdf/copy.rs
-#: crates/glint-views/src/components/preview/previewer.rs
-#: crates/glint-views/src/components/preview/text.rs
-#: crates/glint-views/src/components/preview/trouble.rs
-msgid "Couldn't copy the text"
-msgstr "לא ניתן היה להעתיק את הטקסט"
-
-#: crates/glint-views/src/components/preview/pdf/copy.rs
 msgid "No text found"
 msgstr "לא נמצא טקסט"
 
@@ -11064,10 +11110,6 @@ msgid "SQLite can't read this table."
 msgstr "SQLite לא יכול לקרוא טבלה זו."
 
 #: crates/glint-views/src/components/preview/sheet.rs
-msgid "Tables"
-msgstr "טבלאות"
-
-#: crates/glint-views/src/components/preview/sheet.rs
 msgid "Sheets"
 msgstr "גיליונות"
 
@@ -11125,22 +11167,6 @@ msgstr "מחלץ מהארכיון…"
 #: crates/glint-views/src/components/preview/states.rs
 msgid "Copying from the device…"
 msgstr "מעתיק מהמכשיר…"
-
-#. a count of one: {n} is 1
-#: crates/glint-views/src/components/preview/table/draw.rs
-msgid "{n} row"
-msgstr "שורה אחת"
-
-#. a count other than one: {n} is the number
-#. and in this language 0, 3, 4…, and the next form if left empty
-#: crates/glint-views/src/components/preview/table/draw.rs
-msgid "{n} rows"
-msgstr "{n} שורות"
-
-#. the count is 2: {n} may be left out
-msgctxt "two"
-msgid "{n} rows"
-msgstr "שתי שורות"
 
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "at least {rows}"
@@ -11227,26 +11253,13 @@ msgid "First {n} columns"
 msgstr "שתי העמודות הראשונות"
 
 #: crates/glint-views/src/components/preview/table/draw.rs
-#: crates/glint-views/src/components/preview/table.rs
-msgid "Filter rows…"
-msgstr "סנן שורות…"
-
-#: crates/glint-views/src/components/preview/table/draw.rs
 #: crates/glint-views/src/components/preview/text/status.rs
 msgid "Open it to see the rest"
 msgstr "פתח אותו כדי לראות את השאר"
 
 #: crates/glint-views/src/components/preview/table/grid.rs
-msgid "No rows"
-msgstr "אין שורות"
-
-#: crates/glint-views/src/components/preview/table/grid.rs
 msgid "No rows match."
 msgstr "אין שורות תואמות."
-
-#: crates/glint-views/src/components/preview/table.rs
-msgid "Rows of {name}"
-msgstr "שורות של {name}"
 
 #: crates/glint-views/src/components/preview/text/convert.rs
 msgid "Couldn't convert it to UTF-8"

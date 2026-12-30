@@ -17,6 +17,7 @@ To report a problem, see [SECURITY.md](../SECURITY.md).
 | From | To | What comes across | What guards it |
 | :--- | :--- | :--- | :--- |
 | Files on a disk, a stick or a share | GFiles | Names, contents, archives, pictures, documents | Readers in Rust with limits on size and memory. RAR files are read in a process with few rights. No web view, so nothing in a file runs as a script. [Archives](archives.md#safety), [previews](security.md#whats-in-scope) |
+| A SQLite database whose window you open | GFiles | Rows, and the views, triggers and expressions that are part of a database | Windows' own SQLite, in GFiles' process. Extensions can't be loaded, what a database brings along can't call functions that SQLite takes for unsafe, and the preview reads it in a process of its own. [How it is read](stage-6j-check.md#how-it-is-read) |
 | Extensions | GFiles | Questions and results of someone else's JavaScript | A process with few rights and 512 MB of memory. GFiles checks each question against what you agreed to. [Extensions](extensions.md#what-one-can-do) |
 | The internet | GFiles | Updates, extra programs, extensions | HTTPS with verified certificates. An update also needs a signature, and the extra programs from GitHub must match a SHA-256 digest that is built in. [Updates](architecture/updates.md), [tools](tools.md) |
 | Servers and clouds | GFiles, through rclone | Lists of files, files, the server's key | TLS or SSH. An SFTP server's key is remembered, and another one later stops the connection. rclone listens on this PC only, with a random password. [Connections](remote.md) |
@@ -72,6 +73,8 @@ can do all that you can, also without GFiles.
   [locked-folders.md](locked-folders.md#what-it-protects-from).
 - Pictures and most archives are read in GFiles' own process, and so are PDFs that are only shown. The
   [PDF tools](stage-5g-check.md#1-what-a-file-cant-do) read them in one of their own.
+- The window for a database reads it in GFiles' own process with a library in C, the one Windows and many of its programs use.
+  Windows Update keeps it current.
 - The fuzz targets cover only the index's parsers, and nobody from outside has reviewed GFiles for security.
 
 This page belongs to the code. Whoever adds something that reads foreign data, talks to a server or asks for more rights

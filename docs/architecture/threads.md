@@ -76,6 +76,7 @@ GFiles doesn't start all of them. `glint-shortcut`, `glint-jump-list`, `glint-ba
 | `glint-shell-window` | The stand-in among the shell's windows, for as long as it is held. |
 | `glint-follow`, `glint-main-watch` | A second window follows the main window's settings, and notices when the main process ends. |
 | `glint-jump-list`, `glint-reveal` | Updates the Jump List; starts File Explorer with an item selected. |
+| `database` | Two for each open window of a database: one reads its rows, and one counts them. They end with the window. |
 | `connection-cost` | Asks Windows for the updater whether the internet connection is metered. |
 
 ## The index service

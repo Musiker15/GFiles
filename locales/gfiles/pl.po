@@ -526,6 +526,14 @@ msgstr ""
 "Zmienione tutaj, a jeszcze niewysłane na serwer: {files}. Najpierw połącz "
 "się bez zmieniania czegokolwiek, aby nic nie przepadło."
 
+#: crates/fg-shell/src/database.rs
+msgid "Edit database"
+msgstr "Edytuj bazę danych"
+
+#: crates/fg-shell/src/database.rs
+msgid "Save as a file"
+msgstr "Zapisz jako plik"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -4214,6 +4222,206 @@ msgstr "Układ: {name}"
 #: crates/fg-views/src/command_bar.rs
 msgid "Info pane ({0})"
 msgstr "Okienko informacji ({0})"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "The row was deleted."
+msgstr "Wiersz został usunięty."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Couldn't save the file"
+msgstr "Nie udało się zapisać pliku"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Select a cell to see all that is in it."
+msgstr "Zaznacz komórkę, aby zobaczyć całą jej zawartość."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "NULL: there is no value."
+msgstr "NULL: brak wartości."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "An empty text"
+msgstr "Pusty tekst"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "What is in the cell"
+msgstr "Zawartość komórki"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Binary data, {size}"
+msgstr "Dane binarne, {size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Picture, {size}"
+msgstr "Obraz, {size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Save as a file…"
+msgstr "Zapisz jako plik…"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Lay out the JSON"
+msgstr "Pokaż sformatowany JSON"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Show it as it is"
+msgstr "Pokaż bez zmian"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "This is only the beginning. Save it as a file to have all of it."
+msgstr "To tylko początek. Zapisz jako plik, aby mieć całość."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Cell"
+msgstr "Komórka"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "contains"
+msgstr "zawiera"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "doesn't contain"
+msgstr "nie zawiera"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is"
+msgstr "jest równe"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't"
+msgstr "nie jest równe"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "begins with"
+msgstr "zaczyna się od"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "ends with"
+msgstr "kończy się na"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is less than"
+msgstr "jest mniejsze niż"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is more than"
+msgstr "jest większe niż"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is NULL"
+msgstr "jest NULL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't NULL"
+msgstr "nie jest NULL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "condition in SQL"
+msgstr "warunek w SQL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Any column"
+msgstr "Dowolna kolumna"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "{column} {test} “{value}”"
+msgstr "{column} {test} „{value}”"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Remove the condition {condition}"
+msgstr "Usuń warunek {condition}"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Column"
+msgstr "Kolumna"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Condition"
+msgstr "Warunek"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Add another condition"
+msgstr "Dodaj kolejny warunek"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Not read yet"
+msgstr "Jeszcze nie odczytano"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Copy with the names of the columns"
+msgstr "Kopiuj z nazwami kolumn"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Show only rows with this value"
+msgstr "Pokaż tylko wiersze z tą wartością"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Hide rows with this value"
+msgstr "Ukryj wiersze z tą wartością"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Windows has no SQLite here."
+msgstr "Ten Windows nie ma SQLite."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Another program has the database locked."
+msgstr "Inny program zablokował bazę danych."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "It was stopped."
+msgstr "Przerwano."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database can't be written to."
+msgstr "Nie można zapisywać w bazie danych."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The file can't be opened."
+msgstr "Nie można otworzyć pliku."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "This is no SQLite database, or it is encrypted."
+msgstr "To nie jest baza danych SQLite albo jest zaszyfrowana."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database is damaged."
+msgstr "Baza danych jest uszkodzona."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The drive is full."
+msgstr "Dysk jest pełny."
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last} of {count}"
+msgstr "Wiersze od {first} do {last} z {count}"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last}"
+msgstr "Wiersze od {first} do {last}"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows before"
+msgstr "Poprzednie wiersze"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows after"
+msgstr "Następne wiersze"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Columns that aren't shown: {n}"
+msgstr "Niepokazane kolumny: {n}"
+
+#: crates/fg-views/src/database/window.rs
+msgid "There are no tables in it."
+msgstr "Nie zawiera tabel."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is in a place that can't be written to, so changes by other programs may "
+"not be seen."
+msgstr ""
+"Znajduje się w miejscu, w którym nie można zapisywać, więc zmiany innych "
+"programów mogą nie być widoczne."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

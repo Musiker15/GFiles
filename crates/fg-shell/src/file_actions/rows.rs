@@ -79,6 +79,7 @@ fn items(items: &[FileEntry], cx: &App) -> ItemRows {
         extract: extracts(shown, &items),
         open: rows(&[
             A::PlayAll,
+            A::Database,
             A::RunAsAnotherUser,
             A::RunWithPowerShell,
             A::InstallFont,

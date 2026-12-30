@@ -525,6 +525,14 @@ msgstr ""
 "Burada değiştirildi ve henüz sunucuda değil: {files}. Bir şey kaybolmaması "
 "için önce hiçbir şeyi değiştirmeden bağlanın."
 
+#: crates/fg-shell/src/database.rs
+msgid "Edit database"
+msgstr "Veritabanını düzenle"
+
+#: crates/fg-shell/src/database.rs
+msgid "Save as a file"
+msgstr "Dosya olarak kaydet"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -4137,6 +4145,206 @@ msgstr "Düzen: {name}"
 #: crates/fg-views/src/command_bar.rs
 msgid "Info pane ({0})"
 msgstr "Bilgi bölmesi ({0})"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "The row was deleted."
+msgstr "Satır silindi."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Couldn't save the file"
+msgstr "Dosya kaydedilemedi"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Select a cell to see all that is in it."
+msgstr "Tüm içeriğini görmek için bir hücre seçin."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "NULL: there is no value."
+msgstr "NULL: değer yok."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "An empty text"
+msgstr "Boş bir metin"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "What is in the cell"
+msgstr "Hücrenin içeriği"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Binary data, {size}"
+msgstr "İkili veri, {size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Picture, {size}"
+msgstr "Resim, {size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Save as a file…"
+msgstr "Dosya olarak kaydet…"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Lay out the JSON"
+msgstr "JSON'u biçimlendirilmiş göster"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Show it as it is"
+msgstr "Olduğu gibi göster"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "This is only the beginning. Save it as a file to have all of it."
+msgstr "Bu yalnızca başlangıcı. Tamamı için dosya olarak kaydedin."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Cell"
+msgstr "Hücre"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "contains"
+msgstr "şunu içerir:"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "doesn't contain"
+msgstr "şunu içermez:"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is"
+msgstr "şuna eşit:"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't"
+msgstr "şuna eşit değil:"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "begins with"
+msgstr "şununla başlar:"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "ends with"
+msgstr "şununla biter:"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is less than"
+msgstr "şundan küçük:"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is more than"
+msgstr "şundan büyük:"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is NULL"
+msgstr "NULL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't NULL"
+msgstr "NULL değil"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "condition in SQL"
+msgstr "SQL koşulu"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Any column"
+msgstr "Herhangi bir sütun"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "{column} {test} “{value}”"
+msgstr "{column} {test} “{value}”"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Remove the condition {condition}"
+msgstr "{condition} koşulunu kaldır"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Column"
+msgstr "Sütun"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Condition"
+msgstr "Koşul"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Add another condition"
+msgstr "Başka bir koşul ekle"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Not read yet"
+msgstr "Henüz okunmadı"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Copy with the names of the columns"
+msgstr "Sütun adlarıyla kopyala"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Show only rows with this value"
+msgstr "Yalnızca bu değere sahip satırları göster"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Hide rows with this value"
+msgstr "Bu değere sahip satırları gizle"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Windows has no SQLite here."
+msgstr "Buradaki Windows'ta SQLite yok."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Another program has the database locked."
+msgstr "Veritabanını başka bir program kilitledi."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "It was stopped."
+msgstr "Durduruldu."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database can't be written to."
+msgstr "Veritabanına yazılamıyor."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The file can't be opened."
+msgstr "Dosya açılamıyor."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "This is no SQLite database, or it is encrypted."
+msgstr "Bu bir SQLite veritabanı değil veya şifrelenmiş."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database is damaged."
+msgstr "Veritabanı hasarlı."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The drive is full."
+msgstr "Sürücü dolu."
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last} of {count}"
+msgstr "{count} satırdan {first} ile {last} arası"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last}"
+msgstr "{first} ile {last} arası satırlar"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows before"
+msgstr "Önceki satırlar"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows after"
+msgstr "Sonraki satırlar"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Columns that aren't shown: {n}"
+msgstr "Gösterilmeyen sütunlar: {n}"
+
+#: crates/fg-views/src/database/window.rs
+msgid "There are no tables in it."
+msgstr "İçinde tablo yok."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is in a place that can't be written to, so changes by other programs may "
+"not be seen."
+msgstr ""
+"Yazılamayan bir konumda bulunuyor, bu nedenle diğer programların "
+"değişiklikleri görünmeyebilir."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

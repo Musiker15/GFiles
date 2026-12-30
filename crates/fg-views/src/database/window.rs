@@ -7,7 +7,7 @@ use fg_theme::{FilesPalette, palette};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
 use glint_kit::theme::{self, size};
-use glint_model::format::format_count;
+use glint_model::format::{format_count, plural};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -310,12 +310,13 @@ impl DatabaseWindow {
             .filter(|_| is_shown)
             .and_then(|rows| rows.read(cx).all());
         let count = known.or_else(|| open.counts.get(&table.name).copied());
-        let count = count.map(|count| format_count(usize::try_from(count).unwrap_or(usize::MAX)));
+        let count = count.map(|count| usize::try_from(count).unwrap_or(usize::MAX));
         let name = SharedString::from(table.name.clone());
-        let said = match &count {
-            Some(count) => t!("{name}, {count} rows", name = name.clone(), count = count.clone()),
+        let said = match count {
+            Some(count) => format!("{name}, {}", plural(count, "row")).into(),
             None => name.clone(),
         };
+        let count = count.map(format_count);
         let sign = match table.kind {
             TableKind::Table => IconName::Table,
             TableKind::View => IconName::Eye,
