@@ -1,0 +1,19 @@
+[package]
+name = "fg-console"
+description = "gfiles, the command for the terminal: it starts GFiles.exe and passes on what that says"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# `gfiles.exe` in the `bin` folder beside GFiles.exe. While building, the two would be the same file to Windows.
+[[bin]]
+name = "gfiles-cli"
+path = "src/main.rs"
+
+[dev-dependencies]
+glint-win = { path = "../glint-win" }

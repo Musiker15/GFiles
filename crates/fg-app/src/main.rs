@@ -7,6 +7,7 @@
 //! `GFiles --profile=<id>`, before anything else, opens the window of that profile, and `--profile=` that of the first one.
 //! `GFiles --extension-worker` runs a function of an extension, with nothing but what the GFiles that started it hands it.
 //! `GFiles --pdf-worker` reads PDFs and makes new ones, with nothing but what the GFiles that started it hands it.
+//! `GFiles --cli …` is how `gfiles` in a terminal runs it (crates/fg-console): it prints and shows no window.
 //! `GFiles --set-owner <sid> <item> <path>` is how it runs itself as an administrator: it gives the item to that account,
 //! shows nothing, and ends with 0 or the code of Windows' error (`fg_properties::owner_worker`).
 #![forbid(unsafe_code)]
@@ -42,6 +43,10 @@ fn main() {
     glint_core::startup::mark("main");
     // Glint's helpers run as the app's own exe started again with a worker's arguments.
     if let Some(code) = glint_core::worker() {
+        std::process::exit(code);
+    }
+    // `gfiles` in a terminal: no window, and nothing asked of the one that runs but what the command says.
+    if let Some(code) = fg_shell::run_command_line(std::env::args_os().skip(1)) {
         std::process::exit(code);
     }
     // Started once more as an administrator, for this alone.

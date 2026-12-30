@@ -14,8 +14,8 @@ It finds `makensis.exe` through `MAKENSIS`, the `PATH`, `%LOCALAPPDATA%\tauri\NS
 
 Everything is the person's own:
 
-- the folder `%LOCALAPPDATA%\Programs\GFiles`, or the one that was chosen, with `GFiles.exe`, `rg.exe`, `fd.exe`,
-  `glint-index.exe` (the service for instant search, which is off until it is turned on), the licenses, `uninstall.exe` and
+- the folder `%LOCALAPPDATA%\Programs\GFiles`, or the one that was chosen, with `GFiles.exe`,
+  `bin\gfiles.exe` (the command for the terminal), `rg.exe`, `fd.exe`, `glint-index.exe` (the service for instant search, which is off until it is turned on), the licenses, `uninstall.exe` and
   `GFiles.install.json`, by which the app knows that it is installed
 - the shortcut `GFiles` in the Start menu, and one on the desktop if that was ticked on the last page
 - the registry keys `HKCU\Software\Musiker15\GFiles` (the folder) and

@@ -33,6 +33,7 @@ mod look;
 mod menu;
 mod network_drive;
 mod notices;
+mod on_path;
 mod own_index;
 mod pairs;
 mod pane;
@@ -47,6 +48,7 @@ mod settings_tab;
 mod shelf;
 mod status_line;
 mod taskbar;
+mod terminal;
 mod updates;
 mod win_e;
 mod window;
@@ -96,6 +98,10 @@ pub const IDENTIFIER: &str = "dev.musiker15.gfiles";
 /// to run it.
 pub const INSTALL_MARK: &str = "GFiles.install.json";
 
+/// What starts the app in the Microsoft Store's copy (`crates/fg-app/msix/AppxManifest.xml`): `gfiles.exe` is the command
+/// for the terminal there.
+const STORE_ALIAS: &str = "gfiles-app.exe";
+
 /// Glint's texts that name a page of its settings or where Glint is, with what it is here. The catalogs say so
 /// themselves.
 const OWN_TEXTS: [(&str, &str); 6] = [
@@ -133,6 +139,7 @@ pub fn name_the_app() {
     glint_model::i18n::set_own_texts(&OWN_TEXTS);
     glint_model::format::use_decimal_sign();
     glint_core::set_install_mark(INSTALL_MARK);
+    glint_core::set_store_alias(STORE_ALIAS);
 }
 
 /// Whether this copy stays where it is, so that Windows may be told to start it: an installed one, or the Microsoft
@@ -157,6 +164,7 @@ pub use integration::remove_integration;
 pub use look::language_of_start;
 pub use profiles::of_start as profile_of_start;
 pub use quick::starts_with_search;
+pub use terminal::run_command_line;
 pub use win_e::{is_helper, run_helper};
 
 /// A window was closed: ends the app if it was the last one a person can see.
@@ -247,6 +255,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     });
     commands::init(cx);
     win_e::init(cx);
+    on_path::init(cx);
     file_actions::rows::init(cx);
     file_actions::pdf::init();
     git::columns::init();
@@ -546,7 +555,10 @@ pub fn open(cx: &mut App, opening: Opening) -> Result<Opened> {
     reachable(appeared, tray, hwnd, cx);
     let first = cx.spawn(async move |cx| {
         shown.await;
-        cx.update(launches::answer_waiting);
+        cx.update(|cx| {
+            launches::answer_waiting(cx);
+            terminal::serve(window, cx);
+        });
         if cx.update(|cx| background::has_icon(cx)) {
             if let Some(dir) = state_folder() {
                 cx.update(|cx| got_there(dir, cx));

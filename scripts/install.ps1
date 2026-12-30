@@ -205,7 +205,7 @@ function Get-Program {
     try {
         if (-not $SkipBuild) {
             # To the screen: what a function writes is otherwise part of what it gives back.
-            cargo build --release -p fg-app -p glint-index --locked | Out-Host
+            cargo build --release -p fg-app -p fg-console -p glint-index --locked | Out-Host
             if ($LASTEXITCODE -ne 0) { throw "The build failed. Nothing was changed." }
         }
         $built = Join-Path (cargo metadata --no-deps --format-version 1 | ConvertFrom-Json).target_directory 'release'
@@ -227,6 +227,11 @@ function Get-Program {
             throw "There is no $service. Run this without -SkipBuild. Nothing was changed."
         }
         $programs['glint-index.exe'] = $service
+        $command = Join-Path $built 'gfiles-cli.exe'
+        if (-not (Test-Path -LiteralPath $command)) {
+            throw "There is no $command. Run this without -SkipBuild. Nothing was changed."
+        }
+        $programs['bin\gfiles.exe'] = $command
         $programs
     }
     finally { Pop-Location }
@@ -254,10 +259,11 @@ function Install-GFiles {
         commit    = "$(git -C $Repo rev-parse HEAD)"
         changed   = [bool](git -C $Repo status --porcelain --untracked-files=no)
         installed = (Get-Date).ToString('yyyy-MM-ddTHH:mm:sszzz')
-        files     = @($programs.Keys)
+        files     = @($programs.Keys | ForEach-Object { ($_ -split '\\')[0] })
     }
     # The list first: a copy that breaks off can be told for GFiles' own next time.
     [IO.File]::WriteAllText((Join-Path $new $Mark), ($about | ConvertTo-Json))
+    New-Item -ItemType Directory -Path (Join-Path $new 'bin') | Out-Null
     foreach ($name in $programs.Keys) {
         Copy-Item -LiteralPath $programs[$name] -Destination (Join-Path $new $name)
     }

@@ -47,3 +47,42 @@ archives. Everything that came out right had the same contents. It found these, 
 ### Still to try
 
 - Your own RAR archives, old ones and some with a password among them.
+
+## 2. The command line
+
+[command-line.md](command-line.md) describes the command `gfiles`. It is in `fg-cli` and `fg-console`, and
+`fg-shell/src/terminal.rs` answers it in a window.
+
+- `bin\gfiles.exe` is a console program of half a megabyte. It starts `GFiles.exe --cli` and passes on what that prints,
+  since a terminal doesn't wait for a program without a console or show what it says.
+- Each window answers on a named pipe of its own. Only the same account can open it, and only with the same rights if GFiles
+  runs as administrator. `gfiles` looks at who owns the pipe before it says anything.
+- Of a folder with a password, `state` says that one is open and nothing else.
+- The switch in the settings writes the `PATH` of the account. Entries with variables, quotes or nothing between two
+  semicolons stay as they are written.
+- The setup, the portable zip, Scoop and the package for the Microsoft Store all carry the command. The setup's and the
+  package's are tried on CI's machine at every pull request, with a real window.
+
+A question to an open window took 0.07 s here with a debug build.
+
+### Review
+
+A fresh reviewer read the change for errors, unusual cases and missing tests, and used the command. These are fixed:
+
+- A window that `gfiles` opened kept the end of the output, so a script that captured it waited until the window was closed.
+- A reader that paused lost what came last, and a list of many thousand files took longer the more there were.
+- One call could open hundreds of tabs or windows. It takes 100 tabs or 20 windows now.
+- A search while a drive was still being read said that nothing was found.
+- File names that aren't valid Unicode were changed on the way to the window, and one in a folder with a password wasn't
+  recognized as such.
+- Programs that GFiles had downloaded, such as FFmpeg, weren't found by `gfiles convert`.
+- The switch in the settings took a `PATH` it couldn't read for an empty one.
+- Windows refused the package for the Microsoft Store.
+
+Moving an installed copy with the setup's `/D=` leaves the switch off, and a folder inside an archive can't be opened from the
+terminal.
+
+### Still to try
+
+- `gfiles` in Windows Terminal, `cmd` and Git Bash, and `Ctrl+C` during a long conversion.
+- The switch in the settings of an installed copy.

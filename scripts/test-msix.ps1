@@ -24,6 +24,7 @@ Add-Type @'
 using System; using System.Runtime.InteropServices; using System.Text; using System.Collections.Generic;
 public static class Native {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetPackageFamilyName(IntPtr process, ref uint length, StringBuilder name);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern int GetApplicationUserModelId(IntPtr process, ref uint length, StringBuilder name);
     [DllImport("user32.dll")] static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
     delegate bool Each(IntPtr window, IntPtr with);
     [DllImport("user32.dll")] static extern bool EnumWindows(Each each, IntPtr with);
@@ -33,6 +34,10 @@ public static class Native {
     public static string Family(IntPtr process) {
         uint length = 256; var name = new StringBuilder(256);
         return GetPackageFamilyName(process, ref length, name) == 0 ? name.ToString() : "";
+    }
+    public static string App(IntPtr process) {
+        uint length = 256; var name = new StringBuilder(256);
+        return GetApplicationUserModelId(process, ref length, name) == 0 ? name.ToString() : "";
     }
     public static void WinE() {
         keybd_event(0x5B, 0, 0, UIntPtr.Zero); keybd_event(0x45, 0, 0, UIntPtr.Zero);
@@ -145,6 +150,32 @@ Assert 'its settings are kept' (Wait-Until { "$cache\Roaming", $env:APPDATA | Wh
 if ($script:failed) { Get-Running | ForEach-Object { Write-Host "  runs: $($_.CommandLine)" } }
 Invoke-Inside 'reg.exe' 'delete HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v "GFiles Win+E" /f'
 Assert 'the helper ends once it is turned off' (Wait-Until { @(Get-Running '*--win-e-helper*').Count -eq 0 })
+
+Write-Host "`nThe command for the terminal"
+Get-Running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+$aliases = Join-Path $env:LOCALAPPDATA "Microsoft\WindowsApps\$family"
+$command = Join-Path $aliases 'gfiles.exe'
+$version = & $command --version
+Assert "it says its version: $version" ($LASTEXITCODE -eq 0 -and $version -like 'GFiles *')
+Assert 'nothing runs' ((& $command state) -eq "GFiles isn't running")
+# From a folder with files in it, the way a terminal has it.
+Push-Location $root
+& $command select README.md LICENSE
+Assert 'it starts GFiles' ($LASTEXITCODE -eq 0)
+Pop-Location
+Assert 'a window of GFiles opens' (Wait-Until { @(Get-Shown).Count -eq 1 })
+$script:state = $null
+Assert 'with the two files selected' (Wait-Until {
+    $script:state = & $command state --json | Out-String | ConvertFrom-Json
+    @($script:state.windows.panes.tabs | Where-Object { $_.active -and @($_.selected).Count -eq 2 }).Count -eq 1
+})
+if ($script:failed) { Write-Host ($script:state | ConvertTo-Json -Depth 8) }
+# The app has to be the one from the Start menu to Windows, not the command, whose name and picture it would get.
+$shown = Get-Shown | Select-Object -First 1
+if ($shown) {
+    $id = [Native]::App((Get-Process -Id $shown.ProcessId).Handle)
+    Assert "to Windows it is the app: $id" ($id -eq "$family!GFiles")
+}
 
 Write-Host "`nTaking it off"
 Get-Running | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

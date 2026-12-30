@@ -9,7 +9,7 @@ The first release that this holds for is 0.2.2.
 
 | File | Same bytes |
 | :--- | :--- |
-| `GFiles.exe`, `glint-index.exe` | Yes |
+| `GFiles.exe`, `gfiles-cli.exe` (`bin\gfiles.exe` once it is packed), `glint-index.exe` | Yes |
 | `GFiles_<version>_x64-setup.exe`, `GFiles-setup.exe` | Yes, as long as releases aren't code-signed. A signature has a time in it, so then only the programs can be compared |
 | `rg.exe`, `fd.exe` | They aren't built here. They are the official releases, checked against their SHA-256 |
 | `GFiles-portable.zip` | The files in it. The zip itself depends on the version of 7-Zip |

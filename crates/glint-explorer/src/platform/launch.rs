@@ -11,6 +11,7 @@ use crate::platform::shell_window;
 use crate::unheard::{Unheard, unheard};
 use glint_core::{archive, fsx};
 use glint_model::cut::after_prefix;
+use glint_model::location::Location;
 use glint_model::paths::{THIS_PC, is_device_path, parent_path, percent_decode};
 use glint_win::com::Sta;
 use glint_win::message::{self, AppMessage, Poster, Procedure, Window as MessageWindow};
@@ -21,7 +22,7 @@ use gpui_kit::{App, AppContext as _, Context, Entity, EventEmitter, Global, Wind
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
 use std::ffi::{OsStr, OsString};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicIsize, Ordering};
 use std::sync::{Mutex, OnceLock, PoisonError};
 use std::time::{Duration, Instant};
@@ -278,6 +279,18 @@ fn file_url_to_path(url: &str) -> Option<String> {
     }
 }
 
+/// The folder that `arg` names without being its path: `shell:Downloads`, `this-pc:`, or a file's address, `file:///C:/x`. Of
+/// a file it is the folder it is in.
+#[must_use]
+pub fn named_folder(arg: &str) -> Option<Location> {
+    if let Some(target) = resolve_virtual_location(arg) {
+        return Some(Location::parse(&target.path));
+    }
+    let path = PathBuf::from(after_prefix(arg, "file://").and_then(|_| file_url_to_path(arg))?);
+    let folder = if path.is_file() { path.parent()? } else { &path };
+    Some(Location::from_path(folder))
+}
+
 /// Resolves Windows virtual shell locations (`This PC`, `Recycle Bin`, and `shell:<KnownFolder>`) directly into Glint
 /// targets.
 fn resolve_virtual_location(arg: &str) -> Option<Target> {
@@ -498,8 +511,9 @@ fn in_profile(id: &str) -> String {
     format!("{}.{id}", copy_name())
 }
 
-/// [`instance_name`] without the profile.
-fn copy_name() -> &'static str {
+/// The name of this copy of the program, whatever the profile: a portable copy has one of its own, so that it runs beside
+/// an installed one.
+pub fn copy_name() -> &'static str {
     static NAME: OnceLock<String> = OnceLock::new();
     if let Some(folder) = glint_core::portable::name() {
         folder
@@ -1022,7 +1036,7 @@ mod tests {
     }
 
     /// A folder of the test's own: tests run in parallel, and each deletes its folder when done.
-    fn scratch(test: &str) -> std::path::PathBuf {
+    fn scratch(test: &str) -> PathBuf {
         let dir = std::env::temp_dir().join(format!("glint-launch-{}-{test}", std::process::id()));
         let _ = fs::remove_dir_all(&dir);
         fs::create_dir_all(dir.join("sub folder")).unwrap();
@@ -1241,6 +1255,20 @@ mod tests {
         assert!(!is_shell_location(r"\\server\share"));
         assert!(!is_shell_location(r"\\?\C:\Windows"));
         assert!(!is_shell_location(r"relative\path"));
+    }
+
+    #[test]
+    fn a_folder_can_be_named_without_its_path() {
+        let shows = |arg: &str| named_folder(arg).map(|folder| folder.to_path_buf());
+        let windows = KnownFolder::Windows.path().expect("Windows' folder");
+        assert_eq!(shows("shell:Windows"), Some(windows.clone()));
+        let address = |path: &Path| format!("file:///{}", path.display()).replace('\\', "/");
+        assert_eq!(shows(&address(&windows)), Some(windows.clone()));
+        assert_eq!(shows(&address(&windows.join("explorer.exe"))), Some(windows));
+        assert_eq!(named_folder("this-pc:"), Some(Location::parse("")));
+        for path in [r"C:\x", "shell:nothing", "file:///etc", "~", ""] {
+            assert_eq!(named_folder(path), None, "{path}");
+        }
     }
 
     #[test]

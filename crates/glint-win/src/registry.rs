@@ -8,6 +8,7 @@ use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_VALUE_TYPE, RRF_NOEXPAND, RRF_RT_ANY, RegGetValueW,
     RegQueryInfoKeyW,
 };
+pub use windows::Win32::System::Registry::{REG_BINARY, REG_EXPAND_SZ, REG_SZ};
 use windows::core::HSTRING;
 use windows_registry::{CURRENT_USER, Key, Type};
 
@@ -51,6 +52,33 @@ pub fn exists(path: &str) -> bool {
 /// stored value has none, which `set` needs to write it back.
 #[must_use]
 pub fn get(path: &str, name: &str) -> Option<Value> {
+    read(path, name).ok().flatten()
+}
+
+/// [`get`] for what is written back afterwards: `None` only when there is no such value, or no such key.
+///
+/// # Errors
+///
+/// When Windows doesn't let it be read, or it is changed again and again meanwhile.
+pub fn read(path: &str, name: &str) -> io::Result<Option<Value>> {
+    let mut tries = 5;
+    loop {
+        match read_once(path, name) {
+            Ok(value) => return Ok(Some(value)),
+            Err(why) if why.code() == ERROR_FILE_NOT_FOUND.to_hresult() => return Ok(None),
+            // It has grown between the two calls.
+            Err(why) if why.code() == ERROR_MORE_DATA.to_hresult() && tries > 0 => tries -= 1,
+            Err(why) => return Err(why.into()),
+        }
+    }
+}
+
+/// The value as it is stored now.
+///
+/// # Errors
+///
+/// When there is none, or Windows doesn't let it be read.
+fn read_once(path: &str, name: &str) -> windows::core::Result<Value> {
     let (path, name) = (HSTRING::from(path), HSTRING::from(name));
     let mut kind = REG_VALUE_TYPE::default();
     let mut size = 0u32;
@@ -68,7 +96,6 @@ pub fn get(path: &str, name: &str) -> Option<Value> {
             Some(&raw mut size),
         )
     }
-    .ok()
     .ok()?;
     let mut data = vec![0u8; size as usize];
     // SAFETY: as above, and `data` is `size` bytes long, as `size` tells the call.
@@ -83,10 +110,9 @@ pub fn get(path: &str, name: &str) -> Option<Value> {
             Some(&raw mut size),
         )
     }
-    .ok()
     .ok()?;
     data.truncate(size as usize);
-    Some(Value { kind, data })
+    Ok(Value { kind, data })
 }
 
 /// The value `name` of the key `path` under `root`, with the environment variables in its strings filled in. A string
@@ -246,7 +272,6 @@ pub fn delete_if_empty(path: &str) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::System::Registry::{REG_EXPAND_SZ, REG_SZ};
 
     #[test]
     fn a_value_is_written_read_and_deleted_with_its_empty_key() {

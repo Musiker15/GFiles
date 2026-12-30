@@ -655,7 +655,10 @@ mod imp {
     fn store_alias() -> Option<PathBuf> {
         let family = crate::package_family()?;
         let local = PathBuf::from(std::env::var_os("LOCALAPPDATA")?);
-        let alias = alias_of(&std::env::current_exe().ok()?, &local, family)?;
+        let alias = match crate::STORE_ALIAS.get() {
+            Some(name) => aliases(&local, family).join(name),
+            None => alias_of(&std::env::current_exe().ok()?, &local, family)?,
+        };
         // An alias is a link Windows resolves itself, so it's looked at, not through.
         alias.symlink_metadata().is_ok().then_some(alias)
     }
@@ -663,7 +666,12 @@ mod imp {
     /// The alias of `exe` in the package `family`: it has the program's own name, in small letters (`glint.exe`).
     fn alias_of(exe: &Path, local: &Path, family: &str) -> Option<PathBuf> {
         let name = exe.file_name()?.to_ascii_lowercase();
-        Some(local.join(r"Microsoft\WindowsApps").join(family).join(name))
+        Some(aliases(local, family).join(name))
+    }
+
+    /// Where Windows keeps the aliases of the package `family`.
+    fn aliases(local: &Path, family: &str) -> PathBuf {
+        local.join(r"Microsoft\WindowsApps").join(family)
     }
 
     /// For an exe Scoop installed (`<root>\apps\<app>\<version>\Glint.exe`), the same exe through the

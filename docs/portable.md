@@ -18,6 +18,7 @@ A portable copy changes nothing on the PC. That is why these are switched off in
 
 - `Win+E`, opening folders, and the entry in File Explorer's menu
 - starting with Windows
+- the command `gfiles` in every terminal. It is in the folder `bin` and [runs by its path](command-line.md)
 - turning the service for instant search on or off. It uses the service if an installed GFiles or Glint turned it on, and can [read the drives itself](#instant-search-without-the-service)
   otherwise.
 

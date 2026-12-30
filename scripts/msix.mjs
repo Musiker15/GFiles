@@ -17,7 +17,7 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { APP, appVersion, root, targetDir } from "./lib/project.mjs";
-import { PROGRAMS, buildRelease } from "./lib/release-build.mjs";
+import { COMMAND, PROGRAMS, buildRelease } from "./lib/release-build.mjs";
 import { windows10Report } from "./lib/windows-imports.mjs";
 
 const args = process.argv.slice(2);
@@ -79,7 +79,7 @@ const out = option("--out") ?? join(root, "release", `v${version}`);
 // A package tried here runs from its folder, so that one is its own.
 const layout = join(out, tryIt ? "msix-try" : test ? "msix-test" : "msix");
 rmSync(layout, { recursive: true, force: true });
-mkdirSync(join(layout, "Assets"), { recursive: true });
+for (const folder of ["Assets", COMMAND.folder]) mkdirSync(join(layout, folder), { recursive: true });
 const built = from ?? join(targetDir(), "release");
 const programs = [`${APP}.exe`, "glint-index.exe", "rg.exe", "fd.exe"];
 for (const exe of programs) {
@@ -89,6 +89,12 @@ for (const exe of programs) {
     if (!source) fail(`${exe} isn't in ${built}: ${/^(rg|fd)/.test(exe) ? "node scripts/fetch-tools.mjs downloads it" : "build first (without --no-build)"}`);
     copyFileSync(source, join(layout, exe));
 }
+// From a build, or from a setup that was unpacked.
+const command = join(COMMAND.folder, COMMAND.name);
+const commandSource = [join(built, command), join(built, COMMAND.built)].find(existsSync);
+if (!commandSource) fail(`${COMMAND.built} isn't in ${built}: build first (without --no-build)`);
+copyFileSync(commandSource, join(layout, command));
+programs.push(command);
 // Windows 10 has to be able to start what's packed (scripts/lib/windows-imports.mjs).
 const imports = windows10Report(programs.map((exe) => join(layout, exe)));
 for (const warning of imports.warnings) console.log(`! ${warning}`);

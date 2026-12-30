@@ -9,11 +9,11 @@
 //   --out   where the zip goes (default: beside the setup)
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { APP, PORTABLE, REPO } from "./lib/project.mjs";
-import { setDates, sourceDate } from "./lib/release-build.mjs";
+import { COMMAND, setDates, sourceDate } from "./lib/release-build.mjs";
 
 const args = process.argv.slice(2);
 const outIndex = args.indexOf("--out");
@@ -30,7 +30,7 @@ const zip = join(resolve(outArg ?? dirname(setup)), PORTABLE);
 // it is in no archive. The Scoop manifest takes out the same (packages.mjs).
 const SETUP_ONLY = ["$PLUGINSDIR", "uninstall.exe"];
 const MARK = "GFiles.install.json";
-const NEEDED = [`${APP}.exe`, "glint-index.exe", "rg.exe", "fd.exe", "LICENSE.txt", "THIRD_PARTY_NOTICES.md", "THIRD_PARTY_LICENSES.md", "THIRD_PARTY_CRATES.md"];
+const NEEDED = [`${APP}.exe`, join(COMMAND.folder, COMMAND.name), "glint-index.exe", "rg.exe", "fd.exe", "LICENSE.txt", "THIRD_PARTY_NOTICES.md", "THIRD_PARTY_LICENSES.md", "THIRD_PARTY_CRATES.md"];
 
 const stage = mkdtempSync(join(tmpdir(), "gfiles-portable-"));
 process.on("exit", () => rmSync(stage, { recursive: true, force: true }));
@@ -56,14 +56,14 @@ writeFileSync(
 );
 
 const names = readdirSync(stage).sort();
-const missing = NEEDED.filter((name) => !names.includes(name));
+const missing = NEEDED.filter((name) => !existsSync(join(stage, name)));
 if (missing.length) fail(`${setup} has no ${missing.join(", ")}`);
 const foreign = names.filter((name) => name.startsWith("$") || name === "data" || name === MARK);
 if (foreign.length) fail(`${setup} unpacked to ${foreign.join(", ")}, which has no place in the zip`);
 
 // A zip has the files' times, so they are the commit's, as in the setup.
 try {
-    setDates(names.map((name) => join(stage, name)), sourceDate());
+    setDates(readdirSync(stage, { recursive: true }).map((name) => join(stage, name)), sourceDate());
 } catch (e) {
     fail(e.message);
 }

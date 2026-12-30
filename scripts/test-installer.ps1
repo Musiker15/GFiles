@@ -30,9 +30,10 @@ $Run = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $HelperValue = 'GFiles Win+E'
 $WinE = 'HKCU:\Software\Classes\CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}'
 $Default = Join-Path $env:LOCALAPPDATA 'Programs\GFiles'
+$Environment = 'HKCU:\Environment'
 $Link = Join-Path ([Environment]::GetFolderPath('Programs')) 'GFiles.lnk'
 $Desktop = Join-Path ([Environment]::GetFolderPath('Desktop')) 'GFiles.lnk'
-$Files = 'GFiles.exe', 'rg.exe', 'fd.exe', 'glint-index.exe', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.md', 'THIRD_PARTY_CRATES.md', 'uninstall.exe', 'GFiles.install.json'
+$Files = 'GFiles.exe', 'bin', 'rg.exe', 'fd.exe', 'glint-index.exe', 'LICENSE.txt', 'THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_LICENSES.md', 'THIRD_PARTY_CRATES.md', 'uninstall.exe', 'GFiles.install.json'
 
 $script:failed = 0
 function Assert([string]$What, [bool]$Holds) {
@@ -66,6 +67,8 @@ function Assert-Installed([string]$Folder) {
     $mark = Get-Content -LiteralPath (Join-Path $Folder 'GFiles.install.json') -Raw | ConvertFrom-Json
     Assert 'the list in the folder names them' (-not (Compare-Object ($mark.files | Sort-Object) ($Files | Where-Object { $_ -ne 'GFiles.install.json' } | Sort-Object)))
     $version = (Get-Item (Join-Path $Folder 'GFiles.exe')).VersionInfo.ProductVersion
+    $said = & (Join-Path $Folder 'bin\gfiles.exe') --version
+    Assert "gfiles in the terminal says its version: $said" ($LASTEXITCODE -eq 0 -and $said -eq "GFiles $version")
     Assert "Windows lists version $version" ($version -and (Get-Value $Uninstall 'DisplayVersion') -eq $version)
     Assert 'its uninstaller is this one' ((Get-Value $Uninstall 'UninstallString') -eq "`"$Folder\uninstall.exe`"")
     Assert 'the folder is remembered' ((Get-Value $App '') -eq $Folder)
@@ -103,6 +106,11 @@ Start-Sleep -Seconds 6
 $first = @(Get-Running | ForEach-Object Id)
 Assert 'the helper waits' ($first.Count -eq 1)
 
+# And the command for the terminal is in the PATH, between two others.
+$bin = Join-Path $Default 'bin'
+$before = (Get-Item -LiteralPath $Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+Set-ItemProperty -LiteralPath $Environment -Name Path -Value "%USERPROFILE%\one;$bin;C:\two" -Type ExpandString
+
 # An update as the app starts it when it quits, and one that someone asked for.
 Remove-Item -LiteralPath $Link
 foreach ($arguments in '/S /UPDATE', '/P /UPDATE /R /ARGS') {
@@ -129,6 +137,9 @@ Assert-Installed $Default
 Uninstall $Default
 Assert 'Win+E is Windows'' again' (-not (Test-Path -LiteralPath $WinE))
 Assert 'no helper is started any more' ($null -eq (Get-Value $Run $HelperValue))
+$after = (Get-Item -LiteralPath $Environment).GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+Assert "the PATH is as it was: $after" ($after -eq '%USERPROFILE%\one;C:\two')
+Set-ItemProperty -LiteralPath $Environment -Name Path -Value $before -Type ExpandString
 Assert 'the settings stay' (Test-Path -LiteralPath (Join-Path $env:APPDATA 'dev.musiker15.gfiles'))
 
 # Another folder, which the next setup finds by itself.

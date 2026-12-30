@@ -89,6 +89,7 @@ Microsoft store will have it once Microsoft has accepted the package.
 | Speed compared with Glint, and known gaps | [docs/stage-2d-check.md](docs/stage-2d-check.md), [docs/roadmap.md](docs/roadmap.md) |
 | Taking over tags and settings from Files | [docs/import-from-files.md](docs/import-from-files.md) |
 | A copy on a stick that keeps its settings beside it | [docs/portable.md](docs/portable.md) |
+| `gfiles` in the terminal and in scripts | [docs/command-line.md](docs/command-line.md) |
 | Win+E, opening folders, and what that changes in the registry | [docs/explorer-integration.md](docs/explorer-integration.md) |
 | How it updates itself, and how a release is made | [docs/architecture/updates.md](docs/architecture/updates.md), [docs/releasing.md](docs/releasing.md) |
 | How to check that a release was made from this code | [docs/reproducible-builds.md](docs/reproducible-builds.md) |

@@ -129,7 +129,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 **6i, platform** ([checklist](stage-6i-check.md))
 
 - RAR files read by a library in Rust, in the same closed-off process as before. ✅
-- A command line.
+- [A command line](command-line.md), `gfiles`. ✅
 - GFiles for Windows on ARM.
 - More languages, French and Italian first.
 

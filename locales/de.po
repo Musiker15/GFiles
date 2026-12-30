@@ -20741,6 +20741,18 @@ msgstr "Im Ordner dieser Kopie, mit den Namen aller Dateien auf den Laufwerken. 
 msgid "The program that reads the drives ended by itself."
 msgstr "Das Programm, das die Laufwerke einliest, hat sich von selbst beendet."
 
+#: crates/fg-*
+msgid "Use “gfiles” in the terminal"
+msgstr "„gfiles“ im Terminal verwenden"
+
+#: crates/fg-*
+msgid "Terminals that you open from then on know the command. “gfiles --help” says what it does"
+msgstr "Terminals, die Sie danach öffnen, kennen den Befehl. „gfiles --help“ sagt, was er kann"
+
+#: crates/fg-*
+msgid "Couldn't change the PATH of this account"
+msgstr "Der PATH dieses Kontos konnte nicht geändert werden"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

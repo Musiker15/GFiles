@@ -116,7 +116,7 @@ if (prebuilt) {
 } else {
     const target = targetDir();
     if (args.includes("--no-build")) {
-        for (const exe of [`${APP}.exe`, "glint-index.exe"]) if (!existsSync(join(target, "release", exe))) fail(`${join(target, "release", exe)} isn't built (--no-build)`);
+        for (const exe of Object.values(PROGRAMS)) if (!existsSync(join(target, "release", exe))) fail(`${join(target, "release", exe)} isn't built (--no-build)`);
         console.log(`\nUsing the build in ${join(target, "release")} (--no-build).`);
     } else {
         console.log(`\nBuilding ${APP} and the instant search service (scripts/build-release.mjs)…`);
