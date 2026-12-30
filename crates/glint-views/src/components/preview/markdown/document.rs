@@ -1,5 +1,6 @@
 //! A document and the view that draws it.
 
+use super::attachments::Attachments;
 use super::links::Links;
 use super::outline::{self, Heading};
 use super::pictures::{Pictures, StandIn};
@@ -10,7 +11,7 @@ use crate::components::preview::find::Matches;
 use crate::kit::prelude::*;
 use crate::kit::{MarkdownExtensions, RangeHighlight, RenderedText, TextView, TextViewState};
 use crate::theme;
-use glint_core::doctext::Reading;
+use glint_core::doctext::{Attachment, Reading};
 use glint_core::fsx::TextPreview as TextRead;
 use glint_model::entries::FileEntry;
 use glint_model::paths::{into_text, parent_path, volume_of};
@@ -29,6 +30,10 @@ pub struct Document {
     more: bool,
     /// The file that has its pictures in it, if it is a document made into Markdown.
     holder: Option<Arc<Path>>,
+    /// The files sent along with it, if it is a mail.
+    attachments: Arc<[Attachment]>,
+    /// Someone sent it.
+    is_sent: bool,
 }
 
 impl Document {
@@ -48,6 +53,8 @@ impl Document {
             front,
             more: read.truncated,
             holder: None,
+            attachments: Arc::default(),
+            is_sent: false,
         }
     }
 
@@ -60,6 +67,8 @@ impl Document {
             front: Front::Nothing,
             more: reading.more,
             holder: Some(file.into()),
+            attachments: reading.attachments.into(),
+            is_sent: reading.is_sent,
         })
     }
 }
@@ -71,6 +80,9 @@ pub(super) struct Opened {
     pub(super) links: Arc<Links>,
     /// The file goes on past what is shown.
     pub(super) more: bool,
+    /// Someone sent it: where its links lead is shown before one is opened.
+    pub(super) is_sent: bool,
+    pub(super) attachments: Attachments,
     front: Front,
     /// How the view draws what isn't plain Markdown.
     extensions: MarkdownExtensions,
@@ -111,6 +123,8 @@ impl Opened {
             name: entry.name.clone().into(),
             links,
             more: document.more,
+            is_sent: document.is_sent,
+            attachments: Attachments::new(document.holder.clone(), document.attachments.clone()),
             front: document.front.clone(),
             extensions,
             state,

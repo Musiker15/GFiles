@@ -23,7 +23,7 @@ use super::quick_look::{QuickLook, current as open_quick_look, toggle as toggle_
 use super::sheet::SheetPreview;
 use super::shell::{self, ShellHost, State};
 use super::sources::{
-    self, ArchiveError, ArchiveFacts, Ask, CountError, Counts, Media, Native, OcrError, Sources, TextFn,
+    self, ArchiveError, ArchiveFacts, Ask, AttachmentFn, CountError, Counts, Media, Native, OcrError, Sources, TextFn,
     ThumbnailError, UnblockFn, Unread,
 };
 use crate::components::file_grid::thumbnail::{self, NoThumbs};
@@ -149,6 +149,7 @@ impl Fake {
         Sources {
             text: self.text(),
             document: self.document(),
+            attachment: self.attachment(),
             counts: {
                 let fake = fake.clone();
                 Rc::new(move |_| {
@@ -256,11 +257,25 @@ impl Fake {
             let plain = || {
                 Ok(Reading {
                     text: "document".to_string(),
-                    more: false,
+                    ..Reading::default()
                 })
             };
             let answer = set.unwrap_or_else(plain).map_err(|failure| failure());
             Box::pin(async move { answer })
+        })
+    }
+
+    /// The copy of a file sent along with a mail. "lost.txt" isn't in it.
+    fn attachment(self: &Rc<Self>) -> AttachmentFn {
+        let fake = self.clone();
+        Rc::new(move |mail, one| {
+            fake.note(format!("attachment {} of {}", one.address, mail.display()));
+            let copy = if one.name == "lost.txt" {
+                Err(glint_core::doctext::Error::NoPart.into())
+            } else {
+                Ok(PathBuf::from(r"C:\copies").join(&one.name))
+            };
+            Box::pin(async move { copy })
         })
     }
 

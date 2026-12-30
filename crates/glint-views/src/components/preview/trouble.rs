@@ -181,19 +181,28 @@ impl From<&Unread> for Trouble {
     }
 }
 
+impl From<&WorkerError> for Trouble {
+    fn from(error: &WorkerError) -> Self {
+        match error {
+            WorkerError::Start(error) => Self::new(t!("Glint couldn't start the process that reads documents."))
+                .passing()
+                .with_raw(error),
+            // It broke off, or took too long.
+            WorkerError::Ended => Self::broken_off(),
+            WorkerError::Unread(why) => Self::new(t!("This document is damaged, or isn't one inside.")).with_raw(why),
+        }
+    }
+}
+
 impl From<&doctext::Error> for Trouble {
     fn from(error: &doctext::Error) -> Self {
         match error {
             doctext::Error::Io(error) => error.into(),
             doctext::Error::Task(error) => error.into(),
-            doctext::Error::Worker(WorkerError::Start(error)) => {
-                Self::new(t!("Glint couldn't start the process that reads documents."))
-                    .passing()
-                    .with_raw(error)
-            }
-            // It broke off, or took too long.
-            doctext::Error::Worker(WorkerError::Ended) => Self::broken_off(),
-            doctext::Error::TooBig | doctext::Error::Locked => Self::new(error.to_string()),
+            doctext::Error::Worker(error @ (WorkerError::Start(_) | WorkerError::Ended)) => error.into(),
+            doctext::Error::TooBig | doctext::Error::Locked | doctext::Error::NoPart => Self::new(error.to_string()),
+            // The PC, not the document.
+            doctext::Error::Copy(error) => Self::new(error.to_string()).passing(),
             error => Self::new(t!("This document is damaged, or isn't one inside.")).with_raw(error),
         }
     }

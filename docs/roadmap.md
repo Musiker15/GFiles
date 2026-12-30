@@ -123,7 +123,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - GFiles in the dialogs with the older look too: Browse For Folder, and Open and Save As from before Windows Vista. ✅
   ([checklist](stage-6h-check.md))
 - Quick search finds programs, Windows' settings and the browser's bookmarks too, and it calculates. ✅
-- Previews of mails and SQLite databases first, then of more formats.
+- Previews of mails, SQLite databases and Jupyter notebooks. ✅
 - Instant search without an administrator, for the portable GFiles.
 - Start OneDrive from the sidebar when it is off, as File Explorer does. ✅
 

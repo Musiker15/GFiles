@@ -276,15 +276,18 @@ fn push_linked(mut rest: &str, line: &mut Line) {
     };
     while let Some(start) = begins(rest) {
         let (before, address) = rest.split_at(start);
-        let ends = |c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"');
-        let end = address.find(ends).unwrap_or(address.len());
+        let over = |c: char| c.is_whitespace() || matches!(c, '<' | '>' | '"');
+        let length = address.find(over).unwrap_or(address.len());
         // What ends a sentence isn't in the address.
-        let address = address[..end].trim_end_matches(['.', ',', ';', ':', '!', '?', ')', ']', '\'']);
+        let address = address
+            .split_at(length)
+            .0
+            .trim_end_matches(['.', ',', ';', ':', '!', '?', ')', ']', '\'']);
         line.push(before, Look::PLAIN);
         let link = line.begin_link();
         line.push(address, Look::PLAIN);
         line.end_link(link, address);
-        rest = &rest[start + address.len()..];
+        rest = rest.split_at(start + address.len()).1;
     }
     line.push(rest, Look::PLAIN);
 }

@@ -131,6 +131,30 @@ fn a_plain_mail_has_links_that_show_where_they_lead() {
 
 /// A worker reads it, and takes a file out that Windows knows to be from the internet.
 #[test]
+fn an_encrypted_mail_has_its_sealed_part_along() {
+    let folder = Folder::new("sealed");
+    let one =
+        |kind: &str, body: &str| format!("From: a@b.example\r\nSubject: Secret\r\nContent-Type: {kind}\r\n{body}");
+    let seal = "application/pkcs7-mime; smime-type=enveloped-data; name=smime.p7m";
+    let seal = one(
+        seal,
+        "Content-Transfer-Encoding: base64\r\n\r\nMIAGCSqGSIb3DQEHA6CAMIACAQA=\r\n",
+    );
+    let pgp = "\r\n--e\r\nContent-Type: application/pgp-encrypted\r\n\r\nVersion: 1\r\n--e\r\n\
+               Content-Type: application/octet-stream; name=encrypted.asc\r\n\r\n-----BEGIN PGP MESSAGE-----\r\n--e--\r\n";
+    let pgp = one(
+        "multipart/encrypted; protocol=\"application/pgp-encrypted\"; boundary=e",
+        pgp,
+    );
+    for (mail, along) in [(seal, "smime.p7m"), (pgp, "encrypted.asc")] {
+        let (text, attachments) = read_at(&folder.file("sealed.eml", mail.as_bytes()));
+        assert!(text.contains("Secret"), "{text}");
+        let names: Vec<_> = attachments.iter().map(|one| one.name.as_str()).collect();
+        assert!(names.contains(&along), "{names:?} in {text}");
+    }
+}
+
+#[test]
 fn a_file_that_was_sent_along_is_marked_and_cant_be_changed() {
     let folder = Folder::new("along");
     let path = folder.file("a.eml", MAIL.as_bytes());

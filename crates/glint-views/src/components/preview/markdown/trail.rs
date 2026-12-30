@@ -77,8 +77,9 @@ impl MarkdownPreview {
             LinkAction::None => {}
             LinkAction::Start => self.shown.go_to_start(cx),
             LinkAction::Heading(place) => self.shown.go_to(place.clone(), cx),
-            // An extension wrote it, and may have put into it what it read.
-            LinkAction::Web(address) if self.by_app => ask_to_open(address, window, cx),
+            // An extension wrote it, and may have put into it what it read. Or it is in a mail, whose links often say that they
+            // lead elsewhere.
+            LinkAction::Web(address) if self.by_app || self.shown.is_sent => ask_to_open(address, window, cx),
             LinkAction::Web(address) => cx.open_url(address),
             LinkAction::Path { path, fragment } => self.go_on(path.clone(), fragment.clone(), window, cx),
         }

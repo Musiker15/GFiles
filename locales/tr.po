@@ -16928,6 +16928,74 @@ msgstr "kopyala"
 msgid "as administrator"
 msgstr "yönetici olarak"
 
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "No subject"
+msgstr "Konu yok"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Pictures from the internet aren't loaded: they would tell the sender that you opened this mail."
+msgstr "İnternetteki resimler yüklenmez: gönderene bu postayı açtığınızı bildirirlerdi."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "From:"
+msgstr "Kimden:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "To:"
+msgstr "Kime:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Cc:"
+msgstr "Bilgi:"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Date:"
+msgstr "Tarih:"
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a mail, or it is damaged."
+msgstr "Bu bir posta değil ya da hasarlı."
+
+#: crates/glint-core/src/doctext.rs
+msgid "The document has changed, and it isn't in there any more."
+msgstr "Belge değişti ve bu artık içinde değil."
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it reads"
+msgstr "Posta, okunduğu gibi"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it was sent"
+msgstr "Posta, gönderildiği gibi"
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The notebook as it reads"
+msgstr "Not defteri, okunduğu gibi"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Open {name}, or drag it into a folder"
+msgstr "{name} ögesini açın ya da bir klasöre sürükleyin"
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Attachments"
+msgstr "Ekler"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this database."
+msgstr "SQLite bu veritabanını okuyamıyor."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "Tables"
+msgstr "Tablolar"
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "There is no table in it."
+msgstr "İçinde tablo yok."
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "A program has this database open: its latest changes may be missing here."
+msgstr "Bu veritabanı bir programda açık: en son değişiklikler burada eksik olabilir."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

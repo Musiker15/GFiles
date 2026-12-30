@@ -343,6 +343,7 @@ pub mod testing {
     /// # Panics
     ///
     /// When `SQLite` can't do it.
+    #[must_use]
     pub fn make(path: &Path, sql: &[&str]) -> Database {
         // `SQLITE_OPEN_READWRITE | SQLITE_OPEN_CREATE`
         let database = Database::open_as(path.to_str().expect("a path in Unicode"), 0x02 | 0x04).expect("a database");

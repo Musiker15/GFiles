@@ -28,6 +28,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   tells you what to do on it.
 - **Dialogs of older programs**: once GFiles answers the Open and Save dialogs of other programs (**Settings → Advanced**), it
   does the same for the older ones that installers still show, "Browse For Folder" among them.
+- **Preview mails, databases and notebooks**: mails (`.eml`, `.msg`) with their attachments, which you can open or drag out,
+  SQLite databases as tables, and Jupyter notebooks as they read. Pictures from the internet in a mail aren't loaded.
 - **Start OneDrive** when it is off: the sidebar says so, and a bar over its folders has a button to start it. Opening a file
   that is only online offers the same.
 - The search in the settings finds the switch for the Open and Save dialogs.

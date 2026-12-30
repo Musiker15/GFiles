@@ -43,6 +43,8 @@ fn sheet_at(at: usize) -> Sheet {
         table: table_of("XLSX", columns, rows),
         sheets: SHEETS.map(str::to_owned).to_vec(),
         sheet: at,
+        counts: Vec::new(),
+        is_used: false,
     }
 }
 
@@ -71,7 +73,7 @@ fn open_entry(
             Box::pin(async move { answer })
         }),
         // A file is saved or not as its name says.
-        save: Rc::new(move |path, sheet, to| {
+        save: Some(Rc::new(move |path, sheet, to| {
             let (is_slow, is_locked) = (to.ends_with("slow.csv"), to.ends_with("locked.csv"));
             record
                 .lock()
@@ -87,7 +89,7 @@ fn open_entry(
                 }
                 Ok(())
             })
-        }),
+        })),
     };
     let (visual, view) = testing::open_window(cx, move |window, cx| {
         cx.new(|cx| SheetPreview::with_workbooks(&entry, workbooks, window, cx))
@@ -282,7 +284,7 @@ fn a_row_is_as_tall_as_the_lines_in_its_cells(cx: &mut TestAppContext) {
         Ok(Sheet {
             table: table_of("XLSX", &columns, &rows),
             sheets: vec!["变动登记表".to_owned()],
-            sheet: 0,
+            ..sheet_at(0)
         })
     });
     let heights = book.heights();
@@ -567,4 +569,40 @@ fn there_is_nothing_to_save_of_a_sheet_that_is_not_shown(cx: &mut TestAppContext
         (0, 0),
         "nothing is asked"
     );
+}
+
+#[gpui_kit::test]
+fn the_tables_of_a_database_have_their_counts_and_arent_saved(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    testing::set_rtl(false);
+    cx.update(testing::init);
+    let is_used = Arc::new(AtomicBool::new(false));
+    let used = is_used.clone();
+    let read = Rc::new(move |_, at: Option<usize>| -> Answer<Sheet> {
+        let sheet = Sheet {
+            counts: vec![Some(1234), None],
+            is_used: used.load(Ordering::Relaxed),
+            ..sheet_at(at.unwrap_or(0))
+        };
+        Box::pin(async move { Ok(sheet) })
+    });
+    let entry = entry_of(r"C:\data\base.sqlite");
+    let (mut visual, view) = testing::open_window(cx, move |window, cx| {
+        cx.new(|cx| SheetPreview::with_workbooks(&entry, Workbooks { read, save: None }, window, cx))
+    });
+    let settle = |visual: &mut VisualTestContext| {
+        testing::settle(visual, "the table", |cx| view.read_with(cx, |v, _| v.reading.is_none()));
+        frames(visual);
+    };
+    settle(&mut visual);
+    assert!(has(&mut visual, "Tables"));
+    assert!(has(&mut visual, &format!("{}: {}", SHEETS[0], format_count(1234))));
+    assert!(has(&mut visual, SHEETS[1]), "nobody knows how many");
+    assert!(!view.read_with(&visual, Previewer::saves_csv));
+    let says = "A program has this database open: its latest changes may be missing here.";
+    assert!(!has(&mut visual, says));
+    is_used.store(true, Ordering::Relaxed);
+    visual.update(|window, cx| window.click(("sheet-tab", 1usize), cx));
+    settle(&mut visual);
+    assert!(has(&mut visual, says));
 }

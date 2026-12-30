@@ -283,6 +283,7 @@ fn what_is_read_of_a_document_is_shown_as_one(cx: &mut TestAppContext) {
         Ok(Reading {
             text: "# A letter\n\nDear **all**".to_owned(),
             more: true,
+            ..Reading::default()
         })
     };
     let (view, mut visual) = opened_document(cx, 10, written);
@@ -390,4 +391,34 @@ fn the_real_core_reads_a_file_from_disk(cx: &mut TestAppContext) {
         text.read_with(&visual, TextPreview::shown_text).as_ref(),
         "سطر أول\nline two\n"
     );
+}
+
+#[gpui_kit::test]
+fn only_a_database_is_shown_as_one(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    testing::set_rtl(false);
+    let dir = Scratch::new("database-preview");
+    cx.update(testing::init);
+    let shown = |name: &str, inside: &[u8], cx: &mut TestAppContext| {
+        let file = dir.join(name);
+        std::fs::write(&file, inside).expect("the temp file");
+        let mut entry = entry_of(&into_text(&file));
+        entry.size = inside.len() as u64;
+        let (mut visual, view) = testing::open_window(cx, move |window, cx| {
+            cx.new(|cx| TextProbe::new(&entry, As::Database, None, window, cx))
+        });
+        testing::settle(&mut visual, "the file is looked into", |cx| {
+            view.read_with(cx, |probe, _| !matches!(probe.state(), Probed::Reading))
+        });
+        (view, visual)
+    };
+    let (view, visual) = shown("real.sqlite", b"SQLite format 3\0and more", cx);
+    assert!(shown_as::<SheetPreview>(&view, &visual).is_some());
+    // Windows keeps its pictures' previews in files called so, and other programs what they like.
+    for inside in [&b"IMMM of the thumbnails"[..], b"SQLite format"] {
+        let (view, visual) = shown("Thumbs.db", inside, cx);
+        assert!(shown_as::<SheetPreview>(&view, &visual).is_none(), "{inside:?}");
+    }
+    let (_view, mut visual) = shown("none.db", b"", cx);
+    assert!(has(&mut visual, "This file is empty."));
 }

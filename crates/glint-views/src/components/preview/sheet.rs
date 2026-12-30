@@ -5,27 +5,35 @@
 //! filter and the sort over. When it can't be read, the others are still there to pick. A workbook that was written
 //! since has its sheet read again, which then stays filtered and sorted as it was. The sheet can be saved as a CSV file
 //! (`save.rs`), for which glint-core reads all of it.
+//!
+//! The tables of a database are shown the same way, each with how many rows it has. They aren't saved.
 
 mod save;
 
 use super::find::Searched;
-use super::foot::foot;
+use super::foot::{foot, word};
 use super::on_core::{self, TaskError};
 use super::previewer::{Copyable, Previewer};
+use super::probe::NoText;
 use super::sources::{ArchiveError, sources};
 use super::states::{Waiting, copied_first, middle};
 use super::table::{Table, bar, bar_end};
 use super::trouble::{Told, Trouble, cant_show};
+use crate::kit::label_and_value;
 use crate::kit::prelude::*;
 use crate::{t, theme};
+use glint_core::doctext::{self, WorkerError};
 use glint_core::sheet::{self, SheetPreview as Sheet};
 use glint_model::entries::FileEntry;
+use glint_model::format::format_count;
 use gpui_kit::Task;
+use std::cell::RefCell;
 use std::future::Future;
 use std::mem::take;
 use std::path::PathBuf;
 use std::pin::Pin;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// What is done with a workbook is done on glint-core's threads.
 type Answer<T> = Pin<Box<dyn Future<Output = Result<T, sheet::Error>> + Send>>;
@@ -35,8 +43,26 @@ type Answer<T> = Pin<Box<dyn Future<Output = Result<T, sheet::Error>> + Send>>;
 struct Workbooks {
     /// Reads a sheet: the one at this place among those that aren't hidden, or else the first.
     read: Rc<dyn Fn(PathBuf, Option<usize>) -> Answer<Sheet>>,
-    /// Saves the sheet of this name, whole, as the CSV file at the other path.
-    save: Rc<dyn Fn(PathBuf, String, PathBuf) -> Answer<()>>,
+    /// Saves the sheet of this name, whole, as the CSV file at the other path. None for a database.
+    save: Option<Rc<Save>>,
+}
+
+type Save = dyn Fn(PathBuf, String, PathBuf) -> Answer<()>;
+
+/// The databases of this PC, read by a process of their own until nobody waits for one any more.
+fn databases() -> Workbooks {
+    let waiting = RefCell::new(Arc::new(()));
+    Workbooks {
+        read: Rc::new(move |path, table| {
+            // It goes with the next read, or the preview.
+            let now = Arc::new(());
+            let waited_for = Arc::downgrade(&now);
+            waiting.replace(now);
+            let goes_on = move || waited_for.strong_count() > 0;
+            Box::pin(async move { Ok(doctext::read_database(path, table, goes_on).await?) })
+        }),
+        save: None,
+    }
 }
 
 /// Why a sheet couldn't be read, or saved.
@@ -58,6 +84,12 @@ impl From<&SheetError> for Trouble {
             SheetError::Task(error) => error.into(),
             SheetError::Read(sheet::Error::Io(error)) => error.into(),
             SheetError::Read(sheet::Error::Task(error)) => error.into(),
+            SheetError::Read(sheet::Error::Database(WorkerError::Unread(why))) => {
+                Self::new(t!("SQLite can't read this database."))
+                    .passing()
+                    .with_raw(why)
+            }
+            SheetError::Read(sheet::Error::Database(error)) => error.into(),
             SheetError::Read(error) if error.wants_password() => Self::new(t!("This file is password-protected.")),
             SheetError::Read(error) => match error.of_reader() {
                 Some(words) => Self::new(t!("This workbook is damaged, or isn't a workbook inside.")).with_raw(&words),
@@ -82,8 +114,12 @@ enum Load {
 #[derive(Debug, PartialEq, Eq)]
 struct Sheets {
     names: Vec<String>,
+    /// How many rows each has, for the tables of a database. None for one that would take too long to count.
+    counts: Vec<Option<u64>>,
     /// The one that is shown, or that couldn't be read.
     at: usize,
+    /// A program has the database open.
+    is_used: bool,
 }
 
 /// A sheet of a workbook as a table, and the others to pick from.
@@ -104,9 +140,18 @@ impl SheetPreview {
     pub fn new(entry: &FileEntry, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let workbooks = Workbooks {
             read: Rc::new(|path, sheet| Box::pin(sheet::inspect_sheet(path, sheet))),
-            save: Rc::new(|path, sheet, to| Box::pin(sheet::save_as_csv(path, sheet, to))),
+            save: Some(Rc::new(|path, sheet, to| Box::pin(sheet::save_as_csv(path, sheet, to)))),
         };
         Self::with_workbooks(entry, workbooks, window, cx)
+    }
+
+    /// The database `entry`, with its tables in the place of the sheets.
+    pub(super) fn of_database(entry: &FileEntry, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        Self::with_workbooks(entry, databases(), window, cx)
+    }
+
+    fn is_database(&self) -> bool {
+        self.workbooks.save.is_none()
     }
 
     /// [`SheetPreview::new`] reading through `workbooks` (tests pass fakes).
@@ -170,10 +215,18 @@ impl SheetPreview {
 
     /// Shows `sheet` in the place of the one before. If that had its name, it is the same one, written since.
     fn show(&mut self, sheet: Sheet, window: &mut Window, cx: &mut Context<Self>) -> Load {
-        let Sheet { table, sheets, sheet } = sheet;
+        let Sheet {
+            table,
+            sheets: names,
+            sheet: at,
+            counts,
+            is_used,
+        } = sheet;
         let sheets = Sheets {
-            names: sheets,
-            at: sheet,
+            names,
+            counts,
+            at,
+            is_used,
         };
         let is_empty = table.columns.is_empty();
         let is_another = self.sheets.as_ref().and_then(Sheets::name) != sheets.name();
@@ -217,8 +270,15 @@ impl SheetPreview {
     /// The sheets as tabs, when there is more than one.
     fn picker(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
         let t = theme::tokens(cx);
-        let Sheets { names, at } = self.sheets.as_ref().filter(|sheets| sheets.names.len() > 1)?;
+        // A database's only table has a name to be seen too.
+        let least = if self.is_database() { 1 } else { 2 };
+        let Sheets { names, counts, at, .. } = self.sheets.as_ref().filter(|sheets| sheets.names.len() >= least)?;
         let tabs = names.iter().enumerate().map(|(i, name)| {
+            let count = counts
+                .get(i)
+                .copied()
+                .flatten()
+                .map(|rows| format_count(usize::try_from(rows).unwrap_or(usize::MAX)));
             let active = i == *at;
             let fill = match (active, t.dark) {
                 (true, true) => t.foreground.opacity(0.12),
@@ -240,16 +300,22 @@ impl SheetPreview {
                 .px(space(2.))
                 .text_size(theme::size::XXS)
                 .when(active, |tab| tab.font_weight(FontWeight::MEDIUM))
-                .label(isolate(name.clone()))
+                .label(match &count {
+                    Some(count) => format!("{} ({count})", isolate(name.clone())).into(),
+                    None => isolate(name.clone()),
+                })
                 .selected(active)
-                .accessibility_label(SharedString::from(name.clone()))
+                .accessibility_label(match &count {
+                    Some(count) => label_and_value(name, count),
+                    None => SharedString::from(name.clone()),
+                })
                 .on_click(cx.listener(move |this, _, window, cx| this.pick(i, window, cx)))
         });
         Some(
             row_start()
                 .id("sheet-tabs")
                 .role(Role::TabList)
-                .aria_label(t!("Sheets"))
+                .aria_label(if self.is_database() { t!("Tables") } else { t!("Sheets") })
                 .test_support()
                 .min_w_0()
                 .max_w_full()
@@ -282,11 +348,12 @@ impl Sheets {
     }
 }
 
-/// "This sheet is empty." in the middle of the pane.
-fn nothing_there(cx: &App) -> impl IntoElement + use<> {
-    let empty = t!("This sheet is empty.");
+/// `empty`, that there is nothing, in the middle of the pane.
+fn nothing_there(empty: SharedString, cx: &App) -> impl IntoElement + use<> {
     middle("preview-empty", Role::Status, empty.clone(), cx).child(empty)
 }
+
+impl EventEmitter<NoText> for SheetPreview {}
 
 impl Previewer for SheetPreview {
     fn is_ready(&self, _: &App) -> bool {
@@ -315,7 +382,7 @@ impl Previewer for SheetPreview {
     }
 
     fn saves_csv(&self, _: &App) -> bool {
-        self.table().is_some()
+        self.table().is_some() && !self.is_database()
     }
 
     fn save_csv(&mut self, window: &mut Window, cx: &mut Context<Self>) {
@@ -343,7 +410,8 @@ impl Render for SheetPreview {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let body = match &self.load {
             Load::Waiting(waiting) => waiting.clone().into_any_element(),
-            Load::Empty => nothing_there(cx).into_any_element(),
+            Load::Empty if self.is_database() => nothing_there(t!("There is no table in it."), cx).into_any_element(),
+            Load::Empty => nothing_there(t!("This sheet is empty."), cx).into_any_element(),
             Load::Failed(trouble) => {
                 let told = Told::new(trouble).or_again(cx.listener(|this, _, window, cx| this.try_again(window, cx)));
                 cant_show(&self.entry, told, cx).into_any_element()
@@ -351,6 +419,13 @@ impl Render for SheetPreview {
             Load::Ready => self.table.clone().into_any_element(),
         };
         let part = self.table().and_then(|table| table.read(cx).how_much(cx));
+        let part = part.map(IntoElement::into_any_element);
+        let is_used = self.sheets.as_ref().is_some_and(|sheets| sheets.is_used);
+        let used = is_used.then(|| {
+            let says = t!("A program has this database open: its latest changes may be missing here.");
+            word("database-used", Role::Label, says.clone(), says).into_any_element()
+        });
+        let foots: Vec<_> = part.into_iter().chain(used).collect();
         col()
             .id("sheet-preview")
             .role(Role::Group)
@@ -361,7 +436,7 @@ impl Render for SheetPreview {
             .text_start()
             .children(self.bar(cx))
             .child(div().w_full().flex_1().min_h_0().child(body))
-            .children(part.map(|part| foot("sheet-status", theme::tokens(cx)).child(part)))
+            .children((!foots.is_empty()).then(|| foot("sheet-status", theme::tokens(cx)).children(foots)))
     }
 }
 

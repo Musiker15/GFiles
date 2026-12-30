@@ -198,7 +198,7 @@ impl<'a> Writer<'a> {
             let line = line.trim_end_matches('\r');
             let words = line.trim_start_matches(' ');
             let indent = "\u{A0}".repeat(line.len() - words.len());
-            self.line.push(&(indent + words), look);
+            self.line.push(&format!("{indent}{words}"), look);
         }
     }
 
@@ -288,7 +288,7 @@ impl<'a> Writer<'a> {
                 self.kept += 1;
             }
             "h1" | "h2" | "h3" | "h4" | "h5" | "h6" => {
-                let level = name.bytes().nth(1).map_or(1, |digit| usize::from(digit - b'0'));
+                let level = name.as_bytes().get(1).map_or(1, |digit| usize::from(digit - b'0'));
                 self.begin(Kind::Heading((level + self.below).min(6)));
             }
             "ul" | "ol" | "menu" => {
@@ -439,7 +439,7 @@ impl<'a> Writer<'a> {
         let (width, height) = (side("width"), side("height"));
         if let Some(place) = attribute(tag, "src").and_then(|address| (self.place)(address.trim())) {
             self.line.push_picture(&place, name, width.filter(|width| *width > 0));
-        } else if !width.is_some_and(|width| width <= TINY) && !height.is_some_and(|height| height <= TINY) {
+        } else if width.is_none_or(|width| width > TINY) && height.is_none_or(|height| height > TINY) {
             self.left_out = true;
             if !name.is_empty() {
                 let look = Look {
@@ -654,7 +654,7 @@ mod tests {
             "b",
             "a href='https://a.example'",
         ] {
-            let html = format!("<{tag}>").repeat(deep) + "end";
+            let html = format!("{}end", format!("<{tag}>").repeat(deep));
             assert!(markdown(&html).contains("end"), "{tag}");
         }
     }

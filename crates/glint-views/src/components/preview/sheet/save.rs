@@ -41,7 +41,10 @@ impl SheetPreview {
             options
         };
         let picked = pickers::save_file(options, &name);
-        let (file, save) = (sources(cx).file_of(&self.entry), self.workbooks.save.clone());
+        let Some(save) = self.workbooks.save.clone() else {
+            return Task::ready(());
+        };
+        let file = sources(cx).file_of(&self.entry);
         window.spawn(cx, async move |cx| {
             let Some(to) = pickers::chosen(picked, cx).await else {
                 return;

@@ -566,7 +566,12 @@ fn an_app_shows_kinds_of_its_own_and_glints_view_stays_beside_it(cx: &mut TestAp
         env.visual.update(|_, cx| {
             show_for(cx, endings, |entry, _| {
                 let text = format!("# Made of {}", entry.name);
-                Box::pin(async { Ok(Reading { text, more: false }) })
+                Box::pin(async {
+                    Ok(Reading {
+                        text,
+                        ..Reading::default()
+                    })
+                })
             });
         });
     };

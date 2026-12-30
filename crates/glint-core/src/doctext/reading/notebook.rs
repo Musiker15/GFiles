@@ -45,7 +45,8 @@ type Bundle = BTreeMap<String, Text>;
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct Output {
-    output_type: String,
+    #[serde(rename = "output_type")]
+    kind: String,
     text: Text,
     data: Bundle,
     ename: String,
@@ -61,7 +62,8 @@ struct Output {
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct Cell {
-    cell_type: String,
+    #[serde(rename = "cell_type")]
+    kind: String,
     source: Text,
     /// The code in those of before 2015.
     input: Text,
@@ -150,7 +152,7 @@ pub(super) fn read(path: &Path, markdown: &mut Markdown) -> Result<(), Error> {
             break;
         }
         let source = cell.source.joined();
-        match cell.cell_type.as_str() {
+        match cell.kind.as_str() {
             "markdown" => {
                 let mut source = source;
                 if !cell.attachments.is_empty() {
@@ -178,7 +180,7 @@ pub(super) fn read(path: &Path, markdown: &mut Markdown) -> Result<(), Error> {
 
 /// Writes what came of some code. `place` is where it is in the notebook.
 fn write(output: &Output, place: &str, markdown: &mut Markdown) {
-    if output.output_type == "stream" {
+    if output.kind == "stream" {
         return markdown.push(Block::Code(String::new(), written(&output.text.joined())));
     }
     if !output.ename.is_empty() {

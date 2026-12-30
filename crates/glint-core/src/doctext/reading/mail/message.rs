@@ -81,25 +81,22 @@ fn described(part: &MessagePart<'_>) -> Part {
         (of, one.to_ascii_lowercase())
     });
     let (of, one) = kind.unwrap_or_default();
-    let (name, size) = match part.nested() {
-        Some(mail) => {
-            let name = part.attachment_name().map(|name| name_of(name, "mail.eml"));
-            let name = name.unwrap_or_else(|| mail_name(mail.subject().unwrap_or_default(), "eml"));
-            (name, mail.raw().len())
-        }
-        None => {
-            let unnamed = match (of.as_str(), one.as_str()) {
-                ("image", "svg+xml") => "image.svg".to_owned(),
-                ("image", "jpeg") => "image.jpg".to_owned(),
-                ("image" | "audio" | "video", one) => name_of(&format!("{of}.{one}"), "file"),
-                ("text", "calendar") => "invite.ics".to_owned(),
-                ("text", "html") => "text.html".to_owned(),
-                ("text", _) => "text.txt".to_owned(),
-                _ => "file".to_owned(),
-            };
-            let name = part.attachment_name().unwrap_or_default();
-            (name_of(name, &unnamed), part.decoded_len())
-        }
+    let (name, size) = if let Some(mail) = part.nested() {
+        let name = part.attachment_name().map(|name| name_of(name, "mail.eml"));
+        let name = name.unwrap_or_else(|| mail_name(mail.subject().unwrap_or_default(), "eml"));
+        (name, mail.raw().len())
+    } else {
+        let unnamed = match (of.as_str(), one.as_str()) {
+            ("image", "svg+xml") => "image.svg".to_owned(),
+            ("image", "jpeg") => "image.jpg".to_owned(),
+            ("image" | "audio" | "video", one) => name_of(&format!("{of}.{one}"), "file"),
+            ("text", "calendar") => "invite.ics".to_owned(),
+            ("text", "html") => "text.html".to_owned(),
+            ("text", _) => "text.txt".to_owned(),
+            _ => "file".to_owned(),
+        };
+        let name = part.attachment_name().unwrap_or_default();
+        (name_of(name, &unnamed), part.decoded_len())
     };
     Part {
         key: key_of(part),

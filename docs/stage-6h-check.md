@@ -111,3 +111,40 @@ left beside it.
 - `Ctrl+Shift+Enter` on a program, with **Yes** and with **No**.
 - Bookmarks of your own browser, with the browser open and closed.
 - A scaled screen: whether the icons are sharp.
+
+## 4. Previews of mails, databases and notebooks
+
+All three are read by the process that reads documents, which can't reach your files or the internet. They work in the preview
+pane and in Quick Look, and in archives too.
+
+- **Mails** (`.eml`, and Outlook's `.msg`): who sent it, to whom and when, the subject, and the text with its headings, lists,
+  tables, links and pictures. Pictures from the internet aren't loaded, as that would tell the sender that you opened the mail.
+  A line says so when there are some. A click on a link shows where it leads before the browser opens it.
+- **Attachments** are above the text, each with its size. A click opens a copy, and you can drag one into a folder. The copy is
+  read-only and marked as from the internet, so Windows warns you before a program in it runs.
+- **SQLite databases** (`.db`, `.sqlite`, `.sqlite3`, `.gpkg` and a few more): each table and view with its number of rows, and
+  the first 1,000 rows as a table. GFiles only reads, and leaves no file beside it. A file that is called `.db` but is no
+  database, such as `Thumbs.db`, is shown as before.
+- **Jupyter notebooks** (`.ipynb`): the text, the code and its output, with the pictures in it. **Tree** and **Text** are
+  still there.
+
+### Limits
+
+- In a few of Outlook's mails the text is only there as formatted text (RTF). The preview shows their plain text then.
+- Of an encrypted mail you see who sent it and the subject. Its text is still sealed, in an attachment such as `smime.p7m`.
+- While a program has a database open, its latest changes can be in a file beside it, which GFiles doesn't read. The preview
+  says so.
+- A table with very many rows has no number when counting would take too long.
+
+### Checked
+
+Tests read mails with text, HTML, pictures, attachments and mails in mails, in several encodings, and broken ones. The databases
+are made with Windows' own SQLite, and read while another program holds them open. The windows are tested with made-up files,
+clicks, drags and links among them.
+
+### Still to try
+
+- Mails saved from your own Outlook and from another mail program.
+- An attachment: open it, and drag it to the desktop and into another program.
+- The database of a program that is running.
+- A notebook with charts.

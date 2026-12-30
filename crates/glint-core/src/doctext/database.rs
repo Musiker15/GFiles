@@ -195,7 +195,7 @@ impl Opened {
                 .map(|row| row.into_iter().map(text).collect())
                 .collect(),
             // A row more than those shown is there for sure.
-            total_rows: counted.unwrap_or(shown + u64::from(self.more)),
+            total_rows: counted.unwrap_or_else(|| shown + u64::from(self.more)),
             total_columns: self.all_columns as u64,
             goes_on: counted.is_none() && self.more,
             read_as: None,
@@ -242,7 +242,7 @@ mod tests {
         /// A database that `sql` makes.
         fn made(&self, name: &str, sql: &[&str]) -> PathBuf {
             let path = self.0.join(name);
-            glint_win::sqlite::testing::make(&path, sql);
+            drop(glint_win::sqlite::testing::make(&path, sql));
             path
         }
     }
