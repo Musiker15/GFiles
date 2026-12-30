@@ -7,7 +7,7 @@
 
 [graph]
 # The one build that ships.
-targets = ["x86_64-pc-windows-msvc"]
+targets = ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"]
 
 [advisories]
 # Unmaintained crates are reported for Glint's own dependencies, not for what those pull in.

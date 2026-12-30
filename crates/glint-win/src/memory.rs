@@ -39,9 +39,12 @@ unsafe fn wipe(start: *mut u8, len: usize) {
 /// variables is still there when they are done, until other calls happen to write over it. That is all of the stack from
 /// here down to the lowest page it has ever grown to: a window that draws views in views goes megabytes deep.
 pub fn wipe_stack() {
+    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
+    compile_error!("there is no way to wipe the stack of this processor yet");
     // SAFETY: what is below the stack pointer belongs to no call, as Windows has no red zone, and code that isn't
     // `nostack` may write there, as a call would. The pages down to `StackLimit`, which every thread's information block
     // (`NT_TIB`) has at 0x10, are the ones that the stack has grown to, and are this thread's alone.
+    #[cfg(target_arch = "x86_64")]
     unsafe {
         std::arch::asm!(
             "mov rdi, gs:[0x10]",
@@ -53,6 +56,24 @@ pub fn wipe_stack() {
             out("rdi") _,
             out("rcx") _,
             out("rax") _,
+        );
+    }
+    // SAFETY: as above, but Windows on ARM keeps the 16 bytes below the stack pointer for itself, and has the thread's
+    // information block in x18.
+    #[cfg(target_arch = "aarch64")]
+    unsafe {
+        std::arch::asm!(
+            "ldr {low}, [x18, #0x10]",
+            "mov {end}, sp",
+            "sub {end}, {end}, #16",
+            "2:",
+            "cmp {low}, {end}",
+            "b.hs 3f",
+            "stp xzr, xzr, [{low}], #16",
+            "b 2b",
+            "3:",
+            low = out(reg) _,
+            end = out(reg) _,
         );
     }
 }

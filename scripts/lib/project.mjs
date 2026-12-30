@@ -11,14 +11,39 @@ export const root = resolve(import.meta.dirname, "..", "..");
 /** Where releases are published. */
 export const REPO = "https://github.com/Musiker15/GFiles";
 
-/** The app: its program is <APP>.exe, its setup <APP>_<version>_x64-setup.exe, and <APP>-setup.exe for the links. */
+/**
+ * The processors a release is built for, by the name that its files have: Rust's name for it, and the one in latest.json
+ * (crates/glint-updater/src/feed.rs).
+ */
+export const ARCHITECTURES = {
+    x64: { target: "x86_64-pc-windows-msvc", feed: "windows-x86_64" },
+    arm64: { target: "aarch64-pc-windows-msvc", feed: "windows-aarch64" },
+};
+
+/** The one that the scripts build and pack for: GFILES_ARCH, else this PC's. */
+export const ARCH = process.env.GFILES_ARCH?.trim() || (process.arch === "arm64" ? "arm64" : "x64");
+if (!ARCHITECTURES[ARCH]) throw new Error(`GFILES_ARCH is ${ARCH}, not one of ${Object.keys(ARCHITECTURES).join(", ")}.`);
+
+/** Rust's name for it. */
+export const TARGET = ARCHITECTURES[ARCH].target;
+
+/** The app: its program is <APP>.exe, its setup <APP>_<version>_<architecture>-setup.exe, and latestName() for the links. */
 export const APP = "GFiles";
 
 /** The setup's name in the release of `version`. */
-export const setupName = (version) => `${APP}_${version}_x64-setup.exe`;
+export const setupName = (version, arch = ARCH) => `${APP}_${version}_${arch}-setup.exe`;
+
+/** The architecture in a setup's name. Undefined when it is no name of setupName. */
+export const setupArch = (name) => Object.keys(ARCHITECTURES).find((arch) => name.endsWith(`_${arch}-setup.exe`));
+
+// Those for x64 were there first, and links lead to them.
+const suffix = (arch) => (arch === "x64" ? "" : `-${arch}`);
+
+/** The setup's name in every release, for links that lead to the latest one. */
+export const latestName = (arch = ARCH) => `${APP}-setup${suffix(arch)}.exe`;
 
 /** The portable zip's name in every release. */
-export const PORTABLE = `${APP}-portable.zip`;
+export const portableName = (arch = ARCH) => `${APP}-portable${suffix(arch)}.zip`;
 
 /** The app's version. Its two crates have one of their own, which has to be the same, or this throws. */
 export function appVersion() {

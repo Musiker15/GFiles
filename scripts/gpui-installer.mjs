@@ -35,7 +35,7 @@ import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { delimiter, join, resolve } from "node:path";
 import { checkSignatures } from "./lib/codesign.mjs";
-import { APP, appVersion, root } from "./lib/project.mjs";
+import { APP, ARCH, TARGET, appVersion, root } from "./lib/project.mjs";
 import { COMMAND, buildRelease, setDates, sourceDate } from "./lib/release-build.mjs";
 import { windows10Report } from "./lib/windows-imports.mjs";
 
@@ -108,7 +108,7 @@ const willBuild = !exeOption && !flag("--no-build");
 function tool(name) {
     const beside = join(resolve(appExe, ".."), `${name}.exe`);
     if (existsSync(beside)) return beside;
-    const official = join(root, "crates", "glint", "binaries", `${name}-x86_64-pc-windows-msvc.exe`);
+    const official = join(root, "crates", "glint", "binaries", `${name}-${TARGET}.exe`);
     return existsSync(official) ? official : undefined;
 }
 const files = [
@@ -149,6 +149,7 @@ const nsisArgs = (setup) => [
     `/DVERSION=${version}`,
     `/DVERSIONWITHBUILD=${version}.0`,
     ...(service ? ["/DHAVE_SERVICE"] : []),
+    ...(ARCH === "arm64" ? ["/DFOR_ARM"] : []),
     `/DUNINSTALLERSIGNCOMMAND=${signCommand}`,
     script,
 ];

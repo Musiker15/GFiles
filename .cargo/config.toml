@@ -9,3 +9,6 @@ target-dir = "target/ui"
 # brings them), and a PC without it can't start Glint at all. scripts/check-imports.mjs checks it.
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
+
+[target.aarch64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

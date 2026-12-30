@@ -6,6 +6,7 @@
 ;   STAGE      the folder holding the files as they are installed
 ;   OUTFILE    the setup program to write
 ;   VERSION    "0.1.0";  VERSIONWITHBUILD  "0.1.0.0"
+;   FOR_ARM    set when the programs are for ARM
 ;   HAVE_SERVICE   set when STAGE has glint-index.exe
 ;   UNINSTALLERSIGNCOMMAND   optional: a command with %1 for the uninstaller's path (code signing)
 Unicode true
@@ -262,7 +263,14 @@ Function .onInit
 
   ReadRegStr $Previous HKCU "${APPKEY}" ""
 
-  ; Windows 10 1809. A PC with an ARM processor runs it too, from Windows 11 on.
+  !ifdef FOR_ARM
+    ${IfNot} ${IsNativeARM64}
+      MessageBox MB_OK|MB_ICONSTOP "$(needsArm)" /SD IDOK
+      SetErrorLevel 2
+      Quit
+    ${EndIf}
+  !endif
+  ; Windows 10 1809. A PC with an ARM processor needs Windows 11, whichever of the two setups this is.
   StrCpy $0 17763
   ${If} ${IsNativeARM64}
     StrCpy $0 22000

@@ -2,17 +2,33 @@
     "tools": {
         "rg": {
             "version": "16.0.0",
-            "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
-            "archiveSha256": "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931",
-            "member": "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe",
-            "sha256": "a140ac0ec5346e6aa59e13bdb09f001237632bafcede54c13b885e08efcecf64"
+            "x86_64-pc-windows-msvc": {
+                "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+                "archiveSha256": "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931",
+                "member": "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe",
+                "sha256": "a140ac0ec5346e6aa59e13bdb09f001237632bafcede54c13b885e08efcecf64"
+            },
+            "aarch64-pc-windows-msvc": {
+                "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-pc-windows-msvc.zip",
+                "archiveSha256": "3302ede09745d33ca2b287bf3c6434c54cb35c3b408a7d3a265939961add5a1a",
+                "member": "ripgrep-16.0.0-aarch64-pc-windows-msvc/rg.exe",
+                "sha256": "ce4647f65e8b7470eff4915df928d4a1760b5f6ed0a35e24d3b1e28b5db61eb9"
+            }
         },
         "fd": {
             "version": "10.5.2",
-            "url": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip",
-            "archiveSha256": "7edac75ef96b7e9a01ebb251a21ee86ea365a09adcfb865f1ec3346a906153b6",
-            "member": "fd-v10.5.2-x86_64-pc-windows-msvc/fd.exe",
-            "sha256": "2fe8ed92c57e0d1b3a84b66cf69ec8fac15330d0012147a64b4be521bbddfa83"
+            "x86_64-pc-windows-msvc": {
+                "url": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip",
+                "archiveSha256": "7edac75ef96b7e9a01ebb251a21ee86ea365a09adcfb865f1ec3346a906153b6",
+                "member": "fd-v10.5.2-x86_64-pc-windows-msvc/fd.exe",
+                "sha256": "2fe8ed92c57e0d1b3a84b66cf69ec8fac15330d0012147a64b4be521bbddfa83"
+            },
+            "aarch64-pc-windows-msvc": {
+                "url": "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-aarch64-pc-windows-msvc.zip",
+                "archiveSha256": "0ee570ad513e6e1909642dbd79bf7177cf3457652e912c27726582c0f49df86e",
+                "member": "fd-v10.5.2-aarch64-pc-windows-msvc/fd.exe",
+                "sha256": "8e5732b4e5c435074840c9c947d5c12c8286df968a062761f5de1cdecb697675"
+            }
         }
     }
 }

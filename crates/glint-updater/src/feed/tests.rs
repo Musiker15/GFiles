@@ -21,7 +21,7 @@ fn versions_that_are_not_versions_do_not_parse() {
 
 #[test]
 fn the_manifest_release_does_writes_is_read() {
-    let release = parse_manifest(&manifest_for("0.10.0", "c2ln")).expect("a manifest");
+    let release = parse_manifest(&manifest_for("0.10.0", "c2ln"), X64).expect("a manifest");
     assert_eq!(release.version, "0.10.0");
     assert_eq!(
         release.notes.as_deref(),
@@ -36,12 +36,30 @@ fn the_manifest_release_does_writes_is_read() {
 }
 
 #[test]
+fn a_pc_with_an_arm_processor_gets_the_one_for_it_where_there_is_one() {
+    let url = |text: &str, targets: &[&str]| {
+        let release = parse_manifest(text, targets).expect("a manifest");
+        release.installer.expect("an installer").url
+    };
+    let both = r#"{"version":"1.2.3","platforms":{
+            "windows-x86_64":{"signature":"s","url":"https://x/x64.exe"},
+            "windows-aarch64":{"signature":"s","url":"https://x/arm64.exe"}}}"#;
+    assert_eq!(url(both, X64), "https://x/x64.exe");
+    assert_eq!(url(both, ARM64), "https://x/arm64.exe");
+    let old = r#"{"version":"1.2.3","platforms":{"windows-x86_64":{"signature":"s","url":"https://x/x64.exe"}}}"#;
+    assert_eq!(url(old, ARM64), "https://x/x64.exe");
+    let only_arm =
+        r#"{"version":"1.2.3","platforms":{"windows-aarch64":{"signature":"s","url":"https://x/arm64.exe"}}}"#;
+    assert!(parse_manifest(only_arm, X64).expect("read").installer.is_none());
+}
+
+#[test]
 fn the_manifest_prefers_the_nsis_target_and_reads_the_dynamic_format() {
     let both = r#"{"version":"1.2.3","platforms":{
             "windows-x86_64":{"signature":"plain","url":"https://x/plain.exe"},
             "windows-x86_64-nsis":{"signature":"nsis","url":"https://x/nsis.exe"}}}"#;
     assert_eq!(
-        parse_manifest(both)
+        parse_manifest(both, X64)
             .expect("read")
             .installer
             .expect("installer")
@@ -49,7 +67,7 @@ fn the_manifest_prefers_the_nsis_target_and_reads_the_dynamic_format() {
         "nsis"
     );
     let dynamic = r#"{"version":"v1.2.3","url":"https://x/a.exe","signature":"sig"}"#;
-    let release = parse_manifest(dynamic).expect("read");
+    let release = parse_manifest(dynamic, X64).expect("read");
     assert_eq!(release.version, "1.2.3");
     assert_eq!(release.installer.expect("installer").url, "https://x/a.exe");
 }
@@ -57,18 +75,18 @@ fn the_manifest_prefers_the_nsis_target_and_reads_the_dynamic_format() {
 #[test]
 fn a_manifest_without_an_installer_for_this_pc_or_over_http_has_none() {
     let other = r#"{"version":"1.2.3","platforms":{"darwin-aarch64":{"signature":"s","url":"https://x/a.tar.gz"}}}"#;
-    assert!(parse_manifest(other).expect("read").installer.is_none());
+    assert!(parse_manifest(other, X64).expect("read").installer.is_none());
     let insecure = r#"{"version":"1.2.3","platforms":{"windows-x86_64":{"signature":"s","url":"http://x/a.exe"}}}"#;
-    assert!(parse_manifest(insecure).expect("read").installer.is_none());
+    assert!(parse_manifest(insecure, X64).expect("read").installer.is_none());
     let unsigned = r#"{"version":"1.2.3","platforms":{"windows-x86_64":{"signature":" ","url":"https://x/a.exe"}}}"#;
-    assert!(parse_manifest(unsigned).expect("read").installer.is_none());
+    assert!(parse_manifest(unsigned, X64).expect("read").installer.is_none());
 }
 
 #[test]
 fn a_manifest_that_is_not_one_is_an_error() {
-    assert!(parse_manifest("not json").is_err());
-    assert!(parse_manifest(r#"{"notes":"x"}"#).is_err());
-    assert!(parse_manifest(r#"{"version":"soon"}"#).is_err());
+    assert!(parse_manifest("not json", X64).is_err());
+    assert!(parse_manifest(r#"{"notes":"x"}"#, X64).is_err());
+    assert!(parse_manifest(r#"{"version":"soon"}"#, X64).is_err());
 }
 
 #[test]

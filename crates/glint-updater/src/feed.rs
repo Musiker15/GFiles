@@ -1,10 +1,31 @@
 use super::publisher;
+use glint_win::system_information::is_arm64;
 use semver::{BuildMetadata, Version};
 use serde::Deserialize;
 use std::collections::HashMap;
 
-/// The targets latest.json may list for this PC, most specific first (`{os}-{arch}-{bundle}`, then `{os}-{arch}`).
-const TARGETS: [&str; 2] = ["windows-x86_64-nsis", "windows-x86_64"];
+/// The targets latest.json may list for a PC with an x64 processor, most specific first (`{os}-{arch}-{bundle}`, then
+/// `{os}-{arch}`).
+const X64: &[&str] = &["windows-x86_64-nsis", "windows-x86_64"];
+
+/// The same for a PC with an ARM processor. It runs the one for x64 too, which is what a release from before there was
+/// one for ARM has.
+const ARM64: &[&str] = &[
+    "windows-aarch64-nsis",
+    "windows-aarch64",
+    "windows-x86_64-nsis",
+    "windows-x86_64",
+];
+
+/// Those for this PC, whatever this copy was made for: one for x64 becomes one for ARM with its next update.
+pub(super) fn targets() -> &'static [&'static str] {
+    // Where Windows can't say, this copy runs, so what it was made for does.
+    if is_arm64().unwrap_or(cfg!(target_arch = "aarch64")) {
+        ARM64
+    } else {
+        X64
+    }
+}
 
 /// A version as a release or its tag writes it: semver's, with or without a `v` in front. Its build part (`+…`)
 /// goes, as it doesn't say which of two versions is newer.
@@ -84,19 +105,19 @@ pub(super) struct Release {
     pub(super) installer: Option<InstallerRef>,
 }
 
-/// Reads latest.json.
+/// Reads latest.json, for a PC that takes `targets`.
 ///
 /// # Errors
 ///
 /// When the text isn't JSON in latest.json's shape, or its version isn't a usable one.
-pub(super) fn parse_manifest(text: &str) -> Result<Release, ManifestError> {
+pub(super) fn parse_manifest(text: &str, targets: &[&str]) -> Result<Release, ManifestError> {
     let manifest: Manifest = serde_json::from_str(text).map_err(ManifestError::Unreadable)?;
     let version = manifest.version.trim().trim_start_matches('v').to_string();
     if parse_version(&version).is_none() {
         return Err(ManifestError::NoVersion(manifest.version));
     }
     let platform = manifest.platforms.as_ref().and_then(|platforms| {
-        TARGETS
+        targets
             .iter()
             .find_map(|target| platforms.get(*target))
             .map(|p| (p.url.clone(), p.signature.clone()))

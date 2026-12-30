@@ -23,7 +23,7 @@ accepted = [
     "MPL-2.0",
 ]
 # The one build that ships, and only what goes into it.
-targets = ["x86_64-pc-windows-msvc"]
+targets = ["x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc"]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
 # Glint's own crates (MIT, like the app).

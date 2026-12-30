@@ -130,8 +130,8 @@ const sameVersion = (a, b) => {
 /**
  * What a copy of the last published submission has to become to carry this version.
  *
- * - The package: `packageName` is added (PendingUpload), and the packages it replaces (the same architecture)
- *   are marked PendingDelete, unless `keepPackages`.
+ * - The packages: each of `packages` ({ name, architecture }) is added (PendingUpload), and those they replace (the
+ *   same architecture) are marked PendingDelete, unless `keepPackages`.
  * - What's new: `listing.whatsNew[lang]` when its `version` is this one (a note written for another version is
  *   not put on this one: the old note stays, and the answer says so).
  * - With `withListing`, for each language in `listing`: the description and the features when given, and the
@@ -141,26 +141,28 @@ const sameVersion = (a, b) => {
  * must hold as { name, source } and warnings. Throws when the Store already has this version, or the listing
  * names a language the Store's listing doesn't have.
  */
-export function revise(submission, { packageName, version, architecture = "x64", keepPackages = false, listing = {}, withListing = false }) {
+export function revise(submission, { packages: coming, version, keepPackages = false, listing = {}, withListing = false }) {
     const revised = structuredClone(submission);
     const changes = [];
     const warnings = [];
-    const files = [{ name: packageName, source: "package" }];
+    const files = coming.map(({ name }) => ({ name, source: "package" }));
 
     const packages = (revised.applicationPackages ??= []);
     const already = packages.find((p) => live(p) && sameVersion(p.version ?? "", `${version}.0`));
     if (already) throw new Error(`The Store's last submission already has version ${version} (${already.fileName}): a new one needs a higher version.`);
     for (const p of packages.filter(live)) {
-        const same = `${p.architecture ?? ""}`.toLowerCase() === architecture.toLowerCase();
-        if (keepPackages || !same) {
+        const replaced = coming.some(({ architecture }) => `${p.architecture ?? ""}`.toLowerCase() === architecture.toLowerCase());
+        if (keepPackages || !replaced) {
             changes.push(`  = package ${p.fileName} ${p.version ?? ""} ${p.architecture ?? ""} stays`);
         } else {
             p.fileStatus = "PendingDelete";
             changes.push(`  - package ${p.fileName} ${p.version ?? ""} ${p.architecture ?? ""}`);
         }
     }
-    packages.push({ fileName: packageName, fileStatus: "PendingUpload", minimumDirectXVersion: "None", minimumSystemRam: "None" });
-    changes.push(`  + package ${packageName} ${version}.0 ${architecture}`);
+    for (const { name, architecture } of coming) {
+        packages.push({ fileName: name, fileStatus: "PendingUpload", minimumDirectXVersion: "None", minimumSystemRam: "None" });
+        changes.push(`  + package ${name} ${version}.0 ${architecture}`);
+    }
 
     const listed = revised.listings ?? {};
     const notes = listing.whatsNew ?? {};

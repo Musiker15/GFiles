@@ -34,7 +34,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { signCommandFor } from "./lib/codesign.mjs";
 import { parsePublicKey } from "./lib/minisign.mjs";
-import { APP, KEY_PLACE, REPO, appVersion, root, setupName, targetDir, updatePubkey, usesCommittedPubkey } from "./lib/project.mjs";
+import { APP, ARCH, ARCHITECTURES, KEY_PLACE, REPO, appVersion, latestName, root, setupName, targetDir, updatePubkey, usesCommittedPubkey } from "./lib/project.mjs";
 import { PROGRAMS, buildRelease } from "./lib/release-build.mjs";
 import { hasUpdateKey, signWithUpdateKey, unlockUpdateKey } from "./update-key.mjs";
 
@@ -141,15 +141,16 @@ mkdirSync(out, { recursive: true });
 const name = setupName(version);
 copyFileSync(installer, join(out, name));
 // The same installer without the version in its name. The Download links ask GitHub for the latest
-// release's GFiles-setup.exe (…/releases/latest/download/GFiles-setup.exe), so every release needs one.
-const latest = `${APP}-setup.exe`;
+// release's GFiles-setup.exe (…/releases/latest/download/GFiles-setup.exe) or GFiles-setup-arm64.exe, so every release
+// needs one.
+const latest = latestName();
 copyFileSync(installer, join(out, latest));
 const signature = await signWithUpdateKey(join(out, name), version);
 const manifest = {
     version,
     notes: `${REPO}/releases/tag/v${version}`,
     pub_date: new Date().toISOString(),
-    platforms: { "windows-x86_64": { signature: readFileSync(signature, "utf8").trim(), url: `${REPO}/releases/download/v${version}/${name}` } },
+    platforms: { [ARCHITECTURES[ARCH].feed]: { signature: readFileSync(signature, "utf8").trim(), url: `${REPO}/releases/download/v${version}/${name}` } },
 };
 writeFileSync(join(out, "latest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
 if (run(process.execPath, [join(root, "scripts", "verify-update.mjs"), join(out, "latest.json"), join(out, name)], { stdio: "inherit" }).status) {

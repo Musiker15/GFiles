@@ -7,7 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { APP, REPO, appVersion, root } from "./lib/project.mjs";
+import { APP, REPO, TARGET, appVersion, root } from "./lib/project.mjs";
 import { PROGRAMS, sourceDate } from "./lib/release-build.mjs";
 
 const fail = (message) => {
@@ -20,7 +20,7 @@ const out = resolve(outIndex > 0 ? process.argv[outIndex + 1] : `${APP}_${versio
 
 const { stdout, stderr, error, status } = spawnSync(
     "cargo",
-    ["metadata", "--format-version", "1", "--locked", "--filter-platform", "x86_64-pc-windows-msvc"],
+    ["metadata", "--format-version", "1", "--locked", "--filter-platform", TARGET],
     { cwd: root, encoding: "utf8", maxBuffer: 1 << 30 },
 );
 if (error || status !== 0) fail(`cargo metadata: ${error?.message ?? stderr.trim()}`);
@@ -67,15 +67,15 @@ const components = crates.map((p) => {
     };
 });
 const { tools } = JSON.parse(readFileSync(join(root, "crates", "glint", "binaries", "pinned.json"), "utf8"));
-for (const [name, tool] of Object.entries(tools)) {
+for (const [name, { version: toolVersion, [TARGET]: tool }] of Object.entries(tools)) {
     const [, owner, repository] = tool.url.match(/github\.com\/([^/]+)\/([^/]+)\//) ?? fail(`${name}'s address isn't GitHub's`);
     components.push({
         type: "application",
         "bom-ref": `${name}.exe`,
         name: `${name}.exe`,
-        version: tool.version,
+        version: toolVersion,
         hashes: [{ alg: "SHA-256", content: tool.sha256 }],
-        purl: `pkg:github/${owner.toLowerCase()}/${repository.toLowerCase()}@${tool.version}`,
+        purl: `pkg:github/${owner.toLowerCase()}/${repository.toLowerCase()}@${toolVersion}`,
         externalReferences: [{ type: "distribution", url: tool.url }],
     });
 }

@@ -5,15 +5,13 @@ import { spawnSync } from "node:child_process";
 import { utimesSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { APP, root } from "./project.mjs";
+import { APP, TARGET, root } from "./project.mjs";
 
 /** What a release builds: the app, the command for the terminal and the instant search service. */
 export const PROGRAMS = { "fg-app": `${APP}.exe`, "fg-console": "gfiles-cli.exe", "glint-index": "glint-index.exe" };
 
 /** The command as it is built, and where it is in every copy: Windows takes `gfiles.exe` beside the app for the app itself. */
 export const COMMAND = { built: PROGRAMS["fg-console"], folder: "bin", name: "gfiles.exe" };
-
-const TARGET = "x86_64-pc-windows-msvc";
 
 /** Folders whose names compilers write into a program, and what they write in their place. */
 function folders() {
@@ -52,6 +50,9 @@ function command(packages, target) {
 
 /** Builds `packages` (of PROGRAMS) into `target`. Throws when that fails. */
 export function buildRelease(packages, target) {
+    // The build has no --target, which would put it into another folder.
+    const host = spawnSync("rustc", ["-vV"], { cwd: root, encoding: "utf8" }).stdout?.match(/^host: (.+)$/m)?.[1];
+    if (host !== TARGET) throw new Error(`This Rust builds for ${host ?? "nobody knows what"}, not for ${TARGET}. Each architecture is built on a PC of its own.`);
     const { args, env } = command(packages, target);
     const { status, error } = spawnSync("cargo", args, { cwd: root, stdio: "inherit", env });
     if (error || status !== 0) throw new Error(`cargo build: ${error?.message ?? `exit ${status}`}`);

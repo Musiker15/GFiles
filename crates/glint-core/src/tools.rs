@@ -213,6 +213,12 @@ const fn release(version: &'static str, url: &'static str, sha256: &'static str,
     }
 }
 
+/// The one of a tool's two releases that was made for the processor this copy was made for. A tool without one for ARM
+/// has only the other, which Windows translates there.
+const fn for_this_processor(x64: Release, arm64: Release) -> Release {
+    if cfg!(target_arch = "aarch64") { arm64 } else { x64 }
+}
+
 /// Every optional tool Glint can install. installer/tools.nsh lists the same rows, which a test checks.
 pub static TOOLS: &[Tool] = &[
     Tool {
@@ -222,11 +228,19 @@ pub static TOOLS: &[Tool] = &[
         package: "ripgrep",
         bundled: true,
         winget: "BurntSushi.ripgrep.MSVC",
-        release: release(
-            "16.0.0",
-            "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
-            "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931",
-            "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe",
+        release: for_this_processor(
+            release(
+                "16.0.0",
+                "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-pc-windows-msvc.zip",
+                "f418ae83e63046a94a7b5f3a44bf3a169f66e689164856ecee02547131c73931",
+                "ripgrep-16.0.0-x86_64-pc-windows-msvc/rg.exe",
+            ),
+            release(
+                "16.0.0",
+                "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-pc-windows-msvc.zip",
+                "3302ede09745d33ca2b287bf3c6434c54cb35c3b408a7d3a265939961add5a1a",
+                "ripgrep-16.0.0-aarch64-pc-windows-msvc/rg.exe",
+            ),
         ),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Searching inside files"),
@@ -238,11 +252,19 @@ pub static TOOLS: &[Tool] = &[
         package: "sharkdp.fd",
         bundled: true,
         winget: "sharkdp.fd",
-        release: release(
-            "10.5.2",
-            "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip",
-            "7edac75ef96b7e9a01ebb251a21ee86ea365a09adcfb865f1ec3346a906153b6",
-            "fd-v10.5.2-x86_64-pc-windows-msvc/fd.exe",
+        release: for_this_processor(
+            release(
+                "10.5.2",
+                "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-x86_64-pc-windows-msvc.zip",
+                "7edac75ef96b7e9a01ebb251a21ee86ea365a09adcfb865f1ec3346a906153b6",
+                "fd-v10.5.2-x86_64-pc-windows-msvc/fd.exe",
+            ),
+            release(
+                "10.5.2",
+                "https://github.com/sharkdp/fd/releases/download/v10.5.2/fd-v10.5.2-aarch64-pc-windows-msvc.zip",
+                "0ee570ad513e6e1909642dbd79bf7177cf3457652e912c27726582c0f49df86e",
+                "fd-v10.5.2-aarch64-pc-windows-msvc/fd.exe",
+            ),
         ),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Finding files by name where instant search doesn't"),
@@ -254,11 +276,19 @@ pub static TOOLS: &[Tool] = &[
         package: "wilfred.difftastic",
         bundled: false,
         winget: "Wilfred.difftastic",
-        release: release(
-            "0.72.0",
-            "https://github.com/Wilfred/difftastic/releases/download/0.72.0/difft-0.72.0-x86_64-pc-windows-msvc.zip",
-            "7b6295a9a433ba79978b02ad4b4b27f955423b8eb379927409b9ff4e5156379e",
-            "difft.exe",
+        release: for_this_processor(
+            release(
+                "0.72.0",
+                "https://github.com/Wilfred/difftastic/releases/download/0.72.0/difft-0.72.0-x86_64-pc-windows-msvc.zip",
+                "7b6295a9a433ba79978b02ad4b4b27f955423b8eb379927409b9ff4e5156379e",
+                "difft.exe",
+            ),
+            release(
+                "0.72.0",
+                "https://github.com/Wilfred/difftastic/releases/download/0.72.0/difft-0.72.0-aarch64-pc-windows-msvc.zip",
+                "d5fc6be7140ac28a26985328b9ae7724962d467e21aa78f7245319573af76cdc",
+                "difft.exe",
+            ),
         ),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!("Comparing code by its structure (Compare files): what changed in it, not its layout"),
@@ -307,13 +337,22 @@ pub static TOOLS: &[Tool] = &[
         package: "7zip.7zip",
         bundled: false,
         winget: "",
-        release: Release {
-            version: "26.06",
-            url: "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
-            sha256: "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec",
-            member: "7z.exe",
-            with: &["7z.dll"],
-        },
+        release: for_this_processor(
+            Release {
+                version: "26.06",
+                url: "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
+                sha256: "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec",
+                member: "7z.exe",
+                with: &["7z.dll"],
+            },
+            Release {
+                version: "26.06",
+                url: "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-arm64.exe",
+                sha256: "036a00d478ef81f4b4b85fb37b0f934d558341f3f51aa7d36d2a26454740e625",
+                member: "7z.exe",
+                with: &["7z.dll"],
+            },
+        ),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!(
             "Disk images and installers opened like folders: ISO, VHD and VHDX, VMDK, DMG, WIM, ext4 and APFS images, installers, Debian and RPM packages"
@@ -359,11 +398,19 @@ pub static TOOLS: &[Tool] = &[
         package: "rclone.rclone",
         bundled: false,
         winget: "Rclone.Rclone",
-        release: release(
-            "1.76.1",
-            "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-amd64.zip",
-            "dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8",
-            "rclone-v1.76.1-windows-amd64/rclone.exe",
+        release: for_this_processor(
+            release(
+                "1.76.1",
+                "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-amd64.zip",
+                "dd427474e0cdb8bf1461c742340c893f153ec7bede92e5c1c80659248ec1dfa8",
+                "rclone-v1.76.1-windows-amd64/rclone.exe",
+            ),
+            release(
+                "1.76.1",
+                "https://github.com/rclone/rclone/releases/download/v1.76.1/rclone-v1.76.1-windows-arm64.zip",
+                "66b5f01604aa913284689a6b0c1111523c4d8317d47650232cf995a9fe50f805",
+                "rclone-v1.76.1-windows-arm64/rclone.exe",
+            ),
         ),
         // For translators: what Glint uses a program for, under its name in Settings → Tools.
         used_for: english!(
