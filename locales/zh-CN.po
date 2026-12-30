@@ -16285,6 +16285,14 @@ msgstr "无法复制出“{name}”"
 msgid "Couldn't copy out {what}"
 msgstr "无法复制出 {what}"
 
+#: crates/glint-ui/src/startup/toasts.rs
+msgid "“{name}” is only online"
+msgstr "“{name}”仅联机可用"
+
+#: crates/glint-ui/src/startup/toasts.rs
+msgid "The program that brings it to this PC isn't running."
+msgstr "将其下载到此电脑的程序未在运行。"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

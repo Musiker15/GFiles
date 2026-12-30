@@ -72,7 +72,9 @@ pub(crate) fn drive(path: &str, label: &str, kind: glint_core::fsx::DriveKind) -
 pub(crate) struct FakeSources {
     pub(crate) disk: FakeDisk,
     pub(crate) pinned: std::rc::Rc<std::cell::RefCell<Vec<Location>>>,
-    pub(crate) cloud: Vec<crate::sources::CloudFolder>,
+    pub(crate) cloud: std::rc::Rc<std::cell::RefCell<Vec<crate::sources::CloudFolder>>>,
+    /// Why `OneDrive` doesn't start. It does without one.
+    pub(crate) no_one_drive: Option<String>,
     pub(crate) libraries: Vec<crate::sources::LibraryPlace>,
     pub(crate) recent: Vec<glint_model::entries::FileEntry>,
     /// The pinned folders and the recent files never come.
@@ -112,7 +114,23 @@ impl crate::sources::Sources for FakeSources {
     }
 
     fn cloud(&self) -> explorer::Fut<Vec<crate::sources::CloudFolder>> {
-        Box::pin(std::future::ready(self.cloud.clone()))
+        Box::pin(std::future::ready(self.cloud.borrow().clone()))
+    }
+
+    fn start_one_drive(&self, signed_in: bool) -> explorer::Fut<Result<(), String>> {
+        self.asked.borrow_mut().push(format!("start OneDrive, {signed_in}"));
+        let answer = self.no_one_drive.clone().map_or(Ok(()), Err);
+        if answer.is_ok() {
+            for folder in self
+                .cloud
+                .borrow_mut()
+                .iter_mut()
+                .filter(|folder| folder.path.is_some())
+            {
+                folder.off = false;
+            }
+        }
+        Box::pin(std::future::ready(answer))
     }
 
     fn libraries(&self) -> explorer::Fut<Vec<crate::sources::LibraryPlace>> {

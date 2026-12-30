@@ -103,6 +103,8 @@ pub enum Target {
         /// Where it is while it is open.
         place: Location,
     },
+    /// Starts `OneDrive`, which nobody is signed in to.
+    OneDrive,
     /// Runs this search again.
     Search {
         /// What was typed.
@@ -120,7 +122,7 @@ impl Target {
             Self::Place(location) | Self::Library { folder: location, .. } => Some(location),
             Self::Connection { place, .. } => place.as_ref(),
             Self::Unlocked { place, .. } => Some(place),
-            Self::Label(_) | Self::Tag(_) | Self::Group(_) | Self::Search { .. } => None,
+            Self::Label(_) | Self::Tag(_) | Self::Group(_) | Self::Search { .. } | Self::OneDrive => None,
         }
     }
 
@@ -133,6 +135,7 @@ impl Target {
             Self::Label(name) => format!("{under}/label:{name}"),
             Self::Tag(name) => format!("{under}/tag:{name}"),
             Self::Group(id) => format!("{under}/group:{id}"),
+            Self::OneDrive => format!("{under}/onedrive"),
             Self::Connection { id, .. } => format!("{under}/connection:{id}"),
             Self::Unlocked { folder, .. } => format!("{under}/unlocked:{}", Location::from_path(folder).fold_key()),
             Self::Search { query, folder } => format!("{under}/search:{}:{query}", folder.fold_key()),
@@ -147,6 +150,10 @@ pub enum Picture {
     Place(Glyph),
     /// The provider's cloud.
     Cloud,
+    /// `OneDrive`'s, while it doesn't run.
+    CloudOff,
+    /// `OneDrive`'s, while it starts.
+    CloudStarting,
     /// A folder with a password that is open.
     Unlocked,
     /// A connection to a server or a cloud, by how it stands.

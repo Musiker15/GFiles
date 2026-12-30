@@ -4,10 +4,14 @@
 
 use crate::error::{CallError, Named};
 use crate::text::wide;
+use glint_num::size_u32;
 use std::marker::PhantomData;
 use std::path::Path;
 use std::sync::LazyLock;
-use windows::Win32::Storage::CloudFilters::CfUnregisterSyncRoot;
+use windows::Win32::Storage::CloudFilters::{
+    CF_PROVIDER_STATUS_DISCONNECTED, CF_PROVIDER_STATUS_TERMINATED, CF_SYNC_ROOT_INFO_PROVIDER,
+    CF_SYNC_ROOT_PROVIDER_INFO, CfGetSyncRootInfoByPath, CfUnregisterSyncRoot,
+};
 use windows::Win32::System::LibraryLoader::{
     GetModuleHandleW, GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW,
 };
@@ -110,6 +114,31 @@ pub fn placeholder_state(attributes: u32, reparse_tag: u32) -> Option<Placeholde
     Some(PlaceholderState(unsafe { (functions.state)(attributes, reparse_tag) }))
 }
 
+/// Whether the provider of the cloud folder at `path`, such as `OneDrive`, is connected to it: its program runs and takes
+/// care of the folder. `None` for a folder that no provider registered. It has to be that folder itself: of one inside it
+/// Windows says something else once the provider has gone.
+///
+/// It may wait for the disk.
+#[must_use]
+pub fn provider_is_connected(path: &Path) -> Option<bool> {
+    let path = wide(path);
+    let mut info = CF_SYNC_ROOT_PROVIDER_INFO::default();
+    let room = size_u32::<CF_SYNC_ROOT_PROVIDER_INFO>();
+    // SAFETY: `path` ends in a zero and outlives the call, which writes at most `room` bytes into `info`, a plain structure
+    // of that size made for this class of information.
+    unsafe {
+        CfGetSyncRootInfoByPath(
+            PCWSTR(path.as_ptr()),
+            CF_SYNC_ROOT_INFO_PROVIDER,
+            (&raw mut info).cast(),
+            room,
+            None,
+        )
+    }
+    .ok()?;
+    Some(![CF_PROVIDER_STATUS_DISCONNECTED, CF_PROVIDER_STATUS_TERMINATED].contains(&info.ProviderStatus))
+}
+
 /// Unregisters the folder at `path` as a cloud provider's sync root. The path goes as it is, without the `\\?\` prefix.
 ///
 /// # Errors
@@ -124,6 +153,10 @@ pub fn unregister_sync_root(path: &Path) -> Result<(), CallError> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use windows::Win32::Storage::CloudFilters::{
+        CF_CALLBACK_REGISTRATION, CF_CALLBACK_TYPE_NONE, CF_CONNECT_FLAG_NONE, CF_REGISTER_FLAG_NONE, CF_SYNC_POLICIES,
+        CF_SYNC_REGISTRATION, CfConnectSyncRoot, CfDisconnectSyncRoot, CfRegisterSyncRoot,
+    };
 
     #[test]
     fn a_folder_no_provider_registered_isnt_unregistered() {
@@ -131,6 +164,71 @@ mod tests {
         std::fs::create_dir_all(&folder).expect("a test folder");
         assert!(unregister_sync_root(&folder).is_err());
         let _ = std::fs::remove_dir(&folder);
+    }
+
+    /// A folder of the test's that is a sync root until it is dropped, or `None` where this account may not register one.
+    struct Root(std::path::PathBuf);
+
+    impl Root {
+        fn new() -> Option<Self> {
+            let folder = std::env::temp_dir().join(format!("glint-win-sync-root-{}", std::process::id()));
+            std::fs::create_dir_all(&folder).expect("a test folder");
+            let root = Self(folder);
+            let registration = CF_SYNC_REGISTRATION {
+                StructSize: size_u32::<CF_SYNC_REGISTRATION>(),
+                ProviderName: w!("Glint test"),
+                ProviderVersion: w!("1"),
+                ..Default::default()
+            };
+            let policies = CF_SYNC_POLICIES {
+                StructSize: size_u32::<CF_SYNC_POLICIES>(),
+                ..Default::default()
+            };
+            let path = wide(&root.0);
+            // SAFETY: the path ends in a zero, and it and both structures, whose sizes are set, outlive the call.
+            let registered = unsafe {
+                CfRegisterSyncRoot(
+                    PCWSTR(path.as_ptr()),
+                    &raw const registration,
+                    &raw const policies,
+                    CF_REGISTER_FLAG_NONE,
+                )
+            };
+            match registered {
+                Ok(()) => Some(root),
+                Err(error) => {
+                    eprintln!("this account can't register a cloud folder here: {error}");
+                    None
+                }
+            }
+        }
+    }
+
+    impl Drop for Root {
+        fn drop(&mut self) {
+            let _ = unregister_sync_root(&self.0);
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn a_provider_is_connected_as_long_as_it_takes_care_of_its_folder() {
+        assert_eq!(provider_is_connected(&std::env::temp_dir()), None);
+        let Some(root) = Root::new() else { return };
+        assert_eq!(provider_is_connected(&root.0), Some(false));
+        let path = wide(&root.0);
+        let none = [CF_CALLBACK_REGISTRATION {
+            Type: CF_CALLBACK_TYPE_NONE,
+            Callback: None,
+        }];
+        // SAFETY: the path ends in a zero, and the list of callbacks ends in the entry that says so. Both outlive the call,
+        // and nothing is called back.
+        let key = unsafe { CfConnectSyncRoot(PCWSTR(path.as_ptr()), none.as_ptr(), None, CF_CONNECT_FLAG_NONE) }
+            .expect("the provider connects");
+        assert_eq!(provider_is_connected(&root.0), Some(true));
+        // SAFETY: a key that the call above gave, used once more.
+        unsafe { CfDisconnectSyncRoot(key) }.expect("it disconnects");
+        assert_eq!(provider_is_connected(&root.0), Some(false));
     }
 
     #[test]

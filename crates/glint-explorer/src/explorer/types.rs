@@ -487,6 +487,11 @@ pub enum Notice {
         /// The phone, camera or player, by its name.
         device: String,
     },
+    /// `“{name}” is only online`, and nothing brings it here ([`CloudIsOff`](super::CloudIsOff)).
+    NotHere {
+        /// The file.
+        path: String,
+    },
     /// `Couldn't open “{name}”` for a file that wouldn't open.
     CouldNotOpenFile {
         /// The file that wouldn't open.

@@ -152,6 +152,7 @@
             "CfCreatePlaceholders",
             "CfDisconnectSyncRoot",
             "CfExecute",
+            "CfGetSyncRootInfoByPath",
             "CfRegisterSyncRoot",
             "CfUnregisterSyncRoot"
         ],

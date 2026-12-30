@@ -58,6 +58,7 @@ pub use window::FilesWindow;
 
 use async_channel::Receiver;
 use fg_views::choices::choices;
+use fg_views::clouds;
 use fg_views::tab_bar;
 use glint_explorer::explorer::{self, ExplorerEvent, LaunchTarget, Memory};
 use glint_explorer::platform::{file_dialog, launch, secondary, window_state};
@@ -217,6 +218,7 @@ pub fn init(cx: &mut App, opening: &Opening) {
     core_bridge::init(cx);
     status_bar::init(cx);
     explorer::init(cx);
+    cx.set_global(explorer::CloudIsOff(clouds::is_off_at));
     aware::init(cx);
     let explorer = explorer::explorer(cx);
     explorer.update(cx, |explorer, _| explorer.read_ahead_for_start());

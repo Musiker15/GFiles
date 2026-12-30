@@ -19387,6 +19387,14 @@ msgstr "تعذر نسخ «{name}»"
 msgid "Couldn't copy out {what}"
 msgstr "تعذر نسخ {what}"
 
+#: crates/glint-ui/src/startup/toasts.rs
+msgid "“{name}” is only online"
+msgstr "“{name}” متاح عبر الإنترنت فقط"
+
+#: crates/glint-ui/src/startup/toasts.rs
+msgid "The program that brings it to this PC isn't running."
+msgstr "البرنامج الذي ينزّله إلى هذا الكمبيوتر لا يعمل."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

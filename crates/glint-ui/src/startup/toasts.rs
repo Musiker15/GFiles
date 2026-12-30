@@ -112,6 +112,8 @@ pub(super) fn notice_for(notice: &explorer::Notice) -> Option<Notification> {
         Notice::NotOnDevice { device } => {
             Notification::info(t!("Copy the items to this PC first.")).title(notices::not_on(device))
         }
+        Notice::NotHere { path } => Notification::info(t!("The program that brings it to this PC isn't running."))
+            .title(t!("“{name}” is only online", name = name_of(path))),
         Notice::CouldNotOpenFile { path, message } => {
             Notification::error(message.clone()).title(t!("Couldn't open “{name}”", name = name_of(path)))
         }

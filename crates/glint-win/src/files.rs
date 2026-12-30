@@ -17,7 +17,9 @@ pub use attributes::{
 };
 pub use copy::{copy, copy_new, copy_new_reporting, move_no_replace, move_replacing, replace};
 pub use junction::make_junction;
-pub use placeholders::{ExposedPlaceholders, PlaceholderState, placeholder_state, unregister_sync_root};
+pub use placeholders::{
+    ExposedPlaceholders, PlaceholderState, placeholder_state, provider_is_connected, unregister_sync_root,
+};
 pub use scan::{Found, Scan, Wanted};
 pub use streams::{Stream, each_stream_name, streams};
 

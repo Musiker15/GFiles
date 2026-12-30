@@ -20018,6 +20018,38 @@ msgstr "„{name}“ konnte nicht herauskopiert werden"
 msgid "Couldn't copy out {what}"
 msgstr "Herauskopieren fehlgeschlagen: {what}"
 
+#: crates/glint-ui/src/startup/toasts.rs
+msgid "“{name}” is only online"
+msgstr "„{name}“ ist nur online"
+
+#: crates/glint-ui/src/startup/toasts.rs
+msgid "The program that brings it to this PC isn't running."
+msgstr "Das Programm, das sie auf diesen PC holt, läuft nicht."
+
+#: crates/fg-*
+msgid "OneDrive isn't running, so it can't be downloaded."
+msgstr "OneDrive läuft nicht, darum lässt sie sich nicht herunterladen."
+
+#: crates/fg-*
+msgid "Start OneDrive"
+msgstr "OneDrive starten"
+
+#: crates/fg-*
+msgid "Couldn't start OneDrive"
+msgstr "OneDrive konnte nicht gestartet werden"
+
+#: crates/fg-*
+msgid "OneDrive isn't running. Nothing here is synced, and files that are only online don't open."
+msgstr "OneDrive läuft nicht. Hier wird nichts synchronisiert, und Dateien, die nur online sind, lassen sich nicht öffnen."
+
+#: crates/fg-*
+msgid "Starting OneDrive…"
+msgstr "OneDrive wird gestartet…"
+
+#: crates/fg-*
+msgid "OneDrive isn't installed any more."
+msgstr "OneDrive ist nicht mehr installiert."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

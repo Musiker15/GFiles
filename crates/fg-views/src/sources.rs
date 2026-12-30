@@ -11,6 +11,7 @@ use glint_explorer::platform::file_dialog;
 use glint_index::client::{Cancel, PathEvent, search_paths_until};
 use glint_index::proto::{SearchAnswer, SearchMatching, SearchRequest};
 use glint_kit::kit::prelude::App;
+use glint_kit::t;
 use glint_model::entries::{FileEntry, LeftOut, shows};
 use glint_model::file_dialog::Wants;
 use glint_model::location::{Location, Place};
@@ -65,8 +66,10 @@ pub fn can_open(entry: &FileEntry, cx: &App) -> bool {
 pub struct CloudFolder {
     /// What the provider calls it.
     pub name: String,
-    /// Where it is on disk.
-    pub path: PathBuf,
+    /// Where it is on disk. `None` for `OneDrive` while nobody is signed in.
+    pub path: Option<PathBuf>,
+    /// It is `OneDrive`'s, which could take care of it and doesn't run for it.
+    pub off: bool,
 }
 
 /// A library of Windows, which has at least one folder.
@@ -101,6 +104,8 @@ pub trait Sources {
     fn pin(&self, place: &Location, on: bool) -> Fut<Result<(), String>>;
     /// The cloud folders File Explorer shows beside the drives.
     fn cloud(&self) -> Fut<Vec<CloudFolder>>;
+    /// Starts `OneDrive`: without a window for someone who is `signed_in`, otherwise it asks for the sign-in.
+    fn start_one_drive(&self, signed_in: bool) -> Fut<Result<(), String>>;
     /// The libraries File Explorer shows at its side, by name.
     fn libraries(&self) -> Fut<Vec<LibraryPlace>>;
     /// The folders in `location`, by name, hidden ones with `hidden` only. `None` when it can't be listed.
@@ -168,6 +173,17 @@ impl Sources for PcSources {
 
     fn cloud(&self) -> Fut<Vec<CloudFolder>> {
         Box::pin(async { spawn_blocking(cloud_folders).await.unwrap_or_default() })
+    }
+
+    fn start_one_drive(&self, signed_in: bool) -> Fut<Result<(), String>> {
+        Box::pin(async move {
+            let started = spawn_blocking(move || {
+                let program =
+                    fg_actions::one_drive().ok_or_else(|| t!("OneDrive isn't installed any more.").to_string())?;
+                fg_actions::start_one_drive(&program, signed_in).map_err(|error| error.to_string())
+            });
+            started.await.unwrap_or_else(|error| Err(error.to_string()))
+        })
     }
 
     fn libraries(&self) -> Fut<Vec<LibraryPlace>> {
@@ -330,6 +346,7 @@ fn cloud_folders() -> Vec<CloudFolder> {
     let Ok(classes) = shown.keys() else {
         return Vec::new();
     };
+    let can_start = fg_actions::one_drive().is_some();
     let mut folders: Vec<CloudFolder> = classes
         .filter_map(|id| {
             let provider = shown.open(&id).ok()?.get_string("").unwrap_or_default();
@@ -342,36 +359,54 @@ fn cloud_folders() -> Vec<CloudFolder> {
                 .open(r"Instance\InitPropertyBag")
                 .and_then(|bag| bag.get_string("TargetFolderPath"))
                 .ok();
-            cloud_folder(&provider, &class.get_string("").ok()?, target, |name| {
-                std::env::var_os(name)
-            })
+            let title = class.get_string("").ok()?;
+            let folder = cloud_folder(&provider, &title, target, can_start, |name| match name {
+                PERSONAL => fg_actions::personal_folder().or_else(|| std::env::var_os(name).map(PathBuf::from)),
+                _ => std::env::var_os(name).map(PathBuf::from),
+            })?;
+            let off = can_start
+                && title.starts_with(ONE_DRIVE)
+                && !folder.path.as_deref().is_some_and(fg_actions::takes_care_of);
+            Some(CloudFolder { off, ..folder })
         })
         .collect();
     folders.sort_by_key(|folder| folder.name.to_lowercase());
     folders
 }
 
+/// What `OneDrive`'s classes are called first, and the part of the environment that has the folder of a personal account.
+const ONE_DRIVE: &str = "OneDrive";
+const PERSONAL: &str = "OneDriveConsumer";
+
 /// The folder a class stands for: `provider` is what its key says, `title` what File Explorer shows, `target` where it
-/// is. `None` for what is no cloud folder: a phone (Files leaves it out too), or a class without a folder.
+/// is. `None` for what is no cloud folder: a phone (Files leaves it out too), or a class without a folder. `OneDrive`
+/// without one is there nevertheless when it can be started (`can_start`), and asks for the sign-in then.
 fn cloud_folder(
     provider: &str,
     title: &str,
     target: Option<String>,
-    var: impl Fn(&str) -> Option<std::ffi::OsString>,
+    can_start: bool,
+    var: impl Fn(&str) -> Option<PathBuf>,
 ) -> Option<CloudFolder> {
     if provider.starts_with("CrossDevice!") {
         return None;
     }
-    // OneDrive's personal folder is registered as a known folder, without its path; it says it in the environment.
+    // OneDrive's personal folder is registered as a known folder, without its path.
     let personal = title.strip_suffix(" - Personal");
     let path = match target {
-        Some(target) => PathBuf::from(target),
-        None if title.starts_with("OneDrive") => var("OneDriveConsumer").or_else(|| var("OneDrive"))?.into(),
-        None => return None,
+        Some(target) => Some(PathBuf::from(target)),
+        None if !title.starts_with(ONE_DRIVE) => return None,
+        None => match var(PERSONAL) {
+            Some(folder) => Some(folder),
+            // Before the first sign-in it says a folder too, which nothing takes care of.
+            None if can_start => None,
+            None => Some(var("OneDrive")?),
+        },
     };
     Some(CloudFolder {
         name: personal.unwrap_or(title).to_string(),
         path,
+        off: false,
     })
 }
 
@@ -393,14 +428,29 @@ mod tests {
     #[test]
     fn onedrives_personal_folder_is_found_without_a_path_and_named_as_files_names_it() {
         let var = |name: &str| (name == "OneDriveConsumer").then(|| "C:\\Users\\me\\OneDrive".into());
-        let folder = cloud_folder("OneDrive - Personal", "OneDrive - Personal", None, var);
+        let folder = cloud_folder("OneDrive - Personal", "OneDrive - Personal", None, true, var);
         assert_eq!(
             folder,
             Some(CloudFolder {
                 name: "OneDrive".into(),
-                path: "C:\\Users\\me\\OneDrive".into()
+                path: Some("C:\\Users\\me\\OneDrive".into()),
+                off: false,
             })
         );
+    }
+
+    #[test]
+    fn onedrive_without_an_account_is_there_only_where_it_can_be_started() {
+        let default = |name: &str| (name == "OneDrive").then(|| PathBuf::from("C:\\Users\\me\\OneDrive"));
+        let path = |can_start: bool, var: &dyn Fn(&str) -> Option<PathBuf>| {
+            cloud_folder("OneDrive", "OneDrive", None, can_start, var).map(|folder| folder.path)
+        };
+        assert_eq!(path(true, &default), Some(None), "it asks for the sign-in");
+        // Without the program its folder is one like any other.
+        assert_eq!(path(false, &default), Some(default("OneDrive")));
+        assert_eq!(path(false, &|_| None), None);
+        // Another provider without a folder is none.
+        assert_eq!(cloud_folder("Proton", "Proton", None, true, default), None);
     }
 
     #[test]
@@ -414,12 +464,12 @@ mod tests {
     #[test]
     fn a_provider_with_a_path_keeps_its_name_and_a_phone_is_no_cloud() {
         let none = |_: &str| None;
-        let work = cloud_folder("OneDrive - Work", "OneDrive - Work", Some("C:\\W".into()), none);
+        let work = cloud_folder("OneDrive - Work", "OneDrive - Work", Some("C:\\W".into()), true, none);
         assert_eq!(work.map(|folder| folder.name), Some("OneDrive - Work".into()));
         assert_eq!(
-            cloud_folder("CrossDevice!!S-1!x", "My phone", Some("C:\\P".into()), none),
+            cloud_folder("CrossDevice!!S-1!x", "My phone", Some("C:\\P".into()), true, none),
             None
         );
-        assert_eq!(cloud_folder("Linux", "Linux", None, none), None);
+        assert_eq!(cloud_folder("Linux", "Linux", None, true, none), None);
     }
 }

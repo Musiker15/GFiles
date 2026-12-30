@@ -17009,6 +17009,14 @@ msgstr "No se pudo copiar “{name}” fuera"
 msgid "Couldn't copy out {what}"
 msgstr "No se pudo copiar fuera: {what}"
 
+#: crates/glint-ui/src/startup/toasts.rs
+msgid "“{name}” is only online"
+msgstr "«{name}» solo está en línea"
+
+#: crates/glint-ui/src/startup/toasts.rs
+msgid "The program that brings it to this PC isn't running."
+msgstr "El programa que lo trae a este equipo no se está ejecutando."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

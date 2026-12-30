@@ -5,9 +5,11 @@
 //! folder and waits about 20 s for such a window. The stand-in is a hidden window with just enough of a shell window's
 //! interfaces, registered under every ID list an app may ask for the folder by (`IdList::names`).
 
+mod by_explorer;
 mod explorer;
 mod stand;
 
+pub use by_explorer::start_by_explorer;
 pub use explorer::{SelectError, open_and_select};
 
 use crate::com::{OnThread, Sta, this_thread};

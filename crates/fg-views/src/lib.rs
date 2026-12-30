@@ -9,6 +9,7 @@ pub mod check_box;
 pub mod choices;
 pub mod choose_columns;
 pub mod closing;
+pub mod clouds;
 pub mod command_bar;
 pub mod commands;
 pub mod connections;

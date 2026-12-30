@@ -2,6 +2,7 @@
 //! `glint-ui/src/startup/toasts.rs` (`notice_for`, private there), so its translations hold.
 
 use crate::NAME;
+use fg_views::clouds;
 use glint_explorer::explorer::{self, Notice};
 use glint_explorer::persistence::{self, SaveError, Unsaved};
 use glint_kit::actions;
@@ -14,6 +15,8 @@ use glint_views::notices::{kept_by, list_of, name_of, not_on};
 
 /// "Windows keeps it closed": one at a time.
 struct ClosedToast;
+/// "It is only online": one at a time.
+struct OnlineToast;
 /// "It opens with 7-Zip": one at a time.
 struct SevenZipToast;
 
@@ -97,6 +100,17 @@ fn notification(notice: &Notice) -> Option<Notification> {
         Notice::NotOnDevice { device } => {
             Notification::info(t!("Copy the items to this PC first.")).title(not_on(device))
         }
+        Notice::NotHere { path } => Notification::info(t!("OneDrive isn't running, so it can't be downloaded."))
+            .title(t!("“{name}” is only online", name = name_of(path)))
+            .id::<OnlineToast>()
+            .action(|_, _, _| {
+                Button::new("fg-start-onedrive")
+                    .label(t!("Start OneDrive"))
+                    .on_click(|_, window, cx| {
+                        window.remove_notification::<OnlineToast>(cx);
+                        clouds::start(cx);
+                    })
+            }),
         Notice::CouldNotOpenFile { path, message } => {
             Notification::error(message.clone()).title(t!("Couldn't open “{name}”", name = name_of(path)))
         }

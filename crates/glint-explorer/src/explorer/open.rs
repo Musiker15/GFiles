@@ -14,13 +14,15 @@ use crate::aware;
 use glint_core::access::Access;
 use glint_model::aware::Clip;
 use glint_model::aware::path::bare;
-use glint_model::entries::{FileEntry, InArchive, is_archive_file, is_closed, is_off_disk, is_recycled};
+use glint_model::entries::{
+    FileEntry, InArchive, is_archive_file, is_closed, is_off_disk, is_online_only, is_recycled,
+};
 use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::merged;
 use glint_model::paths::{Keeper, device_name, into_text, is_gallery, is_recent, is_recycle_bin, is_shadow_path};
 use glint_win::shell::device::is_from_explorer;
-use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
+use gpui_kit::{App, AsyncApp, Context, Global, Task, WeakEntity};
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
@@ -46,6 +48,13 @@ fn is_line(typed: &str) -> bool {
         .unwrap_or_default();
     !first.is_empty() && !first.starts_with(['~', '.']) && !first.contains(['\\', '/', ':', '%'])
 }
+
+/// Whether nothing brings the files here that are only online, at this path: the program of their cloud doesn't run. An app
+/// that can start it says so with this global, and such a file isn't opened ([`Notice::NotHere`]).
+#[derive(Clone, Copy, Debug)]
+pub struct CloudIsOff(pub fn(&Path, &App) -> bool);
+
+impl Global for CloudIsOff {}
 
 impl Explorer {
     /// Says Windows keeps a folder closed when something would open or change what's in it, with Get access where it
@@ -195,6 +204,17 @@ impl Explorer {
         if is_off_disk(entry) {
             cx.emit(ExplorerEvent::Handoff(Handoff::ArchivedFile(Box::new(entry.clone()))));
             return Task::ready(true);
+        }
+        // The program for it would only say that it can't be read.
+        let is_off = |cx: &Context<Self>| {
+            cx.try_global::<CloudIsOff>()
+                .is_some_and(|is_off| (is_off.0)(&entry.path, cx))
+        };
+        if is_online_only(entry) && is_off(cx) {
+            cx.emit(ExplorerEvent::Notice(Notice::NotHere {
+                path: into_text(entry.path.as_path()).clone(),
+            }));
+            return Task::ready(false);
         }
         self.open_file(&entry.path, None, cx)
     }

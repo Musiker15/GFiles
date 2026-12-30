@@ -1,9 +1,10 @@
 //! The sidebar's own menus: the one of a section's title, the one of the empty part and the one of a library. A folder's
 //! is the window's.
 
-use super::model::{Item, Row, Section, Target};
+use super::model::{Item, Picture, Row, Section, Target};
 use super::{Ask, FilesSidebar, place_of};
 use crate::choices::{self, choices};
+use crate::clouds;
 use crate::connections::{self, State};
 use crate::locked;
 use crate::sidebar::FilesSidebarEvent;
@@ -43,6 +44,23 @@ enum Wish {
     Connection(Ask),
     /// Something of an open folder with a password.
     Locked(locked::Ask),
+    /// `OneDrive` started.
+    StartOneDrive,
+}
+
+/// The menu of a folder of `OneDrive`'s, at `place` if someone is signed in, while it doesn't run.
+fn of_one_drive(place: Option<&Location>, cx: &App) -> Vec<Node> {
+    let start =
+        Entry::pick(t!("Start OneDrive"), IconName::Cloud, Wish::StartOneDrive).disabled(clouds::is_starting(cx));
+    let mut rows = vec![start.node()];
+    if let Some(place) = place {
+        rows.push(Entry::pick(t!("Open"), IconName::FolderOpen, Wish::Open(place.clone())).node());
+        if !choices(cx).menu_left_out.contains(Optional::NewTab.key()) {
+            let tab = Wish::OpenInTab(place.clone());
+            rows.push(Entry::pick(t!("Open in new tab"), IconName::SquarePlus, tab).node());
+        }
+    }
+    rows
 }
 
 /// The rows that make a connection to a server or a cloud, and give a share a drive letter.
@@ -225,6 +243,16 @@ impl FilesSidebar {
                     },
                 ..
             }) => (of_unlocked(folder, place, cx), name.clone().into()),
+            Some(Row::Item {
+                item:
+                    Item {
+                        name,
+                        picture: Picture::CloudOff | Picture::CloudStarting,
+                        target,
+                        ..
+                    },
+                ..
+            }) => (of_one_drive(target.place(), cx), name.clone().into()),
             Some(Row::Item { item, .. }) if Self::finds(item, cx).is_some() => {
                 let rows = Self::finds(item, cx).map(|search| match &item.target {
                     target @ Target::Search { .. } => of_search(target.clone(), search),
@@ -271,6 +299,7 @@ impl FilesSidebar {
             Some(Wish::Forget(target)) => Self::forget(&target, window, cx),
             Some(Wish::Connection(ask)) => cx.emit(FilesSidebarEvent::Connection(ask)),
             Some(Wish::Locked(ask)) => cx.emit(FilesSidebarEvent::Locked(ask)),
+            Some(Wish::StartOneDrive) => clouds::start(cx),
             Some(Wish::OpenAll(search)) => cx.emit(FilesSidebarEvent::OpenAll(search)),
             None => {}
         }
