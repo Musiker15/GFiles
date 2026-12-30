@@ -175,8 +175,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path "$env:RUNNER_TEMP\programs" | Out-Null
-          Copy-Item target\ui\release\GFiles.exe, target\ui\release\glint-index.exe "$env:RUNNER_TEMP\programs"
-          "sha256=$((Get-FileHash "$env:RUNNER_TEMP\programs\GFiles.exe", "$env:RUNNER_TEMP\programs\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
+          Copy-Item target\ui\release\GFiles.exe, target\ui\release\gfiles-cli.exe, target\ui\release\glint-index.exe "$env:RUNNER_TEMP\programs"
+          "sha256=$((Get-FileHash "$env:RUNNER_TEMP\programs\GFiles.exe", "$env:RUNNER_TEMP\programs\gfiles-cli.exe", "$env:RUNNER_TEMP\programs\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
 
       - name: Zip the programs for SignPath
         if: env.HAS_SIGNPATH == 'true'
@@ -342,7 +342,7 @@ jobs:
           $PSNativeCommandUseErrorActionPreference = $true
           node scripts/gpui-installer.mjs --no-build
           $release = "target\ui\release"
-          "programs=$((Get-FileHash "$release\GFiles.exe", "$release\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
+          "programs=$((Get-FileHash "$release\GFiles.exe", "$release\gfiles-cli.exe", "$release\glint-index.exe").Hash -join ' ')" >> $env:GITHUB_OUTPUT
           "installer=$((Get-FileHash "$release\bundle\GFiles-setup.exe").Hash)" >> $env:GITHUB_OUTPUT
           node scripts/build-tools.mjs
 
@@ -353,6 +353,7 @@ jobs:
           name: programs-again
           path: |
             another folder/target/ui/release/GFiles.exe
+            another folder/target/ui/release/gfiles-cli.exe
             another folder/target/ui/release/glint-index.exe
           if-no-files-found: error
           retention-days: 7
@@ -370,8 +371,8 @@ jobs:
           INSTALLER: ${{ needs.build.outputs.installer }}
           INSTALLER_AGAIN: ${{ needs.again.outputs.installer }}
         run: |
-          echo "GFiles.exe and glint-index.exe: $PROGRAMS"
-          echo "                         again: $PROGRAMS_AGAIN"
+          echo "GFiles.exe, gfiles-cli.exe and glint-index.exe: $PROGRAMS"
+          echo "                                        again: $PROGRAMS_AGAIN"
           echo "installer: ${INSTALLER:-signed, so not compared}"
           echo "    again: $INSTALLER_AGAIN"
           if [ -z "$PROGRAMS" ] || [ "$PROGRAMS" != "$PROGRAMS_AGAIN" ]; then

@@ -210,13 +210,16 @@ FunctionEnd
     ClearErrors
   FunctionEnd
 
-  ; Ends the search tools beside the app that one which was killed left running. Their files couldn't be written else.
+  ; Ends the search tools beside the app that one which was killed left running, and the command in a terminal. Their files couldn't be written else.
   Function ${UN}CloseTools
     !insertmacro RestartManager_StartSession $R0
     ${If} $R0 != ""
       !insertmacro RestartManager_RegisterFile $R0 "$INSTDIR\rg.exe"
       ${If} $0 = 0
         !insertmacro RestartManager_RegisterFile $R0 "$INSTDIR\fd.exe"
+      ${EndIf}
+      ${If} $0 = 0
+        !insertmacro RestartManager_RegisterFile $R0 "$INSTDIR\bin\gfiles.exe"
       ${EndIf}
       ${If} $0 = 0
         System::Call 'RSTRTMGR::RmShutdown(p R0, i ${RmForceShutdown}, p 0) i .r0'
@@ -335,12 +338,16 @@ Section "${NAME}" SecInstall
   File "${STAGE}\THIRD_PARTY_NOTICES.md"
   File "${STAGE}\THIRD_PARTY_LICENSES.md"
   File "${STAGE}\THIRD_PARTY_CRATES.md"
+  ; The command for the terminal, in a folder of its own: beside the app it would have the app's name.
+  SetOutPath "$INSTDIR\bin"
+  File "${STAGE}\bin\gfiles.exe"
+  SetOutPath "$INSTDIR"
   SetDateSave off
   WriteUninstaller "$INSTDIR\uninstall.exe"
   ; The app looks for it before it has Windows run it from here (fg_shell::INSTALL_MARK), and scripts/install.ps1 knows
   ; the folder by it.
   FileOpen $0 "$INSTDIR\GFiles.install.json" w
-  FileWrite $0 '{"version":"${VERSION}","by":"setup","files":["${NAME}.exe","rg.exe","fd.exe","glint-index.exe","LICENSE.txt","THIRD_PARTY_NOTICES.md","THIRD_PARTY_LICENSES.md","THIRD_PARTY_CRATES.md","uninstall.exe"]}'
+  FileWrite $0 '{"version":"${VERSION}","by":"setup","files":["${NAME}.exe","bin","rg.exe","fd.exe","glint-index.exe","LICENSE.txt","THIRD_PARTY_NOTICES.md","THIRD_PARTY_LICENSES.md","THIRD_PARTY_CRATES.md","uninstall.exe"]}'
   FileClose $0
   ${If} ${Errors}
     SetErrorLevel 2
@@ -482,6 +489,8 @@ Section Uninstall
 
   Delete "$INSTDIR\${NAME}.exe"
   Delete "$INSTDIR\${NAME}.exe.old"
+  Delete "$INSTDIR\bin\gfiles.exe"
+  RMDir "$INSTDIR\bin"
   Delete "$INSTDIR\rg.exe"
   Delete "$INSTDIR\fd.exe"
   Delete "$INSTDIR\glint-index.exe"

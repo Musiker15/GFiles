@@ -14,10 +14,10 @@ use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Input::KeyboardAndMouse::VK_RETURN;
 use windows::Win32::UI::WindowsAndMessaging::{
-    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowExW, GetMessageW, HWND_MESSAGE,
-    KillTimer, MSG, PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage, RegisterWindowMessageW, SMTO_ABORTIFHUNG,
-    SendMessageTimeoutW, SendMessageW, SetTimer, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_APP, WM_CLOSE,
-    WM_COPYDATA, WM_DESTROY, WM_HOTKEY, WM_KEYDOWN, WM_KEYUP, WM_TIMER, WS_POPUP,
+    CreateWindowExW, DefWindowProcW, DestroyWindow, DispatchMessageW, FindWindowExW, GetMessageW, HWND_BROADCAST,
+    HWND_MESSAGE, KillTimer, MSG, PM_REMOVE, PeekMessageW, PostMessageW, PostQuitMessage, RegisterWindowMessageW,
+    SMTO_ABORTIFHUNG, SendMessageTimeoutW, SendMessageW, SetTimer, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE,
+    WM_APP, WM_CLOSE, WM_COPYDATA, WM_DESTROY, WM_HOTKEY, WM_KEYDOWN, WM_KEYUP, WM_SETTINGCHANGE, WM_TIMER, WS_POPUP,
 };
 use windows::core::HSTRING;
 
@@ -303,6 +303,24 @@ pub fn find_message_only(class: &str, title: &str) -> Option<Hwnd> {
     unsafe { FindWindowExW(Some(HWND_MESSAGE), None, &HSTRING::from(class), &HSTRING::from(title)) }
         .ok()
         .map(Hwnd::from)
+}
+
+/// Tells every window that the environment variables in the registry changed, so that File Explorer and what it starts from
+/// now on have the new ones. Waits a second at most for each window, and for none that hangs.
+pub fn environment_changed() {
+    let area = HSTRING::from("Environment");
+    // SAFETY: the text ends with a zero and outlives the call, which returns once every window had the message.
+    unsafe {
+        SendMessageTimeoutW(
+            HWND_BROADCAST,
+            WM_SETTINGCHANGE,
+            WPARAM(0),
+            LPARAM(area.as_ptr() as isize),
+            SMTO_ABORTIFHUNG,
+            1000,
+            None,
+        );
+    }
 }
 
 /// Why bytes couldn't be copied to a window.

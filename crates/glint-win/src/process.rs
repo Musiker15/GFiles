@@ -13,8 +13,10 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 use windows::Win32::Foundation::{
     ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER, ERROR_NO_MORE_FILES, ERROR_SUCCESS, FILETIME, HANDLE,
+    HANDLE_FLAG_INHERIT, HANDLE_FLAGS, SetHandleInformation,
 };
 use windows::Win32::Storage::Packaging::Appx::GetCurrentPackageFamilyName;
+use windows::Win32::System::Console::{GetStdHandle, STD_ERROR_HANDLE, STD_INPUT_HANDLE, STD_OUTPUT_HANDLE};
 use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
@@ -38,6 +40,20 @@ pub use crate::system_information::windows_build;
 pub fn is_admin() -> bool {
     // SAFETY: no arguments.
     unsafe { IsUserAnAdmin() }.as_bool()
+}
+
+/// Keeps this process's standard handles from the programs it starts from now on. One that lives longer would otherwise
+/// hold them open, and whoever reads this process's output would wait for the end of that one.
+pub fn keep_output() {
+    for which in [STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE] {
+        // SAFETY: a number only.
+        if let Ok(handle) = unsafe { GetStdHandle(which) }
+            && !handle.is_invalid()
+        {
+            // SAFETY: a standard handle of this process, which nothing here closes. One that is closed makes the call fail.
+            let _ = unsafe { SetHandleInformation(handle, HANDLE_FLAG_INHERIT.0, HANDLE_FLAGS(0)) };
+        }
+    }
 }
 
 /// The family name (`Name_PublisherId`) of the MSIX package this process runs from. `None` when it runs from none.

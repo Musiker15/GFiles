@@ -7,6 +7,8 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **RAR archives open faster**, above all those with many small files, and GFiles reads them with open source code alone. A
   link in an older RAR now shows where it points, and a later part of a split archive lists what goes on in it even when the
   first part is missing.
+- **`gfiles` in the terminal** opens folders, selects files, says what is open, finds files by name and converts them, with
+  JSON for scripts. **Settings → Advanced** switches it on, and [a page of its own](docs/command-line.md) says what it can do.
 
 ## 0.4.0
 

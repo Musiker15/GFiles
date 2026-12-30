@@ -498,8 +498,9 @@ fn in_profile(id: &str) -> String {
     format!("{}.{id}", copy_name())
 }
 
-/// [`instance_name`] without the profile.
-fn copy_name() -> &'static str {
+/// The name of this copy of the program, whatever the profile: a portable copy has one of its own, so that it runs beside
+/// an installed one.
+pub fn copy_name() -> &'static str {
     static NAME: OnceLock<String> = OnceLock::new();
     if let Some(folder) = glint_core::portable::name() {
         folder

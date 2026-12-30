@@ -165,6 +165,15 @@ pub fn set_install_mark(file: &'static str) -> bool {
     INSTALL_MARK.set(file).is_ok()
 }
 
+/// The alias of the Microsoft Store's copy, where an app named one ([`set_store_alias`]).
+static STORE_ALIAS: std::sync::OnceLock<&'static str> = std::sync::OnceLock::new();
+
+/// Makes `name` the alias that starts the app in the Microsoft Store's copy, in place of the program's own name: for a
+/// package whose manifest gives that name to something else. The first call holds.
+pub fn set_store_alias(name: &'static str) -> bool {
+    STORE_ALIAS.set(name).is_ok()
+}
+
 /// The file that says a copy was installed.
 pub(crate) fn install_mark() -> &'static str {
     INSTALL_MARK.get().copied().unwrap_or("uninstall.exe")

@@ -31,6 +31,9 @@ both carry the same programs. CI installs a test package on every pull request a
 - **Win+E** comes from a helper. Windows keeps what a packaged app writes to the registry to itself, so File Explorer can't
   read there that the key is GFiles'. The helper takes the key itself. It is a startup task of the package
   (`GFilesWinE`), off until someone turns on **Settings → Advanced → Win+E opens GFiles**.
+- **`gfiles` in the terminal** needs no switch. The package has a second application for it, which isn't in the Start menu,
+  since `gfiles.exe` is a console program. The app itself has the alias `gfiles-app.exe`, for the Jump List and for that
+  command.
 - **Nothing else in File Explorer.** *Open in GFiles* and opening folders by default need the setup's copy, for the same
   reason.
 - **Start with Windows** is a startup task too (`GlintTray`, the name Glint's code has for it). Once Windows' **Startup

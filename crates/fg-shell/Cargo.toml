@@ -28,6 +28,7 @@ fg-git = { path = "../fg-git" }
 fg-import = { path = "../fg-import" }
 fg-actions = { path = "../fg-actions" }
 fg-convert = { path = "../fg-convert" }
+fg-cli = { path = "../fg-cli" }
 fg-extensions = { path = "../fg-extensions" }
 fg-locked = { path = "../fg-locked" }
 fg-pdf = { path = "../fg-pdf" }

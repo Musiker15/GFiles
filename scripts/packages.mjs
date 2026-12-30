@@ -132,6 +132,8 @@ const scoop = {
     uninstaller: {
         script: uninstall.trim().split("\n"),
     },
+    // The command for the terminal. Scoop makes it known.
+    bin: String.raw`bin\gfiles.exe`,
     shortcuts: [["GFiles.exe", "GFiles"]],
     checkver: "github",
     autoupdate: {

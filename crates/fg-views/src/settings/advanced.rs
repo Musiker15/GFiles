@@ -1,4 +1,4 @@
-//! Win+E while GFiles doesn't run, beside what the page Advanced has of Glint's.
+//! Win+E while GFiles doesn't run and the command for the terminal, beside what the page Advanced has of Glint's.
 
 use super::rows::{self, Row};
 use glint_kit::kit::prelude::*;
@@ -27,6 +27,23 @@ pub struct WinEChoice {
 
 impl Global for WinEChoice {}
 
+/// The command `gfiles` for the terminal, in the `PATH` of this account.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct InTerminal {
+    /// This copy can put it there. Scoop and the Microsoft Store do it themselves, and a portable copy leaves the PC as it
+    /// is.
+    pub offered: bool,
+    /// It is there.
+    pub on: bool,
+}
+
+impl Global for InTerminal {}
+
+/// What the shell does for that switch.
+pub struct InTerminalChoice(pub fn(bool, &mut Window, &mut App));
+
+impl Global for InTerminalChoice {}
+
 /// Whose Win+E is may have changed.
 pub(super) fn look(cx: &mut App) {
     if let Some(look) = cx.try_global::<WinEChoice>().map(|choice| choice.look) {
@@ -36,9 +53,29 @@ pub(super) fn look(cx: &mut App) {
 
 /// The page's own rows.
 pub(super) fn rows(cx: &App) -> Vec<Row> {
+    win_e(cx).into_iter().chain(in_terminal(cx)).collect()
+}
+
+fn in_terminal(cx: &App) -> Option<Row> {
+    let now = cx.try_global::<InTerminal>().copied().filter(|now| now.offered)?;
+    let row = rows::switch_in(
+        "in-terminal",
+        t!("Use “gfiles” in the terminal"),
+        now.on,
+        |on, window, cx| {
+            if let Some(choose) = cx.try_global::<InTerminalChoice>().map(|choice| choice.0) {
+                choose(on, window, cx);
+            }
+        },
+    );
+    let hint = t!("Terminals that you open from then on know the command. “gfiles --help” says what it does");
+    Some(row.hint(hint).sign(IconName::Terminal))
+}
+
+fn win_e(cx: &App) -> Option<Row> {
     let now = cx.try_global::<WinE>().copied().unwrap_or_default();
     if !now.offered {
-        return Vec::new();
+        return None;
     }
     let label = if now.only_way {
         t!("Win+E opens Glint")
@@ -50,8 +87,6 @@ pub(super) fn rows(cx: &App) -> Vec<Row> {
             choose(on, window, cx);
         }
     });
-    vec![
-        row.hint(t!("A small helper starts with Windows and waits for the key"))
-            .sign(IconName::Keyboard),
-    ]
+    let hint = t!("A small helper starts with Windows and waits for the key");
+    Some(row.hint(hint).sign(IconName::Keyboard))
 }

@@ -6,6 +6,7 @@ use super::tab::Selection;
 use super::types::{LaunchTarget, NavOptions, TabId};
 use glint_model::location::Location;
 use gpui_kit::Context;
+use std::path::PathBuf;
 
 impl Explorer {
     /// Opens each target in a tab of its own at the end of the active pane, selecting the file a target names,
@@ -66,6 +67,28 @@ impl Explorer {
             }
         }
         any
+    }
+
+    /// Opens `folder` in a tab of its own at the end of the active pane, with `items` of it selected, and shows it.
+    pub fn open_selecting(&mut self, folder: Location, items: &[PathBuf], cx: &mut Context<Self>) {
+        if self.choosing.is_some() {
+            let options = NavOptions {
+                select: Some(items.to_vec()),
+                ..NavOptions::default()
+            };
+            return self.navigate_task(folder, options, cx).detach();
+        }
+        let target = LaunchTarget {
+            path: folder,
+            select: None,
+        };
+        if let Some(id) = self.place_outside_tabs(&[target], false) {
+            // It is read once the tab is shown.
+            self.update_tab(id, |tab| {
+                tab.selection = Selection::of(items.iter().map(PathBuf::as_path));
+            });
+            self.activate_tab(id, cx);
+        }
     }
 
     /// The tab showing `folder`: the active one if it does, else the newest that does.

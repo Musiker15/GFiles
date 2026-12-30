@@ -8,6 +8,7 @@ use windows::Win32::System::Registry::{
     HKEY, HKEY_CURRENT_USER, KEY_QUERY_VALUE, KEY_SET_VALUE, REG_VALUE_TYPE, RRF_NOEXPAND, RRF_RT_ANY, RegGetValueW,
     RegQueryInfoKeyW,
 };
+pub use windows::Win32::System::Registry::{REG_BINARY, REG_EXPAND_SZ, REG_SZ};
 use windows::core::HSTRING;
 use windows_registry::{CURRENT_USER, Key, Type};
 
@@ -246,7 +247,6 @@ pub fn delete_if_empty(path: &str) -> io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use windows::Win32::System::Registry::{REG_EXPAND_SZ, REG_SZ};
 
     #[test]
     fn a_value_is_written_read_and_deleted_with_its_empty_key() {

@@ -3,7 +3,7 @@
 // CARGO_TARGET_DIR).
 //
 // It builds GFiles.exe (scripts/lib/release-build.mjs), gathers what the installer carries into one folder
-// (GFiles.exe, rg.exe and fd.exe beside it, the license and the notices, and the instant search service when there is
+// (GFiles.exe, the command for the terminal in bin, rg.exe and fd.exe beside it, the license and the notices, and the instant search service when there is
 // one), and runs makensis. It does not sign, publish or install anything: code signing and the updater's signature belong
 // to the release pipeline (see "Signing" below and crates/fg-app/installer/README.md).
 //
@@ -36,7 +36,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync,
 import { delimiter, join, resolve } from "node:path";
 import { checkSignatures } from "./lib/codesign.mjs";
 import { APP, appVersion, root } from "./lib/project.mjs";
-import { buildRelease, setDates, sourceDate } from "./lib/release-build.mjs";
+import { COMMAND, buildRelease, setDates, sourceDate } from "./lib/release-build.mjs";
 import { windows10Report } from "./lib/windows-imports.mjs";
 
 const args = process.argv.slice(2);
@@ -113,6 +113,7 @@ function tool(name) {
 }
 const files = [
     { name: `${APP}.exe`, from: appExe, built: willBuild },
+    { name: `${COMMAND.folder}/${COMMAND.name}`, from: join(resolve(appExe, ".."), COMMAND.built), built: willBuild },
     ...["rg", "fd"].map((t) => ({ name: `${t}.exe`, from: tool(t) ?? join(resolve(appExe, ".."), `${t}.exe`), built: willBuild && !tool(t) })),
     { name: "LICENSE.txt", from: join(root, "LICENSE") },
     { name: "THIRD_PARTY_NOTICES.md", from: join(root, "THIRD_PARTY_NOTICES.md") },
@@ -138,7 +139,7 @@ if (!flag("--no-service")) {
 }
 
 // 5. The commands.
-const packages = ["fg-app", ...(flag("--no-service") ? [] : ["glint-index"])];
+const packages = ["fg-app", "fg-console", ...(flag("--no-service") ? [] : ["glint-index"])];
 const nsisArgs = (setup) => [
     "/V3",
     // A warning is a mistake in the script.
@@ -194,7 +195,7 @@ if (willBuild) {
 
 // Stage: the folder as it installs. Files are signed here, before they are packed.
 rmSync(stage, { recursive: true, force: true });
-mkdirSync(stage, { recursive: true });
+mkdirSync(join(stage, COMMAND.folder), { recursive: true });
 const sign = (path, before = false) => {
     if (!signCommand || (before && flag("--signed"))) return;
     const result = run(signCommand.replaceAll("%1", path), [], { shell: true, stdio: "inherit" });
@@ -211,14 +212,14 @@ if (service) {
 
 // The setup keeps the files' times, and the time of a build would make every setup another one.
 try {
-    setDates(readdirSync(stage).map((name) => join(stage, name)), sourceDate());
+    setDates(readdirSync(stage, { recursive: true }).map((name) => join(stage, name)), sourceDate());
 } catch (e) {
     fail(e.message);
 }
 
 // Windows 10 has to be able to start what's packed: Windows refuses a program whose DLLs or functions it lacks
 // before any of its code runs (scripts/lib/windows-imports.mjs, issue #6).
-const imports = windows10Report(readdirSync(stage).filter((f) => f.endsWith(".exe")).map((f) => join(stage, f)));
+const imports = windows10Report(readdirSync(stage, { recursive: true }).filter((f) => f.endsWith(".exe")).map((f) => join(stage, f)));
 for (const warning of imports.warnings) console.log(`\n! ${warning}`);
 if (imports.problems.length) fail(`Windows 10 might not start what the installer carries:\n${imports.problems.map((p) => `  - ${p}`).join("\n")}`);
 console.log(`\nWindows 10 has every DLL and function ${APP}.exe and the service import.`);
@@ -240,7 +241,7 @@ console.log(lines.slice(-14).join("\n"));
 sign(out);
 if (signCommand) {
     // Everything that was signed, before the stage is gone, and the setup itself.
-    const signed = [...readdirSync(stage).filter((f) => f.endsWith(".exe")).map((f) => join(stage, f)), out];
+    const signed = [...readdirSync(stage, { recursive: true }).filter((f) => f.endsWith(".exe")).map((f) => join(stage, f)), out];
     try {
         console.log(checkSignatures(signed, bundleDir));
     } catch (e) {

@@ -15,7 +15,7 @@ mod nav;
 pub(crate) mod rows;
 mod search;
 
-pub use advanced::{WinE, WinEChoice};
+pub use advanced::{InTerminal, InTerminalChoice, WinE, WinEChoice};
 pub use dev_tools::{DevTools, editor};
 #[cfg(test)]
 pub(crate) use find::words_for;

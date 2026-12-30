@@ -126,6 +126,10 @@ const WORDS: &[(&str, &str)] = &[
         "win-e",
         "win+e opens gfiles even when it isn't running windows key helper explorer",
     ),
+    (
+        "in-terminal",
+        "use gfiles in the terminal command line cli powershell cmd console path environment script",
+    ),
     ("two-panes", "two panes in new tabs dual pane split second always"),
     ("panes-over", "second pane beside under horizontal vertical arrangement"),
     (

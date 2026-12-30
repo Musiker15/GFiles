@@ -3,8 +3,8 @@
 use crate::choices::{self, choices};
 use crate::layout_menu::row_size;
 use crate::settings::{
-    self, DevTools, FolderPicker, NOT_HERE, REPLACED, SettingsPage, SettingsTab, WinE, WinEChoice, control_id, found,
-    page_of,
+    self, DevTools, FolderPicker, InTerminal, InTerminalChoice, NOT_HERE, REPLACED, SettingsPage, SettingsTab, WinE,
+    WinEChoice, control_id, found, page_of,
 };
 use crate::testing::{frame, greyed, open};
 use glint_explorer::explorer::fake::FakeDisk;
@@ -935,6 +935,28 @@ fn the_helper_for_win_e_is_offered_only_where_it_is_needed(cx: &mut TestAppConte
     show(&mut visual, &view, SettingsPage::Advanced);
     press(&mut visual, "win-e");
     assert!(visual.update(|_, cx| cx.global::<WinE>().on));
+}
+
+#[gpui_kit::test]
+fn the_command_for_the_terminal_is_offered_where_it_can_be(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, view) = settings(cx);
+    show(&mut visual, &view, SettingsPage::Advanced);
+    assert!(!glint::has_id(&mut visual, control_id("in-terminal")));
+    visual.update(|_, cx| {
+        cx.set_global(InTerminal {
+            offered: true,
+            on: false,
+        });
+        cx.set_global(InTerminalChoice(|on, _, cx| {
+            cx.set_global(InTerminal { offered: true, on });
+        }));
+    });
+    let rows = view.read_with(&visual, SettingsTab::integration);
+    rows.update(&mut visual, |_, cx| cx.notify());
+    show(&mut visual, &view, SettingsPage::Advanced);
+    press(&mut visual, "in-terminal");
+    assert!(visual.update(|_, cx| cx.global::<InTerminal>().on));
 }
 
 #[gpui_kit::test]

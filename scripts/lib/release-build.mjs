@@ -7,8 +7,11 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { APP, root } from "./project.mjs";
 
-/** What a release builds: the app and the instant search service. */
-export const PROGRAMS = { "fg-app": `${APP}.exe`, "glint-index": "glint-index.exe" };
+/** What a release builds: the app, the command for the terminal and the instant search service. */
+export const PROGRAMS = { "fg-app": `${APP}.exe`, "fg-console": "gfiles-cli.exe", "glint-index": "glint-index.exe" };
+
+/** The command as it is built, and where it is in every copy: Windows takes `gfiles.exe` beside the app for the app itself. */
+export const COMMAND = { built: PROGRAMS["fg-console"], folder: "bin", name: "gfiles.exe" };
 
 const TARGET = "x86_64-pc-windows-msvc";
 
