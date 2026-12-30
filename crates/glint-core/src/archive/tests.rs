@@ -143,7 +143,7 @@ fn names(listed: &Decoded) -> Vec<&str> {
 /// # Errors
 ///
 /// Any failure of copying the entry out.
-fn copy(path: &str, purpose: Purpose) -> Result<PathBuf, Failure> {
+pub(super) fn copy(path: &str, purpose: Purpose) -> Result<PathBuf, Failure> {
     let spot = spot(path).expect("an archive path")?;
     copy_of(&spot.archive, spot.node, purpose)
 }

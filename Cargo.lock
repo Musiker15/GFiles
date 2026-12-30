@@ -7659,6 +7659,7 @@ dependencies = [
  "blake2s_simd",
  "chrono",
  "crc32fast",
+ "getrandom 0.4.4",
  "hmac 0.13.0",
  "libc",
  "memchr",

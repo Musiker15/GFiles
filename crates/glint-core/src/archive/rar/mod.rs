@@ -2,6 +2,8 @@
 //! them there). Each list of entries and each pass through an archive is one worker's, and what it says of them is made
 //! sense of here.
 
+#[cfg(test)]
+mod crafted;
 mod reader;
 mod worker;
 
@@ -70,6 +72,8 @@ fn failure(why: &Trouble) -> Failure {
         Trouble::Checksum => Failure::Damaged(Damage::RarChecksum),
         Trouble::NotRar => Failure::Damaged(Damage::NotRar),
         Trouble::NoVolume(volume) => Failure::Unreadable(Unreadable::NextVolumeMissing(volume.clone())),
+        Trouble::VolumeBefore => Failure::Unreadable(Unreadable::VolumeBeforeMissing),
+        Trouble::Unsupported(how) => Failure::Unsupported(how.clone()),
         Trouble::NoMemory => Failure::Bomb(Bomb::NoMemory),
         Trouble::TooMany(entries) => Failure::TooManyEntries(*entries),
         Trouble::Windows(code) => Failure::from(io::Error::from_raw_os_error(*code)),
@@ -163,8 +167,9 @@ impl Listing {
                 (Data::LinkTo(usize::MAX), None)
             }
             None if header.dir => (Data::Inline(Box::default()), None),
-            None if header.encrypted => (Data::Packed, (!has_password).then_some(Failure::Encrypted)),
+            // No password helps with one whose beginning isn't there.
             None if header.begins_before => (Data::Packed, Some(Failure::Unreadable(Unreadable::VolumeBeforeMissing))),
+            None if header.encrypted => (Data::Packed, (!has_password).then_some(Failure::Encrypted)),
             None => (Data::Packed, None),
         };
         if problem.is_some() {
