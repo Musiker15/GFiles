@@ -4,6 +4,7 @@
 
 use crate::{NAME, background, win_e};
 use fg_views::closing;
+use fg_views::database::has_unsaved;
 use fg_views::properties::{saving, when_saved};
 use glint_explorer::state;
 use glint_kit::kit::prelude::*;
