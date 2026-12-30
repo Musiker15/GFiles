@@ -49,6 +49,7 @@ Each is built and packed on a machine of its own kind, `windows-latest` and `win
 write a `latest.json`, and `scripts/merge-feeds.mjs` makes one of them. An installed copy takes the setup for the processor of
 its PC from it. So a GFiles for x64 on an ARM PC becomes the one for ARM with an update. Copies up to 0.4.0 only know the setup
 for x64, and get there with the update after that.
+Scoop goes on with the kind it installed first, so there it takes uninstalling and installing again.
 
 The scripts work for the PC they run on. `GFILES_ARCH=arm64` has those that only pack do it for ARM.
 
