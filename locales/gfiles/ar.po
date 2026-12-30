@@ -4361,7 +4361,7 @@ msgstr "التخطيط: {name}"
 msgid "Info pane ({0})"
 msgstr "جزء المعلومات ({0})"
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/edits.rs
 msgid "The row was deleted."
 msgstr "حُذف الصف."
 
@@ -4412,6 +4412,24 @@ msgstr "هذه البداية فقط. احفظه كملف للحصول عليه 
 #: crates/fg-views/src/database/cell.rs
 msgid "Cell"
 msgstr "خلية"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't change the cells"
+msgstr "تعذّر تغيير الخلايا"
+
+#: crates/fg-views/src/database/edits.rs
+msgid ""
+"There is a text in them that isn't valid UTF-8, and it wouldn't be the same "
+"in the new rows."
+msgstr "يوجد فيها نص ليس UTF-8 صالحًا، ولن يكون هو نفسه في الصفوف الجديدة."
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't duplicate the rows"
+msgstr "تعذّر تكرار الصفوف"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't delete the rows"
+msgstr "تعذّر حذف الصفوف"
 
 #: crates/fg-views/src/database/filter.rs
 msgid "contains"
@@ -4572,10 +4590,6 @@ msgstr "قاعدة البيانات تالفة."
 #: crates/fg-views/src/database/mod.rs
 msgid "The drive is full."
 msgstr "محرك الأقراص ممتلئ."
-
-#: crates/fg-views/src/database/rows/edit.rs
-msgid "Couldn't duplicate the rows"
-msgstr "تعذّر تكرار الصفوف"
 
 #: crates/fg-views/src/database/rows/edit.rs
 msgid ""
@@ -4752,8 +4766,15 @@ msgid "Save without a copy"
 msgstr "الحفظ بدون نسخة"
 
 #: crates/fg-views/src/database/save.rs
-msgid "{table}, row {row}: it was deleted."
-msgstr "{table}، الصف {row}: تم حذفه."
+msgid ""
+"{table}, row {row}: it was deleted, so what you changed in it can't be saved."
+msgstr "{table}، الصف {row}: تم حذفه، لذلك لا يمكن حفظ ما غيّرته فيه."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: something else in it was changed, or another row has its "
+"number now."
+msgstr "{table}، الصف {row}: تم تغيير شيء آخر فيه، أو أصبح رقمه لصف آخر."
 
 #: crates/fg-views/src/database/save.rs
 msgid "{table}, row {row}: it was changed, and is to be deleted here."
@@ -4773,6 +4794,14 @@ msgid ""
 "not be seen."
 msgstr ""
 "توجد في مكان لا يمكن الكتابة فيه، لذا قد لا تظهر تغييرات البرامج الأخرى."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is on another computer. SQLite can't rely on locks there, so change it "
+"only while nobody else has it open."
+msgstr ""
+"إنها على كمبيوتر آخر. لا يستطيع SQLite الاعتماد على الأقفال هناك، لذا لا "
+"تغيّرها إلا عندما لا تكون مفتوحة لدى أي شخص آخر."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"
@@ -6744,3 +6773,6 @@ msgstr "كل ما عدا ذلك"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "دائمًا"
+
+#~ msgid "{table}, row {row}: it was deleted."
+#~ msgstr "{table}، الصف {row}: تم حذفه."

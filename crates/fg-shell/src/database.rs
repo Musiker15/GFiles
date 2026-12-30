@@ -7,8 +7,9 @@ use glint_explorer::core_bridge;
 use glint_explorer::platform::pickers::{self, Options};
 use glint_kit::kit::prelude::*;
 use glint_kit::{interface_size, t, theme};
-use glint_model::paths::{into_text, parent_path};
+use glint_model::paths::{into_text, is_network_path, parent_path};
 use glint_views::components::preview::sheet;
+use glint_win::volumes::{DriveType, drive_type};
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::SystemTime;
@@ -143,6 +144,15 @@ impl Host for Shell {
 
     fn copies(&self) -> Option<PathBuf> {
         copies()
+    }
+
+    fn is_remote(&self, path: &Path) -> bool {
+        let on_drive = |path: &Path| {
+            path.ancestors()
+                .last()
+                .is_some_and(|root| drive_type(root) == DriveType::Remote)
+        };
+        is_network_path(&into_text(path.to_path_buf())) || on_drive(path)
     }
 
     fn holders(&self, path: &Path, cx: &mut App) -> Task<Vec<String>> {

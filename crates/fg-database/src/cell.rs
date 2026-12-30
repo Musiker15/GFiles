@@ -60,6 +60,22 @@ impl Cell {
         }
     }
 
+    /// Whether it was read from a cell that has `value` in it.
+    pub(crate) fn is_of(&self, value: &Value) -> bool {
+        match (&self.content, value) {
+            (Content::Null, Value::Null) => true,
+            (Content::Integer(one), Value::Integer(two)) => one == two,
+            (Content::Real(one), Value::Real(two)) => one.to_bits() == two.to_bits(),
+            // `SQLite` reads a text for the table only up to a zero in it.
+            (Content::Text(one), Value::Text(two)) if self.is_whole => {
+                two.split('\0').next() == Some(one) || one == two
+            }
+            (Content::Text(one), Value::Text(two)) => two.starts_with(one.as_str()),
+            (Content::Blob(one), Value::Blob(_, two)) => one == two,
+            _ => false,
+        }
+    }
+
     /// It as text, as far as it was read. NULL and bytes have none.
     #[must_use]
     pub fn text(&self) -> Option<Cow<'_, str>> {

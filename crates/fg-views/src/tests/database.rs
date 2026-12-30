@@ -22,6 +22,7 @@ use std::time::{Duration, Instant};
 struct FakeHost {
     to: Option<PathBuf>,
     copies: Option<PathBuf>,
+    is_remote: bool,
     names: RefCell<Vec<String>>,
 }
 
@@ -33,6 +34,10 @@ impl Host for FakeHost {
 
     fn copies(&self) -> Option<PathBuf> {
         self.copies.clone()
+    }
+
+    fn is_remote(&self, _: &Path) -> bool {
+        self.is_remote
     }
 
     fn holders(&self, _: &Path, _: &mut App) -> Task<Vec<String>> {

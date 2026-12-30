@@ -60,6 +60,8 @@ pub struct DatabaseWindow {
     pub(super) path: PathBuf,
     pub(super) host: Rc<dyn Host>,
     pub(super) state: State,
+    /// Whether the file is on another computer.
+    is_remote: bool,
     focus: FocusHandle,
     opening: Task<()>,
     checking: Option<Task<()>>,
@@ -117,6 +119,7 @@ impl DatabaseWindow {
         });
         focus.focus(window, cx);
         let mut this = Self {
+            is_remote: host.is_remote(&path),
             path,
             host,
             state: State::Opening,
@@ -255,19 +258,37 @@ impl DatabaseWindow {
     }
 
     fn checked(&mut self, said: Said, window: &mut Window, cx: &mut Context<Self>) {
-        let State::Open(open) = &mut self.state else { return };
+        let State::Open(open) = &self.state else { return };
         if open.version == said.version {
             return;
         }
+        let shown = open
+            .shown
+            .as_ref()
+            .and_then(|name| open.tables.iter().find(|table| table.name == *name));
+        if shown.is_some_and(|shown| !said.catalog.tables.contains(shown)) {
+            // What is being written there is for the table as it was, which stays then.
+            self.commit(window, cx);
+        }
+        let State::Open(open) = &mut self.state else { return };
         open.version = said.version;
         let tables = with_changed(&open.tables, said.catalog.tables, open.edits.read(cx));
-        if open.tables == tables {
+        let shown = open.shown.as_ref();
+        let of_shown = |tables: &[Arc<Table>]| tables.iter().find(|table| Some(&table.name) == shown).cloned();
+        let is_same = of_shown(&open.tables) == of_shown(&tables);
+        for table in &open.tables {
+            if !tables.contains(table) {
+                // A step says which column it was by its place, which is another one's now.
+                open.edits.update(cx, |edits, _| edits.forget(&table.name));
+            }
+        }
+        if is_same && shown.is_some() {
+            open.tables = tables;
             if let Some(rows) = &open.rows {
                 rows.update(cx, |rows, cx| rows.again(window, cx));
             }
         } else {
             let shown = open.shown.take();
-            // What is being written there is for the table as it was.
             open.rows = None;
             open.tables = tables;
             let there = shown.filter(|name| open.tables.iter().any(|table| table.name == *name));
@@ -478,11 +499,20 @@ impl Render for DatabaseWindow {
                     Some(rows) => rows.clone().into_any_element(),
                     None => Self::middle("fg-database-empty", t!("There are no tables in it."), &p, None),
                 };
-                let frozen = open.is_frozen.then(|| {
-                    let says =
-                        t!("It is in a place that can't be written to, so changes by other programs may not be seen.");
+                let note = if open.is_frozen {
+                    Some(t!(
+                        "It is in a place that can't be written to, so changes by other programs may not be seen."
+                    ))
+                } else if self.is_remote {
+                    Some(t!(
+                        "It is on another computer. SQLite can't rely on locks there, so change it only while nobody else has it open."
+                    ))
+                } else {
+                    None
+                };
+                let note = note.map(|says| {
                     div()
-                        .id("fg-database-frozen")
+                        .id("fg-database-note")
                         .role(Role::Status)
                         .aria_label(says.clone())
                         .test_support()
@@ -513,7 +543,7 @@ impl Render for DatabaseWindow {
                                 }
                             })
                             .child(Self::bar(open, &p, cx))
-                            .children(frozen)
+                            .children(note)
                             .children(open.saving.trouble(cx))
                             .child(div().flex_1().min_h_0().child(shown)),
                     )

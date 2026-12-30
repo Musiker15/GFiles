@@ -29,6 +29,9 @@ pub trait Host {
     /// The folder in which a copy of a database is kept before it is written to. `None` where there is none.
     fn copies(&self) -> Option<PathBuf>;
 
+    /// Whether the file at `path` is on another computer.
+    fn is_remote(&self, path: &Path) -> bool;
+
     /// The names of the programs that have the file at `path` open.
     fn holders(&self, path: &Path, cx: &mut App) -> Task<Vec<String>>;
 }

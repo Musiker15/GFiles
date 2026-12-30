@@ -4160,7 +4160,7 @@ msgstr "Layout: {name}"
 msgid "Info pane ({0})"
 msgstr "Painel de informações ({0})"
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/edits.rs
 msgid "The row was deleted."
 msgstr "A linha foi excluída."
 
@@ -4211,6 +4211,26 @@ msgstr "Este é só o começo. Salve como arquivo para ter tudo."
 #: crates/fg-views/src/database/cell.rs
 msgid "Cell"
 msgstr "Célula"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't change the cells"
+msgstr "Não foi possível alterar as células"
+
+#: crates/fg-views/src/database/edits.rs
+msgid ""
+"There is a text in them that isn't valid UTF-8, and it wouldn't be the same "
+"in the new rows."
+msgstr ""
+"Há nelas um texto que não é UTF-8 válido e que não seria o mesmo nas novas "
+"linhas."
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't duplicate the rows"
+msgstr "Não foi possível duplicar as linhas"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't delete the rows"
+msgstr "Não foi possível excluir as linhas"
 
 #: crates/fg-views/src/database/filter.rs
 msgid "contains"
@@ -4371,10 +4391,6 @@ msgstr "O banco de dados está danificado."
 #: crates/fg-views/src/database/mod.rs
 msgid "The drive is full."
 msgstr "A unidade está cheia."
-
-#: crates/fg-views/src/database/rows/edit.rs
-msgid "Couldn't duplicate the rows"
-msgstr "Não foi possível duplicar as linhas"
 
 #: crates/fg-views/src/database/rows/edit.rs
 msgid ""
@@ -4560,8 +4576,19 @@ msgid "Save without a copy"
 msgstr "Salvar sem cópia"
 
 #: crates/fg-views/src/database/save.rs
-msgid "{table}, row {row}: it was deleted."
-msgstr "{table}, linha {row}: foi excluída."
+msgid ""
+"{table}, row {row}: it was deleted, so what you changed in it can't be saved."
+msgstr ""
+"{table}, linha {row}: foi excluída, portanto o que você alterou nela não "
+"pode ser salvo."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: something else in it was changed, or another row has its "
+"number now."
+msgstr ""
+"{table}, linha {row}: outra coisa nela foi alterada, ou outra linha tem "
+"agora o número dela."
 
 #: crates/fg-views/src/database/save.rs
 msgid "{table}, row {row}: it was changed, and is to be deleted here."
@@ -4583,6 +4610,14 @@ msgid ""
 msgstr ""
 "Está em um local em que não é possível gravar, então as alterações de outros "
 "programas podem não aparecer."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is on another computer. SQLite can't rely on locks there, so change it "
+"only while nobody else has it open."
+msgstr ""
+"Ele está em outro computador. O SQLite não pode confiar nos bloqueios lá, "
+"portanto altere-o somente enquanto ninguém mais o tiver aberto."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"
@@ -6523,3 +6558,6 @@ msgstr "Todo o restante"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Sempre visíveis"
+
+#~ msgid "{table}, row {row}: it was deleted."
+#~ msgstr "{table}, linha {row}: foi excluída."

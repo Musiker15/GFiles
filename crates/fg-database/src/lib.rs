@@ -27,7 +27,7 @@ pub use glint_win::sqlite::{Kind, Refused, Value};
 pub use open::Open;
 pub use rows::{Asked, Keys, PAGE, PAGE_WITHOUT_KEYS, Page, Which};
 pub use session::{Answer, Session};
-pub use text::{Line, cells_of, pretty, tabbed, text_of, typed};
+pub use text::{Line, cells_of, pasted, pretty, tabbed, text_of, typed};
 pub use write::{Conflict, How, NotWritten};
 
 /// `name` as SQL names a table or a column by it, whatever is in it.

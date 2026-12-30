@@ -53,24 +53,33 @@ green one, and rows that go are red and struck through. The button to save says 
   next cell and open it, and `Escape` leaves it as it was. A long text, or one with several lines, is changed at the right, and so
   is JSON.
 - What is typed becomes a number in a column for numbers, and where a number was. An empty box makes NULL of a cell in a column for
-  numbers. Everywhere else the menu has **Set to NULL** and **Set to an empty text**, and `Delete` makes NULL of what is selected.
+  numbers. The decimals can come after a point, or after the sign of your region settings. Everywhere else the menu has **Set to NULL** and **Set to an empty text**, and `Delete` makes NULL of what is selected.
 - **Add row** puts a new row at the end, and what isn't filled in there is what the table gives a row by itself. The menu duplicates and
-  deletes the rows that are selected. `Delete` deletes them when they are selected by their numbers.
+  deletes the rows that are selected, and so do `Ctrl+D` and `Ctrl+Delete`. `Delete` alone deletes them when they are selected by
+  their numbers.
 - `Ctrl+V` writes what a spreadsheet or another table copied from the selected cell on, and makes new rows of what goes past the
-  end. One value goes into every selected cell.
+  end. One value goes into every selected cell, and one cell that was copied in GFiles stays one, even with several lines in it.
+  Bytes that were copied in GFiles are bytes again.
 - `Ctrl+Z` and `Ctrl+Y` go back and forth, over all tables. **Discard** forgets all of it.
 - `Ctrl+S` saves. Closing the window, the main window or an update asks while something isn't saved.
 
-Views, and tables without anything that tells their rows apart, can only be looked at. The same goes for columns the database
-works out itself, and for bytes, which can be set to NULL.
+Views, virtual tables such as a search for words, and tables without anything that tells their rows apart can only be looked at. The
+same goes for columns the database works out itself. Bytes can be pasted and set to NULL, but not typed. A text that isn't valid
+UTF-8 can only be written over as a whole.
+
+Over a database on another computer there is a note that locks can't be relied on there.
 
 ### How it is written
 
 - In one transaction, on a connection that is only open for that: all of it or nothing. Rows are deleted first, then changed, then
-  added, with foreign keys switched on.
-- Before that, GFiles compares every cell that was changed, and every row that is to be deleted, with what was there when you
-  changed it. If another program was there first, nothing is written. The window shows both values and asks whose to keep.
-- A row that breaks a rule of the table is named and shown, with SQLite's words.
+  added, with foreign keys switched on. A row that isn't taken is tried again after the others, so an order and its lines can go
+  together, and places in a list can move on. Two rows can't swap a value that has to be unique in one go.
+- Before that, GFiles compares every row that was changed or is to be deleted with the row you saw, all of it. The number of a row
+  alone doesn't tell it, since SQLite gives it to another row once it is free. If another program was there first, nothing is
+  written. The window shows what is different and asks whose to keep. Keeping theirs only takes back the cells it is about, and
+  what is written over is only what was shown.
+- A row that breaks a rule of the table is named and shown, with SQLite's words. That is so even if the table says that the new row
+  replaces the old one then (`ON CONFLICT REPLACE`), as you wouldn't hear of the row that is gone.
 - A database that another program has locked is waited for, 5 seconds. Then the window says which programs have it open.
 - If the table itself was changed meanwhile, the changes can't be written any more, and the window says so.
 - Before the first time, GFiles makes a copy of the database in `database-copies`, beside its settings. The button with the clock
@@ -82,9 +91,10 @@ works out itself, and for bytes, which can be set to NULL.
 
 What is gathered and taken back, keys of every type, and writing with a log and without: all or nothing after each kind of rule
 that is broken, a rule that only shows at the end of the transaction, cells and rows that another connection has changed or
-deleted, a table that was built anew, a lock that goes away and one that stays, and the copy and the way back. In the window: typing,
-Tab and Escape, pasting, the menu, long texts, the questions about conflicts and at closing. Ten faults were built into the
-writing, one after the other, and each made a test fail.
+deleted, another row with the same number, rows that wait for each other, triggers that keep a row or end the transaction, a table
+that was built anew, a lock that goes away and one that stays, and the copy and the way back, also while another program writes all the time. In the window: typing, Tab and Escape, a box that is
+open while the rows are read again, pasting, the menu, long texts, the questions about conflicts and at closing. 22 faults were
+built in, one after the other, and each made a test fail.
 
 ### By hand
 

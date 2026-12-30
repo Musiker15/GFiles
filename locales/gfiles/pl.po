@@ -4236,7 +4236,7 @@ msgstr "Układ: {name}"
 msgid "Info pane ({0})"
 msgstr "Okienko informacji ({0})"
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/edits.rs
 msgid "The row was deleted."
 msgstr "Wiersz został usunięty."
 
@@ -4287,6 +4287,26 @@ msgstr "To tylko początek. Zapisz jako plik, aby mieć całość."
 #: crates/fg-views/src/database/cell.rs
 msgid "Cell"
 msgstr "Komórka"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't change the cells"
+msgstr "Nie udało się zmienić komórek"
+
+#: crates/fg-views/src/database/edits.rs
+msgid ""
+"There is a text in them that isn't valid UTF-8, and it wouldn't be the same "
+"in the new rows."
+msgstr ""
+"Zawierają tekst, który nie jest poprawnym UTF-8 i w nowych wierszach nie "
+"byłby taki sam."
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't duplicate the rows"
+msgstr "Nie udało się zduplikować wierszy"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't delete the rows"
+msgstr "Nie udało się usunąć wierszy"
 
 #: crates/fg-views/src/database/filter.rs
 msgid "contains"
@@ -4447,10 +4467,6 @@ msgstr "Baza danych jest uszkodzona."
 #: crates/fg-views/src/database/mod.rs
 msgid "The drive is full."
 msgstr "Dysk jest pełny."
-
-#: crates/fg-views/src/database/rows/edit.rs
-msgid "Couldn't duplicate the rows"
-msgstr "Nie udało się zduplikować wierszy"
 
 #: crates/fg-views/src/database/rows/edit.rs
 msgid ""
@@ -4632,8 +4648,19 @@ msgid "Save without a copy"
 msgstr "Zapisz bez kopii"
 
 #: crates/fg-views/src/database/save.rs
-msgid "{table}, row {row}: it was deleted."
-msgstr "{table}, wiersz {row}: usunięto go."
+msgid ""
+"{table}, row {row}: it was deleted, so what you changed in it can't be saved."
+msgstr ""
+"{table}, wiersz {row}: usunięto go, więc wprowadzonych w nim zmian nie można "
+"zapisać."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: something else in it was changed, or another row has its "
+"number now."
+msgstr ""
+"{table}, wiersz {row}: zmieniono w nim coś innego albo inny wiersz ma teraz "
+"jego numer."
 
 #: crates/fg-views/src/database/save.rs
 msgid "{table}, row {row}: it was changed, and is to be deleted here."
@@ -4655,6 +4682,14 @@ msgid ""
 msgstr ""
 "Znajduje się w miejscu, w którym nie można zapisywać, więc zmiany innych "
 "programów mogą nie być widoczne."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is on another computer. SQLite can't rely on locks there, so change it "
+"only while nobody else has it open."
+msgstr ""
+"Jest na innym komputerze. SQLite nie może tam polegać na blokadach, więc "
+"zmieniaj ją tylko wtedy, gdy nikt inny nie ma jej otwartej."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"
@@ -6611,3 +6646,6 @@ msgstr "Wszystko inne"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Zawsze dostępne"
+
+#~ msgid "{table}, row {row}: it was deleted."
+#~ msgstr "{table}, wiersz {row}: usunięto go."

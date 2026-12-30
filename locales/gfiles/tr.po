@@ -4159,7 +4159,7 @@ msgstr "Düzen: {name}"
 msgid "Info pane ({0})"
 msgstr "Bilgi bölmesi ({0})"
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/edits.rs
 msgid "The row was deleted."
 msgstr "Satır silindi."
 
@@ -4210,6 +4210,26 @@ msgstr "Bu yalnızca başlangıcı. Tamamı için dosya olarak kaydedin."
 #: crates/fg-views/src/database/cell.rs
 msgid "Cell"
 msgstr "Hücre"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't change the cells"
+msgstr "Hücreler değiştirilemedi"
+
+#: crates/fg-views/src/database/edits.rs
+msgid ""
+"There is a text in them that isn't valid UTF-8, and it wouldn't be the same "
+"in the new rows."
+msgstr ""
+"İçlerinde geçerli UTF-8 olmayan bir metin var ve yeni satırlarda aynı "
+"olmazdı."
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't duplicate the rows"
+msgstr "Satırlar çoğaltılamadı"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't delete the rows"
+msgstr "Satırlar silinemedi"
 
 #: crates/fg-views/src/database/filter.rs
 msgid "contains"
@@ -4370,10 +4390,6 @@ msgstr "Veritabanı hasarlı."
 #: crates/fg-views/src/database/mod.rs
 msgid "The drive is full."
 msgstr "Sürücü dolu."
-
-#: crates/fg-views/src/database/rows/edit.rs
-msgid "Couldn't duplicate the rows"
-msgstr "Satırlar çoğaltılamadı"
 
 #: crates/fg-views/src/database/rows/edit.rs
 msgid ""
@@ -4559,8 +4575,19 @@ msgid "Save without a copy"
 msgstr "Kopya olmadan kaydet"
 
 #: crates/fg-views/src/database/save.rs
-msgid "{table}, row {row}: it was deleted."
-msgstr "{table}, satır {row}: silindi."
+msgid ""
+"{table}, row {row}: it was deleted, so what you changed in it can't be saved."
+msgstr ""
+"{table}, satır {row}: silindi, bu yüzden içinde değiştirdikleriniz "
+"kaydedilemez."
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: something else in it was changed, or another row has its "
+"number now."
+msgstr ""
+"{table}, satır {row}: içinde başka bir şey değiştirildi ya da numarası artık "
+"başka bir satırda."
 
 #: crates/fg-views/src/database/save.rs
 msgid "{table}, row {row}: it was changed, and is to be deleted here."
@@ -4582,6 +4609,14 @@ msgid ""
 msgstr ""
 "Yazılamayan bir konumda bulunuyor, bu nedenle diğer programların "
 "değişiklikleri görünmeyebilir."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is on another computer. SQLite can't rely on locks there, so change it "
+"only while nobody else has it open."
+msgstr ""
+"Başka bir bilgisayarda. SQLite orada kilitlere güvenemez, bu yüzden yalnızca "
+"başka kimsede açık değilken değiştirin."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"
@@ -6514,3 +6549,6 @@ msgstr "Diğer her şey"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "Her zaman var"
+
+#~ msgid "{table}, row {row}: it was deleted."
+#~ msgstr "{table}, satır {row}: silindi."

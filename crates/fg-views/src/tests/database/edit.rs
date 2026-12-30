@@ -278,6 +278,12 @@ fn rows_are_added_doubled_and_deleted(cx: &mut TestAppContext) {
     it.write((4, 1), "Copy");
     menu(&mut it, "Schulz", "Delete rows");
     it.counts(3);
+    // The keyboard does the same.
+    it.select((2, 1), (2, 1));
+    it.press("ctrl-d");
+    it.counts(4);
+    it.press("ctrl-delete");
+    it.counts(3);
     it.press("ctrl-s");
     it.becomes(&["1|Meier|30|x", "3|Abel|50|z", "4|Neu||none", "5|Copy|30|x"]);
     it.shows(&["1|Meier|30|x", "3|Abel|50|z", "4|Neu|NULL|none", "5|Copy|30|x"]);
@@ -342,6 +348,7 @@ fn what_others_wrote_is_asked_about(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let mut it = Opened::new(cx);
     it.write((0, 1), "Mine");
+    it.write((0, 2), "31");
     it.write((1, 1), "Too");
     it.run("UPDATE people SET name = 'Theirs' WHERE id = 1");
     it.press("ctrl-s");
@@ -355,13 +362,139 @@ fn what_others_wrote_is_asked_about(cx: &mut TestAppContext) {
     assert!(!said.contains("Too"));
     assert_eq!(it.there()[1], "2|Schulz||y");
     glint::click(&mut it.visual, "fg-database-theirs");
-    it.shows(&["1|Theirs|30|x", "2|Too|NULL|y", BEFORE[2]]);
+    // Only the cell that is about gives way.
+    it.shows(&["1|Theirs|31|x", "2|Too|NULL|y", BEFORE[2]]);
     it.write((0, 1), "Mine");
     it.run("UPDATE people SET name = 'Again' WHERE id = 1");
     it.press("ctrl-s");
     until(&mut it.visual, |visual| glint::has_id(visual, "fg-database-mine"));
     glint::click(&mut it.visual, "fg-database-mine");
-    it.becomes(&["1|Mine|30|x", "2|Too||y", "3|Abel|50|z"]);
+    it.becomes(&["1|Mine|31|x", "2|Too||y", "3|Abel|50|z"]);
+}
+
+#[gpui_kit::test]
+fn another_row_with_the_same_number_is_asked_about(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    // The window still shows the one that was there before.
+    it.run("DELETE FROM people WHERE id = 3");
+    it.run("INSERT INTO people VALUES (3, 'Kain', 50, 'z')");
+    it.write((2, 2), "51");
+    it.select((1, 0), (1, 0));
+    it.press("ctrl-s");
+    until(&mut it.visual, |visual| glint::has_id(visual, "fg-database-theirs"));
+    let said = glint::by_id(&mut it.visual, "confirm");
+    let said = said.description().unwrap_or_default().to_string();
+    assert!(
+        said.contains("people, row 3: something else in it was changed"),
+        "{said}"
+    );
+    glint::click(&mut it.visual, "fg-database-theirs");
+    it.shows(&[BEFORE[0], BEFORE[1], "3|Kain|50|z"]);
+    it.counts(0);
+}
+
+#[gpui_kit::test]
+fn a_box_stays_open_when_the_rows_are_read_anew(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    it.select((1, 1), (1, 1));
+    it.press("f2");
+    it.type_in("Sch");
+    // Its row is another place further down then.
+    it.run("INSERT INTO people VALUES (0, 'First', 1, 'a')");
+    it.press("f5");
+    it.shows(&["0|First|1|a", BEFORE[0], BEFORE[1], BEFORE[2]]);
+    it.type_in("ulze");
+    it.press("enter");
+    it.shows(&["0|First|1|a", BEFORE[0], "2|Schulze|NULL|y", BEFORE[2]]);
+    // What was written isn't lost with the row either.
+    it.select((3, 1), (3, 1));
+    it.press("f2");
+    it.type_in("Kain");
+    it.run("DELETE FROM people WHERE id = 3");
+    it.press("f5");
+    it.shows(&["0|First|1|a", BEFORE[0], "2|Schulze|NULL|y"]);
+    it.counts(2);
+}
+
+#[gpui_kit::test]
+fn what_cant_be_changed_is_told_and_nothing_else_is_saved(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let long = "x".repeat(600);
+    let sql = [
+        "CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT)",
+        &format!("INSERT INTO people VALUES (1, '{long}'), (2, CAST(x'4de4' AS TEXT))"),
+    ];
+    let mut it = Opened::with(
+        cx,
+        &sql,
+        &[&format!("1|{}", &long[..fg_database::SHORT]), "2|M\u{fffd}"],
+    );
+    it.run("DELETE FROM people WHERE id = 1");
+    it.select((0, 1), (0, 1));
+    it.press("delete");
+    until(&mut it.visual, |visual| glint::notices(visual) == 1);
+    it.counts(0);
+    // A letter of it is lost once it is read as UTF-8, so nothing of it is written back.
+    it.select((1, 1), (1, 1));
+    it.press("f2");
+    it.type_in("A");
+    it.press("enter");
+    it.counts(0);
+    it.press("ctrl-d");
+    until(&mut it.visual, |visual| glint::notices(visual) == 2);
+    it.counts(0);
+}
+
+#[gpui_kit::test]
+fn a_copied_cell_is_one_cell_and_bytes_stay_bytes(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let sql = [
+        "CREATE TABLE people(id INTEGER PRIMARY KEY, name TEXT, data)",
+        "INSERT INTO people VALUES (1, '\"one\"' || char(13, 10) || 'a' || char(9) || 'b', x'00FF'), (2, 'two', NULL)",
+        "INSERT INTO people VALUES (3, 'three', 7)",
+    ];
+    let mut it = Opened::with(cx, &sql, &["1|\"one\"\r\na\tb|2 B", "2|two|NULL", "3|three|7"]);
+    let copy = |it: &mut Opened, from, to, expected: &str| {
+        it.select(from, to);
+        it.press("ctrl-c");
+        until(&mut it.visual, |visual| {
+            glint::clipboard_text(visual).as_deref() == Some(expected)
+        });
+    };
+    copy(&mut it, (0, 1), (0, 1), "\"one\"\r\na\tb");
+    it.select((1, 1), (1, 1));
+    it.press("ctrl-v");
+    it.counts(1);
+    copy(&mut it, (0, 1), (0, 2), "\"\"\"one\"\"\r\na\tb\"\tX'00FF'");
+    it.select((2, 1), (2, 1));
+    it.press("ctrl-v");
+    it.counts(2);
+    it.press("ctrl-s");
+    it.counts(0);
+    let rows = it.other().rows("SELECT name, data FROM people", &[]).expect("read");
+    let one = Value::Text("\"one\"\r\na\tb".into());
+    let bytes = Value::Blob(vec![0, 255], 2);
+    assert_eq!(
+        rows,
+        [[one.clone(), bytes.clone()], [one.clone(), Value::Null], [one, bytes]]
+    );
+}
+
+#[gpui_kit::test]
+fn a_step_isnt_taken_again_in_a_table_that_is_another_one(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    it.write((0, 2), "31");
+    it.press("ctrl-z");
+    it.counts(0);
+    it.run("ALTER TABLE people DROP COLUMN age");
+    it.press("f5");
+    it.shows(&["1|Meier|x", "2|Schulz|y", "3|Abel|z"]);
+    assert!(greyed(&mut it.visual, "fg-database-redo"));
+    it.press("ctrl-y");
+    it.counts(0);
 }
 
 #[gpui_kit::test]
@@ -478,8 +611,17 @@ fn a_long_text_is_changed_beside_the_table(cx: &mut TestAppContext) {
     });
     it.select((0, 0), (0, 0));
     it.counts(1);
+    it.select((1, 1), (1, 1));
+    it.press("f2");
+    until(&mut it.visual, |visual| {
+        text(visual).as_deref() == Some("{\"n\":1,\n\"m\":2}")
+    });
+    it.visual
+        .update(|window, cx| rows.update(cx, |rows, cx| rows.type_in_cell("{\"n\":3}", window, cx)));
+    glint::click(&mut it.visual, "fg-database-cell-json");
+    it.counts(2);
     it.press("ctrl-s");
-    it.becomes(&["1|one\r\nthree", "2|{\"n\":1,\n\"m\":2}"]);
+    it.becomes(&["1|one\r\nthree", "2|{\"n\":3}"]);
 }
 
 #[gpui_kit::test]
@@ -489,6 +631,8 @@ fn what_has_no_keys_or_is_a_view_isnt_changed(cx: &mut TestAppContext) {
         "CREATE VIEW cities AS SELECT 'Mannheim' AS name",
         "CREATE TABLE made(id INTEGER PRIMARY KEY, twice AS (id * 2))",
         "INSERT INTO made VALUES (4)",
+        "CREATE VIRTUAL TABLE words USING fts5(word)",
+        "INSERT INTO words VALUES ('Quadrat')",
     ];
     let mut it = Opened::with(cx, &sql, &["4|8"]);
     // What the database works out isn't changed either.
@@ -500,6 +644,30 @@ fn what_has_no_keys_or_is_a_view_isnt_changed(cx: &mut TestAppContext) {
     it.press("delete");
     it.counts(0);
     assert!(greyed(&mut it.visual, "fg-database-add"));
+    // A search for words may have an index that knows nothing of it.
+    glint::click(&mut it.visual, table("words"));
+    it.shows(&["Quadrat"]);
+    it.write((0, 0), "Mainz");
+    it.counts(0);
+}
+
+#[gpui_kit::test]
+fn a_database_on_another_computer_is_told(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    for is_remote in [false, true] {
+        let folder = Folder::new();
+        let (path, other) = made(&folder, PEOPLE);
+        drop(other);
+        let host = Rc::new(FakeHost {
+            is_remote,
+            ..FakeHost::default()
+        });
+        let (mut visual, view) = opened(cx, path, &host);
+        shows(&mut visual, &view, BEFORE);
+        let said = glint::has_id(&mut visual, "fg-database-note");
+        assert_eq!(said, is_remote);
+        close(&mut visual, view, &folder);
+    }
 }
 
 #[gpui_kit::test]

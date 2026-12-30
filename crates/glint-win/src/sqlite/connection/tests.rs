@@ -1,5 +1,7 @@
 use super::*;
 use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
 /// A folder of the test's, gone with this.
@@ -183,4 +185,42 @@ fn a_broken_rule_and_a_file_that_is_no_database_are_told_apart() {
     let missing = Connection::open(&folder.0.join("gone.db"), Access::Write);
     assert_eq!(missing.err().expect("nothing is made").kind, Kind::CannotOpen);
     assert!(Connection::make(&path).is_err(), "what is there isn't written over");
+}
+
+#[test]
+fn a_copy_comes_to_an_end_while_another_program_writes_all_the_time() {
+    let folder = Folder::new("busy");
+    let path = folder.0.join("a.db");
+    // Some more pages than are copied in three steps.
+    let fill = "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 7000) \
+                INSERT INTO t SELECT zeroblob(4000) FROM n";
+    let database = made(
+        &path,
+        &[
+            "PRAGMA journal_mode = WAL",
+            "CREATE TABLE t(a)",
+            fill,
+            "CREATE TABLE n(i)",
+            "INSERT INTO n VALUES (0)",
+        ],
+    );
+    let is_over = Arc::new(AtomicBool::new(false));
+    let over = is_over.clone();
+    let since = Instant::now();
+    let most = Duration::from_secs(10);
+    let writing = std::thread::spawn(move || {
+        let other = Connection::open(&path, Access::Write).expect("the database");
+        other.wait_for_locks(most);
+        // Without an end the copy would only be done after this one.
+        while !over.load(Ordering::Relaxed) && since.elapsed() < most {
+            other.run("UPDATE n SET i = i + 1", &[]).expect("written");
+        }
+    });
+    let copy = Connection::make(&folder.0.join("b.db")).expect("a file");
+    database.copy_to(&copy, most).expect("copied");
+    is_over.store(true, Ordering::Relaxed);
+    assert!(since.elapsed() < most, "it began anew for ever");
+    writing.join().expect("it wrote");
+    let count = copy.rows("SELECT count(*) FROM t", &[]).expect("read");
+    assert_eq!(count, [[Value::Integer(7000)]]);
 }

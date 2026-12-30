@@ -1,7 +1,7 @@
 //! The rows of a table as the kit's `DataTable` asks for them, with what is to become of them. Only those in view are read, and those
 //! that were added come after them.
 
-use super::edits::Edits;
+use super::edits::{AsSeen, Edits};
 use fg_database::{
     Answer, Cell, Condition, Content, Page, Refused, RowChange, RowId, Session, Table, TableChanges, Test, Value,
     text_of,
@@ -63,6 +63,9 @@ pub(super) struct Editing {
     pub(super) row: RowId,
     /// What it had in it at first.
     pub(super) began_with: SharedString,
+    /// The same as a value, if that is known, and the rest of the row. The rows may be read anew meanwhile.
+    pub(super) before: Option<Value>,
+    pub(super) seen: AsSeen,
     pub(super) input: Entity<InputState>,
 }
 
@@ -115,6 +118,11 @@ pub(super) enum Wish {
     Leave(Leaves),
 }
 
+/// Whether rows of `table` can be doubled. Not all that is in them is known where it has more columns than are shown.
+pub(super) fn can_double(table: &Table) -> bool {
+    table.all_columns == table.columns.len()
+}
+
 impl EventEmitter<Wish> for TableState<Grid> {}
 
 impl Grid {
@@ -139,7 +147,6 @@ impl Grid {
         self.page = page;
         self.before = before;
         self.blocks.clear();
-        self.editing = None;
         self.heights = None;
         self.clicked = None;
         self.refused = None;
@@ -216,6 +223,21 @@ impl Grid {
         cells
             .and_then(|cells| cells.get(column))
             .map_or(Shown::NotYet, Shown::Cell)
+    }
+
+    /// What was read of the rows at `places`.
+    pub(super) fn seen(&self, places: impl IntoIterator<Item = usize>) -> AsSeen {
+        let Page::Keys(keys) = &self.page else {
+            return AsSeen::new();
+        };
+        let seen = places.into_iter().filter_map(|row| {
+            let Some(Block::Read(rows)) = self.blocks.get(&(row / BLOCK)) else {
+                return None;
+            };
+            let cells = rows.get(row % BLOCK)?.clone()?;
+            Some((keys.get(row)?, cells))
+        });
+        seen.collect()
     }
 
     /// How many rows there are, with those that were added.
@@ -362,14 +384,17 @@ impl Grid {
                     Box::new(empty),
                 ))
         };
-        let menu = menu
-            .separator()
-            .item(item(
+        let menu = menu.separator();
+        let menu = if can_double(&self.table) {
+            menu.item(item(
                 t!("Duplicate rows"),
                 IconName::CopyPlus,
                 Box::new(|| Wish::Duplicate),
             ))
-            .item(item(t!("Delete rows"), IconName::Trash, Box::new(|| Wish::Delete)));
+        } else {
+            menu
+        };
+        let menu = menu.item(item(t!("Delete rows"), IconName::Trash, Box::new(|| Wish::Delete)));
         if mark == Mark::None {
             menu
         } else {

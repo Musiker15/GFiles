@@ -3962,7 +3962,7 @@ msgstr ""
 msgid "Info pane ({0})"
 msgstr ""
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/edits.rs
 msgid "The row was deleted."
 msgstr ""
 
@@ -4012,6 +4012,24 @@ msgstr ""
 
 #: crates/fg-views/src/database/cell.rs
 msgid "Cell"
+msgstr ""
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't change the cells"
+msgstr ""
+
+#: crates/fg-views/src/database/edits.rs
+msgid ""
+"There is a text in them that isn't valid UTF-8, and it wouldn't be the same "
+"in the new rows."
+msgstr ""
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't duplicate the rows"
+msgstr ""
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't delete the rows"
 msgstr ""
 
 #: crates/fg-views/src/database/filter.rs
@@ -4172,10 +4190,6 @@ msgstr ""
 
 #: crates/fg-views/src/database/mod.rs
 msgid "The drive is full."
-msgstr ""
-
-#: crates/fg-views/src/database/rows/edit.rs
-msgid "Couldn't duplicate the rows"
 msgstr ""
 
 #: crates/fg-views/src/database/rows/edit.rs
@@ -4344,7 +4358,14 @@ msgid "Save without a copy"
 msgstr ""
 
 #: crates/fg-views/src/database/save.rs
-msgid "{table}, row {row}: it was deleted."
+msgid ""
+"{table}, row {row}: it was deleted, so what you changed in it can't be saved."
+msgstr ""
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: something else in it was changed, or another row has its "
+"number now."
 msgstr ""
 
 #: crates/fg-views/src/database/save.rs
@@ -4363,6 +4384,12 @@ msgstr ""
 msgid ""
 "It is in a place that can't be written to, so changes by other programs may "
 "not be seen."
+msgstr ""
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is on another computer. SQLite can't rely on locks there, so change it "
+"only while nobody else has it open."
 msgstr ""
 
 #: crates/fg-views/src/filter_bar.rs

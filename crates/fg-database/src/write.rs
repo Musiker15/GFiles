@@ -2,26 +2,29 @@
 
 use crate::catalog::Key as Told;
 use crate::change::{Changes, Key, RowChange, RowId, TableChanges, hash, is_same};
-use crate::{Kind, Open, Refused, Table, Value, quoted};
+use crate::{Cell, Kind, Open, Refused, Table, Value, quoted};
 use glint_win::sqlite::{Access, Connection};
-use std::collections::BTreeMap;
+use std::cmp::Ordering;
+use std::collections::{BTreeMap, HashMap};
 use std::hash::{DefaultHasher, Hasher as _};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-/// So many rows that someone else has changed are told. More can't be looked at one by one.
-const MOST_CONFLICTS: usize = 200;
+/// So often is tried again what the database didn't take because of a row that comes later.
+const MOST_ROUNDS: usize = 100;
 
 /// A cell or a row that another program has changed since.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Conflict {
     pub table: String,
     pub row: RowId,
-    /// The column, and what is in it now and what it was to get. `None` when the row was to be deleted, or was deleted by the other
-    /// program.
+    /// The column, and what is in it now and what it was to get. `None` where it isn't about one cell: something else in the row was
+    /// changed, or it is another row that has its number now.
     pub cell: Option<(usize, Value, Value)>,
-    /// Whether the row isn't there any more.
-    pub is_gone: bool,
+    /// The number for all that is in the row now ([`Open::digests`]). `None` if it isn't there any more.
+    pub now: Option<u64>,
+    /// Whether the row was to be deleted.
+    pub is_deletion: bool,
 }
 
 /// Why nothing was written.
@@ -52,8 +55,8 @@ impl From<Refused> for NotWritten {
 /// How the changes are to be written.
 #[derive(Clone, Debug, Default)]
 pub struct How {
-    /// What others have changed is written over.
-    pub is_over_others: bool,
+    /// What others have written that is written over all the same. Anything else they have written keeps all of it from being done.
+    pub over: Vec<Conflict>,
     /// Where a copy of the database goes before anything is written. There is no file yet.
     pub copy: Option<PathBuf>,
 }
@@ -73,7 +76,7 @@ impl Open {
         // transaction.
         writer.connection.run("PRAGMA foreign_keys = ON", &[])?;
         writer.connection.run("BEGIN IMMEDIATE", &[])?;
-        let written = writer.write_all(changes, tables, how.is_over_others);
+        let written = writer.write_all(changes, tables, &how.over);
         let ended = match written {
             Ok(()) => writer.connection.run("COMMIT", &[]).map_err(NotWritten::Refused),
             Err(why) => Err(why),
@@ -99,7 +102,7 @@ impl Open {
     /// # Errors
     ///
     /// As [`write`](Self::write), and the transaction is still to be taken back then.
-    fn write_all(&self, changes: &Changes, tables: &[Table], is_over_others: bool) -> Result<(), NotWritten> {
+    fn write_all(&self, changes: &Changes, tables: &[Table], over: &[Conflict]) -> Result<(), NotWritten> {
         let now = self.catalog()?;
         let mut all = Vec::new();
         for (name, changes) in changes.tables() {
@@ -109,90 +112,162 @@ impl Open {
                 _ => return Err(NotWritten::Structure(name.to_owned())),
             }
         }
-        if !is_over_others {
-            let mut conflicts = Vec::new();
-            for (table, changes) in &all {
-                self.compare(table, changes, &mut conflicts)?;
-            }
-            if !conflicts.is_empty() {
-                return Err(NotWritten::Conflicts(conflicts));
-            }
+        let mut known: HashMap<(&str, &RowId), Vec<&Conflict>> = HashMap::new();
+        for conflict in over {
+            known
+                .entry((&conflict.table, &conflict.row))
+                .or_default()
+                .push(conflict);
         }
-        // What is deleted first makes room for what mustn't be there twice.
+        let mut conflicts = Vec::new();
         for (table, changes) in &all {
-            for (row, change) in changes.rows() {
-                if let (RowId::There(key), RowChange::Deleted(_)) = (row, change) {
-                    let sql = format!("DELETE FROM main.{} WHERE {}", quoted(&table.name), table.same_key());
-                    self.write_row(table, row, &sql, &key.0, false)?;
+            self.compare(table, changes, &mut conflicts)?;
+        }
+        conflicts.retain(|conflict| {
+            let known = known.get(&(conflict.table.as_str(), &conflict.row));
+            !known.is_some_and(|known| known.contains(&conflict))
+        });
+        if !conflicts.is_empty() {
+            return Err(NotWritten::Conflicts(conflicts));
+        }
+        self.write_jobs(self.jobs(&all)?)
+    }
+
+    /// What there is to do for the changes of `all` tables. What is deleted first makes room for what mustn't be there twice.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be read how the tables are made.
+    fn jobs<'a>(&self, all: &[(&'a Table, &TableChanges)]) -> Result<Vec<Job<'a>>, Refused> {
+        let (mut deleted, mut changed, mut added) = (Vec::new(), Vec::new(), Vec::new());
+        for &(table, changes) in all {
+            let or = self.or_abort(table)?;
+            let name = quoted(&table.name);
+            // The same changes are written in the same order each time.
+            let mut rows: Vec<_> = changes.rows().collect();
+            rows.sort_by(|(one, _), (two, _)| order(one, two));
+            for (row, change) in rows {
+                let job = |sql, values| Job {
+                    table,
+                    row: row.clone(),
+                    sql,
+                    values,
+                };
+                match (row, change) {
+                    (RowId::There(key), RowChange::Deleted(_)) => {
+                        let sql = format!("DELETE FROM main.{name} WHERE {}", table.same_key());
+                        deleted.push(job(sql, key.0.clone()));
+                    }
+                    (RowId::There(key), RowChange::Cells(cells)) => {
+                        let sets: Vec<String> = cells
+                            .keys()
+                            .filter_map(|at| table.columns.get(*at))
+                            .map(|column| format!("{} = ?", quoted(&column.name)))
+                            .collect();
+                        let sql = format!(
+                            "UPDATE{or} main.{name} SET {} WHERE {}",
+                            sets.join(", "),
+                            table.same_key()
+                        );
+                        let values = cells.values().map(|change| &change.now).chain(&key.0);
+                        changed.push(job(sql, values.cloned().collect()));
+                    }
+                    _ => {}
                 }
             }
-        }
-        for (table, changes) in &all {
-            for (row, change) in changes.rows() {
-                if let (RowId::There(key), RowChange::Cells(cells)) = (row, change) {
-                    let sets: Vec<String> = cells
-                        .keys()
-                        .filter_map(|at| table.columns.get(*at))
-                        .map(|column| format!("{} = ?", quoted(&column.name)))
-                        .collect();
-                    let sql = format!(
-                        "UPDATE main.{} SET {} WHERE {}",
-                        quoted(&table.name),
-                        sets.join(", "),
-                        table.same_key()
-                    );
-                    let values: Vec<Value> = cells
-                        .values()
-                        .map(|change| &change.now)
-                        .chain(&key.0)
-                        .cloned()
-                        .collect();
-                    // A row that someone else has deleted can't be written over.
-                    self.write_row(table, row, &sql, &values, !is_over_others)?;
-                }
-            }
-        }
-        for (table, changes) in &all {
             for row in changes.added() {
                 if let Some(RowChange::Added(cells)) = changes.of(&row) {
-                    let (sql, values) = insert(table, cells);
-                    self.write_row(table, &row, &sql, &values, true)?;
+                    let (sql, values) = insert(table, or, cells);
+                    added.push(Job {
+                        table,
+                        row,
+                        sql,
+                        values,
+                    });
                 }
             }
+        }
+        Ok(deleted.into_iter().chain(changed).chain(added).collect())
+    }
+
+    /// What has a row of `table` that breaks a rule refused, where the table itself says that such a row takes the place of the other
+    /// one, or ends the transaction. It isn't always said, since the triggers of the table go by it too.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be read how the table is made.
+    fn or_abort(&self, table: &Table) -> Result<&'static str, Refused> {
+        let sql = "SELECT 1 FROM main.sqlite_schema WHERE type = 'table' AND name = ? AND sql LIKE '%conflict%'";
+        let rows = self.connection.rows(sql, &[Value::Text(table.name.clone())])?;
+        Ok(if rows.is_empty() { "" } else { " OR ABORT" })
+    }
+
+    /// Writes `jobs`. One that breaks a rule is tried again after the others, since a line can go before its order in no other way, and
+    /// a place in a list is only free once the one after it has moved on.
+    ///
+    /// # Errors
+    ///
+    /// Why the first one that is left can't be written.
+    fn write_jobs(&self, mut jobs: Vec<Job<'_>>) -> Result<(), NotWritten> {
+        for round in 1.. {
+            let count = jobs.len();
+            let mut left = Vec::new();
+            let mut first = None;
+            for job in jobs {
+                match self.write_job(&job) {
+                    Ok(()) => {}
+                    // A trigger may have ended the transaction. Whatever is written then stays.
+                    Err((why, true)) if self.connection.is_in_transaction() => {
+                        first.get_or_insert(why);
+                        left.push(job);
+                    }
+                    Err((why, _)) => return Err(why),
+                }
+            }
+            let Some(why) = first else { break };
+            if left.len() == count || round >= MOST_ROUNDS {
+                return Err(why);
+            }
+            // Those that make room for each other one by one are done in one more round, whichever way they go.
+            left.reverse();
+            jobs = left;
         }
         Ok(())
     }
 
-    /// Runs `sql`, which writes `row` of `table`.
+    /// Writes one row.
     ///
     /// # Errors
     ///
-    /// When the database doesn't take it, or wrote no row although there `has_to_be` one.
-    fn write_row(
-        &self,
-        table: &Table,
-        row: &RowId,
-        sql: &str,
-        values: &[Value],
-        has_to_be: bool,
-    ) -> Result<(), NotWritten> {
+    /// Why the database doesn't take it, and whether it may after others were written.
+    fn write_job(&self, job: &Job<'_>) -> Result<(), (NotWritten, bool)> {
         let of_row = |refused: Refused| match refused.kind {
             // These say nothing of the row.
-            Kind::Full | Kind::Damaged | Kind::Locked | Kind::ReadOnly | Kind::Stopped => NotWritten::Refused(refused),
-            _ => NotWritten::Row {
-                table: table.name.clone(),
-                row: row.clone(),
-                refused,
-            },
+            Kind::Full | Kind::Damaged | Kind::Locked | Kind::ReadOnly | Kind::Stopped | Kind::CannotOpen => {
+                (NotWritten::Refused(refused), false)
+            }
+            kind => {
+                let why = NotWritten::Row {
+                    table: job.table.name.clone(),
+                    row: job.row.clone(),
+                    refused,
+                };
+                (why, kind == Kind::Rule)
+            }
         };
-        self.connection.run(sql, values).map_err(of_row)?;
-        if has_to_be && self.connection.changes() == 0 && table.kind == crate::TableKind::Table {
-            return Err(of_row(Refused {
-                kind: Kind::Rule,
-                says: "a trigger of the table kept the row as it is".into(),
-            }));
-        }
-        Ok(())
+        self.connection.run(&job.sql, &job.values).map_err(of_row)?;
+        let says = match (self.connection.changes(), &job.row) {
+            (1, _) => return Ok(()),
+            // One that is gone already, with the order it belonged to, is no loss.
+            (0, RowId::There(key)) if self.digest(job.table, key).map_err(of_row)?.is_none() => return Ok(()),
+            (0, _) => "a trigger of the table kept the row as it is",
+            _ => "more than one row has this key",
+        };
+        let refused = Refused {
+            kind: Kind::Rule,
+            says: says.into(),
+        };
+        Err((of_row(refused).0, false))
     }
 
     /// Adds the rows of `table` to `conflicts` in which something else is than when they were changed.
@@ -202,36 +277,42 @@ impl Open {
     /// When they can't be read.
     fn compare(&self, table: &Table, changes: &TableChanges, conflicts: &mut Vec<Conflict>) -> Result<(), Refused> {
         for (row, change) in changes.rows() {
-            if conflicts.len() >= MOST_CONFLICTS {
-                return Ok(());
-            }
             let RowId::There(key) = row else { continue };
-            let conflict = |cell, is_gone| Conflict {
+            let now = self.digest(table, key)?;
+            let conflict = |cell| Conflict {
                 table: table.name.clone(),
                 row: row.clone(),
                 cell,
-                is_gone,
+                now,
+                is_deletion: matches!(change, RowChange::Deleted(_)),
             };
             match change {
                 RowChange::Added(_) => {}
                 RowChange::Deleted(digest) => {
                     // One that is gone already is as it was to be.
-                    if self.digest(table, key)?.is_some_and(|now| now != *digest) {
-                        conflicts.push(conflict(None, false));
+                    if now.is_some_and(|now| now != *digest) {
+                        conflicts.push(conflict(None));
                     }
                 }
                 RowChange::Cells(cells) => {
                     let columns: Vec<usize> = cells.keys().copied().collect();
-                    match self.row(table, key, &columns)? {
-                        None => conflicts.push(conflict(None, true)),
-                        Some(now) => {
-                            for ((column, change), now) in cells.iter().zip(now) {
-                                // Someone else may have written the same.
-                                if !is_same(&now, &change.before) && !is_same(&now, &change.now) {
-                                    conflicts.push(conflict(Some((*column, now, change.now.clone())), false));
-                                }
-                            }
+                    let Some(values) = self.row(table, key, &columns)? else {
+                        conflicts.push(conflict(None));
+                        continue;
+                    };
+                    let there: Vec<_> = cells.iter().zip(values).collect();
+                    // Someone else may have written the same.
+                    if there.iter().all(|((_, change), now)| is_same(now, &change.now)) {
+                        continue;
+                    }
+                    let before = conflicts.len();
+                    for ((column, change), now) in there {
+                        if !is_same(&now, &change.before) && !is_same(&now, &change.now) {
+                            conflicts.push(conflict(Some((*column, now, change.now.clone()))));
                         }
+                    }
+                    if conflicts.len() == before && changes.seen(key).is_some_and(|seen| now != Some(seen)) {
+                        conflicts.push(conflict(None));
                     }
                 }
             }
@@ -269,18 +350,46 @@ impl Open {
         keys.iter().map(|key| self.digest(table, key)).collect()
     }
 
+    /// [`digests`](Self::digests) of rows of which someone has `seen` these cells. One that is another by now has a number that it never
+    /// has, so that it is asked about before it is written over.
+    ///
+    /// # Errors
+    ///
+    /// When they can't be read.
+    pub fn digests_as_seen(
+        &self,
+        table: &Table,
+        rows: &[(Key, Option<Vec<Cell>>)],
+    ) -> Result<Vec<Option<u64>>, Refused> {
+        let digest = |(key, seen): &(Key, Option<Vec<Cell>>)| {
+            Ok(self.whole_row(table, key)?.map(|row| {
+                let is_as_seen = |seen: &Vec<Cell>| seen.iter().zip(&row).all(|(cell, value)| cell.is_of(value));
+                let digest = digest_of(&row);
+                if seen.as_ref().is_none_or(is_as_seen) {
+                    digest
+                } else {
+                    !digest
+                }
+            }))
+        };
+        rows.iter().map(digest).collect()
+    }
+
     /// # Errors
     ///
     /// As [`digests`](Self::digests).
     fn digest(&self, table: &Table, key: &Key) -> Result<Option<u64>, Refused> {
-        let columns: Vec<usize> = (0..table.columns.len()).collect();
-        Ok(self.row(table, key, &columns)?.map(|row| {
-            let mut hasher = DefaultHasher::new();
-            for value in &row {
-                hash(value, &mut hasher);
-            }
-            hasher.finish()
-        }))
+        Ok(self.whole_row(table, key)?.as_deref().map(digest_of))
+    }
+
+    /// All that is in the row `key` of `table`, even in the columns that aren't shown.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be read.
+    fn whole_row(&self, table: &Table, key: &Key) -> Result<Option<Vec<Value>>, Refused> {
+        let sql = format!("SELECT * FROM main.{} WHERE {}", quoted(&table.name), table.same_key());
+        Ok(self.connection.rows(&sql, &key.0)?.pop())
     }
 
     /// Writes a copy of the whole database to `path`, where there is no file yet. Others can go on with the database meanwhile.
@@ -314,8 +423,54 @@ impl Open {
 /// How long the copying waits for the lock of another program.
 const WAIT_FOR_COPY: Duration = Duration::from_secs(5);
 
-/// The statement that adds a row with `cells` to `table`, and what goes in the place of its question marks.
-fn insert(table: &Table, cells: &BTreeMap<usize, Value>) -> (String, Vec<Value>) {
+/// A row that is to be written.
+struct Job<'a> {
+    table: &'a Table,
+    row: RowId,
+    sql: String,
+    /// What goes in the place of the question marks.
+    values: Vec<Value>,
+}
+
+/// A number for all of `row`.
+fn digest_of(row: &[Value]) -> u64 {
+    let mut hasher = DefaultHasher::new();
+    for value in row {
+        hash(value, &mut hasher);
+    }
+    hasher.finish()
+}
+
+/// Which of two rows is written first.
+fn order(one: &RowId, two: &RowId) -> Ordering {
+    let rank = |value: &Value| match value {
+        Value::Null => 0,
+        Value::Integer(_) => 1,
+        Value::Real(_) => 2,
+        Value::Text(_) => 3,
+        Value::Blob(..) => 4,
+    };
+    let values = |one: &Value, two: &Value| match (one, two) {
+        (Value::Integer(one), Value::Integer(two)) => one.cmp(two),
+        (Value::Real(one), Value::Real(two)) => one.total_cmp(two),
+        (Value::Text(one), Value::Text(two)) => one.cmp(two),
+        (Value::Blob(one, _), Value::Blob(two, _)) => one.cmp(two),
+        _ => rank(one).cmp(&rank(two)),
+    };
+    match (one, two) {
+        (RowId::New(one), RowId::New(two)) => one.cmp(two),
+        (RowId::New(_), RowId::There(_)) => Ordering::Greater,
+        (RowId::There(_), RowId::New(_)) => Ordering::Less,
+        (RowId::There(one), RowId::There(two)) => {
+            let mut parts = one.0.iter().zip(&two.0).map(|(one, two)| values(one, two));
+            parts.find(|order| order.is_ne()).unwrap_or(Ordering::Equal)
+        }
+    }
+}
+
+/// The statement that adds a row with `cells` to `table`, and what goes in the place of its question marks. `or` says what becomes of
+/// one that breaks a rule.
+fn insert(table: &Table, or: &str, cells: &BTreeMap<usize, Value>) -> (String, Vec<Value>) {
     let (mut names, mut values) = (Vec::new(), Vec::new());
     for (at, value) in cells {
         if let Some(column) = table.columns.get(*at) {
@@ -325,11 +480,11 @@ fn insert(table: &Table, cells: &BTreeMap<usize, Value>) -> (String, Vec<Value>)
     }
     let table = quoted(&table.name);
     if names.is_empty() {
-        return (format!("INSERT INTO main.{table} DEFAULT VALUES"), values);
+        return (format!("INSERT{or} INTO main.{table} DEFAULT VALUES"), values);
     }
     let marks = vec!["?"; names.len()].join(", ");
     (
-        format!("INSERT INTO main.{table}({}) VALUES ({marks})", names.join(", ")),
+        format!("INSERT{or} INTO main.{table}({}) VALUES ({marks})", names.join(", ")),
         values,
     )
 }

@@ -3,6 +3,7 @@
 use crate::cell::real;
 use crate::{Column, Key, Open, Refused, Table, Value, Which};
 use glint_model::delimited::{Delimiter, push_record};
+use glint_model::format::decimal_sign;
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::ops::ControlFlow;
@@ -85,22 +86,74 @@ fn push(row: &mut [String], letter: char) {
 pub fn typed(text: &str, column: &Column, before: &Value) -> Value {
     let was_number = matches!(before, Value::Integer(_) | Value::Real(_)) && !column.keeps_text();
     if column.is_for_numbers() || was_number {
-        let text = text.trim();
-        if text.is_empty() && !column.is_required {
+        // Nothing is no number. Where there has to be one, the table says so when it is written.
+        if text.trim().is_empty() {
             return Value::Null;
         }
-        if let Ok(number) = text.parse() {
-            return Value::Integer(number);
-        }
-        // Rust takes words for some numbers, which are only words to someone who types them.
-        if text.contains(|letter: char| letter.is_ascii_digit())
-            && let Ok(number) = text.parse::<f64>()
-            && number.is_finite()
-        {
-            return Value::Real(number);
+        if let Some(number) = number(text.trim(), decimal_sign()) {
+            return number;
         }
     }
     Value::Text(text.to_owned())
+}
+
+/// The number that `text` is, as SQL writes one or as people here do, with their `sign` before the decimals.
+fn number(text: &str, sign: &str) -> Option<Value> {
+    if let Ok(number) = text.parse() {
+        return Some(Value::Integer(number));
+    }
+    let real = |text: &str| {
+        // Rust takes words for some numbers, which are only words to someone who types them.
+        let has_digits = text.contains(|letter: char| letter.is_ascii_digit());
+        let number = text.parse::<f64>().ok().filter(|number| number.is_finite());
+        number.filter(|_| has_digits).map(Value::Real)
+    };
+    if let Some(number) = real(text) {
+        return Some(number);
+    }
+    if sign != "," {
+        return None;
+    }
+    let (whole, decimals) = text.split_once(',')?;
+    let digits = whole.trim_start_matches(['+', '-']);
+    let mut groups = digits.split('.');
+    let first = groups.next()?;
+    let is_grouped = groups.clone().next().is_none()
+        || (1..=3).contains(&first.len()) && groups.clone().all(|group| group.len() == 3);
+    let are_digits = |text: &str| !text.is_empty() && text.bytes().all(|byte| byte.is_ascii_digit());
+    if !is_grouped || !are_digits(first) || !groups.all(are_digits) || !are_digits(decimals) {
+        return None;
+    }
+    real(&format!("{}.{decimals}", whole.replace('.', "")))
+}
+
+/// What `text` is in a cell of `column` that had `before` in it, if it was copied from a table. That has no other way to write NULL
+/// than an empty cell, and writes bytes as SQL does.
+#[must_use]
+pub fn pasted(text: &str, column: &Column, before: &Value) -> Value {
+    if text.is_empty() && !column.is_required {
+        return Value::Null;
+    }
+    let bytes = if column.keeps_text() { None } else { bytes_of(text) };
+    bytes.unwrap_or_else(|| typed(text, column, before))
+}
+
+/// The bytes that `text` writes as SQL has them.
+fn bytes_of(text: &str) -> Option<Value> {
+    let digits = text.strip_prefix("X'")?.strip_suffix('\'')?.as_bytes();
+    if digits.len() % 2 != 0 {
+        return None;
+    }
+    let digit = |byte: u8| char::from(byte).to_digit(16).and_then(|digit| u8::try_from(digit).ok());
+    let (pairs, _) = digits.as_chunks::<2>();
+    let bytes: Option<Vec<u8>> = pairs
+        .iter()
+        .map(|[high, low]| Some(digit(*high)? * 16 + digit(*low)?))
+        .collect();
+    bytes.map(|bytes| {
+        let length = bytes.len();
+        Value::Blob(bytes, length)
+    })
 }
 
 impl Open {
@@ -303,6 +356,51 @@ mod tests {
                 expected,
                 "{written} in {declared}"
             );
+        }
+    }
+
+    #[test]
+    fn numbers_are_read_as_they_are_written_here() {
+        for (written, sign, expected) in [
+            ("1,5", ",", Some(Value::Real(1.5))),
+            ("-1.234.567,25", ",", Some(Value::Real(-1_234_567.25))),
+            ("1.5", ",", Some(Value::Real(1.5))),
+            ("1,5", ".", None),
+            ("1.23,5", ",", None),
+            ("1234.567,5", ",", None),
+            ("1,2,3", ",", None),
+            (",5", ",", None),
+            ("1,", ",", None),
+            ("1,-5", ",", None),
+        ] {
+            assert_eq!(number(written, sign), expected, "{written} with {sign}");
+        }
+    }
+
+    #[test]
+    fn what_was_copied_from_a_table_comes_back() {
+        let column = |declared: &str, is_required| Column {
+            name: "c".into(),
+            declared: declared.into(),
+            is_required,
+            default: None,
+            key: None,
+            is_generated: false,
+        };
+        let text = |text: &str| Value::Text(text.into());
+        for (written, declared, is_required, expected) in [
+            ("", "TEXT", false, Value::Null),
+            ("", "TEXT", true, text("")),
+            ("", "INT", true, Value::Null),
+            ("X'00FF'", "BLOB", false, Value::Blob(vec![0, 255], 2)),
+            ("X''", "", false, Value::Blob(vec![], 0)),
+            ("X'00FF'", "TEXT", false, text("X'00FF'")),
+            ("X'0'", "BLOB", false, text("X'0'")),
+            ("X'\u{e4}'", "BLOB", false, text("X'\u{e4}'")),
+            ("7", "INT", false, Value::Integer(7)),
+        ] {
+            let value = pasted(written, &column(declared, is_required), &Value::Null);
+            assert_eq!(value, expected, "{written} in {declared}");
         }
     }
 

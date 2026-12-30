@@ -2,6 +2,7 @@
 
 mod edit;
 
+use self::edit::CopiedCell;
 use super::cell::CellView;
 use super::edits::{Edited, Edits};
 use super::filter::{Changed, Filter};
@@ -151,6 +152,11 @@ impl Rows {
     fn read(&mut self, page: usize, window: &mut Window, cx: &mut Context<Self>) {
         // What is being written belongs to a row that may not be shown any more.
         self.commit(window, cx);
+        self.is_again = false;
+        self.start_reading(page, window, cx);
+    }
+
+    fn start_reading(&mut self, page: usize, window: &mut Window, cx: &mut Context<Self>) {
         self.is_reading = true;
         let (table, asked) = (self.table.clone(), self.asked.clone());
         let answer = self.session.ask(move |open| open.page(&table, &asked, page));
@@ -178,6 +184,7 @@ impl Rows {
         self.page = page;
         let is_same = std::mem::take(&mut self.is_again);
         let selection = self.grid.read(cx).selection();
+        let editing = self.grid.update(cx, |grid, _| grid.delegate_mut().editing.take());
         self.grid.update(cx, |grid, cx| {
             grid.delegate_mut().show(rows, page * size);
             grid.clear_selection(cx);
@@ -187,7 +194,14 @@ impl Rows {
             }
             cx.notify();
         });
-        self.cell.update(cx, |cell, cx| cell.look(None, window, cx));
+        if let Some(editing) = editing {
+            self.keep_box(editing, window, cx);
+        }
+        // Someone who is writing beside the table goes on with it.
+        let is_writing = is_same && self.cell.read(cx).has_keyboard(window, cx);
+        if !is_writing {
+            self.cell.update(cx, |cell, cx| cell.look(None, window, cx));
+        }
         let shown = self.grid.read(cx).delegate().length(cx);
         self.added = shown - length;
         if let TableSelection::Cell(row, column) = selection
@@ -196,7 +210,9 @@ impl Rows {
         {
             self.grid
                 .update(cx, |grid, cx| grid.set_selection(TableSelection::Cell(row, column), cx));
-            self.look_at(row, column, window, cx);
+            if !is_writing {
+                self.look_at(row, column, window, cx);
+            }
         }
         if length < size && (length > 0 || page == 0) {
             // It is the last page, so they are counted.
@@ -220,11 +236,11 @@ impl Rows {
         }));
     }
 
-    /// Reads the page shown again, as the database was changed.
+    /// Reads the page shown again, as the database was changed. What is being written in a box goes on.
     pub(crate) fn again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.count = Count::Counting;
-        self.read(self.page, window, cx);
         self.is_again = true;
+        self.start_reading(self.page, window, cx);
     }
 
     /// Stops the counting, which has the database locked against writing as long as it goes on.
@@ -281,6 +297,7 @@ impl Rows {
             return;
         };
         let have_names = have_names || matches!(grid.selection(), TableSelection::Column(_));
+        let is_one = !have_names && rows.start() == rows.end() && columns.start() == columns.end();
         let end = (*rows.end() + 1).min(rows.start() + MOST_COPIED);
         let places = *rows.start()..end;
         let (table, columns) = (self.table.clone(), Vec::from_iter(columns));
@@ -299,8 +316,14 @@ impl Rows {
             this.update_in(cx, |this, window, cx| {
                 this.copying = None;
                 let title = t!("Couldn't copy the text");
+                let one = copied.as_ref().ok().filter(|_| is_one).cloned();
                 let notice = match copied.map(|text| clipboard::copy_text(cx, text)) {
-                    Ok(Ok(())) => return,
+                    Ok(Ok(())) => {
+                        if let Some(text) = one {
+                            cx.set_global(CopiedCell(text));
+                        }
+                        return;
+                    }
                     Ok(Err(_)) => clipboard::not_copied(title),
                     Err(refused) => Notification::error(why(&refused)).title(title),
                 };
@@ -322,6 +345,8 @@ impl Rows {
             return;
         }
         match key.as_str() {
+            "delete" if self.on_edit_key("ctrl-delete", window, cx) => {}
+            "d" if self.on_edit_key("ctrl-d", window, cx) => {}
             "c" => self.copy(false, window, cx),
             "v" if self.has_keyboard(window, cx) && self.can_change(cx) => self.paste(window, cx),
             "a" => self.grid.update(cx, TableState::select_all),
@@ -467,7 +492,7 @@ impl Rows {
     /// Writes `text` as if it came from the clipboard.
     #[cfg(test)]
     pub(crate) fn write(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.write_from(text, window, cx);
+        self.write_from(text, false, window, cx);
     }
 
     #[cfg(test)]

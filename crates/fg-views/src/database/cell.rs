@@ -1,9 +1,9 @@
 //! What is in the cell that is looked at, all of it: a text, a picture, or how many bytes there are.
 
-use super::edits::{Cell, Edits, Put};
+use super::edits::{AsSeen, Cell, Edits, Put, is_broken};
 use super::grid::bytes;
 use super::{Host, why};
-use fg_database::{Kind, Refused, RowId, Session, Table, Value, Which, pretty, text_of};
+use fg_database::{Kind, Refused, RowChange, RowId, Session, Table, Value, Which, pretty, text_of};
 use fg_theme::palette;
 use glint_kit::kit::prelude::*;
 use glint_kit::kit::{Textarea, TextareaState};
@@ -181,7 +181,8 @@ impl CellView {
             Read::Text { laid_out, is_cut, .. } => !is_cut && (laid_out.is_none() || self.is_as_it_is),
             _ => false,
         };
-        is_text && self.look.as_ref().is_some_and(|look| look.can_change)
+        let is_broken = self.before.as_ref().is_some_and(is_broken);
+        is_text && !is_broken && self.look.as_ref().is_some_and(|look| look.can_change)
     }
 
     /// Puts the keyboard into the box, where the text can be changed.
@@ -224,8 +225,13 @@ impl CellView {
             put: Put::Typed(text),
         };
         self.edits.update(cx, |edits, cx| {
-            edits.edit(&self.session, &self.table, vec![cell], Vec::new(), cx);
+            edits.edit(&self.session, &self.table, vec![cell], Vec::new(), AsSeen::new(), cx);
         });
+    }
+
+    /// Whether someone is writing in the box.
+    pub(super) fn has_keyboard(&self, window: &Window, cx: &App) -> bool {
+        self.can_change() && self.text.read(cx).focus_handle(cx).is_focused(window)
     }
 
     /// Puts the text into its box.
@@ -238,9 +244,16 @@ impl CellView {
         cx.notify();
     }
 
+    /// Shows JSON with a line for each part, or as it is in the cell.
+    fn lay_out(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.is_as_it_is = !self.is_as_it_is;
+        self.write(window, cx);
+    }
+
     /// Saves what is in the cell as a file, wherever that is to be.
     fn save(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let (Some(look), Some(column)) = (
+        self.commit(window, cx);
+        let (Some(mut look), Some(column)) = (
             self.look.clone(),
             self.look.as_ref().and_then(|look| self.table.columns.get(look.column)),
         ) else {
@@ -248,6 +261,13 @@ impl CellView {
         };
         if self.is_saving {
             return;
+        }
+        // What was just written counts, and not what is in the database still.
+        if let Some(row) = &look.row
+            && let Some(RowChange::Cells(cells)) = self.edits.read(cx).of(&self.table.name, row)
+            && let Some(change) = cells.get(&look.column)
+        {
+            look.of = Of::Value(change.now.clone());
         }
         let ending = match &self.read {
             Read::Text { laid_out: Some(_), .. } => "json",
@@ -506,8 +526,8 @@ impl CellView {
                 .ghost()
                 .label(words)
                 .on_click(cx.listener(|this, _, window, cx| {
-                    this.is_as_it_is = !this.is_as_it_is;
-                    this.write(window, cx);
+                    this.commit(window, cx);
+                    this.lay_out(window, cx);
                 }))
         });
         row_start().flex_none().p(px(8.)).gap(px(8.)).child(save).children(json)

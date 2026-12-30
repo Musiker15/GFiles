@@ -1,11 +1,10 @@
 //! What the view of the rows does to change them. All of it only is gathered in [`Edits`].
 
 use super::super::cell::{Look, Of};
-use super::super::edits::{Cell, Edits, Put, put};
-use super::super::grid::{Editing, Leaves, Shown};
-use super::super::why;
+use super::super::edits::{Cell, Edits, Put, is_broken, put};
+use super::super::grid::{Editing, Leaves, Shown, can_double};
 use super::Rows;
-use fg_database::{Line, RowChange, RowId, Value, cells_of, text_of};
+use fg_database::{Column, Line, RowChange, RowId, Value, cells_of, text_of};
 use glint_kit::kit::TableSelection;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -71,9 +70,17 @@ impl Rows {
         })
     }
 
-    fn edit(&self, cells: Vec<Cell>, added: Vec<BTreeMap<usize, Value>>, cx: &mut Context<Self>) {
+    /// Fills `cells`, which are in the rows at `places`, and adds the rows `added`.
+    fn edit(
+        &self,
+        places: impl IntoIterator<Item = usize>,
+        cells: Vec<Cell>,
+        added: Vec<BTreeMap<usize, Value>>,
+        cx: &mut Context<Self>,
+    ) {
+        let seen = self.grid.read(cx).delegate().seen(places);
         self.edits.update(cx, |edits, cx| {
-            edits.edit(&self.session, &self.table, cells, added, cx);
+            edits.edit(&self.session, &self.table, cells, added, seen, cx);
         });
     }
 
@@ -100,6 +107,7 @@ impl Rows {
             return;
         }
         let way = match grid.cell(row, column, cx) {
+            Shown::Cell(cell) if cell.value().as_ref().is_some_and(is_broken) => Way::Not,
             Shown::NotYet | Shown::Gone | Shown::Changed(Value::Blob(..)) => Way::Not,
             Shown::ByItself => Way::Here(String::new()),
             Shown::Changed(value) => way_of(text_of(value)),
@@ -110,6 +118,11 @@ impl Rows {
             },
         };
         let Some(id) = grid.row_id(row, cx) else { return };
+        let before = match grid.read_cell(row, column) {
+            Shown::Cell(cell) => cell.value(),
+            _ => None,
+        };
+        let seen = grid.seen([row]);
         match way {
             Way::Not => {}
             Way::Beside => {
@@ -135,6 +148,8 @@ impl Rows {
                         at: (row, column),
                         row: id,
                         began_with,
+                        before,
+                        seen,
                         input,
                     });
                     cx.notify();
@@ -155,18 +170,43 @@ impl Rows {
             cx.notify();
             grid.delegate_mut().editing.take()
         })?;
+        let at = editing.at;
+        self.close(editing, is_wanted, cx);
+        Some(at)
+    }
+
+    /// The box `editing` is gone. What is in it is taken if that `is_wanted`.
+    fn close(&mut self, editing: Editing, is_wanted: bool, cx: &mut Context<Self>) {
         self.editing = None;
         let text = editing.input.read(cx).value();
-        let (_, column) = editing.at;
         // What was NULL and is still empty stays NULL.
-        if is_wanted && text != editing.began_with {
-            // The rows may have been read anew meanwhile.
-            let row = self.grid.read(cx).delegate().place_of(&editing.row, cx);
-            let put = Put::Typed(text.to_string());
-            let cell = row.and_then(|row| self.cell_with(row, column, put, cx));
-            self.edit(Vec::from_iter(cell), Vec::new(), cx);
+        if !is_wanted || text == editing.began_with {
+            return;
         }
-        Some(editing.at)
+        let cell = Cell {
+            row: editing.row,
+            column: editing.at.1,
+            before: editing.before,
+            put: Put::Typed(text.to_string()),
+        };
+        self.edits.update(cx, |edits, cx| {
+            edits.edit(&self.session, &self.table, vec![cell], Vec::new(), editing.seen, cx);
+        });
+    }
+
+    /// Opens the box again that was in a cell when the rows were read anew. Where its row isn't among them, what is in it is taken.
+    pub(super) fn keep_box(&mut self, mut editing: Editing, window: &mut Window, cx: &mut Context<Self>) {
+        let place = self.grid.read(cx).delegate().place_of(&editing.row, cx);
+        if let Some(row) = place {
+            editing.at.0 = row;
+            self.grid.update(cx, |grid, cx| {
+                grid.delegate_mut().editing = Some(editing);
+                cx.notify();
+            });
+        } else {
+            self.close(editing, true, cx);
+            self.focus_grid(window, cx);
+        }
     }
 
     /// Leaves the box in a cell as `how` says. The keyboard goes back to the table.
@@ -214,7 +254,8 @@ impl Rows {
         let selection = self.grid.read(cx).selection();
         match (key, selection) {
             ("f2" | "enter", TableSelection::Cell(row, column)) => self.start_edit(row, column, window, cx),
-            ("delete", TableSelection::Row(_)) => self.delete(cx),
+            ("delete", TableSelection::Row(_)) | ("ctrl-delete", _) => self.delete(cx),
+            ("ctrl-d", _) => self.duplicate(window, cx),
             ("delete", TableSelection::Cell(..)) => self.fill(&Value::Null, window, cx),
             _ => return false,
         }
@@ -242,25 +283,27 @@ impl Rows {
             return;
         }
         let cells = rows
+            .clone()
             .flat_map(|row| columns.clone().map(move |column| (row, column)))
             .filter_map(|(row, column)| self.cell_with(row, column, with.clone(), cx))
             .collect();
-        self.edit(cells, Vec::new(), cx);
+        self.edit(rows, cells, Vec::new(), cx);
     }
 
     /// Adds an empty row.
     pub(in crate::database) fn add(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.commit(window, cx);
         self.focus_grid(window, cx);
-        self.edit(Vec::new(), vec![BTreeMap::new()], cx);
+        self.edit([], Vec::new(), vec![BTreeMap::new()], cx);
     }
 
     /// Deletes the rows that are selected.
     pub(super) fn delete(&mut self, cx: &mut Context<Self>) {
         let Some((rows, _)) = self.selected(cx) else { return };
+        let seen = self.grid.read(cx).delegate().seen(rows.clone());
         let rows = self.ids(rows, cx);
         self.edits.update(cx, |edits, cx| {
-            edits.delete(&self.session, &self.table, rows, cx);
+            edits.delete(&self.session, &self.table, rows, seen, cx);
         });
     }
 
@@ -292,7 +335,9 @@ impl Rows {
 
     /// Adds rows with all that is in those that are selected, but for their numbers.
     pub(super) fn duplicate(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        let Some((rows, _)) = self.selected(cx) else { return };
+        let Some((rows, _)) = self.selected(cx).filter(|_| can_double(&self.table)) else {
+            return;
+        };
         if rows.clone().count() > MOST_DOUBLED {
             too_many(window, cx);
             return;
@@ -302,28 +347,9 @@ impl Rows {
         let columns: Vec<usize> = (0..self.table.columns.len())
             .filter(|at| Some(*at) != number && !self.table.columns[*at].is_generated)
             .collect();
-        let (table, of) = (self.table.clone(), columns.clone());
-        let answer = self.session.ask(move |open| open.lines(&table, &lines, &of));
-        self.copying = Some(cx.spawn_in(window, async move |this, cx| {
-            let read = answer.await;
-            this.update_in(cx, |this, window, cx| {
-                this.copying = None;
-                match read {
-                    Ok(rows) => {
-                        let row = |row: Vec<Option<Value>>| {
-                            let cells = columns.iter().copied().zip(row);
-                            cells.filter_map(|(at, value)| Some((at, value?))).collect()
-                        };
-                        this.edit(Vec::new(), rows.into_iter().map(row).collect(), cx);
-                    }
-                    Err(refused) => {
-                        let notice = Notification::error(why(&refused)).title(t!("Couldn't duplicate the rows"));
-                        window.push_notification(notice, cx);
-                    }
-                }
-            })
-            .ok();
-        }));
+        self.edits.update(cx, |edits, cx| {
+            edits.double(&self.session, &self.table, lines, columns, cx);
+        });
     }
 
     /// Writes what is in the clipboard into the cells from the first one selected on. What goes past the last row becomes new rows.
@@ -331,20 +357,25 @@ impl Rows {
         let Some(text) = cx.read_from_clipboard().and_then(|item| item.text()) else {
             return;
         };
-        self.write_from(&text, window, cx);
+        let is_one = cx.try_global::<CopiedCell>().is_some_and(|copied| copied.0 == text);
+        self.write_from(&text, is_one, window, cx);
     }
 
-    /// Writes `text`, a table with tabs between its cells, as [`paste`](Self::paste) does.
-    pub(super) fn write_from(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+    /// Writes `text` as [`paste`](Self::paste) does: a table with tabs between its cells, or what was in the one cell that was copied.
+    pub(super) fn write_from(&mut self, text: &str, is_one: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some((rows, columns)) = self.selected(cx) else {
             return;
         };
-        let mut pasted = cells_of(text);
+        let mut pasted = if is_one {
+            vec![vec![text.to_owned()]]
+        } else {
+            cells_of(text)
+        };
         if let [row] = pasted.as_mut_slice()
             && let [one] = row.as_mut_slice()
         {
             // One value goes into all that is selected.
-            let put = Put::Typed(std::mem::take(one));
+            let put = Put::Pasted(std::mem::take(one));
             self.fill_with(rows, columns, &put, window, cx);
             return;
         }
@@ -358,27 +389,21 @@ impl Rows {
         for (row, texts) in (first..).zip(pasted) {
             is_cut |= start + texts.len() > self.table.columns.len();
             let texts = (start..self.table.columns.len()).zip(texts);
-            let texts = texts.map(|(at, text)| (at, self.pasted(at, text)));
             if row < length {
-                cells.extend(texts.filter_map(|(at, put)| self.cell_with(row, at, put, cx)));
+                cells.extend(texts.filter_map(|(at, text)| self.cell_with(row, at, Put::Pasted(text), cx)));
             } else {
-                let values = texts.filter_map(|(at, with)| Some((at, put(with, &self.table, at, &Value::Null)?)));
+                // A number that there has to be, and that nothing was given for, is up to the table.
+                let is_left_out = |column: &Column| column.is_required && column.is_for_numbers();
+                let given = texts.filter(|(at, text)| !text.is_empty() || !is_left_out(&self.table.columns[*at]));
+                let values =
+                    given.filter_map(|(at, text)| Some((at, put(Put::Pasted(text), &self.table, at, &Value::Null)?)));
                 added.push(values.collect());
             }
         }
-        self.edit(cells, added, cx);
+        self.edit(first..length, cells, added, cx);
         if is_cut {
             let says = t!("What was copied has more columns than there are from here on. The rest was left out.");
             window.push_notification(Notification::warning(says), cx);
-        }
-    }
-
-    /// What a pasted `text` is in the column `at`. A spreadsheet has no NULL, so an empty cell stands for it.
-    fn pasted(&self, at: usize, text: String) -> Put {
-        if text.is_empty() && !self.table.columns[at].is_required {
-            Put::Value(Value::Null)
-        } else {
-            Put::Typed(text)
         }
     }
 
@@ -445,6 +470,11 @@ impl Rows {
         }
     }
 }
+
+/// The text of the one cell that was copied last. Pasted here, it is one cell again, whatever is in it.
+pub(super) struct CopiedCell(pub(super) String);
+
+impl Global for CopiedCell {}
 
 /// Says that this is too much for one step.
 fn too_many(window: &mut Window, cx: &mut App) {

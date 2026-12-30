@@ -58,6 +58,8 @@ struct Functions {
     backup_init: unsafe extern "system" fn(*mut Db, *const c_char, *mut Db, *const c_char) -> *mut Backup,
     backup_step: unsafe extern "system" fn(*mut Backup, c_int) -> c_int,
     backup_finish: unsafe extern "system" fn(*mut Backup) -> c_int,
+    backup_remaining: unsafe extern "system" fn(*mut Backup) -> c_int,
+    get_autocommit: unsafe extern "system" fn(*mut Db) -> c_int,
 }
 
 /// Asked again and again while a statement runs, with what was given for it. Anything but zero ends the statement.
@@ -123,6 +125,8 @@ static FUNCTIONS: LazyLock<Option<Functions>> = LazyLock::new(|| {
             backup_init: found(dll, s!("sqlite3_backup_init"))?,
             backup_step: found(dll, s!("sqlite3_backup_step"))?,
             backup_finish: found(dll, s!("sqlite3_backup_finish"))?,
+            backup_remaining: found(dll, s!("sqlite3_backup_remaining"))?,
+            get_autocommit: found(dll, s!("sqlite3_get_autocommit"))?,
         })
     }
 });

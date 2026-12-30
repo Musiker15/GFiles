@@ -3972,7 +3972,7 @@ msgstr "布局：{name}"
 msgid "Info pane ({0})"
 msgstr "信息窗格（{0}）"
 
-#: crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/cell.rs crates/fg-views/src/database/edits.rs
 msgid "The row was deleted."
 msgstr "该行已被删除。"
 
@@ -4023,6 +4023,24 @@ msgstr "这只是开头。另存为文件即可获得全部内容。"
 #: crates/fg-views/src/database/cell.rs
 msgid "Cell"
 msgstr "单元格"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't change the cells"
+msgstr "无法更改单元格"
+
+#: crates/fg-views/src/database/edits.rs
+msgid ""
+"There is a text in them that isn't valid UTF-8, and it wouldn't be the same "
+"in the new rows."
+msgstr "其中有一段文本不是有效的 UTF-8，在新行中会有所不同。"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't duplicate the rows"
+msgstr "无法复制这些行"
+
+#: crates/fg-views/src/database/edits.rs
+msgid "Couldn't delete the rows"
+msgstr "无法删除这些行"
 
 #: crates/fg-views/src/database/filter.rs
 msgid "contains"
@@ -4183,10 +4201,6 @@ msgstr "数据库已损坏。"
 #: crates/fg-views/src/database/mod.rs
 msgid "The drive is full."
 msgstr "驱动器已满。"
-
-#: crates/fg-views/src/database/rows/edit.rs
-msgid "Couldn't duplicate the rows"
-msgstr "无法复制这些行"
 
 #: crates/fg-views/src/database/rows/edit.rs
 msgid ""
@@ -4354,8 +4368,15 @@ msgid "Save without a copy"
 msgstr "不创建副本直接保存"
 
 #: crates/fg-views/src/database/save.rs
-msgid "{table}, row {row}: it was deleted."
-msgstr "{table}，行 {row}：已被删除。"
+msgid ""
+"{table}, row {row}: it was deleted, so what you changed in it can't be saved."
+msgstr "{table}，行 {row}：已被删除，因此您在其中所做的更改无法保存。"
+
+#: crates/fg-views/src/database/save.rs
+msgid ""
+"{table}, row {row}: something else in it was changed, or another row has its "
+"number now."
+msgstr "{table}，行 {row}：其中的其他内容已被更改，或者该编号现在属于另一行。"
 
 #: crates/fg-views/src/database/save.rs
 msgid "{table}, row {row}: it was changed, and is to be deleted here."
@@ -4374,6 +4395,12 @@ msgid ""
 "It is in a place that can't be written to, so changes by other programs may "
 "not be seen."
 msgstr "它位于无法写入的位置，因此可能看不到其他程序所做的更改。"
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is on another computer. SQLite can't rely on locks there, so change it "
+"only while nobody else has it open."
+msgstr "它位于另一台计算机上。SQLite 在那里无法依赖锁定，因此请仅在没有其他人打开它时进行更改。"
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"
@@ -6236,3 +6263,6 @@ msgstr "其他所有内容"
 #: crates/fg-views/src/toolbar/mod.rs
 msgid "Always there"
 msgstr "始终存在"
+
+#~ msgid "{table}, row {row}: it was deleted."
+#~ msgstr "{table}，行 {row}：已被删除。"

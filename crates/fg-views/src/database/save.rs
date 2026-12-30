@@ -34,6 +34,8 @@ pub(super) struct Saving {
     is_asked: bool,
     /// The saving that waits until all changes are known, or goes on.
     wants: Option<Wants>,
+    /// What others have written that is to be written over, as someone has said.
+    over: Vec<Conflict>,
     writing: Option<Task<()>>,
     /// Whether the window closes once all is written.
     closes: bool,
@@ -78,8 +80,17 @@ impl DatabaseWindow {
 
     /// Something happened to the changes.
     pub(super) fn edited(&mut self, event: &Edited, window: &mut Window, cx: &mut Context<Self>) {
-        if let Edited::Stepped(table) = event {
-            self.show(table, window, cx);
+        match event {
+            Edited::Stepped(table) => self.show(table, window, cx),
+            Edited::Failed(title, why) => {
+                // Not all of what was to be saved is there.
+                if let Some(open) = self.database() {
+                    open.saving.wants = None;
+                }
+                window.push_notification(Notification::error(why.clone()).title(title.clone()), cx);
+                return;
+            }
+            Edited::Changed => {}
         }
         let Some(open) = self.database() else { return };
         let edits = open.edits.read(cx);
@@ -186,7 +197,11 @@ impl DatabaseWindow {
         let tables: Vec<_> = open.tables.iter().map(|table| (**table).clone()).collect();
         open.edits.update(cx, |edits, cx| edits.set_writing(true, cx));
         let how = How {
-            is_over_others: wants.is_over_others,
+            over: if wants.is_over_others {
+                open.saving.over.clone()
+            } else {
+                Vec::new()
+            },
             copy: copy.clone(),
         };
         let answer = open.session.ask(move |open| {
@@ -278,7 +293,7 @@ impl DatabaseWindow {
                 );
                 Self::ask_without_copy(reason, wants, window, cx);
             },
-            NotWritten::Conflicts(conflicts) => self.ask_about_conflicts(&conflicts, wants, window, cx),
+            NotWritten::Conflicts(conflicts) => self.ask_about_conflicts(conflicts, wants, window, cx),
         }
     }
 
@@ -341,7 +356,7 @@ impl DatabaseWindow {
     /// Shows what others have written where something was changed here too.
     fn ask_about_conflicts(
         &mut self,
-        conflicts: &[Conflict],
+        conflicts: Vec<Conflict>,
         wants: Wants,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -356,19 +371,15 @@ impl DatabaseWindow {
             lines.push(t!("And {n} more", n = format_count(more + 1)).into());
         }
         let (over, theirs) = (cx.weak_entity(), cx.weak_entity());
-        let rows: Vec<(String, RowId)> = conflicts
-            .iter()
-            .map(|conflict| (conflict.table.clone(), conflict.row.clone()))
-            .collect();
+        if !wants.is_over_others {
+            open.saving.over.clear();
+        }
+        let told = conflicts.clone();
         let theirs = Choice::new("fg-database-theirs", t!("Keep theirs"), move |window, cx| {
             theirs
                 .update(cx, |this, cx| {
                     let Some(open) = this.database() else { return };
-                    open.edits.update(cx, |edits, cx| {
-                        for (table, row) in &rows {
-                            edits.revert(table, vec![row.clone()], cx);
-                        }
-                    });
+                    open.edits.update(cx, |edits, cx| edits.give_way(&told, cx));
                     this.check_again(window, cx);
                 })
                 .ok();
@@ -378,7 +389,14 @@ impl DatabaseWindow {
                 is_over_others: true,
                 ..wants
             };
-            over.update(cx, |this, cx| this.save_as_wanted(wants, window, cx)).ok();
+            over.update(cx, |this, cx| {
+                // Only what was told is written over. Whatever else comes meanwhile is asked about again.
+                if let Some(open) = this.database() {
+                    open.saving.over.extend(conflicts.iter().cloned());
+                }
+                this.save_as_wanted(wants, window, cx);
+            })
+            .ok();
         });
         dialogs::choose(
             window,
@@ -410,6 +428,10 @@ impl DatabaseWindow {
             move |window, cx| {
                 this.update(cx, |this, cx| {
                     let Some(open) = this.database() else { return };
+                    // It was to be saved meanwhile, which can't be stopped.
+                    if open.edits.read(cx).is_writing() {
+                        return;
+                    }
                     open.saving.trouble = None;
                     open.edits.update(cx, Edits::clear);
                     // Tables that were kept as they were are read as they are now.
@@ -450,7 +472,7 @@ impl DatabaseWindow {
                 let Some(open) = this.database() else { return };
                 open.saving.writing = None;
                 open.edits.update(cx, |edits, cx| edits.set_writing(false, cx));
-                if std::mem::take(&mut open.saving.closes) {
+                if std::mem::take(&mut open.saving.closes) && done.is_ok() {
                     window.remove_window();
                     return;
                 }
@@ -609,7 +631,16 @@ fn said_of(conflict: &Conflict, open: &Opened) -> String {
     let row = Edits::name_of(&conflict.row);
     let table = conflict.table.clone();
     let text = match &conflict.cell {
-        None if conflict.is_gone => t!("{table}, row {row}: it was deleted.", table = table, row = row),
+        None if conflict.now.is_none() => t!(
+            "{table}, row {row}: it was deleted, so what you changed in it can't be saved.",
+            table = table,
+            row = row
+        ),
+        None if !conflict.is_deletion => t!(
+            "{table}, row {row}: something else in it was changed, or another row has its number now.",
+            table = table,
+            row = row
+        ),
         None => t!(
             "{table}, row {row}: it was changed, and is to be deleted here.",
             table = table,

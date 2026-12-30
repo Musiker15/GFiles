@@ -45,6 +45,43 @@ fn a_cell_that_is_as_it_was_is_no_change() {
 }
 
 #[test]
+fn a_row_is_known_as_it_was_when_it_was_changed_first() {
+    let mut changes = Changes::default();
+    let key = |of| match row(of) {
+        RowId::There(key) => key,
+        RowId::New(_) => unreachable!("it is there"),
+    };
+    changes.edit("t", vec![set(1, 0, "a", "b")], Vec::new());
+    assert_eq!(changes.of("t").expect("a table").unseen(), [key(1)]);
+    changes.saw("t", [(key(1), 5)]);
+    changes.edit("t", vec![set(1, 1, "a", "b")], Vec::new());
+    changes.saw("t", [(key(1), 6)]);
+    let seen = |changes: &Changes| changes.of("t").and_then(|changes| changes.seen(&key(1)));
+    assert_eq!(seen(&changes), Some(5));
+    // Once it is as it was, someone else may change it before it is changed here again.
+    changes.undo();
+    changes.undo();
+    changes.edit("t", vec![set(1, 0, "a", "c")], Vec::new());
+    assert_eq!(seen(&changes), None);
+    changes.saw("t", [(key(1), 7)]);
+    assert_eq!(seen(&changes), Some(7));
+}
+
+#[test]
+fn the_steps_of_a_table_that_is_another_one_are_forgotten() {
+    let mut changes = Changes::default();
+    changes.edit("t", vec![set(1, 0, "a", "b")], Vec::new());
+    changes.edit("u", vec![set(1, 0, "a", "b")], Vec::new());
+    changes.edit("t", vec![set(1, 0, "b", "a")], Vec::new());
+    changes.edit("t", vec![set(2, 0, "a", "b")], Vec::new());
+    changes.undo();
+    changes.forget("t");
+    assert!(!changes.can_redo());
+    assert_eq!(changes.undo().as_deref(), Some("u"));
+    assert!(!changes.can_undo());
+}
+
+#[test]
 fn every_step_can_be_taken_back_and_again() {
     let mut changes = Changes::default();
     changes.edit(
