@@ -395,7 +395,13 @@ mod tests {
             );
             for row in &rows {
                 let label = translate(language, row.key);
-                assert_ne!(label, row.key, "{language:?} has no translation of {:?}", row.key);
+                // "Type" is French too.
+                let same = language == Language::Fr && row.key == "Type";
+                assert!(
+                    same || label != row.key,
+                    "{language:?} has no translation of {:?}",
+                    row.key
+                );
                 assert_eq!(row.label, label);
             }
             let link = rows
