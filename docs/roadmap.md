@@ -1,8 +1,8 @@
 # Roadmap
 
 As of 30 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
-[stage 6](#stage-6-faster-copying-and-more) came with 0.3.0. The parts 6e to 6h came with 0.4.0, and 6i comes with
-0.5.0.
+[stage 6](#stage-6-faster-copying-and-more) came with 0.3.0. The parts 6e to 6h came with 0.4.0, and 6i came with
+0.5.0. 6j is next.
 
 ## What works
 
@@ -127,7 +127,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - Instant search without an administrator, for the portable GFiles.
 - Start OneDrive from the sidebar when it is off, as File Explorer does.
 
-**6i, platform** ([checklist](stage-6i-check.md))
+**6i, platform** ✅ ([checklist](stage-6i-check.md))
 
 - RAR files read by a library in Rust, in the same closed-off process as before. ✅
 - [A command line](command-line.md), `gfiles`. ✅
@@ -136,8 +136,50 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 
 **6j, SQLite editor**
 
-- Edit SQLite databases, not only look at them: change cells, add and delete rows, run your own SQL, and change tables and
-  their columns. Nothing is written until you save, and a database that another program has open is left alone.
+- Edit SQLite databases, not only look at them, in a window of their own: every row instead of the first 1,000, cells and
+  rows to change, your own SQL, and tables, columns and indexes to change.
+- What you change in the rows is written when you save, all of it or nothing. Before the first change, GFiles makes a copy of
+  the database to go back to.
+- A database that another program has open can be changed too. GFiles waits for that program's locks, and doesn't write over a
+  row that the program has changed in the meantime.
+- New databases, and tables from and to CSV.
+
+**6k, from a look at other file managers**
+
+Twelve of them, at the end of 2026. This comes after 6j.
+
+Fixes that Glint 1.2 has, for faults that GFiles still has:
+
+- A PDF can be deleted and replaced while its preview is open.
+- The search in files finds text files too when documents are switched on.
+- Another program's preview waits when that program is busy, and doesn't give up.
+- Names with special characters are sorted as Windows does it for your region.
+
+New in lists, tabs and windows:
+
+- A right click on a part of the path opens the menu of that folder.
+- Windows' own menu for the empty space in a folder, and for folders in the sidebar.
+- New tabs open a folder you choose.
+- A slow second click on a name renames it. This can be switched off.
+- Ctrl+Tab goes through the tabs in the order you last used them, as a setting.
+- Windows open on the virtual desktop you are on.
+- Pinned folders in groups.
+
+New for files:
+
+- Drag an archive with the right button to extract it where you drop it.
+- An archive goes to the Recycle Bin once it is extracted, as a setting.
+- Close the program that holds a file, after a question. GFiles already says which one it is.
+- AVIF pictures without Microsoft's extension, and the sound of videos with AC-3 or DTS through FFmpeg.
+- Previews of Kindle books and 3D models.
+
+And two more:
+
+- Ctrl+G in Windows' own Open and Save dialogs goes to the folder that is open in GFiles.
+- A list of all the settings you have changed.
+
+Showing the copies and deletes of other programs in GFiles depends on
+[how many want it](https://github.com/Musiker15/GFiles/issues/96).
 
 Later, without a date: installing and repairing MSI packages from the menu, tabs at the side, unlocking BitLocker drives,
 and several preview windows at once.
