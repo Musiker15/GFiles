@@ -150,6 +150,15 @@ impl Fake {
             text: self.text(),
             document: self.document(),
             attachment: self.attachment(),
+            dragged: {
+                let fake = fake.clone();
+                Rc::new(move |copy| {
+                    fake.note(format!("dragged {}", copy.display()));
+                    let name = copy.file_name().unwrap_or_default();
+                    let copy = PathBuf::from(r"C:\out").join(name);
+                    Box::pin(async move { Ok(copy) })
+                })
+            },
             counts: {
                 let fake = fake.clone();
                 Rc::new(move |_| {

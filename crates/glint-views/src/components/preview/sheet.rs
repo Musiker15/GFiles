@@ -221,6 +221,7 @@ impl SheetPreview {
             sheet: at,
             counts,
             is_used,
+            failed,
         } = sheet;
         let sheets = Sheets {
             names,
@@ -239,7 +240,17 @@ impl SheetPreview {
                 shown.show(table, window, cx);
             }
         });
-        if is_empty { Load::Empty } else { Load::Ready }
+        if let Some(why) = failed {
+            Load::Failed(
+                Trouble::new(t!("SQLite can't read this table."))
+                    .passing()
+                    .with_raw(&why),
+            )
+        } else if is_empty {
+            Load::Empty
+        } else {
+            Load::Ready
+        }
     }
 
     /// Reads the sheet again that is shown, or that couldn't be read.

@@ -80,3 +80,61 @@ fn what_isnt_a_notebook_says_so() {
     let file = File::new("none", "{}");
     assert_eq!(file.read(), "");
 }
+
+#[test]
+fn what_python_writes_and_json_doesnt_have_is_read() {
+    let file = File::new(
+        "python",
+        "\u{feff}{\"cells\": [{\"cell_type\": \"code\", \"source\": \"a \\\"NaN\\\" b\", \"attachments\": null, \"outputs\": [
+            {\"output_type\": \"error\", \"ename\": \"E\", \"evalue\": null},
+            {\"output_type\": \"display_data\", \"metadata\": {\"x\": NaN, \"y\": [-Infinity, Infinity]}, \"data\": {\"text/plain\": \"Infinity\"}}]}]}",
+    );
+    assert_eq!(
+        file.read(),
+        "```python\na \"NaN\" b\n```\n\n```\nE: \n```\n\n```\nInfinity\n```"
+    );
+}
+
+#[test]
+fn an_attachment_is_found_by_its_name_in_an_address() {
+    let file = File::new(
+        "encoded",
+        r#"{"cells": [{"cell_type": "markdown", "source": "![p](attachment:a%20b.png)",
+            "attachments": {"a b.png": {"image/png": "iVBORw0KGgo="}}}]}"#,
+    );
+    assert_eq!(file.read(), "![p](part:0/a%20b.png)");
+    assert_eq!(picture(&file.0, "0/a%20b.png").unwrap().len(), 8);
+}
+
+#[test]
+fn a_big_picture_in_a_text_leaves_the_text_its_room() {
+    let picture_in = |size: usize| format!("data:image/png;base64,{}", "iVBORw0KGgoA".repeat(size / 9));
+    let source = format!("![a]({}) and ![b]({}) end", picture_in(90), picture_in(300_000));
+    let notebook = serde_json::json!({"cells": [
+        {"cell_type": "markdown", "source": source},
+        {"cell_type": "markdown", "source": "after"}]});
+    let file = File::new("written", &notebook.to_string());
+    let mut markdown = Markdown::new(4 << 10);
+    read(&file.0, &mut markdown).unwrap();
+    let small = picture_in(90);
+    assert_eq!(
+        markdown.finish().text,
+        format!("![a]({small}) and ![b](part:0/written-0) end\n\nafter")
+    );
+    let bytes = picture(&file.0, "0/written-0").unwrap();
+    assert!(
+        bytes.starts_with(b"\x89PNG") && bytes.len() > 299_000,
+        "{}",
+        bytes.len()
+    );
+    assert!(matches!(picture(&file.0, "0/written-1"), Err(Error::NoPart)));
+}
+
+#[test]
+fn a_language_that_is_none_isnt_written_after_the_fence() {
+    let file = File::new(
+        "language",
+        r#"{"metadata": {"language_info": {"name": "a\n```\n# Out"}}, "cells": [{"cell_type": "code", "source": "1"}]}"#,
+    );
+    assert!(!file.read().contains("Out"), "{}", file.read());
+}

@@ -4,7 +4,9 @@
 //! between two Chinese characters or in the middle of a word.
 
 use super::Reading;
+use glint_model::disguise::turns_text;
 use std::borrow::Cow;
+use std::fmt::Write as _;
 use std::iter;
 use std::mem::take;
 
@@ -222,6 +224,14 @@ impl Line {
                 '|' => self.text.push_str("%7C"),
                 '&' => self.text.push_str("&amp;"),
                 c if c.is_control() => {}
+                // It would have the address read as another one.
+                c if turns_text(c) => {
+                    let mut bytes = [0; 4];
+                    for byte in c.encode_utf8(&mut bytes).bytes() {
+                        // Writing into a text can't fail.
+                        let _ = write!(self.text, "%{byte:02X}");
+                    }
+                }
                 c => self.text.push(c),
             }
         }
@@ -434,6 +444,15 @@ fn paragraph(text: &str) -> Cow<'_, str> {
     }
 }
 
+/// `text` if it isn't longer than `most` bytes, or as much of it as that up to the last `end`.
+fn beginning_of<'a>(text: &'a str, most: usize, end: &str) -> &'a str {
+    if text.len() <= most {
+        return text;
+    }
+    let start = text.get(..text.floor_char_boundary(most)).unwrap_or_default();
+    start.rsplit_once(end).map_or("", |(before, _)| before)
+}
+
 /// What goes before and after `text` for it to be taken as it is.
 fn fence_for(text: &str) -> String {
     let longest = text.split(|c| c != '`').map(str::len).max().unwrap_or_default();
@@ -444,6 +463,10 @@ fn fence_for(text: &str) -> String {
 fn closed(text: &str) -> Cow<'_, str> {
     let mut open: Option<&str> = None;
     for line in text.lines() {
+        // So far in it is code already, and its signs are only text.
+        if line.starts_with("    ") || line.starts_with('\t') {
+            continue;
+        }
         let line = line.trim();
         let sign = if line.starts_with("```") { '`' } else { '~' };
         let length = line.len() - line.trim_start_matches(sign).len();
@@ -528,17 +551,29 @@ impl Markdown {
                 self.add("\n\n", &format!("{} {text}", "#".repeat(level.clamp(1, 6))));
             }
             Block::Paragraph(text) if !text.is_empty() => {
-                self.add("\n\n", &paragraph(&text));
+                self.add_as_much("\n\n", &paragraph(&text), "<br>");
             }
             Block::Table(rows) => self.push_table(&rows),
             Block::Quote(blocks) => self.push_quote(blocks),
             Block::Code(language, text) if !text.trim().is_empty() => {
                 let fence = fence_for(&text);
-                let text = text.trim_matches('\n');
+                let signs = 2 * fence.len() + language.len() + "\n\n\n\n".len();
+                let whole = text.trim_matches('\n');
+                let room = self.room().saturating_sub(signs);
+                let mut text = beginning_of(whole, room, "\n");
+                if text.is_empty() {
+                    // All in one line.
+                    text = whole.get(..whole.floor_char_boundary(room)).unwrap_or_default();
+                }
                 self.add("\n\n", &format!("{fence}{language}\n{text}\n{fence}"));
+                self.more |= text.len() < whole.len();
             }
             Block::Written(text) if !text.trim().is_empty() => {
-                self.add("\n\n", &closed(text.trim_matches('\n')));
+                let whole = closed(text.trim_matches('\n'));
+                // There is still room for the end of some code.
+                let text = beginning_of(&whole, self.room().saturating_sub(16), "\n");
+                self.add("\n\n", &closed(text));
+                self.more |= text.len() < whole.len();
             }
             Block::Rule if !self.text.is_empty() => {
                 self.add("\n\n", "---");
@@ -554,7 +589,7 @@ impl Markdown {
         }
         if !inner.text.is_empty() {
             let lines: Vec<_> = inner.text.lines().map(|line| format!("> {line}")).collect();
-            self.add("\n\n", &lines.join("\n"));
+            self.add_as_much("\n\n", &lines.join("\n"), "\n");
         }
         self.more |= inner.more;
     }
@@ -578,6 +613,20 @@ impl Markdown {
             more: self.more,
             ..Reading::default()
         }
+    }
+
+    /// How many bytes there is room for.
+    fn room(&self) -> usize {
+        self.most.saturating_sub(self.text.len())
+    }
+
+    /// Adds `text` after `gap`, or what there is room for up to an `end` in it.
+    fn add_as_much(&mut self, gap: &str, text: &str, end: &str) {
+        let beginning = beginning_of(text, self.room().saturating_sub(gap.len()), end);
+        if !beginning.is_empty() {
+            self.add(gap, beginning);
+        }
+        self.more |= beginning.len() < text.len();
     }
 
     /// Adds `text` after `gap`, where there is room for both. Whether there was.
@@ -647,5 +696,56 @@ impl Markdown {
                 break;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn written(most: usize, blocks: Vec<Block>) -> Reading {
+        let mut markdown = Markdown::new(most);
+        for block in blocks {
+            markdown.push(block);
+        }
+        markdown.finish()
+    }
+
+    #[test]
+    fn a_block_with_no_room_is_shown_as_far_as_there_is_some() {
+        let lines = "a line of it\n".repeat(100);
+        let code = || Block::Code(String::new(), lines.clone());
+        let paragraph = || Block::Paragraph("a line of it<br>".repeat(100));
+        let ready = Block::Written(format!("```\n{lines}```"));
+        let quote = Block::Quote(vec![paragraph()]);
+        for block in [code(), paragraph(), ready, quote] {
+            let reading = written(200, vec![block]);
+            assert!(reading.more);
+            let text = reading.text;
+            assert!(text.len() <= 200 && text.len() > 120, "{}: {text}", text.len());
+            assert_eq!(text.starts_with("```"), text.ends_with("\n```"), "{text}");
+        }
+        let reading = written(1 << 20, vec![code(), paragraph()]);
+        assert!(!reading.more);
+        assert_eq!(reading.text.matches("a line of it").count(), 200);
+        // Without an end of a line there is still something to see.
+        let one_line = Block::Code(String::new(), "é".repeat(1000));
+        assert!(written(100, vec![one_line]).text.len() > 80);
+    }
+
+    #[test]
+    fn the_signs_of_code_in_code_end_and_begin_none() {
+        assert_eq!(closed("a\n\n    ```\n\n# b"), "a\n\n    ```\n\n# b");
+        assert_eq!(closed("\t~~~\nb"), "\t~~~\nb");
+        assert_eq!(closed("```\na"), "```\na\n```");
+    }
+
+    #[test]
+    fn what_turns_the_letters_around_is_seen_in_an_address() {
+        let mut line = Line::default();
+        let start = line.begin_link();
+        line.push("here", Look::PLAIN);
+        line.end_link(start, "https://a.example/\u{202E}b\n");
+        assert_eq!(line.finish(), "[here](https://a.example/%E2%80%AEb)");
     }
 }

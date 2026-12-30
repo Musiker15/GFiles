@@ -4,10 +4,11 @@ use super::INSIDE;
 use super::html;
 use super::markdown::{Block, Line, Look, Markdown};
 use crate::doctext::Error;
-use serde::Deserialize;
+use glint_model::paths::percent_decode;
+use serde::{Deserialize, Deserializer};
 use serde_json::Value;
 use std::collections::BTreeMap;
-use std::io::BufReader;
+use std::ops::Range;
 use std::path::Path;
 
 /// Only so much of what one piece of code wrote is shown.
@@ -39,17 +40,29 @@ impl Text {
     }
 }
 
+/// What is there, or nothing where a program wrote `null`.
+///
+/// # Errors
+///
+/// When it is something else.
+fn or_nothing<'de, D: Deserializer<'de>, T: Deserialize<'de> + Default>(from: D) -> Result<T, D::Error> {
+    Option::deserialize(from).map(Option::unwrap_or_default)
+}
+
 /// What something is in each of the kinds there are of it, by their MIME types.
 type Bundle = BTreeMap<String, Text>;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct Output {
-    #[serde(rename = "output_type")]
+    #[serde(rename = "output_type", deserialize_with = "or_nothing")]
     kind: String,
     text: Text,
+    #[serde(deserialize_with = "or_nothing")]
     data: Bundle,
+    #[serde(deserialize_with = "or_nothing")]
     ename: String,
+    #[serde(deserialize_with = "or_nothing")]
     evalue: String,
     traceback: Text,
     /// Those of before 2015 have it here.
@@ -62,13 +75,16 @@ struct Output {
 #[derive(Debug, Default, Deserialize)]
 #[serde(default)]
 struct Cell {
-    #[serde(rename = "cell_type")]
+    #[serde(rename = "cell_type", deserialize_with = "or_nothing")]
     kind: String,
     source: Text,
     /// The code in those of before 2015.
     input: Text,
+    #[serde(deserialize_with = "or_nothing")]
     level: usize,
+    #[serde(deserialize_with = "or_nothing")]
     outputs: Vec<Output>,
+    #[serde(deserialize_with = "or_nothing")]
     attachments: BTreeMap<String, Bundle>,
 }
 
@@ -91,8 +107,12 @@ impl Notebook {
     ///
     /// When the file can't be read, or isn't a notebook.
     fn open(path: &Path) -> Result<Self, Error> {
-        let file = BufReader::new(std::fs::File::open(path)?);
-        Ok(serde_json::from_reader(file)?)
+        let bytes = std::fs::read(path)?;
+        let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
+        serde_json::from_slice(bytes).or_else(|error| {
+            // Python writes some numbers that JSON doesn't have.
+            serde_json::from_slice(&without_those_that_are_none(bytes)).map_err(|_| error.into())
+        })
     }
 
     fn cells(&self) -> impl Iterator<Item = &Cell> {
@@ -114,6 +134,45 @@ impl Notebook {
         name.filter(is_name).unwrap_or("python").to_ascii_lowercase()
     }
 }
+
+/// `json` with `null` in place of the numbers that are none, or have no end.
+fn without_those_that_are_none(json: &[u8]) -> Vec<u8> {
+    let mut plain = Vec::with_capacity(json.len());
+    let mut rest = json;
+    let (mut in_text, mut is_escaped) = (false, false);
+    while let Some((&byte, after)) = rest.split_first() {
+        let number = [&b"NaN"[..], b"Infinity", b"-Infinity"]
+            .into_iter()
+            .find(|number| !in_text && rest.starts_with(number));
+        if let Some(number) = number {
+            plain.extend(b"null");
+            rest = rest.get(number.len()..).unwrap_or_default();
+            continue;
+        }
+        in_text ^= byte == b'"' && !is_escaped;
+        is_escaped = byte == b'\\' && !is_escaped;
+        plain.push(byte);
+        rest = after;
+    }
+    plain
+}
+
+/// Where the pictures are that are written in the Markdown `source` itself, as Colab does it, but for small ones.
+fn written_in(source: &str) -> Vec<Range<usize>> {
+    const SMALL: usize = 1024;
+    let in_address =
+        |c: char| c.is_ascii_alphanumeric() || matches!(c, '/' | '+' | '=' | ';' | ':' | ',' | '-' | '.' | '%');
+    let starts = source.match_indices("data:image/").map(|(start, _)| start);
+    let pictures = starts.filter_map(|start| {
+        let address = source.get(start..)?;
+        let length = address.find(|c| !in_address(c)).unwrap_or(address.len());
+        (length > SMALL && address.get(..length)?.contains(";base64,")).then_some(start..start + length)
+    });
+    pictures.collect()
+}
+
+/// What the address of one of those begins with, in its cell.
+const WRITTEN: &str = "written-";
 
 impl Output {
     /// What came of the code, by its kinds.
@@ -157,6 +216,10 @@ pub(super) fn read(path: &Path, markdown: &mut Markdown) -> Result<(), Error> {
                 let mut source = source;
                 if !cell.attachments.is_empty() {
                     source = source.replace("(attachment:", &format!("({INSIDE}{at}/"));
+                }
+                // There is only so much room for the text, which they would take up.
+                for (nth, place) in written_in(&source).into_iter().enumerate().rev() {
+                    source.replace_range(place, &format!("{INSIDE}{at}/{WRITTEN}{nth}"));
                 }
                 markdown.push(Block::Written(source));
             }
@@ -246,8 +309,16 @@ pub(super) fn picture(path: &Path, address: &str) -> Result<Vec<u8>, Error> {
     let found = (|| {
         let (cell, name) = address.split_once('/')?;
         let cell = notebook.cells().nth(cell.parse().ok()?)?;
-        if let Some(attached) = cell.attachments.get(name) {
+        let decoded = String::from_utf8(percent_decode(name)).unwrap_or_default();
+        let attached = [name, &decoded].into_iter().find_map(|name| cell.attachments.get(name));
+        if let Some(attached) = attached {
             return Some(attached.values().next()?.joined()).map(|text| (text, false));
+        }
+        if let Some(nth) = name.strip_prefix(WRITTEN) {
+            let source = cell.source.joined();
+            let place = written_in(&source).into_iter().nth(nth.parse().ok()?)?;
+            let (_, picture) = source.get(place)?.split_once(";base64,")?;
+            return Some((picture.to_owned(), false));
         }
         let (nth, ending) = name.split_once('.')?;
         let output = cell.outputs.get(nth.parse::<usize>().ok()?)?;

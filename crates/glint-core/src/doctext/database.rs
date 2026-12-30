@@ -18,8 +18,10 @@ pub const BEGINS: &[u8; 16] = b"SQLite format 3\0";
 
 /// So many tables are offered.
 const MOST_TABLES: usize = 1000;
-/// How long the rows may take. A view can be anything.
-const FOR_ROWS: Duration = Duration::from_secs(15);
+/// How long the names of the tables may take, and the rows of one, which can be a view of anything. With the counts that is
+/// less than a worker has.
+const FOR_NAMES: Duration = Duration::from_secs(8);
+const FOR_ROWS: Duration = Duration::from_secs(12);
 /// How long all of the tables may take to be counted, and one of them.
 const FOR_COUNTS: Duration = Duration::from_secs(3);
 const FOR_ONE_COUNT: Duration = Duration::from_secs(1);
@@ -45,6 +47,8 @@ pub(super) struct Opened {
     rows: Vec<Vec<Cell>>,
     /// There are more rows than those.
     more: bool,
+    /// Why there are none, if that table can't be read. The others may be read all the same.
+    failed: Option<String>,
     /// A program has it open, and may have written what isn't seen here.
     is_used: bool,
     took: f64,
@@ -54,7 +58,7 @@ pub(super) struct Opened {
 ///
 /// # Errors
 ///
-/// When the file is no database, or that table can't be read.
+/// When the file is no database.
 pub(super) fn read(path: &Path, at: Option<usize>) -> Result<Opened, SqliteError> {
     let started = Instant::now();
     let database = Database::open(path)?;
@@ -62,7 +66,7 @@ pub(super) fn read(path: &Path, at: Option<usize>) -> Result<Opened, SqliteError
     // Those that begin like this are its own.
     let names = r"SELECT name FROM sqlite_master WHERE type IN ('table', 'view') AND name NOT LIKE 'sqlite\_%' ESCAPE '\'
         ORDER BY type, name COLLATE NOCASE";
-    database.read(names, FOR_ROWS, |row| {
+    database.read(names, FOR_NAMES, |row| {
         if let Some(Value::Text(name)) = row.into_iter().next() {
             tables.push(name);
         }
@@ -75,7 +79,7 @@ pub(super) fn read(path: &Path, at: Option<usize>) -> Result<Opened, SqliteError
     let at = at.filter(|at| *at < tables.len()).unwrap_or_default();
     if let Some(table) = tables.get(at) {
         opened.at = at;
-        opened.read_rows(&database, table)?;
+        opened.failed = opened.read_rows(&database, table).err().map(|error| error.to_string());
     }
     let until = Instant::now() + FOR_COUNTS;
     let count = |table: &String| {
@@ -208,6 +212,7 @@ impl Opened {
             sheet: self.at,
             counts,
             is_used: self.is_used,
+            failed: self.failed,
         }
     }
 }
@@ -292,11 +297,44 @@ mod tests {
             (MAX_ROWS, 1500, false)
         );
         // One that can't be read says why, and the others are still there.
-        let wrong = block_on(read_database(path.clone(), Some(3), || true)).unwrap_err();
-        assert!(wrong.to_string().contains("nowhere"), "{wrong}");
+        let wrong = block_on(read_database(path.clone(), Some(3), || true)).unwrap();
+        assert!(
+            wrong.failed.as_ref().is_some_and(|why| why.contains("nowhere")),
+            "{wrong:?}"
+        );
+        assert_eq!((wrong.sheet, wrong.sheets.len()), (3, 4));
+        assert!(wrong.table.rows.is_empty() && wrong.table.columns.is_empty());
+        assert_eq!(first.failed, None);
         assert!(!is_used(&path));
+        std::fs::write(folder.0.join("a.db-journal"), "x").unwrap();
+        assert!(is_used(&path));
+        std::fs::remove_file(folder.0.join("a.db-journal")).unwrap();
         std::fs::write(folder.0.join("a.db-wal"), "x").unwrap();
         assert!(block_on(read_database(path, None, || true)).unwrap().is_used);
+    }
+
+    #[test]
+    fn the_first_table_that_cant_be_read_leaves_the_others() {
+        let folder = Folder::new("first");
+        let wrong = "CREATE VIEW a AS SELECT * FROM nowhere";
+        let path = folder.made("a.db", &[wrong, "CREATE VIEW b AS SELECT 7 AS n"]);
+        let first = read(&path, None).unwrap();
+        assert!(first.failed.is_some());
+        assert_eq!(first.tables, [("a".into(), None), ("b".into(), Some(1))]);
+        assert_eq!(read(&path, Some(1)).unwrap().rows, [[Cell::Text("7".into())]]);
+    }
+
+    #[test]
+    fn more_columns_than_are_shown_are_counted() {
+        let folder = Folder::new("columns");
+        let names: Vec<_> = (0..MAX_COLS + 5).map(|nth| format!("c{nth}")).collect();
+        let make = format!("CREATE TABLE wide({})", names.join(","));
+        let path = folder.made("a.db", &[&make, "INSERT INTO wide(c0) VALUES (1)"]);
+        let table = read(&path, None).unwrap().into_preview().table;
+        assert_eq!(
+            (table.columns.len(), table.rows[0].len(), table.total_columns),
+            (MAX_COLS, MAX_COLS, MAX_COLS as u64 + 5)
+        );
     }
 
     #[test]

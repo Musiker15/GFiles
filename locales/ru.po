@@ -18390,6 +18390,14 @@ msgstr "В ней нет ни одной таблицы."
 msgid "A program has this database open: its latest changes may be missing here."
 msgstr "Эта база данных открыта в программе: последних изменений здесь может не быть."
 
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr "SQLite не может прочитать эту таблицу."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr "Текст этого письма есть только в виде форматированного текста (RTF), который Glint не читает."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

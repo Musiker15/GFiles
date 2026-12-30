@@ -16996,6 +16996,14 @@ msgstr "İçinde tablo yok."
 msgid "A program has this database open: its latest changes may be missing here."
 msgstr "Bu veritabanı bir programda açık: en son değişiklikler burada eksik olabilir."
 
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr "SQLite bu tabloyu okuyamıyor."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr "Bu iletinin metni yalnızca biçimlendirilmiş metin (RTF) olarak var; Glint bunu okumaz."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

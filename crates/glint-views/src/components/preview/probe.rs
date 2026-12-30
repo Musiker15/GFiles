@@ -22,7 +22,7 @@ use crate::dialogs::password::PasswordForm;
 use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::t;
-use glint_core::doctext::{self, DATABASE_BEGINS};
+use glint_core::doctext::{self, DATABASE_BEGINS, OUTLOOK_BEGINS};
 use glint_core::fsx::TextPreview as TextRead;
 use glint_model::entries::{FileEntry, is_archived, is_off_disk};
 use gpui_kit::Task;
@@ -83,6 +83,26 @@ impl Found {
         if kind != As::Document {
             return read_text(&entry.path, TEXT_BYTES, None, move |read| Self::of(read, kind), cx);
         }
+        if entry.ext() == "msg" && entry.size > 0 {
+            // Other programs call their texts so.
+            let (begins, entry) = (begins_of(entry, OUTLOOK_BEGINS.len(), cx), entry.clone());
+            return Box::pin(cx.spawn(async move |cx| {
+                let is_outlooks = begins.await? == OUTLOOK_BEGINS;
+                let read = cx.update(|cx| {
+                    if is_outlooks {
+                        Self::of_document(&entry, cx)
+                    } else {
+                        read_text(&entry.path, TEXT_BYTES, None, |read| Self::of(read, As::Text), cx)
+                    }
+                });
+                read.await
+            }));
+        }
+        Self::of_document(entry, cx)
+    }
+
+    /// Reads `entry`, a document, as Markdown.
+    fn of_document(entry: &FileEntry, cx: &mut App) -> Fut<Result<Self, Unread>> {
         let nothing = if entry.size == 0 { Self::Empty } else { Self::Nothing };
         let ready = |file, reading| Document::converted(file, reading).map_or(nothing, Self::Markdown);
         read_document(entry, ready, cx)
@@ -90,18 +110,9 @@ impl Found {
 
     /// Looks whether `entry` is a database.
     fn of_database(entry: &FileEntry, cx: &mut App) -> Fut<Result<Self, Unread>> {
-        let file = sources(cx).file_of(entry);
-        let background = cx.background_executor().clone();
+        let begins = begins_of(entry, DATABASE_BEGINS.len(), cx);
         Box::pin(async move {
-            let file = file.await?;
-            let begins = move || {
-                let mut begins = Vec::new();
-                let most = DATABASE_BEGINS.len() as u64;
-                std::fs::File::open(file)?.take(most).read_to_end(&mut begins)?;
-                Ok::<_, std::io::Error>(begins)
-            };
-            let begins = background.spawn(async move { begins() }).await;
-            Ok(match begins.map_err(doctext::Error::from)?.as_slice() {
+            Ok(match begins.await?.as_slice() {
                 [] => Self::Empty,
                 begins if begins == DATABASE_BEGINS => Self::Database,
                 _ => Self::Binary,
@@ -124,6 +135,22 @@ impl Found {
             Found::Markdown(Document::of(read))
         }
     }
+}
+
+/// The first bytes of `entry`'s file, at most `most` of them.
+fn begins_of(entry: &FileEntry, most: usize, cx: &mut App) -> Fut<Result<Vec<u8>, Unread>> {
+    let file = sources(cx).file_of(entry);
+    let background = cx.background_executor().clone();
+    Box::pin(async move {
+        let file = file.await?;
+        let read = move || {
+            let mut begins = Vec::new();
+            std::fs::File::open(file)?.take(most as u64).read_to_end(&mut begins)?;
+            Ok::<_, std::io::Error>(begins)
+        };
+        let begins = background.spawn(async move { read() }).await;
+        Ok(begins.map_err(doctext::Error::from)?)
+    })
 }
 
 /// How the start of the file read.

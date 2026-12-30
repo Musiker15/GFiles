@@ -1,6 +1,6 @@
 //! A mail as it is sent (RFC 5322 and MIME).
 
-use super::{Mail, Part, Person, Piece, mail_name, name_of};
+use super::{MOST, Mail, Part, Person, Piece, is_shown, mail_name, name_of};
 use crate::doctext::Error;
 use mail_parser::{AddressList, MessageParser, MessagePart, PartKind};
 use std::path::Path;
@@ -11,7 +11,7 @@ use std::path::Path;
 ///
 /// When its file can't be read.
 pub(super) fn read(path: &Path) -> Result<Mail, Error> {
-    let bytes = std::fs::read(path)?;
+    let bytes = bytes_of(path)?;
     let Some(message) = MessageParser::default().parse(&bytes[..]) else {
         return Err(Error::NoMail);
     };
@@ -36,6 +36,9 @@ pub(super) fn read(path: &Path) -> Result<Mail, Error> {
         if part.is_multipart() || is_said {
             continue;
         }
+        if mail.parts.len() == MOST {
+            break;
+        }
         mail.parts.push(described(&part));
     }
     for part in &shown {
@@ -55,15 +58,32 @@ pub(super) fn read(path: &Path) -> Result<Mail, Error> {
     Ok(mail)
 }
 
-/// The bytes of the part with this `key` of the mail at `path`.
+/// What is in the file at `path`, without the mark of UTF-8 that some programs begin a text with. It would be taken for the
+/// beginning of the first line, which nobody would know then.
+///
+/// # Errors
+///
+/// When it can't be read.
+fn bytes_of(path: &Path) -> std::io::Result<Vec<u8>> {
+    let mut bytes = std::fs::read(path)?;
+    if bytes.starts_with(b"\xEF\xBB\xBF") {
+        bytes.drain(..3);
+    }
+    Ok(bytes)
+}
+
+/// The bytes of the part with this `key` of the mail at `path`, if it is called `name`.
 ///
 /// # Errors
 ///
 /// When its file can't be read.
-pub(super) fn part(path: &Path, key: &str) -> Result<Option<Vec<u8>>, Error> {
-    let bytes = std::fs::read(path)?;
+pub(super) fn part(path: &Path, key: &str, name: &str) -> Result<Option<Vec<u8>>, Error> {
+    let bytes = bytes_of(path)?;
     let message = MessageParser::default().parse(&bytes[..]).ok_or(Error::NoMail)?;
-    let found = message.root().parts().find(|part| key_of(part) == key);
+    let found = message
+        .root()
+        .parts()
+        .find(|part| key_of(part) == key && described(part).name == name);
     Ok(found.map(|part| match part.nested() {
         Some(mail) => mail.raw().to_vec(),
         None => part.decoded().into_owned(),
@@ -103,7 +123,8 @@ fn described(part: &MessagePart<'_>) -> Part {
         name,
         size: size as u64,
         id: part.content_id().map(str::to_owned),
-        is_picture: of == "image",
+        is_picture: of == "image" && is_shown(&one),
+        is_named: part.attachment_name().is_some(),
     }
 }
 

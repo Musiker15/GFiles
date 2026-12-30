@@ -41,11 +41,67 @@ pub(super) fn read(html: &str, below: usize, place: &mut dyn FnMut(&str) -> Opti
 
 /// Whether a link to `address` is one that is followed: into the web, or to someone's mail.
 fn is_outside(address: &str) -> bool {
-    ["http://", "https://", "mailto:"].iter().any(|scheme| {
-        address
-            .get(..scheme.len())
-            .is_some_and(|start| start.eq_ignore_ascii_case(scheme))
-    })
+    ["http://", "https://", "mailto:"]
+        .iter()
+        .any(|scheme| begins(address, scheme))
+}
+
+fn begins(address: &str, with: &str) -> bool {
+    let start = address.get(..with.len());
+    start.is_some_and(|start| start.eq_ignore_ascii_case(with))
+}
+
+/// Whether `name` is a tag that nothing is in, and that has no end.
+fn is_empty(name: &str) -> bool {
+    matches!(
+        name,
+        "area"
+            | "base"
+            | "br"
+            | "col"
+            | "embed"
+            | "hr"
+            | "img"
+            | "input"
+            | "link"
+            | "meta"
+            | "param"
+            | "source"
+            | "wbr"
+    )
+}
+
+/// Whether blocks can be in a tag called `name`.
+fn holds_blocks(name: &str) -> bool {
+    matches!(
+        name,
+        "div" | "td" | "th" | "tr" | "tbody" | "thead" | "tfoot" | "table" | "ul" | "ol" | "menu" | "blockquote"
+    ) || (is_block(name) && name != "p")
+}
+
+/// Which of the tags in `open` a tag called `name` ends by beginning, as in a browser: a paragraph ends where the next
+/// block begins, and a cell where the next one does.
+fn closed_by(open: &[String], name: &str) -> Option<usize> {
+    let within = |outer: &[&str]| {
+        let last = open.iter().rposition(|open| outer.contains(&open.as_str()));
+        last.map_or(0, |last| last + 1)
+    };
+    let first = |from: usize, ends: &[&str]| {
+        let at = open
+            .get(from..)?
+            .iter()
+            .position(|open| ends.contains(&open.as_str()))?;
+        Some(from + at)
+    };
+    match name {
+        "td" | "th" => first(within(&["table", "tr"]), &["td", "th"]),
+        "tr" => first(within(&["table"]), &["tr", "td", "th"]),
+        "tbody" | "thead" | "tfoot" => first(within(&["table"]), &["tbody", "thead", "tfoot", "tr", "td", "th"]),
+        "li" => first(within(&["ul", "ol", "menu"]), &["li", "p"]),
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "hr" | "pre" | "p" => first(within(&["td", "th", "table"]), &["p"]),
+        _ if holds_blocks(name) => first(within(&["td", "th", "table"]), &["p"]),
+        _ => None,
+    }
 }
 
 /// What a line will be.
@@ -87,8 +143,8 @@ struct Writer<'a> {
     lists: Vec<Option<usize>>,
     /// The tags open that say how text looks.
     looks: Vec<(String, Says)>,
-    /// The tag whose content isn't shown, and how many of its name are open.
-    skipped: Option<(String, usize)>,
+    /// The tag whose content isn't shown, and those open in it. Empty while everything is.
+    skipped: Vec<String>,
     /// In how many tags it is that keep their text's lines.
     kept: usize,
     /// Where the link leads that is open, and where it begins in the line.
@@ -107,7 +163,7 @@ impl<'a> Writer<'a> {
             holders: Vec::new(),
             lists: Vec::new(),
             looks: Vec::new(),
-            skipped: None,
+            skipped: Vec::new(),
             kept: 0,
             link: None,
             left_out: false,
@@ -256,9 +312,8 @@ impl<'a> Writer<'a> {
 
     fn start(&mut self, tag: &Tag) -> TokenSinkResult<()> {
         let name = &*tag.name;
-        if let Some((skipped, open)) = &mut self.skipped {
-            *open += usize::from(skipped == name && !tag.self_closing);
-            return TokenSinkResult::Continue;
+        if let Some(at) = closed_by(&self.skipped, name) {
+            self.skipped.truncate(at);
         }
         let raw = match name {
             "script" => Some(RawKind::ScriptData),
@@ -266,12 +321,14 @@ impl<'a> Writer<'a> {
             "title" | "textarea" => Some(RawKind::Rcdata),
             _ => None,
         };
+        let is_skipped = !self.skipped.is_empty() || matches!(name, "template" | "svg" | "select") || is_hidden(tag);
+        if raw.is_some() || (is_skipped && !tag.self_closing && !is_empty(name)) {
+            self.skipped.push(name.to_owned());
+        }
         if let Some(raw) = raw {
-            self.skipped = Some((name.to_owned(), 1));
             return TokenSinkResult::RawData(raw);
         }
-        if (matches!(name, "template" | "svg" | "select" | "object") || is_hidden(tag)) && !tag.self_closing {
-            self.skipped = Some((name.to_owned(), 1));
+        if is_skipped {
             return TokenSinkResult::Continue;
         }
         match name {
@@ -345,14 +402,16 @@ impl<'a> Writer<'a> {
     }
 
     fn end(&mut self, name: &str) {
-        if let Some((skipped, open)) = &mut self.skipped {
-            if skipped == name {
-                *open -= 1;
-                if *open == 0 {
-                    self.skipped = None;
-                }
+        if !self.skipped.is_empty() {
+            if let Some(at) = self.skipped.iter().rposition(|open| open == name) {
+                self.skipped.truncate(at);
+                return;
             }
-            return;
+            if !holds_blocks(name) {
+                return;
+            }
+            // What the hidden tag is in ends, and so does that.
+            self.skipped.clear();
         }
         match name {
             // As browsers take it.
@@ -440,7 +499,8 @@ impl<'a> Writer<'a> {
         if let Some(place) = attribute(tag, "src").and_then(|address| (self.place)(address.trim())) {
             self.line.push_picture(&place, name, width.filter(|width| *width > 0));
         } else if width.is_none_or(|width| width > TINY) && height.is_none_or(|height| height > TINY) {
-            self.left_out = true;
+            let address = attribute(tag, "src").unwrap_or_default().trim_start();
+            self.left_out |= ["http://", "https://", "//"].iter().any(|start| begins(address, start));
             if !name.is_empty() {
                 let look = Look {
                     italic: true,
@@ -457,7 +517,7 @@ impl TokenSink for Writer<'_> {
 
     fn process_token(&mut self, token: Token, _: u64) -> TokenSinkResult<()> {
         match token {
-            CharacterTokens(text) if self.skipped.is_none() => self.text(&text),
+            CharacterTokens(text) if self.skipped.is_empty() => self.text(&text),
             TagToken(tag) if tag.kind == StartTag => return self.start(&tag),
             TagToken(tag) if tag.kind == EndTag => self.end(&tag.name),
             _ => {}
@@ -566,6 +626,20 @@ mod tests {
                 "abc",
             ),
             ("<div style='Display : none'>secret <div>too</div></div>shown", "shown"),
+            // Never closed, but for a browser.
+            ("<p style='display:none'>secret<p>Pay<p>Bye", "Pay\n\nBye"),
+            ("<p hidden>secret<div>shown</div>", "shown"),
+            ("<div><span hidden>secret</div>shown", "shown"),
+            ("<table><tr><td hidden>x<td>Shown</table><p>rest</p>", "Shown\n\nrest"),
+            ("<table><tr hidden><td>x<tr><td>Shown</table>rest", "Shown\n\nrest"),
+            ("<table hidden><tr><td>x<table><tr><td>y</table>z</table>rest", "rest"),
+            ("<ul><li>a<p hidden>x<li>b</ul>", "- a\n- b"),
+            // A sheet of styles that is hidden is still no tags.
+            ("<div hidden><style>a > b {} </div></style>x</div>shown", "shown"),
+            (
+                "<object data=x>instead <param name=a><p>rest</p></object>",
+                "instead\n\nrest",
+            ),
             (
                 "<div>one</div><div>two</div><div><br></div><div>three</div>",
                 "one<br>two<br><br>three",
@@ -633,6 +707,9 @@ mod tests {
         let left_out = |html| read(html, 0, &mut |_| None).left_out;
         assert!(left_out("<img src='https://a.example/x.png' width=600>"));
         assert!(!left_out("<img src='https://a.example/x.gif' width=1 height='1'>"));
+        assert!(left_out("<img src='//a.example/x.png'>"));
+        // Nobody is asked for these.
+        assert!(!left_out("<img src='cid:gone'>") && !left_out("<img src='data:image/png;base64,AAAA'>"));
         assert_eq!(
             markdown("<img src='https://a.example/x.png' alt='A cat'>"),
             "<i>A cat</i>"
@@ -653,6 +730,7 @@ mod tests {
             "div",
             "b",
             "a href='https://a.example'",
+            "span",
         ] {
             let html = format!("{}end", format!("<{tag}>").repeat(deep));
             assert!(markdown(&html).contains("end"), "{tag}");

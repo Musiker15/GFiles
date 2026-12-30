@@ -19475,6 +19475,14 @@ msgstr "لا يوجد فيها أي جدول."
 msgid "A program has this database open: its latest changes may be missing here."
 msgstr "قاعدة البيانات هذه مفتوحة في برنامج: قد لا تظهر آخر تغييراتها هنا."
 
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr "يتعذّر على SQLite قراءة هذا الجدول."
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr "نص هذا البريد متوفر فقط كنص منسّق (RTF)، ولا يقرؤه Glint."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

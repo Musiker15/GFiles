@@ -8,7 +8,10 @@ use super::pdf::Pdf;
 use super::reading::{self, Attachment, Reading};
 use super::search::current;
 use super::{Error, Lines, MAX_FILE, read};
-use crate::archive::extract::{Extraction, check_space, inside, new_folder};
+use crate::archive::Failure;
+use crate::archive::extract::{
+    Extraction, check_space, inside, is_protected, make_read_only, new_folder, new_out_folder, remove_tree, sweep_out,
+};
 use crate::host::async_runtime::spawn_blocking;
 use crate::said;
 use crate::sheet::SheetPreview;
@@ -20,10 +23,11 @@ use glint_model::paths::into_text;
 use glint_win::CallError;
 use glint_win::job_objects::Job;
 use glint_win::memory::{Wiping, wipe_stack};
+use glint_win::security::lower_integrity;
 use glint_win::security::secret::Secret;
 use serde::{Deserialize, Serialize};
 use std::ffi::{OsStr, OsString};
-use std::io::{self, BufRead, BufReader, Write};
+use std::io::{self, BufRead, BufReader, Read, Write};
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Command, Stdio};
@@ -53,10 +57,9 @@ struct Ask {
     /// Asks for the document as Markdown, in place of its lines.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     as_markdown: bool,
-    /// Asks for this part of the document, a file in a mail or a picture in a notebook, to be written into the file at
-    /// `into`, which is there and is empty.
+    /// Asks for this part of the document, a file in a mail or a picture in a notebook.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    part: Option<(String, PathBuf)>,
+    part: Option<String>,
     /// Asks for the tables of a database, and for the rows of the one that `table` says, or of its first one.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     is_database: bool,
@@ -108,6 +111,11 @@ struct Answer {
     database: Option<Opened>,
     #[serde(default)]
     error: Option<String>,
+    /// So many bytes follow the line, which are `bytes`: the part asked for.
+    #[serde(default)]
+    follows: u64,
+    #[serde(skip)]
+    bytes: Vec<u8>,
 }
 
 /// Glint started as a document reader: answers each question on its standard input (a line of JSON), until its input
@@ -120,8 +128,12 @@ pub fn worker() -> Option<i32> {
     Some(0)
 }
 
-/// Answers each question on the standard input through `say`, until there are no more or nobody listens.
+/// Answers each question on the standard input through `say`, until there are no more or nobody listens. Before that it gives
+/// up the right to change the person's files, which no document needs to be read.
 fn answer_all(mut say: impl FnMut(&Answer) -> io::Result<()>) {
+    if lower_integrity().is_err() {
+        return;
+    }
     let mut open = None;
     for line in io::stdin().lock().lines().map_while(Result::ok) {
         if say(&answer(&line, &mut open)).is_err() {
@@ -140,6 +152,7 @@ fn say(answer: &Answer) -> io::Result<()> {
     json.push(b'\n');
     let mut out = io::stdout().lock();
     out.write_all(&json)?;
+    out.write_all(&answer.bytes)?;
     out.flush()
 }
 
@@ -150,9 +163,13 @@ fn answer(line: &str, open: &mut Option<(PathBuf, Pdf)>) -> Answer {
         .map_err(|e| e.to_string())
         .and_then(|ask| {
             let language = Language::from_code(&ask.language).unwrap_or(Language::En);
-            if let Some((part, into)) = &ask.part {
-                return write_part(&ask.path(), part, into)
-                    .map(|()| Answer::default())
+            if let Some(part) = &ask.part {
+                return reading::part(&ask.path(), part)
+                    .map(|bytes| Answer {
+                        follows: bytes.len() as u64,
+                        bytes,
+                        ..Answer::default()
+                    })
                     .map_err(|error| speaking(language, || error.to_string()));
             }
             if ask.is_database {
@@ -287,31 +304,23 @@ pub async fn read_database(
     reading.await.map_err(|_| WorkerError::Ended)?
 }
 
-/// Writes the `part` of the document at `path` into the file at `into`, which is there and is empty: it was marked as one
-/// from the internet before, and that goes when a file is made anew.
-///
-/// # Errors
-///
-/// When the document can't be read or has no such part, or the file can't be written.
-fn write_part(path: &Path, part: &str, into: &Path) -> Result<(), Error> {
-    let bytes = reading::part(path, part)?;
-    std::fs::OpenOptions::new().write(true).open(into)?.write_all(&bytes)?;
-    Ok(())
-}
-
-/// Has a worker write the `part` of the document at `path` into the file at `into`.
+/// Has a worker take the `part` out of the document at `path`, a file in a mail or a picture in a notebook.
 ///
 /// # Errors
 ///
 /// When a worker can't be started or can't do it.
-fn have_written(path: &Path, part: &str, into: &Path, goes_on: impl Fn() -> bool) -> Result<(), Error> {
+fn taken_out(path: &Path, part: &str) -> Result<Vec<u8>, Error> {
     let mut reader = Reader::start().map_err(WorkerError::Start)?;
     reader.ask(&Ask {
-        part: Some((part.to_owned(), into.to_path_buf())),
+        part: Some(part.to_owned()),
         ..Ask::new(path)
     })?;
-    reader.answer(goes_on)?;
-    Ok(())
+    match reader.answer(|| true) {
+        Ok(answer) => Ok(answer.bytes),
+        // It says so in words alone, in the same language.
+        Err(WorkerError::Unread(why)) if why == Error::NoPart.to_string() => Err(Error::NoPart),
+        Err(error) => Err(error.into()),
+    }
 }
 
 /// The picture that is `part` of the document at `path`, as it is in a file of its own.
@@ -323,43 +332,79 @@ pub fn picture(path: &Path, part: &str) -> Result<Vec<u8>, Error> {
     if !reading::is_taken_apart(path) {
         return reading::picture(path, part);
     }
-    let folder = new_folder(Extraction::Open)?;
-    let file = folder.join("picture");
-    let read = std::fs::File::create(&file)
-        .map_err(Error::from)
-        .and_then(|_| have_written(path, part, &file, || true))
-        .and_then(|()| {
-            if std::fs::metadata(&file)?.len() > MAX_PART {
-                return Err(Error::TooBig);
-            }
-            Ok(std::fs::read(&file)?)
-        });
-    let _ = std::fs::remove_dir_all(&folder);
-    read
+    let bytes = taken_out(path, part)?;
+    if bytes.len() as u64 > MAX_PART {
+        return Err(Error::TooBig);
+    }
+    Ok(bytes)
 }
 
-/// A temporary copy of `attachment`, a file in the mail at `path`, to open or to drag somewhere. It is read-only, since
-/// changes to it can't go back, and marked as one from the internet, so that Windows asks before it runs. It goes when the
-/// app closes.
+/// A temporary copy of `attachment`, a file in the mail at `path`, to open. It is read-only, since changes to it can't go
+/// back, and marked as one from the internet, so that Windows asks before it runs. It goes when the app closes.
 ///
 /// # Errors
 ///
-/// When the mail can't be read or doesn't have it any more, or the copy can't be made.
+/// When the mail can't be read or doesn't have it any more, or the copy can't be made. There is none of a mail in an
+/// encrypted folder, whose files are never on the disk as they are.
 pub async fn save_attachment(path: PathBuf, attachment: Attachment) -> Result<PathBuf, Error> {
     let saving = spawn_blocking(move || {
-        let folder = new_folder(Extraction::Open)?;
-        check_space(&folder, attachment.size)?;
-        let file = inside(&folder, &[&attachment.name])?;
-        std::fs::File::create(&file)?;
-        let mark = DownloadMark::on(&path).unwrap_or_else(|| DownloadMark::of_zone(INTERNET));
-        mark.put_on(&file)?;
-        have_written(&path, &attachment.address, &file, || true)?;
-        let mut permissions = std::fs::metadata(&file)?.permissions();
-        permissions.set_readonly(true);
-        std::fs::set_permissions(&file, permissions)?;
-        Ok(file)
+        if crate::fsx::in_locked_folder(&path) {
+            return Err(Failure::Protected.into());
+        }
+        let folder = new_folder(if is_protected(&path) {
+            Extraction::Protected
+        } else {
+            Extraction::Open
+        })?;
+        let saved = save_into(&folder, &path, &attachment);
+        if saved.is_err() {
+            remove_tree(&folder);
+        }
+        saved
     });
     saving.await?
+}
+
+/// Makes the copy of `attachment` in `folder`.
+///
+/// # Errors
+///
+/// As [`save_attachment`].
+fn save_into(folder: &Path, mail: &Path, attachment: &Attachment) -> Result<PathBuf, Error> {
+    check_space(folder, attachment.size)?;
+    let bytes = taken_out(mail, &attachment.address)?;
+    let file = inside(folder, &[&attachment.name])?;
+    std::fs::File::create(&file)?;
+    // Before there is anything in it. The mark goes when a file is made anew, so this one is written into.
+    let mark = DownloadMark::on(mail).unwrap_or_else(|| DownloadMark::of_zone(INTERNET));
+    mark.put_on(&file)?;
+    std::fs::OpenOptions::new().write(true).open(&file)?.write_all(&bytes)?;
+    make_read_only(&file)?;
+    Ok(file)
+}
+
+/// A copy of `copy`, one that [`save_attachment`] made, to be dragged somewhere. It can be changed there, and outlasts the
+/// app for a while, as whom it is dropped on may read it later.
+///
+/// # Errors
+///
+/// When it can't be made.
+pub async fn attachment_to_drag(copy: PathBuf) -> Result<PathBuf, Error> {
+    let copying = spawn_blocking(move || {
+        sweep_out(Duration::from_secs(3600));
+        let to = new_out_folder()?.join(copy.file_name().unwrap_or_default());
+        // With its mark.
+        std::fs::copy(&copy, &to)?;
+        let mut permissions = std::fs::metadata(&to)?.permissions();
+        #[expect(
+            clippy::permissions_set_readonly_false,
+            reason = "on Windows it lets nobody else write"
+        )]
+        permissions.set_readonly(false);
+        std::fs::set_permissions(&to, permissions)?;
+        Ok(to)
+    });
+    copying.await?
 }
 
 /// The pages of a PDF, each read when it is asked for: what is written on it, and where. A worker process reads them, so
@@ -431,7 +476,7 @@ pub(super) struct Reader {
     _job: Job,
     child: Child,
     stdin: ChildStdin,
-    answers: mpsc::Receiver<String>,
+    answers: mpsc::Receiver<Answer>,
 }
 
 /// Glint, as the worker.
@@ -446,6 +491,25 @@ fn command() -> io::Result<Command> {
     #[cfg(test)]
     tests::as_the_worker(&mut command);
     Ok(command)
+}
+
+/// The next answer in what a worker says, with the bytes that follow it. None when there is no more.
+fn heard(said: &mut impl BufRead) -> Option<Answer> {
+    loop {
+        let mut line = Vec::new();
+        if said.read_until(b'\n', &mut line).ok()? == 0 {
+            return None;
+        }
+        // Only the worker's answers are lines of JSON.
+        let Ok(mut answer) = serde_json::from_slice::<Answer>(&line) else {
+            continue;
+        };
+        if answer.follows > MAX_FILE {
+            return None;
+        }
+        let read = said.take(answer.follows).read_to_end(&mut answer.bytes).ok()?;
+        return (read as u64 == answer.follows).then_some(answer);
+    }
 }
 
 impl Reader {
@@ -478,8 +542,9 @@ impl Reader {
         };
         let (tx, answers) = mpsc::channel();
         crate::named_thread("doc-reader", move || {
-            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
-                if tx.send(line).is_err() {
+            let mut said = BufReader::new(stdout);
+            while let Some(answer) = heard(&mut said) {
+                if tx.send(answer).is_err() {
                     break;
                 }
             }
@@ -537,16 +602,8 @@ impl Reader {
         let started = Instant::now();
         while goes_on() && started.elapsed() < TIMEOUT {
             match self.answers.recv_timeout(Duration::from_millis(100)) {
-                Ok(answer) => {
-                    // Only the worker's answers are lines of JSON.
-                    let Ok(answer) = serde_json::from_str::<Answer>(&answer) else {
-                        continue;
-                    };
-                    return match answer.error {
-                        Some(e) => Err(WorkerError::Unread(e)),
-                        None => Ok(answer),
-                    };
-                }
+                Ok(Answer { error: Some(why), .. }) => return Err(WorkerError::Unread(why)),
+                Ok(answer) => return Ok(answer),
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => break,
             }
@@ -583,6 +640,9 @@ mod tests {
             .env(IS_A_WORKER, "1");
     }
 
+    /// The file into which a worker writes once it has answered, to see whether it can.
+    const WRITES: &str = "GLINT_TEST_DOC_WORKER_WRITES";
+
     /// Never answers.
     fn hang() -> ! {
         loop {
@@ -604,7 +664,8 @@ mod tests {
             HANGS => hang(),
             _ => say(answer),
         });
-        std::process::exit(0);
+        let has_written = std::env::var_os(WRITES).is_some_and(|file| std::fs::write(file, "changed").is_ok());
+        std::process::exit(i32::from(has_written));
     }
 
     /// A file named `name` that holds `bytes`, in a folder that is deleted with it.
@@ -629,6 +690,15 @@ mod tests {
     /// What is written on the page `page`, as `pages` reads it.
     fn text_of(pages: &mut PdfPages, page: usize) -> String {
         pages.read(page, || true).unwrap().as_str().to_owned()
+    }
+
+    #[test]
+    fn a_worker_cant_change_the_files_it_reads() {
+        let file = Scratch::new("changes", b"as it was");
+        let mut command = command().unwrap();
+        let worker = command.env(WRITES, &file.0).stdin(Stdio::null()).stdout(Stdio::null());
+        assert_eq!(worker.status().unwrap().code(), Some(0));
+        assert_eq!(std::fs::read(&file.0).unwrap(), b"as it was");
     }
 
     #[test]

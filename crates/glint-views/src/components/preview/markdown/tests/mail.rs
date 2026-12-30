@@ -108,7 +108,67 @@ fn a_file_of_a_mail_can_be_dragged_out_as_a_copy(cx: &mut TestAppContext) {
         STARTED.with(RefCell::take)
     };
     assert_eq!(dragged(2.), [], "a press that isn't quite still");
-    let copy = PathBuf::from(r"C:\copies\offer.pdf");
+    // Not the one that is opened, which can't be changed and goes with the app.
+    let copy = PathBuf::from(r"C:\out\offer.pdf");
     assert_eq!(dragged(20.), [(vec![copy], Offer::CopyOnly)]);
     assert_eq!(asked(&env).len(), 1, "the copy that is there is used again");
+}
+
+/// The pane on a mail with these files.
+fn open_with(cx: &mut TestAppContext, names: impl Iterator<Item = String>) -> Env {
+    let mut env = setup(cx);
+    env.open_files("mails", &[("letter.eml", b"From: a")]);
+    let one = |(at, name): (usize, String)| Attachment {
+        address: format!("{at}/{name}"),
+        name,
+        size: 1,
+    };
+    let mail = Reading {
+        attachments: names.enumerate().map(one).collect(),
+        ..mail()
+    };
+    env.fake.documents.borrow_mut().insert(env.path("letter.eml"), Ok(mail));
+    env.select("letter.eml");
+    in_pane(&mut env);
+    env
+}
+
+#[gpui_kit::test]
+fn a_mail_with_very_many_files_shows_some_and_counts_the_rest(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    testing::set_rtl(false);
+    let mut env = open_with(cx, (0..2000).map(|nth| format!("{nth}.txt")));
+    assert!(has(&mut env.visual, "and 1950 more"));
+    env.visual.update(|window, cx| {
+        window.render_frame(cx);
+        assert!(window.try_find(("mail-attachment", 49usize)).is_some());
+        assert!(window.try_find(("mail-attachment", 50usize)).is_none());
+    });
+}
+
+#[gpui_kit::test]
+fn a_program_among_the_files_is_told_from_the_others(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    testing::set_rtl(false);
+    let names = ["invoice.pdf.exe", "invoice.pdf"].map(str::to_owned);
+    let mut env = open_with(cx, names.into_iter());
+    let warns = "Its name ends in .exe: opening it runs it";
+    assert!(has(&mut env.visual, &format!("invoice.pdf.exe: {warns}")));
+    assert!(has(&mut env.visual, &format!("invoice.pdf: {}", format_size(1))));
+}
+
+#[gpui_kit::test]
+fn a_link_to_a_host_in_other_letters_is_opened_as_it_is_asked_for(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let (mut env, view) = open_mail(cx);
+    view.update_in(&mut env.visual, |v, window, cx| {
+        // The first letter is a Cyrillic one.
+        let action = v.shown.links.action("https://\u{430}pple.com/a");
+        v.follow(&action, window, cx);
+    });
+    env.visual.run_until_parked();
+    let leads = "https://xn--pple-43d.com/a";
+    // The dialog has the same address.
+    env.click("confirm-ok");
+    assert_eq!(env.visual.opened_url().as_deref(), Some(leads));
 }

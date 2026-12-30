@@ -9,6 +9,7 @@ use std::ops::ControlFlow;
 use std::path::Path;
 use std::ptr::{null, null_mut};
 use std::sync::LazyLock;
+use std::sync::mpsc::{self, RecvTimeoutError};
 use std::time::{Duration, Instant};
 use windows::Win32::System::LibraryLoader::{GetProcAddress, LOAD_LIBRARY_SEARCH_SYSTEM32, LoadLibraryExW};
 use windows::core::{PCSTR, s, w};
@@ -34,6 +35,7 @@ struct Functions {
     column_blob: unsafe extern "system" fn(*mut Stmt, c_int) -> *const c_void,
     column_bytes: unsafe extern "system" fn(*mut Stmt, c_int) -> c_int,
     progress_handler: unsafe extern "system" fn(*mut Db, c_int, Option<Progress>, *mut c_void),
+    interrupt: unsafe extern "system" fn(*mut Db),
 }
 
 /// Asked again and again while a statement runs, with what was given for it. Anything but zero ends the statement.
@@ -84,6 +86,7 @@ static FUNCTIONS: LazyLock<Option<Functions>> = LazyLock::new(|| {
             column_blob: found(dll, s!("sqlite3_column_blob"))?,
             column_bytes: found(dll, s!("sqlite3_column_bytes"))?,
             progress_handler: found(dll, s!("sqlite3_progress_handler"))?,
+            interrupt: found(dll, s!("sqlite3_interrupt"))?,
         })
     }
 });
@@ -136,7 +139,12 @@ impl Database {
     ///
     /// When it can't be opened.
     pub fn open(path: &Path) -> Result<Self, SqliteError> {
-        Self::open_as(&uri_of(path), READ_ONLY)
+        let database = Self::open_as(&uri_of(path), READ_ONLY)?;
+        // What it sorts is never written to a file. It fails on what is no database, which the first statement tells.
+        let _ = database.read("PRAGMA temp_store = MEMORY", Duration::from_secs(1), |_| {
+            ControlFlow::Continue(())
+        });
+        Ok(database)
     }
 
     /// Opens the database called `name`, a path or a URI, with SQLite's `flags`.
@@ -185,6 +193,35 @@ impl Database {
         &self,
         sql: &str,
         within: Duration,
+        each: impl FnMut(Vec<Value>) -> ControlFlow<()>,
+    ) -> Result<Vec<String>, SqliteError> {
+        std::thread::scope(|scope| {
+            let (reading, over) = mpsc::channel::<()>();
+            let database = ToInterrupt(self);
+            // Rows of a table are counted in one step of a statement, in which nothing looks at the time.
+            scope.spawn(move || {
+                let mut wait = within;
+                while over.recv_timeout(wait) == Err(RecvTimeoutError::Timeout) {
+                    database.interrupt();
+                    // Between two steps nothing hears of it.
+                    wait = Duration::from_millis(10);
+                }
+            });
+            let read = self.run(sql, within, each);
+            drop(reading);
+            read
+        })
+    }
+
+    /// [`read`](Self::read), with a look at the time between the steps of the statement.
+    ///
+    /// # Errors
+    ///
+    /// As there.
+    fn run(
+        &self,
+        sql: &str,
+        within: Duration,
         mut each: impl FnMut(Vec<Value>) -> ControlFlow<()>,
     ) -> Result<Vec<String>, SqliteError> {
         let sql = CString::new(sql).map_err(|_| SqliteError::Zero)?;
@@ -203,6 +240,8 @@ impl Database {
         loop {
             // SAFETY: as above.
             match unsafe { (self.functions.step)(stmt) } {
+                // What was counted until then isn't all.
+                ROW if Instant::now() > until => return Err(SqliteError::TookTooLong),
                 ROW => {
                     if each((0..count).map(|column| statement.value(column)).collect()).is_break() {
                         return Ok(names);
@@ -227,6 +266,20 @@ impl Drop for Database {
     fn drop(&mut self) {
         // SAFETY: a handle that `open_v2` gave, or null, closed once.
         unsafe { (self.functions.close_v2)(self.db) };
+    }
+}
+
+/// A database for another thread, which can do nothing but end what it does.
+struct ToInterrupt<'a>(&'a Database);
+
+// SAFETY: `sqlite3_interrupt` is the one call that `SQLite` allows from any thread while the database is open, which it
+// is for as long as this borrows it.
+unsafe impl Send for ToInterrupt<'_> {}
+
+impl ToInterrupt<'_> {
+    fn interrupt(&self) {
+        // SAFETY: as above, and the handle isn't null: a database that is read was opened.
+        unsafe { (self.0.functions.interrupt)(self.0.db) };
     }
 }
 
@@ -425,6 +478,22 @@ mod tests {
         let changed = database.read("DELETE FROM t", LONG, |_| ControlFlow::Continue(()));
         assert!(matches!(changed, Err(SqliteError::Failed(_))), "{changed:?}");
         drop((database, used));
+    }
+
+    #[test]
+    fn rows_that_take_too_long_to_count_arent_counted() {
+        let folder = Folder::new("long");
+        let path = folder.0.join("a.db");
+        let fill = "INSERT INTO t WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 40000)
+            SELECT randomblob(400) FROM n";
+        drop(made(&path, &["PRAGMA page_size = 512", "CREATE TABLE t(a)", fill]));
+        let database = Database::open(&path).expect("the database");
+        let count = "SELECT count(*) FROM t";
+        // All of it is one step, in which it isn't asked for the time.
+        let counted = database.read(count, Duration::from_millis(1), |_| ControlFlow::Break(()));
+        assert_eq!(counted, Err(SqliteError::TookTooLong));
+        // What was ended once isn't ended again.
+        assert_eq!(rows(&database, count), [[Value::Integer(40000)]]);
     }
 
     fn names_in(folder: &Path) -> Vec<PathBuf> {

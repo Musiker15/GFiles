@@ -16373,6 +16373,14 @@ msgstr "其中没有表。"
 msgid "A program has this database open: its latest changes may be missing here."
 msgstr "有程序正打开此数据库：此处可能缺少最新的更改。"
 
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr "SQLite 无法读取此表。"
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr "此邮件的正文仅以格式化文本 (RTF) 形式存在，Glint 无法读取。"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

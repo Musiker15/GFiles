@@ -422,3 +422,33 @@ fn only_a_database_is_shown_as_one(cx: &mut TestAppContext) {
     let (_view, mut visual) = shown("none.db", b"", cx);
     assert!(has(&mut visual, "This file is empty."));
 }
+
+/// Programs that work with messages of their own call the texts that describe those so.
+#[gpui_kit::test]
+fn a_text_that_is_called_like_a_mail_of_outlooks_is_a_text(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    testing::set_rtl(false);
+    let dir = Scratch::new("msg-preview");
+    cx.update(testing::init);
+    let mut shown = |name: &str, inside: &[u8]| {
+        let file = dir.join(name);
+        std::fs::write(&file, inside).expect("the temp file");
+        let mut entry = entry_of(&into_text(&file));
+        entry.size = inside.len() as u64;
+        let (mut visual, view) = testing::open_window(cx, move |window, cx| {
+            cx.new(|cx| TextProbe::new(&entry, As::Document, None, window, cx))
+        });
+        testing::settle(&mut visual, "the file is looked into", |cx| {
+            view.read_with(cx, |probe, _| !matches!(probe.state(), Probed::Reading))
+        });
+        let is_text = shown_as::<TextPreview>(&view, &visual).is_some();
+        let has_failed = view.read_with(&visual, |probe, _| matches!(probe.state(), Probed::Failed(_)));
+        (is_text, has_failed)
+    };
+    assert_eq!(shown("Point.msg", b"float64 x\nfloat64 y\n"), (true, false));
+    // Outlook's own is read as one, and this one says that it is damaged.
+    assert_eq!(
+        shown("mail.msg", b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1 and no more"),
+        (false, true)
+    );
+}

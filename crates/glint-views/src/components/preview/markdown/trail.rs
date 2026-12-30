@@ -16,6 +16,7 @@ use crate::explorer::try_explorer;
 use crate::keep::Keep;
 use crate::kit::prelude::*;
 use crate::{t, theme};
+use glint_core::doctext;
 use glint_model::entries::FileEntry;
 use glint_model::paths::same_path;
 use gpui_kit::accesskit::Live;
@@ -51,7 +52,8 @@ impl Trail {
 /// Opens `address` in the browser, once someone saw it whole and said yes.
 fn ask_to_open(address: &str, window: &mut Window, cx: &mut App) {
     const SHOWN: usize = 600;
-    let address = address.to_owned();
+    // As a browser takes it: letters that only look like those of another name are seen so.
+    let address = doctext::leads_to(address);
     let more = address.chars().count().saturating_sub(SHOWN);
     let begins: String = address.chars().take(SHOWN).collect();
     let says = if more == 0 {

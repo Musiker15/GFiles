@@ -3,6 +3,7 @@
 
 use super::MarkdownPreview;
 use crate::components::file_list::pointer::start_drag;
+use crate::components::preview::foot::word;
 use crate::components::preview::sources::{Unread, sources};
 use crate::components::preview::trouble::Trouble;
 use crate::explorer::{ArchiveNotice, ExplorerEvent, try_explorer};
@@ -11,6 +12,7 @@ use crate::kit::prelude::*;
 use crate::platform::dragdrop::{self, DragEnd, Offer};
 use crate::{t, theme};
 use glint_core::doctext::Attachment;
+use glint_model::disguise::disguise;
 use glint_model::format::format_size;
 use gpui_kit::Task;
 use std::cell::OnceCell;
@@ -19,6 +21,8 @@ use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::Arc;
 
+/// So many files have a button. The others are only counted: nobody looks for one among more.
+const MOST_SHOWN: usize = 50;
 /// How far the pointer moves with the button down on a file before that is dragged out, in pixels.
 const DRAG_AFTER: f32 = 6.;
 
@@ -129,6 +133,19 @@ impl MarkdownPreview {
             window
                 .spawn(cx, async move |cx| {
                     let Some(path) = copied.await else { return };
+                    // Where it is dropped it is that folder's own file, so it is another one than is opened here.
+                    let Ok(leaving) = cx.update(|_, cx| (sources(cx).dragged)(&path)) else {
+                        return;
+                    };
+                    let path = match leaving.await {
+                        Ok(path) => path,
+                        Err(error) => {
+                            let why = Trouble::from(&error).why();
+                            cx.update(|window, cx| window.push_notification(Notification::error(why), cx))
+                                .ok();
+                            return;
+                        }
+                    };
                     let Ok(dragging) = cx.update(|_, cx| start_drag(cx, vec![path], Offer::CopyOnly)) else {
                         return;
                     };
@@ -157,17 +174,31 @@ impl MarkdownPreview {
             return None;
         }
         let t = theme::tokens(cx);
-        let files = all.iter().enumerate().map(|(at, one)| {
+        let more = all.len().saturating_sub(MOST_SHOWN);
+        let files = all.iter().take(MOST_SHOWN).enumerate().map(|(at, one)| {
             let size = SharedString::from(format_size(one.size));
+            let hidden = disguise(&one.name).map(|hidden| {
+                t!(
+                    "Its name ends in {ending}: opening it runs it",
+                    ending = format!(".{}", hidden.ending)
+                )
+            });
+            let icon = if hidden.is_some() {
+                IconName::ShieldAlert
+            } else {
+                IconName::Paperclip
+            };
+            let label = label_and_value(&one.name, hidden.as_ref().unwrap_or(&size));
+            let says = hidden.unwrap_or_else(|| t!("Open {name}, or drag it into a folder", name = one.name.clone()));
             let button = Button::new(("mail-attachment", at))
                 .outline()
                 .xsmall()
                 .max_w(rems(18.))
-                .icon(IconName::Paperclip)
+                .icon(icon)
                 .child(div().min_w_0().truncate().child(isolate(one.name.clone())))
                 .child(div().flex_none().text_color(t.muted_foreground).child(size.clone()))
-                .tooltip(t!("Open {name}, or drag it into a folder", name = one.name.clone()))
-                .accessibility_label(label_and_value(&one.name, &size))
+                .tooltip(says)
+                .accessibility_label(label)
                 .on_click(cx.listener(move |this, _, window, cx| this.open_attachment(at, window, cx)));
             div()
                 .min_w_0()
@@ -200,7 +231,11 @@ impl MarkdownPreview {
                     MouseButton::Left,
                     cx.listener(|this, _, _, _| this.attachments().pressed = None),
                 )
-                .children(files),
+                .children(files)
+                .children((more > 0).then(|| {
+                    let says = t!("and {n} more", n = more);
+                    word("mail-attachments-more", Role::Label, says.clone(), says).text_color(t.muted_foreground)
+                })),
         )
     }
 }

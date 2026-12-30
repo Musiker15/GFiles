@@ -16323,3 +16323,11 @@ msgstr ""
 #: crates/glint-views/src/components/preview/sheet.rs
 msgid "A program has this database open: its latest changes may be missing here."
 msgstr ""
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr ""
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr ""

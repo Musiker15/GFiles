@@ -242,6 +242,8 @@ pub struct Sources {
     pub document: Ask<Result<Reading, Unread>>,
     /// A file sent along with a mail, copied out of it: the path of the copy.
     pub attachment: AttachmentFn,
+    /// A copy of that copy, to be dragged somewhere: its path.
+    pub dragged: Ask<Result<PathBuf, Unread>>,
     /// What is directly inside a folder.
     pub counts: Ask<Result<Counts, CountError>>,
     /// A file in an archive or on a phone, copied out to a temp file to be shown: its path.
@@ -291,6 +293,7 @@ impl Sources {
                     one.clone(),
                 )))
             }),
+            dragged: Rc::new(|copy| Box::pin(on_core::try_run(doctext::attachment_to_drag(copy.to_path_buf())))),
             counts: Rc::new(count_folder),
             extract: Rc::new(|path| {
                 let running = on_core::try_run::<_, _, ArchiveError>(archive::archive_extract(

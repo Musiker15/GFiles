@@ -140,6 +140,8 @@ pub struct SheetPreview {
     pub counts: Vec<Option<u64>>,
     /// A program has the database open, and may have written to it what isn't seen here yet.
     pub is_used: bool,
+    /// Why the table of a database that was asked for can't be read, as SQLite says. The others are there all the same.
+    pub failed: Option<String>,
 }
 
 /// A spreadsheet's sheet (the first one not hidden, unless `sheet` says which), as a table.
@@ -826,6 +828,7 @@ fn workbook_preview(path: &Path, ext: &str, sheet: Option<usize>) -> Result<Shee
         sheet: at,
         counts: Vec::new(),
         is_used: false,
+        failed: None,
     })
 }
 

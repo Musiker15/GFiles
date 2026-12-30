@@ -14,6 +14,7 @@ use crate::archive::clean_name;
 use crate::doctext::Error;
 use crate::said;
 use crate::sheet::extension;
+use glint_model::disguise::turns_text;
 use glint_model::english;
 use glint_model::format::format_full_date;
 use std::collections::HashSet;
@@ -32,13 +33,22 @@ struct Person {
 impl Person {
     /// Both: anyone can write under any name.
     fn shown(&self) -> String {
-        let (name, address) = (self.name.trim(), self.address.trim());
+        let (name, address) = (as_it_reads(&self.name), as_it_reads(&self.address));
         match (name.is_empty(), address.is_empty()) {
             (false, false) if name != address => format!("{name} <{address}>"),
-            (true, _) => address.to_owned(),
-            _ => name.to_owned(),
+            (true, _) => address,
+            _ => name,
         }
     }
+}
+
+/// So many people and files of a mail are read.
+const MOST: usize = 2000;
+
+/// `text`, which a sender chose, without what isn't seen in it and has it, or what comes after it, read otherwise.
+fn as_it_reads(text: &str) -> String {
+    let text: String = text.chars().filter(|c| !turns_text(*c)).collect();
+    text.trim().to_owned()
 }
 
 /// A piece of what a mail says.
@@ -59,7 +69,10 @@ struct Part {
     size: u64,
     /// What the mail calls it where it shows it.
     id: Option<String>,
+    /// It is a picture of a kind that is shown.
     is_picture: bool,
+    /// Its sender gave it a name.
+    is_named: bool,
 }
 
 impl Part {
@@ -79,6 +92,8 @@ struct Mail {
     /// In milliseconds since 1970.
     sent: Option<i64>,
     body: Vec<Piece>,
+    /// What it says is there as formatted text alone (RTF), which isn't read.
+    is_formatted: bool,
     parts: Vec<Part>,
 }
 
@@ -102,19 +117,43 @@ pub(super) fn read(path: &Path, markdown: &mut Markdown) -> Result<Vec<Attachmen
 ///
 /// When the mail can't be read, or has no such part.
 pub(super) fn part(path: &Path, address: &str) -> Result<Vec<u8>, Error> {
-    let key = address.split('/').next().unwrap_or_default();
+    let (key, name) = address.split_once('/').unwrap_or((address, ""));
+    // The mail can be another one by now.
     let bytes = if extension(path) == "msg" {
-        outlook::part(path, key)?
+        outlook::part(path, key, name)?
     } else {
-        message::part(path, key)?
+        message::part(path, key, name)?
     };
     bytes.ok_or(Error::NoPart)
 }
 
 /// What a file is called that is sent along, for one that has no name of its own.
 fn name_of(name: &str, or: &str) -> String {
-    let name = name.replace(['/', '\\'], "_");
-    clean_name(name.trim()).unwrap_or_else(|| or.to_owned())
+    /// A longer name is cut before its ending.
+    const LONGEST: usize = 150;
+    const LONGEST_ENDING: usize = 20;
+    let mut name = as_it_reads(name).replace(['/', '\\'], "_");
+    if name.encode_utf16().count() > LONGEST
+        && let Some((stem, ending)) = name.rsplit_once('.')
+        && ending.encode_utf16().count() <= LONGEST_ENDING
+    {
+        let mut room = LONGEST - LONGEST_ENDING;
+        let fits = |c: &char| {
+            room = room.saturating_sub(c.len_utf16());
+            room > 0
+        };
+        let stem: String = stem.chars().take_while(fits).collect();
+        name = format!("{stem}.{ending}");
+    }
+    clean_name(&name).unwrap_or_else(|| or.to_owned())
+}
+
+/// What a kind of picture is called (`image/…`) that is shown.
+fn is_shown(kind: &str) -> bool {
+    let kinds = [
+        "png", "x-png", "jpeg", "jpg", "pjpeg", "gif", "webp", "bmp", "x-ms-bmp", "svg+xml",
+    ];
+    kinds.iter().any(|one| one.eq_ignore_ascii_case(kind))
 }
 
 /// What a mail that is sent along with another one is called as a file.
@@ -158,7 +197,10 @@ impl Mail {
                 Piece::Text(text) => blocks.extend(plain(text)),
                 Piece::Picture(at) => {
                     if let Some(part) = self.parts.get(*at) {
-                        shown.insert(*at);
+                        // A photo that someone sent is there to be kept too.
+                        if !part.is_named {
+                            shown.insert(*at);
+                        }
                         let mut line = Line::default();
                         line.push_picture(&format!("{INSIDE}{}", part.address()), &part.name, None);
                         blocks.push(Block::Paragraph(line.finish()));
@@ -166,26 +208,30 @@ impl Mail {
                 }
             }
         }
-        if left_out {
-            let mut line = Line::default();
-            let italic = Look {
-                italic: true,
-                ..Look::PLAIN
-            };
-            line.push(
-                &said(
-                    english!("Pictures from the internet aren't loaded: they would tell the sender that you opened this mail."),
-                    &[],
-                ),
-                italic,
-            );
-            markdown.push(Block::Paragraph(line.finish()));
+        let pictures =
+            english!("Pictures from the internet aren't loaded: they would tell the sender that you opened this mail.");
+        let formatted =
+            english!("The text of this mail is only there as formatted text (RTF), which Glint doesn't read.");
+        for (is_so, says) in [(left_out, pictures), (self.is_formatted, formatted)] {
+            if is_so {
+                let mut line = Line::default();
+                let italic = Look {
+                    italic: true,
+                    ..Look::PLAIN
+                };
+                line.push(&said(says, &[]), italic);
+                markdown.push(Block::Paragraph(line.finish()));
+            }
         }
         for block in blocks {
             if markdown.is_full() {
                 break;
             }
             markdown.push(block);
+        }
+        if markdown.is_full() {
+            // What of them is in the part that was left out isn't known.
+            shown.clear();
         }
         let parts = self.parts.into_iter().enumerate();
         let along = parts.filter(|(at, _)| !shown.contains(at));
@@ -235,7 +281,7 @@ impl Mail {
         }
         let id = address.get(4..).filter(|_| begins("cid:"))?;
         let id = String::from_utf8(glint_model::paths::percent_decode(id)).unwrap_or_else(|_| id.to_owned());
-        let is_it = |part: &Part| part.id.as_deref() == Some(id.as_str());
+        let is_it = |part: &Part| part.is_picture && part.id.as_deref() == Some(id.as_str());
         let at = self.parts.iter().position(is_it)?;
         shown.insert(at);
         Some(format!("{INSIDE}{}", self.parts[at].address()))

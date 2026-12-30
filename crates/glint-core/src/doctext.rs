@@ -31,8 +31,20 @@ pub use reading::{Attachment, INSIDE, READABLE, Reading};
 pub use search::{DocSearch, begin, cancel, pattern, search};
 use std::io::{self, Read};
 use std::path::Path;
-pub use worker::{PdfPages, WorkerError, picture, read_database, read_markdown, save_attachment, worker};
+pub use worker::{
+    PdfPages, WorkerError, attachment_to_drag, picture, read_database, read_markdown, save_attachment, worker,
+};
 use zip::result::ZipError;
+
+/// What a mail of Outlook's begins with, as all compound files do.
+pub const OUTLOOK_BEGINS: &[u8; 8] = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
+
+/// `address` as a browser takes it: a host in other letters than ours is the one that is asked for (`xn--…`), however
+/// much it looks like another.
+#[must_use]
+pub fn leads_to(address: &str) -> String {
+    url::Url::parse(address).map_or_else(|_| address.to_owned(), String::from)
+}
 
 /// What the Documents search reads.
 pub const DOCUMENTS: &[&str] = &[
