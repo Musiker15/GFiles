@@ -102,6 +102,7 @@ file_actions! {
     PdfSmaller, ShrinkPdfs, "Make PDFs smaller…", Shrink;
     PdfLock, LockPdf, "Set a password for the PDF…", Lock;
     PdfUnlock, UnlockPdf, "Remove the password of the PDF…", LockOpen;
+    Database, EditDatabase, "Edit database", Database;
     PinToStart, PinToStart, "Pin to Start", Pin;
     InstallCertificate, InstallCertificate, "Install certificate", ShieldCheck;
     InstallFont, InstallFont, "Install font", Type;
@@ -220,6 +221,7 @@ pub(crate) fn run(action: FileAction, window: &mut Window, cx: &mut App) {
         FileAction::PdfSmaller => return pdf::smaller(paths, window, cx),
         FileAction::PdfLock => return pdf::lock(paths, window, cx),
         FileAction::PdfUnlock => return pdf::unlock(paths, window, cx),
+        FileAction::Database => return crate::database::open(first, window, cx),
         FileAction::ExtractFiles => return extract::open(paths, window, cx),
         FileAction::ExtractHere => return extract::extract(paths, Where::Here, window, cx),
         FileAction::ExtractSmart => return extract::extract(paths, Where::Smart, window, cx),

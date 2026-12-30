@@ -35,6 +35,7 @@ mod archives;
 mod background;
 mod commands;
 mod connections;
+mod database;
 mod devices;
 mod drives;
 mod drops;
@@ -218,6 +219,7 @@ fn open_on(cx: &mut TestAppContext, disk: &FakeDisk, targets: Vec<LaunchTarget>,
         crate::kept::init(cx);
         crate::settings_tab::init(cx);
         crate::properties::init(cx);
+        crate::database::init(cx);
         crate::drives::init(cx);
         crate::commands::init(cx);
         crate::file_actions::rows::init(cx);

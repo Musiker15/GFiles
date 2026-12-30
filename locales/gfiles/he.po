@@ -513,6 +513,14 @@ msgstr ""
 "קבצים שהשתנו כאן ועדיין אינם בשרת: {files}. התחבר תחילה בלי לשנות דבר, כדי "
 "ששום דבר לא יאבד."
 
+#: crates/fg-shell/src/database.rs
+msgid "Edit database"
+msgstr "עריכת מסד הנתונים"
+
+#: crates/fg-shell/src/database.rs
+msgid "Save as a file"
+msgstr "שמירה כקובץ"
+
 #: crates/fg-shell/src/drives.rs crates/fg-shell/src/keys.rs
 #: crates/fg-views/src/properties/drive.rs
 msgid "Format the drive…"
@@ -4144,6 +4152,206 @@ msgstr "פריסה: {name}"
 #: crates/fg-views/src/command_bar.rs
 msgid "Info pane ({0})"
 msgstr "חלונית מידע ({0})"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "The row was deleted."
+msgstr "השורה נמחקה."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Couldn't save the file"
+msgstr "לא ניתן היה לשמור את הקובץ"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Select a cell to see all that is in it."
+msgstr "יש לבחור תא כדי לראות את כל תוכנו."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "NULL: there is no value."
+msgstr "NULL: אין ערך."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "An empty text"
+msgstr "טקסט ריק"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "What is in the cell"
+msgstr "תוכן התא"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Binary data, {size}"
+msgstr "נתונים בינאריים, {size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Picture, {size}"
+msgstr "תמונה, {size}"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Save as a file…"
+msgstr "שמירה כקובץ…"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Lay out the JSON"
+msgstr "הצגת ה-JSON בפריסה מסודרת"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Show it as it is"
+msgstr "הצגה כפי שהוא"
+
+#: crates/fg-views/src/database/cell.rs
+msgid "This is only the beginning. Save it as a file to have all of it."
+msgstr "זוהי רק ההתחלה. יש לשמור כקובץ כדי לקבל את הכול."
+
+#: crates/fg-views/src/database/cell.rs
+msgid "Cell"
+msgstr "תא"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "contains"
+msgstr "מכיל"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "doesn't contain"
+msgstr "אינו מכיל"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is"
+msgstr "שווה ל"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't"
+msgstr "שונה מ"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "begins with"
+msgstr "מתחיל ב"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "ends with"
+msgstr "מסתיים ב"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is less than"
+msgstr "קטן מ"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is more than"
+msgstr "גדול מ"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "is NULL"
+msgstr "הוא NULL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "isn't NULL"
+msgstr "אינו NULL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "condition in SQL"
+msgstr "תנאי ב-SQL"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Any column"
+msgstr "כל עמודה"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "{column} {test} “{value}”"
+msgstr "{column} {test} \"{value}\""
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Remove the condition {condition}"
+msgstr "הסרת התנאי {condition}"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Column"
+msgstr "עמודה"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Condition"
+msgstr "תנאי"
+
+#: crates/fg-views/src/database/filter.rs
+msgid "Add another condition"
+msgstr "הוספת תנאי נוסף"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Copy with the names of the columns"
+msgstr "העתקה עם שמות העמודות"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Show only rows with this value"
+msgstr "הצגת שורות עם ערך זה בלבד"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Hide rows with this value"
+msgstr "הסתרת שורות עם ערך זה"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Not read yet"
+msgstr "עדיין לא נקרא"
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Windows has no SQLite here."
+msgstr "ב-Windows כאן אין SQLite."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "Another program has the database locked."
+msgstr "תוכנית אחרת נעלה את מסד הנתונים."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "It was stopped."
+msgstr "הפעולה הופסקה."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database can't be written to."
+msgstr "לא ניתן לכתוב למסד הנתונים."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The file can't be opened."
+msgstr "לא ניתן לפתוח את הקובץ."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "This is no SQLite database, or it is encrypted."
+msgstr "זה אינו מסד נתונים של SQLite, או שהוא מוצפן."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The database is damaged."
+msgstr "מסד הנתונים פגום."
+
+#: crates/fg-views/src/database/mod.rs
+msgid "The drive is full."
+msgstr "הכונן מלא."
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last} of {count}"
+msgstr "שורות {first} עד {last} מתוך {count}"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows {first} to {last}"
+msgstr "שורות {first} עד {last}"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows before"
+msgstr "השורות הקודמות"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Rows after"
+msgstr "השורות הבאות"
+
+#: crates/fg-views/src/database/rows.rs
+msgid "Columns that aren't shown: {n}"
+msgstr "עמודות שאינן מוצגות: {n}"
+
+#: crates/fg-views/src/database/window.rs
+msgid "There are no tables in it."
+msgstr "אין בו טבלאות."
+
+#: crates/fg-views/src/database/window.rs
+msgid ""
+"It is in a place that can't be written to, so changes by other programs may "
+"not be seen."
+msgstr ""
+"הוא נמצא במקום שלא ניתן לכתוב אליו, ולכן ייתכן ששינויים של תוכניות אחרות לא "
+"ייראו."
 
 #: crates/fg-views/src/filter_bar.rs
 msgid "Filter this folder by name"

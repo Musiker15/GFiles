@@ -3,6 +3,7 @@ mod aliases;
 mod check_box;
 mod choose_columns;
 mod command_bar;
+mod database;
 mod home;
 mod nav_toolbar;
 mod properties;

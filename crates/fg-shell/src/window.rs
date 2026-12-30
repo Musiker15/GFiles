@@ -6,7 +6,7 @@ use crate::compact;
 use crate::git::{self, Hub};
 use crate::info_pane::WithInfo;
 use crate::pane::PaneViews;
-use crate::{actions, background, look, pairs, properties, status_line};
+use crate::{actions, background, database, look, pairs, properties, status_line};
 use fg_theme::{FilesPalette, palette};
 use fg_views::aliases;
 use fg_views::choices::{self, choices};
@@ -118,7 +118,7 @@ impl FilesWindow {
         let mut subscriptions = vec![
             cx.on_release(|_, cx| {
                 core_bridge::unregister_window(cx, core_bridge::MAIN);
-                cx.defer(properties::close_all);
+                cx.defer(close_beside);
                 cx.defer(settings::let_go);
             }),
             // Windows switched between light and dark: the "System" theme follows it.
@@ -530,4 +530,10 @@ impl Render for FilesWindow {
             // Hop mode's hints, over the rest.
             .child(self.hop.clone())
     }
+}
+
+/// Closes the windows that go with the main one.
+fn close_beside(cx: &mut App) {
+    properties::close_all(cx);
+    database::close_all(cx);
 }

@@ -260,8 +260,8 @@ msgstr "{n} file"
 
 #: crates/fg-shell/src/connections/mod.rs
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/rules/dialog.rs
-#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/keys/dialog.rs
-#: crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/filter.rs
+#: crates/fg-views/src/keys/dialog.rs crates/fg-views/src/properties/library.rs
 #: crates/fg-views/src/properties/security.rs
 #: crates/fg-views/src/settings/folders.rs
 #: crates/fg-views/src/settings/general.rs
@@ -281,9 +281,10 @@ msgstr "Impossibile rimuovere la connessione"
 msgid "Stopped"
 msgstr "Interrotto"
 
-#: crates/fg-shell/src/drives.rs crates/fg-views/src/home/menu.rs
-#: crates/fg-views/src/shelf.rs crates/glint-kit/src/actions.rs
-#: crates/glint-kit/src/kit/edit_menu.rs crates/glint-ui/src/about.rs
+#: crates/fg-shell/src/drives.rs crates/fg-views/src/database/grid.rs
+#: crates/fg-views/src/home/menu.rs crates/fg-views/src/shelf.rs
+#: crates/glint-kit/src/actions.rs crates/glint-kit/src/kit/edit_menu.rs
+#: crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/frame/menu.rs
@@ -481,7 +482,8 @@ msgid "Shortcut"
 msgstr "Collegamento"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
-#: crates/fg-views/src/choose_columns.rs
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
 #: crates/fg-views/src/properties/customize.rs
 #: crates/fg-views/src/properties/details.rs crates/fg-views/src/sidebar/mod.rs
 #: crates/glint-views/src/components/file_grid/mod.rs
@@ -937,7 +939,7 @@ msgstr "Modificato"
 msgid "Renamed"
 msgstr "Rinominato"
 
-#: crates/fg-shell/src/git/columns.rs
+#: crates/fg-shell/src/git/columns.rs crates/fg-views/src/database/grid.rs
 #: crates/glint-views/src/components/preview/details.rs
 #: crates/glint-views/src/components/time_machine/draw.rs
 #: crates/glint-views/src/dialogs/history/list.rs
@@ -1564,6 +1566,75 @@ msgstr "Altro"
 msgid "Commands"
 msgstr "Comandi"
 
+#: crates/fg-views/src/database/cell.rs
+#: crates/glint-views/src/components/pane_bars/mod.rs
+#: crates/glint-views/src/components/preview/marks/draw.rs
+msgid "Saved"
+msgstr "Salvata"
+
+#: crates/fg-views/src/database/filter.rs
+#: crates/glint-views/src/components/preview/table/draw.rs
+#: crates/glint-views/src/components/preview/table.rs
+msgid "Filter rows…"
+msgstr "Filtra righe…"
+
+#: crates/fg-views/src/database/filter.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Filter"
+msgstr "Filtro"
+
+#: crates/fg-views/src/database/filter.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Value"
+msgstr "Valore"
+
+#: crates/fg-views/src/database/grid.rs crates/fg-views/src/database/rows.rs
+#: crates/glint-views/src/components/preview/table/grid.rs
+msgid "No rows"
+msgstr "Nessuna riga"
+
+#: crates/fg-views/src/database/rows.rs
+#: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/preview/previewer.rs
+#: crates/glint-views/src/components/preview/text.rs
+#: crates/glint-views/src/components/preview/trouble.rs
+msgid "Couldn't copy the text"
+msgstr "Impossibile copiare il testo"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/preview/table/draw.rs
+msgid "{n} row"
+msgstr "{n} riga"
+
+#. a count other than one: {n} is the number
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/preview/table/draw.rs
+msgid "{n} rows"
+msgstr "{n} righe"
+
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/properties/hashes.rs
+#: crates/glint-views/src/components/disk_usage/view.rs
+#: crates/glint-views/src/components/file_grid/empty.rs
+#: crates/glint-views/src/components/file_list/states.rs
+#: crates/glint-views/src/components/preview/marks/draw.rs
+#: crates/glint-views/src/components/preview/pdf/draw.rs
+#: crates/glint-views/src/components/preview/trouble.rs
+#: crates/glint-views/src/dialogs/media_tools.rs
+msgid "Try again"
+msgstr "Riprova"
+
+#: crates/fg-views/src/database/rows.rs
+#: crates/glint-views/src/components/preview/table.rs
+msgid "Rows of {name}"
+msgstr "Righe di {name}"
+
+#: crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "Tables"
+msgstr "Tabelle"
+
 #: crates/fg-views/src/eject.rs
 #: crates/glint-views/src/components/sidebar/interact.rs
 #: crates/glint-views/src/components/this_pc/mod.rs
@@ -1733,17 +1804,6 @@ msgstr "Percorso"
 #: crates/glint-views/src/components/preview/data.rs
 msgid "Couldn't copy the value"
 msgstr "Impossibile copiare il valore"
-
-#: crates/fg-views/src/properties/hashes.rs
-#: crates/glint-views/src/components/disk_usage/view.rs
-#: crates/glint-views/src/components/file_grid/empty.rs
-#: crates/glint-views/src/components/file_list/states.rs
-#: crates/glint-views/src/components/preview/marks/draw.rs
-#: crates/glint-views/src/components/preview/pdf/draw.rs
-#: crates/glint-views/src/components/preview/trouble.rs
-#: crates/glint-views/src/dialogs/media_tools.rs
-msgid "Try again"
-msgstr "Riprova"
 
 #: crates/fg-views/src/properties/library.rs
 #: crates/fg-views/src/properties/security.rs
@@ -9791,11 +9851,6 @@ msgstr ""
 "quindi avviene solo su richiesta"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
-#: crates/glint-views/src/components/preview/marks/draw.rs
-msgid "Saved"
-msgstr "Salvata"
-
-#: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Take this search out of the sidebar"
 msgstr "Togli questa ricerca dalla barra laterale"
 
@@ -10127,16 +10182,8 @@ msgid "Copy its jq path"
 msgstr "Copia il suo percorso jq"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Value"
-msgstr "Valore"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
 msgid "Copy it as JSON (Ctrl+C)"
 msgstr "Copialo come JSON (Ctrl+C)"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Filter"
-msgstr "Filtro"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "Filter to it"
@@ -10703,13 +10750,6 @@ msgid "{items} opened lately"
 msgstr "Aperti di recente: {items}"
 
 #: crates/glint-views/src/components/preview/pdf/copy.rs
-#: crates/glint-views/src/components/preview/previewer.rs
-#: crates/glint-views/src/components/preview/text.rs
-#: crates/glint-views/src/components/preview/trouble.rs
-msgid "Couldn't copy the text"
-msgstr "Impossibile copiare il testo"
-
-#: crates/glint-views/src/components/preview/pdf/copy.rs
 msgid "No text found"
 msgstr "Nessun testo trovato"
 
@@ -11111,10 +11151,6 @@ msgid "SQLite can't read this table."
 msgstr "SQLite non riesce a leggere questa tabella."
 
 #: crates/glint-views/src/components/preview/sheet.rs
-msgid "Tables"
-msgstr "Tabelle"
-
-#: crates/glint-views/src/components/preview/sheet.rs
 msgid "Sheets"
 msgstr "Fogli"
 
@@ -11176,16 +11212,6 @@ msgstr "Estrazione dall'archivio…"
 msgid "Copying from the device…"
 msgstr "Copia dal dispositivo…"
 
-#. a count of one: {n} is 1
-#: crates/glint-views/src/components/preview/table/draw.rs
-msgid "{n} row"
-msgstr "{n} riga"
-
-#. a count other than one: {n} is the number
-#: crates/glint-views/src/components/preview/table/draw.rs
-msgid "{n} rows"
-msgstr "{n} righe"
-
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "at least {rows}"
 msgstr "almeno {rows}"
@@ -11241,26 +11267,13 @@ msgid "First {n} columns"
 msgstr "Prime {n} colonne"
 
 #: crates/glint-views/src/components/preview/table/draw.rs
-#: crates/glint-views/src/components/preview/table.rs
-msgid "Filter rows…"
-msgstr "Filtra righe…"
-
-#: crates/glint-views/src/components/preview/table/draw.rs
 #: crates/glint-views/src/components/preview/text/status.rs
 msgid "Open it to see the rest"
 msgstr "Aprilo per vedere il resto"
 
 #: crates/glint-views/src/components/preview/table/grid.rs
-msgid "No rows"
-msgstr "Nessuna riga"
-
-#: crates/glint-views/src/components/preview/table/grid.rs
 msgid "No rows match."
 msgstr "Nessuna riga corrisponde."
-
-#: crates/glint-views/src/components/preview/table.rs
-msgid "Rows of {name}"
-msgstr "Righe di {name}"
 
 #: crates/glint-views/src/components/preview/text/convert.rs
 msgid "Couldn't convert it to UTF-8"

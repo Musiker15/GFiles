@@ -261,8 +261,8 @@ msgstr "{n} dosya"
 
 #: crates/fg-shell/src/connections/mod.rs
 #: crates/fg-shell/src/extensions/dialog.rs crates/fg-shell/src/rules/dialog.rs
-#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/keys/dialog.rs
-#: crates/fg-views/src/properties/library.rs
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/filter.rs
+#: crates/fg-views/src/keys/dialog.rs crates/fg-views/src/properties/library.rs
 #: crates/fg-views/src/properties/security.rs
 #: crates/fg-views/src/settings/folders.rs
 #: crates/fg-views/src/settings/general.rs
@@ -282,9 +282,10 @@ msgstr "Bağlantı kaldırılamadı"
 msgid "Stopped"
 msgstr "Durduruldu"
 
-#: crates/fg-shell/src/drives.rs crates/fg-views/src/home/menu.rs
-#: crates/fg-views/src/shelf.rs crates/glint-kit/src/actions.rs
-#: crates/glint-kit/src/kit/edit_menu.rs crates/glint-ui/src/about.rs
+#: crates/fg-shell/src/drives.rs crates/fg-views/src/database/grid.rs
+#: crates/fg-views/src/home/menu.rs crates/fg-views/src/shelf.rs
+#: crates/glint-kit/src/actions.rs crates/glint-kit/src/kit/edit_menu.rs
+#: crates/glint-ui/src/about.rs
 #: crates/glint-views/src/components/command_bar/menus.rs
 #: crates/glint-views/src/components/menus/item/rows.rs
 #: crates/glint-views/src/components/preview/frame/menu.rs
@@ -482,7 +483,8 @@ msgid "Shortcut"
 msgstr "Kısayol"
 
 #: crates/fg-shell/src/file_actions/pdf/access.rs
-#: crates/fg-views/src/choose_columns.rs
+#: crates/fg-views/src/choose_columns.rs crates/fg-views/src/database/cell.rs
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
 #: crates/fg-views/src/properties/customize.rs
 #: crates/fg-views/src/properties/details.rs crates/fg-views/src/sidebar/mod.rs
 #: crates/glint-views/src/components/file_grid/mod.rs
@@ -938,7 +940,7 @@ msgstr "Değiştirildi"
 msgid "Renamed"
 msgstr "Yeniden adlandırıldı"
 
-#: crates/fg-shell/src/git/columns.rs
+#: crates/fg-shell/src/git/columns.rs crates/fg-views/src/database/grid.rs
 #: crates/glint-views/src/components/preview/details.rs
 #: crates/glint-views/src/components/time_machine/draw.rs
 #: crates/glint-views/src/dialogs/history/list.rs
@@ -1565,6 +1567,75 @@ msgstr "Daha fazla"
 msgid "Commands"
 msgstr "Komutlar"
 
+#: crates/fg-views/src/database/cell.rs
+#: crates/glint-views/src/components/pane_bars/mod.rs
+#: crates/glint-views/src/components/preview/marks/draw.rs
+msgid "Saved"
+msgstr "Kaydedildi"
+
+#: crates/fg-views/src/database/filter.rs
+#: crates/glint-views/src/components/preview/table/draw.rs
+#: crates/glint-views/src/components/preview/table.rs
+msgid "Filter rows…"
+msgstr "Satırları filtrele…"
+
+#: crates/fg-views/src/database/filter.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Filter"
+msgstr "Filtre"
+
+#: crates/fg-views/src/database/filter.rs
+#: crates/glint-views/src/components/preview/data/draw.rs
+msgid "Value"
+msgstr "Değer"
+
+#: crates/fg-views/src/database/grid.rs crates/fg-views/src/database/rows.rs
+#: crates/glint-views/src/components/preview/table/grid.rs
+msgid "No rows"
+msgstr "Satır yok"
+
+#: crates/fg-views/src/database/rows.rs
+#: crates/glint-views/src/components/preview/pdf/copy.rs
+#: crates/glint-views/src/components/preview/previewer.rs
+#: crates/glint-views/src/components/preview/text.rs
+#: crates/glint-views/src/components/preview/trouble.rs
+msgid "Couldn't copy the text"
+msgstr "Metin kopyalanamadı"
+
+#. a count of one: {n} is 1
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/preview/table/draw.rs
+msgid "{n} row"
+msgstr "{n} satır"
+
+#. a count other than one: {n} is the number
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/preview/table/draw.rs
+msgid "{n} rows"
+msgstr "{n} satır"
+
+#: crates/fg-views/src/database/rows.rs crates/fg-views/src/database/window.rs
+#: crates/fg-views/src/properties/hashes.rs
+#: crates/glint-views/src/components/disk_usage/view.rs
+#: crates/glint-views/src/components/file_grid/empty.rs
+#: crates/glint-views/src/components/file_list/states.rs
+#: crates/glint-views/src/components/preview/marks/draw.rs
+#: crates/glint-views/src/components/preview/pdf/draw.rs
+#: crates/glint-views/src/components/preview/trouble.rs
+#: crates/glint-views/src/dialogs/media_tools.rs
+msgid "Try again"
+msgstr "Tekrar dene"
+
+#: crates/fg-views/src/database/rows.rs
+#: crates/glint-views/src/components/preview/table.rs
+msgid "Rows of {name}"
+msgstr "{name} satırları"
+
+#: crates/fg-views/src/database/window.rs
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "Tables"
+msgstr "Tablolar"
+
 #: crates/fg-views/src/eject.rs
 #: crates/glint-views/src/components/sidebar/interact.rs
 #: crates/glint-views/src/components/this_pc/mod.rs
@@ -1734,17 +1805,6 @@ msgstr "Konum"
 #: crates/glint-views/src/components/preview/data.rs
 msgid "Couldn't copy the value"
 msgstr "Değer kopyalanamadı"
-
-#: crates/fg-views/src/properties/hashes.rs
-#: crates/glint-views/src/components/disk_usage/view.rs
-#: crates/glint-views/src/components/file_grid/empty.rs
-#: crates/glint-views/src/components/file_list/states.rs
-#: crates/glint-views/src/components/preview/marks/draw.rs
-#: crates/glint-views/src/components/preview/pdf/draw.rs
-#: crates/glint-views/src/components/preview/trouble.rs
-#: crates/glint-views/src/dialogs/media_tools.rs
-msgid "Try again"
-msgstr "Tekrar dene"
 
 #: crates/fg-views/src/properties/library.rs
 #: crates/fg-views/src/properties/security.rs
@@ -9707,11 +9767,6 @@ msgstr ""
 "işlem yalnızca isteğiniz üzerine başlar"
 
 #: crates/glint-views/src/components/pane_bars/mod.rs
-#: crates/glint-views/src/components/preview/marks/draw.rs
-msgid "Saved"
-msgstr "Kaydedildi"
-
-#: crates/glint-views/src/components/pane_bars/mod.rs
 msgid "Take this search out of the sidebar"
 msgstr "Bu aramayı kenar çubuğundan çıkar"
 
@@ -10038,16 +10093,8 @@ msgid "Copy its jq path"
 msgstr "jq yolunu kopyala"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Value"
-msgstr "Değer"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
 msgid "Copy it as JSON (Ctrl+C)"
 msgstr "JSON olarak kopyalayın (Ctrl+C)"
-
-#: crates/glint-views/src/components/preview/data/draw.rs
-msgid "Filter"
-msgstr "Filtre"
 
 #: crates/glint-views/src/components/preview/data/draw.rs
 msgid "Filter to it"
@@ -10615,13 +10662,6 @@ msgid "{items} opened lately"
 msgstr "Son zamanlarda açılan {items}"
 
 #: crates/glint-views/src/components/preview/pdf/copy.rs
-#: crates/glint-views/src/components/preview/previewer.rs
-#: crates/glint-views/src/components/preview/text.rs
-#: crates/glint-views/src/components/preview/trouble.rs
-msgid "Couldn't copy the text"
-msgstr "Metin kopyalanamadı"
-
-#: crates/glint-views/src/components/preview/pdf/copy.rs
 msgid "No text found"
 msgstr "Metin bulunamadı"
 
@@ -11021,10 +11061,6 @@ msgid "SQLite can't read this table."
 msgstr "SQLite bu tabloyu okuyamıyor."
 
 #: crates/glint-views/src/components/preview/sheet.rs
-msgid "Tables"
-msgstr "Tablolar"
-
-#: crates/glint-views/src/components/preview/sheet.rs
 msgid "Sheets"
 msgstr "Sayfalar"
 
@@ -11084,16 +11120,6 @@ msgstr "Arşivden çıkarılıyor…"
 msgid "Copying from the device…"
 msgstr "Cihazdan kopyalanıyor…"
 
-#. a count of one: {n} is 1
-#: crates/glint-views/src/components/preview/table/draw.rs
-msgid "{n} row"
-msgstr "{n} satır"
-
-#. a count other than one: {n} is the number
-#: crates/glint-views/src/components/preview/table/draw.rs
-msgid "{n} rows"
-msgstr "{n} satır"
-
 #: crates/glint-views/src/components/preview/table/draw.rs
 msgid "at least {rows}"
 msgstr "en az {rows}"
@@ -11149,26 +11175,13 @@ msgid "First {n} columns"
 msgstr "İlk {n} sütun"
 
 #: crates/glint-views/src/components/preview/table/draw.rs
-#: crates/glint-views/src/components/preview/table.rs
-msgid "Filter rows…"
-msgstr "Satırları filtrele…"
-
-#: crates/glint-views/src/components/preview/table/draw.rs
 #: crates/glint-views/src/components/preview/text/status.rs
 msgid "Open it to see the rest"
 msgstr "Gerisini görmek için açın"
 
 #: crates/glint-views/src/components/preview/table/grid.rs
-msgid "No rows"
-msgstr "Satır yok"
-
-#: crates/glint-views/src/components/preview/table/grid.rs
 msgid "No rows match."
 msgstr "Hiçbir satır eşleşmiyor."
-
-#: crates/glint-views/src/components/preview/table.rs
-msgid "Rows of {name}"
-msgstr "{name} satırları"
 
 #: crates/glint-views/src/components/preview/text/convert.rs
 msgid "Couldn't convert it to UTF-8"

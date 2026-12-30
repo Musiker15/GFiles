@@ -669,3 +669,46 @@ fn the_only_table_of_a_database_has_its_name_and_none_says_so(cx: &mut TestAppCo
     assert!(has(&mut shown(&["people"]), "people"));
     assert!(has(&mut shown(&[]), "There is no table in it."));
 }
+
+#[gpui_kit::test]
+fn a_database_on_a_drive_can_be_opened_with_the_app(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    testing::set_rtl(false);
+    cx.update(testing::init);
+    let opened = Rc::new(RefCell::new(Vec::new()));
+    let mut shown = |attrs: u32, is_database: bool| {
+        let read = Rc::new(|_, _| -> Answer<Sheet> { Box::pin(async { Ok(sheet_at(0)) }) });
+        let save: Option<Rc<Save>> =
+            (!is_database).then(|| -> Rc<Save> { Rc::new(|_, _, _| Box::pin(async { Ok(()) })) });
+        let entry = FileEntry {
+            attrs,
+            ..entry_of(r"C:\data\base.sqlite")
+        };
+        let (mut visual, view) = testing::open_window(cx, move |window, cx| {
+            cx.new(|cx| SheetPreview::with_workbooks(&entry, Workbooks { read, save }, window, cx))
+        });
+        testing::settle(&mut visual, "the table", |cx| {
+            view.read_with(cx, |v, _| v.reading.is_none())
+        });
+        frames(&mut visual);
+        visual
+    };
+    assert!(!has_id(&mut shown(0, true), "database-open"), "the app opens none");
+    let to = opened.clone();
+    let mut visual = shown(0, true);
+    visual.update(|_, cx| {
+        use_databases(
+            cx,
+            || "Edit".into(),
+            Rc::new(move |path, _, _| to.borrow_mut().push(path)),
+        );
+    });
+    assert!(
+        !has_id(&mut shown(attr::IN_ARCHIVE, true), "database-open"),
+        "it has no file"
+    );
+    assert!(!has_id(&mut shown(0, false), "database-open"), "a workbook");
+    let mut visual = shown(0, true);
+    testing::click(&mut visual, "database-open");
+    assert_eq!(*opened.borrow(), [PathBuf::from(r"C:\data\base.sqlite")]);
+}

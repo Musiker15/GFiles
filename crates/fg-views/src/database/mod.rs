@@ -1,0 +1,39 @@
+//! The window for a database of `SQLite`: its tables at the start, the rows of the one shown beside them, and what is in the cell
+//! that is looked at. It is read by `fg-database`, on threads of its own.
+
+mod cell;
+mod filter;
+mod grid;
+mod rows;
+mod window;
+
+pub use window::DatabaseWindow;
+
+#[cfg(test)]
+pub(crate) use rows::Rows;
+
+use fg_database::{Kind, Refused};
+use glint_kit::kit::prelude::*;
+use glint_kit::t;
+use std::path::PathBuf;
+
+/// What the window asks of the app it is part of.
+pub trait Host {
+    /// Has the user say where a file called `name` is to be saved. `None` where they don't.
+    fn save_as(&self, name: &str, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>>;
+}
+
+/// Why it couldn't be, to be read by people.
+fn why(refused: &Refused) -> SharedString {
+    match refused.kind {
+        Kind::Missing => t!("Windows has no SQLite here."),
+        Kind::Locked => t!("Another program has the database locked."),
+        Kind::Stopped => t!("It was stopped."),
+        Kind::ReadOnly => t!("The database can't be written to."),
+        Kind::CannotOpen => t!("The file can't be opened."),
+        Kind::NoDatabase => t!("This is no SQLite database, or it is encrypted."),
+        Kind::Damaged => t!("The database is damaged."),
+        Kind::Full => t!("The drive is full."),
+        Kind::Rule | Kind::Other => refused.says.clone().into(),
+    }
+}

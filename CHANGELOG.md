@@ -2,6 +2,12 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
+## Next version
+
+- **A window for SQLite databases**: **Edit database** in the right-click menu, or the pencil in the preview. It shows every row
+  of every table, however many there are, sorts and filters them, and has all that is in a cell beside them: long texts, JSON
+  laid out, pictures.
+
 ## 0.5.0
 
 - **RAR archives open faster**, above all those with many small files, and GFiles reads them with open source code alone. A

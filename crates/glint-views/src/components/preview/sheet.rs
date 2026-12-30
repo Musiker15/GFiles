@@ -19,6 +19,7 @@ use super::sources::{ArchiveError, sources};
 use super::states::{Waiting, copied_first, middle};
 use super::table::{Table, bar, bar_end};
 use super::trouble::{Told, Trouble, cant_show};
+use crate::components::menus::on_disk;
 use crate::kit::label_and_value;
 use crate::kit::prelude::*;
 use crate::{t, theme};
@@ -63,6 +64,22 @@ fn databases() -> Workbooks {
         }),
         save: None,
     }
+}
+
+/// Opens the database at a path, asked for in this window.
+type OpensDatabase = Rc<dyn Fn(PathBuf, &mut Window, &mut App)>;
+
+/// What the app has databases opened with, and what that is called.
+struct AppDatabases {
+    words: fn() -> SharedString,
+    open: OpensDatabase,
+}
+
+impl Global for AppDatabases {}
+
+/// Gives the previews of databases on this PC's drives a button called `words`, which calls `open`.
+pub fn use_databases(cx: &mut App, words: fn() -> SharedString, open: OpensDatabase) {
+    cx.set_global(AppDatabases { words, open });
 }
 
 /// Why a sheet couldn't be read, or saved.
@@ -336,18 +353,38 @@ impl SheetPreview {
         )
     }
 
+    /// The button that opens a database in a window of the app, if the app has one.
+    fn opener(&self, cx: &App) -> Option<impl IntoElement + use<>> {
+        let app = cx.try_global::<AppDatabases>()?;
+        if !self.is_database() || !on_disk(&self.entry) {
+            return None;
+        }
+        let (words, open, path) = ((app.words)(), app.open.clone(), self.entry.path.clone());
+        Some(
+            Button::new("database-open")
+                .ghost()
+                .small()
+                .icon(IconName::Pencil)
+                .accessibility_label(words.clone())
+                .tooltip(words)
+                .on_click(move |_, window, cx| open(path.clone(), window, cx)),
+        )
+    }
+
     /// The bar: what the table is, the sheets, and the box that filters the rows. None while there is nothing of that.
     fn bar(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
         let picker = self.picker(cx);
         let table = self.table().map(|table| table.read(cx));
-        if table.is_none() && picker.is_none() {
+        let opener = self.opener(cx);
+        if table.is_none() && picker.is_none() && opener.is_none() {
             return None;
         }
         Some(
             bar(theme::tokens(cx))
                 .children(table.and_then(|table| table.facts(cx)))
                 .children(picker)
-                .children(table.map(|table| bar_end().child(table.filter_box(cx)))),
+                .children(table.map(|table| bar_end().child(table.filter_box(cx))))
+                .children(opener),
         )
     }
 }

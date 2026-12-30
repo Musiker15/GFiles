@@ -134,7 +134,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - [GFiles for Windows on ARM](releasing.md#x64-and-arm). ✅
 - [French, Italian, Portuguese (Brazil) and Hebrew](translating.md), and GFiles' own texts in every language. ✅
 
-**6j, SQLite editor**
+**6j, SQLite editor** ([checklist](stage-6j-check.md))
 
 - Edit SQLite databases, not only look at them, in a window of their own: every row instead of the first 1,000, cells and
   rows to change, your own SQL, and tables, columns and indexes to change.
