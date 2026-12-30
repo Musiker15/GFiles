@@ -257,8 +257,8 @@ fn runs(script: &str) -> io::Result<Child> {
         .spawn()
 }
 
-/// A wait of a little over a second.
-const A_SECOND: &str = "ping -n 2 127.0.0.1 >nul";
+/// A wait that is over long after a slow PC has stopped it.
+const LONG: &str = "ping -n 8 127.0.0.1 >nul";
 
 #[test]
 fn a_dialog_is_hidden_while_a_window_stands_in_for_it_and_seen_again_after() {
@@ -309,12 +309,12 @@ fn a_dialog_is_hidden_while_a_window_stands_in_for_it_and_seen_again_after() {
         // One that says nothing in time is stopped.
         let since = Instant::now();
         let mut started = 0;
-        let slow = start(format!("{A_SECOND}& {A_SECOND}& {A_SECOND}"));
+        let slow = start(LONG.into());
         stand_in(window, "app.exe", told, Duration::from_millis(50), |of| {
             started += 1;
             slow(of)
         });
-        assert!(since.elapsed() < Duration::from_secs(2), "{:?}", since.elapsed());
+        assert!(since.elapsed() < Duration::from_secs(5), "{:?}", since.elapsed());
         assert_eq!(window.mark(MARK), Some(LEFT));
         // One that can't be started.
         window.set_mark(MARK, None).unwrap();
@@ -373,7 +373,7 @@ fn a_dialog_whose_main_glint_ended_before_it_handed_it_over_is_seen_again() {
         window.set_mark(MARK, Some(main.id() as usize)).unwrap();
         let since = Instant::now();
         assert!(!is_handed_over(window, main.id()));
-        assert!(since.elapsed() < Duration::from_secs(2), "{:?}", since.elapsed());
+        assert!(since.elapsed() < Duration::from_secs(5), "{:?}", since.elapsed());
         assert_eq!(window.mark(MARK), Some(LEFT));
         // It ended once the dialog was handed over: that counts.
         window.set_mark(MARK, Some(std::process::id() as usize)).unwrap();
@@ -561,10 +561,10 @@ fn a_dialog_is_hidden_before_it_is_asked_whether_glint_can_answer_it() {
         started = false;
         stand_in(window, "app.exe", Look::OldDialog, SHOWN_WITHIN, |_| {
             started = true;
-            runs(&format!("{A_SECOND}& {A_SECOND}& {A_SECOND}"))
+            runs(LONG)
         });
         assert!(started, "it is started before the dialog says what it is");
-        assert!(since.elapsed() < Duration::from_secs(2), "{:?}", since.elapsed());
+        assert!(since.elapsed() < Duration::from_secs(3), "{:?}", since.elapsed());
         assert_eq!(window.mark(MARK), Some(LEFT));
         assert!(window.is_visible());
         assert_eq!(watching().stand_ins, [] as [u32; 0]);

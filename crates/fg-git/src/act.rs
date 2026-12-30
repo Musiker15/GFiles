@@ -316,7 +316,7 @@ impl Git {
 }
 
 /// Removes a clone that didn't get done. Git writes its objects protected, which Windows won't delete as they are.
-fn remove(folder: &Path) {
+pub(crate) fn remove(folder: &Path) {
     fn writable(folder: &Path) {
         for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
             let Ok(kind) = entry.file_type() else { continue };
@@ -334,7 +334,13 @@ fn remove(folder: &Path) {
             }
         }
     }
-    writable(folder);
-    // What stays is told by the folder being there.
-    let _ = std::fs::remove_dir_all(folder);
+    // Windows keeps the files of a Git that was just ended for a moment. What stays after two seconds is told by the folder
+    // being there.
+    for _ in 0..20 {
+        writable(folder);
+        if std::fs::remove_dir_all(folder).is_ok() || !folder.exists() {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
 }
