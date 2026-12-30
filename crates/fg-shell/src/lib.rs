@@ -33,6 +33,7 @@ mod look;
 mod menu;
 mod network_drive;
 mod notices;
+mod own_index;
 mod pairs;
 mod pane;
 mod parts;

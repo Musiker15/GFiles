@@ -643,7 +643,7 @@ impl Volume {
     /// Any error from opening the volume with write access or turning the journal on.
     pub(crate) fn create_journal(&self) -> io::Result<()> {
         if self.own.is_some() {
-            return Err(io::Error::other("only an administrator can do that"));
+            return Err(io::Error::other("the drive keeps no change journal, and only an administrator can turn it on"));
         }
         let handle = open_volume(self.letter, GENERIC_READ.0 | GENERIC_WRITE.0, 0)?;
         let input = CREATE_USN_JOURNAL_DATA {

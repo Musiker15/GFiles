@@ -2,7 +2,7 @@
 //! Files does unless told otherwise (`Services/Settings/GeneralSettingsService.cs`, `LeaveAppRunning`): closing hides the
 //! window, and the icon in the notification area, Win+E or another start brings it back.
 
-use crate::{NAME, answering, compact, notices, quick};
+use crate::{NAME, answering, compact, notices, own_index, quick};
 use async_channel::Sender;
 use fg_views::closing;
 use fg_views::properties::when_saved;
@@ -154,6 +154,7 @@ pub(crate) fn start(cx: &mut App, in_tray: bool) {
     // Of several copies that run at once, one has the key.
     let shares = glint_core::portable::is_portable() || fg_views::profiles::mine(cx).is_some();
     quick::follow_key(cx, shares, tray::set_hotkey);
+    own_index::follow(cx);
 }
 
 /// What the icon's settings came to when they were last applied.

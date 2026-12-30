@@ -69,6 +69,7 @@ impl Fake {
                 app_version: "0.10.0".into(),
                 volumes: Vec::new(),
                 error: None,
+                own: false,
             }),
             tools: Mutex::new(vec![
                 tool("rg", "ripgrep", Some(Origin::Bundled)),

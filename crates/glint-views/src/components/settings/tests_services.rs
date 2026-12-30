@@ -133,6 +133,29 @@ fn a_portable_copy_shows_instant_search_without_a_button(cx: &mut TestAppContext
     }
 }
 
+/// The page of a copy that reads the drives itself says so, and what only the service has.
+#[gpui_kit::test]
+fn a_portable_copys_own_index_is_named_as_such(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let _pretended = glint_core::portable::testing::as_portable(r"E:\Glint");
+    let said = |own: bool, cx: &mut TestAppContext| {
+        let fake = Arc::new(Fake::new());
+        {
+            let mut index = lock(&fake.index);
+            index.state = IndexState::On;
+            index.own = own;
+        }
+        let (mut visual, view) = open_settings(cx, &fake, None);
+        let instant = visual.update(|_, cx| view.read(cx).instant.clone());
+        settle(&mut visual, |cx| {
+            cx.update(|_, cx| instant.read(cx).info().is_some_and(|i| i.own == own))
+        });
+        instant.read_with(&visual, |instant, _| instant.explanation())
+    };
+    assert!(said(true, cx).contains("reads your NTFS drives itself"));
+    assert_eq!(said(false, cx), glint_core::index::ONLY_ASKS);
+}
+
 /// The page tells a portable copy's person who can turn the service on, as nothing there can.
 #[test]
 fn a_portable_copy_names_the_installed_glint_for_what_it_cannot_do() {
@@ -163,6 +186,7 @@ fn a_turn_from_another_view_is_waited_for_and_heard(cx: &mut TestAppContext) {
         version: None,
         volumes: Vec::new(),
         error: None,
+        own: false,
     };
     let answer = now.clone();
     let source = index::Source {

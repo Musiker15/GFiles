@@ -208,6 +208,14 @@ const WORDS: &[(&str, &str)] = &[
         "quick-sums",
         "sums calculator calculate math units convert quick search",
     ),
+    (
+        "own-index",
+        "read the drives while gfiles runs portable instant search index service administrator folder sizes",
+    ),
+    (
+        "own-index-kept",
+        "keep the index for the next start portable instant search drives stick",
+    ),
     ("one-click", "open items with a single click one mouse double"),
     ("click-files", "files open with a single click one mouse double"),
     ("click-folders", "folders open with a single click one mouse double"),

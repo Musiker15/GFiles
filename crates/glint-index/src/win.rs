@@ -24,7 +24,7 @@ pub(crate) use files::{
 pub(crate) use handle::Handle;
 #[cfg(test)]
 pub(crate) use pipes::TestPipe;
-pub(crate) use pipes::{pipe_available, wait_for_pipe};
+pub(crate) use pipes::{pipe_available, pipe_server, wait_for_pipe};
 pub(crate) use process::{cancel_synchronous_io, high_qos, in_background, on_console_control, open_current_thread};
 #[cfg(test)]
 pub(crate) use process::{process_cpu_time, set_process_affinity, set_process_eco};

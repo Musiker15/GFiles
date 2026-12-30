@@ -103,6 +103,8 @@ pub(crate) fn parse(bytes: &[u8]) -> Look {
             quick_settings: flag("quick_settings", own.choices.quick_settings),
             quick_bookmarks: flag("quick_bookmarks", own.choices.quick_bookmarks),
             quick_sums: flag("quick_sums", own.choices.quick_sums),
+            own_index: flag("own_index", own.choices.own_index),
+            own_index_kept: flag("own_index_kept", own.choices.own_index_kept),
         },
     }
 }
@@ -423,6 +425,8 @@ fn text(look: &Look, others: &Map<String, Value>) -> String {
         "quick_settings": look.choices.quick_settings,
         "quick_bookmarks": look.choices.quick_bookmarks,
         "quick_sums": look.choices.quick_sums,
+        "own_index": look.choices.own_index,
+        "own_index_kept": look.choices.own_index_kept,
     });
     let mut all = others.clone();
     if let Value::Object(ours) = ours {

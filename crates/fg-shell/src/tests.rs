@@ -51,6 +51,7 @@ mod launches;
 mod locked;
 mod look;
 mod menu;
+mod own_index;
 mod pairs;
 mod pdf;
 mod profiles;

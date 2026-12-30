@@ -133,7 +133,7 @@ pub(crate) fn data() -> Option<&'static Path> {
 }
 
 /// [`data`] of this process's profile, which runs beside the others.
-fn own_data() -> Option<PathBuf> {
+pub(crate) fn own_data() -> Option<PathBuf> {
     data().map(|data| crate::profile::folder_in(data, crate::profile::id()))
 }
 

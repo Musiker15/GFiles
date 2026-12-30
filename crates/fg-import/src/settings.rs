@@ -111,6 +111,10 @@ pub struct Choices {
     pub quick_bookmarks: bool,
     /// Whether it works out sums.
     pub quick_sums: bool,
+    /// Whether a portable copy reads the drives itself while it runs, where no service does.
+    pub own_index: bool,
+    /// Whether what it read is kept beside it for the next start.
+    pub own_index_kept: bool,
 }
 
 /// How lists behave in Files, but with dates and sizes written as before anyone has chosen, and with the names of the
@@ -169,6 +173,8 @@ impl Default for Choices {
             // They are read from what other programs keep, so someone has to want that.
             quick_bookmarks: false,
             quick_sums: true,
+            own_index: false,
+            own_index_kept: false,
         }
     }
 }

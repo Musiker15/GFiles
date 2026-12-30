@@ -1236,6 +1236,7 @@ mod service_tests {
             app_version: app.to_string(),
             volumes: Vec::new(),
             error: None,
+            own: false,
         }
     }
 

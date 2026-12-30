@@ -85,6 +85,8 @@ pub struct IndexInfo {
     pub app_version: String,
     pub volumes: Vec<Volume>,
     pub error: Option<String>,
+    /// A portable copy's own index, not the service.
+    pub own: bool,
 }
 
 impl From<glint_core::index::IndexInfo> for IndexInfo {
@@ -110,6 +112,7 @@ impl From<glint_core::index::IndexInfo> for IndexInfo {
                 })
                 .collect(),
             error: info.error,
+            own: info.own,
         }
     }
 }
@@ -424,6 +427,7 @@ mod tests {
             app_version: app.to_string(),
             volumes: Vec::new(),
             error: None,
+            own: false,
         };
         assert!(info(IndexState::On, Some("0.9.5"), "0.10.0").outdated());
         assert!(!info(IndexState::On, Some("0.10.0"), "0.10.0").outdated());

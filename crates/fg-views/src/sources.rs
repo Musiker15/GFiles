@@ -317,7 +317,8 @@ fn ask_index(mut request: SearchRequest, most: usize, cancel: &Cancel) -> Marked
 /// The drives the index has read, `C:\\` and so on. None while it can't answer for any, or not as this version asks.
 fn ready_drives() -> Option<Vec<String>> {
     let status = glint_index::client::status().ok()?;
-    if glint_index::update::newer(glint_index::VERSION, &status.version) {
+    // A portable copy's own index knows no tags.
+    if status.own || glint_index::update::newer(glint_index::VERSION, &status.version) {
         return None;
     }
     let ready = status

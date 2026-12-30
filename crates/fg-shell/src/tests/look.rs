@@ -117,6 +117,8 @@ fn the_look_comes_back(cx: &mut TestAppContext) {
         quick_settings: false,
         quick_bookmarks: true,
         quick_sums: false,
+        own_index: true,
+        own_index_kept: true,
     };
     visual.update(|_, cx| choices::change(cx, |choices| choices.clone_from(&chosen)));
     wait(&mut visual, 600);

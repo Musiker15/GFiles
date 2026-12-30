@@ -356,6 +356,7 @@ impl DiskUsage {
     fn no_growth(&self, map: &UsageMap, t: &theme::Tokens, cx: &mut Context<Self>) -> AnyElement {
         let index_on = self.explorer.read(cx).search_index().is_some_and(|i| i.on);
         let (why, action): (SharedString, Option<SharedString>) = match map.engine {
+            UsageEngine::Index if !map.growth_too_old => (t!("What grew comes from instant search's daily marks."), None),
             UsageEngine::Index => (
                 t!("The instant search service running is too old to keep daily marks of what grew."),
                 Some(t!("Update instant search")),

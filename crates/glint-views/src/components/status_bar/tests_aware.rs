@@ -503,6 +503,7 @@ fn a_quiet_index() -> Source {
         version: None,
         volumes: vec![],
         error: None,
+        own: false,
     };
     Source {
         status: Arc::new(move || {

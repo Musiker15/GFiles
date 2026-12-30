@@ -212,12 +212,14 @@ pub fn describe_volume(v: &Volume) -> SharedString {
 }
 
 /// What the tooltip lists: each drive's memory and how its index was built.
-fn details(volumes: &[Volume]) -> String {
+fn details(volumes: &[Volume], own: bool) -> String {
     volumes
         .iter()
         .map(|v| {
             if v.state == VolumeState::Ready {
-                let source = if v.source == VolumeSource::Scan {
+                let source = if v.source == VolumeSource::Scan && own {
+                    t!("its folders")
+                } else if v.source == VolumeSource::Scan {
                     t!("the MFT")
                 } else {
                     t!("its snapshot")
@@ -286,7 +288,13 @@ fn enable_label(state: IndexState) -> SharedString {
 
 impl InstantSearch {
     /// What turning it on does, and what removes it. A portable copy says whose service it uses.
-    fn explanation(&self) -> String {
+    pub(super) fn explanation(&self) -> String {
+        if self.info.as_ref().is_some_and(|info| info.own) {
+            return t!(
+                "This copy reads your NTFS drives itself, with what your account may open, and keeps up with what changes while it runs. What was renamed, moved or deleted, what grew, and tags across whole drives need the service of an installed Glint."
+            )
+            .to_string();
+        }
         if !can_change() {
             return i18n::translate(ONLY_ASKS).to_string();
         }
@@ -315,7 +323,7 @@ impl Render for InstantSearch {
         let hint = state_hint(state, &volumes, info.as_ref());
         let title = state_title(state, outdated);
         let enable_label = enable_label(state);
-        let details_text = details(&volumes);
+        let details_text = details(&volumes, info.as_ref().is_some_and(|i| i.own));
         let working = self.working(cx);
         let note = self.explanation();
         col()
@@ -515,6 +523,7 @@ mod tests {
             app_version: "0.10.0".into(),
             volumes: Vec::new(),
             error: None,
+            own: false,
         }
     }
 

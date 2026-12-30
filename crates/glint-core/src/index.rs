@@ -3,6 +3,8 @@
 //! nothing runs elevated unless the user turns it on here. A portable copy only asks the service
 //! ([`can_change`]).
 
+pub mod own;
+
 use crate::fsx::Entry;
 use crate::host::Window;
 use crate::host::async_runtime::{JoinError, spawn_blocking};
@@ -43,6 +45,8 @@ pub struct IndexInfo {
     pub volumes: Vec<VolumeStatus>,
     /// Why the service can't be asked, when it can't.
     pub error: Option<String>,
+    /// It isn't the service: this copy reads the drives itself ([`own`]).
+    pub own: bool,
 }
 
 /// Whether this copy may turn the service on or off, or update it. A portable one may not: the service is installed on
@@ -104,6 +108,7 @@ pub(crate) fn info() -> IndexInfo {
             info.state = IndexState::On;
             info.version = Some(status.version);
             info.volumes = status.volumes;
+            info.own = status.own;
         }
         Err(Error::NoAccess) => info.state = IndexState::NoAccess,
         Err(Error::Untrusted(owner)) => {
@@ -213,6 +218,8 @@ pub async fn index_history(query: String, since: f64, max: u32) -> Result<Histor
             Ok(answer) => Ok(answer),
             Err(Error::Io(e)) if e.kind() == io::ErrorKind::UnexpectedEof => Err(HistoryError::TooOld),
             Err(Error::NotRunning) => Err(HistoryError::Off),
+            // A copy's own index keeps none. It takes the service for that.
+            Err(Error::Service(_)) if own::answers() => Err(HistoryError::Off),
             Err(e) => Err(HistoryError::Service(e)),
         }
     })
