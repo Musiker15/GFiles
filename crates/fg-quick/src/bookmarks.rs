@@ -256,7 +256,7 @@ mod tests {
                 "INSERT INTO moz_places VALUES (1, 'https://one.example/'), (2, 'https://two.example/'), (3, 'about:config')",
                 // Two bookmarks, a folder, a tag, and a page of its own.
                 "INSERT INTO moz_bookmarks VALUES (1, 1, 1, 'One'), (2, 1, 2, ''), (3, 2, NULL, 'Folder'), \
-                 (4, 1, 1, NULL), (5, 1, 3, 'Settings')",
+                 (0, 1, 1, NULL), (5, 1, 3, 'Settings')",
                 "BEGIN EXCLUSIVE",
             ],
         );
