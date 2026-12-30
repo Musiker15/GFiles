@@ -9,6 +9,10 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   first part is missing.
 - **`gfiles` in the terminal** opens folders, selects files, says what is open, finds files by name and converts them, with
   JSON for scripts. **Settings → Advanced** switches it on, and [a page of its own](docs/command-line.md) says what it can do.
+- **GFiles for PCs with an ARM processor** (Windows 11), as a setup, a portable zip and through Scoop, winget and the Microsoft
+  Store. It runs without Windows' translation, and can show the menus and previews of programs made for ARM. If you have
+  GFiles on such a PC already, it changes over by itself with the update after this one and keeps your settings. So far it
+  has only been tested on GitHub's machines.
 
 ## 0.4.0
 

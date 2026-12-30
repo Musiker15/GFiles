@@ -10,13 +10,13 @@ The first release that this holds for is 0.2.2.
 | File | Same bytes |
 | :--- | :--- |
 | `GFiles.exe`, `gfiles-cli.exe` (`bin\gfiles.exe` once it is packed), `glint-index.exe` | Yes |
-| `GFiles_<version>_x64-setup.exe`, `GFiles-setup.exe` | Yes, as long as releases aren't code-signed. A signature has a time in it, so then only the programs can be compared |
+| The setups, for x64 and for ARM | Yes, as long as releases aren't code-signed. A signature has a time in it, so then only the programs can be compared |
 | `rg.exe`, `fd.exe` | They aren't built here. They are the official releases, checked against their SHA-256 |
-| `GFiles-portable.zip` | The files in it. The zip itself depends on the version of 7-Zip |
-| `GFiles_<version>_x64-setup.exe.sig`, `latest.json` | No. Only the maintainer's key can make the signature |
+| The portable zips | The files in them. A zip itself depends on the version of 7-Zip |
+| The `.sig` files, `latest.json` | No. Only the maintainer's key can make the signature |
 | The package in the Microsoft Store | No. Microsoft signs it |
 
-The release workflow checks this each time. A second machine builds the same commit in other folders, without any secret,
+The release workflow checks this each time, for x64 and for ARM. A second machine builds the same commit in other folders, without any secret,
 and there is no draft unless both came to the same result.
 
 ## Check a release
@@ -34,6 +34,8 @@ node scripts/build-release.mjs
 node scripts/gpui-installer.mjs --no-build
 Get-FileHash target\ui\release\bundle\GFiles-setup.exe
 ```
+
+The files for ARM take a PC with an ARM processor, and `GFiles_<version>_arm64_build.json`.
 
 `node scripts/build-tools.mjs` prints your versions the same way. If your setup isn't the same as the release's, compare
 `GFiles.exe` with the one that `GFiles-portable.zip` has: that tells you whether the programs or the packing differ.
@@ -55,8 +57,8 @@ Without help, two builds would differ in five things:
   written another way now (`run_step` in [`undo.rs`](../crates/glint-explorer/src/explorer/undo.rs)). If two builds differ
   again and nothing above explains it, compile each crate several times and compare: that is how this one was found.
 
-The release workflow keeps the programs of its second build for a week, as the artifact `programs-again`. The first build's
-are in the setup, which is in the artifact `release`.
+The release workflow keeps the programs of its second build for a week, as the artifacts `programs-again-x64` and
+`programs-again-arm64`. The first build's are in the setups, which are in the artifacts `release-x64` and `release-arm64`.
 
 The first two are in [`scripts/lib/release-build.mjs`](../scripts/lib/release-build.mjs), which every script that builds a
 release uses. A plain `cargo build --release` works as well, but its programs aren't comparable.

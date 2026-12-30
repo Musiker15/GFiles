@@ -48,7 +48,7 @@ folders with a password, profiles and extensions are its own.
 
 ## Install
 
-You need Windows 10 (1809 or later) or Windows 11, 64-bit.
+You need Windows 10 (1809 or later) or Windows 11, 64-bit. On a PC with an ARM processor it needs Windows 11.
 
 [**Download the setup**](https://github.com/Musiker15/GFiles/releases/latest/download/GFiles-setup.exe) and run it. It
 needs no administrator rights, and GFiles keeps itself up to date from then on. The setup isn't signed yet, so Windows may
@@ -56,6 +56,11 @@ stop it with "Windows protected your PC". **More info** and then **Run anyway** 
 
 If you don't want to install anything, take the [portable zip](https://github.com/Musiker15/GFiles/releases/latest/download/GFiles-portable.zip), which
 [keeps its settings in its own folder](docs/portable.md).
+
+For a PC with an ARM processor there are a [setup](https://github.com/Musiker15/GFiles/releases/latest/download/GFiles-setup-arm64.exe)
+and a [portable zip](https://github.com/Musiker15/GFiles/releases/latest/download/GFiles-portable-arm64.zip) of their own. So far
+they have only been tested on GitHub's machines. If you use GFiles on such a PC, please
+[say how it goes](https://github.com/Musiker15/GFiles/issues).
 
 `Win+E` and folders stay with File Explorer until you turn them on in GFiles' settings.
 [docs/explorer-integration.md](docs/explorer-integration.md) says what that changes. An installed Files or Glint isn't

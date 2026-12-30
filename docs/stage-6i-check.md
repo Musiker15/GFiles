@@ -54,3 +54,19 @@ A question to an open window took 0.07 s here with a debug build.
 
 - `gfiles` in Windows Terminal, `cmd` and Git Bash, and `Ctrl+C` during a long conversion.
 - The switch in the settings of an installed copy.
+
+## 3. Windows on ARM
+
+- A release has a setup, a portable zip and a package for the Microsoft Store for ARM as well. The files for x64 keep their
+  names. winget and Scoop take the one that fits the PC.
+- An installed x64 GFiles on an ARM PC takes the setup for ARM as its next update, once it is newer than 0.4.0. Folder,
+  settings, tabs and tags stay.
+- The setup for ARM says so on another PC and installs nothing.
+- Two places had to change in the code itself: the assembly that wipes the stack after a password, and which programs
+  are downloaded ([tools](tools.md)).
+- CI runs all tests on GitHub's ARM machine after each merge, with real connections through rclone and WinFsp. It also
+  installs the setup and the Store package there.
+
+### Still to try
+
+- All of it on a real ARM PC, above all the graphics, right-click menus and previews of other programs, and sleep.

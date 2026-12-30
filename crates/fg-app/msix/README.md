@@ -10,6 +10,7 @@ made like [Glint's](../../glint/msix/README.md), which is in the Store already.
 
 ```
 npm run msix                # builds GFiles.exe and the service, and packs release/v<version>/GFiles_<version>_x64.msix
+GFILES_ARCH=arm64 npm run msix -- --from <folder>   # the package for ARM, of an unpacked setup for ARM
 npm run msix -- --try       # installs a test package, "GFiles (test)" in Start (needs Developer Mode)
 npm run msix -- --untry     # takes it out, with everything it kept in the registry
 ```
