@@ -4238,6 +4238,10 @@ msgid "Columns that aren't shown: {n}"
 msgstr "未显示的列：{n}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved, as SQL is running. Save again once it is done."
+msgstr "SQL 正在运行，因此未保存任何内容。请在其完成后重新保存。"
+
+#: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was run: {why}"
 msgstr "无法创建数据库的副本，因此未执行任何内容：{why}"
 
@@ -4276,9 +4280,9 @@ msgstr "未保存任何内容。数据库不接受 {table} 的行 {row}：{why}"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"Nothing was saved. Another program has changed how {table} is built. Discard "
-"the changes to go on with it."
-msgstr "未保存任何内容。另一个程序更改了 {table} 的结构。请放弃更改后再继续。"
+"Nothing was saved. {table} is built in another way than when you changed it. "
+"Discard the changes to go on with it."
+msgstr "未保存任何内容。{table} 的结构与您更改时不同。请放弃更改以继续。"
 
 #: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was saved: {why}"
@@ -4302,7 +4306,7 @@ msgstr "是否不创建副本直接保存？"
 msgid "Run it without a copy?"
 msgstr "不创建副本直接执行？"
 
-#: crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
 msgid "And {n} more"
 msgstr "还有 {n} 个"
 
@@ -4336,9 +4340,9 @@ msgstr "是否恢复数据库？"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"It becomes what it was before you saved for the first time in this window. "
+"It becomes what it was before this window wrote to it for the first time. "
 "What other programs have written since is lost too."
-msgstr "它将恢复到您在此窗口中首次保存之前的状态。其他程序此后写入的内容也会丢失。"
+msgstr "它将恢复为此窗口首次写入之前的状态。其他程序此后写入的内容也会丢失。"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Put back"
@@ -4369,8 +4373,8 @@ msgid "Add row"
 msgstr "添加行"
 
 #: crates/fg-views/src/database/save.rs
-msgid "Put back what was there before you saved"
-msgstr "恢复到首次保存之前的状态"
+msgid "Put back what was there before the first change"
+msgstr "恢复首次更改之前的内容"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Save ({n})"
@@ -4408,6 +4412,11 @@ msgid "Write SQL here, such as SELECT * FROM …"
 msgstr "在此处编写 SQL，例如 SELECT * FROM …"
 
 #: crates/fg-views/src/database/sql.rs
+msgid ""
+"Nothing was run, as your changes are being saved. Run it again once they are."
+msgstr "正在保存您的更改，因此未执行任何内容。请在保存后重新执行。"
+
+#: crates/fg-views/src/database/sql.rs
 msgid "There is nothing to run."
 msgstr "没有可执行的内容。"
 
@@ -4436,8 +4445,16 @@ msgid "Nothing was changed."
 msgstr "未更改任何内容。"
 
 #: crates/fg-views/src/database/sql.rs
+msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
+msgstr "已更改的行：{n}，触发器或外键另外更改了 {more} 行"
+
+#: crates/fg-views/src/database/sql.rs
 msgid "Rows changed: {n}"
 msgstr "已更改的行：{n}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "已停止。未更改任何内容。"
 
 #: crates/fg-views/src/database/sql.rs
 msgid "Nothing was run: {why}"
@@ -4446,6 +4463,24 @@ msgstr "未执行任何内容：{why}"
 #: crates/fg-views/src/database/sql.rs
 msgid "Nothing was changed: {why}"
 msgstr "未更改任何内容：{why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"GFiles runs what you run together as one transaction, so BEGIN and COMMIT do "
+"nothing by themselves."
+msgstr "GFiles 会在一个事务中执行您一起运行的内容，因此单独的 BEGIN 和 COMMIT 不起作用。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Foreign keys can only be switched on or off at the beginning or at the end. "
+"Nothing was changed."
+msgstr "外键只能在开头或结尾处打开或关闭。未更改任何内容。"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"There is a placeholder such as ? or :name in it, which has no value here. "
+"Nothing was changed."
+msgstr "其中有 ? 或 :name 之类的占位符，在此处没有值。未更改任何内容。"
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""

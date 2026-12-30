@@ -1,6 +1,9 @@
 //! SQL that someone has written: what it gives, what it may do, and that it is all of it or nothing.
 
 use super::*;
+use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
+use std::time::{Duration, Instant};
 
 const SHOP: &[&str] = &[
     "CREATE TABLE items(id INTEGER PRIMARY KEY, name TEXT UNIQUE)",
@@ -42,7 +45,7 @@ fn it_gives_the_rows_of_the_last_statement_that_has_some() {
         outcome,
         Ok(Outcome {
             result: Some(rows),
-            changed: None
+            ..Outcome::default()
         })
     );
     assert_eq!(open.run(" -- nothing", None), Ok(Outcome::default()));
@@ -58,12 +61,13 @@ fn what_it_changes_is_counted_without_what_triggers_do() {
     let sql = "BEGIN; UPDATE items SET name = name || '!' WHERE id > 1; DELETE FROM items WHERE id = 1; CREATE TABLE n(a); COMMIT;";
     assert_eq!(open.may_write(sql), Ok(true));
     let outcome = open.run(sql, None).expect("run");
-    assert_eq!((outcome.changed, outcome.result), (Some(3), None));
+    // The trigger writes two more.
+    assert_eq!((outcome.changed, outcome.besides, outcome.result), (Some(3), 2, None));
     assert_eq!(names(&other), "b!,c!");
     let outcome = open
         .run("INSERT INTO items(name) VALUES ('d'), ('e') RETURNING id", None)
         .expect("run");
-    assert_eq!(outcome.changed, Some(2));
+    assert_eq!((outcome.changed, outcome.besides), (Some(2), 0));
     assert_eq!(
         outcome.result.expect("rows").rows,
         [[Value::Integer(4)], [Value::Integer(5)]]
@@ -108,6 +112,9 @@ fn it_cant_reach_another_file() {
         format!("PRAGMA temp_store_directory = '{path}'"),
         "PRAGMA query_only = OFF".into(),
         "PRAGMA trusted_schema = ON".into(),
+        "PRAGMA writable_schema = ON".into(),
+        "PRAGMA locking_mode = EXCLUSIVE".into(),
+        format!("PRAGMA data_store_directory = '{path}'"),
         "SELECT load_extension('x')".into(),
     ] {
         assert!(open.run(&sql, None).is_err(), "{sql}");
@@ -132,4 +139,224 @@ fn a_copy_is_made_before_it_writes_and_only_then() {
     open.run("DELETE FROM items", Some(&copy)).expect("run");
     let copied = Connection::open(&copy, glint_win::sqlite::Access::Read).expect("the copy");
     assert_eq!(names(&copied), "a,b,c");
+}
+
+/// What says that nobody waits for `open` any more.
+fn stop_of(open: &Open) -> Arc<AtomicBool> {
+    let stop = Arc::new(AtomicBool::new(false));
+    open.stop_with(stop.clone());
+    stop
+}
+
+fn stopped(ran: &Result<Outcome, NotRun>) -> bool {
+    matches!(
+        ran,
+        Err(NotRun::Refused(Refused {
+            kind: Kind::Stopped,
+            ..
+        }))
+    )
+}
+
+#[test]
+fn it_stops_wherever_it_is_and_nothing_is_written() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    let copy = folder.0.join("copy.db");
+    // Before the copy, before a transaction, and between two statements.
+    stop_of(&open).store(true, Ordering::Relaxed);
+    assert!(stopped(&open.run("DELETE FROM items", Some(&copy))));
+    assert!(!copy.exists());
+    assert!(stopped(&open.run("DELETE FROM items", None)));
+    assert!(stopped(&open.run("SELECT 1; SELECT 2", None)));
+    // While it waits for the lock of another program.
+    let stop = stop_of(&open);
+    run(&other, &["BEGIN IMMEDIATE"]);
+    let stopping = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(200));
+        stop.store(true, Ordering::Relaxed);
+    });
+    let since = Instant::now();
+    assert!(stopped(&open.run("DELETE FROM items", None)));
+    assert!(since.elapsed() < Duration::from_secs(4), "it waited for the lock");
+    stopping.join().expect("stopped");
+    run(&other, &["COMMIT"]);
+    // In the middle of a long script. The last one isn't reached in that time, or stops at the end.
+    let stop = stop_of(&open);
+    let script = "INSERT INTO log VALUES (1);".repeat(200_000);
+    let stopping = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(200));
+        stop.store(true, Ordering::Relaxed);
+    });
+    assert!(stopped(&open.run(&script, None)));
+    stopping.join().expect("stopped");
+    assert_eq!(names(&other), "a,b,c");
+    assert_eq!(
+        other.rows("SELECT count(*) FROM log", &[]),
+        Ok(vec![vec![Value::Integer(0)]])
+    );
+    stop_of(&open);
+    assert!(open.run("DELETE FROM items", None).is_ok());
+}
+
+#[test]
+fn foreign_keys_are_set_before_and_after_and_not_in_the_middle() {
+    let folder = Folder::new();
+    let (other, _) = folder.made(&[
+        "CREATE TABLE orders(id INTEGER PRIMARY KEY)",
+        "CREATE TABLE lines(id INTEGER PRIMARY KEY, of REFERENCES orders ON DELETE CASCADE)",
+        "INSERT INTO orders VALUES (1), (2)",
+        "INSERT INTO lines VALUES (1, 1), (2, 2)",
+    ]);
+    let lines = || other.rows("SELECT count(*) FROM lines", &[]).expect("read")[0][0].clone();
+    let open = Open::for_sql(&folder.path()).expect("the database");
+    let anew = "CREATE TABLE new(id INTEGER PRIMARY KEY); INSERT INTO new SELECT id FROM orders; DROP TABLE orders; \
+                ALTER TABLE new RENAME TO orders;";
+    // Asked what it does, nothing is set yet.
+    let whole = format!("PRAGMA foreign_keys=OFF; BEGIN; {anew} COMMIT; PRAGMA foreign_keys=ON;");
+    assert_eq!(open.may_write(&whole), Ok(true));
+    let is_on = || {
+        open.run("PRAGMA foreign_keys", None)
+            .expect("run")
+            .result
+            .expect("a row")
+            .rows
+            == [[Value::Integer(1)]]
+    };
+    assert!(is_on());
+    open.run(&whole, None).expect("run");
+    assert_eq!(lines(), Value::Integer(2), "they stay where they are");
+    assert!(is_on(), "as the end of it says");
+    // Where it would do nothing it is refused.
+    let middle = format!("INSERT INTO orders VALUES (3); PRAGMA foreign_keys=OFF; {anew}");
+    assert_eq!(open.run(&middle, None), Err(NotRun::Links(31..55)));
+    assert_eq!(lines(), Value::Integer(2));
+    // One that fails leaves it as it was, and by itself it stays.
+    assert!(open.run("PRAGMA foreign_keys=OFF; DELETE FROM nothing", None).is_err());
+    assert!(is_on());
+    open.run("PRAGMA foreign_keys=OFF", None).expect("run");
+    assert!(!is_on());
+    open.run("PRAGMA foreign_keys=ON; DELETE FROM orders WHERE id = 1", None)
+        .expect("run");
+    assert_eq!(lines(), Value::Integer(1));
+}
+
+#[test]
+fn a_savepoint_that_only_reads_keeps_nobody_out() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    open.run("SAVEPOINT a; SELECT count(*) FROM items", None).expect("run");
+    run(&other, &["DELETE FROM items WHERE id = 1"]);
+    open.run("DELETE FROM items WHERE id = 2", None).expect("run");
+    assert_eq!(names(&other), "c");
+}
+
+#[test]
+fn a_place_without_a_value_is_no_null() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    for sql in [
+        "UPDATE items SET name = :where",
+        "SELECT ?",
+        "DELETE FROM items WHERE id = 1; SELECT $a",
+    ] {
+        assert!(matches!(open.run(sql, None), Err(NotRun::Place(_))), "{sql}");
+    }
+    assert_eq!(names(&other), "a,b,c");
+}
+
+#[test]
+fn what_only_tells_something_needs_no_copy() {
+    let folder = Folder::new();
+    let (_other, open) = made(&folder);
+    for sql in [
+        "EXPLAIN DELETE FROM items",
+        "EXPLAIN QUERY PLAN UPDATE items SET id = 1",
+        "PRAGMA journal_mode",
+    ] {
+        assert_eq!(open.may_write(sql), Ok(false), "{sql}");
+        let outcome = open.run(sql, None).expect(sql);
+        assert!(outcome.result.is_some() && outcome.changed.is_none(), "{sql}");
+    }
+    for sql in ["PRAGMA optimize", "PRAGMA user_version = 7"] {
+        assert_eq!(open.may_write(sql), Ok(true), "{sql}");
+        open.run(sql, None).expect(sql);
+    }
+}
+
+#[test]
+fn a_private_one_is_private_wherever_it_is_opened() {
+    let folder = Folder::new();
+    let (_other, open) = made(&folder);
+    let room = |open: &Open| open.connection.rows("PRAGMA temp_store", &[]).expect("read")[0][0].clone();
+    assert_eq!(room(&open), Value::Integer(0));
+    open.keep_private().expect("set");
+    assert_eq!(room(&open), Value::Integer(2));
+    assert_eq!(room(&open.to_write().expect("open")), Value::Integer(2));
+}
+
+#[test]
+fn a_transaction_by_itself_isnt_said_to_be_done() {
+    let folder = Folder::new();
+    let (_other, open) = made(&folder);
+    for sql in ["BEGIN", "COMMIT;", "BEGIN; END"] {
+        assert!(matches!(open.may_write(sql), Err(NotRun::Transaction(_))), "{sql}");
+        assert!(matches!(open.run(sql, None), Err(NotRun::Transaction(_))), "{sql}");
+    }
+}
+
+#[test]
+fn rows_that_go_with_others_are_told() {
+    let folder = Folder::new();
+    let (_other, _) = folder.made(&[
+        "CREATE TABLE orders(id INTEGER PRIMARY KEY)",
+        "CREATE TABLE lines(of REFERENCES orders ON DELETE CASCADE)",
+        "INSERT INTO orders VALUES (1), (2)",
+        "INSERT INTO lines VALUES (1), (1), (2)",
+    ]);
+    let open = Open::for_sql(&folder.path()).expect("the database");
+    let told = |sql| {
+        let outcome = open.run(sql, None).expect("run");
+        (outcome.changed, outcome.besides)
+    };
+    assert_eq!(told("DELETE FROM orders WHERE id = 1"), (Some(1), 2));
+    assert_eq!(told("DROP TABLE orders"), (Some(2), 0));
+}
+
+#[test]
+fn a_script_that_begins_with_settings_runs() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    let script = "\u{feff}PRAGMA synchronous = OFF; PRAGMA journal_mode = DELETE; PRAGMA foreign_keys = OFF; BEGIN; \
+                  CREATE TRIGGER t AFTER INSERT ON items BEGIN SELECT 1; END; DELETE FROM items WHERE id = 1; COMMIT; \
+                  PRAGMA foreign_keys = ON;";
+    let outcome = open.run(script, None).expect("run");
+    assert_eq!(outcome.changed, Some(1));
+    assert_eq!(names(&other), "b,c");
+    let trigger = "\u{feff}CREATE TRIGGER u AFTER INSERT ON items BEGIN SELECT 1; END";
+    assert!(open.run(trigger, None).is_ok());
+}
+
+#[test]
+fn what_is_large_is_cut_and_a_file_that_cant_be_written_is_read() {
+    let folder = Folder::new();
+    let (other, open) = made(&folder);
+    let large =
+        "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 8) SELECT zeroblob(50000000) FROM n";
+    let result = open.run(large, None).expect("run").result.expect("rows");
+    assert_eq!((result.rows.len(), result.is_cut), (6, true));
+    drop((other, open));
+    let mut may = std::fs::metadata(folder.path()).expect("the file").permissions();
+    may.set_readonly(true);
+    std::fs::set_permissions(folder.path(), may.clone()).expect("set");
+    let open = Open::for_sql(&folder.path()).expect("the database");
+    assert!(open.run("SELECT * FROM items", None).is_ok());
+    assert!(open.run("DELETE FROM items", None).is_err());
+    drop(open);
+    #[expect(
+        clippy::permissions_set_readonly_false,
+        reason = "it is Windows' own mark, and the test's file"
+    )]
+    may.set_readonly(false);
+    std::fs::set_permissions(folder.path(), may).expect("set");
 }

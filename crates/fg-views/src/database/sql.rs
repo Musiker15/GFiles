@@ -6,10 +6,9 @@ mod words;
 use self::result::ResultView;
 use self::words::Words;
 use super::edits::Edits;
-use super::save::is_in_locked_folder;
 use super::{Host, why};
 use fg_database::{
-    Danger, NotRun, Outcome, Page, Refused, Rows, Session, Stopper, Table, at_cursor, dangers, statements,
+    Danger, Kind, NotRun, Outcome, Page, Refused, Rows, Session, Stopper, Table, at_cursor, dangers, statements,
 };
 use fg_theme::palette;
 use glint_kit::kit::prelude::*;
@@ -29,6 +28,8 @@ const MOST_KEPT: usize = 50;
 const MOST_LETTERS: usize = 20_000;
 /// So many of them are in the menu.
 const MOST_LISTED: usize = 20;
+/// So many statements are named in the question before they are run.
+const MOST_NAMED: usize = 6;
 /// How high the box begins, and how low it gets.
 const BOX: Pixels = px(200.);
 const BOX_LEAST: Pixels = px(80.);
@@ -61,6 +62,8 @@ struct Said {
 enum Now {
     Nothing,
     Working {
+        /// Whether it may write to the database.
+        writes: bool,
         /// What ends it. There is nothing to end while the database is opened.
         stopper: Option<Stopper>,
         _task: Task<()>,
@@ -84,6 +87,9 @@ pub(crate) struct SqlView {
     result: Option<Entity<ResultView>>,
     /// What was run before, the last first.
     history: Vec<String>,
+    /// Whether the database is in a folder with a password. What is asked of it says something of what is in it, so that isn't kept,
+    /// even once the folder is locked while this is still there.
+    is_private: bool,
     _edited: Subscription,
 }
 
@@ -110,7 +116,7 @@ fn bind_keys(cx: &mut App) {
 
 impl SqlView {
     pub(super) fn new(
-        path: PathBuf,
+        (path, is_private): (PathBuf, bool),
         host: Rc<dyn Host>,
         reader: Session,
         edits: Entity<Edits>,
@@ -130,11 +136,7 @@ impl SqlView {
             editor.lsp_mut().completion_provider = Some(words.clone());
             editor
         });
-        let history = if is_in_locked_folder(&path, cx) {
-            Vec::new()
-        } else {
-            host.history(&path)
-        };
+        let history = if is_private { Vec::new() } else { host.history(&path) };
         Self {
             path,
             host,
@@ -149,6 +151,7 @@ impl SqlView {
             said: None,
             result: None,
             history,
+            is_private,
         }
     }
 
@@ -164,6 +167,21 @@ impl SqlView {
 
     const fn is_working(&self) -> bool {
         matches!(self.now, Now::Working { .. })
+    }
+
+    /// Whether something runs that may write to the database.
+    pub(super) const fn is_writing(&self) -> bool {
+        matches!(self.now, Now::Working { writes: true, .. })
+    }
+
+    /// Runs nothing, as the changes in the tables are being written just now.
+    pub(super) fn has_to_wait(&mut self, cx: &mut Context<Self>) {
+        self.wanted = None;
+        self.say(
+            t!("Nothing was run, as your changes are being saved. Run it again once they are."),
+            true,
+        );
+        cx.notify();
     }
 
     /// Runs what is selected, or else the statement the cursor is in, or all of them.
@@ -202,11 +220,14 @@ impl SqlView {
         let Some(ToRun { sql, .. }) = self.wanted.clone() else {
             return;
         };
-        let (session, path) = (self.session.clone(), self.path.clone());
+        let (session, path, is_private) = (self.session.clone(), self.path.clone(), self.is_private);
         let task = cx.spawn_in(window, async move |this, cx| {
             let session = match session {
                 Some(session) => Ok(session),
-                None => Session::for_sql(&path).await,
+                None => match Session::for_sql(&path).await {
+                    Ok(session) => session.private(is_private).await,
+                    refused => refused,
+                },
             };
             let looked = match &session {
                 Ok(session) => {
@@ -220,13 +241,14 @@ impl SqlView {
                 this.session = session.ok();
                 match looked {
                     Ok(writes) => this.ask(writes, window, cx),
-                    Err(why) => this.failed(why, None, window, cx),
+                    Err(why) => this.failed(why, false, None, window, cx),
                 }
                 cx.notify();
             })
             .ok();
         });
         self.now = Now::Working {
+            writes: false,
             stopper: None,
             _task: task,
         };
@@ -234,15 +256,19 @@ impl SqlView {
 
     fn ask(&mut self, writes: bool, window: &mut Window, cx: &mut Context<Self>) {
         let Some(ToRun { sql, .. }) = &self.wanted else { return };
-        let lines = dangers(sql).into_iter().filter_map(|(at, danger)| {
-            let statement = in_a_line(sql.get(at)?);
+        let dangers = dangers(sql);
+        let named = dangers.iter().take(MOST_NAMED).filter_map(|(at, danger)| {
+            let statement = in_a_line(sql.get(at.clone())?);
             Some(match danger {
                 Danger::DeletesAll => t!("This deletes all rows, as it has no WHERE: {sql}", sql = statement),
                 Danger::ChangesAll => t!("This changes all rows, as it has no WHERE: {sql}", sql = statement),
                 Danger::Drops => t!("This deletes what is in it for good: {sql}", sql = statement),
             })
         });
-        let lines: Vec<String> = lines.map(Into::into).collect();
+        let mut lines: Vec<String> = named.map(Into::into).collect();
+        if let Some(more) = dangers.len().checked_sub(MOST_NAMED + 1) {
+            lines.push(t!("And {n} more", n = format_count(more + 1)).into());
+        }
         if lines.is_empty() {
             self.go_on(writes, window, cx);
             return;
@@ -265,12 +291,12 @@ impl SqlView {
         if writes {
             cx.emit(SqlEvent::Writes);
         } else {
-            self.start(None, window, cx);
+            self.start(None, false, window, cx);
         }
     }
 
-    /// Runs what is wanted. If it writes, the database is copied to `copy` first.
-    pub(super) fn start(&mut self, copy: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
+    /// Runs what is wanted. If it `writes`, the database is copied to `copy` first.
+    pub(super) fn start(&mut self, copy: Option<PathBuf>, writes: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.is_working() {
             return;
         }
@@ -300,13 +326,14 @@ impl SqlView {
                 this.now = Now::Nothing;
                 match ran {
                     Ok((ran, result)) => this.done(&ran, result, copy, window, cx),
-                    Err(why) => this.failed(why, copy, window, cx),
+                    Err(why) => this.failed(why, writes, copy, window, cx),
                 }
                 cx.notify();
             })
             .ok();
         });
         self.now = Now::Working {
+            writes,
             stopper: Some(stopper),
             _task: task,
         };
@@ -346,6 +373,11 @@ impl SqlView {
         let changed = ran.changed.map(|count| match (count, &given) {
             (0, Some(_)) => t!("Nothing was changed."),
             (0, None) => t!("Done"),
+            _ if ran.besides > 0 => t!(
+                "Rows changed: {n}, and {more} more by triggers or foreign keys",
+                n = format_count(count),
+                more = format_count(ran.besides)
+            ),
             _ => t!("Rows changed: {n}", n = format_count(count)),
         });
         let text = match (changed, given) {
@@ -366,17 +398,46 @@ impl SqlView {
         });
     }
 
-    fn failed(&mut self, why_not: NotRun, copy: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) {
+    /// Says why nothing was done. `writes` says whether something would have been written.
+    fn failed(
+        &mut self,
+        why_not: NotRun,
+        writes: bool,
+        copy: Option<PathBuf>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let text = match why_not {
             NotRun::NoCopy(refused) => {
                 // It is still wanted, if someone does without the copy.
                 cx.emit(SqlEvent::NoCopy(refused));
                 return;
             }
+            NotRun::Refused(refused) | NotRun::Statement { refused, .. } if refused.kind == Kind::Stopped => {
+                t!("It was stopped. Nothing was changed.")
+            }
             NotRun::Refused(refused) => t!("Nothing was run: {why}", why = why(&refused)),
             NotRun::Statement { at, refused } => {
                 self.show_statement(at, window, cx);
-                t!("Nothing was changed: {why}", why = why(&refused))
+                if writes {
+                    t!("Nothing was changed: {why}", why = why(&refused))
+                } else {
+                    t!("Nothing was run: {why}", why = why(&refused))
+                }
+            }
+            NotRun::Transaction(at) => {
+                self.show_statement(at, window, cx);
+                t!(
+                    "GFiles runs what you run together as one transaction, so BEGIN and COMMIT do nothing by themselves."
+                )
+            }
+            NotRun::Links(at) => {
+                self.show_statement(at, window, cx);
+                t!("Foreign keys can only be switched on or off at the beginning or at the end. Nothing was changed.")
+            }
+            NotRun::Place(at) => {
+                self.show_statement(at, window, cx);
+                t!("There is a placeholder such as ? or :name in it, which has no value here. Nothing was changed.")
             }
             NotRun::Rollback(at) => {
                 self.show_statement(at, window, cx);
@@ -391,7 +452,7 @@ impl SqlView {
         });
     }
 
-    /// Selects the statement at `at` of what was run.
+    /// Puts the cursor before the statement at `at` of what was run. It isn't selected, as the next key would write over it.
     fn show_statement(&self, at: Range<usize>, window: &mut Window, cx: &mut Context<Self>) {
         let Some(ToRun { sql, from }) = &self.wanted else {
             return;
@@ -400,7 +461,7 @@ impl SqlView {
         self.editor.update(cx, |editor, cx| {
             // Something else may have been written there meanwhile.
             if editor.value().get(range.clone()) == sql.get(at) {
-                editor.set_selected_range(range, cx);
+                editor.set_selected_range(range.start..range.start, cx);
                 editor.focus(window, cx);
             }
         });
@@ -419,8 +480,7 @@ impl SqlView {
     }
 
     fn keep_history(&self, cx: &mut Context<Self>) {
-        // What is asked of a database in a folder with a password says something of what is in it.
-        if !is_in_locked_folder(&self.path, cx) {
+        if !self.is_private {
             self.host.keep_history(&self.path, self.history.clone(), cx);
         }
     }
@@ -654,6 +714,8 @@ mod tests {
             ("SELECT p.| FROM people p", &["id", "name", "\"a word\"", "\"order\""]),
             ("SELECT p.pa| FROM people AS x JOIN orders AS p", &["paid"]),
             ("SELECT x.| FROM people", &[]),
+            ("SELECT p.pa| FROM people p; SELECT * FROM orders p", &[]),
+            ("SELECT 1 FROM orders p; SELECT p.na| FROM people p", &["name"]),
             // All of it is there, so Enter begins a new line.
             ("SELECT|", &[]),
             ("SELECT '| FROM people'", &[]),

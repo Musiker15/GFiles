@@ -4428,6 +4428,10 @@ msgid "Columns that aren't shown: {n}"
 msgstr "עמודות שאינן מוצגות: {n}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved, as SQL is running. Save again once it is done."
+msgstr "לא נשמר דבר, כי SQL פועל כעת. יש לשמור שוב כשיסתיים."
+
+#: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was run: {why}"
 msgstr "לא ניתן היה ליצור עותק של מסד הנתונים, ולכן לא הופעל דבר: {why}"
 
@@ -4470,11 +4474,11 @@ msgstr "לא נשמר דבר. מסד הנתונים לא מקבל את השור�
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"Nothing was saved. Another program has changed how {table} is built. Discard "
-"the changes to go on with it."
+"Nothing was saved. {table} is built in another way than when you changed it. "
+"Discard the changes to go on with it."
 msgstr ""
-"לא נשמר דבר. תוכנית אחרת שינתה את המבנה של {table}. יש לבטל את השינויים כדי "
-"להמשיך."
+"לא נשמר דבר. {table} בנויה אחרת מכפי שהייתה כששינית אותה. יש לבטל את "
+"השינויים כדי להמשיך."
 
 #: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was saved: {why}"
@@ -4498,7 +4502,7 @@ msgstr "לשמור בלי עותק?"
 msgid "Run it without a copy?"
 msgstr "להפעיל בלי עותק?"
 
-#: crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
 msgid "And {n} more"
 msgstr "ועוד {n}"
 
@@ -4532,11 +4536,11 @@ msgstr "לשחזר את מסד הנתונים?"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"It becomes what it was before you saved for the first time in this window. "
+"It becomes what it was before this window wrote to it for the first time. "
 "What other programs have written since is lost too."
 msgstr ""
-"הוא יחזור למצבו לפני השמירה הראשונה בחלון הזה. גם מה שתוכניות אחרות כתבו מאז "
-"יאבד."
+"הוא יחזור להיות כפי שהיה לפני שהחלון הזה כתב בו בפעם הראשונה. גם מה שתוכניות "
+"אחרות כתבו מאז יאבד."
 
 #: crates/fg-views/src/database/save.rs
 msgid "Put back"
@@ -4567,8 +4571,8 @@ msgid "Add row"
 msgstr "הוספת שורה"
 
 #: crates/fg-views/src/database/save.rs
-msgid "Put back what was there before you saved"
-msgstr "חזרה למצב שלפני השמירה הראשונה"
+msgid "Put back what was there before the first change"
+msgstr "להחזיר את מה שהיה לפני השינוי הראשון"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Save ({n})"
@@ -4607,6 +4611,11 @@ msgid "Write SQL here, such as SELECT * FROM …"
 msgstr "יש לכתוב כאן SQL, למשל SELECT * FROM …"
 
 #: crates/fg-views/src/database/sql.rs
+msgid ""
+"Nothing was run, as your changes are being saved. Run it again once they are."
+msgstr "לא הופעל דבר, כי השינויים נשמרים כעת. יש להפעיל שוב לאחר מכן."
+
+#: crates/fg-views/src/database/sql.rs
 msgid "There is nothing to run."
 msgstr "אין מה להפעיל."
 
@@ -4635,8 +4644,16 @@ msgid "Nothing was changed."
 msgstr "לא שונה דבר."
 
 #: crates/fg-views/src/database/sql.rs
+msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
+msgstr "שורות ששונו: {n}, ועוד {more} על ידי טריגרים או מפתחות זרים"
+
+#: crates/fg-views/src/database/sql.rs
 msgid "Rows changed: {n}"
 msgstr "שורות ששונו: {n}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "ההפעלה נעצרה. לא שונה דבר."
 
 #: crates/fg-views/src/database/sql.rs
 msgid "Nothing was run: {why}"
@@ -4645,6 +4662,26 @@ msgstr "לא הופעל דבר: {why}"
 #: crates/fg-views/src/database/sql.rs
 msgid "Nothing was changed: {why}"
 msgstr "לא שונה דבר: {why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"GFiles runs what you run together as one transaction, so BEGIN and COMMIT do "
+"nothing by themselves."
+msgstr ""
+"GFiles מפעיל בטרנזקציה אחת את מה שמופעל יחד, ולכן BEGIN ו-COMMIT לבדם לא "
+"עושים דבר."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Foreign keys can only be switched on or off at the beginning or at the end. "
+"Nothing was changed."
+msgstr "אפשר להפעיל או לכבות מפתחות זרים רק בהתחלה או בסוף. לא שונה דבר."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"There is a placeholder such as ? or :name in it, which has no value here. "
+"Nothing was changed."
+msgstr "יש בו מציין מיקום כמו ? או :name, שאין לו כאן ערך. לא שונה דבר."
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""

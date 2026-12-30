@@ -78,9 +78,19 @@ impl Opened {
 
     #[track_caller]
     fn says(&mut self, expected: &str) {
-        until(&mut self.visual, |visual| {
-            glint::has_id(visual, "fg-database-sql-said") && label(visual, "fg-database-sql-said") == expected
-        });
+        let since = Instant::now();
+        let mut said = String::new();
+        while said != expected {
+            assert!(
+                since.elapsed() < Duration::from_secs(20),
+                "it says {said:?} and not {expected:?}"
+            );
+            frame(&mut self.visual);
+            if glint::has_id(&mut self.visual, "fg-database-sql-said") {
+                said = label(&mut self.visual, "fg-database-sql-said");
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
     }
 
     fn lines(&mut self) -> Option<Vec<String>> {
@@ -205,8 +215,8 @@ fn what_fails_changes_nothing_and_is_shown(cx: &mut TestAppContext) {
     );
     it.says("Nothing was changed: UNIQUE constraint failed: people.id");
     assert_eq!((it.names().as_str(), it.count_copies()), ("Meier,Schulz,Abel", 0));
-    let selected = it.sql(|sql, cx| sql.editor().read(cx).selected_value().to_string());
-    assert_eq!(selected, "INSERT INTO people(id) VALUES (2);");
+    let cursor = it.sql(|sql, cx| sql.editor().read(cx).selected_range());
+    assert_eq!(cursor, 33..33);
     // It wasn't run, so it isn't kept.
     assert_eq!(it.host.history.borrow().len(), 1);
     it.run("ROLLBACK", "ctrl-enter");
@@ -224,7 +234,7 @@ fn what_never_ends_can_be_stopped(cx: &mut TestAppContext) {
     it.says("Running…");
     until(&mut it.visual, |visual| !greyed(visual, "fg-database-sql-stop"));
     glint::click(&mut it.visual, "fg-database-sql-stop");
-    it.says("Nothing was changed: It was stopped.");
+    it.says("It was stopped. Nothing was changed.");
     assert_eq!((it.names().as_str(), it.count_copies()), ("Meier,Schulz,Abel", 0));
     // It goes on afterwards.
     it.run("SELECT 1", "ctrl-enter");
@@ -248,21 +258,254 @@ fn a_suggestion_is_taken_with_enter(cx: &mut TestAppContext) {
     assert_eq!(it.text(), "SELECT name FROM people");
 }
 
+/// Has `folder` be one with a password that is open.
+fn lock(folder: &Folder, cx: &mut App) {
+    let open = locked::Open {
+        folder: "C:\\encrypted".into(),
+        name: "Mine".into(),
+        place: Location::from_path(folder.path().to_str().expect("a name").to_owned()),
+    };
+    locked::show(vec![open], cx);
+}
+
 #[gpui_kit::test]
 fn of_a_folder_with_a_password_nothing_is_kept(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let folder = Folder::new();
-    cx.update(|cx| {
-        let open = locked::Open {
-            folder: "C:\\encrypted".into(),
-            name: "Mine".into(),
-            place: Location::from_path(folder.path().to_str().expect("a name").to_owned()),
-        };
-        locked::show(vec![open], cx);
-    });
+    cx.update(|cx| lock(&folder, cx));
     let mut it = Opened::with(cx, folder, &["SELECT 'before'"]);
     assert!(it.sql(|sql, _| sql.history().is_empty()));
+    it.run("SELECT 'secret'", "ctrl-enter");
+    it.says("1 row");
+    // Not even once the folder is locked, with the window still there.
+    it.visual.update(|_, cx| locked::show(Vec::new(), cx));
     it.run("SELECT 1", "ctrl-enter");
     it.says("1 row");
     assert_eq!(*it.host.history.borrow(), ["SELECT 'before'"]);
+}
+
+#[gpui_kit::test]
+fn no_copy_of_a_folder_with_a_password_is_made_for_sql(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    cx.update(|cx| lock(&folder, cx));
+    let mut it = Opened::with(cx, folder, &[]);
+    it.run("DELETE FROM people WHERE id = 1", "ctrl-enter");
+    until(&mut it.visual, |visual| {
+        glint::has_id(visual, "fg-database-copy-cancel")
+    });
+    glint::click(&mut it.visual, "fg-database-copy-cancel");
+    frame(&mut it.visual);
+    assert_eq!(it.names(), "Meier,Schulz,Abel");
+    it.run("DELETE FROM people WHERE id = 1", "ctrl-enter");
+    until(&mut it.visual, |visual| {
+        glint::has_id(visual, "fg-database-without-copy")
+    });
+    glint::click(&mut it.visual, "fg-database-without-copy");
+    it.says("Rows changed: 1");
+    assert_eq!((it.names().as_str(), it.count_copies()), ("Schulz,Abel", 0));
+}
+
+#[gpui_kit::test]
+fn without_a_copy_nothing_is_run_unless_someone_says_so(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    // There is a file where the folder should be.
+    std::fs::write(it.copies.parent().expect("a folder"), "in the way").expect("written");
+    it.run("DELETE FROM people WHERE id = 1", "ctrl-enter");
+    until(&mut it.visual, |visual| {
+        glint::has_id(visual, "fg-database-copy-cancel")
+    });
+    assert_eq!(it.names(), "Meier,Schulz,Abel");
+    until(&mut it.visual, |visual| {
+        glint::has_id(visual, "fg-database-without-copy")
+    });
+    glint::click(&mut it.visual, "fg-database-without-copy");
+    it.says("Rows changed: 1");
+    assert_eq!(it.names(), "Schulz,Abel");
+}
+
+#[gpui_kit::test]
+fn the_way_back_leads_to_before_the_first_change_of_all(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    for (sql, names) in [
+        ("UPDATE people SET name = 'One' WHERE id = 1", "One,Schulz,Abel"),
+        ("UPDATE people SET name = 'Two' WHERE id = 1", "Two,Schulz,Abel"),
+    ] {
+        it.run(sql, "ctrl-enter");
+        it.says("Rows changed: 1");
+        assert_eq!(it.names(), names);
+    }
+    until(&mut it.visual, |visual| !greyed(visual, "fg-database-back"));
+    glint::click(&mut it.visual, "fg-database-back");
+    glint::click_label(&mut it.visual, "Put back");
+    let since = Instant::now();
+    while it.names() != "Meier,Schulz,Abel" {
+        frame(&mut it.visual);
+        assert!(since.elapsed() < Duration::from_secs(20), "{}", it.names());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+}
+
+#[gpui_kit::test]
+fn the_window_closes_and_what_ran_changes_nothing(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    // It waits for this lock, which goes away after the window has.
+    let other = it.other.as_ref().expect("it is open");
+    other.run("BEGIN IMMEDIATE", &[]).expect("locked");
+    it.run("DELETE FROM people WHERE id = 1", "ctrl-enter");
+    until(&mut it.visual, |visual| !greyed(visual, "fg-database-sql-stop"));
+    glint::press(&mut it.visual, "ctrl-w");
+    let since = Instant::now();
+    while !it.visual.windows().is_empty() {
+        it.visual.run_until_parked();
+        assert!(since.elapsed() < Duration::from_secs(20), "it is still open");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    // Nothing else has it any more.
+    it.view = None;
+    TestAppContext::update(&it.visual, |_| {});
+    it.visual.run_until_parked();
+    let other = it.other.as_ref().expect("it is open");
+    other.run("COMMIT", &[]).expect("unlocked");
+    std::thread::sleep(Duration::from_millis(500));
+    assert_eq!(it.names(), "Meier,Schulz,Abel");
+}
+
+#[gpui_kit::test]
+fn nothing_is_saved_while_sql_is_written_and_the_other_way_round(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    let view = it.view();
+    // A cell is changed first, which the box for SQL tells.
+    glint::click(&mut it.visual, table("people"));
+    shows(
+        &mut it.visual,
+        &view,
+        &["1|Meier|Mannheim", "2|Schulz|NULL", "3|Abel|Mainz"],
+    );
+    let shown = rows(&mut it.visual, &view).expect("a table is shown");
+    it.visual.update(|window, cx| {
+        shown.update(cx, |rows, cx| {
+            rows.focus(window, cx);
+            rows.select((0, 1), (0, 1), window, cx);
+        });
+    });
+    glint::press(&mut it.visual, "delete");
+    glint::click(&mut it.visual, "fg-database-tab-sql");
+    until(&mut it.visual, |visual| {
+        glint::has_id(visual, "fg-database-sql-unsaved")
+    });
+    let other = it.other.as_ref().expect("it is open");
+    other.run("BEGIN IMMEDIATE", &[]).expect("locked");
+    it.run("DELETE FROM people WHERE id = 3", "ctrl-enter");
+    until(&mut it.visual, |visual| !greyed(visual, "fg-database-sql-stop"));
+    glint::press(&mut it.visual, "ctrl-s");
+    until(&mut it.visual, |visual| glint::has_id(visual, "fg-database-trouble"));
+    assert_eq!(
+        label(&mut it.visual, "fg-database-trouble"),
+        "Nothing was saved, as SQL is running. Save again once it is done."
+    );
+    it.other
+        .as_ref()
+        .expect("it is open")
+        .run("COMMIT", &[])
+        .expect("unlocked");
+    it.says("Rows changed: 1");
+    // Now it is saved, and SQL has to wait.
+    let other = it.other.as_ref().expect("it is open");
+    other.run("BEGIN IMMEDIATE", &[]).expect("locked");
+    glint::press(&mut it.visual, "ctrl-s");
+    it.run("DELETE FROM people WHERE id = 2", "ctrl-enter");
+    it.says("Nothing was run, as your changes are being saved. Run it again once they are.");
+    it.other
+        .as_ref()
+        .expect("it is open")
+        .run("COMMIT", &[])
+        .expect("unlocked");
+    let since = Instant::now();
+    while it.names() != ",Schulz" {
+        frame(&mut it.visual);
+        assert!(since.elapsed() < Duration::from_secs(20), "{}", it.names());
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(it.count_copies(), 1);
+}
+
+#[gpui_kit::test]
+fn what_is_selected_is_run_and_its_fault_is_found(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    let text = "SELECT 'ä', 1; SELECT 2; SELECT absent FROM people";
+    let view = it.view();
+    let select = |range: std::ops::Range<usize>, it: &mut Opened| {
+        it.visual.update(|window, cx| {
+            let editor = view.read(cx).sql().expect("the box").read(cx).editor().clone();
+            editor.update(cx, |editor, cx| {
+                editor.set_value(text, window, cx);
+                editor.set_selected_range(range, cx);
+                editor.focus(window, cx);
+            });
+        });
+        frame(&mut it.visual);
+        glint::press(&mut it.visual, "ctrl-enter");
+    };
+    select(0..text.find(" SELECT absent").expect("there"), &mut it);
+    it.says("1 row");
+    assert_eq!(it.lines(), Some(vec!["2".into()]));
+    let at = text.find("SELECT 2").expect("there");
+    select(at..text.len(), &mut it);
+    it.says("Nothing was run: no such column: absent");
+    // The cursor is before it, and the next key writes nothing over.
+    let cursor = it.sql(|sql, cx| sql.editor().read(cx).selected_range());
+    let at = text.find("SELECT absent").expect("there");
+    assert_eq!(cursor, at..at);
+}
+
+#[gpui_kit::test]
+fn a_table_that_sql_makes_is_there_at_once(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    it.run(
+        "CREATE TABLE zebras(stripes); INSERT INTO zebras VALUES (4)",
+        "ctrl-shift-enter",
+    );
+    it.says("Rows changed: 1");
+    until(&mut it.visual, |visual| glint::has_id(visual, table("zebras")));
+    it.run("SELECT * FROM ze|", "left");
+    it.run("SELECT * FROM z|", "e");
+    // With the suggestions open it is run, and they aren't taken.
+    let since = Instant::now();
+    while since.elapsed() < Duration::from_millis(500) {
+        frame(&mut it.visual);
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    glint::press(&mut it.visual, "ctrl-enter");
+    it.says("Nothing was run: no such table: ze");
+}
+
+#[gpui_kit::test]
+fn the_history_has_each_once_and_can_be_cleared(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let mut it = Opened::new(cx);
+    for sql in ["SELECT 1", "SELECT 2", "SELECT 1"] {
+        it.run(sql, "ctrl-enter");
+        it.says("1 row");
+        until(&mut it.visual, |visual| glint::has_id(visual, "fg-database-sql-said"));
+    }
+    assert_eq!(*it.host.history.borrow(), ["SELECT 1", "SELECT 2", "SELECT 'before'"]);
+    let long = format!("SELECT '{}'", "a".repeat(20_000));
+    it.run(&long, "ctrl-enter");
+    it.says("1 row");
+    assert_eq!(it.host.history.borrow().len(), 3, "it is too long to be kept");
+    glint::click(&mut it.visual, "fg-database-sql-history");
+    glint::click_label(&mut it.visual, "SELECT 2");
+    frame(&mut it.visual);
+    assert_eq!(it.text(), "SELECT 2");
+    glint::click(&mut it.visual, "fg-database-sql-history");
+    glint::click_label(&mut it.visual, "Clear history");
+    frame(&mut it.visual);
+    assert!(it.host.history.borrow().is_empty());
 }

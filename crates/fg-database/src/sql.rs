@@ -84,6 +84,8 @@ pub struct Outcome {
     pub result: Option<Rows>,
     /// How many rows were changed, added or deleted, if it may have written.
     pub changed: Option<usize>,
+    /// How many were besides, by triggers and foreign keys.
+    pub besides: usize,
 }
 
 /// Why nothing was done.
@@ -95,6 +97,12 @@ pub enum NotRun {
     Statement { at: Range<usize>, refused: Refused },
     /// There is a `ROLLBACK` there, which would take back what isn't its own.
     Rollback(Range<usize>),
+    /// There is nothing but the beginning or the end of a transaction, which all of it is anyway.
+    Transaction(Range<usize>),
+    /// The setting for foreign keys is in the middle there, where it would do nothing, as all of it is one transaction.
+    Links(Range<usize>),
+    /// There is a place for a value there, such as `?` or `:name`, which nothing is given for.
+    Place(Range<usize>),
     /// No copy could be made first.
     NoCopy(Refused),
 }
@@ -105,21 +113,51 @@ impl From<Refused> for NotRun {
     }
 }
 
-/// The statements of `sql` that are run, each with what it does. Those that begin or end a transaction aren't, as all of it is one.
-///
+/// What there is to run.
+#[derive(Default)]
+struct Plan {
+    /// Whether foreign keys are to be looked after, if that is set before all else.
+    first: Option<bool>,
+    /// The statements, each with what it does. Those that begin or end a transaction aren't among them, as all of it is one.
+    all: Vec<(Range<usize>, Verb)>,
+    /// So many of them, at the beginning, are settings, which are set before the transaction.
+    settings: usize,
+    /// Whether foreign keys are to be looked after once it is done.
+    last: Option<bool>,
+}
+
+/// Whether it is set before the transaction, where it comes first.
+const fn is_setting(verb: Verb) -> bool {
+    matches!(verb, Verb::Setting | Verb::Journal)
+}
+
 /// # Errors
 ///
-/// When one would take back more than its own.
-fn to_run(sql: &str) -> Result<Vec<(Range<usize>, Verb)>, NotRun> {
-    let mut all = Vec::new();
+/// When something in `sql` has no meaning in one transaction.
+fn plan(sql: &str) -> Result<Plan, NotRun> {
+    let mut plan = Plan::default();
+    let (mut last, mut transaction) = (None, None);
     for at in statements(sql) {
         match verb_of(sql.get(at.clone()).unwrap_or_default()).0 {
-            Verb::Transaction => {}
+            Verb::Transaction => transaction = Some(at),
             Verb::Rollback => return Err(NotRun::Rollback(at)),
-            verb => all.push((at, verb)),
+            Verb::Links(is_on) if plan.all.iter().all(|(_, verb)| is_setting(*verb)) => plan.first = Some(is_on),
+            Verb::Links(is_on) => last = Some((at, is_on)),
+            verb => {
+                if let Some((at, _)) = last {
+                    return Err(NotRun::Links(at));
+                }
+                plan.all.push((at, verb));
+            }
         }
     }
-    Ok(all)
+    if let Some(at) = transaction.filter(|_| plan.all.is_empty() && plan.first.is_none()) {
+        return Err(NotRun::Transaction(at));
+    }
+    let settings = plan.all.iter();
+    plan.settings = settings.take_while(|(_, verb)| is_setting(*verb)).count();
+    plan.last = last.map(|(_, is_on)| is_on);
+    Ok(plan)
 }
 
 impl Open {
@@ -145,53 +183,99 @@ impl Open {
     ///
     /// When one of its statements is none, or can't be run here.
     pub fn may_write(&self, sql: &str) -> Result<bool, NotRun> {
-        for (at, verb) in to_run(sql)? {
+        for (at, verb) in plan(sql)?.all {
+            match verb {
+                Verb::Alone | Verb::Journal => return Ok(true),
+                // Some of these are set as soon as they are made ready.
+                Verb::Setting => continue,
+                _ => {}
+            }
             let text = sql.get(at.clone()).unwrap_or_default();
             let prepared = self.connection.prepare(text);
             let statement = prepared.map_err(|refused| NotRun::Statement { at, refused })?;
-            // Some settings are written to the database, which `SQLite` doesn't always tell.
-            if !statement.is_read_only() || (verb == Verb::Alone && text.contains('=')) {
+            if verb != Verb::Explain && !statement.is_read_only() {
                 return Ok(true);
             }
         }
         Ok(false)
     }
 
-    /// Runs `sql`: all its statements, or none if one of them fails. Where it may write, the database is copied to `copy` first.
+    /// Runs `sql`: all its statements, or none if one of them fails or it is stopped. Where it may write, the database is copied to
+    /// `copy` first.
     ///
     /// # Errors
     ///
     /// Why nothing was done.
     pub fn run(&self, sql: &str, copy: Option<&Path>) -> Result<Outcome, NotRun> {
-        let all = to_run(sql)?;
-        if !self.may_write(sql)? {
-            return self.run_all(sql, &all);
+        let plan = plan(sql)?;
+        let writes = self.may_write(sql)?;
+        if let Some(copy) = copy.filter(|_| writes) {
+            self.copy_to(copy).map_err(|refused| match refused.kind {
+                Kind::Stopped => NotRun::Refused(refused),
+                _ => NotRun::NoCopy(refused),
+            })?;
         }
-        if let Some(copy) = copy {
-            self.copy_to(copy).map_err(NotRun::NoCopy)?;
+        let had_links = self.has_links()?;
+        if let Some(is_on) = plan.first {
+            self.set_links(is_on)?;
         }
-        self.set_writable(true)?;
-        // `VACUUM` and some settings can't be run in a transaction, and are one by themselves.
-        let is_alone = matches!(all.as_slice(), [(_, Verb::Alone)]);
-        let ran = if is_alone {
-            self.run_all(sql, &all)
+        let mut outcome = Outcome::default();
+        let (settings, rest) = plan.all.split_at(plan.settings);
+        let ran = if writes {
+            self.set_writable(true)?;
+            // `VACUUM` and some settings can't be run in a transaction, and are one by themselves.
+            let is_alone = matches!(plan.all.as_slice(), [(_, Verb::Alone)]);
+            let ran = self.run_all(sql, settings, &mut outcome).and_then(|()| {
+                if is_alone || rest.is_empty() {
+                    self.run_all(sql, rest, &mut outcome)
+                } else {
+                    self.in_one(|| self.run_all(sql, rest, &mut outcome))
+                }
+            });
+            // What was done is done, whatever comes of this. The next one that writes sets it again.
+            self.set_writable(false).ok();
+            ran
         } else {
-            self.in_one(|| self.run_all(sql, &all))
+            self.run_all(sql, &plan.all, &mut outcome)
         };
-        let closed = self.set_writable(false);
-        let ran = ran?;
-        closed?;
-        Ok(ran)
+        // A `SAVEPOINT` that nothing has ended would keep others out for as long as the window is open.
+        if self.connection.is_in_transaction() {
+            self.connection.run("ROLLBACK", &[]).ok();
+        }
+        let links = if ran.is_ok() { plan.last } else { Some(had_links) };
+        if let Some(is_on) = links {
+            self.set_links(is_on).ok();
+        }
+        ran.map(|()| outcome)
     }
 
-    /// Does `work` in a transaction, which is taken back if it fails.
+    /// Whether foreign keys are looked after.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be read.
+    fn has_links(&self) -> Result<bool, Refused> {
+        let rows = self.connection.rows("PRAGMA foreign_keys", &[])?;
+        Ok(rows == [[Value::Integer(1)]])
+    }
+
+    /// # Errors
+    ///
+    /// When that can't be set.
+    fn set_links(&self, is_on: bool) -> Result<(), Refused> {
+        let state = if is_on { "ON" } else { "OFF" };
+        self.connection.run(&format!("PRAGMA foreign_keys = {state}"), &[])
+    }
+
+    /// Does `work` in a transaction, which is taken back if it fails or is stopped.
     ///
     /// # Errors
     ///
     /// Those of `work`, and when the transaction can't be begun or ended.
     fn in_one<R>(&self, work: impl FnOnce() -> Result<R, NotRun>) -> Result<R, NotRun> {
-        self.connection.run("BEGIN IMMEDIATE", &[])?;
+        self.begin()?;
         let done = work().and_then(|done| {
+            self.go_on()?;
             self.connection.run("COMMIT", &[])?;
             Ok(done)
         });
@@ -216,25 +300,28 @@ impl Open {
         set
     }
 
-    /// Runs the statements `all` of `sql`, one after the other.
+    /// Runs the statements `all` of `sql`, one after the other, and adds what comes of them to `outcome`.
     ///
     /// # Errors
     ///
     /// Why the first one of them that fails does.
-    fn run_all(&self, sql: &str, all: &[(Range<usize>, Verb)]) -> Result<Outcome, NotRun> {
-        let mut outcome = Outcome::default();
-        for (at, _) in all {
+    fn run_all(&self, sql: &str, all: &[(Range<usize>, Verb)], outcome: &mut Outcome) -> Result<(), NotRun> {
+        for (at, verb) in all {
             let failed = |refused| NotRun::Statement {
                 at: at.clone(),
                 refused,
             };
+            self.go_on()?;
             let before = self.connection.all_changes();
             let mut statement = self
                 .connection
                 .prepare(sql.get(at.clone()).unwrap_or_default())
                 .map_err(failed)?;
+            if statement.places() > 0 {
+                return Err(NotRun::Place(at.clone()));
+            }
             let columns = statement.columns();
-            let is_read_only = statement.is_read_only();
+            let is_read_only = statement.is_read_only() || matches!(verb, Verb::Explain | Verb::Setting);
             if columns.is_empty() {
                 while statement.step().map_err(failed)? {}
             } else {
@@ -242,13 +329,19 @@ impl Open {
             }
             drop(statement);
             if !is_read_only {
-                // What the statement itself has changed, without what a trigger has. It keeps its last number if it changed none.
-                let has_changed = self.connection.all_changes() != before;
-                let changed = if has_changed { self.connection.changes() } else { 0 };
+                // What the statement itself has changed, without what a trigger or a foreign key has. It keeps its last number if it
+                // changed none. Of a table that is deleted there are only the numbers together.
+                let all = self.connection.all_changes() - before;
+                let changed = if all == 0 || *verb == Verb::Drop {
+                    all
+                } else {
+                    self.connection.changes()
+                };
                 outcome.changed = Some(outcome.changed.unwrap_or(0) + changed);
+                outcome.besides += all.saturating_sub(changed);
             }
         }
-        Ok(outcome)
+        Ok(())
     }
 }
 

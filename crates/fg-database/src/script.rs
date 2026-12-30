@@ -67,7 +67,7 @@ impl<'a> Iterator for Tokens<'a> {
             let letter = rest.chars().next()?;
             let from = self.at;
             let token = match letter {
-                _ if letter.is_whitespace() => {
+                _ if letter.is_whitespace() || letter == '\u{feff}' => {
                     self.at += letter.len_utf8();
                     continue;
                 }
@@ -189,64 +189,131 @@ pub(crate) enum Verb {
     Transaction,
     /// Takes back what was done.
     Rollback,
-    /// Can't be run in a transaction.
+    /// Writes, and can't be run in a transaction.
     Alone,
+    /// Sets something for this connection, or asks for it.
+    Setting,
+    /// Sets how the database keeps what isn't done yet. It is written to it, and can't be in a transaction.
+    Journal,
+    /// Has foreign keys looked after, or not any more. That can't be set in a transaction, and is set before the statement is run.
+    Links(bool),
+    /// Says how it would be done, and does nothing.
+    Explain,
     Other,
+}
+
+/// The settings that are written to the database once they are given a value.
+const KEPT_SETTINGS: [&str; 7] = [
+    "application_id",
+    "auto_vacuum",
+    "default_cache_size",
+    "encoding",
+    "page_size",
+    "schema_version",
+    "user_version",
+];
+
+/// Those that write without one.
+const DOES: [&str; 3] = ["incremental_vacuum", "optimize", "wal_checkpoint"];
+
+/// What a `PRAGMA` does, with `tokens` from its name on.
+fn setting<'a>(sql: &str, mut tokens: impl Iterator<Item = (Token<'a>, Range<usize>)>) -> Verb {
+    let text = |at: Range<usize>| sql.get(at).unwrap_or_default().trim_matches(['\'', '"', '`', '[', ']']);
+    let mut name = "";
+    let mut value = None;
+    while let Some((token, at)) = tokens.next() {
+        match (token, text(at.clone())) {
+            // What came before it was the name of the database.
+            (_, ".") => name = "",
+            (_, "=") | (Token::Open, _) => {
+                value = tokens.next().map(|(_, at)| text(at));
+                break;
+            }
+            (Token::End, _) => break,
+            (_, text) if name.is_empty() => name = text,
+            _ => {}
+        }
+    }
+    let is = |other: &&str| name.eq_ignore_ascii_case(other);
+    match value {
+        Some(value) if is(&"foreign_keys") => {
+            let is_on = ["on", "yes", "true"].iter().any(|on| value.eq_ignore_ascii_case(on));
+            Verb::Links(is_on || value.parse::<i64>().is_ok_and(|number| number != 0))
+        }
+        Some(_) if is(&"journal_mode") => Verb::Journal,
+        Some(_) if KEPT_SETTINGS.iter().any(|kept| is(kept)) => Verb::Alone,
+        _ if DOES.iter().any(|does| is(does)) => Verb::Alone,
+        _ => Verb::Setting,
+    }
 }
 
 /// What the one statement `sql` does, and whether that is to all rows, since it has no condition.
 #[must_use]
 pub(crate) fn verb_of(sql: &str) -> (Verb, bool) {
+    let mut tokens = Tokens::of(sql);
+    let Some((Token::Word(first), _)) = tokens.next() else {
+        return (Verb::Other, false);
+    };
+    let first = first.to_ascii_uppercase();
+    let main = match first.as_str() {
+        "BEGIN" | "COMMIT" | "END" => return (Verb::Transaction, false),
+        "ROLLBACK" => return (Verb::Rollback, false),
+        "VACUUM" => return (Verb::Alone, false),
+        "EXPLAIN" => return (Verb::Explain, false),
+        "PRAGMA" => return (setting(sql, tokens), false),
+        "DROP" => return (Verb::Drop, false),
+        // Its `DROP` comes after the name of the table, which may be called like that too.
+        "ALTER" => {
+            let words: Vec<_> = tokens.map(|(token, _)| token).skip(2).collect();
+            let drops = words.iter().any(|word| is_key(*word, "DROP"));
+            return (if drops { Verb::Drop } else { Verb::Other }, false);
+        }
+        "WITH" => verb_after_with(&mut tokens),
+        "DELETE" => Verb::Delete,
+        "UPDATE" => Verb::Update,
+        _ => Verb::Other,
+    };
+    if !matches!(main, Verb::Delete | Verb::Update) {
+        return (main, false);
+    }
     let mut depth = 0_usize;
-    let mut verb = None;
-    let mut has_where = false;
-    let mut is_altered = false;
-    for (token, _) in Tokens::of(sql) {
+    for (token, _) in tokens {
         match token {
             Token::Open => depth += 1,
             Token::Close => depth = depth.saturating_sub(1),
-            Token::Word(word) if depth == 0 => {
-                let is = |key: &str| word.eq_ignore_ascii_case(key);
-                match verb {
-                    None => {
-                        verb = if is("DELETE") {
-                            Some(Verb::Delete)
-                        } else if is("UPDATE") {
-                            Some(Verb::Update)
-                        } else if is("DROP") {
-                            Some(Verb::Drop)
-                        } else if is("BEGIN") || is("COMMIT") || is("END") {
-                            Some(Verb::Transaction)
-                        } else if is("ROLLBACK") {
-                            Some(Verb::Rollback)
-                        } else if is("VACUUM") || is("PRAGMA") {
-                            Some(Verb::Alone)
-                        } else if is("SELECT")
-                            || is("INSERT")
-                            || is("REPLACE")
-                            || is("CREATE")
-                            || is("EXPLAIN")
-                            || is("VALUES")
-                        {
-                            Some(Verb::Other)
-                        } else {
-                            // What comes before the verb, such as `WITH a AS (…)`, or `ALTER TABLE a` before its `DROP`.
-                            is_altered |= is("ALTER");
-                            None
-                        };
-                    }
-                    Some(_) => has_where |= is("WHERE"),
-                }
-            }
+            _ if depth == 0 && is_key(token, "WHERE") => return (main, false),
             _ => {}
         }
     }
-    let verb = verb.unwrap_or(Verb::Other);
-    let is_all = matches!(verb, Verb::Delete | Verb::Update) && !has_where;
-    if is_altered && verb != Verb::Drop {
-        return (Verb::Other, false);
+    (main, true)
+}
+
+/// What the statement does that comes after `WITH name AS (…), name(column) AS (…)`, whose names can be any word.
+fn verb_after_with(tokens: &mut Tokens<'_>) -> Verb {
+    let mut depth = 0_usize;
+    // The statement begins with the first word after brackets that isn't `AS`, and has no comma before it.
+    let mut can_begin = false;
+    while let Some((token, at)) = tokens.next() {
+        match token {
+            Token::Open => depth += 1,
+            Token::Close => {
+                depth = depth.saturating_sub(1);
+                can_begin = depth == 0;
+            }
+            _ if depth > 0 => {}
+            Token::Word(word) if can_begin => {
+                can_begin = false;
+                match word.to_ascii_uppercase().as_str() {
+                    "AS" | "NOT" | "MATERIALIZED" => {}
+                    "DELETE" => return Verb::Delete,
+                    "UPDATE" => return Verb::Update,
+                    _ => return Verb::Other,
+                }
+            }
+            _ => can_begin &= tokens.text.get(at) != Some(","),
+        }
     }
-    (verb, is_all)
+    Verb::Other
 }
 
 /// What someone may not have meant to do.
@@ -412,6 +479,26 @@ mod tests {
                 (Verb::Other, false),
             ),
             ("REPLACE INTO t VALUES (1)", (Verb::Other, false)),
+            // Any word can be the name of what comes before a statement.
+            ("WITH end AS (SELECT 1) SELECT * FROM end", (Verb::Other, false)),
+            (
+                "WITH replace AS (SELECT 1), \"d\"(a) AS NOT MATERIALIZED (SELECT 2) DELETE FROM t",
+                (Verb::Delete, true),
+            ),
+            (
+                "WITH RECURSIVE a(b) AS (VALUES (1)), update(c) AS (SELECT 1) SELECT 2",
+                (Verb::Other, false),
+            ),
+            ("ALTER TABLE drop RENAME TO a", (Verb::Other, false)),
+            ("EXPLAIN DELETE FROM t", (Verb::Explain, false)),
+            ("PRAGMA journal_mode", (Verb::Setting, false)),
+            ("PRAGMA main.journal_mode(wal)", (Verb::Journal, false)),
+            ("PRAGMA \"user_version\" = 5;", (Verb::Alone, false)),
+            ("PRAGMA table_info(t)", (Verb::Setting, false)),
+            ("PRAGMA optimize", (Verb::Alone, false)),
+            ("PRAGMA foreign_keys", (Verb::Setting, false)),
+            ("PRAGMA foreign_keys = 'Off'", (Verb::Links(false), false)),
+            ("PRAGMA main.foreign_keys(1)", (Verb::Links(true), false)),
             ("", (Verb::Other, false)),
         ] {
             assert_eq!(verb_of(sql), expected, "{sql}");

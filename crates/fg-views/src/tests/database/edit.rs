@@ -764,7 +764,7 @@ fn a_table_that_was_built_anew_keeps_the_changes_until_they_are_discarded(cx: &m
     it.press("f5");
     it.press("ctrl-s");
     until(&mut it.visual, |visual| {
-        label(visual, "fg-database-trouble").contains("has changed how people is built")
+        label(visual, "fg-database-trouble").contains("people is built in another way")
     });
     it.counts(1);
     glint::click(&mut it.visual, "fg-database-discard");

@@ -4628,6 +4628,10 @@ msgid "Columns that aren't shown: {n}"
 msgstr "أعمدة غير معروضة: {n}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved, as SQL is running. Save again once it is done."
+msgstr "لم يُحفظ شيء لأن SQL قيد التنفيذ. احفظ مرة أخرى بعد انتهائه."
+
+#: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was run: {why}"
 msgstr "تعذّر إنشاء نسخة من قاعدة البيانات، لذلك لم يُنفَّذ شيء: {why}"
 
@@ -4670,10 +4674,11 @@ msgstr "لم يُحفظ أي شيء. لا تقبل قاعدة البيانات �
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"Nothing was saved. Another program has changed how {table} is built. Discard "
-"the changes to go on with it."
+"Nothing was saved. {table} is built in another way than when you changed it. "
+"Discard the changes to go on with it."
 msgstr ""
-"لم يُحفظ أي شيء. غيّر برنامج آخر بنية {table}. تجاهل التغييرات للمتابعة."
+"لم يُحفظ شيء. بنية {table} تختلف عمّا كانت عليه عندما غيّرتها. تجاهل "
+"التغييرات للمتابعة."
 
 #: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was saved: {why}"
@@ -4698,7 +4703,7 @@ msgstr "هل تريد الحفظ بدون نسخة؟"
 msgid "Run it without a copy?"
 msgstr "هل تريد التنفيذ دون نسخة؟"
 
-#: crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
 msgid "And {n} more"
 msgstr "و{n} أخرى"
 
@@ -4732,11 +4737,11 @@ msgstr "هل تريد استعادة قاعدة البيانات؟"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"It becomes what it was before you saved for the first time in this window. "
+"It becomes what it was before this window wrote to it for the first time. "
 "What other programs have written since is lost too."
 msgstr ""
-"ستعود كما كانت قبل أول حفظ في هذه النافذة. وسيُفقد أيضًا ما كتبته البرامج "
-"الأخرى منذ ذلك الحين."
+"ستعود كما كانت قبل أن تكتب فيها هذه النافذة لأول مرة. وسيُفقد أيضًا ما كتبته "
+"البرامج الأخرى منذ ذلك الحين."
 
 #: crates/fg-views/src/database/save.rs
 msgid "Put back"
@@ -4767,8 +4772,8 @@ msgid "Add row"
 msgstr "إضافة صف"
 
 #: crates/fg-views/src/database/save.rs
-msgid "Put back what was there before you saved"
-msgstr "الرجوع إلى الحالة قبل أول حفظ"
+msgid "Put back what was there before the first change"
+msgstr "استعادة ما كان موجودًا قبل أول تغيير"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Save ({n})"
@@ -4806,6 +4811,11 @@ msgid "Write SQL here, such as SELECT * FROM …"
 msgstr "اكتب SQL هنا، مثل SELECT * FROM …"
 
 #: crates/fg-views/src/database/sql.rs
+msgid ""
+"Nothing was run, as your changes are being saved. Run it again once they are."
+msgstr "لم يُنفَّذ شيء لأن تغييراتك قيد الحفظ. نفّذه مرة أخرى بعد حفظها."
+
+#: crates/fg-views/src/database/sql.rs
 msgid "There is nothing to run."
 msgstr "لا يوجد شيء لتنفيذه."
 
@@ -4834,8 +4844,17 @@ msgid "Nothing was changed."
 msgstr "لم يتغيّر شيء."
 
 #: crates/fg-views/src/database/sql.rs
+msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
+msgstr ""
+"الصفوف المتغيّرة: {n}، و{more} أخرى بواسطة المشغّلات أو المفاتيح الخارجية"
+
+#: crates/fg-views/src/database/sql.rs
 msgid "Rows changed: {n}"
 msgstr "الصفوف المتغيّرة: {n}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "تم الإيقاف. لم يتغيّر شيء."
 
 #: crates/fg-views/src/database/sql.rs
 msgid "Nothing was run: {why}"
@@ -4844,6 +4863,28 @@ msgstr "لم يُنفَّذ شيء: {why}"
 #: crates/fg-views/src/database/sql.rs
 msgid "Nothing was changed: {why}"
 msgstr "لم يتغيّر شيء: {why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"GFiles runs what you run together as one transaction, so BEGIN and COMMIT do "
+"nothing by themselves."
+msgstr ""
+"ينفّذ GFiles ما تشغّله معًا في معاملة واحدة، لذلك لا يفعل BEGIN وCOMMIT "
+"شيئًا بمفردهما."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Foreign keys can only be switched on or off at the beginning or at the end. "
+"Nothing was changed."
+msgstr ""
+"لا يمكن تشغيل المفاتيح الخارجية أو إيقافها إلا في البداية أو في النهاية. لم "
+"يتغيّر شيء."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"There is a placeholder such as ? or :name in it, which has no value here. "
+"Nothing was changed."
+msgstr "يحتوي على عنصر نائب مثل ? أو :name ليست له قيمة هنا. لم يتغيّر شيء."
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""

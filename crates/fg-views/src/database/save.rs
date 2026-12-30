@@ -3,7 +3,7 @@
 use super::edits::{Edited, Edits};
 use super::grid::bytes;
 use super::rows::Rows;
-use super::sql::SqlEvent;
+use super::sql::{SqlEvent, SqlView};
 use super::why;
 use super::window::{DatabaseWindow, Opened, Shows, State};
 use crate::locked;
@@ -87,6 +87,13 @@ impl Saving {
     }
 }
 
+impl Opened {
+    /// Whether SQL runs that may write to the database.
+    fn runs_sql(&self, cx: &App) -> bool {
+        self.sql.as_ref().is_some_and(|sql| sql.read(cx).is_writing())
+    }
+}
+
 impl DatabaseWindow {
     fn database(&mut self) -> Option<&mut Opened> {
         match &mut self.state {
@@ -152,6 +159,13 @@ impl DatabaseWindow {
             }
             return;
         }
+        if open.runs_sql(cx) {
+            self.say(
+                t!("Nothing was saved, as SQL is running. Save again once it is done."),
+                cx,
+            );
+            return;
+        }
         if let Backup::Ready(copy) = self.copy_for(Then::Save(wants), window, cx) {
             self.write(copy, wants, window, cx);
         }
@@ -159,13 +173,17 @@ impl DatabaseWindow {
 
     /// Runs what someone wrote in SQL and that may write to the database.
     pub(super) fn run_sql(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(open) = self.database() else { return };
+        let Some(sql) = open.sql.clone() else { return };
+        if open.edits.read(cx).is_writing() {
+            sql.update(cx, SqlView::has_to_wait);
+            return;
+        }
         let Backup::Ready(copy) = self.copy_for(Then::Run, window, cx) else {
             return;
         };
         self.stop_counting(cx);
-        if let Some(sql) = self.database().and_then(|open| open.sql.clone()) {
-            sql.update(cx, |sql, cx| sql.start(copy, window, cx));
-        }
+        sql.update(cx, |sql, cx| sql.start(copy, true, window, cx));
     }
 
     /// What someone wrote in SQL was run, or couldn't be.
@@ -176,7 +194,8 @@ impl DatabaseWindow {
                 let copy = copy.clone();
                 if *is_written {
                     if let Some(open) = self.database() {
-                        open.saving.copy = copy.or_else(|| open.saving.copy.take());
+                        // The first one is the one that leads back.
+                        open.saving.copy = open.saving.copy.take().or(copy);
                     }
                     self.check_again(window, cx);
                 } else {
@@ -210,13 +229,14 @@ impl DatabaseWindow {
     /// with `then`.
     fn copy_for(&mut self, then: Then, window: &mut Window, cx: &mut Context<Self>) -> Backup {
         let path = self.path.clone();
+        let is_private = self.is_private || is_in_locked_folder(&path, cx);
         let folder = self.host.copies();
         let Some(open) = self.database() else {
             return Backup::Asked;
         };
         if open.saving.copy.is_some() || open.saving.is_without_copy {
             Backup::Ready(None)
-        } else if is_in_locked_folder(&path, cx) {
+        } else if is_private {
             let reason = t!(
                 "The database is in a folder with a password. A copy to go back to would be outside of it, where anyone at this PC could read it, so GFiles makes none."
             );
@@ -363,7 +383,7 @@ impl DatabaseWindow {
             }
             NotWritten::Structure(table) => self.say(
                 t!(
-                    "Nothing was saved. Another program has changed how {table} is built. Discard the changes to go on with it.",
+                    "Nothing was saved. {table} is built in another way than when you changed it. Discard the changes to go on with it.",
                     table = table
                 ),
                 cx,
@@ -535,7 +555,7 @@ impl DatabaseWindow {
             cx,
             t!("Put the database back?"),
             t!(
-                "It becomes what it was before you saved for the first time in this window. What other programs have written since is lost too."
+                "It becomes what it was before this window wrote to it for the first time. What other programs have written since is lost too."
             ),
             t!("Put back"),
             Question::Danger,
@@ -548,6 +568,9 @@ impl DatabaseWindow {
     fn put_back(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.stop_counting(cx);
         let Some(open) = self.database() else { return };
+        if open.runs_sql(cx) {
+            return;
+        }
         let Some(copy) = open.saving.copy.clone() else { return };
         open.edits.update(cx, |edits, cx| edits.set_writing(true, cx));
         let answer = open.session.ask(move |open| open.back_to(&copy)).to_the_end();
@@ -649,9 +672,9 @@ impl DatabaseWindow {
             quiet(
                 "fg-database-back",
                 IconName::RotateCcwClock,
-                t!("Put back what was there before you saved"),
+                t!("Put back what was there before the first change"),
             )
-            .disabled(is_busy || !changes.is_empty())
+            .disabled(is_busy || open.runs_sql(cx) || !changes.is_empty())
             .on_click(cx.listener(|_, _, window, cx| Self::go_back(window, cx)))
         });
         let count = changes.count();

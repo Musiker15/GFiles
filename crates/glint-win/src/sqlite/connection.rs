@@ -1,6 +1,6 @@
 //! A database that stays open to be looked through and changed, as other programs have it open too.
 
-use super::{Db, FUNCTIONS, Functions, Stmt, Value, into_text, uri_of};
+use super::{Db, FUNCTIONS, Functions, INTERRUPTED, Stmt, Value, into_text, uri_of};
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::marker::PhantomData;
 use std::path::Path;
@@ -345,12 +345,12 @@ impl Connection {
     }
 
     /// Makes `to` a copy of all of this one, in one go: `to` stays as it was if that fails. What other programs write meanwhile is
-    /// in the copy too. A lock of one of them is waited for as long as `wait`.
+    /// in the copy too. A lock of one of them is waited for as long as `wait`. It ends once `is_stopped` says so.
     ///
     /// # Errors
     ///
-    /// When it can't be read, or `to` can't be written.
-    pub fn copy_to(&self, to: &Self, wait: Duration) -> Result<(), Refused> {
+    /// When it can't be read, `to` can't be written, or it was stopped.
+    pub fn copy_to(&self, to: &Self, wait: Duration, is_stopped: &dyn Fn() -> bool) -> Result<(), Refused> {
         let functions = self.handle.functions;
         // SAFETY: two live handles, and names that end in a zero.
         let copying =
@@ -361,6 +361,9 @@ impl Connection {
         let mut since = Instant::now();
         let (mut left, mut restarts) = (c_int::MAX, 0);
         let last = loop {
+            if is_stopped() {
+                break INTERRUPTED;
+            }
             // A program that writes all the time would have it begin anew for ever. It waits once, for all of it, instead.
             let pages = if restarts < MOST_RESTARTS { PAGES } else { -1 };
             // SAFETY: a copy that was begun and isn't finished, between two handles that are still open.
@@ -378,9 +381,11 @@ impl Connection {
         };
         // SAFETY: as above, finished once. What isn't all there is taken back.
         let finished = unsafe { (functions.backup_finish)(copying) };
-        // It says nothing of a lock.
-        if matches!(last & 0xFF, BUSY | LOCKED) {
-            return Err(Refused::new(last, "database is locked".into()));
+        // It says nothing of a lock, or of being stopped.
+        match last & 0xFF {
+            BUSY | LOCKED => return Err(Refused::new(last, "database is locked".into())),
+            INTERRUPTED => return Err(Refused::new(last, "interrupted".into())),
+            _ => {}
         }
         to.checked(finished)
     }
@@ -492,6 +497,13 @@ impl Statement<'_> {
     pub fn is_read_only(&self) -> bool {
         // SAFETY: a live statement.
         unsafe { (self.functions().stmt_readonly)(self.stmt) != 0 }
+    }
+
+    /// How many places it has for values that are given beside it.
+    #[must_use]
+    pub fn places(&self) -> usize {
+        // SAFETY: a live statement.
+        usize::try_from(unsafe { (self.functions().bind_parameter_count)(self.stmt) }).unwrap_or(0)
     }
 
     /// The names of its columns. There are none if it gives no rows.

@@ -2,7 +2,7 @@
 
 use super::edits::{Edited, Edits};
 use super::rows::Rows;
-use super::save::Saving;
+use super::save::{Saving, is_in_locked_folder};
 use super::sql::{SqlEvent, SqlView};
 use super::{Host, why};
 use fg_database::{Catalog, Refused, Session, Table, TableKind};
@@ -72,6 +72,8 @@ struct Said {
 /// A database's window.
 pub struct DatabaseWindow {
     pub(super) path: PathBuf,
+    /// Whether it is in a folder with a password. What is in it stays there, even if the folder is locked while the window is open.
+    pub(super) is_private: bool,
     pub(super) host: Rc<dyn Host>,
     pub(super) state: State,
     /// Whether the file is on another computer.
@@ -82,14 +84,14 @@ pub struct DatabaseWindow {
     _subscriptions: Vec<Subscription>,
 }
 
-/// Opens the database at `path` twice: to read it, and to count its rows.
+/// Opens the database at `path` twice: to read it, and to count its rows. Nothing of a private one is put into a file elsewhere.
 ///
 /// # Errors
 ///
 /// When it can't be opened or read.
-async fn open(path: PathBuf) -> Result<(Session, Session, Said), Refused> {
-    let session = Session::open(&path).await?;
-    let counter = Session::open(&path).await?;
+async fn open(path: PathBuf, is_private: bool) -> Result<(Session, Session, Said), Refused> {
+    let session = Session::open(&path).await?.private(is_private).await?;
+    let counter = Session::open(&path).await?.private(is_private).await?;
     let said = session.ask(|open| said(open)).await?;
     Ok((session, counter, said))
 }
@@ -134,6 +136,7 @@ impl DatabaseWindow {
         focus.focus(window, cx);
         let mut this = Self {
             is_remote: host.is_remote(&path),
+            is_private: is_in_locked_folder(&path, cx),
             path,
             host,
             state: State::Opening,
@@ -154,9 +157,9 @@ impl DatabaseWindow {
 
     fn open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.state = State::Opening;
-        let path = self.path.clone();
+        let (path, is_private) = (self.path.clone(), self.is_private);
         self.opening = cx.spawn_in(window, async move |this, cx| {
-            let opened = open(path).await;
+            let opened = open(path, is_private).await;
             this.update_in(cx, |this, window, cx| {
                 match opened {
                     Ok((session, counter, said)) => this.opened(session, counter, said, window, cx),
@@ -256,13 +259,13 @@ impl DatabaseWindow {
     /// Shows the rows of a table, or the box for SQL.
     pub(super) fn turn_to(&mut self, shows: Shows, window: &mut Window, cx: &mut Context<Self>) {
         self.commit(window, cx);
-        let (path, host) = (self.path.clone(), self.host.clone());
+        let (path, host, is_private) = (self.path.clone(), self.host.clone(), self.is_private);
         let State::Open(open) = &mut self.state else { return };
         open.shows = shows;
         if shows == Shows::Sql {
             if open.sql.is_none() {
                 let (session, edits) = (open.session.clone(), open.edits.clone());
-                let sql = cx.new(|cx| SqlView::new(path, host, session, edits, window, cx));
+                let sql = cx.new(|cx| SqlView::new((path, is_private), host, session, edits, window, cx));
                 open.followed_sql = Some(cx.subscribe_in(&sql, window, |this, _, event: &SqlEvent, window, cx| {
                     this.on_sql(event, window, cx);
                 }));

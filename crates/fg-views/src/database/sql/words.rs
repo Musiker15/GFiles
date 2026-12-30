@@ -1,6 +1,6 @@
 //! What the box for SQL suggests while someone writes: the tables, their columns, and the words of SQL.
 
-use fg_database::{Table, is_in_text, names_in};
+use fg_database::{Table, at_cursor, is_in_text, names_in, statements};
 use gpui_kit::component::input::{CompletionProvider, Rope, RopeExt as _};
 use gpui_kit::{App, Task, Window};
 use lsp_types::{
@@ -11,6 +11,8 @@ use std::cell::RefCell;
 use std::collections::HashSet;
 use std::sync::Arc;
 
+/// In a longer text nothing is suggested, as all of it is looked at for each letter.
+const LONGEST: usize = 1 << 20;
 /// So many are suggested at once.
 const MOST: usize = 30;
 
@@ -140,6 +142,15 @@ impl Words {
 
     /// What can stand at `at` in `sql`, and how many bytes before it are the beginning of that.
     pub(super) fn at(&self, sql: &str, at: usize) -> (Vec<Suggested>, usize) {
+        if sql.len() > LONGEST {
+            return (Vec::new(), 0);
+        }
+        // What is named in another statement says nothing of this one.
+        let now = at_cursor(&statements(sql), at).filter(|now| now.start <= at && at <= now.end);
+        let (sql, at) = match now {
+            Some(now) => (sql.get(now.clone()).unwrap_or_default(), at - now.start),
+            None => (sql, at),
+        };
         let before = sql.get(..at).unwrap_or_default();
         let length: usize = before
             .chars()

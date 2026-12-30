@@ -4465,6 +4465,12 @@ msgid "Columns that aren't shown: {n}"
 msgstr "Nicht gezeigte Spalten: {n}"
 
 #: crates/fg-views/src/database/save.rs
+msgid "Nothing was saved, as SQL is running. Save again once it is done."
+msgstr ""
+"Es wurde nichts gespeichert, weil gerade SQL läuft. Speichern Sie noch "
+"einmal, sobald es fertig ist."
+
+#: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was run: {why}"
 msgstr ""
 "Es konnte keine Kopie der Datenbank angelegt werden, deshalb wurde nichts "
@@ -4513,11 +4519,12 @@ msgstr ""
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"Nothing was saved. Another program has changed how {table} is built. Discard "
-"the changes to go on with it."
+"Nothing was saved. {table} is built in another way than when you changed it. "
+"Discard the changes to go on with it."
 msgstr ""
-"Es wurde nichts gespeichert. Ein anderes Programm hat den Aufbau von {table} "
-"geändert. Verwerfen Sie die Änderungen, um damit weiterzuarbeiten."
+"Es wurde nichts gespeichert. {table} ist anders aufgebaut als zu dem "
+"Zeitpunkt, als Sie die Tabelle geändert haben. Verwerfen Sie die Änderungen, "
+"um damit weiterzuarbeiten."
 
 #: crates/fg-views/src/database/save.rs
 msgid "No copy of the database could be made, so nothing was saved: {why}"
@@ -4546,7 +4553,7 @@ msgstr "Ohne Kopie speichern?"
 msgid "Run it without a copy?"
 msgstr "Ohne Kopie ausführen?"
 
-#: crates/fg-views/src/database/save.rs
+#: crates/fg-views/src/database/save.rs crates/fg-views/src/database/sql.rs
 msgid "And {n} more"
 msgstr "Und {n} weitere"
 
@@ -4582,11 +4589,12 @@ msgstr "Datenbank zurücksetzen?"
 
 #: crates/fg-views/src/database/save.rs
 msgid ""
-"It becomes what it was before you saved for the first time in this window. "
+"It becomes what it was before this window wrote to it for the first time. "
 "What other programs have written since is lost too."
 msgstr ""
-"Sie wird wieder so, wie sie vor dem ersten Speichern in diesem Fenster war. "
-"Was andere Programme seitdem geschrieben haben, geht auch verloren."
+"Sie wird wieder so, wie sie war, bevor dieses Fenster zum ersten Mal "
+"hineingeschrieben hat. Was andere Programme seitdem geschrieben haben, geht "
+"auch verloren."
 
 #: crates/fg-views/src/database/save.rs
 msgid "Put back"
@@ -4617,8 +4625,8 @@ msgid "Add row"
 msgstr "Zeile hinzufügen"
 
 #: crates/fg-views/src/database/save.rs
-msgid "Put back what was there before you saved"
-msgstr "Zurück zum Stand vor dem ersten Speichern"
+msgid "Put back what was there before the first change"
+msgstr "Stand vor der ersten Änderung wiederherstellen"
 
 #: crates/fg-views/src/database/save.rs
 msgid "Save ({n})"
@@ -4662,6 +4670,13 @@ msgid "Write SQL here, such as SELECT * FROM …"
 msgstr "Hier SQL schreiben, zum Beispiel SELECT * FROM …"
 
 #: crates/fg-views/src/database/sql.rs
+msgid ""
+"Nothing was run, as your changes are being saved. Run it again once they are."
+msgstr ""
+"Es wurde nichts ausgeführt, weil gerade Ihre Änderungen gespeichert werden. "
+"Führen Sie es danach noch einmal aus."
+
+#: crates/fg-views/src/database/sql.rs
 msgid "There is nothing to run."
 msgstr "Hier steht nichts zum Ausführen."
 
@@ -4690,8 +4705,16 @@ msgid "Nothing was changed."
 msgstr "Es wurde nichts geändert."
 
 #: crates/fg-views/src/database/sql.rs
+msgid "Rows changed: {n}, and {more} more by triggers or foreign keys"
+msgstr "Geänderte Zeilen: {n}, dazu {more} durch Trigger oder Fremdschlüssel"
+
+#: crates/fg-views/src/database/sql.rs
 msgid "Rows changed: {n}"
 msgstr "Geänderte Zeilen: {n}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid "It was stopped. Nothing was changed."
+msgstr "Es wurde gestoppt. Nichts wurde geändert."
 
 #: crates/fg-views/src/database/sql.rs
 msgid "Nothing was run: {why}"
@@ -4700,6 +4723,30 @@ msgstr "Es wurde nichts ausgeführt: {why}"
 #: crates/fg-views/src/database/sql.rs
 msgid "Nothing was changed: {why}"
 msgstr "Es wurde nichts geändert: {why}"
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"GFiles runs what you run together as one transaction, so BEGIN and COMMIT do "
+"nothing by themselves."
+msgstr ""
+"GFiles führt alles, was Sie zusammen ausführen, in einer Transaktion aus. "
+"Allein bewirken BEGIN und COMMIT deshalb nichts."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"Foreign keys can only be switched on or off at the beginning or at the end. "
+"Nothing was changed."
+msgstr ""
+"Fremdschlüssel lassen sich nur am Anfang oder am Ende ein- und ausschalten. "
+"Es wurde nichts geändert."
+
+#: crates/fg-views/src/database/sql.rs
+msgid ""
+"There is a placeholder such as ? or :name in it, which has no value here. "
+"Nothing was changed."
+msgstr ""
+"Darin steht ein Platzhalter wie ? oder :name, für den es hier keinen Wert "
+"gibt. Es wurde nichts geändert."
 
 #: crates/fg-views/src/database/sql.rs
 msgid ""

@@ -53,6 +53,18 @@ impl Session {
         Self::open_with(path, Open::for_sql).await
     }
 
+    /// The same, with nothing of it in a file elsewhere if it `is_private` ([`Open::keep_private`]).
+    ///
+    /// # Errors
+    ///
+    /// When that can't be set.
+    pub async fn private(self, is_private: bool) -> Result<Self, Refused> {
+        if is_private {
+            self.ask(|open| open.keep_private()).await?;
+        }
+        Ok(self)
+    }
+
     /// # Errors
     ///
     /// When `opens` fails, or there can be no thread.
@@ -80,6 +92,7 @@ impl Session {
                     if job.is_dropped.load(Ordering::Relaxed) {
                         continue;
                     }
+                    open.stop_with(job.is_dropped.clone());
                     now.running = Some(job.is_dropped);
                 }
                 (job.work)(&mut open);
