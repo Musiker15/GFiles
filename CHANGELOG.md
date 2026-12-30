@@ -2,6 +2,12 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
+## Next version
+
+- **RAR archives open faster**, above all those with many small files, and GFiles reads them with open source code alone. A
+  link in an older RAR now shows where it points, and a later part of a split archive lists what goes on in it even when the
+  first part is missing.
+
 ## 0.4.0
 
 - **Pin a tab** in its right-click menu. It stands on the left, only as wide as its icon, stays when you close tabs by key

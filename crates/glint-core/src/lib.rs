@@ -227,8 +227,8 @@ pub fn store_copy() -> bool {
 }
 
 /// Glint started by itself as a helper: reading a JSON, YAML or TOML file for its tree (jq), measuring folder
-/// sizes (pdu's engine), the benchmark CLI, the document reader for Documents search, reading a RAR archive
-/// (UnRAR), or the installer's tool installs. Its exit code once it has answered;
+/// sizes (pdu's engine), the benchmark CLI, the document reader for Documents search, reading a RAR archive,
+/// or the installer's tool installs. Its exit code once it has answered;
 /// `None` for the app.
 pub fn worker() -> Option<i32> {
     jq::worker()

@@ -143,7 +143,7 @@ fn names(listed: &Decoded) -> Vec<&str> {
 /// # Errors
 ///
 /// Any failure of copying the entry out.
-fn copy(path: &str, purpose: Purpose) -> Result<PathBuf, Failure> {
+pub(super) fn copy(path: &str, purpose: Purpose) -> Result<PathBuf, Failure> {
     let spot = spot(path).expect("an archive path")?;
     copy_of(&spot.archive, spot.node, purpose)
 }
@@ -1841,7 +1841,6 @@ fn archive_failures_are_said_in_the_interfaces_language() {
         Unreadable::SplitTar,
         Unreadable::NextVolumeMissing("set.part2.rar".into()),
         Unreadable::VolumeBeforeMissing,
-        Unreadable::OldRarLink,
         Unreadable::InstallerPatch,
         Unreadable::InstallerTransform,
         Unreadable::NotAnInstaller,
@@ -1850,7 +1849,6 @@ fn archive_failures_are_said_in_the_interfaces_language() {
         Unreadable::SourceWrongSize("PFiles\\app.exe".into()),
         Unreadable::SevenZipCantOpen,
         Unreadable::SevenZipCantExtract,
-        Unreadable::UnrarCantRead,
         Unreadable::LeadsOutside,
     ];
     let errors = [
@@ -1977,11 +1975,8 @@ fn reads_rar_archives() {
         ["testdir", "testemptydir", "test.txt", "testlink"]
     );
     assert_eq!(read(&format!("{rar4}\\testdir\\test.txt")), b"test text document\r\n");
-    // Its link's target is its data, which UnRAR passes on only to make the link itself.
-    let error = copy(&format!("{rar4}\\testlink"), Purpose::Preview)
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("symbolic link"), "{error}");
+    // The link is a small file holding where it points.
+    assert_eq!(read(&format!("{rar4}\\testlink")), b"test.txt");
     // RAR 5, and a solid one: all of it in one pass, the last file alone, and the start of one.
     let rar5 = fixture("rar5.rar", &dir);
     assert_eq!(
@@ -2037,7 +2032,13 @@ fn reads_rar_archives() {
     let links = fixture("rar5-hardlink.rar", &dir);
     assert_eq!(read(&format!("{links}\\hardlink.txt")), b"1234\n");
     assert_eq!(read(&format!("{links}\\file.txt")), b"1234\n");
-    // A set of volumes: opened from its first, or from a later one; without its last, it says so.
+}
+
+/// A set of volumes opens from its first, or from a later one; without its last or its first, it says so.
+#[test]
+fn reads_a_rar_split_over_volumes() {
+    let dir = scratch("rar-volumes");
+    let read = |path: &str| fs::read(copy(path, Purpose::Preview).unwrap()).unwrap();
     let html = "ee16390e87152d7dec632ae2b37566da6135966e46b5166e6f40a1c827fa61ad";
     let parts: Vec<String> = (1..=3)
         .map(|n| fixture(&format!("rar4-volumes.part{n}.rar"), &dir))
@@ -2048,6 +2049,12 @@ fn reads_rar_archives() {
         ["LibarchiveAddingTest.html"],
         "a later volume lists the set"
     );
+    // Renamed the way older RARs name them, it's the same set.
+    for (part, old) in parts.iter().zip(["set.rar", "set.r00", "set.r01"]) {
+        fs::copy(part, dir.join(old)).unwrap();
+    }
+    let renamed = text(&dir.join("set.rar"));
+    assert_eq!(sha256(&read(&format!("{renamed}\\LibarchiveAddingTest.html"))), html);
     let short = dir.join("short");
     fs::create_dir_all(&short).unwrap();
     for n in 1..=2 {
@@ -2062,6 +2069,17 @@ fn reads_rar_archives() {
         error.contains("rar4-volumes.part3.rar") && error.contains("isn't there"),
         "{error}"
     );
+    // Without its first, what goes on in the others is listed, and says where it begins.
+    let later = dir.join("later");
+    fs::create_dir_all(&later).unwrap();
+    for n in 2..=3 {
+        fs::copy(&parts[n - 1], later.join(format!("rar4-volumes.part{n}.rar"))).unwrap();
+    }
+    let second = text(&later.join("rar4-volumes.part2.rar"));
+    let error = copy(&format!("{second}\\LibarchiveAddingTest.html"), Purpose::Preview)
+        .unwrap_err()
+        .to_string();
+    assert!(error.contains("in the volume before this one"), "{error}");
 }
 
 /// Gives `password` for the archive that locks `path`.
@@ -2328,6 +2346,16 @@ fn opens_password_protected_entries_with_their_password() {
         );
         unlock(&format!("{archive}\\d.txt"), "password2").unwrap();
         assert_eq!(read(&format!("{archive}\\d.txt")), b"This is from d.txt", "{name}");
+        // Copied out together, only the one with the other password is left behind.
+        let staged = stage_all(&["a.txt", "b.txt", "c.txt", "d.txt"].map(|file| format!("{archive}\\{file}"))).unwrap();
+        let skipped: Vec<&str> = staged.skipped.iter().map(|s| s.path.as_str()).collect();
+        assert_eq!(skipped, [format!("{archive}\\b.txt")], "{name}");
+        assert_eq!(
+            fs::read(Path::new(&staged.folder).join("d.txt")).unwrap(),
+            b"This is from d.txt",
+            "{name}"
+        );
+        extract::remove_tree(Path::new(&staged.folder));
     }
     for name in ["rar4-encrypted-names.rar", "rar5-encrypted-names.rar"] {
         let archive = fixture(name, &dir);
@@ -2614,7 +2642,7 @@ pub(super) fn sample_archives(dir: &Path) -> Vec<Vec<u8>> {
     );
     archives.push(fs::read(&path).unwrap());
     archives.push(fs::read(fixture("cab-lzx.cab", dir)).unwrap());
-    // RAR 4 and 5, solid too: UnRAR is C++, and a crash in it would take the tests with it.
+    // RAR 4 and 5, solid too, which a worker process reads.
     for name in ["rar4.rar", "rar5.rar", "rar5-solid.rar", "rar5-hardlink.rar"] {
         archives.push(fs::read(fixture(name, dir)).unwrap());
     }

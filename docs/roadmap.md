@@ -126,10 +126,9 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - Instant search without an administrator, for the portable GFiles.
 - Start OneDrive from the sidebar when it is off, as File Explorer does.
 
-**6i, platform**
+**6i, platform** ([checklist](stage-6i-check.md))
 
-- RAR files read by a library in Rust, if our own measurements speak for it. It would run in the same closed-off process as
-  the one GFiles uses now.
+- RAR files read by a library in Rust, in the same closed-off process as before. ✅
 - A command line.
 - GFiles for Windows on ARM.
 - More languages, French and Italian first.

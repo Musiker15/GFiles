@@ -369,9 +369,11 @@ pub(crate) fn write_entry(
         if let Some(declared) = entry.size.filter(|&size| written != size) {
             return Err(Failure::Damaged(Damage::EndsAfter { written, declared }));
         }
+        // An archive can name a date that is past all that Windows has.
+        let modified = SystemTime::UNIX_EPOCH.checked_add(Duration::from_millis(entry.modified.max(0).cast_unsigned()));
         if entry.modified > 0
-            && let Err(error) =
-                file.set_modified(SystemTime::UNIX_EPOCH + Duration::from_millis(entry.modified.cast_unsigned()))
+            && let Some(modified) = modified
+            && let Err(error) = file.set_modified(modified)
         {
             crate::crash::note(format_args!("couldn't set the date of {}: {error}", dest.display()));
         }
