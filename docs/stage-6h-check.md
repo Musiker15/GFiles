@@ -37,3 +37,31 @@ the smaller ones beside it, have a test each now.
 
 - An installer that asks for a folder.
 - An older program that opens and saves files, best one with options of its own in the dialog.
+
+## 2. Starting OneDrive
+
+When OneDrive is installed and signed in but not running, its entry in the sidebar says **Off**. The folder opens as always.
+
+- A bar over the folder says that nothing is synced, with **Start OneDrive** in it. The same is in the entry's right-click
+  menu.
+- Opening a file that is only online says so and offers to start OneDrive. Before, the app for the file reported an error.
+- Without an account, the entry is there and a click on it starts OneDrive, which asks for the sign-in itself.
+- A personal account and one of a company or a school have an entry each, and each says its own state.
+
+GFiles never starts OneDrive by itself, and reads nothing of an account but where its folder is. There is no such entry where
+OneDrive isn't installed or where you hid it in File Explorer. Where a company turned it off, GFiles doesn't offer to start
+it.
+
+GFiles asks Windows whether OneDrive takes care of a folder. It looks again each time its window comes to the front, and every
+second while OneDrive starts, for half a minute at most.
+
+### Checked
+
+The tests connect and disconnect a cloud folder of their own to see what Windows says about it. OneDrive itself wasn't
+stopped or started for them.
+
+### Still to try
+
+- Quit OneDrive, look at the sidebar and the folder, start it from there.
+- The same with an account signed out, and with a personal and a company account together.
+- Open a file that is only online while OneDrive is off.
