@@ -1,5 +1,7 @@
 //! The window for a database: what it shows of a real one, and what becomes of that when another program changes it.
 
+mod edit;
+
 use super::properties::Folder;
 use crate::database::{DatabaseWindow, Host, Rows};
 use crate::testing::{frame, greyed};
@@ -11,7 +13,7 @@ use glint_views::testing as glint;
 use glint_win::sqlite::{Connection, Value};
 use gpui_kit::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -19,6 +21,7 @@ use std::time::{Duration, Instant};
 #[derive(Default)]
 struct FakeHost {
     to: Option<PathBuf>,
+    copies: Option<PathBuf>,
     names: RefCell<Vec<String>>,
 }
 
@@ -26,6 +29,14 @@ impl Host for FakeHost {
     fn save_as(&self, name: &str, _: &mut Window, _: &mut App) -> Task<Option<PathBuf>> {
         self.names.borrow_mut().push(name.to_owned());
         Task::ready(self.to.clone())
+    }
+
+    fn copies(&self) -> Option<PathBuf> {
+        self.copies.clone()
+    }
+
+    fn holders(&self, _: &Path, _: &mut App) -> Task<Vec<String>> {
+        Task::ready(vec!["Another".into()])
     }
 }
 
@@ -59,6 +70,22 @@ fn opened(cx: &mut TestAppContext, path: PathBuf, host: &Rc<FakeHost>) -> (Visua
     visual.update(|window, _| window.activate_window());
     frame(&mut visual);
     (visual, view)
+}
+
+/// Closes the window, and waits until its threads have let go of the `folder`, so that nothing of the test is left.
+fn close(visual: &mut VisualTestContext, view: Entity<DatabaseWindow>, folder: &Folder) {
+    drop(view);
+    // The window may be gone already.
+    if !visual.windows().is_empty() {
+        visual.update(|window, _| window.remove_window());
+    }
+    // What was dropped outside of the app goes with its next update.
+    TestAppContext::update(visual, |_| {});
+    let since = Instant::now();
+    while std::fs::remove_dir_all(folder.path()).is_err() && since.elapsed() < Duration::from_secs(5) {
+        visual.run_until_parked();
+        std::thread::sleep(Duration::from_millis(5));
+    }
 }
 
 /// Goes on until `is_so`, which waits for the database's threads.
@@ -137,7 +164,7 @@ fn filter(visual: &mut VisualTestContext, view: &Entity<DatabaseWindow>, text: &
 fn it_shows_the_tables_and_the_rows_of_the_first(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let folder = Folder::new();
-    let (path, _database) = made(&folder, SHOP);
+    let (path, database) = made(&folder, SHOP);
     let (mut visual, view) = opened(cx, path, &Rc::default());
     shows(&mut visual, &view, &["a|2 B", "b|{\"n\":1}"]);
     until(&mut visual, |visual| label(visual, table("people")) == "people, 3 rows");
@@ -153,13 +180,15 @@ fn it_shows_the_tables_and_the_rows_of_the_first(cx: &mut TestAppContext) {
     glint::click(&mut visual, table("cities"));
     shows(&mut visual, &view, &["Mannheim", "Mainz"]);
     until(&mut visual, |visual| label(visual, table("cities")) == "cities, 2 rows");
+    drop(database);
+    close(&mut visual, view, &folder);
 }
 
 #[gpui_kit::test]
 fn the_database_sorts_and_filters(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let folder = Folder::new();
-    let (path, _database) = made(&folder, &SHOP[..2]);
+    let (path, database) = made(&folder, &SHOP[..2]);
     let (mut visual, view) = opened(cx, path, &Rc::default());
     shows(
         &mut visual,
@@ -184,6 +213,8 @@ fn the_database_sorts_and_filters(cx: &mut TestAppContext) {
         &view,
         &["3|Abel|Mainz", "1|Meier|Mannheim", "2|Schulz|NULL"],
     );
+    drop((database, shown));
+    close(&mut visual, view, &folder);
 }
 
 #[gpui_kit::test]
@@ -192,7 +223,7 @@ fn pages_are_turned_and_only_what_is_in_view_is_read(cx: &mut TestAppContext) {
     let folder = Folder::new();
     let fill = "INSERT INTO many WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100003)
         SELECT i, 'row ' || i FROM n";
-    let (path, _database) = made(&folder, &["CREATE TABLE many(id INTEGER PRIMARY KEY, name)", fill]);
+    let (path, database) = made(&folder, &["CREATE TABLE many(id INTEGER PRIMARY KEY, name)", fill]);
     let (mut visual, view) = opened(cx, path, &Rc::default());
     let count = |visual: &mut VisualTestContext| label(visual, "fg-database-count");
     // As Windows writes numbers here.
@@ -210,6 +241,8 @@ fn pages_are_turned_and_only_what_is_in_view_is_read(cx: &mut TestAppContext) {
     );
     assert_eq!(count(&mut visual), format!("Rows {last} to {all} of {all}"));
     assert!(greyed(&mut visual, "fg-database-after"));
+    drop(database);
+    close(&mut visual, view, &folder);
 }
 
 #[gpui_kit::test]
@@ -236,6 +269,8 @@ fn what_another_program_changed_is_there_once_the_window_is_in_front(cx: &mut Te
         .expect("done");
     glint::press(&mut visual, "f5");
     shows(&mut visual, &view, &["1|Meier|Mannheim|5"]);
+    drop(database);
+    close(&mut visual, view, &folder);
 }
 
 #[gpui_kit::test]
@@ -271,13 +306,15 @@ fn a_cell_is_shown_whole_and_can_be_saved(cx: &mut TestAppContext) {
     glint::click(&mut visual, "fg-database-cell-save");
     until(&mut visual, |_| std::fs::read(&to).is_ok_and(|bytes| bytes == [1, 2]));
     assert_eq!(*host.names.borrow(), ["files data.bin"]);
+    drop((database, shown));
+    close(&mut visual, view, &folder);
 }
 
 #[gpui_kit::test]
 fn what_is_selected_is_copied_whole(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let folder = Folder::new();
-    let (path, _database) = made(&folder, &SHOP[..2]);
+    let (path, database) = made(&folder, &SHOP[..2]);
     let (mut visual, view) = opened(cx, path, &Rc::default());
     shows(
         &mut visual,
@@ -290,13 +327,15 @@ fn what_is_selected_is_copied_whole(cx: &mut TestAppContext) {
     until(&mut visual, |visual| {
         glint::clipboard_text(visual).as_deref() == Some("Meier\tMannheim\r\nSchulz\t")
     });
+    drop((database, shown));
+    close(&mut visual, view, &folder);
 }
 
 #[gpui_kit::test]
 fn a_cells_menu_shows_the_rows_that_are_like_it(cx: &mut TestAppContext) {
     let _guard = glint::lock();
     let folder = Folder::new();
-    let (path, _database) = made(&folder, &SHOP[..2]);
+    let (path, database) = made(&folder, &SHOP[..2]);
     let (mut visual, view) = opened(cx, path, &Rc::default());
     shows(
         &mut visual,
@@ -318,6 +357,8 @@ fn a_cells_menu_shows_the_rows_that_are_like_it(cx: &mut TestAppContext) {
     // Each condition can be taken away again.
     glint::click(&mut visual, ("fg-database-condition", 1_usize));
     shows(&mut visual, &view, &["1|Meier|Mannheim", "3|Abel|Mainz"]);
+    drop(database);
+    close(&mut visual, view, &folder);
 }
 
 #[gpui_kit::test]
@@ -332,11 +373,13 @@ fn a_file_that_is_no_database_says_so_and_can_be_tried_again(cx: &mut TestAppCon
         "This is no SQLite database, or it is encrypted."
     );
     std::fs::remove_file(&path).expect("nothing holds it");
-    let (_, _database) = made(&folder, &SHOP[..2]);
+    let (_, database) = made(&folder, &SHOP[..2]);
     glint::click(&mut visual, "fg-database-open-again");
     shows(
         &mut visual,
         &view,
         &["1|Meier|Mannheim", "2|Schulz|NULL", "3|Abel|Mainz"],
     );
+    drop(database);
+    close(&mut visual, view, &folder);
 }

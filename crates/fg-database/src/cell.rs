@@ -47,6 +47,19 @@ impl Cell {
         Self { content, is_whole }
     }
 
+    /// The value, if all of it was read.
+    #[must_use]
+    pub fn value(&self) -> Option<Value> {
+        match &self.content {
+            _ if !self.is_whole => None,
+            Content::Null => Some(Value::Null),
+            Content::Integer(value) => Some(Value::Integer(*value)),
+            Content::Real(value) => Some(Value::Real(*value)),
+            Content::Text(text) => Some(Value::Text(text.clone())),
+            Content::Blob(_) => None,
+        }
+    }
+
     /// It as text, as far as it was read. NULL and bytes have none.
     #[must_use]
     pub fn text(&self) -> Option<Cow<'_, str>> {

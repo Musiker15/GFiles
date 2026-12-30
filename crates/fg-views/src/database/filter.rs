@@ -149,6 +149,17 @@ impl Filter {
         }
     }
 
+    /// Leaves out no rows any more.
+    pub(super) fn clear(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.kept.clear();
+        let first = Some(IndexPath::default());
+        self.value.update(cx, |value, cx| value.set_value("", window, cx));
+        // Some tests take no value, so one alone leaves rows out.
+        self.test
+            .update(cx, |test, cx| test.set_selected_index(first, window, cx));
+        self.changed(cx);
+    }
+
     /// Adds `condition` to those that are done.
     pub(super) fn add(&mut self, condition: Condition, cx: &mut Context<Self>) {
         if !self.kept.contains(&condition) {

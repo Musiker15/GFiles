@@ -1,10 +1,13 @@
 //! The rows of one table, with the bar that filters them over it, and what page it is under it.
 
-use super::cell::{CellView, Look};
+mod edit;
+
+use super::cell::CellView;
+use super::edits::{Edited, Edits};
 use super::filter::{Changed, Filter};
 use super::grid::{Grid, Wish};
 use super::{Host, why};
-use fg_database::{Asked, Page, Refused, Session, Table, Which};
+use fg_database::{Asked, Page, Refused, RowId, Session, Table, Which};
 use fg_theme::palette;
 use glint_kit::kit::prelude::*;
 use glint_kit::kit::{TableEvent, TableSelection};
@@ -37,18 +40,27 @@ pub(crate) struct Rows {
     session: Session,
     counter: Session,
     table: Arc<Table>,
+    edits: Entity<Edits>,
     asked: Asked,
     page: usize,
     count: Count,
     refused: Option<Refused>,
     /// Whether the page is still to be read.
     is_reading: bool,
+    /// Whether it is the one shown already, whose place is kept.
+    is_again: bool,
     grid: Entity<TableState<Grid>>,
     filter: Entity<Filter>,
     cell: Entity<CellView>,
     reading: Option<Task<()>>,
     counting: Option<Task<()>>,
     copying: Option<Task<()>>,
+    /// Hears of the box in a cell, while there is one.
+    editing: Option<Subscription>,
+    /// How many added rows are shown.
+    added: usize,
+    /// The row that is to be shown once the page is read.
+    wanted: Option<RowId>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -57,19 +69,20 @@ impl Rows {
         session: Session,
         counter: Session,
         table: Arc<Table>,
+        edits: Entity<Edits>,
         host: Rc<dyn Host>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let grid = cx.new(|cx| {
-            TableState::new(Grid::new(session.clone(), table.clone()), window, cx)
+            TableState::new(Grid::new(session.clone(), table.clone(), edits.clone()), window, cx)
                 .col_movable(false)
                 .row_selectable(true)
                 .cell_selectable(true)
                 .loop_selection(false)
         });
         let filter = cx.new(|cx| Filter::new(table.clone(), window, cx));
-        let cell = cx.new(|cx| CellView::new(session.clone(), table.clone(), host, window, cx));
+        let cell = cx.new(|cx| CellView::new(session.clone(), table.clone(), edits.clone(), host, window, cx));
         let subscriptions = vec![
             cx.observe(&grid, |_, _, cx| cx.notify()),
             cx.subscribe_in(&grid, window, |this, _, event: &TableEvent, window, cx| {
@@ -84,6 +97,20 @@ impl Rows {
                 Wish::Filter(condition) => {
                     this.filter.update(cx, |filter, cx| filter.add(condition.clone(), cx));
                 }
+                Wish::Edit => {
+                    if let TableSelection::Cell(row, column) = this.grid.read(cx).selection() {
+                        this.start_edit(row, column, window, cx);
+                    }
+                }
+                Wish::Fill(value) => this.fill(value, window, cx),
+                Wish::Paste => this.paste(window, cx),
+                Wish::Duplicate => this.duplicate(window, cx),
+                Wish::Delete => this.delete(cx),
+                Wish::Revert => this.revert(cx),
+                Wish::Leave(how) => this.leave(*how, window, cx),
+            }),
+            cx.subscribe_in(&edits, window, |this, _, _: &Edited, window, cx| {
+                this.edited(window, cx);
             }),
             cx.subscribe_in(&filter, window, |this, filter, _: &Changed, window, cx| {
                 let conditions = filter.read(cx).conditions(cx);
@@ -98,17 +125,22 @@ impl Rows {
             session,
             counter,
             table,
+            edits,
             asked: Asked::default(),
             page: 0,
             count: Count::Counting,
             refused: None,
             is_reading: false,
+            is_again: false,
             grid,
             filter,
             cell,
             reading: None,
             counting: None,
             copying: None,
+            editing: None,
+            added: 0,
+            wanted: None,
             _subscriptions: subscriptions,
         };
         this.read(0, window, cx);
@@ -117,6 +149,8 @@ impl Rows {
 
     /// Reads the page `page` of what is asked for, and shows it once it is there.
     fn read(&mut self, page: usize, window: &mut Window, cx: &mut Context<Self>) {
+        // What is being written belongs to a row that may not be shown any more.
+        self.commit(window, cx);
         self.is_reading = true;
         let (table, asked) = (self.table.clone(), self.asked.clone());
         let answer = self.session.ask(move |open| open.page(&table, &asked, page));
@@ -125,7 +159,10 @@ impl Rows {
             this.update_in(cx, |this, window, cx| {
                 this.is_reading = false;
                 match read {
-                    Ok(rows) => this.show(page, rows, window, cx),
+                    Ok(rows) => {
+                        this.show(page, rows, window, cx);
+                        this.go_to_wanted(window, cx);
+                    }
                     Err(refused) => this.refused = Some(refused),
                 }
                 cx.notify();
@@ -139,16 +176,28 @@ impl Rows {
         let (size, length) = (self.table.page_size(), rows.len());
         self.refused = None;
         self.page = page;
+        let is_same = std::mem::take(&mut self.is_again);
+        let selection = self.grid.read(cx).selection();
         self.grid.update(cx, |grid, cx| {
             grid.delegate_mut().show(rows, page * size);
             grid.clear_selection(cx);
             grid.refresh(cx);
-            if length > 0 {
+            if length > 0 && !is_same {
                 grid.scroll_to_row(0, cx);
             }
             cx.notify();
         });
         self.cell.update(cx, |cell, cx| cell.look(None, window, cx));
+        let shown = self.grid.read(cx).delegate().length(cx);
+        self.added = shown - length;
+        if let TableSelection::Cell(row, column) = selection
+            && is_same
+            && row < shown
+        {
+            self.grid
+                .update(cx, |grid, cx| grid.set_selection(TableSelection::Cell(row, column), cx));
+            self.look_at(row, column, window, cx);
+        }
         if length < size && (length > 0 || page == 0) {
             // It is the last page, so they are counted.
             self.counting = None;
@@ -175,6 +224,12 @@ impl Rows {
     pub(crate) fn again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.count = Count::Counting;
         self.read(self.page, window, cx);
+        self.is_again = true;
+    }
+
+    /// Stops the counting, which has the database locked against writing as long as it goes on.
+    pub(super) fn stop_counting(&mut self) {
+        self.counting = None;
     }
 
     fn on_table(&mut self, event: &TableEvent, window: &mut Window, cx: &mut Context<Self>) {
@@ -191,12 +246,13 @@ impl Rows {
                     }
                 });
             }
+            TableEvent::DoubleClickedCell(row, column) => self.start_edit(row, column, window, cx),
             _ => {}
         }
     }
 
     fn look_at(&mut self, row: usize, column: usize, window: &mut Window, cx: &mut Context<Self>) {
-        let look = self.which(row..row + 1, cx).map(|which| Look { which, column });
+        let look = self.look_of(row, column, cx);
         self.cell.update(cx, |cell, cx| cell.look(look, window, cx));
     }
 
@@ -226,13 +282,18 @@ impl Rows {
         };
         let have_names = have_names || matches!(grid.selection(), TableSelection::Column(_));
         let end = (*rows.end() + 1).min(rows.start() + MOST_COPIED);
-        let Some(which) = self.which(*rows.start()..end, cx) else {
+        let places = *rows.start()..end;
+        let (table, columns) = (self.table.clone(), Vec::from_iter(columns));
+        let answer = if self.grid.read(cx).delegate().has_changes(places.clone(), cx) {
+            let lines = self.lines(places, cx);
+            self.session
+                .ask(move |open| open.copied_lines(&table, &lines, &columns, have_names))
+        } else if let Some(which) = self.which(places, cx) {
+            self.session
+                .ask(move |open| open.copied(&table, &which, &columns, have_names))
+        } else {
             return;
         };
-        let (table, columns) = (self.table.clone(), Vec::from_iter(columns));
-        let answer = self
-            .session
-            .ask(move |open| open.copied(&table, &which, &columns, have_names));
         self.copying = Some(cx.spawn_in(window, async move |this, cx| {
             let copied = answer.await;
             this.update_in(cx, |this, window, cx| {
@@ -251,11 +312,18 @@ impl Rows {
 
     fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<Self>) {
         let Keystroke { modifiers, key, .. } = &event.keystroke;
+        if !modifiers.modified() {
+            if self.on_edit_key(key, window, cx) {
+                cx.stop_propagation();
+            }
+            return;
+        }
         if !modifiers.control || modifiers.alt || modifiers.shift {
             return;
         }
         match key.as_str() {
             "c" => self.copy(false, window, cx),
+            "v" if self.has_keyboard(window, cx) && self.can_change(cx) => self.paste(window, cx),
             "a" => self.grid.update(cx, TableState::select_all),
             _ => return,
         }
@@ -358,10 +426,10 @@ impl Rows {
     pub(crate) fn texts(&self, cx: &App) -> Vec<Vec<String>> {
         let grid = self.grid.read(cx).delegate();
         let columns = grid.table().columns.len();
-        (0..grid.page().len().min(50))
+        (0..grid.length(cx).min(50))
             .map(|row| {
                 (0..columns)
-                    .map(|column| grid.cell_label(row, column, cx).unwrap_or_default().to_string())
+                    .map(|column| grid.said(row, column, cx).to_string())
                     .collect()
             })
             .collect()
@@ -390,9 +458,27 @@ impl Rows {
         self.look_at(from.0, from.1, window, cx);
     }
 
+    /// Has the keyboard in the table.
+    #[cfg(test)]
+    pub(crate) fn focus(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.grid.read(cx).focus_handle(cx).focus(window, cx);
+    }
+
+    /// Writes `text` as if it came from the clipboard.
+    #[cfg(test)]
+    pub(crate) fn write(&mut self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.write_from(text, window, cx);
+    }
+
     #[cfg(test)]
     pub(crate) fn filter(&self) -> Entity<Filter> {
         self.filter.clone()
+    }
+
+    /// Writes `text` into the box beside the table.
+    #[cfg(test)]
+    pub(crate) fn type_in_cell(&self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.cell.update(cx, |cell, cx| cell.type_in(text, window, cx));
     }
 
     #[cfg(test)]
@@ -451,7 +537,7 @@ impl Render for Rows {
                         }
                     }))
                     .child(table)
-                    .context_menu(move |menu, _, cx| grid.read(cx).delegate().menu(&grid.downgrade(), menu)),
+                    .context_menu(move |menu, _, cx| grid.read(cx).delegate().menu(&grid.downgrade(), menu, cx)),
             )
             .child(self.foot(cx));
         h_resizable("fg-database-rows")

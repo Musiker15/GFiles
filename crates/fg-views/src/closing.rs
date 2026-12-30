@@ -1,6 +1,7 @@
 //! Closing a window, which ends its process: with a copy, a move or a delete still running it is asked first (after
 //! `copying` and `ask_before_quitting` in `glint-ui/src/startup.rs`).
 
+use crate::database;
 use glint_explorer::explorer;
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
@@ -95,14 +96,16 @@ pub fn may_close(window: &mut Window, cx: &mut App) -> bool {
 
 /// [`may_close`], where the question's yes does `yes`.
 pub fn may_close_or(window: &mut Window, cx: &mut App, yes: impl Fn(&mut Window, &mut App) + 'static) -> bool {
-    if !working(cx) {
+    if !working(cx) && !database::has_unsaved(cx) {
         return true;
     }
     dialogs::confirm(
         window,
         cx,
         t!("Close the window?"),
-        if copies(cx) && can_go_on(cx) && !sends(cx) && !has_open(cx) {
+        if !working(cx) {
+            t!("Changes to a database aren't saved yet. Closing the window loses them.")
+        } else if copies(cx) && can_go_on(cx) && !sends(cx) && !has_open(cx) {
             t!("Files are still being copied or moved. That stops now, and can go on when GFiles starts again.")
         } else if copies(cx) {
             t!("A copy, a move or a delete is still running, and closing the window stops it where it is.")

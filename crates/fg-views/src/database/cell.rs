@@ -1,8 +1,9 @@
 //! What is in the cell that is looked at, all of it: a text, a picture, or how many bytes there are.
 
+use super::edits::{Cell, Edits, Put};
 use super::grid::bytes;
 use super::{Host, why};
-use fg_database::{Kind, Refused, Session, Table, Value, Which, pretty, text_of};
+use fg_database::{Kind, Refused, RowId, Session, Table, Value, Which, pretty, text_of};
 use fg_theme::palette;
 use glint_kit::kit::prelude::*;
 use glint_kit::kit::{Textarea, TextareaState};
@@ -26,8 +27,19 @@ const SHOWN_PIXELS: u32 = 1024;
 /// The cell that is looked at.
 #[derive(Clone, PartialEq)]
 pub(super) struct Look {
-    pub(super) which: Which,
+    pub(super) of: Of,
     pub(super) column: usize,
+    pub(super) row: Option<RowId>,
+    pub(super) can_change: bool,
+}
+
+/// Where what is in it comes from.
+#[derive(Clone, PartialEq)]
+pub(super) enum Of {
+    /// It is read from the database.
+    Read(Which),
+    /// It is to be written there.
+    Value(Value),
 }
 
 /// What was read of it.
@@ -55,34 +67,54 @@ enum Read {
 pub(super) struct CellView {
     session: Session,
     table: Arc<Table>,
+    edits: Entity<Edits>,
     host: Rc<dyn Host>,
     look: Option<Look>,
     read: Read,
     /// Whether JSON is shown as it is in the cell.
     is_as_it_is: bool,
     text: Entity<TextareaState>,
+    /// What was read, if it is a text.
+    before: Option<Value>,
+    /// What is in the box when nobody has changed it.
+    written: SharedString,
+    /// Whether the keyboard goes into the box once the text is there.
+    wants_keyboard: bool,
     reading: Option<Task<()>>,
     is_saving: bool,
+    _leaving: Subscription,
 }
 
 impl CellView {
     pub(super) fn new(
         session: Session,
         table: Arc<Table>,
+        edits: Entity<Edits>,
         host: Rc<dyn Host>,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
+        let text = cx.new(|cx| TextareaState::new(window, cx));
+        let leaving = cx.subscribe_in(&text, window, |this, _, event: &InputEvent, window, cx| {
+            if matches!(event, InputEvent::Blur) {
+                this.commit(window, cx);
+            }
+        });
         Self {
             session,
             table,
+            edits,
             host,
             look: None,
             read: Read::Nothing,
             is_as_it_is: false,
-            text: cx.new(|cx| TextareaState::new(window, cx)),
+            text,
+            before: None,
+            written: SharedString::default(),
+            wants_keyboard: false,
             reading: None,
             is_saving: false,
+            _leaving: leaving,
         }
     }
 
@@ -91,12 +123,24 @@ impl CellView {
         if self.look == look {
             return;
         }
+        self.commit(window, cx);
+        self.wants_keyboard = false;
+        self.before = None;
         self.look.clone_from(&look);
-        let Some(Look { which, column }) = look else {
+        let Some(Look { of, column, .. }) = look else {
             self.reading = None;
             self.read = Read::Nothing;
             cx.notify();
             return;
+        };
+        let which = match of {
+            Of::Read(which) => which,
+            Of::Value(value) => {
+                self.reading = None;
+                self.read = read_of(Some(value));
+                self.write(window, cx);
+                return;
+            }
         };
         self.read = Read::Reading;
         let table = self.table.clone();
@@ -109,18 +153,79 @@ impl CellView {
             Ok(value)
         });
         self.reading = Some(cx.spawn_in(window, async move |this, cx| {
-            let read = match answer.await {
-                Ok(value) => cx.background_spawn(async move { read_of(value) }).await,
-                Err(refused) => Read::Refused(refused),
+            let (before, read) = match answer.await {
+                Ok(value) => {
+                    let before = value.clone().filter(|value| !matches!(value, Value::Blob(..)));
+                    let read = cx.background_spawn(async move { read_of(value) }).await;
+                    (before, read)
+                }
+                Err(refused) => (None, Read::Refused(refused)),
             };
             this.update_in(cx, |this, window, cx| {
+                this.before = before;
                 this.read = read;
                 this.reading = None;
                 this.write(window, cx);
+                if this.wants_keyboard {
+                    this.edit(window, cx);
+                }
             })
             .ok();
         }));
         cx.notify();
+    }
+
+    /// Whether the text in the box can be changed: all of it is there, and as it is in the cell.
+    fn can_change(&self) -> bool {
+        let is_text = match &self.read {
+            Read::Text { laid_out, is_cut, .. } => !is_cut && (laid_out.is_none() || self.is_as_it_is),
+            _ => false,
+        };
+        is_text && self.look.as_ref().is_some_and(|look| look.can_change)
+    }
+
+    /// Puts the keyboard into the box, where the text can be changed.
+    pub(super) fn edit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.wants_keyboard = matches!(self.read, Read::Reading);
+        if let Read::Text { laid_out: Some(_), .. } = &self.read
+            && !self.is_as_it_is
+        {
+            self.is_as_it_is = true;
+            self.write(window, cx);
+        }
+        if self.can_change() {
+            self.text.update(cx, |text, cx| text.focus(window, cx));
+        }
+        cx.notify();
+    }
+
+    /// Takes the text in the box if someone has changed it.
+    pub(super) fn commit(&mut self, _: &mut Window, cx: &mut Context<Self>) {
+        let text = self.text.read(cx).value();
+        if !self.can_change() || text == self.written {
+            return;
+        }
+        let (Some(look), Read::Text { text: before, .. }) = (&self.look, &self.read) else {
+            return;
+        };
+        let Some(row) = look.row.clone() else { return };
+        self.written = text.clone();
+        // The box may write the ends of lines in its own way.
+        let has_returns = before.contains("\r\n") && !text.contains('\r');
+        let text = if has_returns {
+            text.replace('\n', "\r\n")
+        } else {
+            text.to_string()
+        };
+        let cell = Cell {
+            row,
+            column: look.column,
+            before: self.before.clone(),
+            put: Put::Typed(text),
+        };
+        self.edits.update(cx, |edits, cx| {
+            edits.edit(&self.session, &self.table, vec![cell], Vec::new(), cx);
+        });
     }
 
     /// Puts the text into its box.
@@ -128,6 +233,7 @@ impl CellView {
         if let Read::Text { text, laid_out, .. } = &self.read {
             let shown = laid_out.as_ref().filter(|_| !self.is_as_it_is).unwrap_or(text).clone();
             self.text.update(cx, |box_, cx| box_.set_value(shown, window, cx));
+            self.written = self.text.read(cx).value();
         }
         cx.notify();
     }
@@ -168,10 +274,14 @@ impl CellView {
                     session
                         .ask(move |open| {
                             let mut written = None;
-                            open.whole(&table, &look.which, &[look.column], |row| {
-                                written = Some(row.with_bytes(0, |bytes| write_to(&path, bytes)));
-                                ControlFlow::Break(())
-                            })?;
+                            match &look.of {
+                                Of::Read(which) => open.whole(&table, which, &[look.column], |row| {
+                                    written = Some(row.with_bytes(0, |bytes| write_to(&path, bytes)));
+                                    ControlFlow::Break(())
+                                })?,
+                                Of::Value(Value::Blob(bytes, _)) => written = Some(write_to(&path, bytes)),
+                                Of::Value(value) => written = Some(write_to(&path, text_of(value).as_bytes())),
+                            }
                             written
                                 .unwrap_or_else(|| Err(t!("The row was deleted.").into()))
                                 .map_err(|says| Refused {
@@ -197,6 +307,13 @@ impl CellView {
             .ok();
         })
         .detach();
+    }
+
+    /// Writes `text` into the box, for tests.
+    #[cfg(test)]
+    pub(super) fn type_in(&self, text: &str, window: &mut Window, cx: &mut Context<Self>) {
+        let text = text.to_owned();
+        self.text.update(cx, |box_, cx| box_.set_value(text, window, cx));
     }
 
     /// The text shown, for tests.
@@ -300,7 +417,7 @@ impl CellView {
             Read::Text { .. } => {
                 let text = Textarea::new(&self.text)
                     .h_full()
-                    .readonly(true)
+                    .readonly(!self.can_change())
                     .aria_label(t!("What is in the cell"));
                 div()
                     .flex_1()

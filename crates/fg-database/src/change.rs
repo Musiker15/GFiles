@@ -1,12 +1,20 @@
 //! What was changed in the rows and isn't written yet, and the steps back.
 
 use crate::Value;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, HashMap};
 use std::hash::{Hash, Hasher};
 
 /// What tells a row of a table from the others: its number, or what is in the columns of its key.
 #[derive(Clone, Debug)]
 pub struct Key(pub(crate) Vec<Value>);
+
+impl Key {
+    /// The number, or what is in the columns of the key.
+    #[must_use]
+    pub fn values(&self) -> &[Value] {
+        &self.0
+    }
+}
 
 impl PartialEq for Key {
     fn eq(&self, other: &Self) -> bool {
@@ -77,7 +85,8 @@ pub enum RowChange {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct TableChanges {
     rows: HashMap<RowId, RowChange>,
-    added: BTreeSet<u64>,
+    /// The numbers of the new ones, in order.
+    added: Vec<u64>,
 }
 
 impl TableChanges {
@@ -92,6 +101,18 @@ impl TableChanges {
         self.added.iter().map(|number| RowId::New(*number))
     }
 
+    /// How many rows were added.
+    #[must_use]
+    pub fn count_added(&self) -> usize {
+        self.added.len()
+    }
+
+    /// The row that was added as number `at`.
+    #[must_use]
+    pub fn added_at(&self, at: usize) -> Option<RowId> {
+        self.added.get(at).map(|number| RowId::New(*number))
+    }
+
     /// All rows that something becomes of, in no order.
     pub fn rows(&self) -> impl Iterator<Item = (&RowId, &RowChange)> {
         self.rows.iter()
@@ -100,10 +121,12 @@ impl TableChanges {
     /// Puts `change` in the place of what becomes of `row`, and gives that back.
     fn put(&mut self, row: &RowId, change: Option<RowChange>) -> Option<RowChange> {
         if let RowId::New(number) = row {
-            if change.is_some() {
-                self.added.insert(*number);
-            } else {
-                self.added.remove(number);
+            match (self.added.binary_search(number), &change) {
+                (Err(at), Some(_)) => self.added.insert(at, *number),
+                (Ok(at), None) => {
+                    self.added.remove(at);
+                }
+                _ => {}
             }
         }
         match change {

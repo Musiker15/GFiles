@@ -39,6 +39,8 @@ pub enum NotWritten {
     Conflicts(Vec<Conflict>),
     /// This table is another one than when its rows were read.
     Structure(String),
+    /// No copy could be made first.
+    NoCopy(Refused),
 }
 
 impl From<Refused> for NotWritten {
@@ -65,7 +67,7 @@ impl Open {
     pub fn write(&self, changes: &Changes, tables: &[Table], how: &How) -> Result<(), NotWritten> {
         let writer = Self::to_write(self.path())?;
         if let Some(copy) = &how.copy {
-            writer.copy_to(copy)?;
+            writer.copy_to(copy).map_err(NotWritten::NoCopy)?;
         }
         // The deletion of an order takes its lines along, or isn't allowed, if the tables say so. It can't be switched on in a
         // transaction.
@@ -274,7 +276,9 @@ impl Open {
         let columns: Vec<usize> = (0..table.columns.len()).collect();
         Ok(self.row(table, key, &columns)?.map(|row| {
             let mut hasher = DefaultHasher::new();
-            row.iter().for_each(|value| hash(value, &mut hasher));
+            for value in &row {
+                hash(value, &mut hasher);
+            }
             hasher.finish()
         }))
     }

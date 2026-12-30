@@ -2,11 +2,15 @@
 //! that is looked at. It is read by `fg-database`, on threads of its own.
 
 mod cell;
+mod edits;
 mod filter;
 mod grid;
 mod rows;
+mod save;
 mod window;
 
+pub use edits::has_unsaved;
+pub use save::sweep_copies;
 pub use window::DatabaseWindow;
 
 #[cfg(test)]
@@ -15,12 +19,18 @@ pub(crate) use rows::Rows;
 use fg_database::{Kind, Refused};
 use glint_kit::kit::prelude::*;
 use glint_kit::t;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// What the window asks of the app it is part of.
 pub trait Host {
     /// Has the user say where a file called `name` is to be saved. `None` where they don't.
     fn save_as(&self, name: &str, window: &mut Window, cx: &mut App) -> Task<Option<PathBuf>>;
+
+    /// The folder in which a copy of a database is kept before it is written to. `None` where there is none.
+    fn copies(&self) -> Option<PathBuf>;
+
+    /// The names of the programs that have the file at `path` open.
+    fn holders(&self, path: &Path, cx: &mut App) -> Task<Vec<String>>;
 }
 
 /// Why it couldn't be, to be read by people.

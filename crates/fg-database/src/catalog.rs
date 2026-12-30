@@ -71,6 +71,20 @@ pub struct Table {
 }
 
 impl Table {
+    /// The column that is another name for the number of a row, which a new row gets by itself.
+    #[must_use]
+    pub fn number_column(&self) -> Option<usize> {
+        let mut keys = self
+            .columns
+            .iter()
+            .enumerate()
+            .filter(|(_, column)| column.key.is_some());
+        match (&self.key, keys.next(), keys.next()) {
+            (Key::Number(_), Some((at, column)), None) if column.declared.eq_ignore_ascii_case("INTEGER") => Some(at),
+            _ => None,
+        }
+    }
+
     /// Whether its rows can be told from each other, so that one of them can be changed.
     #[must_use]
     pub fn has_keys(&self) -> bool {

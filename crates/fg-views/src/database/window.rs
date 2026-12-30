@@ -1,6 +1,8 @@
 //! The window itself: its title, the tables at the start, and the one shown.
 
+use super::edits::{Edited, Edits};
 use super::rows::Rows;
+use super::save::Saving;
 use super::{Host, why};
 use fg_database::{Catalog, Refused, Session, Table, TableKind};
 use fg_theme::{FilesPalette, palette};
@@ -18,28 +20,32 @@ const SIDE: Pixels = px(210.);
 const ITEM: Pixels = px(32.);
 
 /// What there is of the database.
-enum State {
+pub(super) enum State {
     Opening,
     Refused(Refused),
     Open(Box<Opened>),
 }
 
-struct Opened {
+pub(super) struct Opened {
     /// What reads it, and what counts its rows.
-    session: Session,
+    pub(super) session: Session,
     counter: Session,
-    tables: Vec<Arc<Table>>,
+    pub(super) tables: Vec<Arc<Table>>,
     /// How many rows each table has, by its name, as far as they were counted.
     counts: HashMap<String, u64>,
     /// The table shown, by its name.
     shown: Option<String>,
-    rows: Option<Entity<Rows>>,
+    pub(super) rows: Option<Entity<Rows>>,
+    /// What was changed and isn't written yet.
+    pub(super) edits: Entity<Edits>,
+    pub(super) saving: Saving,
     /// Whether what other programs write may not be seen.
     is_frozen: bool,
     /// The number the database had when it was read.
     version: i64,
     counting: Task<()>,
     followed: Option<Subscription>,
+    _subscriptions: [Subscription; 2],
 }
 
 /// What a session says of the database once it is open.
@@ -51,9 +57,9 @@ struct Said {
 
 /// A database's window.
 pub struct DatabaseWindow {
-    path: PathBuf,
-    host: Rc<dyn Host>,
-    state: State,
+    pub(super) path: PathBuf,
+    pub(super) host: Rc<dyn Host>,
+    pub(super) state: State,
     focus: FocusHandle,
     opening: Task<()>,
     checking: Option<Task<()>>,
@@ -104,6 +110,11 @@ impl DatabaseWindow {
                 }
             }),
         ];
+        super::grid::bind_keys(cx);
+        let this = cx.weak_entity();
+        window.on_window_should_close(cx, move |window, cx| {
+            this.update(cx, |this, cx| this.may_close(window, cx)).unwrap_or(true)
+        });
         focus.focus(window, cx);
         let mut this = Self {
             path,
@@ -144,6 +155,13 @@ impl DatabaseWindow {
     fn opened(&mut self, session: Session, counter: Session, said: Said, window: &mut Window, cx: &mut Context<Self>) {
         let tables: Vec<Arc<Table>> = said.catalog.tables.into_iter().map(Arc::new).collect();
         let first = tables.first().map(|table| table.name.clone());
+        let edits = cx.new(|cx| Edits::new(said.is_frozen, cx));
+        let subscriptions = [
+            cx.observe(&edits, |_, _, cx| cx.notify()),
+            cx.subscribe_in(&edits, window, |this, _, event: &Edited, window, cx| {
+                this.edited(event, window, cx);
+            }),
+        ];
         self.state = State::Open(Box::new(Opened {
             session,
             counter,
@@ -151,10 +169,13 @@ impl DatabaseWindow {
             counts: HashMap::new(),
             shown: None,
             rows: None,
+            edits,
+            saving: Saving::default(),
             is_frozen: said.is_frozen,
             version: said.version,
             counting: Task::ready(()),
             followed: None,
+            _subscriptions: subscriptions,
         }));
         if let Some(first) = first {
             self.show(&first, window, cx);
@@ -163,7 +184,7 @@ impl DatabaseWindow {
     }
 
     /// Counts the rows of the tables one after the other. Those of views aren't, since that may be as much work as reading them.
-    fn count(&mut self, cx: &mut Context<Self>) {
+    pub(super) fn count(&mut self, cx: &mut Context<Self>) {
         let State::Open(open) = &mut self.state else { return };
         let (counter, tables) = (open.counter.clone(), open.tables.clone());
         open.counting = cx.spawn(async move |this, cx| {
@@ -185,15 +206,37 @@ impl DatabaseWindow {
         });
     }
 
+    /// Stops all counting, which has the database locked against writing as long as it goes on.
+    pub(super) fn stop_counting(&mut self, cx: &mut Context<Self>) {
+        let State::Open(open) = &mut self.state else { return };
+        open.counting = Task::ready(());
+        if let Some(rows) = &open.rows {
+            rows.update(cx, |rows, _| rows.stop_counting());
+        }
+    }
+
+    /// Takes what is being written in a box.
+    pub(super) fn commit(&self, window: &mut Window, cx: &mut Context<Self>) {
+        if let State::Open(open) = &self.state
+            && let Some(rows) = &open.rows
+        {
+            rows.update(cx, |rows, cx| rows.commit(window, cx));
+        }
+    }
+
     /// Shows the table called `name`.
-    fn show(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn show(&mut self, name: &str, window: &mut Window, cx: &mut Context<Self>) {
+        self.commit(window, cx);
         let host = self.host.clone();
         let State::Open(open) = &mut self.state else { return };
         let Some(table) = open.tables.iter().find(|table| table.name == name).cloned() else {
             return;
         };
-        let (session, counter) = (open.session.clone(), open.counter.clone());
-        let rows = cx.new(|cx| Rows::new(session, counter, table, host, window, cx));
+        if open.shown.as_deref() == Some(name) && open.rows.is_some() {
+            return;
+        }
+        let (session, counter, edits) = (open.session.clone(), open.counter.clone(), open.edits.clone());
+        let rows = cx.new(|cx| Rows::new(session, counter, table, edits, host, window, cx));
         open.followed = Some(cx.observe(&rows, |_, _, cx| cx.notify()));
         open.rows = Some(rows);
         open.shown = Some(name.to_owned());
@@ -217,17 +260,18 @@ impl DatabaseWindow {
             return;
         }
         open.version = said.version;
-        let is_same = open.tables.iter().map(|table| &**table).eq(said.catalog.tables.iter());
-        if is_same {
+        let tables = with_changed(&open.tables, said.catalog.tables, open.edits.read(cx));
+        if open.tables == tables {
             if let Some(rows) = &open.rows {
                 rows.update(cx, |rows, cx| rows.again(window, cx));
             }
         } else {
-            open.tables = said.catalog.tables.into_iter().map(Arc::new).collect();
             let shown = open.shown.take();
+            // What is being written there is for the table as it was.
+            open.rows = None;
+            open.tables = tables;
             let there = shown.filter(|name| open.tables.iter().any(|table| table.name == *name));
             let to = there.or_else(|| open.tables.first().map(|table| table.name.clone()));
-            open.rows = None;
             if let Some(to) = to {
                 self.show(&to, window, cx);
             }
@@ -240,7 +284,14 @@ impl DatabaseWindow {
         let Keystroke { modifiers, key, .. } = &event.keystroke;
         let is_control = modifiers.control && !modifiers.alt && !modifiers.shift;
         match key.as_str() {
-            "w" if is_control => window.remove_window(),
+            "w" if is_control => {
+                if self.may_close(window, cx) {
+                    window.remove_window();
+                }
+            }
+            "s" if is_control => self.save(window, cx),
+            "z" if is_control => self.step(false, window, cx),
+            "y" if is_control => self.step(true, window, cx),
             "f" if is_control => {
                 if let State::Open(open) = &self.state
                     && let Some(rows) = &open.rows
@@ -256,7 +307,7 @@ impl DatabaseWindow {
     }
 
     /// Reads all of it again, whether it was changed or not.
-    fn check_again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+    pub(super) fn check_again(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if let State::Open(open) = &mut self.state {
             open.version = i64::MIN;
             self.check(window, cx);
@@ -461,7 +512,9 @@ impl Render for DatabaseWindow {
                                     card.rounded_tl(px(8.)).border_l_1()
                                 }
                             })
+                            .child(Self::bar(open, &p, cx))
                             .children(frozen)
+                            .children(open.saving.trouble(cx))
                             .child(div().flex_1().min_h_0().child(shown)),
                     )
                     .into_any_element()
@@ -481,4 +534,20 @@ impl Render for DatabaseWindow {
             .child(self.title(&p))
             .child(div().flex_1().min_h_0().child(body))
     }
+}
+
+/// The tables `now`, but for those that `edits` are about: these stay as they `were`, since the changes are for their columns. They
+/// can't be written then, which is said when that is tried.
+fn with_changed(were: &[Arc<Table>], now: Vec<Table>, edits: &Edits) -> Vec<Arc<Table>> {
+    let mut now: Vec<Arc<Table>> = now.into_iter().map(Arc::new).collect();
+    for (name, _) in edits.changes().tables() {
+        let Some(was) = were.iter().find(|table| table.name == name) else {
+            continue;
+        };
+        match now.iter_mut().find(|table| table.name == name) {
+            Some(table) => *table = was.clone(),
+            None => now.push(was.clone()),
+        }
+    }
+    now
 }

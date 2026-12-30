@@ -99,7 +99,7 @@ pub(crate) fn start(in_tray: bool, cx: &mut App) {
     let hooks = Hooks {
         confirm_quit: Rc::new(|cx, go| confirm(others_running(), go, cx)),
         quit: Rc::new(background::quit_for_update),
-        busy: Rc::new(|cx| closing::working(cx) || saving(cx)),
+        busy: Rc::new(|cx| closing::working(cx) || has_unsaved(cx) || saving(cx)),
         main_window: |cx| cx.windows().first().copied(),
         reveal: background::reveal,
         open_about: |window, cx| open_at(window, cx, Some(ABOUT)),
@@ -145,15 +145,22 @@ pub(crate) fn confirm(others: bool, go: Box<dyn FnOnce(&mut App)>, cx: &mut App)
             when_saved(cx, go);
         }
     };
-    let Some(window) = cx.windows().first().copied().filter(|_| others || closing::working(cx)) else {
+    let Some(window) = cx
+        .windows()
+        .first()
+        .copied()
+        .filter(|_| others || closing::working(cx) || has_unsaved(cx))
+    else {
         return leave(cx);
     };
     let words = if others {
         t!(
             "The other windows of Glint are closed too, and a copy, a move or a delete that still runs stops where it is."
         )
-    } else {
+    } else if closing::working(cx) {
         t!("A copy, a move or a delete is still running, and installing the update stops it where it is.")
+    } else {
+        t!("Changes to a database aren't saved yet. Installing the update loses them.")
     };
     window
         .update(cx, |_, window, cx| {

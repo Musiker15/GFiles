@@ -49,6 +49,11 @@ fn text(text: &str) -> Value {
     Value::Text(text.into())
 }
 
+/// Writes `changes` to `table`, and over nobody.
+///
+/// # Errors
+///
+/// As [`Open::write`].
 fn write(open: &Open, changes: &Changes, table: &Table) -> Result<(), NotWritten> {
     open.write(changes, std::slice::from_ref(table), &How::default())
 }
@@ -259,11 +264,34 @@ fn a_copy_is_made_first_and_leads_back() {
         // There is one already, which isn't written over, and then nothing else is either.
         assert!(matches!(
             open.write(&changes, std::slice::from_ref(&people), &how),
-            Err(NotWritten::Refused(_))
+            Err(NotWritten::NoCopy(_))
         ));
         assert!(copy.exists(), "and it stays");
         assert_eq!(shown(&open, &people, &Asked::default())[0], "1|a|12|NULL");
     }
+}
+
+#[test]
+fn rows_are_copied_with_what_is_to_become_of_them() {
+    let folder = Folder::new();
+    let (_other, open) = folder.made(PEOPLE);
+    let people = table(&open, "people");
+    assert_eq!(people.number_column(), Some(0));
+    let lines = [
+        Line::There(key(&open, &people, 1), BTreeMap::from([(2, Value::Null)])),
+        Line::There(Key(vec![Value::Integer(99)]), BTreeMap::new()),
+        Line::New(BTreeMap::from([(1, text("new"))])),
+    ];
+    let rows = open.lines(&people, &lines, &[1, 2, 3]).expect("read");
+    assert_eq!(
+        rows,
+        [
+            vec![Some(text("b")), Some(Value::Null), Some(Value::Null)],
+            vec![Some(text("new")), None, None]
+        ]
+    );
+    let copied = open.copied_lines(&people, &lines, &[2, 1], true);
+    assert_eq!(copied, Ok("age\tname\r\n\tb\r\n\tnew".into()));
 }
 
 #[test]
