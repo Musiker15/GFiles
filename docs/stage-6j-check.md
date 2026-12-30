@@ -107,3 +107,42 @@ texts, the questions about conflicts and at closing. 33 faults were built in, on
 - Cells pasted from Excel and LibreOffice, and copied back.
 - A database on a NAS or a mapped drive. SQLite relies on the locks of the server there.
 - The question about the copy, with a database of more than 1 GB.
+
+## 3. SQL of your own
+
+The tab **SQL** beside **Data** has a box to write in, and under it is what the last statement gave.
+
+- `Ctrl+Enter` runs what is selected, or else the statement the cursor is in. `Ctrl+Shift+Enter` runs all that is in the box.
+- While you write, GFiles suggests tables, the columns of the tables that are in the statement, and words of SQL. After a table's
+  name or its short name and a point there are only its columns. `Enter` or `Tab` takes a suggestion, and names that need quotes
+  get them.
+- The result can be selected, copied and looked at like the rows of a table. Up to 100,000 rows or 256 MB are kept of it, and
+  GFiles says so if there were more. It can't be changed, sorted or filtered in the window, as SQL does that.
+- **Stop** ends what runs, and nothing is changed then.
+- **History** has what was run on this database before, the last 50, and the menu shows 20 of them. It is kept in
+  `database-history.json` beside the settings, for the 30 databases used last. **Clear history** empties it for this one. Of a
+  database in an open [folder with a password](locked-folders.md) nothing is kept.
+- What you have changed in the tables and not saved isn't in the database yet, so the results don't have it. A line says that.
+
+### What is changed
+
+- Everything that is run together is one transaction. If a statement fails, nothing is changed, and it is selected in the box.
+  `BEGIN` and `COMMIT` in a script are left out for that, so a dump from another program can be run. `ROLLBACK` is refused.
+  `VACUUM` and a setting that is run alone are the exceptions, since SQLite doesn't take them in a transaction.
+- GFiles says how many rows were changed, without those that triggers have changed.
+- `DELETE` and `UPDATE` without `WHERE` and `DROP` are asked about first.
+- The copy from [part 2](#how-it-is-written) is made here too, before anything is written for the first time. What only reads
+  needs none, and the database is open with every write switched off until then.
+- Foreign keys are switched on.
+- `ATTACH`, `VACUUM INTO` and extensions are switched off, and so are the settings that would lead to other folders or let a
+  statement write to the list of the tables.
+
+### What the tests cover
+
+@@
+
+### By hand
+
+- A dump of your own with some thousand lines, pasted and run.
+- A question that takes long, stopped, and the window closed while one runs.
+- The suggestions with a database of many tables, and with a screen reader.

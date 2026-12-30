@@ -35,6 +35,9 @@ These services have privacy policies of their own, for example
 - While GFiles copies or moves files itself, it writes down in `%LOCALAPPDATA%\dev.musiker15.gfiles\copies` which ones
   and how far it is, so that it can go on after a crash. The file goes with the end of the copy. Nothing is written down of
   copies from or to a folder with a password.
+- Before GFiles writes to a [SQLite database](stage-6j-check.md) for the first time, it puts a copy into its data folder,
+  not encrypted, and deletes it after 7 days. The SQL you ran on a database is there too until you clear the history. Of a
+  database in a folder with a password there is neither.
 - With [instant search](instant-search.md) turned on, a Windows service keeps an index of the names, sizes and dates of the
   files on your drives. It doesn't read what is in them, and answers only your account and administrators.
 - When something in GFiles crashes, it writes the time, the message and the place in the code to `panics.log` in its data

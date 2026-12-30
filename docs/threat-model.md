@@ -17,7 +17,7 @@ To report a problem, see [SECURITY.md](../SECURITY.md).
 | From | To | What comes across | What guards it |
 | :--- | :--- | :--- | :--- |
 | Files on a disk, a stick or a share | GFiles | Names, contents, archives, pictures, documents | Readers in Rust with limits on size and memory. RAR files are read in a process with few rights. No web view, so nothing in a file runs as a script. [Archives](archives.md#safety), [previews](security.md#whats-in-scope) |
-| A SQLite database whose window you open | GFiles | Rows, and the views, triggers and expressions that are part of a database | Windows' own SQLite, in GFiles' process. Extensions can't be loaded, what a database brings along can't call functions that SQLite takes for unsafe, and the preview reads it in a process of its own. [How it is read](stage-6j-check.md#how-it-is-read). Saving runs the triggers of the table, with the same limits |
+| A SQLite database whose window you open | GFiles | Rows, and the views, triggers and expressions that are part of a database | Windows' own SQLite, in GFiles' process. Extensions can't be loaded, what a database brings along can't call functions that SQLite takes for unsafe, and the preview reads it in a process of its own. [How it is read](stage-6j-check.md#how-it-is-read). Saving runs the triggers of the table, with the same limits. SQL that you paste there reaches no other file: `ATTACH`, `VACUUM INTO` and extensions are refused, and what would delete a whole table is asked about first |
 | Extensions | GFiles | Questions and results of someone else's JavaScript | A process with few rights and 512 MB of memory. GFiles checks each question against what you agreed to. [Extensions](extensions.md#what-one-can-do) |
 | The internet | GFiles | Updates, extra programs, extensions | HTTPS with verified certificates. An update also needs a signature, and the extra programs from GitHub must match a SHA-256 digest that is built in. [Updates](architecture/updates.md), [tools](tools.md) |
 | Servers and clouds | GFiles, through rclone | Lists of files, files, the server's key | TLS or SSH. An SFTP server's key is remembered, and another one later stops the connection. rclone listens on this PC only, with a random password. [Connections](remote.md) |
@@ -77,6 +77,8 @@ can do all that you can, also without GFiles.
   Windows Update keeps it current.
 - The copy GFiles makes of a database before it writes to it for the first time isn't encrypted. It lies in GFiles' data folder
   for 7 days, and every program in your account can read it, as it can the database.
+- The SQL that you ran on a database is kept in GFiles' data folder as it was written, with anything you wrote in it, until you
+  clear it. Nothing is kept for a database in a folder with a password.
 - The fuzz targets cover only the index's parsers, and nobody from outside has reviewed GFiles for security.
 
 This page belongs to the code. Whoever adds something that reads foreign data, talks to a server or asks for more rights
