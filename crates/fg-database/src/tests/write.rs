@@ -495,19 +495,18 @@ fn a_change_isnt_lost_when_its_row_gets_another_key() {
 #[test]
 fn a_row_that_is_tried_again_is_there_once() {
     let folder = Folder::new();
+    // The lines are written first, as their table's name comes first.
     let (_other, open) = folder.made(&[
-        "CREATE TABLE a(id INTEGER PRIMARY KEY)",
-        "CREATE TABLE b(id INTEGER PRIMARY KEY, a)",
+        "CREATE TABLE lines(id INTEGER PRIMARY KEY, of)",
+        "CREATE TABLE orders(id INTEGER PRIMARY KEY)",
         // Unlike other ways to refuse a row, this one leaves it there.
-        "CREATE TRIGGER needs AFTER INSERT ON b WHEN NOT EXISTS (SELECT 1 FROM a WHERE id = NEW.a) \
+        "CREATE TRIGGER needs AFTER INSERT ON lines WHEN NOT EXISTS (SELECT 1 FROM orders WHERE id = NEW.of) \
          BEGIN SELECT RAISE(FAIL, 'no such order'); END",
     ]);
-    let tables = [table(&open, "a"), table(&open, "b")];
+    let tables = [table(&open, "lines"), table(&open, "orders")];
     let mut changes = Changes::default();
-    changes.edit("b", Vec::new(), vec![BTreeMap::from([(1, Value::Integer(5))])]);
-    changes.edit("a", Vec::new(), vec![BTreeMap::from([(0, Value::Integer(5))])]);
-    // The line is written first.
-    let tables = [tables[1].clone(), tables[0].clone()];
+    changes.edit("lines", Vec::new(), vec![BTreeMap::from([(1, Value::Integer(5))])]);
+    changes.edit("orders", Vec::new(), vec![BTreeMap::from([(0, Value::Integer(5))])]);
     assert_eq!(open.write(&changes, &tables, &How::default()), Ok(()));
     assert_eq!(shown(&open, &tables[0], &Asked::default()), ["1|5"]);
 }

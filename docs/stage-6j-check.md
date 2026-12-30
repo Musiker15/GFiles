@@ -60,7 +60,8 @@ green one, and rows that go are red and struck through. The button to save says 
   are selected by their numbers.
 - `Ctrl+V` writes what a spreadsheet or another table copied from the selected cell on, and makes new rows of what goes past the
   end. One value goes into every selected cell, and one cell that was copied in GFiles stays one, even with several lines in it.
-  Bytes that were copied in GFiles are bytes again.
+  Bytes that were copied in GFiles are bytes again. `1.234` from another program is a thousand and more where your region settings
+  write it like that, and a decimal otherwise.
 - `Ctrl+Z` and `Ctrl+Y` go back and forth, over all tables. **Discard** forgets all of it.
 - `Ctrl+S` saves. Closing the window, the main window or an update asks while something isn't saved.
 
@@ -72,13 +73,15 @@ Over a database on another computer there is a note that locks can't be relied o
 
 ### How it is written
 
-- In one transaction, on a connection that is only open for that: all of it or nothing. Rows are deleted first, then changed, then
-  added, with foreign keys switched on. A row that isn't taken is tried again after the others, so an order and its lines can go
-  together, and places in a list can move on. Two rows can't swap a value that has to be unique in one go.
+- In one transaction, on a connection that is only open for that: all of it or nothing. New rows are written first, then the
+  changed ones, and what is deleted comes last, with foreign keys switched on. So a line that you move to another order stays when
+  you delete its old one. A row that isn't taken is tried again after the others, so places in a list can move on. Two rows can't
+  swap a value that has to be unique in one go. A changed row that is gone or has another key when its turn comes ends all of it,
+  and you are told.
 - Before that, GFiles compares every row that was changed or is to be deleted with the row you saw, all of it. The number of a row
   alone doesn't tell it, since SQLite gives it to another row once it is free. If another program was there first, nothing is
-  written. The window shows what is different and asks whose to keep. Keeping theirs only takes back the cells it is about, and
-  what is written over is only what was shown.
+  written. The window shows what is different and asks whose to keep. Keeping theirs only takes back the cells it is about, or all
+  of the row if anything else in it is different too. What is written over is only what was shown.
 - A row that breaks a rule of the table is named and shown, with SQLite's words. That is so even if the table says that the new row
   replaces the old one then (`ON CONFLICT REPLACE`), as you wouldn't hear of the row that is gone.
 - A database that another program has locked is waited for, 5 seconds. Then the window says which programs have it open.
@@ -95,7 +98,7 @@ that is broken, a rule that only shows at the end of the transaction, cells and 
 deleted, another row with the same number, rows that wait for each other, triggers that keep a row or end the transaction, a table
 that was built anew, a lock that goes away and one that stays, and the copy and the way back, also while another program writes
 all the time. In the window: typing, Tab and Escape, a box that is open while the rows are read again, pasting, the menu, long
-texts, the questions about conflicts and at closing. 22 faults were built in, one after the other, and each made a test fail.
+texts, the questions about conflicts and at closing. 33 faults were built in, one after the other, and each made a test fail.
 
 ### By hand
 

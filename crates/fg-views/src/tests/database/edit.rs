@@ -481,6 +481,20 @@ fn someone_who_goes_on_writing_after_saving_is_asked_nothing(cx: &mut TestAppCon
         it.press("ctrl-s");
         it.becomes(&[&format!("1|five\nsix|{age}"), "2|b|2"]);
     }
+    // A box that is open while it is written knows nothing newer, and doesn't take that for another program's.
+    it.select((1, 2), (1, 2));
+    until(&mut it.visual, |visual| {
+        glint::press(visual, "f2");
+        frame(visual);
+        visual.update(|_, cx| rows.read(cx).is_editing(cx))
+    });
+    it.run("UPDATE people SET age = 3 WHERE id = 2");
+    it.visual
+        .update(|window, cx| rows.update(cx, |rows, cx| rows.was_saved(window, cx)));
+    it.type_in("4");
+    it.press("enter");
+    it.press("ctrl-s");
+    it.becomes(&["1|five\nsix|8", "2|b|4"]);
     assert!(!glint::has_id(&mut it.visual, "fg-database-theirs"));
 }
 

@@ -516,6 +516,12 @@ impl Rows {
         self.cell.update(cx, |cell, cx| cell.type_in(text, window, cx));
     }
 
+    /// As after what was changed was written.
+    #[cfg(test)]
+    pub(crate) fn was_saved(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.saved(window, cx);
+    }
+
     #[cfg(test)]
     pub(crate) fn is_editing(&self, cx: &App) -> bool {
         self.grid.read(cx).delegate().editing.is_some()
