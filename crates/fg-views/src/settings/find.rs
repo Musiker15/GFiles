@@ -294,8 +294,6 @@ pub const NOT_HERE: &[&str] = &[
     "Quick access as tiles",
     "What the sidebar shows",
     "Where the preview pane is",
-    // Other programs' dialogs stay Windows' own.
-    "Use Glint in Open and Save dialogs",
     // Updates come with the installer.
     "Install updates automatically",
 ];

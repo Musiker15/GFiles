@@ -318,7 +318,15 @@ fn the_address_box_says_where_the_dialog_is() {
     assert_eq!(at("Address: Documents").as_deref(), Some("C:\\Users\\me\\Documents"));
     assert_eq!(at("地址: 文档").as_deref(), Some("C:\\Users\\me\\Documents"));
     assert_eq!(at("Address: My Documents").as_deref(), Some("D:\\Old"));
-    for unknown in ["Address: Home", "Address: OldDocuments", "", "Address:"] {
+    let unknown = [
+        "Address: Home",
+        "Address: OldDocuments",
+        "Address: Public Documents",
+        "地址：公用 文档",
+        "",
+        "Address:",
+    ];
+    for unknown in unknown {
         assert_eq!(at(unknown), None, "{unknown}");
     }
 }

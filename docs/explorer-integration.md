@@ -15,7 +15,7 @@ GFiles can open folders for the rest of Windows. These options are off until you
 
 **Anything GFiles can't open goes to File Explorer.** Before a window shows, GFiles checks what it was given. This PC and the Recycle Bin (by their `::{CLSID}` or `shell:` names), the usual known folders (`shell:Downloads`, `shell:Desktop`, `shell:My Pictures`…) and `file:///` URLs open in GFiles, This PC as the home page. Other `shell:` and `::{CLSID}` locations, other URLs, a missing path, a share on another computer that keeps you out and a drive with no disc are handed to File Explorer's own *Open*, which shows them as it always did (for the share it can ask for another user name and password). That *Open* never comes back to GFiles, even when folders open in GFiles by default. A folder on this PC that you may not list does open in GFiles, and its tab says so.
 
-**One switch for all of it.** **Use GFiles as the main file explorer** turns on the three above together with *Keep running in the tray* and *Start with Windows*, so that GFiles is there for them from sign-in on. Turned off, folders and Win+E are File Explorer's again. GFiles stays in the tray and on File Explorer's menu. The Open and Save dialogs of other programs aren't part of it, because GFiles can't stand in for them yet.
+**One switch for all of it.** **Use GFiles as the main file explorer** turns on the three above together with the Open and Save dialogs, *Keep running in the tray* and *Start with Windows*, so that GFiles is there for them from sign-in on. Turned off, folders and Win+E are File Explorer's again, and other programs show Windows' dialogs. GFiles stays in the tray and on File Explorer's menu.
 
 ## Win+E on newer builds of Windows 11
 

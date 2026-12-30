@@ -26,6 +26,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
 - **Phones, cameras and music players** show in the sidebar and in This PC as soon as you plug them in, and open like any
   folder: with thumbnails, and with copying, dragging, renaming and deleting in both directions. If a phone is locked, GFiles
   tells you what to do on it.
+- **Dialogs of older programs**: once GFiles answers the Open and Save dialogs of other programs (**Settings → Advanced**), it
+  does the same for the older ones that installers still show, "Browse For Folder" among them.
+- The search in the settings finds the switch for the Open and Save dialogs.
 - Files that you let go right after they reach a folder land in it. Before, such a quick drop could do nothing.
 - When you drag files out of a GFiles window that lies behind another one, GFiles no longer jumps in front of the window
   that you want to drop them on.

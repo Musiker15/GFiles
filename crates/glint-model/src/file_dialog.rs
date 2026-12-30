@@ -535,14 +535,15 @@ pub fn address(text: &str, named: &[Named]) -> Option<String> {
             short.to_owned()
         });
     }
+    // `Address: Public Documents` isn't Documents: the name comes right after the colon, in a language that has one there.
+    let ends = |before: &str| {
+        let before = before.trim_end();
+        before.ends_with([':', '\u{ff1a}'])
+            || !(before.contains([':', '\u{ff1a}']) || before.ends_with(char::is_alphanumeric))
+    };
     named
         .iter()
-        .filter(|place| {
-            !place.name.is_empty()
-                && text
-                    .strip_suffix(place.name.as_str())
-                    .is_some_and(|before| !before.ends_with(char::is_alphanumeric))
-        })
+        .filter(|place| !place.name.is_empty() && text.strip_suffix(place.name.as_str()).is_some_and(ends))
         .max_by_key(|place| place.name.len())
         .map(|place| place.path.clone())
 }
