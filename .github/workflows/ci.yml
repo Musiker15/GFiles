@@ -342,6 +342,7 @@ jobs:
 
       # Windows PowerShell, whose Appx commands the test needs.
       - name: Install the Microsoft Store's package and take it off
+        if: ${{ !cancelled() }}
         shell: powershell
         run: ./scripts/test-msix.ps1
 

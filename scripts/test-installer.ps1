@@ -104,12 +104,16 @@ if ($Before) {
     }
     $Before = (Resolve-Path -LiteralPath $Before).Path
     $mark = Join-Path $env:LOCALAPPDATA 'dev.musiker15.gfiles\had-arm'
+    # The test before this one had the setup for ARM here.
+    Remove-Item -LiteralPath $mark -ErrorAction SilentlyContinue
     Install '/S' $Before
     Assert 'it is the one for x64' ((Get-Machine 'GFiles.exe') -eq '8664')
     Assert 'none for ARM has been here' (-not (Test-Path -LiteralPath $mark))
-    # A search that still runs when the update comes. It waits for something to search in.
+    # A search that still runs when the update comes. It waits for something to search in, and has a console of its own, as
+    # the app's have: the setup ends it with Ctrl+C, which goes to all that share one.
     $search = [Diagnostics.ProcessStartInfo]::new((Join-Path $Default 'rg.exe'), 'x -')
     $search.UseShellExecute = $false
+    $search.CreateNoWindow = $true
     $search.RedirectStandardInput = $true
     $search = [Diagnostics.Process]::Start($search)
     Install '/S /UPDATE'
