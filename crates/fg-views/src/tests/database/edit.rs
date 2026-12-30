@@ -429,7 +429,7 @@ fn what_cant_be_changed_is_told_and_nothing_else_is_saved(cx: &mut TestAppContex
     let mut it = Opened::with(
         cx,
         &sql,
-        &[&format!("1|{}", &long[..fg_database::SHORT]), "2|M\u{fffd}"],
+        &[&format!("1|{}", "x".repeat(fg_database::SHORT)), "2|M\u{fffd}"],
     );
     it.run("DELETE FROM people WHERE id = 1");
     it.select((0, 1), (0, 1));

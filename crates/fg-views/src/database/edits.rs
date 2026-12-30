@@ -176,7 +176,7 @@ impl Edits {
         if self.is_waiting() {
             let (session, table) = (session.clone(), table.clone());
             self.queue.push_back(Box::new(move |this, cx| {
-                this.edit(&session, &table, cells, added, seen, cx)
+                this.edit(&session, &table, cells, added, seen, cx);
             }));
             return;
         }
@@ -293,7 +293,7 @@ impl Edits {
         if self.is_waiting() {
             let (session, table) = (session.clone(), table.clone());
             self.queue.push_back(Box::new(move |this, cx| {
-                this.double(&session, &table, lines, columns, cx)
+                this.double(&session, &table, lines, columns, cx);
             }));
             return;
         }
