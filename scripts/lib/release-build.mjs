@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { utimesSync } from "node:fs";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-import { APP, TARGET, root } from "./project.mjs";
+import { APP, ARCH, TARGET, root } from "./project.mjs";
 
 /** What a release builds: the app, the command for the terminal and the instant search service. */
 export const PROGRAMS = { "fg-app": `${APP}.exe`, "fg-console": "gfiles-cli.exe", "glint-index": "glint-index.exe" };
@@ -32,11 +32,18 @@ function command(packages, target) {
     const flags = [...rust, "-Clink-arg=/Brepro"];
     const env = { ...process.env, CARGO_TARGET_DIR: target, CARGO_INCREMENTAL: "0" };
     for (const name of ["RUSTFLAGS", "CARGO_ENCODED_RUSTFLAGS"]) delete env[name];
-    // The same for the C and C++ code in some crates, whose asserts name their file. This compiler can only leave the
+    // The same for the C and C++ code in some crates, whose asserts name their file. Microsoft's compiler can only leave the
     // folder out.
-    const c = ["/Brepro", ...folders().map(([from]) => `/d1trimfile:${from}\\`)].map((flag) => `'${flag}'`).join(" ");
-    env.CC_SHELL_ESCAPED_FLAGS = "1";
-    for (const name of ["CFLAGS", "CXXFLAGS"]) env[`${name}_${TARGET.replaceAll("-", "_")}`] = c;
+    const c = ["/Brepro", ...folders().map(([from]) => `/d1trimfile:${from}\\`)];
+    if (ARCH === "arm64") {
+        // Some crates take Clang here, which knows neither. Only Microsoft's compiler reads this variable. In quotes, the last
+        // backslash needs another.
+        env.CL = [...c.map((flag) => (flag.endsWith("\\") ? `"${flag}\\"` : flag)), process.env.CL ?? ""].join(" ").trim();
+    } else {
+        env.CC_SHELL_ESCAPED_FLAGS = "1";
+        const flags = c.map((flag) => `'${flag}'`).join(" ");
+        for (const name of ["CFLAGS", "CXXFLAGS"]) env[`${name}_${TARGET.replaceAll("-", "_")}`] = flags;
+    }
     const args = [
         "build",
         "--release",
