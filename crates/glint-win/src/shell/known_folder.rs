@@ -2,14 +2,16 @@
 
 use crate::com::CoTaskString;
 use crate::error::{CallError, Named};
-use std::path::PathBuf;
+use crate::text::wide;
+use std::path::{Path, PathBuf};
+use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::UI::Shell::{
-    FOLDERID_CommonTemplates, FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads, FOLDERID_LocalAppData,
-    FOLDERID_Music, FOLDERID_Pictures, FOLDERID_Profile, FOLDERID_ProgramFiles, FOLDERID_Recent,
-    FOLDERID_RoamingAppData, FOLDERID_Startup, FOLDERID_Templates, FOLDERID_Videos, FOLDERID_Windows, KF_FLAG_DEFAULT,
-    SHGetKnownFolderPath,
+    FFFP_EXACTMATCH, FOLDERID_CommonTemplates, FOLDERID_Desktop, FOLDERID_Documents, FOLDERID_Downloads,
+    FOLDERID_LocalAppData, FOLDERID_Music, FOLDERID_Pictures, FOLDERID_Profile, FOLDERID_ProgramFiles, FOLDERID_Recent,
+    FOLDERID_RoamingAppData, FOLDERID_Startup, FOLDERID_Templates, FOLDERID_Videos, FOLDERID_Windows,
+    IKnownFolderManager, KF_FLAG_DEFAULT, KnownFolderManager, SHGetKnownFolderPath,
 };
-use windows::core::GUID;
+use windows::core::{GUID, PCWSTR};
 
 /// A folder Windows knows by an id rather than by its path. File Explorer's `shell:` names, such as `shell:Downloads`,
 /// stand for them.
@@ -92,6 +94,20 @@ pub fn known_folder(id: &GUID) -> Result<PathBuf, CallError> {
     Ok(PathBuf::from(path.to_os_string()))
 }
 
+/// Whether the folder at `path` is one that Windows knows by an id, whichever that is. One that is only called the same
+/// isn't. COM should be initialized on the calling thread.
+#[must_use]
+pub fn is_known_folder(path: &Path) -> bool {
+    let path = wide(path);
+    // SAFETY: the manager is made in this process by its own id and called once with a text that ends in a zero and
+    // outlives the call. What it gives is let go here.
+    unsafe {
+        CoCreateInstance::<_, IKnownFolderManager>(&KnownFolderManager, None, CLSCTX_INPROC_SERVER)
+            .and_then(|folders| folders.FindFolderFromPath(PCWSTR(path.as_ptr()), FFFP_EXACTMATCH))
+            .is_ok()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -111,6 +127,21 @@ mod tests {
             known_folder(&GUID::zeroed()).is_err(),
             "no known folder has the zero id"
         );
+    }
+
+    #[test]
+    fn a_folder_that_is_only_called_like_a_known_one_is_none() {
+        crate::com::mta();
+        let windows = KnownFolder::Windows.path().expect("the Windows folder");
+        assert!(is_known_folder(&windows));
+        // Nor is a folder in one, though it has the name of one.
+        assert!(!is_known_folder(&windows.join("System32").join("drivers")));
+        let namesake = std::env::temp_dir()
+            .join(format!("glint-known-{}", std::process::id()))
+            .join("Windows");
+        std::fs::create_dir_all(&namesake).expect("a folder of the test's");
+        assert!(!is_known_folder(&namesake));
+        std::fs::remove_dir_all(namesake.parent().expect("the folder it is in")).expect("the test's folder goes");
     }
 
     #[test]

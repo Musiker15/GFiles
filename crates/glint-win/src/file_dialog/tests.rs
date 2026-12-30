@@ -7,8 +7,12 @@ use crate::dialogs::{FileType, Pick};
 use crate::shell::ShellItem;
 use crate::window::Show;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
+use windows::Win32::Foundation::HWND;
+use windows::Win32::UI::Input::KeyboardAndMouse::EnableWindow;
 use windows::Win32::UI::Shell::{FileSaveDialog, IFileDialog, IFileDialogCustomize};
-use windows::core::{Interface as _, h};
+use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WINDOW_EX_STYLE, WS_POPUP};
+use windows::core::{Interface as _, h, w};
 
 const TYPES: &[FileType<'static>] = &[
     FileType {
@@ -724,6 +728,15 @@ fn what_a_program_put_in_an_old_dialog_is_read_and_used() {
         assert_eq!(*now[0], check_is(true));
         assert!(matches!(now[1], ControlKind::List { chosen: Some(1), .. }), "{now:?}");
         assert_eq!(*now[2], ControlKind::Field { text: "my own".into() });
+        // One option that can't be chosen now leaves all of them alone: a press that is sent chooses it all the same.
+        // SAFETY: Windows checks the handle.
+        let _ = unsafe { EnableWindow(options[1].window.get(), false) };
+        let choices = dialog.controls().into_iter().flat_map(|group| group.controls);
+        let choices: Vec<bool> = choices
+            .filter(|control| matches!(control.kind, ControlKind::Options(_)))
+            .map(|control| control.enabled)
+            .collect();
+        assert_eq!(choices, [false]);
         dialog.set_name(at.0.join("one.txt").as_os_str()).unwrap();
         dialog.accept().unwrap();
     });
@@ -769,6 +782,17 @@ fn an_old_dialog_that_says_something_else_is_not_told() {
         assert_eq!((look(dialog.0), OldDialog::at(dialog.0)), (Look::OldDialog, None));
         press_button(dialog.0, IDCANCEL.0).unwrap();
     });
+    // One whose program took the button away that gives the answer.
+    old().shown(&at.0, |dialog: Seen| {
+        shown(dialog.0);
+        dialog
+            .0
+            .dialog_item(IDOK.0)
+            .expect("its first button")
+            .show(Show::Hidden);
+        assert_eq!((look(dialog.0), OldDialog::at(dialog.0)), (Look::OldDialog, None));
+        press_button(dialog.0, IDCANCEL.0).unwrap();
+    });
     // The dialog that is older still has two lists and no places.
     let older_still = Old {
         older_still: true,
@@ -778,4 +802,69 @@ fn an_old_dialog_that_says_something_else_is_not_told() {
         assert_eq!((look(dialog.0), OldDialog::at(dialog.0)), (Look::Untold, None));
         press_button(dialog.0, IDCANCEL.0).unwrap();
     });
+}
+
+/// A box in front of the dialog at `owner`, as its program shows one, gone with this.
+struct InFront(HWND);
+
+impl InFront {
+    fn of(owner: Hwnd) -> Self {
+        // SAFETY: Windows' own class of dialog boxes, with a live owner and nothing passed on to it.
+        let made = unsafe {
+            CreateWindowExW(
+                WINDOW_EX_STYLE::default(),
+                w!("#32770"),
+                None,
+                WS_POPUP,
+                0,
+                0,
+                9,
+                9,
+                Some(owner.get()),
+                None,
+                None,
+                None,
+            )
+        };
+        Self(made.expect("a window"))
+    }
+}
+
+impl Drop for InFront {
+    fn drop(&mut self) {
+        // SAFETY: a window that this thread made.
+        let _ = unsafe { DestroyWindow(self.0) };
+    }
+}
+
+/// The program returns from its box into a dialog that has gone otherwise.
+#[test]
+fn the_older_dialogs_are_not_cancelled_behind_a_box() {
+    /// How long a press would take to close it, and more.
+    const LONG: Duration = Duration::from_millis(300);
+    let at = Folder::new("old-behind");
+    let got = old().answered(&at.0, |dialog| {
+        let said = InFront::of(dialog.window());
+        dialog.cancel().unwrap();
+        std::thread::sleep(LONG);
+        assert!(dialog.window().is_visible());
+        drop(said);
+        dialog.cancel().unwrap();
+        wait("its end", || (!dialog.window().is_window()).then_some(()));
+    });
+    assert_eq!(got, Got::default());
+    let browse = Browse {
+        newer: true,
+        ..Browse::default()
+    };
+    let chosen = browse.answered(|dialog| {
+        let said = InFront::of(dialog.window());
+        dialog.cancel().unwrap();
+        std::thread::sleep(LONG);
+        assert!(dialog.window().is_visible());
+        drop(said);
+        dialog.cancel().unwrap();
+        wait("its end", || (!dialog.window().is_window()).then_some(()));
+    });
+    assert_eq!(chosen, None);
 }

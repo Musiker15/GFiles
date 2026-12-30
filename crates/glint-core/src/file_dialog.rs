@@ -18,7 +18,7 @@ use crate::{crash, dialogs};
 use glint_model::file_dialog::{FileDialogSettings, program_name};
 use glint_win::dialogs::is_dialog_box;
 use glint_win::file_dialog::{Look, look};
-use glint_win::process::image_path;
+use glint_win::process::{OpenError, Process, image_path};
 use glint_win::sync::NamedMutex;
 use glint_win::window::{Hwnd, each_top_level};
 use std::ffi::{OsStr, OsString};
@@ -369,19 +369,34 @@ impl Drop for Hidden {
 /// Whether this process is to stand in for `dialog`, for which the main Glint, process `main`, started it. That one
 /// starts it before it knows that Glint can answer the dialog (`stand_in`), and marks the dialog as this process's
 /// own once it does: this waits for that. `false` when the main Glint leaves the dialog to Windows instead, when it
-/// says nothing for too long, and when the dialog has gone. A dialog that no Glint has marked was named to this
-/// process by hand, and is taken as it is.
+/// says nothing for too long, and when the dialog has gone. A main Glint that ended before it could do either left the
+/// dialog hidden: it is Windows' again then. A dialog that no Glint has marked was named to this process by hand, and is
+/// taken as it is.
 #[must_use]
 pub fn is_handed_over(dialog: Hwnd, main: u32) -> bool {
-    let (ours, main) = (std::process::id() as usize, main as usize);
+    let ours = std::process::id() as usize;
     let since = Instant::now();
     loop {
+        // Looked at before the mark: it may hand the dialog over and end right after that.
+        let ended = has_ended(main);
         match dialog.mark(MARK) {
             Some(by) if by == ours => return true,
-            Some(by) if by == main && since.elapsed() < HANDED_OVER_WITHIN => std::thread::sleep(LOOK_EVERY),
+            Some(by) if by == main as usize && ended => {
+                leave(dialog);
+                return false;
+            }
+            Some(by) if by == main as usize && since.elapsed() < HANDED_OVER_WITHIN => std::thread::sleep(LOOK_EVERY),
             Some(_) => return false,
             None => return dialog.is_window(),
         }
+    }
+}
+
+/// Whether the process with this id has ended. One that Windows won't open runs.
+fn has_ended(process: u32) -> bool {
+    match Process::open_to_wait(process) {
+        Ok(process) => process.wait(Duration::ZERO).unwrap_or(false),
+        Err(error) => matches!(error, OpenError::NoSuchProcess),
     }
 }
 

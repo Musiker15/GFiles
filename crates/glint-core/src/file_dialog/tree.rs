@@ -1,7 +1,7 @@
 //! Windows' Browse For Folder dialog, the tree of folders from before Vista, as the window that stands in for it uses it.
 //! It has no name, no kinds of file and no folder that it shows: it takes one folder, typed into its box.
 
-use super::answer::{Dialog, Outcome, SETTLED_WITHIN, Stands, Use};
+use super::answer::{ANSWERS_WITHIN, ASKS_WITHIN, Dialog, Outcome, SETTLED_WITHIN, Stands, Use};
 use super::{LOOK_EVERY, Said, leave};
 use glint_model::file_dialog::Answer;
 use glint_win::CallError;
@@ -51,7 +51,7 @@ impl Dialog for TreeDialog {
             return Ok(Outcome::Stays);
         }
         self.accept()?;
-        Ok(outcome(self))
+        Ok(outcome(self, ANSWERS_WITHIN))
     }
 
     fn replace(&self, _: bool) -> Result<Outcome, CallError> {
@@ -64,7 +64,7 @@ impl Dialog for TreeDialog {
             // A person reads it, so this waits long and needn't be quick.
             std::thread::sleep(Duration::from_millis(50));
         }
-        outcome(self)
+        outcome(self, SETTLED_WITHIN)
     }
 
     fn choose_kind(&self, _: usize, name: &str) -> Result<String, CallError> {
@@ -91,7 +91,7 @@ impl Dialog for TreeDialog {
     fn cancel(&self) {
         // It fails only for a dialog that has gone.
         if TreeDialog::cancel(self).is_ok() {
-            outcome(self);
+            outcome(self, SETTLED_WITHIN);
         }
     }
 
@@ -104,18 +104,21 @@ impl Dialog for TreeDialog {
     }
 }
 
-/// Waits for what the dialog does once one of its buttons was pressed.
-fn outcome(dialog: &TreeDialog) -> Outcome {
+/// Waits for what the dialog does once one of its buttons was pressed, which it does `within` that time or not at all.
+fn outcome(dialog: &TreeDialog, within: Duration) -> Outcome {
     let since = Instant::now();
     loop {
         // One that has its answer goes from the screen first, and its window after that.
         if !dialog.window().is_visible() {
             return Outcome::Closed;
         }
-        if dialog.question().is_some_and(Question::is_shown) {
+        let question = dialog.question();
+        if question.is_some_and(Question::is_shown) {
             return Outcome::Says;
         }
-        if since.elapsed() > SETTLED_WITHIN {
+        // A box that is there and not seen yet comes for certain.
+        let waited = since.elapsed();
+        if waited > ASKS_WITHIN || (waited > within && question.is_none()) {
             return Outcome::Stays;
         }
         std::thread::sleep(LOOK_EVERY);

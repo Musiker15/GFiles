@@ -2,11 +2,11 @@
 
 use super::{Dialog, LOOK_EVERY, asking_program};
 use glint_model::file_dialog::{FileKind, Label, Named, Wants, address};
-use glint_model::paths::into_text;
+use glint_model::paths::{into_text, same_path};
 use glint_win::CallError;
 use glint_win::file_dialog::{Asks, FileDialog, Group, OldDialog, TreeDialog};
 use glint_win::shell::associations::program_title;
-use glint_win::shell::{KnownFolder, ShellItem};
+use glint_win::shell::{KnownFolder, ShellItem, is_known_folder};
 use glint_win::window::Hwnd;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -201,10 +201,23 @@ pub(super) fn shows(dialog: &FileDialog, folder: &Path) -> bool {
     let Some(text) = dialog.address().map(into_text) else {
         return false;
     };
-    let path = into_text(folder);
-    // Windows calls some folders by a name of their own there, and any other by its path.
-    let named: Vec<Named> = named(folder.to_path_buf()).into_iter().collect();
-    address(&text, &named).is_some_and(|shown| shown.to_lowercase() == path.to_lowercase())
+    // Windows calls some folders by a name of their own there, and any other by its path. Another folder can have the same
+    // name, such as a copy of Documents on another drive, and is called by its path then.
+    let shown = address(&text, &[]).or_else(|| {
+        let has_a_name =
+            is_known_folder(folder) || cloud_folders().any(|cloud| same_path(&into_text(cloud), &into_text(folder)));
+        let named = named(folder.to_path_buf()).filter(|_| has_a_name)?;
+        address(&text, &[named])
+    });
+    shown.is_some_and(|shown| same_path(&shown, &into_text(folder)))
+}
+
+/// `OneDrive`'s own folder, the person's and the company's.
+fn cloud_folders() -> impl Iterator<Item = PathBuf> {
+    ["OneDriveConsumer", "OneDriveCommercial"]
+        .into_iter()
+        .filter_map(std::env::var_os)
+        .map(PathBuf::from)
 }
 
 /// The folders that Windows calls by a name of their own in an address box, whatever folder they are in.
@@ -220,12 +233,7 @@ fn known_folders() -> Vec<Named> {
     ]
     .into_iter()
     .filter_map(|folder| folder.path().ok());
-    // OneDrive's own folder, the person's and the company's.
-    let cloud = ["OneDriveConsumer", "OneDriveCommercial"]
-        .into_iter()
-        .filter_map(std::env::var_os)
-        .map(PathBuf::from);
-    known.chain(cloud).filter_map(named).collect()
+    known.chain(cloud_folders()).filter_map(named).collect()
 }
 
 /// `folder` with what Windows calls it.

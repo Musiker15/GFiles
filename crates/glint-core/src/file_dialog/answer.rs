@@ -20,7 +20,7 @@ pub(super) const SETTLED_WITHIN: Duration = Duration::from_millis(1500);
 pub(super) const ANSWERS_WITHIN: Duration = Duration::from_secs(4);
 /// How long it has when a file of the name is there, so it asks or closes for certain: on a busy PC it can take longer
 /// than [`SETTLED_WITHIN`] to ask.
-const ASKS_WITHIN: Duration = Duration::from_secs(8);
+pub(super) const ASKS_WITHIN: Duration = Duration::from_secs(8);
 /// How long it has to go to a folder, which can be on a share.
 const GOES_WITHIN: Duration = Duration::from_secs(8);
 /// How long a dialog that has just gone to a folder is left before its button is pressed. One pressed at once missed
@@ -251,7 +251,7 @@ fn left_as_given(dialog: &impl Boxed, save: &SaveAs, taken: bool) -> Result<Opti
     }
     dialog.accept()?;
     let came = outcome(dialog, taken, saves_within(taken));
-    if came != Outcome::Stays {
+    if came != Outcome::Stays || dialog.name()? != name || !dialog.shows(folder) {
         return Ok(Some(came));
     }
     // It missed the press, as one that has just gone to a folder can ([`enter_moved`]).
@@ -532,7 +532,9 @@ fn go_to(dialog: &impl Boxed, folder: &Path, within: Duration) -> Result<Option<
             // Its address says the folder a moment before it takes a press in it, and it can answer nothing while it reads
             // the folder.
             std::thread::sleep(MOVED_SETTLES);
-            while dialog.name().is_err() && dialog.window().is_window() && since.elapsed() < within {}
+            while dialog.name().is_err() && dialog.window().is_window() && since.elapsed() < within {
+                std::thread::sleep(LOOK_EVERY);
+            }
             return Ok(None);
         }
         if let Some(instead) = now(dialog, false) {

@@ -7,7 +7,7 @@ use super::answer::{
 };
 use super::{LOOK_EVERY, Said, leave};
 use glint_model::file_dialog::{Answer, written};
-use glint_model::paths::into_text;
+use glint_model::paths::{into_text, same_path};
 use glint_win::CallError;
 use glint_win::file_dialog::{Group, OldDialog, Question, hides_extensions};
 use glint_win::shell::ShellItem;
@@ -74,7 +74,8 @@ impl Boxed for OldDialog {
     }
 
     fn shows(&self, folder: &Path) -> bool {
-        self.folder().as_deref() == Some(folder)
+        self.folder()
+            .is_some_and(|shown| same_path(&into_text(shown), &into_text(folder)))
     }
 }
 

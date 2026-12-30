@@ -290,6 +290,21 @@ mod tests {
     }
 
     #[test]
+    fn a_long_folder_is_listed_no_further_than_asked() {
+        let _apartment = Sta::enter().expect("the test thread enters an apartment");
+        let folder = std::env::temp_dir().join(format!("glint-win listed {}", std::process::id()));
+        std::fs::create_dir_all(&folder).expect("the folder is made");
+        for number in 10..50 {
+            std::fs::write(folder.join(format!("file {number}")), "").expect("a file of the test's");
+        }
+        let item = ShellItem::from_path(&folder).expect("an item for the folder");
+        // The shell gives them by the thirty-two.
+        let listed = [3, 32, 35, 100].map(|most| item.listed(most).len());
+        std::fs::remove_dir_all(&folder).expect("the folder is removed");
+        assert_eq!(listed, [3, 32, 35, 40]);
+    }
+
+    #[test]
     fn a_folder_gives_the_paths_of_what_is_in_it() {
         let _apartment = Sta::enter().expect("the test thread enters an apartment");
         let temp = std::fs::canonicalize(std::env::temp_dir()).expect("the temp folder exists");

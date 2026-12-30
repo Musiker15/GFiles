@@ -2,11 +2,16 @@
 
 use super::*;
 use glint_model::file_dialog::{Answer, Asks, FileKind, Label, Refused, SaveAs, Typed, Wants};
+use glint_model::paths::into_text;
+use glint_win::CallError;
 use glint_win::dialogs::{FileType, Pick};
 use glint_win::file_dialog::testing::{Browse, Folder, From, Old, answered, shown_as, shown_by, wait};
 use glint_win::file_dialog::{ControlKind, Group};
+use glint_win::file_dialog::{FileDialog, Question};
+use glint_win::shell::{KnownFolder, ShellItem};
 use std::ffi::OsStr;
 use std::os::windows::process::CommandExt as _;
+use std::path::Path;
 use std::sync::Arc;
 
 const TYPES: &[FileType<'static>] = &[
@@ -111,7 +116,7 @@ fn the_name_beside_a_file_is_the_first_that_is_free() {
     assert_eq!(name(beside(&at.0.join("one.txt"))), Some("one (2).txt".into()));
     std::fs::write(at.0.join("one (2).txt"), "").unwrap();
     assert_eq!(name(beside(&at.0.join("one.txt"))), Some("one (3).txt".into()));
-    assert_eq!(beside(std::path::Path::new("")), None);
+    assert_eq!(beside(Path::new("")), None);
 }
 
 #[test]
@@ -353,6 +358,29 @@ fn the_glint_that_was_started_for_a_dialog_waits_until_it_is_its_own() {
         dialog.cancel().unwrap();
     });
     assert!(!is_handed_over(Hwnd::from_raw(0), 4));
+}
+
+/// Nobody would see the dialog again otherwise until another Glint starts, and its program waits for it.
+#[test]
+fn a_dialog_whose_main_glint_ended_before_it_handed_it_over_is_seen_again() {
+    let at = Folder::new("orphan");
+    answered(Pick::Folders { multiple: false }, &at.0, |dialog| {
+        let window = dialog.window();
+        // Held on to, so no other process gets its id.
+        let mut main = runs("exit").expect("a process of the test's");
+        main.wait().expect("its end");
+        window.set_faded(true).unwrap();
+        window.set_mark(MARK, Some(main.id() as usize)).unwrap();
+        let since = Instant::now();
+        assert!(!is_handed_over(window, main.id()));
+        assert!(since.elapsed() < Duration::from_secs(2), "{:?}", since.elapsed());
+        assert_eq!(window.mark(MARK), Some(LEFT));
+        // It ended once the dialog was handed over: that counts.
+        window.set_mark(MARK, Some(std::process::id() as usize)).unwrap();
+        assert!(is_handed_over(window, main.id()));
+        window.set_mark(MARK, None).unwrap();
+        dialog.cancel().unwrap();
+    });
 }
 
 #[test]
@@ -734,4 +762,82 @@ fn what_a_program_put_in_an_old_dialog_is_used_from_glint() {
         assert_eq!(asked.dialog.give(&file).unwrap(), Outcome::Closed);
     });
     assert_eq!((got.files, got.read_only), (vec![at.0.join("one.txt")], true));
+}
+
+/// The address box says no more than "Documents" of Documents, wherever that is.
+#[test]
+fn a_folder_that_is_only_called_like_the_one_shown_is_not_taken_for_it() {
+    glint_win::com::mta();
+    let documents = KnownFolder::Documents.path().expect("Documents");
+    let named = ShellItem::from_path(&documents).ok().and_then(|item| item.name());
+    let at = Folder::new("namesake");
+    let namesake = at.0.join(named.expect("what Windows calls it"));
+    std::fs::create_dir_all(&namesake).expect("a folder of the test's");
+    answered(save("report"), &documents, |dialog| {
+        wait("Documents", || asked::shows(&dialog, &documents).then_some(()));
+        let lower = PathBuf::from(into_text(&documents).to_lowercase());
+        assert!(asked::shows(&dialog, &lower), "in any case");
+        assert!(!asked::shows(&dialog, &namesake));
+        dialog.cancel().unwrap();
+    });
+    // The name left as it was: it is saved where the person went, with nothing left in Documents.
+    let saved = answered(save("glint-namesake.txt"), &documents, |dialog| {
+        wait("Documents", || asked::shows(&dialog, &documents).then_some(()));
+        let name = shown_by(&dialog)("glint-namesake.txt");
+        let save = SaveAs {
+            path: namesake.join(name),
+            exactly: false,
+            taken: None,
+        };
+        assert_eq!(answer::save_as(&dialog, &save, true).unwrap(), Outcome::Closed);
+    });
+    assert_eq!(saved, [namesake.join("glint-namesake.txt")]);
+}
+
+/// A dialog that does what it is told two seconds late, as one can on a busy PC.
+struct Slow<'a>(&'a FileDialog);
+
+impl answer::Boxed for Slow<'_> {
+    fn window(&self) -> Hwnd {
+        self.0.window()
+    }
+
+    fn name(&self) -> Result<OsString, CallError> {
+        self.0.name()
+    }
+
+    fn set_name(&self, name: &OsStr) -> Result<(), CallError> {
+        self.0.set_name(name)
+    }
+
+    fn accept(&self) -> Result<(), CallError> {
+        let dialog = *self.0;
+        std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_secs(2));
+            dialog.accept()
+        });
+        Ok(())
+    }
+
+    fn question(&self) -> Option<Question> {
+        self.0.question()
+    }
+
+    fn shows(&self, folder: &Path) -> bool {
+        asked::shows(self.0, folder)
+    }
+}
+
+#[test]
+fn a_dialog_that_saves_late_is_waited_for() {
+    let at = Folder::new("late");
+    let to = SaveAs {
+        path: at.0.join("late.txt"),
+        exactly: false,
+        taken: None,
+    };
+    let saved = answered(save("report"), &at.0, |dialog| {
+        assert_eq!(answer::save_as(&Slow(&dialog), &to, false).unwrap(), Outcome::Closed);
+    });
+    assert_eq!(saved, [to.path]);
 }

@@ -29,7 +29,7 @@ pub use indirect_string::indirect_string;
 pub use item::{PictureKind, ShellItem};
 pub(crate) use item::{display_name, each_in, items_in, path_of, paths_in};
 pub use items::{ItemsError, ShellItems};
-pub use known_folder::{KnownFolder, known_folder};
+pub use known_folder::{KnownFolder, is_known_folder, known_folder};
 pub use notify::associations_changed;
 pub use properties::{Properties, PropertyKey, Shown, ShownOrder};
 pub use shortcut::Shortcut;

@@ -4,7 +4,8 @@
 //!
 //! Windows 11 lists nothing else between the desktop and the folder. A list that also has what is beside those on the
 //! desktop and in This PC, such as the other drives, is followed all the same: a name that isn't found in the place
-//! named before it is looked for on the desktop and in This PC, and one that is no folder there is passed over. Inside
+//! named before it is looked for on the desktop and in This PC, and one that is no folder there is passed over, where
+//! what comes after it can be beside it. Inside
 //! a folder, and past the last of This PC, the user's own files and the drives, a name that isn't found makes the
 //! whole list lead nowhere: the folder is in something that is no folder on a disk then, such as a library, and what
 //! is called the same beside that is another folder.
@@ -110,11 +111,17 @@ impl Shell {
             if !last && matches!(place, Place::Folder(_)) {
                 continue;
             }
-            for inside in self.called(place, name, last) {
+            let found = self.called(place, name, last);
+            let is_no_folder = found.is_some() && found.as_ref().is_none_or(Vec::is_empty);
+            for inside in found.unwrap_or_default() {
                 let deeper = [around, &[inside]].concat();
                 if let Some(found) = self.follow(&deeper, rest, passable_after) {
                     return Some(found);
                 }
+            }
+            // It is there and no folder, such as a phone in This PC. What is called the same above it is something else.
+            if is_no_folder {
+                break;
             }
         }
         // A place that is no folder, such as the libraries, beside the ones that lead on.
@@ -124,30 +131,29 @@ impl Shell {
         self.follow(trail, rest, passable_after)
     }
 
-    /// The places in `place` that are called `name`. A folder that is called other than its name is, as Windows' own
+    /// The places in `place` that are called `name`: none where what is called so is no folder, and `None` where nothing
+    /// is. A folder that is called other than its name is, as Windows' own
     /// are in another language than English, is looked for only in the `last` place of a trail: the folder has to be
     /// read for it.
-    fn called(&mut self, place: &Place, name: &OsStr, last: bool) -> Vec<Place> {
+    fn called(&mut self, place: &Place, name: &OsStr, last: bool) -> Option<Vec<Place>> {
         if self.looks == 0 || Instant::now() > self.until {
-            return Vec::new();
+            return None;
         }
         self.looks -= 1;
-        let folders = |listed: &[Called]| -> Vec<Place> {
-            let called = listed.iter().filter(|(called, _)| called == name);
-            called
-                .filter_map(|(_, path)| path.clone())
-                .filter(|path| path.is_dir())
-                .map(Place::Folder)
-                .collect()
+        let folders = |listed: &[Called]| {
+            let mut called = listed.iter().filter(|(called, _)| called == name).peekable();
+            called.peek()?;
+            let paths = called.filter_map(|(_, path)| path.clone());
+            Some(paths.filter(|path| path.is_dir()).map(Place::Folder).collect())
         };
         match place {
             Place::Desktop => {
                 // The two that nearly every list goes through are told without reading the desktop.
                 if self.this_pc.name().is_some_and(|called| called == name) {
-                    return vec![Place::ThisPc];
+                    return Some(vec![Place::ThisPc]);
                 }
                 if let Some((_, folder)) = self.users_files.as_ref().filter(|(called, _)| called == name) {
-                    return vec![Place::Folder(folder.clone())];
+                    return Some(vec![Place::Folder(folder.clone())]);
                 }
                 let desktop = self.this_pc.parent();
                 let listed = self
@@ -157,19 +163,19 @@ impl Shell {
             }
             Place::ThisPc => {
                 if let Some(drive) = drive_called(name) {
-                    return vec![Place::Folder(drive)];
+                    return Some(vec![Place::Folder(drive)]);
                 }
                 let this_pc = &self.this_pc;
                 let listed = self.in_this_pc.get_or_insert_with(|| this_pc.listed(MOST_READ));
                 folders(listed)
             }
             Place::Folder(folder) => match plain_folder(folder, name) {
-                Some(inside) => vec![Place::Folder(inside)],
+                Some(inside) => Some(vec![Place::Folder(inside)]),
                 None if last => {
                     let folder = ShellItem::from_path(folder);
                     folders(&folder.map(|folder| folder.listed(MOST_READ)).unwrap_or_default())
                 }
-                None => Vec::new(),
+                None => None,
             },
         }
     }
@@ -283,6 +289,28 @@ mod tests {
             let own = [on_desktop, down_to(&inner, &users_files)].concat();
             assert_eq!(led_to(&own), Some(inner));
         }
+    }
+
+    #[test]
+    fn what_is_no_folder_in_this_pc_is_not_the_folder_of_that_name_on_the_desktop() {
+        crate::com::mta();
+        let at = Folder::new("places-phone");
+        let this_pc = || ShellItem::from_path(Path::new(THIS_PC)).expect("This PC");
+        let leads = |in_this_pc: Vec<Called>, passable: usize| {
+            let mut shell = Shell {
+                this_pc: this_pc(),
+                users_files: None,
+                on_desktop: Some(vec![("A phone".into(), Some(at.0.clone()))]),
+                in_this_pc: Some(in_this_pc),
+                looks: MOST_LOOKS,
+                until: Instant::now() + LED_WITHIN,
+            };
+            shell.follow(&[Place::Desktop], &[called(THIS_PC), "A phone".into()], passable)
+        };
+        assert_eq!(leads(vec![("A phone".into(), None)], 0), None);
+        assert_eq!(leads(vec![("A phone".into(), Some(at.0.join("one.txt")))], 0), None);
+        // Beside This PC on the desktop, where nothing in This PC is called so.
+        assert_eq!(leads(vec![("Another".into(), None)], 0), Some(at.0.clone()));
     }
 
     #[test]
