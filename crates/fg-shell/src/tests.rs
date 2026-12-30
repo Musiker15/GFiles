@@ -81,6 +81,10 @@ thread_local! {
     static MARKED: std::cell::RefCell<Marked> = std::cell::RefCell::default();
     /// The Git of the next window opened; none finds no repository.
     static GIT: std::cell::RefCell<Option<Arc<dyn crate::git::Backend>>> = const { std::cell::RefCell::new(None) };
+    /// The cloud folders of the next window opened.
+    static CLOUD: std::cell::RefCell<Vec<CloudFolder>> = const { std::cell::RefCell::new(Vec::new()) };
+    /// How often `OneDrive` was started.
+    static ONE_DRIVE_STARTS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     /// How often the recent files were asked for.
     static RECENT_READS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
@@ -96,7 +100,11 @@ impl Sources for NoSources {
         Box::pin(std::future::ready(Ok(())))
     }
     fn cloud(&self) -> Fut<Vec<CloudFolder>> {
-        Box::pin(std::future::ready(Vec::new()))
+        Box::pin(std::future::ready(CLOUD.with_borrow(Clone::clone)))
+    }
+    fn start_one_drive(&self, _: bool) -> Fut<Result<(), String>> {
+        ONE_DRIVE_STARTS.with(|starts| starts.set(starts.get() + 1));
+        Box::pin(std::future::ready(Ok(())))
     }
     fn libraries(&self) -> Fut<Vec<LibraryPlace>> {
         Box::pin(std::future::ready(Vec::new()))
@@ -521,6 +529,35 @@ fn a_notice_from_the_explorer_shows_in_the_window(cx: &mut TestAppContext) {
     });
     frame(&mut visual);
     assert_eq!(testing::notices(&mut visual), 1);
+}
+
+#[gpui_kit::test]
+fn a_file_that_is_only_online_offers_to_start_onedrive(cx: &mut TestAppContext) {
+    let _guard = testing::lock();
+    let disk = FakeDisk::new();
+    let mut online = file("C:\\x", "report.txt", 1, 0);
+    online.attrs |= glint_model::entries::attr::RECALL_ON_DATA_ACCESS;
+    disk.folder("C:\\x", vec![online]);
+    CLOUD.set(vec![CloudFolder {
+        name: "OneDrive".into(),
+        path: Some("C:\\x".into()),
+        off: true,
+    }]);
+    let mut visual = open(cx, &disk, "C:\\x");
+    assert!(
+        testing::has_id(&mut visual, ("fg-cloud-bar", 0_usize)),
+        "over the files"
+    );
+    press(&mut visual, "home");
+    press(&mut visual, "enter");
+    assert_eq!(testing::notices(&mut visual), 1);
+    visual.update(|window, cx| window.click("fg-start-onedrive", cx));
+    frame(&mut visual);
+    // The notice slides away.
+    visual.executor().advance_clock(std::time::Duration::from_secs(1));
+    frame(&mut visual);
+    CLOUD.take();
+    assert_eq!((ONE_DRIVE_STARTS.take(), testing::notices(&mut visual)), (1, 0));
 }
 
 /// What the explorer remembers is saved: the next start's session, the visits.

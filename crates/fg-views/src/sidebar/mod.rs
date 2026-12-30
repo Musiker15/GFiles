@@ -6,6 +6,7 @@ mod menu;
 pub mod model;
 
 use crate::choices::{self, Chosen, choices};
+use crate::clouds::{self, Account, Clouds};
 use crate::connections::{self, Connections, State};
 use crate::drops::{self, Held, OPENS_ROW};
 use crate::eject;
@@ -83,7 +84,6 @@ const MOST_TAGS: usize = 10;
 
 /// What the reads of these are called.
 const PINNED: &str = "pinned";
-const CLOUD: &str = "cloud";
 const LIBRARIES: &str = "libraries";
 
 /// What is asked of the connections to servers and clouds. Each goes by its id.
@@ -158,7 +158,6 @@ pub struct FilesSidebar {
     /// What goes with the program's dialog, in a window that answers one.
     offered: Offered,
     pinned: Vec<Location>,
-    cloud: Vec<CloudFolder>,
     libraries: Vec<LibraryPlace>,
     /// How many searches were saved when last looked.
     searches: usize,
@@ -247,6 +246,10 @@ fn said_of(picture: Picture) -> Option<SharedString> {
         Picture::Connection { on: true, .. } => Some(t!("Connected")),
         Picture::Connection { .. } => Some(t!("Not connected")),
         Picture::Unlocked => Some(t!("Unlocked")),
+        // For translators: said of OneDrive beside its name, when it isn't running.
+        Picture::CloudOff => Some(t!("Off")),
+        Picture::CloudSignedOut => Some(t!("Not signed in")),
+        Picture::CloudStarting => Some(t!("Starting…")),
         _ => None,
     }
 }
@@ -261,6 +264,25 @@ fn item_of_unlocked(one: &locked::Open) -> Item {
             place: one.place.clone(),
         },
         opens: true,
+    }
+}
+
+/// The item of a cloud provider's folder.
+fn item_of_cloud(folder: &CloudFolder, cx: &App) -> Item {
+    let account = Account::of(folder);
+    Item {
+        name: folder.name.clone(),
+        picture: match account {
+            _ if !folder.off => Picture::Cloud,
+            _ if clouds::is_starting(account, cx) => Picture::CloudStarting,
+            Account::SignedIn => Picture::CloudOff,
+            Account::Missing => Picture::CloudSignedOut,
+        },
+        target: match &folder.path {
+            Some(path) => Target::Place(Location::from_path(path)),
+            None => Target::OneDrive,
+        },
+        opens: folder.path.is_some(),
     }
 }
 
@@ -295,6 +317,7 @@ impl FilesSidebar {
     pub fn with_sources(sources: Rc<dyn Sources>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let explorer = explorer::explorer(cx);
         let tags = tags::hub(cx);
+        clouds::init(sources.clone(), cx);
         let subscriptions = vec![
             cx.observe(&explorer, |_, _, cx| cx.notify()),
             cx.subscribe(&tags, |_, _, _: &TagsChanged, cx| cx.notify()),
@@ -307,6 +330,7 @@ impl FilesSidebar {
             cx.observe_global::<Chosen>(Self::read),
             // A search was saved, or one taken out.
             cx.observe_global::<Persistence>(Self::follow_searches),
+            cx.observe_global::<Clouds>(|_, cx| cx.notify()),
             // One was connected, or none any more.
             cx.observe_global::<Connections>(|_, cx| cx.notify()),
             cx.observe_global::<Locked>(|_, cx| cx.notify()),
@@ -341,7 +365,6 @@ impl FilesSidebar {
                 Offered::default()
             },
             pinned: Vec::new(),
-            cloud: Vec::new(),
             libraries: Vec::new(),
             searches: saved_searches(cx).len(),
             turns: Turns::default(),
@@ -364,17 +387,14 @@ impl FilesSidebar {
     }
 
     /// Reads what is pinned, the cloud folders and the libraries again, each shown as it comes. A section that is
-    /// hidden isn't read.
+    /// hidden isn't read, but for the cloud folders: a bar over them says when nothing takes care of them.
     fn read(&mut self, cx: &mut Context<Self>) {
         cx.notify();
+        clouds::read(cx);
         let hidden = &choices(cx).hidden_sections;
-        let [pinned, cloud, libraries] =
-            [Section::Pinned, Section::Cloud, Section::Library].map(|section| !hidden.contains(section.key()));
+        let [pinned, libraries] = [Section::Pinned, Section::Library].map(|section| !hidden.contains(section.key()));
         if pinned {
             self.read_pinned(cx);
-        }
-        if cloud {
-            self.read_cloud(cx);
         }
         if libraries {
             self.read_libraries(cx);
@@ -396,25 +416,6 @@ impl FilesSidebar {
                 }
                 if this.turns.end(PINNED) {
                     this.read_pinned(cx);
-                }
-                cx.notify();
-            })
-            .ok();
-        })
-        .detach();
-    }
-
-    fn read_cloud(&mut self, cx: &mut Context<Self>) {
-        if !self.turns.begin(CLOUD) {
-            return;
-        }
-        let cloud = self.sources.cloud();
-        cx.spawn(async move |this, cx| {
-            let cloud = cloud.await;
-            this.update(cx, |this, cx| {
-                this.cloud = cloud;
-                if this.turns.end(CLOUD) {
-                    this.read_cloud(cx);
                 }
                 cx.notify();
             })
@@ -515,15 +516,9 @@ impl FilesSidebar {
                 .into_iter()
                 .chain(locked::open(cx).iter().map(item_of_unlocked))
                 .collect(),
-            cloud: self
-                .cloud
+            cloud: clouds::folders(cx)
                 .iter()
-                .map(|folder| Item {
-                    name: folder.name.clone(),
-                    picture: Picture::Cloud,
-                    target: Target::Place(Location::from_path(&folder.path)),
-                    opens: true,
-                })
+                .map(|folder| item_of_cloud(folder, cx))
                 .chain(connections(true))
                 .collect(),
             network: drives(|kind| kind == DriveKind::Network)
@@ -751,6 +746,7 @@ impl FilesSidebar {
                     Target::Connection { id, place: None } => {
                         cx.emit(FilesSidebarEvent::Connection(Ask::Connect(id.clone())));
                     }
+                    Target::OneDrive => clouds::start(Account::Missing, cx),
                     // All its folders as one.
                     Target::Library { file, .. } => Self::open_place(&Location::from_path(file), cx),
                     Target::Group(id) => {
@@ -784,7 +780,8 @@ impl FilesSidebar {
             | Target::Library { .. }
             | Target::Group(_)
             | Target::Connection { .. }
-            | Target::Unlocked { .. } => None,
+            | Target::Unlocked { .. }
+            | Target::OneDrive => None,
         }
     }
 
@@ -959,11 +956,17 @@ impl FilesSidebar {
                 .size(PICTURE)
                 .text_color(theme::hsl(206., 90., 52.))
                 .into_any_element(),
+            Picture::CloudOff | Picture::CloudSignedOut => icon(IconName::CloudOff)
+                .size(PICTURE)
+                .text_color(p.text_secondary)
+                .into_any_element(),
             Picture::Unlocked => icon(IconName::LockOpen)
                 .size(PICTURE)
                 .text_color(theme::hsl(150., 60., 42.))
                 .into_any_element(),
-            Picture::Connection { busy: true, .. } => Spinner::new().with_size(PICTURE).into_any_element(),
+            Picture::CloudStarting | Picture::Connection { busy: true, .. } => {
+                Spinner::new().with_size(PICTURE).into_any_element()
+            }
             Picture::Connection { cloud, on, failed, .. } => icon(match (failed, cloud) {
                 (true, _) => IconName::TriangleAlert,
                 (false, true) => IconName::Cloud,
@@ -1292,8 +1295,19 @@ impl FilesSidebar {
             .filter(|_| own_place)
             .and_then(|place| eject::ejectable(place, cx))
             .map(|drive| eject::button(key, &drive, p));
+        let off = [Picture::CloudOff, Picture::CloudSignedOut]
+            .contains(&item.picture)
+            .then(|| {
+                div()
+                    .flex_none()
+                    .px(px(8.))
+                    .text_size(theme::size::XS)
+                    .text_color(p.text_secondary)
+                    .children(said_of(item.picture))
+            });
         line.children(Self::start(*depth, chevron, sign))
             .child(Self::name(name))
+            .children(off)
             .children(eject)
             .on_drag_move(cx.listener(move |this, event, _, cx| this.over_item(&over, event, cx)))
             .on_drop(cx.listener(move |this, files: &ExternalPaths, _, cx| {

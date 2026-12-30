@@ -231,7 +231,7 @@ pub use model::Explorer;
 pub use model::let_go;
 pub use nav::same_item;
 pub use nav::{Opening, Refresh};
-pub use open::{OPENED_UNASKED, is_disk_image};
+pub use open::{CloudIsOff, OPENED_UNASKED, is_disk_image};
 pub use ops::{droppable, is_bin};
 pub use ops_types::*;
 pub use passwords::KEPT_FOR;

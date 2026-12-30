@@ -7,6 +7,7 @@
 use crate::git::GitLine;
 use crate::window::FilesWindow;
 use fg_views::choices::choices;
+use fg_views::clouds::CloudBar;
 use fg_views::home::HomePage;
 use fg_views::settings;
 use glint_explorer::explorer::{self, TabId};
@@ -92,6 +93,8 @@ pub(crate) struct PaneViews {
     compare: Entity<CompareBar>,
     /// Over that: what a search found and how to go on with it. It draws nothing where a folder is listed from the disk.
     bars: Entity<PaneBars>,
+    /// Says that `OneDrive` doesn't run, over its folders.
+    cloud: Entity<CloudBar>,
     /// The folder's head, where one is wanted.
     head: Entity<PaneHead>,
     /// The Gallery's months.
@@ -144,6 +147,7 @@ impl PaneViews {
             time_machine: None,
             compare: cx.new(|cx| CompareBar::new(pane, window, cx)),
             bars: cx.new(|cx| PaneBars::new(pane, window, cx)),
+            cloud: cx.new(|cx| CloudBar::new(pane, cx)),
             head: cx.new(|cx| PaneHead::new(pane, window, cx)),
             months: cx.new(|cx| GalleryMonths::new(pane, window, cx)),
             readme: None,
@@ -387,6 +391,7 @@ impl PaneViews {
         let head = headed.then(|| div().flex_none().child(self.head.clone()));
         let over = [
             div().flex_none().child(self.bars.clone()),
+            div().flex_none().child(self.cloud.clone()),
             div().flex_none().child(self.compare.clone()),
         ];
         let readme = self.readme.clone().filter(|_| rows);

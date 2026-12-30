@@ -14,13 +14,15 @@ use crate::aware;
 use glint_core::access::Access;
 use glint_model::aware::Clip;
 use glint_model::aware::path::bare;
-use glint_model::entries::{FileEntry, InArchive, is_archive_file, is_closed, is_off_disk, is_recycled};
+use glint_model::entries::{
+    FileEntry, InArchive, is_archive_file, is_closed, is_off_disk, is_online_only, is_recycled,
+};
 use glint_model::habits::habits;
 use glint_model::location::{Location, Place};
 use glint_model::merged;
 use glint_model::paths::{Keeper, device_name, into_text, is_gallery, is_recent, is_recycle_bin, is_shadow_path};
 use glint_win::shell::device::is_from_explorer;
-use gpui_kit::{AsyncApp, Context, Task, WeakEntity};
+use gpui_kit::{App, AsyncApp, Context, Global, Task, WeakEntity};
 use std::fmt::Display;
 use std::path::{Path, PathBuf};
 
@@ -46,6 +48,14 @@ fn is_line(typed: &str) -> bool {
         .unwrap_or_default();
     !first.is_empty() && !first.starts_with(['~', '.']) && !first.contains(['\\', '/', ':', '%'])
 }
+
+/// Whether nothing brings the files here that are only online, at this path: the program of their cloud doesn't run. An app
+/// that can start it says so with this global, and such a file isn't opened ([`Notice::NotHere`]). None where it surely
+/// runs. Otherwise the task asks how it is now, as it may have been started since.
+#[derive(Clone, Copy, Debug)]
+pub struct CloudIsOff(pub fn(&Path, &mut App) -> Option<Task<bool>>);
+
+impl Global for CloudIsOff {}
 
 impl Explorer {
     /// Says Windows keeps a folder closed when something would open or change what's in it, with Get access where it
@@ -178,6 +188,37 @@ impl Explorer {
             self.open_beside(Location::from_path(entry.path.clone()), true, cx);
             return Task::ready(true);
         }
+        if let Some(asking) = Self::stranded(entry, cx) {
+            let entry = entry.clone();
+            return cx.spawn(async move |this, cx| {
+                if asking.await {
+                    this.update(cx, |_, cx| Self::not_here(&entry.path, cx)).ok();
+                    return false;
+                }
+                match this.update(cx, |this, cx| this.open_here(&entry, cx)) {
+                    Ok(opening) => opening.await,
+                    Err(_) => false,
+                }
+            });
+        }
+        self.open_here(entry, cx)
+    }
+
+    /// Whether `entry` is a file that is only online while nothing brings it here, if that has to be asked. Whatever opens
+    /// it would only say that it can't be read.
+    pub(super) fn stranded(entry: &FileEntry, cx: &mut Context<Self>) -> Option<Task<bool>> {
+        let is_off = cx.try_global::<CloudIsOff>().copied()?;
+        (!entry.dir && is_online_only(entry)).then(|| (is_off.0)(&entry.path, cx))?
+    }
+
+    /// Says that the file at `path` is only online.
+    pub(super) fn not_here(path: &Path, cx: &mut Context<Self>) {
+        let path = into_text(path);
+        cx.emit(ExplorerEvent::Notice(Notice::NotHere { path }));
+    }
+
+    /// Opens `entry`, which can be read, by what it is.
+    fn open_here(&mut self, entry: &FileEntry, cx: &mut Context<Self>) -> Task<bool> {
         // An archive opens like a folder, and so does a library.
         if entry.dir || is_archive_file(entry) || merged::is(&entry.path) {
             return self.navigate_task(Location::from_path(entry.path.clone()), NavOptions::default(), cx);

@@ -125,7 +125,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - Quick search finds programs, Windows' settings and the browser's bookmarks too, and it calculates.
 - Previews of mails and SQLite databases first, then of more formats.
 - Instant search without an administrator, for the portable GFiles.
-- Start OneDrive from the sidebar when it is off, as File Explorer does.
+- Start OneDrive from the sidebar when it is off, as File Explorer does. ✅
 
 **6i, platform**
 

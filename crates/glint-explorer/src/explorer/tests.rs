@@ -1659,6 +1659,46 @@ fn special_entries_are_looked_at_refused_or_handed_to_their_part(cx: &mut TestAp
 }
 
 #[gpui_kit::test]
+fn a_file_that_is_only_online_is_left_closed_while_nothing_brings_it(cx: &mut TestAppContext) {
+    use glint_model::entries::{FileEntry, RawEntry, attr, with_details};
+    let _guard = testing::lock();
+    let made = |name: &str, attrs: u32| {
+        let raw = RawEntry {
+            name: name.into(),
+            attrs,
+            ..Default::default()
+        };
+        with_details(raw, "C:\\a")
+    };
+    let online = |name: &str| made(name, attr::RECALL_ON_DATA_ACCESS);
+    let h = harness(cx);
+    standard_disk(&h.disk);
+    assert!(h.go(cx, "C:\\a"));
+    for name in ["report.txt", "another.txt"] {
+        h.disk.on_open(format!("C:\\a\\{name}"), None);
+    }
+    let opens = |cx: &mut TestAppContext, entry: &FileEntry| {
+        let task = h.explorer.update(cx, |e, cx| e.open_entry(entry, cx));
+        cx.foreground_executor().block_test(task)
+    };
+    assert!(opens(cx, &online("report.txt")), "no app says anything of it");
+    let off = CloudIsOff(|path, _| (!path.ends_with("another.txt")).then(|| gpui_kit::Task::ready(true)));
+    cx.update(|cx| cx.set_global(off));
+    // What it would open in makes no difference.
+    for name in ["report.txt", "photos.zip", "disk.iso"] {
+        assert!(!opens(cx, &online(name)), "{name}");
+        let path = format!("C:\\a\\{name}");
+        assert_eq!(h.notices().last(), Some(&Notice::NotHere { path }));
+    }
+    assert!(opens(cx, &online("another.txt")), "its cloud runs");
+    assert!(opens(cx, &made("report.txt", 0)), "it is on this PC");
+    // It was started meanwhile, and only now that is seen.
+    let started = CloudIsOff(|_, _| Some(gpui_kit::Task::ready(false)));
+    cx.update(|cx| cx.set_global(started));
+    assert!(opens(cx, &online("report.txt")));
+}
+
+#[gpui_kit::test]
 fn typed_locations_open_places_folders_and_files(cx: &mut TestAppContext) {
     let _guard = testing::lock();
     let h = harness(cx);

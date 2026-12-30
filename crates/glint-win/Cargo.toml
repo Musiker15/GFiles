@@ -94,6 +94,8 @@ windows = { workspace = true, features = [
     # What the internet connection costs (network/cost.rs) and the processes running (process.rs).
     "Networking_Connectivity",
     "Win32_System_Diagnostics_ToolHelp",
+    # Whose session a process is of (process.rs).
+    "Win32_System_RemoteDesktop",
     # The memory this process uses (process.rs), for the measuring runs.
     "Win32_System_ProcessStatus",
     # The fonts to choose from (fonts.rs). GPUI lays its text out with DirectWrite already.
@@ -111,6 +113,10 @@ windows-core = "0.101"
 windows-registry.workspace = true
 
 [dev-dependencies]
-# The window station of `clipboard::testing`, the desktops of `desktop` and the older dialogs of
-# `file_dialog::testing`, for this crate's own tests.
-windows = { workspace = true, features = ["Win32_System_StationsAndDesktops", "Win32_UI_Controls_Dialogs"] }
+# The window station of `clipboard::testing`, the desktops of `desktop`, the older dialogs of `file_dialog::testing`, and
+# a cloud folder whose provider the test is, for this crate's own tests.
+windows = { workspace = true, features = [
+    "Win32_System_CorrelationVector",
+    "Win32_System_StationsAndDesktops",
+    "Win32_UI_Controls_Dialogs",
+] }

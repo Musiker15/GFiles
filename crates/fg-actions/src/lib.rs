@@ -8,6 +8,7 @@
 
 mod flatten;
 mod fonts;
+mod onedrive;
 mod pictures;
 mod shortcut;
 mod start;
@@ -15,6 +16,7 @@ mod stream;
 
 pub use flatten::{Plan, plan};
 pub use fonts::install_fonts;
+pub use onedrive::{one_drive, personal_folder, says_folders, start_one_drive, takes_care_of};
 pub use pictures::{lock_screen, slideshow};
 pub use shortcut::{Target, find_program, free_name, link_name, make, target_of};
 pub use start::{Failure, certificate, driver, notepad, power_shell, terminal_as_admin, verb};

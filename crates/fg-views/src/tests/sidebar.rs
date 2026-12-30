@@ -2,6 +2,7 @@
 //! source that never answers holds nothing up, a drive that goes away goes from the tree, the keyboard, the mirror.
 
 use crate::choices;
+use crate::clouds::CloudBar;
 use crate::sidebar::model::Section;
 use crate::sidebar::{FilesSidebar, FilesSidebarEvent, id_of, key_of, key_of_library, set_width, width};
 use crate::sources::{CloudFolder, LibraryPlace};
@@ -22,6 +23,7 @@ use gpui_kit::test::TestWindowExt as _;
 use gpui_kit::{TestAppContext, VisualTestContext};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 fn disk() -> FakeDisk {
     let disk = FakeDisk::new();
@@ -51,14 +53,19 @@ impl Render for Beside {
     }
 }
 
+fn one_drive(off: bool) -> CloudFolder {
+    CloudFolder {
+        name: "OneDrive".into(),
+        path: Some("C:\\OneDrive".into()),
+        off,
+    }
+}
+
 fn sidebar(cx: &mut TestAppContext, disk: &FakeDisk, silent: bool, rtl: bool) -> VisualTestContext {
     let sources = FakeSources {
         disk: disk.clone(),
         pinned: Rc::new(RefCell::new(vec![Location::parse("C:\\Users")])),
-        cloud: vec![CloudFolder {
-            name: "OneDrive".into(),
-            path: "C:\\OneDrive".into(),
-        }],
+        cloud: Rc::new(RefCell::new(vec![one_drive(false)])),
         silent,
         ..FakeSources::default()
     };
@@ -792,4 +799,250 @@ fn a_drive_that_can_be_ejected_has_a_button_that_does_it_and_opens_nothing(cx: &
     frame(&mut visual);
     assert_eq!(disk.ejected(), ["E:\\", "D:\\"]);
     assert_eq!(shown(&mut visual), Location::parse("C:\\Users"));
+}
+
+/// The sidebar with these cloud folders, beside the bar over what is shown.
+fn with_clouds(
+    cx: &mut TestAppContext,
+    folders: Vec<CloudFolder>,
+    no_one_drive: Option<&str>,
+) -> (VisualTestContext, Asked, Rc<RefCell<Vec<CloudFolder>>>) {
+    struct WithBar {
+        side: Entity<FilesSidebar>,
+        bar: Entity<CloudBar>,
+    }
+    impl Render for WithBar {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            let page = col().flex_1().min_w_0().h_full().child(self.bar.clone());
+            row_start()
+                .size_full()
+                .items_stretch()
+                .child(self.side.clone())
+                .child(page)
+        }
+    }
+    let disk = disk();
+    disk.folder("C:\\OneDrive", vec![folder("C:\\OneDrive", "Papers")]);
+    disk.folder("C:\\OneDrive\\Papers", vec![]);
+    disk.folder("C:\\OneDrive - Work", vec![]);
+    let asked = Asked::default();
+    let folders = Rc::new(RefCell::new(folders));
+    let sources = FakeSources {
+        disk: disk.clone(),
+        cloud: folders.clone(),
+        no_one_drive: no_one_drive.map(str::to_owned),
+        asked: asked.clone(),
+        ..FakeSources::default()
+    };
+    let build = move |window: &mut Window, cx: &mut Context<WithBar>| WithBar {
+        side: cx.new(|cx| FilesSidebar::with_sources(Rc::new(sources), window, cx)),
+        bar: cx.new(|cx| CloudBar::new(0, cx)),
+    };
+    let (visual, _) = open(cx, &disk, "C:\\Users", false, build);
+    (visual, asked, folders)
+}
+
+fn starts(asked: &Asked) -> Vec<String> {
+    let asked = asked.borrow();
+    asked.iter().filter(|one| one.starts_with("start")).cloned().collect()
+}
+
+/// What the row says of itself.
+fn said(visual: &mut VisualTestContext, id: ElementId) -> String {
+    glint::by_id(visual, id).label().unwrap_or_default().to_string()
+}
+
+#[gpui_kit::test]
+fn onedrive_that_is_off_says_so_and_starts_from_its_menu(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked, _) = with_clouds(cx, vec![one_drive(true), work(false)], None);
+    let line = row(Section::Cloud, "C:\\OneDrive");
+    assert_eq!(said(&mut visual, line.clone()), "OneDrive, Off");
+    let runs = row(Section::Cloud, "C:\\OneDrive - Work");
+    assert_eq!(said(&mut visual, runs), "OneDrive - Work", "each account says its own");
+    // A press opens the folder nevertheless, and starts nothing.
+    click(&mut visual, line.clone());
+    assert_eq!(shown(&mut visual), "C:\\OneDrive");
+    assert_eq!(starts(&asked), [] as [&str; 0]);
+    let at = glint::by_id(&mut visual, line.clone()).bounds().center();
+    right_click(&mut visual, at);
+    choose(&mut visual, "Start OneDrive");
+    assert_eq!(starts(&asked), ["start OneDrive, true"]);
+    assert_eq!(said(&mut visual, line.clone()), "OneDrive, Starting…");
+    visual.executor().advance_clock(Duration::from_secs(2));
+    frame(&mut visual);
+    assert_eq!(said(&mut visual, line), "OneDrive");
+}
+
+#[gpui_kit::test]
+fn a_bar_over_onedrives_folders_starts_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked, _) = with_clouds(cx, vec![one_drive(true)], None);
+    let bar: ElementId = ("fg-cloud-bar", 0_usize).into();
+    assert!(!there(&mut visual, bar.clone()), "over another folder");
+    go(&mut visual, "C:\\OneDrive - Work");
+    assert!(!there(&mut visual, bar.clone()), "it is only called alike");
+    go(&mut visual, "C:\\OneDrive\\Papers");
+    assert!(there(&mut visual, bar.clone()));
+    // Pressed twice, it starts once.
+    click(&mut visual, ("fg-cloud-start", 0_usize).into());
+    click(&mut visual, ("fg-cloud-start", 0_usize).into());
+    assert_eq!(starts(&asked), ["start OneDrive, true"]);
+    assert!(there(&mut visual, bar.clone()), "it says that it starts");
+    visual.executor().advance_clock(Duration::from_secs(2));
+    frame(&mut visual);
+    assert!(!there(&mut visual, bar));
+}
+
+#[gpui_kit::test]
+fn onedrive_without_an_account_asks_for_the_sign_in(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked, _) = with_clouds(cx, vec![signed_out()], None);
+    let line = id_of("fg-side", &format!("{}/onedrive", Section::Cloud.key()));
+    assert_eq!(said(&mut visual, line.clone()), "OneDrive, Not signed in");
+    click(&mut visual, line.clone());
+    assert_eq!(starts(&asked), ["start OneDrive, false"]);
+    assert_eq!(shown(&mut visual), "C:\\Users", "there is no folder to go to");
+    // Whoever closed its window can press again.
+    for _ in 0..4 {
+        visual.executor().advance_clock(Duration::from_secs(1));
+        frame(&mut visual);
+    }
+    click(&mut visual, line);
+    assert_eq!(starts(&asked).len(), 2);
+}
+
+#[gpui_kit::test]
+fn why_onedrive_doesnt_start_is_said(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _, _) = with_clouds(cx, vec![one_drive(true)], Some("it is gone"));
+    let line = row(Section::Cloud, "C:\\OneDrive");
+    let at = glint::by_id(&mut visual, line.clone()).bounds().center();
+    right_click(&mut visual, at);
+    choose(&mut visual, "Start OneDrive");
+    frame(&mut visual);
+    assert_eq!(glint::notices(&mut visual), 1);
+    assert_eq!(said(&mut visual, line), "OneDrive, Off", "it can be tried again");
+}
+
+/// Goes to `path` in the first pane.
+fn go(visual: &mut VisualTestContext, path: &str) {
+    let place = Location::parse(path);
+    on_explorer(visual, move |e, cx| {
+        e.navigate(place, explorer::NavOptions::default(), cx);
+    });
+    frame(visual);
+}
+
+fn signed_out() -> CloudFolder {
+    CloudFolder {
+        path: None,
+        ..one_drive(true)
+    }
+}
+
+fn work(off: bool) -> CloudFolder {
+    CloudFolder {
+        name: "OneDrive - Work".into(),
+        path: Some("C:\\OneDrive - Work".into()),
+        off,
+    }
+}
+
+#[gpui_kit::test]
+fn an_account_that_is_missing_and_one_that_is_off_dont_wait_for_each_other(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked, _) = with_clouds(cx, vec![signed_out(), work(true)], None);
+    let missing = id_of("fg-side", &format!("{}/onedrive", Section::Cloud.key()));
+    go(&mut visual, "C:\\OneDrive - Work");
+    click(&mut visual, ("fg-cloud-start", 0_usize).into());
+    assert_eq!(
+        said(&mut visual, missing.clone()),
+        "OneDrive, Not signed in",
+        "it isn't started for that"
+    );
+    // Whoever wants to sign in is asked to, though the other account starts without a word.
+    click(&mut visual, missing.clone());
+    assert_eq!(starts(&asked), ["start OneDrive, true", "start OneDrive, false"]);
+    visual.executor().advance_clock(Duration::from_secs(1));
+    frame(&mut visual);
+    let runs = row(Section::Cloud, "C:\\OneDrive - Work");
+    assert_eq!(said(&mut visual, runs), "OneDrive - Work");
+    assert_eq!(said(&mut visual, missing), "OneDrive, Starting…");
+    // The one that came up isn't waited for any more, and so nothing is said of it.
+    for _ in 0..32 {
+        visual.executor().advance_clock(Duration::from_secs(1));
+        frame(&mut visual);
+    }
+    assert_eq!(glint::notices(&mut visual), 0);
+}
+
+#[gpui_kit::test]
+fn a_onedrive_started_elsewhere_is_seen_without_leaving_the_window(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked, folders) = with_clouds(cx, vec![one_drive(true)], None);
+    go(&mut visual, "C:\\OneDrive");
+    let bar: ElementId = ("fg-cloud-bar", 0_usize).into();
+    assert!(there(&mut visual, bar.clone()));
+    folders.borrow_mut()[0].off = false;
+    // A file that is only online asks how it is now, whatever was seen last.
+    let ask = |visual: &mut VisualTestContext| {
+        let asking = visual.update(|_, cx| {
+            let is_off = *cx.global::<explorer::CloudIsOff>();
+            (is_off.0)(std::path::Path::new("C:\\OneDrive\\a.txt"), cx)
+        });
+        asking.map(|asking| visual.foreground_executor().block_test(asking))
+    };
+    assert_eq!(ask(&mut visual), Some(false));
+    assert_eq!(ask(&mut visual), None, "that is known now");
+    folders.borrow_mut()[0].off = true;
+    visual.update(|_, cx| crate::clouds::read(cx));
+    frame(&mut visual);
+    assert!(there(&mut visual, bar.clone()));
+    assert_eq!(ask(&mut visual), Some(true));
+    folders.borrow_mut()[0].off = false;
+    visual.executor().advance_clock(Duration::from_secs(6));
+    frame(&mut visual);
+    assert!(!there(&mut visual, bar));
+    assert_eq!(starts(&asked), [] as [&str; 0]);
+}
+
+#[gpui_kit::test]
+fn a_onedrive_that_doesnt_connect_is_waited_for_half_a_minute(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, asked, folders) = with_clouds(cx, vec![one_drive(true)], None);
+    let line = row(Section::Cloud, "C:\\OneDrive");
+    go(&mut visual, "C:\\OneDrive");
+    click(&mut visual, ("fg-cloud-start", 0_usize).into());
+    folders.borrow_mut()[0].off = true;
+    // Asked for from elsewhere, it isn't started a second time.
+    visual.update(|_, cx| crate::clouds::start(crate::clouds::Account::SignedIn, cx));
+    let mut pass = |seconds: u32| {
+        for _ in 0..seconds {
+            visual.executor().advance_clock(Duration::from_secs(1));
+            frame(&mut visual);
+        }
+        (said(&mut visual, line.clone()), glint::notices(&mut visual))
+    };
+    assert_eq!(pass(28), ("OneDrive, Starting…".into(), 0));
+    assert_eq!(pass(4), ("OneDrive, Off".into(), 1));
+    assert_eq!(starts(&asked), ["start OneDrive, true"]);
+}
+
+#[gpui_kit::test]
+fn the_bar_is_there_with_the_section_hidden(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let (mut visual, _, folders) = with_clouds(cx, vec![one_drive(false)], None);
+    visual.update(|_, cx| {
+        choices::change(cx, |choices| {
+            choices.hidden_sections.insert(Section::Cloud.key().into());
+        });
+    });
+    frame(&mut visual);
+    folders.borrow_mut()[0].off = true;
+    // Any other setting has everything read again.
+    visual.update(|_, cx| choices::change(cx, |choices| choices.git = !choices.git));
+    frame(&mut visual);
+    go(&mut visual, "C:\\OneDrive");
+    assert!(there(&mut visual, ("fg-cloud-bar", 0_usize).into()));
 }

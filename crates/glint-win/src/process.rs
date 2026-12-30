@@ -19,6 +19,7 @@ use windows::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, PROCESSENTRY32W, Process32FirstW, Process32NextW, TH32CS_SNAPPROCESS,
 };
 use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS_EX};
+use windows::Win32::System::RemoteDesktop::ProcessIdToSessionId;
 use windows::Win32::System::SystemInformation::GetSystemTimePreciseAsFileTime;
 use windows::Win32::System::Threading::{
     CREATE_UNICODE_ENVIRONMENT, CreateProcessW, GetCurrentProcess, GetProcessTimes, OpenProcess, PROCESS_INFORMATION,
@@ -115,6 +116,16 @@ impl RunningProcess {
             exe_file: OsString::from_wide(until_zero(&entry.szExeFile)),
         }
     }
+}
+
+/// The session that the process `id` runs in: everyone who is signed in to this PC has one of their own. `None` when it has
+/// ended, or Windows won't say.
+#[must_use]
+pub fn session_of(id: u32) -> Option<u32> {
+    let mut session = 0;
+    // SAFETY: a number, and a local that the call writes.
+    unsafe { ProcessIdToSessionId(id, &raw mut session) }.ok()?;
+    Some(session)
 }
 
 /// The processes running now, read from a snapshot that is closed before this returns.
@@ -325,6 +336,21 @@ mod tests {
 
     /// Held by the tests that make a big block and count memory: each would count the other's.
     static BIG_BLOCK: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn a_program_started_here_runs_in_this_session() {
+        let mut child = Command::new("cmd")
+            .args(["/d", "/c", "pause"])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::null())
+            .spawn()
+            .expect("a program");
+        let sessions = (session_of(std::process::id()), session_of(child.id()));
+        drop(child.stdin.take());
+        child.wait().expect("it ends");
+        assert!(sessions.0.is_some() && sessions.0 == sessions.1, "{sessions:?}");
+        assert_eq!(session_of(0xFFFF_FFFC), None);
+    }
 
     /// A path longer than the buffer it is first read into comes back whole. It came back as none.
     #[test]
