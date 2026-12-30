@@ -65,6 +65,23 @@ archives. Everything that came out right had the same contents. It found these, 
 
 A question to an open window took 0.07 s here with a debug build.
 
+### Review
+
+A fresh reviewer read the change for errors, unusual cases and missing tests, and used the command. These are fixed:
+
+- A window that `gfiles` opened kept the end of the output, so a script that captured it waited until the window was closed.
+- A reader that paused lost what came last, and a list of many thousand files took longer the more there were.
+- One call could open hundreds of tabs or windows. It takes 100 tabs or 20 windows now.
+- A search while a drive was still being read said that nothing was found.
+- File names that aren't valid Unicode were changed on the way to the window, and one in a folder with a password wasn't
+  recognized as such.
+- Programs that GFiles had downloaded, such as FFmpeg, weren't found by `gfiles convert`.
+- The switch in the settings took a `PATH` it couldn't read for an empty one.
+- Windows refused the package for the Microsoft Store.
+
+Moving an installed copy with the setup's `/D=` leaves the switch off, and a folder inside an archive can't be opened from the
+terminal.
+
 ### Still to try
 
 - `gfiles` in Windows Terminal, `cmd` and Git Bash, and `Ctrl+C` during a long conversion.
