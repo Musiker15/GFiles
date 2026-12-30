@@ -2530,6 +2530,9 @@ dependencies = [
 [[package]]
 name = "fg-console"
 version = "0.27.0"
+dependencies = [
+ "glint-win",
+]
 
 [[package]]
 name = "fg-convert"
@@ -7681,6 +7684,7 @@ dependencies = [
  "blake2s_simd",
  "chrono",
  "crc32fast",
+ "getrandom 0.4.4",
  "hmac 0.13.0",
  "libc",
  "memchr",

@@ -8,7 +8,7 @@ RAR archives are read with [rars](https://github.com/bitplane/rars) in place of 
 an open source license, which UnRAR's isn't. The switch is Glint's, and so are most of its tests.
 
 - The reader runs where UnRAR did: in a process of its own that can't change your files or start other programs, and may use
-  5 GB of memory.
+  11 GB of memory. Only a file with a dictionary of 4 GB comes near that: its window takes up to 6 GB while it grows.
 - What GFiles could read before, it still reads: RAR 4 and 5, solid, split into parts, and with a password.
 - A symbolic link in an older RAR opens as a small file that holds where it points. It couldn't be read before.
 - A later part of a split archive lists the files that go on in it when the first part isn't there, and says why they can't
@@ -28,6 +28,21 @@ runs that read everything, on the development PC. The files and bytes were the s
 
 These are the two libraries alone, without the process around them. Glint measured a solid RAR 5 that took 40% longer than
 with UnRAR, so there are archives that are slower now.
+
+### Review
+
+A fresh reviewer read the change for errors, unusual archives and missing tests, and compared it with UnRAR on damaged
+archives. Everything that came out right had the same contents. It found these, which are fixed:
+
+- An archive packed with a dictionary of 4 GB was refused as a zip bomb. One with 5 GB of data opens now.
+- A file that can't be read, such as one that begins in a missing part with a password or a link to nothing, took the files
+  after it along.
+- A date at the end of time ended GFiles, and a set of old parts with odd names was listed forever.
+- A password with an umlaut didn't open archives made before RAR 3, which wrote it in the code page of the PC.
+- A set whose name has half a character pair didn't find its next part.
+- An archive with 20,000 damaged files took a minute and a half. Reading stops after a thousand of them.
+
+`crates/glint-core/src/archive/rar/crafted.rs` makes such archives byte by byte.
 
 ### Still to try
 
@@ -49,6 +64,23 @@ with UnRAR, so there are archives that are slower now.
   package's are tried on CI's machine at every pull request, with a real window.
 
 A question to an open window took 0.07 s here with a debug build.
+
+### Review
+
+A fresh reviewer read the change for errors, unusual cases and missing tests, and used the command. These are fixed:
+
+- A window that `gfiles` opened kept the end of the output, so a script that captured it waited until the window was closed.
+- A reader that paused lost what came last, and a list of many thousand files took longer the more there were.
+- One call could open hundreds of tabs or windows. It takes 100 tabs or 20 windows now.
+- A search while a drive was still being read said that nothing was found.
+- File names that aren't valid Unicode were changed on the way to the window, and one in a folder with a password wasn't
+  recognized as such.
+- Programs that GFiles had downloaded, such as FFmpeg, weren't found by `gfiles convert`.
+- The switch in the settings took a `PATH` it couldn't read for an empty one.
+- Windows refused the package for the Microsoft Store.
+
+Moving an installed copy with the setup's `/D=` leaves the switch off, and a folder inside an archive can't be opened from the
+terminal.
 
 ### Still to try
 

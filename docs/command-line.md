@@ -18,17 +18,23 @@ gfiles convert *.png --to pdf            # one PDF of all pictures in this folde
 | Scoop, the Microsoft Store | Nothing to do |
 | the portable zip | Start it by its path: `E:\GFiles\bin\gfiles.exe`. A portable copy changes nothing on the PC |
 
+In the folder that GFiles itself is in, `cmd` takes `gfiles` for the app, as it looks there first. Everywhere else it is the
+command.
+
 ## Commands
 
 | Command | What it does |
 | :--- | :--- |
 | `gfiles [open] [PATH]...` | Opens each folder in a tab. For a file its folder opens, with the file selected, and an archive opens like a folder. Without a path GFiles comes to the front. `--new-window` gives each folder a window of its own |
 | `gfiles select PATH...` | Opens the folder of each file or folder and selects them there, those of one folder together |
-| `gfiles state` | Prints the windows with their panes and tabs, the profile and what is selected |
-| `gfiles search WORDS...` | Finds files and folders by name, the best matches first. `--in FOLDER` searches below a folder, `--limit` says how many (100), `--hidden` takes hidden ones too. It needs [instant search](instant-search.md) |
+| `gfiles state` | Prints the windows with their panes and tabs, the profile and what is selected. A GFiles that has just been started is listed once its first folder is there |
+| `gfiles search WORDS...` | Finds files and folders by name, the best matches first. `--in FOLDER` searches below a folder, `--limit` says how many (100), `--hidden` takes hidden ones too. It needs [instant search](instant-search.md). A portable copy that reads the drives itself can answer only while GFiles is open |
 | `gfiles convert PATH... --to KIND` | Makes files into another kind, beside the originals. Nothing is replaced: a name that is taken gets a number. `--quality small`, `good` or `best`, `--max PIXELS` and `--no-metadata` are what the dialog has. `Ctrl+C` stops it |
 
-A path can have `*` and `?` in the name of a file: `gfiles select *.log`. Hidden files are left out then.
+A path can have `*` and `?` in the name of a file: `gfiles select *.log`. Hidden files are left out then. One command opens at most
+100 tabs or 20 windows. `select` takes thousands of files.
+
+A place can have its name in Windows instead of a path: `gfiles shell:Downloads`, `gfiles \\nas`.
 
 `gfiles help COMMAND` has all options of a command. If a folder is called like one, write `gfiles open state` or
 `gfiles .\state`.

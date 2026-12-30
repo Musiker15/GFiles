@@ -116,6 +116,8 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls-no-p
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 
 [dev-dependencies]
+# Writes the old archives of the tests: no program that makes them is left.
+rars = { version = "0.13.6", default-features = false, features = ["encryption", "write"] }
 # A clipboard that isn't the user's, for the tests that put files on it.
 glint-win = { path = "../glint-win", features = ["test-support"] }
 # Text made up by the tests (proptests.rs).
