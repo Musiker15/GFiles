@@ -1,7 +1,7 @@
 # Roadmap
 
-As of 29 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
-[stage 6](#stage-6-faster-copying-and-more) come with 0.3.0.
+As of 30 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
+[stage 6](#stage-6-faster-copying-and-more) came with 0.3.0. The parts 6e to 6h come with 0.4.0.
 
 ## What works
 
@@ -101,31 +101,30 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - Network drives connected and disconnected in GFiles.
 - Photos opens a picture together with the others of its folder, so that you can go to the next one there.
 
-**6e, views and tabs**
+**6e, views and tabs** ✅ ([checklist](stage-6e-check.md))
 
-- A photo layout with pictures in their own shape. ✅
-- Sorting by several columns. ✅ ([checklist](stage-6e-check.md))
-- Tabs that can be pinned and named. ✅
+- A photo layout with pictures in their own shape.
+- Sorting by several columns.
+- Tabs that can be pinned and named.
 
-**6f, tidying up**
+**6f, tidying up** ✅ ([checklist](stage-6f-check.md))
 
-- Find files with the same content under a folder. ✅ ([checklist](stage-6f-check.md))
-- Rules that sort a folder by name, kind, size or age, with a preview and Undo. ✅
+- Find files with the same content under a folder.
+- Rules that sort a folder by name, kind, size or age, with a preview and Undo.
 
-**6g, dragging**
+**6g, dragging** ✅ ([checklist](stage-6g-check.md))
 
-- Drop attachments from Outlook and pictures from a browser into a folder. ✅ ([checklist](stage-6g-check.md))
-- Drag items out of the Recycle Bin to another folder. ✅
-- Phones and cameras in the sidebar and in This PC, with copying in both directions. ✅
+- Drop attachments from Outlook and pictures from a browser into a folder.
+- Drag items out of the Recycle Bin to another folder.
+- Phones and cameras in the sidebar and in This PC, with copying in both directions.
 
-**6h, search and preview**
+**6h, search and preview** ✅ ([checklist](stage-6h-check.md))
 
-- GFiles in the dialogs with the older look too: Browse For Folder, and Open and Save As from before Windows Vista. ✅
-  ([checklist](stage-6h-check.md))
-- Quick search finds programs, Windows' settings and the browser's bookmarks too, and it calculates. ✅
-- Previews of mails, SQLite databases and Jupyter notebooks. ✅
-- Instant search without an administrator, for the portable GFiles. ✅
-- Start OneDrive from the sidebar when it is off, as File Explorer does. ✅
+- GFiles in the dialogs with the older look too: Browse For Folder, and Open and Save As from before Windows Vista.
+- Quick search finds programs, Windows' settings and the browser's bookmarks too, and it calculates.
+- Previews of mails, SQLite databases and Jupyter notebooks.
+- Instant search without an administrator, for the portable GFiles.
+- Start OneDrive from the sidebar when it is off, as File Explorer does.
 
 **6i, platform**
 
