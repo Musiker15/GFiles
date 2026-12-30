@@ -17029,6 +17029,19 @@ msgstr "copiar"
 msgid "as administrator"
 msgstr "como administrador"
 
+#: crates/glint-core/src/index/own.rs
+msgid "The index is still being saved. Try again in a moment."
+msgstr "El índice aún se está guardando. Inténtalo de nuevo en un momento."
+
+#. where a drive's index came from: "{volume} {memory} in memory, built from {source} in {time}"
+#: crates/glint-views/src/components/settings/instant.rs
+msgid "its folders"
+msgstr "sus carpetas"
+
+#: crates/glint-views/src/components/settings/instant.rs
+msgid "This copy reads your NTFS drives itself, with what your account may open, and keeps up with what changes while it runs. What was renamed, moved or deleted, what grew, and tags across whole drives need the service of an installed Glint."
+msgstr "Esta copia lee por sí misma tus unidades NTFS, con lo que tu cuenta puede abrir, y sigue los cambios mientras se ejecuta. Lo renombrado, movido o eliminado, lo que ha crecido y las etiquetas en unidades enteras necesitan el servicio de un Glint instalado."
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

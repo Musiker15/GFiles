@@ -82,7 +82,9 @@ pub async fn set(wanted: Wanted) -> Result<(), Error> {
     let turn = ASKED.fetch_add(1, Ordering::SeqCst) + 1;
     spawn_blocking(move || {
         let mut done = DONE.lock().unwrap_or_else(PoisonError::into_inner);
-        let is_so = *done == wanted && wanted.on == client::own::is_running();
+        let is_so = *done == wanted && wanted.on == client::own::is_running() && (wanted.on || !folder.exists());
+        // What is kept belongs to the one that has the folder, when this copy is open twice.
+        let ours = !portable::held_elsewhere();
         if ASKED.load(Ordering::SeqCst) != turn || is_so {
             return Ok(());
         }
@@ -90,7 +92,7 @@ pub async fn set(wanted: Wanted) -> Result<(), Error> {
             return Err(Error::Busy);
         }
         done.on = false;
-        if !(wanted.on && wanted.keep) {
+        if ours && !(wanted.on && wanted.keep) {
             match std::fs::remove_dir_all(&folder) {
                 Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e.into()),
                 _ => {}
@@ -98,7 +100,7 @@ pub async fn set(wanted: Wanted) -> Result<(), Error> {
         }
         // The service of an installed copy knows more, and is there anyway.
         if wanted.on && client::status().is_err() {
-            client::own::start(&bundled()?, wanted.keep.then_some(folder.as_path()))?;
+            client::own::start(&bundled()?, (ours && wanted.keep).then_some(folder.as_path()))?;
             let started = Instant::now();
             while started.elapsed() < ANSWERS_WITHIN && client::status().is_err() {
                 std::thread::sleep(Duration::from_millis(20));
@@ -108,4 +110,30 @@ pub async fn set(wanted: Wanted) -> Result<(), Error> {
         Ok(())
     })
     .await?
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::host::async_runtime::block_on;
+    use crate::portable::testing::as_portable;
+
+    #[test]
+    fn what_was_kept_goes_once_nothing_is_to_be_kept() {
+        let copy = tempfile::tempdir().unwrap();
+        assert!(!can_run(), "an installed copy has the service");
+        let _pretended = as_portable(copy.path());
+        assert!(can_run());
+        let kept = folder().unwrap();
+        assert!(kept.starts_with(copy.path()), "beside the copy, and nowhere on the PC");
+        std::fs::create_dir_all(&kept).unwrap();
+        std::fs::write(kept.join("1.idx"), "names").unwrap();
+        // Also when the start before ended without having deleted it, and nothing else has changed.
+        block_on(set(Wanted { on: false, keep: true })).unwrap();
+        assert!(!kept.exists());
+        std::fs::create_dir_all(&kept).unwrap();
+        block_on(set(Wanted::default())).unwrap();
+        assert!(!kept.exists());
+        block_on(set(Wanted::default())).unwrap();
+    }
 }

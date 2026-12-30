@@ -20645,6 +20645,43 @@ msgstr "OneDrive ist noch nicht verbunden"
 msgid "Its icon in the notification area may say why."
 msgstr "Warum, sagt vielleicht das Symbol im Infobereich."
 
+#: crates/glint-core/src/index/own.rs
+msgid "The index is still being saved. Try again in a moment."
+msgstr "Der Index wird noch gespeichert. Versuchen Sie es gleich noch einmal."
+
+#. where a drive's index came from: "{volume} {memory} in memory, built from {source} in {time}"
+#: crates/glint-views/src/components/settings/instant.rs
+msgid "its folders"
+msgstr "seinen Ordnern"
+
+#: crates/glint-views/src/components/settings/instant.rs
+msgid "This copy reads your NTFS drives itself, with what your account may open, and keeps up with what changes while it runs. What was renamed, moved or deleted, what grew, and tags across whole drives need the service of an installed Glint."
+msgstr "Diese Kopie liest Ihre NTFS-Laufwerke selbst ein, soweit Ihr Konto sie öffnen darf, und verfolgt Änderungen, solange sie läuft. Für Umbenanntes, Verschobenes und Gelöschtes, für das Wachstum und für Tags über ganze Laufwerke braucht es den Dienst eines installierten Glint."
+
+#: crates/fg-*
+msgid "Couldn't read the drives"
+msgstr "Die Laufwerke konnten nicht eingelesen werden"
+
+#: crates/fg-*
+msgid "Couldn't delete the kept index"
+msgstr "Der aufgehobene Index konnte nicht gelöscht werden"
+
+#: crates/fg-*
+msgid "Read the drives while GFiles runs"
+msgstr "Laufwerke einlesen, solange GFiles läuft"
+
+#: crates/fg-*
+msgid "Search as you type and folder sizes on NTFS drives, without a service or administrator rights. If an installed GFiles runs its service on this PC, that is used"
+msgstr "Suche beim Tippen und Ordnergrößen auf NTFS-Laufwerken, ohne Dienst und ohne Administratorrechte. Läuft auf diesem PC der Dienst eines installierten GFiles, wird der genommen"
+
+#: crates/fg-*
+msgid "Keep it for the next start"
+msgstr "Für den nächsten Start aufheben"
+
+#: crates/fg-*
+msgid "In the folder of this copy, with the names of all files on the drives. Leave it off for a stick that you use on other PCs"
+msgstr "Im Ordner dieser Kopie, mit den Namen aller Dateien auf den Laufwerken. Für einen Stick, den Sie auch an anderen PCs nutzen, besser aus lassen"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

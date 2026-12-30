@@ -165,6 +165,8 @@ It's off until you turn it on in **Settings → Search**, or with **Turn on inst
 
 The service only runs once you opt in, with every privilege removed except the three it needs. It answers only you and administrators, over a named pipe no other program can pose as. It knows the names of all files on the indexed drives, including ones your account can't open, so on a shared PC turn it on only for accounts that may see every file name. Measurements, how it works and the full security model are in **[docs/instant-search.md](instant-search.md)**.
 
+The portable GFiles can read the drives itself while it runs, without the service or an administrator: [Portable GFiles](portable.md#instant-search-without-the-service).
+
 ## Sizes and space
 
 -   **Folder sizes.** With instant search on, every folder shows its size as it opens, and search results show folder totals too. Otherwise one click measures them with pdu. A bar behind each size shows how it compares with the biggest in the folder.

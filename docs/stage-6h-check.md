@@ -117,3 +117,24 @@ left beside it.
 - `Ctrl+Shift+Enter` on a program, with **Yes** and with **No**.
 - Bookmarks of your own browser, with the browser open and closed.
 - A scaled screen: whether the icons are sharp.
+
+## 5. Instant search for the portable GFiles
+
+**Settings → Search → Read the drives while GFiles runs**, in the portable copy only.
+[Portable GFiles](portable.md#instant-search-without-the-service) says what it does and what still needs the service.
+
+The process gets the rights of your account and no others. GFiles talks to it over a pipe with a random name that takes your
+account alone, and checks that the process it started is the one that answers.
+
+### Checked
+
+What it read on two PC drives was compared with the service's index and with a plain walk through the folders. The numbers of
+files and folders were the same, but for those in folders that the account can't open. The tests rename, move and delete files and
+folders while it reads and after that, close a folder to the account and open it again, and end the process.
+
+### Still to try
+
+- The portable copy on a PC without administrator rights.
+- From a stick: how long the first run takes, and whether the stick can be ejected right after GFiles is closed.
+- **Keep it for the next start**, and the start after that.
+- The portable copy beside an installed one with instant search on: Settings has to show the service's drives.
