@@ -12,7 +12,7 @@ use windows::Win32::Globalization::{
     GetUserPreferredUILanguages, LINGUISTIC_IGNORECASE, LINGUISTIC_IGNOREDIACRITIC, LOCALE_SDECIMAL, LOCALE_SGROUPING,
     LOCALE_SLONGDATE, LOCALE_STHOUSAND, LOCALE_SYEARMONTH, MUI_LANGUAGE_NAME, MULTI_BYTE_TO_WIDE_CHAR_FLAGS,
     MultiByteToWideChar, NUMBERFMTW, NormalizationKC, NormalizeString, SORT_DIGITSASNUMBERS, TIME_FORMAT_FLAGS,
-    TIME_NOSECONDS,
+    TIME_NOSECONDS, WideCharToMultiByte,
 };
 use windows::core::{HSTRING, PCWSTR, PWSTR};
 
@@ -358,6 +358,16 @@ pub fn ansi_code_page() -> u32 {
 pub fn oem_code_page() -> u32 {
     // SAFETY: the call takes nothing and returns a number.
     unsafe { GetOEMCP() }
+}
+
+/// `text` in the code page `page`, with a `?` for what that doesn't have. `None` when Windows doesn't know the page.
+#[must_use]
+pub fn in_code_page(text: &str, page: u32) -> Option<Vec<u8>> {
+    let wide: Vec<u16> = text.encode_utf16().collect();
+    // SAFETY: both slices are valid for the call, which writes no more than the second one holds.
+    let coded = |out: Option<&mut [u8]>| unsafe { WideCharToMultiByte(page, 0, &wide, out, None, None) };
+    let mut bytes = vec![0; usize::try_from(coded(None)).ok()?];
+    (coded(Some(&mut bytes)) > 0).then_some(bytes)
 }
 
 /// `bytes` read as text in the code page `oem_code_page` names. `None` when Windows can't read them.

@@ -22,8 +22,8 @@ use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
 
 const WORKER_ARG: &str = "--rar-worker";
-/// Room for the largest dictionary the reader uses (4 GB), and for what it needs beside it.
-const MEMORY: usize = 5 << 30;
+/// Room for all that the reader may take ([`reader::MAX_WORKSPACE`]), and for the program itself.
+const MEMORY: usize = 11 << 30;
 /// The most a frame holds: of an entry's data, or of anything else, as JSON (a header with the longest name and link
 /// target the reader gives is well under it).
 const MAX_FRAME: usize = 1 << 20;
@@ -76,6 +76,10 @@ pub(super) enum Trouble {
     NoPassword,
     /// It has another password than the one given.
     WrongPassword,
+    /// It begins in a volume that isn't there.
+    VolumeBefore,
+    /// It is packed in a way that isn't read: which one.
+    Unsupported(String),
     /// What came out isn't what went in, by its checksum.
     Checksum,
     NotRar,
