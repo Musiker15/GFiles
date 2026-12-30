@@ -70,3 +70,18 @@ A question to an open window took 0.07 s here with a debug build.
 ### Still to try
 
 - All of it on a real ARM PC, above all the graphics, right-click menus and previews of other programs, and sleep.
+
+## 4. Languages
+
+- French, Italian, Portuguese (Brazil) and Hebrew are in the choice under **Settings → General**, and GFiles takes the first
+  of Windows' languages that it has. Portuguese from Portugal isn't taken for Brazilian.
+- GFiles' own texts have catalogs of their own in `locales/gfiles/`, in every language.
+- `node scripts/i18n.mjs status` finds every text translated, with the placeholders and count forms its language needs, and
+  tests go through menus, the preview, the palette and the status bar in every language.
+- The setup, the Store package and the text for the Store page have French and Italian.
+
+### Still to try
+
+- Somebody who speaks it reads French, Italian, and the new texts of the other languages.
+- The window in Hebrew, mirrored, on a real screen.
+- French and Italian have to be added to the Store page in Partner Center by hand once. After that the script fills them.

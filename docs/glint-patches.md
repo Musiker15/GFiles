@@ -231,9 +231,11 @@ merged, everything on this list has to be carried forward.
 | 220 | glint-core, glint-views | `archive/rar/reader.rs` (new), `archive/rar/unrar.rs` (gone), `archive/rar/{mod,worker}.rs`, `archive/{damage,mod,proptests,tests}.rs`, `Cargo.toml`; `components/preview/{cards,trouble}.rs` | RAR archives are read with `rars`: Glint's `7923ad7bf`, with the password handling of its `25c60fe18` | UnRAR's license isn't an open source one, and it was slower on every archive we tried | it is Glint's |
 | 221 | glint-core, glint-explorer, glint-win | `lib.rs` (`set_store_alias`), `verbs.rs` (`store_alias`, `aliases`); `platform/launch.rs` (`copy_name`), `explorer/requested.rs` (`open_selecting`); `process.rs` (`keep_output`), `message.rs` (`environment_changed`), `registry.rs` (the kinds of value) | A folder can be opened with several of its items selected, a copy says by which name its instances go, a package can name the alias that starts the app, and a program started from here doesn't get this one's standard handles | `gfiles` in the terminal | no, GFiles' own |
 | 222 | glint, glint-core, glint-updater, glint-win | `build.rs`, `binaries/pinned.json`; `tools.rs` (`for_this_processor`), `proc.rs`; `feed.rs` (`targets`), `source.rs`; `memory.rs` (`wipe_stack`), `system_information.rs` (`is_arm64`) | It builds for Windows on ARM: the search tools and the extra programs come in that kind where there is one, and an x64 copy on such a PC takes the ARM setup as its next update | GFiles for Windows on ARM | no, GFiles' own |
+| 223 | glint-model, glint-kit, glint-views, glint-ui | `build.rs`, `i18n.rs` (`Language`, `count_form`, `use_catalog_file`), `tests/catalog_file.rs`; the tests that go through every language | Brazilian Portuguese and Hebrew from Glint 1.1, French and Italian, and a second catalog for each language with the texts of the app that embeds Glint | More people can use it in their language, and the texts of the two projects don't mix | the first two are Glint's, the others not yet |
 
-`locales/de.po` also has one block of our own texts, each marked `#: crates/fg-*`. It is written by hand:
-`i18n.mjs update` would rewrite every source reference in the file.
+Our own texts aren't in Glint's catalogs. They are in `locales/gfiles/`, one file for each language, so `locales/*.po` can
+be taken over from Glint and brought up to date with `node scripts/i18n.mjs update`. The languages in `locales/` have
+Glint's texts that were changed or added in this list too.
 
 ## GPUI patches
 

@@ -13,6 +13,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   Store. It runs without Windows' translation, and can show the menus and previews of programs made for ARM. If you have
   GFiles on such a PC already, it changes over by itself with the update after this one and keeps your settings. So far it
   has only been tested on GitHub's machines.
+- **Four more languages**: French, Italian, Portuguese (Brazil) and Hebrew. What GFiles adds to Glint used to be only in English
+  and German. It is now in all twelve, and the setup speaks French and Italian too. Many of these texts are first drafts:
+  [tell us what sounds wrong](docs/translating.md).
 
 ## 0.4.0
 

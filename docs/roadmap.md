@@ -131,7 +131,7 @@ Risky parts get [one more review](../CONTRIBUTING.md#risky-changes) before they 
 - RAR files read by a library in Rust, in the same closed-off process as before. ✅
 - [A command line](command-line.md), `gfiles`. ✅
 - [GFiles for Windows on ARM](releasing.md#x64-and-arm). ✅
-- More languages, French and Italian first.
+- [French, Italian, Portuguese (Brazil) and Hebrew](translating.md), and GFiles' own texts in every language. ✅
 
 **6j, SQLite editor**
 
