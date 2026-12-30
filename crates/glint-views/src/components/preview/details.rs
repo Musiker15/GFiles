@@ -439,9 +439,13 @@ mod tests {
             Language::It,
         ] {
             for label in labels {
-                // German writes these two as English does, and Polish writes "Album" the same way.
-                let same = (language == Language::De && matches!(label, "Album" | "Genre"))
-                    || (language == Language::Pl && label == "Album");
+                // Some are the same word as in English.
+                let same = match language {
+                    Language::De => matches!(label, "Album" | "Genre"),
+                    Language::Fr => matches!(label, "Album" | "Genre" | "Dimensions"),
+                    Language::Pl | Language::It => label == "Album",
+                    _ => false,
+                };
                 assert!(
                     same || translate(language, label) != label,
                     "{language:?} has no translation of {label:?}"
