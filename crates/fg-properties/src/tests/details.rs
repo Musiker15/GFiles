@@ -200,6 +200,32 @@ fn a_file_open_elsewhere_is_named_by_windows_reason() {
 }
 
 #[test]
+fn a_file_that_is_open_elsewhere_for_a_moment_can_be_written() {
+    use std::os::windows::fs::OpenOptionsExt as _;
+    let dir = Dir::new("details-moment");
+    let path = picture(&dir, "a.jpg");
+    let hold = || {
+        let held = std::fs::OpenOptions::new()
+            .read(true)
+            .share_mode(1)
+            .open(&path)
+            .unwrap();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            drop(held);
+        })
+    };
+    let holds = hold();
+    let found = read(std::slice::from_ref(&path));
+    holds.join().unwrap();
+    let title = found.iter().find(|detail| detail.key == TITLE);
+    assert!(title.is_some_and(|title| title.editable), "{title:?}");
+    let holds = hold();
+    assert_eq!(write_details(&path, &[(TITLE, Some("One".into()))]).len(), 0);
+    holds.join().unwrap();
+}
+
+#[test]
 fn a_file_that_is_gone_is_not_made() {
     let dir = Dir::new("details-gone");
     let path = dir.join("a.jpg");
