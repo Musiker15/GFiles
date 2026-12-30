@@ -82,7 +82,7 @@ what you typed. Over the Open or Save dialog of another program it finds only fi
 - **Programs**: those of the Start menu with their icons, those of the Microsoft Store too. A program is also found by the name
   of its file (`winword`) and by the English name its maker gives it (`calculator`). `Enter` starts it, `Ctrl+Shift+Enter` as
   administrator, and `Alt+Enter` shows its file in GFiles.
-- **Windows settings**: 45 pages of the Settings app, by name and by other words, and the tasks of the Control Panel, which
+- **Windows settings**: 67 pages of the Settings app, by name and by other words, and the tasks of the Control Panel, which
   Windows names in its own language.
 - **Bookmarks** of Edge, Chrome, Brave, Vivaldi and Firefox, by name or server. They are off until you switch them on. GFiles
   then reads the files that hold the bookmarks, no passwords, cookies or history, and keeps them in memory only. It opens
