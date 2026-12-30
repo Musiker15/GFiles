@@ -284,9 +284,9 @@ fn push_linked(mut rest: &str, line: &mut Line) {
             .0
             .trim_end_matches(['.', ',', ';', ':', '!', '?', ')', ']', '\'']);
         line.push(before, Look::PLAIN);
-        let link = line.begin_link();
+        let opened = line.begin_link();
         line.push(address, Look::PLAIN);
-        line.end_link(link, address);
+        line.end_link(opened, address);
         rest = rest.split_at(start + address.len()).1;
     }
     line.push(rest, Look::PLAIN);
