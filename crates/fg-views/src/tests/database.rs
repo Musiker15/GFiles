@@ -9,7 +9,7 @@ use glint_kit::kit::prelude::*;
 use glint_model::format::format_count;
 use glint_views::testing as glint;
 use glint_win::sqlite::{Connection, Value};
-use gpui_kit::{TestAppContext, VisualTestContext};
+use gpui_kit::{Modifiers, MouseButton, TestAppContext, VisualTestContext};
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -290,6 +290,34 @@ fn what_is_selected_is_copied_whole(cx: &mut TestAppContext) {
     until(&mut visual, |visual| {
         glint::clipboard_text(visual).as_deref() == Some("Meier\tMannheim\r\nSchulz\t")
     });
+}
+
+#[gpui_kit::test]
+fn a_cells_menu_shows_the_rows_that_are_like_it(cx: &mut TestAppContext) {
+    let _guard = glint::lock();
+    let folder = Folder::new();
+    let (path, _database) = made(&folder, &SHOP[..2]);
+    let (mut visual, view) = opened(cx, path, &Rc::default());
+    shows(
+        &mut visual,
+        &view,
+        &["1|Meier|Mannheim", "2|Schulz|NULL", "3|Abel|Mainz"],
+    );
+    let menu = |visual: &mut VisualTestContext, cell: &str| {
+        let at = glint::element(visual, cell).expect(cell).bounds().center();
+        visual.simulate_mouse_down(at, MouseButton::Right, Modifiers::default());
+        visual.simulate_mouse_up(at, MouseButton::Right, Modifiers::default());
+        frame(visual);
+    };
+    menu(&mut visual, "Schulz");
+    glint::click_label(&mut visual, "Hide rows with this value");
+    shows(&mut visual, &view, &["1|Meier|Mannheim", "3|Abel|Mainz"]);
+    menu(&mut visual, "Mainz");
+    glint::click_label(&mut visual, "Show only rows with this value");
+    shows(&mut visual, &view, &["3|Abel|Mainz"]);
+    // Each condition can be taken away again.
+    glint::click(&mut visual, ("fg-database-condition", 1_usize));
+    shows(&mut visual, &view, &["1|Meier|Mannheim", "3|Abel|Mainz"]);
 }
 
 #[gpui_kit::test]

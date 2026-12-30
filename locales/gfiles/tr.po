@@ -4267,10 +4267,6 @@ msgid "Add another condition"
 msgstr "Başka bir koşul ekle"
 
 #: crates/fg-views/src/database/grid.rs
-msgid "Not read yet"
-msgstr "Henüz okunmadı"
-
-#: crates/fg-views/src/database/grid.rs
 msgid "Copy with the names of the columns"
 msgstr "Sütun adlarıyla kopyala"
 
@@ -4281,6 +4277,10 @@ msgstr "Yalnızca bu değere sahip satırları göster"
 #: crates/fg-views/src/database/grid.rs
 msgid "Hide rows with this value"
 msgstr "Bu değere sahip satırları gizle"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Not read yet"
+msgstr "Henüz okunmadı"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."

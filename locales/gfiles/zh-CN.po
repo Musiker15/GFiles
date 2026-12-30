@@ -4084,10 +4084,6 @@ msgid "Add another condition"
 msgstr "添加另一个条件"
 
 #: crates/fg-views/src/database/grid.rs
-msgid "Not read yet"
-msgstr "尚未读取"
-
-#: crates/fg-views/src/database/grid.rs
 msgid "Copy with the names of the columns"
 msgstr "连同列名一起复制"
 
@@ -4098,6 +4094,10 @@ msgstr "仅显示具有此值的行"
 #: crates/fg-views/src/database/grid.rs
 msgid "Hide rows with this value"
 msgstr "隐藏具有此值的行"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Not read yet"
+msgstr "尚未读取"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."

@@ -169,6 +169,40 @@ impl Grid {
         }
     }
 
+    /// What can be done with the cell that was clicked with the right button.
+    pub(super) fn menu(&self, grid: &WeakEntity<TableState<Self>>, menu: PopupMenu) -> PopupMenu {
+        let Some((row, column)) = self.clicked else {
+            return menu;
+        };
+        let item = |words: SharedString, sign: IconName, wish: Box<dyn Fn() -> Wish>| {
+            let grid = grid.clone();
+            PopupMenuItem::new(words).icon(sign).on_click(move |_, _, cx| {
+                grid.update(cx, |_, cx| cx.emit(wish())).ok();
+            })
+        };
+        let menu = menu
+            .item(item(t!("Copy"), IconName::Copy, Box::new(|| Wish::Copy(false))))
+            .item(item(
+                t!("Copy with the names of the columns"),
+                IconName::Copy,
+                Box::new(|| Wish::Copy(true)),
+            ));
+        let Some((same, other)) = self.like(row, column) else {
+            return menu;
+        };
+        menu.separator()
+            .item(item(
+                t!("Show only rows with this value"),
+                IconName::ListFilter,
+                Box::new(move || Wish::Filter(same.clone())),
+            ))
+            .item(item(
+                t!("Hide rows with this value"),
+                IconName::ListFilter,
+                Box::new(move || Wish::Filter(other.clone())),
+            ))
+    }
+
     /// The conditions that rows with the same value there meet, and those without it. None for one that isn't read whole.
     fn like(&self, row: usize, column: usize) -> Option<(Condition, Condition)> {
         let Shown::Cell(cell) = self.cell(row, column) else {
@@ -303,41 +337,9 @@ impl TableDelegate for Grid {
             .into_any_element()
     }
 
-    fn context_menu(
-        &mut self,
-        _: usize,
-        menu: PopupMenu,
-        _: &mut Window,
-        cx: &mut Context<TableState<Self>>,
-    ) -> PopupMenu {
-        let grid = cx.weak_entity();
-        let item = |words: SharedString, sign: IconName, wish: Box<dyn Fn() -> Wish>| {
-            let grid = grid.clone();
-            PopupMenuItem::new(words).icon(sign).on_click(move |_, _, cx| {
-                grid.update(cx, |_, cx| cx.emit(wish())).ok();
-            })
-        };
-        let menu = menu
-            .item(item(t!("Copy"), IconName::Copy, Box::new(|| Wish::Copy(false))))
-            .item(item(
-                t!("Copy with the names of the columns"),
-                IconName::Copy,
-                Box::new(|| Wish::Copy(true)),
-            ));
-        let Some((same, other)) = self.clicked.and_then(|(row, column)| self.like(row, column)) else {
-            return menu;
-        };
-        menu.separator()
-            .item(item(
-                t!("Show only rows with this value"),
-                IconName::ListFilter,
-                Box::new(move || Wish::Filter(same.clone())),
-            ))
-            .item(item(
-                t!("Hide rows with this value"),
-                IconName::ListFilter,
-                Box::new(move || Wish::Filter(other.clone())),
-            ))
+    /// The kit only asks for a menu where a row was clicked, and here it is a cell. [`Grid::menu`] has it.
+    fn has_context_menu(&self, _: &App) -> bool {
+        false
     }
 
     fn visible_rows_changed(&mut self, view: Range<usize>, _: &mut Window, cx: &mut Context<TableState<Self>>) {

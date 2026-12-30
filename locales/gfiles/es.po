@@ -4281,10 +4281,6 @@ msgid "Add another condition"
 msgstr "Añadir otra condición"
 
 #: crates/fg-views/src/database/grid.rs
-msgid "Not read yet"
-msgstr "Aún no leído"
-
-#: crates/fg-views/src/database/grid.rs
 msgid "Copy with the names of the columns"
 msgstr "Copiar con los nombres de las columnas"
 
@@ -4295,6 +4291,10 @@ msgstr "Mostrar solo las filas con este valor"
 #: crates/fg-views/src/database/grid.rs
 msgid "Hide rows with this value"
 msgstr "Ocultar las filas con este valor"
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Not read yet"
+msgstr "Aún no leído"
 
 #: crates/fg-views/src/database/mod.rs
 msgid "Windows has no SQLite here."

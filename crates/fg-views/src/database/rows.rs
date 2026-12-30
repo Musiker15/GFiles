@@ -11,6 +11,7 @@ use glint_kit::kit::{TableEvent, TableSelection};
 use glint_kit::{t, theme};
 use glint_model::format::format_count;
 use glint_views::clipboard;
+use gpui_kit::component::menu::ContextMenuExt as _;
 use std::ops::Range;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -428,6 +429,7 @@ impl Render for Rows {
                         .on_click(cx.listener(|this, _, window, cx| this.again(window, cx))),
                 )
         });
+        let grid = self.grid.clone();
         let table = DataTable::new(&self.grid)
             .bordered(false)
             .accessibility_label(t!("Rows of {name}", name = self.table.name.clone()));
@@ -437,7 +439,20 @@ impl Render for Rows {
             .on_key_down(cx.listener(Self::on_key))
             .child(self.filter.clone())
             .children(trouble)
-            .child(div().flex_1().min_h_0().child(table))
+            .child(
+                div()
+                    .id("fg-database-rows-menu")
+                    .flex_1()
+                    .min_h_0()
+                    .capture_any_mouse_down(cx.listener(|this, event: &MouseDownEvent, _, cx| {
+                        if event.button == MouseButton::Right {
+                            // Unless a cell is hit there is no menu.
+                            this.grid.update(cx, |grid, _| grid.delegate_mut().clicked = None);
+                        }
+                    }))
+                    .child(table)
+                    .context_menu(move |menu, _, cx| grid.read(cx).delegate().menu(&grid.downgrade(), menu)),
+            )
             .child(self.foot(cx));
         h_resizable("fg-database-rows")
             .child(resizable_panel().child(rows))

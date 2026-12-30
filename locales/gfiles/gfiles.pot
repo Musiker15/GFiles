@@ -4074,10 +4074,6 @@ msgid "Add another condition"
 msgstr ""
 
 #: crates/fg-views/src/database/grid.rs
-msgid "Not read yet"
-msgstr ""
-
-#: crates/fg-views/src/database/grid.rs
 msgid "Copy with the names of the columns"
 msgstr ""
 
@@ -4087,6 +4083,10 @@ msgstr ""
 
 #: crates/fg-views/src/database/grid.rs
 msgid "Hide rows with this value"
+msgstr ""
+
+#: crates/fg-views/src/database/grid.rs
+msgid "Not read yet"
 msgstr ""
 
 #: crates/fg-views/src/database/mod.rs
