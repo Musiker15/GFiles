@@ -1,7 +1,7 @@
 //! The rows of a table: which there are, and what is in them.
 
 use crate::catalog::Key;
-use crate::{Cell, Condition, Open, Refused, Table, Value, cell, filter, quoted};
+use crate::{Cell, Condition, Open, Refused, Table, Value, cell, change, filter, quoted};
 use glint_win::sqlite::Prepared;
 use std::collections::HashMap;
 use std::fmt::Write as _;
@@ -42,6 +42,12 @@ impl Keys {
     #[must_use]
     pub fn is_empty(&self) -> bool {
         self.len() == 0
+    }
+
+    /// The one at `at`.
+    #[must_use]
+    pub fn get(&self, at: usize) -> Option<change::Key> {
+        (at < self.len()).then(|| change::Key(self.values(at)))
     }
 
     /// What is in the columns of the key at `at`.
@@ -116,7 +122,7 @@ impl Table {
     }
 
     /// What its key is, in SQL.
-    fn key_columns(&self) -> Vec<String> {
+    pub(crate) fn key_columns(&self) -> Vec<String> {
         match &self.key {
             Key::Number(name) => vec![(*name).to_owned()],
             Key::Columns(columns) => columns.iter().map(|at| quoted(&self.columns[*at].name)).collect(),

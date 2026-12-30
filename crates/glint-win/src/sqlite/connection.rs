@@ -6,11 +6,16 @@ use std::marker::PhantomData;
 use std::path::Path;
 use std::ptr::{null, null_mut};
 use std::sync::{Arc, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const OK: c_int = 0;
 const ROW: c_int = 100;
 const DONE: c_int = 101;
+/// `SQLITE_BUSY` and `SQLITE_LOCKED`
+const BUSY: c_int = 5;
+const LOCKED: c_int = 6;
+/// So many pages are copied before others can go on with the database.
+const PAGES: c_int = 2000;
 /// `SQLITE_TRANSIENT`: what is bound is copied before the call is over.
 const COPIED: isize = -1;
 /// `SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE`
@@ -294,6 +299,38 @@ impl Connection {
         statement.bind(values)?;
         while statement.step()? {}
         Ok(())
+    }
+
+    /// Makes `to` a copy of all of this one, in one go: `to` stays as it was if that fails. What other programs write meanwhile is
+    /// in the copy too. A lock of one of them is waited for as long as `wait`.
+    ///
+    /// # Errors
+    ///
+    /// When it can't be read, or `to` can't be written.
+    pub fn copy_to(&self, to: &Self, wait: Duration) -> Result<(), Refused> {
+        let functions = self.handle.functions;
+        // SAFETY: two live handles, and names that end in a zero.
+        let copying =
+            unsafe { (functions.backup_init)(to.handle.db, c"main".as_ptr(), self.handle.db, c"main".as_ptr()) };
+        if copying.is_null() {
+            return Err(to.refused(BUSY));
+        }
+        let mut since = Instant::now();
+        let last = loop {
+            // SAFETY: a copy that was begun and isn't finished, between two handles that are still open.
+            match unsafe { (functions.backup_step)(copying, PAGES) } {
+                OK => since = Instant::now(),
+                BUSY | LOCKED if since.elapsed() < wait => std::thread::sleep(Duration::from_millis(20)),
+                code => break code,
+            }
+        };
+        // SAFETY: as above, finished once. What isn't all there is taken back.
+        let finished = unsafe { (functions.backup_finish)(copying) };
+        // It says nothing of a lock.
+        if matches!(last & 0xFF, BUSY | LOCKED) {
+            return Err(Refused::new(last, "database is locked".into()));
+        }
+        to.checked(finished)
     }
 
     /// All rows of `sql`, one statement, with `values` in the place of its question marks.

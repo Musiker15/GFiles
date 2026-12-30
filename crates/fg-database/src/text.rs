@@ -1,7 +1,7 @@
 //! What is in cells as text: to be copied, and to be read.
 
 use crate::cell::real;
-use crate::{Open, Refused, Table, Value, Which};
+use crate::{Column, Open, Refused, Table, Value, Which};
 use glint_model::delimited::{Delimiter, push_record};
 use std::fmt::Write as _;
 use std::ops::ControlFlow;
@@ -33,6 +33,70 @@ pub fn tabbed<'a>(text: &mut String, cells: impl IntoIterator<Item = &'a str>) {
         text.push_str("\r\n");
     }
     push_record(text, cells, Delimiter::Tab);
+}
+
+/// The cells of a `text` that was copied from a spreadsheet or a table: a line for each row, with tabs between the cells, and quotes
+/// around one that has either in it.
+#[must_use]
+pub fn cells_of(text: &str) -> Vec<Vec<String>> {
+    let mut rows = vec![vec![String::new()]];
+    let mut letters = text.chars().peekable();
+    // Quotes only count where a cell begins with them.
+    let mut is_quoted = letters.next_if_eq(&'"').is_some();
+    while let Some(letter) = letters.next() {
+        let row = rows.last_mut().expect("there is always a row");
+        match letter {
+            '"' if is_quoted => {
+                if letters.next_if_eq(&'"').is_some() {
+                    push(row, '"');
+                } else {
+                    is_quoted = false;
+                }
+            }
+            _ if is_quoted => push(row, letter),
+            '\t' => {
+                row.push(String::new());
+                is_quoted = letters.next_if_eq(&'"').is_some();
+            }
+            '\r' if letters.peek() == Some(&'\n') => {}
+            '\r' | '\n' => {
+                // The end of the last line begins no other.
+                if letters.peek().is_some() {
+                    rows.push(vec![String::new()]);
+                    is_quoted = letters.next_if_eq(&'"').is_some();
+                }
+            }
+            _ => push(row, letter),
+        }
+    }
+    rows
+}
+
+fn push(row: &mut [String], letter: char) {
+    if let Some(cell) = row.last_mut() {
+        cell.push(letter);
+    }
+}
+
+/// What someone means who types `text` into a cell of `column` that had `before` in it: a number where numbers belong, and otherwise
+/// the text.
+#[must_use]
+pub fn typed(text: &str, column: &Column, before: &Value) -> Value {
+    let was_number = matches!(before, Value::Integer(_) | Value::Real(_)) && !column.keeps_text();
+    if column.is_for_numbers() || was_number {
+        let text = text.trim();
+        if let Ok(number) = text.parse() {
+            return Value::Integer(number);
+        }
+        // Rust takes words for some numbers, which are only words to someone who types them.
+        if text.contains(|letter: char| letter.is_ascii_digit())
+            && let Ok(number) = text.parse::<f64>()
+            && number.is_finite()
+        {
+            return Value::Real(number);
+        }
+    }
+    Value::Text(text.to_owned())
 }
 
 impl Open {
@@ -132,6 +196,53 @@ mod tests {
         assert_eq!(pretty(text).as_deref(), Some(expected));
         for other in ["{a: 1}", "12", "\"text\"", "[1,", ""] {
             assert_eq!(pretty(other), None, "{other}");
+        }
+    }
+
+    #[test]
+    fn what_a_spreadsheet_copies_is_taken_apart() {
+        let text = "a\tb \"c\"\r\n\"two\nlines\t\"\"x\"\"\"\t\r\n\r\nlast\r\n";
+        assert_eq!(
+            cells_of(text),
+            [
+                vec!["a", "b \"c\""],
+                vec!["two\nlines\t\"x\"", ""],
+                vec![""],
+                vec!["last"]
+            ]
+        );
+        assert_eq!(cells_of(""), [[""]]);
+        assert_eq!(cells_of("one"), [["one"]]);
+        assert_eq!(cells_of("a\nb"), [["a"], ["b"]]);
+    }
+
+    #[test]
+    fn what_is_typed_is_a_number_where_numbers_belong() {
+        let column = |declared: &str| Column {
+            name: "c".into(),
+            declared: declared.into(),
+            is_required: false,
+            default: None,
+            key: None,
+            is_generated: false,
+        };
+        let text = |text: &str| Value::Text(text.into());
+        for (written, declared, before, expected) in [
+            ("12", "INTEGER", Value::Null, Value::Integer(12)),
+            (" -1.5 ", "REAL", Value::Null, Value::Real(-1.5)),
+            ("1,5", "REAL", Value::Null, text("1,5")),
+            ("inf", "REAL", Value::Null, text("inf")),
+            ("", "INTEGER", Value::Null, text("")),
+            ("007", "TEXT", Value::Integer(1), text("007")),
+            ("12", "", Value::Integer(1), Value::Integer(12)),
+            ("12", "", text("x"), text("12")),
+            ("12", "BLOB", Value::Null, text("12")),
+        ] {
+            assert_eq!(
+                typed(written, &column(declared), &before),
+                expected,
+                "{written} in {declared}"
+            );
         }
     }
 
