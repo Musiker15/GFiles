@@ -30,7 +30,7 @@ const zip = join(resolve(outArg ?? dirname(setup)), PORTABLE);
 // it is in no archive. The Scoop manifest takes out the same (packages.mjs).
 const SETUP_ONLY = ["$PLUGINSDIR", "uninstall.exe"];
 const MARK = "GFiles.install.json";
-const NEEDED = [`${APP}.exe`, "rg.exe", "fd.exe", "LICENSE.txt", "THIRD_PARTY_NOTICES.md", "THIRD_PARTY_LICENSES.md", "THIRD_PARTY_CRATES.md"];
+const NEEDED = [`${APP}.exe`, "glint-index.exe", "rg.exe", "fd.exe", "LICENSE.txt", "THIRD_PARTY_NOTICES.md", "THIRD_PARTY_LICENSES.md", "THIRD_PARTY_CRATES.md"];
 
 const stage = mkdtempSync(join(tmpdir(), "gfiles-portable-"));
 process.on("exit", () => rmSync(stage, { recursive: true, force: true }));
