@@ -1,7 +1,8 @@
 # Roadmap
 
 As of 30 December 2026. Stages 1 to 4 came with 0.1.0, and stage 5 with 0.2.0. Its PDF tools and the parts 6a to 6d of
-[stage 6](#stage-6-faster-copying-and-more) came with 0.3.0. The parts 6e to 6h come with 0.4.0.
+[stage 6](#stage-6-faster-copying-and-more) came with 0.3.0. The parts 6e to 6h came with 0.4.0, and 6i comes with
+0.5.0.
 
 ## What works
 

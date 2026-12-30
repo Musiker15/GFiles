@@ -111,11 +111,10 @@ The review looked at the switch from x64, the release and the assembly. What cam
 - New tests: the processor that Windows reports, also for an x64 program on ARM, the pins of the tools for both processors,
   and that everything in a setup is made for the processor in its name.
 
-A release for ARM hasn't been built in the release workflow yet. The next dry run does that, and compares the two builds.
+A dry run of the release workflow on 30 December 2026 built the files for x64 and ARM twice each, and both builds were the same.
 
 ### Still to try
 
-- The dry run of the release workflow, before the next release.
 - All of it on a real ARM PC, above all the graphics, right-click menus and previews of other programs, and sleep.
 
 ## 4. Languages
