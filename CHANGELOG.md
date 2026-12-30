@@ -2,7 +2,7 @@
 
 What someone who uses GFiles notices, newest first. The notes of a release are its section here.
 
-## Next version
+## 0.4.0
 
 - **Pin a tab** in its right-click menu. It stands on the left, only as wide as its icon, stays when you close tabs by key
   or middle button, and is there again at every start.
@@ -28,6 +28,9 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   tells you what to do on it.
 - **Dialogs of older programs**: once GFiles answers the Open and Save dialogs of other programs (**Settings → Advanced**), it
   does the same for the older ones that installers still show, "Browse For Folder" among them.
+- **Quick search finds more than files**: programs, Windows' settings and, if you switch them on, the bookmarks of your
+  browsers. It also works out sums such as `12*4`, `15% of 80` or `3 GB in MB`, and `Enter` copies the result.
+  `Ctrl+Shift+Enter` starts a program as administrator. Each group can be switched off in **Settings → Search**.
 - **Preview mails, databases and notebooks**: mails (`.eml`, `.msg`) with their attachments, which you can open or drag out,
   SQLite databases as tables, and Jupyter notebooks as they read. Pictures from the internet in a mail aren't loaded.
 - **Start OneDrive** when it is off: the sidebar says so, and a bar over its folders has a button to start it. Opening a file
@@ -45,9 +48,6 @@ What someone who uses GFiles notices, newest first. The notes of a release are i
   You see both and decide there.
 - GFiles always offers the types of file of the other program's dialog. Now and then the list was missing.
 - Keys work again when you go from the settings to a folder. Sometimes none did until you clicked somewhere.
-- **Quick search finds more than files**: programs, Windows' settings and, if you switch them on, the bookmarks of your
-  browsers. It also works out sums such as `12*4`, `15% of 80` or `3 GB in MB`, and `Enter` copies the result.
-  `Ctrl+Shift+Enter` starts a program as administrator. Each group can be switched off in **Settings → Search**.
 
 ## 0.3.0
 

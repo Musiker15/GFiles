@@ -269,6 +269,7 @@ mod tests {
 
     #[test]
     fn a_pipe_is_only_the_indexs_when_its_process_serves_it() {
+        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
         let name = name();
         let me = std::process::id();
         assert!(matches!(connect_served(&name, me), Err(Error::NotRunning)));
@@ -281,6 +282,7 @@ mod tests {
 
     #[test]
     fn a_further_window_finds_the_pipe_of_the_first_one_and_no_other() {
+        let _turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
         let me = std::process::id();
         let mine = std::env::current_exe().unwrap();
         let looks = |app, exe: &Path| Shared {
@@ -311,7 +313,7 @@ mod tests {
     /// It knows no index and ends with an error.
     const ENDS: &str = r"C:\Windows\System32\where.exe";
 
-    /// The tests of one process have one index between them.
+    /// The tests of one process have one index between them, and one that looks for its pipe finds those of the others.
     static TURN: Mutex<()> = Mutex::new(());
 
     #[test]
