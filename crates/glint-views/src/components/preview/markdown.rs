@@ -3,10 +3,11 @@
 //!
 //! `document.rs` has a document and the view that draws it, and `trail.rs` the ones that take each other's place. What
 //! is in one: the properties before its text (`properties.rs`), its alerts (`alerts.rs`), its headings (`outline.rs`),
-//! where its links lead (`links.rs`), its pictures (`pictures.rs`), and the buttons that copy its code and its tables
+//! where its links lead (`links.rs`), its pictures (`pictures.rs`), the files sent along with a mail (`attachments.rs`), and the buttons that copy its code and its tables
 //! (`copy.rs`).
 
 mod alerts;
+mod attachments;
 mod copy;
 mod document;
 mod links;
@@ -228,6 +229,7 @@ impl Render for MarkdownPreview {
             .min_h_0()
             .text_start()
             .children(self.trail_bar(cx))
+            .children(self.attachments_bar(cx))
             .child(
                 div()
                     .relative()

@@ -27,6 +27,13 @@ pub struct Disguise {
     pub ending: &'static str,
 }
 
+/// Whether `c` isn't seen itself and changes the direction in which the letters beside it are drawn. In a name that
+/// someone else chose, it can have the end of it look like something else.
+#[must_use]
+pub fn turns_text(c: char) -> bool {
+    matches!(c, '\u{061C}' | '\u{200E}' | '\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}')
+}
+
 /// `name` as it is drawn when a character in it turns the letters after it around.
 fn turned(name: &str) -> Option<String> {
     let (before, after) = name.split_once(TURNS)?;

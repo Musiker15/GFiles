@@ -41,7 +41,7 @@ pub(super) fn word(
     role: Role,
     shown: impl Into<SharedString>,
     said: SharedString,
-) -> impl StatefulInteractiveElement + IntoElement {
+) -> impl StatefulInteractiveElement + Styled + IntoElement {
     div()
         .id(id)
         .role(role)

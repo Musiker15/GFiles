@@ -68,6 +68,9 @@ pub enum Body {
     Table,
     /// A workbook's sheets as tables (`preview::sheet`; a copy first for one in an archive).
     Sheet,
+    /// The tables of a database (`preview::sheet`). Other programs call their files so too: one that is none goes to Windows'
+    /// previewer, or its bytes.
+    Database,
     /// The bytes (`preview::hex`).
     Hex,
     /// Video or sound played with Media Foundation (`preview::player`; a copy first for one in an archive).
@@ -123,6 +126,26 @@ fn is_document(entry: &FileEntry) -> bool {
     readable(entry) && one_of(entry, doctext::READABLE)
 }
 
+/// A mail.
+fn is_mail(entry: &FileEntry) -> bool {
+    readable(entry) && one_of(entry, &["eml", "msg"])
+}
+
+/// A mail that is text as it is, as all are but Outlook's.
+fn is_mail_in_text(entry: &FileEntry) -> bool {
+    is_mail(entry) && entry.ext() == "eml"
+}
+
+/// A notebook of Jupyter's.
+fn is_notebook(entry: &FileEntry) -> bool {
+    readable(entry) && one_of(entry, &["ipynb"])
+}
+
+/// What may be a database that Glint reads.
+fn is_database(entry: &FileEntry) -> bool {
+    readable(entry) && one_of(entry, doctext::DATABASES)
+}
+
 /// The views the header offers (more than one shows the "Show" group): the file as it reads, as written, its bytes
 /// (`views`).
 #[must_use]
@@ -143,9 +166,19 @@ pub fn views(entry: &FileEntry) -> Vec<ViewChoice> {
     } else if rendered_markdown(entry) {
         views.push(choice(View::File, t!("Rendered"), t!("The Markdown as it reads")));
         views.push(choice(View::Source, t!("Source"), t!("The Markdown as written")));
-    } else if is_table(entry) || tree_of(entry).is_some() {
+    } else if is_mail(entry) {
+        views.push(choice(View::File, t!("Rendered"), t!("The mail as it reads")));
+        if is_mail_in_text(entry) {
+            views.push(choice(View::Source, t!("Source"), t!("The mail as it was sent")));
+        }
+    } else if is_database(entry) {
+        views.push(choice(View::File, t!("Table"), t!("Its rows, read by Glint")));
+    } else if is_table(entry) || tree_of(entry).is_some() || is_notebook(entry) {
         let tree = |view| choice(view, t!("Tree"), t!("Its values as a tree, with a jq filter"));
-        if is_table(entry) {
+        if is_notebook(entry) {
+            views.push(choice(View::File, t!("Rendered"), t!("The notebook as it reads")));
+            views.extend(tree_of(entry).map(|_| tree(View::Tree)));
+        } else if is_table(entry) {
             views.push(choice(View::File, t!("Table"), t!("Its rows, read by Glint")));
             views.extend(tree_of(entry).map(|_| tree(View::Tree)));
         } else {
@@ -237,6 +270,23 @@ pub(super) fn built_in(entry: &FileEntry, view: View) -> Body {
         // A workbook's Previewer view is Windows' own, over its icon.
         return if source && !off_disk { Body::Shell } else { Body::Sheet };
     }
+    if is_database(entry) {
+        return Body::Database;
+    }
+    if is_mail(entry) {
+        return if source && is_mail_in_text(entry) {
+            Body::Text
+        } else {
+            Body::Document
+        };
+    }
+    if is_notebook(entry) {
+        return match (view, tree_of(entry)) {
+            (View::Source, _) => Body::Text,
+            (View::Tree, Some(format)) => Body::Tree(format),
+            _ => Body::Document,
+        };
+    }
     if is_document(entry) {
         return if source && !off_disk {
             Body::Shell
@@ -298,10 +348,9 @@ mod tests {
         assert_eq!(body("thing.zzqq"), Body::Text);
         assert_eq!(body("pack.zip"), Body::Archive);
         assert_eq!(body("book.xlsx"), Body::Sheet);
-        // Mail has no previewer of its own: the type is unknown, so the text probe looks (and hands a binary
-        // .msg to Windows' previewer, or its bytes).
-        assert_eq!(body("mail.eml"), Body::Text);
-        assert_eq!(body("mail.msg"), Body::Text);
+        assert_eq!(body("mail.eml"), Body::Document);
+        assert_eq!(body("mail.msg"), Body::Document);
+        assert_eq!(body("app.sqlite"), Body::Database);
         // Graphviz sources are text: shown highlighted, not drawn.
         assert_eq!(body("graph.dot"), Body::Text);
         assert_eq!(body("graph.gv"), Body::Text);
@@ -313,8 +362,8 @@ mod tests {
         assert_eq!(body("cover.psd"), Body::Picture);
         assert_eq!(body("logo.ai"), Body::Pdf);
         assert_eq!(body("tool.exe"), Body::Shell);
-        // A notebook is JSON inside. Contacts and calendars are text.
-        assert_eq!(body("lab.ipynb"), Body::Tree(DataFormat::Json));
+        // Contacts and calendars are text.
+        assert_eq!(body("lab.ipynb"), Body::Document);
         assert_eq!(body("card.vcf"), Body::Text);
         assert_eq!(body("invite.ics"), Body::Text);
         assert_eq!(body("font.ttf"), Body::Shell);
@@ -511,10 +560,11 @@ mod tests {
         ),
         ("Table: Table, Text: Text, Hex: Hex", "csv tsv"),
         ("Table: Table, Tree: Tree(Json), Text: Text, Hex: Hex", "jsonl ndjson"),
-        (
-            "Tree: Tree(Json), Text: Text, Hex: Hex",
-            "json geojson webmanifest har ipynb",
-        ),
+        ("Tree: Tree(Json), Text: Text, Hex: Hex", "json geojson webmanifest har"),
+        ("Rendered: Document, Tree: Tree(Json), Text: Text, Hex: Hex", "ipynb"),
+        ("Rendered: Document, Source: Text, Hex: Hex", "eml"),
+        ("Rendered: Document, Hex: Hex", "msg"),
+        ("Table: Database, Hex: Hex", "db db3 gpkg s3db sl3 sqlite sqlite3"),
         ("Tree: Tree(Yaml), Text: Text, Hex: Hex", "yaml yml"),
         ("Tree: Tree(Toml), Text: Text, Hex: Hex", "toml"),
         (
@@ -524,7 +574,7 @@ mod tests {
         // Text, and the types nobody named, which are tried as text.
         (
             "File: Text, Hex: Hex",
-            "rs ts mts py html xml ini txt log env properties cast jsonc json5 eml msg vcf ics dot pot stl glb qoi zzqq",
+            "rs ts mts py html xml ini txt log env properties cast jsonc json5 vcf ics dot pot stl glb qoi zzqq",
         ),
         // Windows' own previewer, or the type's icon.
         (
@@ -533,7 +583,7 @@ mod tests {
         ),
         (
             "File: Shell, Hex: Hex",
-            "exe msi com scr appx dll sys so cpl ttf otf woff woff2 eot fon iso img vhd vhdx lnk url db sqlite mdb \
+            "exe msi com scr appx dll sys so cpl ttf otf woff woff2 eot fon iso img vhd vhdx lnk url mdb \
              parquet pem key crt pfx gpg",
         ),
     ];

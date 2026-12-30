@@ -13,6 +13,7 @@
 pub(crate) static SEARCH_TEST: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 mod cache;
+mod database;
 mod formats;
 mod pdf;
 mod reading;
@@ -23,14 +24,27 @@ mod worker;
 use crate::host::async_runtime::JoinError;
 use crate::said;
 use crate::sheet::extension;
+pub use database::{BEGINS as DATABASE_BEGINS, DATABASES};
 use formats::{epub, numbered, odf_slides, paragraphs, part, pdf, sheets, slides};
 use glint_model::english;
-pub use reading::{INSIDE, READABLE, Reading, picture};
+pub use reading::{Attachment, INSIDE, READABLE, Reading};
 pub use search::{DocSearch, begin, cancel, pattern, search};
 use std::io::{self, Read};
 use std::path::Path;
-pub use worker::{PdfPages, WorkerError, read_markdown, worker};
+pub use worker::{
+    PdfPages, WorkerError, attachment_to_drag, picture, read_database, read_markdown, save_attachment, worker,
+};
 use zip::result::ZipError;
+
+/// What a mail of Outlook's begins with, as all compound files do.
+pub const OUTLOOK_BEGINS: &[u8; 8] = b"\xD0\xCF\x11\xE0\xA1\xB1\x1A\xE1";
+
+/// `address` as a browser takes it: a host in other letters than ours is the one that is asked for (`xn--…`), however
+/// much it looks like another.
+#[must_use]
+pub fn leads_to(address: &str) -> String {
+    url::Url::parse(address).map_or_else(|_| address.to_owned(), String::from)
+}
 
 /// What the Documents search reads.
 pub const DOCUMENTS: &[&str] = &[
@@ -75,6 +89,18 @@ pub enum Error {
         /// Why it couldn't be read.
         error: ZipError,
     },
+    /// The file is called a mail, but isn't one.
+    #[error("{}", said(english!("This isn't a mail, or it is damaged."), &[]))]
+    NoMail,
+    /// The document doesn't have the part any more that was asked for.
+    #[error("{}", said(english!("The document has changed, and it isn't in there any more."), &[]))]
+    NoPart,
+    /// The notebook isn't one.
+    #[error("{0}")]
+    Json(#[from] serde_json::Error),
+    /// A part of the document couldn't be written to a file.
+    #[error(transparent)]
+    Copy(#[from] crate::archive::Failure),
     /// The zip couldn't be read.
     #[error(transparent)]
     Zip(#[from] ZipError),

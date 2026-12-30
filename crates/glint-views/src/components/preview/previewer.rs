@@ -255,6 +255,9 @@ impl AnyPreviewer {
             Body::Document => cx
                 .new(|cx| TextProbe::new(entry, As::Document, None, window, cx).at(place))
                 .into(),
+            Body::Database => cx
+                .new(|cx| TextProbe::new(entry, As::Database, Some(place), window, cx))
+                .into(),
             Body::App => cx
                 .new(|cx| TextProbe::new(entry, As::App, None, window, cx).at(place))
                 .into(),
@@ -404,6 +407,7 @@ mod tests {
             (Body::Text, "notes.txt", is::<TextProbe>()),
             (Body::Markdown, "readme.md", is::<TextProbe>()),
             (Body::Document, "letter.docx", is::<TextProbe>()),
+            (Body::Database, "base.sqlite", is::<TextProbe>()),
             (Body::Tree(DataFormat::Json), "data.json", is::<DataTree>()),
             (Body::Table, "table.csv", is::<DelimitedPreview>()),
             (Body::Hex, "blob.zzqq", is::<HexPreview>()),

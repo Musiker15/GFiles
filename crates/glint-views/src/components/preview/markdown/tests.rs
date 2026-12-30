@@ -1,5 +1,6 @@
 mod blocks;
 mod direction;
+mod mail;
 mod nesting;
 mod spoken;
 mod trail;

@@ -16256,6 +16256,81 @@ msgstr ""
 msgid "as administrator"
 msgstr ""
 
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "No subject"
+msgstr ""
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Pictures from the internet aren't loaded: they would tell the sender that you opened this mail."
+msgstr ""
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "From:"
+msgstr ""
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "To:"
+msgstr ""
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Cc:"
+msgstr ""
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "Date:"
+msgstr ""
+
+#: crates/glint-core/src/doctext.rs
+msgid "This isn't a mail, or it is damaged."
+msgstr ""
+
+#: crates/glint-core/src/doctext.rs
+msgid "The document has changed, and it isn't in there any more."
+msgstr ""
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it reads"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The mail as it was sent"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/choose.rs
+msgid "The notebook as it reads"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Open {name}, or drag it into a folder"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/markdown/attachments.rs
+msgid "Attachments"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this database."
+msgstr ""
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "Tables"
+msgstr ""
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "There is no table in it."
+msgstr ""
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "A program has this database open: its latest changes may be missing here."
+msgstr ""
+
+#: crates/glint-views/src/components/preview/sheet.rs
+msgid "SQLite can't read this table."
+msgstr ""
+
+#: crates/glint-core/src/doctext/reading/mail.rs
+msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+
 #: crates/glint-core/src/index/own.rs
 msgid "The index is still being saved. Try again in a moment."
 msgstr ""
@@ -16271,4 +16346,5 @@ msgstr ""
 
 #: crates/glint-core/src/index/own.rs
 msgid "The program that reads the drives ended by itself."
+
 msgstr ""

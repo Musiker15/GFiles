@@ -9,7 +9,7 @@ exclude = ["vendor", "crates/glint-index/fuzz"]
 version = "0.27.0"
 edition = "2024"
 # The oldest Rust that builds the workspace. The msrv job in .github/workflows/ci.yml checks it on every push.
-rust-version = "1.95"
+rust-version = "1.98"
 license = "MIT"
 publish = false
 
@@ -34,6 +34,9 @@ unused_qualifications = "warn"
 # #[implement] adds #[inline(always)] helpers (an #[expect] on each COM object it makes).
 pedantic = { level = "warn", priority = -1 }
 unwrap_used = "deny"
+# `map(..).unwrap_or_default()` could be the newer `map_or_default(..)`. That is all over Glint's files, which stay as close to
+# Glint's as they can.
+map_unwrap_or = "allow"
 # `&text[a..b]` panics when an end is inside a character (issue #12). glint-model's `cut`, `split_once`,
 # `strip_prefix` and the like don't.
 string_slice = "deny"
