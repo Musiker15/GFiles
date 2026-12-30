@@ -194,6 +194,20 @@ const WORDS: &[(&str, &str)] = &[
     ("sizes", "size format kb kib mb binary decimal units bytes"),
     ("dates", "date format time today relative ago iso universal"),
     ("quick-search", "quick search shortcut keys hotkey global from anywhere"),
+    ("quick-finds", "quick search also finds results groups launcher"),
+    ("quick-programs", "programs apps start menu launch run quick search"),
+    (
+        "quick-settings",
+        "windows settings control panel tasks pages quick search",
+    ),
+    (
+        "quick-bookmarks",
+        "bookmarks favorites browser edge chrome firefox brave vivaldi quick search",
+    ),
+    (
+        "quick-sums",
+        "sums calculator calculate math units convert quick search",
+    ),
     ("one-click", "open items with a single click one mouse double"),
     ("click-files", "files open with a single click one mouse double"),
     ("click-folders", "folders open with a single click one mouse double"),

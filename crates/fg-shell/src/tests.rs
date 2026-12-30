@@ -40,6 +40,7 @@ mod drives;
 mod drops;
 mod extensions;
 mod file_actions;
+mod finds;
 mod from_files;
 mod git;
 mod groups;

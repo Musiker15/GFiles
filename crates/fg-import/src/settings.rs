@@ -103,6 +103,14 @@ pub struct Choices {
     pub panes_over: bool,
     /// Whether the menu of PDFs has the tools for them.
     pub pdf_tools: bool,
+    /// Whether quick search finds programs.
+    pub quick_programs: bool,
+    /// Whether it finds Windows' settings.
+    pub quick_settings: bool,
+    /// Whether it finds the browsers' bookmarks.
+    pub quick_bookmarks: bool,
+    /// Whether it works out sums.
+    pub quick_sums: bool,
 }
 
 /// How lists behave in Files, but with dates and sizes written as before anyone has chosen, and with the names of the
@@ -156,6 +164,11 @@ impl Default for Choices {
             two_panes: false,
             panes_over: false,
             pdf_tools: false,
+            quick_programs: true,
+            quick_settings: true,
+            // They are read from what other programs keep, so someone has to want that.
+            quick_bookmarks: false,
+            quick_sums: true,
         }
     }
 }

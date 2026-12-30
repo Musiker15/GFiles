@@ -210,6 +210,15 @@ impl FilledMenu {
         })
     }
 
+    /// Whether an item in it has `verb`, given in lower case.
+    #[must_use]
+    pub fn has(&self, verb: &str) -> bool {
+        /// More items than any menu has.
+        const MOST: usize = 512;
+        let at = Point { x: 0, y: 0 };
+        (0..MOST).any(|offset| self.verb(Chosen { offset, at }).is_some_and(|name| name == verb))
+    }
+
     /// The chosen item's verb in lower case, the same in every language ("rename", "delete", "properties"…), when it
     /// has one.
     #[must_use]

@@ -16243,3 +16243,15 @@ msgstr ""
 #: crates/glint-ui/src/startup/toasts.rs
 msgid "The program that brings it to this PC isn't running."
 msgstr ""
+
+#: crates/glint-views/src/components/quick_search/mod.rs
+msgid "Couldn't copy it"
+msgstr ""
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "copy"
+msgstr ""
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "as administrator"
+msgstr ""

@@ -17017,6 +17017,18 @@ msgstr "«{name}» solo está en línea"
 msgid "The program that brings it to this PC isn't running."
 msgstr "El programa que lo trae a este equipo no se está ejecutando."
 
+#: crates/glint-views/src/components/quick_search/mod.rs
+msgid "Couldn't copy it"
+msgstr "No se pudo copiar"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "copy"
+msgstr "copiar"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "as administrator"
+msgstr "como administrador"
+
 #~ msgid ""
 #~ "Difftastic compares code by its structure: what changed in it, not its "
 #~ "layout. It installs with winget."

@@ -20051,6 +20051,585 @@ msgid "OneDrive isn't installed any more."
 msgstr "OneDrive ist nicht mehr installiert."
 
 #: crates/fg-*
+msgid "Display"
+msgstr "Anzeige"
+
+#: crates/fg-*
+msgid "screen resolution scale brightness monitor"
+msgstr "Bildschirm Auflösung Skalierung Helligkeit Monitor"
+
+#: crates/fg-*
+msgid "Night light"
+msgstr "Nachtmodus"
+
+#: crates/fg-*
+msgid "blue light warm colors evening"
+msgstr "Blaulicht warme Farben Abend"
+
+#: crates/fg-*
+msgid "Sound"
+msgstr "Sound"
+
+#: crates/fg-*
+msgid "volume speaker microphone audio output input"
+msgstr "Ton Lautstärke Lautsprecher Mikrofon Audio Ausgabe Eingabe"
+
+#: crates/fg-*
+msgid "Volume mixer"
+msgstr "Lautstärkemixer"
+
+#: crates/fg-*
+msgid "sound per app"
+msgstr "Ton je App"
+
+#: crates/fg-*
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+#: crates/fg-*
+msgid "banners do not disturb"
+msgstr "Banner Nicht stören Hinweise"
+
+#: crates/fg-*
+msgid "Power"
+msgstr "Netzbetrieb"
+
+#: crates/fg-*
+msgid "sleep battery energy screen off"
+msgstr "Energie sparen Akku Bildschirm aus Standby Ruhezustand"
+
+#: crates/fg-*
+msgid "Battery"
+msgstr "Akku"
+
+#: crates/fg-*
+msgid "energy saver charge"
+msgstr "Stromsparmodus Ladung Batterie"
+
+#: crates/fg-*
+msgid "disk space clean up storage sense temporary"
+msgstr "Speicherplatz aufräumen Speicheroptimierung temporäre"
+
+#: crates/fg-*
+msgid "Multitasking"
+msgstr "Multitasking"
+
+#: crates/fg-*
+msgid "snap windows virtual desktops alt tab"
+msgstr "Fenster andocken virtuelle Desktops Alt Tab"
+
+#: crates/fg-*
+msgid "Projecting to this PC"
+msgstr "Projizieren auf diesen PC"
+
+#: crates/fg-*
+msgid "wireless display miracast"
+msgstr "drahtlose Anzeige Miracast"
+
+#: crates/fg-*
+msgid "Remote Desktop"
+msgstr "Remotedesktop"
+
+#: crates/fg-*
+msgid "rdp remote access"
+msgstr "RDP Fernzugriff"
+
+#: crates/fg-*
+msgid "Clipboard"
+msgstr "Zwischenablage"
+
+#: crates/fg-*
+msgid "history copy paste sync"
+msgstr "Verlauf Kopieren Einfügen Synchronisierung"
+
+#: crates/fg-*
+msgid "About this PC"
+msgstr "Info zu diesem PC"
+
+#: crates/fg-*
+msgid "windows version processor memory computer name rename"
+msgstr "Windows-Version Prozessor Arbeitsspeicher Computername umbenennen"
+
+#: crates/fg-*
+msgid "Bluetooth and devices"
+msgstr "Bluetooth und Geräte"
+
+#: crates/fg-*
+msgid "headphones pair add device"
+msgstr "Kopfhörer koppeln Gerät hinzufügen"
+
+#: crates/fg-*
+msgid "Printers and scanners"
+msgstr "Drucker und Scanner"
+
+#: crates/fg-*
+msgid "print scan add printer"
+msgstr "drucken scannen Drucker hinzufügen"
+
+#: crates/fg-*
+msgid "Mouse"
+msgstr "Maus"
+
+#: crates/fg-*
+msgid "pointer speed scroll wheel"
+msgstr "Zeiger Geschwindigkeit Scrollen Mausrad"
+
+#: crates/fg-*
+msgid "gestures taps scroll"
+msgstr "Gesten Tippen Scrollen"
+
+#: crates/fg-*
+msgid "Pen and Windows Ink"
+msgstr "Stift und Windows Ink"
+
+#: crates/fg-*
+msgid "stylus handwriting"
+msgstr "Eingabestift Handschrift"
+
+#: crates/fg-*
+msgid "AutoPlay"
+msgstr "Automatische Wiedergabe"
+
+#: crates/fg-*
+msgid "usb stick memory card"
+msgstr "USB-Stick Speicherkarte Autoplay"
+
+#: crates/fg-*
+msgid "USB"
+msgstr "USB"
+
+#: crates/fg-*
+msgid "connection notifications"
+msgstr "Verbindung Hinweise"
+
+#: crates/fg-*
+msgid "Network and internet"
+msgstr "Netzwerk und Internet"
+
+#: crates/fg-*
+msgid "connection status data usage"
+msgstr "Verbindung Status Datennutzung"
+
+#: crates/fg-*
+msgid "Wi-Fi"
+msgstr "WLAN"
+
+#: crates/fg-*
+msgid "wlan wireless networks password"
+msgstr "WiFi drahtlos Netzwerke Kennwort Funknetz"
+
+#: crates/fg-*
+msgid "Ethernet"
+msgstr "Ethernet"
+
+#: crates/fg-*
+msgid "lan cable ip address"
+msgstr "LAN Kabel IP-Adresse"
+
+#: crates/fg-*
+msgid "VPN"
+msgstr "VPN"
+
+#: crates/fg-*
+msgid "tunnel company network"
+msgstr "Tunnel Firmennetz"
+
+#: crates/fg-*
+msgid "Mobile hotspot"
+msgstr "Mobiler Hotspot"
+
+#: crates/fg-*
+msgid "share internet connection tethering"
+msgstr "Internetverbindung teilen Tethering"
+
+#: crates/fg-*
+msgid "Airplane mode"
+msgstr "Flugzeugmodus"
+
+#: crates/fg-*
+msgid "wireless off flight"
+msgstr "Funk aus Flugmodus"
+
+#: crates/fg-*
+msgid "Proxy"
+msgstr "Proxy"
+
+#: crates/fg-*
+msgid "server script"
+msgstr "Server Skript"
+
+#: crates/fg-*
+msgid "Background"
+msgstr "Hintergrund"
+
+#: crates/fg-*
+msgid "wallpaper desktop picture slideshow"
+msgstr "Hintergrundbild Desktop Bild Diashow"
+
+#: crates/fg-*
+msgid "accent color dark light mode transparency"
+msgstr "Akzentfarbe dunkel hell Modus Transparenz"
+
+#: crates/fg-*
+msgid "Windows themes"
+msgstr "Windows-Designs"
+
+#: crates/fg-*
+msgid "sounds mouse cursor desktop icons"
+msgstr "Töne Mauszeiger Desktopsymbole"
+
+#: crates/fg-*
+msgid "Lock screen"
+msgstr "Sperrbildschirm"
+
+#: crates/fg-*
+msgid "picture screen saver"
+msgstr "Bild Bildschirmschoner"
+
+#: crates/fg-*
+msgid "Start menu"
+msgstr "Startmenü"
+
+#: crates/fg-*
+msgid "start pinned recent"
+msgstr "Start angeheftet zuletzt"
+
+#: crates/fg-*
+msgid "Taskbar"
+msgstr "Taskleiste"
+
+#: crates/fg-*
+msgid "icons alignment system tray hide"
+msgstr "Symbole Ausrichtung Infobereich ausblenden"
+
+#: crates/fg-*
+msgid "typeface install font"
+msgstr "Schriften installieren"
+
+#: crates/fg-*
+msgid "Installed apps"
+msgstr "Installierte Apps"
+
+#: crates/fg-*
+msgid "uninstall remove program"
+msgstr "deinstallieren entfernen Programm"
+
+#: crates/fg-*
+msgid "Default apps"
+msgstr "Standard-Apps"
+
+#: crates/fg-*
+msgid "standard browser file types open with"
+msgstr "Standardbrowser Dateitypen öffnen mit"
+
+#: crates/fg-*
+msgid "Optional features"
+msgstr "Optionale Features"
+
+#: crates/fg-*
+msgid "windows features add component"
+msgstr "Windows-Funktionen hinzufügen Komponente"
+
+#: crates/fg-*
+msgid "Startup apps"
+msgstr "Autostart"
+
+#: crates/fg-*
+msgid "autostart sign in launch"
+msgstr "Start-Apps Anmeldung starten"
+
+#: crates/fg-*
+msgid "Your info"
+msgstr "Ihre Infos"
+
+#: crates/fg-*
+msgid "account picture microsoft account"
+msgstr "Konto Bild Microsoft-Konto Profilbild"
+
+#: crates/fg-*
+msgid "Sign-in options"
+msgstr "Anmeldeoptionen"
+
+#: crates/fg-*
+msgid "password pin windows hello fingerprint face"
+msgstr "Kennwort PIN Windows Hello Fingerabdruck Gesicht"
+
+#: crates/fg-*
+msgid "Other users"
+msgstr "Andere Benutzer"
+
+#: crates/fg-*
+msgid "family add account"
+msgstr "Familie Konto hinzufügen"
+
+#: crates/fg-*
+msgid "Email and accounts"
+msgstr "E-Mail und Konten"
+
+#: crates/fg-*
+msgid "mail calendar"
+msgstr "Mail Kalender"
+
+#: crates/fg-*
+msgid "Access work or school"
+msgstr "Auf Arbeits- oder Schulkonto zugreifen"
+
+#: crates/fg-*
+msgid "company domain"
+msgstr "Firma Domäne Organisation"
+
+#: crates/fg-*
+msgid "Windows Backup"
+msgstr "Windows-Sicherung"
+
+#: crates/fg-*
+msgid "sync settings onedrive"
+msgstr "Einstellungen synchronisieren OneDrive Backup"
+
+#: crates/fg-*
+msgid "Date and time"
+msgstr "Datum und Uhrzeit"
+
+#: crates/fg-*
+msgid "clock time zone"
+msgstr "Uhr Zeitzone"
+
+#: crates/fg-*
+msgid "Language and region"
+msgstr "Sprache und Region"
+
+#: crates/fg-*
+msgid "add language keyboard layout format"
+msgstr "Sprache hinzufügen Tastaturlayout Format"
+
+#: crates/fg-*
+msgid "Typing"
+msgstr "Eingabe"
+
+#: crates/fg-*
+msgid "autocorrect suggestions keyboard"
+msgstr "Autokorrektur Vorschläge Tastatur"
+
+#: crates/fg-*
+msgid "Game mode"
+msgstr "Spielmodus"
+
+#: crates/fg-*
+msgid "games performance"
+msgstr "Spiele Leistung"
+
+#: crates/fg-*
+msgid "Game Bar"
+msgstr "Game Bar"
+
+#: crates/fg-*
+msgid "xbox controller record"
+msgstr "Xbox Controller aufnehmen"
+
+#: crates/fg-*
+msgid "larger letters accessibility"
+msgstr "größere Schrift Barrierefreiheit"
+
+#: crates/fg-*
+msgid "Magnifier"
+msgstr "Bildschirmlupe"
+
+#: crates/fg-*
+msgid "zoom accessibility"
+msgstr "vergrößern Zoom Barrierefreiheit"
+
+#: crates/fg-*
+msgid "Narrator"
+msgstr "Sprachausgabe"
+
+#: crates/fg-*
+msgid "screen reader accessibility"
+msgstr "Vorlesen Bildschirmleseprogramm Barrierefreiheit"
+
+#: crates/fg-*
+msgid "Contrast themes"
+msgstr "Kontrastdesigns"
+
+#: crates/fg-*
+msgid "high contrast accessibility"
+msgstr "hoher Kontrast Barrierefreiheit"
+
+#: crates/fg-*
+msgid "Accessibility keyboard"
+msgstr "Barrierefreiheit: Tastatur"
+
+#: crates/fg-*
+msgid "sticky keys on-screen keyboard filter keys"
+msgstr "Einrastfunktion Bildschirmtastatur Anschlagverzögerung"
+
+#: crates/fg-*
+msgid "Privacy and security"
+msgstr "Datenschutz und Sicherheit"
+
+#: crates/fg-*
+msgid "permissions"
+msgstr "Berechtigungen"
+
+#: crates/fg-*
+msgid "Location access"
+msgstr "Standortzugriff"
+
+#: crates/fg-*
+msgid "position gps permission"
+msgstr "Position GPS Berechtigung"
+
+#: crates/fg-*
+msgid "webcam permission"
+msgstr "Webcam Berechtigung"
+
+#: crates/fg-*
+msgid "Microphone"
+msgstr "Mikrofon"
+
+#: crates/fg-*
+msgid "recording permission"
+msgstr "Aufnahme Berechtigung"
+
+#: crates/fg-*
+msgid "Windows Security"
+msgstr "Windows-Sicherheit"
+
+#: crates/fg-*
+msgid "virus threat antivirus firewall defender"
+msgstr "Virus Bedrohung Virenschutz Firewall Defender"
+
+#: crates/fg-*
+msgid "Windows Update"
+msgstr "Windows Update"
+
+#: crates/fg-*
+msgid "check for updates restart"
+msgstr "nach Updates suchen Neustart Aktualisierung"
+
+#: crates/fg-*
+msgid "Delivery optimization"
+msgstr "Übermittlungsoptimierung"
+
+#: crates/fg-*
+msgid "updates from other pcs bandwidth"
+msgstr "Updates von anderen PCs Bandbreite"
+
+#: crates/fg-*
+msgid "Recovery"
+msgstr "Wiederherstellung"
+
+#: crates/fg-*
+msgid "reset this pc advanced startup"
+msgstr "PC zurücksetzen erweiterter Start"
+
+#: crates/fg-*
+msgid "Activation"
+msgstr "Aktivierung"
+
+#: crates/fg-*
+msgid "product key license"
+msgstr "Produktschlüssel Lizenz"
+
+#: crates/fg-*
+msgid "Troubleshoot"
+msgstr "Problembehandlung"
+
+#: crates/fg-*
+msgid "fix problems"
+msgstr "Probleme beheben"
+
+#: crates/fg-*
+msgid "developer mode sudo terminal"
+msgstr "Entwicklermodus Sudo Terminal"
+
+#: crates/fg-*
+msgid "Windows Insider Program"
+msgstr "Windows-Insider-Programm"
+
+#: crates/fg-*
+msgid "preview builds"
+msgstr "Vorschauversionen"
+
+#: crates/fg-*
+msgid "App"
+msgstr "App"
+
+#: crates/fg-*
+msgid "Control Panel"
+msgstr "Systemsteuerung"
+
+#: crates/fg-*
+msgid "Windows Settings"
+msgstr "Windows-Einstellungen"
+
+#: crates/fg-*
+msgid "Setting"
+msgstr "Einstellung"
+
+#: crates/fg-*
+msgid "Bookmark"
+msgstr "Lesezeichen"
+
+#: crates/fg-*
+msgid "Enter copies the result"
+msgstr "Eingabe kopiert das Ergebnis"
+
+#: crates/fg-*
+msgid "Result"
+msgstr "Ergebnis"
+
+#: crates/fg-*
+msgid "Couldn't start “{name}”"
+msgstr "„{name}“ konnte nicht gestartet werden"
+
+#: crates/fg-*
+msgid "Quick search also finds"
+msgstr "Die Schnellsuche findet auch"
+
+#: crates/fg-*
+msgid "Before the files, up to three of each. What you start more often comes first"
+msgstr "Vor den Dateien, je bis zu drei. Was Sie öfter starten, steht vorn"
+
+#: crates/fg-*
+msgid "Those of the Start menu. Ctrl+Shift+Enter starts one as administrator"
+msgstr "Aus dem Startmenü. Strg+Umschalt+Eingabe startet eines als Administrator"
+
+#: crates/fg-*
+msgid "Windows settings"
+msgstr "Windows-Einstellungen"
+
+#: crates/fg-*
+msgid "Pages of Settings and tasks of the Control Panel"
+msgstr "Seiten der Einstellungen und Aufgaben der Systemsteuerung"
+
+#: crates/fg-*
+msgid "Bookmarks"
+msgstr "Lesezeichen"
+
+#: crates/fg-*
+msgid "Of Edge, Chrome, Brave, Vivaldi and Firefox. GFiles reads nothing else of a browser and keeps nothing of it"
+msgstr "Aus Edge, Chrome, Brave, Vivaldi und Firefox. Sonst liest GFiles nichts von einem Browser und speichert nichts davon"
+
+#: crates/fg-*
+msgid "Sums"
+msgstr "Rechnen"
+
+#: crates/fg-*
+msgid "Works out what you type, such as 12*4, 15% of 80 or 3 GB in MB. Enter copies the result"
+msgstr "Rechnet aus, was Sie eingeben, etwa 12*4, 15% von 80 oder 3 GB in MB. Eingabe kopiert das Ergebnis"
+
+#: crates/glint-views/src/components/quick_search/mod.rs
+msgid "Couldn't copy it"
+msgstr "Konnte nicht kopiert werden"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "copy"
+msgstr "kopieren"
+
+#: crates/glint-views/src/components/quick_search/rows.rs
+msgid "as administrator"
+msgstr "als Administrator"
+
 msgid "Not signed in"
 msgstr "Nicht angemeldet"
 
