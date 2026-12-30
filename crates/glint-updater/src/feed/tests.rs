@@ -55,11 +55,10 @@ fn a_pc_with_an_arm_processor_gets_the_one_for_it_where_there_is_one() {
 
 #[test]
 fn a_copy_for_x64_on_an_arm_pc_becomes_one_for_arm_unless_someone_went_back() {
-    let (never, had): (fn() -> bool, fn() -> bool) = (|| false, || true);
-    assert_eq!(targets_of(false, true, never), ARM64);
-    assert_eq!(targets_of(false, true, had), X64);
-    assert_eq!(targets_of(true, true, had), ARM64);
-    assert_eq!(targets_of(false, false, never), X64);
+    assert_eq!(targets_of(false, true, || false), ARM64);
+    assert_eq!(targets_of(false, true, || true), X64);
+    assert_eq!(targets_of(true, true, || true), ARM64);
+    assert_eq!(targets_of(false, false, || false), X64);
 }
 
 #[test]
