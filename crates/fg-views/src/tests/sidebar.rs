@@ -886,7 +886,7 @@ fn a_bar_over_onedrives_folders_starts_it(cx: &mut TestAppContext) {
     let go = |visual: &mut VisualTestContext, path: &str| {
         let place = Location::parse(path);
         on_explorer(visual, move |e, cx| {
-            e.navigate(place, explorer::NavOptions::default(), cx)
+            e.navigate(place, explorer::NavOptions::default(), cx);
         });
         frame(visual);
     };
