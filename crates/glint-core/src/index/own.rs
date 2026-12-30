@@ -136,6 +136,7 @@ mod tests {
     use super::*;
     use crate::host::async_runtime::block_on;
     use crate::portable::testing::as_portable;
+    use std::os::windows::fs::OpenOptionsExt as _;
 
     #[test]
     fn what_was_kept_goes_once_nothing_is_to_be_kept() {
@@ -155,6 +156,20 @@ mod tests {
         block_on(set(off)).unwrap();
         assert!(!kept.exists());
         block_on(set(off)).unwrap();
+        // One that is open can't be deleted. That is said, and asked again it goes.
+        std::fs::create_dir_all(&kept).unwrap();
+        let open = std::fs::OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .share_mode(0)
+            .open(kept.join("1.idx"))
+            .unwrap();
+        assert!(block_on(set(off)).is_err());
+        assert!(kept.exists());
+        drop(open);
+        block_on(set(off)).unwrap();
+        assert!(!kept.exists());
         // Another start of this copy has it, and what is kept is that one's.
         std::fs::create_dir_all(&kept).unwrap();
         portable::hold_elsewhere(true);
