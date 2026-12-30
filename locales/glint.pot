@@ -16330,6 +16330,7 @@ msgstr ""
 
 #: crates/glint-core/src/doctext/reading/mail.rs
 msgid "The text of this mail is only there as formatted text (RTF), which Glint doesn't read."
+msgstr ""
 
 #: crates/glint-core/src/index/own.rs
 msgid "The index is still being saved. Try again in a moment."
@@ -16346,5 +16347,4 @@ msgstr ""
 
 #: crates/glint-core/src/index/own.rs
 msgid "The program that reads the drives ended by itself."
-
 msgstr ""
