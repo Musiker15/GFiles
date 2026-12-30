@@ -294,6 +294,17 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; Deletes a program that has just ended. On a PC with an ARM processor Windows keeps one that it translates for a moment.
+!macro DeleteEnded PATH
+  ${For} $1 1 40
+    Delete "${PATH}"
+    ${IfNot} ${FileExists} "${PATH}"
+      ${ExitFor}
+    ${EndIf}
+    Sleep 250
+  ${Next}
+!macroend
+
 ; The program from before, if a setup that broke off left it: what has the program's name then may be half of one.
 Function PutBack
   ${If} ${FileExists} "$INSTDIR\${NAME}.exe.old"
@@ -317,7 +328,7 @@ Section "${NAME}" SecInstall
       Abort "$(notMoved)"
     ${EndIf}
     ; It runs from there, so these are left.
-    Delete "$Previous\uninstall.exe"
+    !insertmacro DeleteEnded "$Previous\uninstall.exe"
     RMDir "$Previous"
   ${EndIf}
   SetOutPath "$INSTDIR"
@@ -362,7 +373,7 @@ Section "${NAME}" SecInstall
     MessageBox MB_OK|MB_ICONSTOP "$(notWritten)" /SD IDOK
     Abort "$(notWritten)"
   ${EndIf}
-  Delete "$INSTDIR\${NAME}.exe.old"
+  !insertmacro DeleteEnded "$INSTDIR\${NAME}.exe.old"
 
   WriteRegStr HKCU "${APPKEY}" "" "$INSTDIR"
   WriteRegStr HKCU "${UNINSTKEY}" "DisplayName" "${NAME}"

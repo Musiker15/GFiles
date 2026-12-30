@@ -45,6 +45,8 @@ function Get-Value([string]$Key, [string]$Name) {
     if ($item) { $item.GetValue($Name) }
 }
 function Get-Running { @(Get-Process -Name GFiles -ErrorAction SilentlyContinue) }
+# What is in a folder that should be gone.
+function Get-Left([string]$Folder) { (Get-ChildItem -LiteralPath $Folder -Recurse -Force -Name -ErrorAction SilentlyContinue) -join ', ' }
 # Waits until it is so, for half a minute at most.
 function Wait-Until([scriptblock]$So) {
     foreach ($i in 1..120) {
@@ -150,10 +152,10 @@ Assert 'without a shortcut' (-not (Test-Path -LiteralPath $Link))
 # And back: the copy there goes, so that there is one.
 Install "/S /D=$Default"
 Assert-Installed $Default
-Assert 'the one before is gone' (-not (Test-Path -LiteralPath $other))
+Assert "the one before is gone: $(Get-Left $other)" (-not (Test-Path -LiteralPath $other))
 Install "/S /NS /D=$other"
 Assert-Installed $other
-Assert 'there is one again' (-not (Test-Path -LiteralPath $Default))
+Assert "there is one again: $(Get-Left $Default)" (-not (Test-Path -LiteralPath $Default))
 Set-Content -LiteralPath (Join-Path $other 'mine.txt') -Value 'mine'
 Install '/S /UPDATE'
 Assert 'it went to the same folder' ((Get-Value $App '') -eq $other -and -not (Test-Path -LiteralPath $Default))
